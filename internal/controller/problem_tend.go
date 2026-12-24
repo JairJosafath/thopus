@@ -269,6 +269,8 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 		return att, time.Time{}, err
 	}
 	att = model.InsteadOf(att, held)
+	// A spent daily budget is the app's one item, whatever the mode (#755).
+	att = model.WithNeedsYou(att, dailyBudgetNeedsYou(problem))
 	var next time.Time
 	attention := make([]factoryv1beta1.ProblemHealing, 0, len(att.Healing))
 	for _, h := range att.Healing[:min(len(att.Healing), maxAttention)] {
@@ -281,6 +283,23 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 		}
 		attention = append(attention, entry)
 	}
+	status.Attention = nil
+	if len(attention) > 0 {
+		status.Attention = attention
+	}
+	r.listNeedsYou(ctx, problem, att)
+	if len(att.Due) > 0 && status.LastTendTime != nil {
+		if at := status.LastTendTime.Add(model.TendInterval); at.After(now) && (next.IsZero() || at.Before(next)) {
+			next = at
+		}
+	}
+	return att, next, nil
+}
+
+// listNeedsYou records att's Needs you items in status.needsYou and the
+// NeedsYou condition, with an Event per new one.
+func (r *ProblemReconciler) listNeedsYou(ctx context.Context, problem *factoryv1beta1.Problem, att model.Attention) {
+	status := &problem.Status
 	needsYou := make([]factoryv1beta1.ProblemNeedsYou, 0, len(att.NeedsYou))
 	for _, n := range att.NeedsYou {
 		entry := factoryv1beta1.ProblemNeedsYou{Kind: n.Kind, Name: model.Clip(n.Name, 320),
@@ -296,20 +315,11 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 		}
 		needsYou = append(needsYou, entry)
 	}
-	status.Attention, status.NeedsYou = nil, nil
-	if len(attention) > 0 {
-		status.Attention = attention
-	}
+	status.NeedsYou = nil
 	if len(needsYou) > 0 {
 		status.NeedsYou = needsYou
 	}
 	setNeedsYouWaiting(problem, att.NeedsYou, att.Waiting)
-	if len(att.Due) > 0 && status.LastTendTime != nil {
-		if at := status.LastTendTime.Add(model.TendInterval); at.After(now) && (next.IsZero() || at.Before(next)) {
-			next = at
-		}
-	}
-	return att, next, nil
 }
 
 // setNeedsYouWaiting records how many items wait for the person and the

@@ -1,0 +1,49 @@
+$ go test ./internal/model -run "755|HealWindows" -v
+--- PASS: TestDailyBudgetNeedsYou755 (0.00s)
+--- PASS: TestSpendDay755 (0.00s)
+--- PASS: TestDailyBudget755 (0.00s)
+    --- PASS: TestDailyBudget755/no_budget_is_never_spent (0.00s)
+    --- PASS: TestDailyBudget755/over_it,_with_runs_without_a_price (0.00s)
+    --- PASS: TestDailyBudget755/below_it (0.00s)
+    --- PASS: TestDailyBudget755/at_it (0.00s)
+    --- PASS: TestDailyBudget755/only_runs_without_a_price (0.00s)
+--- PASS: TestTallySpend755 (0.00s)
+    --- PASS: TestTallySpend755/nothing_ran (0.00s)
+    --- PASS: TestTallySpend755/a_stale_read_of_a_Task_gives_nothing_back (0.00s)
+    --- PASS: TestTallySpend755/and_not_when_one_it_lists_is_older (0.00s)
+    --- PASS: TestTallySpend755/runs_a_Task_no_longer_lists_count_when_they_may_be_today's (0.00s)
+    --- PASS: TestTallySpend755/a_run_without_a_price_is_free,_and_counted (0.00s)
+    --- PASS: TestTallySpend755/the_next_day_starts_at_nothing (0.00s)
+    --- PASS: TestTallySpend755/a_deleted_Task_stays_counted (0.00s)
+    --- PASS: TestTallySpend755/every_Task's_runs_that_ended_today,_the_costliest_first (0.00s)
+--- PASS: TestNextTaskStepOverDailyBudget755 (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/round_1 (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/after_the_Task's_own_cap,_which_the_next_day_doesn't_lift (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/after_a_pause (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/a_review (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/a_planner (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/a_raised_budget_starts_it (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/no_budget_changes_nothing (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/before_a_full_house_and_an_unavailable_agent (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/not_a_run_under_way (0.00s)
+    --- PASS: TestNextTaskStepOverDailyBudget755/not_a_pushed_round's_pull_request (0.00s)
+    --- PASS: TestProblemAttentionHealWindows/waiting_for_a_test_environment_past_its_budget,_at_once_(test-environments_T10) (0.00s)
+    --- PASS: TestProblemAttentionHealWindows/waiting_for_its_app's_next_day,_also_with_an_agent_long_due_back:_its_Problem's_one_item_asks_(#755) (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.014s
+
+$ go test ./internal/controller -run TestControllers -v -ginkgo.focus "Problem daily budget" -ginkgo.v
+Problem daily budget starts no review once the app's runs cost it, says so once, and goes on when it is raised
+  STEP: raising the budget
+  STEP: taking the budget off, which leaves nothing of it
+• [1.389 seconds]
+Problem daily budget keeps a deleted Task counted, and starts again the next day
+  STEP: the next day
+• [1.429 seconds]
+Problem daily budget holds the planner's next round too
+• [1.608 seconds]
+Problem daily budget records nothing without a budget
+• [1.615 seconds]
+Problem daily budget refuses a budget below one dollar
+• [0.103 seconds]
+Ran 5 of 989 Specs in 17.711 seconds
+ok  	github.com/JairJosafath/thopus/internal/controller	17.918s

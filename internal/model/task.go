@@ -483,6 +483,9 @@ type TaskFacts struct {
 	// dollar, and BudgetMilliUSD its Crew's cap on it; zero means no cap.
 	CostMilliUSD   int64
 	BudgetMilliUSD int64
+	// Daily is the daily budget of the Task's app and what the app's runs
+	// cost today; zero while its Problem sets none.
+	Daily DailyBudget
 	// Pause is why the factory pauses the Task's runs (its Crew's or, for a
 	// Plan Task, its Problem's spec.pauseRuns); empty while it doesn't.
 	Pause string
@@ -1304,11 +1307,13 @@ type TaskStep struct {
 	// Recheck means the wait ends on the Git host, or at a time, which send
 	// no event: the Task looks again after a while.
 	Recheck bool
-	// RetryAt is when to try an unavailable agent again; zero means the default delay.
+	// RetryAt is when to try an unavailable agent again, zero meaning the
+	// default delay, or when a wait for the next day's budget
+	// (ReasonOverDailyBudget) ends.
 	RetryAt time.Time
 	// Reason is a failed Task's reason, when not ReasonFailed, or a waiting
-	// one's when it is not a plain wait (ReasonOverBudget, ReasonBaseRed,
-	// ReasonPaused).
+	// one's when it is not a plain wait (ReasonOverBudget,
+	// ReasonOverDailyBudget, ReasonBaseRed, ReasonPaused).
 	Reason string
 	// Pause is where the Task is in a pause of its runs; PauseNone when the
 	// factory doesn't pause them.
@@ -1380,6 +1385,12 @@ func NextTaskStep(f TaskFacts) TaskStep {
 		return TaskStep{Action: ActionWait, Reason: ReasonOverBudget, Pause: step.Pause, Message: fmt.Sprintf(
 			"The Task's runs cost $%.2f, at its Crew's cap of $%.2f; raise the Crew's taskBudgetUSD to go on",
 			float64(f.CostMilliUSD)/1000, float64(f.BudgetMilliUSD)/1000)}
+	}
+	// So does the app's day (#755). The Task's own cap comes first: the next
+	// day doesn't lift it.
+	if (starts || step.Action == ActionResumeRun) && f.Daily.Spent() {
+		return TaskStep{Action: ActionWait, Reason: ReasonOverDailyBudget, Pause: step.Pause,
+			Message: f.Daily.Message(), RetryAt: f.Daily.ResetsAt}
 	}
 	if starts && f.AgentBackIn > 0 {
 		return TaskStep{Action: ActionWait, Message: fmt.Sprintf("The agent is unavailable; trying again in %s",

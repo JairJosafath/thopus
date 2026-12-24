@@ -50,6 +50,8 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 | `Resolved` | `NeedsInput`, `IssuesFailed`, `NeedsYou` False. Nothing waits for you. |
 | `IssuesWaiting` | `IssuesFailed` True. Agents gave up on one or more issues. [Answer them](../getting-started/steer.md#answer-a-failed-issue). |
 | `Waiting` | `NeedsYou` True. The *Needs you* list has an entry that only a person can settle. |
+| `WithinBudget` | `WithinDailyBudget` True. Says what the agents cost today. Only with a `dailyBudgetUSD`. |
+| `OverDailyBudget` | `WithinDailyBudget` False. Today's [budget](../operate/cost.md#limit-the-cost-of-a-day) is spent: no run starts until 00:00 UTC, or until you raise it. |
 | `Paused` | `Paused` True. The message names Tasks still running. |
 | `Resumed` | `Paused` False. It goes on. |
 
@@ -289,6 +291,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `AgentUnavailable` | The model refused (limit, overload, credential); the message says when it retries. |
 | `BaseRed` | `main`'s checks fail, so no work starts. Repair them. |
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
+| `OverDailyBudget` | The app's runs have cost its [`dailyBudgetUSD`](../operate/cost.md#limit-the-cost-of-a-day) today. Goes on at 00:00 UTC, or once you raise it. |
 | `Paused` | Crew or Problem paused it. On `Paused`: no agent runs. |
 | `Pausing` | On `Paused`: stops at the next step. |
 | `UnitNotProtected` | `main` doesn't require its checks yet. |

@@ -26,6 +26,7 @@ import type {
 } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import { failureAnswered } from './attention'
+import { todaySpend } from './dailyBudget'
 import { approveCommand, deploysOf, tierOf, type DeployRow } from './deploys'
 import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
@@ -470,6 +471,32 @@ function needsYouDecision(
           inUI: { label: 'Accept or decline', needsActions: true },
           elsewhere: `In a prompt on the ${APP}’s page, or in the tracker`,
         },
+      }
+    }
+    case 'Problem': {
+      // Its daily budget is spent (docs/plans/done/daily-budget.md): it goes on by itself, or once raised.
+      const today = todaySpend(problem)
+      const waiting = problem.status?.dailySpend?.waitingTasks
+      const raise = JSON.stringify({ spec: { dailyBudgetUSD: 2 * (problem.spec.dailyBudgetUSD ?? 1) } })
+      return {
+        ...common,
+        kind: 'problemItem',
+        title: `Raise today’s budget of ${appName(problem, entry.name)}, or wait for tomorrow`,
+        phrase: 'spent today’s budget',
+        advanced: {
+          ...common.advanced,
+          command: `kubectl -n ${ns} patch problem ${entry.name} --type merge -p '${raise}'`,
+        },
+        evidence: {
+          links: [],
+          fields: [
+            ...field('Spent today', today?.amount),
+            ...field('Work that waits', waiting),
+            ...field('Goes on by itself', today?.goesOn),
+          ],
+        },
+        verb: 'Decide',
+        done: { elsewhere: `In the ${APP}’s settings on the cluster, by whoever runs your factory` },
       }
     }
     default:
