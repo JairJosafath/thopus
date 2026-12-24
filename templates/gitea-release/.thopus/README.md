@@ -88,8 +88,11 @@ takes in: the `release` job runs `make dist` in the Go toolchain image
 (`THOPUS_CI_IMAGE_GO`, else the factory release's pinned one) after the
 Standards' packages step, uploads each file of `dist/` to the project's
 generic package registry under `release/<tag>` and links it from the tag's
-GitLab release, created when missing, with the job's token. A Unit that
-builds an image has a `build-image` job first, which pushes the image to the
-project's container registry itself, as no operator does without a cluster;
-an operator's release names it `$CI_REGISTRY_IMAGE@<digest>`, the digest it
-hands the release job.
+GitLab release, created when missing, with the job's token. Since v1.17.0
+(#666) a tag `<folder>/v0.1.0` releases the Unit in that folder, as on the
+other hosts; its files go under `release/<folder>_2fv0.1.0`, since a package's
+version holds no slash. A release that builds an image takes `v*` tags at the
+root alone. A Unit that builds an image has a `build-image` job first, which
+pushes the image to the project's container registry itself, as no operator
+does without a cluster; an operator's release names it
+`$CI_REGISTRY_IMAGE@<digest>`, the digest it hands the release job.

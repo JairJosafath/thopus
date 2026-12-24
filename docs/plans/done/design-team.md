@@ -1,5 +1,9 @@
 # Design Team (v5) Implementation Plan
 
+> [!NOTE]
+> Never built. Specs (`status/needs-spec`, a Crew's `specWriter`) became the design step, and #737
+> took out what promised a designer ([design.md](../../design.md#crews-and-releases), *Spec*).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A Crew's optional designer Agent turns `status/design` ideas into `status/ready` issues, wearing the hats of up to three experts the factory picks per repository at kickoff.

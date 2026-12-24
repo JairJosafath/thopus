@@ -108,7 +108,7 @@ spec:
 {{- $a := .Values.agents }}
 {{- $image := printf "%s:%s" $a.image.repository ($a.image.tag | default .Chart.AppVersion) }}
 {{- range $project := include "thopus.projectNames" . | fromJsonArray }}
-{{- range $role := list "planner" "designer" "implementer" "reviewer" }}
+{{- range $role := list "planner" "implementer" "reviewer" }}
 {{- $agent := get $a $role }}
 {{- if regexMatch "(?i)fable" $agent.model }}
 {{- fail (printf "agents.%s.model: %s is a Fable model, which the factory never uses" $role $agent.model) }}

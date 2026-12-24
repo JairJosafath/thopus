@@ -11,7 +11,7 @@ it at a model that you host.
 | `implementer` | `claude-sonnet-5-5` |
 | `stand-in` | none: it plays a script, at no cost |
 
-The chart makes these four in each project, and `designer`, which nothing uses yet. The agents' image has Go, Node and Python's `uv`. An app in another
+The chart makes these four in each project. The agents' image has Go, Node and Python's `uv`. An app in another
 language needs an Agent with an image of your own. The examples use a made-up app, `webshop`.
 
 ## What you need

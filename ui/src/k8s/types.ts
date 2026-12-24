@@ -1461,7 +1461,7 @@ export interface Problem extends K8sObject {
     prompts?: string[]
     /** How many of the oldest prompts were taken out of prompts once planned; only grows. */
     promptsRetired?: number
-    agents?: { planner?: LocalRef; implementer?: LocalRef; reviewer?: LocalRef; designer?: LocalRef }
+    agents?: { planner?: LocalRef; implementer?: LocalRef; reviewer?: LocalRef }
     gitProviderRef?: LocalRef
     /** Whether it tends its handed-back work by itself; unset is the operator's default. */
     autopilot?: ProblemAutopilot

@@ -376,8 +376,7 @@ func planFiles(tree scaffold.Tree) map[string]string {
 	return files
 }
 
-// currentModel is what the Problem's plans are checked against. Crews have no
-// designer yet, so a design idea needs acceptance criteria too.
+// currentModel is what the Problem's plans are checked against.
 func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1beta1.Problem) (model.CurrentModel, error) {
 	current := model.CurrentModel{Namespace: problem.Namespace, Problem: problem.Name,
 		GitProvider: problem.Spec.GitProviderRef.Name, NewPrompt: newPrompt(&problem.Status),

@@ -82,7 +82,7 @@ kubectl -n webshop get gitprovider,secret,c4catalog,agents
 | --- | --- |
 | `thopus-system` | four pods `Running`: the operator, the UI, two of the model proxy |
 | `gitea` | Gitea and three runners `Running`, and the job `seed-1` `Completed` |
-| `webshop` | GitProvider `gitea`, its Secret, the catalog, five Agents |
+| `webshop` | GitProvider `gitea`, its Secret, the catalog, four Agents |
 
 Open the UI on <http://localhost:8080>:
 
