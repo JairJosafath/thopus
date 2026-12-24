@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"your-layer","source":"e4d28174659219b89b83604ea9644aaeffdd4660cb6e43d11762c35b01089003","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"729cef4648e5a34c98154cbee63f321c945183bd8409b90d6b0b7d5ac0300576","self":"0db7f610c849b88641bcac34d67f903f5acfa64a27eadd24e07474cbd2c0b398","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/chart-column.svg","icons/file-code.svg","icons/folder-git-2.svg","icons/list-checks.svg","icons/puzzle.svg","icons/rocket.svg"]},
+{"thopus": {"drawing":"your-layer","source":"c6a60bcfcefcaf672aa5e90aa1a92bd7d56fe6bc4656965ff77f921f0e4a7aff","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"729cef4648e5a34c98154cbee63f321c945183bd8409b90d6b0b7d5ac0300576","self":"801cf99bf6152cf862ddec48643868d52d5fa8d951302b6d6260e87648e9f26c","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/chart-column.svg","icons/file-code.svg","icons/folder-git-2.svg","icons/list-checks.svg","icons/puzzle.svg","icons/rocket.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -152,7 +152,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g3"
    ],
@@ -185,7 +185,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g3"
    ],
@@ -222,7 +222,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g3"
    ],
@@ -264,7 +264,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g4"
    ],
@@ -297,7 +297,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g4"
    ],
@@ -334,7 +334,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g4"
    ],
@@ -376,7 +376,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g5"
    ],
@@ -409,7 +409,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g5"
    ],
@@ -446,7 +446,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g5"
    ],
@@ -488,7 +488,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g6"
    ],
@@ -521,7 +521,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g6"
    ],
@@ -558,7 +558,7 @@
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
-   "opacity": 28,
+   "opacity": 100,
    "groupIds": [
     "g6"
    ],
@@ -595,7 +595,7 @@
    "id": "k16",
    "angle": 0,
    "strokeColor": "#9cc3ea",
-   "backgroundColor": "#eaf3fc",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
@@ -746,7 +746,7 @@
    "id": "k20",
    "angle": 0,
    "strokeColor": "#9cc3ea",
-   "backgroundColor": "#eaf3fc",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",

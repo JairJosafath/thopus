@@ -24,7 +24,7 @@ run, by themselves:
 thopus-env run browser -- npx playwright test
 ```
 
-**What overrules it:** the environment's limits: 2 runs at once, 180 minutes each. The reviewer gets none.
+At most 2 runs at once, 180 minutes each. The reviewer gets none.
 
 ## Add an environment of your own
 
@@ -54,8 +54,8 @@ kubectl apply -f postgres.yaml
 
 An issue with the label `env/postgres` gets it. There are samples for [an Android
 emulator](../../config/samples/webshop/testenvironment-android.yaml) and [the Godot
-engine](../../config/samples/webshop/testenvironment-godot.yaml). **What overrules it:** a label must be met: without the environment, the issue waits. What a Standard or Framework
-lists in `testEnvironments` is skipped when it is missing.
+engine](../../config/samples/webshop/testenvironment-godot.yaml). A label must be met: without the
+environment, the issue waits. What a Standard or Framework lists in `testEnvironments` is skipped when it is missing.
 
 ## Lease a GPU machine on AWS
 
@@ -115,14 +115,16 @@ spec:
 kubectl apply -f gpu.yaml
 ```
 
-**What overrules it:** `budgetUSDPerDay`. Past it no machine starts that day (UTC). To remove it, delete the
-environment before its Secret: without the key, thopus can't end a machine.
+Past `budgetUSDPerDay`, no machine starts that day (UTC).
+
+> [!WARNING]
+> Delete the environment and wait until it is gone, which can take a day for a Mac. Only then delete its Secret.
+> Without the key a machine runs on until its time is up, and a Mac's host is billed until you release it in AWS.
 
 ### Lease a Mac on AWS
 
 Start from [the sample](../../config/samples/webshop/testenvironment-ios.yaml). AWS bills a Mac's host for 24
-hours at least, about 16 dollars for a `mac2`, and the whole sum counts against the day's budget at once. The key
-also needs:
+hours at least, about 16 dollars for a `mac2`, all of it from that day's budget. The key also needs:
 
 ```text
 ec2:AllocateHosts
@@ -175,6 +177,8 @@ jobs:
 ```
 
 ## When it doesn't work
+
+The list has a reason for each environment that isn't ready:
 
 ```sh
 kubectl get testenvironments -n webshop

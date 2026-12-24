@@ -21,13 +21,16 @@ links:
   - usual -> Reviewer
 phone:
   draw:
-    - row: [{box: Issue 14, id: a, role: git, icon: gitea, text: "Label: hard"}, {box: Issue 15, id: b, role: git, icon: gitea, text: No such label}]
-      gap: 20
-    - row: [{box: Stronger, id: strong, role: agent, icon: claude-code, text: For hard work.}, {box: Usual, id: usual, role: agent, icon: claude-code, text: For the rest.}]
-      gap: 20
+    - group: "Issue 14, with the label hard"
+      id: a
+      icon: gitea
+      role: git
+      column: [{box: implementer-strong, role: agent, icon: claude-code, text: A stronger model.}]
+    - group: "Issue 15, without it"
+      id: b
+      icon: gitea
+      role: git
+      column: [{box: implementer, role: agent, icon: claude-code, text: "The crew's own."}]
     - {box: Reviewer, role: agent, icon: review, text: Judges both.}
   links:
-    - a -> strong
-    - b -> usual
-    - strong -> Reviewer
-    - usual -> Reviewer
+    - b -> Reviewer

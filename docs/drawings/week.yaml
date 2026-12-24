@@ -4,8 +4,8 @@ alt: >-
   that was merged.
 draw:
   - steps:
-      - {box: Monday 06:00, id: mon, role: operator, icon: time, text: An issue is filed.}
-      - {box: Implementer, role: agent, icon: claude-code}
-      - {box: Reviewer, role: agent, icon: review}
-      - {box: Merge, role: operator, icon: merge}
+      - {box: Monday 06:00, id: mon, role: operator, icon: time, text: A schedule files an issue.}
+      - {box: Implementer, role: agent, icon: claude-code, text: Updates the dependencies.}
+      - {box: Reviewer, role: agent, icon: review, text: Judges the change.}
+      - {box: Merge, role: operator, icon: merge, text: Into main.}
       - {box: Friday 18:00, id: fri, role: operator, icon: release, text: All merged work is released.}

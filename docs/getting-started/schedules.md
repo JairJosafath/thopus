@@ -9,6 +9,8 @@ The examples use a made-up app, `webshop`. Schedules are [tested against fakes](
 
 ## Update dependencies on a schedule
 
+File an issue every Monday at six to update what has a new version:
+
 ```yaml {filename="schedules.yaml"}
 spec:
   schedules:
@@ -26,11 +28,12 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file schedules.yam
 
 The issue goes the way of every other: checks, reviewer and your [approval rules](approvals.md). The patch replaces
 the crew's whole list of schedules, which holds at most 8.
-
-**What overrules it:** the schedule's last issue. While it is open, no new one is filed. A paused crew files none
+While the schedule's last issue is open, no new one is filed. A paused crew files none
 until you resume it.
 
 ### Run a schedule now
+
+File the issue without waiting for Monday:
 
 ```sh
 kubectl annotate crew orders-api -n webshop factory.thopus.io/run-schedule=dependencies
@@ -59,19 +62,23 @@ kubectl patch problem webshop -n webshop --type merge --patch-file cadence.yaml
 | `Week` | Once a week, on `weekday` |
 | `Release` | As soon as its work is merged |
 
-**What overrules it:** the label `release/now`. On a crew that you wrote yourself, set `releaseCadence` there.
+**What overrules it:** the label `release/now`. On a crew that you wrote yourself, set `releaseCadence` there,
+with `tagReleases: true` and `prepareReleases: true`.
 
 ## Release or build one issue now
 
 | Label on the issue | What it does |
 | --- | --- |
 | `status/ready` | An agent may take it |
+| `unit/<name>` | It is for this part. An issue in a shared repository needs it |
 | `priority/urgent` | It goes before every other issue |
 | `release/now` | It is released once it is merged |
 
-**What overrules them:** `parallel`. An urgent issue still waits for a free place.
+An urgent issue still waits for a free place.
 
 ## When it doesn't work
+
+Ask the crew about its schedules:
 
 ```sh
 kubectl get crew orders-api -n webshop \

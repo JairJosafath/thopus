@@ -5,7 +5,9 @@ until you set one.
 
 ![When the cost limit is checked. Before each run of an agent, thopus compares what the attempt has cost with the limit. Below the limit the next run starts and its cost is added. At the limit no run starts, and the attempt waits until you raise it.](../drawings/budget-gate.svg)
 
-## Limit the cost of an issue
+## Limit the cost of an attempt
+
+Stop an attempt once its runs have cost 20 dollars. An issue gets up to three, so it can cost about 60:
 
 ```yaml {filename="budget.yaml"}
 spec:
@@ -22,7 +24,7 @@ At the limit, the attempt (a `Task`) waits and says so:
 The Task's runs cost $20.41, at its Crew's cap of $20.00; raise the Crew's taskBudgetUSD to go on
 ```
 
-**What overrules it:** nothing raises it but you. It doesn't stop everything:
+Only you raise the limit. It doesn't stop everything:
 
 | Not stopped | Because |
 | --- | --- |
@@ -66,7 +68,7 @@ kubectl patch problem webshop -n webshop --type merge --patch-file parallel.yaml
 | `agentSandboxes.perNode`, agents on one node | Chart | 2 |
 | `agentSandboxes.max`, agents in the cluster | Chart | 0: no limit |
 
-**What overrules it:** the smallest of them.
+The smallest of the three counts.
 
 ## Run the full checks only before a release
 
@@ -81,8 +83,16 @@ spec:
 kubectl patch unit storefront -n webshop --type merge --patch-file checks.yaml
 ```
 
-A failing test can then reach `main`, but not a release that thopus makes. **What overrules it:** the part's Standard, if it has no light check. In a shared repository only its first
-part can set this.
+It starts once thopus's pull request with the new checks is merged. A failing test can then reach `main`, but not
+a release that thopus makes. If you tag a release yourself, run the full check first: nothing else does. Put in
+your commit and version, and tag when `check / full (push)` passes:
+
+```sh
+git push origin COMMIT:refs/heads/release-check/vX.Y.Z
+```
+
+**What overrules it:** the part's Standard, if it has no light check. In a shared repository only its first part
+can set this.
 
 ## See what you spent
 

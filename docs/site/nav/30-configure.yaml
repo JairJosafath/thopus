@@ -32,7 +32,7 @@ pages:
   - source: docs/operate/cost.md
     limit: 450
     menu: Cost
-    description: Limit what an issue may cost, get an alert, and see what you spent.
+    description: Limit what an attempt may cost, get an alert, and see what you spent.
     url: operate/cost
     type: how-to
     search: [budget, limit, spend, price]

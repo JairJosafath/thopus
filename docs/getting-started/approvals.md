@@ -3,7 +3,7 @@
 Approval rules say which changes wait for you before thopus merges them. Without rules, green checks and the
 reviewer are enough.
 
-![Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A change waits only if an approval rule says so. A deploy to production waits. The release in between goes by itself.](../drawings/how-needed.svg)
+![Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A change waits only if an approval rule says so. A deploy to production waits. A release goes by itself, unless a rule holds the change that prepares it.](../drawings/how-needed.svg)
 
 Each part has its own crew (a `Crew`), and a new crew starts without rules. The examples use a made-up app,
 `webshop`. Approval rules are [tested against fakes](../reference/status.md).
@@ -43,11 +43,13 @@ spec:
 kubectl patch crew payments-worker -n webshop --type merge --patch-file approve-all.yaml
 ```
 
+The changes that prepare a release wait for you too. Patch every crew, and again when the app gets a part.
+
 ![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
 
 The patch replaces the crew's whole list of rules, and holds for changes under way too. With `approval: null`
-the rules are gone, and what waited can merge. **What overrules it:** nothing, for a feature. Two kinds of change never wait for a rule: an agent's change to a
-[protected file](../concepts/fence.md#what-an-agent-can-change), and an update of the part's Standard or operations
+the rules are gone, and what waited can merge. **What overrules it:** two kinds of change never wait
+for a rule: an agent's change to a [protected file](../concepts/fence.md#what-an-agent-can-change), and an update of the part's Standard or operations
 files.
 
 ## Require approval for risky changes
@@ -99,7 +101,7 @@ is for every change.
 **Each file takes the first rule that matches it. Then the strictest answer holds for the whole change.** A file
 that no rule matches needs the reviewer.
 
-![One change touches three files, and the strictest rule decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs you. So the whole change waits for you.](../drawings/strictest-wins.svg)
+![One change touches three files, and the strictest answer decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs you. So the whole change waits for you.](../drawings/strictest-wins.svg)
 
 ## Review a spec before the code
 
@@ -117,11 +119,12 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file spec.yaml
 
 ![An issue that gets a spec first. The spec writer writes the plan, the reviewer judges it, and then the plan waits for you. After your yes the issue is ready and the implementer starts.](../drawings/one-change-spec.svg)
 
-Put the label `status/needs-spec` on the issue. The plan comes as a pull request with one page in `docs/specs/`.
-
-**What overrules it:** `specApproval: Reviewer` lets the reviewer approve plans. Approval rules don't count here.
+Put the label `status/needs-spec` on the issue, beside `unit/orders-api`. The plan comes as a pull request with one page in `docs/specs/`.
+With `specApproval: Reviewer` the reviewer approves plans. Approval rules don't count here.
 
 ## Pause an app
+
+Stop all work on an app, for example while you fix production:
 
 ```yaml {filename="pause.yaml"}
 spec:
@@ -135,7 +138,7 @@ kubectl patch problem webshop -n webshop --type merge --patch-file pause.yaml
 
 ![What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you resume, an agent takes the issue, and the saved run goes on.](../drawings/one-change-paused.svg)
 
-To resume, set both to `false`. **What overrules it:** a crew that you paused by hand stays paused.
+To resume, set both to `false`. A crew that you paused by hand stays paused.
 
 ## Answer a change that waits
 

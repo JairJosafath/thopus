@@ -9,7 +9,7 @@ Your coding rules tell agents how you want the code written. Where you write a r
 | every agent in a repository | `AGENTS.md` | the next run |
 | one job | `docs/agents/reviewer.md`, `implementer.md` and others | the next run |
 | what a machine can check | the linter's settings | the merge |
-| all repositories | a Standard of your own | the Standard's update |
+| several repositories | a Standard that they share | the Standard's update |
 | the choice of parts and tools | `preferences` | the planner's next round |
 
 ## Tell the agents how you work
@@ -24,7 +24,7 @@ Write rules that can be checked, and add them by pull request:
 In a shared repository each part's folder has its own `AGENTS.md` and `docs/agents/`. With one of thopus's
 Standards, agents can't change these files. You can, and on the built-in Gitea an administrator merges it.
 
-## Set the rules for all repositories
+## Share rules between repositories
 
 A `Standard` holds the linter, the checks and the agents' guides that new repositories start with. [Write a
 template](../template-authoring.md) shows how to make one:
@@ -51,8 +51,9 @@ spec:
 kubectl apply -f our-standard.yaml
 ```
 
+A new part follows it when its `standardRef` or its Bundle names it. Parts that exist keep their Standard.
 Change `ref` to a new tag, and each repository on this Standard gets a pull request with the difference.
-**What overrules it:** your own edits stay, where the two don't touch the same lines.
+Your own edits stay, where the two don't touch the same lines.
 
 ## Give agents an MCP server
 
@@ -67,6 +68,8 @@ The server needs a public HTTPS address: the [fence](../concepts/fence.md#what-a
 ones. Don't put a key in the file. **What overrules it:** `approach: lean` on the agent, which loads no MCP server. Codex doesn't read this file.
 
 ## Set preferences for new apps
+
+Tell the planner what you like to build with:
 
 ```yaml {filename="preferences.yaml"}
 spec:
@@ -100,9 +103,12 @@ spec:
     path: home-goods-domain
 ```
 
-Name it in an app's `domainRefs: [home-goods]`. Each new repository then has it in `docs/agents/domain/`. **What overrules it:** a repository that exists doesn't get it.
+Name it in an app's `domainRefs: [home-goods]`. Each new repository then has it in `docs/agents/domain/`. A repository that
+exists doesn't get it.
 
 ## Set a licence
+
+Put every new repository of a project under the MIT licence:
 
 ```yaml {filename="license.yaml"}
 spec:

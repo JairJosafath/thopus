@@ -1,7 +1,7 @@
 alt: >-
   Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A
-  change waits only if an approval rule says so. A deploy to production waits. The release in between
-  goes by itself.
+  change waits only if an approval rule says so. A deploy to production waits. A release goes by
+  itself, unless a rule holds the change that prepares it.
 draw:
   - steps:
       - {box: Issue, role: git, icon: gitea}

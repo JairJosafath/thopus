@@ -1,6 +1,7 @@
 alt: >-
   The layers of a new repository. From the bottom: Framework, Standard, Compute, Deployment, Connectors
-  and Domain. The Framework and the Standard are lit, because they come from your template.
+  and Domain. The Framework and the Standard have another
+  colour, because they come from your template.
 width: 760
 draw:
   - group: One new repository
@@ -13,4 +14,3 @@ draw:
       - {box: Compute, role: plain, icon: chart}
       - {box: "Your Standard", id: std, role: you, icon: checks, text: The checks and the rules.}
       - {box: "Your Framework", id: fw, role: you, icon: code, text: The first code.}
-lit: [std, fw]

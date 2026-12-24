@@ -50,7 +50,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
 - [Approvals](getting-started/approvals.md): Choose which changes, specs and apps wait for you, by example.
 - [Models](guides/models.md): Change the model of a role or of some issues, host your own, and add a verifier.
-- [Cost](operate/cost.md): Limit what an issue may cost, get an alert, and see what you spent.
+- [Cost](operate/cost.md): Limit what an attempt may cost, get an alert, and see what you spent.
 - [Your coding rules](guides/better-results.md): Tell agents how you want the code written, and give them your terms and MCP servers.
 - [Schedules](getting-started/schedules.md): File an issue on a timer, and choose when releases go out.
 - [Test environments](guides/test-environments.md): Lend agents a browser, a database, a GPU, a Mac or a real phone.

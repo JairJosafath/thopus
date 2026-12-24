@@ -21,13 +21,16 @@ links:
 phone:
   draw:
     - {box: Same goals, id: goals, role: git, icon: issue, text: "From one commit."}
-    - row: [{box: Usual, id: a, role: agent, icon: claude-code, text: Three tries.}, {box: Stronger, id: b, role: agent, icon: claude-code, text: Three tries.}]
-      gap: 20
+    - group: Three tries each
+      id: tries
+      role: agent
+      column:
+        - {box: implementer, role: agent, icon: claude-code}
+        - {box: implementer-strong, role: agent, icon: claude-code}
+      gap: 16
     - {box: Reviewer, role: agent, icon: review}
     - {box: Result, role: you, icon: chart, text: Nothing is merged.}
   links:
-    - goals -> a
-    - goals -> b
-    - a -> Reviewer
-    - b -> Reviewer
+    - goals -> tries
+    - tries -> Reviewer
     - Reviewer -> Result

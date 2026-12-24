@@ -74,8 +74,15 @@ thopus now gives the account write access to the repository. On GitHub the accou
 
 ## 2. Set up its folder
 
-Download `thopus` from [the release](https://github.com/JairJosafath/thopus/releases/latest), for Linux or macOS,
-and put it on your `PATH`. Then copy what it needs to know, so that the agent needs no access to the cluster:
+Download `thopus` from [the release](https://github.com/JairJosafath/thopus/releases/latest). The file is
+`thopus-linux-amd64` or `-arm64`, and on a Mac `thopus-darwin-arm64` or `-amd64`. Install it in a folder on your
+`PATH`:
+
+```sh
+mkdir -p ~/.local/bin && install -m 0755 thopus-linux-amd64 ~/.local/bin/thopus
+```
+
+Copy what it needs to know, so that the agent needs no access to the cluster:
 
 ```sh
 g=factory.thopus.io
@@ -93,15 +100,20 @@ printf 'Token of the agent account: '; read -rs THOPUS_GIT_TOKEN; echo
 export THOPUS_GIT_TOKEN
 ```
 
-Give git the same token for that host.
+Let git use the same token. This stores only the name of the variable:
+
+```sh
+git config --global credential.http://localhost:3000.username jane-agent
+git config --global credential.http://localhost:3000.helper '!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f'
+```
 
 ## 3. Take an issue
 
-Label an issue `jane` and `status/ready`. The offer comes as a comment:
+Label an issue `jane` and `unit/orders-api`, then `status/ready` last. The offer comes as a comment. Take it with:
 
 ```sh
 thopus next -C shop                                          # the open offers
-thopus claim -C shop -task orders-api-7 -session jane-1      # clones the repository
+thopus claim -C shop -task orders-api-7 -session jane-1      # clones into shop/work/orders-api-7
 thopus heartbeat -C shop -task orders-api-7 -session jane-1  # at least once an hour
 # push the branch, then:
 thopus done -C shop -task orders-api-7 -session jane-1 -summary "Reorder uses today's prices."
@@ -115,10 +127,15 @@ claude mcp add thopus -- thopus mcp -C "$PWD/shop"
 
 When the reviewer asks for changes, the next round is a new offer. All commands are in the
 [reference](reference/commands/thopus.md).
+After 65 minutes without a sign, the offer is made again.
 
-**What overrules it:** silence. After 65 minutes without a sign, the offer is made again.
+## Stop it
+
+Remove its route, then revoke its token on the Git host. thopus can't stop a program on your laptop.
 
 ## When it doesn't work
+
+Ask the part what it thinks of the account:
 
 ```sh
 kubectl get unit orders-api -n webshop -o jsonpath='{.status.outsideAccounts}{"\n"}'

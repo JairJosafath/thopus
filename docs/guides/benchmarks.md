@@ -48,7 +48,7 @@ kubectl apply -f benchmark.yaml
 These are twelve attempts: two agents, two goals, three times. Each opens a pull request, which is closed
 afterwards.
 
-**What overrules it:** `budgetUSD`. Past it, no attempt starts. A Benchmark can't be changed: make a new one.
+Past `budgetUSD`, no attempt starts. A Benchmark can't be changed: make a new one.
 
 ### Read the result
 
@@ -60,12 +60,14 @@ kubectl get benchmark implementer-models -n webshop -o jsonpath='{.status.compar
 No clear difference at 12 finished runs: the 95% intervals overlap.
 ```
 
-![A Benchmark's page: the variant implementer had 4 of 6 runs approved, at 1.42 dollars and 31 minutes; the variant reviewer-model had 5 of 6, at 2.31 dollars and 26 minutes. The sentence above the table says there is no clear difference.](images/benchmark.webp "A result in the UI. Demo data, which says nothing about real models.")
+![A Benchmark's page: the variant implementer had 4 of 6 runs approved, at 1.42 dollars and 31 minutes; the variant reviewer-model had 5 of 6, at 2.31 dollars and 26 minutes. The sentence above the table says there is no clear difference.](images/benchmark.webp "Another Benchmark, in the UI. Demo data, which says nothing about real models.")
 
 Each number has a range where its true value probably lies. While two ranges overlap, the Benchmark calls
 neither agent better. Run more repetitions, up to 5, or add goals, up to 10.
 
 ## Judge finished work
+
+Check every merged change against two sentences:
 
 ```yaml {filename="scorer.yaml"}
 apiVersion: factory.thopus.io/v1beta1
@@ -96,7 +98,7 @@ kubectl get scorer tests-and-why -n webshop -o jsonpath='{.status.criteria}{"\n"
 It judges what merges from now on, and counts `pass`, `fail` and `unclear` for each sentence. *Cost &
 performance* in the UI shows the counts by model.
 
-**What overrules it:** `maxPerDay` and `budgetUSD`, whichever comes first. The limits end with the day (UTC).
+It stops for the day (UTC) at `maxPerDay` or `budgetUSD`, whichever comes first.
 
 ### Have it propose a fix
 

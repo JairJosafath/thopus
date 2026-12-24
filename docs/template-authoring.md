@@ -3,7 +3,7 @@
 A template is a folder in a Git repository that thopus copies into a new repository. Write one when [the
 catalog](templates.md) lacks your stack or your rules.
 
-![The layers of a new repository. From the bottom: Framework, Standard, Compute, Deployment, Connectors and Domain. The Framework and the Standard are lit, because they come from your template.](drawings/your-layer.svg)
+![The layers of a new repository. From the bottom: Framework, Standard, Compute, Deployment, Connectors and Domain. The Framework and the Standard have another colour, because they come from your template.](drawings/your-layer.svg)
 
 | You want your own | Write a | Start from, in `templates/` |
 | --- | --- | --- |
@@ -62,10 +62,14 @@ sh main.sh Sam | grep -q "hello, Sam"
 ```
 
 ```make {filename="shell-standard/Makefile"}
-.PHONY: check
+.PHONY: check dist
 check:
 	sh -n main.sh
 	sh tests/main_test.sh
+
+dist:                     # the files of a release
+	mkdir -p dist
+	cp main.sh dist/
 ```
 
 For the workflow, copy [the one of
@@ -90,9 +94,13 @@ Standard's CI files at the root.
 
 ## 3. Install it
 
+Tag the templates, so that thopus always copies the same files:
+
 ```sh
 git tag v0.1.0 && git push origin v0.1.0
 ```
+
+Then name them in the catalog:
 
 ```yaml {filename="catalog.yaml"}
 apiVersion: factory.thopus.io/v1beta1
@@ -134,7 +142,6 @@ spec:
   description: A command in POSIX shell with our rules.
   frameworkRef: {name: shell-cli}
   standardRef: {name: shell-standard}
-  computeRef: {name: small}
   deploymentRef: {name: gitea-release}
 ```
 
@@ -142,8 +149,8 @@ spec:
 kubectl apply -f catalog.yaml
 ```
 
-The planner reads each `description`, and can now choose `shell-tool` for a new part. **What overrules it:** a repository that exists keeps its files. Only a Standard's new `ref` [follows, by pull
-request](concepts/scaffolding.md#standards-keep-following).
+The planner reads each `description`, and can now choose `shell-tool` for a new part. A repository that
+exists keeps its files. Only a Standard's new `ref` [follows, by pull request](concepts/scaffolding.md#standards-keep-following).
 
 ## What a template can use
 

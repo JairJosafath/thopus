@@ -11,7 +11,8 @@ it at a model that you host.
 | `implementer` | `claude-sonnet-5-5` |
 | `stand-in` | none: it plays a script, at no cost |
 
-The chart makes these five in each project. The examples use a made-up app, `webshop`.
+The chart makes these five in each project. The agents' image has Go, Node and Python's `uv`. An app in another
+language needs an Agent with an image of your own. The examples use a made-up app, `webshop`.
 
 ## What you need
 
@@ -25,6 +26,8 @@ The chart makes these five in each project. The examples use a made-up app, `web
 If you keep a values file, put the chart settings below [in that file](../install/upgrade.md#change-a-setting).
 
 ## Set the chart's models
+
+Give the implementer of every project a stronger model:
 
 ```yaml {filename="models.yaml"}
 agents:
@@ -79,6 +82,8 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file routes.yaml
 The patch replaces the crew's whole list of routes. **What overrules it:** a route higher in the list that fits the same issue.
 
 ## A model you host
+
+Send an agent to a model server of yours, here Ollama in the cluster:
 
 ```yaml {filename="local-model.yaml"}
 agents:
@@ -165,5 +170,5 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file verifier.yaml
 ## Next steps
 
 - [Measure your crew](benchmarks.md): compare two models on your own code.
-- [Cost](../operate/cost.md): limit what an issue may cost.
+- [Cost](../operate/cost.md): limit what an attempt may cost.
 - [Your own Claude Code](../external-agents.md): an agent outside the cluster.
