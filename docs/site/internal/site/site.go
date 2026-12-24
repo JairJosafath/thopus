@@ -324,7 +324,7 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 		front["url"], front["weight"], front["tab"] = "/"+p.URL, p.Weight, p.Tab
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
 		front["sourceURL"], front["edit"] = b.source(v, p)
-		front["search"], front["folded"], front["guide"], front["here"] = p.Search, p.Folded, p.Guide, p.Here
+		front["search"], front["folded"], front["guide"] = p.Search, p.Folded, p.Guide
 		front["cards"] = b.cards(v, p)
 	}
 	latest := b.latest()

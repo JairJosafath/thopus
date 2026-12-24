@@ -69,7 +69,6 @@ type Page struct {
 	Folded      []string // see generate.Page
 	Hidden      bool     // it has no place in the menu
 	Limit       int      // the most words it may have, 0 for those of its type
-	Here        string   // the drawing above its title, or ""
 }
 
 // Moved is a guide that is a pointer: its old address leads to another page.
@@ -393,26 +392,12 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 		File: in, URL: url, Source: source, Where: source,
 		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(Plain(e.Description), doc.Description), Type: e.Type,
 		Described: e.Description != "", Body: "\n" + doc.Body, Guide: true, Search: e.Search,
-		Hidden: e.Hidden, Limit: e.Limit, Here: s.here(where, e.Here),
+		Hidden: e.Hidden, Limit: e.Limit,
 	}, doc, source)
 	if p != nil {
 		s.before(where, p, e.Was)
 	}
 	return p, nil
-}
-
-// here is the drawing of that name, published. A tag's can't be mended, so its
-// page does without one that is missing.
-func (s *Set) here(where, name string) string {
-	if name == "" {
-		return ""
-	}
-	drawing := "docs/drawings/" + name + ".svg"
-	if s.AddImage(drawing) {
-		return drawing
-	}
-	s.problem(where, "%s does not exist: here is the name of a drawing", drawing)
-	return ""
 }
 
 // file is where Hugo reads a page. The prefix keeps a guide called index.md
