@@ -51,6 +51,11 @@ type Identity struct {
 	// repository was scaffolded with, which a scaffold recovered from main
 	// records: its pull request's commit is no longer the newest.
 	Connectors []string `yaml:"connectors,omitempty"`
+	// Image says a release of the Unit builds a container image
+	// (model.BuildsImage). The release workflow of the repository, which the
+	// Units of a shared one have in common, reads it in the folder a tag
+	// names, as a line "image: true" (#753).
+	Image bool `yaml:"image,omitempty"`
 }
 
 const identityHeader = "# Written once by thopus when this repository was scaffolded.\n" +

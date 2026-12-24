@@ -39,7 +39,7 @@ import (
 // whole.
 func (g *gitea) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := g.GetRelease(ctx, repo, tag)
+	rel, err := g.GetRelease(ctx, repo, repo.ImageRelease(tag))
 	if err != nil {
 		return out, err
 	}
@@ -79,7 +79,7 @@ func (g *gitea) PublishImage(ctx context.Context, repo ports.Repository, tag str
 	case err != nil:
 		return out, fmt.Errorf("gitea: pushing %s of %s: %w", archives[0].Name, repoPath(repo), err)
 	}
-	if err := g.linkPackage(ctx, repo, "container", imageName(repo), tag); err != nil {
+	if err := g.linkPackage(ctx, repo, "container", repo.ImageName(), tag); err != nil {
 		return out, err
 	}
 	out.Outcome, out.Digest, out.Platforms = ports.ImagePublished, pushed.Digest, pushed.Platforms
@@ -115,13 +115,10 @@ func assetNames(assets []ports.ReleaseAsset) []string {
 	return names
 }
 
-// imageName is repo's image name below its owner: Gitea's container
-// package name, which an OCI reference wants lower-case.
-func imageName(repo ports.Repository) string { return strings.ToLower(repo.Name) }
-
-// imagePath is repo's image path in the registry, <owner>/<repository>.
+// imagePath is repo's image path in the registry, its owner, then Gitea's
+// container package name.
 func imagePath(repo ports.Repository) string {
-	return strings.ToLower(repo.Owner) + "/" + imageName(repo)
+	return strings.ToLower(repo.Owner) + "/" + repo.ImageName()
 }
 
 // registry is the Git host's container registry, signed in with the

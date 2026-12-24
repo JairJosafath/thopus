@@ -37,11 +37,13 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// imageHost is a Gitea serving the release of v1.0.0 of webshop/orders-api
+// imageHost is a Gitea serving one release of webshop/orders-api, tag's,
 // with its files, and a container registry that asks for a bearer token at
 // the ROOT_URL http://gitea.invalid:3000/, which doesn't resolve.
 type imageHost struct {
 	mu sync.Mutex
+	// tag is the release's, v1.0.0 unless a test gives another.
+	tag string
 	// files are the release's files by name; nil is no release.
 	files map[string][]byte
 	// tokens counts the token requests that reached the host; uploads the
@@ -54,17 +56,17 @@ const imageToken = "s3cret"
 
 func newImageHost(t *testing.T) (*imageHost, ports.Provider, string) {
 	t.Helper()
-	h := &imageHost{}
+	h := &imageHost{tag: "v1.0.0"}
 	reg := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/repos/webshop/orders-api/releases/tags/v1.0.0", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/v1/repos/webshop/orders-api/releases/tags/{tag}", func(w http.ResponseWriter, r *http.Request) {
 		h.mu.Lock()
 		defer h.mu.Unlock()
-		if h.files == nil {
+		if h.files == nil || r.PathValue("tag") != h.tag {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		rel := giteaRelease{ID: 7, TagName: "v1.0.0"}
+		rel := giteaRelease{ID: 7, TagName: h.tag}
 		for _, name := range slices.Sorted(maps.Keys(h.files)) {
 			rel.Assets = append(rel.Assets, struct {
 				ID   int64  `json:"id"`
@@ -156,6 +158,9 @@ func TestRepositoryImageRepository(t *testing.T) {
 		{"lower-case name below the registry",
 			ports.Repository{Owner: "WebShop", Name: "Orders-API", ImageRegistry: "gitea.example/webshop"},
 			"gitea.example/webshop/orders-api"},
+		{"a Unit's folder below the repository (#753)",
+			ports.Repository{Owner: "WebShop", Name: "Shop", Folder: "services/orders", ImageRegistry: "gitea.example/webshop"},
+			"gitea.example/webshop/shop/services/orders"},
 		{"no registry, no repository", ports.Repository{Owner: "webshop", Name: "orders-api"}, ""},
 	} {
 		if got := tc.repo.ImageRepository(); got != tc.want {
@@ -216,6 +221,35 @@ func TestPublishImage(t *testing.T) {
 	}
 	if d, _ := p.ImageDigest(ctx, repo, "v1.0.0"); d != digest {
 		t.Errorf("v1.0.0 moved to %s, want it to stay %s", d, digest)
+	}
+}
+
+// #753: the image of a Unit in a folder of a shared repository comes from
+// the release <folder>/<tag> and goes to <repository>/<folder> under the bare
+// tag, linked to the repository. It was looked for on the release of the bare
+// tag, which no folder's release has, and never pushed.
+func TestPublishImageOfAFolder753(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	h, p, host := newImageHost(t)
+	archive, digest := ocitest.TwoPlatforms(t)
+	h.tag = "services/orders/v1.0.0"
+	h.release(map[string][]byte{"orders-api-services-orders-v1.0.0.oci.tar": archive})
+	repo := p.Repository("orders-api")
+	if got, err := p.PublishImage(ctx, repo, "v1.0.0"); err != nil || got.Outcome != ports.ImageNone {
+		t.Errorf("PublishImage() at the root = %+v, %v; want none", got, err)
+	}
+	repo.Folder = "services/orders"
+	got, err := p.PublishImage(ctx, repo, "v1.0.0")
+	if want := host + "/webshop/orders-api/services/orders"; err != nil || got.Outcome != ports.ImagePublished ||
+		got.Digest != digest || got.Repository != want || got.Tag != "v1.0.0" {
+		t.Fatalf("PublishImage() = %+v, %v; want %s:v1.0.0 published as %s", got, err, want, digest)
+	}
+	if !slices.Equal(h.links, []string{"orders-api/services/orders -> orders-api"}) {
+		t.Errorf("links = %q, want the folder's package linked to the repository", h.links)
+	}
+	if d, err := p.ImageDigest(ctx, repo, "v1.0.0"); err != nil || d != digest {
+		t.Errorf("ImageDigest() = %q, %v; want %s", d, err, digest)
 	}
 }
 
