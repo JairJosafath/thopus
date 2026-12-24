@@ -61,6 +61,7 @@ The next round starts with the reviewer's answer:
 
 ```text {filename="To the implementer"}
 This is round 2. The previous round was not accepted. Address all of this feedback:
+Line one, not met: the old price is copied.
 ```
 
 ```diff {filename="orders-api/reorder.py"}
@@ -87,7 +88,7 @@ is read from main. So a change can't alter the rules it is judged by.
 | What happened | What it becomes | When it counts |
 | --- | --- | --- |
 | The reviewer has a remark beside the point | A proposed issue | Once you accept it, or a triager does |
-| Something surprised an agent | A lesson: a note that the planner can add | When you next ask for something |
+| An issue failed | A lesson: a note that the planner can add | When you next ask for something |
 | You seem to like something | A proposed preference | After your yes |
 
 ## Next steps

@@ -78,14 +78,13 @@ A guide under `docs/` that no file lists fails the check, so none is
 forgotten. One that isn't for readers of the site goes under `unlisted` in
 `site.yaml`.
 
-A guide has four more settings:
+A guide has three more settings:
 
 | Setting | What it does |
 | --- | --- |
 | `planned: true` | The guide may not exist yet. The menu, the index and the links in a `description` leave it out until it does. Take the line away then |
 | `hidden: true` | The guide has its address, and the search, `llms.txt` and the sitemap have it. No menu, list or index does |
 | `limit: 900` | How many words it may have, when its type's [limit](#warnings) doesn't fit it |
-| `here: one-page-build` | The drawing `docs/drawings/one-page-build.svg` is shown small above its title and leads to *What is thopus*, so that a reader sees what part this is. A phone leaves it out, and so does the page's Markdown |
 
 ## Move a page
 
@@ -106,7 +105,10 @@ An old address always leads on to where the text is now. There are three cases:
   The marker names a guide of the navigation from the repository's root, and may
   name a heading. Leave the pointer's entry in `nav/`: it says which address leads
   on. The site has the pointer in no menu, index, search, `llms.txt` or sitemap. A
-  link to it leads to the new page, whatever heading the link names.
+  link to it leads to the new page, whatever heading the link names. A reader's
+  bookmark of a heading keeps it when the marker names none, and is at the top
+  when the new page has no such heading. When the marker names one, all go there.
+  The check reads the pointer's own links and HTML as those of any guide.
 - **A section or a group goes, or gets another name.** Its own page had an
   address too. Give that to what took over, a section, a group or a guide:
 
@@ -116,7 +118,9 @@ An old address always leads on to where the text is now. There are three cases:
   ```
 
 A build of all versions fails when an address of the newest release leads
-nowhere in `next`. A version has the redirects of its own pointers and `was`.
+nowhere in `next`. A version has the redirects of its own pointers and `was`. A
+pointer's entry can have a `was` too. An address there is a plain path such as
+`guides/connect`, and none that a page has: the check fails on any other.
 
 A test that reads a page by its name reads the page that its pointer leads to
 (`text` in [quickstart_test.go](quickstart_test.go)).
