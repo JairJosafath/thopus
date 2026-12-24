@@ -2,7 +2,7 @@
 // light theme and the dark one. A role is [stroke, fill].
 
 export const FONT = { title: 5, body: 6, code: 8 }; // Excalifont, Nunito, Comic Shanns
-export const SIZE = { heading: 28, title: 21, body: 16, small: 15, code: 14.5 };
+export const SIZE = { heading: 28, title: 21, body: 16, small: 15, code: 15 };
 export const LINE = 1.3;
 
 export const ROLES = ['you', 'api', 'operator', 'git', 'agent', 'ui', 'fence', 'plain'];
@@ -41,7 +41,7 @@ export const ICONS = {
 // How wide the site shows a drawing beside its menus on a common screen, and
 // on a phone, in pixels. The letters must stay readable at that size.
 export const SHOWN = { wide: 672, phone: 342 };
-export const WIDTH = { wide: 840, phone: 336 };
+export const WIDTH = { wide: 880, phone: 336 };
 
 // The shapes that only arrange others: nothing is drawn for them.
 export const BARE = ['row', 'column', 'space', 'map'];

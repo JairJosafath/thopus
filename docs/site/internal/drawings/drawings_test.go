@@ -77,13 +77,14 @@ func TestCheck(t *testing.T) {
 		spoil func(t *testing.T, dir string)
 		want  string // "" for no problem
 	}{
-		"as committed":      {func(*testing.T, string) {}, ""},
-		"an edited source":  {func(t *testing.T, dir string) { appendTo(t, dir, layers+".yaml", "# x\n") }, "kit-layers.svg is older than its source"},
-		"an edited picture": {func(t *testing.T, dir string) { appendTo(t, dir, layers+"-dark.svg", "<!-- x -->") }, "kit-layers-dark.svg was changed by hand"},
-		"an edited scene":   {func(t *testing.T, dir string) { appendTo(t, dir, layers+".excalidraw", " ") }, "kit-layers.excalidraw was changed by hand"},
-		"a missing picture": {func(t *testing.T, dir string) { _ = os.Remove(filepath.Join(dir, layers+"-phone.svg")) }, "kit-layers-phone.svg does not exist"},
-		"another kit":       {func(t *testing.T, dir string) { appendTo(t, dir, kit+"/theme.js", "\n") }, "kit-layers.svg was drawn by an older kit"},
-		"another logo":      {func(t *testing.T, dir string) { appendTo(t, dir, statics+"/logos/gitlab.svg", "\n") }, "kit-boxes.svg has an older version of one of its logos"},
+		"as committed":                  {func(*testing.T, string) {}, ""},
+		"an edited source":              {func(t *testing.T, dir string) { appendTo(t, dir, layers+".yaml", "# x\n") }, "kit-layers.svg is older than its source"},
+		"an edited source of another's": {func(t *testing.T, dir string) { appendTo(t, dir, Dir+"/kit-steps.yaml", "# x\n") }, "kit-lit.svg is older than its source, or than that of kit-steps"},
+		"an edited picture":             {func(t *testing.T, dir string) { appendTo(t, dir, layers+"-dark.svg", "<!-- x -->") }, "kit-layers-dark.svg was changed by hand"},
+		"an edited scene":               {func(t *testing.T, dir string) { appendTo(t, dir, layers+".excalidraw", " ") }, "kit-layers.excalidraw was changed by hand"},
+		"a missing picture":             {func(t *testing.T, dir string) { _ = os.Remove(filepath.Join(dir, layers+"-phone.svg")) }, "kit-layers-phone.svg does not exist"},
+		"another kit":                   {func(t *testing.T, dir string) { appendTo(t, dir, kit+"/theme.js", "\n") }, "kit-layers.svg was drawn by an older kit"},
+		"another logo":                  {func(t *testing.T, dir string) { appendTo(t, dir, statics+"/logos/gitlab.svg", "\n") }, "kit-boxes.svg has an older version of one of its logos"},
 		"a picture of another drawing": {func(t *testing.T, dir string) {
 			data, _ := os.ReadFile(filepath.Join(dir, Dir, "kit-steps.svg"))
 			write(t, dir, layers+".svg", string(data))

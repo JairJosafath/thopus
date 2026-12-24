@@ -3,6 +3,7 @@
 // and starts from the same seed each time. Only + - * / and roots are used, and
 // whole numbers for the sizes, so that every browser finds the same places.
 const GAP = 20, EDGE = 5;
+const HEAD = 36, TAIL = 13; // of a line, free of its words
 
 export const crosses = (a, b, c, d) => {
   const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
@@ -32,7 +33,18 @@ export function ends(a, b) {
   return [leave(a, [b.x + b.w / 2, b.y + b.h / 2]), leave(b, [a.x + a.w / 2, a.y + a.h / 2])];
 }
 
-// boxes: {w, h}; edges: {a, b, label: {w, h} or null}, a and b being indexes.
+// How a line from p to q shares itself with its words: they stand in the middle,
+// or nearer the tail where the arrowhead needs the room. head is a link's.
+export function words(p, q, { w, h }, head) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+  const covered = Math.min(dx ? (w * len) / Math.abs(dx) : 1e9, dy ? (h * len) / Math.abs(dy) : 1e9), free = len - covered;
+  const needs = { '--': 2 * TAIL, '->': TAIL + HEAD, '<->': 2 * HEAD }[head];
+  const before = head === '->' ? Math.min(free / 2, free - HEAD) : free / 2;
+  const at = (before + covered / 2) / len;
+  return { x: p[0] + dx * at - w / 2, y: p[1] + dy * at - h / 2, w, h, free, needs };
+}
+
+// boxes: {w, h}; edges: {a, b, head, label: {w, h} or null}, a and b being indexes.
 // It gives {places, height, bad}, bad when some still lie on each other.
 export function scatter(boxes, edges, width) {
   const area = boxes.reduce((s, b) => s + (b.w + 40) * (b.h + 34), 0) + edges.reduce((s, e) => s + (e.label ? (e.label.w + 22) * (e.label.h + 26) : 900), 0);
@@ -60,7 +72,7 @@ function settle(boxes, edges, width, height, seed) {
   const P = boxes.map((b) => ({ ...b, x: 0, y: 0 }));
   const put = (p, x, y) => { p.x = Math.round(Math.min(Math.max(0, x), Math.max(0, width - p.w))); p.y = Math.round(Math.min(Math.max(0, y), Math.max(0, height - p.h))); };
   for (const p of P) put(p, random() * (width - p.w), random() * (height - p.h));
-  const labelOf = (e, [p, q]) => ({ x: (p[0] + q[0]) / 2 - e.label.w / 2, y: (p[1] + q[1]) / 2 - e.label.h / 2, w: e.label.w, h: e.label.h });
+  const labelOf = (e, [p, q]) => words(p, q, e.label, e.head);
   const depth = (a, b, by) => Math.min(Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + by, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + by);
   let bad = 0, crossings = 0;
   const cost = () => {
@@ -74,10 +86,8 @@ function settle(boxes, edges, width, height, seed) {
     for (let i = 0; i < edges.length; i++) {
       const e = edges[i], [p, q] = lines[i], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.sqrt(dx * dx + dy * dy);
       const back = dx * (P[e.b].x + P[e.b].w / 2 - P[e.a].x - P[e.a].w / 2) + dy * (P[e.b].y + P[e.b].h / 2 - P[e.a].y - P[e.a].h / 2) <= 0;
-      let covered = 0;
-      if (e.label) covered = Math.min(dx ? (e.label.w * len) / Math.abs(dx) : 1e9, dy ? (e.label.h * len) / Math.abs(dy) : 1e9);
-      const free = back ? 0 : len - covered;
-      if (free < 46) fault(200 + (46 - free) * 9, 1); else c += (free - 46) * 0.7;
+      const free = back ? 0 : labels[i] ? labels[i].free : len, needs = labels[i] ? labels[i].needs : HEAD;
+      if (free < needs) fault(200 + (needs - free) * 9, 1); else c += (free - needs) * 0.7;
       for (let j = 0; j < P.length; j++) if (j !== e.a && j !== e.b && touches(p, q, P[j], 9)) fault(420, 1);
       const l = labels[i];
       if (l) {

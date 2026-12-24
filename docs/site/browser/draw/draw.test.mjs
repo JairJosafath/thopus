@@ -77,11 +77,47 @@ test('a code card keeps its height beside something taller', async () => {
   assert.equal((await card({ layers: ['A', 'B', 'C', 'D'] })).height, (await card()).height);
 });
 
+test('a drawing of another one is faint but for what it lights', async () => {
+  const { faults, files } = await draw({ of: 'kit-steps', lit: ['Build', 'Check', 'extra'], below: [{ box: 'Extra' }], links: ['Check -> Extra'] });
+  assert.deepEqual(faults, []);
+  const { elements } = JSON.parse(files['test.excalidraw']);
+  const full = (e) => e.opacity === 100;
+  assert.deepEqual(elements.filter((e) => e.type === 'text' && full(e) && !/\d/.test(e.text)).map((e) => e.text).sort(), ['Build', 'Check', 'Extra']);
+  assert.equal(elements.filter((e) => e.type === 'arrow' && full(e)).length, 2, 'Build to Check, and Check to Extra');
+});
+for (const [what, source, fault] of [
+  ['another one that does not exist', { of: 'nothing' }, /has no such drawing/],
+  ['draw beside of', { of: 'kit-steps', draw: ['A'] }, /with "of" takes no "draw"/],
+  ['a light on nothing', { of: 'kit-steps', lit: ['Fly'] }, /lit names "fly"/],
+]) test(`refuses ${what}`, async () => assert.match((await draw(source)).faults.join('\n'), fault));
+
+test('a diff colours the lines that change', async () => {
+  const { files } = await draw({ draw: [{ code: '  a: 1\n- b: 2\n+ b: 3', diff: true }] });
+  const color = Object.fromEntries(JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => [e.text, e.strokeColor]));
+  assert.equal(new Set(['a:', '- b: 2', '+ b: 3'].map((t) => color[t])).size, 3, JSON.stringify(color));
+});
+
 test('a map has the same places each time, and none of them overlap', async () => {
   const source = { draw: [{ map: ['cart', 'order', 'stock', 'customer'], links: ['customer -> cart: fills', 'cart -> order: becomes', 'order -- stock: takes from'] }] };
   const [one, two] = [await draw(source), await draw(source)];
   assert.deepEqual(one.faults, []);
   assert.deepEqual(one.files, two.files);
+});
+
+test('the words on a link of a map leave its arrowhead free', async () => {
+  const { files } = await kit.draw(path.join(DRAWINGS, 'kit-map.yaml'));
+  const { elements } = JSON.parse(files['kit-map.excalidraw']);
+  const texts = elements.filter((e) => e.type === 'text');
+  const arrows = elements.filter((e) => e.type === 'arrow' && e.endArrowhead);
+  assert.ok(arrows.length > 5);
+  for (const a of arrows) {
+    const [dx, dy] = a.points.at(-1), len = Math.hypot(dx, dy);
+    for (let d = 0; d <= 30; d += 2) {
+      const [x, y] = [a.x + dx * (1 - d / len), a.y + dy * (1 - d / len)];
+      const on = texts.find((t) => x > t.x && x < t.x + t.width && y > t.y && y < t.y + t.height);
+      assert.equal(on?.text, undefined, `${d} px before the head`);
+    }
+  }
 });
 
 test('a legend names the roles that are drawn', async () => {

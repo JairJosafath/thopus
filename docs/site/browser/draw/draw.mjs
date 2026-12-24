@@ -87,11 +87,16 @@ export async function open() {
       const name = path.basename(file, '.yaml'), text = fs.readFileSync(file);
       let source;
       try { source = parse(text.toString()); } catch (e) { return { faults: [e.message.split('\n')[0]] }; }
-      const { faults, out, alt, words, used } = await page.evaluate(([s, l, i]) => window.kit.draw(s, l, i), [source, logos, icons]);
+      const of = source?.of === undefined ? null : path.join(DRAWINGS, `${path.basename(String(source.of))}.yaml`);
+      const under = of && fs.existsSync(of) ? fs.readFileSync(of) : null;
+      let base = null;
+      try { base = under && parse(under.toString()); } catch (e) { return { faults: [`${source.of}.yaml: ${e.message.split('\n')[0]}`] }; }
+      const { faults, out, alt, words, used } = await page.evaluate(([s, b, l, i]) => window.kit.draw(s, b, l, i), [source, base, logos, icons]);
       if (faults.length) return { faults, out };
       const made = Object.keys(PARTS).filter((k) => out[k]);
       const art = [...new Set(used)].sort();
-      const stamp = { drawing: name, source: sha(text), kit, look: shaOf(statics, art), self: '', files: ['.excalidraw', ...made.map((k) => PARTS[k])], art };
+      const from = under ? { of: path.basename(of, '.yaml'), source: sha(sha(text) + sha(under)) } : { source: sha(text) };
+      const stamp = { drawing: name, ...from, kit, look: shaOf(statics, art), self: '', files: ['.excalidraw', ...made.map((k) => PARTS[k])], art };
       const files = {};
       for (const k of made) files[name + PARTS[k]] = sign(out[k].replace(/<metadata(\/>|>\s*<\/metadata>)/, '<metadata>{@STAMP@}</metadata>'), stamp) + '\n';
       files[`${name}.excalidraw`] = sign(JSON.stringify(out.scene, null, 1).replace(/^\{/, '{"thopus": {@STAMP@},'), stamp) + '\n';
