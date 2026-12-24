@@ -14,7 +14,8 @@ pages:
     description: Short answers to what people ask before and after they install.
     type: reference
   - source: docs/help/support.md
-    limit: 400
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 550
     menu: Questions and support
     description: Short answers, what to send with a report, and how to report a security problem.
     type: reference

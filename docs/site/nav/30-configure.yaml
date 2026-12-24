@@ -5,7 +5,8 @@ description: >-
   pages take one subject each.
 pages:
   - source: docs/concepts/configure-it.md
-    limit: 600
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 650
     menu: Configuration
     description: How to change a setting, by example, and a table of all of them.
     slug: configuration
@@ -19,7 +20,8 @@ pages:
     type: how-to
     search: [approve, approval]
   - source: docs/guides/models.md
-    limit: 600
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 650
     menu: Models
     description: Change the model of a role or of some issues, host your own, and add a verifier.
     url: guides/models
@@ -30,7 +32,8 @@ pages:
     url: guides/agents
     type: how-to
   - source: docs/operate/cost.md
-    limit: 450
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 500
     menu: Cost
     description: Limit what an attempt may cost, get an alert, and see what you spent.
     url: operate/cost
@@ -48,7 +51,8 @@ pages:
     url: guides/better-results
     type: how-to
   - source: docs/getting-started/schedules.md
-    limit: 350
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 400
     menu: Schedules
     description: File an issue on a timer, and choose when releases go out.
     url: guides/schedules
@@ -66,7 +70,8 @@ pages:
     url: guides/benchmarks
     type: how-to
   - source: docs/external-agents.md
-    limit: 500
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 650
     menu: Your own Claude Code
     description: Let the Claude Code on your laptop take an issue, and thopus review it.
     url: guides/external-agents

@@ -35,7 +35,8 @@ pages:
         url: install/credentials
         type: how-to
       - source: docs/getting-started/dedicated.md
-        limit: 950
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 1100
         menu: Production install
         description: A team install with TLS, single sign-on, two operators and backups.
         url: install/production
@@ -46,13 +47,15 @@ pages:
         url: install/verify
         type: how-to
       - source: docs/install/upgrade.md
-        limit: 600
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 850
         menu: Upgrade and roll back
         description: Move to a new release, change a setting, or go back.
         url: install/upgrade
         type: how-to
       - source: docs/install/uninstall.md
-        limit: 450
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 550
         menu: Uninstall
         description: What helm uninstall removes, what it leaves, and how to remove the rest.
         url: install/uninstall
@@ -71,7 +74,8 @@ pages:
         url: operate/operations
         type: how-to
       - source: docs/operate/access.md
-        limit: 700
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 800
         menu: Access and single sign-on
         description: Let people sign in to the UI and Gitea with one account, and decide who may act.
         url: operate/access
@@ -91,7 +95,8 @@ pages:
         url: operate/monitoring
         type: how-to
       - source: docs/operate/backup.md
-        limit: 550
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 650
         menu: Backup and restore
         description: Copy an install while it runs, and bring it back on a new cluster.
         url: operate/backup

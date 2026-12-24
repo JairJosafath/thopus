@@ -25,13 +25,15 @@ pages:
     description: Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
     type: how-to
   - source: docs/getting-started/problems.md
-    limit: 600
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 650
     menu: Build your first app
     description: Describe an app in a few sentences, let agents build it, run it, and ask for a change.
     url: get-started/first-problem
     type: tutorial
   - source: docs/guides/ui.md
-    limit: 350
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 400
     menu: Tour of the UI
     description: What each screen of the web UI is for, and where you approve, ask and pause.
     url: guides/ui
@@ -44,7 +46,8 @@ pages:
       [Write a good issue](docs/guides/write-issues.md): it decides most of what you get back.
     pages:
       - source: docs/guides/write-issues.md
-        limit: 450
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 500
         menu: Write a good issue
         description: What a Crew needs in an issue, with weak and strong examples side by side.
         url: guides/write-issues
@@ -62,7 +65,8 @@ pages:
         url: guides/autopilot
         type: how-to
       - source: docs/adopt.md
-        limit: 600
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 650
         menu: Bring your own repository
         description: Put a Crew on a repository you already have, with its own CI.
         url: guides/adopt
@@ -74,7 +78,8 @@ pages:
         url: guides/recipe-first-month
         type: how-to
       - source: docs/getting-started/first-app.md
-        limit: 400
+        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+        limit: 500
         menu: Build an app by hand
         description: Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
         type: tutorial
