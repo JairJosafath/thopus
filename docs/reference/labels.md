@@ -42,7 +42,7 @@ Your own labels work in `routes` and rules.
 | `kind/release` | Sets the version and writes the changelog. You may file one |
 | `kind/schedule` | Came from a [schedule](../getting-started/schedules.md) |
 | `kind/bump` | Moves to a new release of a part that it bundles |
-| `kind/onboarding` | First one on an [adopted repository](../adopt.md) |
+| `kind/onboarding` | Writes `AGENTS.md` in an [adopted repository](../adopt.md) |
 | `kind/by-hand` | No agent can check it: it's yours |
 | `kind/improvement` | Proposed by a [Scorer](../guides/benchmarks.md#have-it-propose-a-fix) |
 | `source/monitor` | Came from an [alert](../alerts.md) or an unwell deploy |

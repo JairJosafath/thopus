@@ -145,7 +145,7 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | A `runs-on: image` job waits | Projects have none: [register one](../operate/gitea.md#build-container-images) |
 | Out of space or killed for memory | Free node disk, or raise `runners.<label>.resources` |
 | CI can't fetch after giving Gitea an address | It isn't public ([what you need](../operate/gitea.md#what-you-need)) |
-| GitProvider `Events` stays `Registered` after a push | Messages don't arrive; polling still works. Allow the operator's `--git-events-url` host in Gitea's `ALLOWED_HOST_LIST`; own Gitea: [git events](../../dist/chart/README.md#git-events) |
+| GitProvider `Events` stays `Registered` after a push | Messages don't arrive; polling still works. `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the operator's `--git-events-url`. Own Gitea: [`gitEvents.url` and `gitEvents.from`](../../dist/chart/README.md#git-events) |
 | Gitea's pod `Pending`, all stopped | [Its node or volume is gone](../operate/node-loss.md) |
 
 ## Upgrading and uninstalling
