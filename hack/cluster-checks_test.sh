@@ -43,6 +43,8 @@ cat >"$T/bin/curl" <<'SH'
 #!/usr/bin/env bash
 echo "curl $*" >>"$T/calls"
 case "$*" in *127.0.0.1:*) exec "$REAL_CURL" "$@" ;; esac
+# As curl does, read all of it, or its writer dies of a closed pipe.
+case " $* " in *" -K - "*) trap 'cat >/dev/null' EXIT ;; esac
 [ ! -x "$T/curl.sh" ] || . "$T/curl.sh"
 SH
 chmod +x "$T/bin/"*
