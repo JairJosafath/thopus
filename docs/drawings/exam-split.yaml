@@ -1,0 +1,30 @@
+alt: >-
+  A change that touches the CI workflow is split in two. The workflow goes first, alone:
+  its own checks and review, then thopus merges it, and no person is asked. The feature waits
+  for that, and then has its checks, its review, and your approval if a rule asks for it.
+draw:
+  - {box: One change, id: change, role: agent, icon: claude-code, text: Reorder needs a new job in the CI workflow.}
+  - row:
+      - group: First, the workflow
+        id: first
+        role: operator
+        icon: lock
+        column:
+          - {box: Checks and reviewer, id: c1, role: agent, icon: review, text: Judge the workflow alone.}
+          - {box: Merge, id: m1, role: operator, icon: merge, text: No person is asked.}
+      - group: Then, the feature
+        id: then
+        role: git
+        icon: pr
+        column:
+          - {box: Checks and reviewer, id: c2, role: agent, icon: review, text: Judge the feature.}
+          - {box: You, role: you, icon: person, text: Only if a rule asks.}
+          - {box: Merge, id: m2, role: operator, icon: merge}
+    gap: 110
+links:
+  - change -> first
+  - {change -> then: "", only: wide}
+  - c1 -> m1
+  - {first -> then: merged}
+  - c2 -> You
+  - You -> m2
