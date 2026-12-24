@@ -49,7 +49,8 @@ made up.
 ## Drawings
 
 [Drawings and logos](drawings.md) says how to make one. It holds one idea, at most nine boxes, all connected,
-and 110 words; aim for 60. It fits one phone screen. Labels are nouns. Settings, comparisons and lists are
+and 110 words; aim for 60. It fits one phone screen, where it may drop detail,
+never the idea. Labels are nouns. Settings, comparisons and lists are
 tables, not drawings. A caption is a legend, or says where the data is from. In a drawing a product has its
 logo, with its name; in running text the name is enough. A role colours the edge of a box; a
 filled box is what the drawing is about. Colours mean the same everywhere:

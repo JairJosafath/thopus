@@ -28,10 +28,13 @@ phone:
       role: fence
       text: "No push to main, no merge."
       column:
-        - {box: Issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
-        - {box: Domain, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
-        - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
-        - {box: Project notes, id: notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+        - column:
+            - {box: Issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+            - {box: Domain, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+        - column:
+            - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+            - {box: Project notes, id: notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+      gap: 72
   links:
     - Issue -> Domain: wins over
     - rules -> notes: wins over

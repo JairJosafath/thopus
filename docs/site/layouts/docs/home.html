@@ -14,7 +14,6 @@
       {{ partial "picture.html" . }}
       {{- end }}
       <div>
-      <p class="landing-proof">{{ $landing.proof }}{{ range $landing.proven }} <a href="{{ relURL .url }}">{{ .title }}</a>.{{ end }}</p>
       <div class="landing-try">
         <div class="hextra-code-block hx:relative hx:group/code">
           {{ partial "components/codeblock" (dict "lang" "sh" "content" (strings.TrimSpace $landing.command)) }}
@@ -22,6 +21,7 @@
         </div>
         <p>{{ $landing.note | markdownify }}</p>
       </div>
+      <p class="landing-proof">{{ $landing.proof }}{{ range $landing.proven }} <a href="{{ relURL .url }}">{{ .title }}</a>.{{ end }}</p>
       </div>
     </section>
     <ul class="landing-cards">
