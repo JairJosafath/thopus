@@ -1,0 +1,67 @@
+alt: >-
+  What an agent can reach from its sandbox, with numbers for seven risks. Inside are the issue
+  (2), the agent and its limits on time and rounds (5). Open are the public web (3), branches of
+  one repository, and the model proxy, which holds the key. Only thopus merges to main (1), and
+  protected files go separately (4). The cluster's API and four private ranges are refused (6).
+  Other people on the install can start agents too, with no wall between them (7).
+draw:
+  - row:
+      - group: Sandbox, one for each run
+        id: sandbox
+        icon: kubernetes
+        role: api
+        column:
+          - {box: Issue, number: 2, role: git, icon: issue, text: "A goal, not an order."}
+          - {box: Agent, role: agent, icon: claude-code, text: Has no cluster credential.}
+          - {box: Limits, number: 5, role: operator, icon: time, text: Time and rounds.}
+      - column:
+          - {box: Public web, number: 3, id: web, role: plain, icon: web, text: Open over HTTPS.}
+          - group: One repository
+            id: repo
+            icon: gitea
+            role: git
+            row:
+              - {box: main, number: 1, role: operator, icon: merge, text: Only thopus merges.}
+              - {box: Protected files, number: 4, id: files, role: operator, icon: lock, text: Go separately.}
+          - {box: Model proxy, id: proxy, role: operator, icon: secret, text: Holds the shared key.}
+          - {box: Cluster API and private network, number: 6, id: private, role: fence, icon: no, text: Four address ranges are shut.}
+        grow: 1.9
+    gap: 130
+  - {box: Other people on this install, number: 7, id: people, role: fence, icon: people, text: "No wall between them. They share the cluster and the model key."}
+links:
+  - people -> sandbox: start agents
+  - sandbox -> web
+  - sandbox -> repo: branches only
+  - sandbox -> proxy
+  - {sandbox -> private: refused, style: dashed, role: fence}
+phone:
+  draw:
+    - {box: Other people here, number: 7, id: people, role: fence, icon: people, text: No wall between them.}
+    - group: "Sandbox, one for each run"
+      id: sandbox
+      icon: kubernetes
+      role: api
+      column:
+        - {box: Agent, role: agent, icon: claude-code}
+        - row:
+            - {box: Issue, number: 2, role: git, icon: issue}
+            - {box: Limits, number: 5, role: operator, icon: time}
+    - group: Open to it
+      id: open
+      role: git
+      column:
+        - {box: Public web, number: 3, id: web, role: plain, icon: web}
+        - {box: Branches of one repository, id: repo, role: git, icon: gitea}
+        - {box: Model proxy with the key, id: proxy, role: operator, icon: secret}
+      gap: 10
+    - group: Shut to it
+      id: shut
+      role: fence
+      column:
+        - {box: Merging to main, number: 1, id: main, role: operator, icon: merge}
+        - {box: Protected files, number: 4, id: files, role: operator, icon: lock}
+        - {box: Private network, number: 6, id: private, role: fence, icon: no}
+      gap: 10
+  links:
+    - people -> sandbox
+    - sandbox -> open

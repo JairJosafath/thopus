@@ -1,0 +1,31 @@
+alt: >-
+  Three changes and one main. Change 14 merges first, so main moves. Change 15 takes the
+  new main in. Change 16 does too, and its implementer solves a conflict. The checks
+  run again on both before thopus merges them.
+draw:
+  - row:
+      - {box: Change 14, role: agent, icon: pr, text: Merges first.}
+      - {box: main, role: git, icon: gitea, text: Has moved.}
+      - column:
+          - {box: Change 15, role: agent, icon: pr, text: Takes main in.}
+          - {box: Change 16, role: agent, icon: pr, text: "Conflict: its implementer solves it."}
+        grow: 1.5
+      - {box: Checks, role: git, icon: ci, text: Run again.}
+      - {box: Merge, role: operator, icon: merge, text: By thopus.}
+    gap: 40
+links:
+  - Change 14 -> main
+  - main -> Change 15
+  - main -> Change 16
+  - Change 15 -> Checks
+  - Change 16 -> Checks
+  - Checks -> Merge
+phone:
+  draw:
+    - {box: Change 14, role: agent, icon: pr, text: Merges first.}
+    - {box: main, role: git, icon: gitea, text: Has moved.}
+    - row:
+        - {box: Change 15, role: agent, icon: pr, text: Takes main in.}
+        - {box: Change 16, role: agent, icon: pr, text: Solves a conflict.}
+    - {box: Checks, role: git, icon: ci, text: Run again.}
+    - {box: Merge, role: operator, icon: merge, text: By thopus.}

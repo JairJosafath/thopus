@@ -187,7 +187,7 @@ these rules:
 
 ## Next steps
 
-- [Who approves](../concepts/crews.md#who-approves): every approval in the life
+- [Who approves](../concepts/change.md): every approval in the life
   of a change.
 - [Schedule recurring work](schedules.md): now that you know what may merge.
 - [Connect Slack](../chat-slack.md) or [Matrix](../guides/matrix.md): approve from

@@ -113,7 +113,7 @@ kubectl -n webshop get gitprovider,secret,c4catalog,agents
 
 (`c4` in a name is left from what the project was called before.)
 
-Four of the [Agents](concepts/crews.md#three-words), `planner`, `designer`,
+Four of the [Agents](concepts/crews.md), `planner`, `designer`,
 `implementer` and `reviewer`, need the credential of step 2. The fifth,
 `stand-in`, follows a script and needs none.
 

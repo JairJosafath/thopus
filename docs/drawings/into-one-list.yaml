@@ -1,0 +1,54 @@
+alt: >-
+  Where a crew's issues come from. An issue from you or the planner, from a schedule, or from
+  a new release of a part is ready at once. An alert or a failed deploy, and a reviewer's
+  remark, become a proposed issue, which waits until it is accepted. The crew builds only
+  what is ready.
+draw:
+  - row:
+      - column:
+          - {box: You or the planner, id: you, role: you, icon: person}
+          - {box: A schedule, id: clock, role: operator, icon: time}
+          - {box: A part's release, id: release, role: git, icon: tag}
+        gap: 14
+        grow: 1.4
+      - {box: status/ready, id: ready, role: git, icon: gitea, text: Agents may start.}
+      - {box: Crew, role: agent, icon: claude-code, text: Builds it.}
+    gap: 60
+  - row:
+      - column:
+          - {box: An alert or failed deploy, id: alert, role: fence, icon: alert}
+          - {box: A reviewer's remark, id: remark, role: agent, icon: review}
+        gap: 14
+        grow: 1.4
+      - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Waits until it is accepted.}
+      - {text: "", id: none}
+    gap: 60
+links:
+  - you -> ready
+  - clock -> ready
+  - release -> ready
+  - ready -> Crew
+  - alert -> proposed
+  - remark -> proposed
+  - {proposed -> ready: accepted, role: you}
+phone:
+  draw:
+    - group: From
+      id: open
+      role: git
+      column:
+        - {box: You or the planner, id: you, role: you, icon: person}
+        - {box: A schedule, id: clock, role: operator, icon: time}
+        - {box: A part's release, id: release, role: git, icon: tag}
+    - {box: status/ready, id: ready, role: git, icon: gitea, text: Agents may start.}
+    - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Waits until it is accepted.}
+    - group: From
+      id: shut
+      role: you
+      column:
+        - {box: An alert or failed deploy, id: alert, role: fence, icon: alert}
+        - {box: A reviewer's remark, id: remark, role: agent, icon: review}
+  links:
+    - open -> ready
+    - {proposed -> ready: accepted, role: you}
+    - shut -> proposed
