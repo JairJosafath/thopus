@@ -268,12 +268,24 @@ func (h *Host) NoGroupHooks() {
 	h.groupHooksOff = true
 }
 
-// NoProjectTokens makes the instance refuse project access tokens, as
-// gitlab.com's free tier does.
+// NoProjectTokens makes the instance refuse to make project access tokens,
+// as gitlab.com's free tier does.
 func (h *Host) NoProjectTokens() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.projectTokensOff = true
+}
+
+// RefuseProjectTokens makes the instance refuse to make project access
+// tokens for the projects of group, or, with refuse false, make them again:
+// a group whose settings or plan allow none.
+func (h *Host) RefuseProjectTokens(group string, refuse bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.projectTokensRefused == nil {
+		h.projectTokensRefused = map[string]bool{}
+	}
+	h.projectTokensRefused[group] = refuse
 }
 
 func pipelineStatus(jobs []*hostJob) string {
@@ -368,8 +380,11 @@ func (h *Host) accessTokens(w http.ResponseWriter, r *http.Request, p *hostProje
 		reply(w, http.StatusForbidden, msg("403 Forbidden"))
 		return
 	}
-	if h.projectTokensOff {
-		reply(w, http.StatusNotFound, msg("404 Not Found"))
+	// ResourceAccessTokens::CreateService's refusal, which the API answers
+	// with bad_request!, not a 403 (#685).
+	if r.Method == http.MethodPost && (h.projectTokensOff || h.projectTokensRefused[p.namespace]) {
+		reply(w, http.StatusBadRequest,
+			msg("400 Bad request - User does not have permission to create project access token"))
 		return
 	}
 	tokenJSON := func(t *projectToken) map[string]any {

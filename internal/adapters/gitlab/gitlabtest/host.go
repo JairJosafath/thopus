@@ -84,6 +84,8 @@ type Host struct {
 	outbox           []delivery
 	groupHooksOff    bool
 	projectTokensOff bool
+	// projectTokensRefused are the groups it refuses them for.
+	projectTokensRefused map[string]bool
 	// registry is the container registry's host, "" for none.
 	registry string
 }

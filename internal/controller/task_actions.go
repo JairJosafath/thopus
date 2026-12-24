@@ -294,8 +294,7 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *factoryv1beta1.Tas
 	// such as GitHub with a token and no App, starts no run: a person's
 	// token never reaches a sandbox. The GitProvider's AgentAccess says so too.
 	if available, reason, message := ports.AgentAccessState(provider); !available {
-		r.progress(task, status, metav1.ConditionFalse, reason, fmt.Sprintf("GitProvider %s gives agents no "+
-			"credential, so no run starts: %s", unit.Spec.GitProviderRef.Name, message))
+		r.noAgentAccess(task, status, unit, reason, message)
 		return nil, ctrl.Result{RequeueAfter: r.secretRecheck()}, nil
 	}
 	// Bring the Git host's rules up to date before an agent gets access: older
@@ -310,6 +309,12 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *factoryv1beta1.Tas
 		return nil, ctrl.Result{}, err
 	}
 	gitSecret, err := r.ensureAgentGit(ctx, unit, provider, repo)
+	// A host may refuse only when it is asked, such as a GitLab that makes no
+	// project access tokens: the Task says so too (#685).
+	if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
+		r.noAgentAccess(task, status, unit, refused.Reason, refused.Message)
+		return nil, ctrl.Result{RequeueAfter: tokenRenewRetry}, nil
+	}
 	if err != nil {
 		return nil, ctrl.Result{}, err
 	}
@@ -334,6 +339,14 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *factoryv1beta1.Tas
 		in.labels = issue.Labels
 	}
 	return in, ctrl.Result{}, nil
+}
+
+// noAgentAccess says in the Task's status that its Unit's GitProvider gives
+// agents no credential, and why, in the adapter's words, which name no token.
+func (r *TaskReconciler) noAgentAccess(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, reason, message string) {
+	r.progress(task, status, metav1.ConditionFalse, reason, fmt.Sprintf("GitProvider %s gives agents no "+
+		"credential, so no run starts: %s", unit.Spec.GitProviderRef.Name, message))
 }
 
 // sandboxRunOf is what the Sandbox named name for a run of role on the

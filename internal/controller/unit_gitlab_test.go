@@ -22,6 +22,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -132,6 +133,45 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 			g.Expect(history).To(HaveLen(1), "nothing pushed")
 			g.Expect(gitlabHostFake.MergeRequests(ns+"/orders-api")).To(BeZero(), "no merge request opened")
 		}, 3*time.Second, 200*time.Millisecond).Should(Succeed())
+	})
+
+	It("says in a Task's status that GitLab refuses the agents' project access token, and starts it once it doesn't (#685)", func() {
+		ns := newProjectNamespace()
+		provider := gitlabProvider(ns)
+		gitlabHostFake.RefuseProjectTokens(ns, true)
+		service := factoryv1beta1.UnitTypeService
+		unit := newUnit(ns, "orders-api", "webshop-core", service)
+		unit.Spec.GitProviderRef = factoryv1beta1.LocalRef{Name: "gitlab"}
+		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
+		mustCreate(provider, newStandard(ns, "python-strict", "python-fastapi"),
+			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
+				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)},
+			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
+				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
+			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
+			newHandProblem(ns, "webshop-core"), unit)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
+
+		Eventually(func(g Gomega) {
+			cond := condition(getTask(g, ns, "add-crop").Status.Conditions, ConditionProgressing)
+			g.Expect(cond).NotTo(BeNil())
+			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
+			g.Expect(cond.Reason).To(Equal(gitlab.ReasonNeedsProjectAccessTokens))
+			g.Expect(cond.Message).To(And(ContainSubstring("GitProvider gitlab gives agents no credential"),
+				ContainSubstring("project access token for "+ns+"/orders-api"),
+				Not(ContainSubstring(gitlabHostToken))))
+		}).Should(Succeed())
+		Expect(k8sClient.Get(ctx, key(ns, agentGitSecret("orders-api")), &corev1.Secret{})).
+			To(Satisfy(apierrors.IsNotFound), "no agent Git Secret is made")
+
+		gitlabHostFake.RefuseProjectTokens(ns, false)
+		task := getTask(Default, ns, "add-crop")
+		Expect(patch(task, func() {
+			task.Annotations = map[string]string{"test.thopus.io/poke": "token"}
+		})).To(Succeed())
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 	})
 
 	It("is a kind the CRD takes, and bitbucket is not", func() {
