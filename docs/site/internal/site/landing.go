@@ -19,7 +19,6 @@ package site
 import (
 	"bytes"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,16 +37,20 @@ type landing struct {
 	Command     string `yaml:"command"`
 	CommandNote string `yaml:"command_note"`
 	Cards       []lead `yaml:"cards"`
-	Picture     struct {
-		Title  string `yaml:"title"`
-		Text   string `yaml:"text"`
-		Source string `yaml:"source"`
-		Alt    string `yaml:"alt"`
-	} `yaml:"picture"`
-	Tiles struct {
+	Picture     shot   `yaml:"picture"`
+	Tiles       struct {
 		Title string `yaml:"title"`
 		Items []lead `yaml:"items"`
 	} `yaml:"tiles"`
+}
+
+// shot is the picture and what stands with it.
+type shot struct {
+	Title   string `yaml:"title" json:"title"`
+	Text    string `yaml:"text" json:"text"`
+	Source  string `yaml:"source" json:"-"`
+	Alt     string `yaml:"alt" json:"alt"`
+	Caption string `yaml:"caption" json:"caption"`
 }
 
 // lead is a card or a tile.
@@ -58,13 +61,12 @@ type lead struct {
 	Planned bool   `yaml:"planned"`
 }
 
-// card is a lead whose page the version has, or the picture.
+// card is a lead whose page the version has.
 type card struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
 	URL   string `json:"url"`
-	Alt   string `json:"alt,omitempty"` // the picture's
-	Key   string `json:"-"`             // how the Markdown of the page links to it
+	Key   string `json:"-"` // how the Markdown of the page links to it
 }
 
 func readLanding(siteDir string) (landing, error) {
@@ -82,9 +84,10 @@ func readLanding(siteDir string) (landing, error) {
 }
 
 // forVersion is the landing page's data for the version whose pages are set,
-// and the same as Markdown. Release is the address of the version's files.
-// What it wants and the version lacks is a problem of the set.
-func (l landing) forVersion(set *content.Set, files fs.FS, release string) (data map[string]any, body string) {
+// and the same as Markdown. Release is the address of the version's files, and
+// shown the picture, nil when there is none. What it wants and the version
+// lacks is a problem of the set.
+func (l landing) forVersion(set *content.Set, release string, shown *picture) (data map[string]any, body string) {
 	where := "docs/site/" + landingFile
 	leads := func(items []lead) (out []card) {
 		for _, item := range items {
@@ -116,12 +119,17 @@ func (l landing) forVersion(set *content.Set, files fs.FS, release string) (data
 		}
 	}
 	list("Start here", cards)
-	if _, err := fs.Stat(files, l.Picture.Source); err == nil {
-		set.Images[l.Picture.Source] = true
-		data["picture"] = card{Title: l.Picture.Title, Text: l.Picture.Text, URL: imageURL(l.Picture.Source), Alt: l.Picture.Alt}
-		fmt.Fprintf(&md, "\n## %s\n\n%s\n\n%s\n", l.Picture.Title, l.Picture.Text, l.Picture.Alt)
+	if p := l.Picture; shown != nil {
+		data["picture"] = struct {
+			shot
+			picture
+		}{p, *shown}
+		fmt.Fprintf(&md, "\n## %s\n\n%s\n\n%s\n", p.Title, p.Text, p.Alt)
+		if p.Caption != "" {
+			fmt.Fprintf(&md, "\n%s\n", p.Caption)
+		}
 	} else {
-		set.Problems = append(set.Problems, content.Problem{Where: where, What: l.Picture.Source + " does not exist"})
+		set.Problems = append(set.Problems, content.Problem{Where: where, What: p.Source + " does not exist"})
 	}
 	list(l.Tiles.Title, tiles)
 	return data, md.String()

@@ -3,7 +3,7 @@
 <!-- Made from what the command prints: change it there, then run `go run . commands` in docs/site. -->
 
 `run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are:
-[Adopt a repository](../../adopt.md) and [See what the install costs](../../operate/cost.md) use them.
+[Adopt a repository](../../adopt.md) and [Control cost](../../operate/cost.md) use them.
 `THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of
 `-actor` and `-summary`.
 
@@ -63,7 +63,7 @@ One line about the work
 
 ```text
 thopus-session adopt reads a repository you already have and proposes the model
-that has the factory adopt it (docs/plans/done/adopt-existing.md). It applies
+that has the factory adopt it. It applies
 nothing and talks to no cluster.
 
 Usage:
@@ -117,7 +117,7 @@ Write .thopus.yaml into the clone, for you to commit and push to main
 
 ```text
 thopus-session report writes the factory's numbers over a period as one page and
-one JSON document (docs/plans/results-report.md): the Tasks that merged and
+one JSON document: the Tasks that merged and
 failed, who wrote the code, how long a merged Task took and what it cost, and
 what the Scorers found. It reads the Tasks and Units of the cluster your
 kubeconfig names, and changes nothing there. Without --namespace that is one
@@ -132,7 +132,7 @@ it, so give that report's "to" as --from and no Task is counted twice:
 
   thopus-session report --name v0.5.0 --from 2026-10-06T12:00:00Z --to 2026-11-05T12:00:00Z
 
-The cost per merged Task is set beside the period before's (#290): the
+The cost per merged Task is set beside the period before's: the
 report in --dir whose "to" is this one's --from, which is the report before
 when each takes the one before's "to" as its --from. With no such report
 there, the period before runs from the first Task; a report with no --from
@@ -143,8 +143,8 @@ began work after it:
   thopus-session report --name v0.6.0 --from 2026-11-05T12:00:00Z \
     --split-at 2026-11-20T09:00:00Z --split-name "Standard go-service v2.1.0"
 
-With --usage it adds what the install used over the period, for its cost
-(docs/plans/hosted-dedicated.md, decision 9): the nodes' hours by instance
+With --usage it adds what the install used over the period, for its cost:
+the nodes' hours by instance
 type, the baseline the release's pods request, the agents' sandbox hours from
 the Tasks' runs, the CI runners' pod hours and the volumes' GiB. It reads the
 nodes, pods, persistent volumes and Services of the whole cluster too. With

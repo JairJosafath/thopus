@@ -1,2 +1,5 @@
-<a href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>
+{{- /* A picture in a link of its own leads there, and not to its file. */ -}}
+{{- $text := .Text -}}
+{{- if in $text "<figure" }}{{ $text = delimit (findRE `<img[^>]*>` $text) "" | safeHTML }}{{ end -}}
+<a href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ $text }}</a>
 {{- /* Without the line's end, which would show as a space. */ -}}

@@ -202,9 +202,7 @@ describe('describeProblem', () => {
         ...problem('shop', ''),
         status: {
           phase: status === 'True' ? 'NeedsInput' : 'Planned',
-          conditions: [
-            { type: 'NeedsInput', status, reason: 'AgentMissing', message: 'Agent designer does not exist.' },
-          ],
+          conditions: [{ type: 'NeedsInput', status, reason: 'NotFound', message: 'Agent designer does not exist.' }],
         },
       }).needsInput
     expect(needs('True')).toBe('Agent designer does not exist.')

@@ -701,10 +701,22 @@ describe('deploys (#1163)', () => {
     expect(t).toContain('staging Deployed Degraded')
     expect(html).toContain('href="https://github.com/webshop-co/orders-staging/releases/tag/v0.2.0"')
     expect(t).toContain('prod Waiting Healthy')
-    expect(t).toContain('Runs v0.1.0 Wanted v0.2.0 After staging Approved v0.1.0')
+    expect(t).toContain('Runs v0.1.0 Wanted v0.2.0 Approved v0.1.0')
     expect(t).toContain('v0.2.0 waits for a person’s approval to ship to prod. To approve it, run:')
     expect(html).toContain('/spec/deploy/1/approved')
     expect(html).not.toContain('Approve v0.2.0')
+  })
+
+  it('says which target a deploy comes after', () => {
+    const story = demoStory(NOW)
+    const orders = story.units.find((u) => u.metadata.name === 'orders-api')!
+    orders.spec.deploy![1].after = 'staging'
+    const message = 'v0.2.0 waits for staging to run it healthy (it is degraded) before it ships to prod'
+    Object.assign(orders.status!.deploys![1], { reason: 'WaitingForPrevious', message })
+    const t = text(page('Unit', 'orders-api', story))
+    expect(t).toContain('Runs v0.1.0 Wanted v0.2.0 After staging Approved v0.1.0')
+    expect(t).toContain(message)
+    expect(t).not.toContain('To approve it, run:')
   })
 
   it('offers the approval as a button with actions on', () => {

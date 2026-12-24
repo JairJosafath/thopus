@@ -50,7 +50,7 @@ type Writer struct {
 // Markdown is the text of a comment, without its comment marks, as Markdown.
 func (w *Writer) Markdown(text string) string {
 	var out []string
-	lines := strings.Split(strings.TrimRight(text, " \n"), "\n")
+	lines := strings.Split(strings.TrimRight(ForReaders(text), " \n"), "\n")
 	for i := 0; i < len(lines); {
 		switch {
 		case strings.TrimSpace(lines[i]) == "":
@@ -80,6 +80,30 @@ func (w *Writer) Markdown(text string) string {
 		}
 	}
 	return strings.Join(out, "\n\n")
+}
+
+// origin is where a comment came from, for who works on the code: a plan, with
+// the step or the decision, or an issue.
+const origin = `(?:docs/plans/[\w./-]+(?:,\s+(?:decisions?|steps?|"[^"]*"|T\d+)[^();]*)?|#\d+)`
+
+var (
+	onlyOrigin  = regexp.MustCompile(`(\s*)\(` + origin + `(?:[,;]\s+` + origin + `)*\)([.,:;]*)( ?)`)
+	firstOrigin = regexp.MustCompile(`\((?:` + origin + `[,;]\s+)+`)
+	lastOrigin  = regexp.MustCompile(`(?:[,;]\s+` + origin + `)+\)`)
+)
+
+// ForReaders is a comment without the plans and issues that it names between
+// brackets: "(docs/plans/x.md, step 2)", "(#12)". Who uses thopus has no use
+// for them.
+func ForReaders(text string) string {
+	text = onlyOrigin.ReplaceAllStringFunc(text, func(s string) string {
+		m := onlyOrigin.FindStringSubmatch(s)
+		if strings.Contains(m[1], "\n") {
+			return m[2] + m[1] // the line's end stays, so that no line grows by the next
+		}
+		return m[2] + m[3]
+	})
+	return lastOrigin.ReplaceAllString(firstOrigin.ReplaceAllString(text, "("), ")")
 }
 
 // startOfLine is what would make a list or a heading of a paragraph.
@@ -302,7 +326,7 @@ var end = regexp.MustCompile(`[^.]{2}\.(?: |$)`)
 // Sentence is the first sentence of a comment, as plain text. One that starts
 // with the name of the field keeps it.
 func Sentence(text string) string {
-	first, _, _ := strings.Cut(text, "\n\n")
+	first, _, _ := strings.Cut(ForReaders(text), "\n\n")
 	first = strings.Join(strings.Fields(first), " ")
 	if m := end.FindStringIndex(first); m != nil {
 		return strings.TrimSpace(first[:m[1]])

@@ -154,6 +154,7 @@ describe('the shell', () => {
     const href = (name) => about.getByRole('link', { name }).getAttribute('href')
     // The test build is unreleased, so main's docs and every release.
     assert.equal(await href('Release notes'), 'https://github.com/JairJosafath/thopus/releases')
+    assert.equal(await href('Documentation'), 'https://jairjosafath.github.io/thopus/')
     assert.match(await href(/The design/), /\/blob\/main\/docs\/design\.md$/)
     assert.equal(await href('The repository'), 'https://github.com/JairJosafath/thopus')
   })
@@ -267,7 +268,7 @@ describe('the shell', () => {
     assert.match(await page.title(), /^Crew orders-api · thopus$/)
     // Working, its Tasks, the places in use and its last release.
     assert.equal(await crew.locator('[aria-current="step"]').textContent(), 'Working')
-    await drawer.getByText('2 of 2 busy').waitFor({ timeout: 5000 })
+    await drawer.getByText('5 of 5 busy').waitFor({ timeout: 5000 })
     await crew.getByRole('tab', { name: 'Activity' }).click()
     await heading('Last release: v0.2.0').waitFor({ timeout: 5000 })
     await drawer.locator('dd', { hasText: /^succeeded Open the run/ }).waitFor({ timeout: 5000 })
@@ -295,7 +296,7 @@ describe('the shell', () => {
     })
     // Its history and its agent runs are its activity.
     await task.getByRole('tab', { name: /^Activity/ }).click()
-    await task.getByText('Failed, round 3 · RoundsExhausted').waitFor({ timeout: 5000 })
+    await task.getByText('Failed, round 3 · Failed').waitFor({ timeout: 5000 })
     // Three implement runs and the one review of round 1.
     await task.getByText('run 4', { exact: true }).waitFor({ timeout: 5000 })
     assert.equal(await task.getByText('run 5', { exact: true }).count(), 0)
@@ -367,6 +368,20 @@ describe('the shell', () => {
     assert.equal(await task.locator('[aria-current="step"]').textContent({ timeout: 10000 }), 'Implementing')
     await page.goBack()
     await heading('Work in progress').waitFor({ timeout: 10000 })
+  })
+
+  it('gives the board’s title its whole width on a phone, with the counts below it', async () => {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    try {
+      await phone.goto(`${base}/?area=agents&tab=work`)
+      const board = phone.locator('section.panel', { has: phone.locator('#work-board') })
+      const counts = await board.locator('.board-summary').boundingBox()
+      const caption = await board.locator('.panel-caption').boundingBox()
+      assert.ok(counts.y >= caption.y + caption.height, `counts at ${counts.y}, beside the caption`)
+      assert.ok(caption.width > 250, `the caption is ${caption.width} px wide`)
+    } finally {
+      await phone.close()
+    }
   })
 
   it('sends the retired Overview and Loop to the home that does their job, and lists neither (#576)', async () => {

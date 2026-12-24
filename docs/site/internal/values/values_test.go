@@ -17,6 +17,7 @@ limitations under the License.
 package values
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -67,6 +68,8 @@ func TestPage(t *testing.T) {
 	for _, want := range []string{
 		"| [`ui`](#ui) | The UI. |\n",
 		"\n## `nameOverride` {#nameoverride}\n\nDefault: *not set*\n\nThe name.\n",
+		"\n## `ui` {#ui}\n\nThe UI.\n\n| Value | What it is for |\n| --- | --- |\n| [`ui.enabled`](#ui-enabled) |  |\n| [`ui.port`](#ui-port) | The port of ui.host. |\n",
+		"\n## `slack` {#slack}\n\nOne nested value alone.\n\n### `slack.api` {#slack-api}\n",
 		"\n### `ui.enabled` {#ui-enabled}\n\nDefault: `true`\n",
 		"\n### `ui.port` {#ui-port}\n\nDefault: `8080`\n\nThe port of [`ui.host`](#ui-host).\n",
 		"\n### `ui.host` {#ui-host}\n\nDefault: *not set*. For example: `ui.example.com`\n\nWhere people reach it.\n",
@@ -79,6 +82,9 @@ func TestPage(t *testing.T) {
 		if !strings.Contains(pages[0].Body, want) {
 			t.Errorf("the page lacks\n%s", want)
 		}
+	}
+	if !slices.Equal(pages[0].Folded, []string{"ui"}) {
+		t.Errorf("folded are %q", pages[0].Folded)
 	}
 	if t.Failed() {
 		t.Log(pages[0].Body)

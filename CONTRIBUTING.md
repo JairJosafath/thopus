@@ -1,116 +1,116 @@
 # Contributing: from an issue to a merge
 
-thopus is built by people and by agents, under the same rules. This page takes
-you from an idea or a fork to a merged pull request. Everyone follows the
-[Code of Conduct](CODE_OF_CONDUCT.md); [GOVERNANCE.md](GOVERNANCE.md) says who
-decides what.
+You want to fix or add something in thopus itself. This page takes you from an issue to a merged pull
+request. People and agents follow the same rules, and everyone follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ask for something or report a problem
 
-[Open an issue](https://github.com/JairJosafath/thopus/issues/new/choose) with
-the form that fits: a bug, a feature or improvement, or a catalog template.
-Say what happened and what you expected, or what you want and why. You don't
-need to say how to build it: designing is our job. You are asked to explain
-only when what you want is unclear, and the issue says what happens to it.
+[Open an issue](https://github.com/JairJosafath/thopus/issues/new/choose) with the form that fits: a
+report from your install, a bug, a feature or a template. A question goes in the first of these; [Get
+help](docs/help/support.md) says what to send with it. Say what you want and why. How to build it is
+our job, and you are asked again only when what you want is unclear.
 
-Vulnerabilities go to [SECURITY.md](SECURITY.md), never to an issue.
+A vulnerability never goes into an issue: [SECURITY.md](SECURITY.md) says how to report one.
 
-Not sure whether thopus does what you need?
-[docs/comparison.md](docs/comparison.md) says what it does and doesn't do yet.
+## What you need
+
+- Linux, WSL or macOS with [Homebrew](https://brew.sh), and git. No Docker and no cluster.
+- An issue, so that the design is agreed before you write code. A typo or a broken link needs none.
+
+A bug you can reproduce, a page of these docs that is wrong, or a missing check in a template makes a
+good first change. The label `status/ready` means that an issue is decided; `status/proposed` means
+that it isn't yet, so ask there before you build it.
 
 ## Change something
 
-1. **Start from an issue.** Pick an open one, or file yours first, so the
-   design is agreed before the code is written. A typo or a broken link
-   needs no issue.
-2. **Fork and set up.** `./dev setup --lite` downloads Go, Node and the other
-   tools into `.dev/` in the checkout and needs no Docker and no cluster
-   ([DEVELOPMENT.md](DEVELOPMENT.md)). Linux, WSL and macOS (with
-   Homebrew) work; DEVELOPMENT.md says what doesn't run on a Mac.
-3. **Read the rules.** [AGENTS.md](AGENTS.md) is short and holds for people
-   too: the layering, the files that are generated and never edited, and
-   that [docs/design.md](docs/design.md) is the spec. Where code goes is in
-   [Project structure](docs/dev/structure.md), and how to change a kind or a
-   reconciler in [API types, controllers and logging](docs/dev/api-and-controllers.md).
-   A change in behaviour changes the design in the same pull request. Work that spans more than
-   one package starts with a short plan in `docs/plans/`.
-4. **Branch** from an up-to-date main: `<type>/<N>-<slug>`, such as
-   `fix/123-crew-stalls`.
-5. **Commit** as [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
-   with the issue: `fix(#123): a Crew with no reviewer says so`. The types
-   are `feat`, `fix`, `docs`, `test`, `chore`, `style` and `refactor`.
-   Before 1.0 a `feat` bumps the minor version and a `fix` the patch
-   ([ROADMAP.md](ROADMAP.md)).
-6. **Run `make check`** before you push. It regenerates the CRDs and the
-   DeepCopy code, formats, vets and lints, runs the unit and envtest suites,
-   validates the YAML and runs the UI's checks, each only when your change
-   can have broken it, and ends by saying what ran, what was skipped and
-   why. The workflows on your pull request run the same, partial against
-   main; only a release runs everything. No cluster is needed, and
-   nobody is asked to run one: `make e2e` is a maintainer's tool.
-   For a change under `docs/`, run `go run . check` in `docs/site` too: it
-   builds the docs site and fails on a broken link. A new guide needs a line
-   in `docs/site/nav/` ([how](docs/site/README.md)).
-7. **Open one small pull request to main per issue.** The template asks for
-   `Closes #N`, what changed, the evidence (the end of `make check`'s
-   output) and what you didn't test. Report honestly: a failed check or a
-   skipped step goes in the pull request, with the output.
+1. **Fork, clone and set up.** This downloads Go, Node and the other tools into `.dev/`, inside the
+   checkout ([Development environment](DEVELOPMENT.md)):
+
+   ```sh
+   ./dev setup --lite
+   ```
+
+2. **Read the rules** in [AGENTS.md](AGENTS.md). They are short and hold for people too: which files
+   are generated, which package may import what, and that [docs/design.md](docs/design.md) is the
+   spec. [Project structure](docs/dev/structure.md) says where code goes, and [API types, controllers
+   and logging](docs/dev/api-and-controllers.md) how to change a kind or a reconciler.
+   - A change in behaviour changes the design in the same pull request.
+   - Work that spans more than one package starts with a short plan in `docs/plans/`.
+3. **Branch** from an up-to-date main as `<type>/<N>-<slug>`, such as `fix/123-crew-stalls`.
+4. **Commit** as [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), with the
+   issue: `fix(#123): a Crew with no reviewer says so`. The types are `feat`, `fix`, `docs`, `test`,
+   `chore`, `style` and `refactor`. A `feat` makes the next release a minor one, a `fix` a patch.
+   `git commit -s` adds your [sign-off](#license).
+5. **Check it** before you push:
+
+   ```sh
+   ./dev run make check
+   ```
+
+   It runs only the steps that your change can have broken, and ends by saying what ran, what was
+   skipped and why. This is the end of a real run on a change to the docs and
+   their site. It was asked for every step but `test-hack`, and is cut here to four of them:
+
+   ```console
+   make check: passed. 278 files changed since origin/main (db2a8f24a922); [...]
+     lint                skipped  gta finds no Go package the change affects, and no linter configuration changed
+     doc-links           ran      2s; CONTRIBUTING.md changed, and 13 more of its inputs
+     ui-test             skipped  none of its inputs changed: ui/ and the CRDs
+     test                ran      37s; 2 of 55 packages, those the change since origin/main [...]
+   ```
+
+   For a change to the docs, also run `./dev run go -C docs/site run . check`: it finds a broken link
+   and a page that [the menu](docs/site/README.md) lacks. [Writing
+   style](docs/dev/writing.md) has the rules for the text.
+6. **Open one small pull request to main per issue.** The template asks for `Closes #N`, what
+   changed, the end of `make check`'s output and what you didn't test. A failed check or a skipped
+   step goes in there too.
 
 ## What happens to a pull request
 
-- The checks in [.github/required-checks](.github/required-checks) run. A
-  pull request from a fork waits for a maintainer to let its first run
-  start.
-- [CODEOWNERS](.github/CODEOWNERS) asks the owner for a review. We aim for a first
-  answer within 5 business days: approved, changes asked for with the
-  reason, or declined with the reason.
-- A change to the fence (what agents can reach and change; CODEOWNERS lists
-  the paths) is the owner's to approve, and takes longer.
-- It merges with a merge commit once the checks pass and it is approved.
-  Fixes ship as a patch release soon after ([ROADMAP.md](ROADMAP.md),
-  *Releases are a train*).
-- Its branch is deleted once it is merged (#118):
-  [Branch hygiene](.github/workflows/branch-hygiene.yml) deletes the head
-  branch of a pull request merged to main, and every Monday every branch
-  whose tip main already contains. Run by hand it only lists what that
-  sweep would delete, unless you untick `dry_run`. It keeps the default
-  branch, a protected branch, a fork's branch, the head and the base of an
-  open pull request, a branch with a commit main doesn't have and a branch
-  pushed to while it ran. A branch that matches a glob in the repository
-  variable `KEEP_BRANCHES` (`release/* dev`, empty by default) is never
-  deleted: put a long-lived branch that isn't protected there, or one you
-  pushed back. Its log names each deleted branch with its commit and the
-  `git push origin <sha>:refs/heads/<branch>` that brings it back; a branch
-  pushed before its first commit is in main too, goes with the sweep, and
-  comes back with its next push.
+- **Checks run:** those in [.github/required-checks](.github/required-checks), each partial against
+  main. Only a release runs everything. A maintainer has to let the first run from a fork start.
+- **The owner reviews it.** We aim for a first answer within 5 business days: approved, changes asked
+  for, or declined, each with the reason. A change to what agents can reach and change, which
+  [CODEOWNERS](.github/CODEOWNERS) lists path by path, takes longer.
+- **It merges** with a merge commit once the checks pass and it is approved. A fix ships as a patch
+  release soon after ([Releases](docs/dev/releases.md)).
+- **Its branch is deleted.** [Branch hygiene](.github/workflows/branch-hygiene.yml) says in its first
+  lines which branches stay, and its log has the command that brings one back.
 
 ## Tests and warnings
 
-- New behaviour comes with tests, and a fixed bug with the test that would
-  have caught it, naming the issue (`#123`) in the spec or table case. Test
-  each rule at the lowest tier that can see it ([AGENTS.md](AGENTS.md),
-  *Test the rules where they live*).
-- `make check` fails on a warning, so fix the warning instead of silencing
-  it; a `//nolint` says why on the same line.
-- [docs/openssf.md](docs/openssf.md) checks the project against the
-  OpenSSF Best Practices passing criteria.
+- New behaviour comes with tests. A fixed bug comes with the test that would have caught it, naming the
+  issue (`#123`). Test each rule at the lowest tier that can see it ([Tests](docs/dev/testenv.md)).
+- `make check` fails on a warning, so fix the warning instead of silencing it. A `//nolint` says why on
+  the same line.
+- Nobody is asked for a cluster. `make e2e` is a maintainer's tool.
+- [docs/openssf.md](docs/openssf.md) checks the project against the OpenSSF Best Practices passing
+  criteria.
 
 ## Agents
 
-An agent working an issue, in the factory's own Crew or in a session a person
-starts, follows this page and [AGENTS.md](AGENTS.md). Its commits say which
-agent wrote them, in a trailer. It never merges its own work on its own word,
-never touches a cluster, and never changes the paths CODEOWNERS marks as the
-fence.
+An agent that works an issue, in the factory's own Crew or in a session a person starts, follows this
+page and [AGENTS.md](AGENTS.md). Its commits say in a trailer which agent wrote them. It never merges
+its own work on its own word, never touches a cluster, and never changes the paths that CODEOWNERS
+marks as the fence.
 
 ## License
 
-thopus is licensed under the [Apache License 2.0](LICENSE). What you
-contribute is licensed the same way: inbound is outbound, as section 5 of
-the license says, and there is no contributor agreement to sign. Sign your
-commits off (`git commit -s`) to say you have the right to contribute them,
-the [Developer Certificate of Origin](https://developercertificate.org/).
-Every new Go file starts with the header in `hack/boilerplate.go.txt`, with
-the year for `YEAR`; `make check` fails on one without it. The files under
-`templates/` become other people's applications and carry the license their
-Project chooses.
+thopus is under the [Apache License 2.0](LICENSE), and what you contribute comes in under the same
+license, as its section 5 says. There is no contributor agreement. Your sign-off says that you have
+the right to contribute the change, by the
+[Developer Certificate of Origin](https://developercertificate.org/).
+
+Every new Go file starts with the header in `hack/boilerplate.go.txt`, with the year for `YEAR`; `make
+check` fails without it. The files under `templates/` become other people's apps and carry the license
+their Project chooses.
+
+## Next steps
+
+- [Development environment](DEVELOPMENT.md): the `./dev` commands, worktrees and what lives where.
+- [Tests](docs/dev/testenv.md): which tier sees which mistake, and how to run one.
+- [Governance](GOVERNANCE.md): who decides what.
+- [How the design grew](docs/design-history.md): thopus began as C4 Factory. Most issue numbers in
+  docs from before November 2026 belong to that project's private archive, so they are not links.

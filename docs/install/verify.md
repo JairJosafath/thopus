@@ -1,13 +1,26 @@
 # Verify the release and use your own registry
 
-Check that the images and the chart come from thopus's own release workflow,
-make the cluster refuse any that don't, and pull them from a registry of your
-own. All three are optional.
+A thopus release is 13 images and a Helm chart, signed by the workflow that
+built them. Do this when your organization runs only software whose origin it has
+checked, or when your nodes can't pull from `ghcr.io`. The three parts are optional,
+and you can do one without the others:
+
+- [Check the signatures](#check-the-signatures) before you install.
+- [Make the cluster refuse unsigned images](#make-the-cluster-refuse-unsigned-images)
+  from then on.
+- [Use your own registry](#use-your-own-registry) instead of `ghcr.io`.
+
+## What you need
+
+- To check the signatures:
+  [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), `git`,
+  `curl`, `jq`, and bash 4 or later, which macOS doesn't bring.
+- To refuse unsigned images: Kyverno 1.13 or later, or the sigstore
+  policy-controller, running in the cluster.
+- For a registry of your own: the right to push to it, `helm`, `kubectl`, and a tool
+  that copies images.
 
 ## Check the signatures
-
-You need [cosign](https://docs.sigstore.dev/cosign/system_config/installation/),
-`git`, `curl`, `jq`, and bash 4 or later, which macOS doesn't bring.
 
 1. Go to the release you are about to install:
 
@@ -16,7 +29,7 @@ You need [cosign](https://docs.sigstore.dev/cosign/system_config/installation/),
    git clone https://github.com/JairJosafath/thopus && cd thopus && git checkout "v$VERSION"
    ```
 
-   This takes the newest release. For another one, set `VERSION` yourself.
+   This takes the newest release. If you install another one, set `VERSION` to that.
 
 2. Check every image, the list of what is in each image (its SBOM), and the
    chart:
@@ -25,9 +38,16 @@ You need [cosign](https://docs.sigstore.dev/cosign/system_config/installation/),
    hack/verify-signatures.sh "v$VERSION"
    ```
 
-It ends with one line that says every image and the chart are signed, and by
-which workflow. If something isn't, it names it and ends with an error: don't
-install that release.
+cosign prints what it checked for each one. When everything passed, the last line is
+this (example output, for 0.33.2):
+
+```console
+v0.33.2: every image and the chart are signed by https://github.com/JairJosafath/thopus/.github/workflows/release.yml@refs/tags/v0.33.2, and every image has its SBOM
+```
+
+If something isn't signed, it names it, as in `...: no signature by ...`, and ends
+with an error. Don't install that release. The first releases weren't signed, so
+the check fails for them.
 
 To check one image by hand:
 
@@ -43,11 +63,9 @@ records every signature. Each image has build provenance too, which GitHub's
 command line checks:
 `gh attestation verify oci://<image>@<digest> --repo JairJosafath/thopus`.
 
-The first releases weren't signed. The check fails for them.
-
 ## Make the cluster refuse unsigned images
 
-An admission policy checks each thopus image when its pod is made. It names
+The policies below check each thopus image when its pod is made. They name
 only thopus's registry, so Gitea, Agent Sandbox and your apps aren't checked.
 Pick the one for the controller that your cluster runs. Apply it after you have
 upgraded to a signed release: it refuses the images of an unsigned one.
@@ -104,7 +122,9 @@ spec:
             subjectRegExp: '^https://github\.com/JairJosafath/thopus/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
 ```
 
-**See that it works.** Restart the UI, which makes a new pod that the policy
+### See that it worked
+
+Restart the UI, which makes a new pod that the policy
 checks:
 
 ```bash
@@ -113,7 +133,7 @@ kubectl -n thopus-system rollout status deployment/thopus-ui
 ```
 
 A refused image stops the rollout, and `kubectl -n thopus-system get events`
-says why. To undo it, delete the policy.
+says why. To undo it, delete the policy `thopus-signed-images`.
 
 A fork signs with its own workflow: put its owner and name in the image pattern
 and in the identity.
@@ -181,11 +201,12 @@ can't reach `ghcr.io`, or may pull only from a mirror.
    your registry too, log in first with
    `helm registry login registry.example.com`, and install from there.
 
-**See that it worked:** no pod waits for an image, and none comes from
-`ghcr.io`:
+**See that it worked.** This lists every image in the cluster. None starts with
+`ghcr.io/jairjosafath/thopus`:
 
 ```bash
-kubectl get pods -A -o jsonpath='{range .items[*]}{.spec.initContainers[*].image} {.spec.containers[*].image}{"\n"}{end}' | tr ' ' '\n' | sort | uniq -c
+kubectl get pods -A -o jsonpath='{range .items[*]}{.spec.initContainers[*].image} {.spec.containers[*].image}{"\n"}{end}' \
+  | tr ' ' '\n' | sort | uniq -c
 ```
 
 For a project, this says which pull secrets were copied:
@@ -207,7 +228,18 @@ put your registry in the policy's image pattern, and give the controller the
 pull secret: Kyverno in `verifyImages[].imageRegistryCredentials.secrets`, the
 policy-controller in `authorities[].source[].signaturePullSecrets`.
 
-## Next
+## When it doesn't work
 
-- [Install with Helm](../getting-started.md)
-- [Upgrade and roll back](upgrade.md)
+| What you see | What to do |
+| --- | --- |
+| `bad substitution` | Your bash is older than 4. Install a newer one. |
+| `no signature by ...` for every image | `VERSION` is one of the first releases, which weren't signed, or cosign can't reach the registry or Sigstore. The lines above it say which. |
+| A pod in `ImagePullBackOff` after you changed registry | `kubectl -n <namespace> describe pod <pod>` names the image. It isn't in your registry at that tag, or the pull secret is missing or wrong. |
+
+[Troubleshooting](../getting-started/troubleshooting.md#the-install) has the rest.
+
+## Next steps
+
+- [Install with Helm](../getting-started.md) at the `VERSION` you checked.
+- [Upgrade and roll back](upgrade.md): check the new release here first, and copy its
+  images to your registry before you upgrade.

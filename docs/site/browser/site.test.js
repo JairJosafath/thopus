@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const types = {
   '.css': 'text/css', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.md': 'text/markdown',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
 const desktop = { viewport: { width: 1280, height: 900 } };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -183,21 +183,33 @@ test('search puts the page a reader wants first', async (t) => {
   const page = await open(t, 'next/');
   const wrong = [];
   for (const [query, want] of Object.entries({
-    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'get-started/first-problem/',
+    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'concepts/model/',
     'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/models/', template: 'guides/template-authoring/',
     backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
     requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/faq/', 'helm values': 'reference/values/',
+    approve: 'guides/approvals/', budget: 'operate/cost/', stuck: 'help/troubleshooting/', token: 'install/credentials/',
+    login: 'operate/access/', 'getting started': 'get-started/quickstart/', 'release notes': 'help/release-notes/',
+    changelog: 'help/release-notes/', roadmap: 'help/roadmap/', 'image runner': 'operate/gitea/', 'runs-on: image': 'operate/gitea/',
+    'port 8080 in use': 'help/troubleshooting/', 'port 8080': 'help/troubleshooting/', 'docker not running': 'help/troubleshooting/',
   })) {
     const [first] = await search(page, query);
     if (!first.startsWith(`${new URL(base).pathname}next/${want}`)) wrong.push(`${query}: ${first}`);
   }
   // A name written as a field, a value or a flag is looked up, and a kind is on the list too.
   for (const [query, want] of Object.entries({
-    'spec.budgetUSD': 'reference/resources/', judgeRef: 'reference/resources/scorer/',
+    'spec.budgetUSD': 'reference/resources/', 'spec.parallel': 'reference/resources/crew/', judgeRef: 'reference/resources/scorer/',
     'agents.planner.model': 'reference/values/', 'agentSandboxes.perNode': 'reference/values/', '--max-agent-sandboxes': 'reference/operator/',
   })) {
     const [first] = await search(page, query);
     if (!first.startsWith(`${new URL(base).pathname}next/${want}`)) wrong.push(`${query}: ${first}`);
+  }
+  // The start of a title comes before a word that only begins one of a page's own.
+  const [typed] = await search(page, 'in');
+  if (typed.endsWith('/operate/access/')) wrong.push(`in: ${typed}`);
+  // Two pages answer this one.
+  const limit = [...new Set(await search(page, 'limit'))].slice(0, 3);
+  for (const want of ['operate/cost/', 'reference/limits/']) {
+    if (!limit.some((p) => p.endsWith(`next/${want}`))) wrong.push(`limit: ${want} isn't among ${limit}`);
   }
   for (const kind of ['crew', 'unit', 'problem', 'task']) {
     const found = await search(page, kind);
@@ -234,6 +246,139 @@ test('diagrams are drawn, in light and dark', async (t) => {
   }
 });
 
+// withPicture is the first page of next whose picture has what a pattern finds.
+const withPicture = (what) => pagesOf('next').find((p) => what.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
+
+// decoded waits in the page until an image is loaded, and fails if its file is
+// broken. It decodes only then: a browser that picks another <source> meanwhile
+// refuses the decode, though both files are fine.
+const decoded = async (img) => {
+  while (!img.complete || !img.currentSrc) await new Promise((again) => setTimeout(again, 20));
+  await img.decode();
+};
+
+test('a picture has its caption, and opens at full size', async (t) => {
+  const address = withPicture(/<figcaption>/);
+  if (address === undefined) return t.skip('no page of next has a picture with a caption');
+  const page = await open(t, `next/${address}`);
+  const picture = page.locator('.picture', { has: page.locator('figcaption') }).first();
+  assert.ok(await picture.locator('figcaption').isVisible());
+  const src = await picture.locator('img:visible').evaluate((img) => img.src);
+  await picture.locator('a:visible').click();
+  await page.waitForURL(src);
+});
+
+test('the dark theme shows the dark picture, and loads no other', async (t) => {
+  const address = withPicture(/class=only-dark/);
+  if (address === undefined) return t.skip('no picture of next has one for the dark theme beside it');
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await open(t, `next/${address}`, { ...desktop, colorScheme });
+    const picture = page.locator('.picture', { has: page.locator('.only-dark') }).first();
+    await picture.scrollIntoViewIfNeeded();
+    const shown = picture.locator('img:visible');
+    assert.equal(await shown.count(), 1);
+    assert.equal(await shown.getAttribute('class'), `only-${colorScheme}`);
+    await shown.evaluate(decoded);
+    const other = await picture.locator('img:not(:visible)').evaluate((img) => img.src);
+    assert.ok(!page.requests.includes(other), `${other} is loaded too`);
+  }
+});
+
+test('a phone gets the picture that was made for it', async (t) => {
+  const address = withPicture(/<source media=/);
+  if (address === undefined) return t.skip('no picture of next has one for a phone beside it');
+  for (const [device, phones] of [[phone, true], [desktop, false]]) {
+    const page = await open(t, `next/${address}`, device);
+    const shown = page.locator('.picture:has(source) img:visible').first();
+    await shown.scrollIntoViewIfNeeded();
+    await shown.evaluate(decoded);
+    assert.equal(/-phone(-dark)?\.\w+$/.test(await shown.evaluate((img) => img.currentSrc)), phones);
+  }
+});
+
+test('a card of the UI is no larger than in the UI', async (t) => {
+  const address = withPicture(/crop-decision-/);
+  if (address === undefined) return t.skip('no page of next has a small picture');
+  const page = await open(t, `next/${address}`);
+  const picture = page.locator('.picture img[src*="crop-decision-"]:visible').first();
+  const [width, pixels] = await picture.evaluate((img) => [img.clientWidth, img.getAttribute('width')]);
+  assert.ok(width <= pixels / 2, `${width}px for ${pixels} pixels`);
+});
+
+test('a phone scrolls a wide picture, and can read it', async (t) => {
+  const address = withPicture(/picture-wide/);
+  if (address === undefined) return t.skip('no page of next has a wide picture');
+  const page = await open(t, `next/${address}`, phone);
+  const [box, inside] = await page.locator('.picture-wide:visible').first().evaluate((a) => [a.clientWidth, a.scrollWidth]);
+  assert.ok(box < 390 && inside > 700, `${inside}px in a box of ${box}px`);
+});
+
+test('output and messages show their whole lines', async (t) => {
+  const page = await open(t, 'next/');
+  const cut = [];
+  for (const address of pagesOf('next')) {
+    if (!fs.readFileSync(path.join(site, 'next', address, 'index.html'), 'utf8').includes('code-wraps')) continue;
+    await page.goto(`${base}next/${address}`);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const extra = await page.locator('.code-wraps pre').evaluateAll((all) => Math.max(...all.map((pre) => pre.scrollWidth - pre.clientWidth)));
+      if (extra > 0) cut.push(`${address} at ${width}px: ${extra}px`);
+    }
+  }
+  assert.deepEqual(cut, []);
+});
+
+test('what a reference folds opens for a link to it', async (t) => {
+  const page = await open(t, 'next/reference/resources/unit/');
+  const box = page.locator('details.fold');
+  assert.equal(await box.count(), 1);
+  assert.equal(await box.getAttribute('open'), null);
+  for (const [address, id] of [['reference/resources/unit/', 'status-conditions'], ['reference/values/', 'manager-resources']]) {
+    await page.goto(`${base}next/${address}#${id}`);
+    const heading = page.locator(`[data-hextra-search-id="${id}"]`);
+    await heading.waitFor();
+    await page.waitForTimeout(300);
+    const [inside, top] = await heading.evaluate((h) => [h.closest('details.fold')?.open, h.getBoundingClientRect().top]);
+    assert.ok(inside, `#${id} is in no open box`);
+    assert.ok(top >= 0 && top < 900, `#${id} is at ${top}px`);
+  }
+  // A link of the table above a box, on the page itself.
+  await page.goto(`${base}next/reference/values/`);
+  const closed = () => page.locator('details.fold:not([open])').count();
+  const before = await closed();
+  await page.locator('.content > table a[href="#manager-resources"]').click();
+  await page.locator('[data-hextra-search-id="manager-resources"]').waitFor();
+  assert.equal(await closed(), before - 1);
+});
+
+test('a phone shows what a field is beside its name', async (t) => {
+  for (const address of ['reference/resources/crew/', 'reference/limits/']) {
+    const page = await open(t, `next/${address}`, phone);
+    const cut = await page.locator('.table-fields').evaluateAll((all) => all.map((table) => table.scrollWidth - table.clientWidth).filter((extra) => extra > 20));
+    assert.deepEqual(cut, [], address);
+    const name = page.locator('.table-fields td[data-more]').first();
+    assert.notEqual(await name.evaluate((td) => getComputedStyle(td, '::after').content), 'none');
+  }
+});
+
+test('a phone scrolls a diagram that runs from side to side', async (t) => {
+  const page = await open(t, 'next/concepts/releases/', phone);
+  await page.locator('.mermaid-wide svg').first().waitFor();
+  const [box, inside] = await page.locator('.mermaid-wide').first().evaluate((pre) => [pre.clientWidth, pre.scrollWidth]);
+  assert.ok(box < 390 && inside > 700, `${inside}px in a box of ${box}px`);
+});
+
+test('the end of a page leads back to its top', async (t) => {
+  for (const device of [desktop, phone]) {
+    const page = await open(t, 'next/reference/resources/crew/', device);
+    const link = page.locator('.page-end a[href="#top"]');
+    await link.scrollIntoViewIfNeeded();
+    assert.ok(await page.evaluate(() => scrollY) > 0);
+    await link.click();
+    await page.waitForFunction(() => scrollY === 0);
+  }
+});
+
 test('no page is wider than a phone', async (t) => {
   const page = await open(t, 'next/', phone);
   const wide = [];
@@ -258,10 +403,86 @@ test('the keyboard reaches only what can be seen in the menu', async (t) => {
   assert.deepEqual(hidden, []);
 });
 
+test('the menu beside a page shows where the reader is', async (t) => {
+  // The guides at the end of the longest menu, at the top of their page.
+  for (const address of pagesOf('next').filter((p) => p.startsWith('guides/')).slice(-3)) {
+    const page = await open(t, `next/${address}`);
+    const [item, menu] = await page.evaluate(() => ['.site-menu [aria-current=page]', '.site-menu'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
+    assert.ok(item.top >= menu.top && item.bottom <= 900, `${address}: its entry is at ${item.top} to ${item.bottom}px`);
+    assert.ok(menu.bottom <= 900, `${address}: the menu ends at ${menu.bottom}px`);
+  }
+});
+
+test('the menu covers no page, at any width', async (t) => {
+  const page = await open(t, 'next/guides/');
+  for (const width of [390, 767, 768, 769, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(500); // the menu moves out of sight
+    const covered = await page.evaluate(() => {
+      const box = document.querySelector('h1').getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + 5, box.y + box.height / 2);
+      return top.closest('main') ? null : top.outerHTML.slice(0, 100);
+    });
+    assert.equal(covered, null, `${width}px: ${covered}`);
+    // Either the menu is beside the page or its button is there.
+    const [menu, button] = [page.locator('.site-menu'), page.locator('.hextra-hamburger-menu')];
+    assert.notEqual(await menu.isVisible(), await button.isVisible(), `${width}px`);
+  }
+});
+
+test('"On this page" marks what is read, also on the way up', async (t) => {
+  const longest = pagesOf('next').filter((p) => p.startsWith('guides/')).sort((a, b) => fs.statSync(path.join(site, 'next', b, 'index.html')).size - fs.statSync(path.join(site, 'next', a, 'index.html')).size)[0];
+  const page = await open(t, `next/${longest}`, { viewport: { width: 1440, height: 900 } });
+  const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  for (const part of [0.2, 0.5, 0.7, 0.5, 0.3]) {
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, part * height - await page.evaluate(() => scrollY));
+    await page.waitForTimeout(300);
+    const [marked, read] = await page.evaluate(() => [
+      document.querySelector('.hextra-toc [aria-current]')?.textContent.trim(),
+      [...document.querySelectorAll('.hextra-toc a')].filter((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))).parentElement.getBoundingClientRect().top <= innerHeight * 0.3).at(-1)?.textContent.trim(),
+    ]);
+    assert.equal(marked, read, `at ${part} of ${longest}`);
+  }
+  // A link's own heading is marked, near the end of the page too.
+  const link = page.locator('.hextra-toc a').nth(-2);
+  await link.click();
+  await page.waitForTimeout(300);
+  assert.equal(await link.getAttribute('aria-current'), 'location');
+});
+
 test('a touch screen shows the button that copies a command', async (t) => {
   const page = await open(t, 'next/', phone);
   const button = page.locator('.hextra-code-copy-btn-container').first();
   assert.equal(await button.evaluate((e) => getComputedStyle(e).opacity), '1');
+});
+
+test('the tabs fit beside the search, and lead to every section', async (t) => {
+  const page = await open(t, 'latest/');
+  for (const width of [768, 800, 1000, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [bar, last] = await page.evaluate(() => [document.querySelector('.site-title'), document.querySelector('.hextra-nav-container nav > :last-child').previousElementSibling].map((e) => e.getBoundingClientRect().toJSON()));
+    assert.ok(bar.left >= 0 && last.right <= width, `${width}px: the bar runs from ${bar.left} to ${last.right}`);
+    const cut = await page.locator('.site-tabs').evaluate((e) => e.scrollWidth - e.clientWidth);
+    assert.ok(cut <= 0, `${width}px: ${cut}px of the tabs are cut off`);
+  }
+  // The bar cuts off what is outside a tab, so its focus ring is inside.
+  await page.focus('.site-title');
+  await page.keyboard.press('Tab');
+  const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, parseFloat(s.outlineOffset)]; });
+  assert.ok(ring[0] === 'solid' && ring[1] < 0, `the ring of a tab: ${ring}`);
+  await page.click('.site-tabs a:has-text("Guides")');
+  await page.waitForURL(`${base}latest/guides/`);
+  assert.equal(await page.locator('.site-tabs [aria-current]').innerText(), 'Guides');
+});
+
+test('a phone has the headings of a page', async (t) => {
+  const page = await open(t, 'next/install/helm/', phone);
+  await page.click('.page-contents summary');
+  const link = page.locator('.page-contents a').last();
+  const id = new URL(await link.evaluate((a) => a.href)).hash;
+  await link.click();
+  await page.waitForURL(`**${id}`);
 });
 
 test("a phone's menu leads to every section", async (t) => {

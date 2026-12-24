@@ -1,23 +1,48 @@
 title: Reference
-description: Facts to look up.
+description: >-
+  Facts to look up. For what is proven and what is not, start with [Feature status](docs/reference/status.md). For what a
+  word means, the [Glossary](docs/concepts/glossary.md) is quicker.
 pages:
-  - generated: values
+  - source: docs/reference/status.md
+    menu: Feature status
+    description: Which features have run for real, which with scripted agents, and which only in tests.
+    type: reference
+  - generated: limits
+    search: [limit, maximum]
+  - source: docs/reference/conditions.md
+    menu: Conditions and reasons
+    description: Each reason in the status of an object, what it means and what to do.
+    type: reference
+  - source: docs/reference/labels.md
+    menu: Issue labels
+    description: What each label on an issue starts, and who sets it.
+    type: reference
   - source: docs/templates.md
     menu: Templates
-    description: "What each template gives an app: its tests, checks, logging and sign-in, and what it pairs with."
+    description: What each template gives an app, and which of them go together.
     type: reference
+  - generated: values
   - source: docs/reference/compatibility.md
     menu: Compatibility
     description: The Kubernetes and API versions, and how long each is supported.
     type: reference
   - group: Custom resources
     slug: resources
-    description: Every kind, with each field and rule.
+    description: >-
+      The kinds of object that thopus adds to your cluster, each with an example, its fields and its rules. You write a
+      [Problem](config/crd/bases/factory.thopus.io_problems.yaml), or a
+      [Unit](config/crd/bases/factory.thopus.io_units.yaml) and its
+      [Crew](config/crd/bases/factory.thopus.io_crews.yaml) by hand; the [Tasks](config/crd/bases/factory.thopus.io_tasks.yaml)
+      that follow are for you to read. [Problems and Units](docs/concepts/model.md) shows how they belong together.
     pages:
       - generated: resources
   - group: Commands
     slug: commands
-    description: What each command prints for its options.
+    description: >-
+      The options of each command, as it prints them. You run
+      [quickstart.sh](docs/reference/commands/quickstart.md), [thopus](docs/reference/commands/thopus.md) and
+      [thopus-session](docs/reference/commands/thopus-session.md) yourself. The chart runs the operator, and an agent runs
+      thopus-env.
     pages:
       - source: docs/reference/commands/thopus.md
         menu: thopus

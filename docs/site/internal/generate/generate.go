@@ -44,6 +44,15 @@ type Version struct {
 	Name  string // as the version menu has it: next, or v0.33
 	Ref   string // the tag or branch, as in a link to GitHub
 	Files fs.FS  // the repository at that version, from its root
+	// Guides are what the navigation lists, in its order. A version may lack
+	// the file of one.
+	Guides []Guide
+}
+
+// Guide is a guide of the navigation.
+type Guide struct {
+	File    string // from the repository's root
+	Section string // the first part of its section's addresses, such as get-started
 }
 
 // Page is a generated page.
@@ -75,6 +84,11 @@ type Page struct {
 	// link to one of them, from a guide or another generated page, leads here
 	// instead of to GitHub. Two pages can't stand for one file.
 	StandsFor []string
+	// Folded is the ids of the headings of the second level that have many
+	// below them, which the site shows only once a reader opens them. The text
+	// right under such a heading, best with a table that leads to what is
+	// folded, stays in view. The page's Markdown is the same.
+	Folded []string
 }
 
 // Check looks for what is wrong in the pages of a version, besides the links

@@ -1,13 +1,15 @@
 title: Contribute
-description: Work on thopus itself.
+tab: Help
+description: "Work on thopus itself: from an issue to a merged pull request, and how the code, the tests and these docs are put together."
 pages:
   - source: CONTRIBUTING.md
     menu: From an issue to a merge
+    description: Pick an issue, make the change, check it, and open the pull request.
     slug: issue-to-merge
     type: how-to
   - source: DEVELOPMENT.md
     menu: Development environment
-    description: Develop directly on Linux, WSL or macOS, with everything the project downloads in one folder of the checkout.
+    description: Set up Linux, WSL or macOS, with every download in one folder of the checkout.
     slug: set-up
     type: how-to
   - source: docs/dev/structure.md
@@ -23,7 +25,20 @@ pages:
     description: What each tier of the tests covers, and how to run it.
     slug: tests
     type: reference
+  - source: docs/dev/templates-tested.md
+    menu: Template tests
+    description: The evidence behind each template, and which check to run after a change.
+    type: reference
+  - source: docs/dev/releases.md
+    menu: Release policy
+    description: When a release is cut, which number it gets, and what may not go out.
+    type: reference
+  - source: docs/dev/writing.md
+    menu: Writing style
+    description: The page shapes, words and evidence these docs use.
+    type: reference
   - source: docs/site/README.md
-    menu: Write the docs
+    menu: Build the docs site
+    description: Preview an edit, add a page, and see how a release publishes the docs.
     slug: docs
     type: how-to

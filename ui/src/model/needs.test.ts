@@ -312,13 +312,13 @@ describe('needs', () => {
             issueURL: 'https://git.example/shop/api/issues/7',
             pullRequest: 9,
             pullRequestURL: 'https://git.example/shop/api/pulls/9',
-            conditions: [cond('Succeeded', 'False', 'ReviewRejected', 'The reviewer rejected it 3 times')],
+            conditions: [cond('Succeeded', 'False', 'Failed', 'The reviewer rejected it 3 times')],
           }),
         ],
       }),
       want: {
         kind: 'Task',
-        reason: 'ReviewRejected',
+        reason: 'Failed',
         message: 'The reviewer rejected it 3 times',
         links: ['https://git.example/shop/api/issues/7', 'https://git.example/shop/api/pulls/9'],
         place: 'Task',
@@ -575,8 +575,8 @@ describe('needs', () => {
           problems: [
             problem([
               cond('Planned', 'True', 'Applied', 'Round 2 applied'),
-              cond('NeedsInput', 'False', 'Planned', ''),
-              cond('NeedsYou', 'False', 'Nothing', ''),
+              cond('NeedsInput', 'False', 'Resolved', ''),
+              cond('NeedsYou', 'False', 'Resolved', ''),
             ]),
           ],
           units: [
@@ -824,7 +824,7 @@ describe('needs', () => {
         {
           phase: 'Failed',
           completedAt: T,
-          conditions: [cond('Succeeded', 'False', 'ReviewRejected', 'The reviewer rejected it 3 times')],
+          conditions: [cond('Succeeded', 'False', 'Failed', 'The reviewer rejected it 3 times')],
         },
         issue,
       )

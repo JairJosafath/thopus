@@ -1,0 +1,15 @@
+{{- /* The theme's crumbs as a labelled landmark with a list, which is what a
+     screen reader announces. A page without a parent has none: the tab above
+     already says it. */ -}}
+{{- $page := .page -}}
+{{- $parents := where $page.Ancestors.Reverse "IsHome" false -}}
+{{- if and $parents (default .enable $page.Params.breadcrumbs) -}}
+<nav class="crumbs" aria-label="{{ T "breadcrumb" }}">
+  <ol>
+    {{- range $parents }}
+    <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+    {{- end }}
+    <li aria-current="page">{{ $page.LinkTitle }}</li>
+  </ol>
+</nav>
+{{- end -}}

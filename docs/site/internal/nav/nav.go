@@ -43,8 +43,9 @@ var Types = []string{"tutorial", "how-to", "reference", "explanation"}
 type Section struct {
 	File        string  `yaml:"-"`
 	Title       string  `yaml:"title"`
+	Tab         string  `yaml:"tab"`         // the tab of the bar it is under, with others of the same; its title when not set
 	Slug        string  `yaml:"slug"`        // the first part of its pages' addresses; from the title when not set
-	Description string  `yaml:"description"` // one sentence, on the section's own page
+	Description string  `yaml:"description"` // two or three sentences, on the section's own page; it may link to guides
 	Pages       []Entry `yaml:"pages"`
 }
 
@@ -59,8 +60,12 @@ type Entry struct {
 	Slug        string  `yaml:"slug"`        // the last part of the address; from the file's name or the group's when not set
 	URL         string  `yaml:"url"`         // the whole address, when it is not section/slug
 	Type        string  `yaml:"type"`        // one of Types
-	Description string  `yaml:"description"` // one sentence; a guide's first paragraph when not set
+	Description string  `yaml:"description"` // one sentence; a guide's first paragraph when not set. A group's is as a section's
 	Pages       []Entry `yaml:"pages"`       // a group's entries
+
+	// Search is what a reader types who wants this page, when its title has
+	// other words.
+	Search []string `yaml:"search"`
 }
 
 // Name is a string that knows its line, for messages.
@@ -109,11 +114,13 @@ func (s *Section) complete() error {
 		return fmt.Errorf("%s: no title", s.File)
 	}
 	s.Slug = cmp.Or(s.Slug, slug(s.Title))
+	s.Tab = cmp.Or(s.Tab, s.Title)
 	return s.completeAll(s.Pages)
 }
 
 func (s *Section) completeAll(entries []Entry) error {
 	var errs []error
+	group := "" // the last one so far
 	for i := range entries {
 		e := &entries[i]
 		var set []Name
@@ -132,6 +139,12 @@ func (s *Section) completeAll(entries []Entry) error {
 		if e.Type != "" && !slices.Contains(Types, e.Type) {
 			fail("type %q is none of %s", e.Type, strings.Join(Types, ", "))
 		}
+		// In a list with headings, such as docs/README.md, it would stand under
+		// the heading of a group that it isn't in.
+		if group != "" && e.Group.Value == "" {
+			fail("%s comes after the group %q: put it before the first group, or into one", set[0].Value, group)
+		}
+		group = cmp.Or(e.Group.Value, group)
 		switch {
 		case e.Source.Value != "":
 			if e.Source.Value != path.Clean(e.Source.Value) || !strings.HasSuffix(e.Source.Value, ".md") {
@@ -144,6 +157,9 @@ func (s *Section) completeAll(entries []Entry) error {
 		}
 		if len(e.Pages) > 0 && e.Group.Value == "" {
 			fail("only a group has pages")
+		}
+		if len(e.Search) > 0 && e.Group.Value != "" {
+			fail("a group has no search: name the page that the words should find")
 		}
 	}
 	return errors.Join(errs...)

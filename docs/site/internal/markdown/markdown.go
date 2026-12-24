@@ -63,10 +63,9 @@ func Parse(src []byte) (Doc, error) {
 		return Doc{}, ErrNoTitle
 	}
 	d := Doc{Title: plain(parser.Parse(text.NewReader(first)), first), Body: string(body)}
-	line := func(offset int) int { return 2 + bytes.Count(body[:offset], []byte("\n")) }
 	html := func(s []text.Segment) {
 		if start, shown := withoutComments(s, body); shown != "" {
-			d.RawHTML = append(d.RawHTML, HTML{line(start), shown})
+			d.RawHTML = append(d.RawHTML, HTML{1 + lineOf(body, start), shown})
 		}
 	}
 	walk(parser.Parse(text.NewReader(body)), func(n ast.Node) {
@@ -134,12 +133,55 @@ func CodeBlocks(src []byte) []Code {
 			return
 		}
 		blocks = append(blocks, Code{
-			Line:     1 + bytes.Count(src[:block.Lines().At(0).Start], []byte("\n")),
+			Line:     lineOf(src, block.Lines().At(0).Start),
 			Language: string(block.Language(src)), Text: string(block.Lines().Value(src)),
 		})
 	})
 	return blocks
 }
+
+// Heading is a heading, and its line.
+type Heading struct {
+	Line, Level int
+	Text        string
+}
+
+// Headings lists the headings of a text.
+func Headings(src []byte) []Heading {
+	var found []Heading
+	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
+		if h, ok := n.(*ast.Heading); ok && h.Lines().Len() > 0 {
+			found = append(found, Heading{lineOf(src, h.Lines().At(0).Start), h.Level, plain(h, src)})
+		}
+	})
+	return found
+}
+
+// Link is a link as it is written, and its line.
+type Link struct {
+	Line int
+	Dest string
+}
+
+// Links lists the links of a text. One to a file of the repository is decoded.
+func Links(src []byte) []Link {
+	var found []Link
+	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
+		switch link := n.(type) {
+		case *ast.Link:
+			dest, ok := local(link.Destination)
+			if !ok {
+				dest = string(link.Destination)
+			}
+			found = append(found, Link{lineOf(src, link.Pos()), dest})
+		case *ast.AutoLink:
+			found = append(found, Link{lineOf(src, link.Pos()), string(link.URL(src))})
+		}
+	})
+	return found
+}
+
+func lineOf(src []byte, offset int) int { return 1 + bytes.Count(src[:offset], []byte("\n")) }
 
 // Anchors lists the ids that GitHub gives the headings of a Markdown file.
 func Anchors(src []byte) map[string]bool {
@@ -190,6 +232,9 @@ func walk(root ast.Node, visit func(ast.Node)) {
 		return ast.WalkContinue, nil
 	})
 }
+
+// Plain is the text of a piece of Markdown, without its marks and its links.
+func Plain(src string) string { return plain(parser.Parse(text.NewReader([]byte(src))), []byte(src)) }
 
 // plain is the text of a node, images left out: a badge says nothing in a
 // title or a description.

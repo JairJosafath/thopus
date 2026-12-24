@@ -1,0 +1,13 @@
+{{- /* The page's headings, where the column beside it has no room. */ -}}
+{{- $links := slice -}}
+{{- range (partial "utils/headings.html" .).headings }}{{ range .Headings }}{{ if .Title }}{{ $links = $links | append . }}{{ end }}{{ end }}{{ end -}}
+{{- if and .IsPage (ge (len $links) 3) -}}
+<details class="page-contents">
+  <summary>{{ T "onThisPage" }}</summary>
+  <ul>
+    {{- range $links }}
+    <li><a href="#{{ .ID }}">{{ .Title | plainify | htmlUnescape }}</a></li>
+    {{- end }}
+  </ul>
+</details>
+{{- end -}}

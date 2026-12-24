@@ -29,7 +29,7 @@ export interface TaskEvent {
   at?: string
   /** For a history step: what the operator said about it. */
   message?: string
-  /** For a history step: its phase, round and reason, as `Failed, round 3 · RoundsExhausted`. */
+  /** For a history step: its phase, round and reason, as `Implementing, round 2 · NextRound`. */
   step?: string
   /** For a history step: its phase and round without the reason, as `Failed, round 3` (outside Advanced, #572). */
   stepWords?: string

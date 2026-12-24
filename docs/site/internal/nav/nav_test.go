@@ -17,6 +17,7 @@ limitations under the License.
 package nav
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -36,13 +37,14 @@ func TestRead(t *testing.T) {
 	sections, err := read(t, true, map[string]string{
 		"20-guides.yaml": `
 title: Guides & more
+tab: Learn
 pages:
   - source: docs/adopt.md
     menu: Adopt a repository
     type: how-to
   - group: Git hosts
     pages:
-      - {source: docs/github.md, slug: use-github}
+      - {source: docs/github.md, slug: use-github, search: [octocat, app]}
       - generated: hosts
 `,
 		"10-get-started.yaml": "{title: Get started, slug: start, pages: [{source: docs/Quick_Start.md}]}",
@@ -51,6 +53,9 @@ pages:
 	if err != nil {
 		t.Fatal(err)
 	}
+	if sections[0].Tab != "Get started" || sections[1].Tab != "Learn" {
+		t.Errorf("tabs = %q, %q", sections[0].Tab, sections[1].Tab)
+	}
 	if len(sections) != 2 || sections[0].Slug != "start" || sections[1].Slug != "guides-more" {
 		t.Fatalf("sections = %+v", sections)
 	}
@@ -58,12 +63,15 @@ pages:
 		t.Errorf("slug from the file's name = %q", got)
 	}
 	guides := sections[1].Pages
-	if guides[0].Source != (Name{"docs/adopt.md", 4}) || guides[0].Slug != "adopt" {
+	if guides[0].Source != (Name{"docs/adopt.md", 5}) || guides[0].Slug != "adopt" {
 		t.Errorf("guide = %+v", guides[0])
 	}
 	group := guides[1]
 	if group.Slug != "git-hosts" || group.Pages[0].Slug != "use-github" || group.Pages[1].Generated.Value != "hosts" {
 		t.Errorf("group = %+v", group)
+	}
+	if got := group.Pages[0].Search; !slices.Equal(got, []string{"octocat", "app"}) {
+		t.Errorf("search = %q", got)
 	}
 }
 
@@ -84,6 +92,8 @@ func TestReadErrors(t *testing.T) {
 		{"type", "title: A\npages:\n  - {source: docs/a.md, type: guide}", `x.yaml:3: type "guide" is none of`},
 		{"no Markdown", "title: A\npages:\n  - source: docs/", "x.yaml:3: source"},
 		{"pages of a guide", "title: A\npages:\n  - {source: docs/a.md, pages: [{source: docs/b.md}]}", "x.yaml:3: only a group"},
+		{"after a group", "title: A\npages:\n  - {group: G, pages: [{source: docs/a.md}]}\n  - source: docs/b.md", `x.yaml:4: docs/b.md comes after the group "G"`},
+		{"search of a group", "title: A\npages:\n  - {group: G, search: [a], pages: [{source: docs/a.md}]}", "x.yaml:3: a group has no search"},
 		{"inside a group", "title: A\npages:\n  - group: G\n    pages:\n      - {source: docs/a.md, type: x}", "x.yaml:5: type"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

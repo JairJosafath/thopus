@@ -85,15 +85,15 @@ describe('taskTimeline', () => {
       history: [
         step('Pending', 0, 'WaitingForSlot'),
         step('Implementing', 1, 'Running', 'Starting round 1'),
-        step('Blocked', 1, 'StandardChange', 'Waits for #4'),
-        step('Failed', 2, 'RoundsExhausted', 'Failed after 2 rounds'),
+        step('Blocked', 1, 'WaitingForStandardChange', 'Waits for #4'),
+        step('Failed', 2, 'Failed', 'Failed after 2 rounds'),
       ],
     })
     expect(taskTimeline(t).map(({ title, detail, tone }) => [title, detail, tone])).toEqual([
       ['Queued · WaitingForSlot', undefined, 'waiting'],
       ['Implementing, round 1 · Running', 'Starting round 1', 'ok'],
-      ['Blocked, round 1 · StandardChange', 'Waits for #4', 'waiting'],
-      ['Failed, round 2 · RoundsExhausted', 'Failed after 2 rounds', 'error'],
+      ['Blocked, round 1 · WaitingForStandardChange', 'Waits for #4', 'waiting'],
+      ['Failed, round 2 · Failed', 'Failed after 2 rounds', 'error'],
     ])
     expect(taskTimeline(t)[1].at).toBe('2026-06-01T10:01:00Z')
   })

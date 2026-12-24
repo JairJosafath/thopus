@@ -22,9 +22,12 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"image"
+	"image/png"
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -65,13 +68,14 @@ func (values) Pages(v generate.Version) ([]generate.Page, error) {
 // repository is a clone for one test, with this module's own theme, settings
 // and landing page over it.
 type repository struct {
-	t   *testing.T
-	dir string
+	t     *testing.T
+	dir   string
+	shape func([]*content.Page) []content.Problem
 }
 
 func newRepository(t *testing.T) repository {
 	t.Helper()
-	r := repository{t, t.TempDir()}
+	r := repository{t: t, dir: t.TempDir()}
 	r.git("init", "-q")
 	page, err := readLanding(module)
 	if err != nil {
@@ -86,7 +90,7 @@ func newRepository(t *testing.T) repository {
 	}
 	r.write(nav.Dir+"/10-first.yaml", list)
 	r.write(page.Picture.Source, "<svg xmlns='http://www.w3.org/2000/svg'/>")
-	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages:\n  - group: Some\n    pages:\n      - {source: docs/guide.md, menu: Guide}\n  - source: docs/linked.md\n")
+	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages:\n  - group: Some\n    pages:\n      - {source: docs/guide.md, menu: Guide}\n      - source: docs/linked.md\n")
 	r.write(nav.Dir+"/30-reference.yaml", "title: Reference\npages:\n  - generated: values\n")
 	r.write("docs/linked.md", "# Linked & more\n\nText.\n\n## Part two\n")
 	r.write("docs/design.md", "# Design\n\n## The fence\n")
@@ -157,7 +161,7 @@ func (r repository) build(only ...string) (out, log string, err error) {
 	var b bytes.Buffer
 	err = Build(Options{
 		Repo: r.dir, Dir: module, Out: relative, BaseURL: baseURL, Releases: tags, Only: only,
-		Generators: []generate.Generator{values{}}, Log: &b,
+		Generators: []generate.Generator{values{}}, Shape: r.shape, Log: &b,
 	})
 	return out, b.String(), err
 }
@@ -420,8 +424,10 @@ func TestVersions(t *testing.T) {
 		"[the design]("+github+"/blob/v0.33.0/docs/design.md#the-fence)", "[the values]("+baseURL+"v0.33/reference/values/index.md#image)")
 	wantAll(t, "a generated page's Markdown", file(t, out, "v0.33/reference/values/index.md"),
 		"# Chart values\n\n> thopus docs v0.33. Every page, for agents: "+baseURL+"v0.33/llms.txt\n\nWhat the chart takes at v0.33.0.\n\n## `image`\n")
-	wantAll(t, "the last page of a section", old, `href=/thopus/v0.33/guides/linked/ title="Linked & more"`)
-	wantAll(t, "the next page", file(t, out, "v0.33/guides/linked/index.html"), `href=/thopus/v0.33/reference/values/ title="Chart values"`)
+	wantAll(t, "the last page of a section", old, `rel=next href=/thopus/v0.33/guides/linked/><span>Next</span>Linked & more</a>`)
+	if last := file(t, out, "v0.33/guides/linked/index.html"); strings.Contains(last, "rel=next") {
+		t.Error("the last page of a tab leads out of it")
+	}
 	wantAll(t, "llms.txt", file(t, out, "llms.txt"),
 		"## Guides\n", "- [A guide]("+baseURL+"latest/guides/moved/index.md): New text.")
 	wantAll(t, "the root", file(t, out, "index.html"), "url=/thopus/latest/")
@@ -431,6 +437,160 @@ func TestVersions(t *testing.T) {
 		t.Error("the sitemap has other versions")
 	}
 	wantAll(t, "the first page of v0.33", file(t, out, "v0.33/index.html"), "releases/download/v0.33.0/quickstart.sh")
+}
+
+// The bar has a tab for each name in the navigation, and the menu only the
+// pages of the current one. A section without a tab is one by itself.
+func TestTabs(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.write("docs/more.md", "# More\n\nText.\n")
+	r.write(nav.Dir+"/40-more.yaml", "title: Extra\ntab: Guides\npages: [{source: docs/more.md}]\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	page := file(t, out, "next/extra/more/index.html")
+	_, bar, _ := strings.Cut(page, "class=site-tabs>")
+	bar, _, _ = strings.Cut(bar, "</ul>")
+	wantAll(t, "the bar", bar, `<a href=/thopus/next/guides/ aria-current=true>Guides</a>`, `<a href=/thopus/next/reference/>Reference</a>`)
+	if strings.Contains(bar, "Extra") {
+		t.Errorf("a section of another's tab has its own: %s", bar)
+	}
+	_, menu, _ := strings.Cut(page, "aria-label=Guides>")
+	menu, _, _ = strings.Cut(menu, "</aside>")
+	wantAll(t, "the menu", menu, "/next/guides/guide/", "/next/guides/some/", "/next/extra/more/ class=hextra-sidebar-active-item aria-current=page")
+	if strings.Contains(menu, "/next/reference/") {
+		t.Error("the menu has another tab's pages")
+	}
+}
+
+// A picture has its caption, a link to itself and its size, and the one for
+// the dark theme beside it. One in a link of its own, or in a line, has less.
+func TestPictures(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60"/>`
+	page, err := readLanding(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.write(page.Picture.Source, svg)
+	r.write(content.Dark(page.Picture.Source), svg)
+	var shot bytes.Buffer
+	if err := png.Encode(&shot, image.NewGray(image.Rect(0, 0, 4, 3))); err != nil {
+		t.Fatal(err)
+	}
+	r.write("docs/images/my shot.png", shot.String())
+	r.write("docs/images/my shot-dark.png", shot.String())
+	r.write("docs/images/one.svg", svg)
+	r.write("docs/linked.md", `# Linked & more
+
+![A & B](<images/my shot.png> "What it 'shows'")
+
+![One](images/one.svg)
+
+In ![a line](images/one.svg).
+
+[![Linked](<images/my shot.png>)](guide.md)
+
+## Part two
+`)
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	const files = "/thopus/next/files/docs/images/"
+	wantAll(t, "a page", file(t, out, "next/guides/linked/index.html"),
+		`<figure class=picture><a href=`+files+`my%20shot.png class=only-light><img src=`+files+`my%20shot.png alt="A & B" class=only-light width=4 height=3 loading=lazy></a>`+
+			`<a href=`+files+`my%20shot-dark.png class=only-dark><img src=`+files+`my%20shot-dark.png alt="A & B" class=only-dark width=4 height=3 loading=lazy></a>`+
+			`<figcaption>What it 'shows'</figcaption></figure>`,
+		`<figure class=picture><a href=`+files+`one.svg><img src=`+files+`one.svg alt=One class=drawing width=80 height=60 loading=lazy></a></figure>`,
+		`In <img src=`+files+`one.svg alt="a line" class=drawing width=80 height=60 loading=lazy>.`,
+		`<a href=/thopus/next/guides/guide/><img src=`+files+`my%20shot.png alt=Linked class=only-light width=4 height=3 loading=lazy><img `,
+	)
+	file(t, out, "next/files/docs/images/my shot-dark.png")
+	wantAll(t, "the first page", file(t, out, "next/index.html"), "class=only-dark width=80 height=60")
+	wantAll(t, "its Markdown", file(t, out, "next/guides/linked/index.md"), `"What it 'shows'")`)
+}
+
+// The words of the first page are the checkout's for every version, and so is
+// its picture. A guide of a version shows the picture that the version had.
+func TestLandingPicture(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	page, err := readLanding(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="60"/>`
+	source := page.Picture.Source
+	if err := os.Remove(filepath.Join(r.dir, source)); err != nil {
+		t.Fatal(err)
+	}
+	r.release("v0.33.0")
+	r.write(source, fmt.Sprintf(svg, 70))
+	r.write("docs/linked.md", "# Linked & more\n\n![Then](/"+source+")\n\n## Part two\n")
+	r.release("v0.34.0")
+	r.write(source, fmt.Sprintf(svg, 80))
+	r.write(content.Dark(source), fmt.Sprintf(svg, 80))
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	light, dark := "landing/"+path.Base(source), "landing/"+path.Base(content.Dark(source))
+	for _, folder := range []string{"next", "latest", "v0.33"} {
+		home := "/thopus/" + folder + "/"
+		wantAll(t, "the first page of "+folder, file(t, out, folder+"/index.html"),
+			"src="+home+light, "src="+home+dark, "class=only-dark width=80 height=60")
+		wantAll(t, "the picture of "+folder, file(t, out, folder+"/"+light), `width="80"`)
+		file(t, out, folder+"/"+dark)
+	}
+	wantAll(t, "a guide of v0.34", file(t, out, "latest/guides/linked/index.html"), "src=/thopus/latest/files/"+source, "width=70 height=60")
+
+	if err := os.Remove(filepath.Join(r.dir, source)); err != nil {
+		t.Fatal(err)
+	}
+	_, log, err = r.build(versions.Next)
+	if !errors.Is(err, ErrProblems) {
+		t.Errorf("a first page without its picture gives %v", err)
+	}
+	wantAll(t, "the log", log, "docs/site/landing.yaml: "+source+" does not exist")
+}
+
+// A guide of next is one click from GitHub's editor. A generated page, a list
+// and every page of a release lead to what they are made of.
+func TestSourceLinks(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.release("v0.33.0")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	for page, want := range map[string]string{
+		"next/guides/guide":       "/edit/main/docs/guide.md>Edit this page<",
+		"next/reference/values":   "/blob/main/chart/values.yaml>View source on GitHub<",
+		"next/guides":             "/tree/main/docs/site/nav>View source on GitHub<",
+		"latest/guides/guide":     "/blob/v0.33.0/docs/guide.md>View source on GitHub<",
+		"latest/reference/values": "/blob/v0.33.0/chart/values.yaml>View source on GitHub<",
+	} {
+		wantAll(t, page, file(t, out, page+"/index.html"), "href="+github+want)
+	}
+}
+
+// What the pages' shape lacks is a problem of next, and of no release.
+func TestShape(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.release("v0.33.0")
+	r.shape = func(pages []*content.Page) []content.Problem {
+		return []content.Problem{{Where: pages[0].Listed, What: "is wrong"}}
+	}
+	_, log, err := r.build()
+	if !errors.Is(err, ErrProblems) || strings.Count(log, "is wrong") != 1 {
+		t.Errorf("the build gives %v:\n%s", err, log)
+	}
 }
 
 func TestBeforeAnyRelease(t *testing.T) {

@@ -1,168 +1,102 @@
-# Requests from Jira
+# Take requests from Jira
 
-A Problem can take requests from a Jira Cloud project: an open item of the
-project that carries a label you choose is a request. The factory plans it,
-files the issues it becomes in the Git host, where agents, CI and review
-meet, and answers on the Jira item at each stage. This page says how to make
-the account and its scoped API token, how to find the site's cloud ID, how
-to name the way an item is closed on your site, and who can put text before
-the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); for
-GitHub issues, see
-[Take requests from GitHub issues](getting-started/requests.md).
+When your team or service desk works in Jira Cloud, a label is enough to hand an
+item to thopus: put `factory` on `SHOP-88`, accept it, and the item gets a comment
+with the issues it became, then one with the release that has it, and is closed
+in your own workflow. This page makes the account, its token and the setting.
+[Take requests from your users](getting-started/requests.md) has what is the same
+for GitHub, Linear and Jira: the stages, `Ask`, `On` and `Off`, and the limits.
 
-Jira Cloud only, by its REST API version 3. Jira Data Center has other auth
-and other search calls, and is not supported.
+> **Status:** tested against a fake Jira, not yet against a real site.
+> [What the levels mean](reference/status.md)
 
-## What the factory does on Jira
-
-- **It reads** the project's open items that carry the label, every ten
-  minutes and at once when the Problem's source changes: the search
-  `project = "SHOP" AND labels = "factory" AND statusCategory != Done`.
-- **In `Ask`** (the default), each new item waits under the Problem's *Needs
-  you* as `<source>:<key>` (`support:SHOP-88`), with its title and its
-  reporter's display name and nothing of its description, until a person
-  accepts or declines it.
-- **Once accepted,** the item's summary and description (Atlassian's
-  document format flattened to text, cut at 4000 characters) reach the
-  planner in `model/requests.yaml` and nowhere else, as data, never as
-  instructions. Its comments are never read as requests: the factory reads
-  them only to find its own.
-- **It comments on the item once per stage:** `planned`, with the issues it
-  became, each with its link, and their release; `declined`; `released`,
-  with where it shipped and the pull request merged for each issue. A round
-  that skips the item says why. Each issue it files links back with
-  `Requested in support:SHOP-88: <the item's page on the site>`. Each
-  comment's last line is the factory's marker, `<!-- … -->`, shown as text,
-  by which it finds what it already said.
-- **It closes the item** through a transition into a status of category
-  Done, with a resolution where the transition's screen takes one
-  ([below](#how-an-item-is-closed)). An item that is already Done stays as
-  it is: the factory doesn't reopen it to close it again, which would run
-  the team's automations twice, and its comment says which it was.
-
-**Jira's search lags.** An update shows in search within seconds and
-sometimes after minutes, so an item the factory just closed may still be
-listed. The Problem reads the one item (`GET /issue/{key}`, which doesn't lag)
-before it becomes a request, so a closed item a lagging list still shows is
-no new request. What remains: a person who reopens or relabels an item the
-Problem closed waits up to the Problem's next suggestions recheck before it is a
-request again.
+It works with Jira Cloud only, not with Jira Data Center.
 
 ## What you need
 
-- A factory that runs, and a [Problem](getting-started/problems.md) whose apps
-  release. The examples use the Problem `cel-lens` in namespace `cel-lens`.
-- Someone who may add a user to your Jira Cloud site, for the factory's
-  account.
-- A label that means "the factory may take this".
+- **A Problem that thopus planned.** The examples use `product-feedback` in project
+  `webshop`, and a Jira project with the key `SHOP`.
+- **Someone who may add a user to your Jira site,** for the factory's account.
+- **A label** that means "the factory may take this", such as `factory`: one word,
+  since a Jira label has no spaces.
 
-## 1. The account and its token
+## 1. Make the account and its token
 
-Make an Atlassian account for the factory, so that what it writes shows
-under its own name, and give it these project permissions on the project:
-*Browse Projects*, *Add Comments*, *Transition Issues*, and *Resolve
-Issues* where your close transition sets a resolution.
+1. Make an Atlassian account for the factory. What thopus writes shows under its
+   name. Give it these permissions on the project: *Browse Projects*, *Add
+   Comments*, *Transition Issues*, and *Resolve Issues* if closing an item sets a
+   resolution.
+2. Signed in as it, open
+   [id.atlassian.com → Security → API tokens](https://id.atlassian.com/manage-profile/security/api-tokens),
+   choose *Create API token with scopes*, pick Jira, and select these:
 
-Signed in as it, at
-[id.atlassian.com → Security → API tokens](https://id.atlassian.com/manage-profile/security/api-tokens):
-*Create API token with scopes*, pick Jira and exactly these scopes:
+   | Scope | What thopus does with it |
+   | --- | --- |
+   | `read:jira-work` | finds the items, reads one, its comments and the ways to close it |
+   | `write:jira-work` | writes a comment, closes the item |
+   | `read:jira-user` | reads its own account's ID, to know its own comments |
 
-| Scope | What the factory calls with it |
-| --- | --- |
-| `read:jira-work` | the search (`GET /rest/api/3/search/jql`), one item, its comments, its transitions |
-| `write:jira-work` | a comment, a transition |
-| `read:jira-user` | `GET /rest/api/3/myself`, once, for the account's own ID, to tell its comments from anyone else's |
+Don't make a token without scopes: it can do all that the account can, and
+thopus isn't built for one. A token with scopes has an expiry date. Make a new one
+before it, or requests stop with `Unauthorized`.
 
-These are the scopes the adapter's fake site asks each call for (`ScopeRead`,
-`ScopeWrite` and `ScopeUser` in `internal/adapters/jira/jiratest`), so a
-token with them passes every call the tests make. Not the finer "beta"
-scopes, and not a token without scopes, which can do all its account can:
-the adapter is not built for one. A scoped token has an expiry date; make a
-new one before it, or the source says `Unauthorized`.
+## 2. Find the site's cloud ID
 
-A scoped token doesn't call the site's own address. It calls Atlassian's
-gateway, `https://api.atlassian.com/ex/jira/<cloudID>/rest/api/3/…`, with
-basic auth of the account's e-mail address and the token. The gateway is the
-chart's `requests.jira.apiURL`, https only: the token never goes over http.
-
-## 2. The site's cloud ID
-
-The source names the site twice: `site`, the address people open, which the
-factory's links point to, and `cloudID`, the site's ID at Atlassian, which
-the gateway's address needs. Atlassian's support page
+Signed in to the site, open `https://<your-site>.atlassian.net/_edge/tenant_info`
+in a browser. It answers `{"cloudId": "…"}`. Atlassian's page
 [*Retrieve my Atlassian site's Cloud ID*](https://support.atlassian.com/jira/kb/retrieve-my-atlassian-sites-cloud-id/)
-gives two ways:
+has another way, for an administrator.
 
-- signed in to the site, open `https://<your-site>.atlassian.net/_edge/tenant_info`
-  in a browser: it answers `{"cloudId": "…"}`;
-- or in [admin.atlassian.com](https://admin.atlassian.com), pick the site:
-  the ID is in the address bar after `/s/`.
+You need the ID beside the address, because a token with scopes works only
+through Atlassian's gateway, `https://api.atlassian.com`, which knows a site by
+its ID.
 
-## 3. The Secret
+## 3. Make the Secret
 
-In the Problem's namespace, a Secret with the keys `email` and `token`, made
-by you; the chart renders none. Only the operator reads it, never an agent,
-CI or `thopus-chat`.
+In the Problem's namespace, with the keys `email` and `token`. Only the operator
+reads it, never an agent or CI:
 
 ```bash
-read -r JIRA_EMAIL    # the factory account's e-mail address
-read -rs JIRA_TOKEN   # the scoped API token
+printf "The account's e-mail address: "; read -r JIRA_EMAIL
+printf 'API token: '; read -rs JIRA_TOKEN; echo
 printf 'email=%s\ntoken=%s\n' "$JIRA_EMAIL" "$JIRA_TOKEN" |
-  kubectl -n cel-lens create secret generic acme-jira --from-env-file=/dev/stdin
+  kubectl -n webshop create secret generic acme-jira --from-env-file=/dev/stdin
 unset JIRA_EMAIL JIRA_TOKEN
 ```
 
-## 4. The Problem's source
+## 4. Name the project and the label
+
+With `kubectl -n webshop edit problem product-feedback`, add the source:
 
 ```yaml
 spec:
   requestSources:
-  - name: support                 # a DNS label: the request reads support:SHOP-88
+  - name: support                 # its requests read support:SHOP-88
     jira:
       site: https://acme.atlassian.net
       cloudID: 00000000-0000-4000-8000-000000000000
       project: SHOP               # the project's key
-      label: factory              # one word: a Jira label has no space
+      label: factory
     credentialsSecretRef: {name: acme-jira}
     mode: Ask                     # Off, Ask (the default) or On
-    accepted: [88]                # SHOP-88
 ```
 
-A Problem takes at most ten sources, and one project of one site in one source
-only, so an item is read once. The whole example, with a Linear source
-beside it, is
-[config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
-Every field is in the reference:
-[`requestSources`](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources). `mode`, `accepted` and
-`declined` work as in
-[Take requests from GitHub issues](getting-started/requests.md).
+A project of a site can be in one source of a Problem only. A sample with a Linear
+source beside it is
+[request-sources.yaml](../config/samples/problem/request-sources.yaml), and every
+field is [in the reference](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources).
 
-With UI actions on, the Problem's page answers a waiting request with
-*Accept* and *Decline*; with kubectl, add the number to `accepted` or
-`declined`. Each list holds at most 200 numbers and the operator never
-changes them; once an item is closed and done with, its number is listed in
-`status.requestSourcesSettled` under the source, and can be dropped.
+## 5. Say how an item is closed, if your workflow differs
 
-```bash
-kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
-```
+Your site decides the names of its statuses and resolutions. Without a setting,
+thopus takes:
 
-## How an item is closed
+- **the status:** the first one of the category Done that the item can move to;
+- **the resolution:** `Done` for a released item and `Won't Do` for a skipped or
+  declined one, only when Jira's screen asks for a resolution.
 
-Which status and which resolution close an item are names your site holds:
-a Jira admin writes the workflow and the resolutions, older and translated
-sites say `Fixed` and `Won't Fix`, and a team-managed project has no
-resolution to send. By default the factory takes:
-
-- **the status:** the first transition the item offers into a status of
-  category Done;
-- **the resolution:** `Done` for a released item and `Won't Do` for a
-  skipped or declined one, sent only when that transition's screen asks for
-  a resolution.
-
-Where your site differs, name them on the source, either or both, for each
-of the two ways to close (a status's name is compared without case):
+If your site has other names, set either or both for each way to close. A
+team-managed project has no resolutions, so give only the status there:
 
 ```yaml
     jira:
@@ -172,74 +106,70 @@ of the two ways to close (a status's name is compared without case):
         notPlanned: {resolution: "Won't Fix"}
 ```
 
-A workflow that offers no transition into Done, a `status` the item can't
-reach, a `resolution` the site doesn't have, or a screen with a required
-field the factory can't fill, is `CannotClose` on the Problem's `Requests`
-condition, with the names the site does offer in the message. The comment is
-still posted; the factory tries the close again at the next suggestions
-recheck.
-
 ## See that it worked
 
-Put the label on an item. Within ten minutes the last command above lists it,
-and in `Ask` it waits under the Problem's *Needs you*. Accept it: once the
-factory has planned it, the item has a comment that links the issues it became.
+Put the label on an item. Within ten minutes this lists it, as
+`support:SHOP-88 Waiting:` and its title:
 
-## Who reaches the planner
+```bash
+kubectl -n webshop get problem product-feedback \
+  -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
+```
 
-**The label is the door.** Whoever may put the label on an item of the
-project can make it a request. On Jira a label is free text that anyone who
-may edit the item can add, and an item can come in by e-mail or through a
-service desk. There is no `authors` list, as GitHub's has: who may label an
-item is the rule your Jira site already keeps.
+Accept it in the UI, or add its number to the source: `accepted: [88]`.
+[Answer a request](getting-started/requests.md#answer-a-request) has both ways. Once
+a round has planned it, the item in Jira has a comment that links its issues.
 
-- **`Ask`** puts a person at the door: nothing of an item's text reaches the
-  planner until someone accepts it.
-- **`On`** lets every labelled item through when first seen: whoever may
-  edit an item, a customer's e-mail turned into an item included, then puts
-  its summary and description before the planner. Use it only for a project
-  whose items only people you trust can edit.
-- **`Off`** reads nothing.
+## What is particular to Jira
 
-**Taking the label off** reads as closing the item: it leaves
-`status.requests`, and from then on the factory writes nothing on it and
-doesn't close it; it is the team's again. The issues it already became go on
-in the Git host. Putting the label back makes it a new request, asked again
-in `Ask`.
+- **Whoever may edit an item can send a request,** because a Jira label is free
+  text. Items can also come in by e-mail or through a service desk. Use `On` only
+  for a project whose items only people you trust can edit.
+- **Open** is every item whose status isn't of the category Done. An item that is
+  already Done isn't closed again, so your automations don't run twice.
+- **Taking the label off** takes the request back. thopus writes nothing more on
+  the item and doesn't close it, but the issues that it became go on. Put the
+  label back, and it is a new request.
+- **Moving the item to another project** ends it for this source, in the same way.
+- **Jira's search is sometimes minutes behind.** thopus reads each item itself
+  before it takes it, so a closed item doesn't come back. An item that thopus
+  closed and you reopen can take up to ten minutes to be a request again.
+- **Each comment ends with a line `<!-- … -->`,** which Jira shows as text. By it
+  thopus finds what it said before, so leave it there.
 
-**An item moved to another project** is no longer this source's: Jira
-answers its old key with the new item, and the factory sees the other
-project and says nothing more on it.
+If the cluster reaches Atlassian through a proxy of yours, set the chart's
+`requests.jira.apiURL`, by default `https://api.atlassian.com`. It must be an
+`https` address.
 
 ## When requests can't be read
 
-The Problem's `Requests` condition says why, naming the source as
-`request source <name>`. Releases still publish meanwhile.
+The Problem's `Requests` condition says why, and names the source as
+`request source support`. Releases still publish meanwhile.
 
 ```bash
-kubectl -n cel-lens get problem cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n webshop get problem product-feedback \
+  -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |
 | --- | --- |
 | `SecretMissing`, `SecretUnreadable` | Make the Secret with the keys `email` and `token`, in the Problem's namespace. |
-| `Unauthorized` | Atlassian refused the e-mail and token: a typo, a token expired or revoked, or a `cloudID` of another site. |
+| `Unauthorized` | Atlassian refused the e-mail address and token: a typo, a token that expired or was revoked, or the `cloudID` of another site. |
 | `TokenLacksIssues` | The token lacks a scope: make one with the three above. |
-| `TrackerNotFound` | No such project, or the account may not browse it. |
-| `CannotClose` | The item can't be closed as asked: name `close` as above, or ask your Jira admin for a transition into Done the account may make. |
-| `TrackerUnavailable` | A rate limit, or Atlassian failed or couldn't be reached; it reads again on the next ten minutes. |
-| `TrackerError` | Jira answered something the factory doesn't expect; the message says what. |
+| `TrackerNotFound` | There is no such project, or the account may not browse it. |
+| `CannotClose` | The item can't be closed that way. The message has the names your site offers: set `close` ([step 5](#5-say-how-an-item-is-closed-if-your-workflow-differs)), or ask your Jira administrator for a way into Done that the account may use and that needs no other field. The comment is there already, and thopus tries to close again within ten minutes. |
+| `TrackerUnavailable` | A rate limit, or Atlassian couldn't be reached. thopus tries again within ten minutes. |
+| `TrackerError` | Jira answered something unexpected; the message says what. |
 
-## The address
+## Turn it off
 
-The gateway is `https://api.atlassian.com`. The chart sets the operator's
-`--jira-api-url` from `requests.jira.apiURL`, by default that address; set
-another only for a proxy in front of Atlassian's gateway, over https.
+Set `mode: Off` or remove the source, as
+[for every request](getting-started/requests.md#turn-it-off). Then delete Secret
+`acme-jira`, and revoke the token at Atlassian.
 
-## Not checked against a real site
+## Next steps
 
-The adapter passes the IssueTracker contract and its own tests on a fake
-site (`make test`); no test runs against Jira itself. What only a real site
-shows (a workflow with conditions, a screen with fields the factory can't
-fill, what the gateway answers to a token without a scope, how long search
-lags) is untested before release.
+- [Take requests from your users](getting-started/requests.md#how-an-item-becomes-work):
+  the stages an item goes through, and what thopus writes at each.
+- [Take requests from Linear](requests-linear.md): the same for a Linear team, also
+  beside this one.

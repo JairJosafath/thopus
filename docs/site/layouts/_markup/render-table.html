@@ -1,6 +1,23 @@
 {{- /* Hugo's own table, that the keyboard can scroll when it is wider than
-       the page. */ -}}
-<table tabindex="0"
+       the page. A name in code, such as spec.budgetUSD, may break after a dot,
+       and a long word of it before a capital, where custom.css lets it: in a
+       narrow window. A table of fields that a program made ends with "What it
+       is", and such a window has no room for the columns before that. Each row has them a second time, in data-more, which
+       custom.css shows below the field's name there. */ -}}
+{{- define "table-cell" -}}
+  {{- $text := .Text -}}
+  {{- range $code := findRE `<code>[^<]*</code>` $text | uniq -}}
+    {{- $breaks := replaceRE `\.([A-Za-z])` ".<wbr>$1" $code -}}
+    {{- range findRE `[A-Za-z]{20,}` $code | uniq }}{{ $breaks = replace $breaks . (replaceRE `([a-z])([A-Z])` "$1<wbr>$2" .) }}{{ end -}}
+    {{- $text = replace $text $code $breaks -}}
+  {{- end -}}
+  {{- $text | safeHTML -}}
+{{- end -}}
+{{- $heads := slice -}}
+{{- range .THead }}{{ range . }}{{ $heads = $heads | append (.Text | plainify) }}{{ end }}{{ end -}}
+{{- $last := sub (len $heads) 1 -}}
+{{- $fields := and (ge $last 2) (eq (index $heads 0) "Field") (eq (index $heads $last) "What it is") -}}
+<table tabindex="0"{{ if $fields }} class="table-fields"{{ end }}
   {{- range $k, $v := .Attributes }}{{ if $v }}{{ printf " %s=%q" $k ($v | transform.HTMLEscape) | safeHTMLAttr }}{{ end }}{{ end }}>
   <thead>
     {{- range .THead }}
@@ -13,9 +30,17 @@
   </thead>
   <tbody>
     {{- range .TBody }}
+    {{- $more := slice -}}
+    {{- if $fields }}{{ range $i, $cell := . }}
+      {{- $text := $cell.Text | plainify | htmlUnescape | strings.TrimSpace -}}
+      {{- if and $text (gt $i 0) (lt $i $last) -}}
+        {{- $preset := and (eq (index $heads $i) "Default") (ne $text "required") -}}
+        {{- $more = $more | append (cond $preset (printf "default %s" $text) $text) -}}
+      {{- end -}}
+    {{- end }}{{ end }}
     <tr>
-      {{- range . }}
-      <td{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</td>
+      {{- range $i, $cell := . }}
+      <td{{ if and $more (eq $i 0) }} data-more="{{ delimit $more ", " }}"{{ end }}{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ template "table-cell" . }}</td>
       {{- end }}
     </tr>
     {{- end }}

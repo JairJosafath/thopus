@@ -1,94 +1,130 @@
-# Give a Crew work on a timer
+# Schedule recurring work
 
-A Crew can start work from the clock: update the dependencies every Monday,
-look for flaky tests every night, or check each month that the README still
-matches the code.
+A Crew (the agents that work on one Unit) can start work from the clock:
+update the dependencies every Monday, or check each week that the README still
+matches the code. When the time comes it files an issue, and builds that like
+any other.
 
-You need a Crew, such as `orders-cli` of [Your first app](first-app.md). The
-commands name it and its project, `webshop`.
+## What you need
+
+- A Crew, such as `orders-cli` of [Build an app by hand](first-app.md) in project
+  `webshop`.
+- `kubectl` on the cluster. To take a ready-made schedule or run one now, the web
+  UI with [its actions turned on](../guides/ui.md#turn-on-more-actions) will do.
+- Each run is a Task, which spends from your model account. A run that finds
+  nothing to do still costs the implementer's run.
 
 ## Add a schedule
 
-Give the Crew
-[`schedules`](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-schedules):
-each has a name, a five-field cron expression, a time zone and the goal in plain
-words:
-
-```yaml
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata:
-  name: orders-cli
-spec:
-  unitRef: {name: orders-cli}
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
-  schedules:
-    - name: dependencies
-      cron: "0 6 * * 1"            # Mondays at 06:00
-      timeZone: Europe/Amsterdam
-      goal: >-
-        Update the dependencies that have a new minor or patch version. One
-        pull request. Say what you updated, and what you left and why.
-```
-
-This adds the schedule to the Crew you have:
+This has the Crew update its dependencies every Monday at 06:00 in Amsterdam:
 
 ```bash
-kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":[{"name":"dependencies","cron":"0 6 * * 1","timeZone":"Europe/Amsterdam","goal":"Update the dependencies that have a new minor or patch version. One pull request. Say what you updated, and what you left and why."}]}}'
+kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":[{
+  "name": "dependencies",
+  "cron": "0 6 * * 1",
+  "timeZone": "Europe/Amsterdam",
+  "goal": "Update the dependencies that have a new minor or patch version. Say what you left and why."
+}]}}'
 ```
 
-The patch leaves the rest of the Crew as it is, but replaces its whole list of
-schedules: if it has some already, put them in the patch too. Applying [the
-sample](../../config/samples/first-app/crew-schedule.yaml) instead also removes
-what you applied before and the sample leaves out, such as `approval` rules.
+> [!IMPORTANT]
+> The patch replaces the Crew's whole list of schedules. If it has some already,
+> put them in the patch too. The rest of the Crew stays as it is.
+
+A Crew has at most 8 schedules. Each has these
+[fields](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-schedules):
+
+| Field | What it says |
+| --- | --- |
+| `name` | What the schedule is called. The issue's title starts with it. |
+| `cron` | Minute, hour, day of month, month and day of week (0 or 7 is Sunday): numbers, ranges (`1-5`), steps (`*/15`) and lists (`8,17`). Names such as `MON` and macros such as `@daily` are refused. With both a day of month and a day of week set, either one is enough. |
+| `timeZone` | Such as `Europe/Amsterdam`. Without it, UTC. |
+| `goal` | The work, in plain words: how far to go, and what to leave. It becomes the issue's text. thopus adds the checklist. |
+
+If your Crew is a file, put the schedule there. [This
+sample](../../config/samples/first-app/crew-schedule.yaml) is the same Crew.
+It names no namespace, so apply it with `kubectl -n webshop apply -f`. Applying a
+file removes what an earlier file set and this one leaves out, such as `approval`
+rules.
+
+## Take one your Standard proposes
+
+A Unit's Standard (its coding rules and checks) can propose schedules. With
+thopus come `dependencies`, Mondays at 06:00 UTC, for units on `go-standard`,
+`go-operator-standard`, `ts-standard` and `python-standard`. None runs until you
+take it.
+
+The Crew's page in the UI lists the ones the Crew doesn't have. Type the time
+zone and press *Take dependencies*. From then on it is the Crew's own, to change like any
+other. If the Crew already has a schedule of that name, the page shows where the
+two differ.
 
 ## What happens when it is due
 
-When a schedule comes due, the Crew files an issue in the repository, such as
-`dependencies, 2026-11-09`, labelled `kind/schedule` and `status/ready`, and
-works it like any other: a Task, CI, the reviewer, a merge. A week with nothing
-to update is no failure: the agent says `Nothing to do:` and why, and the Crew
-closes the issue with those words, with no pull request and nothing for you to
-look at.
+The Crew files an issue such as `dependencies, 2026-11-09`, labelled
+`kind/schedule` and `status/ready`. A Task builds it, CI checks it, the reviewer
+judges it and the operator merges it.
 
-## Good to know
+- **Nothing to update is fine.** The agent answers `Nothing to do:` and why. The
+  Crew closes the issue with those words, without a pull request.
+- **One at a time.** While the schedule's last issue is open, its next time is
+  passed over. Runs never pile up.
+- **Missed times aren't made up for.** After an outage one issue is filed, not one
+  for each time missed. A new schedule waits for its next time.
+- **A paused Crew files nothing.** When you resume it, it files one issue for a
+  time that came while it was paused.
+- **Daylight saving:** a local time that the clock skips doesn't come that day,
+  and one that comes twice runs twice. UTC has neither.
 
-- **One at a time.** While the issue a schedule filed is open, its next time
-  is passed over. A schedule that is slower than its interval never piles up.
-- **Nothing is made up for.** A new schedule waits for its next time, and
-  after an outage one issue is filed, not one per time missed.
-- **Paused means paused.** A paused Crew files nothing.
-- **Run one now.** With [the UI's actions](../guides/ui.md#turn-on-more-actions)
-  on, *Run now* beside a schedule on the Crew's page files its issue at once. So
-  does
-  `kubectl -n webshop annotate crew orders-cli factory.thopus.io/run-schedule=dependencies`.
-  While the schedule's last issue is open, or the Crew is paused, the run waits
-  and the page says which.
-- **Take one your Standard proposes.** A Standard can propose schedules
-  (`spec.schedules`, such as its language's weekly dependency update). An
-  install from the chart proposes `dependencies`, Mondays at 06:00 UTC, from
-  `go-standard`, `go-operator-standard`, `ts-standard` and `python-standard`
-  (`aws-standard` and `factory-self` propose none); a chart value changes the
-  words or the day, or drops it. None runs by itself. The Crew's page lists the
-  ones the Crew doesn't have; with [the UI's
-  actions](../guides/ui.md#turn-on-more-actions) on, type the time zone and
-  press *Take*, and the Crew has it as its own, to change like any other. For a
-  name the Crew already uses, the page shows where the Crew's schedule differs
-  from the proposal.
-- **Where it stands:** `kubectl -n webshop get crew orders-cli -o jsonpath='{.status.schedules}'`
-  shows each schedule's next time and the last issue it filed, and the
-  `Scheduled` condition says why a schedule can't be used: `InvalidSchedule`
-  for a cron expression or a time zone the operator can't read.
+## See that it worked
 
-## The cron expression
+```bash
+kubectl -n webshop get crew orders-cli \
+  -o jsonpath='{.status.conditions[?(@.type=="Scheduled")].message}{"\n"}'
+```
 
-The fields are minute, hour, day of month, month and day of week (0 or 7
-is Sunday): numbers, ranges (`1-5`), steps (`*/15`) and lists (`8,17`).
-Names such as `MON` and macros such as `@daily` are refused.
+The demo's Crew `orders-api` has two schedules and says (demo data):
 
-## What next
+```console
+2 schedules, the next due at 2026-12-25T00:00:00Z
+```
 
-- [Choose what merges without you](approvals.md), before a timer files work that
-  nobody watches.
-- [See what the install costs](../operate/cost.md)
+You don't have to wait for Monday. Press *Run now* beside the schedule on the
+Crew's page, or:
+
+```bash
+kubectl -n webshop annotate crew orders-cli factory.thopus.io/run-schedule=dependencies
+```
+
+Within a minute the issue is in the repository. `status.schedules` keeps each
+schedule's next time and the last issue it filed.
+
+## Remove it
+
+Patch the list without that schedule. This removes all of them:
+
+```bash
+kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":null}}'
+```
+
+An issue that was filed already stays open until you close it.
+
+## When it doesn't work
+
+The condition `Scheduled` is False, with one of these reasons:
+
+| Reason | What to do |
+| --- | --- |
+| `InvalidSchedule` | The cron expression or the time zone can't be read. The message names it. |
+| `UnknownSchedule` | You asked to run a schedule that the Crew doesn't have. Check the name. |
+| `ScheduleNotFiled` | The Git host didn't take the issue. The message says why. |
+
+If *Run now* does nothing, the schedule's last issue is still open, or the Crew
+is paused. The run waits, and the Crew's page says which.
+
+## Next steps
+
+- [Require your approval](approvals.md): decide what may merge before a timer
+  files work that nobody watches.
+- [Write a good issue](../guides/write-issues.md): the goal is an issue's text.
+- [Control cost](../operate/cost.md): what the runs spend.

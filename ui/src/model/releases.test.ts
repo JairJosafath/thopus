@@ -94,7 +94,7 @@ describe('deployCell', () => {
     ],
     [
       'waiting for the target before',
-      [status({ target: 'prod', phase: 'Waiting', reason: 'WaitingForAfter' })],
+      [status({ target: 'prod', phase: 'Waiting', reason: 'WaitingForPrevious' })],
       'prod',
       'waiting',
       'Waits for staging',

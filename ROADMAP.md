@@ -1,146 +1,61 @@
 # Roadmap
 
-This file holds how thopus releases, the outcomes it works towards, and what
-1.0 means. The relay's maintainer decided it on 2026-10-06 (#305); the relay
-and that role were retired on 2026-10-28, when the factory began to develop
-itself ([docs/plans/done/self-hosting.md](docs/plans/done/self-hosting.md)), so where
-this file says "the relay" or "the maintainer" below, read the factory's own
-Crew and the owner's sessions. The milestones below were GitHub milestones
-of the archive (c4factory); this repository has none yet, so the table under
-*Milestones are outcomes, not versions* holds each outcome's state, and the
-plans and issues it links hold the work.
+What comes next in thopus, and what has to be true before it is called 1.0. There are no dates. Last
+reviewed on 2026-12-24, at 0.33.2.
 
-## What the project is for
+## Now: show that it works outside the tests
 
-The owner's goal, stated on 2026-10-19: a software factory that uses rich
-templates to create high-quality software and full applications. The relay's
-picks follow it: work that changes what the templates build, or what a Problem
-can build, comes before work on the factory's own machinery. The webshop is
-the reference application and defines done
-([docs/plans/done/fresh-start.md](docs/plans/done/fresh-start.md), #1426), so its path
-comes first. The `priority/N` labels say it, 1 picked first:
+The whole loop is built, from an idea to a deploy. Most of it has run only with stand-in agents, or
+against fakes of the services it talks to. [Feature status](docs/reference/status.md) says which.
 
-- `priority/1`: something broken now (a red main, a dead relay, a failed
-  release check).
-- `priority/2`: the webshop's path, the issues in the milestone *Reference
-  app: the webshop ships*, and a `kind/bug` whose fix is under `templates/`.
-- `priority/3`: what makes development itself faster (the relay, `land`,
-  `make check`, flakes, the scripts).
-- `priority/4`: the rest of the goal's work: the templates (Frameworks,
-  Standards, Connectors, Deployments, Compute) and their features, the apps
-  they produce and their quality, packages, the Problem's planner, and deploys
-  of the apps (the AWS and GitHub targets too).
-- No label (counts as 5): everything else.
-- `priority/8` or lower: a refactor of the factory's own components that
-  changes nothing a user of the templates would notice, and, until the
-  reference-app milestone closes, a new relay, landing or CI feature.
+- **A real app, by real models.** The [webshop](docs/getting-started/webshop.md), four Units with a
+  Postgres database, built and deployed from a published release.
+- **The real services.** A run against a GitHub organization, GitLab's pipelines, Slack, Linear, Jira
+  and an AWS account, and a recorded run with OpenAI's Codex.
+- **Apps that share a repository.** On 0.33.0 to 0.33.2, a Unit in TypeScript, Python or on
+  AWS fails its own checks when it shares a repository. That is fixed on main, for the release after
+  0.33.2.
 
-## Releases are a train
+The first two need an account or a person at a cluster. If you have run one,
+[tell us](https://github.com/JairJosafath/thopus/issues/new?template=user-report.yml): that helps more
+than code.
 
-- Releases are small and frequent, so users move faster (the owner, #261).
-  The maintainer tags `vX.Y.Z` on origin/main on any sweep where a `feat` or
-  `fix` has landed since the last tag, main is green, and nothing half-built
-  would ship. There is no daily cap, and it doesn't batch changes into a
-  bigger release.
-- Before 1.0, a `feat` bumps the minor version and a `fix` bumps the patch: a
-  release with only `fix` changes since the last tag is a patch release.
-- A `fix` doesn't wait for a milestone: it ships as a patch release on the
-  next sweep after it lands.
-- Each milestone is small, one plan's outcome, and normally completes in one
-  minor release. 1.0 is reached through these steps, not as one big release.
-- A release never ships a half-built feature that users can see. If main
-  already shows a feature (a UI box, a chart value) and the step that turns it
-  on is still in progress, the release waits for that step. Two exceptions
-  ship anyway, and their notes say what is a preview: a reporter waiting on
-  the release, and a security fix. A security fix is a change that fixes a
-  reported vulnerability or one a scanner (govulncheck, Trivy, CodeQL) finds
-  reachable; a dependency bump with no finding doesn't count.
-- Release notes use the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-  categories and name each milestone the release completes.
+## Next
 
-## Milestones are outcomes, not versions
+- **Numbers with every release:** how many changes the project's own agents merged, how many without a
+  person's commit, and what they cost. The [command](docs/reference/commands/thopus-session.md) that
+  makes the report exists; the first report doesn't.
+- **OpenCode and the Gemini CLI** as agents, beside Claude Code and Codex. Each waits for a recorded run
+  to build against.
 
-Each milestone is an outcome with a *Done when*, a GitHub milestone where
-one exists. Versions follow from
-what lands, so no milestone is tied to a version number. Only work a user of
-the release would notice gets a milestone; work on the relay, `hack/`, the
-skills and the governance files doesn't.
-A plan gets its own milestone when its outcome is one a release's user would
-notice; a plan whose steps are mostly relay, `hack/` or docs work has none, and
-its user-visible steps join an existing milestone or none.
+## Later
 
-| Milestone | Outcome | State |
-| --- | --- | --- |
-| Problems: an idea in plain words | a Problem with an idea becomes a merged plan and working Crews with the stand-in planner and no Claude token, on the published chart: the *Done when* of [docs/plans/done/brief.md](docs/plans/done/brief.md) | reached 2026-10-06, released in v0.5.0 |
-| Upgrades and release hygiene | an install upgrades without losing work, and every release says what changed | reached 2026-10-06, released in v0.5.0 |
-| Shared credentials | a second project gets the factory's Claude token and pull secret without anyone handing them over again (#427), on the published chart; tested by `make check` | reached 2026-10-07, released in v0.7.0 |
-| App modules | one app's Go module is published to Gitea and fetched by another app's Crew and CI, and plans order the work with `uses:` (#430); tested by `make check` and `make test-gitea` | reached 2026-10-07, released in v0.7.0 |
-| Problems build in order | a Problem files its issues in the plan's order with Gitea dependencies, so no issue starts before what it builds on exists (#428); tested by `make check` and `make test-gitea` | reached 2026-10-07, released in v0.7.0 |
-| Catalog: more kinds of app | the catalog offers react-vite, node-cli, python-standard, python-cli and a static-site deployment, each scaffolding a repo whose own checks pass (#399); tested by `make check` | reached 2026-10-07, released in v0.7.0 |
-| Problem autopilot | a Problem tends its own failed issues within its heal window, asks by default, and shows what needs a person on its card (#486, #503-#506); tested by `make check` | reached 2026-10-07, released in v0.8.0 |
-| Honest agents | agents never pass off invented evidence, open criteria become by-hand issues, and an agent that can't start says why (#467, #472-#475, #492); tested by `make check` | reached 2026-10-07, released in v0.7.0 |
-| UI: one story, and what needs you | every level the UI shows, from a Problem's idea to Crews' Tasks and releases, tells its lifecycle in one order, and one *Needs you* list covers every item the CRDs flag for a person (#705): the *Done when* of [docs/plans/done/ui-lifecycle.md](docs/plans/done/ui-lifecycle.md); tested by `make check` | reached 2026-10-09, released in v0.18.0 |
-| UI: act as the person signed in | a person steers the factory from the UI, as the ServiceAccount over port-forward and as themselves with OIDC behind an Ingress, and the cluster's RBAC decides (#706): the *Done when* of [docs/plans/done/ui-actions.md](docs/plans/done/ui-actions.md); tested by `make check` | reached 2026-10-09, released as a preview behind `ui.actions.enabled` in v0.16.0 and v0.17.0 |
-| Reference app: the webshop ships | the webshop Problem in `config/samples/webshop` builds four Units, their Postgres and a Kubernetes deploy on a Kind cluster from the published release, every gap the owner found in that build is closed, and a release ships it as the getting-started example: the *Done when* of [docs/plans/done/fresh-start.md](docs/plans/done/fresh-start.md) (#1426) | open |
-| Open source: the repository goes public | a person who has never seen thopus gets from the public README to a running factory and to a merged pull request of their own: the *Done when* of [docs/plans/open-source-launch.md](docs/plans/open-source-launch.md) (#45) | open |
-| The open alternative to Warp's factory | [docs/comparison.md](docs/comparison.md) has no "not yet" in thopus's column for something Warp ships (#46); the page is rechecked at each minor release | open |
-| 1.0: a stable API | the criteria below hold; it holds only those, and the work towards them comes in the milestones above | when they hold |
+Wanted, and not planned in detail:
 
-Under *The open alternative to Warp's factory*, chat on Slack and requests
-from Linear and Jira (#61) are built: the thirteen steps of
-[docs/plans/done/requests-and-chat.md](docs/plans/done/requests-and-chat.md)
-are merged, with a guide page for each ([Slack](docs/chat-slack.md),
-[Linear](docs/requests-linear.md), [Jira](docs/requests-jira.md)). What only
-the real services show is a person's check, tracked in #227, #254, #368 and
-#370. Microsoft Teams is decided against for now (the owner, 2026-12-23): it
-needs a public address, which Slack doesn't.
-[docs/plans/teams.md](docs/plans/teams.md) (#46) waits until Teams' socket
-mode, which needs none, is out of preview.
-
-Git hosts other than Gitea are built too: GitHub, an organization on
-github.com or a GitHub Enterprise Server with CI on GitHub Actions (#57, all
-nine steps of [docs/plans/done/github-host.md](docs/plans/done/github-host.md) merged,
-guide [docs/github.md](docs/github.md)), and GitLab (#299). What only a real
-GitHub organization shows is a person's check, #362.
+- the health of your running apps, beyond what a deploy tool reports and what your monitoring sends as
+  [alerts](docs/alerts.md);
+- short-lived tokens for [Sessions](docs/concepts/glossary.md#session), a person or agent at work in a
+  devcontainer;
+- a Unit whose parts don't fit together refused when you create it, not reported afterwards;
+- Microsoft Teams, once its way to connect without a public address is out of preview.
 
 ## What 1.0 means
 
-1.0 is a promise: what an install builds keeps working across upgrades. It needs
-all of these:
+A promise: what your install builds keeps working when you upgrade. It needs all of these.
 
-- a written [compatibility promise](docs/design.md#compatibility) for
-  `factory.thopus.io`, and a served version past `v1alpha1`: every kind at
-  `v1beta1`, `v1alpha1` dropped before the first release (#1963); met, the
-  API serves `v1beta1` alone
-  ([docs/plans/done/drop-v1alpha1.md](docs/plans/done/drop-v1alpha1.md));
-- every release checks the upgrade from the previous one;
-- the agent fence closes its known gap: the Claude token never enters the
-  sandbox ([docs/design.md](docs/design.md#the-fence)); met 2026-10-22, #1137;
-- the [OpenSSF Best Practices](https://www.bestpractices.dev/) passing
-  criteria ([docs/openssf.md](docs/openssf.md) has the gaps);
-- an install builds and releases an app from a Problem with only the published
-  release and [docs/getting-started.md](docs/getting-started.md).
+| Needed | Today |
+| --- | --- |
+| A stable API, with [written rules](docs/reference/compatibility.md) for changing it | Met: every kind is served at `v1beta1` |
+| The shared model key never enters an agent's sandbox | Met |
+| Every release is checked by upgrading to it from the one before | Each minor release is, on a Kind cluster, unless it breaks the API as 0.33.0 did; a patch release only on request |
+| The [OpenSSF Best Practices](docs/openssf.md) passing criteria | What is left is for the owner to do |
+| An idea becomes a released app with nothing but the published release and [the guide](docs/getting-started.md) | Each minor release does it with stand-in agents; not yet recorded with real models on a current version |
 
-The owner decided on 2026-11-09 to move towards open source. The repository
-is public under the Apache License 2.0 since 2026-11-10, and v0.32.0
-(2026-12-04) is its first release with public packages on GHCR;
-[docs/plans/open-source-launch.md](docs/plans/open-source-launch.md) lists
-what is left of the launch, the owner's acts among it (#45).
+## Releases
 
-## Later, not scheduled
+Releases are small and frequent. Before 1.0 a new feature raises the minor version, and a release with
+only fixes the patch ([the rules](docs/dev/releases.md)). The
+[release notes](https://github.com/JairJosafath/thopus/releases) say what changed.
 
-All three come from [docs/design.md](docs/design.md):
-
-- runtime health of the apps beyond what a deploy target's tool reports
-  and the alerts the tools that watch them deliver (built: #64,
-  [docs/alerts.md](docs/alerts.md); thopus itself still monitors no app);
-- short-lived Session tokens;
-- a webhook that refuses an incompatible Unit up front.
-
-## No project board
-
-There is no GitHub Project board. The relay keeps each issue's state in its
-labels, so a board would be a second copy that drifts. The milestone table
-above and the issues' labels already give the overview. A board would also
-need the `project` scope on the token, and access is reserved to the owner. If
-the owner wants a board to look at, the maintainer revisits this.
+To ask for something that isn't here, [open an
+issue](https://github.com/JairJosafath/thopus/issues/new?template=feature.yml).

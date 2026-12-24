@@ -1,33 +1,39 @@
 title: Install
-description: thopus on a Kubernetes cluster of your own, from its Helm chart.
+tab: Get started
+description: >-
+  Put thopus on a Kubernetes cluster you own. Read the [requirements](docs/install/requirements.md) first: an install
+  needs a cluster it can trust with everything on it. Then take the short way,
+  [Install with Helm](docs/getting-started.md), or a [production install](docs/getting-started/dedicated.md) for a team.
 pages:
   - source: docs/install/requirements.md
-    menu: Requirements and trust
-    description: What a cluster needs, what the install reaches, and who you trust by running it.
+    menu: Requirements
+    description: What the cluster needs, what the install reaches, and who you trust by running it.
     type: reference
+    search: [prerequisites, cluster size]
   - source: docs/getting-started.md
     menu: Install with Helm
-    description: Install the factory from its published chart.
+    description: Install the chart, check it with a scripted agent, and connect a model.
     slug: helm
     type: how-to
   - source: docs/install/credentials.md
     menu: Model credentials
-    description: Give the agents a Claude token or an API key, check it and replace it.
+    description: Give the agents a Claude subscription token or an API key, check it and replace it.
     type: how-to
+    search: [token, key, api key]
   - source: docs/getting-started/dedicated.md
     menu: Production install
-    description: The chart for a team, with a UI and Gitea behind TLS, single sign-on and two operators.
+    description: A team install with TLS, single sign-on, two operators and backups.
     slug: production
     type: how-to
   - source: docs/install/verify.md
-    menu: Verify, or use your registry
-    description: Check the signatures, refuse unsigned images, and pull from a registry of your own.
+    menu: Verify and mirror
+    description: Check the signatures of a release, refuse unsigned images, and pull from your own registry.
     type: how-to
   - source: docs/install/upgrade.md
-    menu: Upgrade and roll back
+    menu: Upgrade
     description: Move to a new release, change a setting, or go back.
     type: how-to
   - source: docs/install/uninstall.md
     menu: Uninstall
-    description: What goes, what stays, and how to remove the rest.
+    description: What helm uninstall removes, what it leaves, and how to remove the rest.
     type: how-to

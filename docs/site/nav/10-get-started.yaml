@@ -1,33 +1,30 @@
 # docs/site/README.md says what the fields are.
 title: Get started
-description: The whole loop on your own machine first, then a Problem of your own, and the same by hand.
+description: >-
+  New here? Run the [quickstart](docs/getting-started/quickstart.md) to watch one change go from a plan to a merge on
+  your own machine, then [build an app of your own](docs/getting-started/problems.md). To put thopus on a cluster for
+  real, begin with its [requirements](docs/install/requirements.md).
 pages:
   - source: docs/concepts/what-is-thopus.md
     menu: What is thopus
-    description: The loop from a wish to running software, who it is for, and what it is not.
+    description: One real change from issue to merge, who thopus is for, and what it does not do.
     type: explanation
   - source: docs/getting-started/quickstart.md
     menu: Quickstart
-    description: The whole loop on your own machine with one command, with a scripted stand-in for the agents and no token.
+    description: Run the whole loop on your own machine with one command, without an account or a model key.
     type: tutorial
+    search: [getting started, try it, demo]
+  - source: docs/getting-started/problems.md
+    menu: Build your first app
+    description: Describe an app in a few sentences, let agents build it, run it, and ask for a change.
+    slug: first-problem
+    type: tutorial
+  - source: docs/guides/ui.md
+    menu: Tour of the UI
+    description: What each screen of the web UI is for, and where you approve, ask and pause.
+    url: guides/ui
+    type: how-to
   - source: docs/getting-started/ai-agent.md
     menu: Set up with an AI agent
     description: Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
-    type: tutorial
-  - source: docs/getting-started/problems.md
-    menu: Your first Problem
-    description: Say what the app should do, and let a planner propose its Units and the first issues.
-    slug: first-problem
-    type: tutorial
-  - source: docs/getting-started/first-app.md
-    menu: Your first app, by hand
-    description: A small Go command-line program, described as a Problem and a Unit and built by a Crew of Claude Code agents.
-    type: tutorial
-  - source: docs/getting-started/webshop.md
-    menu: The webshop example
-    description: A hand-written model of four Units that use each other, and a Problem planned beside it.
-    type: tutorial
-  - source: docs/getting-started/agent-setup.md
-    menu: Instructions for AI agents
-    description: What the prompt of "Set up with an AI agent" makes an agent do, step by step.
     type: how-to

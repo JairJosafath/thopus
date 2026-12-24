@@ -19,6 +19,7 @@ limitations under the License.
 package site
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,6 +53,7 @@ type Options struct {
 	Only       []string // folders to build, such as next; none means every version
 	Generators []generate.Generator
 	Checks     []generate.Check
+	Shape      func([]*content.Page) []content.Problem // looks at the pages of next; nil for none
 	Log        io.Writer
 }
 
@@ -83,6 +85,7 @@ type builder struct {
 	Options
 	set      settings.Settings
 	landing  landing
+	checkout *repo.Tree // next's files, which the landing page's picture is one of
 	hugo     string
 	origin   string // https://host
 	base     string // /thopus/
@@ -179,6 +182,7 @@ func (b *builder) prepare() error {
 	if err != nil {
 		return err
 	}
+	b.checkout = next
 	mainNav, err := nav.Read(next, true)
 	if err != nil {
 		return err
@@ -220,6 +224,9 @@ func (b *builder) prepare() error {
 		})
 		if err != nil {
 			return err
+		}
+		if b.Shape != nil && v.Tag == "" {
+			v.pages.Problems = append(v.pages.Problems, b.Shape(v.pages.All)...)
 		}
 		b.versions = append(b.versions, v)
 	}
@@ -266,12 +273,10 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 	if p != nil {
 		front["prev"], front["next"] = v.beside(p)
 		front["title"], front["linkTitle"], front["description"] = p.Title, p.Menu, p.Description
-		front["url"], front["weight"] = "/"+p.URL, p.Weight
+		front["url"], front["weight"], front["tab"] = "/"+p.URL, p.Weight, p.Tab
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
-		front["editURL"] = b.set.GitHub + "/blob/" + v.ref + "/" + p.Source
-		if p.Source == "" {
-			front["editURL"] = b.set.GitHub + "/tree/" + v.ref + "/" + nav.Dir
-		}
+		front["sourceURL"], front["edit"] = b.source(v, p)
+		front["search"], front["folded"] = p.Search, p.Folded
 	}
 	latest := b.latest()
 	if latest == nil {
@@ -297,14 +302,29 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 	return front
 }
 
+// source is the address of page p's file, or of the navigation for a list of
+// pages; it is empty for a version without the file. A guide of next opens in
+// GitHub's editor, and edit is true.
+func (b *builder) source(v *version, p *content.Page) (address string, edit bool) {
+	file := cmp.Or(p.Source, nav.Dir)
+	kind := v.kinds[file]
+	if kind == "" {
+		return "", false
+	}
+	if edit = p.Guide && v.Tag == ""; edit {
+		kind = "edit"
+	}
+	return b.set.GitHub + "/" + kind + "/" + v.ref + "/" + file, edit
+}
+
 // beside is the page before p and the one after it, in the order of the menu
-// and across its sections: false when there is none, which tells the theme.
+// and within its tab: false when there is none.
 func (v *version) beside(p *content.Page) (prev, next any) {
 	prev, next = false, false
 	found := false
 	for _, other := range v.pages.All {
 		switch {
-		case other.Children != nil: // a list of pages
+		case other.Children != nil || other.Tab != p.Tab: // a list of pages, or none of this menu
 		case other == p:
 			found = true
 		case !found:
@@ -342,7 +362,11 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if v.Tag != "" && v.Folder != versions.Latest {
 		release = b.set.GitHub + "/releases/download/" + v.Tag
 	}
-	landing, body := b.landing.forVersion(v.pages, v.tree, release)
+	shown, err := b.landingPicture(v, work)
+	if err != nil {
+		return nil, err
+	}
+	landing, body := b.landing.forVersion(v.pages, release, shown)
 	front := b.front(v, nil)
 	front["title"], front["description"] = b.landing.Title, b.landing.Lead
 	front["twin"] = b.twin(v, b.landing.Title, "", body)
@@ -357,16 +381,9 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 			return nil, err
 		}
 	}
-	images := map[string]string{}
-	for name := range v.pages.Images {
-		data, err := fs.ReadFile(v.tree, name)
-		if err != nil {
-			return nil, err
-		}
-		images[name] = imageURL(name)
-		if err := write(filepath.Join(work, "static", images[name]), data); err != nil {
-			return nil, err
-		}
+	pictures, err := b.pictures(v, work)
+	if err != nil {
+		return nil, err
 	}
 	links := map[string]string{}
 	for name, p := range v.pages.Links {
@@ -381,7 +398,7 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if err := writeJSON(filepath.Join(work, "data", "site.json"), map[string]any{
 		"name": v.Name, "ref": v.ref, "github": b.set.GitHub, "notice": b.notice(v),
 		"versions": b.links(v, nil), "older": b.older, "latest": b.url(home, nil),
-		"links": links, "images": images, "files": v.kinds, "anchors": anchors,
+		"links": links, "images": pictures, "files": v.kinds, "anchors": anchors,
 		"landing": landing,
 	}); err != nil {
 		return nil, err

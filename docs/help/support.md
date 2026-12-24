@@ -1,12 +1,16 @@
 # Get help and report a problem
 
-Where to ask, and what to send so that somebody can help you.
+You report a problem as an issue on GitHub, with the output of seven commands.
+A security problem is the exception: that goes [through the security
+policy](../../SECURITY.md), never in an issue.
 
 ## First
 
 1. Look for what you see in [Troubleshooting](../getting-started/troubleshooting.md).
 2. Look in the [questions and answers](faq.md).
-3. Search the [issues](https://github.com/JairJosafath/thopus/issues?q=is%3Aissue),
+3. Look in [Feature status](../reference/status.md) whether the feature has run
+   for real yet. If it hasn't, your report is worth more, not less.
+4. Search the [issues](https://github.com/JairJosafath/thopus/issues?q=is%3Aissue),
    the closed ones too.
 
 ## Collect the facts
@@ -51,7 +55,7 @@ Say which release you run, what you did, what you saw and what you expected.
 
 - thopus is open source, and answers come from its maintainers and the people
   who use it. There is no promised time for an answer to an issue. A security
-  report gets one within 3 business days.
+  report is acknowledged within 3 business days.
 - Only the newest release gets fixes. If yours is older,
   [upgrade](../install/upgrade.md) and look whether the problem is still there.
 - thopus has no 1.0 release yet, so a new version can change how things work. The

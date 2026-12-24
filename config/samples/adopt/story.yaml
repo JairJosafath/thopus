@@ -19,7 +19,7 @@
 #
 # docs/adopt.md walks it. Apply with:
 #   kubectl -n webshop apply -f config/samples/adopt/story.yaml -f config/samples/adopt/crew.yaml
-# Then: kubectl -n webshop get container invoices -o jsonpath='{.status.conditions[?(@.type=="Protected")].message}'
+# Then: kubectl -n webshop get unit invoices -o jsonpath='{.status.conditions[?(@.type=="Protected")].message}'
 # says whether main reports the checks named here, or which it reports instead.
 apiVersion: factory.thopus.io/v1beta1
 kind: Problem

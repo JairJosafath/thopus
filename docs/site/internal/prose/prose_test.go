@@ -68,6 +68,28 @@ func TestWrapped(t *testing.T) {
 	}
 }
 
+// Who uses thopus has no use for the plan or the issue behind a line.
+func TestForReaders(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]string{
+		"Alerts become bugs (docs/plans/done/alerts.md).":          "Alerts become bugs.",
+		"with no model (#53, #610): a cluster":                     "with no model: a cluster",
+		"Retired (#120) and ignored":                               "Retired and ignored",
+		"The receiver (docs/plans/x.md,\ndecision 10): it listens": "The receiver: it listens",
+		"its files\n(docs/plans/x.md, steps 6 and 7). No":          "its files.\nNo",
+		"names it (docs/plans/x.md, \"The UI\").":                  "names it.",
+		"across leases (mac; docs/plans/x.md, step 9).":            "across leases (mac).",
+		"(so it needs no login,\n#1151): http":                     "(so it needs no login): http",
+		"caches (#120, docs/architecture.md, \"Caches\"). Empty":   "caches (docs/architecture.md, \"Caches\"). Empty",
+		"waits for a person (docs/design.md, \"Approval rules\").": "waits for a person (docs/design.md, \"Approval rules\").",
+		"the colour (#fff) of one (or two)":                        "the colour (#fff) of one (or two)",
+	} {
+		if got := ForReaders(text); got != want {
+			t.Errorf("ForReaders(%q) =\n%q, want\n%q", text, got, want)
+		}
+	}
+}
+
 func TestSentence(t *testing.T) {
 	t.Parallel()
 	for text, want := range map[string]string{

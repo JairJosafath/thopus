@@ -1,130 +1,128 @@
-# thopus next to Warp's software factory
+# How thopus compares
 
-How thopus differs from Warp's hosted software factory, what each has and lacks,
-with a source for every claim. For what thopus is by itself, read
-[What thopus is](concepts/what-is-thopus.md).
+thopus runs on your own Kubernetes cluster and merges by itself what its
+reviewer approved. Warp Factories is a hosted service that opens pull requests
+and by default leaves the merge to you. A coding agent on its own, such as GitHub's Copilot
+cloud agent, does the tasks you hand it, in repositories you have. All three turn
+an issue into a pull request.
 
-Last checked: 2026-12-09 (#609), both columns: thopus's against main at
-9b2ad09, each cell with the file or page on main it comes from, and Warp's
-from the pages under [Sources](#sources), read that day. What it says of
-Teams in thopus's column is from 2026-12-23. Recheck at each
-minor release ([ROADMAP.md](../ROADMAP.md)). A cell about Warp says only
-what Warp's own pages, or the coverage linked under Sources, say; a cell
-about thopus names its source on main.
+Checked on 2026-12-24, against thopus 0.33.2 and the public documentation of the
+others, linked at each claim. We have not used Warp Factories.
 
-## What a software factory is
+## Which one to choose
 
-The term now means an automated development loop: agents carry a change
-through triage, spec, implementation, review, verification, shipping and
-monitoring, and a person steps in only where a person should decide. Warp's
-chief executive describes the path there as "agents in the cloud, then agents
-in the cloud on a timer, then a full loop".
+**Choose thopus when**
 
-thopus runs that loop, and one stage before it: it builds the repositories
-themselves from a model of the software and pinned templates, and keeps them
-current. [What is thopus](concepts/what-is-thopus.md) explains it from the
-start, [README.md](../README.md#how-it-works) draws the loop, and
-[design.md](design.md) is the specification.
+- the agents, the Git host and the model key must all be on machines you run;
+- you start new software, and want several apps built from the same templates and
+  kept to the same rules;
+- you want small changes to merge without you, with rules for those that may not;
+- you have a Kubernetes cluster to spare, or somebody who can run one.
 
-## The short answer
+**Choose Warp Factories when**
 
-- **Pick thopus** when the code, the model credentials and the agents must
-  stay on machines you run, when you want to read and change every part of
-  the factory, or when you are starting new software and want it scaffolded
-  to a standard and kept there.
-- **Pick Warp** when your code is on GitHub, you want a first agent pull
-  request this afternoon without running a cluster, and a hosted service is
-  fine, or an Enterprise plan for agents on your own machines.
+- you don't want to run a cluster;
+- your code is on GitHub, GitLab.com or Azure DevOps and stays there;
+- your team works in Microsoft Teams, or you want a vendor and a contract;
+- a person merges every change anyway.
+
+**Choose a coding agent on its own when**
+
+- you have one repository, and hand over a task now and then;
+- you want to start today, with an account that you already have;
+- you are glad to write the issue, read the result and merge it yourself.
+
+You can combine them: a Task of thopus can go to [an agent outside the
+cluster](external-agents.md), such as one on your laptop. Nobody has recorded that
+with a real agent yet.
+
+**Don't choose thopus yet** if you need GitHub or GitLab to be proven. Those have
+run only against imitations: see [Where thopus is behind](#where-thopus-is-behind).
 
 ## Side by side
 
-| | thopus | Warp (Oz, `oz-for-oss`, Warp Factories) |
-| --- | --- | --- |
-| What it is | a Kubernetes operator, a web UI with a home for each role (the idea owner, the approver, the operator) and a Helm chart you install; it runs on Kubernetes only since the no-cluster mode was removed (#545) ([design.md](design.md#the-ui-areas-and-object-pages), [plans/done/no-cluster.md](plans/done/no-cluster.md)) | a hosted agent platform (Oz), GitHub Actions workflows that call it (`oz-for-oss`), and a managed factory on top (Warp Factories) |
-| Source | all of it in this repository, under the Apache License 2.0 ([LICENSE](../LICENSE)) | the Warp client is open source under the AGPL; the factory's workflows (`oz-for-oss`) and skills are public; Oz and Warp Factories are a service |
-| Availability | install the release ([releases](https://github.com/JairJosafath/thopus/releases/latest), [quickstart.md](getting-started/quickstart.md)) | Oz: every Warp user, free or paid. Warp Factories: closed beta with early access on request, as reported in August; its pricing page now lists plans from Free to Enterprise |
-| Where agents run | in sandboxes on your Kubernetes cluster ([Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox)): each run is a pod, which the scheduler places on any node with room; or outside it, where an Agent with `harness: external` (a teammate's own agent, a cloud session, a person) takes the Task through the Git host, not yet walked on a real cluster (#371) ([design.md](design.md#agents-and-tasks), [external-agents.md](external-agents.md)) | in Warp-hosted cloud environments (Docker containers), or self-hosted: on the pricing page, cloud agents on your own infrastructure, Docker or Kubernetes, are an Enterprise feature; the workflow steps run on GitHub's runners |
-| Where the model key lives | in a Secret only the model proxy reads; it never enters a sandbox, and the proxy gives each upstream only its own key ([design.md](design.md#the-fence)) | a `WARP_API_KEY` secret in the repository; zero-data-retention agreements with the model providers for Warp's own inference; your own model keys stored on your device for small teams, or your own model through Bedrock or Vertex AI on Enterprise |
-| Git host | GitHub: an organization on github.com or a GitHub Enterprise Server, CI on GitHub Actions ([github.md](github.md)); or the Gitea the chart installs, or GitLab (`GitProvider` is `gitea`, `gitlab` or `github`, [gitprovider_types.go](../api/v1beta1/gitprovider_types.go)). **The run against a real GitHub organization is still to come (#362)** | GitHub |
-| Loop: triage, spec, implement, review | yes, each an Agent a Crew names ([crew_types.go](../api/v1beta1/crew_types.go)) | yes, each a label-triggered job |
-| Loop: verify | a verifier Agent runs the change against each acceptance criterion before the merge; with none, the reviewer's approval merges ([crew_types.go](../api/v1beta1/crew_types.go)) | listed as a stage of Warp Factories; the GitHub guide suggests checking the change against its specs before review |
-| Loop: ship | releases, and deploys through GitHub or GitLab releases, CloudFormation or Argo CD, with your approval ([deploys.md](getting-started/deploys.md)) | named as a stage by Warp's chief executive; not described in the public workflows |
-| Loop: monitor | a failed or degraded deploy files a bug, and so does an alert from Alertmanager, Sentry or any tool that posts JSON, counted on its issue when it fires again and folded past a daily limit ([alerts.md](alerts.md)) | listed as a stage of Warp Factories; the guide watches runs in the Oz web app |
-| Who merges | the factory, once CI, the reviewer and the verifier pass; a person approves specs and deploys, and the changes a Crew's `approval` rules hold for one: by path, label and size, with documentation on CI alone if you say so. The triager labels an issue `risk/high` for those rules, and the reviewer can hold a change for you that no rule names, never let one past a rule; the approver decides each in the UI's *Decisions* ([plans/done/approval-rules.md](plans/done/approval-rules.md)) | a person merges each pull request in the documented workflow ("the human makes the final call"); Warp's chief executive describes setup as choosing where people check in |
-| New software | a Problem's idea in plain words: a planner Agent sizes the solution to it (one Unit for a one-line idea, several with Domains and Crews for a webshop), takes your preferences, and splits, merges and moves Units as the idea grows; or a Problem and its Units written by hand. The operator scaffolds each Unit from pinned templates, with CI, a devcontainer and agent guides; Units of one stack may share a repository, each in a folder (`spec.layout`: `monorepo` by default, or `multirepo`) ([design.md](design.md#problems-an-idea-in-plain-words), [plans/done/ontology.md](plans/done/ontology.md)) | starts from a GitHub repository that exists |
-| Existing software | `spec.adopt` takes over a repository as it is, with no template: its own check command and CI, `thopus-session adopt` to propose the model, and a page that walks it ([adopt.md](adopt.md)), on GitHub in place or on the factory's own Git host | built for it, on GitHub in place |
-| Keeping repositories to a standard | Standards: a version bump arrives in every Unit as a pull request the operator opens and merges ([design.md](design.md#standards-and-the-catalog)) | skills shared across repositories |
-| Agent harness | Claude Code and OpenAI's Codex CLI, picked per Agent on one image, with an approach per role (`default`, or `lean`, which narrows Claude Code's tools and context to the role); a scripted stand-in for demos and tests; and `external`, an agent the factory doesn't run. A Benchmark compares harnesses, approaches and models on the same goals ([agent_types.go](../api/v1beta1/agent_types.go), [plans/done/harness-choice.md](plans/done/harness-choice.md)). **Codex is experimental until a real run is recorded; OpenCode and the Gemini CLI: not yet** | Warp Agent, Claude Code, Codex: "any agent or harness" |
-| Models | Claude's and OpenAI's, and a model you host (Ollama, vLLM, LiteLLM) as an upstream of the model proxy; no key enters a sandbox whatever the vendor, and a cost is worked out from tokens where you give a model a price ([models](guides/models.md), [plans/harnesses.md](plans/harnesses.md)) | any, per Warp, open-weight ones included; the Warp Agent routes tasks across models |
-| The fence | no service account token and no model key in the sandbox, egress limited by NetworkPolicy, protected paths the agent's credential can't change, issue text handled as data ([design.md](design.md#the-fence)) | isolated cloud sandboxes |
-| Requests come from | Gitea issues, GitHub issues, Linear and Jira items for a Problem ([Linear](requests-linear.md), [Jira](requests-jira.md)), a Matrix room or a Slack channel. **Teams: decided against for now** (2026-12-23), for the reason under *Chat* ([plans/teams.md](plans/teams.md)); reopened when Teams' socket mode leaves preview | GitHub (labels, comments, `@warp-agent`), Slack and Linear, schedules, CI and webhooks; Warp's chief executive also names Jira and Teams |
-| Chat | Matrix or [Slack](chat-slack.md): a room per kind of work, a thread per decision (a Chat's host is `matrix` or `slack`, [chat_types.go](../api/v1beta1/chat_types.go)). **Teams: decided against for now** (2026-12-23): the way in Microsoft supports for production needs a public HTTPS endpoint, which would be the first path from the internet into `thopus-chat`, a process that acts as people. Reopened when Teams' socket mode, which needs no public address, leaves preview ([plans/teams.md](plans/teams.md)) | Slack; a Warp post of 2026-10-07 is titled as bringing Factories to Microsoft Teams |
-| Work on a timer | a Crew's `schedules`: a cron expression and a goal file an issue the loop works ([plans/done/crew-schedules.md](plans/done/crew-schedules.md)) | yes: `oz schedule --cron`, or in the web app |
-| Numbers | the operator's *Cost & performance* in the UI: merged, share with no person's code, time per stage, cost per merged Task by size, Agent and model; the same as Prometheus series, with a Grafana dashboard and alerts the chart installs ([monitoring.md](monitoring.md)) | cost, throughput and code quality in the factory app |
-| Comparing configurations | Benchmarks run the same goals under two to four Agent setups and report each one's approval rate, rounds, minutes, cost and tokens with a 95% interval; Scorers judge finished work against criteria you write ([design.md](design.md#measuring-the-factory)) | evaluation and benchmark tools in Warp Factories; Oz's page links Benchmarks and Scorers |
-| First run | one command (`quickstart.sh` from the release) to a local Kind cluster where a token-free stand-in runs the whole loop; real agents and your own cluster take the guide ([quickstart.md](getting-started/quickstart.md)) | `oz agent run` from the Warp client; the GitHub factory takes three workflow files and an API key |
-| Price | the software is free of charge; you pay your cluster and your model use ([LICENSE](../LICENSE)) | usage-based, AI use and compute; plans from Free ($0) and Build ($20 a month) to Business ($50 a seat) and Enterprise; up to $10,000 of credits were reported for early access |
+| What | thopus | Warp Factories | Copilot cloud agent |
+| --- | --- | --- | --- |
+| Where agents run | Pods on [your cluster](concepts/where-it-runs.md) | [Warp's machines; your own on Enterprise](https://docs.warp.dev/factories/self-hosting/) | [GitHub's sandboxes, or GitHub Actions, also on runners of your own](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Who runs the control plane | You | [Warp, also when you host the agents](https://docs.warp.dev/factories/self-hosting/) | GitHub |
+| Who merges | thopus, after CI and a reviewer; [a person where you say so](getting-started/approvals.md) | [Your team, by default](https://docs.warp.dev/factories/how-factories-work/#where-your-team-stays-in-charge) | [A person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
+| Who reviews | A second agent that didn't write the change | [The same worker by default, or a separate one](https://docs.warp.dev/factories/factory-agents/#review) | [Copilot code review, then a person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
+| Git host | Its own Gitea, [GitHub on the Team or Enterprise plan, or GitLab](guides/git-hosts.md#compare-the-three) | [GitHub, GitLab.com, Azure DevOps](https://docs.warp.dev/factories/connect-your-factory/); [others for access only](https://docs.warp.dev/factories/code-forges/other-code-forges/) | [GitHub only](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| New software | [Plans it from an idea](getting-started/problems.md) and makes the repositories | [Works on repositories you connect](https://docs.warp.dev/factories/quickstart/) | [Works in repositories you have](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Shared rules | [Standards](concepts/scaffolding.md#standards-keep-following), updated in every app by pull request | [Shared components from Warp; your own on Enterprise](https://docs.warp.dev/factories/shared-components/) | [Custom instructions, agents and skills](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Agent programs | Claude Code; [Codex as an experiment](guides/models.md#codex-instead-of-claude-code-experimental) | [Warp Agent; Claude Code, Codex and Pi from the Scale plan](https://docs.warp.dev/factories/harnesses/) | Copilot |
+| Model key | [Outside the sandbox](concepts/fence.md#what-an-agent-can-read), unless you give an Agent its own | [Outside for the Warp Agent, inside for the others](https://docs.warp.dev/factories/security/) | No key of yours: part of the plan |
+| Agents' network | [Any public HTTPS site; the usual private ranges are closed](concepts/fence.md#what-an-agent-can-reach) | [Limits you write in the factory's definition](https://docs.warp.dev/factories/security/#network-controls) | [A firewall with a list of allowed sites](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall) |
+| Work comes from | Issues, [GitHub, Linear, Jira](getting-started/requests.md), Slack, Matrix, [alerts](alerts.md), schedules | [Slack, Teams, GitHub, GitLab, Azure DevOps, Linear, Jira, webhooks, schedules](https://docs.warp.dev/factories/connect-your-factory/) | [Issues, chat, schedules, repository events, Slack, Teams](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Releases and deploys | [Ships each release](concepts/releases.md) to GitHub, GitLab, AWS or Argo CD | Not in the [default stages](https://docs.warp.dev/factories/how-factories-work/#stages) | Not part of it |
+| Comparing setups | [Benchmarks and Scorers](guides/benchmarks.md) | [Benchmarks and Scorers](https://docs.warp.dev/factories/measure-and-improve/) | Not checked |
+| First run | [One command](getting-started/quickstart.md) and Docker; no key for the demo | [Sign in, connect repositories, send a request](https://docs.warp.dev/factories/quickstart/) | Ask it from the repository on GitHub; [every plan has it](https://docs.github.com/en/copilot/get-started/plans) |
+| Price | Free, Apache 2.0; you pay your cluster and your model | [$0 a month plus usage, $250 a month for a team plus usage, or a contract](https://www.warp.dev/pricing) | [Free, or from $10 a month; each plan has an allowance](https://docs.github.com/en/copilot/get-started/plans) |
+
+Claude Code can work the same way in your own CI. Its [GitHub
+Action](https://code.claude.com/docs/en/github-actions) answers `@claude` in an
+issue or a pull request, and turns issues into pull requests. The key is then a
+secret of the repository.
+
+Warp describes what such a factory does as a loop of triage, spec,
+implement, review, verify, ship and monitor ([its
+overview](https://docs.warp.dev/factories/)). The [README](../README.md#how-it-works)
+shows thopus's version in four steps, and [How a change gets
+built](concepts/change.md) follows one issue through it.
+
+## Where thopus is ahead
+
+- **It is yours.** The agents, the orchestration and the Git host run where you
+  install them, and the code that decides what an agent may do is there to read.
+- **It builds, and doesn't only maintain.** An idea becomes repositories with
+  code that runs, tests and CI from the first commit. On v0.33.0 to v0.33.2 one
+  setting has to come first, or a Unit in TypeScript, Python or on AWS [fails
+  those checks](reference/status.md#known-problems).
+- **It leaves you plain Git.** Deleting an object in the cluster never deletes a
+  repository, and each one holds its own checks and CI.
+- **It merges.** Small changes land without you, once CI and another agent agree.
+  That is also its largest [risk](concepts/risks.md).
 
 ## Where thopus is behind
 
-Each has an issue under #46, and the order is in
-[plans/open-source-launch.md](plans/open-source-launch.md):
+- **Proof.** With real models we can show one merged change, from version 0.3.0,
+  and none of a later one.
+  GitHub, GitLab, AWS, Slack, Linear and Jira are tested only against imitations.
+  [Feature status](reference/status.md) has each one.
+- **What you must bring.** A Kubernetes cluster of its own, with `amd64` nodes
+  and a network plugin that enforces policies. For GitHub also an organization on
+  the Team or Enterprise plan, and a token of an account that administers its
+  repositories; for GitLab.com a Premium group.
+- **Agent programs.** Claude Code, and Codex as an experiment. No OpenCode, no
+  Gemini CLI, no Pi.
+- **The first run is a demo.** The one command shows a scripted agent on a small
+  cluster, not your own code.
+- **Places to work from.** No Microsoft Teams and no Azure DevOps.
+- **Container images.** On the built-in Gitea a project has no CI runner that
+  builds images. You [register one
+  yourself](operate/gitea.md#build-container-images).
+- **Numbers.** It publishes none about its own results.
+- **Support.** Answers come from maintainers and users, with [no promised
+  time](help/support.md#what-to-expect). There is no paid plan.
 
-1. GitHub is built (#57) and passes its contracts on a fake GitHub, but no
-   one has run it against a real organization yet (#362).
-2. Beyond Claude Code it runs only Codex, and that one experimental until a
-   real run is recorded; OpenCode and the Gemini CLI wait for theirs
-   ([plans/harnesses.md](plans/harnesses.md), steps 6 and 7; #58 closed with
-   them left to a person's recording).
-3. The one-command first run is a local demo, not yet your own code.
-4. Requests and chat reach it from fewer places: Slack, Linear and Jira are
-   in (#61), and none of the three is yet checked against the real service
-   (#227, #254, #368, #370). Teams is decided against for now
-   ([plans/teams.md](plans/teams.md)).
-5. It publishes no numbers about itself (#66). Warp runs its open-source
-   repository with its own factory in public and quotes the share of pull
-   requests its agents write.
+## What we could not check
 
-## Where thopus leads
+- How well any of the three does on the same work. We know of no comparison, and
+  have made none.
+- What Warp Factories costs for a given amount of work: usage comes on top of the
+  plan.
+- Features that a vendor sells or announces but doesn't document.
 
-1. **It is yours.** Every part, the agents' sandboxes, the orchestration
-   and the Git host included, runs where you install it, on any plan,
-   because there is no plan; and the code that decides what an agent may
-   do is in this repository to read.
-2. **The fence is part of the design,** not a setting: what an agent can
-   reach, change and spend is enforced by the cluster
-   ([design.md](design.md#the-fence)).
-3. **It builds, not only maintains.** A model and a catalog of templates
-   give repositories that pass their own checks on the first commit, and
-   Standards keep every one of them current.
-4. **It merges.** The default is a change that lands with no person once
-   the checks, the reviewer and the verifier agree, with honest evidence
-   rules for what agents report.
-5. **It measures with intervals.** A Benchmark says "no clear difference"
-   when the data doesn't separate two setups.
+Something wrong or out of date? [Tell us](help/support.md), with a link to the
+source.
 
-## What we couldn't verify
+## Next steps
 
-- Whether Warp's orchestration itself can be self-hosted. The pricing page
-  offers self-hosted cloud agents, on Docker or Kubernetes, on Enterprise;
-  we found no way to run Oz's control plane yourself.
-- Warp Factories' features beyond its pages: we have not used it. Posts
-  titled as bringing Factories to Microsoft Teams and Azure DevOps
-  (2026-10-07), as defining factories as code (2026-12-02) and as scoring
-  a factory with an LLM judge (2026-12-08) are on Warp's blog; we read their
-  titles only, so the table claims nothing from them but the Teams title.
-- The pricing page's monthly and yearly prices: the page shows two sets
-  without saying which is which.
-
-A correction is welcome as an issue, with the source.
-
-## Sources
-
-Read on 2026-12-09:
-
-- Warp, [Introducing Oz: the orchestration platform for cloud agents](https://www.warp.dev/blog/oz-orchestration-platform-cloud-agents) (2026-02-10)
-- Warp's documentation, [Set up your software factory](https://docs.warp.dev/guides/agent-workflows/set-up-a-software-factory/)
-- Warp, [Warp is now open-source](https://www.warp.dev/blog/warp-is-now-open-source) (2026-04-28)
-- Warp, [Oz](https://www.warp.dev/oz) and [pricing](https://www.warp.dev/pricing)
-- It's FOSS, [Warp Factories launched](https://itsfoss.com/news/warp-factories-launched/) (2026-08-20)
-- swyx, [Warp CEO Zach Lloyd on why software factories are the next phase of coding](https://swyx.substack.com/p/software-factories) (2026-07-01)
+- [Quickstart](getting-started/quickstart.md): see the loop run on your machine
+  before you decide.
+- [Risks of agents that merge code](concepts/risks.md): what you take on with
+  thopus, and what limits it.
+- [Feature status](reference/status.md): whether the part you need has run for
+  real.
+- [What runs where](concepts/where-it-runs.md): what an install asks of your
+  cluster.

@@ -16,7 +16,7 @@ A flag takes one dash or two: `-name` and `--name` are the same.
 
 int
 
-When above 0, how many agent sandboxes may run at once on each node they may run on (ready, not cordoned, matching `--sandbox-placement`'s nodeSelector and tolerating its taints), so adding nodes adds agents (#123). 0: `--max-agent-sandboxes` alone.
+When above 0, how many agent sandboxes may run at once on each node they may run on (ready, not cordoned, matching `--sandbox-placement`'s nodeSelector and tolerating its taints), so adding nodes adds agents. 0: `--max-agent-sandboxes` alone.
 
 ### `-alert-drain-timeout`
 
@@ -46,7 +46,7 @@ Slack's Web API, which a Chat with host: slack makes its channels at and thopus-
 
 string
 
-Retired (#120) and ignored: see `--go-cache-storage-class`.
+Retired and ignored: see `--go-cache-storage-class`.
 
 ### `-ci-image-base`
 
@@ -76,7 +76,7 @@ If set, HTTP/2 will be enabled for the metrics and webhook servers
 
 duration, default `30s`
 
-How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the Git host wakes it (`docs/plans/done/external-agents.md`, decision 10).
+How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the Git host wakes it.
 
 ### `-git-events-bind-address`
 
@@ -208,7 +208,7 @@ The StorageClass of each agent sandbox's checkpoint volume, where an interrupted
 
 string
 
-Retired (#120) and ignored: see `--go-cache-storage-class`.
+Retired and ignored: see `--go-cache-storage-class`.
 
 ### `-sandbox-placement`
 
@@ -226,7 +226,7 @@ When set, such as 3Gi, each agent sandbox's workspace is in memory, up to this s
 
 duration, default `10s`
 
-How long a new Unit waits after its creation before it is scaffolded, so what is applied with it is there; 0 scaffolds at once (#43).
+How long a new Unit waits after its creation before it is scaffolded, so what is applied with it is there; 0 scaffolds at once.
 
 ### `-session-binary-url`
 

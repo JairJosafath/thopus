@@ -53,7 +53,7 @@ describe('stepEvent: each history step as an event type', () => {
     ['a Question when Blocked on a Standard', step(0, 'Blocked', 1), 'question', 'Waits for a Standard change'],
     ['a Result when it merged', step(0, 'Merged', 2, 'Merged'), 'result', 'Merged'],
     ['a Result when a Benchmark run approved', step(0, 'Approved', 1), 'result', 'Approved, not merged'],
-    ['an Error when it failed', step(0, 'Failed', 3, 'RoundsExhausted'), 'error', 'Failed'],
+    ['an Error when it failed', step(0, 'Failed', 3, 'Failed'), 'error', 'Failed'],
     [
       'an Error when a round was not accepted',
       step(0, 'Implementing', 3, 'NextRound'),
@@ -69,10 +69,10 @@ describe('stepEvent: each history step as an event type', () => {
   })
 
   it('keeps the phase, round and reason on their own line, and the message as the text', () => {
-    const e = stepEvent(step(0, 'Failed', 3, 'RoundsExhausted', 'Failed after 3 rounds'), 4)
+    const e = stepEvent(step(0, 'Failed', 3, 'Failed', 'Failed after 3 rounds'), 4)
     expect(e).toMatchObject({
       key: 'step-4',
-      step: 'Failed, round 3 · RoundsExhausted',
+      step: 'Failed, round 3 · Failed',
       message: 'Failed after 3 rounds',
     })
   })
@@ -88,7 +88,7 @@ describe('taskEvents', () => {
         step(5, 'Checking', 1, 'Checking'),
         step(8, 'Reviewing', 1, 'Running'),
         step(12, 'Implementing', 2, 'NextRound', 'Round 1 was not accepted'),
-        step(20, 'Failed', 2, 'RoundsExhausted'),
+        step(20, 'Failed', 2, 'Failed'),
       ],
     })
     expect(taskEvents(t).map(brief)).toEqual([

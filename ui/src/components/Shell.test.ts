@@ -585,6 +585,18 @@ describe('About', () => {
     expect(html.querySelector('footer.footer')).toBeNull()
   })
 
+  it('links the docs first, then the design, the release notes and the repository', async () => {
+    const html = await render(props({ area: 'about' }))
+    const links = [...html.querySelectorAll<HTMLAnchorElement>('.about-links a')]
+    expect(links.map((a) => a.textContent!.trim())).toEqual([
+      'Documentation',
+      'The design: what the factory does, and why',
+      'Release notes',
+      'The repository',
+    ])
+    expect(links[0].href).toBe('https://jairjosafath.github.io/thopus/')
+  })
+
   it("shows the project's Chat, read only, when it has one, and nothing of it when not", async () => {
     let html = await render(props({ area: 'about' }))
     expect(html.querySelector('.chat-panel')).toBeNull()

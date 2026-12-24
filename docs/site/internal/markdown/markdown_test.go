@@ -142,3 +142,14 @@ func TestShorten(t *testing.T) {
 		}
 	}
 }
+
+func TestHeadingsAndLinks(t *testing.T) {
+	t.Parallel()
+	src := []byte("\n## One `x`\n\nText [with\na link](a.md#b) and\n[another](https://example.com).\nSee <https://example.com/x>.\n\n### Two\n\n- [by reference][r]\n\n```md\n## none\n[none](c.md)\n```\n\n[r]: ../d.md\n")
+	if want := []Heading{{2, 2, "One x"}, {9, 3, "Two"}}; !slices.Equal(Headings(src), want) {
+		t.Errorf("Headings = %v, want %v", Headings(src), want)
+	}
+	if want := []Link{{4, "a.md#b"}, {6, "https://example.com"}, {7, "https://example.com/x"}, {11, "../d.md"}}; !slices.Equal(Links(src), want) {
+		t.Errorf("Links = %v, want %v", Links(src), want)
+	}
+}

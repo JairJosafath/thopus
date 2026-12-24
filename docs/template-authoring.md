@@ -1,193 +1,254 @@
-# Writing a template outside this repository
+# Write a template of your own
 
-The catalog is not closed. `templates/` is the catalog the chart seeds; any
-Git repository can be a Framework, Standard, Compute, Deployment, Connector
-or Domain, and a project installs it with one catalog object in its
-namespace. This page says how to write one, test it on your machine before
-you tag it, and install it. [design.md](design.md#standards-and-the-catalog)
-holds the rules, [Scaffolding and Standards](concepts/scaffolding.md) explains
-them, and [templates.md](templates.md) scores the seeded ones.
+thopus starts an app from a catalog of templates. When none has your stack or your house rules,
+write one: any Git repository, or a folder in one, can be a part of the catalog. Below is a small
+template that works, how to try it on your machine, and how to install it.
 
 ## What you need
 
-- A Git repository of your own, that the operator can reach.
-- Go, and a clone of thopus at your release's tag, to render the template on
-  your machine.
-- `kubectl` access to the project's namespace, to install it.
+- A Git repository that the operator can reach. It fetches a public one without a login. It uses
+  the project's Git credentials only for the Git host of the project's own GitProvider, so a private
+  template must be there.
+- Go, and a clone of thopus at your release's tag, to try the template on your machine.
+- `kubectl` access to the project, to install it.
 
-## What a template is
+## Choose what to write
 
-A template is one Git repository at a pinned ref. A catalog object names it (the
-fields of
-[Framework](../config/crd/bases/factory.thopus.io_frameworks.yaml),
-[Standard](../config/crd/bases/factory.thopus.io_standards.yaml),
-[Compute](../config/crd/bases/factory.thopus.io_computes.yaml),
-[Deployment](../config/crd/bases/factory.thopus.io_deployments.yaml),
-[Connector](../config/crd/bases/factory.thopus.io_connectors.yaml)
-and [Domain](../config/crd/bases/factory.thopus.io_domains.yaml)):
+| You want your own | Write a | It holds | Start from, in `templates/` |
+| --- | --- | --- | --- |
+| kind of app | **Framework** | The code, the build and the README | `hello`, then `python-fastapi` or `go-cli` |
+| rules for code | **Standard** | `make check`, linters, `AGENTS.md`, the CI that runs the check | `hello-standard`, then `python-standard` |
+| size and runtime settings | **Compute** | Those settings | `small` |
+| way to ship | **Deployment** | What a release builds and where it goes | `k8s-manifests`, `gitea-release` |
+| data store for apps | **Connector** | Its settings in the app, and a service for development | `postgres` |
+| knowledge of your field | **Domain** | Markdown for the agents: words, practices, mistakes | `webshop-domain` |
 
-```yaml
-apiVersion: factory.thopus.io/v1beta1
-kind: Domain                 # or Framework, Standard, Compute, Deployment, Connector
-metadata:
-  name: church-ops           # the layer's name; a Problem's domainRefs names it
-  namespace: church-ops      # the project's namespace: each project has its own catalog
-spec:
-  displayName: Church operations
-  description: Services, teams, streaming and sound for a church that organizes itself.
-  template:
-    url: https://github.com/you/church-ops-domain
-    ref: v0.1.0              # a tag or a full commit SHA
+[Templates](templates.md) describes and scores the ones that come with thopus.
+
+## A small template that works
+
+This repository has a Framework for shell commands and the Standard that checks them:
+
+```text
+house-templates/
+├── shell-cli/                      the Framework
+│   ├── README.md.tmpl
+│   ├── main.sh.tmpl
+│   └── tests/main_test.sh
+└── shell-standard/                 the Standard
+    ├── AGENTS.md.tmpl
+    ├── Makefile
+    └── .thopus/ci/giteaActions/.gitea/workflows/check.yaml
 ```
 
-- **The ref is a tag or a commit, never a branch.** A branch, or a ref the
-  repository lacks, fails the Unit with reason `UnpinnedRef`. To ship a
-  change, tag a new version and bump `ref`.
-- **The operator fetches it with plain Git** when it scaffolds a Unit;
-  nothing has to be seeded first. It sends the project's GitProvider
-  credentials only to the GitProvider's own host. A template anywhere else is
-  fetched with none, so it must be public, and the operator's pod must be able
-  to reach its host. A private template goes into a repository on the
-  GitProvider's host, such as the in-cluster Gitea's `templates`
-  organization, where the seeded ones live.
-- **Every kind but Domain lists `supportedTypes`,** the Unit types
-  they can scaffold (`service`, `cli`, `static-site`, ...). A Unit whose
-  type an entry doesn't support doesn't scaffold. A Domain has none: what a
-  Problem is about doesn't depend on a Unit's type.
+A file that ends in `.tmpl` is filled in and loses that ending. The others are copied as they are,
+and a file that can be executed stays so.
 
-## How a template renders
+```text {filename="shell-cli/README.md.tmpl"}
+# {{ .DisplayName }}
 
-A Unit's repository is its layers rendered in order: Framework,
-Standard, Compute, Deployment, the Connectors, then the Domains. The operator
-pushes the result as one commit and never scaffolds it again. Only a
-Standard follows a later bump of its `ref`, through a pull request the
-operator opens.
-
-- Every file is copied to the same path, except `.thopus/`, which is input for
-  the factory and never copied.
-- A file ending in `.tmpl` is rendered with Go `text/template` and loses the
-  suffix. A missing key is an error, and a file that renders to whitespace
-  only is left out, so `{{ if ... }}` can drop a file.
-- **Each path belongs to exactly one layer.** Two layers writing the same path
-  fail the Unit, and the message names the path. `.devcontainer/` and
-  `.thopus.yaml` are the operator's.
-- `.thopus/README.md` documents the template for people and is not copied.
-  `.thopus/devcontainer.json` is merged into the Unit's devcontainer,
-  `.thopus/compose.yaml` adds services to it, and `.thopus/ci/<system>/`
-  renders at the repository's root for that CI system only: `giteaActions`,
-  `githubActions` or `gitlabCI`, by the host the Unit's GitProvider names. On
-  GitLab the scaffold writes `.gitlab-ci.yml` itself, and it includes every
-  `.gitlab/workflows/*.yaml`; a template writes only those.
-
-What a `.tmpl` file sees is `scaffold.Input` in
-[internal/scaffold/scaffold.go](../internal/scaffold/scaffold.go): `.Project`,
-`.Problem`, `.Unit`, `.Path`, `.DisplayName`, `.Description`, `.Type`, the
-chosen `.Framework`, `.Standard`, `.Compute` and `.Deployment`,
-`.Connectors`, `.Domains`, `.NpmScope`, `.FrameworkFiles` and more; the
-comments there say what each holds. Its functions: `has`, `fail`, `snake`,
-`upper`, `lower`, `trimPrefix`, `ts`, `dart` and `buildsImage`. `fail`
-stops the render with your message, for a combination your layer can't
-serve:
-
-```
-{{ if not (has .FrameworkFiles "infra/connectors.ts") }}{{ fail "needs an AWS Framework" }}{{ end }}
+`{{ .Unit }}` is a command of {{ .Project }}. Run `sh main.sh NAME`.
 ```
 
-## Each kind
-
-| Kind | Holds | Start from |
-| --- | --- | --- |
-| Framework | the application: its code, its build, its README | `templates/hello`, then `python-fastapi` or `go-cli` |
-| Standard | the rules: `make check` (the target CI and agents run), lint config, `AGENTS.md` and the role guides, the CI workflow under `.thopus/ci/` | `templates/hello-standard`, then `python-standard` |
-| Compute | sizing and runtime settings | `templates/small` |
-| Deployment | what a release ships and how | `templates/k8s-manifests`, `templates/gitea-release` |
-| Connector | what a data store a Unit uses needs in the app: config, a dev service in `.thopus/compose.yaml`, maybe its manifests | `templates/postgres` |
-| Domain | what the Problem is about, in Markdown | `templates/webshop-domain` |
-
-A **Bundle** is no template: it names a Framework, a Standard, a Compute and a
-Deployment of the catalog, so that a Unit can choose all four with one
-`bundleRef`
-([bundle.yaml](../config/samples/webshop/bundle.yaml)).
-
-A few kinds carry more than the template:
-
-- A **Standard** lists `supportedFrameworks`, the Frameworks whose code it can
-  check (required), and `protectedPaths`, the files agents must not change,
-  such as the check contract and the lint config: the Git host refuses to
-  merge a pull request that changes them. `checksBeforeRelease` runs the full
-  check before a release rather than on every change. `schedules` proposes
-  recurring goals, such as the language's weekly dependency update, to the
-  Crews of its Units, each with a `name`, a five-field `cron`, a
-  `timeZone` (UTC when unset) and a `goal`; a proposal turns nothing on
-  until a person adds it to a Crew's own `spec.schedules`, by hand or with
-  *Take* on the Crew's page, which asks for the time zone rather than copy
-  the proposal's.
-- A **Connector**'s `wiredBy` lists the Frameworks that wire it into their
-  code; a Unit on another Framework fails with `ChoicesValid=False`,
-  reason `NotWired`. Leave it unset for a Connector whose files stand alone.
-  A Framework wires the Connectors it knows from `.Connectors`, so a new
-  Connector needs a Framework release that knows its name.
-
-## A Domain
-
-A Domain tells the implementer and the reviewer what the Problem is for: its
-glossary, the practices that hold in the field, the mistakes that recur, and
-the choices with the pick this domain makes. A Standard says how to build in
-a stack; a Domain has no stack.
-
-- It holds Markdown only (`*.md` and `*.md.tmpl`) and a `README.md`. Another
-  file fails the scaffold with reason `DomainNotMarkdown`, naming the file;
-  no `README.md` fails it with `DomainNoReadme`.
-- It renders under `docs/agents/domain/<name>/` in every Unit of each
-  Problem that names it in `spec.domainRefs` (at most 5). The
-  Standards' agent guides tell the agents to read it.
-- It is written once, at the scaffold. A later bump of its `ref` reaches only
-  Units scaffolded after it; one that existed before reports
-  `DomainsApplied=False`, reason `AddedAfterScaffold`.
-- Write it as `webshop-domain` is: a `README.md` with the purpose, a glossary
-  and the rule that agents read these files and never edit them, then one
-  file per topic, each with *Practices*, *Common mistakes* and *Choices*.
-
-## Test it before you tag it
-
-`hack/render` renders layers from a folder the way the operator does, so you
-can run what comes out. It reads each layer from `<folder>/<name>`; a folder
-of links mixes your templates with the seeded ones. A Domain's folder is
-named `<name>-domain`. From a thopus checkout:
-
-```bash
-mkdir -p ~/catalog
-ln -s ~/src/church-ops-domain ~/catalog/church-ops-domain
-for t in hello hello-standard; do ln -s "$PWD/templates/$t" ~/catalog/$t; done
-go run ./hack/render -templates ~/catalog -out /tmp/app -type cli \
-  Framework=hello Standard=hello-standard Domain=church-ops-domain
-cd /tmp/app && make check
+```text {filename="shell-cli/main.sh.tmpl"}
+#!/bin/sh
+# {{ .Unit }} greets the name it is given.
+echo "{{ .Unit }}: hello, ${1:?give a name}"
 ```
 
-`go run ./hack/render -h` lists the rest of its flags (`-project` and
-`-problem`, which `.thopus.yaml` names and which default to `webshop` and
-`shop`, `-unit`, `-npm-scope`, `-ci`, the operations ones). A layer
-conflict, a template error or a Domain's non-Markdown file fails the render
-with the message the Unit would show. For a Framework or a Standard,
-render it with the layers it pairs with and run the result's own
-`make check`, as `make test-templates` does for the seeded combinations.
+```bash {filename="shell-cli/tests/main_test.sh"}
+#!/bin/sh
+sh main.sh Ada | grep -q 'hello, Ada'
+```
 
-A Problem's default layout puts each Unit in a folder of a repository its
-Units share, so run a Standard there too: `-path orders -unit orders` renders
-the Unit into that folder, and a second render with the same `-out` and another
-`-path` joins it; then `make check` at the root checks both. A Standard's CI
-files, `.claude/`, `CLAUDE.md` and `.mcp.json` land at the root, from the first
-Unit, so they may not depend on its Framework; its other files, `AGENTS.md`,
-`docs/agents/` and `docs/style/` among them, land in each Unit's folder, so its
-tools and agents find them as they do at a root.
+```text {filename="shell-standard/AGENTS.md.tmpl"}
+# Working on {{ .Unit }}
+
+- `make check` must pass before you push.
+- Each change of `main.sh` comes with a case in `tests/main_test.sh`.
+```
+
+```make {filename="shell-standard/Makefile"}
+.PHONY: check
+check:
+	sh -n main.sh
+	sh tests/main_test.sh
+```
+
+The workflow runs `make check` on each pull request and on `main`. Its job is named `check`, because
+that is the check `main` requires. Copy [the one of
+`hello-standard`](../templates/hello-standard/.thopus/ci/giteaActions/.gitea/workflows/check.yaml),
+and change its last line to `run: make check`.
+
+## Try it before you tag it
+
+`hack/render` puts templates together as the operator does. In the clone of thopus, with
+`house-templates` in your home folder:
+
+```console
+$ go run ./hack/render -templates ~/house-templates -out /tmp/app \
+    -unit orders-cli -display-name "Orders CLI" Framework=shell-cli Standard=shell-standard
+Rendered 8 files from shell-cli@local, shell-standard@local into /tmp/app
+$ cd /tmp/app && make check
+sh -n main.sh
+sh tests/main_test.sh
+$ cat README.md
+# Orders CLI
+
+`orders-cli` is a command of webshop. Run `sh main.sh NAME`.
+```
+
+This is what it prints for the files above. The two files that you did not write are the operator's:
+`.thopus.yaml` and `.devcontainer/devcontainer.json`.
+
+- To mix yours with thopus's own templates, link both into one folder. A Domain's folder is named
+  `<name>-domain`.
+- **Try a Standard in a shared repository too,** where a planned app often lives. Add
+  `-path orders -unit orders`, and run it again with the same `-out` and another `-path`. Most of the
+  Standard then lands in each app's folder. Its CI files, `.claude/`, `CLAUDE.md` and `.mcp.json` land
+  at the root, from the first app, so they may not depend on the Framework.
+- `-type` is the kind of app (`cli` by default), `-ci` the CI system, and `-h` lists the rest.
 
 ## Install it
 
-1. Tag the commit: `git tag v0.1.0 && git push origin v0.1.0`.
-2. Apply the catalog object above in each project's namespace that uses it.
-3. Name it: a Unit's `frameworkRef`, `standardRef`, `computeRef`,
-   `deploymentRef` or a Bundle, or its `connectorRefs`; a Problem's
-   `domainRefs`. A Problem's planner sees the installed
-   entries and may pick it.
+1. Tag the commit and push the tag:
 
-The Unit's `status.scaffoldedFrom` then lists it as `name@ref`.
+   ```bash
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+2. Describe the templates to the project. Each project has a catalog of its own:
+
+   ```yaml {filename="catalog.yaml"}
+   apiVersion: factory.thopus.io/v1beta1
+   kind: Framework
+   metadata:
+     name: shell-cli
+     namespace: webshop
+   spec:
+     displayName: Shell command
+     description: A command in POSIX shell, with one test file.
+     supportedTypes: [cli]
+     template:
+       url: https://git.example.com/you/house-templates
+       ref: v0.1.0          # a tag or a full commit, never a branch
+       path: shell-cli      # leave it out for a template at the repository's root
+   ---
+   apiVersion: factory.thopus.io/v1beta1
+   kind: Standard
+   metadata:
+     name: shell-standard
+     namespace: webshop
+   spec:
+     displayName: Shell rules
+     supportedTypes: [cli]
+     supportedFrameworks: [shell-cli]
+     protectedPaths: [Makefile]
+     template:
+       url: https://git.example.com/you/house-templates
+       ref: v0.1.0
+       path: shell-standard
+   ```
+
+   ```bash
+   kubectl apply -f catalog.yaml
+   ```
+
+3. Name them in a new Unit, as `frameworkRef` and `standardRef`. A planner sees them in the catalog
+   too, and may pick them: it reads the `description`.
+
+## See that it worked
+
+The Unit goes `Ready`, and names what it was made from:
+
+```bash
+kubectl -n webshop get unit orders-cli -o jsonpath='{.status.scaffoldedFrom}{"\n"}'
+```
+
+It lists `shell-cli@v0.1.0` and `shell-standard@v0.1.0`.
+
+**To change a template,** tag a new version and change `ref`. New Units get it. A Unit that exists
+keeps its files, except those of its Standard, which [follow in a pull
+request](concepts/scaffolding.md#standards-keep-following). **To take it back,** delete the catalog
+objects. The repositories made from them stay as they are.
+
+## What a template can use
+
+A `.tmpl` file is a Go [`text/template`](https://pkg.go.dev/text/template). These are its variables:
+
+| Variable | What it is |
+| --- | --- |
+| `.Project`, `.Problem`, `.Unit` | The names of the project, the Problem and the Unit |
+| `.DisplayName`, `.Description` | What the Unit's spec says; both may be empty |
+| `.Type` | The kind of app, such as `service`, `cli` or `static-site` |
+| `.Path` | The Unit's folder in a shared repository; empty at the root |
+| `.Framework`, `.Standard`, `.Compute`, `.Deployment` | The names of the parts chosen; empty when there is none |
+| `.Bundle` | The Bundle they came from, or empty |
+| `.Connectors`, `.Domains` | Lists of names, sorted |
+| `.FrameworkFiles` | The paths that the Framework wrote, for the parts after it |
+| `.Checks` | `EveryChange` or `BeforeRelease`: when CI runs the full check |
+| `.CI.Name`, `.CI.Dir` | The CI system, and its folder, such as `.gitea/` |
+| `.CIImages.Go`, `.CIImages.Base` | The images with tools for a CI job |
+| `.NpmScope` | The scope of npm packages, `@thopus` unless you set another |
+| `.GoModule` | The path of the Go module |
+| `.Operations` | How long backups are kept, recovery times, and who alarms tell |
+| `.License.ID`, `.License.Holder`, `.License.Year` | The license, or empty |
+
+And its functions, besides Go's own:
+
+| Function | What it does |
+| --- | --- |
+| `has .Connectors "postgres"` | True when the list has it |
+| `fail "message"` | Stops the scaffold with your message, for a combination that you can't serve |
+| `snake`, `upper`, `lower` | Change a word: `snake` turns `-` into `_` |
+| `trimPrefix "@" .NpmScope` | Takes a beginning off; the beginning comes first |
+| `ts`, `dart` | Write a text as a TypeScript or Dart string |
+| `buildsImage .Deployment .Framework .Type` | True when a release builds an image |
+
+A variable that doesn't exist is an error. A file that comes out empty is left out, so
+`{{ if ... }}` around a whole file can drop it.
+
+### Files with a meaning
+
+| Path in the template | What happens |
+| --- | --- |
+| `.thopus/ci/<system>/` | Goes to the root for that CI system only: `giteaActions`, `githubActions` or `gitlabCI`. For GitLab write only `.gitlab/workflows/*.yaml`; thopus writes `.gitlab-ci.yml`. |
+| `.thopus/devcontainer.json` | Merged into the app's development container |
+| `.thopus/compose.yaml` | Adds services to it, such as a database |
+| anything else in `.thopus/` | For you, such as a `README.md`. It is not copied. |
+
+### What each kind adds
+
+- **Standard:** `supportedFrameworks` is required. Agents can't change the files in
+  `protectedPaths`. `checksBeforeRelease` says that the Standard can run its full check before a
+  release only. `schedules` proposes recurring work, which starts when a person adds it to a Crew.
+- **Connector:** `wiredBy` lists the Frameworks that know how to use it. Another Framework then
+  refuses it, with `NotWired`. Leave it out when the Connector's files stand alone.
+- **Domain:** has no `supportedTypes`. It holds only Markdown, with a `README.md`, and lands in
+  `docs/agents/domain/<name>/` of each app whose Problem names it in `domainRefs`, five at most. It
+  is written once, at the scaffold.
+- **Bundle:** no template. It names a Framework, a Standard, a Compute and a Deployment, so that a
+  Unit chooses them with one `bundleRef` ([example](../config/samples/webshop/bundle.yaml)).
+
+## When it doesn't work
+
+A Unit that can't be scaffolded is `Failed`, with one of these reasons:
+
+| Reason | What to do |
+| --- | --- |
+| `UnpinnedRef` | `ref` is a branch, or the repository doesn't have it. Name a tag or a full commit. |
+| `TemplatePathNotFound` | The repository has no folder `path` at that `ref`. |
+| `LayerConflict` | Two parts write the same file, as in `shell-cli and shell-standard both write Makefile`. Each file belongs to one part. `.thopus.yaml` and `.devcontainer/` are the operator's. |
+| `UnsupportedCI` | The template has CI files, but none for this Git host. Add its folder under `.thopus/ci/`. |
+| `NotWired` | The Unit's Framework is not in the Connector's `wiredBy`. |
+| `DomainNotMarkdown`, `DomainNoReadme` | The Domain holds another kind of file, or has no `README.md`. |
+
+`hack/render` stops with the same message for `LayerConflict`, `UnsupportedCI` and the two Domain
+reasons, so you find those before you tag.
+
+## Next steps
+
+- [Scaffolding and Standards](concepts/scaffolding.md), for what follows a template after the first
+  commit and what never does.
+- [Templates](templates.md), to see how the ones that come with thopus are scored.
+- [Write a Problem](getting-started/problems.md), and let a planner use your templates.

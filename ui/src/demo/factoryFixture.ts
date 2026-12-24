@@ -1,7 +1,8 @@
 // The Work area's demo: the webshop's Tasks in every stage, one that ran
-// before timelines, a component that just restarted, and an agent slot in use
-// with another Task waiting for it; the story adds the Crews and their issue
-// Tasks. Times are relative to `now`.
+// before timelines, a component that just restarted, and both agent slots in
+// use, by a Task here and one of the story's, with another of the story's
+// waiting for one; the story adds the Crews and their issue Tasks. Times are
+// relative to `now`.
 
 import type { FactoryHealth, PodHealth } from '../k8s/health'
 import type { FactoryData } from '../k8s/sources'
@@ -46,7 +47,8 @@ export function demoFactory(now: number): FactoryData {
 
   const story = demoStory(now)
 
-  // Tasks people started by hand, next to the orders-api Crew's issue Tasks.
+  // Tasks people started by hand, next to the orders-api Crew's issue Tasks. Two of them are of Units
+  // with no Crew at work: on orders-api they would wait for its other Tasks, as one Task works on a Unit at a time.
   const tasks: Task[] = [
     task('webshop', 'orders-api-health', 'orders-api', 'claude', 'Add a health endpoint', 170, {
       phase: 'Merged',
@@ -63,38 +65,43 @@ export function demoFactory(now: number): FactoryData {
       review: { verdict: 'approve', summary: 'Validation and tests are complete.' },
       ...pr('webshop', 'orders-api', 2),
       history: [
-        step(160, 'Implementing', 1, 'Running', 'Starting round 1'),
-        step(139, 'Checking', 1, 'Checking', 'Waiting for checks'),
-        step(130, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
+        step(160, 'Implementing', 1, 'Running', 'Starting round 1 in sandbox orders-validation-r1-implement'),
+        step(139, 'Checking', 1, 'Checking', 'The agent pushed 1f6e3b8; waiting for checks'),
+        step(
+          130,
+          'Reviewing',
+          1,
+          'Running',
+          'Checks passed; starting the review in sandbox orders-validation-r1-review-a1',
+        ),
         step(122, 'Merged', 1, 'Merged', 'Approved; merging'),
       ],
     }),
-    task('webshop', 'api-reference', 'orders-api', 'claude', 'Write the API reference', 75, {
+    task('webshop', 'api-reference', 'inventory-api', 'claude', 'Write the API reference', 75, {
       phase: 'Reviewing',
       round: 2,
       sandbox: 'api-reference-r2-review-a1',
       checks: { state: 'success' },
-      review: { verdict: 'changes', summary: 'The refund endpoint is missing.' },
-      summary: 'Added the refund endpoint and an example for every error.',
-      ...pr('webshop', 'orders-api', 9),
+      review: { verdict: 'changes', summary: 'The reservation endpoint is missing.' },
+      summary: 'Added the reservation endpoint and an example for every error.',
+      ...pr('webshop', 'inventory-api', 2),
       conditions: [progressing('Waiting', 'The reviewer is reviewing')],
       history: [
-        step(75, 'Implementing', 1, 'WaitingForSlot', 'Waiting for a free agent slot'),
-        step(40, 'Implementing', 1, 'Running', 'Starting round 1'),
-        step(26, 'Checking', 1, 'Checking', 'Waiting for checks'),
-        step(19, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
-        step(15, 'Implementing', 2, 'NextRound', 'Round 1 was not accepted; starting round 2'),
-        step(9, 'Checking', 2, 'Checking', 'Waiting for checks'),
-        step(4, 'Reviewing', 2, 'Running', 'Checks passed; starting the review'),
-        step(4, 'Reviewing', 2, 'Waiting', 'The reviewer is reviewing'),
+        step(75, 'Pending', 0, 'WaitingForSlot', 'Waiting for a free agent slot'),
+        step(70, 'Implementing', 1, 'Running', 'Starting round 1 in sandbox api-reference-r1-implement'),
+        step(56, 'Checking', 1, 'Checking', 'The agent pushed 4b7d1e9; waiting for checks'),
+        step(53, 'Reviewing', 1, 'Running', 'Checks passed; starting the review in sandbox api-reference-r1-review-a1'),
+        step(
+          49,
+          'Implementing',
+          2,
+          'NextRound',
+          'Round 1 was not accepted (The reviewer asked for changes: The reservation endpoint is missing.); starting round 2',
+        ),
+        step(13, 'Checking', 2, 'Checking', 'The agent pushed 8c05f2a; waiting for checks'),
+        step(8, 'Reviewing', 2, 'Running', 'Checks passed; starting the review in sandbox api-reference-r2-review-a1'),
+        step(8, 'Reviewing', 2, 'Waiting', 'The reviewer is reviewing'),
       ],
-    }),
-    task('webshop', 'cart-totals', 'orders-api', 'claude', 'Check cart totals against the catalog prices', 12, {
-      phase: 'Implementing',
-      round: 1,
-      slotWaitSince: at(12),
-      conditions: [progressing('WaitingForSlot', 'Waiting for a free agent slot')],
-      history: [step(12, 'Implementing', 1, 'WaitingForSlot', 'Waiting for a free agent slot')],
     }),
     task('webshop', 'catalog-seed', 'catalog-api', 'claude', 'Seed the catalog with sample products', 8, {
       phase: 'Pending',
@@ -246,8 +253,8 @@ export function demoHealth(now: number): FactoryHealth {
         pressure: [],
         cpuAllocatableMilli: DEMO_CPU_MILLI,
         memoryAllocatableBytes: DEMO_MEMORY_BYTES,
-        cpuMilli: 1370,
-        memoryBytes: 4.2 * 2 ** 30,
+        cpuMilli: 3200,
+        memoryBytes: 7.4 * 2 ** 30,
       },
     ],
     components: [
@@ -336,8 +343,11 @@ export function demoHealth(now: number): FactoryHealth {
       },
     ],
     agents: {
-      maxSandboxes: 1,
-      sandboxes: [{ ...pod('webshop', 'api-reference-r2-review-a1', 1200, 2150), task: 'api-reference' }],
+      maxSandboxes: 2,
+      sandboxes: [
+        { ...pod('webshop', 'api-reference-r2-review-a1', 1200, 2150), task: 'api-reference' },
+        { ...pod('webshop', 'orders-api-24-r1-implement', 90, 860), task: 'orders-api-24' },
+      ],
     },
     errors: [],
     history: demoHistory(now),
@@ -351,20 +361,24 @@ const DEMO_MEMORY_BYTES = 14.7 * 2 ** 30
 
 /**
  * An hour sampled every 15 s: quiet, then CI and an agent sandbox running at
- * once 40 to 30 minutes ago, when the API server stalled, then the review now.
+ * once 40 to 30 minutes ago, when the API server stalled, then a CI job beside
+ * the two agents at work now, each since its Task says.
  */
 function demoHistory(now: number) {
   const samples = []
   for (let i = 240; i >= 0; i--) {
     const minutesAgo = i / 4
     const busy = minutesAgo <= 40 && minutesAgo >= 30
-    const review = minutesAgo <= 4
+    const [writing, reviewing] = [10, 8].map((since) => minutesAgo <= since)
     const wave = Math.sin(i / 3) * 0.5 + 0.5
-    const ci = busy ? 4200 + wave * 2500 : minutesAgo < 9 && minutesAgo > 4 ? 1800 : 5
-    const agent = busy ? 3600 + wave * 1800 : review ? 1200 : 0
+    const ci = busy ? 4200 + wave * 2500 : minutesAgo < 9 ? 1810 : 5
+    const agent = busy ? 3600 + wave * 1800 : (writing ? 90 : 0) + (reviewing ? 1200 : 0)
     const stall = busy && minutesAgo > 33 && minutesAgo < 35
     const cpuMilli = Math.round(160 + ci + agent)
-    const memoryBytes = Math.round((1.9 + (busy ? 6.5 : 0) + (review ? 2.2 : 0) + wave * 0.2) * 2 ** 30)
+    const memoryBytes = Math.round(
+      (1.9 + (busy ? 6.5 : 0) + (minutesAgo < 9 ? 2.6 : 0) + (writing ? 0.9 : 0) + (reviewing ? 2.1 : 0) + wave * 0.2) *
+        2 ** 30,
+    )
     samples.push({
       at: new Date(now - minutesAgo * MIN).toISOString(),
       apiMs: stall ? 10_000 : busy ? 300 + Math.round(wave * 2600) : 9 + Math.round(wave * 12),

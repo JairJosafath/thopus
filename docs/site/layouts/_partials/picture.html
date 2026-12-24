@@ -1,0 +1,40 @@
+{{- /* A picture: a click opens the file itself. With one for the dark theme
+     beside it, the page has both, and custom.css hides one: a browser doesn't
+     load it then, and a screen reader doesn't say it. A drawing without one is
+     marked, and custom.css swaps its light and dark. A phone gets the one made
+     for it, if there is one, and scrolls a wide one of another kind, such as a
+     drawing. The UI's own pictures, which have a dark twin or are for a phone,
+     are webp files with two pixels to a point (ui/scripts/docs-shots.mjs), and
+     are shown no larger than what they show. Input: src, dark, width, height,
+     phone and phonedark (each a src, width and height), alt, caption, and
+     inline for one within a line of text, which has neither link nor caption. */ -}}
+{{- $dark := .dark | default "" -}}
+{{- $drawing := hasSuffix .src ".svg" -}}
+{{- $ui := and (ne $dark "") (hasSuffix .src ".webp") -}}
+{{- $wide := and (gt .width 720) (not .phone) (not $ui) -}}
+{{- $image := dict "alt" .alt "caption" .caption "inline" .inline "width" .width "height" .height -}}
+{{- if $ui }}{{ $image = merge $image (dict "most" (div .width 2)) }}{{ end -}}
+{{- $class := cond (ne $dark "") "only-light" (cond $drawing "drawing" "") -}}
+{{- $shown := slice (merge $image (dict "src" .src "class" $class "phone" .phone)) -}}
+{{- if $dark }}{{ $shown = $shown | append (merge $image (dict "src" $dark "class" "only-dark" "phone" .phonedark)) }}{{ end -}}
+{{- if .inline -}}
+  {{- range $shown }}{{ template "picture-image" . }}{{ end -}}
+{{- else -}}
+<figure class="picture">
+  {{- range $shown -}}
+  {{- $classes := slice -}}
+  {{- if $dark }}{{ $classes = $classes | append .class }}{{ end -}}
+  {{- if $wide }}{{ $classes = $classes | append "picture-wide" }}{{ end -}}
+  <a href="{{ .src | safeURL }}"{{ with $classes }} class="{{ delimit . " " }}"{{ end }}>{{ template "picture-image" . }}</a>
+  {{- end -}}
+  {{- with .caption -}}
+  <figcaption>{{ . }}</figcaption>
+  {{- end -}}
+</figure>
+{{- end -}}
+
+{{- define "picture-image" -}}
+{{- with .phone }}<picture><source media="(max-width: 47.99rem)" srcset="{{ .src | safeURL }}"{{ if .width }} width="{{ div .width 2 }}" height="{{ div .height 2 }}"{{ end }}>{{ end -}}
+<img src="{{ .src | safeURL }}" alt="{{ .alt }}"{{ with .class }} class="{{ . }}"{{ end }}{{ if and .inline .caption }} title="{{ .caption }}"{{ end }}{{ if .width }} width="{{ .width }}" height="{{ .height }}"{{ end }}{{ with .most }} style="max-width: min(100%, {{ . }}px)"{{ end }} loading="lazy">
+{{- if .phone }}</picture>{{ end -}}
+{{- end -}}

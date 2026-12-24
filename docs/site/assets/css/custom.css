@@ -40,13 +40,56 @@
 .content :where(h2) { font-size: 1.5rem; line-height: 1.35; }
 .content :where(h3) { font-size: 1.2rem; line-height: 1.4; }
 .content :where(h4) { font-size: 1.05rem; line-height: 1.5; }
+/* A heading's link to itself, out of sight until the pointer is on it, takes no
+   room: a heading that just fits would get an empty line. */
+.content .subheading-anchor { position: absolute; }
 .dark .content :where(a) { color: var(--site-link); }
 
-.site-title { margin-inline-end: auto; gap: .55rem; color: var(--site-text); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+.site-title { gap: .55rem; color: var(--site-text); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
 .site-title svg { color: var(--site-link); }
 .site-title-docs { font-weight: 400; color: var(--site-text-secondary); }
 
-@media (min-width: 48rem) { .hextra-search-trigger { min-width: 15.5rem; } }
+/* The tabs of the bar. On a phone they are in the menu. */
+.site-tabs { display: none; align-self: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; margin-inline: 1.25rem auto; }
+.site-tabs li { display: flex; }
+.site-tabs a { display: flex; align-items: center; padding-inline: .7rem; border-block: 2px solid transparent; color: var(--site-text-secondary); font-size: .875rem; white-space: nowrap; }
+.site-tabs a:hover { color: var(--site-text); }
+/* Inside the link: the bar scrolls sideways, which cuts off what is outside. */
+.site-tabs a:focus-visible { border-radius: .375rem; outline: 2px solid var(--site-link); outline-offset: -3px; box-shadow: none; }
+.site-tabs [aria-current] { border-bottom-color: var(--site-link); color: var(--site-text); font-weight: 600; }
+@media (max-width: 47.99rem) { .site-title { margin-inline-end: auto; } }
+@media (min-width: 48rem) { .site-tabs { display: flex; } }
+@media (min-width: 48rem) and (max-width: 74.99rem) {
+  .site-title-docs { display: none; }
+  .site-tabs { margin-inline-start: .25rem; }
+  .site-tabs a { padding-inline: .45rem; }
+  .hextra-search-trigger { width: auto; }
+  .hextra-search-trigger :is(.hextra-search-trigger-label, .hextra-search-trigger-kbd) { display: none; }
+}
+@media (min-width: 75rem) { .hextra-search-trigger { min-width: 13.5rem; } }
+
+@media (min-width: 48rem) and (max-width: 57.99rem) {
+  .version-menu-latest { display: none; }
+  .site-tabs a { padding-inline: .3rem; }
+}
+
+/* The menu beside a page: the current tab's pages, under their groups. It is
+   as high as the window and scrolls by itself. The theme's form for a phone
+   counts 48rem in, where the button that opens the menu is gone already. */
+@media (min-width: 48rem) {
+  .hextra-sidebar-container { position: sticky; inset: var(--hextra-navbar-height) auto auto; z-index: auto; width: 16rem; padding-top: 0; background: none; contain: none; }
+  .site-menu { height: calc(100vh - var(--hextra-navbar-height)); }
+}
+.site-menu a { display: block; padding: .3rem .6rem; border-radius: .375rem; color: var(--site-text-secondary); font-size: .875rem; line-height: 1.4; overflow-wrap: break-word; }
+.site-menu a:hover { background: var(--site-surface); color: var(--site-text); }
+.site-menu .site-menu-label { margin-top: 1.1rem; color: var(--site-text); font-size: .75rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
+.site-menu > ul > li:first-child > .site-menu-label { margin-top: 0; }
+.site-menu .hextra-sidebar-active-item { background: color-mix(in srgb, var(--site-link) 12%, transparent); color: var(--site-link); font-weight: 600; }
+.site-menu a:focus-visible { outline: 2px solid var(--site-link); outline-offset: -2px; }
+.site-menu-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: .75rem 1rem; border-bottom: 1px solid var(--site-line); }
+.site-menu-tabs a { display: block; padding: .6rem .5rem; border-radius: .375rem; color: var(--site-text); font-size: .95rem; font-weight: 600; text-align: center; }
+.site-menu-tabs [aria-current] { background: color-mix(in srgb, var(--site-link) 12%, transparent); color: var(--site-link); }
+@media (max-width: 47.99rem) { .site-menu a { padding-block: .55rem; font-size: .95rem; } }
 .hextra-search-trigger-label, .hextra-search-trigger-kbd { white-space: nowrap; }
 
 /* The version menu: as high as the page lets it be, and the releases without
@@ -69,19 +112,62 @@
 .version-notice a { font-weight: 600; text-decoration: underline; }
 .dark .version-notice { border-color: #5a4316; background: #2a2010; color: #fbdf9d; }
 
-/* A section's own page: its guides, each with a line on what it is about. */
+/* A section's own page: a card for each guide. A long list, such as the
+   custom resources, stays a list, which is quicker to look through. */
 .index-page ~ .content > h2 { border-bottom: 0; }
-.index-page ~ .content > ul { margin-top: .75rem; margin-inline-start: 0; list-style: none; }
-.index-page ~ .content > ul > li { margin: 0; padding: .8rem 0; border-top: 1px solid var(--site-line); color: var(--site-text-secondary); line-height: 1.55; }
-.index-page ~ .content > ul > li:last-child { border-bottom: 1px solid var(--site-line); }
-.index-page ~ .content > ul > li > a { font-weight: 600; text-decoration: none; }
-.index-page ~ .content > ul > li > a:hover { text-decoration: underline; }
+.index-page ~ .content > ul { display: grid; gap: .75rem; margin: .75rem 0 0; list-style: none; }
+.index-page ~ .content > ul > li { position: relative; margin: 0; padding: .85rem 1.1rem; border: 1px solid var(--site-line); border-radius: .6rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.55; }
+.index-page ~ .content > ul > li:hover { border-color: var(--site-link); background: var(--site-surface); }
+.index-page ~ .content > ul > li > a { display: block; font-size: 1rem; font-weight: 600; text-decoration: none; }
+.index-page ~ .content > ul > li > a::after { content: ''; position: absolute; inset: 0; border-radius: .6rem; }
+@media (min-width: 40rem) { .index-page ~ .content > ul { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); } }
+.index-page ~ .content > ul:has(> li:nth-child(10)) { display: block; }
+.index-page ~ .content > ul:has(> li:nth-child(10)) > li { padding: .6rem 0; border-width: 1px 0 0; border-radius: 0; }
+
+.crumbs ol { display: flex; flex-wrap: wrap; margin-top: .375rem; color: var(--site-text-secondary); font-size: .875rem; }
+.crumbs li + li::before { content: '/'; margin-inline: .5rem; opacity: .6; }
+.crumbs a:hover { color: var(--site-link); text-decoration: underline; }
+.crumbs [aria-current] { color: var(--site-text); font-weight: 500; }
+/* Room for the parent alone on a phone. */
+@media (max-width: 30rem) { .crumbs li:not(:nth-last-child(2)) { display: none; } .crumbs li:nth-last-child(2)::before { content: '‹'; margin-inline: 0 .4rem; } .crumbs a { padding-block: .4rem; } }
+
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; }
+.pager a { padding: .8rem 1.1rem; border: 1px solid var(--site-line); border-radius: .6rem; color: var(--site-link); font-weight: 600; }
+.pager a:hover { border-color: var(--site-link); background: var(--site-surface); }
+.pager span { display: block; color: var(--site-text-secondary); font-size: .8125rem; font-weight: 400; }
+.pager-next { grid-column: 2; text-align: end; }
+
+.page-contents { margin-bottom: 1.5rem; padding: .6rem .9rem; border: 1px solid var(--site-line); border-radius: .5rem; font-size: .925rem; }
+.page-contents summary { cursor: pointer; font-weight: 600; }
+.page-contents a { display: block; padding-block: .3rem; }
+@media (min-width: 80rem) { .page-contents { display: none; } }
+@media print { .page-contents, .pager, .page-end { display: none; } }
+
+/* Each picture, and the one that stands in for it in the dark theme. */
+.picture { margin-block: 1.5rem; }
+.picture a { display: block; width: fit-content; max-width: 100%; }
+.picture img { box-sizing: border-box; margin-inline: 0; height: auto; border: 1px solid var(--site-line); border-radius: .6rem; }
+.picture figcaption { margin-top: .5rem; text-align: start; color: var(--site-text-secondary); font-size: .875rem; line-height: 1.55; }
+/* A drawing is black on nothing. Without a twin it turns light on dark in the
+   dark theme, with each hue kept. */
+.picture img[src$='.svg'] { padding: .75rem; }
+/* A wide picture keeps a size at which its words can be read, and scrolls. */
+@media (max-width: 47.99rem) {
+  .picture-wide { overflow-x: auto; }
+  .picture-wide img { max-width: none; width: 52rem; }
+}
+.dark .drawing { border-color: #dde1e7 !important; filter: invert(.93) hue-rotate(180deg); }
+.dark .only-light, html:not(.dark) .only-dark { display: none; }
+
+.page-end { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.5rem; font-size: .875rem; }
+.page-end a { color: var(--site-text-secondary); text-decoration: underline; text-underline-offset: .2em; }
 
 .landing { box-sizing: border-box; width: 100%; min-width: 0; padding: 2.5rem 1.5rem 5rem; color: var(--site-text); }
 .landing :is(h1, h2, h3) { color: var(--site-text); letter-spacing: -.02em; }
-.landing h1 { max-width: 20ch; font-size: clamp(2rem, 1.2rem + 2.6vw, 3rem); font-weight: 680; line-height: 1.12; }
+.landing h1 { max-width: 26ch; text-wrap: balance; font-size: clamp(2rem, 1.2rem + 2.6vw, 3rem); font-weight: 680; line-height: 1.12; }
 .landing h2 { margin-bottom: .5rem; font-size: 1.5rem; font-weight: 650; line-height: 1.3; }
 .landing section { margin-top: 4rem; }
+.landing section:has(> .picture) { margin-top: 2.5rem; }
 .landing section > p { max-width: 44rem; color: var(--site-text-secondary); line-height: 1.65; }
 .landing-hero { margin-top: 1rem !important; }
 .landing-lead { max-width: 46rem; margin-top: 1.25rem; color: var(--site-text-secondary); font-size: 1.125rem; line-height: 1.65; }
@@ -90,39 +176,46 @@
 .landing-try p { color: var(--site-text-secondary); font-size: .875rem; line-height: 1.6; }
 .landing-try p code { font-size: .92em; white-space: nowrap; }
 .landing-try pre { margin: 0; padding: 1rem; border: 1px solid var(--site-line); border-radius: .6rem; background: var(--site-surface); font-size: .8rem; overflow-x: auto; }
-.landing-cards, .landing-tiles, .landing-index { display: grid; gap: 1rem; }
+.landing-cards, .landing-tiles { display: grid; gap: 1rem; }
 .landing-cards { margin-top: 2.5rem; }
 .landing-cards a { display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; height: 100%; padding: 1.15rem 1.25rem; border: 1px solid var(--site-line); border-radius: .6rem; transition: border-color .15s, background-color .15s; }
 .landing-cards a:hover { border-color: var(--site-link); background: var(--site-surface); }
 .landing-cards strong { color: var(--site-link); font-weight: 650; }
 .landing-cards span { color: var(--site-text-secondary); font-size: .925rem; line-height: 1.55; }
-.landing-picture { display: block; margin-top: 1.5rem; padding: .75rem; border: 1px solid var(--site-line); border-radius: .6rem; background: #fff; }
-.landing-picture img { width: 100%; height: auto; }
-/* Black on white turned light on dark, with each hue kept. */
-.dark .landing-picture { background: transparent; }
-.dark .landing-picture img { filter: invert(.93) hue-rotate(180deg); }
 .landing-tiles { gap: 1.75rem 2.5rem; margin-top: 1.5rem; }
 .landing-tiles h3, .landing-index h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.005em; }
 .landing-tiles p { margin-top: .3rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.6; }
 .landing :is(h3, li) > a { text-underline-offset: .2em; }
 .landing :is(h3, li) > a:hover { text-decoration: underline; }
 .landing-tiles a { color: var(--site-link); }
-.landing-index { gap: 1.75rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); margin-top: 1.5rem; }
+/* Columns that fill up in turn, since the sections differ so much in length. */
+.landing-index { columns: 13rem; column-gap: 1.75rem; margin-top: 1.5rem; }
+.landing-index > div { margin-bottom: 1.75rem; }
+.landing-index h3 { break-after: avoid; }
+.landing-index li { break-inside: avoid; }
 .landing-index li { margin-top: .4rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.5; }
+.landing-index li:has(> ul) { margin-top: .9rem; }
+.landing-index li:has(> ul) > a { color: var(--site-text); font-weight: 600; }
 @media (max-width: 30rem) {
   .version-menu-latest { display: none; }
 }
 @media (min-width: 48rem) {
   .landing { padding-inline: 3rem; }
-  .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-  .landing-tiles { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .landing-cards { grid-template-columns: 1fr 1fr; }
+  .landing-tiles { grid-template-columns: repeat(auto-fit, minmax(19.5rem, 1fr)); }
 }
 @media (min-width: 64rem) {
   .landing-hero { margin-top: 2rem !important; }
+}
+/* Where the command fits beside its note, and four cards in a row. */
+@media (min-width: 80rem) {
   .landing-try { grid-template-columns: 1.7fr 1fr; }
+  .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 }
 
-.hextra-footer > div { padding-block: 1.25rem; }
+/* In line with the first page's text. */
+.hextra-footer > div { max-width: var(--hextra-max-page-width); padding: 1.25rem 1.5rem; }
+@media (min-width: 48rem) { .hextra-footer > div { padding-inline: 3rem; } }
 .hextra-footer .hextra-custom-footer { padding: 0; }
 .hextra-footer > div > div > div { margin-top: 0; }
 
@@ -135,14 +228,48 @@
    the way of the keyboard. */
 aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; transition: none; }
 
-/* It gives a closed section no height, and leaves its links to the keyboard. */
-.hextra-sidebar-container li:not(.open) > .hextra-sidebar-children { visibility: hidden; }
-
 /* It shows the copy button on hover, which a touch screen doesn't have. */
 @media (hover: none) {
   .hextra-code-copy-btn-container { opacity: 1; }
   .hextra-code-copy-btn { background: var(--site-surface); opacity: 1; }
+  /* In a row of its own above the code, or in the bar with the file's name. */
+  .hextra-code-block:not(:has(> .hextra-code-filename)) pre { padding-top: 2.75rem !important; }
+  .hextra-code-block:has(> .hextra-code-filename) .hextra-code-copy-btn-container { top: 0; margin-block: 1px; }
 }
+
+/* Output that render-codeblock.html lets wrap: a line's rest is set in. */
+.code-wraps code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-wraps .cl { min-width: 0; padding-inline-start: 2ch; text-indent: -2ch; }
+
+/* Tables are read from the first line of each row. render-table.html has the
+   alignment that a table's Markdown asks for. */
+.content th { text-align: start; }
+.content td { vertical-align: top; }
+/* A shadow at the right edge says that a table goes on: at the end of what
+   scrolls, the first gradient covers it. */
+.content :is(table, .mermaid-wide) {
+  --page: #fff;
+  --edge: rgb(0 0 0 / .22);
+  background:
+    linear-gradient(to left, var(--page) 1.25rem, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--edge), transparent) right / .75rem 100% no-repeat scroll;
+}
+.dark .content :is(table, .mermaid-wide) { --page: #111; --edge: rgb(255 255 255 / .25); }
+/* In a narrow window the last column, which has the answer, keeps a width to
+   read, and a table of fields has its other columns below the field's name. */
+.content wbr { display: none; }
+@media (max-width: 63.99rem) {
+  .content wbr { display: inline; }
+  .content :is(th, td):last-child { min-width: 12rem; }
+  .table-fields :is(th, td):last-child { min-width: 10.5rem; }
+  .table-fields :is(th, td):not(:first-child, :last-child) { display: none; }
+  .table-fields td[data-more]::after { content: attr(data-more); display: block; margin-top: .25rem; color: var(--site-text-secondary); font-size: .8125rem; line-height: 1.45; }
+}
+
+/* A drawing from side to side keeps a size at which its words can be read, and
+   scrolls. Mermaid gives it its own width as the most. */
+.mermaid-wide { overflow-x: auto; }
+@media (max-width: 63.99rem) { .mermaid-wide svg { width: 60rem; } }
 
 /* Code in colours with enough contrast on the block's grey (WCAG AA). */
 .highlight .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf, .gh, .go, .gu, .bp) { color: #5f6368; }

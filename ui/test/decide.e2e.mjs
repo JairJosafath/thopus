@@ -22,8 +22,8 @@ import { fixtureApi } from './fixture.mjs'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const NOW = Date.parse('2026-06-01T12:00:00Z')
-const SPEC = 'orders-api-21'
-const HELD = 'orders-api-22'
+const SPEC = 'orders-api-21-spec'
+const HELD = 'orders-api-23'
 const HELD_AT = '5d8e2a7c1b0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d'
 const PERSON = 'oidc:ada@example.com'
 const CLIENT = { id: 'thopus-ui', secret: randomBytes(18).toString('base64url') }

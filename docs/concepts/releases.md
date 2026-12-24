@@ -1,40 +1,43 @@
 # Releases and deploys
 
-The receipt for an order is merged. It is on `main`, and not yet with your
-customers. Two steps lie between: a **release** gives the state of `main` a
-version, and a **deploy** brings that version to a place where it runs or can
-be downloaded.
+Version `v0.2.0` of the webshop's order service is ready, and thopus asks one
+person one question:
+
+![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "It names what runs in production now and what would replace it. Demo data.")
+
+By default nothing before that question needs a person. Merged issues become a
+**release**: a version of what is on `main`, with a tag in Git. CI builds the
+files and the image. A **deploy** then brings the version to a place where it
+runs or can be downloaded, first to a target for trying out. This page follows
+that road.
 
 ```mermaid
-flowchart TD
-  accTitle: From a merge to a deploy. Merged issues fill a milestone. When it is done the operator tags the version, CI builds it, and the operator ships it to development and then, with a person's approval, to production.
-  merged["Issues merged"] --> milestone["The milestone v1.2.0 is done"]
-  milestone --> tag["The operator tags v1.2.0"]
-  tag --> build["CI builds the files and the image"]
-  build --> dev["Deploy to kind-cluster, a development target"]
-  dev --> approve["A person approves the version"]
-  approve --> prod["Deploy to a production target"]
+flowchart LR
+  accTitle: From a merge to a deploy. When the issues of milestone v0.2.0 are merged, the operator tags the version and CI builds it. The operator ships it to staging and then, once a person approves, to prod. If a deploy breaks, at staging or at prod, the operator files a new issue.
+  merged["Issues merged"] --> built["Tagged v0.2.0, built by CI"]
+  built --> dev["staging"]
+  dev -->|"you approve"| prod["prod"]
   dev -.->|"it breaks"| issue["A new issue"]
-  prod -.->|"it breaks"| issue
 ```
 
 ## A release is a milestone
 
 On a Git host, a milestone groups issues. In thopus a milestone with a version
-as its title and a due date is a release: `v1.2.0`. In a repository that
-several Units share, the title starts with the Unit's folder:
-`orders-api/v1.2.0`.
+as its title and a due date is a release: `v0.2.0`. In a repository that several
+Units (applications) share, the title starts with the Unit's folder:
+`orders-api/v0.2.0`.
 
-When every issue in it is closed, and a Task merged at least one of them, the
-operator tags the newest merged commit with that version. This happens only
-when the Crew has `tagReleases: true`. In a Crew that you write yourself it is
-off unless you turn it on, and without it nothing is released. For a Problem
-planned from an idea, the planner turns releases on for the Units that ship, and
-they go out once a day unless you set the Problem's `releaseCadence`
-([Release an app](../getting-started/releases.md)).
+When every issue in it is closed, and agents merged at least one of them, the
+operator, thopus' own program, tags the newest merged commit with that version
+and closes the milestone. The Crew, the Unit's group of agents, then reports
+`Released v0.2.0 at` that commit.
 
-You make the milestones and put issues in them; a planner does this for its own
-issues. The Crew says when they go out:
+**A Crew that you write yourself releases nothing until you set
+`tagReleases: true`.** You then also make the milestones and put issues in them.
+For a Problem planned from an idea, the planner does both for the Units that
+ship.
+
+`releaseCadence` says when versions go out:
 
 ```yaml
 spec:
@@ -43,11 +46,15 @@ spec:
     every: Week        # Release, Day or Week
 ```
 
-With `Release`, the default of a Crew you write, a version goes out as soon as
-its issues are done. With `Day` or `Week`, what is merged goes out at a fixed
-time (18:00 UTC, on Fridays for `Week`, unless you change it), and open issues
-move to the next version. An issue labelled `release/now` then does not wait
-for that time: its release goes out as soon as it is merged.
+| `every` | A version goes out | Default for |
+| --- | --- | --- |
+| `Release` | As soon as its issues are done | A Crew you write |
+| `Day` | At 18:00 UTC, with what is merged | A Problem planned from an idea |
+| `Week` | On Friday at 18:00 UTC, with what is merged | |
+
+With `Day` or `Week` you can set another time, zone or weekday, and issues that
+are still open move to the next version. An issue labelled `release/now` does
+not wait for that time: its release goes out as soon as it is merged.
 
 A release tag never moves. To repair a release, you make the next one.
 
@@ -62,9 +69,9 @@ tool that owns the place. An image is shipped by its digest, a fingerprint of
 its content, so what runs is exactly what was built.
 
 > [!NOTE]
-> On the Gitea that thopus installs, a Project does not yet get the CI runner
-> that builds container images, the one labelled `image`. Files and packages are
-> not affected.
+> On the Gitea that thopus installs, a Project does not get the CI runner that
+> builds container images. The image of a release waits until you [register
+> one](../operate/gitea.md#build-container-images).
 
 ## Where it goes
 
@@ -78,22 +85,34 @@ a place. The Units of a Project can share it. It is one of four:
 | `github` | The version is published as a [GitHub release](../getting-started/deploys.md#ship-each-release-to-its-targets) |
 | `gitlab` | The version is published as a [GitLab release](../guides/gitlab.md#publish-releases-to-gitlab) |
 
-A Unit lists the targets it ships to:
+[Feature status](../reference/status.md) says how far each has been tested. A
+Unit lists the targets it ships to:
 
 ```yaml
 spec:
   deploy:
-    - target: kind-cluster       # a development target: ships by itself
-    - target: shop-prod          # a production target: waits for a person
-      after: kind-cluster        # and for this one to run the version first
+    - target: staging            # a development target: ships by itself
+    - target: prod               # a production target: waits for a person
+      after: staging             # and for this one to run the version first
+      approved: v0.2.0           # the version a person let in
 ```
 
 **Approval.** A target has a `tier`. A `production` target needs a person's
 approval for each version, and a `development` target needs none; you can
-change either. The person approves with `kubectl`, or in the UI or chat once
-you have set those up.
+change either with the target's `approval`. The person approves by setting
+`approved` as above, with `kubectl`, or in the UI or chat once you have set
+those up. Until then the Unit's status says what it waits for (demo data):
 
-**Going back.** Set `version: v1.1.0` on the entry. Leave the folder out, also
+> v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its
+> spec.deploy entry
+
+**Order.** With `after: staging`, `prod` waits until `staging` runs the version and is
+healthy. While `staging` is unhealthy, `prod` waits for that with the reason
+`WaitingForPrevious`, whether or not you approved the version. An entry with a `version`
+of its own doesn't wait for the other target. It still needs your approval where the
+target asks for one.
+
+**Going back.** Set `version: v0.1.0` on the entry. Leave the folder out, also
 in a shared repository. It stays on that version until you remove the line. A
 production target asks for approval of that version too. thopus does not roll
 back by itself.
@@ -103,12 +122,14 @@ back by itself.
 If a deploy fails, or the tool says that the app is not healthy, the operator
 files one issue in the Unit's repository. It is labelled `kind/bug` and starts
 as `status/proposed`, so it takes the [same road as any other
-issue](crews.md#an-issues-life). A version that the tool tried and failed is
-not tried again by itself.
+issue](change.md). A version that the tool tried and failed is not tried again
+by itself.
 
-An **AlertSource** does the same for trouble that shows later. Your own
-monitoring, such as Alertmanager or Sentry, sends its alert, and thopus files
-an issue for the Unit it is about.
+![A table of releases and targets. orders-api v0.2.0: CI succeeded, publishing failed, staging is Degraded with a link to bug 19, prod waits for approval and still runs v0.1.0](../guides/images/crop-releases.webp "Staging is unhealthy with v0.2.0, so issue 19 was filed. Production still runs v0.1.0. It names no after here, so it asks for approval all the same. Demo data.")
+
+An [**AlertSource**](../alerts.md) does the same for trouble that shows later.
+Your own monitoring, such as Alertmanager or Sentry, sends its alert, and thopus
+files an issue for the Unit it is about.
 
 ## What thopus leaves to you
 
@@ -120,9 +141,10 @@ an issue for the Unit it is about.
   backups, or a managed database in its place, are yours to arrange.
 - It never deletes a CloudFormation stack.
 
-## Next
+## Next steps
 
-- [Releases and deploys, step by step](../getting-started/deploys.md).
-- [Alerts](../alerts.md) from your monitoring.
-- [Crews and releases](../design.md#crews-and-releases) and
-  [Deploys](../design.md#deploys-each-release-to-its-targets) in the design.
+- [Release an app](../getting-started/releases.md): turn releases on for an app
+  planned from an idea.
+- [Releases and deploys, step by step](../getting-started/deploys.md): make a
+  target and ship to it.
+- [Alerts](../alerts.md): let your monitoring file the bugs.

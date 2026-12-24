@@ -25,7 +25,7 @@
     <section>
       <h2 id="{{ anchorize .title }}">{{ .title }}</h2>
       <p>{{ .text }}</p>
-      <a class="landing-picture" href="{{ relURL .url }}"><img src="{{ relURL .url }}" alt="{{ .alt }}" width="1120" height="810"></a>
+      {{ partial "picture.html" . }}
     </section>
     {{- end }}
     {{- with $landing.tiles }}
@@ -46,7 +46,15 @@
           <h3><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>
           <ul>
             {{- range .Pages.ByWeight }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+              {{- /* A group's pages too, but for a long list, such as the custom resources. */ -}}
+              {{- if and .IsSection (lt (len .Pages) 10) }}
+              <ul>
+                {{- range .Pages.ByWeight }}
+                <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+                {{- end }}
+              </ul>
+              {{- end }}</li>
             {{- end }}
           </ul>
         </div>

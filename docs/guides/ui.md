@@ -1,91 +1,119 @@
-# Use the web UI
+# Tour of the web UI
 
-The UI shows what your factory builds and what waits for you, in plain words.
-From it you describe an app, ask for changes, and decide what goes ahead. This
-guide opens it and shows where things are.
+The UI is where you describe an app, see what the agents do with it, and answer
+what waits for a person. Read this when you open it for the first time, or when
+you look for where something is. Every picture here is made with demo data.
 
 ## What you need
 
-- A factory that runs ([Install with Helm](../getting-started.md)). The chart
-  installs the UI with it.
+- A factory that runs, from the [Quickstart](../getting-started/quickstart.md) or
+  [an install with Helm](../getting-started.md). Both install the UI.
 - `kubectl` with access to the cluster, for the port-forward. If your factory
   has an address of its own ([Access and single sign-on](../operate/access.md)
-  gives it one), open that and skip step 1.
+  gives it one), open that.
 
-To look around without a factory of your own, add `?demo=1` to the UI's
-address: it then shows made-up data, as in the pictures below.
+Without a factory, start with [the demo data](#look-around-without-a-factory).
 
 ## 1. Open it
+
+After the Quickstart it is open already, on <http://localhost:8080>. Otherwise
+leave this running and go to the same address:
 
 ```bash
 kubectl -n thopus-system port-forward svc/thopus-ui 8080
 ```
 
-Leave that running and open <http://localhost:8080>.
-
-## 2. Say what you come for
+## 2. Pick a role
 
 The first visit asks *What do you come to thopus for?* Your answer sets which
-pages the menu has. It is a preference of your browser, not a permission:
-anyone may pick any of them, and change it at the top of the menu.
+pages the menu has:
 
-| Role | Pages |
-| --- | --- |
-| Idea owner | *My apps*, *Shipped* |
-| Approver | *Decisions* |
-| Operator | *Health*, *Agents & models*, *Cost & performance* |
+| Role | Choose it when you | Pages |
+| --- | --- | --- |
+| *Idea owner* | have an idea for an app and steer it | *My apps*, *Shipped* |
+| *Approver* | decide what waits on a person | *Decisions* |
+| *Operator* | run the factory | *Health*, *Agents & models*, *Cost & performance* |
+| *Not now* | want to see it all | *Decisions*, *Apps*, *Health*, *Agents & models*, *Cost & performance* |
 
-*Not now* shows the pages without a role. *Search or jump*
-(Ctrl+K, or ⌘K on a Mac) finds
-any app, part or page.
+A role is a preference of your browser, not a permission: anyone may pick any of
+them. *Role*, at the top of the menu, changes it. *Search or jump* (Ctrl+K, or
+⌘K on a Mac) finds any app, part or page, whatever your role is.
 
-## 3. Describe an app
+## 3. Describe an app and steer it
 
-1. As *Idea owner*, open *My apps* and press *New idea*. Without a role, press
-   *New app* at the top.
-2. Say in your own words what the app should do and for whom.
-3. Press *Create app*.
+**My apps** has a card for each app: whose turn it is, what comes next and what
+the app has cost so far.
 
-The factory plans it, and the app's page tells the story from there. As
-Idea owner, the app's page has these tabs:
+![My apps: a card for each app](images/my-apps.webp "Each card says whose turn it is, and the one next step. Demo data.")
 
-- **Story**: what waits on you, what is live, and what happened. *Ask for a
-  change* takes your next wish; type it and press *Ask*.
-- **Parts of your app**: each part, with its state and its repository.
-- **What thopus knows**: what it took from your words, and the questions it
+*New idea* takes a new app in your own words. Without a role, the button is *New
+app*, at the top. [Build your first app](../getting-started/problems.md) goes
+through it.
+
+As *Idea owner*, an app's own page has these tabs:
+
+- **Story:** what waits on you, what is live and what happened. *Ask for a
+  change* takes your next wish.
+- **Parts of your app:** each part, with its state and its repository.
+- **What thopus knows:** what it took from your words, and the questions it
   still has.
-- **Settings**: how the app is planned and released.
+- **Settings:** how the app is planned and released.
 
-*Pause* stops new work on the app, and *Resume* goes on.
+With another role, or in *Advanced mode*, you get one page with all the details
+instead.
 
-![An app's page: its story, what waits on you, and the box to ask for a change](images/ui-app.webp)
+*Pause* stops new work on the app; what already runs is finished. *Resume* goes on.
+
+**Shipped** says what of each app is live, where it runs and what changed in it.
+It stays empty until an app has [a place to ship
+to](../getting-started/deploys.md).
 
 ## 4. Decide what waits
 
-*Decisions* lists everything that needs a person: a spec to approve, a change
-that was held, a release to production, a question, a part that failed. Pick
-one to read it, then press its button, such as *Approve spec* or *Take*: it
-decides there, or takes you to where it is decided. With
-the keyboard, J and K move through the list and
-Enter opens one.
+**Decisions** lists everything that needs a person, across all projects:
+questions of a planner, specs, held changes, deploys, suggestions of a reviewer,
+issues that failed, requests, and things to fix. Pick one to read the evidence,
+then press its button, such as *Approve spec* or *Take*. A deploy to production
+is marked as such.
 
-![The Decisions page: a list of what waits, and the one that is open](images/ui-decisions.webp)
+![The Decisions page](images/ui-decisions.webp "The list of what waits. On a wide screen the open one stands beside it, with its evidence and its buttons. Demo data.")
 
-Some buttons need [actions turned on](#turn-on-more-actions). Without them the
-page says where to decide instead, for example in the pull request on the Git
-host.
+J and K move through the list, and Enter opens one. Some buttons need [actions
+turned on](#turn-on-more-actions). Without them, *Where it is done* names the
+place, for example the pull request on the Git host.
 
 ## 5. Watch the factory
 
-As *Operator* you see how the factory itself does:
+**Health** starts with *What is stuck*: each problem has one line that says how
+to fix it. Below it are the agents that work now and the Tasks that wait for a
+free slot.
 
-- **Health**: what is broken, and what runs.
-- **Agents & models**: who does the work, and on which model.
-- **Cost & performance**: how much merges without help, how long it takes and
-  what it costs. A model without a known price shows no cost:
-  [Choose models and providers](models.md#give-a-model-a-price).
+![The Health page](images/health.webp "Four things are stuck, each with its fix. Demo data.")
 
-![Cost and performance: merged work by model, with time and cost](images/ui-cost.webp)
+**Agents & models** has the *Agents* and the model each one runs, the *Crews*,
+the *Releases*, and *Work in progress*: a board on which each piece of work moves
+from the left to the right.
+
+![Work in progress: a board with a column for each step](images/work-board.webp "Each card is one Task, in the column of the step it is at. More columns, up to Done, are to the right. Demo data.")
+
+**Cost & performance** shows how much merges without a commit from a person, how
+long it takes and what it costs, for each model and size of change. A model
+without a known price shows no cost: [give it one](models.md#give-a-model-a-price).
+
+![Cost and performance](images/ui-cost.webp "Merged work by model and by size, with its time and cost. Demo data: the numbers are made up and measure no model.")
+
+## 6. Find the rest
+
+*About* and *Settings* are at the bottom of the menu for every role. *About* has
+the versions that run, links to the design, the release notes and the
+repository, and the project's chat. *Settings* has the theme, the density and
+*Advanced mode*.
+
+The UI has its own words for things. An *app* is a
+[`Problem`](../concepts/model.md#three-words), and a *part* is a
+[`Unit`](../concepts/model.md#a-unit). *Advanced mode* shows the Kubernetes kinds
+and conditions, the `kubectl` command where a next step needs one, and a page
+*Kubernetes* in the menu, for the Operator and without a role.
 
 ## Turn on more actions
 
@@ -113,31 +141,53 @@ Otherwise your next upgrade from the file drops it.
 Approving a spec or a held change in the page itself needs that sign-in as
 well, because the approval has to carry a person's name.
 
-## See the Kubernetes behind it
+To turn them off again, run the same command with
+`ui.actions.enabled=false`.
 
-The UI has its own words for things. An *app* is a
-[`Problem`](../concepts/model.md#three-words), and a *part* is a
-[`Unit`](../concepts/model.md#a-unit). *Advanced mode*, the last switch in
-*Settings*, shows the kinds and the conditions, the `kubectl` command where a
-next step needs one, and a page *Kubernetes* in the Operator's menu. The theme
-and the density are in *Settings* too.
+## Look around without a factory
+
+The demo data is a made-up webshop in every state: questions, failed work, a
+deploy that waits. You can describe an app, ask for a change and pause one: it
+all stays in the page's memory and is gone when you reload.
+
+- **With a factory,** add `?demo=1` to its address:
+  <http://localhost:8080/?demo=1>.
+- **Without one,** you need Git and Node 22.12 or later. It uses no cluster and none of
+  thopus's images, so the machine doesn't have to be `amd64`:
+
+  ```bash
+  git clone https://github.com/JairJosafath/thopus && cd thopus/ui
+  npm ci
+  npm run dev
+  ```
+
+  Leave it running and open <http://localhost:5173/?demo=1>.
 
 ## See that it worked
 
-- The page at <http://localhost:8080> names your project, and has no *Demo
-  data* mark at the top.
-- An app you create there is in the cluster too:
+The page names your project at the top left and has no *Demo data* mark. An app
+that you create there is in the cluster too:
 
-  ```bash
-  kubectl get problems -A
-  ```
+```bash
+kubectl get problems -A
+```
 
-If the page doesn't open, check the pod with
-`kubectl -n thopus-system get pods`, and start the port-forward again: it ends
-when the pod is replaced.
+## When it doesn't work
 
-## What next
+- **The page doesn't open.** Check the pod with
+  `kubectl -n thopus-system get pods`, and start the port-forward again: it ends
+  when the pod is replaced.
+- **A button is missing or says where to go instead.** [The actions are
+  off](#turn-on-more-actions).
+- **A link to a repository doesn't open.** It has an address that only the
+  cluster knows. [Configure the built-in Gitea](../operate/gitea.md), or read it through
+  a port-forward, as in [step 5 of your first
+  app](../getting-started/problems.md#5-watch-it-build).
 
-- [Describe an app in plain words](../getting-started/problems.md)
+## Next steps
+
+- [Build your first app](../getting-started/problems.md), with this UI.
+- [Require your approval](../getting-started/approvals.md): what ends up
+  under *Decisions* is up to you.
 - Decide from your phone, in chat: [Matrix](matrix.md) or
-  [Slack](../chat-slack.md)
+  [Slack](../chat-slack.md).

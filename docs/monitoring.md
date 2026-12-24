@@ -1,24 +1,36 @@
-# Monitoring the factory
+# Monitor the factory
 
-The operator serves the factory's own numbers on its `/metrics` endpoint. They
-are the numbers the UI's *How well it works* shows, for the tools a cluster
-already has: Prometheus collects them, Grafana draws them, Alertmanager wakes
-someone.
+The operator serves ten numbers about its own work, such as how many Tasks merged
+and what each Agent cost. Connect your Prometheus to get them as graphs and as four
+alerts: for example, when a project's agents cost more than 50 US dollars in a day.
+The UI's page *Cost & performance* shows the main ones without any of this.
 
-You need Prometheus in the cluster, best with
-[prometheus-operator](https://prometheus-operator.dev), and your thopus settings
-in a file ([Change a setting](install/upgrade.md#change-a-setting)).
+This page is about thopus. For the alerts of the apps that it builds, see
+[Turn alerts into issues](alerts.md).
 
-## Turn it on
+## What you need
 
-The chart serves `/metrics` from the start (`metrics.enabled`). With
-prometheus-operator, let the chart add the ServiceMonitor:
+- **Prometheus in the cluster,** best with
+  [prometheus-operator](https://prometheus-operator.dev), which reads the
+  ServiceMonitor and the rules that the chart makes.
+- **Your thopus settings in a file,** here `values.yaml`
+  ([Change a setting](install/upgrade.md#change-a-setting)), with `helm` and `jq`.
+- For the dashboard: Grafana.
 
-1. Add this to your settings file:
+## 1. Let Prometheus read the numbers
 
-   ```yaml
+1. Add this to your settings file. The dashboard and the alerts are off until you
+   say so:
+
+   ```yaml {filename="values.yaml"}
    prometheus:
      enabled: true
+     dashboard:
+       enabled: true
+     rules:
+       enabled: true
+       dailyBudgetUSD: 50     # US dollars that a project's agents may cost in a day
+       approvalWaits: 1d      # how long a change may wait for a person
    ```
 
 2. Apply it, at the release you have:
@@ -29,127 +41,144 @@ prometheus-operator, let the chart add the ServiceMonitor:
      -n thopus-system -f values.yaml --wait --timeout 10m
    ```
 
-3. Let Prometheus read the numbers. They are served over HTTPS to accounts that
-   may read `/metrics`. Give that right to Prometheus's ServiceAccount; this is
-   the name and namespace that prometheus-operator's own example uses:
+3. Give Prometheus's ServiceAccount the right to read `/metrics`. This is the name
+   and namespace that prometheus-operator's own example uses:
 
    ```bash
    kubectl create clusterrolebinding prometheus-reads-thopus \
      --clusterrole=thopus-metrics-reader --serviceaccount=monitoring:prometheus-k8s
    ```
 
-   Prometheus must also be allowed to find the target: to `get`, `list` and `watch`
-   Services, Endpoints, EndpointSlices and pods in `thopus-system`. Many installs
-   of prometheus-operator allow that in a few namespaces only. If no target shows
-   up, give that ServiceAccount such a Role there.
+Prometheus must also be allowed to find the target: to `get`, `list` and `watch`
+Services, Endpoints, EndpointSlices and pods in `thopus-system`. Many installs of
+prometheus-operator allow that in a few namespaces only.
 
-If your Prometheus picks only ServiceMonitors with a certain label, add it in
-`prometheus.labels`.
+**Without prometheus-operator,** leave `prometheus.enabled` off, and point a scrape
+job at Service `thopus-controller-manager-metrics-service` in `thopus-system`, port
+8443, over HTTPS, with the token of an account that has the right of step 3. The
+operator makes its certificate itself, unless `certManager.enabled` is on, so the job
+needs `insecure_skip_verify: true`. For the alerts, this prints the rules to copy into
+your Prometheus's own:
 
-Without prometheus-operator, point a scrape job at Service
-`thopus-controller-manager-metrics-service` in `thopus-system`, port 8443, over
-HTTPS, with the token of such an account.
+```bash
+helm template thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
+  -n thopus-system -f values.yaml --set prometheus.rules.enabled=true \
+  -s templates/prometheus/factory-rules.yaml
+```
 
-**See that it worked.** In Prometheus, the query `thopus_tasks` has a result as
-soon as the factory has had a Task, and the operator's target is up. A target
-that answers 403 lacks the right of step 3.
+## 2. Look at the dashboard
 
-**To undo it,** set `prometheus.enabled` to `false`, apply, and delete the
-binding.
+*thopus: how well the factory works* has these for one project or all of them: the
+share merged with no code by a person, the cost per merged Task, what waits for a
+person, Tasks under way, time in each phase, cost by Agent and model, tokens and
+rounds.
 
-## What is served
+The chart puts it in a ConfigMap labelled `grafana_dashboard: "1"`, which Grafana's
+dashboard sidecar loads. `prometheus.dashboard.labels` and `.namespace` change that.
+Without the sidecar, import
+[the file](../dist/chart/files/thopus-dashboard.json) in Grafana
+(*Dashboards → New → Import*).
 
-Every series is computed from the Tasks that exist, at the scrape. Nothing is
-counted when something happens, so a restarted manager counts nothing twice
-and needs no state. The other side of that: they are gauges, not counters. A
-value falls when Tasks are deleted, and a Task's runs and steps beyond its
-newest 64 are not in the run and phase series (`thopus_tasks_cost_usd` still
-has their cost). Use `delta()` with `clamp_min(…, 0)` for "how much in a
-day", as the chart's alerts do, never `rate()`.
+## 3. Know the four alerts
+
+| Alert | Fires when | What to do |
+| --- | --- | --- |
+| `ThopusDailyCostOverBudget` | a project's agents cost more than `dailyBudgetUSD` in 24 hours. `0` leaves this alert out | [Control cost](operate/cost.md): pause the Crew or lower its `parallel`. The alert stops nothing by itself |
+| `ThopusTasksFailing` | for an hour, more Tasks failed than merged in the last day | Look for one cause: a red `main`, a broken check or a missing credential fails every Task. See [Troubleshooting](getting-started/troubleshooting.md) |
+| `ThopusApprovalWaitsForAPerson` | for all of `approvalWaits`, a project had at least one spec or change waiting for a person | Approve it or ask for changes. *Decisions* in the UI lists it |
+| `ThopusRunsWithoutCost` | for six hours, most runs of an Agent reported no cost | The cost you see is too low. [Give the model a price](guides/models.md#give-a-model-a-price) |
+
+They count with a budget and with waits. None says that the operator is down: alert on
+the target itself for that, with your Prometheus's `up`.
+
+## See that it worked
+
+```bash
+kubectl -n thopus-system get servicemonitor,prometheusrule
+kubectl -n thopus-system get configmap -l grafana_dashboard=1
+```
+
+This shows that the objects are there. Then look at Prometheus: the operator's target
+is up, its *Alerts* page lists the four that begin with `Thopus`, and the query
+`thopus_tasks` has a result as soon as the factory has had a Task.
+
+**To undo it,** set the three `enabled` values to `false`, apply, and run
+`kubectl delete clusterrolebinding prometheus-reads-thopus`.
+
+## The numbers
 
 | Series | Labels | What it is |
 | --- | --- | --- |
 | `thopus_tasks` | `namespace`, `unit`, `kind`, `phase` | Tasks, by where they are |
-| `thopus_tasks_merged` | `namespace`, `unit`, `kind`, `code`, `approved` | merged Tasks (a Task whose own pull request merged, or that ended `DoneByStandardChange` with its Standard change's record; a Plan, a Triage or a Score Task has no pull request and is none, as is one that ended `NothingToDo`) by who wrote the code: `factory` (no commit by a person), `person` or `unknown` (the Git host wasn't read, or the Task ended `DoneByStandardChange`: its own pull request closed unmerged); and by who approved the change: `person` (a spec at its review point, or a change the Crew's `approval` rules held), `reviewer` (the reviewer Agent, and the verifier where there is one) or `none` (the rules asked for no review, or a kind that has none) |
+| `thopus_tasks_merged` | `namespace`, `unit`, `kind`, `code`, `approved` | Tasks whose pull request merged, by who wrote the code and who approved it. [More below](#who-wrote-it-and-who-approved-it) |
 | `thopus_tasks_cost_usd` | `namespace`, `unit`, `kind` | what the Tasks' agent runs cost, as the agents reported it |
 | `thopus_task_seconds` (histogram) | `namespace`, `kind`, `outcome` | a finished Task's time from its first step to its last |
 | `thopus_task_phase_seconds` (histogram) | `namespace`, `kind`, `phase` | each stay in a phase that ended |
-| `thopus_task_rounds` (histogram) | `namespace`, `kind`, `outcome` | implement rounds a finished Task took |
+| `thopus_task_rounds` (histogram) | `namespace`, `kind`, `outcome` | how many rounds of writing a finished Task took |
 | `thopus_agent_runs` | `namespace`, `agent`, `harness`, `model`, `role` | ended agent runs |
 | `thopus_agent_runs_cost_usd` | the same | what those runs cost |
-| `thopus_agent_runs_without_cost` | the same | runs whose agent reported no cost, left out of the cost |
+| `thopus_agent_runs_without_cost` | the same | runs whose agent reported no cost, which the cost leaves out |
 | `thopus_agent_runs_tokens` | the same, and `type` | tokens: `input`, `output`, `cache_read`, `cache_write` |
 
-`namespace` is the Project. `kind` is the Task's (`Implement`, `Triage`,
-`Spec`, `Plan`, `Score`), or `Benchmark` for a Benchmark's Tasks, which never
-merge and would bend every rate if they counted as work. A label a Task
-doesn't have reads `none`. No Task name and no issue number is a label, so
-the number of series grows with Units and Agents, not with work done.
+- `namespace` is the project.
+- `kind` is the Task's: `Implement`, `Triage`, `Spec`, `Plan` or `Score`. A
+  Benchmark's Tasks are `Benchmark`, because they never merge.
+- A label that a Task doesn't have reads `none`. No label holds a Task's name or an
+  issue's number, so the number of series grows with Units and Agents, not with work.
 
-The number most people ask for first, the share of merged changes with no
-code by a person:
+> [!IMPORTANT]
+> These are gauges, computed from the Tasks that exist when Prometheus asks. A value
+> falls when Tasks are deleted. For "how much in a day", use
+> `clamp_min(delta(…[1d]), 0)` as the alerts do, and never `rate()`.
+
+A Task's runs and steps beyond its newest 64 are missing from the run and phase
+series. `thopus_tasks_cost_usd` still has what they cost.
+
+### Who wrote it, and who approved it
+
+In `thopus_tasks_merged`:
+
+| Label | Value | It means |
+| --- | --- | --- |
+| `code` | `factory` | no commit by a person |
+| `code` | `person` | a person added a commit |
+| `code` | `unknown` | the Git host wasn't read, or a change to protected files did the whole issue |
+| `approved` | `person` | a person approved: a spec, or a change that an `approval` rule held |
+| `approved` | `reviewer` | the reviewer Agent, and the verifier where there is one |
+| `approved` | `none` | the rules asked for no review |
+
+Plans, triages and judgements have no pull request and aren't counted. Neither is a
+Task that ended with `NothingToDo`.
+
+The share of merged changes with no code by a person:
 
 ```promql
 sum(thopus_tasks_merged{kind="Implement",code="factory"})
   / sum(thopus_tasks_merged{kind="Implement",code=~"factory|person"})
 ```
 
-And for a Crew that [starts small](getting-started/approvals.md),
-the share of merged changes a person still approves, which is what its
-`approval` rules could hand over next:
+The share that a person still approves, which is what your
+[approval rules](getting-started/approvals.md#loosen-it-as-you-gain-trust) could hand
+over next:
 
 ```promql
 sum(thopus_tasks_merged{kind="Implement",approved="person"})
   / sum(thopus_tasks_merged{kind="Implement"})
 ```
 
-## A dashboard and alerts
+## When it doesn't work
 
-The chart installs both. Turn on what you want in your settings file
-([every value](../dist/chart/values.yaml#prometheus)):
+| What you see | What to do |
+| --- | --- |
+| No target in Prometheus | It may not look in `thopus-system`, as step 1 says. Or it picks only ServiceMonitors with a certain label: add that in `prometheus.labels`. |
+| The target answers 403 | Its account lacks the right of step 3. |
+| `helm upgrade` says `no matches for kind "ServiceMonitor"` | The cluster has no prometheus-operator. Set `prometheus.enabled` and `prometheus.rules.enabled` to `false`, and use a scrape job. |
+| The target is up, and `thopus_tasks` has no result | There is no Task yet. |
+| Grafana doesn't show the dashboard | The sidecar isn't there, or watches one namespace. Set `prometheus.dashboard.namespace` to that one, or import the file. |
 
-```yaml
-prometheus:
-  dashboard:
-    enabled: true
-  rules:
-    enabled: true
-    dailyBudgetUSD: 50     # US dollars a project's agents may cost in a day
-```
+## Next steps
 
-Then apply it with the `helm upgrade` line above.
-
-- **`prometheus.dashboard.enabled`** makes a ConfigMap with the Grafana
-  dashboard *thopus: how well the factory works*, labelled
-  `grafana_dashboard: "1"` so Grafana's dashboard sidecar loads it
-  (`prometheus.dashboard.labels` and `.namespace` say otherwise). It shows
-  the share merged with no person's code, cost per merged Task, what waits
-  for a person, Tasks in flight, time per phase, cost by Agent and model,
-  tokens and rounds, for one Project or all. Without the sidecar, import
-  [the file](../dist/chart/files/thopus-dashboard.json) in Grafana
-  (*Dashboards → New → Import*).
-- **`prometheus.rules.enabled`** makes a PrometheusRule (prometheus-operator)
-  with four alerts: a project's agents cost over
-  `prometheus.rules.dailyBudgetUSD` in a day (0 leaves it out), more Tasks
-  failed than merged in a day, a spec or a change a Crew's approval rules
-  hold waits `prometheus.rules.approvalWaits` for a person, and most runs of
-  an Agent report no cost. Without the operator,
-  `helm template … -s templates/prometheus/factory-rules.yaml` prints the
-  rules to copy into your Prometheus's own.
-
-**See that it worked.** Grafana lists the dashboard, and Prometheus lists the
-four alerts, which begin with `Thopus`, on its *Alerts* page. This shows that the
-objects are there:
-
-```bash
-kubectl -n thopus-system get configmap -l grafana_dashboard=1
-kubectl -n thopus-system get prometheusrule
-```
-
-**To undo it,** set the value to `false` and apply again.
-
-## Next
-
-- [See what the install costs](operate/cost.md)
-- [Alerts](alerts.md): turn the alerts of your own apps into issues that the
-  factory works on
+- [Control cost](operate/cost.md): what to do when the first alert fires.
+- [Day-to-day checks](getting-started/operations.md): what to look at without
+  Prometheus.
+- [Every value of `prometheus`](../dist/chart/values.yaml#prometheus) in the chart.

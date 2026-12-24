@@ -482,7 +482,7 @@ step needs a cluster or an account; the tiers are those of
        then a Problem per software system and a Unit per container that
        adopts its repository (`spec.adopt`), so nothing is scaffolded twice.
      - **Going back:** `helm rollback` within a minor, since a patch
-       release holds only fixes (ROADMAP, *Releases are a train*) and adds
+       release holds only fixes ([dev/releases.md](../dev/releases.md)) and adds
        no field; across a minor a restore onto a new cluster of the old
        release, since an older schema drops a newer field from an object
        on its next write. `install.sh` still refuses a version below the

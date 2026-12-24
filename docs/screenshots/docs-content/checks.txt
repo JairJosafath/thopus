@@ -1,0 +1,27 @@
+$ go run . check
+next: 127 pages of the working tree, 0 problems
+
+$ go test -count=1 ./...
+ok  	github.com/JairJosafath/thopus/docs/site	21.913s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/commands	0.021s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/content	0.023s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/crawl	0.024s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/crds	0.024s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/index	0.005s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/manifests	0.029s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/markdown	0.040s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/nav	0.005s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/prose	0.026s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/releases	0.008s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/repo	0.466s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/settings	0.014s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/shape	0.008s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/site	14.245s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/values	0.014s
+ok  	github.com/JairJosafath/thopus/docs/site/internal/versions	0.012s
+
+$ golangci-lint run (as docs-check.yml runs it)
+0 issues.
+
+$ wc -w README.md
+796

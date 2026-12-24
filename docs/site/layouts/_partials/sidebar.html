@@ -1,0 +1,48 @@
+{{- /* The menu beside a page, in place of the theme's: the pages of the
+     current tab alone, all in sight, with the groups as labels. On a phone it
+     is the menu behind the button, with the tabs above. The theme's scripts
+     open it and scroll to the current page, by the class names that start with
+     hextra- and the transform. Input: context, a page, and disableSidebar for
+     one that has no menu beside it. */ -}}
+{{- $page := .context -}}
+<aside class="hextra-sidebar-container hx:flex hx:flex-col hx:print:hidden hx:md:top-[var(--hextra-navbar-height)] hx:md:shrink-0 hx:md:w-64 hx:md:self-start hx:max-md:[transform:translate3d(0,-100%,0)] {{ cond (.disableSidebar | default false) "hx:md:hidden" "hx:md:sticky" }}">
+  <nav class="hx:md:hidden" aria-label="{{ T "sections" }}">{{ partial "tab-links.html" (dict "page" $page "class" "site-menu-tabs") }}</nav>
+  {{- range where (partial "tabs.html" $page) "current" true }}
+  <nav class="site-menu hextra-scrollbar hx:overflow-y-auto hx:overflow-x-hidden hx:p-4 hx:grow" aria-label="{{ .name }}">
+    {{- $labels := gt (len .sections) 1 }}
+    <ul>
+      {{- range .sections }}
+      {{- if $labels }}
+      <li>{{ template "menu-label" (dict "item" . "page" $page) }}
+        <ul>{{ template "menu-items" (dict "items" .Pages.ByWeight "page" $page) }}</ul>
+      </li>
+      {{- else }}
+      <li>{{ template "menu-link" (dict "item" . "page" $page) }}</li>
+      {{ template "menu-items" (dict "items" .Pages.ByWeight "page" $page) }}
+      {{- end }}
+      {{- end }}
+    </ul>
+  </nav>
+  {{- end }}
+</aside>
+
+{{- define "menu-items" -}}
+  {{- $page := .page -}}
+  {{- range .items }}
+  {{- if .IsSection }}
+  <li>{{ template "menu-label" (dict "item" . "page" $page) }}
+    <ul>{{ template "menu-items" (dict "items" .Pages.ByWeight "page" $page) }}</ul>
+  </li>
+  {{- else }}
+  <li>{{ template "menu-link" (dict "item" . "page" $page) }}</li>
+  {{- end }}
+  {{- end }}
+{{- end -}}
+
+{{- define "menu-link" -}}
+<a href="{{ .item.RelPermalink }}"{{ if eq .item .page }} class="hextra-sidebar-active-item" aria-current="page"{{ end }}>{{ .item.LinkTitle }}</a>
+{{- end -}}
+
+{{- define "menu-label" -}}
+<a href="{{ .item.RelPermalink }}" class="site-menu-label{{ if eq .item .page }} hextra-sidebar-active-item{{ end }}"{{ if eq .item .page }} aria-current="page"{{ end }}>{{ .item.LinkTitle }}</a>
+{{- end -}}

@@ -3,11 +3,12 @@
 # source is the guide that a card or a tile leads to. It is left out of a
 # version that doesn't have the guide. On next a missing guide fails the
 # build, unless the entry is planned: then it shows as soon as the guide exists.
-title: The open software factory you run yourself
+title: Turn issues into merged pull requests, on your own cluster
 lead: >-
-  Describe the problem your software solves: on your own Kubernetes cluster,
-  thopus scaffolds a repository for every part of it, and Crews of AI agents
-  build them from issues, with a person only where a person should decide.
+  thopus is an open-source software factory for Kubernetes. You describe an app
+  in plain words or file an issue. AI agents write the change, CI checks it,
+  another agent reviews it, and thopus merges and releases it. You choose what
+  waits for you.
 
 # RELEASE becomes the address of the version's own files.
 command: |
@@ -17,52 +18,64 @@ command_note: >-
   Starts a local cluster and takes one change through the whole loop, from a
   plan to a merge, with a scripted stand-in for the agents. It needs Docker
   on an amd64 machine, about 4 CPUs and 8 GiB of memory, and no account or model key.
-  `bash quickstart.sh --down` removes it all.
+  `bash quickstart.sh --down` removes it all. **thopus is before version 1.0.**
+  The whole loop has run on the Gitea that it installs. GitHub, GitLab, AWS and
+  the chat and request services are tested only against imitations.
 
 cards:
-  - title: Quickstart
-    text: One command on your own machine. See the loop run, without a token.
+  - title: Try it
+    text: One command on your own machine. See a change go from a plan to a merge, without a key.
     source: docs/getting-started/quickstart.md
-  - title: Set up with an AI agent
-    text: Paste a prompt, and your own agent checks the machine, shows its plan and does the setup.
-    source: docs/getting-started/ai-agent.md
-  - title: Install
-    text: The Helm chart on a cluster of your own, the agents' credentials and your first app.
+  - title: Understand it
+    text: Follow one real change from its issue to the merge, then read who thopus is for and who it is not for.
+    source: docs/concepts/what-is-thopus.md
+  - title: Install it
+    text: The Helm chart on a cluster of your own, a model key for the agents and a first app.
     source: docs/getting-started.md
+  - title: Bring your repository
+    text: Put agents on code you already have, with its own checks. There, changes wait for you until you say otherwise. Needs an install with a model key and a connected Git host.
+    source: docs/adopt.md
 
 picture:
-  title: How it works
+  title: What you see
   text: >-
-    You write the model. The operator turns it into repositories, and a Crew
-    turns issues into merged changes. What an agent can reach, change and spend
-    is set by the cluster and the Git host, not by the agent.
-  source: docs/images/thopus-loop.svg
+    Each app has a page that says what waits on you, what is live and what
+    happened. Ask for a change there in your own words, and it becomes issues that
+    agents work on.
+  source: docs/guides/images/ui-app.webp
   alt: >-
-    The loop. 1, you describe a Problem and its Units as custom resources.
-    2, the operator scaffolds each Unit once from pinned templates. 3, it pushes
-    them to repositories on Gitea, GitHub or GitLab. 4, a Crew builds from
-    issues: triage and spec, implement, CI, review and verify, merge, ship and
-    monitor, which files new issues. You approve specs and deploys. Around it is
-    the fence: agents hold no cluster credentials, and only the operator merges.
+    The page of the app Webshop. It says that 1 of 4 parts is ready and that
+    a spec waits for a review. Below are a box to ask for a change, the versions
+    that are live, and the story of the rounds so far.
+  caption: The web UI, with demo data.
 
 tiles:
-  title: What it does
+  title: What you can do next
   items:
-    - title: Start from an idea
-      text: Describe an app in plain words. A planner proposes its Units, a Crew for each and the first issues.
+    - title: Build your first app
+      text: Describe an app in a few sentences, let agents build it, then run it and ask for a change.
       source: docs/getting-started/problems.md
-    - title: Bring what you have
-      text: Put a Crew on an existing repository, with its own checks and CI. Every change waits for you until you say otherwise.
-      source: docs/adopt.md
-    - title: Choose the agents and models
+    - title: Let your own agent set it up
+      text: Paste a prompt. Your coding agent checks the machine, shows its plan and does the setup.
+      source: docs/getting-started/ai-agent.md
+    - title: Check what is proven
+      text: For each feature, whether it ran for real, with a scripted agent or only against an imitation, and the known problems.
+      source: docs/reference/status.md
+    - title: Know the risks
+      text: What can go wrong when agents merge code, what limits the damage, and what stays with you.
+      source: docs/concepts/risks.md
+    - title: Require your approval
+      text: In a new app no person approves a merge by default. Choose which changes wait for you, by path, label or size.
+      source: docs/getting-started/approvals.md
+    - title: Choose a Git host
+      text: The Gitea that comes with the install, your GitHub organization or your GitLab group.
+      source: docs/guides/git-hosts.md
+    - title: Choose agents and models
       text: Claude Code, Codex or a teammate's own agent, on a hosted model or one you run.
       source: docs/getting-started/agents.md
-    - title: Ship what is merged
-      text: Releases on a cadence, through GitHub, GitLab, Argo CD or CloudFormation, with your approval where you want it.
+    - title: Deploy what is merged
+      text: Send each release to GitHub, GitLab, Argo CD or CloudFormation, with your approval where you want it.
       source: docs/getting-started/deploys.md
-    - title: Close the loop
-      text: A failed deploy or an alert from Alertmanager or Sentry files a bug, and a Crew picks it up.
-      source: docs/alerts.md
-    - title: Keep it running
-      text: Upgrades, access, backups, and what the loss of each part costs.
-      source: docs/getting-started/operations.md
+    - title: Compare it
+      text: thopus beside a hosted software factory, and when to choose that instead.
+      source: docs/comparison.md

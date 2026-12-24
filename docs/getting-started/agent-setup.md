@@ -1,7 +1,7 @@
 # Instructions for the agent that sets up thopus
 
-A person asked you to set up thopus for them. Read this whole
-page before you run anything. It installs one release:
+Set up thopus for the person who asked. Read this whole page first. It installs
+one release:
 
 ```bash
 VERSION=0.33.2
@@ -32,7 +32,7 @@ Commands are for bash. If your shell forgets variables or its folder, write
 ## 2. Check the machine
 
 If the person named a cluster of their own, go to [step 7](#7-a-cluster-the-person-owns).
-Otherwise do the trial: a new cluster in Docker on this machine. Run:
+Otherwise do the trial, a new cluster in Docker here. Run:
 
 ```bash
 uname -sm
@@ -49,10 +49,11 @@ bash -c '(exec 3<>/dev/tcp/localhost/8080) 2>/dev/null && echo "8080 taken" || e
 | What you find | What to do |
 | --- | --- |
 | Not Linux or macOS | Stop. On Windows, ask the person to start you inside WSL. |
-| `arm64` or `aarch64` | Say in the plan that the images are for amd64 only, and nobody has shown they run here. |
+| macOS or WSL | Say in the plan that the runs on record are on Linux. |
+| `arm64` or `aarch64` | Say in the plan that the images are for amd64 only and may not run here. |
 | No `docker`, or `docker info` fails | Stop, and say why. |
 | Docker's address is `tcp://` or `ssh://` to another machine | Stop. The script can't reach a cluster there. |
-| `kind` before 0.23 or `helm` before 3.8 | Stop: the script would use it. None is fine: it downloads its own. |
+| `kind` before 0.24 or `helm` before 3.8 | Stop: the script would use it. None is fine: it downloads its own. |
 | Under 4 CPUs or 8 GiB in `docker info`, 8 GiB of free memory or 15 GB of free disk | Say in the plan that it may be slow or fail. |
 | Port 8080 taken | Check 8090 and up, and use a free one as `THOPUS_UI_PORT`. |
 | A Kind cluster `thopus-quickstart`, or `~/.thopus/kubeconfig`, exists | If `quickstart.log` in your folder shows that you made it, go on at step 4. Else it is theirs: don't run the script on it. Ask: stop here, or make a second one (below). |
@@ -71,7 +72,7 @@ Say briefly:
   Gitea (a Git host), CI and a small example app, and a port-forward for the
   web page;
 - what you will download: a script, about 2.5 GB of images, and `kind`,
-  `kubectl` and `helm` if they are missing;
+  `kubectl` and `helm` if missing;
 - where files go: this folder and `~/.thopus`;
 - that it needs no key and spends nothing, takes about 4 minutes to an hour,
   and that `bash quickstart.sh --down` removes it.
@@ -108,11 +109,11 @@ grep -E '^(==>|quickstart:|exit code)' quickstart.log
 It waits up to 15 minutes for the install, 20 for the plan and 20 for the first
 merge. It has ended when `exit code` appears. If that is
 missing and `pgrep -f 'quickstart[.]sh'` finds nothing, it was killed: ask, run
-`--down`, and start again. Never start a second one while the first runs.
+`--down`, and start again. Never run two at once.
 
 If the code is not 0, show `tail -n 20 quickstart.log` and the output of
-`bash quickstart.sh --status`, and stop. Once the cause is fixed, run the same
-command again: it goes on with the cluster it made.
+`bash quickstart.sh --status`, and stop. Once the cause is fixed, the same
+command goes on with the cluster it made.
 
 ## 5. Prove it
 
@@ -141,6 +142,7 @@ Tell the person:
   through you, with any names and port you set. It asks for a Claude token or an
   Anthropic API key and spends from that account:
   `cd FOLDER && THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key`
+  On v0.33.2 or older, step 2 of *Read next* comes first.
 - **Remove it:** `bash quickstart.sh --down` in that folder, with any names you
   set in front: without them it deletes `thopus-quickstart`. It deletes the
   cluster and every repository in it without asking.
@@ -210,4 +212,4 @@ Check the pods as in step 5. Report as in step 6, but:
   data may go (after the uninstall it can hang); then
   `helm --kube-context "$CONTEXT" uninstall thopus -n thopus-system`. This keeps
   the namespaces `gitea` (every repository) and `thopus-system` (any token), the
-  CRDs and Agent Sandbox. Ask before each.
+  CRDs and Agent Sandbox.

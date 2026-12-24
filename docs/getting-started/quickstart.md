@@ -1,32 +1,37 @@
 # Quickstart: the whole loop on your own machine
 
-One command starts a small factory on your machine and takes a first change
-through it: a plan, a repository, an issue, code, CI, a review and a merge.
-A scripted **stand-in** plays the AI agents, so you need no account, no model
-key and no Kubernetes cluster.
+One command starts a small factory in Docker and takes a first change through
+it: a plan, a repository, an issue, code, CI, a review and a merge. A scripted
+**stand-in** plays the AI agents, so you need no account, no model key and no
+Kubernetes cluster. At the end you have that factory running, with one merged
+pull request that you can open.
 
-On a GitHub-hosted machine this takes about four minutes. Yours may take
-longer the first time, because it downloads about 2.5 GB of container images.
+The stand-in proves that the machinery works, not that agents write good code.
+Its whole change is one line in one text file. [With a model
+key](#with-a-model-key), real agents build on the same factory.
 
-Rather have your own coding agent do this? [Set up with an AI
-agent](ai-agent.md) has a prompt to paste.
-
-## Before you start
+## What you need
 
 - **Docker**, installed and running. `docker info` must answer without an
   error.
-- **Linux, macOS or Windows with WSL.** On Windows, run everything inside WSL.
+- **Linux, macOS or Windows with WSL.** The runs on record are on Linux; nobody
+  has recorded one on macOS or in WSL. On Windows, run everything inside WSL.
 - **An Intel or AMD (`amd64`) processor.** thopus's images are for it only.
   Nobody has shown that they run on an Apple silicon Mac or another ARM
-  machine.
+  machine. There you can still [look around the UI with made-up
+  data](../guides/ui.md#look-around-without-a-factory).
 - **About 4 CPUs and 8 GiB of memory free.** On a Mac or with Docker Desktop
   that is what Docker's settings give it, not what the machine has.
 - **Port 8080 free** on your machine, for the web page. If it is taken, see
   [step 2](#2-run-it).
+- **Four minutes or more.** The first time may take much longer, because it
+  downloads about 2.5 GB of container images.
 
-You don't need `kind`, `kubectl` or `helm`. The script downloads what is
-missing into its own folder and checks each download against a fixed checksum.
-For a cluster that you have, see [what it needs](../install/requirements.md).
+It costs nothing. You don't need `kind`, `kubectl` or `helm`: the script
+downloads what is missing into its own folder and checks each download against
+a fixed checksum.
+
+To have your own coding agent do all this, [paste it a prompt](ai-agent.md).
 
 ## 1. Download the script
 
@@ -60,37 +65,63 @@ If something else uses port 8080, choose another:
 the script. [The script's reference](../reference/commands/quickstart.md) has
 every option and variable.
 
-The script says what it is doing in lines that start with `==>`:
+Each step prints a line that starts with `==>`. Without what comes between
+them, the lines are:
 
-1. It makes a Kubernetes cluster of its own, in Docker, with
-   [Kind](https://kind.sigs.k8s.io/). It never touches your other clusters or
-   your `~/.kube/config`.
-2. It installs thopus: the operator, the web page, and Gitea, a Git host with
-   its CI runners.
-3. It describes a [**Problem**](../concepts/model.md#three-words), a small
-   command-line tool in one sentence, and gives it to the stand-in.
-4. It waits for the plan, and then for the first change to merge. It gives each
-   at most 20 minutes.
+```console
+==> A Kind cluster, thopus-quickstart, with a kubeconfig of its own (/home/you/.thopus/kubeconfig)
+==> Agent Sandbox v1.0.4, where the agents run
+==> The namespaces of the release and of Gitea
+==> thopus 0.33.2: the operator, the UI, Gitea and its runners (a few minutes on a first run)
+==> A Problem for the stand-in Agent, which needs no model and no token
+==> The UI on http://localhost:8080
+==> Waiting for the plan (open the UI to watch it)
+==> Waiting for the first change to merge: an issue implemented, checked by CI and reviewed
+```
 
-At the end you see something like this:
+In a stand-in run of thopus 0.33.1, on a GitHub-hosted machine with 4 CPUs, the
+cluster was up after 45 seconds, thopus after 2m25s, the plan after 3m06s and
+the merge after 3m53s.
+
+- [Kind](https://kind.sigs.k8s.io/) runs a Kubernetes cluster in Docker. The
+  script never touches your other clusters or your `~/.kube/config`.
+- **Gitea** is a Git host, like a small GitHub, with its own CI runners.
+- A [**Problem**](../concepts/model.md#three-words) says in plain words what an
+  app is for. This one asks for a small command-line tool.
+
+The plan and the merge get at most 20 minutes each. That stand-in run ended with
+this, and with the commands of the steps below:
 
 ```console
 An idea became a merged change in 3m53s, on the stand-in Agent, with no model and no key.
 Task stand-in-demo-1 is Merged; each step's time is in /home/you/.thopus/timings.
+
+  Open        http://localhost:8080/?area=work
+  You see     the Problem "stand-in-demo": its plan, the Unit the factory scaffolded
+              for it, and its Crew's merged change. A release follows: the
+              Crew prepares v0.1.0, tags it, and the release run puts the
+              binaries on the Gitea release.
 ```
 
-If it stops earlier, its last lines say why. Fix that and run it again: it goes on with the cluster it made.
-[Troubleshooting](troubleshooting.md) has the common causes.
+If it stops earlier, its last lines say why. Fix that and run the same command
+again: it goes on with the cluster it made. [When the quickstart
+stops](troubleshooting.md#the-quickstart) explains the script's messages.
 
 ## 3. Look at what it made
 
-Open <http://localhost:8080/>. It asks what you come for: choose *Not now*. You
-can pick a role later.
+Open <http://localhost:8080/>. It asks what you come for: choose *Idea owner*. You
+can switch at the top of the sidebar. Under *My apps*, open `stand-in-demo`:
 
-You see the app `stand-in-demo`: its plan, the one part (a
-[**Unit**](../concepts/model.md#a-unit)), which is a folder of the app's
-repository, and the merged change of its [**Crew**](../concepts/crews.md), the
-group of agents that works on it.
+![An app's page: what waits on you, the box to ask for a change, what is live and the story so far](../guides/images/ui-app.webp "This is a larger, made-up app: a webshop with four parts, three rounds and work that waits. Yours has one part and one round. Demo data.")
+
+- The line below the name says how far the app is: round 1 is planned, and its
+  one part is ready. A part is a [**Unit**](../concepts/model.md#a-unit), one app
+  or service.
+- *The story so far* has the round that planned it, and your idea.
+- *Parts of your app* has the Unit. A [**Crew**](../concepts/crews.md), the group
+  of agents that works on that Unit, made the merged change.
+
+[Tour of the UI](../guides/ui.md) explains each page.
 
 In the terminal, this lists the same:
 
@@ -102,47 +133,65 @@ The factory is still working. The Crew now prepares a release, tags
 `stand-in-demo/v0.1.0`, and CI puts the finished program on the release in
 Gitea.
 
-To use `kubectl` yourself, point this terminal at the script's cluster. If you
-had no `kubectl`, the script's own is in `~/.thopus/bin`:
+## 4. Open the merged change
+
+The code, the issue and the pull request are in the Gitea of your new cluster.
+Point a terminal at that cluster. If you had no `kubectl`, the script's own is
+in `~/.thopus/bin`:
 
 ```sh
 export KUBECONFIG=~/.thopus/kubeconfig
 export PATH="$PATH:$HOME/.thopus/bin"
-kubectl -n webshop get problems,units,crews,tasks
 ```
+
+Then open a way to Gitea, and leave this running:
+
+```sh
+kubectl -n gitea port-forward service/gitea 3000:3000
+```
+
+Go to <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. You
+don't need to sign in to read. The pull request for the issue *Stand-in: start
+stand-in-demo* adds this line to `stand-in-demo/STAND-IN.md`:
+
+```text
+Round 1 of the stand-in agent.
+```
+
+The review says `Stand-in review: fine.` Around that one line, everything was
+real: the repository was made from templates, CI ran the repository's own
+checks, and only the **operator**, thopus's own program, merged.
 
 ## With a model key
 
-The same command with `--key` runs real AI agents in place of the stand-in.
-You need a Claude subscription or an Anthropic API key, and it spends from
-that account.
+> **Status:** nobody has recorded a run of the script with `--key` yet.
+> [What the levels mean](../reference/status.md)
 
-### Get a Claude token or an API key
+Real agents need a Claude subscription or an Anthropic API key, and they spend
+from that account. Both ways below use the factory you have, so run the script
+without a key first. In another terminal, repeat the two `export` lines of step
+4. On v0.33.2 or older, then [give each Unit a repository of its
+own](problems.md#on-v0332-or-older): in a shared one, a Unit in Python,
+TypeScript or on AWS fails its own checks.
 
-For a subscription, run `claude setup-token` with the [Claude
-Code](https://code.claude.com/docs) program. For the API, make a key in the
-Anthropic Console. [Give the agents a model
-credential](../install/credentials.md) says where it is kept and how to replace
-it.
+**The short way.** [Store your Claude token or API key](../install/credentials.md#store-the-claude-token-or-api-key).
+Nothing has to restart. Then [build your first app](problems.md) on it.
 
-### Run it with the key
-
-The script asks for the key and doesn't show it as you type. Where there is no
-terminal to ask in, it takes the key from the variable `THOPUS_MODEL_KEY`:
+**Or let the script do it.** It asks for the key and doesn't show it as you
+type. Where there is no terminal to ask in, it takes the key from the variable
+`THOPUS_MODEL_KEY`:
 
 ```sh
 THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key
 ```
 
-A real planner takes 10 to 30 minutes. The script gives the plan 45 minutes, and
-the first change as long again.
+This adds a second small app, `first-run`, a tool that prints a greeting. A real
+planner takes 10 to 30 minutes, so the script gives the plan 45 minutes, and the
+first change as long again. It ends, as before, when the first change is merged.
 
-This adds a second small app, `first-run`, to the cluster you have, or makes
-the cluster first. It ends, as before, when the first change is merged.
-
-The key goes into one Secret of the cluster, `claude-credentials` in namespace
-`thopus-system`. Only thopus's model proxy reads it, and the agents never hold
-it.
+Either way the key goes into one Secret of the cluster, `claude-credentials` in
+namespace `thopus-system`. Only thopus's model proxy reads it, and the agents
+never hold it.
 
 ## Remove it
 
@@ -197,11 +246,11 @@ repository stays:
 $ kubectl -n webshop delete problem stand-in-demo
 ```
 
-## What next
+## Next steps
 
-- [Your first Problem](problems.md): describe an app of your own, and let real
-  agents plan and build it.
-- [Your first app](first-app.md): make the same objects by hand, to see how
-  they fit together.
+- [Build your first app](problems.md): describe an app of your own, let real
+  agents build it, and run it.
+- [How a change gets built](../concepts/change.md): follow one real issue from
+  its text to the merge, with what each agent wrote.
 - [Install with Helm](../getting-started.md): thopus on a Kubernetes cluster
   you own.

@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
@@ -56,9 +58,15 @@ type Page struct {
 	Description string
 	Type        string // one of nav.Types, or ""
 	Body        string // Markdown; its first line is the title's, and empty, so that lines count as in the guide
+	Listed      string // the line of the navigation that has it
+	Described   bool   // that line has a description
+	Section     string // the slug of its section
+	Tab         string // the tab of the bar that has its section
 	Weight      int    // its place among its siblings
 	Children    []*Page
-	guide       bool
+	Guide       bool     // of a file that somebody writes, and no generated page or list
+	Search      []string // what finds it, besides its title
+	Folded      []string // see generate.Page
 }
 
 // Key is what a link to the page is made of, for a page that has no file of
@@ -91,15 +99,30 @@ func Collect(in Input) (*Set, error) {
 		Links: map[string]*Page{}, Images: map[string]bool{}, Anchors: map[string]map[string]bool{},
 		in: in, byURL: map[string]*Page{}, files: map[string]*Page{},
 	}
+	for _, sec := range in.Sections {
+		s.in.Guides = append(s.in.Guides, guides(sec.Slug, sec.Pages)...)
+	}
 	generated := map[string]bool{}
 	for _, sec := range in.Sections {
+		first := len(s.All)
 		children, err := s.collect(sec, sec.Slug, sec.Pages, generated)
 		if err != nil {
 			return nil, err
 		}
 		if p := s.list(sec.File, sec.Slug, sec.Slug, sec.Title, sec.Description, children); p != nil {
+			// The tab leads to its first section, which leads on to the others.
+			if i := slices.IndexFunc(s.Sections, func(o *Page) bool { return o.Tab == sec.Tab }); i >= 0 {
+				var b strings.Builder
+				fmt.Fprintf(&b, "\n## %s\n", Escape(sec.Title))
+				s.about(&b, sec.Description)
+				writeList(&b, "###", children)
+				s.Sections[i].Body += b.String()
+			}
 			p.Weight = len(s.Sections) + 1
 			s.Sections = append(s.Sections, p)
+		}
+		for _, p := range s.All[first:] {
+			p.Section, p.Tab = sec.Slug, sec.Tab
 		}
 	}
 	if in.Complete {
@@ -117,6 +140,17 @@ func Collect(in Input) (*Set, error) {
 	}
 	s.readAnchors()
 	return s, nil
+}
+
+func guides(section string, entries []nav.Entry) []generate.Guide {
+	var all []generate.Guide
+	for _, e := range entries {
+		if e.Source.Value != "" {
+			all = append(all, generate.Guide{File: e.Source.Value, Section: section})
+		}
+		all = append(all, guides(section, e.Pages)...)
+	}
+	return all
 }
 
 func (s *Set) problem(where, format string, args ...any) {
@@ -200,8 +234,8 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 	s.rawHTML(source, doc.RawHTML)
 	return s.add(where, &Page{
 		File: file(dir, e.Slug), URL: address(sec, e, e.Slug) + "/", Source: source, Where: source,
-		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(e.Description, doc.Description), Type: e.Type,
-		Body: "\n" + doc.Body, guide: true,
+		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(Plain(e.Description), doc.Description), Type: e.Type,
+		Described: e.Description != "", Body: "\n" + doc.Body, Guide: true, Search: e.Search,
 	}, doc, source), nil
 }
 
@@ -251,6 +285,7 @@ func (s *Set) generate(sec nav.Section, dir string, e nav.Entry) ([]*Page, error
 			File: file(dir, m.Slug), URL: address(sec, nav.Entry{}, m.Slug) + "/",
 			Source: m.Source, Where: name, Title: m.Title, Menu: cmp.Or(m.Menu, m.Title),
 			Description: cmp.Or(m.Description, doc.Description), Type: cmp.Or(e.Type, "reference"), Body: m.Body,
+			Search: e.Search, Folded: m.Folded,
 		}, doc, m.StandsFor...)
 		if p != nil {
 			pages = append(pages, p)
@@ -267,14 +302,27 @@ func (s *Set) list(where, dir, url, title, description string, children []*Page)
 	}
 	var b strings.Builder
 	b.WriteString("\n")
-	if description != "" {
-		b.WriteString("\n" + Escape(description) + "\n")
-	}
+	s.about(&b, description)
 	writeList(&b, "##", children)
 	return s.add(where, &Page{
 		File: dir + "/_index.md", URL: url + "/", Where: where, Title: title, Menu: title,
-		Description: cmp.Or(description, titles(children)), Body: b.String(), Children: children,
+		Description: cmp.Or(Plain(description), titles(children)), Body: b.String(), Children: children,
 	}, markdown.Doc{})
+}
+
+// about writes the description of a section or a group. A tag may lack a guide
+// that the navigation of main links to, and then has its name alone.
+func (s *Set) about(b *strings.Builder, description string) {
+	if description == "" {
+		return
+	}
+	b.WriteString("\n" + Linked(description, func(dest string) string {
+		file, _, _ := strings.Cut(dest, "#")
+		if _, err := fs.Stat(s.in.Files, file); err != nil && !s.in.Complete && !strings.Contains(dest, "://") {
+			return ""
+		}
+		return dest
+	}) + "\n")
 }
 
 func writeList(b *strings.Builder, heading string, pages []*Page) {
@@ -292,10 +340,35 @@ func writeList(b *strings.Builder, heading string, pages []*Page) {
 		}
 		fmt.Fprintf(b, "- [%s](/%s)", Escape(p.Menu), p.Key())
 		if p.Description != "" {
-			b.WriteString(": " + Escape(p.Description))
+			b.WriteString("\n  " + Escape(p.Description)) // the site shows it below the link
 		}
 		b.WriteString("\n")
 	}
+}
+
+// link is a link in a description of the navigation. Its path is a guide's
+// from the repository's root, as that of a source.
+var link = regexp.MustCompile(`\[([^\[\]]+)\]\(([^()\s]+)\)`)
+
+// Plain is a description without its links: for a card, which is a link
+// itself, for search engines and for llms.txt.
+func Plain(description string) string { return link.ReplaceAllString(description, "$1") }
+
+// Linked is a description as Markdown. A link leads to what to returns for it;
+// for none, its text is left.
+func Linked(description string, to func(dest string) string) string {
+	var b strings.Builder
+	done := 0
+	for _, m := range link.FindAllStringSubmatchIndex(description, -1) {
+		b.WriteString(Escape(description[done:m[0]]))
+		text, dest := Escape(description[m[2]:m[3]]), to(description[m[4]:m[5]])
+		if dest != "" {
+			text = "[" + text + "](" + dest + ")"
+		}
+		b.WriteString(text)
+		done = m[1]
+	}
+	return b.String() + Escape(description[done:])
 }
 
 // Escape makes Markdown of plain text, such as a title or a description.
@@ -317,6 +390,7 @@ func (s *Set) add(where string, p *Page, doc markdown.Doc, standsFor ...string) 
 		s.problem(where, "%s and %s have the same address, /%s; set another slug or url", p.Where, other.Where, p.URL)
 		return nil
 	}
+	p.Listed = where
 	s.byURL[p.URL], s.files[p.File] = p, p
 	s.All = append(s.All, p)
 	s.Links[p.Key()] = p
@@ -328,10 +402,7 @@ func (s *Set) add(where string, p *Page, doc markdown.Doc, standsFor ...string) 
 		s.Links[file] = p
 	}
 	for _, image := range doc.Images {
-		image = Resolve(p.Source, image)
-		if info, err := fs.Stat(s.in.Files, image); err == nil && !info.IsDir() {
-			s.Images[image] = true
-		}
+		s.AddImage(Resolve(p.Source, image))
 	}
 	for _, link := range doc.Links {
 		if file, fragment, ok := strings.Cut(link, "#"); ok && fragment != "" && strings.HasSuffix(file, ".md") {
@@ -339,6 +410,26 @@ func (s *Set) add(where string, p *Page, doc markdown.Doc, standsFor ...string) 
 		}
 	}
 	return p
+}
+
+// AddImage publishes an image, and the one for the dark theme that stands
+// beside it. It reports whether the version has the image.
+func (s *Set) AddImage(name string) bool {
+	info, err := fs.Stat(s.in.Files, name)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	s.Images[name] = true
+	if _, err := fs.Stat(s.in.Files, Dark(name)); err == nil {
+		s.Images[Dark(name)] = true
+	}
+	return true
+}
+
+// Dark is the name of an image's twin for the dark theme: a-dark.png for a.png.
+func Dark(image string) string {
+	ext := path.Ext(image)
+	return strings.TrimSuffix(image, ext) + "-dark" + ext
 }
 
 // Resolve is the path from the repository's root of a link in the file source.
@@ -403,7 +494,7 @@ func (s *Set) Twin(p *Page) *Page {
 	if twin := s.byURL[p.URL]; twin != nil {
 		return twin
 	}
-	if twin := s.Links[p.Source]; p.guide && twin != nil {
+	if twin := s.Links[p.Source]; p.Guide && twin != nil {
 		return twin
 	}
 	return nil

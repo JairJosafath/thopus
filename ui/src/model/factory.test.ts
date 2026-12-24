@@ -357,7 +357,7 @@ describe('attention', () => {
     const failed = task('qr-scanner-v1', {
       phase: 'Failed',
       completedAt: at(0),
-      conditions: [{ type: 'Succeeded', status: 'False', reason: 'RoundsExhausted', message: 'Failed after 4 rounds' }],
+      conditions: [{ type: 'Succeeded', status: 'False', reason: 'Failed', message: 'Failed after 4 rounds' }],
     })
     const unit = {
       metadata: { name: 'web', namespace: 'webshop' },
@@ -854,18 +854,15 @@ describe('the demo', () => {
     expect(crews[1]).toMatchObject({
       implementer: { model: 'claude-sonnet-5-5' },
       reviewer: { model: 'claude-opus-5-5' },
-      parallel: 2,
-      active: [
-        { issue: 14, found: true },
-        { issue: 15, found: true },
-      ],
+      parallel: 5,
+      active: [14, 15, 21, 23, 24].map((issue) => ({ issue, found: true })),
     })
   })
 
   it('has issue Tasks in several phases, with follow-ups and an agent wait', () => {
     const issueTasks = data.tasks.filter((t) => t.spec.issue)
     expect(new Set(issueTasks.map((t) => t.status?.phase))).toEqual(
-      new Set(['Merged', 'Failed', 'Implementing', 'Checking', 'Reviewing', 'Verifying', 'AwaitingApproval']),
+      new Set(['Merged', 'Failed', 'Implementing', 'Checking', 'Verifying', 'AwaitingApproval']),
     )
     expect(issueTasks.some((t) => followUpLinks(t).length)).toBe(true)
     expect(issueTasks.filter((t) => agentBackAt(t) !== undefined).map((t) => t.metadata.name)).toEqual([

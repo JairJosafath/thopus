@@ -127,6 +127,9 @@ func Read(files fs.FS) (map[string]*CRD, []string, error) {
 	return found, names, nil
 }
 
+// status is the field of an object that thopus writes.
+const status = "status"
+
 // Generator is the pages of the custom resources.
 type Generator struct{}
 
@@ -147,17 +150,25 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 	if err != nil {
 		return nil, err
 	}
+	guides, err := readGuides(v, found)
+	if err != nil {
+		return nil, err
+	}
+	defined, err := definitions(v.Files)
+	if err != nil {
+		return nil, err
+	}
 	w := &writer{text: &prose.Writer{Files: v.Files, Dir: Dir}, kubernetes: kubernetes}
 	var pages []generate.Page
 	for _, name := range names {
 		crd := found[name]
 		kind := crd.Spec.Names.Kind
 		w.b.Reset()
-		w.kind(crd, examples[kind])
+		w.kind(crd, defined[kind], examples[kind], guides[kind])
 		pages = append(pages, generate.Page{
 			Slug: "resources/" + strings.ToLower(kind), Title: kind,
-			Description: prose.Sentence(crd.newest().Schema.Root.Description),
-			Body:        w.b.String(), Source: name, StandsFor: []string{name},
+			Description: cmp.Or(defined[kind].plain, prose.Sentence(crd.newest().Schema.Root.Description)),
+			Body:        w.b.String(), Source: name, StandsFor: []string{name}, Folded: []string{status},
 		})
 	}
 	return pages, nil
@@ -182,9 +193,17 @@ type writer struct {
 
 func (w *writer) f(format string, args ...any) { fmt.Fprintf(&w.b, format, args...) }
 
-func (w *writer) kind(crd *CRD, example *example) {
+func (w *writer) kind(crd *CRD, defined definition, example *example, guides []string) {
 	names, newest := crd.Spec.Names, crd.newest()
-	w.f("%s\n\n| Property | Value |\n| --- | --- |\n", w.text.Markdown(newest.Schema.Root.Description))
+	about := newest.Schema.Root.Description
+	if defined.markdown != "" {
+		w.f("%s\n\n", defined.markdown)
+		about = Details(about)
+	}
+	if about != "" {
+		w.f("%s\n\n", w.text.Markdown(about))
+	}
+	w.f("| Property | Value |\n| --- | --- |\n")
 	w.f("| apiVersion | `%s/%s` |\n| kind | `%s` |\n", crd.Spec.Group, newest.Name, names.Kind)
 	w.f("| Scope | %s |\n", crd.Spec.Scope)
 	w.f("| For kubectl | `%s`", names.Plural)
@@ -213,6 +232,14 @@ func (w *writer) kind(crd *CRD, example *example) {
 	if example != nil {
 		w.f("\n## Example {#example}\n\n```yaml\n%s\n```\n\nFrom [%s](/%[2]s).\n", example.text, example.file)
 	}
+	if len(guides) > 0 {
+		w.f("\n## Guides that use it {#guides}\n\n")
+		for _, guide := range guides {
+			// The site puts the page's title in the place of a file's name.
+			w.f("- [%s](/%s)\n", path.Base(guide), guide)
+		}
+	}
+	w.required(names.Kind, root.Properties["spec"])
 	for _, name := range slices.Sorted(maps.Keys(root.Properties)) {
 		if name == "apiVersion" || name == "kind" || name == "metadata" {
 			continue // every object's own
@@ -230,19 +257,76 @@ func (w *writer) kind(crd *CRD, example *example) {
 	}
 }
 
+// required is a table of what every object of the kind must set. A field that
+// is required only once its parent is set says so under its own heading.
+func (w *writer) required(kind string, spec *Schema) {
+	if spec == nil {
+		return
+	}
+	var rows strings.Builder
+	var add func(name string, parent *Schema)
+	add = func(name string, parent *Schema) {
+		for _, field := range slices.Sorted(slices.Values(parent.Required)) {
+			s, full, items := parent.Properties[field], name+"."+field, ""
+			if s == nil {
+				continue
+			}
+			child := s
+			for ; child.Items != nil; child = child.Items {
+				items += "[]"
+			}
+			if len(child.Required) > 0 {
+				add(full+items, child)
+				continue
+			}
+			about := s
+			if len(parent.Properties) == 1 {
+				about = parent // of spec.unitRef.name, what the unitRef is
+			}
+			fmt.Fprintf(&rows, "| [`%s`](#%s) | %s | %s |\n", full, prose.ID(full), s.typeName(), w.sentence(about))
+		}
+	}
+	add("spec", spec)
+	w.f("\n## Required fields {#required}\n\n")
+	if rows.Len() == 0 {
+		w.f("None: every field of the spec can be left out, as long as its rules hold.\n")
+		return
+	}
+	w.f("Every %s sets these. The others can be left out, as long as the rules hold.\n\n", kind)
+	w.f("| Field | Type | What it is |\n| --- | --- | --- |\n%s", rows.String())
+}
+
+// source is where a comment points who works on the code: "(docs/design.md, "Schedules")".
+var source = regexp.MustCompile(` \(docs/[^()]*\)`)
+
+// sentence is the first one of a field's description, for a cell of a table.
+func (w *writer) sentence(s *Schema) string {
+	return w.text.Markdown(source.ReplaceAllString(prose.Sentence(s.Description), ""))
+}
+
 // index is the fields of a part, to go to one from.
 func (w *writer) index(name string, part *Schema) {
-	w.f("\n| Field | Type | Default |\n| --- | --- | --- |\n")
-	for _, field := range slices.Sorted(maps.Keys(part.Properties)) {
-		s := part.Properties[field]
-		preset := ""
+	presets := map[string]string{}
+	for field, s := range part.Properties {
 		switch {
 		case slices.Contains(part.Required, field):
-			preset = "**required**"
+			presets[field] = "**required**"
 		case !s.Default.IsZero():
-			preset = value(&s.Default)
+			presets[field] = strings.ReplaceAll(value(&s.Default), "|", `\|`)
 		}
-		w.f("| [`%s`](#%s) | %s | %s |\n", field, prose.ID(name+"."+field), s.typeName(), strings.ReplaceAll(preset, "|", `\|`))
+	}
+	// A status has none, and needs no column for them.
+	column, line := " Default |", " --- |"
+	if len(presets) == 0 {
+		column, line = "", ""
+	}
+	w.f("\n| Field | Type |%s What it is |\n| --- | --- |%s --- |\n", column, line)
+	for _, field := range slices.Sorted(maps.Keys(part.Properties)) {
+		s, preset := part.Properties[field], ""
+		if len(presets) > 0 {
+			preset = " " + presets[field] + " |"
+		}
+		w.f("| [`%s`](#%s) | %s |%s %s |\n", field, prose.ID(name+"."+field), s.typeName(), preset, w.sentence(s))
 	}
 }
 
@@ -323,14 +407,7 @@ func (s *Schema) limitList() []string {
 	add(between(s.MinLength, s.MaxLength, "character"))
 	add(between(s.MinItems, s.MaxItems, "item"))
 	add(between(s.MinProperties, s.MaxProperties, "entry"))
-	switch {
-	case !s.Minimum.IsZero() && !s.Maximum.IsZero():
-		add(fmt.Sprintf("from %s to %s", s.Minimum.Value, s.Maximum.Value))
-	case !s.Minimum.IsZero():
-		add("at least " + s.Minimum.Value)
-	case !s.Maximum.IsZero():
-		add("at most " + s.Maximum.Value)
-	}
+	add(s.span())
 	if s.Pattern != "" {
 		add("matches " + prose.Code(s.Pattern))
 	}
@@ -341,6 +418,19 @@ func (s *Schema) limitList() []string {
 		add("one item for each `" + strings.Join(s.ListKeys, "`, `") + "`")
 	}
 	return all
+}
+
+// span is what a number may be, "" when the schema doesn't say.
+func (s *Schema) span() string {
+	switch {
+	case !s.Minimum.IsZero() && !s.Maximum.IsZero():
+		return fmt.Sprintf("from %s to %s", s.Minimum.Value, s.Maximum.Value)
+	case !s.Minimum.IsZero():
+		return "at least " + s.Minimum.Value
+	case !s.Maximum.IsZero():
+		return "at most " + s.Maximum.Value
+	}
+	return ""
 }
 
 func between(low, high *int64, what string) string {

@@ -18,12 +18,16 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -32,6 +36,8 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/commands"
 	"github.com/JairJosafath/thopus/docs/site/internal/crds"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/index"
+	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/prose"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/values"
@@ -145,6 +151,15 @@ func TestResources(t *testing.T) {
 			served := spec["versions"].([]any)
 			newest := served[len(served)-1].(map[string]any)
 			root := newest["schema"].(map[string]any)["openAPIV3Schema"].(map[string]any)
+			// What the kind is, in the first sentence, the glossary says instead.
+			if text, ok := root["description"].(string); ok {
+				if !strings.HasPrefix(page.Body, prose.Sentence(text)) {
+					root["description"] = crds.Details(text)
+				} else if v.Name == "next" {
+					t.Errorf("%s starts with the comment of its Go type: internal/crds finds no entry \"### %s\" "+
+						"among the kinds of docs/concepts/glossary.md", h.page, page.Title)
+				}
+			}
 			h.schema("", "", root)
 			rules += h.rules
 			// Every rule starts an item of the file, with whichever key comes first.
@@ -185,7 +200,7 @@ func (h *held) schema(name, id string, s map[string]any) {
 	}
 	h.limits(id, s)
 	if text, ok := s["description"].(string); ok {
-		for word := range strings.FieldsSeq(plain(text)) {
+		for word := range strings.FieldsSeq(plain(prose.ForReaders(text))) {
 			if !strings.Contains(plain(h.sections[id]), word) {
 				h.t.Errorf("%s: #%s lacks %q of its description", h.page, id, word)
 			}
@@ -278,6 +293,96 @@ var (
 // plain is text without what Markdown adds to it.
 func plain(s string) string { return mark.ReplaceAllString(link.ReplaceAllString(s, ""), "") }
 
+// lengths are the keywords that a row of the page of limits has the numbers of.
+var lengths = []string{"minimum", "maximum", "minItems", "maxItems", "minProperties", "maxProperties"}
+
+// Every number, list and map that a spec limits has its row, with what the
+// schema says. The rules, which may say less, are the generator's own test.
+func TestLimits(t *testing.T) {
+	t.Parallel()
+	for _, v := range versionsOf(t) {
+		pages := pagesOf(t, crds.Limits{}, v)
+		if len(pages) != 1 {
+			t.Fatalf("%s: %d pages of limits", v.Name, len(pages))
+		}
+		parts := sections(t, pages[0])
+		rowOf := func(kind, name string) string {
+			return regexp.MustCompile("(?m)^.*`" + regexp.QuoteMeta(name) + "`.*$").FindString(parts[strings.ToLower(kind)])
+		}
+		files, err := fs.Glob(v.Files, crds.Dir+"/*.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows := 0
+		for _, file := range files {
+			b, err := fs.ReadFile(v.Files, file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var crd map[string]any
+			if err := yaml.Unmarshal(b, &crd); err != nil {
+				t.Fatal(err)
+			}
+			spec := crd["spec"].(map[string]any)
+			kind := fmt.Sprint(spec["names"].(map[string]any)["kind"])
+			served := spec["versions"].([]any)
+			root := served[len(served)-1].(map[string]any)["schema"].(map[string]any)["openAPIV3Schema"].(map[string]any)
+			var walk func(name string, s map[string]any)
+			walk = func(name string, s map[string]any) {
+				cells := strings.Split(rowOf(kind, name)+"| | | ", " | ")
+				limited := false
+				for _, key := range lengths {
+					n, ok := s[key]
+					limited = limited || ok
+					if ok && !strings.Contains(fmt.Sprint(s["x-kubernetes-validations"]), "size(self) <= ") &&
+						!slices.Contains(strings.Fields(cells[2]), fmt.Sprint(n)) {
+						t.Errorf("%s: the row of %s %s is %q, and lacks the %s %v", v.Name, kind, name, cells, key, n)
+					}
+				}
+				if preset, ok := s["default"]; ok && slices.Contains([]any{"integer", "number"}, s["type"]) {
+					limited = true
+					if cells[1] != fmt.Sprint(preset) {
+						t.Errorf("%s: the row of %s %s is %q, and lacks the default %v", v.Name, kind, name, cells, preset)
+					}
+				}
+				if limited {
+					rows++
+				}
+				if items, ok := s["items"].(map[string]any); ok {
+					walk(name+"[]", items)
+				}
+				if values, ok := s["additionalProperties"].(map[string]any); ok {
+					walk(name+".<name>", values)
+				}
+				properties, _ := s["properties"].(map[string]any)
+				for field, child := range properties {
+					if name != "" || field != "metadata" && field != "status" {
+						walk(strings.TrimPrefix(name+"."+field, "."), child.(map[string]any))
+					}
+				}
+			}
+			walk("", root)
+		}
+		if made := strings.Count(pages[0].Body, "\n| [`"); made != rows || rows < 40 {
+			t.Errorf("%s: the page has %d rows, and the CRDs %d fields with a limit", v.Name, made, rows)
+		}
+		if v.Ref != firstTag {
+			continue // its numbers may change
+		}
+		for field, want := range map[string]string{
+			"agent spec.timeoutMinutes": "| 45 | from 5 to 240 |",
+			"crew spec.parallel":        "| 1 | from 1 to 5 |",
+			"problem spec.prompts":      "|  | at most 50 items |",
+			"unit spec.uses":            "|  | at most 20 items |",
+		} {
+			kind, name, _ := strings.Cut(field, " ")
+			if row := rowOf(kind, name); !strings.Contains(row, want) {
+				t.Errorf("%s: the row of %s is %q, want %s", v.Name, field, row, want)
+			}
+		}
+	}
+}
+
 // Kubernetes' own types are linked, not written out. The list is here so that
 // a type of ours that looks like one is noticed.
 func TestKubernetesTypes(t *testing.T) {
@@ -345,7 +450,7 @@ func TestValues(t *testing.T) {
 		}
 
 		inside := -1 // the indent of such a key, while its lines last
-		for i, line := range strings.Split(string(src), "\n") {
+		for i, line := range strings.Split(forReaders(string(src)), "\n") {
 			text := strings.TrimSpace(line)
 			if text == "" {
 				continue
@@ -370,6 +475,48 @@ func TestValues(t *testing.T) {
 	}
 }
 
+// origin is a plan or an issue that a comment came from, and its place there.
+// It may go on on the next line.
+var origin = regexp.MustCompile(`docs/plans/[\w./-]+(?:,[\s#]+(?:decisions?|steps?|"[^"]*"|T\d+)[^();]*)?|#\d{2,}`)
+
+var lineStart = regexp.MustCompile(`\n *#* *`)
+
+// forReaders is the values file as the page has it: without the origins, and
+// with every line in its place.
+func forReaders(src string) string {
+	return origin.ReplaceAllStringFunc(src, func(s string) string {
+		return strings.Join(lineStart.FindAllString(s, -1), "")
+	})
+}
+
+// A page of the reference is for who uses thopus, and the comments it is made
+// from are not: no plan and no issue of the project is on one.
+func TestNoOrigins(t *testing.T) {
+	t.Parallel()
+	inside := regexp.MustCompile(`docs/plans/|[( ]#\d{2,}\b`)
+	for _, v := range versionsOf(t) {
+		for _, g := range generators {
+			for _, p := range pagesOf(t, g, v) {
+				for line := range strings.Lines(p.Description + "\n" + p.Body) {
+					if inside.MatchString(line) {
+						t.Errorf("%s: %s has %s", v.Name, p.Title, line)
+					}
+				}
+			}
+		}
+	}
+	files := os.DirFS(filepath.Join("..", ".."))
+	names, err := fs.Glob(files, commands.Dir+"/*.md")
+	if err != nil || len(names) < 5 {
+		t.Fatalf("the commands have the pages %q, %v", names, err)
+	}
+	for _, name := range names {
+		if m := inside.FindString(text(t, files, name)); m != "" {
+			t.Errorf("%s has %s", name, m)
+		}
+	}
+}
+
 // inComment is a key without a default, "# namespace: monitoring".
 var inComment = regexp.MustCompile(`^# ([a-z]\w*):(?: (.*))?$`)
 
@@ -387,6 +534,100 @@ func TestCommands(t *testing.T) {
 	}
 	if len(stale) > 0 {
 		t.Errorf("%s: %q are not what the commands print: run `go run . commands` in docs/site", commands.Dir, stale)
+	}
+}
+
+// noCondition are the constants called Reason that no condition has, and why.
+var noCondition = map[string]string{
+	"ReasonTended": "how a round of a Problem ended, in its status.history",
+}
+
+// A reader who sees a reason in a condition finds it on the page of conditions:
+// one that is a constant called Reason, and one that is written as a text right
+// after the condition's status.
+func TestConditionsPageHasEveryReason(t *testing.T) {
+	t.Parallel()
+	files := os.DirFS(filepath.Join("..", ".."))
+	const page = "docs/reference/conditions.md"
+	onPage := text(t, files, page)
+	var sources []string
+	for _, dir := range []string{"api/v1beta1", "internal/model", "internal/controller", "internal/engine"} {
+		found, err := fs.Glob(files, dir+"/*.go")
+		if err != nil || len(found) == 0 {
+			t.Fatalf("%s has the files %q, %v", dir, found, err)
+		}
+		sources = append(sources, found...)
+	}
+	reasons := map[string]string{} // where each is, by what a status says
+	states := []string{"ConditionTrue", "ConditionFalse", "ConditionUnknown"}
+	written := 0
+	for _, source := range sources {
+		if strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), source, text(t, files, source), 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				for i := 1; i < len(call.Args); i++ {
+					status, _ := call.Args[i-1].(*ast.SelectorExpr)
+					reason, _ := call.Args[i].(*ast.BasicLit)
+					if status == nil || reason == nil || !slices.Contains(states, status.Sel.Name) {
+						continue
+					}
+					value, err := strconv.Unquote(reason.Value)
+					if err != nil {
+						t.Fatal(err)
+					}
+					reasons[value], written = source, written+1
+				}
+			}
+			spec, ok := n.(*ast.ValueSpec)
+			if !ok {
+				return true
+			}
+			for i, name := range spec.Names {
+				if !strings.HasPrefix(name.Name, "Reason") || noCondition[name.Name] != "" {
+					continue
+				}
+				value := ""
+				if i < len(spec.Values) {
+					if literal, ok := spec.Values[i].(*ast.BasicLit); ok {
+						value, _ = strconv.Unquote(literal.Value)
+					}
+				}
+				if value == "" {
+					t.Errorf("%s: %s is no text that this test can read", source, name.Name)
+					continue
+				}
+				reasons[value] = source + ": " + name.Name
+			}
+			return true
+		})
+	}
+	if len(reasons) < 80 || written < 10 {
+		t.Errorf("only the reasons %v were found, %d of them written as a text", reasons, written)
+	}
+	for _, reason := range slices.Sorted(maps.Keys(reasons)) {
+		if !strings.Contains(onPage, "`"+reason+"`") {
+			t.Errorf("%s lacks `%s` (%s): say when it shows, and what to do, or name it in noCondition",
+				page, reason, reasons[reason])
+		}
+	}
+}
+
+// The list of the guides on GitHub is that of the navigation.
+func TestIndex(t *testing.T) {
+	t.Parallel()
+	files := os.DirFS(filepath.Join("..", ".."))
+	list, err := index.List(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text(t, files, index.File) != list {
+		t.Errorf("%s is not what %s says: run `go run . index` in docs/site", index.File, nav.Dir)
 	}
 }
 

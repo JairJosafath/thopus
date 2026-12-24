@@ -83,12 +83,12 @@ title: Guides
 description: How to use <name>.
 pages:
   - {source: docs/adopt.md, menu: Adopt}
+  - {source: docs/moved.md, url: old/place}
   - group: Git hosts
     pages:
       - {source: docs/github.md, type: how-to}
   - group: Nothing here
     pages: []
-  - {source: docs/moved.md, url: old/place}
 `,
 	nav.Dir + "/20-reference.yaml": "{title: Reference, pages: [{generated: kinds}]}",
 	nav.Dir + "/30-empty.yaml":     "{title: Empty, pages: []}",
@@ -97,6 +97,7 @@ pages:
 	"docs/moved.md":                "# Moved\n\nText.\n",
 	"docs/design.md":               "# Design\n## There\n",
 	"docs/images/a.png":            "",
+	"docs/images/a-dark.png":       "",
 	"docs/plans/later.md":          "# Later\n",
 	"crds/crew.yaml":               "",
 	"crds/unit.yaml":               "",
@@ -117,7 +118,7 @@ func with(changes map[string]string) map[string]string {
 func TestCollect(t *testing.T) {
 	t.Parallel()
 	set := collect(t, true, []generate.Generator{kinds{}}, with(map[string]string{
-		nav.Dir + "/10-guides.yaml": site[nav.Dir+"/10-guides.yaml"] + "  - {source: docs/design.md}\n",
+		nav.Dir + "/10-guides.yaml": strings.Replace(site[nav.Dir+"/10-guides.yaml"], "pages:\n", "pages:\n  - {source: docs/design.md}\n", 1),
 	}))
 	if len(set.Problems) > 0 {
 		t.Fatal(problems(set))
@@ -144,8 +145,14 @@ func TestCollect(t *testing.T) {
 	if p := set.Links["crds/crew.yaml"]; p == nil || p.Title != "crew" || p.Type != "reference" || !strings.Contains(p.Body, "at main") {
 		t.Errorf("the page that stands for crds/crew.yaml = %+v", p)
 	}
-	if !set.Images["docs/images/a.png"] {
+	if !set.Images["docs/images/a.png"] || !set.Images["docs/images/a-dark.png"] {
 		t.Errorf("Images = %v", set.Images)
+	}
+	if p := set.Links["docs/github.md"]; p.Section != "guides" || p.Listed != nav.Dir+"/10-guides.yaml:10" || p.Described || !p.Guide {
+		t.Errorf("the page of docs/github.md = %+v", p)
+	}
+	if guides := set.in.Guides; len(guides) != 4 || guides[3] != (generate.Guide{File: "docs/github.md", Section: "guides"}) {
+		t.Errorf("Guides = %v", guides)
 	}
 	if set.Anchors["docs/design.md"] != nil {
 		t.Error("the headings of a published page are Hugo's to know")
@@ -154,17 +161,74 @@ func TestCollect(t *testing.T) {
 
 How to use \<name>.
 
-- [Adopt](/@guides/adopt): Take one you have.
+- [Design](/@guides/design)
+- [Adopt](/@guides/adopt)
+  Take one you have.
+- [Moved](/@old/place)
+  Text.
 
 ## Git hosts
 
-- [GitHub](/@guides/github): Your organization.
-
-- [Moved](/@old/place): Text.
-- [Design](/@guides/design)
+- [GitHub](/@guides/github)
+  Your organization.
 `
 	if body := set.Sections[0].Body; body != wantBody {
 		t.Errorf("the section's page:\n%s", body)
+	}
+}
+
+// The page of a section or a group links to the guides that its description
+// names. A card and a search engine get the words alone.
+func TestDescriptionLinks(t *testing.T) {
+	t.Parallel()
+	const guides = nav.Dir + "/10-guides.yaml"
+	files := with(map[string]string{guides: `
+title: Guides
+description: Start with [an *old* app](docs/adopt.md), then [Lost](docs/lost.md) or [the web](https://example.com/x).
+pages:
+  - group: Git hosts
+    description: Read [Adopt](docs/adopt.md#one) first.
+    pages:
+      - {source: docs/github.md, search: [octocat]}
+      - {source: docs/adopt.md, description: "Take [one](docs/moved.md)."}
+      - {source: docs/moved.md}
+`})
+	set := collect(t, false, nil, files)
+	section, group := set.Sections[0], set.Sections[0].Children[0]
+	if want := "Start with an *old* app, then Lost or the web."; section.Description != want {
+		t.Errorf("the section's description is %q, want %q", section.Description, want)
+	}
+	// A tag may lack a guide that today's navigation links to.
+	if want := "Start with [an \\*old\\* app](docs/adopt.md), then Lost or [the web](https://example.com/x).\n"; !strings.Contains(section.Body, want) {
+		t.Errorf("the section's page is %s\nwithout %s", section.Body, want)
+	}
+	if !strings.Contains(group.Body, "Read [Adopt](docs/adopt.md#one) first.\n") || !strings.Contains(group.Body, "  Take one.\n") {
+		t.Errorf("the group's page is %s", group.Body)
+	}
+	if got := set.Links["docs/github.md"].Search; !slices.Equal(got, []string{"octocat"}) {
+		t.Errorf("the page is found by %q", got)
+	}
+	// On next the link stays, for the build to call it dead.
+	if next := collect(t, true, []generate.Generator{kinds{}}, files); !strings.Contains(next.Sections[0].Body, "[Lost](docs/lost.md)") {
+		t.Errorf("next leaves out a dead link: %s", next.Sections[0].Body)
+	}
+}
+
+// A tab leads to its first section. The page of that one goes on with the
+// pages of the others, or a reader who looks for them has only the menu.
+func TestSectionsOfOneTab(t *testing.T) {
+	t.Parallel()
+	set := collect(t, false, nil, with(map[string]string{
+		nav.Dir + "/10-guides.yaml": "title: Start\npages:\n  - {source: docs/adopt.md}\n",
+		nav.Dir + "/20-more.yaml": "title: Install\ntab: Start\ndescription: Read [GitHub](docs/github.md) first.\n" +
+			"pages:\n  - {source: docs/github.md, menu: GitHub, description: How.}\n",
+	}))
+	want := "\n## Install\n\nRead [GitHub](docs/github.md) first.\n\n- [GitHub](/@install/github)\n  How.\n"
+	if body := set.Sections[0].Body; !strings.HasSuffix(body, want) {
+		t.Errorf("the page of the tab is\n%s\nand doesn't end with\n%s", body, want)
+	}
+	if body := set.Sections[1].Body; strings.Contains(body, "adopt.md") || strings.Contains(body, "## ") {
+		t.Errorf("the page of the second section is\n%s", body)
 	}
 }
 

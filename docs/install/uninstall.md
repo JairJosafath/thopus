@@ -1,8 +1,12 @@
 # Uninstall
 
-Take thopus off a cluster: what goes, what stays, and how to remove the rest.
+`helm uninstall` alone removes the operator and the UI, and keeps your repositories,
+your projects, their Secrets and the agents' running sandboxes. This page says what
+stays, and how to remove the rest.
 
-You need `kubectl` and `helm`, with the rights that the install needed.
+> **Status:** written from the chart and the operator's code and tests; nobody has run
+> an uninstall from start to end on a real cluster as a test.
+> [What the levels mean](../reference/status.md)
 
 There are two ways. Pick one before you start, because the order matters:
 
@@ -16,11 +20,17 @@ There are two ways. Pick one before you start, because the order matters:
 > namespace stays in `Terminating`
 > ([how to free it](#a-namespace-stays-in-terminating)).
 
+## What you need
+
+- `kubectl` and `helm`, pointing at the cluster, with the rights that the install
+  needed.
+- To back up first: a clone of the repository, `jq`, and bash 4 or later.
+
 ## What goes and what stays
 
 `helm uninstall` alone does this:
 
-| | What |
+| Part | What |
 | --- | --- |
 | **Goes** | The operator, the UI, the model proxy, Gitea's pod and the shared CI runners, with their Services, Ingresses, settings, roles and admission policies. Nobody can reach Gitea until you install again. |
 | **Stays: your data** | Gitea's volume (`gitea/gitea-data`), with every repository, issue and package. The projects' namespaces, with all their Problems, Units, Crews and Tasks. |
@@ -44,11 +54,14 @@ the shared runner's cache goes.
    ([Pause the work first](upgrade.md#pause-the-work-first)). An agent that is
    still working would go on without anyone to read its result.
 
-3. Save your settings, to install again with the same ones:
+3. Save your settings and the version you have, to install the same again:
 
    ```bash
    helm -n thopus-system get values thopus -o yaml > values.yaml
+   helm -n thopus-system list --filter '^thopus$'
    ```
+
+   The version stands under `CHART`, as in `thopus-0.33.2`.
 
 4. Uninstall:
 
@@ -68,15 +81,15 @@ kubectl get problems,units -A
 **To undo it,** install again under the same release name, in the same
 namespace, with the same settings. Helm takes the kept objects back, and Gitea
 starts on its old volume. Under another name, Helm refuses, because the kept
-objects belong to `thopus`:
+objects belong to `thopus`. Set `VERSION` to the release from step 3, and
+upgrade afterwards:
 
 ```bash
 helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
 
-Set `VERSION` to the release you had, and upgrade afterwards. Then resume what
-you paused.
+Then resume what you paused.
 
 ## Remove everything
 
@@ -108,15 +121,12 @@ kubectl get applications.argoproj.io -A -l factory.thopus.io/unit
 To keep an app running, leave its Application alone. Deleting one makes Argo CD
 **delete the app it deployed** too.
 
-> [!CAUTION]
-> The next commands delete a project and all that is in its namespace. If you
-> put anything else there, it goes too.
-
-For each project, delete its work first and then its namespace. Here it is
-`webshop`:
+For each project, delete its work first and then its namespace, here `webshop`.
+**Everything in that namespace goes,** also what you put there yourself:
 
 ```bash
-kubectl -n webshop delete problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io --all
+kubectl -n webshop delete --all \
+  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io
 kubectl delete namespace webshop
 ```
 
@@ -139,8 +149,7 @@ helm -n thopus-system uninstall thopus --wait --timeout 10m
 
 ### 4. Delete Gitea's data
 
-> [!CAUTION]
-> This is where the repositories go.
+**This is where the repositories go:**
 
 ```bash
 kubectl delete namespace gitea
@@ -150,9 +159,8 @@ With a database server of your own (`gitea.database`), drop its database too.
 
 ### 5. Delete the Secrets and the definitions
 
-> [!CAUTION]
-> Deleting the CRDs deletes every object of `factory.thopus.io` in the whole
-> cluster.
+**Deleting the CRDs deletes every object of `factory.thopus.io`** in the whole
+cluster:
 
 ```bash
 kubectl delete namespace thopus-system
@@ -167,10 +175,8 @@ It may serve other software on the cluster. Look first:
 kubectl get sandboxes.agents.x-k8s.io -A
 ```
 
-> [!CAUTION]
-> Deleting it deletes every Sandbox in the cluster, whoever made it.
-
-If the list is empty, delete it at the version that the
+**Deleting it deletes every Sandbox in the cluster,** whoever made it. If the list is
+empty, delete it at the version that the
 [install](../getting-started.md#1-install-the-factory) used:
 
 ```bash
@@ -184,8 +190,10 @@ Only what you used:
 - the Claude token or API key: revoke it with Anthropic;
 - the clients for the UI and Gitea at your sign-in provider;
 - the DNS records of the UI and Gitea;
-- on GitHub or a Git host of your own: the repositories, the webhooks to the
-  operator, the agents' GitHub App and their tokens;
+- on GitHub, GitLab or a Gitea of your own: the repositories, the webhooks to
+  the operator, the operator's token, and the agents' GitHub App or project
+  access tokens;
+- the Slack app and its channels, the Linear key and the Jira token;
 - volumes whose StorageClass keeps them after a delete:
   `kubectl get pv | grep Released`;
 - rented test machines that are still in your cloud account.
@@ -206,7 +214,9 @@ kubectl get namespaces | grep -E '^(thopus-system|gitea|webshop) '
 kubectl get clusterroles,clusterrolebindings,validatingadmissionpolicies -o name | grep thopus
 ```
 
-## A namespace stays in Terminating
+## When it doesn't work
+
+### A namespace stays in Terminating
 
 The operator went before the project did. Some objects wait for it to finish
 their deletion: the CI runners' pods, Problems, Units that an outside agent had
@@ -215,10 +225,9 @@ access to, and rented test environments.
 If the operator is still there but stopped, start it, and the namespace goes by
 itself. If you have uninstalled it, take the marks that wait for it off by hand.
 
-> [!WARNING]
-> Do this only for a namespace that you are deleting. It skips the cleanup
-> outside the cluster: look for rented test machines in your cloud account, and
-> for accounts whose names you don't know on the Git host.
+**Do this only for a namespace that you are deleting.** It skips the cleanup
+outside the cluster: look for rented test machines in your cloud account, and
+for accounts whose names you don't know on the Git host.
 
 ```bash
 NS=webshop
@@ -237,14 +246,11 @@ namespace that still has some:
 kubectl get problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io -A
 ```
 
-## What has been tested
-
-This page follows from what the chart marks to keep, and from the operator's
-code and its tests. Nobody has run an uninstall from start to end on a real
-cluster as a test. If something stays that this page doesn't name, please
+If something else stays that this page doesn't name, please
 [report it](../help/support.md).
 
-## Next
+## Next steps
 
-- [Install with Helm](../getting-started.md), to start again.
-- [Back up and restore](../operate/backup.md), to bring a backup back.
+- [Install with Helm](../getting-started.md) to start again on an empty cluster.
+- [Back up and restore](../operate/backup.md#restore-onto-a-new-cluster) to bring a
+  backup back.
