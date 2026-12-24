@@ -75,7 +75,7 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file approve-risky
 
 ![When a change waits for you. After the checks and the reviewer, thopus looks at the files and the labels of the change. If a rule calls it risky, it waits for you, and is merged after your yes. If not, it is merged at once.](../drawings/one-change-risky.svg)
 
-You or a [triager](../guides/crew.md#let-agents-sort-and-prepare-the-issues) put `risk/high` on an issue. Without
+You or a [triager](../concepts/crews.md#write-a-crew) put `risk/high` on an issue. Without
 a rule the label does nothing.
 
 **What overrules it:** the reviewer. On a crew with rules it can send you a change that no rule holds. It can't
@@ -161,5 +161,5 @@ The UI lists it under *Decisions*:
 
 ## Next steps
 
-- [Who approves](../concepts/crews.md#who-approves): every approval in the life of a change.
+- [Who approves](../concepts/change.md): every approval in the life of a change.
 - Approve from [Slack](../chat-slack.md) or [Matrix](../guides/matrix.md).

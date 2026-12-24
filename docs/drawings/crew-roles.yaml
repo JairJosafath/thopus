@@ -1,0 +1,53 @@
+alt: >-
+  The crew of orders-api. The planner files issues for it. The implementer and the
+  reviewer are always there. Grey are
+  the jobs that are empty until you name an agent for them: the triager and the spec
+  writer before the implementer, the verifier after the reviewer, and implementer-strong,
+  which writes the issues labelled hard for the same reviewer.
+draw:
+  - {box: Planner, role: agent, icon: claude, text: Plans the app and files its first issues.}
+  - group: Crew of orders-api
+    id: crew
+    icon: people
+    role: agent
+    column:
+      - row:
+          - {box: Triager, role: plain, icon: search, text: Sorts new issues.}
+          - {box: Spec writer, role: plain, icon: spec, text: Designs a big change first.}
+          - {text: "Grey: only if you name an agent.", id: note}
+        gap: 44
+      - row:
+          - {box: Implementer, role: agent, icon: claude-code, text: Writes the change.}
+          - {box: Reviewer, role: agent, icon: claude, text: Judges the change.}
+          - {box: Verifier, role: plain, icon: test, text: Starts it and tries it.}
+        gap: 44
+      - row:
+          - {box: implementer-strong, id: strong, role: plain, icon: claude-code, text: Writes the ones labelled hard.}
+          - {text: "", id: none}
+          - {text: "", id: none2}
+        gap: 44
+links:
+  - Planner -> crew
+  - Triager -> Spec writer
+  - Spec writer -> Implementer
+  - Implementer -> Reviewer
+  - strong -> Reviewer
+  - Reviewer -> Verifier
+phone:
+  draw:
+    - {box: Planner, role: agent, icon: claude, text: Files the issues of the whole app.}
+    - group: Crew of orders-api
+      id: crew
+      icon: people
+      role: agent
+      column:
+        - row:
+            - {box: Triager, role: plain, icon: search}
+            - {box: Spec writer, role: plain, icon: spec}
+        - {box: Implementer, role: agent, icon: claude-code, text: Writes the change.}
+        - {box: implementer-strong, id: strong, role: plain, icon: claude-code, text: Takes issues labelled hard.}
+        - {box: Reviewer, role: agent, icon: claude, text: Judges it.}
+        - {box: Verifier, role: plain, icon: test, text: Tries it out.}
+    - {text: "Grey: only if you name an agent.", id: note}
+  links:
+    - Planner -> crew
