@@ -88,6 +88,8 @@ type Host struct {
 	projectTokensRefused map[string]bool
 	// registry is the container registry's host, "" for none.
 	registry string
+	// pushes are what TakePushes takes.
+	pushes []Push
 }
 
 // hostProject is what the fake keeps of a project beside its Git.
@@ -290,6 +292,8 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		h.createProject(w, r)
 	case len(seg) >= 3 && seg[0] == "groups" && seg[2] == "hooks":
 		h.groupHooksAPI(w, r, seg[1], seg[3:])
+	case seg[0] == "groups":
+		h.groupsAPI(w, r, seg[1:])
 	case len(seg) >= 2 && seg[0] == segProjects:
 		p := h.projects[seg[1]]
 		if p == nil {
@@ -562,6 +566,8 @@ func (h *Host) project(w http.ResponseWriter, r *http.Request, p *hostProject, r
 			p.onlyIfPipelinePass = *body.OnlyIfPipeline
 		}
 		reply(w, http.StatusOK, h.projectJSON(p))
+	case get && n == 2 && rest[0] == "ci" && rest[1] == "lint":
+		h.lint(w, p)
 	case get && n == 2 && rest[0] == segRepositoryH && rest[1] == "archive.zip":
 		h.archive(w, r, p)
 	case n >= 2 && rest[0] == segRepositoryH || n == 2 && rest[0] == segStatuses:
@@ -743,6 +749,7 @@ func (h *Host) tags(w http.ResponseWriter, r *http.Request, p *hostProject, rest
 			reply(w, http.StatusInternalServerError, msg(err.Error()))
 			return
 		}
+		h.pushes = append(h.pushes, Push{Project: p.namespace + "/" + p.name, Tag: body.Tag, SHA: sha})
 		reply(w, http.StatusCreated, map[string]any{keyName: body.Tag, keyCommit: map[string]string{"id": sha}})
 	default:
 		h.notServed(w, r)
