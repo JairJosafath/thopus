@@ -215,6 +215,37 @@ func (d *Deployer) bootstrap(ctx context.Context, ses *session, a model.CDKAssem
 	return false, nil
 }
 
+// bootstrapped is nil when region, one the assembly ships to beside the
+// target's, runs the CDK bootstrap a's stacks there need, else
+// ErrPrerequisiteMissing with the command that makes it. The factory makes
+// none there, even with a credential that may: a bootstrap is roles that
+// deploy to a whole region, the DeployTarget's owner named one region, and
+// who edits a Unit is not asking for more than a vault (#757).
+func bootstrapped(ctx context.Context, ses *session, a model.CDKAssembly, region string) error {
+	need, param := 0, ""
+	for _, s := range a.Stacks {
+		if s.Region == region && s.BootstrapVersion > need {
+			need, param = s.BootstrapVersion, s.BootstrapVersionParameter
+		}
+	}
+	if need == 0 {
+		return nil
+	}
+	have, err := bootstrapVersion(ctx, ses.in(region).SSM, cmp.Or(param, defaultBootstrapParam))
+	switch {
+	case err != nil:
+		return portError(fmt.Errorf("checking region %s, where the Unit's backups.copyToRegion copies its backups; "+
+			"the credential's policy must cover that region too, and the account must have it enabled: %w", region, err))
+	case have >= need:
+		return nil
+	}
+	return &ports.Error{Kind: ports.ErrPrerequisiteMissing,
+		Cause: fmt.Errorf("the CDK bootstrap of aws://%s/%s, the region the Unit's backups.copyToRegion names, is "+
+			"version %d, the release needs %d: the factory bootstraps only the deploy target's own region (%s); have "+
+			"the account's owner run cdk bootstrap aws://%s/%s", ses.id.Account, region, have, need, ses.cfg.Region,
+			ses.id.Account, region)}
+}
+
 // bootstrapToken starts the ClientRequestToken the factory executes its
 // update of CDKToolkit to version with, so a rollback of it is told apart.
 func bootstrapToken(version int) string {

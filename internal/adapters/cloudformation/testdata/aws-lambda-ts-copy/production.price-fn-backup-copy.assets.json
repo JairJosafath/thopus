@@ -1,0 +1,21 @@
+{
+  "version": "54.0.0",
+  "files": {
+    "a39404511f901ce3a18fabed6c647c74a5020bca9635d776391551c97cb27b4e": {
+      "displayName": "price-fn-backup-copy Template",
+      "source": {
+        "path": "production.price-fn-backup-copy.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "current_account-eu-central-1-5266a444": {
+          "bucketName": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-central-1",
+          "objectKey": "a39404511f901ce3a18fabed6c647c74a5020bca9635d776391551c97cb27b4e.json",
+          "region": "eu-central-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-eu-central-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

@@ -276,11 +276,21 @@ func TestCDKChangeSetParameters(t *testing.T) {
 func TestCloudFormationStackTags(t *testing.T) {
 	t.Parallel()
 	got := CloudFormationStackTags(map[string]string{"thopus:container": "search", CloudFormationTagVersion: "old"},
-		"ns/search", "production", "v1.0.0", 2)
+		"ns/search", "production", "v1.0.0", 2, []string{"eu-west-1"})
 	want := map[string]string{"thopus:container": "search", "thopus.io/app": "ns/search",
 		"thopus.io/tier": "production", "thopus.io/version": "v1.0.0", "thopus.io/stacks": "2"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("tags %v", got)
+	}
+	// Two regions are named, and only the factory names them (#757).
+	got = CloudFormationStackTags(nil, "ns/search", "production", "v1.0.0", 2, []string{"eu-central-1", "eu-west-1"})
+	if got[CloudFormationTagRegions] != "eu-central-1 eu-west-1" {
+		t.Errorf("tags of two regions %v", got)
+	}
+	got = CloudFormationStackTags(map[string]string{CloudFormationTagRegions: "us-east-1"}, "ns/search", "production",
+		"v1.0.0", 1, nil)
+	if v, ok := got[CloudFormationTagRegions]; ok {
+		t.Errorf("the assembly's own %s = %q was kept", CloudFormationTagRegions, v)
 	}
 	if !CloudFormationStackTaken(map[string]string{CloudFormationTagApp: "ns/other"}, "ns/search") ||
 		CloudFormationStackTaken(map[string]string{CloudFormationTagApp: "ns/search"}, "ns/search") ||
@@ -291,6 +301,40 @@ func TestCloudFormationStackTags(t *testing.T) {
 		"REVIEW_IN_PROGRESS": false, "UPDATE_COMPLETE": false} {
 		if CloudFormationStackBusy(status) != busy {
 			t.Errorf("CloudFormationStackBusy(%s) = %v", status, !busy)
+		}
+	}
+}
+
+func TestCloudFormationRegions(t *testing.T) {
+	t.Parallel()
+	got := CloudFormationRegions("eu-west-1  eu-central-1 eu-west-1 Europe evil.example/# ")
+	if want := []string{"eu-central-1", "eu-west-1"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("CloudFormationRegions = %v, want %v", got, want)
+	}
+}
+
+// The other regions a Unit's releases may ship to are the ones a person
+// copies its backups to, where backups are made and kept (#757).
+func TestCloudFormationCopyRegions(t *testing.T) {
+	t.Parallel()
+	block := func(region string, days int32) Operations {
+		return Operations{Backups: OperationsBackups{RetentionDays: days, CopyToRegion: region}}
+	}
+	for _, tt := range []struct {
+		name, tier string
+		blocks     []Operations
+		want       string
+	}{
+		{"a copy in production", DeployTierProduction, []Operations{block("eu-central-1", 35)}, "eu-central-1"},
+		{"none in development", DeployTierDevelopment, []Operations{block("eu-central-1", 35)}, ""},
+		{"none asked for", DeployTierProduction, []Operations{block("", 35)}, ""},
+		{"none kept", DeployTierProduction, []Operations{block("eu-central-1", 0)}, ""},
+		{"asked for and in the repository", DeployTierProduction,
+			[]Operations{block("us-east-1", 35), block("eu-central-1", 35)}, "eu-central-1 us-east-1"},
+		{"the same", DeployTierProduction, []Operations{block("us-east-1", 7), block("us-east-1", 35)}, "us-east-1"},
+	} {
+		if got := CloudFormationCopyRegions(tt.tier, tt.blocks...); got != tt.want {
+			t.Errorf("%s: %q, want %q", tt.name, got, tt.want)
 		}
 	}
 }
@@ -375,6 +419,22 @@ func TestCloudFormationDeployState(t *testing.T) {
 	}
 	deployed := DeployRun{Version: "v2", Phase: DeployPhaseDeployed, Health: DeployHealthHealthy}
 	deploying := DeployRun{Version: "v2", Phase: DeployPhaseDeploying, Health: DeployHealthProgressing}
+	// here is the stack of the target's region and copy the one in eu-central-1
+	// (#757): what each runs, in status, after the event of version last.
+	here := func(status, runs, last, regions string) CloudFormationStackFacts {
+		s := CloudFormationStackFacts{Name: "app", Status: status, EventToken: tok(last), VersionTag: runs,
+			StacksTag: "1", RegionsTag: regions}
+		if regions != "" {
+			s.StacksTag = "2"
+		}
+		return s
+	}
+	copied := func(status, runs, last string) CloudFormationStackFacts {
+		return CloudFormationStackFacts{Name: "app-copy", Region: "eu-central-1", Status: status, EventToken: tok(last),
+			VersionTag: runs, StacksTag: "2", RegionsTag: "eu-central-1 eu-west-1"}
+	}
+	const both = "eu-central-1 eu-west-1"
+	v1 := DeployRun{Version: "v1", Phase: DeployPhaseDeployed, Health: DeployHealthHealthy}
 	tests := []struct {
 		name   string
 		stacks []CloudFormationStackFacts
@@ -470,6 +530,54 @@ func TestCloudFormationDeployState(t *testing.T) {
 			stacks: []CloudFormationStackFacts{{Name: "s", Status: "ROLLBACK_COMPLETE", EventToken: tok("v2"),
 				VersionTag: "v2"}},
 			wanted: "v2", want: failed("v2", DeployReasonRolledBack, "stack s is ROLLBACK_COMPLETE")},
+		{name: "#757: both regions run the version, Deployed",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v2", "v2", both),
+				copied("UPDATE_COMPLETE", "v2", "v2")},
+			wanted: "v2", want: deployed},
+		{name: "#757: the copy's stack in progress is Deploying, at its version",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v1", "v1", both),
+				copied("UPDATE_IN_PROGRESS", "v2", "v2")},
+			wanted: "v2", want: deploying},
+		{name: "#757: the copy's stack ahead: what runs is what the target's region runs",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v1", "v1", both),
+				copied("UPDATE_COMPLETE", "v2", "v2")},
+			wanted: "v2", want: v1},
+		{name: "#757: ahead, with a third version wanted, neither is shipped first",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v1", "v1", both),
+				copied("UPDATE_COMPLETE", "v2", "v2")},
+			wanted: "v3", want: v1},
+		{name: "#757: ahead of the wanted version, it goes back to it",
+			stacks: []CloudFormationStackFacts{here("UPDATE_ROLLBACK_COMPLETE", "v2", "v3", both),
+				copied("UPDATE_COMPLETE", "v3", "v3")},
+			wanted: "v2", want: DeployRun{Version: "v2", Phase: DeployPhaseDeploying, Health: DeployHealthProgressing,
+				Message: "1 of the assembly's 2 stacks run v2"}},
+		{name: "#757: only the copy's stack stands: nothing runs yet",
+			stacks: []CloudFormationStackFacts{copied("CREATE_COMPLETE", "v2", "v2")}, wanted: "v2"},
+		{name: "#757: the copy's failed create is the wanted version's failure, in its region",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v1", "v1", ""),
+				copied("ROLLBACK_COMPLETE", "v2", "v2")},
+			wanted: "v2", want: failed("v2", DeployReasonRolledBack, "stack app-copy in eu-central-1 is ROLLBACK_COMPLETE")},
+		{name: "#757: a failed copy of an abandoned version holds nothing up",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v1", "v1", ""),
+				copied("ROLLBACK_COMPLETE", "v2", "v2")},
+			wanted: "v1", want: v1},
+		{name: "#757: the wanted version's failure beats an older one of the service stack",
+			stacks: []CloudFormationStackFacts{here("UPDATE_ROLLBACK_COMPLETE", "v0", "v1", both),
+				copied("UPDATE_ROLLBACK_COMPLETE", "v1", "v2")},
+			wanted: "v2",
+			want:   failed("v2", DeployReasonRolledBack, "stack app-copy in eu-central-1 is UPDATE_ROLLBACK_COMPLETE")},
+		{name: "#757: a copy a former release left isn't part of one without",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v2", "v2", ""),
+				copied("UPDATE_COMPLETE", "v1", "v1")},
+			wanted: "v2", want: deployed},
+		{name: "#757: and wanting its version again isn't a deploy under way, which would skip the approval",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v2", "v2", ""),
+				copied("UPDATE_COMPLETE", "v1", "v1")},
+			wanted: "v1", want: deployed},
+		{name: "#757: a copy's stack that is gone is made again",
+			stacks: []CloudFormationStackFacts{here("UPDATE_COMPLETE", "v2", "v2", both)},
+			wanted: "v2", want: DeployRun{Version: "v2", Phase: DeployPhaseDeploying, Health: DeployHealthProgressing,
+				Message: "1 of the assembly's 2 stacks run v2"}},
 		{name: "an http EntryPoint is the URL as is",
 			stacks: []CloudFormationStackFacts{{Name: "s", Status: "UPDATE_COMPLETE", EventToken: tok("v2"),
 				Outputs: map[string]string{"EntryPoint": "https://abc.lambda-url.eu-west-1.on.aws/"}}},
