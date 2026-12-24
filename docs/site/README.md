@@ -118,7 +118,10 @@ An old address always leads on to where the text is now. There are three cases:
   ```
 
 A build of all versions fails when an address of the newest release leads
-nowhere in `next`. A version has the redirects of its own pointers and `was`. A
+nowhere in `next`. A release without a `nav/` of its own, v0.33.2, has main's, so a
+change of the menu moves its pages too: `addresses/v0.33.2.txt` lists what it had,
+and the build fails when one of those leads nowhere in it. What it has no page for
+leads to the section, or to the first page. The file goes when that release does. A version has the redirects of its own pointers and `was`. A
 pointer's entry can have a `was` too. An address there is a plain path such as
 `guides/connect`, and none that a page has: the check fails on any other.
 
