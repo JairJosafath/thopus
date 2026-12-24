@@ -321,10 +321,7 @@ func (e accountEnv) request(t *testing.T, method, url, body string, signed bool)
 func copyEnv(t *testing.T) (e accountEnv, region string) {
 	t.Helper()
 	e, region = newAccountEnv(t), os.Getenv("THOPUS_AWS_COPY_REGION")
-	// An address in a region AWS doesn't have: whatever the Deployer does
-	// about regions, this ships nothing.
-	nowhere := e.target
-	nowhere.Settings = map[string]string{model.CloudFormationSettingRegion: "xx-nowhere-1"}
+	e.target.Settings[model.CloudFormationSettingCopyRegions] = region
 	files := releaseFiles(e.release.Files)
 	assembly, err := model.ParseCDKAssembly(e.target.Tier, func(name string) ([]byte, error) {
 		return files.read(t.Context(), name)
@@ -338,11 +335,6 @@ func copyEnv(t *testing.T) (e accountEnv, region string) {
 	}
 	if !found {
 		t.Fatalf("the release has no stack in THOPUS_AWS_COPY_REGION %q", region)
-	}
-	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-	defer cancel()
-	if err := e.d.Ship(ctx, nowhere, e.release); err != nil && strings.Contains(err.Error(), "to its target's region only") {
-		t.Skipf("the Deployer of this checkout ships no stack to a second region yet (#757): %v", err)
 	}
 	return e, region
 }

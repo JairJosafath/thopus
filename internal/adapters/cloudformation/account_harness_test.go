@@ -29,7 +29,8 @@ import (
 
 // TestAccountHarness361 runs what the AWS sitting runs against a
 // development account (#361) on the fake AWS: the refusals before the
-// bootstrap, the ship, and the app's address, which a server here plays.
+// bootstrap, the ship, the app's address, which a server here plays, and
+// the stack in a second region (#757).
 //
 //nolint:paralleltest // it sets the environment and the tests' clients
 func TestAccountHarness361(t *testing.T) {
@@ -40,25 +41,11 @@ func TestAccountHarness361(t *testing.T) {
 	accountWait = func(time.Duration) {}
 	t.Cleanup(func() { accountClients, accountWait = nil, wait })
 
-	dist := t.TempDir()
-	for _, f := range fixtureFiles(t, "aws-lambda-ts") {
-		body, _, err := f.Open(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		b, err := io.ReadAll(body)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dist, f.Name), b, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
 	t.Setenv("THOPUS_AWS_ACCOUNT", a.id)
 	t.Setenv("THOPUS_AWS_REGION", testRegion)
 	t.Setenv("THOPUS_AWS_ACCESS_KEY_ID", "AKIAUSER")
 	t.Setenv("THOPUS_AWS_SECRET_ACCESS_KEY", "secret")
-	t.Setenv("THOPUS_AWS_DIST", dist)
+	t.Setenv("THOPUS_AWS_DIST", distFolder(t, "aws-lambda-ts"))
 	run := func(name string, test func(*testing.T)) {
 		t.Helper()
 		if !t.Run(name, test) {
@@ -93,4 +80,39 @@ func TestAccountHarness361(t *testing.T) {
 	if got := a.appExecutions("webshop/thopus-manual-app"); got != 2 {
 		t.Errorf("two versions, each shipped again, ran %d change sets, want 2", got)
 	}
+
+	// #757: production, with its backups in a second region.
+	t.Setenv("THOPUS_AWS_VERSION", "")
+	t.Setenv("THOPUS_AWS_TIER", "production")
+	t.Setenv("THOPUS_AWS_COPY_REGION", copyRegion)
+	t.Setenv("THOPUS_AWS_DIST", distFolder(t, copyFramework))
+	run("copy refusal", TestAccountCopyRefusalIntegration)
+	if a.stacks[mainStack] != nil {
+		t.Fatal("the app shipped before the second region's bootstrap")
+	}
+	w.aws.bootstrap(a.in(copyRegion), w.aws.bootstrapVersion, nil)
+	run("copy", TestAccountCopyIntegration)
+	if a.stacks[mainStack] == nil || a.in(copyRegion).stacks[copyStack] == nil {
+		t.Error("a stack isn't in its region")
+	}
+}
+
+// distFolder is a folder with the release files of a fixture.
+func distFolder(t *testing.T, framework string) string {
+	t.Helper()
+	dist := t.TempDir()
+	for _, f := range fixtureFiles(t, framework) {
+		body, _, err := f.Open(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := io.ReadAll(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dist, f.Name), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dist
 }

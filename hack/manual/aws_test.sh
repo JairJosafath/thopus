@@ -221,9 +221,9 @@ check "delete leaves no stack" "$(told delete) $(ls "$T/acct/eu-west-1/stacks")"
 
 export COPY=eu-central-1
 GO_RESULT=SKIP sit '' run aws copy-region
-check "copy-region is skipped while the Deployer refuses it" "$(told copy-region) $(ls "$T/acct/eu-central-1/stacks")" "skipped "
+check "a Go test that skipped is no pass" "$(told copy-region) $(ls "$T/acct/eu-central-1/stacks")" "skipped "
 sit 'y\ny\n' run aws copy-region
-check "  and passes once it ships" "$(told copy-region) $(ls "$T/acct/eu-central-1/stacks" | tr '\n' ' ')" "pass thopus-manual-app-backup-copy thopus-manual-toolkit "
+check "copy-region passes" "$(told copy-region) $(ls "$T/acct/eu-central-1/stacks" | tr '\n' ' ')" "pass thopus-manual-app-backup-copy thopus-manual-toolkit "
 [ "$(told copy-region)" = pass ] || printf '%s\n' "$out"
 holds "  as production" "$(tail -1 "$T/tests")" "TestAccountCopyIntegration by=key tier=production version= copy=eu-central-1 dist=production.manifest.json"
 

@@ -12,7 +12,7 @@
 # check: app | #361 | The address thopus reports takes signed requests and no others | templates/aws-lambda-ts, or the address State reads from the stack
 # check: update | #361 | The next version ships over the first | the change set of an update in internal/adapters/cloudformation
 # check: delete | #361 | The guide's command deletes the development app, its data too | "Delete what it made" in docs/guides/aws.md
-# check: copy-region | #757 | backups.copyToRegion ships its stack to the second region, whose bootstrap is asked for first | Ship in internal/adapters/cloudformation/deployer.go; skipped while it refuses a second region
+# check: copy-region | #757 | backups.copyToRegion ships its stack to the second region, whose bootstrap is asked for first | Ship in internal/adapters/cloudformation/deployer.go, or "Copy the backups to a second region" in docs/guides/aws.md
 #
 # The AWS sitting of #361, for hack/manual.sh: docs/guides/aws.md from the
 # bootstrap to a deployed app and back to nothing. What ships is the
@@ -136,7 +136,7 @@ sweeps() {
 
 # key_policy REGION: the guide's policy for the key, step 2 of docs/guides/aws.md, for the sitting's bootstrap.
 key_policy() {
-  awk '/^```json$/ { on = 1; next } /^```$/ { on = 0 } on' "$ROOT/docs/guides/aws.md" |
+  awk '/^```json$/ { on = 1; next } on && /^```$/ { exit } on' "$ROOT/docs/guides/aws.md" |
     sed "s/123456789012/$MANUAL_AWS_ACCOUNT/g; s/eu-west-1/$1/g; s/hnb659fds/$QUALIFIER/g; s/arn:aws:/arn:$PARTITION:/g"
 }
 # keyed REGION: the IAM user whose key thopus ships with, allowed what the guide says for REGION.
