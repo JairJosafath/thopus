@@ -611,7 +611,7 @@ func TestLandingOlder(t *testing.T) {
 	r.write(old.Source, "# Old\n\nText.\n")
 	r.write(first, "title: First\npages:\n  - source: "+old.Source+"\n")
 	r.release("v0.33.0")
-	r.write(first, now+"  - source: "+old.Source+"\n")
+	r.write(first, now+"  - source: "+old.Source+"\n    was: [first, first/"+strings.TrimSuffix(path.Base(old.Source), ".md")+"]\n")
 	out, log, err := r.build()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, log)
