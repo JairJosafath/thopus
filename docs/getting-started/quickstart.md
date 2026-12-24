@@ -80,13 +80,13 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 
 Leave it running, and go to
 <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. The pull
-request adds one line to `stand-in-demo/STAND-IN.md`:
-
-The repository, CI, review and merge were real. The added line is:
+request adds this line to `stand-in-demo/STAND-IN.md`:
 
 ```console
 Round 1 of the stand-in agent.
 ```
+
+The repository, CI, review and merge were real. Only the agent is scripted.
 
 ## With a model key
 

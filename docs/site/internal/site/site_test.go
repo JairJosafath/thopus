@@ -596,8 +596,9 @@ func TestLandingDrawing(t *testing.T) {
 	}
 }
 
-// A release from before the guides of the cards has cards all the same, to
-// guides that it has, and no link to the proof that it lacks.
+// A release from before one of the guides of the cards has the older cards, to
+// guides that it has, though it has a card's guide too, and no link to the
+// proof that it lacks.
 func TestLandingOlder(t *testing.T) {
 	t.Parallel()
 	r := newRepository(t)
@@ -611,7 +612,11 @@ func TestLandingOlder(t *testing.T) {
 	r.write(old.Source, "# Old\n\nText.\n")
 	r.write(first, "title: First\npages:\n  - source: "+old.Source+"\n")
 	r.release("v0.33.0")
-	r.write(first, now+"  - source: "+old.Source+"\n    was: [first, first/"+strings.TrimSuffix(path.Base(old.Source), ".md")+"]\n")
+	if !slices.ContainsFunc(page.Cards, func(c lead) bool { return c.Source == old.Source }) {
+		t.Fatalf("%s is no card of the newest first page: the release below has none of them", old.Source)
+	}
+	listed := "  - source: " + old.Source + "\n"
+	r.write(first, strings.Replace(now, listed, listed+"    was: [first, first/"+strings.TrimSuffix(path.Base(old.Source), ".md")+"]\n", 1))
 	out, log, err := r.build()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, log)

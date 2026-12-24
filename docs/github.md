@@ -3,7 +3,7 @@
 thopus can keep each app's code, issues and CI in your GitHub organization or GitLab
 group, instead of the Gitea that the chart installs.
 
-![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, for one repository only.](drawings/git-host-keys.svg)
+![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, which writes to one repository only.](drawings/git-host-keys.svg)
 
 Decide before you describe an app: a part is made once on one host, and doesn't move.
 
@@ -14,7 +14,7 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 | You need | nothing | an organization on Team or Enterprise | a group, and project access tokens |
 | CI | runners in your cluster | GitHub Actions | GitLab CI |
 | Packages | Gitea's registries | `ghcr.io` and GitHub's npm | GitLab's registries |
-| An agent's key | a restricted user for the app | one repository, one hour | one project, two days |
+| An agent's key | a restricted user for the app | writes to one repository, reads the project's others; one hour | one project, two days |
 | New repositories | public to whoever reaches Gitea | private | private |
 | Can pass every guard | who administers the repository | the same | the same |
 | Tested | [Run for real](reference/status.md): one change, on 0.3.0 | Tested against fakes | Tested against fakes |

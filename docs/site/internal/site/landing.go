@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -39,7 +40,7 @@ type landing struct {
 	Command     string `yaml:"command"`
 	CommandNote string `yaml:"command_note"`
 	Cards       []lead `yaml:"cards"`
-	Older       []lead `yaml:"older"` // the cards of a version that has the guide of none above
+	Older       []lead `yaml:"older"` // the cards of a version that lacks the guide of one above
 	Picture     shot   `yaml:"picture"`
 }
 
@@ -102,7 +103,9 @@ func (l landing) forVersion(set *content.Set, release string, drawn, shown *pict
 		return out
 	}
 	cards, proof := leads(l.Cards), leads([]lead{l.Proof})
-	if len(cards) == 0 {
+	// A released version from before one of the cards' guides: its own set,
+	// not what is left of main's.
+	if slices.ContainsFunc(l.Cards, func(c lead) bool { return !c.Planned && set.Links[c.Source] == nil }) {
 		cards = leads(l.Older)
 	}
 	command := strings.ReplaceAll(l.Command, "RELEASE", release)

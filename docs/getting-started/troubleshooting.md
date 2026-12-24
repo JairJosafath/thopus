@@ -64,6 +64,14 @@ It moves no part that exists.
 
 [Issue labels](../reference/labels.md) says which issue goes first.
 
+## An issue that failed
+
+| You see | Why, and what to do |
+| --- | --- |
+| Task `Failed`, issue `status/needs-human` | Its rounds ran out, or it broke. Read the comment, then [answer it](steer.md#answer-a-failed-issue) |
+| `Blocked` | The agent says why. Change the issue, then label it `status/ready` |
+| `NoCIResult`, `RunnerOutOfSpace`, `RunnerOutOfMemory`, `RunnerLost` | The CI runner's fault: it doesn't count as an attempt. Repair the runner, then label the issue `status/ready` |
+
 ## A Task that doesn't move
 
 `kubectl -n webshop describe task NAME` has its reason.
@@ -74,7 +82,6 @@ It moves no part that exists.
 | `Interrupted` | Its sandbox went away, such as with its node. It goes on or starts again by itself |
 | `BaseRed` | `main`'s checks failed. Repair them, or revert the change |
 | `WaitingForApproval` | [Approve, ask changes or close](approvals.md#answer-a-change-that-waits) the pull request |
-| `Failed` | The issue has `status/needs-human` and a comment. Repair it, then label it `status/ready` |
 | `OverBudget` | Raise the crew's `taskBudgetUSD`, or delete the Task |
 | `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait, or raise `limits.budgetUSDPerDay`. Refused: repair its Secret |

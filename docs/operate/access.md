@@ -11,7 +11,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 
 | Who | May do |
 | --- | --- |
-| Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, everything except approving |
+| Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change needs sign-in |
 | With sign-in on, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
 | Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
 | `actionGroups` | every action, every project |

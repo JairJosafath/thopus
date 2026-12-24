@@ -36,14 +36,16 @@ in an issue.
 
 ## How do I stop everything at once?
 
-This stops new work. A run under way goes on to its end:
+To stop agents that are running, first [pause each app](../getting-started/approvals.md#pause-an-app)
+with `paused` and `pauseRuns`. They save their work and stop at their next step. The app's condition
+`Paused` says what still runs. When nothing does, turn the operator off, so that nothing new starts. If
+you turn it off first, running agents go on to their end:
 
 ```bash
 kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
 ```
 
-Set the number back to start again. For one app,
-[pause it](../install/upgrade.md#pause-the-work-first).
+Set the number back to start again.
 
 ## Collect the facts
 
