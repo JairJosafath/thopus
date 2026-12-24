@@ -249,6 +249,14 @@ test('diagrams are drawn, in light and dark', async (t) => {
 // withPicture is the first page of next whose picture has what a pattern finds.
 const withPicture = (what) => pagesOf('next').find((p) => what.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
 
+// decoded waits in the page until an image is loaded, and fails if its file is
+// broken. It decodes only then: a browser that picks another <source> meanwhile
+// refuses the decode, though both files are fine.
+const decoded = async (img) => {
+  while (!img.complete || !img.currentSrc) await new Promise((again) => setTimeout(again, 20));
+  await img.decode();
+};
+
 test('a picture has its caption, and opens at full size', async (t) => {
   const address = withPicture(/<figcaption>/);
   if (address === undefined) return t.skip('no page of next has a picture with a caption');
@@ -270,7 +278,7 @@ test('the dark theme shows the dark picture, and loads no other', async (t) => {
     const shown = picture.locator('img:visible');
     assert.equal(await shown.count(), 1);
     assert.equal(await shown.getAttribute('class'), `only-${colorScheme}`);
-    await shown.evaluate((img) => img.decode());
+    await shown.evaluate(decoded);
     const other = await picture.locator('img:not(:visible)').evaluate((img) => img.src);
     assert.ok(!page.requests.includes(other), `${other} is loaded too`);
   }
@@ -283,7 +291,7 @@ test('a phone gets the picture that was made for it', async (t) => {
     const page = await open(t, `next/${address}`, device);
     const shown = page.locator('.picture:has(source) img:visible').first();
     await shown.scrollIntoViewIfNeeded();
-    await shown.evaluate((img) => img.decode());
+    await shown.evaluate(decoded);
     assert.equal(/-phone(-dark)?\.\w+$/.test(await shown.evaluate((img) => img.currentSrc)), phones);
   }
 });
