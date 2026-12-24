@@ -25,6 +25,8 @@ export function route(spec) {
   const done = []; // segments of the links before
   const ports = new Map();
   const frames = all.filter((n) => ['box', 'group'].includes(n.kind) && n.children.length);
+  // No link runs along a frame, and no label lies on one.
+  const edges = frames.flatMap(({ x, y, w, h }) => [{ x, y, w, h: 0 }, { x, y: y + h, w, h: 0 }, { x, y, w: 0, h }, { x: x + w, y, w: 0, h }]);
   // Near ones first: they have the straight ways. Then the shorter ones, so
   // that a long way round goes outside a short one.
   const far = (l) => Math.hypot(l.fromNode.x - l.toNode.x, l.fromNode.y - l.toNode.y);
@@ -106,6 +108,7 @@ export function route(spec) {
       for (const f of common) if (s.x < f.x + 9 || s.y < f.y + 9 || s.x + s.w > f.x + f.w - 9 || s.y + s.h > f.y + f.h - 9) c += 600 + len;
       if (s.x < 0 || s.x + s.w > width) c += 60 + len;
       if (s.y < 0) c += 40 + len;
+      for (const t of edges) if ((s.w > s.h) === (t.w > t.h) && hits(s, t, 8)) c += 150 + 2 * len;
       for (const d of done) {
         const t = box(d.a, d.b), along = (s.w > s.h) === (t.w > t.h);
         if (along ? hits(s, t, 9) : hits(s, t)) c += along ? 500 : 90;
@@ -184,10 +187,10 @@ export function route(spec) {
       if (len < 14) continue;
       for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) for (const side of [0, 1]) {
         const c = [s.x + s.w * f, s.y + s.h * f];
-        const at = flat ? [c[0] - w / 2, side ? c[1] + 8 : c[1] - h - 8] : [side ? c[0] - w - 10 : c[0] + 10, c[1] - h / 2];
+        const at = flat ? [c[0] - w / 2, side ? c[1] + 8 : c[1] - h - 8] : [side ? c[0] - w - 11 : c[0] + 11, c[1] - h / 2];
         const r = { x: at[0], y: at[1], w, h };
         if (r.x < -12 || r.x + w > width + 12) continue;
-        if (rects.some((o) => hits(r, o, 2)) || others.some((o) => hits(r, o, 2)) || labels.some((o) => hits(r, o, 4))) continue;
+        if (rects.some((o) => hits(r, o, 2)) || edges.some((o) => hits(r, o, 3)) || others.some((o) => hits(r, o, 2)) || labels.some((o) => hits(r, o, 4))) continue;
         let c2 = Math.abs(f - 0.5) * 40 + side * 6 - Math.min(len, 160) * 0.3;
         if (flat && w > len) c2 += (w - len) * 0.3;
         if (!flat && h > len) c2 += (h - len) * 0.5;

@@ -1,0 +1,16 @@
+alt: The box shapes. A box with a title, an icon and a text, a box where a person decides, and a dashed group that holds two small boxes.
+width: 600
+draw:
+  - row:
+      - box: Operator
+        role: operator
+        icon: operator
+        text: Merges what the reviewer approved.
+      - box: Release
+        role: git
+        icon: tag
+        logos: [github, gitlab]
+        you: You approve the deploy.
+  - group: Unit orders-api
+    icon: box
+    row: [Repository, Crew, Tasks]

@@ -39,11 +39,11 @@ export function layout(spec, measure) {
     const at = (n) => kids.findIndex((k) => inside(k, n));
     const used = new Set();
     for (const l of links) {
-      if (l.style === 'note') continue;
       const i = at(l.fromNode), j = at(l.toNode);
       if (i < 0 || j < 0 || i === j) continue;
       const lo = Math.min(i, j);
-      if (Math.abs(i - j) > 1) { lanes.push(l); continue; }
+      if (l.style === 'note') { if (Math.abs(i - j) === 1) gaps[lo] = Math.max(gaps[lo], node.kind === 'row' ? 58 : 40); continue; }
+      if (Math.abs(i - j) > 1) { lanes.push({ l, lo, hi: Math.max(i, j) }); continue; }
       l.near = !used.has(lo); // a second one, back, finds its own way across
       used.add(lo);
       const horizontal = node.kind === 'row';
@@ -95,6 +95,7 @@ export function layout(spec, measure) {
         const icons = node.icons.reduce((a, i) => a + iconWidth(i, 20) + 6, 0);
         T.iconsW = icons;
         T.title = block(balance(node.title, FONT.title, 17, Math.min(w, 260) - icons), FONT.title, 17);
+        node.w = Math.min(w, T.title.w + icons);
         return (node.h = T.title.h);
       }
       case 'code': case 'terminal': {
@@ -108,13 +109,15 @@ export function layout(spec, measure) {
       }
     }
     // box and group: a title line, the text, what is inside.
-    const innerW = w - 2 * PAD, own2 = node.parent && !node.text && !node.you && !node.children.length;
+    const own2 = !node.text && !node.you && !node.children.length;
+    const innerW = w - (own2 ? 20 : 2 * PAD);
     const icons = node.icons.reduce((a, i) => a + iconWidth(i, ICON) + 10, 0) + (node.number ? 36 : 0);
     const right = node.logos.reduce((a, i) => a + iconWidth(i, SMALL_ICON) + 7, 0);
-    const s = node.kind === 'group' ? 23 : own2 && node.title.length > 26 ? 18 : SIZE.title;
-    const longest = Math.max(...node.title.split(/\s+/).map((t) => measure(t, FONT.title, s)));
+    const longestAt = (z) => Math.max(...node.title.split(/\s+/).map((t) => measure(t, FONT.title, z)));
+    const s = node.kind === 'group' ? 23 : own2 && (node.small || node.title.length > 26 || longestAt(SIZE.title) > innerW) ? 17 : SIZE.title;
+    const longest = longestAt(s);
     let beside = right && innerW - icons - right > Math.max(longest, Math.min(measure(node.title, FONT.title, s), innerW * 0.45));
-    T.centred = own2;
+    T.centred = own2; T.shrunk = own2 && s === 17;
     T.icons = icons; T.logosBeside = beside = beside && !node.below; T.logosW = right;
     // A narrow box has its icon above its title.
     T.above = icons > 0 && (node.above || innerW - icons < longest);
@@ -141,11 +144,12 @@ export function layout(spec, measure) {
     node.gaps = gaps.map((g) => Math.max(g, base));
     const sum = node.gaps.reduce((a, b) => a + b, 0);
     // Room for the links that go round: below a row, right of a column.
-    node.lane = 0;
-    for (const l of lanes) {
-      const b = l.label ? label(l, row ? 240 : 84) : null;
-      node.lane += row ? 30 + (b ? b.h : 0) : 24 + (b ? b.w + 6 : 0);
+    // Two that pass the same shape need room side by side.
+    for (const lane of lanes) {
+      const b = lane.l.label ? label(lane.l, row ? 240 : 84) : null;
+      lane.room = row ? 30 + (b ? b.h : 0) : 24 + (b ? b.w + 6 : 0);
     }
+    node.lane = Math.max(0, ...kids.map((_, i) => lanes.reduce((a, l) => a + (l.lo <= i && i <= l.hi ? l.room : 0), 0)));
     if (row) {
       const own = kids.map(natural), free = w - sum - own.reduce((a, b) => a + b, 0);
       const parts = kids.reduce((a, k, i) => a + (own[i] ? 0 : k.grow), 0);
@@ -164,8 +168,9 @@ export function layout(spec, measure) {
 
   function alike(kids, row = true) {
     const above = row && kids.some((k) => k.parts?.above), below = kids.some((k) => k.logos.length && k.parts?.logosBeside === false);
-    for (const k of kids) { k.above = above; k.below = below; }
-    return above || below;
+    const small = row && kids.some((k) => k.parts?.shrunk);
+    for (const k of kids) { k.above = above; k.below = below; k.small = small; }
+    return above || below || small;
   }
 
   function place(node, x, y, h) {
@@ -188,7 +193,7 @@ export function layout(spec, measure) {
     let at = y + (taking ? 0 : extra / 2);
     kids.forEach((k, i) => {
       const more = taking && grows(k) && !['code', 'terminal'].includes(k.kind) ? extra / taking : 0;
-      place(k, k.w < node.w - node.lane && !grows(k) && !['text', 'note'].includes(k.kind) ? x + (node.w - node.lane - k.w) / 2 : x, at, k.h + more);
+      place(k, k.w < node.w - node.lane && !grows(k) && k.kind !== 'text' ? x + (node.w - node.lane - k.w) / 2 : x, at, k.h + more);
       at += k.h + (node.gaps[i] ?? 0);
     });
   }

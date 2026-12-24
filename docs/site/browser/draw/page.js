@@ -34,8 +34,10 @@ export async function draw(source, logos, icons) {
   const faults = [], out = {}, used = new Set();
   let alt, words;
   for (const view of ['wide', 'phone']) {
-    // A small drawing is read on a phone as it is.
-    if (view === 'phone' && !source.phone && (source.width ?? 880) <= (14.5 * SHOWN.phone) / SMALLEST - 2 * PAD) continue;
+    // A small drawing is read on a phone as it is, and one that can't be
+    // narrow scrolls there.
+    if (view === 'phone' && source?.phone === 'wide') continue;
+    if (view === 'phone' && !source?.phone && (source?.width ?? 880) <= (14.5 * SHOWN.phone) / SMALLEST - 2 * PAD) continue;
     try {
       const spec = read(source, view, art);
       ({ alt, words } = spec);
@@ -43,7 +45,7 @@ export async function draw(source, logos, icons) {
       const tools = layout(spec, measure);
       pieces(spec, tools, measure);
       route(spec);
-      faults.push(...check(spec, view, art).map((f) => `${view}: ${f}`));
+      faults.push(...check(spec, view, art).map((f) => (view === 'phone' ? `on a phone: ${f}` : f)));
       const bottom = Math.max(...spec.all.flatMap((n) => n.pieces.map((p) => p.y + p.h)), ...spec.links.flatMap((l) => [...(l.points ?? []).map((p) => p[1] + 3), l.at ? l.at[1] + l.block.h : 0]));
       const top = Math.min(0, ...spec.links.flatMap((l) => [...(l.points ?? []).map((p) => p[1] - 3), l.at ? l.at[1] : 0]));
       if (top < 0) { for (const n of spec.all) { n.y -= top; for (const p of n.pieces) p.y -= top; } for (const l of spec.links) { l.points = l.points?.map(([x, y]) => [x, y - top]); if (l.at) l.at[1] -= top; } }

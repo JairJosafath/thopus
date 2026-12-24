@@ -31,7 +31,8 @@ export function read(source, view, art) {
   if (words(alt) < 6) fault('alt is missing or too short: say what the drawing shows, for a reader who can\'t see it');
   if (words(alt) > 90) fault(`alt has ${words(alt)} words: 90 at most, or the page should say it`);
   if (!src.draw) throw new Faults([...faults, 'draw is missing: the shapes, from top to bottom']);
-  const own = view === 'phone' ? src.phone ?? {} : {};
+  if (src.phone !== undefined && src.phone !== 'wide' && (typeof src.phone !== 'object' || !src.phone)) fault('phone is "wide", or has a draw of its own');
+  const own = view === 'phone' && typeof src.phone === 'object' ? src.phone ?? {} : {};
   for (const k of Object.keys(own)) if (!['draw', 'links', 'play'].includes(k)) fault(`phone: "${k}" is no part of it: it has draw, links, play`);
   const width = view === 'phone' ? WIDTH.phone : src.width ?? WIDTH.wide;
   if (!(width >= 280 && width <= 1000)) fault(`width is ${width}: from 280 to 1000`);
@@ -179,7 +180,7 @@ export function read(source, view, art) {
     node.kind = down ? 'column' : 'row';
     node.children = ranks.map((r) => {
       if (r.length === 1) return kids[r[0]];
-      const kind = down && !(view === 'phone' && !fitsPhone(r.map((i) => kids[i]), 2)) ? 'row' : 'column';
+      const kind = down && !(view === 'phone' && !fitsPhone(r.map((i) => kids[i]), 3)) ? 'row' : 'column';
       const line = { kind, index: count++, parent: node, role: node.role, grow: 1, icons: [], logos: [], children: r.map((i) => kids[i]) };
       for (const k of line.children) k.parent = line;
       return line;
@@ -187,7 +188,8 @@ export function read(source, view, art) {
   }
 
   function parseLink(raw) {
-    const o = typeof raw === 'string' ? { [raw]: '' } : { ...raw };
+    const cut = typeof raw === 'string' ? raw.match(/^(.*?(?:->|--).*?)(?::\s+(.*))?$/) : null;
+    const o = typeof raw === 'string' ? { [cut?.[1] ?? raw]: cut?.[2] ?? '' } : { ...raw };
     if (o.only && o.only !== view) return null;
     const key = Object.keys(o).find((k) => /(->|--)/.test(k));
     const m = key?.match(/^(.*?)\s*(<->|->|--)\s*(.*)$/);

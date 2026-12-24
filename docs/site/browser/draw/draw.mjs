@@ -112,6 +112,7 @@ async function main(args) {
     if (faults.length) {
       bad = true;
       console.error(`docs/drawings/${name}.yaml: not drawn, ${faults.length} to fix\n${faults.map((f) => `  ${f}`).join('\n')}`);
+      if (faults.every((f) => f.startsWith('on a phone'))) console.error('  The wide one is fine. Give the phone its own arrangement with "phone: {draw: [...]}", or "phone: wide" to let it scroll.');
       if (process.env.DRAW_ANYWAY && out) for (const k of Object.keys(PARTS)) if (out[k]) fs.writeFileSync(path.join(to, `bad-${name}${PARTS[k]}`), out[k]);
       continue;
     }

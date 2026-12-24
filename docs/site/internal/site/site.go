@@ -37,6 +37,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
 	"github.com/JairJosafath/thopus/docs/site/internal/crawl"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/logos"
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/settings"
@@ -87,6 +88,7 @@ type builder struct {
 	landing  landing
 	checkout *repo.Tree // next's files, which the landing page's picture is one of
 	hugo     string
+	logos    *logos.Set
 	origin   string // https://host
 	base     string // /thopus/
 	versions []*version
@@ -169,6 +171,9 @@ func (b *builder) prepare() error {
 		return err
 	}
 	if b.landing, err = readLanding(b.Dir); err != nil {
+		return err
+	}
+	if b.logos, err = logos.Read(filepath.Join(b.Dir, "static", "logos")); err != nil {
 		return err
 	}
 	if b.hugo, err = findHugo(b.Dir); err != nil {
@@ -423,6 +428,9 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	out, err := cmd.CombinedOutput() // the warnings go to stderr
 	if err != nil {
 		return nil, fmt.Errorf("hugo: %w\n%s", err, v.nameGuides(string(out), work))
+	}
+	if err := b.logos.Site(filepath.Join(b.Out, v.Folder), b.url(v, nil)); err != nil {
+		return nil, err
 	}
 	return slices.Concat(v.pages.Problems, warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All)), nil
 }
