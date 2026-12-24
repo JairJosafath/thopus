@@ -13,7 +13,15 @@ hack/manual.sh clean github       # delete what the sitting made
 
 ## Run a sitting
 
-1. **See what it needs.** `preflight` names every missing tool, permission and scope in one go.
+1. **See what it needs.** `preflight` names every missing tool, permission and scope in one go. A check
+   that can't run with what you have, such as one without a cluster, is left out, and the others run:
+
+   ```text
+     ok       the token of ada, with every scope
+     MISSING  a plan with rulesets on private repositories: acme is on Free, and needs Team: https://github.com/...
+     left out guide: no cluster named
+   ```
+
 2. **Run it.** It shows what it will make, and asks first. Stop with Ctrl+C whenever you like: the same
    command goes on with the checks that have no pass. To do one check again, name it:
 
