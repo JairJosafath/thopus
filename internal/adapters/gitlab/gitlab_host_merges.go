@@ -63,7 +63,7 @@ func (m mergeRequestBody) pullRequest() ports.PullRequest {
 		Merged: m.State == mrMerged, Mergeable: m.MergeStatus == "can_be_merged" && !m.HasConflicts,
 		Behind: m.DivergedCommitCount > 0}
 	if m.State == mrOpened {
-		pr.State = "open"
+		pr.State = stateOpen
 	}
 	switch {
 	case m.MergeCommitSHA != nil && *m.MergeCommitSHA != "":
@@ -215,7 +215,7 @@ func (h *host) ForceMergePullRequest(ctx context.Context, repo ports.Repository,
 		return err
 	}
 	pr, readErr := h.GetPullRequest(ctx, repo, number)
-	if readErr != nil || pr.State != "open" {
+	if readErr != nil || pr.State != stateOpen {
 		return err
 	}
 	var project struct {

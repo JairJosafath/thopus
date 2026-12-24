@@ -147,6 +147,8 @@ const (
 	keyMessage           = "message"
 	keyTitle             = "title"
 	keyPath              = "path"
+	keyType              = "type"
+	valueTrue            = "true"
 	segStatuses          = "statuses"
 	segProtectedBranches = "protected_branches"
 )
@@ -335,11 +337,11 @@ func (h *Host) findUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *Host) namespace(w http.ResponseWriter, path string) {
 	if id, ok := h.groups[path]; ok {
-		reply(w, http.StatusOK, map[string]any{"id": id, "full_path": path, "kind": "group"})
+		reply(w, http.StatusOK, map[string]any{"id": id, keyFullPath: path, "kind": "group"})
 		return
 	}
 	if id, ok := h.users[path]; ok && path == h.acting {
-		reply(w, http.StatusOK, map[string]any{"id": id, "full_path": path, "kind": segUser})
+		reply(w, http.StatusOK, map[string]any{"id": id, keyFullPath: path, "kind": segUser})
 		return
 	}
 	reply(w, http.StatusNotFound, msg("404 Namespace Not Found"))
@@ -394,7 +396,7 @@ func (h *Host) createProject(w http.ResponseWriter, r *http.Request) {
 		members: map[string]int{}, variables: map[string]string{}, packages: map[string][]byte{}}
 	dir := h.repoDir(p)
 	for _, args := range [][]string{{"init", "--quiet", "--bare", "--initial-branch=main", dir},
-		{"-C", dir, "config", "http.receivepack", "true"}} {
+		{"-C", dir, "config", "http.receivepack", valueTrue}} {
 		//nolint:gosec // a test fake running git on its own temporary repositories
 		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
 			reply(w, http.StatusInternalServerError, msg(fmt.Sprintf("git %v: %v: %s", args, err, out)))

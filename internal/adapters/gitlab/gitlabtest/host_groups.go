@@ -56,7 +56,7 @@ func (h *Host) groupJSON(path string) map[string]any {
 	if strings.Contains(path, scheduled) {
 		marked = "2026-01-01"
 	}
-	return map[string]any{"id": h.groups[path], "full_path": path, keyPath: path[strings.LastIndex(path, "/")+1:],
+	return map[string]any{"id": h.groups[path], keyFullPath: path, keyPath: path[strings.LastIndex(path, "/")+1:],
 		"marked_for_deletion_on": marked}
 }
 
@@ -126,7 +126,7 @@ func (h *Host) groupsAPI(w http.ResponseWriter, r *http.Request, rest []string) 
 		switch {
 		case !strings.Contains(path, scheduled):
 			h.moveGroup(path, fmt.Sprintf("%s%s%d", path, scheduled, h.groups[path]))
-		case q.Get("permanently_remove") == "true" && q.Get("full_path") == path:
+		case q.Get("permanently_remove") == valueTrue && q.Get(keyFullPath) == path:
 			h.moveGroup(path, "")
 		default:
 			reply(w, http.StatusBadRequest, msg("Group has already been marked for deletion"))
@@ -170,7 +170,7 @@ func (h *Host) lint(w http.ResponseWriter, p *hostProject) {
 	includes := []map[string]string{}
 	for _, f := range files {
 		if strings.HasPrefix(f, ".gitlab/workflows/") {
-			includes = append(includes, map[string]string{"type": "local", "location": f})
+			includes = append(includes, map[string]string{keyType: "local", "location": f})
 		}
 	}
 	reply(w, http.StatusOK, map[string]any{"valid": valid, "errors": []string{}, "includes": includes})

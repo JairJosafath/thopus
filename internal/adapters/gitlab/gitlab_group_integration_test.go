@@ -23,7 +23,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -76,10 +75,12 @@ var integrationWait = func(d time.Duration) { time.Sleep(d) }
 // groupEnv is the test group and the credential.
 type groupEnv struct {
 	url, group string
-	token      string
-	login      string
-	id         int64
-	ops        *host
+	// keep is the subgroup the rendered repositories stay in, "" for none.
+	keep  string
+	token string
+	login string
+	id    int64
+	ops   *host
 }
 
 // newGroupEnv reads the test group from the environment, skipping t when
@@ -94,7 +95,7 @@ func newGroupEnv(t *testing.T) groupEnv {
 	if token == "" {
 		t.Fatal("THOPUS_GITLAB_GROUP is set but THOPUS_GITLAB_TOKEN is not")
 	}
-	e := groupEnv{url: os.Getenv("THOPUS_GITLAB_URL"), group: group, token: token}
+	e := groupEnv{url: os.Getenv("THOPUS_GITLAB_URL"), group: group, token: token, keep: os.Getenv("THOPUS_GITLAB_KEEP")}
 	e.ops = e.hostOf(t, group)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -105,7 +106,7 @@ func newGroupEnv(t *testing.T) groupEnv {
 	var body struct {
 		ID int64 `json:"id"`
 	}
-	e.call(t, http.MethodGet, "/groups/"+url.PathEscape(group), nil, &body, http.StatusOK)
+	e.call(t, http.MethodGet, "/groups/"+url.PathEscape(e.group), nil, &body, http.StatusOK)
 	e.id = body.ID
 	return e
 }
@@ -510,7 +511,7 @@ func listenOn(t *testing.T, port string, bases [2]string) *listener {
 				sent = u.Scheme + "://" + u.Host
 			}
 		}
-		header := http.Header(maps.Clone(r.Header))
+		header := r.Header.Clone()
 		l.mu.Lock()
 		l.got = append(l.got, contract.Delivery{URL: sent + r.URL.RequestURI(), Header: header.Get, Body: body})
 		l.mu.Unlock()

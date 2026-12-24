@@ -56,17 +56,16 @@ const pipelineTime = 30 * time.Minute
 // one THOPUS_GITLAB_KEEP names, made once and left, or one of t's own.
 func (e groupEnv) units(t *testing.T) *host {
 	t.Helper()
-	name := os.Getenv("THOPUS_GITLAB_KEEP")
-	if name == "" {
+	if e.keep == "" {
 		return e.fresh(t)
 	}
-	if !strings.HasPrefix(name, manualName) {
-		t.Fatalf("THOPUS_GITLAB_KEEP is %q: it starts with %s", name, manualName)
+	if !strings.HasPrefix(e.keep, manualName) {
+		t.Fatalf("THOPUS_GITLAB_KEEP is %q: it starts with %s", e.keep, manualName)
 	}
-	full := e.group + "/" + name
+	full := e.group + "/" + e.keep
 	if e.call(t, http.MethodGet, "/groups/"+url.PathEscape(full), nil, nil, http.StatusOK, http.StatusNotFound) ==
 		http.StatusNotFound {
-		e.subgroup(t, name)
+		e.subgroup(t, e.keep)
 	}
 	return e.hostOf(t, full)
 }
@@ -157,7 +156,7 @@ func TestUnitGateIntegration(t *testing.T) {
 		} `json:"includes"`
 	}
 	e.call(t, http.MethodGet, projectPath(repo)+"/ci/lint", nil, &lint, http.StatusOK)
-	var taken []string
+	taken := make([]string, 0, len(lint.Includes))
 	for _, i := range lint.Includes {
 		taken = append(taken, i.Location)
 	}
