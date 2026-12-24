@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -92,15 +93,20 @@ func Read(dir string) (*Set, error) {
 
 // Site marks every page under dir, whose address is base.
 func (s *Set) Site(dir, base string) error {
-	return filepath.WalkDir(dir, func(file string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(file) != ".html" {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	return fs.WalkDir(root.FS(), ".", func(file string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || path.Ext(file) != ".html" {
 			return err
 		}
-		page, err := os.ReadFile(file) //nolint:gosec // a file of the site just built
+		page, err := root.ReadFile(file)
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(file, s.Page(page, base), 0o600)
+		return root.WriteFile(file, s.Page(page, base), 0o600)
 	})
 }
 

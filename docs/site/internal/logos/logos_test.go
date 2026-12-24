@@ -24,9 +24,12 @@ import (
 	"testing"
 )
 
-const folder = "../../static/logos"
+const module = "../.." // docs/site
+
+var folder = filepath.Join(module, "static", "logos")
 
 func TestPage(t *testing.T) {
+	t.Parallel()
 	s, err := Read(folder)
 	if err != nil {
 		t.Fatal(err)
@@ -48,6 +51,7 @@ func TestPage(t *testing.T) {
 		"a common word":           {`<p>Go to a pod, or use Git`, `<p>Go to a pod, or use Git`},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			got := string(s.Page([]byte(c.in), "/next/"))
 			for _, tag := range []string{`<span>`, `<span class="logo-name">`} {
 				got = strings.ReplaceAll(got, tag, "")
@@ -63,6 +67,7 @@ func TestPage(t *testing.T) {
 // Each logo says where it is from and what its licence is, and each file is
 // one of the list.
 func TestLogos(t *testing.T) {
+	t.Parallel()
 	s, err := Read(folder)
 	if err != nil {
 		t.Fatal(err)

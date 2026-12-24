@@ -163,7 +163,7 @@
 /* A product's logo before its name (internal/logos). It is as high as the
    capitals and a bit, and changes no line's height. */
 .logo-name { white-space: nowrap; }
-.logo-name > .logo { display: inline-block; box-sizing: content-box; width: 1em; height: 1em; margin: 0 .3em 0 0; vertical-align: -.14em; object-fit: contain; border: 0; border-radius: 0; }
+.logo-name > .logo { display: inline-block; box-sizing: content-box; width: 1em; max-width: none; height: 1em; margin: 0 .3em 0 0; vertical-align: -.14em; object-fit: contain; border: 0; border-radius: 0; }
 .dark .logo-name > .only-light, html:not(.dark) .logo-name > .only-dark { display: none; }
 .dark .logo-name > .logo-tile { padding: .1em; border-radius: .2em; background: #fff; }
 

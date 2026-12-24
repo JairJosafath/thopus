@@ -4,7 +4,7 @@
   "description": "Checks the built docs site in a browser; docs/site/README.md says how to run it.",
   "license": "Apache-2.0",
   "scripts": {
-    "test": "node --test site.test.js"
+    "test": "node --test site.test.js draw/draw.test.mjs draw/check.test.mjs"
   },
   "engines": {
     "node": ">=22.12"

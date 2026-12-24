@@ -144,8 +144,8 @@ func shapes(repository string) func([]*content.Page) []content.Problem {
 	}
 }
 
-// draw runs the drawing kit, after installing what it needs the first time and
-// when that changed.
+// draw runs the drawing kit. The first time, and after a change of its
+// packages, it installs them and the browser that they draw with.
 func draw(dir, repository string, names []string) error {
 	run := func(name string, args ...string) error {
 		cmd := exec.Command(name, args...) //nolint:gosec // npm and node, with the author's own words
@@ -165,6 +165,12 @@ func draw(dir, repository string, names []string) error {
 	if err != nil || installed.ModTime().Before(locked.ModTime()) {
 		if err := run("npm", "ci", "--no-audit", "--no-fund"); err != nil {
 			return err
+		}
+		// Either names a browser that is there already.
+		if os.Getenv("CHROMIUM") == "" && os.Getenv("PLAYWRIGHT_BROWSERS_PATH") == "" {
+			if err := run("npx", "playwright", "install", "chromium-headless-shell"); err != nil {
+				return err
+			}
 		}
 	}
 	return run("node", append([]string{drawings.Script(repository)}, names...)...)
