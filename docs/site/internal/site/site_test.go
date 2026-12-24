@@ -783,7 +783,11 @@ func TestMovedPlannedHidden(t *testing.T) {
 	wantAll(t, "the old address", file(t, out, "next/guides/old/index.html"),
 		`content="0; url=/thopus/next/guides/linked/#part-two"`, `<link rel="canonical" href="https://docs.example.com/thopus/next/guides/linked/">`, "<h1><a href=")
 	wantAll(t, "its Markdown", file(t, out, "next/guides/old/index.md"), "# Old\n", "[Linked & more]("+baseURL+"next/guides/linked/index.md#part-two)")
-	wantAll(t, "the old address of a group", file(t, out, "next/guides/some/index.html"), "url=/thopus/next/guides/")
+	if strings.Contains(file(t, out, "next/guides/old/index.html"), "<script>") {
+		t.Error("the marker's heading gives way to the reader's")
+	}
+	wantAll(t, "the old address of a group", file(t, out, "next/guides/some/index.html"),
+		`<noscript><meta http-equiv="refresh" content="0; url=/thopus/next/guides/"></noscript>`, "<script>location.replace(document.links[0].href + location.hash)</script>")
 	wantAll(t, "the version before", file(t, out, "latest/guides/old/index.html"), "Words that moved.",
 		"href=/thopus/next/guides/linked/") // the version menu's
 	page := file(t, out, "next/guides/guide/index.html")
@@ -866,15 +870,12 @@ func TestAddressesStay(t *testing.T) {
 }
 
 // What a guide's Markdown becomes: a badge beside its heading, whose anchor it
-// leaves alone, the small drawing above the title, and lit lines.
-func TestBadgeBoardAndLitLines(t *testing.T) {
+// leaves alone, and lit lines.
+func TestBadgeAndLitLines(t *testing.T) {
 	t.Parallel()
 	r := newRepository(t)
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>`
-	r.write("docs/drawings/whole.svg", svg)
-	r.write("docs/drawings/whole-dark.svg", svg)
 	r.write("docs/reference/status.md", "# Feature status\n\nText.\n")
-	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages: [{source: docs/guide.md, here: whole}, {source: docs/linked.md}]\n")
+	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages: [{source: docs/guide.md}, {source: docs/linked.md}]\n")
 	var body strings.Builder
 	body.WriteString("# A guide\n\n")
 	for i, badge := range shape.Badges {
@@ -903,16 +904,6 @@ func TestBadgeBoardAndLitLines(t *testing.T) {
 	if n := strings.Count(page, `class="line hl"`); n != 3 {
 		t.Errorf("%d lines are lit", n)
 	}
-	_, above, _ := strings.Cut(page, "class=small-board")
-	above, _, _ = strings.Cut(above, "<h1")
-	wantAll(t, "the drawing above the title", above, "files/docs/drawings/whole.svg", "files/docs/drawings/whole-dark.svg", "aria-label=",
-		"class=only-light width=80 height=60", "class=only-dark width=80 height=60")
 	markdown := file(t, out, "next/guides/guide/index.md")
 	wantAll(t, "the Markdown", markdown, "## Part 0\n\n[`experimental`]("+baseURL+"next/")
-	if strings.Contains(markdown, "drawings") {
-		t.Error("the Markdown has the small drawing")
-	}
-	if strings.Contains(file(t, out, "next/guides/linked/index.html"), "small-board") {
-		t.Error("a page without here has a small drawing")
-	}
 }
