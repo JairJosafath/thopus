@@ -41,10 +41,10 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       fields: ['The question'],
     },
     {
-      // In the demo the Spec Task says AwaitingApproval with no NeedsYou condition: the phase is what waits.
+      // The phase is what waits, whatever the NeedsYou condition says yet.
       name: 'a spec review',
       data: () => demo(),
-      subject: ['Task', 'orders-api-21'],
+      subject: ['Task', 'orders-api-21-spec'],
       want: {
         kind: 'specReview',
         app: 'webshop',
@@ -58,10 +58,10 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       name: 'a change held by approval rules',
       data: () =>
         demo((d) => {
-          task(d, 'orders-api-22').status!.phase = 'AwaitingApproval'
-          task(d, 'orders-api-22').status!.approval = { require: 'Person', rule: 0, reason: 'it touches payments' }
+          task(d, 'orders-api-23').status!.phase = 'AwaitingApproval'
+          task(d, 'orders-api-23').status!.approval = { require: 'Person', rule: 0, reason: 'it touches payments' }
         }),
-      subject: ['Task', 'orders-api-22'],
+      subject: ['Task', 'orders-api-23'],
       want: { kind: 'heldChange', app: 'webshop', verb: 'Approve' },
       // #569: the rule that holds it.
       fields: ['Why it is held'],
@@ -189,11 +189,11 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
 
   it("lists a spec's acceptance criteria and what the review left open for a person (#569)", () => {
     const data = demo((d) => {
-      const s = task(d, 'orders-api-21').status!
+      const s = task(d, 'orders-api-21-spec').status!
       s.spec = { path: 'specs/cancel.md', criteria: ['A shipped order can’t be cancelled'] }
       s.review = { ...s.review, open: [{ criterion: 'Refunds are paid back', why: 'no test reaches the bank' }] }
     })
-    const d = about(data, 'Task', 'orders-api-21').find((x) => x.kind === 'specReview')!
+    const d = about(data, 'Task', 'orders-api-21-spec').find((x) => x.kind === 'specReview')!
     expect(d.evidence.lists).toEqual([
       { label: 'Acceptance criteria', items: ['A shipped order can’t be cancelled'] },
       { label: 'Left open for you', items: ['Refunds are paid back (no test reaches the bank)'] },
@@ -232,12 +232,12 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
 
   it('counts a Problem’s question about a Task with a decision of its own once, with the question as evidence', () => {
     const d = demo((s) => {
-      task(s, 'orders-api-22').status = { phase: 'Blocked', conditions: [] }
-      problem(s, 'webshop').status!.needsYou!.push({ kind: 'Task', name: 'orders-api-22', question: 'Unblock it?' })
+      task(s, 'orders-api-23').status = { phase: 'Blocked', conditions: [] }
+      problem(s, 'webshop').status!.needsYou!.push({ kind: 'Task', name: 'orders-api-23', question: 'Unblock it?' })
     })
-    const items = decisions(d).filter((x) => x.subject.name === 'orders-api-22' || x.title === 'Unblock it?')
+    const items = decisions(d).filter((x) => x.subject.name === 'orders-api-23' || x.title === 'Unblock it?')
     expect(items).toHaveLength(1)
-    expect(items[0]).toMatchObject({ kind: 'trouble', subject: { kind: 'Task', name: 'orders-api-22' } })
+    expect(items[0]).toMatchObject({ kind: 'trouble', subject: { kind: 'Task', name: 'orders-api-23' } })
     expect(items[0].evidence.fields).toContainEqual({ label: 'The question', value: 'Unblock it?' })
   })
 

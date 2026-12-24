@@ -88,7 +88,9 @@ A Unit that you write by hand has the same field. Set it before the first
 
 With `gitea.enabled=false` the chart installs no Gitea. It then also makes no
 project, catalog or Agents, because these come with `gitea.projects`: you
-apply your own.
+apply your own. The catalog lists the templates that apps are made from, and the
+chart puts those in its own Gitea only. So push [the templates](../../templates/)
+to your host, a tagged repository for each, and name them in your catalog.
 
 ## See that it worked
 

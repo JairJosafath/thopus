@@ -97,8 +97,9 @@ To let people set the model key in the UI, also add their group:
 
 ### 3. Make the Secrets
 
-Put each client's secret in a file that only you can read (mode 0600), and make
-the namespaces and the Secrets from them:
+Put each client's secret in a file that only you can read (mode 0600), with no line
+break after it: sign-in sends the file's content as it is. Make the namespaces and the
+Secrets from them:
 
 ```bash
 kubectl create namespace thopus-system
@@ -140,7 +141,8 @@ The script doesn't ask for it, because with sign-in on the UI can take it. Until
 you do one of these, no agent gets an answer from its model:
 
 - let someone of a group in `ui.auth.oidc.credentialGroups`
-  [set it in the UI](../operate/access.md#set-model-keys-from-the-ui);
+  [set it in the UI](../operate/access.md#set-model-keys-from-the-ui). If your file names
+  no group there yet, add one and run the script again first;
 - or [store it with `kubectl`](../install/credentials.md).
 
 ## See that it worked
@@ -152,8 +154,8 @@ lines are these (example output):
 ```console
 ==> The check
 Every GitProvider has its login and its agents' access.
-https://factory.example.com/ answers (302).
-https://git.example.com/ answers (302).
+https://factory.example.com/ answers (200).
+https://git.example.com/ answers (200).
 
 thopus 0.33.2 is installed and answers. Run this again with your file to change it, or with a new release to upgrade.
 ```

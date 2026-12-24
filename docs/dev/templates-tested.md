@@ -14,6 +14,9 @@ After a change to a template, run the check that covers it:
 | any other template | `make test-templates` |
 | Kubernetes manifests in one | `make validate-yaml` too |
 
+To run one combination, name it: `COMBO="go cli" make test-templates`. A name that doesn't
+exist prints the list.
+
 ## Scorecard
 
 One row per template, one column per promise.
@@ -381,7 +384,7 @@ a job, a Job instead of the Deployment).
   job `build-image`, on a `v*` tag, builds the same way on a Docker-in-Docker
   service and pushes the image to the project's own container registry as
   `$CI_REGISTRY_IMAGE:<tag>`
-  (`TestGitLabContainersTakeInEveryWorkflow296`).
+  (`TestGitLabUnitsTakeInEveryWorkflow296`).
   Since v1.14.0 (#270), in a repository Units share, the one workflow, at
   the root, also builds on a `<folder>/v*` tag: the Dockerfile of that
   folder, into `<repository>-<folder>-<tag>.oci.tar` (GitLab:
@@ -864,7 +867,6 @@ privilege without dropping the Connector (#274).
   included;
   `TestDynamoDBConnectorConnectsToAWSLambdaTS`,
   `TestDynamoDBConnectorConnectsToOtherAWSLambdas`,
-  `TestDynamoDBConnectorConnectsToAWSServices`,
   `TestDynamoDBConnectorConnectsToAWSWorkersAndJobs`,
   `TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt`,
   `TestDynamoDBConnectorFailsAServiceFrameworkThatDoesNotWireIt` and

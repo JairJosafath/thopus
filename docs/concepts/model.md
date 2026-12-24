@@ -176,7 +176,7 @@ flowchart TD
 - Deleting a Problem deletes its Units, and with them their Crews and Tasks.
 - Deleting the Project deletes all of these. A few other objects, such as the
   places you deploy to, have no owner, and go when you delete the namespace.
-- Nothing refers to an object in another namespace. To use a catalog entry in a
+- An object names only others in its own namespace. To use a catalog entry in a
   second Project, you copy it.
 
 ## Next steps

@@ -50,7 +50,7 @@ the app has cost so far.
 app*, at the top. [Build your first app](../getting-started/problems.md) goes
 through it.
 
-An app's own page has these tabs:
+As *Idea owner*, an app's own page has these tabs:
 
 - **Story:** what waits on you, what is live and what happened. *Ask for a
   change* takes your next wish.
@@ -59,7 +59,10 @@ An app's own page has these tabs:
   still has.
 - **Settings:** how the app is planned and released.
 
-*Pause* stops new work on the app, and *Resume* goes on.
+With another role, or in *Advanced mode*, you get one page with all the details
+instead.
+
+*Pause* stops new work on the app; what already runs is finished. *Resume* goes on.
 
 **Shipped** says what of each app is live, where it runs and what changed in it.
 It stays empty until an app has [a place to ship
@@ -91,19 +94,20 @@ free slot.
 the *Releases*, and *Work in progress*: a board on which each piece of work moves
 from the left to the right.
 
-![Work in progress: a board with a column for each step](images/work-board.webp "Each card is one Task, in the column of the step it is at. Demo data.")
+![Work in progress: a board with a column for each step](images/work-board.webp "Each card is one Task, in the column of the step it is at. More columns, up to Done, are to the right. Demo data.")
 
-**Cost & performance** shows how much merges without a person's help, how long it
-takes and what it costs, for each model. A model without a known price shows no
-cost: [give it one](models.md#give-a-model-a-price).
+**Cost & performance** shows how much merges without a commit from a person, how
+long it takes and what it costs, for each model and size of change. A model
+without a known price shows no cost: [give it one](models.md#give-a-model-a-price).
 
-![Cost and performance](images/ui-cost.webp "Merged work by model, with its time and cost. Demo data.")
+![Cost and performance](images/ui-cost.webp "Merged work by model, with its time and cost. Demo data: the numbers are made up and measure no model.")
 
 ## 6. Find the rest
 
 *About* and *Settings* are at the bottom of the menu for every role. *About* has
-the versions, these docs, the release notes and the project's chat. *Settings*
-has the theme, the density and *Advanced mode*.
+the versions that run, links to the design, the release notes and the
+repository, and the project's chat. *Settings* has the theme, the density and
+*Advanced mode*.
 
 The UI has its own words for things. An *app* is a
 [`Problem`](../concepts/model.md#three-words), and a *part* is a

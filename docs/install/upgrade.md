@@ -245,10 +245,10 @@ Some releases change the API with no way to convert your objects.
 [breaks.txt](../../test/compat/breaks.txt) lists each one, why, and where its
 notes are. You move to a new cluster instead:
 
-1. Back up the old install, with `backup.sh` from a clone at the **new**
-   release's tag. Keep the old cluster until the new one works. If your Git host is
-   outside the cluster, stop the old operator before step 2, so that two factories
-   don't work on the same repositories:
+1. Back up the old install, with `backup.sh` from a clone at the **new** release's tag.
+   The notes below call the backup `backups/before-0.33`. Keep the old cluster until the
+   new one works. If your Git host is outside the cluster, stop the old operator before
+   step 2, so that two factories don't work on the same repositories:
    `kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0`.
 2. Make a new cluster and install the new release on it, with the same settings
    file.

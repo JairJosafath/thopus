@@ -188,7 +188,7 @@ resource's own namespace, unless the Alertmanager resource has
 4. Save, and copy the integration's *Client Secret*. Store it, and name the source:
 
    ```bash
-   read -rsp 'Client secret: ' CLIENT_SECRET; echo
+   printf 'Client secret: '; read -rs CLIENT_SECRET; echo
    kubectl -n webshop create secret generic sentry-webhook --from-literal=secret="$CLIENT_SECRET"
    unset CLIENT_SECRET
    kubectl apply -f - <<'EOT'
@@ -213,8 +213,25 @@ with the same name as the Sentry project gets it.
 
 ### Any other tool
 
-Make an AlertSource with `type: generic`, called `probe` here, and a Secret
-`probe-webhook` with the key `secret`, as in step 1. A delivery is one alert as JSON:
+Make a Secret and an AlertSource of the type `generic`, called `probe` here:
+
+```bash
+kubectl -n webshop create secret generic probe-webhook \
+  --from-literal=secret="$(head -c 24 /dev/urandom | base64)"
+kubectl apply -f - <<'EOT'
+apiVersion: factory.thopus.io/v1beta1
+kind: AlertSource
+metadata:
+  name: probe
+  namespace: webshop
+spec:
+  type: generic
+  secretRef:
+    name: probe-webhook
+EOT
+```
+
+A delivery is one alert as JSON:
 
 ```bash
 key=$(kubectl -n webshop get secret probe-webhook -o jsonpath='{.data.secret}' | base64 -d)

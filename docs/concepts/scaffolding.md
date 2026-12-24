@@ -17,7 +17,9 @@ Where they fail, the agents of that service get an issue to fix its code.
 
 Only a Standard's files follow a version like that. All other files are written
 once, when a Unit (one application) is made, and are yours from then on. That
-first writing is called **scaffolding**.
+first writing is called **scaffolding**. There is one exception: when you change
+`operations` on a Unit built for AWS, such as how long its backups are kept, thopus
+brings that to its `infra/operations.ts` with a pull request too.
 
 ## What a new repository contains
 
@@ -69,8 +71,10 @@ flowchart TD
 
 This is the first Unit of a repository. A later one that shares it arrives as a
 pull request with its own folder, which the operator (thopus' own program)
-opens and merges at once. When a step fails, the Unit says `Failed` and why; it
-tries again once you repair what it names.
+opens and merges at once. When a step fails, the Unit says `Failed` and why. It
+tries again when you correct the Unit or an object it uses. After a repair
+elsewhere, such as on the Git host, [ask it to
+retry](../getting-started/troubleshooting.md#a-unit).
 
 After that, thopus does not scaffold the Unit again. People and agents change
 the files from the first commit on, and writing the templates over them would

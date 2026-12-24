@@ -49,7 +49,8 @@ that it isn't yet, so ask there before you build it.
    ```
 
    It runs only the steps that your change can have broken, and ends by saying what ran, what was
-   skipped and why. This is the end of a real run, cut to four of its twelve steps:
+   skipped and why. This is the end of a real run on a change to the docs and
+   their site. It was asked for every step but `test-hack`, and is cut here to four of them:
 
    ```console
    make check: passed. 278 files changed since origin/main (db2a8f24a922); [...]
@@ -59,9 +60,9 @@ that it isn't yet, so ask there before you build it.
      test                ran      37s; 2 of 55 packages, those the change since origin/main [...]
    ```
 
-   For a change to the docs, also run `go run . check` in `docs/site`: it finds a broken link and a
-   page that [the menu](docs/site/README.md) lacks. [Writing style](docs/dev/writing.md) has the rules
-   for the text.
+   For a change to the docs, also run `./dev run go -C docs/site run . check`: it finds a broken link
+   and a page that [the menu](docs/site/README.md) lacks. [Writing
+   style](docs/dev/writing.md) has the rules for the text.
 6. **Open one small pull request to main per issue.** The template asks for `Closes #N`, what
    changed, the end of `make check`'s output and what you didn't test. A failed check or a skipped
    step goes in there too.

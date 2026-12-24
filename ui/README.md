@@ -18,7 +18,9 @@ npm run dev
 Open <http://localhost:5173/?demo=1>. You see a webshop with Units that are ready, waiting and failed.
 What you create there stays in the page's memory.
 
-With a Kind cluster, from the root of the repository:
+Against a cluster, run `kubectl proxy --port 8001` in one terminal and `npm run dev` in another. To try
+the buttons too, start the second with `UI_ACTIONS=service-account`; you then write with the rights of your
+kubeconfig. With a Kind cluster, from the root of the repository:
 
 - `make ui-dev` runs the same dev server on the cluster's data.
 - `make ui-serve` builds the page and serves it with `server.mjs` on <http://localhost:8080>.
@@ -32,7 +34,9 @@ With a Kind cluster, from the root of the repository:
 
 `npm run test:e2e` drives the built page in Chromium against a fake Kubernetes API. `make check` leaves it
 out and CI runs it, so run it yourself after a change to a page, the demo data or `server.mjs`. It needs
-Chromium once: `npx playwright install chromium-headless-shell`.
+Chromium once: `npx playwright install chromium-headless-shell`. On a Linux that lacks its libraries,
+`sudo npx playwright install-deps chromium` adds them; without root, the scripts fetch them where `apt-get`
+exists. `THOPUS_UI_SHOTS=<folder>` saves the pictures that these tests take.
 
 ## Where code goes
 
@@ -62,16 +66,16 @@ write from another site's page.
 **With actions off,** the default, it takes three: create a Problem in a namespace that holds a Project,
 add a prompt to one, and pause or resume one or its running Tasks.
 
-**With `ui.actions.enabled`** in the chart it takes these. _Tested_ means refused when the
-object, or that entry of it, changed since the page read it.
+**With `ui.actions.enabled`** in the chart it takes these. _Tested_ means refused when the object, or that
+entry of it, changed since the page read it.
 
 | Kind      | Request     | What it may set                                                                                                                                      |
 | --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Problem   | create      | its name and spec, nothing else                                                                                                                      |
 | Problem   | JSON patch  | one prompt, added at the end                                                                                                                         |
-| Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`, `releases` (tested)                                                                                  |
+| Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                          |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                  |
-| Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`, `publishReleases` (tested; may also be removed)                                 |
+| Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                      |
 | Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                          |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                 |
 | Unit      | merge patch | the annotation `factory.thopus.io/retry`, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                     |

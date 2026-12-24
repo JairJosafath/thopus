@@ -34,12 +34,13 @@ A Crew has at most 8 schedules. Each has these
 | `name` | What the schedule is called. The issue's title starts with it. |
 | `cron` | Minute, hour, day of month, month and day of week (0 or 7 is Sunday): numbers, ranges (`1-5`), steps (`*/15`) and lists (`8,17`). Names such as `MON` and macros such as `@daily` are refused. With both a day of month and a day of week set, either one is enough. |
 | `timeZone` | Such as `Europe/Amsterdam`. Without it, UTC. |
-| `goal` | The work, in plain words. Write it like [a good issue](../guides/write-issues.md): how far to go, and what to leave. |
+| `goal` | The work, in plain words: how far to go, and what to leave. It becomes the issue's text. thopus adds the checklist. |
 
 If your Crew is a file, put the schedule there. [This
 sample](../../config/samples/first-app/crew-schedule.yaml) is the same Crew.
-Applying a file removes what an earlier file set and this one leaves out, such as
-`approval` rules.
+It names no namespace, so apply it with `kubectl -n webshop apply -f`. Applying a
+file removes what an earlier file set and this one leaves out, such as `approval`
+rules.
 
 ## Take one your Standard proposes
 
@@ -49,7 +50,7 @@ thopus come `dependencies`, Mondays at 06:00 UTC, for units on `go-standard`,
 take it.
 
 The Crew's page in the UI lists the ones the Crew doesn't have. Type the time
-zone and press *Take*. From then on it is the Crew's own, to change like any
+zone and press *Take dependencies*. From then on it is the Crew's own, to change like any
 other. If the Crew already has a schedule of that name, the page shows where the
 two differ.
 

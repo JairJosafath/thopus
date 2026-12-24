@@ -11,6 +11,7 @@ browser comes with the chart; you add the rest here.
 - For an environment of your own, an image with its tools, pinned to a tag or a
   digest.
 - For a GPU machine, a Mac or phones on AWS, an AWS account.
+- For the samples that this page links, a clone of thopus at your release's tag.
 
 | The tests need | Use | You pay |
 | --- | --- | --- |
@@ -44,7 +45,8 @@ thopus-env run browser -- npx playwright test
 ```
 
 That sends the working tree, runs the command in the same folder, shows its output
-and brings back the files that the command made.
+and brings back the files that the command made. A program with a window runs under
+`xvfb-run -a`.
 
 To give one to every issue of an app, a Standard or a Framework lists it in
 `spec.testEnvironments`. An issue that asks by label for an environment the project
@@ -52,13 +54,15 @@ lacks waits, at no cost, until you add it. One that a Standard or a Framework as
 for is left out, and the run goes on.
 
 `limits.maxLeases` (2) is how many runs use it at once, and
-`limits.maxLeaseMinutes` (180) how long one may last. To turn the browser off, set the
-chart's `testEnvironments.browser.enabled=false`.
+`limits.maxLeaseMinutes` (180) how long one may last. To turn the browser off, [set the
+chart's](../install/upgrade.md#change-a-setting) `testEnvironments.browser.enabled` to
+`false`, and then delete the environment: the chart makes it no more, but doesn't delete it.
 
 ### Run CI jobs on the browser
 
 CI can use the same tools, for a repository on Gitea. Give the environment a runner
-with the chart, with the version you run in `VERSION`. If you keep a values file, or
+with the chart, with [the version that is installed](models.md#what-you-need) in `VERSION`.
+`--reuse-values` is only for a change at that same version. If you keep a values file, or
 installed with `install.sh`, put the setting [in the
 file](../install/upgrade.md#change-a-setting) instead, or your next upgrade drops it:
 
@@ -67,8 +71,8 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
   -n thopus-system --reuse-values --set testEnvironments.browser.ci.size=1
 ```
 
-Then name its label in the workflow. An environment of your own takes
-`ci: {size: 1}` in its `spec`, at most 8:
+`size` is how many runners wait for a job, at most 8. An environment of your own takes
+`ci: {size: 1}` in its `spec`. Then name its label in the workflow:
 
 ```yaml
 jobs:
@@ -106,7 +110,8 @@ kubectl apply -f docs-tools.yaml
 
 A device of a node comes through your cluster's device plugin. `local.devices`,
 `runtimeClassName`, `nodeSelector` and `tolerations` take your cluster's own names.
-Two samples use images that come with each release:
+Two samples use images that come with each release. Put your version in the `image`, and
+apply the file with `kubectl -n webshop apply -f`:
 
 | Sample | It needs | The agent runs |
 | --- | --- | --- |
@@ -133,8 +138,8 @@ This is demo data. While a run uses an environment, its status lists the lease:
 kubectl -n webshop get testenvironment browser -o yaml
 ```
 
-To undo it, delete the TestEnvironment, and take the `env/` label off open issues.
-Without the first, they get the environment. Without the second, they wait for it.
+To undo it, take the `env/` label off open issues, and delete the TestEnvironment. An
+issue that keeps the label waits for it.
 
 ## When it doesn't work
 
@@ -142,7 +147,7 @@ Without the first, they get the environment. Without the second, they wait for i
 | --- | --- |
 | `ImageNotPinned` | Name a tag other than `latest`, or a digest. |
 | `FenceMissing` | The project's NetworkPolicy for environments isn't there yet. The operator makes it. If this stays, read the operator's log. |
-| `CredentialsInvalid` | The condition `CredentialsValid` says what is wrong with the AWS key: the Secret is missing or lacks a key, AWS refuses it, or it is of another account than the one you named. |
+| `CredentialsInvalid` | The condition `CredentialsValid` says what is wrong with the AWS key: the Secret is missing or lacks a key, AWS refuses it or can't be reached, or it is of another account than the one you named. |
 
 A Task that waits for an environment has the reason `WaitingForEnvironment`. Its
 message starts with why: `NotInProject`, `AllLeased` (all are in use), `OverBudget`
@@ -163,8 +168,8 @@ your tools.
 1. Store the key in a Secret that only the operator reads:
 
    ```bash
-   read -rp 'Access key ID: ' KEY_ID
-   read -rsp 'Secret access key: ' KEY; echo
+   printf 'Access key ID: '; read -r KEY_ID
+   printf 'Secret access key: '; read -rs KEY; echo
    kubectl -n webshop create secret generic gpu-aws \
      --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
    unset KEY_ID KEY
@@ -230,14 +235,17 @@ down at `maxLeaseMinutes`.
 
 **What it costs.** Each lease costs the instance type's on-demand Linux price for the
 time it is held, a minute at least. The status shows what today's leases cost. Past
-`budgetUSDPerDay` no lease starts that UTC day; it is then under *Decisions* in the UI.
-The leases held finish their run.
+`budgetUSDPerDay` no lease starts that UTC day, and the leases held finish their run. For an
+app with [autopilot](autopilot.md), the Task that waits is then under *Decisions* in the UI.
 
 **What it downloads.** `thopus-env`, from the release on GitHub, checked against its
 `SHA256SUMS`. If the subnet can't reach GitHub, set the chart's
 `testEnvironments.toolsURL` to an address of your own.
 
-Deleting the TestEnvironment ends its machines and deletes its security group.
+Deleting the TestEnvironment ends its machines and deletes its security group. **Delete the
+Secret only after it is gone.** Without the key the operator can end nothing: a machine then
+runs until `maxLeaseMinutes`, and a Mac's host stays, and is billed, until you release it in
+AWS.
 
 ## Lease a Mac on AWS
 
@@ -324,7 +332,7 @@ machine gets a runner credential that is good for that one job, and ends with it
 The machine reaches Gitea from the internet, so Gitea needs a public `https://` address on
 port 443. The chart sets it from `gitea.externalURL` ([give Gitea an
 address](../operate/gitea.md)). On a GitProvider of your own that has its runners in
-`ci.giteaActions`, set it yourself:
+`ci.giteaActions`, here named `gitea`, set it yourself:
 
 ```bash
 kubectl -n webshop patch gitprovider gitea --type merge \

@@ -1,8 +1,9 @@
 # Choose when CI runs the full check
 
 Every repository that thopus makes has a `make check`: its linter, its type
-checks and its tests. Normally CI runs all of it on every change. When that is
-slow and changes come often, a Unit (one app or service) can run a light check
+checks and its tests. Normally CI runs all of it on every change, except one that
+touches only the changelog, `docs/` or pictures. When that is slow and changes
+come often, a Unit (one app or service) can run a light check
 on each change and the full one once before each release.
 
 ## What you need
@@ -63,8 +64,9 @@ vX.Y.Z` in that release. Once its fix is merged, the release goes round again.
 > If you tag releases by hand, run the full check yourself first. Nothing else
 > does.
 
-In a clone, replace `COMMIT` with the commit to release and `v1.4.0` with your
-version:
+Only the operator's account, or an administrator of the repository, may push a
+release tag. On the chart's Gitea that is `c4admin`. In a clone, replace `COMMIT`
+with the commit to release and `v1.4.0` with your version:
 
 ```bash
 git push origin COMMIT:refs/heads/release-check/v1.4.0
@@ -84,7 +86,8 @@ folder before the version in both names: `release-check/orders-cli/v1.4.0` and
 
 ## When it doesn't work
 
-`ChecksApplied` is False, and CI keeps its old way. The reason says why:
+`ChecksApplied` is False, and CI keeps its old way. For `NoLightCheck` and
+`ChecksLeftOut`, the condition `StandardUpdated` is False too. The reason says why:
 
 | Reason | What it means | What to do |
 | --- | --- | --- |

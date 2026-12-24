@@ -8,11 +8,17 @@ that you host.
 ## What you need
 
 - A factory that runs, with [a model credential](../install/credentials.md).
-- For a chart setting, the version you run in `VERSION`, and the values you
-  installed with. The commands here use `--reuse-values`. If you keep a values file,
-  or installed with `install.sh`, put the setting in the file and
-  [apply it](../install/upgrade.md#change-a-setting): your next upgrade from the
-  file drops what only the command set.
+- For a chart setting, `helm` and `jq`, and the version that is installed in `VERSION`:
+
+  ```bash
+  VERSION=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
+  ```
+
+  The commands here use `--reuse-values`, which is right only for a change at that same
+  version, not for an upgrade. If you keep a values file, or installed with
+  `install.sh`, put the setting in the file and [apply
+  it](../install/upgrade.md#change-a-setting) instead: your next upgrade from the file
+  drops what only the command set.
 - For another provider, its API key.
 
 | You want | Do this |
@@ -35,7 +41,8 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
 
 The keys are `agents.planner.model`, `agents.designer.model`,
 `agents.implementer.model` and `agents.reviewer.model`. The chart refuses a Fable
-model.
+model. `kubectl -n webshop get agents` then shows the new one under `MODEL`, and a Task
+that is under way takes it from its next run.
 
 > [!TIP]
 > Let the reviewer run a model at least as strong as the implementer's. It is what
@@ -45,8 +52,8 @@ model.
 
 Make a second Agent, and have the Crew send it the issues with a label.
 
-1. Write an implementer on a stronger model. Put the version you run in place of
-   `VERSION`:
+1. Write an implementer on a stronger model. Put the version that is installed in
+   place of `VERSION`:
 
    ```yaml {filename="implementer-strong.yaml"}
    apiVersion: factory.thopus.io/v1beta1
@@ -90,7 +97,7 @@ These fields of an Agent also change what a run costs:
 | --- | --- | --- |
 | `approach` | `default` | `lean` gives the model only the tools of its role, for a smaller prompt. Not for `codex`. |
 | `maxRounds` | 3, at most 10 | How many rounds a change gets before the Task fails |
-| `sessionTokenLimit` | 130000 | How large a session grows before a fresh one takes over, at most three times in a run |
+| `sessionTokenLimit` | 130000 | How large a session grows before a fresh one takes over, three times at most |
 | `timeoutMinutes` | 45, at most 240 | How long one run may take |
 
 ## Where the keys are
@@ -120,7 +127,7 @@ next to Claude Code.
 1. Add your OpenAI key to the shared Secret:
 
    ```bash
-   read -rs -p 'OpenAI key: ' OPENAI_KEY; echo
+   printf 'OpenAI key: '; read -rs OPENAI_KEY; echo
    [ -n "$OPENAI_KEY" ] && kubectl -n thopus-system patch secret claude-credentials --type merge \
      -p "{\"data\":{\"OPENAI_API_KEY\":\"$(printf '%s' "$OPENAI_KEY" | base64 | tr -d '\n')\"}}"
    unset OPENAI_KEY
@@ -194,7 +201,8 @@ your cluster's network policies let the namespace `thopus-system` reach the serv
 
 Use `harness: codex` for a server that speaks OpenAI's Responses API, and
 `harness: claude-code` for one that speaks Anthropic's API, such as LiteLLM in front
-of a model. `upstream` works only with the shared Secret.
+of a model. The two add their own path to `url`: for Codex it ends in `/v1`, as above,
+and for Claude Code it doesn't. `upstream` works only with the shared Secret.
 
 There is no Gemini harness. The proxy knows Gemini's address, but neither harness
 speaks its API.
@@ -229,8 +237,9 @@ Agents, and *Cost & performance* compares the models by what merged.
 
 ## When it doesn't work
 
-When the Task says that the agent is unavailable, it waits and tries again by itself.
-When a run fails at once, its message has the server's answer:
+The Task's message has what the server answered. On a refused key, a limit or a `5xx`
+the Task usually waits with the reason `AgentUnavailable`, and tries again after 15
+minutes or at the time that the server gave. On another error the run fails.
 
 | The answer | What to do |
 | --- | --- |

@@ -77,8 +77,7 @@ address as `externalURL`.
 
 1. `https://git.example.com` opens Gitea, and the clone address on a repository's
    page begins with it.
-2. A repository's link in the UI goes there, and the note about the port-forward
-   is gone.
+2. A repository's link in the UI goes there.
 3. Run a CI job and see it pass, for example by pushing a commit to a branch
    with a pull request. This shows that the jobs reach the address.
 

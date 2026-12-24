@@ -60,8 +60,8 @@ One Secret with both tokens, in the project's namespace. No agent and no CI job 
 them:
 
 ```bash
-read -rsp 'Bot token (xoxb-): ' BOT_TOKEN; echo
-read -rsp 'App token (xapp-): ' APP_TOKEN; echo
+printf 'Bot token (xoxb-): '; read -rs BOT_TOKEN; echo
+printf 'App token (xapp-): '; read -rs APP_TOKEN; echo
 printf 'botToken=%s\nappToken=%s\n' "$BOT_TOKEN" "$APP_TOKEN" |
   kubectl -n webshop create secret generic slack-bot --from-env-file=/dev/stdin
 unset BOT_TOKEN APP_TOKEN
@@ -74,9 +74,10 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
   -n thopus-system --reuse-values --set chat.enabled=true
 ```
 
-If you keep a settings file, or installed with `install.sh`, put this setting in the file
-and [apply it](install/upgrade.md#change-a-setting) instead, or your next upgrade from
-the file drops it. For GovSlack, set `chat.slack.apiURL` to its address too.
+This is for a change at the installed version. If you keep a settings file, or installed
+with `install.sh`, put this setting in the file and
+[apply it](install/upgrade.md#change-a-setting) instead, or your next upgrade from the file
+drops it. For GovSlack, set `chat.slack.apiURL` to its address too.
 
 ## 4. Make the project's Chat
 
@@ -149,7 +150,7 @@ kubectl -n webshop get chat webshop \
 | Reason | What to do |
 | --- | --- |
 | `SecretMissing`, `SecretIncomplete` | Make the Secret with both keys, `botToken` and `appToken`. |
-| `ScopeMissing` | Add the scope that the message names to *Bot Token Scopes*, and install the app again. |
+| `ScopeMissing` | Add the scope that the message names to *Bot Token Scopes*, and install the app again. thopus sees it within a minute. |
 | `CredentialRefused` | Slack refused `botToken`. Copy it again, or install the app again. |
 | `Unreachable` | Slack couldn't be reached, or failed. Check what may leave the cluster. thopus tries again. |
 | `AliasTaken` | A channel of that name exists, and the bot isn't in it. Invite the bot, rename the other channel, or make the Chat again with another `aliasPrefix`. |

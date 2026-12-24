@@ -2,7 +2,7 @@
 
 thopus runs on your own Kubernetes cluster and merges by itself what its
 reviewer approved. Warp Factories is a hosted service that opens pull requests
-and leaves the merge to you. A coding agent on its own, such as GitHub's Copilot
+and by default leaves the merge to you. A coding agent on its own, such as GitHub's Copilot
 cloud agent, does the tasks you hand it, in repositories you have. All three turn
 an issue into a pull request.
 
@@ -13,7 +13,7 @@ others, linked at each claim. We have not used Warp Factories.
 
 **Choose thopus when**
 
-- the agents, the Git host and the model key must be on machines you run;
+- the agents, the Git host and the model key must all be on machines you run;
 - you start new software, and want several apps built from the same templates and
   kept to the same rules;
 - you want small changes to merge without you, with rules for those that may not;
@@ -43,17 +43,17 @@ run only against imitations: see [Where thopus is behind](#where-thopus-is-behin
 
 | | thopus | Warp Factories | Copilot cloud agent |
 | --- | --- | --- | --- |
-| Where agents run | Pods on [your cluster](concepts/where-it-runs.md) | [Warp's machines; your own on Enterprise](https://docs.warp.dev/factories/self-hosting/) | [GitHub's sandboxes, or GitHub Actions](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Where agents run | Pods on [your cluster](concepts/where-it-runs.md) | [Warp's machines; your own on Enterprise](https://docs.warp.dev/factories/self-hosting/) | [GitHub's sandboxes, or GitHub Actions, also on runners of your own](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
 | Who runs the control plane | You | [Warp, also when you host the agents](https://docs.warp.dev/factories/self-hosting/) | GitHub |
-| Who merges | thopus, after CI and a reviewer; [a person where you say so](getting-started/approvals.md) | [Your team](https://docs.warp.dev/factories/how-factories-work/#where-your-team-stays-in-charge) | [A person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
+| Who merges | thopus, after CI and a reviewer; [a person where you say so](getting-started/approvals.md) | [Your team, by default](https://docs.warp.dev/factories/how-factories-work/#where-your-team-stays-in-charge) | [A person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
 | Who reviews | A second agent that didn't write the change | [The same worker by default, or a separate one](https://docs.warp.dev/factories/factory-agents/#review) | [Copilot code review, then a person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
 | Git host | Its own Gitea, [GitHub or GitLab](guides/git-hosts.md) | [GitHub, GitLab.com, Azure DevOps](https://docs.warp.dev/factories/connect-your-factory/); [others for access only](https://docs.warp.dev/factories/code-forges/other-code-forges/) | [GitHub only](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
-| New software | [Plans it from an idea](getting-started/problems.md) and makes the repositories | [Works on repositories you connect](https://docs.warp.dev/factories/quickstart/) | [Works in a repository](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
-| Shared rules | [Standards](concepts/scaffolding.md#standards-keep-following), updated in every app by pull request | [Shared components and skills](https://docs.warp.dev/factories/shared-components/) | [Custom instructions, agents and skills](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
-| Agent programs | Claude Code; [Codex as an experiment](guides/models.md#codex-instead-of-claude-code-experimental) | [Warp Agent, Claude Code, Codex, Pi](https://docs.warp.dev/factories/harnesses/) | Copilot |
+| New software | [Plans it from an idea](getting-started/problems.md) and makes the repositories | [Works on repositories you connect](https://docs.warp.dev/factories/quickstart/) | [Works in repositories you have](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Shared rules | [Standards](concepts/scaffolding.md#standards-keep-following), updated in every app by pull request | [Shared components from Warp; your own on Enterprise](https://docs.warp.dev/factories/shared-components/) | [Custom instructions, agents and skills](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Agent programs | Claude Code; [Codex as an experiment](guides/models.md#codex-instead-of-claude-code-experimental) | [Warp Agent; Claude Code, Codex and Pi from the Scale plan](https://docs.warp.dev/factories/harnesses/) | Copilot |
 | Model key | [Outside the sandbox](concepts/fence.md#what-an-agent-can-read), unless you give an Agent its own | [Outside for the Warp Agent, inside for the others](https://docs.warp.dev/factories/security/) | No key of yours: part of the plan |
-| Agents' network | Any public HTTPS site, no private address | [Limits you write in the factory's definition](https://docs.warp.dev/factories/security/#network-controls) | [A firewall with a list of allowed sites](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall) |
-| Work comes from | Issues, [GitHub, Linear, Jira](getting-started/requests.md), Slack, Matrix, [alerts](alerts.md), schedules | [Slack, Teams, GitHub, GitLab, Azure DevOps, Linear, Jira, webhooks, schedules](https://docs.warp.dev/factories/connect-your-factory/) | [Issues, chat, schedules, repository events](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Agents' network | [Any public HTTPS site; the usual private ranges are closed](concepts/fence.md#what-an-agent-can-reach) | [Limits you write in the factory's definition](https://docs.warp.dev/factories/security/#network-controls) | [A firewall with a list of allowed sites](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-the-firewall) |
+| Work comes from | Issues, [GitHub, Linear, Jira](getting-started/requests.md), Slack, Matrix, [alerts](alerts.md), schedules | [Slack, Teams, GitHub, GitLab, Azure DevOps, Linear, Jira, webhooks, schedules](https://docs.warp.dev/factories/connect-your-factory/) | [Issues, chat, schedules, repository events, Slack, Teams](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
 | Releases and deploys | [Ships each release](concepts/releases.md) to GitHub, GitLab, AWS or Argo CD | Not in the [default stages](https://docs.warp.dev/factories/how-factories-work/#stages) | Not part of it |
 | Comparing setups | [Benchmarks and Scorers](guides/benchmarks.md) | [Benchmarks and Scorers](https://docs.warp.dev/factories/measure-and-improve/) | Not checked |
 | First run | [One command](getting-started/quickstart.md) and Docker; no key for the demo | [Sign in, connect repositories, send a request](https://docs.warp.dev/factories/quickstart/) | Ask it from the repository on GitHub; [every plan has it](https://docs.github.com/en/copilot/get-started/plans) |

@@ -21,7 +21,10 @@ This is demo data, with names of its own. Yours has the Agents below.
 
 ## The Agents that come with thopus
 
-The chart makes these in each of its projects:
+The chart makes these in each of its projects, unless you turned off its Gitea or
+its Agents (`gitea.enabled` or `agents.enabled`). Then you write your own, as in
+[Send some issues to another
+Agent](../guides/models.md#send-some-issues-to-another-agent).
 
 | Agent | Its job | Model | One run takes at most |
 | --- | --- | --- | --- |
@@ -39,8 +42,8 @@ The jobs *triager*, *spec writer* and *verifier* have no Agent of their own. A C
 names one of these for them, such as `triager: {name: reviewer}`:
 [configure a Crew](../guides/crew.md#let-agents-sort-and-prepare-the-issues).
 
-Don't edit these five with `kubectl`. The next upgrade sets them back. Change
-their model with [a chart setting](../guides/models.md#set-the-charts-models), or
+Don't edit these five with `kubectl`. The next upgrade sets their image, model, time
+and tries back. Change the model with [a chart setting](../guides/models.md#set-the-charts-models), or
 make an Agent of your own beside them.
 
 ## Which programs and providers work
@@ -88,7 +91,7 @@ one, and a run borrows it for as long as it lasts.
 | an NVIDIA GPU | [Lease a GPU machine on AWS](../guides/test-environments.md#lease-a-gpu-machine-on-aws) |
 | macOS | [Lease a Mac on AWS](../guides/test-environments.md#lease-a-mac-on-aws) |
 | real phones | [Run an app's tests on real phones](../guides/test-environments.md#run-an-apps-tests-on-real-phones) |
-| other tools, on your own nodes | [Add an environment of your own](../guides/test-environments.md#add-an-environment-of-your-own) |
+| an Android emulator, or tools of your own, on your nodes | [Add an environment of your own](../guides/test-environments.md#add-an-environment-of-your-own) |
 
 Each of the AWS sections lists the calls that its key must be allowed to make. A CI
 job can [run on a leased machine](../guides/test-environments.md#run-ci-jobs-on-a-leased-machine)

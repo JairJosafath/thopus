@@ -18,12 +18,14 @@ package site
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	_ "image/gif" // the formats that size reads
 	_ "image/jpeg"
 	_ "image/png"
 	"io/fs"
 	"net/url"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -45,26 +47,50 @@ type picture struct {
 // pictures writes the images of version v into its workspace, and returns them
 // by their names.
 func (b *builder) pictures(v *version, work string) (map[string]picture, error) {
-	address := func(name string) string {
-		return (&url.URL{Path: b.url(v, nil) + imageURL(name)}).String()
-	}
 	all := map[string]picture{}
 	for name := range v.pages.Images {
-		data, err := fs.ReadFile(v.tree, name)
+		p, err := b.picture(v, work, v.tree, name, imageURL(name))
 		if err != nil {
 			return nil, err
 		}
-		p := picture{Src: address(name)}
-		if dark := content.Dark(name); v.pages.Images[dark] {
-			p.Dark = address(dark)
-		}
-		p.Width, p.Height = size(data)
 		all[name] = p
-		if err := write(filepath.Join(work, "static", imageURL(name)), data); err != nil {
-			return nil, err
-		}
 	}
 	return all, nil
+}
+
+// landingPicture is the first page's picture for version v, nil when there is
+// none. The words of that page are the checkout's for every version, so its
+// picture is too, at an address of its own: the version's guides may show what
+// the file was then.
+func (b *builder) landingPicture(v *version, work string) (*picture, error) {
+	name := b.landing.Picture.Source
+	p, err := b.picture(v, work, b.checkout, name, "landing/"+path.Base(name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return &p, err
+}
+
+// picture writes the image name of files, and the one for the dark theme that
+// stands beside it, into the workspace of version v, for the address to.
+func (b *builder) picture(v *version, work string, files fs.FS, name, to string) (picture, error) {
+	put := func(name, to string) (data []byte, address string, err error) {
+		if data, err = fs.ReadFile(files, name); err != nil {
+			return nil, "", err
+		}
+		address = (&url.URL{Path: b.url(v, nil) + to}).String()
+		return data, address, write(filepath.Join(work, "static", to), data)
+	}
+	data, address, err := put(name, to)
+	if err != nil {
+		return picture{}, err
+	}
+	p := picture{Src: address}
+	p.Width, p.Height = size(data)
+	if _, p.Dark, err = put(content.Dark(name), content.Dark(to)); errors.Is(err, fs.ErrNotExist) {
+		err = nil
+	}
+	return p, err
 }
 
 var svgSize = regexp.MustCompile(`<svg\b[^>]*?\swidth="(\d+)"[^>]*?\sheight="(\d+)"`)

@@ -16,7 +16,7 @@ to the one setting that changes it.
 
 Open the pull request of the issue that went wrong. The implementer's summary
 says how it read each acceptance criterion, and the review says what was missing.
-Then ask the Task (the work on one issue) how each round ended:
+Then ask the Task (the work on one issue), here the one for issue 7, how it went:
 
 ```bash
 kubectl -n webshop get task orders-cli-7 \
@@ -53,7 +53,8 @@ What you write reaches different agents, so choose the place by who has to know:
 
 In a repository that Units share, these files are in each Unit's folder. Agents
 can't change `AGENTS.md` or `docs/agents/`: you do that, with a pull request of
-your own. They come from the Unit's Standard, and its updates
+your own. Merging it takes the operator's account or an administrator of the
+repository. They come from the Unit's Standard, and its updates
 [keep your change](../concepts/scaffolding.md#standards-keep-following) where the
 two don't touch the same lines. For a rule that holds in every repository, use a
 Standard of your own.
@@ -82,7 +83,8 @@ set `"verifier":null`.
    that you made yourself before.
 2. Write their criteria first, and don't touch them after.
 3. Change one thing: a rule, a model or a setting.
-4. Run them again, and compare the rounds, the time and the reviewer's remarks.
+4. File issues of the same kind and size, and compare the rounds, the time and
+   the reviewer's remarks. An issue that merged isn't built again.
 
 One good run proves little: the same agent can fail the same issue tomorrow. A
 Benchmark does these steps for Agents, with repetitions, a budget and nothing

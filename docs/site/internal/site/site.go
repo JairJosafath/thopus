@@ -85,6 +85,7 @@ type builder struct {
 	Options
 	set      settings.Settings
 	landing  landing
+	checkout *repo.Tree // next's files, which the landing page's picture is one of
 	hugo     string
 	origin   string // https://host
 	base     string // /thopus/
@@ -181,6 +182,7 @@ func (b *builder) prepare() error {
 	if err != nil {
 		return err
 	}
+	b.checkout = next
 	mainNav, err := nav.Read(next, true)
 	if err != nil {
 		return err
@@ -359,7 +361,11 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if v.Tag != "" && v.Folder != versions.Latest {
 		release = b.set.GitHub + "/releases/download/" + v.Tag
 	}
-	landing, body := b.landing.forVersion(v.pages, release)
+	shown, err := b.landingPicture(v, work)
+	if err != nil {
+		return nil, err
+	}
+	landing, body := b.landing.forVersion(v.pages, release, shown)
 	front := b.front(v, nil)
 	front["title"], front["description"] = b.landing.Title, b.landing.Lead
 	front["twin"] = b.twin(v, b.landing.Title, "", body)

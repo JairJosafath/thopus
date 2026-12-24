@@ -27,6 +27,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -89,7 +90,7 @@ func newRepository(t *testing.T) repository {
 	}
 	r.write(nav.Dir+"/10-first.yaml", list)
 	r.write(page.Picture.Source, "<svg xmlns='http://www.w3.org/2000/svg'/>")
-	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages:\n  - group: Some\n    pages:\n      - {source: docs/guide.md, menu: Guide}\n  - source: docs/linked.md\n")
+	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages:\n  - group: Some\n    pages:\n      - {source: docs/guide.md, menu: Guide}\n      - source: docs/linked.md\n")
 	r.write(nav.Dir+"/30-reference.yaml", "title: Reference\npages:\n  - generated: values\n")
 	r.write("docs/linked.md", "# Linked & more\n\nText.\n\n## Part two\n")
 	r.write("docs/design.md", "# Design\n\n## The fence\n")
@@ -504,13 +505,57 @@ In ![a line](images/one.svg).
 		`<figure class=picture><a href=`+files+`my%20shot.png class=only-light><img src=`+files+`my%20shot.png alt="A & B" class=only-light width=4 height=3 loading=lazy></a>`+
 			`<a href=`+files+`my%20shot-dark.png class=only-dark><img src=`+files+`my%20shot-dark.png alt="A & B" class=only-dark width=4 height=3 loading=lazy></a>`+
 			`<figcaption>What it 'shows'</figcaption></figure>`,
-		`<figure class=picture><a href=`+files+`one.svg><img src=`+files+`one.svg alt=One width=80 height=60 loading=lazy></a></figure>`,
-		`In <img src=`+files+`one.svg alt="a line" width=80 height=60 loading=lazy>.`,
+		`<figure class=picture><a href=`+files+`one.svg><img src=`+files+`one.svg alt=One class=drawing width=80 height=60 loading=lazy></a></figure>`,
+		`In <img src=`+files+`one.svg alt="a line" class=drawing width=80 height=60 loading=lazy>.`,
 		`<a href=/thopus/next/guides/guide/><img src=`+files+`my%20shot.png alt=Linked class=only-light width=4 height=3 loading=lazy><img `,
 	)
 	file(t, out, "next/files/docs/images/my shot-dark.png")
 	wantAll(t, "the first page", file(t, out, "next/index.html"), "class=only-dark width=80 height=60")
 	wantAll(t, "its Markdown", file(t, out, "next/guides/linked/index.md"), `"What it 'shows'")`)
+}
+
+// The words of the first page are the checkout's for every version, and so is
+// its picture. A guide of a version shows the picture that the version had.
+func TestLandingPicture(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	page, err := readLanding(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="60"/>`
+	source := page.Picture.Source
+	if err := os.Remove(filepath.Join(r.dir, source)); err != nil {
+		t.Fatal(err)
+	}
+	r.release("v0.33.0")
+	r.write(source, fmt.Sprintf(svg, 70))
+	r.write("docs/linked.md", "# Linked & more\n\n![Then](/"+source+")\n\n## Part two\n")
+	r.release("v0.34.0")
+	r.write(source, fmt.Sprintf(svg, 80))
+	r.write(content.Dark(source), fmt.Sprintf(svg, 80))
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	light, dark := "landing/"+path.Base(source), "landing/"+path.Base(content.Dark(source))
+	for _, folder := range []string{"next", "latest", "v0.33"} {
+		home := "/thopus/" + folder + "/"
+		wantAll(t, "the first page of "+folder, file(t, out, folder+"/index.html"),
+			"src="+home+light, "src="+home+dark, "class=only-dark width=80 height=60")
+		wantAll(t, "the picture of "+folder, file(t, out, folder+"/"+light), `width="80"`)
+		file(t, out, folder+"/"+dark)
+	}
+	wantAll(t, "a guide of v0.34", file(t, out, "latest/guides/linked/index.html"), "src=/thopus/latest/files/"+source, "width=70 height=60")
+
+	if err := os.Remove(filepath.Join(r.dir, source)); err != nil {
+		t.Fatal(err)
+	}
+	_, log, err = r.build(versions.Next)
+	if !errors.Is(err, ErrProblems) {
+		t.Errorf("a first page without its picture gives %v", err)
+	}
+	wantAll(t, "the log", log, "docs/site/landing.yaml: "+source+" does not exist")
 }
 
 // A guide of next is one click from GitHub's editor. A generated page, a list

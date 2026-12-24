@@ -55,7 +55,7 @@ Say which release you run, what you did, what you saw and what you expected.
 
 - thopus is open source, and answers come from its maintainers and the people
   who use it. There is no promised time for an answer to an issue. A security
-  report gets one within 3 business days.
+  report is acknowledged within 3 business days.
 - Only the newest release gets fixes. If yours is older,
   [upgrade](../install/upgrade.md) and look whether the problem is still there.
 - thopus has no 1.0 release yet, so a new version can change how things work. The

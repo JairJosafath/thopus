@@ -1,7 +1,7 @@
 # Instructions for the agent that sets up thopus
 
-A person asked you to set up thopus for them. Read this whole
-page before you run anything. It installs one release:
+Set up thopus for the person who asked. Read this whole page before you run
+anything. It installs one release:
 
 ```bash
 VERSION=0.33.2
@@ -111,8 +111,8 @@ missing and `pgrep -f 'quickstart[.]sh'` finds nothing, it was killed: ask, run
 `--down`, and start again. Never start a second one while the first runs.
 
 If the code is not 0, show `tail -n 20 quickstart.log` and the output of
-`bash quickstart.sh --status`, and stop. Once the cause is fixed, run the same
-command again: it goes on with the cluster it made.
+`bash quickstart.sh --status`, and stop. Once the cause is fixed, the same
+command goes on with the cluster it made.
 
 ## 5. Prove it
 
@@ -141,6 +141,7 @@ Tell the person:
   through you, with any names and port you set. It asks for a Claude token or an
   Anthropic API key and spends from that account:
   `cd FOLDER && THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key`
+  On v0.33.2 or older, step 2 of *Read next* comes first.
 - **Remove it:** `bash quickstart.sh --down` in that folder, with any names you
   set in front: without them it deletes `thopus-quickstart`. It deletes the
   cluster and every repository in it without asking.
@@ -210,4 +211,4 @@ Check the pods as in step 5. Report as in step 6, but:
   data may go (after the uninstall it can hang); then
   `helm --kube-context "$CONTEXT" uninstall thopus -n thopus-system`. This keeps
   the namespaces `gitea` (every repository) and `thopus-system` (any token), the
-  CRDs and Agent Sandbox. Ask before each.
+  CRDs and Agent Sandbox.

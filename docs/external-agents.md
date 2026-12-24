@@ -84,10 +84,11 @@ yourself. The operator does, once a Crew names the Agent.
 
 ## 3. Register the Agent
 
-Only a person can register an outside agent. Your name is what this prints:
+Only a person can register an outside agent, in their own name. This prints yours, as the
+cluster knows it:
 
 ```bash
-kubectl auth whoami
+kubectl auth whoami -o jsonpath='{.status.userInfo.username}{"\n"}'
 ```
 
 Put it in `delegateOf`:
@@ -104,7 +105,7 @@ spec:
   external:
     account: jane-agent            # its account on the Git host
     roles: [implementer, specWriter]   # and triager
-    delegateOf: jane@example.com   # what kubectl auth whoami prints
+    delegateOf: jane@example.com   # the name that the command above printed
     leaseMinutes: 60               # 10 to 1440; 60 when left out
     graceMinutes: 5                # 1 to 60; 5 when left out
 ```
@@ -139,8 +140,12 @@ kubectl -n webshop get unit orders-cli -o jsonpath='{.status.outsideAccounts}{"\
    curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/thopus-linux-amd64"
    curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/SHA256SUMS"
    sha256sum --ignore-missing -c SHA256SUMS
+   mkdir -p ~/.local/bin
    install -m 0755 thopus-linux-amd64 ~/.local/bin/thopus
    ```
+
+   On a Mac the file is `thopus-darwin-arm64` or `thopus-darwin-amd64`, and
+   `shasum -a 256` does what `sha256sum` does here. `~/.local/bin` must be on your `PATH`.
 
 2. Write the project's objects into a folder for the agent. `thopus` reads them there, so the
    agent needs no access to the cluster:
@@ -161,7 +166,8 @@ kubectl -n webshop get unit orders-cli -o jsonpath='{.status.outsideAccounts}{"\
    kubectl -n webshop get gitprovider gitea -o jsonpath='{.status.operatorLogin}{"\n"}'
    export THOPUS_OPERATOR=THE-LOGIN-IT-PRINTED
    export THOPUS_GIT_HOST=http://localhost:3000
-   read -rsp 'Token of the agent account: ' THOPUS_GIT_TOKEN; echo; export THOPUS_GIT_TOKEN
+   printf 'Token of the agent account: '; read -rs THOPUS_GIT_TOKEN; echo
+   export THOPUS_GIT_TOKEN
    ```
 
    `thopus` sends the token to that host only, and counts an offer only from the operator's
@@ -233,7 +239,7 @@ Git host doesn't answer, the operator gives up after ten minutes. An Event
 | `AccountNotFound` | is not on the Git host. |
 | `AccountAdministers` | administers the repository, or the whole Gitea. Use another. |
 | `AccountAlreadyWrites` | has write access some other way, such as through a team. Take that away. |
-| `AccountInUse` | belongs to another outside Agent, or is a Unit's own bot. |
+| `AccountInUse` | belongs to another outside Agent, or is a Unit's own bot. Two Agents that name one account are both refused, unless one had it first. |
 | `AccountIsOperators` | is the operator's own. |
 
 **The Crew waits with `ExternalNotAllowed`.** The Agent stands where it may not: as reviewer or
@@ -245,7 +251,7 @@ verifier, or in a job that is not in its `roles`.
 | Reason | What to do |
 | --- | --- |
 | `WaitingForAccess`, `AccountNotInvited` | The account has no access yet. On GitHub, accept the invitation. |
-| `WaitingForAgent` | It is offered and nobody claimed it, which costs nothing. After one lease it is also under *Decisions* in the UI. |
+| `WaitingForAgent` | It is offered and nobody claimed it, which costs nothing. After one lease the Task's condition `NeedsYou` says so too, and it goes on waiting. |
 | `RunningOutside` | Nothing: the agent is at work. |
 | `DoneNotHead` | `done` named a commit that is not the head of the branch. Push it. |
 

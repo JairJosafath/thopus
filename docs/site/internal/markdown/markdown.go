@@ -157,20 +157,25 @@ func Headings(src []byte) []Heading {
 	return found
 }
 
-// Link is a link inside the repository, and its line.
+// Link is a link as it is written, and its line.
 type Link struct {
 	Line int
 	Dest string
 }
 
-// Links lists the links of a text to files of the repository.
+// Links lists the links of a text. One to a file of the repository is decoded.
 func Links(src []byte) []Link {
 	var found []Link
 	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
-		if link, ok := n.(*ast.Link); ok {
-			if dest, ok := local(link.Destination); ok {
-				found = append(found, Link{lineOf(src, link.Pos()), dest})
+		switch link := n.(type) {
+		case *ast.Link:
+			dest, ok := local(link.Destination)
+			if !ok {
+				dest = string(link.Destination)
 			}
+			found = append(found, Link{lineOf(src, link.Pos()), dest})
+		case *ast.AutoLink:
+			found = append(found, Link{lineOf(src, link.Pos()), string(link.URL(src))})
 		}
 	})
 	return found

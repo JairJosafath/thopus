@@ -105,7 +105,8 @@ requests.
 ## Answer a request
 
 In the UI, a waiting request is in *Decisions*, under the filter *Requests*, and in
-the box *Needs you* on the app's own page. With the UI's actions on, press *Accept* or *Decline*.
+the box *Needs you* on the app's own page. With the UI's actions on, press *Accept*
+or *Decline*.
 
 With `kubectl`, add the item's number to `accepted` or `declined`, beside `mode`:
 on the entry's `requests` for GitHub, on the source for Linear and Jira. A number
@@ -143,9 +144,9 @@ kubectl -n webshop get problem webshop -o jsonpath='{.status.conditions[?(@.type
 
 ## When it doesn't work
 
-These are the reasons of `Requests` for GitHub. Linear and Jira have
-[their](../requests-linear.md#when-requests-cant-be-read)
-[own](../requests-jira.md#when-requests-cant-be-read). Releases still publish
+These are the reasons of `Requests` for GitHub. There is a table for
+[Linear](../requests-linear.md#when-requests-cant-be-read) and one for
+[Jira](../requests-jira.md#when-requests-cant-be-read). Releases still publish
 while requests can't be read.
 
 | Reason | What to do |

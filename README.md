@@ -9,10 +9,10 @@ It is the open source alternative to Warp's software factory ([how they compare]
 
 For example: the issue *Total an order* asks for a command that adds up the lines of an order. One
 agent wrote it with its tests, CI passed, and a second agent checked it against the issue's five
-criteria. thopus merged it about a minute after the pull request was opened, and filed the
-reviewer's three smaller remarks as new issues.
+criteria. thopus merged it about a minute after the pull request was opened, and filed three of the
+reviewer's smaller remarks as new issues.
 
-![The merged pull request: the agent's summary, with a test named for each criterion](docs/images/real-pull-request.webp)
+![The merged pull request: the agent's summary, with how it met each criterion](docs/images/real-pull-request.webp)
 
 *That pull request, from a real run of thopus 0.3.0, with Claude Sonnet writing and Claude Opus reviewing.*
 
@@ -43,8 +43,9 @@ An idea became a merged change in 3m53s, on the stand-in Agent, with no model an
 
 Open <http://localhost:8080> to see the plan and the merged change. The change only adds a line to
 `STAND-IN.md`: it shows the path, not what a model writes. For that, run
-`bash quickstart.sh --key` with a Claude token or an Anthropic API key. `bash quickstart.sh --down`
-removes the cluster. The [guide](docs/getting-started/quickstart.md) goes through each step.
+`THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key` with a Claude token or an Anthropic API key.
+`bash quickstart.sh --down` removes the cluster. The [guide](docs/getting-started/quickstart.md) goes
+through each step.
 
 ## How it works
 

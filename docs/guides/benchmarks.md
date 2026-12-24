@@ -27,10 +27,12 @@ the work gets better or worse.
 ## Compare two Agents
 
 1. Take the commit that every Task starts from, so that all have the same work. This
-   reads the head of `main`. The address of the repository is in the Unit's status:
+   prints the head of `main`, with [the port to Gitea
+   open](../getting-started/first-app.md#3-the-model-and-the-crew). For a repository on
+   another Git host, put its address there:
 
    ```bash
-   git ls-remote REPOSITORY-URL refs/heads/main
+   git ls-remote http://localhost:3000/webshop/orders-cli refs/heads/main
    ```
 
 2. Write the Benchmark, with that commit in `base`. Both variants have the same reviewer,
@@ -82,7 +84,7 @@ work goes on beside it.
 | Field | Default | Limits |
 | --- | --- | --- |
 | `goals` | required | 1 to 10 |
-| `variants` | required | 2 to 4, with names of at most 16 characters |
+| `variants` | required | 2 to 4, with names of at most 16 characters. One without `reviewerRef` reviews its own work. |
 | `repetitions` | 3 | 1 to 5 |
 | `parallel` | 1 | 1 to 5 Tasks at a time |
 | `budgetUSD` | required | past it, no Task starts |
@@ -98,10 +100,10 @@ kubectl -n webshop get benchmark implementer-models -o jsonpath='{.status.compar
 ```
 
 `DONE` turns True, with the reason `Finished`. The second command answers with a sentence,
-such as this one from the demo data:
+as in this example output:
 
 ```console
-No clear difference at 12 finished runs: the approval rates' 95% intervals overlap.
+No clear difference at 12 finished runs: the 95% intervals overlap.
 ```
 
 The numbers of each variant are in `status.variants`, and on the Benchmark's page in the

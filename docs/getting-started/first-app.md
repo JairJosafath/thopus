@@ -77,8 +77,8 @@ doesn't exist yet, so nothing leaves Gitea for now.
 
 Gitea now holds the repository `webshop/orders-cli`: a Go module, a `Makefile`,
 linter settings, guides for agents, CI that runs `make check`, and a workflow
-that builds releases. Open a second terminal on the same cluster and leave this
-running in it:
+that builds releases. Open a second terminal on the same cluster, after the
+Quickstart with the two `export` lines of step 1, and leave this running in it:
 
 ```bash
 kubectl -n gitea port-forward service/gitea 3000:3000
@@ -154,7 +154,8 @@ While you wait, this happens:
    closes.
 
 If the phase becomes `Failed`, stop the `wait` with Ctrl+C. The issue then has the
-label `status/needs-human` and a comment that says why. Put `status/ready` on it again to try once more.
+label `status/needs-human` and a comment that says why. Put `status/ready` on it
+again to try once more. That Task is called `orders-cli-1-2`.
 [Troubleshooting](troubleshooting.md) has the common causes.
 
 ## 6. Read the pull request

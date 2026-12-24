@@ -14,8 +14,8 @@ write yourself. A planned app's planner writes its own.
 ## 1. Start from the template
 
 Repositories that thopus makes with one of its Standards have an issue template
-called **Task**. On Gitea and GitHub, choose it under *New issue*. It has these
-sections:
+called **Task**. On Gitea and GitHub, choose it under *New issue*. On GitLab it is
+the description template `task`. It has these sections:
 
 | Section | What goes in it |
 | --- | --- |
@@ -28,7 +28,8 @@ sections:
 
 Size it for one pull request: a few files, one concern. For a dependency, also
 add the other issue under *Blocked by* or *Dependencies* beside the text. The
-Crew reads that, not the section.
+Crew reads that, not the section. On GitLab only thopus can record a dependency:
+there, label the second issue `status/ready` once the first is closed.
 
 ## 2. Write criteria that a test can check
 
@@ -110,7 +111,7 @@ Without it no Crew takes the issue. A repository with one Unit needs no such lab
 An issue from the template starts as `status/proposed`. Nothing happens to it
 until you change that label to `status/ready`. A Crew with a triager (an agent that
 sorts new issues) reads proposed issues itself. It can make one ready, ask for a
-spec, or ask you a question.
+spec, ask you a question, or close a duplicate.
 
 A Crew takes ready issues with `priority/urgent` first. An issue that is blocked
 by an open one waits.
@@ -135,9 +136,10 @@ This issue has no "Acceptance criteria" section with a checklist ("- [ ] ..."), 
 
 Fix the text, and label it `status/ready` again.
 
-**It gets `status/needs-human` after a Task failed.** The comment says why. After
-three failed Tasks the Crew stops trying that issue. Split it, make it clearer,
-or do it by hand. [Get better results](better-results.md) helps you find what to
+**It gets `status/needs-human` after a Task failed.** The comment says why. The
+Crew doesn't try again by itself: change what was wrong, and label the issue
+`status/ready`. After three failed Tasks it takes that issue no more. Split it,
+make it clearer, or do it by hand. [Get better results](better-results.md) helps you find what to
 change.
 
 **It was merged and isn't right.** A merged issue isn't built again. File the

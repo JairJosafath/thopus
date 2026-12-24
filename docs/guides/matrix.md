@@ -37,7 +37,8 @@ For an install that you must be able to restore, use one of yours.
 
 ## 1. Turn chat on
 
-Do one of the two. If you keep a settings file, or installed with `install.sh`, put
+Do one of the two. The commands with `--reuse-values` are for a change at the
+installed version. If you keep a settings file, or installed with `install.sh`, put
 the settings in the file and [apply it](../install/upgrade.md#change-a-setting)
 instead, or your next upgrade from the file drops them.
 
@@ -94,7 +95,7 @@ front of the Service `thopus-matrix`.
 3. Make the Secret in the project's namespace:
 
    ```bash
-   read -rsp "The bot's access token: " TOKEN; echo
+   printf "The bot's access token: "; read -rs TOKEN; echo
    printf '%s' "$TOKEN" | kubectl -n webshop create secret generic matrix-bot \
      --from-file=accessToken=/dev/stdin
    unset TOKEN
@@ -173,8 +174,9 @@ about the item that the thread is about.
 `help` in any room lists what you can type there. An idea is at most 4,000
 characters, and a prompt 2,000.
 
-A decision is the same one wherever you take it. This spec waits in the UI and as a
-thread in `specs`, where you answer `approve` or `changes: refund to the card`:
+A decision is the same one wherever you take it. This spec waits in the UI, whose
+buttons open its pull request on the Git host. It is also a thread in `specs`, where
+you answer `approve` or `changes: refund to the card`:
 
 ![A spec that waits for approval, with a summary, links to its pull request and issue, and the buttons Approve spec and Ask for changes](images/crop-decision-spec.webp "One decision in the UI, which you can also take in chat. Demo data.")
 

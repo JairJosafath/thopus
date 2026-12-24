@@ -49,7 +49,7 @@ stays as it is until an issue's pull request merges.
 
 When the planner can't go on without you, it stops and asks. The app shows *The
 planner asks* with the question; write your answer below it and press *Answer*.
-The other questions of all your apps are under *Decisions*.
+The questions of all your apps are also under *Decisions*.
 
 ![The planner of the app loyalty-points asks which payment provider pays out redeemed points, with a box for the answer](../guides/images/app-asks.webp "The question, and the box that answers it. Demo data.")
 
@@ -74,12 +74,13 @@ with your words.
 
 ## Answer a failed issue
 
-An issue fails when three attempts didn't get it through, or when it was too
-unclear to start. The app says why in a sentence. Say what to do: "Try the CLI
+An issue fails when its Task (the work on one issue) used up its rounds, when the
+agent gave up, or when the issue was too unclear to start. The app says why in a
+sentence. Say what to do: "Try the CLI
 issue again, the checker it needs is merged now." Your words are added to the
 issue, so say what the agent should do differently.
 
-An issue that was tried three times isn't tried again as it is. It is closed and
+An issue with three failed Tasks isn't tried again as it is. It is closed and
 filed anew, reworded or split.
 
 By default the planner looks at failed issues itself and brings you a proposal.
@@ -91,7 +92,7 @@ By default the planner looks at failed issues itself and brings you a proposal.
 kubectl -n webshop get problems
 ```
 
-This is demo data, not a real run:
+This is demo data, not a real run, with some rows left out:
 
 ```console
 NAME               DISPLAY NAME    PHASE         ROUND   SUGGESTIONS   FAILED   NEEDS YOU   RELEASES   AGE

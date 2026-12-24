@@ -30,6 +30,8 @@ It costs nothing. You don't need `kind`, `kubectl` or `helm`: the script
 downloads what is missing into its own folder and checks each download against
 a fixed checksum.
 
+To have your own coding agent do all this, [paste it a prompt](ai-agent.md).
+
 ## 1. Download the script
 
 Make a folder for it and download the script of this release:
@@ -140,8 +142,8 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 ```
 
 Go to <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. You
-don't need to sign in to read. The merged pull request adds this line to
-`stand-in-demo/STAND-IN.md`:
+don't need to sign in to read. The pull request for the issue *Stand-in: start
+stand-in-demo* adds this line to `stand-in-demo/STAND-IN.md`:
 
 ```text
 Round 1 of the stand-in agent.
@@ -154,12 +156,13 @@ checks, and only the **operator**, thopus's own program, merged.
 ## With a model key
 
 Real agents need a Claude subscription or an Anthropic API key, and they spend
-from that account. On v0.33.2 or older, first [give each Unit a repository of
-its own](problems.md#on-v0332-or-older).
+from that account. Both ways below use the factory you have, so run the script
+without a key first. In another terminal, repeat the two `export` lines of step
+4. On v0.33.2 or older, then [give each Unit a repository of its
+own](problems.md#on-v0332-or-older): in a shared one, a Unit in Python,
+TypeScript or on AWS fails its own checks.
 
-**The short way: keep the factory you have.** Open another terminal, repeat the
-two `export` lines of step 4, and
-[store your Claude token or API key](../install/credentials.md#store-the-claude-token-or-api-key).
+**The short way.** [Store your Claude token or API key](../install/credentials.md#store-the-claude-token-or-api-key).
 Nothing has to restart. Then [build your first app](problems.md) on it.
 
 **Or let the script do it.** It asks for the key and doesn't show it as you
@@ -170,10 +173,9 @@ type. Where there is no terminal to ask in, it takes the key from the variable
 THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key
 ```
 
-This adds a second small app, `first-run`, a tool that prints a greeting, to the
-cluster you have, or makes the cluster first. A real planner takes 10 to 30
-minutes, so the script gives the plan 45 minutes, and the first change as long
-again. It ends, as before, when the first change is merged.
+This adds a second small app, `first-run`, a tool that prints a greeting. A real
+planner takes 10 to 30 minutes, so the script gives the plan 45 minutes, and the
+first change as long again. It ends, as before, when the first change is merged.
 
 Either way the key goes into one Secret of the cluster, `claude-credentials` in
 namespace `thopus-system`. Only thopus's model proxy reads it, and the agents

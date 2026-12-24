@@ -25,7 +25,7 @@
     <section>
       <h2 id="{{ anchorize .title }}">{{ .title }}</h2>
       <p>{{ .text }}</p>
-      {{ partial "picture.html" (merge . (index $site.images .source)) }}
+      {{ partial "picture.html" . }}
     </section>
     {{- end }}
     {{- with $landing.tiles }}

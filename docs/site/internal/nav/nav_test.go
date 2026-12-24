@@ -88,6 +88,7 @@ func TestReadErrors(t *testing.T) {
 		{"type", "title: A\npages:\n  - {source: docs/a.md, type: guide}", `x.yaml:3: type "guide" is none of`},
 		{"no Markdown", "title: A\npages:\n  - source: docs/", "x.yaml:3: source"},
 		{"pages of a guide", "title: A\npages:\n  - {source: docs/a.md, pages: [{source: docs/b.md}]}", "x.yaml:3: only a group"},
+		{"after a group", "title: A\npages:\n  - {group: G, pages: [{source: docs/a.md}]}\n  - source: docs/b.md", `x.yaml:4: docs/b.md comes after the group "G"`},
 		{"inside a group", "title: A\npages:\n  - group: G\n    pages:\n      - {source: docs/a.md, type: x}", "x.yaml:5: type"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

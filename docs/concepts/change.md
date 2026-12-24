@@ -79,7 +79,9 @@ flowchart TD
 
 A Crew builds only an open issue labelled `status/ready` whose text has a
 heading *Acceptance criteria* with at least one checkbox. You can write it so
-yourself, and an issue that a planner files starts that way.
+yourself, and an issue that a planner files starts that way. In a repository
+that several Units (applications) share, the issue also needs the Unit's own
+label, such as `unit/orders-api`.
 
 An issue that starts as `status/proposed` waits for somebody to sort it. That
 is you, or a **triager**, an agent that reads new issues, if the Crew has one.
@@ -109,9 +111,10 @@ A Crew works on one issue at a time unless its `parallel` says more. An issue
 with `priority/urgent` goes first, and one that depends on an open issue waits
 for it.
 
-**When it goes wrong.** The first round starts only when the checks of `main`
-are not red. If they are, the Task waits with the reason `BaseRed`. It waits as
-`WaitingForSlot` when the cluster runs as many agents as it may.
+**When it goes wrong.** The first round waits while the checks of `main` still
+run. If they are red, it waits with the reason `BaseRed` until they are green
+again. It waits as `WaitingForSlot` when the cluster runs as many agents as it
+may.
 
 ## 3. An agent writes the change
 
@@ -173,8 +176,9 @@ starts the next round, and the implementer is given its words.
 high-risk, and then it waits for you too.
 
 You find a change that waits under *Decisions* in the UI. Approve the pull
-request on the Git host, with an account that isn't one of the factory's own, or
-in chat if you connected that. The Crew goes on with other issues meanwhile.
+request on the Git host, with an account that isn't one of the factory's own. Or
+approve in the UI or in chat, once you have set those up. The Crew goes on with
+other issues meanwhile.
 
 **When it goes wrong.** Request changes, and your words start the next round.
 Close the pull request, and the Task ends.

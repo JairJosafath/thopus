@@ -198,16 +198,16 @@ export function demoStory(now: number): StoryData {
           },
         ],
         conditions: [
-          cond('ReferencesResolved', 'True', 'Resolved', 'All references exist', ago(10700)),
-          cond('ChoicesValid', 'True', 'Valid', 'Every catalog entry supports service', ago(10700)),
-          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/webshop`, ago(10690)),
+          cond('ReferencesResolved', 'True', 'Resolved', '', ago(10700)),
+          cond('ChoicesValid', 'True', 'Valid', '', ago(10700)),
+          cond('RepositoryCreated', 'True', 'Created', `Repository ${GITEA}/webshop/webshop`, ago(10690)),
           cond('Scaffolded', 'True', 'Scaffolded', 'Pushed the initial commit', ago(10680)),
           cond('DomainsApplied', 'True', 'AppliedAtScaffold', '', ago(10680)),
           cond(
             'Applied',
             'False',
             'AddedAfterScaffold',
-            'Connectors added after the scaffold: redis; add its settings by hand, as scaffolding happens once',
+            'Connectors added after the scaffold: redis; scaffolding happens once',
             ago(1800),
           ),
           cond(
@@ -243,11 +243,11 @@ export function demoStory(now: number): StoryData {
         },
         standard: { name: 'python-standard', ref: 'v1.2.0' },
         conditions: [
-          cond('ReferencesResolved', 'True', 'Resolved', 'All references exist', ago(8000)),
-          cond('ChoicesValid', 'True', 'Valid', 'Every catalog entry supports service', ago(8000)),
-          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/inventory-api`, ago(7990)),
+          cond('ReferencesResolved', 'True', 'Resolved', '', ago(8000)),
+          cond('ChoicesValid', 'True', 'Valid', '', ago(8000)),
+          cond('RepositoryCreated', 'True', 'Created', `Repository ${GITEA}/webshop/inventory-api`, ago(7990)),
           cond('Scaffolded', 'True', 'Scaffolded', 'Pushed the initial commit', ago(7980)),
-          cond('BundleCurrent', 'True', 'Current', 'Bundle python-service names what it was scaffolded from', ago(600)),
+          cond('BundleCurrent', 'True', 'UpToDate', '', ago(600)),
           // Scaffolded before its Problem named the webshop Domain: reported, never applied.
           cond(
             'DomainsApplied',
@@ -272,7 +272,7 @@ export function demoStory(now: number): StoryData {
         phase: 'Failed',
         activeSessions: 1,
         conditions: [
-          cond('ReferencesResolved', 'True', 'Resolved', 'All references exist', ago(9000)),
+          cond('ReferencesResolved', 'True', 'Resolved', '', ago(9000)),
           cond('ChoicesValid', 'False', 'UnsupportedType', 'python-fastapi does not support static-site', ago(9000)),
         ],
       },
@@ -294,11 +294,17 @@ export function demoStory(now: number): StoryData {
         phase: 'Scaffolding',
         repositoryURL: `${GITEA}/webshop/webshop`,
         conditions: [
-          cond('ReferencesResolved', 'True', 'Resolved', 'All references exist', ago(40)),
-          cond('ChoicesValid', 'True', 'Valid', 'Every catalog entry supports worker', ago(40)),
-          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/webshop`, ago(20)),
-          cond('Scaffolded', 'False', 'Scaffolding', 'Rendering the template layers', ago(20)),
-          cond('Applied', 'False', 'WaitingForScaffold', 'Connectors are applied at the scaffold: postgres', ago(20)),
+          cond('ReferencesResolved', 'True', 'Resolved', '', ago(40)),
+          cond('ChoicesValid', 'True', 'Valid', '', ago(40)),
+          cond('RepositoryCreated', 'True', 'Created', `Repository ${GITEA}/webshop/webshop`, ago(20)),
+          cond('Scaffolded', 'False', 'Scaffolding', 'Creating the repository and rendering the templates', ago(20)),
+          cond(
+            'Applied',
+            'Unknown',
+            'WaitingForScaffold',
+            'the Connectors are applied when the Unit is scaffolded',
+            ago(20),
+          ),
         ],
       },
     ),
@@ -316,7 +322,13 @@ export function demoStory(now: number): StoryData {
         phase: 'Pending',
         conditions: [
           cond('ReferencesResolved', 'False', 'NotFound', 'Framework "go-chi" not found', ago(600)),
-          cond('Applied', 'False', 'WaitingForScaffold', 'Connectors are applied at the scaffold: postgres', ago(600)),
+          cond(
+            'Applied',
+            'Unknown',
+            'WaitingForScaffold',
+            'the Connectors are applied when the Unit is scaffolded',
+            ago(600),
+          ),
         ],
       },
     ),
@@ -461,6 +473,9 @@ export function demoStory(now: number): StoryData {
     reason,
     message,
   })
+  /** The step a run's start leaves: what the operator starts, and the run's sandbox. */
+  const ran = (minutesAgo: number, phase: TaskPhase, round: number, what: string, sandbox: string): TaskTransition =>
+    step(minutesAgo, phase, round, 'Running', `${what} in sandbox ${sandbox}`)
   const issueURL = (repo: string, n: number) => `${GITEA_WEB}/webshop/${repo}/issues/${n}`
   const pr = (repo: string, n: number) => ({
     pullRequest: n,
@@ -476,16 +491,19 @@ export function demoStory(now: number): StoryData {
       cond('Succeeded', 'True', 'Merged', 'Approved; merging', at(minutesAgo)),
     ],
   })
-  /** A Task a Crew started from an issue: named <unit>-<issue>, with the attempt from the second one on. */
+  /**
+   * A Task a Crew started from an issue: named <unit>-<issue>, with the
+   * attempt from the second one on, or with its kind when that is a spec or a triage.
+   */
   const issueTask = (
     repo: string,
     issue: number,
     title: string,
     createdMinutesAgo: number,
     status: Task['status'],
-    attempt = 1,
+    suffix: number | 'spec' | 'triage' = 1,
   ): Task => {
-    const name = `${repo}-${issue}${attempt > 1 ? `-${attempt}` : ''}`
+    const name = `${repo}-${issue}${suffix === 1 ? '' : `-${suffix}`}`
     return {
       apiVersion: API_VERSION,
       kind: 'Task',
@@ -503,26 +521,42 @@ export function demoStory(now: number): StoryData {
     }
   }
 
-  // A Task of the loop's kinds: the same shape as an issue Task, with its kind.
-  // A Triage Task has no reviewer: the CRD refuses one that names one.
-  const loopTask = (
-    repo: string,
-    issue: number,
-    title: string,
-    createdMinutesAgo: number,
-    kind: NonNullable<Task['spec']['kind']> | undefined,
-    status: Task['status'],
-  ): Task => {
-    const t = issueTask(repo, issue, title, createdMinutesAgo, status)
-    const { reviewerRef, ...spec } = t.spec
-    return { ...t, spec: { ...spec, ...(kind === 'Triage' ? {} : { reviewerRef }), ...(kind ? { kind } : {}) } }
+  // The Tasks of the loop's other two kinds, both by the Crew's own Agents for
+  // them: a spec, and the triage of a proposed issue. A Triage Task has no
+  // reviewer: the CRD refuses one that names one.
+  const specTask = (repo: string, issue: number, title: string, minutesAgo: number, status: Task['status']): Task => {
+    const t = issueTask(repo, issue, title, minutesAgo, status, 'spec')
+    return { ...t, spec: { ...t.spec, kind: 'Spec', agentRef: { name: 'claude' } } }
+  }
+  const triageTask = (repo: string, issue: number, title: string, minutesAgo: number, status: Task['status']): Task => {
+    const { spec, ...t } = issueTask(repo, issue, title, minutesAgo, status, 'triage')
+    return { ...t, spec: { unitRef: spec.unitRef, agentRef: { name: 'claude' }, issue, kind: 'Triage' } }
   }
 
   const back = now + 38 * MIN
   const unavailable = `The agent is unavailable (usage limit reached); round 2 waits for it; trying again at ${new Date(back).toISOString().replace(/\.\d+Z$/, 'Z')}`
 
+  /** A Task whose Crew has a verifier for its issue's label. */
+  const verified = (t: Task): Task => ({ ...t, spec: { ...t.spec, verifierRef: { name: 'claude' } } })
+  const specWaits =
+    `The spec of issue #21 passed CI and the reviewer; approve pull request ${GITEA_WEB}/webshop/orders-api/pulls/9 on ` +
+    'the Git host to merge it, ask for changes there for another round, or close it to decline the spec'
+
+  const triaged = {
+    decision: 'ready' as const,
+    reason: 'A bug with one clear cause: the shipping job holds its database connection open.',
+    criteria: ['staging reports v0.2.1 Healthy'],
+    applied: 'Labelled status/ready and wrote 1 acceptance criterion into it',
+  }
+
+  // What the operator says of a round that ends: the first of its feedback, in brackets.
+  const notAccepted = (round: number, feedback: string) =>
+    `Round ${round} was not accepted (${feedback}); starting round ${round + 1}`
+  const ciFailed = 'The CI checks failed (check). Run the check command, find the failure and fix it.'
+  const stockReview = 'Stock is read before the lock; criterion 2 is not met.'
+
   // The orders-api Crew's issues: merged ones with follow-ups, a failed one
-  // tried again, one waiting for its agent after a usage limit, and one in review.
+  // tried again, one waiting for its agent after a usage limit, and one in its checks.
   const tasks: Task[] = [
     issueTask('orders-api', 10, 'List a customer’s past orders', 140, {
       ...merged(118),
@@ -556,10 +590,10 @@ export function demoStory(now: number): StoryData {
         },
       ],
       history: [
-        step(140, 'Implementing', 1, 'Running', 'Starting round 1'),
+        ran(140, 'Implementing', 1, 'Starting round 1', 'orders-api-10-r1-implement'),
         step(139, 'Implementing', 1, 'Waiting', 'The agent is working on round 1'),
         step(126, 'Checking', 1, 'Checking', 'The agent pushed 3e1f0a2; waiting for checks'),
-        step(123, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
+        ran(123, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-10-r1-review-a1'),
         step(118, 'Merged', 1, 'Merged', 'Approved; merging'),
       ],
     }),
@@ -617,12 +651,18 @@ export function demoStory(now: number): StoryData {
         },
       ],
       history: [
-        step(117, 'Implementing', 1, 'Running', 'Starting round 1'),
+        ran(117, 'Implementing', 1, 'Starting round 1', 'orders-api-11-r1-implement'),
         step(104, 'Checking', 1, 'Checking', 'The agent pushed 7b2c9d4; waiting for checks'),
-        step(101, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
-        step(97, 'Implementing', 2, 'NextRound', 'Round 1 was not accepted (old prices); starting round 2'),
+        ran(101, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-11-r1-review-a1'),
+        step(
+          97,
+          'Implementing',
+          2,
+          'NextRound',
+          notAccepted(1, 'The reviewer asked for changes: A reorder is charged at the old prices.'),
+        ),
         step(91, 'Checking', 2, 'Checking', 'The agent pushed a04e6f1; waiting for checks'),
-        step(89, 'Reviewing', 2, 'Running', 'Checks passed; starting the review'),
+        ran(89, 'Reviewing', 2, 'Checks passed; starting the review', 'orders-api-11-r2-review-a1'),
         step(85, 'Merged', 2, 'Merged', 'Approved; merging'),
       ],
     }),
@@ -632,7 +672,7 @@ export function demoStory(now: number): StoryData {
       completedAt: at(52),
       checks: { state: 'failure' },
       review: { verdict: 'changes', summary: 'A retried refund pays out twice; send an idempotency key.' },
-      feedback: 'CI failed: test_refund_retry pays out twice.',
+      feedback: ciFailed,
       // A long agent run, past the Agent's limit, that handed off twice, on a Task that failed.
       costMilliUSD: 6_120,
       tokens: {
@@ -645,18 +685,24 @@ export function demoStory(now: number): StoryData {
       },
       ...pr('orders-api', 5),
       conditions: [
-        cond('Progressing', 'False', 'RoundsExhausted', 'Failed after 3 rounds', at(52)),
-        cond('Succeeded', 'False', 'RoundsExhausted', 'Failed after 3 rounds: a retried refund pays out twice', at(52)),
+        cond('Progressing', 'False', 'Failed', `Failed after 3 rounds: ${ciFailed}`, at(52)),
+        cond('Succeeded', 'False', 'Failed', `Failed after 3 rounds: ${ciFailed}`, at(52)),
       ],
       history: [
-        step(84, 'Implementing', 1, 'Running', 'Starting round 1'),
-        step(74, 'Checking', 1, 'Checking', 'Waiting for checks'),
-        step(71, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
-        step(68, 'Implementing', 2, 'NextRound', 'Round 1 was not accepted; starting round 2'),
-        step(61, 'Checking', 2, 'Checking', 'Waiting for checks'),
-        step(58, 'Implementing', 3, 'NextRound', 'Round 2 was not accepted (CI failed); starting round 3'),
-        step(54, 'Checking', 3, 'Checking', 'Waiting for checks'),
-        step(52, 'Failed', 3, 'RoundsExhausted', 'Failed after 3 rounds'),
+        ran(84, 'Implementing', 1, 'Starting round 1', 'orders-api-13-r1-implement'),
+        step(74, 'Checking', 1, 'Checking', 'The agent pushed c41d7e0; waiting for checks'),
+        ran(71, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-13-r1-review-a1'),
+        step(
+          68,
+          'Implementing',
+          2,
+          'NextRound',
+          notAccepted(1, 'The reviewer asked for changes: A refund is not recorded on its order.'),
+        ),
+        step(61, 'Checking', 2, 'Checking', 'The agent pushed f9a2b35; waiting for checks'),
+        step(58, 'Implementing', 3, 'NextRound', notAccepted(2, ciFailed)),
+        step(54, 'Checking', 3, 'Checking', 'The agent pushed 2e60c8d; waiting for checks'),
+        step(52, 'Failed', 3, 'Failed', `Failed after 3 rounds: ${ciFailed}`),
       ],
       // Round 2's implement run is the one that handed off.
       runs: [
@@ -717,9 +763,9 @@ export function demoStory(now: number): StoryData {
         pullRequestSize: { additions: 431, deletions: 88, files: 9 },
         personCommits: 0,
         history: [
-          step(45, 'Implementing', 1, 'Running', 'Starting round 1'),
+          ran(45, 'Implementing', 1, 'Starting round 1', 'orders-api-13-2-r1-implement'),
           step(36, 'Checking', 1, 'Checking', 'The agent pushed 0c9d3be; waiting for checks'),
-          step(33, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
+          ran(33, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-13-2-r1-review-a1'),
           step(30, 'Merged', 1, 'Merged', 'Approved; merging'),
         ],
       },
@@ -729,8 +775,8 @@ export function demoStory(now: number): StoryData {
       phase: 'Implementing',
       round: 2,
       checks: { state: 'success' },
-      review: { verdict: 'changes', summary: 'Stock is read before the lock; criterion 2 is not met.' },
-      feedback: 'The reviewer asked for changes:\nStock is read before the lock; criterion 2 is not met.',
+      review: { verdict: 'changes', summary: stockReview },
+      feedback: `The reviewer asked for changes:\n${stockReview}`,
       agentBackAt: new Date(back).toISOString(),
       ...pr('orders-api', 7),
       costMilliUSD: 1_160,
@@ -755,49 +801,74 @@ export function demoStory(now: number): StoryData {
       ],
       conditions: [cond('Progressing', 'True', 'AgentUnavailable', unavailable, at(6))],
       history: [
-        step(29, 'Implementing', 1, 'Running', 'Starting round 1'),
+        ran(29, 'Implementing', 1, 'Starting round 1', 'orders-api-14-r1-implement'),
         step(17, 'Checking', 1, 'Checking', 'The agent pushed 5d8e2a7; waiting for checks'),
-        step(14, 'Reviewing', 1, 'Running', 'Checks passed; starting the review'),
-        step(10, 'Implementing', 2, 'NextRound', 'Round 1 was not accepted (stock lock); starting round 2'),
+        ran(14, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-14-r1-review-a1'),
+        step(10, 'Implementing', 2, 'NextRound', notAccepted(1, `The reviewer asked for changes: ${stockReview}`)),
         step(6, 'Implementing', 2, 'AgentUnavailable', unavailable),
       ],
     }),
-    // The loop's other stages (docs/plans/done/sdlc-loop.md): the bug the monitor filed is triaged, a spec is
-    // written and waits for a person, and two Implement Tasks are in review and in verification.
-    loopTask('orders-api', 19, 'Orders API runs v0.2.0 degraded at staging', 30, 'Triage', {
-      phase: 'Implementing',
+    // The loop's other stages (docs/plans/done/sdlc-loop.md): the bug the monitor filed is triaged, a spec waits
+    // for a person, and a change its reviewer approved waits for a slot for its verifier.
+    triageTask('orders-api', 19, 'Orders API runs v0.2.0 degraded at staging', 40, {
+      phase: 'Merged',
       round: 1,
-      conditions: [cond('Progressing', 'True', 'Triaging', 'The triager is reading the bug', at(5))],
+      completedAt: at(34),
+      summary: triaged.reason,
+      triage: triaged,
+      costMilliUSD: 120,
+      conditions: [
+        cond('Progressing', 'False', 'Triaged', `The triager decided ready: ${triaged.applied}`, at(34)),
+        cond('Succeeded', 'True', 'Triaged', `The triager decided ready: ${triaged.applied}`, at(34)),
+      ],
+      history: [
+        ran(40, 'Implementing', 1, 'Starting the triage', 'orders-api-19-triage-r1-triage'),
+        step(34, 'Merged', 1, 'Triaged', `The triager decided ready: ${triaged.applied}`),
+      ],
     }),
-    loopTask('orders-api', 20, 'Paginate the order list', 90, 'Spec', {
-      phase: 'Implementing',
-      round: 1,
-      conditions: [cond('Progressing', 'True', 'Writing', 'The agent is writing the spec', at(9))],
-    }),
-    loopTask('orders-api', 21, 'Let a customer cancel an unshipped order', 70, 'Spec', {
+    specTask('orders-api', 21, 'Let a customer cancel an unshipped order', 70, {
       phase: 'AwaitingApproval',
       round: 1,
+      checks: { state: 'success' },
+      review: { verdict: 'approve', summary: 'Every criterion can be tested, and the refund has an owner.' },
       commit: '9c1f0d7e4b2a5c8d3e6f1a0b7c4d2e9f8a5b3c1d',
       summary: 'Cancel only while the order has not left the warehouse; refund through the payment provider.',
       ...pr('orders-api', 9),
       conditions: [
-        cond('Progressing', 'True', 'AwaitingApproval', 'The spec waits for a person to approve it', at(12)),
+        cond('Progressing', 'True', 'WaitingForApproval', specWaits, at(12)),
+        cond('NeedsYou', 'True', 'WaitingForApproval', specWaits, at(12)),
+      ],
+      history: [
+        ran(70, 'Implementing', 1, 'Starting round 1', 'orders-api-21-spec-r1-implement'),
+        step(24, 'Checking', 1, 'Checking', 'The agent pushed 9c1f0d7; waiting for checks'),
+        ran(20, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-21-spec-r1-review-a1'),
+        step(12, 'AwaitingApproval', 1, 'WaitingForApproval', specWaits.slice(0, 200)),
       ],
     }),
-    loopTask('orders-api', 22, 'Add a health endpoint', 50, undefined, {
-      phase: 'Reviewing',
-      round: 1,
-      checks: { state: 'success' },
-      ...pr('orders-api', 10),
-      conditions: [cond('Progressing', 'True', 'Reviewing', 'Checks passed; the review is running', at(4))],
-    }),
-    loopTask('orders-api', 23, 'Log a request id on every line', 45, 'Implement', {
-      phase: 'Verifying',
-      round: 1,
-      checks: { state: 'success' },
-      ...pr('orders-api', 11),
-      conditions: [cond('Progressing', 'True', 'Verifying', 'Merged; verifying the change before it ships', at(3))],
-    }),
+    verified(
+      issueTask('orders-api', 23, 'Log a request id on every line', 45, {
+        phase: 'Verifying',
+        round: 1,
+        slotWaitSince: at(7),
+        checks: { state: 'success' },
+        review: { verdict: 'approve', summary: 'Every acceptance criterion is met.' },
+        ...pr('orders-api', 11),
+        conditions: [cond('Progressing', 'True', 'WaitingForSlot', 'Waiting for a free agent slot', at(7))],
+        history: [
+          ran(45, 'Implementing', 1, 'Starting round 1', 'orders-api-23-r1-implement'),
+          step(26, 'Checking', 1, 'Checking', 'The agent pushed d70b4f8; waiting for checks'),
+          ran(19, 'Reviewing', 1, 'Checks passed; starting the review', 'orders-api-23-r1-review-a1'),
+          step(
+            7,
+            'Verifying',
+            1,
+            'Verifying',
+            'The reviewer approved; the verifier runs the change before it merges, in round 1',
+          ),
+          step(7, 'Verifying', 1, 'WaitingForSlot', 'Waiting for a free agent slot'),
+        ],
+      }),
+    ),
     // An issue labelled env/browser and env/devices: its implementer's run
     // holds a lease of the browser test environment, to picture the email it
     // renders, and of Device Farm's phones, to test it in their mail apps.
@@ -823,7 +894,7 @@ export function demoStory(now: number): StoryData {
       conditions: [cond('Progressing', 'True', 'Waiting', 'The agent is working on round 1', at(10))],
       history: [
         step(12, 'Implementing', 1, 'WaitingForEnvironment', 'Pending: waiting for the lease of browser to be ready'),
-        step(10, 'Implementing', 1, 'Running', 'Starting round 1'),
+        ran(10, 'Implementing', 1, 'Starting round 1', 'orders-api-24-r1-implement'),
         step(10, 'Implementing', 1, 'Waiting', 'The agent is working on round 1'),
       ],
     }),
@@ -836,7 +907,7 @@ export function demoStory(now: number): StoryData {
       ...pr('orders-api', 8),
       conditions: [cond('Progressing', 'True', 'Checking', 'The agent pushed 9f41c2e; waiting for checks', at(8))],
       history: [
-        step(25, 'Implementing', 1, 'Running', 'Starting round 1'),
+        ran(25, 'Implementing', 1, 'Starting round 1', 'orders-api-15-r1-implement'),
         step(24, 'Implementing', 1, 'Waiting', 'The agent is working on round 1'),
         step(8, 'Checking', 1, 'Checking', 'The agent pushed 9f41c2e; waiting for checks'),
       ],
@@ -972,8 +1043,8 @@ export function demoStory(now: number): StoryData {
         false,
         {
           phase: 'Working',
-          activeTasks: ['orders-api-14', 'orders-api-15'],
-          ready: [],
+          activeTasks: ['orders-api-14', 'orders-api-15', 'orders-api-21-spec', 'orders-api-23', 'orders-api-24'],
+          ready: [19, 20],
           waiting: [16, 17, 18],
           lastPolled: ago(30),
           conditions: [
@@ -981,7 +1052,8 @@ export function demoStory(now: number): StoryData {
               'Ready',
               'True',
               'Working',
-              'Tasks orders-api-14 and orders-api-15 are working on issues #14 and #15',
+              'Tasks orders-api-14, orders-api-15, orders-api-21-spec, orders-api-23 and orders-api-24 are working on ' +
+                'issues #14, #15, #21, #23 and #24; 2 ready issues wait for a free place; 3 wait on open dependencies',
               at(25),
             ),
             cond('Released', 'True', 'Released', 'Released v0.2.0', ago(3 * 3600)),
@@ -1043,8 +1115,11 @@ export function demoStory(now: number): StoryData {
             },
           },
         },
-        2,
+        5,
         {
+          triager: { name: 'claude' },
+          specWriter: { name: 'claude' },
+          routes: [{ label: 'kind/operations', verifier: { name: 'claude' } }],
           tagReleases: true,
           publishReleases: ordersPublish,
           schedules: ordersSchedules,
@@ -1417,19 +1492,19 @@ export function demoStory(now: number): StoryData {
             repository: 'webshop/orders-api',
             number: 14,
             url: issueURL('orders-api', 14),
-            title: 'Create an order from the cart',
+            title: 'Reject orders for products out of stock',
           },
           {
             repository: 'webshop/orders-api',
             number: 15,
             url: issueURL('orders-api', 15),
-            title: "List a customer's past orders",
+            title: 'Email the customer when an order ships',
           },
           {
             repository: 'webshop/orders-api',
-            number: 16,
-            url: issueURL('orders-api', 16),
-            title: 'Reorder a past order',
+            number: 20,
+            url: issueURL('orders-api', 20),
+            title: 'Paginate the order list',
           },
           { repository: 'webshop/storefront', number: 2, url: issueURL('storefront', 2), title: 'Product list page' },
           {
@@ -1465,7 +1540,7 @@ export function demoStory(now: number): StoryData {
             url: 'https://github.com/webshop-co/orders-api/issues/7',
             stage: 'Released',
             round: 2,
-            issues: ['orders-api#16'],
+            issues: ['orders-api#11'],
             release: 'v0.2.0',
             since: ago(3 * 3600),
           },
@@ -1476,7 +1551,7 @@ export function demoStory(now: number): StoryData {
             unit: 'orders-api',
             crew: 'orders-api',
             releases: 'On',
-            parallel: 3,
+            parallel: 5,
             publishTo: 'webshop-co/orders-api',
             lastRelease: {
               tag: 'v0.2.0',
@@ -1543,8 +1618,8 @@ export function demoStory(now: number): StoryData {
             unit: 'storefront',
             number: 3,
             answer: 'ask',
-            why: 'Its Task failed on the cart API, which orders-api#14 adds.',
-            recommend: { answer: 'wait', why: 'orders-api#14 is in review.' },
+            why: 'Its Task failed on a product out of stock, which orders-api#14 rejects.',
+            recommend: { answer: 'wait', why: 'orders-api#14 is in its second round.' },
             tries: 1,
             at: ago(20 * 60),
             round: 3,
@@ -1554,9 +1629,9 @@ export function demoStory(now: number): StoryData {
           {
             kind: 'Issue',
             name: 'storefront#3',
-            question: 'Its Task failed on the cart API; try it again, or wait for orders-api#14?',
+            question: 'Its Task failed on a product out of stock; try it again, or wait for orders-api#14?',
             recommend: 'Wait until orders-api#14 merges, then try it again.',
-            why: 'The button calls the cart API that orders-api#14 adds.',
+            why: 'The button orders what is sold out until orders-api#14 rejects it.',
             since: ago(20 * 60),
           },
         ],
@@ -1634,8 +1709,9 @@ export function demoStory(now: number): StoryData {
           sessionHandoffs: 1,
         },
         conditions: [
-          cond('Planned', 'True', 'Applied', 'Round 3 is applied', ago(1800)),
-          cond('NeedsInput', 'False', 'NothingAsked', 'Nothing is asked', ago(1800)),
+          // Of the last round a prompt started: a tending round leaves it as it is.
+          cond('Planned', 'True', 'Applied', 'Applied round 2', ago(5400)),
+          cond('NeedsInput', 'False', 'Resolved', 'The Problem has what it needs', ago(1800)),
         ],
       },
     },
@@ -1665,11 +1741,17 @@ export function demoStory(now: number): StoryData {
         costMilliUSD: 96,
         tokens: { input: 600, output: 4_100, cacheRead: 152_000, cacheWrite: 19_000, largestSession: 38_000 },
         conditions: [
-          cond('Planned', 'False', 'NeedsInput', 'Round 1 waits for an answer', ago(40 * 60)),
+          cond(
+            'Planned',
+            'False',
+            'PlannerNeedsInput',
+            'Round 1 asks for input; add a prompt that answers it',
+            ago(40 * 60),
+          ),
           cond(
             'NeedsInput',
             'True',
-            'Question',
+            'PlannerNeedsInput',
             'Which payment provider pays out redeemed points, the existing one or a new one? Add a prompt that says which.',
             ago(40 * 60),
           ),
@@ -1690,7 +1772,7 @@ export function demoStory(now: number): StoryData {
         created: [{ kind: 'Unit', name: 'gift-cards-api' }],
         repositoryURL: `${GITEA_WEB}/webshop/problem-gift-cards`,
         conditions: [
-          cond('Planned', 'True', 'Applied', 'Round 1 applied', ago(2 * 3600)),
+          cond('Planned', 'True', 'Applied', 'Applied round 1', ago(2 * 3600)),
           cond('Paused', 'True', 'Paused', 'Paused; 1 Task still running: gift-cards-api-3', ago(4 * 60)),
         ],
       },
@@ -1704,7 +1786,7 @@ export function demoStory(now: number): StoryData {
         phase: 'Planning',
         round: 1,
         repositoryURL: `${GITEA_WEB}/webshop/problem-returns`,
-        conditions: [cond('Planned', 'False', 'Planning', 'Round 1 is being planned', ago(4 * 60))],
+        conditions: [cond('NeedsInput', 'False', 'Resolved', 'The Problem has what it needs', ago(4 * 60))],
       },
     },
     // Takes requests from a Linear team (config/samples/problem/request-sources.yaml,
@@ -1790,8 +1872,8 @@ export function demoStory(now: number): StoryData {
         ],
         needsYouWaiting: 2,
         conditions: [
-          cond('Planned', 'True', 'Applied', 'Round 2 is applied', ago(30 * 3600)),
-          cond('NeedsInput', 'False', 'NothingAsked', 'Nothing is asked', ago(30 * 3600)),
+          cond('Planned', 'True', 'Applied', 'Applied round 2', ago(30 * 3600)),
+          cond('NeedsInput', 'False', 'Resolved', 'The Problem has what it needs', ago(30 * 3600)),
         ],
       },
     },
@@ -1867,7 +1949,15 @@ export function demoStory(now: number): StoryData {
           },
         ],
         comparison: 'No clear difference at 12 finished runs: the approval rates’ 95% intervals overlap.',
-        conditions: [cond('Done', 'True', 'Finished', 'No clear difference at 12 finished runs', at(300))],
+        conditions: [
+          cond(
+            'Done',
+            'True',
+            'Finished',
+            'No clear difference at 12 finished runs: the approval rates’ 95% intervals overlap.',
+            at(300),
+          ),
+        ],
       },
     },
     // A finished Benchmark of two approaches (config/samples/webshop/benchmark-approaches.yaml,

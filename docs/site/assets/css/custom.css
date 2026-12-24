@@ -140,7 +140,7 @@
 /* A drawing is black on nothing. Without a twin it turns light on dark in the
    dark theme, with each hue kept. */
 .picture img[src$='.svg'] { padding: .75rem; }
-.dark .picture img[src$='.svg']:not(.only-dark) { border-color: #dde1e7; filter: invert(.93) hue-rotate(180deg); }
+.dark .drawing { border-color: #dde1e7 !important; filter: invert(.93) hue-rotate(180deg); }
 .dark .only-light, html:not(.dark) .only-dark { display: none; }
 
 .page-end { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.5rem; font-size: .875rem; }
@@ -180,7 +180,7 @@
 @media (min-width: 48rem) {
   .landing { padding-inline: 3rem; }
   .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-  .landing-tiles { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .landing-tiles { grid-template-columns: repeat(auto-fit, minmax(19.5rem, 1fr)); }
 }
 @media (min-width: 64rem) {
   .landing-hero { margin-top: 2rem !important; }

@@ -147,7 +147,7 @@ them up. [Issue labels](../reference/labels.md) lists every label.
 | --- | --- | --- |
 | `parallel` on the Crew: issues at once | 1, or 3 in a Crew that a planner made; 5 at most | The next issue waits |
 | `maxRounds` on the Agent: rounds in one Task | 3 | The Task fails, and the issue goes to a person as `status/needs-human` |
-| Failed Tasks for one issue | 3, fixed | The Crew stops trying it |
+| Failed Tasks for one issue | 3, fixed; one that failed through its CI runner doesn't count | The Crew stops trying it |
 | `timeoutMinutes` on the Agent: one run | 45, or as in the table above | The run is ended, and the round is lost |
 | `taskBudgetUSD` on the Crew: money for one Task | **None** until you set it | No further run starts until you raise it |
 

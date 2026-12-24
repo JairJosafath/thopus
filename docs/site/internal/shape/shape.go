@@ -21,11 +21,13 @@ package shape
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
 	"github.com/JairJosafath/thopus/docs/site/internal/markdown"
+	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 )
 
 const (
@@ -36,6 +38,12 @@ const (
 // contribute is the section that is exempt from the rules of a guide's text:
 // its pages are the repository's own documents.
 const contribute = "contribute"
+
+var (
+	step = regexp.MustCompile(`^(?:Step )?\d+[.:] `)
+	// plan is a plan by its whole address, at any version.
+	plan = regexp.MustCompile(`^https://github\.com/JairJosafath/thopus/\w+/[^/]+/docs/plans(?:/|$)`)
+)
 
 // Check looks at every page of a version, and at the guides' text.
 func Check(pages []*content.Page) []content.Problem {
@@ -56,6 +64,9 @@ func Check(pages []*content.Page) []content.Problem {
 		if !p.Described {
 			problem(p.Listed, "%s has no description: add a sentence that says what a reader gets from it", p.Source)
 		}
+		if p.Type == "" {
+			problem(p.Listed, "%s has no type: say which kind of page it is, one of %s", p.Source, strings.Join(nav.Types, ", "))
+		}
 		if p.Section != contribute {
 			text(p, func(line int, format string, args ...any) {
 				problem(fmt.Sprintf("%s:%d", p.Source, line), format, args...)
@@ -67,20 +78,31 @@ func Check(pages []*content.Page) []content.Problem {
 
 func text(p *content.Page, problem func(line int, format string, args ...any)) {
 	last := markdown.Heading{Line: 1}
-	needs := false
+	needs, steps := 0, 0 // the lines of the heading and of the first step
 	for _, h := range markdown.Headings([]byte(p.Body)) {
 		if h.Level == 2 {
-			last, needs = h, needs || h.Text == need
+			last = h
+			if h.Text == need && needs == 0 {
+				needs = h.Line
+			}
+		}
+		if step.MatchString(h.Text) && steps == 0 {
+			steps = h.Line
 		}
 	}
-	if !needs && slices.Contains([]string{"tutorial", "how-to"}, p.Type) {
-		problem(1, "a %s says what it takes before its first step: add a heading \"## %s\"", p.Type, need)
+	if slices.Contains([]string{"tutorial", "how-to"}, p.Type) {
+		switch {
+		case needs == 0:
+			problem(1, "a %s says what it takes before its first step: add a heading \"## %s\"", p.Type, need)
+		case steps != 0 && steps < needs:
+			problem(needs, "a %s says what it takes before its first step, which is on line %d: move \"## %s\" above it", p.Type, steps, need)
+		}
 	}
 	if last.Text != next && p.Type != "" && p.Type != "reference" {
 		problem(last.Line, "a page of type %s ends by saying where to go: make \"## %s\" its last ## heading", p.Type, next)
 	}
 	for _, link := range markdown.Links([]byte(p.Body)) {
-		if strings.HasPrefix(content.Resolve(p.Source, link.Dest)+"/", "docs/plans/") {
+		if plan.MatchString(link.Dest) || strings.HasPrefix(content.Resolve(p.Source, link.Dest)+"/", "docs/plans/") {
 			problem(link.Line, "a link to %s, a plan for who builds thopus: say here what a reader needs of it, or link to a guide", link.Dest)
 		}
 	}

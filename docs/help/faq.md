@@ -34,9 +34,9 @@ production ([what you trust](../install/requirements.md#what-the-factory-trusts)
 
 ### Can I try it on my laptop?
 
-Yes, on Linux, macOS or Windows with WSL, with Docker: the
-[quickstart](../getting-started/quickstart.md) makes a small cluster there. The
-runs on record are on Linux.
+Yes, on Linux, macOS or Windows with WSL, with Docker and an Intel or AMD
+processor: the [quickstart](../getting-started/quickstart.md) makes a small
+cluster there. The runs on record are on Linux.
 
 ### Can it run on ARM nodes?
 

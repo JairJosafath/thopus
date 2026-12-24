@@ -89,7 +89,8 @@ up.
 > to a server.
 
 1. Make an empty database and a user for it on your server.
-2. Put the password in Gitea's namespace, from a file that only you can read.
+2. Put the password in Gitea's namespace, from a file that only you can read, with no
+   line break after the password.
    Make the namespace first if it isn't there, as the
    [install](../getting-started.md#1-install-the-factory) does:
 

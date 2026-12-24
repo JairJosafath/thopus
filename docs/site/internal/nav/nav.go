@@ -116,6 +116,7 @@ func (s *Section) complete() error {
 
 func (s *Section) completeAll(entries []Entry) error {
 	var errs []error
+	group := "" // the last one so far
 	for i := range entries {
 		e := &entries[i]
 		var set []Name
@@ -134,6 +135,12 @@ func (s *Section) completeAll(entries []Entry) error {
 		if e.Type != "" && !slices.Contains(Types, e.Type) {
 			fail("type %q is none of %s", e.Type, strings.Join(Types, ", "))
 		}
+		// In a list with headings, such as docs/README.md, it would stand under
+		// the heading of a group that it isn't in.
+		if group != "" && e.Group.Value == "" {
+			fail("%s comes after the group %q: put it before the first group, or into one", set[0].Value, group)
+		}
+		group = cmp.Or(e.Group.Value, group)
 		switch {
 		case e.Source.Value != "":
 			if e.Source.Value != path.Clean(e.Source.Value) || !strings.HasSuffix(e.Source.Value, ".md") {

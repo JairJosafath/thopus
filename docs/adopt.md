@@ -15,7 +15,8 @@ first.
   credential](install/credentials.md).
 - The repository's organization [connected as the GitProvider `github`](github.md), with the
   agents' GitHub App installed on this repository.
-- A repository whose default branch is `main`, with a workflow that checks each pull request.
+- A repository whose default branch is `main`, with a workflow that checks each pull request
+  and each push to `main`. thopus reads from `main` which checks there are.
 - A clone of it, and the command
   [`thopus-session`](reference/commands/thopus-session.md#thopus-session-adopt). On Linux it is
   `thopus-session-linux-amd64` or `-arm64` of your
@@ -118,10 +119,10 @@ approval:
   - require: Person
 ```
 
-Its first issue is its own: *Write AGENTS.md for this repository, and say what you found*. The
-pull request adds the guide that every later agent reads, and changes none of your code. Its
-description lists what the agent found, such as a test that fails on `main`. It waits for you
-under *Decisions* in the UI, or approve it on GitHub.
+Its first issue is its own: *Write AGENTS.md for this repository, and say what you found*, or
+*Check and complete AGENTS.md* when there is one. The pull request has the guide that every later
+agent reads, and changes none of your code. Its description lists what the agent found, such as a
+test that fails on `main`. It waits for you under *Decisions* in the UI, or approve it on GitHub.
 
 Then [write an issue](guides/write-issues.md) of your own, with the label `status/ready` and a
 checklist under *Acceptance criteria*. When the first changes are good,

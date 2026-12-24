@@ -36,7 +36,7 @@ In the Problem's namespace, with the key `token`. Only the operator reads it,
 never an agent or CI:
 
 ```bash
-read -rsp 'Linear key: ' LINEAR_KEY; echo
+printf 'Linear key: '; read -rs LINEAR_KEY; echo
 printf 'token=%s\n' "$LINEAR_KEY" |
   kubectl -n webshop create secret generic product-linear --from-env-file=/dev/stdin
 unset LINEAR_KEY
@@ -92,7 +92,9 @@ has planned it, the item in Linear has a comment that links its issues.
   label back, and it is a new request.
 - **Moving the item to another team** ends it for this source, in the same way.
 - **Each comment ends with a line `<!-- … -->`,** which Linear shows as text. By
-  it thopus finds what it said before, so leave it there.
+  it thopus finds what it said before, so leave it there. Whether Linear always
+  keeps that line is not checked on a real workspace. If one drops it, thopus
+  may comment on an item twice.
 
 If the cluster reaches Linear through a proxy of yours, set the chart's
 `requests.linear.apiURL`, by default `https://api.linear.app/graphql`.

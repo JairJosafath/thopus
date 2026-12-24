@@ -102,8 +102,8 @@ Make an access key for the user, and put it in a Secret. Only the operator
 reads it; no agent does.
 
 ```bash
-read -rp 'Access key ID: ' KEY_ID
-read -rsp 'Secret access key: ' KEY; echo
+printf 'Access key ID: '; read -r KEY_ID
+printf 'Secret access key: '; read -rs KEY; echo
 kubectl -n webshop create secret generic dev-aws \
   --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
 unset KEY_ID KEY
@@ -347,7 +347,7 @@ The entry's `reason` and `message` say why a deploy failed:
 | `PrerequisiteMissing` | The message says what: the bootstrap is missing or too old (step 2), or a parameter such as `CertificateArn` isn't set (step 4). thopus tries again by itself. |
 | `ArtifactMissing` | The release has no file to deploy. Look at the CI run of its tag. |
 | `RolledBack`, `RollbackFailed`, `StackFailed` | CloudFormation gave up. The message has its reason, and the stack's events in the AWS console have the rest. This version isn't tried again: repair the cause and release again. A stack whose first deploy failed stays as `ROLLBACK_COMPLETE`, and you delete it first. |
-| `StackDeleted` | Somebody deleted the stack, or is doing so. |
+| `StackDeleted` | Somebody deleted the stack, or is doing so. If you want the app there, make a new release once the stack is gone. If not, remove the entry from `spec.deploy`. |
 
 ## Next steps
 

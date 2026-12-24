@@ -83,12 +83,12 @@ title: Guides
 description: How to use <name>.
 pages:
   - {source: docs/adopt.md, menu: Adopt}
+  - {source: docs/moved.md, url: old/place}
   - group: Git hosts
     pages:
       - {source: docs/github.md, type: how-to}
   - group: Nothing here
     pages: []
-  - {source: docs/moved.md, url: old/place}
 `,
 	nav.Dir + "/20-reference.yaml": "{title: Reference, pages: [{generated: kinds}]}",
 	nav.Dir + "/30-empty.yaml":     "{title: Empty, pages: []}",
@@ -118,7 +118,7 @@ func with(changes map[string]string) map[string]string {
 func TestCollect(t *testing.T) {
 	t.Parallel()
 	set := collect(t, true, []generate.Generator{kinds{}}, with(map[string]string{
-		nav.Dir + "/10-guides.yaml": site[nav.Dir+"/10-guides.yaml"] + "  - {source: docs/design.md}\n",
+		nav.Dir + "/10-guides.yaml": strings.Replace(site[nav.Dir+"/10-guides.yaml"], "pages:\n", "pages:\n  - {source: docs/design.md}\n", 1),
 	}))
 	if len(set.Problems) > 0 {
 		t.Fatal(problems(set))
@@ -148,10 +148,10 @@ func TestCollect(t *testing.T) {
 	if !set.Images["docs/images/a.png"] || !set.Images["docs/images/a-dark.png"] {
 		t.Errorf("Images = %v", set.Images)
 	}
-	if p := set.Links["docs/github.md"]; p.Section != "guides" || p.Listed != nav.Dir+"/10-guides.yaml:8" || p.Described || !p.Guide {
+	if p := set.Links["docs/github.md"]; p.Section != "guides" || p.Listed != nav.Dir+"/10-guides.yaml:10" || p.Described || !p.Guide {
 		t.Errorf("the page of docs/github.md = %+v", p)
 	}
-	if guides := set.in.Guides; len(guides) != 4 || guides[1] != (generate.Guide{File: "docs/github.md", Section: "guides"}) {
+	if guides := set.in.Guides; len(guides) != 4 || guides[3] != (generate.Guide{File: "docs/github.md", Section: "guides"}) {
 		t.Errorf("Guides = %v", guides)
 	}
 	if set.Anchors["docs/design.md"] != nil {
@@ -161,17 +161,16 @@ func TestCollect(t *testing.T) {
 
 How to use \<name>.
 
+- [Design](/@guides/design)
 - [Adopt](/@guides/adopt)
   Take one you have.
+- [Moved](/@old/place)
+  Text.
 
 ## Git hosts
 
 - [GitHub](/@guides/github)
   Your organization.
-
-- [Moved](/@old/place)
-  Text.
-- [Design](/@guides/design)
 `
 	if body := set.Sections[0].Body; body != wantBody {
 		t.Errorf("the section's page:\n%s", body)

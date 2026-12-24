@@ -12,8 +12,9 @@ against fakes of the services it talks to. [Feature status](docs/reference/statu
   Postgres database, built and deployed from a published release.
 - **The real services.** A run against a GitHub organization, GitLab's pipelines, Slack, Linear, Jira
   and an AWS account, and a recorded run with OpenAI's Codex.
-- **Apps that share a repository.** Up to 0.33.2, a Unit in a folder fails its own checks unless it is
-  written in Go. That is fixed on main, for the release after 0.33.2.
+- **Apps that share a repository.** On 0.33.0 to 0.33.2, a Unit in TypeScript, Python or on
+  AWS fails its own checks when it shares a repository. That is fixed on main, for the release after
+  0.33.2.
 
 The first two need an account or a person at a cluster. If you have run one,
 [tell us](https://github.com/JairJosafath/thopus/issues/new?template=user-report.yml): that helps more
@@ -46,7 +47,7 @@ A promise: what your install builds keeps working when you upgrade. It needs all
 | --- | --- |
 | A stable API, with [written rules](docs/reference/compatibility.md) for changing it | Met: every kind is served at `v1beta1` |
 | The shared model key never enters an agent's sandbox | Met |
-| Every release is checked by upgrading to it from the one before | Each minor release is, on a Kind cluster; a patch release only on request |
+| Every release is checked by upgrading to it from the one before | Each minor release is, on a Kind cluster, unless it breaks the API as 0.33.0 did; a patch release only on request |
 | The [OpenSSF Best Practices](docs/openssf.md) passing criteria | What is left is for the owner to do |
 | An idea becomes a released app with nothing but the published release and [the guide](docs/getting-started.md) | Each minor release does it with stand-in agents; not yet recorded with real models on a current version |
 

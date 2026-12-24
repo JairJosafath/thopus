@@ -93,7 +93,7 @@ A fine-grained token has not been tried.
 Put your App ID and the name of your `.pem` file in this command, then run it:
 
 ```bash
-read -rsp 'GitHub token (step 2): ' GH_TOKEN; echo
+printf 'GitHub token (step 2): '; read -rs GH_TOKEN; echo
 kubectl -n webshop create secret generic github-credentials \
   --from-literal=token="$GH_TOKEN" \
   --from-literal=appId=123456 \
@@ -210,7 +210,8 @@ Problem's `gitProviderRef`:
   `spec.packages.pypi` names an index. An npm registry of your own is set
   [the same way](../dist/chart/README.md#git-providers).
 - **A personal account** has no Actions variables, so its jobs always use the
-  defaults. And it gets a webhook per repository instead of one for all.
+  defaults. And it gets a webhook per repository instead of one for all, which
+  the scope `repo` allows.
 
 ### Changes at once, or at the next poll
 

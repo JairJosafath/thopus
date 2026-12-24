@@ -55,8 +55,9 @@ The three Python Units share the repository `webshop-core`, a folder each, with
 one check. `storefront` is TypeScript and has a repository of its own.
 
 The Problem has no `idea`, so no planner works on it. Its phase is `HandWritten`.
-It names the Domain `webshop`, a guide to what goes wrong in webshops, which every
-repository gets under `docs/agents/domain/`.
+It names the Domain `webshop`, a guide to what a webshop does and what often goes
+wrong in one. Each Unit gets it in its folder or repository, under
+`docs/agents/domain/webshop/`.
 
 ## 2. Apply the model
 
@@ -99,7 +100,8 @@ kubectl apply -n webshop -f config/samples/webshop/problem.yaml
 kubectl -n webshop wait problem/webshop --for=jsonpath='{.status.phase}'=Planned --timeout=45m
 ```
 
-The planner reads the four Units and never changes them. It adds Units of its own
+The planner works in a repository of the Problem's own, `webshop/problem-webshop`.
+It reads the four Units and never changes them. It adds Units of its own
 beside them, makes a Crew for each new one and files their first issues. See what
 it chose, and what is there now:
 
@@ -123,7 +125,8 @@ deployed until three things are there:
 - **A place to go.** Each hand-written Unit names the DeployTarget
   `kind-cluster`, an Argo CD in the factory's own cluster. With Argo CD
   installed, apply
-  [deploytarget-argocd.yaml](../../config/samples/webshop/deploytarget-argocd.yaml).
+  [deploytarget-argocd.yaml](../../config/samples/webshop/deploytarget-argocd.yaml)
+  with `kubectl apply -n webshop -f`.
 - **A release.** A Unit is released only when its Crew has `tagReleases: true`.
   The four hand-written Units need a Crew for that too.
 

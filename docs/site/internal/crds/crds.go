@@ -147,7 +147,7 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	guides, err := readGuides(v)
+	guides, err := readGuides(v, found)
 	if err != nil {
 		return nil, err
 	}

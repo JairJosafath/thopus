@@ -59,7 +59,7 @@ tab's pages alone. A tab adds nothing to an address, so a section can change
 tabs after a release.
 
 The address is the section and the file's name: `/guides/adopt/`. A group adds
-nothing to it. `slug` sets the last part, `url` the whole address, and a
+nothing to it, and a section's groups come after its other pages. `slug` sets the last part, `url` the whole address, and a
 section can have a `slug` too. The site shows `description` wherever it lists
 the page. An address is a promise: once a release has published
 it, keep it.
@@ -78,12 +78,13 @@ forgotten. One that isn't for readers of the site goes under `unlisted` in
 check of your checkout ([internal/shape](internal/shape/shape.go)) fails, with
 the file, the line and what to do, on:
 
-- a guide without a `description` in `nav/`;
+- a guide without a `description` or a `type` in `nav/`;
 - two pages with the same title in the menu, on any tab;
-- a tutorial or a how-to without a heading `## What you need`;
+- a tutorial or a how-to without a heading `## What you need`, or with one after
+  a numbered step;
 - a tutorial, a how-to or an explanation whose last `##` heading isn't
   `## Next steps`;
-- a link to `docs/plans/`.
+- a link to `docs/plans/`, its whole address on GitHub too.
 
 The last three don't hold for the pages of *Contribute*, and none for a
 released version.
@@ -122,7 +123,8 @@ says what it shows. The title is its caption, in plain text:
 - Give a picture a paragraph of its own. One in a line of text or in a link has
   no caption.
 
-The first page has its picture, with a `caption`, in `landing.yaml`.
+The first page has its picture, with a `caption`, in `landing.yaml`. Like that
+page's words it is main's for every version.
 
 A diagram is a `mermaid` block with an `accTitle`, its alt text:
 
@@ -168,7 +170,8 @@ The clone needs its tags: `git fetch --tags`.
 | `oldest` | the first minor that may have a folder |
 | `unlisted` | guides under `docs/` that need no place in the navigation |
 
-`landing.yaml` holds the words of the first page.
+`landing.yaml` holds the words and the picture of the first page. A card or a
+tile whose guide a version lacks is left out there.
 
 ## Publish
 
@@ -223,7 +226,7 @@ The reference has three, and one kind of page that is committed:
 
 | Page | Made from | By |
 | --- | --- | --- |
-| Custom resources | `config/crd/bases`, with an example from `config/samples` and the guides that have a manifest of the kind | [internal/crds](internal/crds/crds.go), at each build |
+| Custom resources | `config/crd/bases`, with an example from `config/samples` and the guides that have a manifest of the kind, apply a sample of it or link to its file | [internal/crds](internal/crds/crds.go), at each build |
 | Limits and defaults | the numbers in `config/crd/bases`; a list's CEL rule counts when it allows less than `maxItems` | [internal/crds](internal/crds/limits.go), at each build |
 | Helm chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
 | Commands | what each command prints for `-h` | [internal/commands](internal/commands/commands.go), when you run `go run . commands` |
@@ -232,6 +235,9 @@ The commands' pages are in `docs/reference/commands`, because a build of the
 site doesn't build the operator. `go test ./...` fails when one is stale: run
 `go run . commands` and commit what changed. A tag from before they were
 committed has none.
+
+*Conditions and reasons* is written by hand. A test fails when it lacks a
+`Reason` constant of `api/v1beta1` or `internal/model`.
 
 ## Manifests in the guides
 

@@ -57,8 +57,8 @@ In the Problem's namespace, with the keys `email` and `token`. Only the operator
 reads it, never an agent or CI:
 
 ```bash
-read -rp "The account's e-mail address: " JIRA_EMAIL
-read -rsp 'API token: ' JIRA_TOKEN; echo
+printf "The account's e-mail address: "; read -r JIRA_EMAIL
+printf 'API token: '; read -rs JIRA_TOKEN; echo
 printf 'email=%s\ntoken=%s\n' "$JIRA_EMAIL" "$JIRA_TOKEN" |
   kubectl -n webshop create secret generic acme-jira --from-env-file=/dev/stdin
 unset JIRA_EMAIL JIRA_TOKEN
@@ -95,7 +95,8 @@ thopus takes:
 - **the resolution:** `Done` for a released item and `Won't Do` for a skipped or
   declined one, only when Jira's screen asks for a resolution.
 
-If your site has other names, set either or both for each way to close:
+If your site has other names, set either or both for each way to close. A
+team-managed project has no resolutions, so give only the status there:
 
 ```yaml
     jira:

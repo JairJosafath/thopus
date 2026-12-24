@@ -98,7 +98,8 @@ require one.** Watch for those issues if this matters to you.
 
 The tests themselves are not protected, because most changes need new ones. The
 reviewer judges the changes to tests like any other. An approval rule on a path
-such as `tests/`, or `*_test.go`, puts a person there too.
+such as `*_test.go`, or `orders-api/tests/` in a shared repository, puts a person
+there too.
 
 ## It costs too much
 
@@ -119,6 +120,10 @@ accept those and do nothing with them, and then an agent can reach the cluster's
 services and your private network. thopus can't tell. [Check it
 yourself](fence.md#check-it-yourself) takes four steps; do them once for each
 cluster, and again after you change its network plugin.
+
+Where policies do work, they close four private address ranges, the usual ones.
+If your network uses others, such as `100.64.0.0/10`, [close those
+yourself](fence.md#what-an-agent-can-reach).
 
 ## People of one install harm each other
 

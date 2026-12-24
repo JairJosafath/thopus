@@ -26,7 +26,8 @@ plugin](#check-the-network-plugin) tests it in about a minute.
 > [production profile](../getting-started/dedicated.md) uses 50 GiB.
 
 A [Kind](https://kind.sigs.k8s.io) cluster on your own machine is enough to try
-thopus, with Kind v0.23 or later.
+thopus, with Kind v0.23 or later. The [quickstart](../getting-started/quickstart.md)
+brings v0.30.0. Check the network plugin of an older Kind too, as below.
 [Compatibility](../reference/compatibility.md) has every version in one table.
 
 ### Check your cluster

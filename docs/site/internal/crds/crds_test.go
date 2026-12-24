@@ -71,7 +71,8 @@ spec:
                 tolerations:
                   type: array
                   maxItems: 9
-                  items: {type: object, properties: {effect: {}, key: {}, operator: {}, tolerationSeconds: {}, value: {}}}
+                  items: {type: object, properties: {effect: {}, key: {}, operator: {}, tolerationSeconds: {type: integer, minimum: 3}, value: {}}}
+                types: {type: array, minItems: 1, items: {type: string}}
                 preset: {type: string, default: "7"}
 `
 
@@ -105,9 +106,13 @@ func TestLimits(t *testing.T) {
 		"| [`spec.least`" + link + "least) |  | at least 1.5 |  |\n" +
 		"| [`spec.parallel`" + link + "parallel) | 1 | from 1 to 5 | parallel is how many. |\n" +
 		"| [`spec.parts`" + link + "parts) |  | 1 to 4 items |  |\n" +
+		"| [`spec.parts[].count`" + link + "parts-count) |  | at least 1 |  |\n" +
 		"| [`spec.parts[].size`" + link + "parts-size) | 2 | at least 1 | size is a \\| b. |\n" +
 		// The schema has room for 51, and a rule for 50.
-		"| [`spec.prompts`" + link + "prompts) |  | at most 50 items |  |\n"
+		"| [`spec.prompts`" + link + "prompts) |  | at most 50 items |  |\n" +
+		// Kubernetes' own type, without a row for its tolerationSeconds.
+		"| [`spec.tolerations`" + link + "tolerations) |  | at most 9 items |  |\n" +
+		"| [`spec.types`" + link + "types) |  | at least 1 item |  |\n"
 	if table != want {
 		t.Errorf("the table is\n%s\nwant\n%s", table, want)
 	}
@@ -129,13 +134,18 @@ func TestResourcePage(t *testing.T) {
 		"docs/other.md": "# Other\n\n`kind: Crew`\n",
 	}
 	names := []string{"concepts/1", "guides/1", "guides/2", "guides/3", "guides/4", "guides/5", "get-started/1"}
-	guides := make([]generate.Guide, len(names), len(names)+2)
+	guides := make([]generate.Guide, len(names), len(names)+3)
 	for i, name := range names {
 		files["docs/"+name+".md"] = manifest
 		section, _, _ := strings.Cut(name, "/")
 		guides[i] = generate.Guide{File: "docs/" + name + ".md", Section: section}
 	}
 	guides = append(guides, generate.Guide{File: "docs/other.md", Section: "guides"}, generate.Guide{File: "docs/gone.md", Section: "guides"})
+	files["docs/guides/4.md"] = "# A\n\n```sh\nkubectl apply -k config/samples/app\nkubectl apply -f config/samples/gone.yaml\n```\n"
+	files["config/samples/app/crew.yaml"] = "apiVersion: factory.thopus.io/v1beta1\nkind: Crew\n"
+	files["docs/guides/3.md"] = "# A\n\nA [Crew](../../" + Dir + "/crews.yaml#spec-parallel).\n"
+	guides = append(guides, generate.Guide{File: glossary, Section: "get-started"})
+	files[glossary] = files["docs/guides/3.md"]
 	files["docs/guides/2.md"] = "# A\n\n```sh\nkubectl apply -f - <<'EOF'\napiVersion: factory.thopus.io/v1beta1\nkind: Crew\nEOF\n```\n"
 	body := pages(t, Generator{}, files, guides...)[0].Body
 

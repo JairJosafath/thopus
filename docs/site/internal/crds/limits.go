@@ -44,8 +44,9 @@ func (Limits) Pages(v generate.Version) ([]generate.Page, error) {
 	}
 	w := &writer{text: &prose.Writer{Files: v.Files, Dir: Dir}}
 	w.f("The smallest and the largest a field may be, and its value when you leave it out. The API server refuses\n" +
-		"an object with a value outside its range. A field's link leads to the rest about it: the lengths of texts,\n" +
-		"the choices and the rules.\n")
+		"an object with a value outside its range. Without a default, the field's own text says what happens when\n" +
+		"you leave it out. A list or a map that isn't here has no limit on its length. A field's link leads to the\n" +
+		"rest about it: the lengths of texts, the choices and the rules.\n")
 	for _, name := range names {
 		kind, rows := found[name].Spec.Names.Kind, w.numbers(name, "", &found[name].newest().Schema.Root)
 		if len(rows) > 0 {
@@ -55,24 +56,28 @@ func (Limits) Pages(v generate.Version) ([]generate.Page, error) {
 	}
 	return []generate.Page{{
 		Slug: Limits{}.Name(), Title: "Limits and defaults", Source: Dir,
-		Description: "The range and the default of every field that is a number or a list, by kind.",
+		Description: "The range and the default of every field that is a number, a list or a map, by kind.",
 		Body:        w.b.String(),
 	}}, nil
 }
 
-// numbers are the rows of the fields of a schema at the path name.
+// numbers are the rows of the fields of a schema at the path name. A type of
+// Kubernetes' own has a row for the field that has it, and none for what is in it.
 func (w *writer) numbers(file, name string, parent *Schema) []string {
 	var rows []string
 	for _, field := range slices.Sorted(maps.Keys(parent.Properties)) {
 		s, full := parent.Properties[field], strings.TrimPrefix(name+"."+field, ".")
-		if full == "metadata" || full == "status" || s.kubernetesType(field) != nil {
+		if full == "metadata" || full == "status" {
 			continue
 		}
 		link := "(/" + file + "#" + prose.ID(full) + ")"
-		about := s
+		about, foreign := s, s.kubernetesType(field) != nil
 		for ; s != nil; full, s = s.child(full) {
 			if preset, limit := s.number(), s.limit(); preset != "" || limit != "" {
-				rows = append(rows, "| [`"+full+"`]"+link+" | "+preset+" | "+cmp.Or(limit, s.span())+" | "+w.sentence(about)+" |\n")
+				rows = append(rows, "| [`"+full+"`]"+link+" | "+preset+" | "+limit+" | "+w.sentence(about)+" |\n")
+			}
+			if foreign {
+				break
 			}
 			rows = append(rows, w.numbers(file, full, s)...)
 		}
@@ -96,26 +101,20 @@ func (s *Schema) number() string {
 	return ""
 }
 
-// limit is what a number, a list or a map is held to, "" when that says
-// nothing to a user: a count can't be below zero, and a size starts at one.
+// limit is what a number, a list or a map is held to.
 func (s *Schema) limit() string {
-	switch {
-	case s.MaxItems != nil:
-		return between(s.MinItems, s.most(), "item")
-	case s.MaxProperties != nil:
-		return between(s.MinProperties, s.MaxProperties, "entry")
-	case s.Maximum.IsZero() && (s.Minimum.Value == "0" || s.Minimum.Value == "1"):
-		return ""
-	}
-	return s.span()
+	return cmp.Or(between(s.MinItems, s.most(), "item"), between(s.MinProperties, s.MaxProperties, "entry"), s.span())
 }
 
 var mostItems = regexp.MustCompile(`^size\(self\) <= (\d+)$`)
 
-// most is how many items a list may have. A rule may hold it to less than
+// most is how many items a list may have, nil without a limit. A rule may hold it to less than
 // maxItems: a Problem's prompts have room for one more, so that the rule and
 // not the schema answers who appends to a full list.
 func (s *Schema) most() *int64 {
+	if s.MaxItems == nil {
+		return nil
+	}
 	most := *s.MaxItems
 	for _, r := range s.Rules {
 		if m := mostItems.FindStringSubmatch(oneLine(r.Rule)); m != nil {

@@ -18,12 +18,16 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -280,8 +284,11 @@ var (
 // plain is text without what Markdown adds to it.
 func plain(s string) string { return mark.ReplaceAllString(link.ReplaceAllString(s, ""), "") }
 
-// The numbers of the kinds people set most, as the code has them. The schema
-// of a Problem's prompts has room for one more than a person may write.
+// lengths are the keywords that a row of the page of limits has the numbers of.
+var lengths = []string{"minimum", "maximum", "minItems", "maxItems", "minProperties", "maxProperties"}
+
+// Every number, list and map that a spec limits has its row, with what the
+// schema says. The rules, which may say less, are the generator's own test.
 func TestLimits(t *testing.T) {
 	t.Parallel()
 	for _, v := range versionsOf(t) {
@@ -290,6 +297,69 @@ func TestLimits(t *testing.T) {
 			t.Fatalf("%s: %d pages of limits", v.Name, len(pages))
 		}
 		parts := sections(t, pages[0])
+		rowOf := func(kind, name string) string {
+			return regexp.MustCompile("(?m)^.*`" + regexp.QuoteMeta(name) + "`.*$").FindString(parts[strings.ToLower(kind)])
+		}
+		files, err := fs.Glob(v.Files, crds.Dir+"/*.yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows := 0
+		for _, file := range files {
+			b, err := fs.ReadFile(v.Files, file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var crd map[string]any
+			if err := yaml.Unmarshal(b, &crd); err != nil {
+				t.Fatal(err)
+			}
+			spec := crd["spec"].(map[string]any)
+			kind := fmt.Sprint(spec["names"].(map[string]any)["kind"])
+			served := spec["versions"].([]any)
+			root := served[len(served)-1].(map[string]any)["schema"].(map[string]any)["openAPIV3Schema"].(map[string]any)
+			var walk func(name string, s map[string]any)
+			walk = func(name string, s map[string]any) {
+				cells := strings.Split(rowOf(kind, name)+"| | | ", " | ")
+				limited := false
+				for _, key := range lengths {
+					n, ok := s[key]
+					limited = limited || ok
+					if ok && !strings.Contains(fmt.Sprint(s["x-kubernetes-validations"]), "size(self) <= ") &&
+						!slices.Contains(strings.Fields(cells[2]), fmt.Sprint(n)) {
+						t.Errorf("%s: the row of %s %s is %q, and lacks the %s %v", v.Name, kind, name, cells, key, n)
+					}
+				}
+				if preset, ok := s["default"]; ok && slices.Contains([]any{"integer", "number"}, s["type"]) {
+					limited = true
+					if cells[1] != fmt.Sprint(preset) {
+						t.Errorf("%s: the row of %s %s is %q, and lacks the default %v", v.Name, kind, name, cells, preset)
+					}
+				}
+				if limited {
+					rows++
+				}
+				if items, ok := s["items"].(map[string]any); ok {
+					walk(name+"[]", items)
+				}
+				if values, ok := s["additionalProperties"].(map[string]any); ok {
+					walk(name+".<name>", values)
+				}
+				properties, _ := s["properties"].(map[string]any)
+				for field, child := range properties {
+					if name != "" || field != "metadata" && field != "status" {
+						walk(strings.TrimPrefix(name+"."+field, "."), child.(map[string]any))
+					}
+				}
+			}
+			walk("", root)
+		}
+		if made := strings.Count(pages[0].Body, "\n| [`"); made != rows || rows < 40 {
+			t.Errorf("%s: the page has %d rows, and the CRDs %d fields with a limit", v.Name, made, rows)
+		}
+		if v.Ref != firstTag {
+			continue // its numbers may change
+		}
 		for field, want := range map[string]string{
 			"agent spec.timeoutMinutes": "| 45 | from 5 to 240 |",
 			"crew spec.parallel":        "| 1 | from 1 to 5 |",
@@ -297,8 +367,7 @@ func TestLimits(t *testing.T) {
 			"unit spec.uses":            "|  | at most 20 items |",
 		} {
 			kind, name, _ := strings.Cut(field, " ")
-			row := regexp.MustCompile("(?m)^.*`" + regexp.QuoteMeta(name) + "`.*$").FindString(parts[kind])
-			if !strings.Contains(row, want) {
+			if row := rowOf(kind, name); !strings.Contains(row, want) {
 				t.Errorf("%s: the row of %s is %q, want %s", v.Name, field, row, want)
 			}
 		}
@@ -414,6 +483,69 @@ func TestCommands(t *testing.T) {
 	}
 	if len(stale) > 0 {
 		t.Errorf("%s: %q are not what the commands print: run `go run . commands` in docs/site", commands.Dir, stale)
+	}
+}
+
+// noCondition are the constants called Reason that no condition has, and why.
+var noCondition = map[string]string{
+	"ReasonTended": "how a round of a Problem ended, in its status.history",
+}
+
+// A reader who sees a reason in a condition finds it on the page of conditions.
+func TestConditionsPageHasEveryReason(t *testing.T) {
+	t.Parallel()
+	files := os.DirFS(filepath.Join("..", ".."))
+	const page = "docs/reference/conditions.md"
+	onPage := text(t, files, page)
+	var sources []string
+	for _, dir := range []string{"api/v1beta1", "internal/model"} {
+		found, err := fs.Glob(files, dir+"/*.go")
+		if err != nil || len(found) == 0 {
+			t.Fatalf("%s has the files %q, %v", dir, found, err)
+		}
+		sources = append(sources, found...)
+	}
+	reasons := map[string]string{} // their constants, by what a status says
+	for _, source := range sources {
+		if strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), source, text(t, files, source), 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			spec, ok := n.(*ast.ValueSpec)
+			if !ok {
+				return true
+			}
+			for i, name := range spec.Names {
+				if !strings.HasPrefix(name.Name, "Reason") || noCondition[name.Name] != "" {
+					continue
+				}
+				value := ""
+				if i < len(spec.Values) {
+					if literal, ok := spec.Values[i].(*ast.BasicLit); ok {
+						value, _ = strconv.Unquote(literal.Value)
+					}
+				}
+				if value == "" {
+					t.Errorf("%s: %s is no text that this test can read", source, name.Name)
+					continue
+				}
+				reasons[value] = source + ": " + name.Name
+			}
+			return true
+		})
+	}
+	if len(reasons) < 80 {
+		t.Errorf("only the reasons %v were found", reasons)
+	}
+	for _, reason := range slices.Sorted(maps.Keys(reasons)) {
+		if !strings.Contains(onPage, "`"+reason+"`") {
+			t.Errorf("%s lacks `%s` (%s): say when it shows, and what to do, or name it in noCondition",
+				page, reason, reasons[reason])
+		}
 	}
 }
 

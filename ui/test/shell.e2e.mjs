@@ -267,7 +267,7 @@ describe('the shell', () => {
     assert.match(await page.title(), /^Crew orders-api · thopus$/)
     // Working, its Tasks, the places in use and its last release.
     assert.equal(await crew.locator('[aria-current="step"]').textContent(), 'Working')
-    await drawer.getByText('2 of 2 busy').waitFor({ timeout: 5000 })
+    await drawer.getByText('5 of 5 busy').waitFor({ timeout: 5000 })
     await crew.getByRole('tab', { name: 'Activity' }).click()
     await heading('Last release: v0.2.0').waitFor({ timeout: 5000 })
     await drawer.locator('dd', { hasText: /^succeeded Open the run/ }).waitFor({ timeout: 5000 })
@@ -295,7 +295,7 @@ describe('the shell', () => {
     })
     // Its history and its agent runs are its activity.
     await task.getByRole('tab', { name: /^Activity/ }).click()
-    await task.getByText('Failed, round 3 · RoundsExhausted').waitFor({ timeout: 5000 })
+    await task.getByText('Failed, round 3 · Failed').waitFor({ timeout: 5000 })
     // Three implement runs and the one review of round 1.
     await task.getByText('run 4', { exact: true }).waitFor({ timeout: 5000 })
     assert.equal(await task.getByText('run 5', { exact: true }).count(), 0)

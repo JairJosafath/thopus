@@ -62,8 +62,9 @@ spec:
 ```
 
 The Framework, the Standard, the Compute and the Connectors are written into the
-repository once, when the Unit is made. Naming another one later doesn't change the
-repository. A pair that doesn't fit is refused, and the Unit's status says why. [Scaffolding, templates and
+repository once, when the Unit is made. A Connector that you name later is not added;
+of these, only the Standard's files follow a new version. A pair that doesn't fit is
+refused, and the Unit's status says why. [Scaffolding, templates and
 Standards](concepts/scaffolding.md) explains both.
 
 ## Every template and its version
@@ -71,7 +72,8 @@ Standards](concepts/scaffolding.md) explains both.
 These are the versions that this release of thopus installs, from
 [templates/versions.txt](../templates/versions.txt). `kubectl -n webshop get
 frameworks,standards,computes,deployments.factory.thopus.io,connectors,domains`
-lists what your project has.
+lists what your project has. The `hello` templates in the repository are for tests, and
+are not installed.
 
 | Template | Kind | Version | What it makes | Pairs with |
 | --- | --- | --- | --- | --- |
@@ -158,8 +160,9 @@ and who the alarms tell.
 
 ## Standards
 
-A Standard brings `make check`, the workflow that runs it in CI, `AGENTS.md`, the
-style guides that agents read, and helper agents in `.claude/agents/`. Its files
+A Standard for your apps brings `make check`, the workflow that runs it in CI,
+`AGENTS.md`, the style guides that agents read, and helper agents in
+`.claude/agents/`. `factory-self` brings only the workflow. A Standard's files
 follow the Standard's version, and agents may not change the protected ones, such as
 the workflow and `AGENTS.md`. Each has CI for Gitea Actions, GitHub Actions and
 GitLab CI.
@@ -167,9 +170,9 @@ GitLab CI.
 | Standard | What `make check` runs |
 | --- | --- |
 | `python-standard` | ruff for format and every lint rule, mypy in strict mode, pytest, and a build of the package |
-| `ts-standard` | Prettier, ESLint without warnings, `tsc`, vitest |
+| `ts-standard` | Prettier, ESLint without warnings, `tsc`, vitest, and a build of the site or the package |
 | `go-standard` | golangci-lint, gofumpt, goimports, `go vet`, `go mod tidy`, `go test -race` |
-| `go-operator-standard` | the same tools with kubebuilder's settings, a check that generated files are current, and tests against a Kubernetes API server |
+| `go-operator-standard` | golangci-lint with kubebuilder's settings, gofmt, goimports, `go vet`, `go mod tidy`, a check that generated files are current, and `go test -race` with a Kubernetes API server to test against |
 | `aws-standard` | the tools of the app's language, then the CDK app: ESLint, `tsc`, a synth with CDK Nag, cfn-lint |
 | `factory-self` | thopus' own check. Not for an app of yours. |
 

@@ -9,7 +9,9 @@ client reads the repository's `.thopus.yaml`, registers a Session on the Unit it
 heartbeat every 30 seconds.
 
 **It never fails the build.** Without the client the devcontainer works as before; it only doesn't show up
-as a Session. The build log says why, on lines that begin with `thopus-session feature:`.
+as a Session. If the client wasn't installed, the build log says why, on lines that begin with
+`thopus-session feature:`. If it was, and still no Session shows, look in `/tmp/thopus-session.log` in the
+container.
 
 ## What it needs
 

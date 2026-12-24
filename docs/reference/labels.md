@@ -32,7 +32,7 @@ These stand beside the `status/` label.
 | `priority/urgent` | The issue goes before all others, whatever its release. It still waits for a free place: the Crew's `parallel` holds. |
 | `env/<name>` | Each run on the issue gets the TestEnvironment of that name, and so do its checks. For the chart's browser that is `env/browser`. A triager can add it too. |
 | `unit/<name>` | **Needed when several Units share a repository,** which is the default for a planned app. A Crew there takes only the issues with its own Unit's label. thopus adds it to the issues that it files. Add it to yours. |
-| `kind/bug`, `kind/test` | When a Problem files or takes the issue, it goes into the next patch release instead of the next minor one. |
+| `kind/bug`, `kind/test` | Marks a fix. With a daily or weekly `releaseCadence`, a release of fixes alone gets the next patch version. With `every: Release`, the fixes that a Problem files or takes go into a patch release of their own. |
 | `release/now` | With a daily or weekly `releaseCadence`: once the issue is merged, its release goes out at once. |
 | `risk/high` | Does nothing by itself. A triager adds it when a mistake would be costly. Name it in an [approval rule](../getting-started/approvals.md#what-a-rule-says) to hold such changes for a person. |
 
@@ -73,11 +73,12 @@ other ready issue.
 
 Urgent issues first. Then the changes to protected files that another issue waits for.
 Then the issues of the release that is due first, and last those without a release.
-Among equals, the lowest number.
+Among equals, the lowest number. While a Crew prepares a release, it starts only the
+first two kinds.
 
-A Crew starts at most three Tasks for one issue. After that the issue gets
-`status/needs-human`. A try that ended because of the CI runner
-[doesn't count](conditions.md#a-task-that-ended).
+After each failed Task the issue gets `status/needs-human`, and waits until it is
+labelled `status/ready` again. After three failed Tasks the Crew takes it no more. A try
+that ended because of the CI runner [doesn't count](conditions.md#a-task-that-ended).
 
 `Later` is a milestone and no label. Reviewers' follow-ups go there. Move one into a
 release's milestone to have it built for that release.

@@ -17,8 +17,9 @@ chooses how often they go out.
 The commands use the Problem `webshop` in the project `webshop`, and its Unit
 `orders-api`, one of the apps it was split into. Put your names in their place.
 
-If you wrote the Crew yourself, set `tagReleases: true` on it instead. [Deploy an
-app](deploys.md#what-you-need) has the command.
+If you wrote the Crew yourself, the Problem never changes it. Set
+`tagReleases: true` on it instead: [Deploy an app](deploys.md#what-you-need) has the
+command.
 
 ## Turn releases on
 
@@ -37,7 +38,7 @@ the release in the project's own Git host.
    its targets](deploys.md#ship-each-release-to-its-targets), and store it:
 
    ```bash
-   read -rsp 'GitHub token: ' GH_TOKEN; echo
+   printf 'GitHub token: '; read -rs GH_TOKEN; echo
    kubectl -n webshop create secret generic orders-api-github --from-literal=token="$GH_TOKEN"
    unset GH_TOKEN
    ```
@@ -59,7 +60,7 @@ at most. An entry also takes these:
 | --- | --- |
 | `tagPrefix` | Goes before the version in the tag. `api-` gives `api-v0.1.0`, for a repository that several apps share. |
 | `latest` | `false` keeps the app's releases from becoming the repository's *Latest*. |
-| `source.path` | Publishes the app's source as well, into this folder. `.` is the whole repository. It needs [a license, a README and no secrets](deploys.md#publish-a-service-on-github). |
+| `source.path` | Publishes the app's source as well, into this folder. `.` is the whole repository. Apps that share a repository need folders apart. It needs [a license, a README and no secrets](deploys.md#publish-a-service-on-github). |
 | `requests` | [Takes requests](requests.md) from the repository's issues. |
 
 With [the UI's actions](../guides/ui.md#turn-on-more-actions) on, *Settings* on the
@@ -120,11 +121,19 @@ first one:
 
 ```bash
 kubectl -n webshop patch problem webshop --type json -p '[{"op":"remove","path":"/spec/releases/0"}]'
+```
+
+Give thopus a few seconds to see that, because it sets the Crew one last time.
+Then turn the Crew's releases off:
+
+```bash
 kubectl -n webshop patch crew orders-api --type merge \
   -p '{"spec":{"tagReleases":false,"prepareReleases":false,"publishReleases":null}}'
 ```
 
-What is on GitHub stays.
+`kubectl -n webshop get crew orders-api -o jsonpath='{.spec.tagReleases}'` prints
+`false`. If it prints `true`, run the second command again. What is on GitHub stays.
+A later prompt that asks to release the app turns releases on again.
 
 ## When it doesn't work
 

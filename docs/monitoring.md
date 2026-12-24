@@ -55,9 +55,16 @@ prometheus-operator allow that in a few namespaces only.
 
 **Without prometheus-operator,** leave `prometheus.enabled` off, and point a scrape
 job at Service `thopus-controller-manager-metrics-service` in `thopus-system`, port
-8443, over HTTPS, with the token of an account that has the right of step 3. For the
-alerts, `helm template` with `-s templates/prometheus/factory-rules.yaml` prints the
-rules to copy into your Prometheus's own.
+8443, over HTTPS, with the token of an account that has the right of step 3. The
+operator makes its certificate itself, unless `certManager.enabled` is on, so the job
+needs `insecure_skip_verify: true`. For the alerts, this prints the rules to copy into
+your Prometheus's own:
+
+```bash
+helm template thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
+  -n thopus-system -f values.yaml --set prometheus.rules.enabled=true \
+  -s templates/prometheus/factory-rules.yaml
+```
 
 ## 2. Look at the dashboard
 
@@ -78,7 +85,7 @@ Without the sidecar, import
 | --- | --- | --- |
 | `ThopusDailyCostOverBudget` | a project's agents cost more than `dailyBudgetUSD` in 24 hours. `0` leaves this alert out | [Control cost](operate/cost.md): pause the Crew or lower its `parallel`. The alert stops nothing by itself |
 | `ThopusTasksFailing` | for an hour, more Tasks failed than merged in the last day | Look for one cause: a red `main`, a broken check or a missing credential fails every Task. See [Troubleshooting](getting-started/troubleshooting.md) |
-| `ThopusApprovalWaitsForAPerson` | a spec or a change waits longer than `approvalWaits` | Approve it or ask for changes. *Decisions* in the UI lists it |
+| `ThopusApprovalWaitsForAPerson` | for all of `approvalWaits`, a project had at least one spec or change waiting for a person | Approve it or ask for changes. *Decisions* in the UI lists it |
 | `ThopusRunsWithoutCost` | for six hours, most runs of an Agent reported no cost | The cost you see is too low. [Give the model a price](guides/models.md#give-a-model-a-price) |
 
 They count with a budget and with waits. None says that the operator is down: alert on

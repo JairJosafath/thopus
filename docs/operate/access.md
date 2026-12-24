@@ -11,7 +11,7 @@ sign-in provider, so that people act under their own name, and says who may do w
 
 | Who | Sees | May do |
 | --- | --- | --- |
-| Anyone who reaches the UI, no sign-in set up | All that the UI shows | Create an app, add a request, pause and resume. With `ui.actions.enabled`, every action except approving, all in the UI's own name |
+| Anyone who reaches the UI, no sign-in set up | All that the UI shows | Create an app, add a request, pause and resume. With `ui.actions.enabled`, every action except approving a spec or a change that waits for a person, all in the UI's own name |
 | Anyone who reaches the UI, sign-in set up | The same. **Reading needs no sign-in** | Nothing: an action answers "Sign in to act" |
 | Signed in, in no group of yours | The same | Nothing, until you [bind them a role](#let-people-act-in-the-ui) |
 | In one of `actionGroups` | The same | Every action, in every project |
@@ -48,10 +48,10 @@ Turning sign-in on gives the UI's pod far-reaching rights in the cluster. Read
 ## Let people act in the UI
 
 Signed in, a person can change a Problem's and a Crew's settings, run a release
-or a scaffold again, run a Unit's checks, answer a Standard's update, make a
-Task from a goal, start a Benchmark and move a Standard to another version.
-They can also approve a spec or a change that waits for a person, or ask for
-changes to it.
+or a scaffold again, run a Unit's checks, approve a version for a deploy, add a
+schedule or run one now, answer a Standard's update, make a Task from a goal, start
+a Benchmark and move a Standard to another version. They can also approve a spec or a
+change that waits for a person, or ask for changes to it.
 Each change is made in that person's name, so your cluster's own permissions
 decide.
 
@@ -59,7 +59,8 @@ decide.
    `https://factory.example.com/ui/callback`.
    [Providers](#providers) says what each one calls it.
 
-2. Put the client's secret in a file that only you can read, then in a Secret:
+2. Put the client's secret in a file that only you can read, with no line break after
+   it, because the UI sends the file's content as it is. Then make a Secret of it:
 
    ```bash
    kubectl -n thopus-system create secret generic thopus-ui-oidc \
@@ -205,7 +206,8 @@ are usually set together.
    URL `https://git.example.com/user/oauth2/sso/callback`. The `sso` in it is
    `gitea.auth.oidc.name`.
 
-2. Put its secret in Gitea's namespace, from a file that only you can read:
+2. Put its secret in Gitea's namespace, from a file that only you can read, again
+   with no line break after it:
 
    ```bash
    kubectl -n gitea create secret generic thopus-gitea-oidc \

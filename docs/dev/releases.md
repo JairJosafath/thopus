@@ -36,8 +36,9 @@ Two releases go out anyway, and their notes say what is a preview:
 ## The notes
 
 *Release* drafts them with `hack/release-notes.sh`, from the pull requests merged since the last published
-release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). A pull request that
-only touches the project's own files, such as `hack/` and `docs/dev/`, is left out.
+release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Left out are a
+pull request that only touches the project's own files, such as `hack/` and `docs/dev/`, and one of type
+`chore`, `ci`, `test` or `docs`, unless it is a security or a breaking change.
 
 ## Support
 

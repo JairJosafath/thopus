@@ -31,7 +31,7 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 /** The demo with one decision of every kind the demo lacks: a held change, a preference, a reshape, another question. */
 function allKinds(): StoryData {
   const d = demoStory(NOW)
-  const held = d.tasks.find((t) => t.metadata.name === 'orders-api-22')!
+  const held = d.tasks.find((t) => t.metadata.name === 'orders-api-23')!
   held.status!.phase = 'AwaitingApproval'
   held.status!.approval = { require: 'Person', rule: 0, reason: 'it touches payments' }
   const shop = d.problems.find((p) => p.metadata.name === 'webshop')!

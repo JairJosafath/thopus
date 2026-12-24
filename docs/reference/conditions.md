@@ -340,7 +340,7 @@ then label the issue `status/ready` again:
 
 | Reason | What it means |
 | --- | --- |
-| `NoCIResult` | CI didn't report. A run may wait 6 hours for a runner, and run for 3 hours and 15 minutes. |
+| `NoCIResult` | CI didn't report. No run started, or no runner was online, for 30 minutes; or the run waited 6 hours behind others; or it ran for more than 3 hours and 15 minutes. |
 | `RunnerOutOfSpace` | The runner's disk was full. |
 | `RunnerOutOfMemory` | The job was killed for memory, three times in one round. |
 | `RunnerLost` | The runner stopped in the middle of the job, three times in one round. |

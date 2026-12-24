@@ -58,12 +58,21 @@ func TestCheck(t *testing.T) {
 			[]*content.Page{body("tutorial", "\n\n## What you need\n\n## Next steps\n\n## More\n\n### Deep\n")},
 			[]string{"docs/a.md:7: a page of type tutorial ends by saying where to go"},
 		},
-		"no headings":       {[]*content.Page{body("explanation", "\n\nText.\n")}, []string{"docs/a.md:1: a page of type explanation ends"}},
-		"a reference":       {[]*content.Page{body("reference", "\n\nText.\n")}, nil},
-		"a page of no type": {[]*content.Page{body("", "\n\nText.\n")}, nil},
+		"what it takes after a step": {
+			[]*content.Page{body("how-to", "\n\n## Choose\n\n### 1. Do it\n\n## What you need\n\n## Next steps\n")},
+			[]string{`docs/a.md:7: a how-to says what it takes before its first step, which is on line 5: move "## What you need" above it`},
+		},
+		"what it takes before a step": {[]*content.Page{body("how-to", "\n\n## Choose\n\n## What you need\n\n## 1. Do it\n\n## Next steps\n")}, nil},
+		"no headings":                 {[]*content.Page{body("explanation", "\n\nText.\n")}, []string{"docs/a.md:1: a page of type explanation ends"}},
+		"a reference":                 {[]*content.Page{body("reference", "\n\nText.\n")}, nil},
+		"a page of no type": {
+			[]*content.Page{body("", "\n\nText.\n")},
+			[]string{"nav/a.yaml:3: docs/a.md has no type"},
+		},
 		"links to plans": {
-			[]*content.Page{body("reference", "\n\n[a](plans/x.md#y), [b](design.md) and\n[c](../docs/plans/).\n")},
-			[]string{"docs/a.md:3: a link to plans/x.md#y, a plan", "docs/a.md:4: a link to ../docs/plans/, a plan"},
+			[]*content.Page{body("reference", "\n\n[a](plans/x.md#y), [b](design.md) and\n[c](../docs/plans/).\n"+
+				"[d](https://github.com/JairJosafath/thopus/blob/main/docs/plans/x.md#y), and [e](https://example.com/docs/plans/).\n")},
+			[]string{"docs/a.md:3: a link to plans/x.md#y, a plan", "docs/a.md:4: a link to ../docs/plans/, a plan", "docs/a.md:5: a link to https://"},
 		},
 		"a page of the project's own": {
 			[]*content.Page{guide(func(p *content.Page) { p.Section, p.Body = "contribute", "\n\n[a](plans/x.md)\n" })}, nil,

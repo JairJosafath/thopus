@@ -40,14 +40,14 @@ one place, with its own credential. This one is a GitHub repository. Put your
 own in place of `your-name/orders-cli`.
 
 1. **Make the token.** On GitHub, open *Settings → Developer settings →
-   Fine-grained tokens → Generate new token*. Under *Repository access* choose
-   *Only select repositories* and the one repository. Give it the permission
-   *Contents: Read and write*, and nothing else. The repository needs a first
-   commit, because a release's tag points at one.
+   Personal access tokens → Fine-grained tokens → Generate new token*. Under
+   *Repository access* choose *Only select repositories* and the one repository.
+   Give it the permission *Contents: Read and write*, and nothing else. The
+   repository needs a first commit, because a release's tag points at one.
 2. **Store it** in a Secret in the app's namespace:
 
    ```bash
-   read -rsp 'GitHub token: ' GH_TOKEN; echo
+   printf 'GitHub token: '; read -rs GH_TOKEN; echo
    kubectl -n webshop create secret generic orders-cli-deploy --from-literal=token="$GH_TOKEN"
    unset GH_TOKEN
    ```
@@ -86,7 +86,9 @@ own in place of `your-name/orders-cli`.
 The newest release ships at once, and each one after it when its CI runs have
 succeeded. On GitHub, `v0.1.0` of `orders-cli` gets the tag `orders-cli-v0.1.0`,
 so that several apps can share a repository. `github.tagPrefix: ""` leaves the
-name out. For a GitHub Enterprise Server, set `github.url` to its address.
+name out. When apps share a repository, set `github.latest: false` on all targets
+but one, or GitHub's *Latest* goes from app to app. For a GitHub Enterprise Server,
+set `github.url` to its address.
 
 ### Staging first, then production
 
@@ -130,12 +132,13 @@ kubectl -n webshop get unit orders-api -o jsonpath='{range .status.deploys[*]}{.
 ```
 
 ```console
-staging Deployed, runs v0.2.0, wants v0.2.0: staging runs v0.2.0, and its tool reports it Degraded
+staging Deployed, runs v0.2.0, wants v0.2.0: staging runs v0.2.0
 prod Waiting, runs v0.1.0, wants v0.2.0: v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its spec.deploy entry
 ```
 
-This is demo data. `staging` has the new version and it is not healthy; `prod`
-still has the old one. For a version that breaks like this, thopus
+This is example output. `staging` has the new version, and `prod` waits for you.
+If `staging` isn't healthy, `prod` waits for that first, with the reason
+`WaitingForPrevious`, and thopus
 [files a bug](../concepts/releases.md#when-it-breaks) in the app's repository.
 
 Each entry of `status.deploys` also has a `health`, a `url`, and for a copied
@@ -184,7 +187,8 @@ an hour.
      --from-file=privateKey=orders-cli.private-key.pem
    ```
 
-If the Secret also has a `token`, the token is used.
+If the Secret also has a `token`, the token is used. To publish an image, an App
+needs the [`packagesToken`](#publish-a-service-on-github) beside it.
 
 ## Publish a service on GitHub
 
@@ -221,8 +225,8 @@ registry takes no other. The image goes to `ghcr.io/your-name/webshop/orders-api
 and `status.deploys` names it by digest.
 
 ```bash
-read -rsp 'GitHub token: ' GH_TOKEN; echo
-read -rsp 'Packages token: ' GHCR_TOKEN; echo
+printf 'GitHub token: '; read -rs GH_TOKEN; echo
+printf 'Packages token: '; read -rs GHCR_TOKEN; echo
 kubectl -n webshop create secret generic webshop-github \
   --from-literal=token="$GH_TOKEN" --from-literal=packagesToken="$GHCR_TOKEN"
 unset GH_TOKEN GHCR_TOKEN
@@ -315,7 +319,7 @@ so repairing the cause is enough:
 | `FolderOverlaps` | Two apps publish their source to the same folder. Give one another `source.path`. |
 
 After these, a version is not tried again. Repair the cause and make a new
-release:
+release, or pin another version:
 
 | Reason | What to do |
 | --- | --- |

@@ -179,7 +179,7 @@ A `.tmpl` file is a Go [`text/template`](https://pkg.go.dev/text/template). Thes
 | Variable | What it is |
 | --- | --- |
 | `.Project`, `.Problem`, `.Unit` | The names of the project, the Problem and the Unit |
-| `.DisplayName`, `.Description` | What the Unit's spec says; the description may be empty |
+| `.DisplayName`, `.Description` | What the Unit's spec says; both may be empty |
 | `.Type` | The kind of app, such as `service`, `cli` or `static-site` |
 | `.Path` | The Unit's folder in a shared repository; empty at the root |
 | `.Framework`, `.Standard`, `.Compute`, `.Deployment` | The names of the parts chosen; empty when there is none |
@@ -225,8 +225,8 @@ A variable that doesn't exist is an error. A file that comes out empty is left o
 - **Connector:** `wiredBy` lists the Frameworks that know how to use it. Another Framework then
   refuses it, with `NotWired`. Leave it out when the Connector's files stand alone.
 - **Domain:** has no `supportedTypes`. It holds only Markdown, with a `README.md`, and lands in
-  `docs/agents/domain/<name>/` of each app whose Problem names it in `domainRefs`. It is written
-  once, at the scaffold.
+  `docs/agents/domain/<name>/` of each app whose Problem names it in `domainRefs`, five at most. It
+  is written once, at the scaffold.
 - **Bundle:** no template. It names a Framework, a Standard, a Compute and a Deployment, so that a
   Unit chooses them with one `bundleRef` ([example](../config/samples/webshop/bundle.yaml)).
 
@@ -243,7 +243,8 @@ A Unit that can't be scaffolded is `Failed`, with one of these reasons:
 | `NotWired` | The Unit's Framework is not in the Connector's `wiredBy`. |
 | `DomainNotMarkdown`, `DomainNoReadme` | The Domain holds another kind of file, or has no `README.md`. |
 
-`hack/render` stops with the same message, so you can find most of these before you tag.
+`hack/render` stops with the same message for `LayerConflict`, `UnsupportedCI` and the two Domain
+reasons, so you find those before you tag.
 
 ## Next steps
 

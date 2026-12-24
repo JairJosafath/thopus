@@ -15,11 +15,13 @@ for each app or service it needs. Each Unit gets a repository or a folder, a
 - **A factory with a model key.** Either the one from the
   [Quickstart](quickstart.md) with [a key](quickstart.md#with-a-model-key), or
   [one on a cluster you own](../getting-started.md) with the agents' token.
-- **Git, and the tools of the app.** For a page that is Node 24 with `npm`.
+- **Git, and the tools of the app.** For a page that is Node 24 with `npm`, for a
+  command-line program Go or [uv](https://docs.astral.sh/uv/).
 - **Time:** a few minutes of yours, 10 to 30 for the plan, and after that the
   time that the agents need to build.
 - **Money:** real models work on this, so it spends from your Claude or
-  Anthropic account. The app's page counts what it has cost so far. [Control cost](../operate/cost.md) says how to spend less.
+  Anthropic account. The app's page counts what it has cost so far. [Control
+  cost](../operate/cost.md) says how to spend less.
 
 ## 1. Point your terminal at the factory
 
@@ -171,8 +173,8 @@ kubectl -n webshop get units -o wide
 ```
 
 `REPOSITORY` shows an address that only the cluster knows. From your machine,
-put `http://localhost:3000` in front of its path. With a repository for each
-Unit, that is:
+with the port-forward of step 5 still running, put `http://localhost:3000` in
+front of its path. With a repository for each Unit, that is:
 
 ```bash
 UNIT=...   # the Unit's name
@@ -204,6 +206,9 @@ The first wish in the terminal:
 kubectl -n webshop patch problem meal-planner --type merge \
   -p '{"spec":{"prompts":["Let us mark a dinner as cooked."]}}'
 ```
+
+If you already asked or answered something, this is refused, since a prompt can
+only be added: [add yours at the end](steer.md#ask-for-a-change).
 
 The planner plans one more round and files an issue in the repository you have.
 Once its Task is `Merged`, run `git pull` in your clone and look again. [Change a

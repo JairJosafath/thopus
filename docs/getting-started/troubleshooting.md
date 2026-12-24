@@ -98,14 +98,14 @@ And where the reason is `Running`, but nothing happens:
 
 ### `kubectl apply` says "is invalid"
 
-The cluster refuses an object that can't work, before anything runs. The words after the
-last colon are the rule that it breaks. For example:
+The cluster refuses an object that can't work, before anything runs. The end of the
+answer is the rule that it breaks. For example:
 
 ```text
 The Crew "orders-cli" is invalid: spec: Invalid value: publishReleases needs tagReleases: only a release the Crew tagged is published
 ```
 
-| The answer ends with | What to do |
+| The answer says | What to do |
 | --- | --- |
 | `publishReleases needs tagReleases: only a release the Crew tagged is published` | Set `tagReleases: true` in the Crew too. |
 | `requests need authors or teams unless mode is Off` | Say in the Problem's `releases[].requests` whose requests count: `authors` or `teams`. |

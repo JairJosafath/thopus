@@ -1,7 +1,8 @@
 # Let an app fix itself
 
-Some issues fail: three attempts didn't pass, or a pull request can't merge. An
-app's **autopilot** decides who looks at that. With `Ask`, the default, its
+Some issues fail: the agents used up their rounds, gave up, or found the issue too
+unclear to start. Such an issue waits until someone decides about it. An app's
+**autopilot** says who that is. With `Ask`, the default, its
 planner proposes what to do and you say yes. With `On` it acts on its own
 proposal. With `Off` nothing happens until you write a prompt.
 
@@ -16,14 +17,19 @@ proposal. With `Off` nothing happens until you write a prompt.
 
 | | `Ask` (default) | `On` | `Off` |
 | --- | --- | --- | --- |
-| **What it decides** | For each failed issue: try again, close, wait or split. For the app: whether parts should be split, merged or moved. It proposes, and does none of it yet. | The same, and does it. | Nothing. |
+| **What it decides** | For each failed issue: try again, close, wait or split. It proposes, and does none of it yet. | The same, and does it. | Nothing. |
 | **What still reaches you** | Every try or close, as a question with what it would do. | What only you can decide, listed below. | All of it. Failed issues wait on the app's page for a prompt. |
 | **What it costs** | One planner run for each look, then the work you say yes to. | One planner run for each look, and each new attempt. | Nothing by itself. |
 
-A look is a round without a prompt. The app's planner starts one only when a
-failed issue is due, and at most once an hour. The planner that comes with
+A look is a round without a prompt. thopus starts one only when a failed issue is
+due, and at most once an hour. The planner that comes with
 thopus runs on Opus and may take up to 60 minutes. What may heal by itself, such
 as a model's usage limit, it leaves alone for a while first.
+
+The mode counts in one more place. In the round that plans a prompt of yours, the
+planner may find that a part of the app should be split, merged or moved. With
+`Ask` it proposes that, and does it only after your yes in a new prompt. With `On`
+or `Off` it goes ahead.
 
 Start with `Ask`. Go to `On` when you notice that you answer "Do what you
 suggest." most of the time.
@@ -63,6 +69,8 @@ you suggest." or "Close the storefront issue instead."
   failed, checks that fail on `main`, a test environment that isn't there.
 - **Work for a person:** issues that no agent can do.
 - **Suggestions from reviewers.** Autopilot never takes one for you.
+- **What it learned about your taste:** a preference that the planner wants to
+  follow from now on, for a yes or a no.
 - **Something that stays stuck:** a usage limit or a run that lasts far longer
   than it should, and an issue that comes back without a new attempt.
 
@@ -86,8 +94,8 @@ Ask
 3 Tended: Decided the failed reorder button
 ```
 
-With `On`, thopus also writes a comment on each issue it decides about. It says
-that nobody asked for it, because the Problem's autopilot is On.
+With `On`, thopus also writes a comment on each issue that it tries again or
+closes. It says that this happened without a prompt, because the autopilot is On.
 
 To go back, set `Ask` or `Off` in the same way. What it did already stays done.
 

@@ -63,7 +63,7 @@ var all = []command{
 	{
 		name: "thopus-session", source: "cmd/thopus-session",
 		about: "`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are:\n" +
-			"[Adopt a repository](../../adopt.md) and [See what the install costs](../../operate/cost.md) use them.\n" +
+			"[Adopt a repository](../../adopt.md) and [Control cost](../../operate/cost.md) use them.\n" +
 			"`THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of\n" +
 			"`-actor` and `-summary`.",
 		parts: []part{

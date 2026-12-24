@@ -55,8 +55,8 @@ Only `unitRef`, `implementer` and `reviewer` are required.
 
 ## What happens then
 
-1. The operator reads the Unit's issues, every minute by default, and at once
-   when the Git host tells it of a change.
+1. The operator reads the Unit's issues once a minute. Where the Git host tells it
+   of each change, it acts at once, and reads them all every ten minutes.
 2. It takes an open issue that is labelled `status/ready`, has an *Acceptance
    criteria* heading with a checklist, and whose dependencies are closed. In a
    repository that several Units share, it takes only issues with its own Unit's
@@ -67,8 +67,10 @@ Only `unitRef`, `implementer` and `reviewer` are required.
    then what the next release needs.
 4. The implementer pushes a branch, CI checks it and the reviewer judges it. The
    operator merges what passes, unless a rule of yours holds it.
-5. A failed Task can be tried again: at most three Tasks for one issue. Then the
-   issue gets `status/needs-human` and waits for you.
+5. When a Task fails, the issue gets `status/needs-human` and a comment that says
+   why. It is tried again once it is labelled `status/ready`: by you, or by an
+   app's [autopilot](autopilot.md). After three failed Tasks the Crew takes that
+   issue no more.
 
 A Task that waits for you or for something else takes no place from `parallel`.
 [Crews, Agents and Tasks](../concepts/crews.md) follows one issue through all of it.

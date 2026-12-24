@@ -72,7 +72,7 @@ tiles:
       text: Send each release to GitHub, GitLab, Argo CD or CloudFormation, with your approval where you want it.
       source: docs/getting-started/deploys.md
     - title: Turn alerts into issues
-      text: A failed deploy or an alert from Alertmanager or Sentry becomes a bug, and agents pick it up.
+      text: A failed deploy or an alert from Alertmanager or Sentry becomes a bug in the app's repository.
       source: docs/alerts.md
     - title: Compare it
       text: thopus beside a hosted software factory, and when to choose that instead.

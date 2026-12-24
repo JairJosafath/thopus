@@ -43,7 +43,7 @@ The cluster has to reach the GitLab's address, and so do the agents' pods.
 
 You make nothing for the agents. The operator gives each one a project access
 token of its one project: a developer, with `write_repository` and `read_api`,
-which expires after two days.
+which expires after two days. The operator makes a new one before that.
 
 ## 1. Make the token
 
@@ -58,7 +58,7 @@ Sign in as the operator's account and make a personal access token
 ## 2. Make the Secret
 
 ```bash
-read -rsp 'GitLab token: ' GITLAB_TOKEN; echo
+printf 'GitLab token: '; read -rs GITLAB_TOKEN; echo
 kubectl -n webshop create secret generic gitlab-credentials --from-literal=token="$GITLAB_TOKEN"
 unset GITLAB_TOKEN
 ```
@@ -214,7 +214,7 @@ to the project's container registry, when that registry is on.
 3. Make the Secret and the target:
 
    ```bash
-   read -rsp 'GitLab token: ' GITLAB_TOKEN; echo
+   printf 'GitLab token: '; read -rs GITLAB_TOKEN; echo
    kubectl -n webshop create secret generic webshop-gitlab --from-literal=token="$GITLAB_TOKEN"
    unset GITLAB_TOKEN
    kubectl apply -f - <<'EOF'
@@ -237,7 +237,8 @@ to the project's container registry, when that registry is on.
    project as well.
 
 4. Name the target in the app's `spec.deploy`. If the list is there already,
-   this adds to it:
+   this adds to it. If the app has no list yet, use the path `/spec/deploy` and put
+   the value in `[ ]`:
 
    ```bash
    kubectl -n webshop patch unit orders-cli --type json \

@@ -86,9 +86,11 @@ telemetry is turned off.
 
 ## What comes in
 
-Nothing has to. The operator asks for what it needs: a Crew reads its issues
-every minute, and requests in Linear, Jira or another GitHub repository are read
-every ten minutes. Slack works over a connection that the bot opens.
+Nothing has to. The built-in Gitea tells the operator about a change from inside
+the cluster. GitHub or GitLab the operator asks: a Crew reads its issues every
+minute, or every ten once the host calls in. Requests in Linear, Jira or another
+GitHub repository are read every ten minutes. Slack works over a connection that
+the bot opens.
 
 Three things do need a way in, if you want them:
 

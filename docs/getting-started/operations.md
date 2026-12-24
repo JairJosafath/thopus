@@ -1,7 +1,8 @@
 # Day-to-day checks
 
-Agents work through the night, and they stop without a sound: at a token that expired, a
-red `main`, or a question that only you can answer. Five checks a week find all three.
+The agents of a thopus factory work through the night, and they stop without a sound: at
+a token that expired, a red `main`, or a question that only you can answer. These five
+checks, once a week, find all three.
 The examples use the project `webshop`; put your own in its place.
 
 ## What you need
@@ -38,7 +39,7 @@ product-feedback                   Planned       2                              
 webshop            Webshop         Planned       3       2                      1           v0.2.0     3h
 ```
 
-This is demo data. A Problem is one app, in your words.
+This is demo data, with some rows left out. A Problem is one app, in your words.
 
 **Normal:** `SUGGESTIONS`, `FAILED` and `NEEDS YOU` are empty. Suggestions can wait: they
 are ideas of the reviewers.
@@ -59,7 +60,7 @@ orders-api-15     orders-api   15      Checking           1       pending       
 orders-api-21     orders-api   21      AwaitingApproval   1                           70m
 ```
 
-Demo data too. A Task is one try at one issue.
+Demo data too, with some rows left out. A Task is one try at one issue.
 
 **Normal:** most are `Merged`, and one now and then is `Failed`: a second try can still
 merge, as for issue 13 here.

@@ -35,7 +35,7 @@ Every rule has a `require`:
 
 | `require` | Who lets the change in |
 | --- | --- |
-| `Person` | You, after CI and the reviewer passed it |
+| `Person` | You, after CI, the reviewer and the Crew's verifier, if it has one, passed it |
 | `Reviewer` | The reviewer Agent. This is what happens without rules |
 | `None` | CI alone. No reviewer runs |
 
@@ -81,8 +81,9 @@ that sorts new issues) puts it on work that is costly or hard to undo, such as a
 data migration. It does nothing until a rule names it.
 
 [crew-approval.yaml](../../config/samples/first-app/crew-approval.yaml) is a
-whole Crew of this kind, to copy. Applying a file removes what an earlier file
-set and this one leaves out, such as `schedules`. Keep both in one file.
+whole Crew of this kind, to copy. It names no namespace, so apply it with
+`kubectl -n webshop apply -f`. Applying a file removes what an earlier file set
+and this one leaves out, such as `schedules`. Keep both in one file.
 
 ## Answer a change that waits
 

@@ -155,6 +155,7 @@ kubectl -n webshop get crew orders-cli -o jsonpath='{.status.conditions[?(@.type
 | Reason | What to do |
 | --- | --- |
 | `Waiting` | Nothing yet: the release's CI runs haven't all succeeded. If one failed, run it again. |
+| `TargetDiffersFromProblem` | The Crew's setting isn't the one that its Problem's `spec.releases` gives. The release waits until you make the two the same. |
 | `SecretMissing` | Make the Secret in the Crew's namespace, with the key `token`, or an App's `appId`, `installationId` and `privateKey`. |
 | `SecretUnreadable` | The operator couldn't read the Secret. The message says why. |
 | `Unauthorized` | GitHub refused the token: it expired, was revoked, or lacks *Contents: Read and write*. For an App, check its two IDs, its key and that it is still installed. |

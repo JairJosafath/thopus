@@ -121,7 +121,8 @@ Then open the UI on <http://localhost:8080>:
 kubectl -n thopus-system port-forward svc/thopus-ui 8080
 ```
 
-It asks what you come for: choose *Not now*. **My apps** says *No apps yet*.
+It asks what you come to thopus for: choose *Not now*. The page **Apps** then opens, with
+one card, *Describe an app*, and no app beside it yet.
 
 ### Watch a first change merge
 

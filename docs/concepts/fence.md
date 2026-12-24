@@ -11,12 +11,12 @@ trick (**prompt injection**), and a model can make a bad choice by itself.
 
 ```mermaid
 flowchart LR
-  accTitle: The fence around a sandbox. The sandbox reaches the Git host, the model proxy and public sites over HTTPS. It does not reach the cluster's API or other private addresses. The model proxy holds the model key and calls the model provider.
+  accTitle: The fence around a sandbox. The sandbox reaches the Git host, the model proxy and public sites over HTTPS. It does not reach the cluster's API at a private address, or anything else on the closed private ranges. The model proxy holds the model key and calls the model provider.
   agent["Sandbox: the agent, and a credential for one repository"]
   agent --> git["Git host"]
   agent --> proxy["Model proxy: holds the model key, calls the provider"]
   agent --> web["Any public site, over HTTPS"]
-  agent -.->|"refused"| private["Cluster API, other private addresses"]
+  agent -.->|"refused"| private["Private addresses, the cluster's API among them"]
 ```
 
 ## What an agent can reach
@@ -25,20 +25,42 @@ Each run gets a **sandbox**: a pod made for that run. The NetworkPolicy
 `c4-agent-sandbox` in the project's namespace lets it out only to:
 
 - the cluster's name service;
-- the Git host;
+- the Git host. When it runs in the cluster, as the Gitea of thopus does, that is
+  its whole namespace;
 - the **model proxy**, a small server of thopus that passes requests on to the
   model provider;
 - the project's own [test environments](glossary.md#testenvironment), if it has
   any;
 - **any public address over HTTPS**, for packages and documentation.
 
-Nothing can connect into the sandbox, and private addresses are closed to it.
+Nothing can connect into the sandbox. **Private addresses are closed to it**, and
+that means these four ranges: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`
+and `169.254.0.0/16`. Any other address counts as public, and a sandbox can
+reach it on port 443.
 
 > [!WARNING]
 > This part needs [a network plugin that enforces
 > policies](../install/requirements.md#check-the-network-plugin), such as Calico
 > or Cilium. On a cluster without one the policies exist and do nothing, and
 > thopus does not notice.
+
+**Does your cluster or network use other addresses?** Some managed clusters use
+`100.64.0.0/10`. The chart has no setting that closes more ranges, and one more
+NetworkPolicy doesn't help: those only add to what is allowed. Use a deny rule of
+your network plugin instead. Let it select the pods with the label
+`factory.thopus.io/agent-sandbox=true`, and a second one those with
+`factory.thopus.io/ci-runner=true`, and deny TCP port 443 to your range. The
+name service, Gitea and the model proxy use other ports and keep working.
+
+- **Cilium:** `egressDeny` in a CiliumNetworkPolicy. [A deny rule goes before
+  every allow rule](https://docs.cilium.io/en/stable/security/policy/deny/), also
+  those of a NetworkPolicy.
+- **Calico:** a rule with the action `Deny` in a
+  [GlobalNetworkPolicy](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy)
+  with a low `order`, since Calico applies the lowest first.
+
+The API of a managed cluster often has a public address too. A sandbox can reach
+that one as it reaches any public site, but holds no credential for it.
 
 **What an agent can read, it can send out.** The public web is open to it, and
 thopus does not limit which sites it visits. Keep out of a repository what must
@@ -145,7 +167,8 @@ These are shared by every project of an install:
 - **The nodes.** A sandbox is a container, and containers on a node share its
   kernel. `agentSandboxes.placement` keeps agents on nodes of their own. For a
   stronger wall, run them under a runtime such as gVisor or Kata Containers, if
-  your cluster has one: set `agentSandboxes.placement.runtimeClassName`.
+  your cluster has one: set `agentSandboxes.placement.runtimeClassName`, or
+  `runtimeClassName` on one Agent.
 - **The operator,** which can read Secrets and make pods in every namespace.
 - **The UI.** With [sign-in on](../operate/access.md#what-the-ui-may-do), its pod
   may act as any user of the cluster.
@@ -175,9 +198,11 @@ kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
 ```
 
 The first address, the cluster's API, must be `refused`, and `example.com` must
-be `reached`. If both are reached, nothing enforces the policies: stop, and
-don't run agents on this cluster. If both are refused, the cluster has no way
-out, or its name service doesn't answer.
+be `reached`. If both are reached, don't run agents on this cluster yet. Either
+nothing enforces the policies, which [this
+test](../install/requirements.md#check-the-network-plugin) tells you, or the
+first address is outside [the four closed ranges](#what-an-agent-can-reach). If
+both are refused, the cluster has no way out, or its name service doesn't answer.
 
 **3. A sandbox has no credential for the cluster.** Run this while an agent is
 at work. `TOKEN` must be `false` for each pod:

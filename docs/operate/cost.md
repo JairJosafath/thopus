@@ -12,8 +12,8 @@ The model's grows with each run of an agent:
 
 | What | How it adds up |
 | --- | --- |
-| **Rounds** | Each round is a run of the implementer, and one of the reviewer once CI is green. A Task may take three rounds, and the Crew may start three Tasks for one issue |
-| **The model of each role** | The chart gives the planner and the reviewer Opus, and the implementer Sonnet |
+| **Rounds** | Each round is a run of the implementer, and one of the reviewer once CI is green. A Task may take three rounds (the implementer's `maxRounds`), and the Crew may start three Tasks for one issue |
+| **The model of each role** | The chart gives the planner, the designer and the reviewer Opus, and the implementer Sonnet |
 | **Extra agents in a Crew** | A triager, a spec writer and a verifier each add runs. A Crew has none of them until you name them |
 | **Size and clearness of the issue** | An issue that asks for one thing, with a checklist, needs fewer rounds ([Write issues](../guides/write-issues.md)) |
 | **Planning** | Each request to an app is a round of its planner |
@@ -43,7 +43,7 @@ too: the chart's defaults ask for about 2.1 CPU and 3.4 GiB with no agent runnin
 | `agentSandboxes.perNode` | chart | 2 | How many agents work on one node at once |
 | `agentSandboxes.max` | chart | 0, no limit | How many work at once in the whole cluster |
 | `prometheus.rules.dailyBudgetUSD` | chart | 50, with the rules off | [An alert](../monitoring.md#3-know-the-four-alerts) when a project costs more in a day. It stops nothing |
-| `limits.budgetUSDPerDay` | TestEnvironment | none | What its rented machines may cost in a day |
+| `limits.budgetUSDPerDay` | TestEnvironment | none: you must set it for rented machines | What those machines may cost in a day. At the limit no new one starts |
 | A spending limit | at your model provider, if it has one | | The only limit that doesn't depend on thopus |
 
 **Fewer agents at once spread the bill, and don't lower it.** The work costs the same,
@@ -55,7 +55,8 @@ later. Only a budget, a cheaper model, fewer rounds or a pause make it smaller.
   above it.
 - **A second Task for the same issue.** Each Task has the whole budget.
 - **A run that reports no cost**, and work that no Crew started: the planner's rounds,
-  Benchmarks and Scorers. The last two have a `budgetUSD` or `maxPerDay` of their own.
+  Benchmarks and Scorers. A Benchmark must have a `budgetUSD` of its own. A Scorer starts
+  at most 50 runs a day (`maxPerDay`), and has a `budgetUSD` for each day if you set one.
 
 ## 1. Set a limit
 
@@ -149,7 +150,7 @@ network traffic, snapshots, gateways and support.
 | What you see | Why, and what to do |
 | --- | --- |
 | A Task waits with `OverBudget` | It reached the limit. Raise the Crew's `taskBudgetUSD` and it goes on, or delete the Task. |
-| `MILLIUSD` is `<none>` | No run of that Task reported a cost. Give its model a price. |
+| `MILLIUSD` is `<none>` | No run of that Task has ended yet, or none reported a cost. For a model other than Claude's, [give it a price](../guides/models.md#give-a-model-a-price). |
 | The report's model spend is far below the provider's bill | Look at the runs that it counts apart, and at who else uses the same key. |
 | The bill rises, and you need to stop now | [Stop everything at once](../help/faq.md#how-do-i-stop-everything-at-once). |
 

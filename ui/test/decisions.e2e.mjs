@@ -24,7 +24,7 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 
 /** One decision of every kind the demo lacks: a held change, a preference, a reshape and another question. */
 function allKinds(data) {
-  const held = data.tasks?.find((t) => t.metadata.name === 'orders-api-22')
+  const held = data.tasks?.find((t) => t.metadata.name === 'orders-api-23')
   if (held) {
     held.status.phase = 'AwaitingApproval'
     held.status.approval = { require: 'Person', rule: 0, reason: 'it touches payments' }

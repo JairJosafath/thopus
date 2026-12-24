@@ -82,7 +82,7 @@ describe('the Problem card', () => {
 
   it("shows how many issues each app's crew works on at once", () => {
     expect(html).toContain(
-      '<span class="problem-app-parallel" title="How many issues its crew works on at once">3 at a time</span>',
+      '<span class="problem-app-parallel" title="How many issues its crew works on at once">5 at a time</span>',
     )
     expect(html).toContain('>1 at a time</span>')
     // catalog-api has no crew yet, so no parallel.

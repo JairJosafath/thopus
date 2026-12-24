@@ -47,7 +47,9 @@ Read all of agent-setup.md, then follow it.
 ```
 
 It installs the release that `VERSION` names, the one this page is written for.
-You can read the [instructions it follows](agent-setup.md) first.
+If that release has no such file yet, the first `curl` prints a 404 and the second
+takes the file from `main`; that is fine. You can read the [instructions it
+follows](agent-setup.md) first.
 
 ## 2. Read the plan and say yes
 
