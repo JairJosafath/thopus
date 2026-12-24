@@ -8,15 +8,15 @@ alt: >-
 draw:
   - row:
       - map:
-          - customer
+          - {box: customer, icon: person}
           - cart
           - order
           - stock
           - {box: payment provider, icon: stripe}
-          - {box: gdpr, role: fence, icon: lock}
-          - {box: refund, role: plain}
-          - {box: pay before packing, role: you, icon: idea}
-          - {box: count stock nightly, role: agent, icon: document}
+          - {box: gdpr, icon: lock}
+          - refund
+          - {box: pay before packing, icon: idea}
+          - {box: count stock nightly, icon: document}
         links:
           - customer -> cart: fills
           - cart -> order: becomes

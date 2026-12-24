@@ -11,15 +11,28 @@ const SHAPES = ['box', 'group', 'decision', 'pill', 'note', 'text', 'code', 'ter
 const COMMON = ['id', 'role', 'only', 'grow'];
 const TAKES = {
   box: ['icon', 'logos', 'text', 'you', 'number', ...INNER], group: ['icon', 'logos', 'text', 'number', ...INNER],
-  decision: [], pill: ['icon'], note: ['about', 'icon'], text: ['size'], code: ['name'], terminal: ['name'],
+  decision: [], pill: ['icon'], note: ['about', 'icon'], text: ['size'], code: ['name', 'diff'], terminal: ['name'],
   logo: ['label'], icon: ['label'],
   row: ['gap'], column: ['gap'], layers: [], steps: ['across', 'from', 'gap'], graph: ['flow', 'links', 'gap'], map: ['links'],
 };
-const TOP = ['alt', 'width', 'draw', 'links', 'phone', 'play', 'legend'];
+const TOP = ['alt', 'width', 'draw', 'links', 'phone', 'play', 'legend', 'lit'];
+const OF = ['alt', 'of', 'lit', 'below', 'links', 'phone', 'play', 'legend'];
 
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const words = (s) => String(s ?? '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+
+// combine makes one source of a drawing and the one it is "of": that drawing
+// again, with the shapes of below under it and the links of both.
+export function combine(source, base) {
+  if (!base || base.of) throw new Faults([`of names "${source.of}": ${base ? 'it is "of" another one itself, so name that' : 'docs/drawings has no such drawing'}`]);
+  const other = Object.keys(source).filter((k) => !OF.includes(k));
+  if (other.length) throw new Faults(other.map((k) => `a drawing with "of" takes no "${k}": it takes ${OF.join(', ')}`));
+  const { alt, lit, play, legend, phone } = source, below = list(source.below), links = list(source.links);
+  const same = typeof base.phone === 'object' && base.phone?.draw ? { ...base.phone, draw: [...list(base.phone.draw), ...below], links: [...list(base.phone.links ?? base.links), ...links], play, lit: true } : base.phone;
+  const all = { ...base, alt, lit, play, legend, draw: [...list(base.draw), ...(below.length > 1 ? [{ row: below }] : below)], links: [...list(base.links), ...links], phone: phone ?? same };
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined));
+}
 
 // read gives {alt, width, root, links, play} for view 'wide' or 'phone'.
 export function read(source, view, art) {
@@ -33,7 +46,7 @@ export function read(source, view, art) {
   if (!src.draw) throw new Faults([...faults, 'draw is missing: the shapes, from top to bottom']);
   if (src.phone !== undefined && src.phone !== 'wide' && (typeof src.phone !== 'object' || !src.phone)) fault('phone is "wide", or has a draw of its own');
   const own = view === 'phone' && typeof src.phone === 'object' ? src.phone ?? {} : {};
-  for (const k of Object.keys(own)) if (!['draw', 'links', 'play'].includes(k)) fault(`phone: "${k}" is no part of it: it has draw, links, play`);
+  for (const k of Object.keys(own)) if (!['draw', 'links', 'play', 'lit'].includes(k)) fault(`phone: "${k}" is no part of it: it has draw, links, play`);
   const width = view === 'phone' ? WIDTH.phone : src.width ?? WIDTH.wide;
   if (!(width >= 280 && width <= 1000)) fault(`width is ${width}: from 280 to 1000`);
 
@@ -94,7 +107,7 @@ export function read(source, view, art) {
     if (type !== 'text' && raw.text != null) node.text = (Array.isArray(raw.text) ? raw.text.map((t) => `• ${t}`).join('\n') : String(raw.text)).trim();
     if (raw.you) node.you = String(raw.you).trim();
     if (raw.number != null) node.number = String(raw.number);
-    node.size = raw.size; node.gap = raw.gap;
+    node.size = raw.size; node.gap = raw.gap; node.diff = raw.diff;
     // A product that is named gets its logo, unless an icon shows it already.
     const letters = [node.title, node.text, node.you, ...node.logos.map((l) => l.label)].filter(Boolean).join('\n');
     if (!['code', 'terminal'].includes(type)) for (const [wrong, right] of art.wrong(letters)) fault(`write ${right}, not ${wrong}`);
@@ -209,6 +222,22 @@ export function read(source, view, art) {
     return { from: slug(m[1]), to: slug(m[3]), head: m[2], label: String(o[key] ?? '').trim(), style: o.style ?? 'solid', role: o.role };
   }
 
+  // All is faint but the shapes named, by id or title, what is in them and what
+  // is around them.
+  function dim(names) {
+    const lit = new Set(), found = new Set();
+    (function walk(n, inside) {
+      const name = names.find((l) => l && (l === n.id || l === slug(n.title ?? '')));
+      if (name) { found.add(name); for (let p = n.parent; p; p = p.parent) lit.add(p); }
+      if (name || inside) lit.add(n);
+      n.children.forEach((k) => walk(k, name || inside));
+    })(root, false);
+    // What only a wide screen shows is missed on a phone by no one.
+    for (const l of names) if (!found.has(l) && (view === 'wide' || !found.size)) fault(`lit names "${l}", and no shape is called that`);
+    (function walk(n) { n.faint = !lit.has(n); n.children.forEach(walk); })(root);
+    for (const l of links) l.faint = !lit.has(l.fromNode) || !lit.has(l.toNode);
+  }
+
   // One pill for each role that is drawn, in the order of ROLES.
   function legend() {
     const used = new Set();
@@ -237,6 +266,8 @@ export function read(source, view, art) {
     // Two in one map: a straight line, and not a way round.
     l.loose = l.fromNode?.parent?.kind === 'map' && l.fromNode.parent === l.toNode?.parent;
   }
+  // An arrangement of its own for a phone has only what its author put there.
+  if (src.lit && (!own.draw || own.lit)) dim(list(src.lit).map(slug));
   if (src.legend) legend();
   let total = 0;
   const all = [];

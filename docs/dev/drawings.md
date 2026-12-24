@@ -159,15 +159,15 @@ alt: >-
 draw:
   - row:
       - map:
-          - customer
+          - {box: customer, icon: person}
           - cart
           - order
           - stock
           - {box: payment provider, icon: stripe}
-          - {box: gdpr, role: fence, icon: lock}
-          - {box: refund, role: plain}
-          - {box: pay before packing, role: you, icon: idea}
-          - {box: count stock nightly, role: agent, icon: document}
+          - {box: gdpr, icon: lock}
+          - refund
+          - {box: pay before packing, icon: idea}
+          - {box: count stock nightly, icon: document}
         links:
           - customer -> cart: fills
           - cart -> order: becomes
@@ -191,6 +191,10 @@ line. The tool finds the places, the same ones each time.
 | a graph | the links say what comes first: a flow, a pipeline, who calls whom |
 | a map | the links say what one thing is to another, and nothing comes first: the words of a domain, what a decision is about |
 | steps | there is one way through |
+
+The colours are roles here too, so what belongs to the user's own app is `plain`: a
+customer isn't `you`, and a law isn't the `fence`. An icon tells kinds of notes
+apart.
 
 Keep a map to about ten shapes with names of one to three words. Take `--` for a
 link that has no direction. In a row, `grow` gives it more room than what stands
@@ -235,6 +239,46 @@ links:
   - crew -> tasks: starts
 ```
 
+A `diff: true` colours the lines that begin with `-` and `+`.
+
+![A code card with a change. The line that copies the old price is red, and the line that asks for today's price is green.](../drawings/kit-diff.svg)
+
+```yaml
+alt: A code card with a change. The line that copies the old price is red, and the line that asks for today's price is green.
+width: 460
+draw:
+  - code: |
+      for line in past.lines:
+      -     price = line.price
+      +     price = price_of(line.item)
+    name: orders-api
+    diff: true
+```
+
+### One drawing again, with a light on a part
+
+![The six numbered steps again. Only Build and Check are in colour, and an arrow leads from Check to a box below that says what an agent sees when the checks are red.](../drawings/kit-lit.svg)
+
+```yaml
+alt: The six numbered steps again. Only Build and Check are in colour, and an arrow leads from Check to a box below that says what an agent sees when the checks are red.
+of: kit-steps
+lit: [Build, Check, red]
+below:
+  - {box: Checks are red, id: red, role: agent, icon: loop, text: The agent gets the log and tries again.}
+links:
+  - Check -> red
+```
+
+`of` draws another drawing again. `lit` names the shapes that keep their colour,
+with what is in them and around them; the rest is faint, and so is a link unless
+both its ends are lit. `below` puts shapes in a row under it, and `links` adds to
+its links. It has an `alt` of its own, and may have its own `play`, `legend` and
+`phone`. A new shape is faint too unless `lit` names it.
+
+`lit` works without `of` too. A `phone: {draw: [...]}` in the same source is drawn in
+full colour, and `lit: true` in it puts the light on there as well. When the other
+drawing changes, the check asks to draw this one again.
+
 ## The words of a source
 
 | Word | What it takes |
@@ -242,7 +286,7 @@ links:
 | `alt` | what is drawn, for a reader who can't see it, and nothing that isn't: put the rest in the drawing or on the page. The page has the same text |
 | `draw` | the shapes, from top to bottom |
 | `links` | `A -> B: label`, or `<->` for both ways and `--` for no arrow. As `{A -> B: label, style: dashed, role: agent}` it has a style and a colour, and `only: wide` leaves it out on a phone |
-| `width` | how wide it is laid out, 840 when not set. A smaller one makes the letters larger on the page |
+| `width` | how wide it is laid out, 880 when not set. A smaller one makes the letters larger on the page |
 | `legend` | `true` puts the roles that are drawn below it, each in its colour |
 | `play` | the way of the dot |
 | `phone` | see below |
@@ -307,6 +351,9 @@ Write "GitHub" and the site puts the logo before it. Do nothing for it.
   Slack, because Gitea has teams too.
 - A screen reader says the name once, and the search and a page's Markdown have
   the name alone.
+
+A product that isn't in `logos.yaml` goes unnoticed, in a page and in a drawing:
+add it first.
 
 The name must be written as in `names` of
 [logos.yaml](../site/static/logos/logos.yaml), capitals too. On GitHub the
