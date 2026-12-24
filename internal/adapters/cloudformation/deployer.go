@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -96,7 +97,9 @@ func (d *Deployer) Check(ctx context.Context, t ports.Target) error {
 // bootstrap when the account lacks it, else the first stack, in the
 // assembly's order, that doesn't run or deploy s.Version yet: publish its
 // assets, then create and execute its change set. A stack CloudFormation is
-// working on waits; nothing is ever deleted but an empty change set.
+// working on waits; nothing is ever deleted but an empty change set. A stack
+// ships to the target's region, or to another the target's copyRegions
+// setting names (#757), whose bootstrap must be there before anything ships.
 func (d *Deployer) Ship(ctx context.Context, t ports.Target, s ports.Shipment) error {
 	if len(s.Files) == 0 {
 		return &ports.Error{Kind: ports.ErrArtifactMissing,
@@ -114,27 +117,60 @@ func (d *Deployer) Ship(ctx context.Context, t ports.Target, s ports.Shipment) e
 	if err != nil {
 		return err
 	}
-	for _, stack := range assembly.Stacks {
-		if stack.Region != "" && stack.Region != ses.cfg.Region {
-			return fmt.Errorf("stack %s of release %s ships to region %s, the deploy target %s to %s: the "+
-				"factory ships an assembly to its target's region only", stack.StackName, s.Version, stack.Region,
-				t.Name, ses.cfg.Region)
-		}
+	regions, err := ses.regions(assembly, s)
+	if err != nil {
+		return err
 	}
 	if err := ses.whoAmI(ctx); err != nil {
 		return err
+	}
+	for _, region := range regions {
+		if region == ses.cfg.Region {
+			continue
+		}
+		if err := bootstrapped(ctx, ses, assembly, region); err != nil {
+			return err
+		}
 	}
 	ready, err := d.bootstrap(ctx, ses, assembly)
 	if err != nil || !ready {
 		return err
 	}
 	for _, stack := range assembly.Stacks {
-		done, err := d.shipStack(ctx, ses, files, stack, len(assembly.Stacks), s)
+		done, err := d.shipStack(ctx, ses, files, stack, placement{stacks: len(assembly.Stacks), regions: regions}, s)
 		if err != nil || !done {
 			return err
 		}
 	}
 	return nil
+}
+
+// placement is an assembly's stacks as their tags say them: how many, and
+// the regions they ship to.
+type placement struct {
+	stacks  int
+	regions []string
+}
+
+// regions are the regions a's stacks ship to, sorted, or
+// ErrPrerequisiteMissing for a stack of a region that is neither the
+// target's nor in its copyRegions setting, which a person sets on the Unit.
+func (s *session) regions(a model.CDKAssembly, shipped ports.Shipment) ([]string, error) {
+	home, copies := s.cfg.Region, model.CloudFormationRegions(s.target.Settings[model.CloudFormationSettingCopyRegions])
+	var out []string
+	for _, stack := range a.Stacks {
+		region := cmp.Or(stack.Region, home)
+		if region != home && !slices.Contains(copies, region) {
+			return nil, &ports.Error{Kind: ports.ErrPrerequisiteMissing,
+				Cause: fmt.Errorf("stack %s of release %s ships to region %s, but deploy target %s is in %s and the "+
+					"Unit's spec.operations.backups.copyToRegion, which adds a region in production, names %s: name %s "+
+					"there, or release the app without that stack", stack.StackName, shipped.Version, region,
+					s.target.Name, home, cmp.Or(strings.Join(copies, " and "), "none"), region)}
+		}
+		out = append(out, region)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
 }
 
 // files are a release's files by name.
@@ -184,27 +220,56 @@ func (fs files) read(ctx context.Context, name string) ([]byte, error) {
 
 // State reports the app's stacks at the target, the tier's: what
 // model.CloudFormationDeployState makes of each stack's status, tags and
-// newest stack-level event, version the one the factory wants.
+// newest stack-level event, version the one the factory wants. It looks in
+// the target's region, in those its copyRegions setting names and in those
+// the stacks' tags do, which a changed setting no longer names (#757).
 func (d *Deployer) State(ctx context.Context, t ports.Target, app, version string) (ports.DeployState, error) {
 	ses, err := d.session(t)
 	if err != nil {
 		return ports.DeployState{}, err
 	}
-	stacks, err := appStacks(ctx, ses.clients.CloudFormation, app, t.Tier)
+	facts, err := regionFacts(ctx, ses.clients.CloudFormation, app, t.Tier, "")
 	if err != nil {
 		return ports.DeployState{}, err
 	}
-	facts := make([]model.CloudFormationStackFacts, 0, len(stacks))
-	for _, st := range stacks {
-		f, err := stackFacts(ctx, ses.clients.CloudFormation, st)
-		if err != nil {
-			return ports.DeployState{}, err
+	others := []string{t.Settings[model.CloudFormationSettingCopyRegions]}
+	for _, f := range facts {
+		others = append(others, f.RegionsTag)
+	}
+	for _, region := range model.CloudFormationRegions(strings.Join(others, " ")) {
+		if region == ses.cfg.Region {
+			continue
 		}
-		facts = append(facts, f)
+		fs, err := regionFacts(ctx, ses.in(region).CloudFormation, app, t.Tier, region)
+		if err != nil {
+			return ports.DeployState{}, portError(fmt.Errorf("reading the app's stacks in region %s, where its "+
+				"backups are copied: %w", region, err))
+		}
+		facts = append(facts, fs...)
 	}
 	run := model.CloudFormationDeployState(facts, version)
 	return ports.DeployState{Version: run.Version, Phase: run.Phase, Health: run.Health, URL: run.URL,
 		Reason: run.Reason, Message: run.Message}, nil
+}
+
+// regionFacts are the facts of the stacks tagged for app at tier that c, the
+// clients of region, reads; region is "" for the target's own.
+func regionFacts(ctx context.Context, c CloudFormationAPI, app, tier, region string) (
+	[]model.CloudFormationStackFacts, error) {
+	stacks, err := appStacks(ctx, c, app, tier)
+	if err != nil {
+		return nil, err
+	}
+	facts := make([]model.CloudFormationStackFacts, 0, len(stacks))
+	for _, st := range stacks {
+		f, err := stackFacts(ctx, c, st)
+		if err != nil {
+			return nil, err
+		}
+		f.Region = region
+		facts = append(facts, f)
+	}
+	return facts, nil
 }
 
 // appStacks are the stacks tagged for app at tier, oldest first: the
@@ -265,7 +330,8 @@ func stackFacts(ctx context.Context, c CloudFormationAPI, st types.Stack) (model
 	tags := stackTags(st)
 	f := model.CloudFormationStackFacts{Name: name, Status: string(st.StackStatus),
 		StatusReason: aws.ToString(st.StackStatusReason), VersionTag: tags[model.CloudFormationTagVersion],
-		StacksTag: tags[model.CloudFormationTagStacks], Outputs: map[string]string{}, Parameters: map[string]string{}}
+		StacksTag: tags[model.CloudFormationTagStacks], RegionsTag: tags[model.CloudFormationTagRegions],
+		Outputs: map[string]string{}, Parameters: map[string]string{}}
 	for _, o := range st.Outputs {
 		f.Outputs[aws.ToString(o.OutputKey)] = aws.ToString(o.OutputValue)
 	}
