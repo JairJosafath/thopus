@@ -1,7 +1,7 @@
 # Backup and restore
 
 `backup.sh` copies the chart's Gitea and every thopus object while agents work. `restore.sh`
-brings them back on a **new** cluster. Back up nightly and before each upgrade.
+brings them back on a **new** cluster with the same release, never onto an install in use. Back up nightly and before each upgrade.
 
 ![A backup's road. backup.sh copies Gitea and the thopus objects from the old cluster into a folder. restore.sh loads it onto a new cluster with the same release. Secrets are not in the folder: you make them again.](../drawings/backup-road.svg)
 
@@ -17,7 +17,9 @@ tag, `kubectl`, `jq` and bash 4.
 deploy/dedicated/backup.sh --to "backups/$(date +%F)"
 ```
 
-It ends with `Backed up N objects in M namespaces, Gitea: gitea-dump.tar.gz`.
+The folder must be new or empty. It ends with `Backed up N objects in M namespaces, Gitea: gitea-dump.tar.gz`. `Gitea: none`
+means it found no Gitea and saved none, though it exits 0: name the namespace with
+`--gitea-namespace`.
 
 | Not in it | Where it comes from |
 | --- | --- |
@@ -26,8 +28,8 @@ It ends with `Backed up N objects in M namespaces, Gitea: gitea-dump.tar.gz`.
 | The chart's chat homeserver | the scripts stop at it |
 | Your apps' data, your settings file | you |
 
-A nightly `cron` line, with `\%` for `%`; copy folders off the machine and delete old ones
-yourself:
+A nightly `cron` line, with `\%` for `%`; copy folders off the machine, delete old ones
+yourself, and move the clone to the new tag after an upgrade:
 
 ```text
 0 2 * * * cd /srv/thopus && deploy/dedicated/backup.sh --context my-cluster --to "/srv/backups/$(date +\%F)"
@@ -42,7 +44,7 @@ yourself:
 > The restored factory works at once. If the old operator still runs, stop it first, or two factories work on the same repositories.
 
 ```bash
-kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0   # on the OLD cluster
+kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controller-manager --replicas=0
 ```
 
 1. Check out the backup's release:
@@ -52,17 +54,32 @@ kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
    git checkout "v$VERSION"
    ```
 
-2. Install it on the new cluster with the same settings, after making the Secrets they name.
+   In your settings:
 
-| Before you restore | |
-| --- | --- |
-| Volume size | at least twice the unpacked dump |
-| `gitea.externalURL` | point DNS at the new cluster, or CI fetches the old Gitea |
-| `gitea.database` | name a **new, empty** database, or the old one is changed |
+   | Change before you install | So that |
+   | --- | --- |
+   | `gitea.persistence.size` | it is at least twice the unpacked dump |
+   | `gitea.externalURL` | point its DNS name at the new cluster first, or CI goes to the old Gitea |
+   | `gitea.database` | it names a **new, empty** database, or the old one is changed |
 
-3. Make your Secrets again; `secrets-named.tsv` lists them. Add `claude-credentials` in
-   `thopus-system`; leave out projects' `gitea-credentials` and `claude-credentials`. A project namespace you made by hand,
-   make first.
+   ```bash
+   gzip -dc backups/2026-12-09/gitea-dump.tar.gz | wc -c   # the unpacked size
+   ```
+
+2. Make the Secrets your settings name, then install that release on the new cluster.
+
+3. Make your other Secrets again. The backup names them:
+
+   ```bash
+   cut -f1 backups/2026-12-09/secrets-named.tsv | sort -u
+   ```
+
+   | Secret | What to do |
+   | --- | --- |
+   | `claude-credentials` in `thopus-system` | add it, or set it in the UI after the restore |
+   | each project's `gitea-credentials` | leave out: the restore makes new ones |
+   | each project's `claude-credentials` | leave out: only the one in `thopus-system` is used |
+   | in a project namespace you made by hand | `kubectl create namespace` first |
 
 4. Restore. Loading Gitea's data has to finish within an hour:
 
@@ -70,8 +87,15 @@ kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
    deploy/dedicated/restore.sh --from backups/2026-12-09
    ```
 
-5. With a database server it stops with exit code 3. Take `gitea-db.sql` out of the dump,
-   recreate the **new** database empty, load it, and run:
+5. With a database server it stops with exit code 3. Take the SQL out of the dump, drop the
+   **new** database, create it again empty, and load `gitea-db.sql` with `psql` or `mysql`:
+
+   ```bash
+   tar -xzf backups/2026-12-09/gitea-dump.tar.gz gitea-db.sql
+   ```
+
+   > [!CAUTION]
+   > `--force` skips the check that protects an install in use. Make sure this is the new cluster.
 
    ```bash
    deploy/dedicated/restore.sh --from backups/2026-12-09 --force --gitea-db-loaded
@@ -79,7 +103,8 @@ kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
 
 ### See that it worked
 
-It names missing Secrets and ends with `Restored.` Then restart the runners and look:
+It names missing Secrets and ends with `Restored.` Make them, except a project's
+`claude-credentials`. Then restart the runners and look:
 
 ```bash
 kubectl -n gitea rollout restart deployment/gitea-runner-base \
@@ -92,7 +117,15 @@ A running Task reruns its round; no part is scaffolded again.
 ## Try it before you need it
 
 > [!WARNING]
-> Only with the chart's Gitea and no outside Secrets, or the trial merges into your real repositories. Give it its own host names, or none.
+> Only with the chart's Gitea as Git host. With GitHub or another host outside, the trial merges into your real repositories.
+
+1. Make a new cluster and install the same release, with a **copy** of your settings.
+2. In the copy, give it its own host names or none: change or remove `gitea.externalURL`,
+   `gitea.ingress`, `ui.ingress` and `ui.auth.oidc`. Without `gitea.externalURL`, take
+   `gitea.auth.oidc` out too. `install.sh`'s profile requires these, so change them there.
+3. Leave out the Secrets of everything outside the cluster, such as deploy targets, Linear,
+   Jira and cloud accounts.
+4. Restore, and see a Crew take an issue to a merged change.
 
 ## When it doesn't work
 
@@ -100,7 +133,7 @@ A running Task reruns its round; no part is scaffolded again.
 > `--force` rewrites Gitea's data and drops the guard against a cluster in use. Never use it on an install people work on.
 
 A half-done restore: fix what it names and run again with `--force`. The operator stays stopped
-until it finishes.
+until it finishes: started early, it would scaffold each part again over its own repository.
 
 ## Next steps
 

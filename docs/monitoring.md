@@ -30,7 +30,14 @@ kubectl create clusterrolebinding prometheus-reads-thopus \
 
 Without prometheus-operator, scrape Service `thopus-controller-manager-metrics-service`, port
 8443, HTTPS with that account's token and `insecure_skip_verify: true`, and print the rules with
-`helm template ... --set prometheus.rules.enabled=true -s templates/prometheus/factory-rules.yaml`.
+this, with `INSTALLED` your release's version:
+
+```bash
+INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
+helm template thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
+  -n thopus-system -f values.yaml --set prometheus.rules.enabled=true \
+  -s templates/prometheus/factory-rules.yaml
+```
 
 ## 2. Look at the dashboard
 
@@ -38,9 +45,12 @@ Without prometheus-operator, scrape Service `thopus-controller-manager-metrics-s
 | --- | --- |
 | it loads *thopus: how well the factory works* | import [the file](../dist/chart/files/thopus-dashboard.json) |
 
+![Cost and performance in the UI, with demo data.](guides/images/ui-cost.webp "Cost & performance in the UI. Demo data.")
+
 ## 3. Know the four alerts
 
-An alert only warns: none of them stops anything.
+An alert only warns: none of them stops anything. No alert says the operator is down: alert on
+the target with Prometheus's `up`.
 
 | Alert | Fires when | Do |
 | --- | --- | --- |
@@ -61,18 +71,20 @@ set the three values to `false` and delete the binding.
 
 ## The numbers
 
-| Series | What it counts |
-| --- | --- |
-| `thopus_tasks` | Tasks by phase |
-| `thopus_tasks_merged` | merged, by `code` (`factory`, `person`, `unknown`) and `approved` (`person`, `reviewer`, `none`) |
-| `thopus_tasks_cost_usd` | cost of Tasks |
-| `thopus_task_seconds` | time of finished Tasks |
-| `thopus_task_phase_seconds` | time in a phase |
-| `thopus_task_rounds` | rounds |
-| `thopus_agent_runs` | ended runs |
-| `thopus_agent_runs_cost_usd` | their cost |
-| `thopus_agent_runs_without_cost` | runs with no cost |
-| `thopus_agent_runs_tokens` | tokens |
+`namespace` is the project.
+
+| Series | Labels | What it counts |
+| --- | --- | --- |
+| `thopus_tasks` | `namespace`, `unit`, `kind`, `phase` | Tasks by phase |
+| `thopus_tasks_merged` | `namespace`, `unit`, `kind`, `code`, `approved` | merged, by who wrote the code (`factory`, `person`, `unknown`) and who approved (`person`, `reviewer`, `none`) |
+| `thopus_tasks_cost_usd` | `namespace`, `unit`, `kind` | cost of Tasks |
+| `thopus_task_seconds` | `namespace`, `kind`, `outcome` | time of finished Tasks |
+| `thopus_task_phase_seconds` | `namespace`, `kind`, `phase` | time in a phase |
+| `thopus_task_rounds` | `namespace`, `kind`, `outcome` | rounds |
+| `thopus_agent_runs` | `namespace`, `agent`, `harness`, `model`, `role` | ended runs |
+| `thopus_agent_runs_cost_usd` | the same | their cost |
+| `thopus_agent_runs_without_cost` | the same | runs with no cost |
+| `thopus_agent_runs_tokens` | the same, `type` | tokens |
 
 > [!IMPORTANT]
 > These are gauges of the Tasks that exist, so deleting Tasks lowers them. For a day's amount use `clamp_min(delta(…[1d]), 0)`, never `rate()`.

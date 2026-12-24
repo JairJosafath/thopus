@@ -28,10 +28,16 @@ releases that break the API; if one lies between, [cross it](#cross-an-api-break
 ```bash
 git fetch --tags && git checkout "v$VERSION"
 deploy/dedicated/backup.sh --to "backups/before-$VERSION"
+```
+
+Your settings belong in a file in Git. Only if you don't have one, save them: this overwrites
+`values.yaml`. It holds no Secret's data unless you put it there.
+
+```bash
 helm -n thopus-system get values thopus -o yaml > values.yaml
 ```
 
-Keep `values.yaml` in Git. If the new release names another [Agent Sandbox
+If the new release names another [Agent Sandbox
 version](requirements.md#versions), apply it first
 ([step 1](../getting-started.md#1-install-the-factory)).
 
@@ -74,15 +80,18 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 
 ## Change a setting
 
-Edit `values.yaml` ([all values](../../dist/chart/values.yaml)) and apply it at the version you
-have:
+Edit your file ([all values](../../dist/chart/values.yaml)). It must hold **all** your
+settings: with no file yet, save them first with `helm get values`, as above. Apply it at the
+version you have. An empty `INSTALLED` would take the newest release.
 
 ```bash
+INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
 helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
 
-A new project is a setting: add its name to `gitea.projects`.
+With `install.sh`, edit `customer.yaml` and run it again from a clone at the installed
+release's tag. A new project is a setting: add its name to `gitea.projects`.
 
 ## Pause the work first
 
@@ -100,27 +109,31 @@ kubectl -n webshop get tasks
 > [!WARNING]
 > A newer Gitea changes its database, and an older one may refuse it. Have the backup at hand.
 
-Within a minor release (`X.Y.2` to `X.Y.1`):
+> [!CAUTION]
+> Across a minor release, don't `helm rollback`: the older version drops new fields. Restoring loses all work since the backup. Make a new cluster, [restore onto it](../operate/backup.md#restore-onto-a-new-cluster), and keep the old one until you have copied what you need.
+
+Only within a minor release (`X.Y.2` to `X.Y.1`), look at the revisions first:
 
 ```bash
-# add a revision number to rollback to go further back
 helm -n thopus-system history thopus
+```
+
+Then go back one, or add a revision number to go further:
+
+```bash
 helm -n thopus-system rollback thopus --wait --timeout 10m
 ```
 
-> [!CAUTION]
-> Across a minor release, don't `helm rollback`: the older version drops new fields. Restoring loses all work since the backup. Make a new cluster,
-> [restore onto it](../operate/backup.md#restore-onto-a-new-cluster), and keep the old one until you
-> have copied what you need.
+An install made with `install.sh` also runs the old release's `install.sh`, from its tag.
 
 ## Cross an API break
 
 [Back up](../operate/backup.md#back-up) with `backup.sh` from the **new** release's tag, install
-that release on a new cluster with your settings, and follow the notes. With a Git host outside,
-stop the old operator first:
+that release on a new cluster with your settings, and follow the notes. Keep the old cluster
+until the new one works. With a Git host outside, stop the old operator first:
 
 ```bash
-kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
+kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controller-manager --replicas=0
 ```
 
 ### Notes for v0.33.0
@@ -139,7 +152,10 @@ you keep is everything in Gitea; point DNS at the new cluster once it works. Nam
    [steps 3 to 5](../operate/backup.md#restore-onto-a-new-cluster) and their warnings.
 3. Describe each app again, with a Unit that [adopts](../adopt.md) each repository, and a Crew
    per Unit. Open issues are taken up again.
-4. Apply Agents and GitProviders you made by hand from `objects.json`.
+4. Apply Agents and GitProviders you made by hand from `objects.json`, each once
+   `kubectl apply --dry-run=server` accepts it.
+
+Tasks that were running don't come over. Their branches are in Gitea.
 
 ## When it doesn't work
 

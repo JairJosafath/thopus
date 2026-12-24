@@ -26,9 +26,18 @@ On your machine: `kubectl`, `helm` 3.8 or later, `git`, `jq` and `curl`.
 | Kubernetes | 1.30 or later; tests run against 1.37 |
 | Kind, on your machine | v0.24 or later: older ones ignore NetworkPolicies |
 | thopus releases | only the newest gets fixes ([SECURITY.md](../../SECURITY.md)) |
-| API `factory.thopus.io` | `v1beta1`; an upgrade keeps your objects valid ([rules](../design.md#compatibility)) |
+| API `factory.thopus.io` | `v1beta1`; an upgrade keeps your objects valid, except across an [API break](upgrade.md#cross-an-api-break) ([rules](../design.md#compatibility)) |
 
 What each connection was tested against is in [Feature status](../reference/status.md).
+
+## Check your cluster
+
+| Run | You want to see |
+| --- | --- |
+| `kubectl version` | server v1.30 or later |
+| `kubectl get nodes -L kubernetes.io/arch` | `amd64` |
+| `kubectl get storageclass` | one marked `(default)` |
+| `kubectl auth can-i '*' '*' --all-namespaces` | `yes` |
 
 ## Common questions
 
@@ -37,15 +46,6 @@ What each connection was tested against is in [Feature status](../reference/stat
 | ARM nodes? | No. The images are `amd64` only. |
 | Highly available? | No. Gitea is one pod; on network storage it starts on another node ([node loss](../getting-started/operations.md#when-a-node-goes-away)). |
 | Without internet? | Not as it is. Agents need a model and builds fetch packages. [Your registry](../getting-started/dedicated.md#use-your-own-registry) and [your model](../guides/models.md#a-model-you-host) help; no run with no way out has been tried. |
-
-### Check your cluster
-
-| Run | You want to see |
-| --- | --- |
-| `kubectl version` | server v1.30 or later |
-| `kubectl get nodes -L kubernetes.io/arch` | `amd64` |
-| `kubectl get storageclass` | one marked `(default)` |
-| `kubectl auth can-i '*' '*' --all-namespaces` | `yes` |
 
 ### Check the network plugin
 
@@ -85,9 +85,22 @@ kubectl delete namespace fence-check
 
 | Case | What to do |
 | --- | --- |
-| 4 CPUs or fewer | set `resources.requests` of `runners.go`, `runners.go-release` and `runners.image` to `cpu: 100m`, `memory: 128Mi`; on 2 CPUs turn a runner off too |
+| 4 CPUs or fewer | lower the runners' requests, as below; on 2 CPUs turn a runner off too |
 | Pod Security `baseline` or stricter on `gitea` | set `runners.image.enabled=false`; it only builds images for the templates' checks |
 | A release builds a container image | [register an image runner](../operate/gitea.md#build-container-images) |
+
+```yaml {filename="values.yaml"}
+runners:
+  go:
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+  go-release:
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+  image:
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+```
 
 ## What the cluster reaches
 

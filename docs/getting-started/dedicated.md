@@ -4,19 +4,20 @@ A production install gives a team the UI and Gitea at their own host names, behi
 sign-in, two operators and network storage. One command installs it from one file of yours, and
 the same command upgrades it.
 
-[`tested against a stand-in`](../reference/status.md)
+Feature status: [Tested against fakes](../reference/status.md).
 
 ## Decide before you install
 
-![Choices to make before the install. Five are set for good: the class of Gitea's volume, Gitea's database, the Git host of a part, the repository layout of a part, and whether an app is planned from an idea or written by hand. Host names and the size of the volume can change later.](../drawings/for-good.svg)
-
-| Decision | Our advice |
-| --- | --- |
-| Cluster | one for the factory alone ([why](../install/requirements.md#what-the-factory-trusts)) |
-| Gitea's volume class and size | a network class; 50 GiB, as the profile sets |
-| Gitea's database | SQLite, or your server (`gitea.database`) |
-| [Git host](../guides/git-hosts.md) | the chart's Gitea, unless you review on GitHub or GitLab today |
-| Layout | one repository per part (`multirepo`) on v0.33.0 to v0.33.2 |
+| Decision | Our advice | Can you change it later? |
+| --- | --- | --- |
+| Which cluster | one for the factory alone ([why](../install/requirements.md#what-the-factory-trusts)) | No. You move by restoring a backup on another cluster |
+| Host names of the UI and Gitea | names of your own domain, which you can point at a new cluster | Yes, but every clone and both sign-in clients name them |
+| [Git host](../guides/git-hosts.md) | the chart's Gitea, unless your team reviews on GitHub or GitLab today | For new apps. A part stays on the host it was made on |
+| Size of Gitea's volume | 50 GiB, as the profile sets | Only if your StorageClass can grow a volume |
+| Class of Gitea's volume | a network class | Only with a backup and a new install |
+| Gitea's database | SQLite, or a server of yours ([example](#a-database-server)) | No. The chart doesn't move the data |
+| [Layout](problems.md#on-v0332-or-older): one repository per app or per part | one per part (`multirepo`) on v0.33.0 to v0.33.2 | For new parts only, and none can move out of a shared one |
+| Idea, or written by hand | an idea, so that a planner makes the parts | No |
 
 ## What you need
 
@@ -110,10 +111,13 @@ Without cert-manager, make the TLS Secrets too.
 deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
 ```
 
-It checks values, versions and Secrets before it changes anything, names what is missing, and is
-safe to repeat. `--dry-run` prints the commands.
+It checks values and versions before it changes anything, and your Secrets before it installs.
+It names what is missing and is safe to repeat. `--dry-run` prints the commands.
 
 ### 5. Give the agents their credential
+
+> [!IMPORTANT]
+> Before the first app on v0.33.0 to v0.33.2, [give each part a repository of its own](problems.md#on-v0332-or-older), or some fail their first check.
 
 | Who | Where |
 | --- | --- |
@@ -127,6 +131,9 @@ exits with 1 naming what failed. Then [sign in as two
 people](../operate/access.md#check-it-with-your-own-provider).
 
 ## Upgrade it, or undo it
+
+Set `VERSION` to the **new** release first
+([your two versions](../install/upgrade.md#know-your-two-versions)):
 
 ```bash
 git fetch --tags && git checkout "v$VERSION"
@@ -148,16 +155,64 @@ Your file goes over the [profile](../../deploy/dedicated/values.yaml):
 | `manager.replicas: 2`, spread over nodes | a second operator takes over within a minute |
 | `requiredValues` | the chart refuses an install with a value you must give left empty |
 
-With GitHub or GitLab, set `gitea.enabled: false`; thopus then makes no project, catalog or
-Agents for you, and you push the templates yourself ([GitHub](../github.md),
-[GitLab](../guides/gitlab.md), [your own Gitea](../guides/git-hosts.md)). Give `requiredValues`
-without the `gitea.` entries.
+### With GitHub or GitLab
 
-## Only on the machines I give it
+Set `gitea.enabled: false` and name your host in `gitProviders` ([GitHub](../github.md),
+[GitLab](../guides/gitlab.md), [your own Gitea](../guides/git-hosts.md)). thopus then makes no
+project, catalog or Agents for you, and you push the templates yourself. Leave out the rest of
+`gitea`, and give the required values without its entries:
 
-Put this in your settings file and apply it:
+```yaml {filename="customer.yaml"}
+gitea:
+  enabled: false
+requiredValues:
+  - ui.ingress.host
+  - ui.auth.oidc.issuerURL
+  - ui.auth.oidc.clientID
+  - ui.auth.oidc.actionGroups
+  - checkpointStorageClass
+```
 
-```yaml {filename="values.yaml"}
+## A database server
+
+Choose it at the install. Make an empty database and a user on your server, and put the password
+in a file of mode 0600 with no line break:
+
+```bash
+kubectl create namespace gitea --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n gitea create secret generic gitea-db --from-file=password=./gitea-db-password
+```
+
+The chart's default `sslMode` is `disable`, so set it:
+
+```yaml {filename="customer.yaml"}
+gitea:
+  createNamespace: false
+  database:
+    type: postgres            # or mysql
+    host: gitea-db.example.com:5432
+    name: gitea
+    user: gitea
+    sslMode: require          # disable, require or verify-full
+    existingSecret: gitea-db
+    existingSecretKey: password
+```
+
+The database then outlives Gitea's node. Repositories stay on the volume. Nothing moves an
+existing SQLite database, and don't scale Gitea past one pod.
+
+## Run agents on their own nodes
+
+Label and taint the nodes first. With no matching node, **no agent starts**:
+
+```bash
+kubectl label node NODE pool=agents
+kubectl taint node NODE agents=true:NoSchedule
+```
+
+Put this in `customer.yaml`, not in a second file that the next upgrade would leave out:
+
+```yaml {filename="customer.yaml"}
 agentSandboxes:
   perNode: 3
   placement:
@@ -167,7 +222,7 @@ agentSandboxes:
 ```
 
 ```bash
-deploy/dedicated/install.sh -f customer.yaml -f values.yaml --version "$VERSION"
+deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
 ```
 
 **Then** every agent's sandbox lands on that pool, away from Gitea. **What overrules it:** the
@@ -241,6 +296,9 @@ A refused image stops a rollout; delete the policy to undo it.
 
 ### Use your own registry
 
+> [!WARNING]
+> A signature stays with its image only if your copy tool copies it. Without it, a cluster that refuses unsigned images refuses yours.
+
 Copy the images that this lists to your registry, at the release's tag, with Gitea's and Agent
 Sandbox's if the nodes can't reach theirs:
 
@@ -274,6 +332,11 @@ gitea:
 ```
 
 thopus copies the secret to the projects' namespaces.
+
+If the cluster also refuses unsigned images, put your registry in the policy's image pattern,
+and give the controller the pull secret: Kyverno in
+`verifyImages[].imageRegistryCredentials.secrets`, the policy-controller in
+`authorities[].source[].signaturePullSecrets`.
 
 ## Next steps
 

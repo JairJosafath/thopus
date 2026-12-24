@@ -58,6 +58,7 @@ done
 
 > [!IMPORTANT]
 > Gitea's volume holds every repository, image and CI log. It is 1 GiB, and many StorageClasses can't grow it later: except for a trial, add `--set gitea.persistence.size=20Gi`.
+> Its class is fixed now too: on node-local storage a lost node can take every repository ([choose one](getting-started/operations.md#when-a-node-goes-away)).
 
 ```bash
 helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
@@ -129,7 +130,7 @@ unset CLAUDE_TOKEN
 ```
 
 The agents' work is billed to that account, with [no limit in money](operate/cost.md) until you
-set one. This prints the stored length, never the credential. `0` means the paste didn't arrive:
+set one. This prints the stored length, never the credential. `NotFound` means the paste didn't arrive:
 
 ```bash
 kubectl -n thopus-system get secret claude-credentials \
@@ -148,7 +149,8 @@ printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo
 unset CLAUDE_TOKEN
 ```
 
-To remove it, delete the Secret `claude-credentials` and revoke the token with Anthropic.
+To remove it, delete the Secret `claude-credentials` and revoke the token with Anthropic. For
+one project on another account, see [Choose models and providers](guides/models.md).
 
 ## When it doesn't work
 

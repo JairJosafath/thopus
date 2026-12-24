@@ -14,13 +14,9 @@ kubectl -n gitea port-forward svc/gitea 3000
 
 ## What you need
 
-For an address:
-
-| You need | |
-| --- | --- |
-| An Ingress controller | and a certificate for Gitea's host name |
-| A host name | such as `git.example.com`, which the cluster's pods can reach too |
-| Your settings in a file | [Change a setting](../install/upgrade.md#change-a-setting) |
+For an address you need an Ingress controller, a certificate, a host name such as
+`git.example.com` that the cluster's pods can reach too, and your settings in a file
+([Change a setting](../install/upgrade.md#change-a-setting)).
 
 > [!WARNING]
 > The address must be public: CI jobs fetch from it and reach only DNS, Gitea and public HTTPS, so a private load balancer breaks CI.
@@ -45,7 +41,8 @@ gitea:
 [Apply it](../install/upgrade.md#change-a-setting) and point DNS at your Ingress controller. The
 last line lifts the size limit for image pushes. Without an Ingress, set `gitea.service.type` to
 `LoadBalancer` or `NodePort` and put your own TLS proxy in front. **Then** clone addresses begin
-with your host, and a CI job passes.
+with your host, and a CI job passes. To undo it, take `externalURL` and `ingress` out, and
+`gitea.auth.oidc` too, which needs the address.
 
 ### Deploy to this cluster from Gitea's registry
 
@@ -97,10 +94,7 @@ No project runner takes `runs-on: image`, so a release that builds an image wait
 Deployment `k8s-manifests`, type `operator`, or on `aws-fargate-ts`. Instead, use [GitHub or
 GitLab](../guides/git-hosts.md), or register a runner, which is not tested.
 
-| Before you register one | |
-| --- | --- |
-| Runners | one per project, on its own node |
-| Code you don't trust | none |
+Register one per project, on a node of its own if you can, and none for code you don't trust.
 
 > [!WARNING]
 > The runner's container runs with seccomp and AppArmor off, and runs what the project's Dockerfiles say, which agents write.
@@ -169,7 +163,7 @@ spec:
 ```
 
 **Then** the organization's runners page lists it with label `image`. Update the version after
-each upgrade. To undo: `kubectl -n gitea delete deployment/webshop-image-runner
+each upgrade, and copy the token again if you reset it. To undo: `kubectl -n gitea delete deployment/webshop-image-runner
 secret/webshop-image-runner`.
 
 ## When it doesn't work

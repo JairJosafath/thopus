@@ -4,12 +4,12 @@ alt: >-
   Secret, which only the model proxy reads before it calls Claude. No agent gets it.
 width: 760
 draw:
-  - steps:
-      - {box: Agent Sandbox, role: plain, icon: box}
-      - {box: Chart, role: operator, icon: helm}
-      - {box: First change, role: agent, icon: merge, text: No key needed.}
+  - row:
+      - {box: Agent Sandbox, id: sandbox, role: plain, icon: box}
+      - {box: Chart, id: chart, role: operator, icon: helm}
+      - {box: First change, id: change, role: agent, icon: merge, text: No key needed.}
       - {box: Token, role: you, icon: secret}
-    across: 4
+    gap: 40
   - graph:
       - {box: Secret, role: you, icon: kubernetes, text: In thopus-system.}
       - {box: Agents, role: agent, icon: agent, text: Never hold the token.}
@@ -21,4 +21,7 @@ draw:
       - Agents -> proxy: ask
       - proxy -> Claude
 links:
+  - sandbox -> chart
+  - chart -> change
+  - change -> Token
   - Token -> Secret

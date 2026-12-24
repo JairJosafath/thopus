@@ -5,11 +5,11 @@ alt: >-
 width: 720
 draw:
   - row:
-      - {box: X.Y.2 to X.Y.1, id: patch, role: git, icon: tag, text: Back within a minor.}
+      - {box: 0.33.2 to 0.33.1, id: patch, role: git, icon: tag, text: Back within a minor.}
       - {box: helm rollback, id: rollback, role: operator, icon: helm}
     gap: 90
   - row:
-      - {box: X.2 to X.1, id: minor, role: you, icon: tag, text: Back across a minor.}
+      - {box: 0.33 to 0.32, id: minor, role: you, icon: tag, text: Back across a minor.}
       - {box: New cluster, id: restore, role: you, icon: server, text: Restore your backup.}
     gap: 90
   - row:
@@ -22,12 +22,12 @@ links:
   - break -> move
 phone:
   draw:
-    - group: X.Y.2 to X.Y.1
+    - group: 0.33.2 to 0.33.1
       id: patch
       icon: tag
       role: git
       column: [{box: helm rollback, role: operator, icon: helm}]
-    - group: X.2 to X.1
+    - group: 0.33 to 0.32
       id: minor
       icon: tag
       role: you

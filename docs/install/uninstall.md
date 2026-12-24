@@ -12,7 +12,8 @@ Feature status: [Not tested](../reference/status.md).
 | Keeps your data | the volume `gitea/gitea-data`, the projects' namespaces with their objects |
 | Keeps definitions and Secrets | the CRDs, `claude-credentials`, Gitea's admin password, the projects' tokens |
 | Keeps running | agents' sandboxes and projects' CI runners, which nothing looks after |
-| Keeps elsewhere | `thopus-system`, `gitea`, Agent Sandbox, your deployed apps, the chat homeserver's and shared Go cache's volumes |
+| Keeps elsewhere | `thopus-system`, `gitea`, Agent Sandbox, your deployed apps, the chat homeserver's volume |
+| Removes, with `goCache.storageClass` set | the shared runner's Go cache volume |
 
 ## Remove the factory and keep your data
 
@@ -20,18 +21,21 @@ Feature status: [Not tested](../reference/status.md).
 wait until no Task runs. Save your settings and version:
 
 ```bash
-helm -n thopus-system get values thopus -o yaml > values.yaml
-helm -n thopus-system list --filter '^thopus$'
+helm -n thopus-system get values thopus -o yaml > values.yaml   # overwrites that file
+VERSION=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
+echo "$VERSION"   # write it down
 helm -n thopus-system uninstall thopus --wait --timeout 10m
 ```
 
-To undo it, install the same version again with the same settings, **under the same release name
-and namespace**. Helm takes the kept objects back:
+To undo it, install the same version with the same settings, **under the same release name and
+namespace**, with `VERSION` set to the one you wrote down:
 
 ```bash
 helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
+
+Then resume what you paused.
 
 ## Remove everything
 
@@ -52,6 +56,8 @@ kubectl get applications.argoproj.io -A -l factory.thopus.io/unit
 The second lists apps that Argo CD deployed. thopus leaves them; deleting an Application deletes
 its app.
 
+Do this for **each** project, here `webshop`:
+
 > [!CAUTION]
 > Everything in the project's namespace goes, what you put there too.
 
@@ -62,7 +68,8 @@ kubectl delete namespace webshop
 ```
 
 The operator cleans up outside: planners' accounts, outside agents' access and rented machines.
-That takes up to 15 minutes, a day for a rented Mac.
+That takes up to 15 minutes, a day for a rented Mac. Go on only when
+`kubectl get projects.factory.thopus.io -A` lists nothing.
 
 ### 3. Uninstall, then delete the data
 
@@ -75,6 +82,9 @@ helm -n thopus-system uninstall thopus --wait --timeout 10m
 
 ```bash
 kubectl delete namespace gitea
+```
+
+```bash
 kubectl delete namespace thopus-system
 kubectl get crd -o name | grep '\.factory\.thopus\.io$' | xargs kubectl delete
 ```
@@ -84,10 +94,15 @@ With `gitea.database`, drop that database too.
 ### 4. Remove Agent Sandbox
 
 > [!CAUTION]
-> Deleting it deletes every Sandbox in the cluster, whoever made it. Skip it if this lists any.
+> Deleting it deletes every Sandbox in the cluster, whoever made it.
 
 ```bash
 kubectl get sandboxes.agents.x-k8s.io -A
+```
+
+Delete it **only if the list is empty**:
+
+```bash
 kubectl delete -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.4/sandbox.yaml
 ```
 
@@ -107,6 +122,7 @@ Each prints nothing:
 ```bash
 kubectl get crd | grep factory.thopus.io
 kubectl get namespaces | grep -E '^(thopus-system|gitea|webshop) '
+kubectl get clusterroles,clusterrolebindings,validatingadmissionpolicies -o name | grep thopus
 ```
 
 ## When it doesn't work

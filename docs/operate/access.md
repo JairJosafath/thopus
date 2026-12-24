@@ -5,7 +5,7 @@ Connect your OpenID Connect provider so people act under their own name.
 
 ![You sign in at your own sign-in provider. The UI and Gitea each are a client of it, so one account opens both. In the UI your changes are made as you, and your cluster decides what you may do. In Gitea your groups become teams.](../drawings/one-name.svg)
 
-[`tested against a stand-in`](../reference/status.md)
+Feature status: [Tested against fakes](../reference/status.md).
 
 ## Who can do what
 
@@ -19,8 +19,15 @@ Connect your OpenID Connect provider so people act under their own name.
 | `adminGroup` | everything in Gitea |
 | `kubectl` | what your cluster's roles allow; editing a Crew or Agent decides what agents do |
 
-For yourself alone, set `ui.actions.enabled: true` and skip sign-in. Set it up before the UI gets
-a host name.
+For yourself alone, set `ui.actions.enabled: true` and skip sign-in.
+
+> [!IMPORTANT]
+> Turn sign-in on **before** you give the UI a host name, and keep it on while it has one.
+
+## What the UI may do
+
+> [!WARNING]
+> With sign-in on, the UI's pod may act as **any** user or group of the cluster. Let as few people into that pod as into the operator's.
 
 ## Let people act in the UI
 
@@ -47,7 +54,7 @@ ui:
       issuerURL: https://login.example.com
       clientID: thopus-ui
       existingSecret: thopus-ui-oidc
-      scopes: [openid, email, profile, groups]
+      scopes: [openid, email, profile, groups]   # leave groups out if your provider has no such scope
       actionGroups: [factory-actors]
 ```
 
@@ -59,16 +66,14 @@ kubectl -n webshop create rolebinding ui-actions-alice \
   --clusterrole=thopus-ui-actions --user=oidc:alice@example.com
 ```
 
-| Also | |
-| --- | --- |
-| A sign-in ends | with its token, or when the UI restarts: the UI is one pod |
-| To undo | set `ui.ingress.enabled` and `ui.actions.enabled` to `false`, remove `ui.auth.oidc`, delete your RoleBindings |
-| Devcontainers | they download `thopus-session` from the UI, and can't reach a port-forward's `localhost`: set [`sessionBinaryURL`](../../dist/chart/values.yaml#sessionbinaryurl) |
+A sign-in ends with its token, or when the UI restarts: the UI is one pod. A devcontainer
+downloads `thopus-session` from the UI and can't reach a port-forward's `localhost`, so set
+[`sessionBinaryURL`](../../dist/chart/values.yaml#sessionbinaryurl).
 
-### What the UI may do
-
-> [!WARNING]
-> With sign-in on, the UI's pod may act as **any** user or group of the cluster. Let as few people into that pod as into the operator's.
+To undo sign-in, take the UI off its host name in the same change: set `ui.ingress.enabled` and
+`ui.actions.enabled` to `false`, remove `ui.allowedHosts` and `ui.auth.oidc`, then delete your
+RoleBindings. With `install.sh` the chart refuses this, unless you give your own `requiredValues`
+without the `ui.` entries.
 
 ## Set model keys from the UI
 
@@ -113,21 +118,27 @@ gitea:
 
 **Then** Gitea shows **Sign in with sso**, makes the account on first use and adds the teams.
 
-| Good to know | |
-| --- | --- |
-| Account name | the email before `@`; else `gitea.config.GITEA__oauth2_client__USERNAME` |
-| A new client secret | restart `deployment/gitea` |
-| Removing a person | stops new sign-ins; an open Gitea session lasts until you prohibit it there |
-| Undoing | removing `gitea.auth.oidc` leaves the button until an admin deletes it in Gitea |
+An account is named after the part of the email before `@`, or set
+`gitea.config.GITEA__oauth2_client__USERNAME`. A new client secret needs a restart of
+`deployment/gitea`. Removing a person at the provider stops new sign-ins, and an open Gitea
+session lasts until you prohibit it there. Removing `gitea.auth.oidc` leaves the button until an
+admin deletes it in Gitea. Someone who leaves a group leaves its teams at their next sign-in.
 
 ## Providers
 
-| Provider | `issuerURL` | Groups |
-| --- | --- | --- |
-| Keycloak | `https://keycloak.example.com/realms/<realm>` | scope `groups` with a *Group Membership* mapper, *Full group path* off |
-| Okta | `https://<org>.okta.com/oauth2/default` | a `groups` claim in the ID token |
-| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | optional `email` and groups claims; IDs, or roles with `groupsClaim: roles`; no `groups` scope |
-| Google Workspace | `https://accounts.google.com` | none: bind roles by hand, or put Dex in front |
+| Provider | `issuerURL` | `scopes` | Redirect URLs go in |
+| --- | --- | --- | --- |
+| Keycloak | `https://keycloak.example.com/realms/<realm>` | `[openid, email, profile, groups]` | *Valid redirect URIs* of each client |
+| Okta | `https://<org>.okta.com/oauth2/default` | `[openid, email, profile, groups]` | *Sign-in redirect URIs* of each app integration |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | `[openid, email, profile]` | *Web* redirect URIs of each app registration |
+| Google Workspace | `https://accounts.google.com` | `[openid, email, profile]` | *Authorized redirect URIs* of each OAuth client |
+
+| Provider | To get groups |
+| --- | --- |
+| Keycloak | a client scope `groups` with a *Group Membership* mapper, *Full group path* off |
+| Okta | a `groups` claim in the ID token |
+| Microsoft Entra ID | optional `email` and groups claims; they hold IDs, so write IDs, or use roles with `groupsClaim: roles` |
+| Google Workspace | it sends none: bind roles by hand, or put Dex in front |
 
 ## Check it with your own provider
 

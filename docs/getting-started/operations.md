@@ -7,13 +7,13 @@ question only you can answer.
 
 ## Each week
 
-| Check | Run | Normal |
-| --- | --- | --- |
-| The factory is up | `kubectl -n thopus-system get deployments`, and `-n gitea` | `READY` numbers match |
-| Nothing waits for you | `kubectl -n webshop get problems` | `FAILED`, `NEEDS YOU` empty |
-| Tasks move | `kubectl -n webshop get tasks` | mostly `Merged` |
-| Cost | the command below | close to last week |
-| Last night's backup | its `backup.txt` | from last night, kept off the cluster |
+| Check | Run | Normal | In the UI |
+| --- | --- | --- | --- |
+| The factory is up | `kubectl -n thopus-system get deployments`, and `-n gitea` | `READY` numbers match | *Health* |
+| Nothing waits for you | `kubectl -n webshop get problems` | `FAILED`, `NEEDS YOU` empty | *Decisions* |
+| Tasks move | `kubectl -n webshop get tasks` | mostly `Merged`; no `NeedsInput` or `Failed` under `PHASE` | *Apps* |
+| Cost | the command below | close to last week | *Cost & performance* |
+| Last night's backup | its `backup.txt` | from last night, kept off the cluster | none |
 
 ```console
 $ kubectl -n webshop get tasks
@@ -46,7 +46,7 @@ To add one, add its name to `gitea.projects` and
 
 ## When a node goes away
 
-![A node goes dark. The operator, the UI, the model proxy and an agent's run start again on another node. Gitea follows only when its volume is on network storage. On node-local storage it waits for the same node, and its data can be lost with it.](../drawings/node-dark.svg)
+![A node goes dark. The operator, the UI and the model proxy start again on another node. Gitea and an agent's run follow only when their volumes can move. On node-local storage Gitea waits for the same node and its data can be lost, and a run waits or starts again.](../drawings/node-dark.svg)
 
 A node drained while an agent works is [Run with stand-ins](../reference/status.md); losing
 Gitea's node isn't on record.
@@ -59,7 +59,8 @@ Gitea's node isn't on record.
 | The UI stays up | `ui.replicas: 2`, but not with sign-in on |
 | The database outlives the node | `gitea.database`, chosen at the install: nothing moves an existing database |
 
-[A production install](dedicated.md) sets the first three. To drain a node:
+[A production install](dedicated.md) sets the first three. Don't scale `thopus-chat` up: two
+pods would answer each command twice. To drain a node:
 
 > [!WARNING]
 > With Gitea on node-local storage, it stays down until you `kubectl uncordon` that node. Back up before you replace it.
@@ -71,6 +72,7 @@ kubectl drain NODE --ignore-daemonsets --delete-emptydir-data --force --timeout=
 | After a drain or a lost node | Do |
 | --- | --- |
 | the drain times out on finished CI pods | nothing: harmless |
+| Gitea stays `Pending` | its volume is on the lost node: bring the node back, or [restore a backup](../operate/backup.md#restore-onto-a-new-cluster) |
 | `Multi-Attach error` for some minutes | wait; if the node is gone for good, `kubectl delete node NODE` |
 
 ## Where each job is described
