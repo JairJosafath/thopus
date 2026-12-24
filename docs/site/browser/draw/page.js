@@ -15,12 +15,25 @@ const PAD = 14;
 const FAMILIES = { [FONT.title]: 'Kit Body', [FONT.body]: 'Kit Body', [FONT.code]: 'Kit Code' };
 const canvas = document.createElement('canvas').getContext('2d');
 const widths = new Map();
+const EM = 2048; // units of an em, in both fonts
 
-// At a large size, so that a browser's rounding has no say in the layout.
+// Letter by letter, with the kerning of each pair, in whole units of the font.
+// Browsers round the width of a whole line in their own ways, and a drawing
+// must come out the same in each.
+function units(font, letters) {
+  const key = `${font}${letters}`;
+  if (!widths.has(key)) { canvas.font = `${WEIGHT[font] ?? 400} 1000px "${FAMILIES[font]}"`; widths.set(key, (canvas.measureText(letters).width / 1000) * EM); }
+  return widths.get(key);
+}
+
 function measure(text, font, size) {
-  const key = `${font}${text}`;
-  if (!widths.has(key)) { canvas.font = `${WEIGHT[font] ?? 400} 1000px "${FAMILIES[font]}"`; widths.set(key, canvas.measureText(text).width / 1000); }
-  return widths.get(key) * size;
+  let sum = 0, last = '';
+  for (const c of text) {
+    sum += Math.round(units(font, c));
+    if (last) sum += Math.round(units(font, last + c) - units(font, last) - units(font, c));
+    last = c;
+  }
+  return (sum / EM) * size;
 }
 
 // The site's font under its own name, and the titles heavier: Excalidraw knows
