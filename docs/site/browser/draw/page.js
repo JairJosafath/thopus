@@ -21,7 +21,7 @@ const EM = 2048; // units of an em, in both fonts
 // this size a pixel is one unit. A machine that hints its letters rounds each to
 // whole pixels, and a drawing must come out the same there.
 function units(font, letters) {
-  const key = `${font}${letters}`;
+  const key = `${font} ${letters}`; // 6 and "0," is not 60 and ","
   if (!widths.has(key)) { canvas.font = `${WEIGHT[font] ?? 400} ${EM}px "${FAMILIES[font]}"`; widths.set(key, canvas.measureText(letters).width); }
   return widths.get(key);
 }
