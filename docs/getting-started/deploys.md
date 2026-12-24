@@ -39,7 +39,7 @@ Releases don't turn off by themselves. Do this:
 
 ## Publish to GitHub or GitLab
 
-![What a release puts on GitHub. The notes and files go there with either entry. The code goes only with source on a target, and without the agents' files. The image goes to GitHub's registry only with a packagesToken in the Secret. Issues, pull requests and the agents' files stay in your repository.](../drawings/goes-public.svg)
+![What a release puts on GitHub. The notes and files go there with either entry. The code goes only with source on a target, and without the agents' files. The image goes to GitHub's registry only from a DeployTarget whose Secret has a packagesToken. Issues, pull requests and the agents' files stay in your repository.](../drawings/goes-public.svg)
 
 ### Publish releases on GitHub
 
@@ -158,7 +158,7 @@ on the part, in order, up to five.
 
 ### Staging first, then production
 
-![The road of release v0.2.0. thopus ships it to staging by itself. Once staging runs it, the version waits until you approve it, and then thopus ships it to production. A deploy that fails, in either place, becomes a proposed issue. When you accept that, agents repair it, and the repair ships as the next version, by the same road.](../drawings/release-road.svg)
+![The road of release v0.2.0. thopus ships it to staging by itself. Once staging runs it, the version waits until you approve it, and then thopus ships it to production. A deploy that fails, in either place, becomes a proposed issue. When you accept it and put it in the next release's milestone, agents repair it, and the repair ships with that version, by the same road.](../drawings/release-road.svg)
 
 ```yaml {filename="order.yaml"}
 spec:

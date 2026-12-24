@@ -11,7 +11,7 @@ draw:
         icon: release
         column:
           - {box: v0.4.0, id: v4, role: fence, icon: pause, text: Waits until you remove the version.}
-          - {box: v0.3.0, id: v3, icon: x, text: The one you go back from.}
+          - {box: v0.3.0, id: v3, role: plain, icon: x, text: The one you go back from.}
           - {box: v0.2.0, id: v2, role: git, icon: check, text: The one that ran well.}
         gap: 12
       - column:
@@ -20,5 +20,5 @@ draw:
         gap: 44
     gap: 64
 links:
-  - releases -> you
+  - v2 -> you
   - you -> prod

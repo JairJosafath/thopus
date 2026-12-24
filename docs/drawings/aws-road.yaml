@@ -21,7 +21,7 @@ draw:
       - {box: Release, id: release, role: git, icon: release, text: Tagged by thopus.}
       - {box: Development, id: dev, role: operator, logos: [cloudformation: CloudFormation], text: Ships by itself.}
       - {box: You, id: you, role: you, icon: person, text: Approve production.}
-      - {box: Production, number: 5, id: prod, role: operator, logos: [cloudformation: CloudFormation], text: Ships after your yes.}
+      - {box: Production, number: 5, id: prod, role: operator, logos: [cloudformation: CloudFormation], text: Add it once. Ships after your yes.}
     gap: 36
 links:
   - account -> key
@@ -50,7 +50,7 @@ phone:
       column:
         - {box: Development, id: dev, role: operator, logos: [cloudformation: CloudFormation], text: Ships by itself.}
         - {box: You, id: you, role: you, icon: person, text: Approve production.}
-        - {box: Production, number: 5, id: prod, role: operator, logos: [cloudformation: CloudFormation], text: Ships after your yes.}
+        - {box: Production, number: 5, id: prod, role: operator, logos: [cloudformation: CloudFormation], text: Add it once. Ships after your yes.}
       gap: 34
   links:
     - account -> key

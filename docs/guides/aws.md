@@ -20,7 +20,7 @@ development account. **thopus never deletes a stack**, so it costs money until y
 A part ships to AWS only when it was made on one of these Frameworks, with the Standard
 `aws-standard` and the Deployment `gitea-release`. It can't move there later.
 
-![What each kind of app becomes in AWS. A function is an API Gateway, Lambda and DynamoDB. A site is CloudFront and S3. A service is a load balancer, Fargate or EC2, and DynamoDB. A queue worker is SQS, Lambda and DynamoDB, and an event worker or a scheduled job is EventBridge, Lambda and DynamoDB.](../drawings/aws-apps.svg)
+![What each kind of app becomes in AWS. A function (aws-lambda-ts, aws-lambda-go, aws- lambda-py) is an API Gateway, Lambda and DynamoDB. A site (aws-static-site-ts) is CloudFront and S3. A service is a load balancer, DynamoDB, and Fargate (aws-fargate- ts) or EC2 (aws-ec2-ts). A queue worker (aws-queue-ts) is SQS, Lambda and DynamoDB. An event worker (aws-event-ts) or a scheduled job (aws-schedule-ts) is EventBridge, Lambda and DynamoDB.](../drawings/aws-apps.svg)
 
 | Framework | Who reaches it |
 | --- | --- |

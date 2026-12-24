@@ -271,8 +271,16 @@ test('a box of a drawing leads to its heading', async (t) => {
       const heading = await page.evaluate((id) => document.getElementById(id)?.closest('h1, h2, h3, h4')?.textContent.trim(), (await door.getAttribute('href')).slice(1));
       assert.ok(heading?.startsWith(await door.getAttribute('aria-label')), `${heading} is not the box's heading`);
     }
-    await doors.first().click();
-    await page.waitForURL(/#/);
+    // Its heading is then clear of the bar, also one of two lines on a phone.
+    for (let i = 0; i < count; i++) {
+      const to = await doors.nth(i).getAttribute('href');
+      await doors.nth(i).click();
+      await page.waitForURL((url) => url.hash === to);
+      const under = () => page.evaluate((id) => document.querySelector('.hextra-nav-container').getBoundingClientRect().bottom - document.getElementById(id).closest('h1, h2, h3, h4').getBoundingClientRect().top, to.slice(1));
+      let hidden = await under();
+      for (let tries = 0; hidden > 0 && tries < 20; tries++) await page.waitForTimeout(50), hidden = await under();
+      assert.ok(hidden <= 0, `${to} is ${hidden} px under the bar on the ${kind} page`);
+    }
   }
 });
 

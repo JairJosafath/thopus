@@ -1,8 +1,10 @@
 alt: >-
-  What each kind of app becomes in AWS. A function is an API Gateway, Lambda and
-  DynamoDB. A site is CloudFront and S3. A service is a load balancer, Fargate or EC2, and
-  DynamoDB. A queue worker is SQS, Lambda and DynamoDB, and an event worker or a scheduled
-  job is EventBridge, Lambda and DynamoDB.
+  What each kind of app becomes in AWS. A function (aws-lambda-ts, aws-lambda-go, aws-
+  lambda-py) is an API Gateway, Lambda and DynamoDB. A site (aws-static-site-ts) is
+  CloudFront and S3. A service is a load balancer, DynamoDB, and Fargate (aws-fargate-
+  ts) or EC2 (aws-ec2-ts). A queue worker (aws-queue-ts) is SQS, Lambda and DynamoDB. An
+  event worker (aws-event-ts) or a scheduled job (aws-schedule-ts) is EventBridge,
+  Lambda and DynamoDB.
 draw:
   - row:
       - group: Function

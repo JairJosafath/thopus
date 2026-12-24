@@ -24,7 +24,7 @@ draw:
     column:
       - row:
           - {box: "Nothing happens after you describe an app", id: b4, role: agent, icon: chat, to: "#nothing-happens-after-you-describe-an-app"}
-          - {box: "A Unit", id: b5, role: agent, icon: box, to: "#a-unit", text: "A part isn't Ready, or Failed."}
+          - {box: "A Unit", id: b5, role: agent, icon: box, to: "#a-unit", text: "A part is Failed, or not Ready."}
           - {box: "Parts fail their checks on v0.33.0 to v0.33.2", id: b6, role: agent, icon: ci, to: "#parts-fail-their-checks-on-v0330-to-v0332"}
         gap: 40
       - row:

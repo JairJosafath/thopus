@@ -36,7 +36,7 @@ phone:
         - {box: The planner, id: planner, role: agent, icon: claude}
         - {box: A schedule, id: clock, role: operator, icon: time}
         - {box: A part's release, id: release, role: git, icon: tag}
-        - {box: "You, with a checklist", id: you, role: you, icon: person}
+        - {box: "You, with label and checklist", id: you, role: you, icon: person}
       gap: 8
     - {box: status/ready, id: ready, role: git, icon: gitea, text: The crew builds it.}
     - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Nobody builds it until it is accepted.}

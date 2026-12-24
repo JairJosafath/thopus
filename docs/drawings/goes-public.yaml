@@ -1,8 +1,8 @@
 alt: >-
-  What a release puts on GitHub. The notes and files go there with either entry. The code goes
-  only with source on a target, and without the agents' files. The image goes to GitHub's
-  registry only with a packagesToken in the Secret. Issues, pull requests and the agents'
-  files stay in your repository.
+  What a release puts on GitHub. The notes and files go there with either entry. The
+  code goes only with source on a target, and without the agents' files. The image goes
+  to GitHub's registry only from a DeployTarget whose Secret has a packagesToken.
+  Issues, pull requests and the agents' files stay in your repository.
 width: 760
 draw:
   - row:
@@ -28,7 +28,7 @@ draw:
 links:
   - {notes -> r: always}
   - {code -> c: "with source: {}"}
-  - {image -> g: with packagesToken}
+  - {image -> g: "target's packagesToken"}
 phone:
   draw:
     - row:
@@ -41,7 +41,7 @@ phone:
       gap: 40
     - row:
         - {box: Image, id: image, role: git, icon: box, text: If it has one.}
-        - {box: ghcr.io, id: g, icon: github, text: "packagesToken."}
+        - {box: ghcr.io, id: g, icon: github, text: "Target with packagesToken."}
       gap: 40
     - {box: Issues and agents' files, id: stay, role: agent, icon: lock, text: Stay in your repository.}
   links:

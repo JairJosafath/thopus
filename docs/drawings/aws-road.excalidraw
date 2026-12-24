@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"aws-road","source":"3d2d47ed3b7a09e8e97b58827b4e09dff36e49c0bc407baa4f4c749e25f257b9","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"ba97e606e14cdf428a93b2f7c4556241046ff84da7953bcd2e154ec40f1a9254","self":"edf12b05640c263a90251a1ca1cbeb7b730d6f1be3a8c8177859219398b2aef9","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/box.svg","icons/cloud.svg","icons/key.svg","icons/repeat.svg","icons/tag.svg","icons/user.svg","logos/aws-dark.svg","logos/aws.svg","logos/cloudformation.svg"]},
+{"thopus": {"drawing":"aws-road","source":"8db36bc7b9894410fe50733ac17f6960c69efcf29c8c52408699aa63a857fd4c","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"ba97e606e14cdf428a93b2f7c4556241046ff84da7953bcd2e154ec40f1a9254","self":"e9d467dd4f53eb1c13ba894c34eb38f8b780c5ba535378aaec4c575de0320887","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/box.svg","icons/cloud.svg","icons/key.svg","icons/repeat.svg","icons/tag.svg","icons/user.svg","logos/aws-dark.svg","logos/aws.svg","logos/cloudformation.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 908,
-   "height": 459
+   "height": 479
   },
   {
    "id": "k1",
@@ -1104,7 +1104,7 @@
    "x": 0,
    "y": 234.2,
    "width": 880,
-   "height": 196.2
+   "height": 216.45
   },
   {
    "id": "k29",
@@ -1221,7 +1221,7 @@
    "x": 16,
    "y": 291.18,
    "width": 177.5,
-   "height": 123.23
+   "height": 143.48
   },
   {
    "id": "k32",
@@ -1381,7 +1381,7 @@
    "x": 239.5,
    "y": 291.18,
    "width": 177.5,
-   "height": 123.23
+   "height": 143.48
   },
   {
    "id": "k36",
@@ -1580,7 +1580,7 @@
    "x": 463,
    "y": 291.18,
    "width": 177.5,
-   "height": 123.23
+   "height": 143.48
   },
   {
    "id": "k41",
@@ -1736,7 +1736,7 @@
    "x": 686.5,
    "y": 291.18,
    "width": 177.5,
-   "height": 123.23
+   "height": 143.48
   },
   {
    "id": "k45",
@@ -1878,7 +1878,7 @@
    "locked": false,
    "type": "image",
    "x": 702.5,
-   "y": 366.4,
+   "y": 386.65,
    "width": 32,
    "height": 32,
    "status": "saved",
@@ -1915,7 +1915,7 @@
    "locked": false,
    "type": "text",
    "x": 740.5,
-   "y": 372.28,
+   "y": 392.53,
    "width": 112.73,
    "height": 20.25,
    "text": "CloudFormation",
@@ -1955,10 +1955,10 @@
    "type": "text",
    "x": 702.5,
    "y": 336.15,
-   "width": 145.27,
-   "height": 20.25,
-   "text": "Ships after your yes.",
-   "originalText": "Ships after your yes.",
+   "width": 128.64,
+   "height": 40.5,
+   "text": "Add it once. Ships\nafter your yes.",
+   "originalText": "Add it once. Ships\nafter your yes.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -2199,7 +2199,7 @@
    "locked": false,
    "type": "arrow",
    "x": 198.5,
-   "y": 352.79,
+   "y": 362.91,
    "width": 36,
    "height": 0,
    "points": [
@@ -2251,7 +2251,7 @@
    "locked": false,
    "type": "arrow",
    "x": 422,
-   "y": 352.79,
+   "y": 362.91,
    "width": 36,
    "height": 0,
    "points": [
@@ -2303,7 +2303,7 @@
    "locked": false,
    "type": "arrow",
    "x": 645.5,
-   "y": 352.79,
+   "y": 362.91,
    "width": 36,
    "height": 0,
    "points": [

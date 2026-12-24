@@ -40,6 +40,10 @@
 .content :where(h2) { font-size: 1.5rem; line-height: 1.35; }
 .content :where(h3) { font-size: 1.2rem; line-height: 1.4; }
 .content :where(h4) { font-size: 1.05rem; line-height: 1.5; }
+/* The theme puts the anchor above the last line of a heading, so the first of two
+ * lines ended under the bar. */
+.content :is(h2, h3, h4, h5, h6) { position: relative; }
+.content :is(h2, h3, h4, h5, h6) > span[id] { top: 0; left: 0; }
 /* A heading's link to itself, out of sight until the pointer is on it, takes no
    room: a heading that just fits would get an empty line. */
 .content .subheading-anchor { position: absolute; }
