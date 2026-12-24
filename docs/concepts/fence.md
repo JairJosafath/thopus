@@ -3,19 +3,7 @@
 An agent in thopus can't merge, and has neither a credential for your cluster nor the
 shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 
-![What an agent can reach from its sandbox. Open to it are the public web, branches of one repository, and the model proxy, which holds the shared key. It can change protected files, but those merge separately. Not open to it are merging to main, which only thopus does, and four private address ranges, with the cluster's API if its address is in them.](../drawings/the-sandbox.svg)
-
-## Risks, and what is left to you
-
-| Risk | What limits it | What is left to you |
-| --- | --- | --- |
-| Wrong code reaches `main` | Checks and a reviewer | [Set a rule](../getting-started/approvals.md): until then no person approves |
-| An issue holds a trick | The agent has few rights | Decide [who may label issues](#instructions-in-an-issue) |
-| Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories |
-| An agent weakens the checks | Protected files go separately | Set a rule for tests: they aren't protected |
-| It costs too much | Time, rounds and tries | [Set a limit in money](../operate/cost.md): there is none |
-| The network rules do nothing | Nothing: thopus can't tell | [Test your cluster](#check-it-yourself) |
-| People of one install harm each other | Nothing | [One install for each group](#one-install-is-one-trust-domain) |
+![What an agent can reach from its sandbox. Open to it are the public web, branches of one repository, and the model proxy, which holds the shared key. It can change protected files, but those merge separately. Not open to it are merging to main, which only thopus does, and private addresses in four ranges, with the cluster's API if it is in them.](../drawings/the-sandbox.svg)
 
 ## What an agent can reach
 
@@ -32,20 +20,7 @@ shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 > These rules need [a network plugin that enforces
 > them](../install/requirements.md#check-the-network-plugin), such as Calico or Cilium.
 
-To close another range, deny TCP port 443 **to that range** with a rule of your network
-plugin, for the pods with each label below. One more NetworkPolicy doesn't help: those only
-allow more.
-
-| Plugin | The rule |
-| --- | --- |
-| [Cilium](https://docs.cilium.io/en/stable/security/policy/deny/) | `egressDeny` |
-| [Calico](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy) | The action `Deny`, **with an `order` below 1000**. Otherwise thopus's own rule comes first, and yours does nothing |
-
-```text
-factory.thopus.io/agent-sandbox=true
-factory.thopus.io/ci-runner=true
-app.kubernetes.io/component=test-environment
-```
+To close another range, [add a rule to your network plugin](../install/requirements.md#close-another-range).
 
 **The checks run the agent's code too.** On the Gitea that thopus installs, each job has
 its own pod with the same four ranges closed. On GitHub and GitLab thopus doesn't limit
@@ -82,12 +57,7 @@ still be fooled. Then the missing rights hold:
 
 Whoever can label an issue `status/ready` can start an agent. Read its raw text first:
 the page can hide some.
-
-| Git host | Who can label |
-| --- | --- |
-| Gitea | [Write access](https://docs.gitea.com/usage/access-control/permissions/) to issues |
-| GitHub | [Triage role](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization) and above |
-| GitLab | [Planner role](https://docs.gitlab.com/user/permissions/) and above, and a Guest while creating the issue |
+[Who can start an agent](../operate/access.md#who-can-start-an-agent) on each Git host.
 
 ## One install is one trust domain
 
@@ -100,6 +70,18 @@ and spend on your model key.
 | A cluster that runs production | Don't put thopus on it |
 | Agents that need a stronger wall | Set `agentSandboxes.placement.runtimeClassName` in the chart, such as gVisor's, for all agents, or `runtimeClassName` on one Agent. CI jobs don't get it |
 | [An agent outside the cluster](../external-agents.md) | No limit on network, time or money holds for it |
+
+## Risks, and what is left to you
+
+| Risk | What limits it | What is left to you |
+| --- | --- | --- |
+| Wrong code reaches `main` | Checks and a reviewer | [Set a rule](../getting-started/approvals.md): until then no person approves |
+| An issue holds a trick | The agent has few rights | Decide [who may label issues](#instructions-in-an-issue) |
+| Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories |
+| An agent weakens the checks | Protected files go separately | Set a rule for tests: they aren't protected |
+| It costs too much | Time, rounds and tries | [Set a limit in money](../operate/cost.md): there is none |
+| The network rules do nothing | Nothing: thopus can't tell | [Test your cluster](#check-it-yourself) |
+| People of one install harm each other | Nothing | [One install for each group](#one-install-is-one-trust-domain) |
 
 ## Check it yourself
 

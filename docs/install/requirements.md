@@ -81,6 +81,23 @@ kubectl delete namespace fence-check
 | `reached` twice | policies are ignored: don't run agents here |
 | `refused` twice | the test says nothing |
 
+#### Close another range
+
+To close another range, deny TCP port 443 **to that range** with a rule of your network
+plugin, for the pods with each label below. One more NetworkPolicy doesn't help: those only
+allow more.
+
+| Plugin | The rule |
+| --- | --- |
+| [Cilium](https://docs.cilium.io/en/stable/security/policy/deny/) | `egressDeny` |
+| [Calico](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy) | The action `Deny`, **with an `order` below 1000**. Otherwise thopus's own rule comes first, and yours does nothing |
+
+```text
+factory.thopus.io/agent-sandbox=true
+factory.thopus.io/ci-runner=true
+app.kubernetes.io/component=test-environment
+```
+
 ### A small or a strict cluster
 
 | Case | What to do |

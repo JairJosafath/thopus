@@ -22,6 +22,16 @@ Feature status: [Tested against fakes](../reference/status.md).
 
 For yourself alone, set `ui.actions.enabled: true` and skip sign-in.
 
+### Who can start an agent
+
+Whoever can label an issue `status/ready` can start an agent:
+
+| Git host | Who can label |
+| --- | --- |
+| Gitea | [Write access](https://docs.gitea.com/usage/access-control/permissions/) to issues |
+| GitHub | [Triage role](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization) and above |
+| GitLab | [Planner role](https://docs.gitlab.com/user/permissions/) and above, and a Guest while creating the issue |
+
 > [!IMPORTANT]
 > Turn sign-in on **before** you give the UI a host name, and keep it on while it has one.
 

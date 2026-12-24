@@ -3,38 +3,40 @@ alt: >-
   a test browser share three nodes. The agents reach the model through the model proxy, which
   holds the shared key and calls Claude outside the cluster. They reach the public web directly.
 draw:
-  - group: Your cluster
-    icon: kubernetes
-    role: api
-    column:
-      - {box: thopus, role: operator, icon: operator, text: Starts a pod for each run.}
-      - group: A pod runs on any node with room
-        id: nodes
-        role: plain
-        row:
-          - group: Node 1
-            icon: server
-            column:
-              - {box: Implementer, role: agent, icon: claude-code}
-              - {box: CI job, role: git, icon: gitea}
-            gap: 12
-          - group: Node 2
-            icon: server
-            column:
-              - {box: Implementer, id: i2, role: agent, icon: claude-code}
-              - {box: Reviewer, role: agent, icon: claude-code}
-            gap: 12
-          - group: Node 3
-            icon: server
-            column:
-              - {box: Test browser, role: plain, icon: playwright, text: Opens your app.}
-            gap: 12
-      - {box: Model proxy, id: proxy, role: operator, icon: key, text: Holds the shared model key.}
-    gap: 40
   - row:
-      - {box: Claude, id: model, role: plain, icon: claude, text: The model.}
-      - {box: Public web, id: web, role: plain, icon: web, text: "Packages, documentation."}
-    gap: 60
+      - group: Your cluster
+        icon: kubernetes
+        role: api
+        column:
+          - {box: thopus, role: operator, icon: operator, text: Starts a pod for each run.}
+          - group: A pod runs on any node with room
+            id: nodes
+            role: plain
+            row:
+              - group: Node 1
+                icon: server
+                column:
+                  - {box: Implementer, role: agent, icon: claude-code}
+                  - {box: CI job, role: git, icon: gitea}
+                gap: 12
+              - group: Node 2
+                icon: server
+                column:
+                  - {box: Implementer, id: i2, role: agent, icon: claude-code}
+                  - {box: Reviewer, role: agent, icon: claude-code}
+                gap: 12
+              - group: Node 3
+                icon: server
+                column:
+                  - {box: Browser, id: browser, role: plain, icon: playwright, text: Tests your app.}
+                gap: 12
+          - {box: Model proxy, id: proxy, role: operator, icon: key, text: Holds the shared model key.}
+        gap: 40
+      - column:
+          - {box: Public web, id: web, role: plain, icon: web}
+        grow: 0.28
+    gap: 45
+  - {box: Claude, id: model, role: plain, icon: claude, text: The model.}
 links:
   - thopus -> nodes
   - "nodes -> proxy: agents only"
@@ -58,8 +60,8 @@ phone:
         - {box: Model proxy, id: proxy, role: operator, icon: key, text: Holds the shared model key.}
       gap: 36
     - row:
-        - {box: Claude, id: model, role: plain, icon: claude}
         - {box: Public web, id: web, role: plain, icon: web, grow: 1.3}
+        - {box: Claude, id: model, role: plain, icon: claude}
   links:
     - thopus -> nodes
     - "nodes -> proxy: agents only"

@@ -11,7 +11,7 @@ pages:
       [production install](docs/getting-started/dedicated.md) for a team.
     pages:
       - source: docs/install/requirements.md
-        limit: 600
+        limit: 650
         menu: Requirements
         description: What the cluster needs, what the install reaches, and who you trust by running it.
         url: install/requirements
@@ -75,7 +75,7 @@ pages:
         type: how-to
       - source: docs/operate/access.md
         # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 800
+        limit: 850
         menu: Access and single sign-on
         description: Let people sign in to the UI and Gitea with one account, and decide who may act.
         url: operate/access
