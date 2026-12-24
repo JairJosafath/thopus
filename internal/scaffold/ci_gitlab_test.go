@@ -129,8 +129,9 @@ func TestGitLabUnitsTakeInEveryWorkflow296(t *testing.T) {
 // TestGitLabReleaseNamesTheImageItPushed296 covers the release Deployment on GitLab
 // (#296): an operator's release builds the image first, pushes it to the
 // project's own registry, and hands make dist its digest; any other
-// Unit's release has no image job; both upload dist/ and link it from
-// the tag's release.
+// Unit's has the same jobs, one workflow for every Unit of a repository, and
+// its .thopus.yaml tells them to build none (#753); both upload dist/ and link
+// it from the tag's release.
 func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 	t.Parallel()
 	gitlab, err := model.CIByName(model.CIGitLabCI)
@@ -174,14 +175,16 @@ func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 			}
 			// A top-level image is GitLab's default image, no job: the job is
 			// build-image.
-			_, hasImage := doc["build-image"]
-			if hasImage != c.image || slices.Contains(release.Needs, "build-image") != c.image {
-				t.Errorf("image job %v, release needs %v; want an image job: %v", hasImage, release.Needs, c.image)
+			if _, hasImage := doc["build-image"]; !hasImage || !slices.Contains(release.Needs, "build-image") {
+				t.Errorf("image job %v, release needs %v; want an image job", hasImage, release.Needs)
 			}
-			if c.image != strings.Contains(script, `IMG="$CI_REGISTRY_IMAGE@$DIGEST"`) {
-				t.Errorf("make dist names the image %v, want %v:\n%s", !c.image, c.image, script)
+			if !strings.Contains(script, `IMG="$image@$DIGEST"`) {
+				t.Errorf("make dist doesn't name the image:\n%s", script)
 			}
-			if c.image && !strings.Contains(strings.Join(doc["build-image"].Script, "\n"), "--push") {
+			if got := strings.Contains(string(result.Files[IdentityPath].Data), "\nimage: true\n"); got != c.image {
+				t.Errorf("%s says it builds an image: %v, want %v", IdentityPath, got, c.image)
+			}
+			if !strings.Contains(strings.Join(doc["build-image"].Script, "\n"), "--push") {
 				t.Errorf("the image job doesn't push the image to the project's registry")
 			}
 		})

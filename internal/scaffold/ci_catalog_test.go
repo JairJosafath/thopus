@@ -97,10 +97,24 @@ type releaseWorkflow struct {
 		Name      string            `yaml:"name"`
 		RunsOn    string            `yaml:"runs-on"`
 		Container string            `yaml:"container"`
-		Needs     string            `yaml:"needs"`
+		Needs     jobNeeds          `yaml:"needs"`
+		If        string            `yaml:"if"`
 		Env       map[string]string `yaml:"env"`
 		Steps     []workflowStep    `yaml:"steps"`
 	} `yaml:"jobs"`
+}
+
+// jobNeeds are the jobs a job needs, which a workflow writes as one name or
+// a list.
+type jobNeeds []string
+
+// UnmarshalYAML reads either form.
+func (n *jobNeeds) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		*n = jobNeeds{node.Value}
+		return nil
+	}
+	return node.Decode((*[]string)(n))
 }
 
 // runs is every script of a job, joined.
@@ -186,9 +200,9 @@ func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
 				{model.SideDeployment, "gitea-release"},
 			},
 			workflow: ".github/workflows/release.yaml",
-			jobs:     map[string]string{"release": images.Go},
+			jobs:     map[string]string{"plan": "", "image": "", "release": images.Go},
 			says: map[string][]string{"release": {
-				`make dist VERSION="$TAG"`, `find "$dist" -maxdepth 1 -type f ! -name '.*'`,
+				`set -- dist VERSION="$version"`, `find "$dist" -maxdepth 1 -type f ! -name '.*'`,
 				`$API/releases/tags/$(jq -rn --arg t "$TAG" '$t | @uri')`, `"$upload?name=$name"`,
 			}},
 			tagged: true,
@@ -203,15 +217,16 @@ func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
 				{model.SideDeployment, "gitea-release"},
 			},
 			workflow: ".github/workflows/release.yaml",
-			jobs:     map[string]string{"image": "", "release": images.Go},
+			jobs:     map[string]string{"plan": "", "image": "", "release": images.Go},
 			says: map[string][]string{
+				"plan": {`grep -qx 'image: true' "$dir/.thopus.yaml"`},
 				"image": {
 					"docker buildx build", `org.opencontainers.image.source=$SOURCE`,
 					`echo "digest=$digest" >> "$GITHUB_OUTPUT"`, "a release that builds an image needs one",
 				},
 				"release": {
-					"registry=ghcr.io", "registry=containers.$host", `/v2/$repository/manifests/$TAG`,
-					`make dist VERSION="$TAG" IMG="$image"`, `image="$registry/$repository@$DIGEST"`,
+					"registry=ghcr.io", "registry=containers.$host", `/v2/$repository/manifests/$version`,
+					`set -- "$@" IMG="$registry/$repository@$DIGEST"`, `make "$@"`,
 				},
 			},
 			tagged: true,
@@ -429,8 +444,8 @@ func TestGitHubReleaseNamesTheImageAsTheOperatorPushesIt300(t *testing.T) {
 	if err := yaml.Unmarshal(result.Files[".github/workflows/release.yaml"].Data, &w); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.Jobs["release"].Needs; got != "image" {
-		t.Errorf("the release job needs %q, want image", got)
+	if got := w.Jobs["release"].Needs; !slices.Equal(got, jobNeeds{"plan", "image"}) {
+		t.Errorf("the release job needs %q, want plan and image", got)
 	}
 	var script string
 	for _, step := range w.Jobs["release"].Steps {
@@ -506,7 +521,7 @@ func TestGitHubReleaseNamesTheImageAsTheOperatorPushesIt300(t *testing.T) {
 			cmd := exec.Command("bash", "-e", "-c", script)
 			cmd.Dir = dir
 			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "TAG=v1.2.3", "TOKEN=t0k3n",
-				"SERVER_URL="+c.serverURL, "REPOSITORY=Owner/Repo", "DIGEST="+c.digest)
+				"SERVER_URL="+c.serverURL, "REPOSITORY=Owner/Repo", "IMAGE=true", "DIGEST="+c.digest)
 			out, err := cmd.CombinedOutput()
 			url, _ := os.ReadFile(asked)
 			if strings.TrimSpace(string(url)) != c.wantAsks {

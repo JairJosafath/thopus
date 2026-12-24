@@ -103,9 +103,9 @@ func orDefault(value, def string) string {
 }
 
 // imagePath is the path of repo's images in the container registry,
-// <owner>/<repository>, lower-case as a reference wants.
+// <owner>/<image name>, lower-case as a reference wants.
 func imagePath(repo ports.Repository) string {
-	return strings.ToLower(repo.Owner) + "/" + strings.ToLower(repo.Name)
+	return strings.ToLower(repo.Owner) + "/" + repo.ImageName()
 }
 
 // images is the owner's container registry with the operator's token, a
@@ -129,7 +129,7 @@ func (h *host) images() oci.Registry {
 // label is the owner's, and no repository's.
 func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ImageRelease(tag))
 	if err != nil {
 		return out, err
 	}

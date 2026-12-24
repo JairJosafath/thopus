@@ -90,6 +90,42 @@ var _ = Describe("Container images", func() {
 		}).Should(Succeed())
 	})
 
+	It("publishes the image of a Unit in a folder from the folder's release (#753)", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop", Path: "services/orders"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
+		eventuallyUnit(ns, "orders-api", factoryv1beta1.UnitReady)
+		mustCreate(newCrew(ns))
+		readyTarget(ns, "staging", factoryv1beta1.DeployTierDevelopment)
+		gitFake.SetImage(ns, "shop/services/orders", "v0.1.0", ports.Image{Outcome: ports.ImagePublished,
+			Digest: testDigest})
+		gitFake.SetRelease(ns, "shop", "services/orders/v0.1.0", "Notes",
+			fake.ReleaseFile{Name: "app.tar.gz", Data: []byte("the build")})
+		crewRelease(ns, "v0.1.0", model.RunSucceeded)
+		setDeploy(ns, factoryv1beta1.UnitDeploy{Target: "staging"})
+
+		img := imageIs(ns, "v0.1.0", model.ImageStatePublished)
+		repository := imageRegistry + ns + "/shop/services/orders"
+		Expect(img.Repository).To(Equal(repository))
+		Expect(img.Digest).To(Equal(testDigest))
+		// An image its workflow pushed reports no platforms.
+		Expect(img.Message).To(Equal(repository + ":v0.1.0 is " + testDigest + "."))
+		Expect(gitFake.ImagePushes(ns + "/shop@v0.1.0")).To(BeZero())
+
+		By("shipping the folder's image by digest")
+		Eventually(func(g Gomega) {
+			var images []string
+			for _, s := range deployFake.Shipments() {
+				if s.Target == targetName(ns, "staging") {
+					images = append(images, s.Shipment.Image)
+				}
+			}
+			g.Expect(images).To(ContainElement(repository + "@" + testDigest))
+		}).Should(Succeed())
+	})
+
 	DescribeTable("says why a release's image is left unpublished, once",
 		func(img ports.Image, state, event, message string) {
 			ns := newProjectNamespace()
@@ -313,7 +349,7 @@ var _ = Describe("Container images", func() {
 			Spec: newFrameworkSpec(templatesURL+model.FrameworkAWSFargate, "v1.3.0", factoryv1beta1.UnitTypeService)}
 		fargate.Spec.DeploysItself = true
 		hostRelease := &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, model.DeploymentHostRelease),
-			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.17.0", factoryv1beta1.UnitTypeService)}
+			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.18.0", factoryv1beta1.UnitTypeService)}
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.FrameworkRef.Name = model.FrameworkAWSFargate
 		unit.Spec.ComputeRef = nil

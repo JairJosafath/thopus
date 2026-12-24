@@ -349,6 +349,14 @@ func forUnit(p ports.Provider, unit *factoryv1beta1.Unit) ports.Provider {
 	return unitView{Provider: p, unit: unit.Name, prefix: model.UnitTagPrefix(unit.Path())}
 }
 
+// Repository is the host's, with the Unit's folder, where its images are:
+// <repository>/<path>:v1.2.0, from the release <path>/v1.2.0 (#753).
+func (u unitView) Repository(name string) ports.Repository {
+	repo := u.Provider.Repository(name)
+	repo.Folder = strings.TrimSuffix(u.prefix, "/")
+	return repo
+}
+
 // CheckAgentAccess is the host's own (ports.AgentAccessChecker), which the
 // embedded Provider hides: a host without one always mints (#685).
 func (u unitView) CheckAgentAccess() error {
