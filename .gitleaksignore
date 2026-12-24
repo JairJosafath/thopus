@@ -1,0 +1,5 @@
+# Two false findings of "sentry-access-token" (make secrets-scan, #52): the value
+# is the SHA-256 of the public logo docs/site/static/logos/sentry.svg, written
+# beside its name; checked with sha256sum. The drawing kit no longer writes it.
+c65d419d3941f4c3dd17d912b77b66ad5e031037:docs/drawings/thopus-loop.excalidraw:sentry-access-token:1
+d3911d8e7b4c143f96c9207380777a8925699e35:docs/drawings/thopus-loop.excalidraw:sentry-access-token:1
