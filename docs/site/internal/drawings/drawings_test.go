@@ -19,6 +19,8 @@ package drawings
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -134,4 +136,40 @@ func TestGallery(t *testing.T) {
 			t.Errorf("docs/dev/drawings.md doesn't have %s from draw: on", filepath.Base(source))
 		}
 	}
+}
+
+// A secret scanner reads a long hex string beside a word such as sentry as
+// that service's token, so a file has none but the stamp's own four (#703).
+func TestNoHashBesideAName(t *testing.T) {
+	t.Parallel()
+	files, err := filepath.Glob(filepath.Join(root, Dir, "*"))
+	if err != nil || len(files) == 0 {
+		t.Fatal("no drawings", err)
+	}
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range hashes(string(data)) {
+			if !slices.Contains([]string{"source", "kit", "look", "self"}, name) {
+				t.Errorf("%s has a hash beside %q", filepath.Base(file), name)
+			}
+		}
+	}
+	if got := hashes(`"art":{"logos/sentry.svg":"` + strings.Repeat("0a", 32) + `"}`); !slices.Equal(got, []string{"logos/sentry.svg"}) {
+		t.Errorf("the hash beside a logo is found as %q", got)
+	}
+}
+
+var hashRE = regexp.MustCompile(`(?i)(?:([\w./@-]+)["']?\s*[:=,\[]?\s*["']?)?\b[0-9a-f]{32,}\b`)
+
+// hashes are the names that a long hex string stands beside, "" for none.
+func hashes(text string) []string {
+	found := hashRE.FindAllStringSubmatch(text, -1)
+	names := make([]string, 0, len(found))
+	for _, m := range found {
+		names = append(names, m[1])
+	}
+	return names
 }
