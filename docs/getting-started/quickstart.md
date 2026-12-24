@@ -68,7 +68,7 @@ cluster. [More help](troubleshooting.md#the-quickstart).
 Open <http://localhost:8080/>, choose *Idea owner*, and open `stand-in-demo`
 under *My apps*:
 
-![An app's page: what waits on you, the box to ask for a change, what is live and the story so far](../guides/images/ui-app.webp "A larger app than yours: a webshop with four parts. Demo data.")
+Its story shows the plan, the issue and the merge.
 
 ## 4. Open the merged change
 
@@ -114,36 +114,6 @@ bash quickstart.sh --down
 
 It deletes the cluster and every repository in it, without asking. The
 downloaded tools stay in `~/.thopus`.
-
-## Without a token
-
-**You don't need this after the script.** It is for a factory that you
-[installed with Helm](../getting-started.md#1-install-the-factory), run from the
-clone that page makes. [stand-in.yaml](../../config/samples/problem/stand-in.yaml) names Agent
-`stand-in` for every role. It adds one Unit, `stand-in-demo`, on `go-cli` with
-`gitea-release`, and files one issue:
-
-```bash
-kubectl apply -f config/samples/problem/stand-in.yaml
-kubectl -n webshop wait problem/stand-in-demo --for=jsonpath='{.status.phase}'=Planned --timeout=15m
-kubectl -n webshop get thopus
-```
-
-Once the change is merged, the crew tags `stand-in-demo/v0.1.0`, and CI puts
-the program and its `SHA256SUMS` on the Gitea release. That takes about half an
-hour:
-
-```bash
-kubectl -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m
-kubectl -n webshop get problem stand-in-demo
-kubectl -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
-```
-
-Deleting the Problem removes its Unit and Crew. The repository stays:
-
-```console
-$ kubectl -n webshop delete problem stand-in-demo
-```
 
 ## Let your own agent do it
 

@@ -17,7 +17,7 @@ pages:
   - source: docs/getting-started/quickstart.md
     limit: 650
     menu: Quickstart
-    description: Run the whole loop on your own machine with one command, without an account or a model key.
+    description: Run the whole loop on your own machine with one command, or paste a prompt and let your coding agent do it. No account or model key.
     type: tutorial
     search: [getting started, try it, demo]
   - source: docs/getting-started/ai-agent.md
@@ -71,7 +71,7 @@ pages:
         description: Put a Crew on a repository you already have, with its own CI.
         url: guides/adopt
         type: how-to
-        search: [adopt]
+        search: [adopt, existing repository, existing repo, existing code, my own code]
       - source: docs/guides/recipe-first-month.md
         menu: Your first month on your own code
         description: Put agents on a repository you have, and loosen what waits for you step by step.

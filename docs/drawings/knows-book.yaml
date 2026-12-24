@@ -1,21 +1,19 @@
 alt: >-
-  The webshop Domain says to take the money when the order ships. The issue says to
-  take it at checkout. The implementer on orders-api reads both, and does what the
-  issue says.
+  The implementer on orders-api gets two kinds of knowledge. The webshop Domain says to take the money when the order ships, which holds for any shop. The notes are about your shop, such as that an order keeps today's prices.
 draw:
   - row:
       - {box: Domain, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
-      - {box: Issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
+      - {box: Notes, role: git, icon: document, text: "Your shop: an order keeps today's prices."}
     gap: 90
-  - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
+  - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Reads both.}
 links:
-  - {Domain -> agent: gives way, style: dashed}
-  - Issue -> agent: wins
+  - Domain -> agent
+  - Notes -> agent
 phone:
   draw:
-    - {box: Issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
-    - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
     - {box: Domain, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
+    - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Reads both.}
+    - {box: Notes, role: git, icon: document, text: "Your shop: an order keeps today's prices."}
   links:
-    - Issue -> agent: wins
-    - {Domain -> agent: gives way, style: dashed}
+    - Domain -> agent
+    - Notes -> agent

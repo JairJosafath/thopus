@@ -1,4 +1,6 @@
-title: Run it
+title: Install and operate
+tab: Install
+slug: run-it
 description: >-
   Put thopus on a Kubernetes cluster you own, and keep it running. Read the
   [requirements](docs/install/requirements.md) first: an install trusts its cluster with everything on it.
@@ -16,7 +18,7 @@ pages:
         description: What the cluster needs, what the install reaches, and who you trust by running it.
         url: install/requirements
         type: reference
-        search: [prerequisites, cluster size]
+        search: [prerequisites, cluster size, arm64, air gapped, offline]
       - source: docs/reference/compatibility.md
         menu: Compatibility
         description: The Kubernetes and API versions, and how long each is supported.
@@ -53,6 +55,7 @@ pages:
         description: Move to a new release, change a setting, or go back.
         url: install/upgrade
         type: how-to
+        search: [rollback, downgrade]
       - source: docs/install/uninstall.md
         # Over its kind's limit: the rest is conditions, warnings and cures (#715).
         limit: 550

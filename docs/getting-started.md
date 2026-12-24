@@ -108,7 +108,19 @@ A Task such as `stand-in-demo-1` goes from `Implementing` through `Checking` and
 kubectl -n gitea port-forward service/gitea 3000:3000
 ```
 
-[Remove the app](getting-started/quickstart.md#without-a-token) when you have seen it.
+The release's files take about half an hour: CI puts the program and its `SHA256SUMS` on the
+Gitea release.
+
+```bash
+kubectl -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m
+kubectl -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
+```
+
+Deleting the Problem removes its Unit and Crew, when you have seen it. The repository stays:
+
+```console
+$ kubectl -n webshop delete problem stand-in-demo
+```
 
 ## 2. The agents' token
 

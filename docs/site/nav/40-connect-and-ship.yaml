@@ -1,4 +1,5 @@
 title: Connect and ship
+tab: Connect
 was: [guides/connect, guides/ship]
 description: >-
   thopus works without any of these: the chart brings a Git host, Gitea. Choose

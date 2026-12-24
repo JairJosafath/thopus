@@ -15,7 +15,6 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 | --- | --- |
 | Planned | ask for it: "Release the orders API." |
 | With a Crew you wrote | set `tagReleases: true` on the Crew, and put its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date and a version as its title, such as `v0.1.0`. Without a milestone nothing is released |
-| Off again (nothing does it by itself) | remove its `spec.releases` entry and wait a few seconds, because thopus sets the Crew one last time. Then on the Crew set `tagReleases` and `prepareReleases` to `false`, `publishReleases` to `null`, and check that `tagReleases` stays `false` |
 
 | A planned app releases | |
 | --- | --- |
@@ -28,6 +27,15 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 > image runner](../operate/gitea.md#build-container-images). That is a part with the
 > Deployment `k8s-manifests`, one of type `operator`, and one on `aws-fargate-ts`: its
 > release waits for the image, wherever it ships.
+
+### Turn releases off
+
+Nothing does it by itself:
+
+1. Remove the app's `spec.releases` entry.
+2. Wait a few seconds: thopus sets the Crew one last time.
+3. On the Crew, set `tagReleases` and `prepareReleases` to `false`, and `publishReleases` to `null`.
+4. Check that `tagReleases` stays `false`.
 
 ## Publish to GitHub or GitLab
 
@@ -90,25 +98,25 @@ Each release becomes a GitLab release. The project needs a first commit.
 | `gitlab.project` on a `DeployTarget` | your project |
 | `token` in its Secret | a project access token with the role *Maintainer* and scope `api` |
 
-### Still using publishReleases?
+## Deploy to a cluster with Argo CD
 
-That field of a Crew is deprecated. Make a `github` target and copy the settings:
+It needs a part with the Deployment `k8s-manifests`, and an Argo CD that you installed.
+On Gitea, first [register an image runner](../operate/gitea.md#build-container-images),
+and [give your nodes a registry](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry).
 
-| From the Crew's `publishReleases` | To the target |
-| --- | --- |
-| `github.tokenSecretRef` | `credentialsSecretRef` |
-| `tagPrefix`, or nothing | `github.tagPrefix`, or `""` |
-| `latest` | `github.latest` |
-| `source` | `github.source` |
-
-Name it on the part, wait until it shows `Deployed`, then remove the field:
-
-```bash
-kubectl -n webshop patch crew orders-cli --type json \
-  -p '[{"op":"remove","path":"/spec/publishReleases"}]'
+```yaml {filename="argo.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: DeployTarget
+metadata: {name: cluster, namespace: webshop}
+spec:
+  argoCD:
+    destination: {namespace: webshop-apps}
+  tier: development
 ```
 
-A planned app has nothing to move.
+Apply it with `kubectl apply -f argo.yaml`, then name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
+`argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
+`credentialsSecretRef`.
 
 ## Ship each release to its targets
 
@@ -193,25 +201,25 @@ kubectl -n webshop patch unit receipts --type json \
 
 To stop shipping somewhere, remove its entry. What runs there stays.
 
-## Deploy to a cluster with Argo CD
+### Still using publishReleases?
 
-It needs a part with the Deployment `k8s-manifests`, and an Argo CD that you installed.
-On Gitea, first [register an image runner](../operate/gitea.md#build-container-images),
-and [give your nodes a registry](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry).
+That field of a Crew is deprecated. Make a `github` target and copy the settings:
 
-```yaml {filename="argo.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: cluster, namespace: webshop}
-spec:
-  argoCD:
-    destination: {namespace: webshop-apps}
-  tier: development
+| From the Crew's `publishReleases` | To the target |
+| --- | --- |
+| `github.tokenSecretRef` | `credentialsSecretRef` |
+| `tagPrefix`, or nothing | `github.tagPrefix`, or `""` |
+| `latest` | `github.latest` |
+| `source` | `github.source` |
+
+Name it on the part, wait until it shows `Deployed`, then remove the field:
+
+```bash
+kubectl -n webshop patch crew orders-cli --type json \
+  -p '[{"op":"remove","path":"/spec/publishReleases"}]'
 ```
 
-Apply it with `kubectl apply -f argo.yaml`, then name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
-`argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
-`credentialsSecretRef`.
+A planned app has nothing to move.
 
 ## When it doesn't work
 

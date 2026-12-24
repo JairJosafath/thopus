@@ -10,7 +10,7 @@ release, with search and with a page for every custom resource and chart value.
 New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine, then [build an app of your own](getting-started/problems.md).
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
-- [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, without an account or a model key.
+- [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, or paste a prompt and let your coding agent do it. No account or model key.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 
@@ -28,7 +28,7 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows about your app. Then see [how that guides an agent](concepts/how-agents-are-guided.md) to one line of code.
 
 - [The ontology](concepts/how-thopus-understands.md): What thopus knows about your app, and which notes each agent gets.
-- [How agents are guided](concepts/how-agents-are-guided.md): What an agent is told, who reviews it, and which instruction wins.
+- [How agents are guided](concepts/how-agents-are-guided.md): What an agent is told, who reviews it, which instruction wins, and what thopus learns.
 - [Why Kubernetes](concepts/where-it-runs.md): Why agents run on a cluster, what runs where, and what leaves it.
 - [Start small, then grow](concepts/model.md): How an idea becomes parts, how an app grows, and one repository or many.
 - [How a change gets built](concepts/change.md): One issue from label to merge, step by step, with who acts and where you can step in.
@@ -52,7 +52,9 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
 
-## Connect and ship
+## Connect
+
+### Connect and ship
 
 thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
 
@@ -64,11 +66,13 @@ thopus works without any of these: the chart brings a Git host, Gitea. Choose [a
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
 - [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
 
-## Run it
+## Install
+
+### Install and operate
 
 Put thopus on a Kubernetes cluster you own, and keep it running. Read the [requirements](install/requirements.md) first: an install trusts its cluster with everything on it.
 
-### Install
+#### Install
 
 Take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
 
@@ -78,7 +82,7 @@ Take the short way, [Install with Helm](getting-started.md), or a [production in
 - [Upgrade and roll back](install/upgrade.md): Move to a new release, change a setting, or go back.
 - [Uninstall](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
 
-### Operate
+#### Operate
 
 [Day to day](getting-started/operations.md) says what to look at and what is normal. The other pages are one job each.
 

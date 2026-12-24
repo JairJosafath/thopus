@@ -39,7 +39,7 @@ Yours, orders-api, is in orders-api/: change files only there.
 ```
 
 It also gets seven of the nine notes, the repository's rules in `AGENTS.md`, and the
-webshop [Domain](how-thopus-understands.md#when-the-issue-and-the-domain-disagree), which
+webshop [Domain](how-thopus-understands.md#the-domain-what-holds-for-any-shop), which
 says that an order freezes its prices.
 
 ## Review
@@ -87,11 +87,10 @@ reviewer's guide is read from main, so a change can't alter the guide it is judg
 
 ## What it learns
 
-| What happened | What it becomes | When it counts |
-| --- | --- | --- |
-| The reviewer has a remark beside the point | A proposed issue | Once you accept it. A triager leaves it alone |
-| An issue failed | A lesson: a note that the planner can add | When you next ask for something |
-| You seem to like something | A proposed preference | After your yes |
+![Three ways thopus learns. A reviewer's remark becomes a proposed issue, which counts after your yes. A failed issue becomes a lesson, a note that the next plan can add. Something you seem to like becomes a proposed preference, which counts after your yes.](../drawings/how-it-learns.svg)
+
+A triager leaves a proposed issue from a remark alone. A [scorer](../guides/benchmarks.md#judge-finished-work)
+can also judge finished work.
 
 ## Next steps
 
