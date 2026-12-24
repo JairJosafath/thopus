@@ -143,6 +143,17 @@ cleaning() { [ -n "$CLEANING" ]; }
 have() { echo "  ok       $1"; }
 missing() { MISSING=$((MISSING + 1)); echo "  MISSING  $1: $2"; }
 without() { echo "  without  $1: $2"; }
+# leave_out WHY CHECK...: the checks that can't run here don't stop the others.
+leave_out() {
+  local why=$1 id kept='' drop
+  shift
+  for id in $CHECKS; do
+    drop=
+    case " $* " in *" $id "*) drop=1; echo "  left out $id: $why" ;; esac
+    [ -n "$drop" ] || kept="$kept $id"
+  done
+  CHECKS=$kept
+}
 # tool NAME HOW: NAME is on PATH, or how to get it.
 tool() { if command -v "$1" >/dev/null 2>&1; then have "$1"; else missing "$1" "$2"; fi; }
 
@@ -191,21 +202,34 @@ until_true() {
 }
 
 # http SECRET_NAME METHOD URL [BODY]: one call with the secret as a bearer
-# token; $http_status (000: no answer) and $http_body are the answer. The token
-# and BODY go to curl on stdin, never on its command line. SECRET_NAME "" sends none, NAME=HEADER
-# sends it as "HEADER: value", such as LINEAR_KEY=Authorization.
+# token; $http_status (000: no answer), $http_headers and $http_body are the
+# answer. The token and BODY go to curl on stdin, never on its command line.
+# SECRET_NAME "" sends none, NAME=HEADER sends it as "HEADER: value", such as
+# LINEAR_KEY=Authorization.
 http() {
-  local name=${1%%=*} header='Authorization: Bearer ' config='' out=$STATE/http.body
+  call "$1" "$2" "$3" "${4:-}" "$STATE/http.body"
+  http_body=$(cat "$STATE/http.body" 2>/dev/null)
+  rm -f "$STATE/http.body"
+}
+# download SECRET_NAME URL FILE: a file, such as a release's; $http_status is the answer.
+download() { MANUAL_ACCEPT=application/octet-stream call "$1" GET "$2" '' "$3"; }
+
+# call SECRET_NAME METHOD URL BODY FILE: what http and download share. A
+# redirect is followed only with an Authorization header: curl keeps that one
+# from another host, and would send any other along.
+call() {
+  local name=${1%%=*} header='Authorization: Bearer ' config='' follow=-L
   case $1 in *=*) header="${1#*=}: " ;; esac
+  case $header in Authorization:*) ;; *) follow=-sS ;; esac
   [ -z "$name" ] || config="header = $(curl_quote "$header${!name}")"
-  if [ -n "${4:-}" ]; then
+  if [ -n "$4" ]; then
     config="$config"$'\n'"header = \"Content-Type: application/json\""$'\n'"data-binary = $(curl_quote "$4")"
   fi
-  rm -f "$out"
-  http_status=$(printf '%s\n' "$config" |
-    curl -sSL -K - -o "$out" -w '%{http_code}' --max-time 120 -X "$2" "$3") || http_status=000
-  http_body=$(cat "$out" 2>/dev/null)
-  rm -f "$out"
+  rm -f "$5"
+  http_status=$(printf '%s\n' "$config" | curl -sS $follow -K - -o "$5" -D "$STATE/http.headers" -w '%{http_code}' \
+    -H "Accept: ${MANUAL_ACCEPT:-application/json}" --connect-timeout 20 --max-time 900 -X "$2" "$3") || http_status=000
+  http_headers=$(tr -d '\r' 2>/dev/null <"$STATE/http.headers")
+  rm -f "$STATE/http.headers"
 }
 # curl_quote VALUE: as a line of curl's config file takes it.
 curl_quote() {

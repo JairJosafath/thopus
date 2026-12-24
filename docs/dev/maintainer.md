@@ -71,6 +71,9 @@ checked against GitHub's own answers. A person runs it with an organization
 of their own; agents never hold a GitHub credential, and no pull request
 waits for it.
 
+`hack/manual.sh run github` ([Checks by hand](manual-checks.md)) runs it for you, with the other checks that
+need GitHub itself: releases, the required check, adoption and the guide's path. On its own:
+
 ```bash
 export THOPUS_GITHUB_ORG=your-test-org      # holds no repository; make one for this
 export THOPUS_GITHUB_TOKEN=...              # classic: repo, workflow, delete_repo, admin:org_hook
