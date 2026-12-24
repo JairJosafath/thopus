@@ -1,0 +1,8 @@
+alt: The small shapes. Two logos and an icon with their names, two pills with labels of an issue, a decision, and a note.
+width: 460
+draw:
+  - row: [{logo: kubernetes}, {logo: claude-code}, {icon: person, label: You}, {icon: lock, label: a secret, role: fence}]
+  - row: [{pill: status/ready, role: git}, {pill: status/needs-human, role: you, icon: person}]
+  - row:
+      - {decision: Checks green?, role: git}
+      - {note: Red checks start the next round., role: agent, about: Checks green?}

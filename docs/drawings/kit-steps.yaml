@@ -1,0 +1,12 @@
+alt: Numbered steps in two lines of three. The first line runs to the right and the second one back to the left.
+width: 640
+play: true
+draw:
+  - steps:
+      - {box: Ask, role: you, icon: chat}
+      - {box: Spec, role: agent, icon: spec}
+      - {box: Build, role: agent, icon: build}
+      - {box: Check, role: git, icon: ci}
+      - {box: Review, role: agent, icon: review}
+      - {box: Merge, role: operator, icon: merge}
+    across: 3

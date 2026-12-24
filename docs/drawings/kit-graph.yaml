@@ -1,0 +1,17 @@
+alt: A graph with named links. A push starts the lint, the tests and the build side by side, and all three lead to the review, which can send the change back.
+width: 760
+draw:
+  - graph:
+      - {box: Push, role: agent, icon: branch}
+      - {box: Lint, role: git}
+      - {box: Tests, role: git}
+      - {box: Build, role: git}
+      - {box: Review, role: agent, icon: review}
+    links:
+      - Push -> Lint
+      - Push -> Tests
+      - Push -> Build
+      - Lint -> Review
+      - Tests -> Review: all green
+      - Build -> Review
+      - {Review -> Push: changes asked, style: dashed, role: agent}
