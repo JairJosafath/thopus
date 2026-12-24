@@ -15,6 +15,7 @@ oldest: v0.33
 # with a slash at the end. Any other fails the build until nav/ gives it a
 # place.
 unlisted:
+  - docs/README.md
   - docs/design.md
   - docs/architecture.md
   - docs/design-history.md

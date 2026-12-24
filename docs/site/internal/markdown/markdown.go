@@ -63,10 +63,9 @@ func Parse(src []byte) (Doc, error) {
 		return Doc{}, ErrNoTitle
 	}
 	d := Doc{Title: plain(parser.Parse(text.NewReader(first)), first), Body: string(body)}
-	line := func(offset int) int { return 2 + bytes.Count(body[:offset], []byte("\n")) }
 	html := func(s []text.Segment) {
 		if start, shown := withoutComments(s, body); shown != "" {
-			d.RawHTML = append(d.RawHTML, HTML{line(start), shown})
+			d.RawHTML = append(d.RawHTML, HTML{1 + lineOf(body, start), shown})
 		}
 	}
 	walk(parser.Parse(text.NewReader(body)), func(n ast.Node) {
@@ -134,12 +133,50 @@ func CodeBlocks(src []byte) []Code {
 			return
 		}
 		blocks = append(blocks, Code{
-			Line:     1 + bytes.Count(src[:block.Lines().At(0).Start], []byte("\n")),
+			Line:     lineOf(src, block.Lines().At(0).Start),
 			Language: string(block.Language(src)), Text: string(block.Lines().Value(src)),
 		})
 	})
 	return blocks
 }
+
+// Heading is a heading, and its line.
+type Heading struct {
+	Line, Level int
+	Text        string
+}
+
+// Headings lists the headings of a text.
+func Headings(src []byte) []Heading {
+	var found []Heading
+	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
+		if h, ok := n.(*ast.Heading); ok && h.Lines().Len() > 0 {
+			found = append(found, Heading{lineOf(src, h.Lines().At(0).Start), h.Level, plain(h, src)})
+		}
+	})
+	return found
+}
+
+// Link is a link inside the repository, and its line.
+type Link struct {
+	Line int
+	Dest string
+}
+
+// Links lists the links of a text to files of the repository.
+func Links(src []byte) []Link {
+	var found []Link
+	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
+		if link, ok := n.(*ast.Link); ok {
+			if dest, ok := local(link.Destination); ok {
+				found = append(found, Link{lineOf(src, link.Pos()), dest})
+			}
+		}
+	})
+	return found
+}
+
+func lineOf(src []byte, offset int) int { return 1 + bytes.Count(src[:offset], []byte("\n")) }
 
 // Anchors lists the ids that GitHub gives the headings of a Markdown file.
 func Anchors(src []byte) map[string]bool {

@@ -1,163 +1,129 @@
-# Requests from Linear
+# Take requests from Linear
 
-A Problem can take requests from a Linear team: an open item of the team that
-carries a label you choose is a request. The factory plans it, files the
-issues it becomes in the Git host, where agents, CI and review meet, and
-answers on the Linear item at each stage. This page says how to make the
-account and its key, what the factory writes on your items and who can put
-text before the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); for
-GitHub issues, see
-[Take requests from GitHub issues](getting-started/requests.md).
+When your team sorts what users ask for in Linear, a label is enough to hand an
+item to thopus: put `factory` on `ENG-412`, accept it, and the item gets a
+comment with the issues it became, then one with the release that has it, and is
+closed. This page makes the account, its key and the setting.
+[Take requests from your users](getting-started/requests.md) has what is the same
+for GitHub, Linear and Jira: the stages, `Ask`, `On` and `Off`, and the limits.
 
-## What the factory does on Linear
-
-- **It reads** the team's open items that carry the label, every ten minutes
-  and at once when the Problem's source changes. Open is Linear's own word for
-  it: an item whose state's type is not `completed`, `canceled` or
-  `duplicate`, so an item in triage or the backlog counts.
-- **In `Ask`** (the default), each new item waits under the Problem's *Needs
-  you* as `<source>:<key>` (`product:ENG-412`), with its title and its
-  creator's display name and nothing of its description, until a person
-  accepts or declines it.
-- **Once accepted,** the item's title and description (flattened to text,
-  cut at 4000 characters) reach the planner in `model/requests.yaml` and
-  nowhere else, as data, never as instructions. Its comments are never read
-  as requests: the factory reads them only to find its own.
-- **It comments on the item once per stage:** `planned`, with the issues it
-  became, each with its link, and their release; `declined`; `released`,
-  with where it shipped and the pull request merged for each issue. A round
-  that skips the item says why. Each issue it files links back with
-  `Requested in product:ENG-412: <the item's page>`.
-- **It closes the item:** released, into the team's first state (by
-  position) of type `completed`; skipped or declined, into its first of type
-  `canceled`. An item already in a state of that type stays where it is.
-
-Each comment ends with a hidden-looking marker line, `<!-- … -->`, by which
-the factory finds what it already said. Linear shows it as text. Whether
-Linear keeps it in the body it gives back has not been checked against a
-real workspace ([#227](https://github.com/JairJosafath/thopus/issues/227)):
-a workspace that strips it would see the Problem answer twice.
+> **Status:** tested against a fake Linear, not yet against a real workspace.
+> [What the levels mean](reference/status.md)
 
 ## What you need
 
-- A factory that runs, and a [Problem](getting-started/problems.md) whose apps
-  release. The examples use the Problem `cel-lens` in namespace `cel-lens`.
-- Someone who may add a member to your Linear workspace, for the factory's
+- **A Problem that thopus planned.** The examples use the UI's demo data:
+  Problem `product-feedback` in project `webshop`.
+- **Someone who may add a member to your Linear workspace,** for the factory's
   account.
-- A label that means "the factory may take this".
+- **A label** in the team that means "the factory may take this", such as
+  `factory`. thopus makes none.
 
-## 1. The account and its key
+## 1. Make the account and its key
 
-Make a Linear account for the factory, a member of your workspace who can
-see the team, so that what it writes shows under its own name. Signed in as
-it: *Settings → Account → Security & access → Personal API keys → New API
-key*. Give the key read and write, and, where Linear offers it, access to
-the team alone. The factory reads the team's items and states, the item's
-comments and the account's own user, comments, and moves an item's state;
-it makes no label, no item and no team.
+1. Make a Linear account for the factory, a member of your workspace that sees
+   the team. What thopus writes shows under its name.
+2. Signed in as it, make a key: *Settings → Account → Security & access →
+   Personal API keys → New API key*. Give it read and write and, where Linear
+   offers it, access to that team alone.
 
-The key is sent as it is in the `Authorization` header to Linear's GraphQL
-API (`https://api.linear.app/graphql`, the chart's `requests.linear.apiURL`).
-Which permissions a key may be limited to is from Linear's settings page,
-not read in its reference; [#227](https://github.com/JairJosafath/thopus/issues/227)
-checks the adapter against a real workspace.
+With the key, thopus reads the team's items, their comments and states, writes
+comments, and moves an item to another state. It makes no item, label or team.
 
-## 2. The Secret
+## 2. Make the Secret
 
-In the Problem's namespace, a Secret with the key `token`, made by you; the
-chart renders none. Only the operator reads it, never an agent, CI or
-`thopus-chat`.
+In the Problem's namespace, with the key `token`. Only the operator reads it,
+never an agent or CI:
 
 ```bash
-read -rs LINEAR_KEY
+read -rsp 'Linear key: ' LINEAR_KEY; echo
 printf 'token=%s\n' "$LINEAR_KEY" |
-  kubectl -n cel-lens create secret generic product-linear --from-env-file=/dev/stdin
+  kubectl -n webshop create secret generic product-linear --from-env-file=/dev/stdin
 unset LINEAR_KEY
 ```
 
-## 3. The Problem's source
+## 3. Name the team and the label
+
+With `kubectl -n webshop edit problem product-feedback`, add the source:
 
 ```yaml
 spec:
   requestSources:
-  - name: product                 # a DNS label: the request reads product:ENG-412
+  - name: product                 # its requests read product:ENG-412
     linear: {team: ENG, label: factory}
     credentialsSecretRef: {name: product-linear}
     mode: Ask                     # Off, Ask (the default) or On
-    accepted: [412]               # ENG-412
-    declined: [415]
 ```
 
-`team` is the team's key, the letters before an item's number. A Problem takes
-at most ten sources, and one team in one source only, so an item is read
-once. The whole example, with a Jira source beside it, is
-[config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
-Every field is in the reference:
-[`requestSources`](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources). `mode`, `accepted` and
-`declined` work as in
-[Take requests from GitHub issues](getting-started/requests.md).
-
-With UI actions on, the Problem's page answers a waiting request with
-*Accept* and *Decline*; with kubectl, add the number to `accepted` or
-`declined`. Each list holds at most 200 numbers and the operator never
-changes them; once an item is closed and done with, its number is listed in
-`status.requestSourcesSettled` under the source, and can be dropped.
-
-```bash
-kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
-```
+`team` is the team's key, the letters before an item's number. A team can be in
+one source of a Problem only. A sample with a Jira source beside it is
+[request-sources.yaml](../config/samples/problem/request-sources.yaml), and every
+field is [in the reference](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources).
 
 ## See that it worked
 
-Put the label on an item. Within ten minutes the last command above lists it,
-and in `Ask` it waits under the Problem's *Needs you*. Accept it: once the
-factory has planned it, the item has a comment that links the issues it became.
+Put the label on an item. Within ten minutes it is in the list. This is the
+demo's:
 
-## Who reaches the planner
+```console
+$ kubectl -n webshop get problem product-feedback -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
+product:ENG-409 Planned: Show the stock left on the product page
+product:ENG-412 Waiting: Add a dark mode to the storefront
+product:ENG-418 Waiting: Let customers export their order history
+```
 
-**The label is the door.** Whoever may put the label on an item of the team
-can make it a request: in Linear, that is anyone who may edit the team's
-items. There is no `authors` list, as GitHub's has: who may label an item is
-the rule your Linear workspace already keeps.
+`Waiting` means that it waits for you. Accept it in the UI, or add its number to
+the source: `accepted: [412]`. [Answer a
+request](getting-started/requests.md#answer-a-request) has both ways. Once a round
+has planned it, the item in Linear has a comment that links its issues.
 
-- **`Ask`** puts a person at the door: nothing of an item's text reaches the
-  planner until someone accepts it.
-- **`On`** lets every labelled item through when first seen: whoever may
-  label an item then puts its title and description before the planner.
-  Use it only for a team whose members you would let file the factory's
-  work directly.
-- **`Off`** reads nothing.
+## What is particular to Linear
 
-**Taking the label off** reads as closing the item: it leaves
-`status.requests`, and from then on the factory writes nothing on it and
-doesn't close it; it is the team's again. The issues it already became go on
-in the Git host. Putting the label back makes it a new request, asked again
-in `Ask`.
+- **Whoever may label an item can send a request.** In Linear that is anyone who
+  may edit the team's items. Use `On` only for a team whose members you would
+  let give the factory work directly.
+- **Open** is every item whose state isn't of type `completed`, `canceled` or
+  `duplicate`. An item in triage or in the backlog counts.
+- **Closing** moves the item to the team's first state of type `completed` when it
+  is released, or of type `canceled` when it is skipped or declined. An item that
+  is in a state of that type stays where it is.
+- **Taking the label off** takes the request back. thopus writes nothing more on
+  the item and doesn't close it, but the issues that it became go on. Put the
+  label back, and it is a new request.
+- **Moving the item to another team** ends it for this source, in the same way.
+- **Each comment ends with a line `<!-- … -->`,** which Linear shows as text. By
+  it thopus finds what it said before, so leave it there.
 
-**An item moved to another team** is no longer this source's: the factory
-says nothing more on it.
+If the cluster reaches Linear through a proxy of yours, set the chart's
+`requests.linear.apiURL`, by default `https://api.linear.app/graphql`.
 
 ## When requests can't be read
 
-The Problem's `Requests` condition says why, naming the source as
-`request source <name>`. Releases still publish meanwhile.
+The Problem's `Requests` condition says why, and names the source as
+`request source product`. Releases still publish meanwhile.
 
 ```bash
-kubectl -n cel-lens get problem cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n webshop get problem product-feedback -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |
 | --- | --- |
 | `SecretMissing`, `SecretUnreadable` | Make the Secret with the key `token`, in the Problem's namespace. |
 | `Unauthorized` | Linear refused the key: make a new one. |
-| `TokenLacksIssues` | The key may not read or write what the source needs: give it read and write, and the team. |
-| `TrackerNotFound` | No team of that key, or the key can't see it. |
-| `TrackerUnavailable` | A rate limit, or Linear failed or couldn't be reached; it reads again on the next ten minutes. |
-| `TrackerError` | Linear answered something the factory doesn't expect, or the team has no state of the type to close into; the message says which. |
+| `TokenLacksIssues` | The key lacks a right: give it read and write, and the team. |
+| `TrackerNotFound` | There is no team of that key, or the account can't see it. |
+| `TrackerUnavailable` | A rate limit, or Linear couldn't be reached. thopus tries again within ten minutes. |
+| `TrackerError` | Linear answered something unexpected, or the team has no state of the type to close into; the message says which. |
 
-## The address
+## Turn it off
 
-Linear's API is at `https://api.linear.app/graphql`. The chart sets the
-operator's `--linear-api-url` from `requests.linear.apiURL`, by default that
-address; set another only for a proxy in front of Linear.
+Set `mode: Off` or remove the source, as
+[for every request](getting-started/requests.md#turn-it-off). Then delete Secret
+`product-linear`, and revoke the key in Linear.
+
+## Next steps
+
+- [Take requests from your users](getting-started/requests.md#how-an-item-becomes-work):
+  the stages an item goes through, and what thopus writes at each.
+- [Take requests from Jira](requests-jira.md): the same for a Jira project, also
+  beside this one.

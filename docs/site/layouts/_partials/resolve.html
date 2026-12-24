@@ -2,11 +2,13 @@
      the site wants to be: the page that stands for the file, with its anchor
      checked, or the file on GitHub at this version. A warning here fails the
      build of next. internal/site/twin.go is the same for the Markdown twins.
-     Input: page, dest, line and image (true for one). Returns the address. */ -}}
+     Input: page, dest, line and image (true for one). Returns the address, and
+     for an image src, dark, width and height, as picture.html takes them. */ -}}
 {{- $page := .page -}}
 {{- $image := .image -}}
 {{- $site := hugo.Data.site -}}
 {{- $out := .dest -}}
+{{- $picture := dict -}}
 {{- $where := printf "%s:%d" $page.Params.where .line -}}
 {{- $parsed := try (urls.Parse .dest) -}}
 {{- $u := $parsed.Value -}}
@@ -25,7 +27,8 @@
       {{- $target = site.GetPage . -}}
       {{- $out = printf "%s%s" $target.RelPermalink $frag -}}
     {{- else with index $site.images $path -}}
-      {{- $out = relURL . -}}
+      {{- $out = .src -}}
+      {{- $picture = . -}}
     {{- else with index $site.files $path -}}
       {{- $out = printf "%s/%s/%s/%s%s%s" $site.github . $site.ref $path (cond (ne $u.RawQuery "") (printf "?%s" $u.RawQuery) "") $frag -}}
       {{- if not $u.RawQuery }}{{ $anchors = index $site.anchors $path }}{{ end -}}
@@ -44,4 +47,5 @@
     {{- if not $found }}{{ warnf "%s: bad anchor: %s has no heading #%s" $where (or $path "this page") . }}{{ end -}}
   {{- end -}}
 {{- end -}}
+{{- if $image }}{{ $out = merge $picture (dict "src" $out) }}{{ end -}}
 {{- return $out -}}

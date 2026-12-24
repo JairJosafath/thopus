@@ -1,12 +1,19 @@
 # Upgrade and roll back
 
-Move an install to a new release, change one of its settings, or go back.
-Agents that are working carry on through an upgrade, so there is no need to
-wait for a quiet moment.
+Move an install to a new release, [change one of its settings](#change-a-setting), or
+[go back](#roll-back). Agents that are working carry on through an upgrade, in the
+same sandbox and the same round, so there is no need to wait for a quiet moment.
 
-You need `kubectl`, `helm`, `jq` and `curl`, a clone of the repository, and the
-rights that the install needed. `backup.sh` needs bash 4 or later: on macOS,
-install a newer bash first.
+> **Status:** the release check upgrades a test cluster from the release before, for
+> every minor release. No test covers a whole `helm rollback` or a move across an
+> API break: try those on a copy first if much depends on it.
+> [What the levels mean](../reference/status.md)
+
+## What you need
+
+- `kubectl`, `helm`, `jq` and `curl`, with the rights that the install needed.
+- A clone of the repository.
+- bash 4 or later for `backup.sh`. The one that macOS brings is older.
 
 ## Know your two versions
 
@@ -18,11 +25,13 @@ VERSION=$(curl -fsSL https://api.github.com/repos/JairJosafath/thopus/releases/l
 echo "$INSTALLED -> $VERSION"
 ```
 
+It prints the two, such as `0.33.1 -> 0.33.2`.
+
 Read the [release notes](https://github.com/JairJosafath/thopus/releases) of
 the versions between them.
 
-A release can break the API with no way to convert what you have. No install
-upgrades to or past these:
+A release can break the API, the form of the objects that you write, with no way to
+convert what you have. No install upgrades to or past these:
 
 | Release | What changed | How to cross it |
 | --- | --- | --- |
@@ -43,6 +52,7 @@ on main has the newest list.
    deploy/dedicated/backup.sh --to "backups/before-$VERSION"
    ```
 
+   It ends by saying how many objects it saved, and where.
    [Back up and restore](../operate/backup.md) says what is in it.
 
 2. **Save your settings** in a file, if you don't have one yet. Keep it in Git:
@@ -80,8 +90,8 @@ on main has the newest list.
 
 ## See that it worked
 
-`install.sh` checks this itself, and ends with an error that names what failed.
-After `helm upgrade`, look yourself:
+`install.sh` checks this itself: it ends with `thopus ... is installed and answers`,
+or names what failed. After `helm upgrade`, look yourself:
 
 1. Every Deployment is ready:
 
@@ -98,6 +108,8 @@ After `helm upgrade`, look yourself:
    ```
 
 3. Open the UI, and see a Crew take an issue as before.
+
+If something isn't right, see [When it doesn't work](#when-it-doesnt-work).
 
 ## What happens to work that is going on
 
@@ -195,11 +207,11 @@ versions.
 From `X.Y.2` to `X.Y.1`, for example. A patch release only fixes things, so
 nothing that your objects hold is lost. The rollback takes the CRDs back too.
 
-> [!IMPORTANT]
-> If the newer release brought a newer Gitea, a rollback may not be enough. Gitea
-> changes its database when it starts on a new version, and an older Gitea can
-> refuse that database. Have the backup from before the upgrade at hand: if
-> Gitea's pod doesn't start after the rollback, restore it as below.
+**If the newer release brought a newer Gitea, a rollback may not be enough.** Gitea
+changes its database when it starts on a new version, and an older Gitea can
+refuse that database. Have the backup from before the upgrade at hand: if
+Gitea's pod doesn't start after the rollback, restore it
+[as below](#across-a-minor-release).
 
 ```bash
 helm -n thopus-system history thopus
@@ -227,13 +239,11 @@ Make a new cluster, and follow
 the backup you took before the upgrade. It installs the old release, and says
 when to stop the operator on the old cluster.
 
-`install.sh` refuses to install a release older than the one that is there.
-
 ## Cross an API break
 
 Some releases change the API with no way to convert your objects.
 [breaks.txt](../../test/compat/breaks.txt) lists each one, why, and where its
-notes are. No install upgrades across one. You move to a new cluster instead:
+notes are. You move to a new cluster instead:
 
 1. Back up the old install, with `backup.sh` from a clone at the **new**
    release's tag. Keep the old cluster until the new one works. If your Git host is
@@ -277,14 +287,23 @@ requests and packages.
 Tasks that were running on the old cluster don't come over. Their branches are
 in Gitea, and the new Crews take their issues again.
 
-## What has been tested
+## When it doesn't work
 
-The project's release check upgrades a cluster from the release before. Tests
-cover the scripts' refusals and the restore's parts against a local Gitea and
-API server. A `helm rollback` and a whole move across an API break on a real
-cluster have no test. Try them on a copy first if much depends on it.
+- **`helm upgrade` times out.** `kubectl -n thopus-system get pods` and
+  `kubectl -n gitea get pods` show which pod isn't ready, and
+  `kubectl describe pod` says why.
+- **`install.sh` refuses.** It names the reason, such as an API break or an older
+  release, and has changed nothing.
+- **Gitea doesn't start after a rollback.** The older Gitea refuses the newer one's
+  database: [restore the backup](#across-a-minor-release).
 
-## Next
+[Troubleshooting](../getting-started/troubleshooting.md) has the rest.
 
-- [Back up and restore](../operate/backup.md)
-- [Troubleshooting](../getting-started/troubleshooting.md)
+## Next steps
+
+- [Back up and restore](../operate/backup.md): run the backup on a schedule, and try a
+  restore before you need one.
+- [Verify and mirror](verify.md): check a new release's signatures before you install
+  it.
+- [Compatibility](../reference/compatibility.md): what thopus runs on, before you
+  upgrade the cluster itself.

@@ -129,8 +129,19 @@
 .page-contents { margin-bottom: 1.5rem; padding: .6rem .9rem; border: 1px solid var(--site-line); border-radius: .5rem; font-size: .925rem; }
 .page-contents summary { cursor: pointer; font-weight: 600; }
 .page-contents a { display: block; padding-block: .3rem; }
-@media (min-width: 80rem) { .page-contents, .page-end a:first-child { display: none; } }
+@media (min-width: 80rem) { .page-contents { display: none; } }
 @media print { .page-contents, .pager, .page-end { display: none; } }
+
+/* Each picture, and the one that stands in for it in the dark theme. */
+.picture { margin-block: 1.5rem; }
+.picture a { display: block; }
+.picture img { box-sizing: border-box; height: auto; border: 1px solid var(--site-line); border-radius: .6rem; }
+.picture figcaption { margin-top: .5rem; text-align: start; color: var(--site-text-secondary); font-size: .875rem; line-height: 1.55; }
+/* A drawing is black on nothing. Without a twin it turns light on dark in the
+   dark theme, with each hue kept. */
+.picture img[src$='.svg'] { padding: .75rem; }
+.dark .picture img[src$='.svg']:not(.only-dark) { border-color: #dde1e7; filter: invert(.93) hue-rotate(180deg); }
+.dark .only-light, html:not(.dark) .only-dark { display: none; }
 
 .page-end { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.5rem; font-size: .875rem; }
 .page-end a { color: var(--site-text-secondary); text-decoration: underline; text-underline-offset: .2em; }
@@ -154,11 +165,7 @@
 .landing-cards a:hover { border-color: var(--site-link); background: var(--site-surface); }
 .landing-cards strong { color: var(--site-link); font-weight: 650; }
 .landing-cards span { color: var(--site-text-secondary); font-size: .925rem; line-height: 1.55; }
-.landing-picture { display: block; margin-top: 1.5rem; padding: .75rem; border: 1px solid var(--site-line); border-radius: .6rem; background: #fff; }
-.landing-picture img { width: 100%; height: auto; }
-/* Black on white turned light on dark, with each hue kept. */
-.dark .landing-picture { background: transparent; }
-.dark .landing-picture img { filter: invert(.93) hue-rotate(180deg); }
+.landing .picture img { width: 100%; }
 .landing-tiles { gap: 1.75rem 2.5rem; margin-top: 1.5rem; }
 .landing-tiles h3, .landing-index h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.005em; }
 .landing-tiles p { margin-top: .3rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.6; }

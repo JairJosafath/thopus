@@ -1,82 +1,120 @@
 title: Guides
-description: One task each, for a factory that runs.
+description: "One task per page, for a thopus that runs. If agents already work for you, start with Write a good issue: it decides most of what you get back."
 pages:
-  - group: Steer the work
+  - group: Ask for work
+    slug: steer-the-work
     pages:
-      - source: docs/getting-started/steer.md
-        menu: Steer what gets built
-        description: Ask for changes in plain words, answer what waits for you, and set how much a Problem does alone.
+      - source: docs/guides/write-issues.md
+        menu: Write a good issue
+        description: What a Crew needs in an issue, with weak and strong examples side by side.
         type: how-to
-      - source: docs/getting-started/approvals.md
-        menu: Approve changes yourself
-        description: Let a Crew merge what you are sure of, and hold the rest until you approve it.
+      - source: docs/getting-started/steer.md
+        menu: Change a running app
+        description: Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
+        type: how-to
+      - source: docs/guides/autopilot.md
+        menu: Let an app fix itself
+        description: Choose what a Problem may decide without you, and what still reaches you.
         type: how-to
       - source: docs/getting-started/schedules.md
-        menu: Work on a timer
+        menu: Schedule recurring work
+        description: File an issue on a timer, such as dependency updates every Monday.
+        type: how-to
+      - source: docs/getting-started/first-app.md
+        menu: Build an app by hand
+        description: Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
+        url: get-started/first-app
+        type: tutorial
+      - source: docs/getting-started/webshop.md
+        menu: "Example: the webshop"
+        description: Four Units that use each other, read through file by file.
+        url: get-started/webshop
+        type: tutorial
+  - group: Review and quality
+    pages:
+      - source: docs/getting-started/approvals.md
+        menu: Require your approval
+        description: Hold changes for a person by path, label or size, and let the rest merge.
         type: how-to
       - source: docs/getting-started/checks.md
-        menu: When CI runs the full check
+        menu: Choose when CI runs
+        description: Run the full check on every change, or a light one until a release.
         type: how-to
-  - group: Build
+      - source: docs/guides/better-results.md
+        menu: Get better results
+        description: From what you see an agent do wrong to the one setting to change.
+        type: how-to
+  - group: Repositories
+    slug: build
     pages:
-      - source: docs/guides/ui.md
-        menu: The web UI
-        description: Open the UI, describe an app, ask for changes and decide what waits for you.
-        type: how-to
       - source: docs/adopt.md
         menu: Adopt a repository
+        description: Put a Crew on a repository you already have, with its own CI.
         type: how-to
       - source: docs/template-authoring.md
         menu: Write a template
         description: Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
         type: how-to
-  - group: Agents and models
+  - group: Agents
+    slug: agents-and-models
     pages:
+      - source: docs/guides/crew.md
+        menu: Configure a Crew
+        description: A whole Crew to copy, what each part does, and how to read its status.
+        type: how-to
       - source: docs/getting-started/agents.md
-        menu: Overview
-        description: Which guide has what, for models, harnesses and machines.
+        menu: Choose agents
+        description: The Agents that come with the chart, and which harness, provider and machine each can use.
         type: how-to
       - source: docs/guides/models.md
         menu: Models and providers
-        description: Give an Agent another Claude model, OpenAI's Codex or a model you host, and say where the keys are.
+        description: Change the model of a role, use Codex, or connect a model you host.
         type: how-to
       - source: docs/guides/test-environments.md
-        menu: Browsers, GPUs, Macs and phones
-        description: Lease agents and CI a place with the tools that their sandbox lacks.
+        menu: Test environments
+        description: Lease agents and CI a browser, a GPU, a Mac or a real phone.
         type: how-to
       - source: docs/guides/benchmarks.md
-        menu: Compare and judge Agents
-        description: Run the same work on two Agents with a Benchmark, and judge finished work with a Scorer.
+        menu: Compare agents
+        description: Run the same work on two Agents, and score finished work by your criteria.
         type: how-to
       - source: docs/external-agents.md
-        menu: Agents outside the cluster
+        menu: Use your own Claude Code
+        description: Take a Task on your laptop with your own agent, and hand it back for review.
         type: how-to
   - group: Connect
     pages:
+      - source: docs/guides/git-hosts.md
+        menu: Choose a Git host
+        description: "Gitea, GitHub or GitLab: what each needs, and what differs."
+        type: how-to
       - source: docs/github.md
         menu: GitHub
-        description: Keep the factory's repositories in a GitHub organization in place of the Gitea it installs.
+        description: Keep the repositories in your GitHub organization, with GitHub Actions as CI.
         type: how-to
       - source: docs/guides/gitlab.md
         menu: GitLab
-        description: Keep the factory's repositories in a GitLab group, or publish releases to a GitLab project.
+        description: Keep the repositories in a GitLab group, or publish releases to a GitLab project.
         type: how-to
       - source: docs/getting-started/requests.md
-        menu: Requests from GitHub issues
+        menu: Take requests
+        description: Choose GitHub issues, Linear or Jira, and see how a user's request becomes planned work.
         type: how-to
       - source: docs/requests-linear.md
         menu: Requests from Linear
+        description: Turn labelled Linear issues into planned work, and report back on them.
         type: how-to
       - source: docs/requests-jira.md
         menu: Requests from Jira
+        description: Turn labelled Jira work items into planned work, and report back on them.
         type: how-to
       - source: docs/guides/matrix.md
         menu: Chat on Matrix
-        description: Follow and steer a project from Matrix rooms, on the chart's homeserver or yours.
+        description: Follow and steer a project from Matrix rooms. Has the rooms and commands for Slack too.
         type: how-to
       - source: docs/chat-slack.md
         menu: Chat on Slack
-        description: Keep a project's Chat in your Slack workspace in place of a Matrix homeserver.
+        description: Set up the same rooms and commands in your Slack workspace.
         type: how-to
   - group: Ship
     pages:
@@ -85,12 +123,18 @@ pages:
         description: Turn releases on, publish them to GitHub, and choose how often they go out.
         type: how-to
       - source: docs/getting-started/deploys.md
-        menu: Releases and deploys
+        menu: Deploy an app
+        description: Send each release to staging and production, approve it, and go back.
+        type: how-to
+      - source: docs/guides/publish-releases.md
+        menu: Publish releases, the older way
+        description: What spec.publishReleases of a Crew does, for installs that still use it, and how to move to deploys.
         type: how-to
       - source: docs/guides/aws.md
         menu: Deploy to AWS
-        description: Ship each release of an app to your AWS account as CloudFormation stacks.
+        description: Ship each release to your AWS account as CloudFormation stacks.
         type: how-to
       - source: docs/alerts.md
-        menu: Alerts from your apps
+        menu: Turn alerts into issues
+        description: Let Alertmanager or Sentry file a bug that a Crew picks up.
         type: how-to

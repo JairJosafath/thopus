@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+// Takes the docs' pictures of the built UI: demo mode at a fixed clock, so the
+// same UI gives the same pictures. Take them again when a page they show
+// changes, from a build that says the release and not "dev":
+//
+//   THOPUS_UI_VERSION=0.33.2 npm run build
+//   node scripts/docs-shots.mjs ../docs/guides/images
+//
+//   --only <name>     only the pictures whose name starts with this
+//   --scale <n>       device scale factor (default 2)
+//   --quality <n>     the WebP quality, 1 to 100 (default 85)
+//
+// Each picture is written twice: <name>.webp and <name>-dark.webp. A whole
+// window is 1440 wide and keeps the "Demo data" mark, which says it is no real
+// run. A crop-* is one card, readable in a page's text column; it has no mark,
+// so its caption must say it. A new picture is a line in SHOTS.
+// Needs Chromium once: npx playwright install chromium-headless-shell.
+
+import { mkdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { createServer, resolveUpstream } from '../server.mjs'
+import { fakeApi, listen } from '../test/fakeApi.mjs'
+import { launchChromiumOrExit } from './browser.mjs'
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    only: { type: 'string', default: '' },
+    scale: { type: 'string', default: '2' },
+    quality: { type: 'string', default: '85' },
+  },
+})
+const scale = Number(values.scale)
+const quality = Number(values.quality)
+if (positionals.length !== 1 || !(scale > 0) || !(quality >= 1 && quality <= 100)) {
+  console.error('Usage: node scripts/docs-shots.mjs <out dir> [--only <name>] [--scale 2] [--quality 85]')
+  process.exit(2)
+}
+const out = path.resolve(positionals[0])
+/** The clock of every page and of the fixture. */
+const NOW = Date.parse('2026-06-01T12:00:00Z')
+/** The page's background left around a cropped card, in CSS pixels. */
+const MARGIN = 12
+
+const page = (kind, name, tab) => `ns=webshop&kind=${kind}&name=${name}&full=1${tab ? `&otab=${tab}` : ''}`
+/** Steps before the picture. */
+const press = (role, name) => (p) => p.getByRole(role, { name }).first().click()
+const pick = (text) => (p) => p.getByText(text).first().click()
+async function describeAnApp(p) {
+  await press('button', 'New idea')(p)
+  await p.getByRole('textbox').first().fill('Neighbours lend each other tools, with a calendar for who has what.')
+}
+
+/**
+ * role: the UI's role in "What do you come for?"; query: the address, without
+ * demo=1; before: a step on the page; advanced: Advanced mode on; card: crop
+ * to the card that holds this text; width and height: the window's, so that it
+ * ends where the page's content does, or between two cards.
+ */
+const SHOTS = [
+  { name: 'my-apps', role: 'owner', query: 'area=problems', height: 620 },
+  { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900 },
+  { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700 },
+  { name: 'ui-app', role: 'owner', query: page('Problem', 'webshop'), height: 990 },
+  { name: 'app-knows', role: 'owner', query: page('Problem', 'webshop', 'context'), height: 800 },
+  { name: 'shipped', role: 'owner', query: 'area=problems', before: press('link', 'Shipped'), height: 620 },
+  { name: 'ui-decisions', role: 'approver', query: 'area=needs', before: pick('Review the spec for'), height: 755 },
+  { name: 'health', role: 'operator', query: 'area=health', height: 920 },
+  { name: 'work-board', role: 'operator', query: 'area=agents&tab=work', height: 1040 },
+  { name: 'ui-cost', role: 'operator', query: 'area=cost', height: 702 },
+  { name: 'unit', role: 'operator', query: page('Unit', 'orders-api'), height: 866 },
+  {
+    name: 'benchmark',
+    role: 'operator',
+    query: page('Benchmark', 'implementer-models'),
+    advanced: true,
+    height: 668,
+  },
+  {
+    name: 'crop-decision-spec',
+    role: 'approver',
+    query: 'area=needs',
+    before: pick('Review the spec for'),
+    card: 'Decide',
+  },
+  {
+    name: 'crop-decision-production',
+    role: 'approver',
+    query: 'area=needs',
+    before: pick('Approve v0.2.0'),
+    card: 'Decide',
+  },
+  {
+    name: 'crop-timeline',
+    role: 'operator',
+    query: page('Task', 'orders-api-14', 'activity'),
+    card: 'Timeline',
+  },
+  {
+    name: 'crop-review',
+    role: 'operator',
+    query: page('Task', 'orders-api-14'),
+    card: 'In the agents’ words',
+    width: 1100,
+  },
+  {
+    name: 'crop-releases',
+    role: 'operator',
+    query: 'area=agents&tab=releases',
+    card: 'Each release, through each target',
+    width: 1200,
+  },
+  { name: 'crop-stuck', role: 'operator', query: 'area=health', card: 'What is stuck', width: 1200 },
+]
+
+/** The box of the smallest card around an element: a border, round corners and some size. */
+function cardAround(el) {
+  for (let e = el; e && e.tagName !== 'MAIN'; e = e.parentElement) {
+    const style = globalThis.getComputedStyle(e)
+    const { x, y, width, height } = e.getBoundingClientRect()
+    const framed = parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderTopLeftRadius) > 4
+    if (framed && width > 300 && height > 120) return { x, y, width, height }
+  }
+  return undefined
+}
+
+/** A PNG as WebP, written by the browser: no other tool here does. */
+async function toWebP(tab, png) {
+  const url = await tab.evaluate(
+    async ([data, q]) => {
+      const { document, Image } = globalThis
+      const image = new Image()
+      image.src = data
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      canvas.getContext('2d').drawImage(image, 0, 0)
+      return canvas.toDataURL('image/webp', q)
+    },
+    [`data:image/png;base64,${png.toString('base64')}`, quality / 100],
+  )
+  const [head, body] = url.split(',')
+  if (head !== 'data:image/webp;base64') throw new Error(`the browser wrote ${head}, not WebP`)
+  return Buffer.from(body, 'base64')
+}
+
+async function shoot(browser, base, shot, dark) {
+  const context = await browser.newContext({
+    // A crop names no height: its window is tall, so its card is on it whole.
+    viewport: { width: shot.width ?? 1440, height: shot.height ?? 1600 },
+    deviceScaleFactor: scale,
+    colorScheme: dark ? 'dark' : 'light',
+    reducedMotion: 'reduce',
+    locale: 'en-US',
+    timezoneId: 'UTC',
+  })
+  try {
+    await context.addInitScript(
+      ([role, advanced]) => {
+        globalThis.localStorage.setItem('thopus.role', role)
+        if (advanced) globalThis.localStorage.setItem('thopus.advanced', 'on')
+      },
+      [shot.role, shot.advanced],
+    )
+    const tab = await context.newPage()
+    tab.setDefaultTimeout(5000)
+    const errors = []
+    tab.on('pageerror', (err) => errors.push(err.message))
+    await tab.clock.setFixedTime(NOW)
+    await tab.goto(`${base}/?demo=1&${shot.query}`, { waitUntil: 'load' })
+    await tab.locator('.status', { hasText: 'Demo data' }).waitFor()
+    if (await tab.getByText('UI dev', { exact: true }).count())
+      throw new Error('the build says "UI dev": build it with THOPUS_UI_VERSION set to the release')
+    await shot.before?.(tab)
+    // Off what the step pressed, so nothing shows its hover or tooltip.
+    await tab.mouse.move(0, 0)
+    await tab.evaluate(() => globalThis.document.fonts.ready)
+    await tab.waitForTimeout(400)
+    let clip
+    if (shot.card) {
+      const card = await tab.getByText(shot.card, { exact: true }).first().evaluate(cardAround)
+      if (!card) throw new Error(`no card around "${shot.card}"`)
+      clip = {
+        x: card.x - MARGIN,
+        y: card.y - MARGIN,
+        width: card.width + 2 * MARGIN,
+        height: card.height + 2 * MARGIN,
+      }
+    }
+    const png = await tab.screenshot({ clip })
+    if (errors.length) throw new Error(`the page threw: ${errors.join('; ')}`)
+    return await toWebP(tab, png)
+  } finally {
+    await context.close()
+  }
+}
+
+const shots = SHOTS.filter((s) => s.name.startsWith(values.only))
+if (!shots.length) {
+  console.error(`No picture starts with "${values.only}": ${SHOTS.map((s) => s.name).join(', ')}`)
+  process.exit(2)
+}
+const api = fakeApi('webshop')
+const upstream = resolveUpstream({ K8S_API: await listen(api.server) })
+const ui = createServer({ distDir: path.join(root, 'dist'), upstream, log: () => {} })
+const base = await listen(ui)
+const browser = await launchChromiumOrExit()
+let failed = 0
+let bytes = 0
+try {
+  await mkdir(out, { recursive: true })
+  for (const shot of shots) {
+    for (const dark of [false, true]) {
+      const file = `${shot.name}${dark ? '-dark' : ''}.webp`
+      try {
+        const webp = await shoot(browser, base, shot, dark)
+        await writeFile(path.join(out, file), webp)
+        bytes += webp.length
+        console.log(`${file}  ${Math.round(webp.length / 1024)} KB`)
+      } catch (err) {
+        failed++
+        console.error(`${file}: ${err.message.split('\n')[0]}`)
+      }
+    }
+  }
+} finally {
+  await browser.close()
+  ui.closeAllConnections()
+  ui.close()
+  api.server.closeAllConnections()
+  api.server.close()
+}
+console.log(`Saved ${2 * shots.length - failed} pictures in ${out}, ${(bytes / 2 ** 20).toFixed(1)} MB`)
+if (failed) process.exitCode = 1

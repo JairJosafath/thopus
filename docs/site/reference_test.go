@@ -32,6 +32,8 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/commands"
 	"github.com/JairJosafath/thopus/docs/site/internal/crds"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/index"
+	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/prose"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/values"
@@ -278,6 +280,31 @@ var (
 // plain is text without what Markdown adds to it.
 func plain(s string) string { return mark.ReplaceAllString(link.ReplaceAllString(s, ""), "") }
 
+// The numbers of the kinds people set most, as the code has them. The schema
+// of a Problem's prompts has room for one more than a person may write.
+func TestLimits(t *testing.T) {
+	t.Parallel()
+	for _, v := range versionsOf(t) {
+		pages := pagesOf(t, crds.Limits{}, v)
+		if len(pages) != 1 {
+			t.Fatalf("%s: %d pages of limits", v.Name, len(pages))
+		}
+		parts := sections(t, pages[0])
+		for field, want := range map[string]string{
+			"agent spec.timeoutMinutes": "| 45 | from 5 to 240 |",
+			"crew spec.parallel":        "| 1 | from 1 to 5 |",
+			"problem spec.prompts":      "|  | at most 50 items |",
+			"unit spec.uses":            "|  | at most 20 items |",
+		} {
+			kind, name, _ := strings.Cut(field, " ")
+			row := regexp.MustCompile("(?m)^.*`" + regexp.QuoteMeta(name) + "`.*$").FindString(parts[kind])
+			if !strings.Contains(row, want) {
+				t.Errorf("%s: the row of %s is %q, want %s", v.Name, field, row, want)
+			}
+		}
+	}
+}
+
 // Kubernetes' own types are linked, not written out. The list is here so that
 // a type of ours that looks like one is noticed.
 func TestKubernetesTypes(t *testing.T) {
@@ -387,6 +414,19 @@ func TestCommands(t *testing.T) {
 	}
 	if len(stale) > 0 {
 		t.Errorf("%s: %q are not what the commands print: run `go run . commands` in docs/site", commands.Dir, stale)
+	}
+}
+
+// The list of the guides on GitHub is that of the navigation.
+func TestIndex(t *testing.T) {
+	t.Parallel()
+	files := os.DirFS(filepath.Join("..", ".."))
+	list, err := index.List(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text(t, files, index.File) != list {
+		t.Errorf("%s is not what %s says: run `go run . index` in docs/site", index.File, nav.Dir)
 	}
 }
 

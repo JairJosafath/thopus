@@ -1,7 +1,7 @@
 // The Work area's demo: the webshop's Tasks in every stage, one that ran
-// before timelines, a component that just restarted, and an agent slot in use
-// with another Task waiting for it; the story adds the Crews and their issue
-// Tasks. Times are relative to `now`.
+// before timelines, a component that just restarted, and both agent slots in
+// use with another Task waiting for one; the story adds the Crews and their
+// issue Tasks. Times are relative to `now`.
 
 import type { FactoryHealth, PodHealth } from '../k8s/health'
 import type { FactoryData } from '../k8s/sources'
@@ -336,8 +336,11 @@ export function demoHealth(now: number): FactoryHealth {
       },
     ],
     agents: {
-      maxSandboxes: 1,
-      sandboxes: [{ ...pod('webshop', 'api-reference-r2-review-a1', 1200, 2150), task: 'api-reference' }],
+      maxSandboxes: 2,
+      sandboxes: [
+        { ...pod('webshop', 'api-reference-r2-review-a1', 1200, 2150), task: 'api-reference' },
+        { ...pod('webshop', 'orders-api-24-r1-implement', 90, 860), task: 'orders-api-24' },
+      ],
     },
     errors: [],
     history: demoHistory(now),

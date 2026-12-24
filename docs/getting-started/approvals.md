@@ -1,84 +1,68 @@
-# Choose what merges without you
+# Require your approval
 
-Out of the box a Crew merges every change that its checks and its reviewer
-pass. On a repository that matters you may not want that on the first day. With
-`approval` rules the Crew merges what you are sure of and holds the rest for
-you.
+Out of the box a Crew (the agents that work on one Unit) merges every change
+that passes its checks and its reviewer. Nobody asks you. With `approval` rules
+you say which changes wait for a person, by file, label or size, and which need
+no review at all.
 
-You need a Crew, such as `orders-cli` of [Your first app](first-app.md). The
-commands name it and its project, `webshop`.
+## What you need
 
-## Add the rules
+- A Crew, such as `orders-cli` of [Build an app by hand](first-app.md) in project
+  `webshop`.
+- `kubectl` on the cluster.
+- An account of your own on the Git host. An approval by one of the factory's
+  accounts doesn't count, and on the Gitea that comes with thopus that includes
+  the admin of [Build an app by hand](first-app.md). That admin can make you an
+  account under *Site Administration*, or [set up single
+  sign-on](../operate/access.md#sign-in-to-gitea-with-the-same-account).
 
-Put
-[`approval`](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-approval)
-in the Crew's spec and apply it. This Crew merges documentation by itself and
-holds everything else for you:
+## Hold everything but the documentation
+
+A good first rule set for a repository that matters:
 
 ```bash
-kubectl -n webshop apply -f - <<'EOF'
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata:
-  name: orders-cli
-spec:
-  unitRef: {name: orders-cli}
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
-  approval:
-    - paths: ["docs/", "*.md"]
-      require: None              # documentation merges once CI passes
-    - require: Person            # everything else waits for you
-EOF
+kubectl -n webshop patch crew orders-cli --type merge \
+  -p '{"spec":{"approval":[{"paths":["docs/","*.md"],"require":"None"},{"require":"Person"}]}}'
 ```
 
-Applying this removes what an earlier `kubectl apply` set and this file leaves
-out, such as `schedules` from a file: keep both in one file. Schedules that you
-added with `kubectl patch` stay.
+Changes to documentation now merge once CI passes. Every other change waits for
+you. The patch replaces the Crew's whole list of rules, and takes effect at
+once, also for changes under way.
 
 ## What a rule says
 
-Each rule says what it `require`s: `Person` (you approve the pull request),
-`Reviewer` (the reviewer Agent's approval merges it, which is what happens
-without rules) or `None` (CI alone; no reviewer runs). And it says what it is
-for:
+Every rule has a `require`:
 
-- `paths`: a file, a folder ending in `/`, or a pattern with `*` (`*.md`).
-  Paths start at the root of the repository. When the Unit is a folder of a
-  shared one, which is the default for a planned Problem, put its folder first:
-  `orders-api/migrations/`.
-- `labels`: the issue has one of these labels.
-- `changedLinesOver`: the pull request adds and deletes more lines than this.
+| `require` | Who lets the change in |
+| --- | --- |
+| `Person` | You, after CI and the reviewer passed it |
+| `Reviewer` | The reviewer Agent. This is what happens without rules |
+| `None` | CI alone. No reviewer runs |
 
-**Each changed file takes the first rule that matches it, and the change
-needs the strictest of what its files need.** With the rules above, a pull
-request that changes `docs/usage.md` merges on CI; one that changes
-`docs/usage.md` and `main.go` waits for you, because `main.go` falls to the
-second rule. A rule can only loosen the files it names, so you can't let
-something through by accident.
+And it says what it is for. A rule without any of these is for every change:
 
-## Answer a change that waits
+| Field | Matches |
+| --- | --- |
+| `paths` | A file, a folder ending in `/`, or a pattern: in `*.md` the `*` stands for any characters, slashes too. Paths start at the root of the repository, without a `/` in front. |
+| `labels` | The issue has one of these labels. |
+| `changedLinesOver` | The pull request adds and deletes more lines than this. |
 
-A change that waits for you has passed CI and the reviewer (and the
-verifier, when the Crew has one); their approvals are on the pull request.
-You find it under *Decisions* in the UI, and in the Task:
+**Each changed file takes the first rule that matches it. The change needs the
+strictest of what its files need.** With the rules above, a pull request that
+changes `docs/usage.md` merges on CI. One that changes `docs/usage.md` and
+`main.go` waits for you, because `main.go` falls to the second rule. A file that
+no rule matches needs the reviewer.
 
-```console
-$ kubectl -n webshop get task orders-cli-7 -o jsonpath='{.status.approval.reason}'
-approval rule 2 (every change) asks for a person
-```
+When a Unit is a folder of a shared repository, which is the default for a
+planned app, put its folder first: `orders-api/migrations/`.
 
-On the Git host, **approve** the pull request and the Crew merges it;
-**request changes** and the implementer gets another round with your words;
-close it and the Task ends. With a Chat ([Matrix](../guides/matrix.md) or
-[Slack](../chat-slack.md)), the change has a thread in its `reviews` room: say
-`approve` there, or `changes: <what to change>`. While it waits it holds nothing
-up: the Crew goes on with the next issue.
+[Every field](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-approval)
+has its limits: at most 16 rules, each with at most 16 paths and 16 labels.
 
-## Widen as you gain trust
+## Loosen it as you gain trust
 
-A common second step is the other way round: the Crew merges by itself except
-where it hurts:
+A common second step is the other way round. The Crew merges by itself, except
+where a mistake is costly:
 
 ```yaml
   approval:
@@ -92,31 +76,78 @@ where it hurts:
       require: None
 ```
 
-`risk/high` is one of the factory's own labels. A Crew with a triager has it
-put on an issue whose change, done wrong, would be costly or hard to undo (a
-data migration, who may sign in, money), and you can put it on any issue
-yourself. It does nothing until a rule names it.
+`risk/high` is a label you can put on any issue. A Crew with a triager (an agent
+that sorts new issues) puts it on work that is costly or hard to undo, such as a
+data migration. It does nothing until a rule names it.
 
-[crew-approval.yaml](../../config/samples/first-app/crew-approval.yaml) is a Crew
-of this looser kind: it merges ordinary code on the reviewer's word and holds
-dependency changes, `risk/high` and changes over 400 lines.
+[crew-approval.yaml](../../config/samples/first-app/crew-approval.yaml) is a
+whole Crew of this kind, to copy. Applying a file removes what an earlier file
+set and this one leaves out, such as `schedules`. Keep both in one file.
 
-## When the reviewer asks for you
+## Answer a change that waits
 
-The reviewer can ask for you too. When it approves a change that no rule
-holds and finds it high-risk all the same, the change waits for you with the
-reviewer's reason, as if a rule had asked. It never works the other way: no
-agent lets a change past a rule of yours. A Crew with no `approval` at all
-merges on its reviewer's word.
+You find it in the UI under *Decisions*, and as a Task in phase
+`AwaitingApproval`.
 
-## Change the rules
+![The list of decisions in the web UI, with filters for questions, specs and deploys](../guides/images/ui-decisions.webp "Everything that waits for a person, of all apps. Demo data.")
 
-Changing the rules takes effect at once, also for changes under way: take a
-rule away and what waited for it merges. Specs have their own setting,
-`specApproval`, and a Standard change is always reviewed.
+On the Git host:
 
-## What next
+- **Approve** the pull request, and the Crew merges it.
+- **Request changes**, and the implementer gets another round with your words.
+- **Close** it, and the Task ends.
 
-- [Who approves](../concepts/crews.md#who-approves)
-- [Give a Crew work on a timer](schedules.md)
-- [Release an app](releases.md)
+With a chat ([Matrix](../guides/matrix.md) or [Slack](../chat-slack.md)) the
+change has a thread in its `reviews` room. Say `approve` there, or `changes:`
+and what to change.
+
+A waiting change holds up nothing else. The Crew goes on with its next issue.
+
+## See that it worked
+
+For a Task that waits, here one for issue 7, this prints which rule held it:
+
+```bash
+kubectl -n webshop get task orders-cli-7 -o jsonpath='{.status.approval.reason}{"\n"}'
+```
+
+With the rules above it is:
+
+```text
+approval rule 2 (every change) asks for a person
+```
+
+The reviewer can also ask for you. When it finds a change high-risk that no rule
+holds, the change waits with the reviewer's reason. That only happens on a Crew
+that has rules. It never works the other way: no agent lets a change past a rule
+of yours.
+
+To undo it, take the rules away. **What waited for a person then merges:**
+
+```bash
+kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"approval":null}}'
+```
+
+## When it doesn't work
+
+**Your approval changes nothing.** You approved with an account of the factory,
+or the pull request got new commits after the review. Approve the newest commit
+with an account of your own.
+
+**A change merged that you wanted to see.** Look at `status.approval` of its Task:
+it names the rule and the file that decided. Two kinds of change never follow
+these rules:
+
+- A spec, a design in `docs/specs/`. It has a setting of its own, the Crew's
+  `specApproval`, which asks for a person unless you change it.
+- A Standard change: an agent's change to protected files, such as the CI
+  workflow. The reviewer always judges it, and
+  [you can't require a person for it](../concepts/fence.md#what-an-agent-can-change).
+
+## Next steps
+
+- [Who approves](../concepts/crews.md#who-approves): every approval in the life
+  of a change.
+- [Schedule recurring work](schedules.md): now that you know what may merge.
+- [Connect Slack](../chat-slack.md) or [Matrix](../guides/matrix.md): approve from
+  your phone.

@@ -1,21 +1,25 @@
 # Troubleshooting
 
-Find what you see, and what to do about it. The examples use the project
-`webshop` and its Unit `orders-cli`; put your own names there.
+When an agent stops, thopus writes why on the object it stopped at, as a reason such as
+`BaseRed` and one sentence. Read that first. If the reason alone doesn't help you, look
+it up in [Conditions and reasons](../reference/conditions.md), which has them all.
+
+The examples use the project `webshop` and its Unit `orders-cli` (a Unit is one app or
+service); put your own names there.
 
 ## Look here first
 
-The factory says in its own objects what it waits for.
+1. In the UI, *What is stuck* on the page *Health* has one line for each problem, with
+   its fix. *Decisions* has what waits for you.
 
-1. In the UI, a Problem's card lists **Needs you**: what only a person can
-   decide, with a suggestion.
-2. With `kubectl`, look at all of a project, and then at the object that is
-   stuck. Its conditions say why, in a sentence:
+   ![Four things that are stuck, each with its fix: credentials, agents, deploys and CI runners](../guides/images/crop-stuck.webp "What is stuck, on the page Health. Demo data.")
+
+2. With `kubectl`, look at all of a project, and then at the object that is stuck:
 
    ```bash
    kubectl -n webshop get thopus
    kubectl -n webshop describe problem webshop
-   kubectl -n webshop get task NAME -o jsonpath='{range .status.conditions[*]}{.type}: {.message}{"\n"}{end}'
+   kubectl -n webshop get task NAME -o jsonpath='{range .status.conditions[*]}{.type}: {.reason}: {.message}{"\n"}{end}'
    ```
 
 3. If nothing there explains it, read the operator's log:
@@ -24,7 +28,104 @@ The factory says in its own objects what it waits for.
    kubectl -n thopus-system logs deployment/thopus-controller-manager --tail=100
    ```
 
-## When it doesn't work
+## The most frequent ones
+
+### Nothing happens after you describe an app
+
+The Problem (your app, in your words) stays `NeedsInput`, and its sentence says what for:
+
+```bash
+kubectl -n webshop get problem webshop -o jsonpath='{.status.conditions[?(@.type=="NeedsInput")].message}'; echo
+```
+
+| It says | What to do |
+| --- | --- |
+| that Secret `claude-credentials` is missing | [Give the agents a model credential](../install/credentials.md). It goes on within a minute. |
+| that the namespace needs a label | The project's namespace was made by hand. Run `kubectl label namespace webshop factory.thopus.io/shared-secrets=true`. |
+| a question | The planner asks you. [Answer it](steer.md#answer-a-question) in a prompt. |
+
+If its phase is something else:
+
+- `Failed`: the round of planning ended without a plan, and the condition `Planned` says
+  why. Repair that, and add a prompt, which starts a new round.
+- `Paused`: somebody paused it. Use **Resume** on its card.
+
+### An issue that nobody takes
+
+Look at its labels, then at the Crew, the agents that work for that Unit:
+
+```bash
+kubectl -n webshop describe crew orders-cli
+```
+
+| What you see | Why, and what to do |
+| --- | --- |
+| No label that starts with `status/` | Nobody said that it is ready. Label it `status/ready`. |
+| `status/ready`, in a repository with more than one Unit | The Crew can't tell whose it is. Add the label `unit/orders-cli`. |
+| `status/needs-human`, and no Task | The Crew sent it back, and says why in a comment. Repair the text, and label it `status/ready` again. |
+| `status/proposed` | It waits for a triager or for you. Label it `status/ready` to let the Crew take it. |
+| The Crew stays `Waiting` | Its condition `Ready` says for what, such as its Unit. |
+| The Crew is `Paused` | Set its `spec.paused` to `false`, or resume its Problem. |
+
+The comment on an issue without a checklist begins:
+
+```text
+This issue has no "Acceptance criteria" section with a checklist ("- [ ] ..."), so a reviewer could not tell when it is done.
+```
+
+[Issue labels](../reference/labels.md) has every label, and which issue goes first.
+
+### A Task that doesn't move
+
+A Task is one try at one issue. Read its message first:
+`kubectl -n webshop describe task NAME`.
+
+| Reason | Why, and what to do |
+| --- | --- |
+| `WaitingForSlot` | "Waiting for a free agent slot": as many agents work as the cluster is set to take. It goes on by itself. To run more at once, add a node or raise `agentSandboxes.perNode`; look at `agentSandboxes.max` too. |
+| `BaseRed` | "Main's checks failed": no work starts on a red `main`, and only a person mends that. Repair the checks, or revert the change that broke them. |
+| `WaitingForApproval` | [Approve the pull request](approvals.md#answer-a-change-that-waits) on the Git host, ask for changes there, or close it to drop the change. The Task's phase is `AwaitingApproval`. |
+| `OverBudget` | It reached the Crew's cost cap. Raise the Crew's `taskBudgetUSD`, or delete the Task. |
+| `AgentUnavailable` | The model's service refused: a usage limit, an overload, or a credential it doesn't take. The message says when it tries again. See [Agents and models](#agents-and-models). |
+| `WaitingForEnvironment` | A test environment that is taken frees by itself. If the project has none, add it or take the `env/` label off the issue. If its budget for today is spent, wait or raise `limits.budgetUSDPerDay`. If its credential is refused, repair its Secret. |
+
+And where the reason is `Running`, but nothing happens:
+
+- **Its sandbox's pod is `Pending`.** No node has room, or its checkpoint volume can't be
+  made. `kubectl -n webshop describe pod NAME` says which.
+- **It stays in one phase for hours.** Read its agent's log with
+  `kubectl -n webshop logs POD`. Or delete the Task, and the Crew starts it again.
+
+### `kubectl apply` says "is invalid"
+
+The cluster refuses an object that can't work, before anything runs. The words after the
+last colon are the rule that it breaks. For example:
+
+```text
+The Crew "orders-cli" is invalid: spec: Invalid value: publishReleases needs tagReleases: only a release the Crew tagged is published
+```
+
+| The answer ends with | What to do |
+| --- | --- |
+| `publishReleases needs tagReleases: only a release the Crew tagged is published` | Set `tagReleases: true` in the Crew too. |
+| `requests need authors or teams unless mode is Off` | Say in the Problem's `releases[].requests` whose requests count: `authors` or `teams`. |
+| `image must be pinned: a tag other than latest, or a digest` | Name a version of the TestEnvironment's image. |
+| `a Project must be named after its namespace: want shop, got not-shop` | Give the Project the name of its namespace. |
+| `some validation rules were not checked because the object was invalid` | Not the fault itself. Repair the line above it, and apply again. |
+
+`Warning: resource ... is missing the kubectl.kubernetes.io/last-applied-configuration
+annotation` is harmless: the chart made that object, and `kubectl` adds what is missing.
+
+### Agents and models
+
+| What you see | Why, and what to do |
+| --- | --- |
+| Agents get 503, `The model proxy has no credential yet.` | Secret `claude-credentials` in **`thopus-system`** is missing or empty, or its key isn't `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`. [Check it](../install/credentials.md#see-that-it-worked). A Secret of that name in the project's namespace does nothing. |
+| The agent says that it isn't logged in, or the token expired | The credential is there, and Claude refuses it. [Replace it](../install/credentials.md#replace-it). For an Agent with a Secret of its own (`credentialsSecretRef`), replace that one. |
+| Agents wait for a usage limit | The plan or the key has used up its limit. The Task goes on when the limit resets. Fewer agents at once make it last longer: lower the Crews' `parallel`. |
+| Agents can't reach the model, and the network plugin or DNS isn't the usual one | The fence lets out only the DNS that `clusterDNS` names. Set it to yours. |
+
+## The rest, by part
 
 ### The install
 
@@ -45,20 +146,10 @@ The factory says in its own objects what it waits for.
 | What you see | Why, and what to do |
 | --- | --- |
 | The UI doesn't open at `http://localhost:8080` | The port-forward stopped, which it does when the UI's pod restarts. Start it again: `kubectl -n thopus-system port-forward svc/thopus-ui 8080`. |
-| The UI refuses its host name behind an Ingress | The name isn't in `ui.ingress.host` or `ui.allowedHosts`. |
+| `Misdirected Request: this server does not answer for that host` | The name isn't in `ui.ingress.host` or `ui.allowedHosts`. |
 | "Sign in to act" | You are signed out. A restart of the UI signs everyone out. |
 | Signed in, an action is refused | Your account has no right to it. Check that your group is in `actionGroups`, and that your provider sends the groups ([Providers](../operate/access.md#providers)). |
 | Gitea doesn't start after you set up its sign-in | `kubectl -n gitea logs deployment/gitea -c setup` says why. The provider has to answer at the first start ([Sign in to Gitea](../operate/access.md#sign-in-to-gitea-with-the-same-account)). |
-
-### A Problem
-
-| What you see | Why, and what to do |
-| --- | --- |
-| It stays `NeedsInput` | It says what it waits for in one sentence, on its card in the UI or with `kubectl -n webshop get problem webshop -o jsonpath='{.status.conditions[?(@.type=="NeedsInput")].message}'`. Most often Secret `claude-credentials` is missing ([Give the agents a model credential](../install/credentials.md)), or the planner has a question, which you answer in a prompt. It goes on within a minute of the fix. |
-| It says that the namespace needs a label | The project's namespace was made by hand. Run `kubectl label namespace webshop factory.thopus.io/shared-secrets=true`. |
-| It is `Failed` | Its conditions say what went wrong. Fix it, and add a prompt for a new round. |
-| **Needs you** has an entry | Do what it suggests, or say in a prompt what you want. |
-| Nothing happens, and it says `Paused` | Someone paused it. Use **Resume** on its card. |
 
 ### A Unit
 
@@ -68,46 +159,13 @@ The factory says in its own objects what it waits for.
 | It is `Failed` | A failed Unit doesn't heal by itself. Fix what the message says and retry: `kubectl -n webshop annotate unit orders-cli factory.thopus.io/retry=$(date +%s) --overwrite`, or **Retry** in the UI when its actions are on. |
 | It asks for test environments that the project lacks | Add the TestEnvironments, or take them off its Standard or Framework ([Test environments](../guides/test-environments.md#add-an-environment-of-your-own)). |
 
-### An issue that nobody takes
-
-| What you see | Why, and what to do |
-| --- | --- |
-| It has the label `status/needs-human` and there is no Task | The Crew sent it back, and says why in a comment, such as a missing checklist. Fix the text, and label it `status/ready` again. |
-| It has the label `status/proposed` | It waits for a triager or for you. Label it `status/ready` to let the Crew take it. |
-| The Crew stays `Waiting` | `kubectl -n webshop describe crew orders-cli` says what it waits for, such as its Unit. |
-| The Crew is `Paused` | Set its `spec.paused` to `false`, or resume its Problem. |
-
-### A Task that doesn't move
-
-Read its message first: `kubectl -n webshop describe task NAME`.
-
-| What it says | Why, and what to do |
-| --- | --- |
-| It waits for an agent slot (`WaitingForSlot`) | As many agents work as the cluster is set to take. It goes on by itself. To run more at once, add a node or raise `agentSandboxes.perNode`; look at `agentSandboxes.max` too. |
-| It waits for `main` (`BaseRed`) | The checks on the repository's `main` branch fail, and only a person mends that. Fix them, or revert the change that broke them. |
-| It waits for your approval (`AwaitingApproval`) | Approve the pull request on the Git host, ask for changes there, or close it to drop the change. |
-| It reached the Crew's cost cap (`OverBudget`) | Raise the Crew's `taskBudgetUSD`, or delete the Task. |
-| It tries again at a certain time (`AgentUnavailable`) | The model's service refused: a usage limit, an overload, or a credential it doesn't take. See [Agents and models](#agents-and-models). |
-| It waits for a test environment | One that is taken frees by itself. If the project has none, add it or take the `env/` label off the issue. If its budget for today is spent, wait or raise `limits.budgetUSDPerDay`. If its credential is refused, fix its Secret. |
-| Its sandbox's pod is `Pending` | No node has room, or its checkpoint volume can't be made. `kubectl -n webshop describe pod NAME` says which. |
-| It stays in one step for hours | Read its agent's log with `kubectl -n webshop logs POD`. Or delete the Task, and the Crew starts it again. |
-
-### Agents and models
-
-| What you see | Why, and what to do |
-| --- | --- |
-| Agents get 503, `The model proxy has no credential yet.` | Secret `claude-credentials` in **`thopus-system`** is missing or empty, or its key isn't `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`. [Check it](../install/credentials.md#see-that-it-worked). A Secret of that name in the project's namespace does nothing. |
-| The agent says that it isn't logged in, or the token expired | The credential is there, and Claude refuses it. [Replace it](../install/credentials.md#replace-it). For an Agent with a Secret of its own (`credentialsSecretRef`), replace that one. |
-| Agents wait for a usage limit | The plan or the key has used up its limit. The Task goes on when the limit resets. Fewer agents at once make it last longer: lower the Crews' `parallel`. |
-| Agents can't reach the model, and the network plugin or DNS isn't the usual one | The fence lets out only the DNS that `clusterDNS` names. Set it to yours. |
-
 ### CI and the Git host
 
 | What you see | Why, and what to do |
 | --- | --- |
 | A CI job waits for a runner | `kubectl -n webshop get pods -l factory.thopus.io/ci-runner` shows the project's runners. If there are none, look at the operator's log. If they are `Pending`, no node has room. A job with `runs-on: image`, which builds a release's image, has **no** runner in a project unless you register one: the chart's `image` runner serves the templates only. |
 | A check fails with no space left, or was killed for memory | The runner ran short, and not because of the change. Free disk space on the node, or raise the runner's resources (`runners.<label>.resources`). |
-| CI can't fetch the repository after you gave Gitea an address | The address isn't public ([Give Gitea an address](../operate/gitea.md#before-you-start)). |
+| CI can't fetch the repository after you gave Gitea an address | The address isn't public ([Configure the built-in Gitea](../operate/gitea.md#what-you-need)). |
 | GitProvider `gitea`'s condition `Events` stays `Registered` after a Task's first push | Gitea's messages don't reach the operator. The factory still works, only slower, because it also asks Gitea regularly. With the chart's Gitea, `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the operator's `--git-events-url`. A Gitea of your own needs `gitEvents.url`, `gitEvents.from` and its own list of allowed hosts ([the chart's README](../../dist/chart/README.md#git-events)). |
 | Everything stopped, and Gitea's pod is `Pending` | Its node or its volume is gone ([When a node goes away](../operate/node-loss.md)). |
 
@@ -122,20 +180,27 @@ Read its message first: `kubectl -n webshop describe task NAME`.
 
 ## More for one task
 
-Some pages keep a table of their own next to what they set up:
+These pages keep a table of their own, next to what they set up:
 
-- [Publish releases to GitHub](deploys.md#publish-releases-to-github);
-- [Ship each release to its targets](deploys.md#ship-each-release-to-its-targets);
-- [When a node goes away](../operate/node-loss.md);
-- [Choose models and providers](../guides/models.md#see-that-it-worked);
-- [Test environments](../guides/test-environments.md#see-that-it-worked);
-- [GitLab](../guides/gitlab.md#when-it-doesnt-work);
-- [Deploy to AWS](../guides/aws.md#see-that-it-worked);
-- chat on [Matrix](../guides/matrix.md#see-that-it-worked) and
+- how agents work: [Crews](../guides/crew.md#when-it-doesnt-work),
+  [issues](../guides/write-issues.md#when-it-doesnt-work),
+  [checks](checks.md#when-it-doesnt-work),
+  [approvals](approvals.md#when-it-doesnt-work),
+  [schedules](schedules.md#when-it-doesnt-work) and
+  [better results](../guides/better-results.md#when-it-doesnt-work);
+- [models and providers](../guides/models.md#when-it-doesnt-work) and
+  [test environments](../guides/test-environments.md#when-it-doesnt-work);
+- Git hosts: [GitHub](../github.md#when-it-doesnt-work) and
+  [GitLab](../guides/gitlab.md#when-it-doesnt-work);
+- releases: [publish](../guides/publish-releases.md#when-it-doesnt-work),
+  [deploy](deploys.md#when-it-doesnt-work) and [AWS](../guides/aws.md#when-it-doesnt-work);
+- chat on [Matrix](../guides/matrix.md#when-it-doesnt-work) and
   [Slack](../chat-slack.md#when-it-isnt-ready);
-- requests from [GitHub issues](requests.md#see-how-far-each-got),
+- requests from [GitHub issues](requests.md#when-it-doesnt-work),
   [Linear](../requests-linear.md#when-requests-cant-be-read) and
   [Jira](../requests-jira.md#when-requests-cant-be-read);
-- [Alerts from a running app](../alerts.md).
+- [alerts from a running app](../alerts.md#when-it-doesnt-work) and
+  [the factory's own numbers](../monitoring.md#when-it-doesnt-work);
+- [a node that goes away](../operate/node-loss.md#when-it-doesnt-work).
 
-Not here? [Get help](../help/support.md).
+Not here? [Get help](../help/support.md): it says which output to collect first.

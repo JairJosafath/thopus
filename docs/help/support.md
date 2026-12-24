@@ -1,12 +1,16 @@
 # Get help and report a problem
 
-Where to ask, and what to send so that somebody can help you.
+You report a problem as an issue on GitHub, with the output of seven commands.
+A security problem is the exception: that goes [through the security
+policy](../../SECURITY.md), never in an issue.
 
 ## First
 
 1. Look for what you see in [Troubleshooting](../getting-started/troubleshooting.md).
 2. Look in the [questions and answers](faq.md).
-3. Search the [issues](https://github.com/JairJosafath/thopus/issues?q=is%3Aissue),
+3. Look in [Feature status](../reference/status.md) whether the feature has run
+   for real yet. If it hasn't, your report is worth more, not less.
+4. Search the [issues](https://github.com/JairJosafath/thopus/issues?q=is%3Aissue),
    the closed ones too.
 
 ## Collect the facts

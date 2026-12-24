@@ -1,31 +1,31 @@
 title: Operate
-description: Keep a factory running, current and watched.
+description: Keep an install running, safe and affordable. Day-to-day checks says what to look at and what is normal; the other pages are one job each.
 pages:
   - source: docs/getting-started/operations.md
-    menu: Overview
-    description: The tasks of running a factory, and the page for each.
-    type: reference
+    menu: Day-to-day checks
+    description: What to look at each week, what is normal, and where each job is described.
+    type: how-to
   - source: docs/operate/access.md
     menu: Access and single sign-on
     description: Let people sign in to the UI and Gitea with one account, and decide who may act.
     type: how-to
   - source: docs/operate/gitea.md
-    menu: Give Gitea an address
+    menu: The built-in Gitea
     description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
+    type: how-to
+  - source: docs/operate/cost.md
+    menu: Control cost
+    description: What drives the bill, how to cap it, and how to report what was spent.
+    type: how-to
+  - source: docs/monitoring.md
+    menu: Monitoring
+    description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
     type: how-to
   - source: docs/operate/backup.md
     menu: Backup and restore
     description: Copy an install while it runs, and bring it back on a new cluster.
     type: how-to
   - source: docs/operate/node-loss.md
-    menu: When a node goes away
+    menu: When a node fails
     description: What a drained or lost node stops, and what to set so that less does.
-    type: how-to
-  - source: docs/monitoring.md
-    menu: Monitoring
-    description: The factory's own numbers for Prometheus, with a Grafana dashboard and alerts.
-    type: how-to
-  - source: docs/operate/cost.md
-    menu: What the install costs
-    description: Report what the factory used in a period, and estimate it at your prices.
     type: how-to

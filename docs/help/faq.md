@@ -1,79 +1,99 @@
 # Questions and answers
 
-Short answers to what people ask before and after they install thopus, with the
-page that has the rest.
+Short answers to what people ask before and after they install thopus, each with
+the page that has the rest. If something doesn't work, start with
+[Troubleshooting](../getting-started/troubleshooting.md).
 
 ## Before you install
 
 ### Do I need a Claude account to try it?
 
 No. The [quickstart](../getting-started/quickstart.md) runs the whole loop with
-a stand-in agent that follows a script. For real work, the agents need a Claude
-token or an Anthropic API key, or [another model](../guides/models.md).
+a stand-in, a script that plays the agent. For real work, the agents need a
+Claude token or an Anthropic API key, or [another
+model](../guides/models.md).
 
 ### What are a Problem, a Unit and a Crew?
 
-A Problem is what you want solved, in your words. A Unit is one application that
-solves part of it. A Crew is the group of agents that works on a Unit.
-[The model](../concepts/model.md) and [Crews](../concepts/crews.md) explain them,
-and the [glossary](../concepts/glossary.md) has every other word.
+A Problem is what you want solved, in your words. A Unit is one app or service
+that solves part of it. A Crew is the group of agents that works on a Unit. The
+[glossary](../concepts/glossary.md) has every other word.
 
 ### What does it cost?
 
-The software is free, under the Apache License 2.0. You pay for your cluster
-and for the model your agents use.
-[See what the install costs](../operate/cost.md) reports both.
+The software is free, under the Apache License 2.0. You pay for your cluster and
+for the model. What a change costs depends on its size, the model and the number
+of rounds, so we give no figure. Set `taskBudgetUSD` on the Crew before you
+start, and [look at what was spent](../operate/cost.md) after some issues.
 
 ### Can I run it on the cluster I already have?
 
-Only if everybody who can use the factory may also run code on that cluster.
-Anyone who can create a Problem can have it run code. So give it a cluster of
-its own, away from your production services. "A production install" in these
-pages means a factory that a team relies on, on such a cluster
-([what you trust](../install/requirements.md#what-the-factory-trusts)).
+Only if everybody who can use the factory may also run code on that cluster,
+because creating a Problem runs code. Give it a cluster of its own, away from
+production ([what you trust](../install/requirements.md#what-the-factory-trusts)).
+
+### Can I try it on my laptop?
+
+Yes, on Linux, macOS or Windows with WSL, with Docker: the
+[quickstart](../getting-started/quickstart.md) makes a small cluster there. The
+runs on record are on Linux.
 
 ### Can it run on ARM nodes?
 
-Not with the published images, which are for `amd64` only.
+No. The published images are for `amd64` only.
 
 ### Can I use GitHub or GitLab instead of Gitea?
 
-Yes. A project's Git host is a GitProvider of type `gitea`, `github` or `gitlab`.
-[GitHub](../github.md) and [GitLab](../guides/gitlab.md) each have a guide. Both
-pass their tests against a stand-in; nobody has recorded a run against the real
-one yet.
+Yes: [choose a Git host](../guides/git-hosts.md) for each project. Both are
+tested against an imitation of the service, and nobody has recorded a run against
+the real one yet ([Feature status](../reference/status.md#git-hosts)).
 
 ### Can it work on a repository I already have?
 
-Yes, it can [adopt it](../adopt.md) and leaves what is in it alone.
+Yes, it can [adopt it](../adopt.md), and leaves what is in it alone.
 
 ### Is it highly available?
 
-No. The agents spread over your nodes, but the chart's Gitea is one pod. With
-network storage it starts again on another node
-([When a node goes away](../operate/node-loss.md)).
+No. Gitea and the operator are one pod each. With network storage they start
+again on another node ([When a node goes away](../operate/node-loss.md)).
 
 ### Can it run without access to the internet?
 
 Not as it is. Agents need their model, and builds fetch packages. You can take
-the images [from your own registry](../install/verify.md#use-your-own-registry),
+the images [from your own registry](../install/verify.md#use-your-own-registry)
 and use [a model you host](../guides/models.md#a-model-you-host). A cluster with
 no way out at all hasn't been tested.
 
+### How is it different from Warp's factory, or from Copilot?
+
+It runs on your cluster and it merges. [How thopus compares](../comparison.md)
+says when to choose which.
+
 ## Safety
-
-### Can an agent read my model token?
-
-Not the shared one. It stays in the model proxy, which adds it to the agents'
-requests. A project with a [credential of its
-own](../install/credentials.md#give-one-project-its-own-credential) is
-different: that one is in the sandbox.
 
 ### Does it merge code by itself?
 
 Yes, once CI and the reviewing agent pass, unless you say that a person has to
-approve. You can start small and
-[let it merge only what you are sure of](../getting-started/approvals.md).
+approve. [Require your approval](../getting-started/approvals.md) before
+a Crew works on a repository that matters.
+
+### Does my code leave my cluster?
+
+What an agent reads goes to your model provider, as part of the prompts. An
+agent can also reach any public site over HTTPS. [What leaves the
+cluster](../concepts/where-it-runs.md#what-leaves-the-cluster) lists all of it.
+
+### Does thopus send anything to its makers?
+
+No. It has no usage tracking. The nodes do fetch its images from GitHub's
+registry, `ghcr.io`.
+
+### Can an agent read my model key?
+
+Not the shared one. It stays in the model proxy, which adds it to the agents'
+requests. A [credential that you give to one
+project](../install/credentials.md#give-one-project-its-own-credential) is
+different: that one is in the sandbox.
 
 ### How do I stop everything at once?
 
@@ -84,8 +104,8 @@ already working goes on until its run ends:
 kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
 ```
 
-To start again, set `--replicas` back to `1`, or to the number you had. For one project,
-[pause its Problem](../install/upgrade.md#pause-the-work-first) instead.
+To start again, set `--replicas` back to `1`, or to the number you had. For one
+project, [pause its Problem](../install/upgrade.md#pause-the-work-first) instead.
 
 ## Day to day
 
@@ -111,6 +131,12 @@ In Secret `gitea-admin` in namespace `gitea`
 
 The chart sets it. Set `agents.<role>.model` in your settings file, or make an
 Agent of your own under another name.
+
+### Can the agents use MCP servers?
+
+Claude Code reads the repository's `.mcp.json`. That file is protected, so a
+person puts it there and no agent can change it. An Agent with the approach
+`lean` doesn't use it.
 
 ### Can I delete a repository that the factory made?
 

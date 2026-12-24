@@ -1,86 +1,74 @@
 # Give agents a browser, a GPU, a Mac or a phone
 
-An agent works in a sandbox that has the tools to build the app, and nothing
-else: no browser, no screen, no emulator. When a test or a script that makes
-pictures needs one, the factory leases the agent a **test environment**, a
-place with those tools, for as long as the run lasts. This guide uses the
-browser that comes with the chart, and adds other environments.
+An agent works in a sandbox that has the tools to build the app and nothing else: no
+browser, no screen, no emulator. When a test needs one, the factory lends the run a
+**test environment**, a place with those tools, for as long as the run lasts. A
+browser comes with the chart; you add the rest here.
 
 ## What you need
 
 - A factory that runs, with a project (`webshop` here).
-- For an environment of your own: an image with its tools, pinned to a tag or
-  a digest.
-- For a GPU machine, a Mac or phones on AWS: an AWS account, and a clone of
-  thopus at your release's tag for the samples.
+- For an environment of your own, an image with its tools, pinned to a tag or a
+  digest.
+- For a GPU machine, a Mac or phones on AWS, an AWS account.
 
-| You need | Use | Costs |
+| The tests need | Use | You pay |
 | --- | --- | --- |
-| Chromium, Firefox, WebKit, or a screen for a desktop app | [the browser](#use-the-browser) that comes with the chart | your cluster's own |
-| an Android emulator, or Godot on a GPU, on your nodes | [an environment of your own](#add-an-environment-of-your-own) | your cluster's own |
-| a GPU or another machine that your cluster lacks | [a machine on AWS](#lease-a-gpu-machine-on-aws) | by the minute |
-| macOS | [a Mac on AWS](#lease-a-mac-on-aws) | 24 hours at least |
+| Chromium, Firefox, WebKit, or a screen for a desktop app | [The browser](#use-the-browser) that comes with the chart | nothing extra: it runs on your cluster |
+| an Android emulator, Godot on a GPU, or tools of your own, on your nodes | [An environment of your own](#add-an-environment-of-your-own) | nothing extra: it runs on your cluster |
+| a GPU or another machine that your cluster lacks | [A machine on AWS](#lease-a-gpu-machine-on-aws) | by the minute |
+| macOS | [A Mac on AWS](#lease-a-mac-on-aws) | 24 hours at least |
 | real phones | [AWS Device Farm](#run-an-apps-tests-on-real-phones) | by the minute |
-
-> [!IMPORTANT]
-> Nobody has tried the three on AWS against a real account yet: their tests use
-> a stand-in for AWS. Start with a small `budgetUSDPerDay`, and look in the AWS
-> console that the machines end.
 
 ## Use the browser
 
 The chart makes the environment `browser` in each of its projects. It has
-Playwright's Chromium, Firefox and WebKit, and `xvfb-run` for programs with a
-window, such as VS Code or an Electron app.
+Playwright's Chromium, Firefox and WebKit, and `xvfb-run` for programs with a window,
+such as VS Code or an Electron app.
 
 1. Check that it is there:
 
    ```bash
    kubectl -n webshop get testenvironments
-   # NAME      MAX   READY   REASON   AGE
-   # browser   2     True    Ready    3m
    ```
 
-2. Put the label `env/browser` on the issue, on the Git host. The planner and
-   the triager do so themselves when an issue needs a browser.
+2. Put the label `env/browser` on the issue, on the Git host. The planner and the
+   triager do so themselves when an issue needs a browser.
 
-3. That is all. Each run of the implementer and the verifier for that issue
-   now leases a browser, and the agent runs its commands there:
+Each run of the implementer and the verifier for that issue now has a browser. The
+agent, not you, runs its commands there with
+[`thopus-env`](../reference/commands/thopus-env.md):
 
-   ```bash
-   thopus-env run browser -- npx playwright test
-   thopus-env run browser -- xvfb-run -a node scripts/pictures.mjs
-   ```
+```bash
+thopus-env run browser -- npx playwright test
+```
 
-[`thopus-env`](../reference/commands/thopus-env.md) sends the working tree, runs
-the command in the same folder, shows its output and brings back the files that
-the command made. Nobody types this: it is what the agent does.
+That sends the working tree, runs the command in the same folder, shows its output
+and brings back the files that the command made.
 
-An issue whose environment the project lacks waits, at no cost, until you add
-it (`WaitingForEnvironment`). To give one to every issue of an app, a Standard
-or a Framework can list it in `spec.testEnvironments`.
+To give one to every issue of an app, a Standard or a Framework lists it in
+`spec.testEnvironments`. An issue that asks by label for an environment the project
+lacks waits, at no cost, until you add it. One that a Standard or a Framework asks
+for is left out, and the run goes on.
 
-**Limits.** `limits.maxLeases` (2 by default) is how many run at once, and
-`limits.maxLeaseMinutes` (180) how long one may last.
-
-**Turn it off** with the chart's value `testEnvironments.browser.enabled=false`.
+`limits.maxLeases` (2) is how many runs use it at once, and
+`limits.maxLeaseMinutes` (180) how long one may last. To turn the browser off, set the
+chart's `testEnvironments.browser.enabled=false`.
 
 ### Run CI jobs on the browser
 
-CI can use the same tools. Give the environment a runner, and name its label
-in the workflow. This is for a repository on Gitea. The chart keeps `browser`,
-so set it there, with the version you run in `VERSION`:
+CI can use the same tools, for a repository on Gitea. Give the environment a runner
+with the chart, with the version you run in `VERSION`. If you keep a values file, or
+installed with `install.sh`, put the setting [in the
+file](../install/upgrade.md#change-a-setting) instead, or your next upgrade drops it:
 
 ```bash
 helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system --reuse-values --set testEnvironments.browser.ci.size=1
 ```
 
-If you keep a settings file, or installed with `install.sh`, put this setting in
-the file and [apply it](../install/upgrade.md#change-a-setting) instead.
-Otherwise your next upgrade from the file drops it.
-
-An environment of your own takes `ci: {size: 1}` in its `spec`.
+Then name its label in the workflow. An environment of your own takes
+`ci: {size: 1}` in its `spec`, at most 8:
 
 ```yaml
 jobs:
@@ -90,19 +78,18 @@ jobs:
 
 ## Add an environment of your own
 
-Name an image with the tools. The name of the environment is the label's end:
-issues ask for this one with `env/docs-tools`.
-Every field is in the reference:
-[TestEnvironment](../../config/crd/bases/factory.thopus.io_testenvironments.yaml).
+Name an image with the tools. Issues ask for this one with the label
+`env/docs-tools`. Agents read `description` to know what is there, so say how to use
+it:
 
-```yaml
+```yaml {filename="docs-tools.yaml"}
 apiVersion: factory.thopus.io/v1beta1
 kind: TestEnvironment
 metadata:
   name: docs-tools
   namespace: webshop
 spec:
-  description: LaTeX and Graphviz, to build the manual as a PDF.
+  description: LaTeX and Graphviz, to build the manual as a PDF with make manual.
   local:
     image: registry.example.com/docs-tools:1.4.0
     resources:
@@ -113,142 +100,179 @@ spec:
     maxLeaseMinutes: 60
 ```
 
-Agents read `description` to know what is there, so say how to use it.
+```bash
+kubectl apply -f docs-tools.yaml
+```
 
 A device of a node comes through your cluster's device plugin. `local.devices`,
-`runtimeClassName`, `nodeSelector` and `tolerations` take your cluster's own
-names. Two samples use images that come with each release:
+`runtimeClassName`, `nodeSelector` and `tolerations` take your cluster's own names.
+Two samples use images that come with each release:
 
-| Sample | What it needs | How a run uses it |
+| Sample | It needs | The agent runs |
 | --- | --- | --- |
-| [testenvironment-android.yaml](../../config/samples/webshop/testenvironment-android.yaml), an Android emulator | KVM on a node (`devices.kubevirt.io/kvm`) | `thopus-env run android -- android-emulator start` |
-| [testenvironment-godot.yaml](../../config/samples/webshop/testenvironment-godot.yaml), the Godot engine | an NVIDIA GPU (`nvidia.com/gpu`) and the RuntimeClass `nvidia` | `thopus-env run godot -- godot ...` |
+| [An Android emulator](../../config/samples/webshop/testenvironment-android.yaml) | KVM on a node (`devices.kubevirt.io/kvm`) | `thopus-env run android -- android-emulator start` |
+| [The Godot engine](../../config/samples/webshop/testenvironment-godot.yaml) | an NVIDIA GPU (`nvidia.com/gpu`) and the RuntimeClass `nvidia` | `thopus-env run godot -- godot ...` |
 
-What no environment has, such as an account, a purchase or a person's own
-device, stays with a person. When the change merges, the operator files an
-issue labelled `kind/by-hand` with what is left to do.
+What no environment has, such as an account, a purchase or a person's own device,
+stays with you. When the change merges, the operator files an issue labelled
+`kind/by-hand` with what is left to do.
 
 ## See that it worked
 
-`READY` is True for the environment:
+```console
+$ kubectl -n webshop get testenvironments
+NAME      MAX   READY   REASON               AGE
+browser   2     True    Ready                3h
+gpu       1     True    Ready                3h
+ios       1     False   CredentialsInvalid   3h
+```
 
-| Reason | What to do |
-| --- | --- |
-| `ImageNotPinned` | Name a tag other than `latest`, or a digest. |
-| `FenceMissing` | The project's NetworkPolicy for environments isn't there yet. The operator makes it; if this stays, read the operator's log. |
-| `CredentialsInvalid` | For AWS: the condition `CredentialsValid` says what is wrong with the key. |
-
-While a run holds a lease, the environment lists it:
+This is demo data. While a run uses an environment, its status lists the lease:
 
 ```bash
 kubectl -n webshop get testenvironment browser -o yaml
 ```
 
-A Task that waits for one says so, with why: every lease is taken
-(`AllLeased`), or the day's budget is spent (`OverBudget`).
+To undo it, delete the TestEnvironment, and take the `env/` label off open issues.
+Without the first, they get the environment. Without the second, they wait for it.
+
+## When it doesn't work
+
+| `REASON` | What to do |
+| --- | --- |
+| `ImageNotPinned` | Name a tag other than `latest`, or a digest. |
+| `FenceMissing` | The project's NetworkPolicy for environments isn't there yet. The operator makes it. If this stays, read the operator's log. |
+| `CredentialsInvalid` | The condition `CredentialsValid` says what is wrong with the AWS key: the Secret is missing or lacks a key, AWS refuses it, or it is of another account than the one you named. |
+
+A Task that waits for an environment has the reason `WaitingForEnvironment`. Its
+message starts with why: `NotInProject`, `AllLeased` (all are in use), `OverBudget`
+(until the next UTC day, or a higher budget), `CredentialRefused`, `Pending` or
+`Failed` (it takes another).
 
 ## Lease a GPU machine on AWS
 
-A tool no cluster node has, such as a GPU for a game engine, comes from an
-EC2 machine in your AWS account: a TestEnvironment with the `aws` member
-([testenvironment-gpu.yaml](../../config/samples/webshop/testenvironment-gpu.yaml)) leases one machine per
-run, from an AMI with the tools, in a subnet that routes to the internet.
-The machine gets no instance role and no SSH key, a security group the
-operator makes in the subnet's VPC (`thopus-env-<namespace>-<name>-<uid>`:
-HTTPS in, where `thopus-env` serves, and only DNS and public HTTPS out), and
-its metadata service turned off before a run gets it. The run reaches it
-over HTTPS with its certificate pinned, as it reaches a local one, and the
-operator terminates it when the run ends; it shuts itself down, which
-terminates it, at `limits.maxLeaseMinutes`.
+> **Status:** the three kinds on AWS are tested against a stand-in for AWS, not yet
+> against a real account. [What the levels mean](../reference/status.md)
 
-Its credential is a Secret only the operator reads, with the keys a
-`cloudFormation` DeployTarget's has:
+Start with a small `budgetUSDPerDay`, and look in the AWS console that the machines
+end.
 
-```bash
-read -rp 'Access key ID: ' KEY_ID
-read -rsp 'Secret access key: ' KEY; echo
-kubectl -n webshop create secret generic gpu-aws \
-  --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
-unset KEY_ID KEY
-kubectl -n webshop apply -f config/samples/webshop/testenvironment-gpu.yaml
-kubectl -n webshop get testenvironment gpu \
-  -o jsonpath='{.status.conditions[?(@.type=="CredentialsValid")]}{"\n"}'
-```
+Each run that needs this environment gets one EC2 machine, from an image (AMI) with
+your tools.
 
-The key needs these actions, and no `iam:PassRole`, since the machines get no
-role:
+1. Store the key in a Secret that only the operator reads:
 
-```text
-ec2:RunInstances
-ec2:CreateTags
-ec2:DescribeInstances
-ec2:TerminateInstances
-ec2:ModifyInstanceMetadataOptions
-ec2:DescribeSubnets
-ec2:DescribeSecurityGroups
-ec2:CreateSecurityGroup
-ec2:DeleteSecurityGroup
-ec2:AuthorizeSecurityGroupIngress
-ec2:RevokeSecurityGroupIngress
-ec2:AuthorizeSecurityGroupEgress
-ec2:RevokeSecurityGroupEgress
-pricing:GetProducts
-```
+   ```bash
+   read -rp 'Access key ID: ' KEY_ID
+   read -rsp 'Secret access key: ' KEY; echo
+   kubectl -n webshop create secret generic gpu-aws \
+     --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
+   unset KEY_ID KEY
+   ```
 
-`CredentialsValid` is False, and a run that needs the environment waits
-(`WaitingForEnvironment`, `CredentialRefused`), while the Secret is missing,
-lacks a key, or holds a key AWS refuses or of another account than
-`aws.account`.
+   A temporary credential has a `sessionToken` too. The key must be allowed these
+   actions, and needs no `iam:PassRole`:
 
-Each lease costs the instance type's on-demand Linux price, which the
-operator reads from the AWS Price List, for the time it is held (a minute
-at least); the TestEnvironment's status shows what today's leases cost.
-`limits.budgetUSDPerDay` is required: past it no lease starts that UTC day
-(`OverBudget`, a Needs-you item) and the leases held finish their run.
+   ```text
+   ec2:RunInstances
+   ec2:CreateTags
+   ec2:DescribeInstances
+   ec2:TerminateInstances
+   ec2:ModifyInstanceMetadataOptions
+   ec2:DescribeSubnets
+   ec2:DescribeSecurityGroups
+   ec2:CreateSecurityGroup
+   ec2:DeleteSecurityGroup
+   ec2:AuthorizeSecurityGroupIngress
+   ec2:RevokeSecurityGroupIngress
+   ec2:AuthorizeSecurityGroupEgress
+   ec2:RevokeSecurityGroupEgress
+   pricing:GetProducts
+   ```
 
-The machine downloads `thopus-env` from the chart's
-`testEnvironments.toolsURL`, the binaries attached to the release on GitHub,
-and checks it against the `SHA256SUMS` next to it; a subnet that can't reach
-GitHub needs an address of your own there. The AMI needs a Linux with
-`curl`, `sha256sum` and cloud-init. Deleting the TestEnvironment terminates
-its machines and deletes its security group.
+2. Describe the machine. Put in your own region, account, AMI and subnet:
+
+   ```yaml {filename="gpu.yaml"}
+   apiVersion: factory.thopus.io/v1beta1
+   kind: TestEnvironment
+   metadata:
+     name: gpu
+     namespace: webshop
+   spec:
+     description: An NVIDIA A10G GPU with Godot 4; run it headless with --rendering-driver vulkan.
+     aws:
+       region: eu-west-1
+       account: "123456789012"          # refuses a key of another account
+       instanceType: g5.xlarge
+       imageId: ami-0123456789abcdef0   # Linux with curl, sha256sum and cloud-init
+       subnetId: subnet-0123456789abcdef0
+       credentialsSecretRef:
+         name: gpu-aws
+     limits:
+       maxLeases: 1
+       maxLeaseMinutes: 120
+       budgetUSDPerDay: 10              # required
+   ```
+
+3. Apply it, and see that AWS takes the key:
+
+   ```bash
+   kubectl apply -f gpu.yaml
+   kubectl -n webshop get testenvironment gpu \
+     -o jsonpath='{.status.conditions[?(@.type=="CredentialsValid")]}{"\n"}'
+   ```
+
+**What the machine may do.** It has no instance role and no SSH key, and its metadata
+service is off before a run gets it. Its security group lets in HTTPS only, for
+`thopus-env`, and lets out only DNS and public HTTPS. The subnet must route to the
+internet. The operator ends the machine when the run ends, and the machine shuts itself
+down at `maxLeaseMinutes`.
+
+**What it costs.** Each lease costs the instance type's on-demand Linux price for the
+time it is held, a minute at least. The status shows what today's leases cost. Past
+`budgetUSDPerDay` no lease starts that UTC day; it is then under *Decisions* in the UI.
+The leases held finish their run.
+
+**What it downloads.** `thopus-env`, from the release on GitHub, checked against its
+`SHA256SUMS`. If the subnet can't reach GitHub, set the chart's
+`testEnvironments.toolsURL` to an address of your own.
+
+Deleting the TestEnvironment ends its machines and deletes its security group.
 
 ## Lease a Mac on AWS
 
-macOS, for an iOS app's tests in the Simulator, comes from an EC2 Mac: the
-same `aws` member with a Mac instance type, such as `mac2.metal`, and an EC2
-macOS AMI with Xcode ([testenvironment-ios.yaml](../../config/samples/webshop/testenvironment-ios.yaml)). A
-Mac runs on a dedicated host, which EC2 bills for 24 hours at least from its
-allocation and scrubs after each machine, so the operator keeps its hosts:
-it allocates one in the subnet's zone when every host it keeps is busy,
-places each lease's machine on a free one, and keeps each for
-`aws.mac.keepHostHours` from its allocation (24 by default, at least 24),
-then releases it once no machine is on it. A lease waits while the host it
-would take is scrubbed (about an hour) rather than allocating another for a
-day more.
+For an iOS app's tests in the Simulator, use the same `aws` block with a Mac instance
+type, such as `mac2.metal`, and an EC2 macOS AMI with Xcode. Start from [the
+sample](../../config/samples/webshop/testenvironment-ios.yaml). It is not tested
+against a real account either.
 
-The lease whose machine is the first on a host counts the host's on-demand
-price for `keepHostHours` against `limits.budgetUSDPerDay` at once (a `mac2`
-host's 24 hours are about 16 US dollars), so the budget must cover them; a
-lease on a host kept costs nothing until the host's kept time is over. The
-key needs `ec2:AllocateHosts`, `ec2:DescribeHosts` and `ec2:ReleaseHosts`
-beside the calls above. The machine downloads `thopus-env`'s darwin build,
-so `testEnvironments.toolsURL` must name `${os}`, as its default does.
-Deleting the TestEnvironment releases its hosts, which EC2 refuses within a
-host's 24 hours: the TestEnvironment stays, terminating, until they are
-released, a day at most.
+A Mac differs from other machines in what it costs, because it runs on a dedicated
+host:
+
+- **EC2 bills a host for 24 hours at least.** So the operator keeps each host for
+  `aws.mac.keepHostHours` (24 to 168, default 24) and lets later runs use it.
+- **The budget pays for the host at once.** The first run on a host counts all of
+  those hours against `budgetUSDPerDay`: about 16 US dollars for a `mac2` host's 24
+  hours. A budget below that starts none. Later runs on the same host cost nothing
+  until its time is over.
+- **A host is cleaned after each machine,** which takes about an hour. A run waits for
+  that, and does not take another host for a day more.
+- **Deleting can take a day.** EC2 refuses to release a host within its 24 hours, so the
+  TestEnvironment stays, terminating, until then.
+
+The key needs `ec2:AllocateHosts`, `ec2:DescribeHosts` and `ec2:ReleaseHosts` as well as
+the actions above. If you set `testEnvironments.toolsURL`, keep `${os}` in it. Macs
+don't run CI jobs.
 
 ## Run an app's tests on real phones
 
-An Android or iOS app's tests on real phones come from AWS Device Farm: a
-TestEnvironment with the `deviceFarm` member names a Device Farm project and
-a device pool in `us-west-2`, Device Farm's one region
-([testenvironment-devices.yaml](../../config/samples/webshop/testenvironment-devices.yaml)). It runs test
-packages rather than commands: Espresso or UI Automator instrumentation
-tests (`--type instrumentation`, an `.apk` and its test `.apk`), XCTest
-(`xctest`, an `.ipa` and a `.zip`) or XCUITest (`xctest-ui`, two `.ipa`s).
-A run whose issue is labelled `env/devices` builds the app and its tests,
-commits what they were built from, and runs:
+AWS Device Farm runs the tests of an Android or iOS app on real phones. It is not tested
+against a real account either. The environment names a Device Farm project and a device
+pool, in `us-west-2`, Device Farm's only region. Start from [the
+sample](../../config/samples/webshop/testenvironment-devices.yaml).
+
+It runs test packages, not commands. For an issue labelled `env/devices` the agent
+builds the app and its tests, commits what they were built from, and runs:
 
 ```bash
 thopus-env test devices --type instrumentation \
@@ -256,21 +280,22 @@ thopus-env test devices --type instrumentation \
   --tests app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 ```
 
-The run never holds the credential and can't reach the operator, so the
-request goes over the Git host: `thopus-env test` pushes it, signed with the
-lease's token, to the lease's branch `thopus-env/<lease>`. The operator reads
-it on its poll, runs it on the pool's devices, pushes the report, each
-device's result, the tests that didn't pass and their screenshots and logs
-back to the branch, which `thopus-env test` writes into `test-runs/devices/`
-for the run to commit, and comments the outcome on the Task's pull request.
-The TestEnvironment's status lists each run (`status.testRuns`). The branch
-is deleted once the lease is returned; no CI runs on it.
+| `--type` | The app and its tests |
+| --- | --- |
+| `instrumentation` | Espresso or UI Automator: an `.apk` and its test `.apk` |
+| `xctest` | XCTest: an `.ipa` and a `.zip` |
+| `xctest-ui` | XCUITest: two `.ipa` files |
 
-A run costs its metered device minutes, at Device Farm's list price of 0.17
-US dollars a minute, against the required `limits.budgetUSDPerDay`; past it
-a request is answered with nothing run. The credential is a Secret with an
-`aws` member's keys, read by the operator alone; its key needs
-these actions:
+The agent never holds the AWS key. It pushes its request to a branch of the repository,
+`thopus-env/<lease>`, and the operator runs it. The report, the tests that didn't pass,
+and their screenshots and logs come back into `test-runs/devices/`. The outcome is also a
+comment on the pull request, and `status.testRuns` lists each run.
+
+A run costs its device minutes, at Device Farm's list price of 0.17 US dollars a minute,
+against the required `budgetUSDPerDay`. Past it a request is answered and nothing runs.
+A Device Farm project takes 50 leases at most, over all environments that name it.
+
+The key goes in a Secret like the one above, and must be allowed:
 
 ```text
 devicefarm:GetDevicePool
@@ -289,29 +314,17 @@ devicefarm:ListUniqueProblems
 devicefarm:ListArtifacts
 ```
 
-A lease is a tag on the project, so a project
-takes 50 leases at most, of every environment that names it.
-
 ## Run CI jobs on a leased machine
 
-With `ci: {}` (as the sample has it), the environment runs the project's CI
-jobs that name `runs-on: env-gpu` too: for each such job that waits, the
-operator registers a Gitea runner for that one job to the GitProvider's
-organization and leases a machine that runs it, within `limits.maxLeases`
-and the day's budget, which it shares with the agents' runs. The machine
-shuts down, which terminates it, when its job ends, and the operator deletes
-its runner. The organization's registration token never leaves the
-operator: the machine gets the runner's own credential, which takes that
-one job.
+With `ci: {}` in its `spec`, the environment `gpu` also takes the project's CI jobs that
+name `runs-on: env-gpu`, for a repository on Gitea. The operator leases a machine for
+each such job that waits, within the same limits and budget as the agents' runs. The
+machine gets a runner credential that is good for that one job, and ends with it.
 
-The machines reach Gitea from the internet, so the GitProvider's
-`ci.giteaActions.publicURL` gives Gitea's public address, `https://` on port
-443, the one port their fence lets out. The chart sets it on its Gitea's
-GitProviders from `gitea.externalURL` when that is such an address
-([Give Gitea an address](../operate/gitea.md)); without one the
-chart's in-cluster Gitea has none, so remote CI is off until you set it, on
-the chart (`gitea.externalURL`) or, as here, on a GitProvider of your own that
-has its runners in `ci.giteaActions`:
+The machine reaches Gitea from the internet, so Gitea needs a public `https://` address on
+port 443. The chart sets it from `gitea.externalURL` ([give Gitea an
+address](../operate/gitea.md)). On a GitProvider of your own that has its runners in
+`ci.giteaActions`, set it yourself:
 
 ```bash
 kubectl -n webshop patch gitprovider gitea --type merge \
@@ -320,18 +333,26 @@ kubectl -n webshop get testenvironment gpu \
   -o jsonpath='{.status.conditions[?(@.type=="CI")]}{"\n"}'
 ```
 
-Gitea's own `ROOT_URL` must reach it from there too: the jobs clone from
-it. The machine downloads the runner from the chart's
-`testEnvironments.runnerURL`, the build of the runner image's version
-attached to the release, checked against the same `SHA256SUMS`; the AMI
-needs what the jobs' steps run on the machine, such as `git` and `node` for
-`actions/checkout`. The `CI` condition says `Serving` once jobs run there,
-and why not otherwise: `NoPublicAddress`, `LabelClash` (the GitProvider's
-`ci` block names `env-gpu` itself), `Unsupported` (no `runnerURL`, or a Git
-host that can't register a runner for one job), `NoGitProvider`,
-`Unreachable`, or `OverBudget`.
+Gitea's own `ROOT_URL` must reach it from there too, because the jobs clone from it. The
+AMI needs what the jobs' steps run, such as `git`, and `node` for `actions/checkout`. The
+runner comes from the chart's `testEnvironments.runnerURL`.
 
-## What next
+| The condition `CI` says | It means |
+| --- | --- |
+| `Serving` | Jobs run there. |
+| `NoPublicAddress` | The GitProvider has no `publicURL`. |
+| `LabelClash` | The GitProvider's own `ci` block names `env-gpu` already. |
+| `Unsupported` | There is no `runnerURL`, or the Git host can't register a runner for one job. |
+| `NoGitProvider` | No GitProvider of the project has a `ci` block. |
+| `Unreachable` | The Git host or AWS didn't answer; the message says which. |
+| `OverBudget` | The day's budget is spent. |
 
-- [Choose models and providers](models.md)
-- [Deploy to AWS](aws.md)
+## Next steps
+
+- [Write an issue an agent can build](write-issues.md), and name in it what the browser
+  must show.
+- [Configure a Crew](crew.md#have-each-change-tried-out), to add a verifier that tries each
+  change in the environment.
+- [Every field of a
+  TestEnvironment](../../config/crd/bases/factory.thopus.io_testenvironments.yaml), for the
+  limits and the AWS settings.

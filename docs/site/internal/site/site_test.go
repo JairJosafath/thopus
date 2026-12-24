@@ -22,6 +22,8 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"image"
+	"image/png"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -65,13 +67,14 @@ func (values) Pages(v generate.Version) ([]generate.Page, error) {
 // repository is a clone for one test, with this module's own theme, settings
 // and landing page over it.
 type repository struct {
-	t   *testing.T
-	dir string
+	t     *testing.T
+	dir   string
+	shape func([]*content.Page) []content.Problem
 }
 
 func newRepository(t *testing.T) repository {
 	t.Helper()
-	r := repository{t, t.TempDir()}
+	r := repository{t: t, dir: t.TempDir()}
 	r.git("init", "-q")
 	page, err := readLanding(module)
 	if err != nil {
@@ -157,7 +160,7 @@ func (r repository) build(only ...string) (out, log string, err error) {
 	var b bytes.Buffer
 	err = Build(Options{
 		Repo: r.dir, Dir: module, Out: relative, BaseURL: baseURL, Releases: tags, Only: only,
-		Generators: []generate.Generator{values{}}, Log: &b,
+		Generators: []generate.Generator{values{}}, Shape: r.shape, Log: &b,
 	})
 	return out, b.String(), err
 }
@@ -458,6 +461,90 @@ func TestTabs(t *testing.T) {
 	wantAll(t, "the menu", menu, "/next/guides/guide/", "/next/guides/some/", "/next/extra/more/ class=hextra-sidebar-active-item aria-current=page")
 	if strings.Contains(menu, "/next/reference/") {
 		t.Error("the menu has another tab's pages")
+	}
+}
+
+// A picture has its caption, a link to itself and its size, and the one for
+// the dark theme beside it. One in a link of its own, or in a line, has less.
+func TestPictures(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60"/>`
+	page, err := readLanding(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.write(page.Picture.Source, svg)
+	r.write(content.Dark(page.Picture.Source), svg)
+	var shot bytes.Buffer
+	if err := png.Encode(&shot, image.NewGray(image.Rect(0, 0, 4, 3))); err != nil {
+		t.Fatal(err)
+	}
+	r.write("docs/images/my shot.png", shot.String())
+	r.write("docs/images/my shot-dark.png", shot.String())
+	r.write("docs/images/one.svg", svg)
+	r.write("docs/linked.md", `# Linked & more
+
+![A & B](<images/my shot.png> "What it 'shows'")
+
+![One](images/one.svg)
+
+In ![a line](images/one.svg).
+
+[![Linked](<images/my shot.png>)](guide.md)
+
+## Part two
+`)
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	const files = "/thopus/next/files/docs/images/"
+	wantAll(t, "a page", file(t, out, "next/guides/linked/index.html"),
+		`<figure class=picture><a href=`+files+`my%20shot.png class=only-light><img src=`+files+`my%20shot.png alt="A & B" class=only-light width=4 height=3 loading=lazy></a>`+
+			`<a href=`+files+`my%20shot-dark.png class=only-dark><img src=`+files+`my%20shot-dark.png alt="A & B" class=only-dark width=4 height=3 loading=lazy></a>`+
+			`<figcaption>What it 'shows'</figcaption></figure>`,
+		`<figure class=picture><a href=`+files+`one.svg><img src=`+files+`one.svg alt=One width=80 height=60 loading=lazy></a></figure>`,
+		`In <img src=`+files+`one.svg alt="a line" width=80 height=60 loading=lazy>.`,
+		`<a href=/thopus/next/guides/guide/><img src=`+files+`my%20shot.png alt=Linked class=only-light width=4 height=3 loading=lazy><img `,
+	)
+	file(t, out, "next/files/docs/images/my shot-dark.png")
+	wantAll(t, "the first page", file(t, out, "next/index.html"), "class=only-dark width=80 height=60")
+	wantAll(t, "its Markdown", file(t, out, "next/guides/linked/index.md"), `"What it 'shows'")`)
+}
+
+// A guide of next is one click from GitHub's editor. A generated page, a list
+// and every page of a release lead to what they are made of.
+func TestSourceLinks(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.release("v0.33.0")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	for page, want := range map[string]string{
+		"next/guides/guide":       "/edit/main/docs/guide.md>Edit this page<",
+		"next/reference/values":   "/blob/main/chart/values.yaml>View source on GitHub<",
+		"next/guides":             "/tree/main/docs/site/nav>View source on GitHub<",
+		"latest/guides/guide":     "/blob/v0.33.0/docs/guide.md>View source on GitHub<",
+		"latest/reference/values": "/blob/v0.33.0/chart/values.yaml>View source on GitHub<",
+	} {
+		wantAll(t, page, file(t, out, page+"/index.html"), "href="+github+want)
+	}
+}
+
+// What the pages' shape lacks is a problem of next, and of no release.
+func TestShape(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.release("v0.33.0")
+	r.shape = func(pages []*content.Page) []content.Problem {
+		return []content.Problem{{Where: pages[0].Listed, What: "is wrong"}}
+	}
+	_, log, err := r.build()
+	if !errors.Is(err, ErrProblems) || strings.Count(log, "is wrong") != 1 {
+		t.Errorf("the build gives %v:\n%s", err, log)
 	}
 }
 

@@ -1,23 +1,44 @@
 # Compatibility
 
-What thopus runs on, and what an upgrade leaves as it was.
+thopus 0.33.2 needs Kubernetes 1.30 or later on `amd64` nodes, and Agent Sandbox
+v1.0.4. Its tests run against the API server of Kubernetes 1.37. This page has every
+version in one table, says what each connection was tested against, and what an
+upgrade leaves as it was.
 
 ## What it runs on
 
 | | Version |
 | --- | --- |
-| Kubernetes | 1.30 or later |
+| Kubernetes | 1.30 or later. Tested against 1.37; the versions between aren't tested one by one |
+| Processor of the nodes | `amd64`. There are no images for ARM |
 | Helm | 3.8 or later |
 | [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, with the patch in [Install with Helm](../getting-started.md#1-install-the-factory) |
 | Network plugin | one that enforces NetworkPolicies |
 | Kind, for a cluster on your own machine | v0.23 or later |
 
-Without such a network plugin the factory runs, but nothing holds an agent to the hosts it may reach.
-[The fence](../concepts/fence.md) says what that means, and
-[What you need](../install/requirements.md) lists the rest.
+Without such a network plugin the factory runs, but nothing holds an agent to the
+hosts it may reach. [The fence](../concepts/fence.md) says what that means, and
+[Requirements](../install/requirements.md) lists the rest and how to check it.
 
-One install is one cluster. The reconcilers' tests run against the API server of one Kubernetes
-release, the one that `k8s.io/api` in [go.mod](../../go.mod) is of: v0.N there is Kubernetes 1.N.
+One install is one cluster.
+
+## What it connects to
+
+[Feature status](status.md#what-the-levels-mean) says what the levels mean.
+
+| | What works with it | Level |
+| --- | --- | --- |
+| Git host | Gitea 1.27.3, installed by the chart | Run for real, thopus 0.3.0 |
+| | [GitHub](../github.md), an organization on Team or Enterprise | Tested against fakes |
+| | [GitLab](../guides/gitlab.md), with project access tokens | Tested against fakes |
+| Agent program | Claude Code | Run for real, thopus 0.3.0 |
+| | [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental |
+| Model | Anthropic, with a Claude token or an API key | Run for real, thopus 0.3.0 |
+| | [A server of your own](../guides/models.md#a-model-you-host) that speaks Anthropic's API or OpenAI's Responses API | Tested against fakes |
+| Deploys | [Argo CD](../getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd), [AWS CloudFormation](../guides/aws.md), releases on GitHub and GitLab | Tested against fakes |
+| Chat | [Matrix](../guides/matrix.md), [Slack](../chat-slack.md) | Tested against fakes |
+| Requests | [GitHub issues, Linear, Jira Cloud](../getting-started/requests.md) | Tested against fakes |
+| Metrics | [Prometheus and Grafana](../monitoring.md) | The names in the rules and the dashboard are checked against the metrics. No run with Prometheus is on record |
 
 ## Supported releases
 
@@ -46,8 +67,8 @@ a condition's type or reason, or a kind.
 Two things may change:
 
 - **What the operator does with an object.** The release notes say so.
-- **A condition's reason**, which no schema has. The release notes list a reason that was renamed or
-  removed under *Changed*, marked Breaking.
+- **[A condition's reason](conditions.md)**, which no schema has. The release notes list a reason that was
+  renamed or removed under *Changed*, marked Breaking.
 
 ## When a version is replaced
 

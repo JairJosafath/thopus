@@ -182,7 +182,7 @@ describe('Health (#571)', () => {
       }),
     )
     expect(host.querySelector('.op-sentence')?.textContent).toBe(
-      'Nothing is stuck. No agent is working, 1 slot is free.',
+      'Nothing is stuck. No agent is working, 2 slots are free.',
     )
     expect(host.querySelector('.op-stuck')).toBeNull()
     expect(host.querySelector('.op-healthy')?.textContent).toMatch(/^ ?Everything is healthy: /)

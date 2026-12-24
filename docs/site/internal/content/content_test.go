@@ -97,6 +97,7 @@ pages:
 	"docs/moved.md":                "# Moved\n\nText.\n",
 	"docs/design.md":               "# Design\n## There\n",
 	"docs/images/a.png":            "",
+	"docs/images/a-dark.png":       "",
 	"docs/plans/later.md":          "# Later\n",
 	"crds/crew.yaml":               "",
 	"crds/unit.yaml":               "",
@@ -144,8 +145,14 @@ func TestCollect(t *testing.T) {
 	if p := set.Links["crds/crew.yaml"]; p == nil || p.Title != "crew" || p.Type != "reference" || !strings.Contains(p.Body, "at main") {
 		t.Errorf("the page that stands for crds/crew.yaml = %+v", p)
 	}
-	if !set.Images["docs/images/a.png"] {
+	if !set.Images["docs/images/a.png"] || !set.Images["docs/images/a-dark.png"] {
 		t.Errorf("Images = %v", set.Images)
+	}
+	if p := set.Links["docs/github.md"]; p.Section != "guides" || p.Listed != nav.Dir+"/10-guides.yaml:8" || p.Described || !p.Guide {
+		t.Errorf("the page of docs/github.md = %+v", p)
+	}
+	if guides := set.in.Guides; len(guides) != 4 || guides[1] != (generate.Guide{File: "docs/github.md", Section: "guides"}) {
+		t.Errorf("Guides = %v", guides)
 	}
 	if set.Anchors["docs/design.md"] != nil {
 		t.Error("the headings of a published page are Hugo's to know")

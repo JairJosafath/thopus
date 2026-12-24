@@ -1,6 +1,7 @@
 # The theme's words that this site says in another way.
 copyright: "Copyright the thopus Authors. Apache License 2.0."
-editThisPage: "View source on GitHub"
+editThisPage: "Edit this page"
+viewSource: "View source on GitHub"
 # A button's accessible name must hold its visible text, "Copy page".
 copyPage: "Copy page"
 copyAsMarkdown: "Copy page as Markdown"

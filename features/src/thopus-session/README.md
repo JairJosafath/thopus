@@ -1,41 +1,47 @@
-# thopus-session devcontainer feature
+# thopus-session
 
-Installs `thopus-session`, the thopus Session client, and runs `thopus-session start` on
-every start of the devcontainer. The client reads the repository's `.thopus.yaml`,
-registers a Session on its Unit, and sends a heartbeat every 30 seconds.
+This folder shows in thopus that someone is at work in this devcontainer. thopus wrote it when it
+scaffolded the code, as `.devcontainer/thopus-session/`, and `devcontainer.json` names it as
+`./thopus-session`.
 
-Stopping a container only signals its first process, so the `app` service in the
-operator's `.devcontainer/compose.yaml` passes SIGTERM on to the client, which then
-deletes its Session. A devcontainer without Connectors has no compose file; there,
-and whenever a devcontainer dies without a clean stop, the operator marks the
-Session `Stale` two minutes after its last heartbeat.
+It installs a small program, the Session client, and starts it each time the devcontainer starts. The
+client reads the repository's `.thopus.yaml`, registers a Session on the Unit it names, and sends a
+heartbeat every 30 seconds.
 
-The operator writes this feature into every repository it scaffolds, as
-`.devcontainer/thopus-session/`, and references it as `./thopus-session`.
+**It never fails the build.** Without the client the devcontainer works as before; it only doesn't show up
+as a Session. The build log says why, on lines that begin with `thopus-session feature:`.
+
+## What it needs
+
+The client must reach the cluster: with in-cluster credentials, or with a kubeconfig in `KUBECONFIG` or
+`~/.kube/config` for the ServiceAccount `c4-session` of the project. That account can touch any Session in
+its project.
+
+## When a Session ends
+
+When you stop the container, the client deletes its Session. That needs the `app` service in
+`.devcontainer/compose.yaml`, which passes the stop signal on to it. A devcontainer without Connectors has
+no such file. There, and after a crash, thopus marks the Session `Stale` two minutes after its last
+heartbeat.
+
+## Options
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `binaryUrl` | empty | URL of a linux `thopus-session` binary; `${arch}` becomes `amd64` or `arm64`. The operator sets it from `--session-binary-url`. The same directory must serve a `SHA256SUMS` (in `sha256sum`'s format) that lists the binary: the download is checked against it and refused on a mismatch or without one. The chart's defaults, the UI's `/downloads/` and the GitHub release, both publish it. |
-| `version` | `latest` | Module version for `go install`, used when `binaryUrl` is empty and Go is present. |
-| `actor` | `human` | `human` or `agent`. |
-| `summary` | empty | One line about the work. |
-| `signerIdentity` | this repository's Release workflow on a `vX.Y.Z` tag | Regular expression of the certificate identity that signs `SHA256SUMS`. A fork that releases its own sets it. |
-| `signerIssuer` | `https://token.actions.githubusercontent.com` | OIDC issuer of that certificate. |
+| `binaryUrl` | empty | Where to download the client for Linux; `${arch}` becomes `amd64` or `arm64`. thopus fills it in from the operator's `--session-binary-url`. |
+| `version` | `latest` | The version for `go install`, used when `binaryUrl` is empty and Go is present. |
+| `actor` | `human` | Who works here: `human` or `agent`. |
+| `summary` | empty | One line about the work, shown on the Session. |
+| `signerIdentity` | the Release workflow of thopus, on a `vX.Y.Z` tag | A regular expression for who may sign the checksums. A fork with releases of its own sets it. |
+| `signerIssuer` | `https://token.actions.githubusercontent.com` | The OIDC issuer of the signer's certificate. |
 
-`SHA256SUMS` comes from the same origin as the binary, so the checksum guards
-the transport only. The GitHub release also carries `SHA256SUMS.sigstore.json`,
-a keyless cosign signature of `SHA256SUMS` with its certificate (#1706). When
-`cosign` is on the devcontainer's `PATH` and the origin serves that file, the
-feature verifies it as `signerIdentity`'s from `signerIssuer`, and refuses the
-download when it doesn't verify. Without `cosign`, or from an origin that
-serves no signature (the UI's `/downloads/`, whose files the UI image builds),
-the build log says the signature was not checked and the checksum alone
-decides.
+## How the download is checked
 
-Installing never fails the devcontainer build: without a binary, or with one
-that doesn't match its `SHA256SUMS`, the container still works, it just doesn't
-show up as a Session; the build log says why.
+The folder that serves the client must also serve a `SHA256SUMS` that lists it. Without one, or when the
+checksum differs, the download is refused. Both come from the same place, so the checksum guards only the
+way here.
 
-The client needs to reach the cluster, with a kubeconfig (`KUBECONFIG` or
-`~/.kube/config`) for the project's `c4-session` ServiceAccount, or in-cluster
-credentials. In v1 that account can touch any Session in its project.
+The GitHub release signs its `SHA256SUMS` too, in `SHA256SUMS.sigstore.json`. With `cosign` on the
+devcontainer's `PATH`, the signature is checked as well, and a wrong one is refused. Without `cosign`, or
+from a place that serves no signature, such as the `/downloads/` of the UI, the build log says that the
+signature was not checked, and the checksum alone decides.

@@ -1,14 +1,27 @@
 # When a node goes away
 
-What stops when a node is drained or lost, and what to set so that less does.
-Read it before you install: the most important choice, where Gitea keeps its
-data, can't be changed later by a setting.
+With the chart's defaults, losing the node that holds Gitea stops the whole factory,
+and on node-local storage it can take your repositories with it. Four settings
+prevent most of that: Gitea and the operator then come back on another node by
+themselves.
 
-With the chart's defaults, losing the wrong node stops the factory. The agents
-are spread over the nodes, but the parts that every run needs are single pods,
+Agents are spread over the nodes, but the parts that every run needs are single pods,
 and Gitea holds the install's data on one volume. The chart's Gitea can't be made
-highly available. With the settings below it comes back on another node by
-itself.
+highly available.
+
+> **Status:** a node drained while an agent works is run with stand-ins for each minor
+> release. Losing Gitea's node isn't on record.
+> [What the levels mean](../reference/status.md)
+
+## What you need
+
+- Two nodes or more.
+- A StorageClass whose volumes can move between nodes: a cloud's block storage,
+  Longhorn or Ceph. `kubectl get storageclass` shows yours. The provisioner
+  `rancher.io/local-path`, the default of Kind and k3s, is node-local and can't.
+- **To choose Gitea's class at the install.** A volume keeps the class it was made
+  with. [Back up and restore](backup.md) onto a new install is the way to change it.
+- Your settings in a file ([Change a setting](../install/upgrade.md#change-a-setting)).
 
 ## What stops, and what to set
 
@@ -26,18 +39,11 @@ itself.
 A [production install](../getting-started/dedicated.md) sets the first two and
 the checkpoints for you, once you name a network StorageClass.
 
-> [!TIP]
-> To see whether a class is node-local, look at its provisioner with
-> `kubectl get storageclass`. `rancher.io/local-path` is node-local.
-
 ## Set it
-
-You need two nodes or more, and a StorageClass whose volumes can move between
-them.
 
 1. At the install, put this in your settings file:
 
-   ```yaml
+   ```yaml {filename="values.yaml"}
    gitea:
      persistence:
        storageClassName: network-block   # a class that can move between nodes
@@ -56,18 +62,17 @@ them.
 
 2. [Install](../getting-started.md#1-install-the-factory) with it. On an
    install that runs, you can still [change](../install/upgrade.md#change-a-setting)
-   everything but Gitea's class. A volume keeps the class it was made with. To
-   move Gitea to another class, [back up and restore](backup.md) onto a new
-   install.
+   everything but Gitea's class.
 
-**See that it worked:**
+## See that it worked
 
 ```bash
 kubectl -n gitea get pvc gitea-data -o custom-columns='CLASS:.spec.storageClassName,STATUS:.status.phase'
 kubectl -n thopus-system get pods -l control-plane=controller-manager -o wide
 ```
 
-The two operators should be on two different nodes.
+The class is yours, and the two operators are on two different nodes. A drill is
+better still: [drain a node](#drain-a-node) while nobody waits for it.
 
 **To undo it,** take the settings out and apply again. Gitea's class stays.
 
@@ -126,9 +131,8 @@ timeout because of CI pods that are done. The factory keeps those for up to two
 hours to read their result. They do no harm, and the node is ready to go once only
 they are left.
 
-If the node holds
-Gitea, the factory pauses until Gitea has started elsewhere: the volume has to
-detach, attach, and Gitea has to start.
+If the node holds Gitea, the factory pauses until Gitea has started elsewhere: the
+volume has to detach, attach, and Gitea has to start.
 
 > [!WARNING]
 > With Gitea on node-local storage, Gitea stays down until you run
@@ -151,7 +155,18 @@ reaches the other is refused. The operator also asks Gitea regularly, so nothing
 is lost and some steps only start later. A sender of alerts that tries again,
 as Alertmanager does, gets through on a later try.
 
-## Next
+## When it doesn't work
 
-- [Back up and restore](backup.md), for the node you can't get back
-- [Monitoring](../monitoring.md)
+| What you see | Why, and what to do |
+| --- | --- |
+| Gitea's pod stays `Pending` | Its volume belongs to the node that is gone. Bring that node back, or [restore a backup](backup.md#restore-onto-a-new-cluster). |
+| Gitea's pod stays `ContainerCreating`, with `Multi-Attach error` in its events | The volume hangs on the old node still. Wait some minutes. If the node is gone for good, delete it: `kubectl delete node NODE`. |
+| An agent's Task says `Interrupted` | Its sandbox went with the node. It goes on by itself. |
+| `helm` refuses `ui.replicas` | Sign-in is on, and then the UI is one pod. |
+
+## Next steps
+
+- [Back up and restore](backup.md), for the node that you can't get back.
+- [A production install](../getting-started/dedicated.md), which sets the first two
+  parts and the checkpoints once you name a network StorageClass.
+- [Monitor the factory](../monitoring.md), to hear of it.

@@ -504,6 +504,7 @@ export function demoStory(now: number): StoryData {
   }
 
   // A Task of the loop's kinds: the same shape as an issue Task, with its kind.
+  // A Triage Task has no reviewer: the CRD refuses one that names one.
   const loopTask = (
     repo: string,
     issue: number,
@@ -513,7 +514,8 @@ export function demoStory(now: number): StoryData {
     status: Task['status'],
   ): Task => {
     const t = issueTask(repo, issue, title, createdMinutesAgo, status)
-    return { ...t, spec: { ...t.spec, ...(kind ? { kind } : {}) } }
+    const { reviewerRef, ...spec } = t.spec
+    return { ...t, spec: { ...spec, ...(kind === 'Triage' ? {} : { reviewerRef }), ...(kind ? { kind } : {}) } }
   }
 
   const back = now + 38 * MIN

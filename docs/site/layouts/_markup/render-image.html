@@ -1,2 +1,2 @@
-<img src="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber "image" true) | safeURL }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
-{{- /* Without the line's end, which would show as a space. */ -}}
+{{- $picture := partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber "image" true) -}}
+{{- partial "picture.html" (merge $picture (dict "alt" .PlainText "caption" .Title "inline" (not .IsBlock))) -}}

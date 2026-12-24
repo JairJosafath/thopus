@@ -1,11 +1,24 @@
 title: Reference
-description: Facts to look up.
+description: Facts to look up. For what is proven and what is not, start with Feature status.
 pages:
-  - generated: values
+  - source: docs/reference/status.md
+    menu: Feature status
+    description: Which features have run for real, which with scripted agents, and which only in tests.
+    type: reference
+  - generated: limits
+  - source: docs/reference/conditions.md
+    menu: Conditions and reasons
+    description: Each reason in the status of an object, what it means and what to do.
+    type: reference
+  - source: docs/reference/labels.md
+    menu: Issue labels
+    description: What each label on an issue starts, and who sets it.
+    type: reference
   - source: docs/templates.md
     menu: Templates
-    description: "What each template gives an app: its tests, checks, logging and sign-in, and what it pairs with."
+    description: What each template gives an app, and which of them go together.
     type: reference
+  - generated: values
   - source: docs/reference/compatibility.md
     menu: Compatibility
     description: The Kubernetes and API versions, and how long each is supported.

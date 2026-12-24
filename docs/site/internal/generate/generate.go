@@ -44,6 +44,15 @@ type Version struct {
 	Name  string // as the version menu has it: next, or v0.33
 	Ref   string // the tag or branch, as in a link to GitHub
 	Files fs.FS  // the repository at that version, from its root
+	// Guides are what the navigation lists, in its order. A version may lack
+	// the file of one.
+	Guides []Guide
+}
+
+// Guide is a guide of the navigation.
+type Guide struct {
+	File    string // from the repository's root
+	Section string // the first part of its section's addresses, such as get-started
 }
 
 // Page is a generated page.

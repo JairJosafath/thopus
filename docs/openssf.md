@@ -21,7 +21,7 @@ because the form asks for them.
 | Criterion | Level | State | Evidence |
 | --- | --- | --- | --- |
 | description_good | MUST | Met | [README.md](../README.md), its opening and *How it works* |
-| interact | MUST | Met | [README.md](../README.md) *Quickstart*, *Documentation*, *Contributing* (the issue forms and SECURITY.md) |
+| interact | MUST | Met | [README.md](../README.md) *Quickstart*, *Documentation*, *Help and contributing* (the issue forms and SECURITY.md) |
 | contribution | MUST | Met | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | contribution_requirements | SHOULD | Met | [CONTRIBUTING.md](../CONTRIBUTING.md): the commit format, tests and lint required, `make check` |
 | floss_license | MUST | Met | [LICENSE](../LICENSE) is the Apache License 2.0 (#47); `hack/check-license-headers.sh` keeps every Go file's header |
@@ -42,7 +42,7 @@ because the form asks for them.
 | repo_track | MUST | Met | Git: who changed what and when, pull requests with `Closes #N` |
 | repo_interim | MUST | Met | every pull request merges to main between releases |
 | repo_distributed | SUGGESTED | Met | Git |
-| version_unique | MUST | Met | tags `vX.Y.Z` ([ROADMAP.md](../ROADMAP.md), *Releases are a train*) |
+| version_unique | MUST | Met | tags `vX.Y.Z` ([docs/dev/releases.md](dev/releases.md)) |
 | version_semver | SUGGESTED | Met | SemVer, `0.y.z` before 1.0 |
 | version_tags | SUGGESTED | Met | each release is a Git tag |
 | release_notes | MUST | Met | each GitHub release has Keep a Changelog notes, drafted by `hack/release-notes.sh` |

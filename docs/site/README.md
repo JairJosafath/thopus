@@ -43,13 +43,16 @@ python3 -m http.server --directory docs-site   # http://localhost:8000/thopus/
      - source: docs/adopt.md      # from the repository's root
        menu: Adopt a repository   # when the title is too long for the menu
        type: how-to               # tutorial, how-to, reference or explanation
+       description: Put a Crew on a repository you have.   # what a reader gets from it
      - group: Connect             # a heading in the menu
        pages:
          - source: docs/github.md
      - generated: values          # pages that a program makes
    ```
 
-3. Look at it in the preview.
+3. Run `go run . index`, which writes [docs/README.md](../README.md), the list
+   of the guides on GitHub, from `nav/`. A test fails until you do.
+4. Look at it in the preview.
 
 Sections with the same `tab` share one, and the menu beside a page has that
 tab's pages alone. A tab adds nothing to an address, so a section can change
@@ -57,8 +60,8 @@ tabs after a release.
 
 The address is the section and the file's name: `/guides/adopt/`. A group adds
 nothing to it. `slug` sets the last part, `url` the whole address, and a
-section can have a `slug` too. `description` replaces the first paragraph where
-the site lists the page. An address is a promise: once a release has published
+section can have a `slug` too. The site shows `description` wherever it lists
+the page. An address is a promise: once a release has published
 it, keep it.
 
 A release raises the line `VERSION=X.Y.Z` in docs/getting-started.md and in the
@@ -68,6 +71,22 @@ don't write a release number: look it up, as docs/install/upgrade.md does.
 A guide under `docs/` that no file lists fails the check, so none is
 forgotten. One that isn't for readers of the site goes under `unlisted` in
 `site.yaml`.
+
+## The shape of a page
+
+[The writing style](../dev/writing.md) says what each type of page has. The
+check of your checkout ([internal/shape](internal/shape/shape.go)) fails, with
+the file, the line and what to do, on:
+
+- a guide without a `description` in `nav/`;
+- two pages with the same title in the menu, on any tab;
+- a tutorial or a how-to without a heading `## What you need`;
+- a tutorial, a how-to or an explanation whose last `##` heading isn't
+  `## Next steps`;
+- a link to `docs/plans/`.
+
+The last three don't hold for the pages of *Contribute*, and none for a
+released version.
 
 ## Links, pictures and diagrams
 
@@ -90,8 +109,22 @@ page's menu title on the site. A link with a query, such as
 `x.md?plain=1#L3`, always leads to GitHub.
 
 A picture is an image of the repository, best an SVG, with an alt text that
-says what it shows. A diagram is a `mermaid` block with an
-`accTitle`, its alt text:
+says what it shows. The title is its caption, in plain text:
+
+```md
+![The card of a spec, with a summary and two buttons](images/spec.webp "Read the summary first. Demo data.")
+```
+
+- A click opens the picture at full size.
+- For the dark theme, put a second file beside it, `images/spec-dark.webp`. The
+  site finds it by its name; the Markdown names the first alone. An SVG without
+  one gets its light and dark swapped.
+- Give a picture a paragraph of its own. One in a line of text or in a link has
+  no caption.
+
+The first page has its picture, with a `caption`, in `landing.yaml`.
+
+A diagram is a `mermaid` block with an `accTitle`, its alt text:
 
 ```mermaid
 flowchart LR
@@ -186,11 +219,12 @@ Register it in `main.go` and place it in the navigation with
 link to `dist/chart/values.yaml` then leads to the values' page on the site,
 and to the file on GitHub.
 
-The reference has two, and one kind of page that is committed:
+The reference has three, and one kind of page that is committed:
 
 | Page | Made from | By |
 | --- | --- | --- |
-| Custom resources | `config/crd/bases`, with an example from `config/samples` | [internal/crds](internal/crds/crds.go), at each build |
+| Custom resources | `config/crd/bases`, with an example from `config/samples` and the guides that have a manifest of the kind | [internal/crds](internal/crds/crds.go), at each build |
+| Limits and defaults | the numbers in `config/crd/bases`; a list's CEL rule counts when it allows less than `maxItems` | [internal/crds](internal/crds/limits.go), at each build |
 | Helm chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
 | Commands | what each command prints for `-h` | [internal/commands](internal/commands/commands.go), when you run `go run . commands` |
 
@@ -218,10 +252,10 @@ npm test
 ```
 
 It builds the site, then checks in a browser what the build can't: the version
-menu, the notice, search within one version, copying a page, phones, and
-accessibility with axe in light and dark. `SITE=DIR npm test` tests a site that
-is already built, and `CHROMIUM=PATH` uses a browser you have. It needs the
-clone's tags.
+menu, the notice, search within one version, copying a page, captions and dark
+pictures, phones, and accessibility with axe in light and dark. `SITE=DIR npm
+test` tests a site that is already built, and `CHROMIUM=PATH` uses a browser
+you have. It needs the clone's tags.
 
 ## Update what is vendored
 

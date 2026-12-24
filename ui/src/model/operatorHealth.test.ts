@@ -37,7 +37,7 @@ function demo(): HealthInput {
   }
 }
 
-/** A factory with nothing wrong: every service ready, no stall, no deploy, nothing running. */
+/** A factory with nothing wrong: every service ready, no stall, no deploy, nothing running, one agent slot. */
 function healthy(): HealthInput {
   const h = demoHealth(NOW)
   const health: FactoryHealth = {
@@ -49,6 +49,7 @@ function healthy(): HealthInput {
       pods: c.pods.map((p) => ({ ...p, restartedRecently: false })),
     })),
     history: (h.history ?? []).map((s) => ({ ...s, apiMs: 40, apiFailed: false })),
+    agents: { maxSandboxes: 1, sandboxes: [] },
   }
   return { health, healthLoaded: true, tasks: [], tasksLoaded: true, units: [], crews: [], now: NOW }
 }

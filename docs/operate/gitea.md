@@ -1,21 +1,37 @@
-# Give Gitea an address outside the cluster
+# Configure the built-in Gitea
 
-Straight after an install, only the cluster's own pods know Gitea's name. You
-reach it over a port-forward, and the nodes can't pull the images it holds.
-This page gives it an address that people, nodes and deploys can use. It also
-covers its admin password and its runners' token.
+The chart brings a Gitea of its own, and straight after an install only pods in the
+cluster know its name, `gitea.gitea.svc.cluster.local:3000`. You reach it over a
+port-forward, and the nodes can't pull the images it holds. This page gives it an
+address that people, nodes and deploys can use, and replaces its admin password and
+its runners' token.
 
-If your Git host is GitHub, or a Gitea of your own, you don't need this page.
+If your Git host is GitHub, GitLab or a Gitea of your own, you don't need this page.
 
-## Before you start
+| You want to | Go to |
+| --- | --- |
+| open Gitea once, from your own machine | [Open it over a port-forward](#open-it-over-a-port-forward) |
+| give it a host name | [Set the address](#set-the-address) |
+| sign in as its admin, or replace the password | [The admin password](#the-admin-password) |
+| replace the token of the CI runners | [The runners' token](#the-runners-token) |
 
-You need:
+## Open it over a port-forward
 
-- an Ingress controller, a host name for Gitea such as `git.example.com`, and a
-  certificate for it;
-- an address that the cluster's pods can reach too, not only people outside. See
-  the warning;
-- your settings in a file ([Change a setting](../install/upgrade.md#change-a-setting)).
+Leave this running, and open <http://localhost:3000>:
+
+```bash
+kubectl -n gitea port-forward svc/gitea 3000
+```
+
+## What you need
+
+For an address:
+
+- An Ingress controller, a host name for Gitea such as `git.example.com`, and a
+  certificate for it.
+- An address that the cluster's pods can reach too, not only people outside. See
+  the warning.
+- Your settings in a file ([Change a setting](../install/upgrade.md#change-a-setting)).
 
 > [!WARNING]
 > **The address has to be public for CI in the cluster to work.** Gitea hands
@@ -33,7 +49,7 @@ You need:
 
 1. Add this to your settings file:
 
-   ```yaml
+   ```yaml {filename="values.yaml"}
    gitea:
      externalURL: https://git.example.com
      ingress:
@@ -97,7 +113,7 @@ An address without TLS needs `imageRegistryInsecure: true`, and each node's
 container runtime has to be told to pull from it without TLS. For containerd,
 `hack/kind.sh registry-hosts` in the repository shows how.
 
-[Releases and deploys](../getting-started/deploys.md) has the rest.
+[Deploy an app](../getting-started/deploys.md) has the rest.
 
 ## The admin password
 
@@ -146,7 +162,20 @@ replace it:
 **See that it worked.** The runners' pods run, and the runners page in Gitea lists
 them as idle.
 
-## Next
+## When it doesn't work
 
-- [Sign in to Gitea with your own accounts](access.md#sign-in-to-gitea-with-the-same-account)
-- [Back up and restore](backup.md)
+| What you see | Why, and what to do |
+| --- | --- |
+| CI jobs can't fetch the repository | The address isn't public, or its DNS name doesn't point at your Ingress controller yet. |
+| Pushing an image ends with `413` | Your controller limits the size of a request. Lift that, as in [step 1](#set-the-address). |
+| An app's pod can't pull its image | The DeployTarget has no `imageRegistry`, or the node doesn't trust the address ([above](#deploy-to-this-cluster-from-giteas-registry)). |
+| The old admin password still works after you deleted the Secret | Gitea hasn't restarted yet. The second command does that. |
+| The runners' page lists nobody | The runners still have the old token. Restart them, as in step 3 above. |
+
+## Next steps
+
+- [Sign in to Gitea with your own accounts](access.md#sign-in-to-gitea-with-the-same-account),
+  which needs the address.
+- [Release to a server or a cluster](../getting-started/deploys.md): what the registry's
+  address is for.
+- [Back up and restore](backup.md): this Gitea holds your only copy of the code.

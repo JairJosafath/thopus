@@ -1,81 +1,70 @@
 # What is thopus
 
-thopus is a software factory that runs on your own Kubernetes cluster. You say
-what your software must do. thopus makes the repositories, and AI agents build
-the software in them, one issue at a time. You choose which decisions wait for
-a person.
+You file an issue, *Total an order*: `orders-cli total` must read an order from
+standard input and print its total with two decimals. The issue lists five things
+that are true when it is done. The first is that `printf "2 4.50\n1 10\n" |
+orders-cli total` prints `19.00`.
 
-A **software factory** is the path from a wish to running software, as a system
-that does the routine steps itself: sort the wish, write the change, test it,
-review it, merge it, release it, and turn what breaks into the next wish.
+thopus gives the issue to an AI agent. The agent writes 232 lines in 5 files on a
+branch of its own and opens a pull request. CI runs the repository's checks. A
+second agent, on another model, judges each of the five points and approves. Then
+thopus merges, about a minute after the pull request was opened. The reviewer had
+three remarks, such as amounts that are not exact to the cent. They are issues
+now, and wait until you take them up.
 
-## An example
+![The merged pull request on Gitea](../images/real-pull-request.webp "The first agent answers each of the five points and names the test for it. c4admin is the account that thopus merges with. A real run, thopus 0.3.0.")
 
-These pages follow one example, the webshop: an online shop with a page in the
-browser, a service for the catalog, a service for the orders and a program that
-confirms payments.
+That is a real run, on thopus 0.3.0. [How a change gets built](change.md) follows
+it step by step.
 
-1. **You describe it.** You write down that the shop exists and that it has
-   four parts. Or you write the idea in a few sentences, and an agent proposes
-   the parts.
-2. **thopus makes the repositories.** Each part gets code that starts, tests,
-   checks that run on every change, and instructions for the agents.
-3. **Someone files an issue:** *Customers can get a receipt for an order*, with
-   a list of what must be true when it is done.
-4. **Agents work it.** One writes the change on a branch. The repository's
-   checks run. Another agent reviews the change, and sends it back when
-   something is wrong.
-5. **thopus merges it,** once the checks and the reviewer pass. If you asked to
-   approve such changes yourself, it waits for you.
-6. **It ships.** An app planned from an idea is released once a day by default; for
-   a Crew that you write yourself, you turn releases on. The change goes out with the next
-   release, to the places you named. A deploy that fails there becomes a new
-   issue.
+**thopus is a software factory that runs on your own Kubernetes cluster:** you
+say what your software must do, it makes the repositories, and AI agents build
+the software in them, one issue at a time. You choose which decisions wait for a
+person.
 
-```mermaid
-flowchart TD
-  accTitle: The loop. You describe the software, thopus makes the repositories, issues become changes, changes become releases, and what breaks becomes a new issue.
-  describe["You describe the software"] --> make["thopus makes the repositories, once"]
-  make --> issue["Someone files an issue"]
-  issue --> change["An agent writes the change"]
-  change --> check["Checks run, an agent reviews"]
-  check -->|"not good yet"| change
-  check -->|"good, and you agree if you asked to"| merge["thopus merges it"]
-  merge --> ship["Release and deploy"]
-  ship -->|"something broke"| issue
-```
+## From an idea to a release
+
+The pages of these docs share one example, a webshop: a page in the browser,
+services for the catalog and the orders, and tools such as `orders-cli`.
+
+1. **You describe it,** as an idea in a few sentences or part by part. An idea
+   goes to an agent that plans the parts.
+2. **thopus makes the repositories.** Each part starts from templates: code that
+   runs, tests, checks that run on every change, and instructions for the
+   agents. By default the parts share a repository, each in its own folder.
+3. **Issues become merged changes,** as above. A person writes them, or the
+   planner does, or thopus files one when an alert fires.
+4. **Changes ship.** An app planned from an idea is released once a day by
+   default. For a part you describe yourself, you [turn releases
+   on](releases.md). A deploy that fails becomes a new issue.
 
 ## What it is made of
 
-- **The model.** Your software, written down as objects in the cluster, the way
-  Kubernetes keeps everything else. A part of the software is called a *Unit*,
-  and what the Units are for is a *Problem*. [The model](model.md) explains
-  both.
-- **The operator.** The program that reads the model and acts: it makes the
-  repositories, starts the agents, merges and releases.
-- **Agents.** Claude Code by default. Each run works in a sandbox, a pod of its
-  own that has no access to the cluster's API. A group of agents that works on
-  one Unit is a [Crew](crews.md).
-- **A Git host.** It holds the repositories, the issues, the pull requests and
-  the checks. It is the Gitea that thopus installs, or one of yours: Gitea,
-  [GitHub](../github.md) or [GitLab](../guides/gitlab.md) ([how far it
-  is](#how-far-it-is) says what is proven).
-- **[The UI](../guides/ui.md).** A web page that shows the model, the work and
-  what waits for you. In it you can describe an app, ask for a change and pause
-  the work. Every other change is off until you [turn its actions
-  on](../guides/ui.md#turn-on-more-actions).
+| Part | What it is |
+| --- | --- |
+| [The model](model.md) | Your software, written down as objects in the cluster. An app or service is a **Unit**, and what the Units are for is a **Problem** |
+| The operator | thopus's own program. It reads the model, makes the repositories, starts the agents, merges and releases |
+| [A Crew](crews.md) | The agents that work on one Unit: at least one that writes and one that reviews. They run Claude Code by default |
+| [The fence](fence.md) | The limits around each agent. It runs in a pod of its own, writes to one repository and can't merge |
+| [A Git host](../guides/git-hosts.md) | Where the repositories, issues, pull requests and checks are: the Gitea that thopus installs, or yours |
+| [The UI](../guides/ui.md) | A web page that shows the work and what waits for you |
 
-`kubectl`, a GitOps tool, the UI and a planner agent all write the same
-objects. None of them has rules of its own, so it makes no difference which one
-you use.
+`kubectl`, a GitOps tool, the UI and the planner all write the same objects. None
+of them has rules of its own, so use whichever you like. As installed, the UI can
+create an app, ask for a change and pause the work, until you [turn its other
+actions on](../guides/ui.md#turn-on-more-actions).
 
-## What an agent may do
+## What stays with you
 
-The agents are not trusted to behave. The cluster and the Git host limit what a
-sandbox can reach and which branches it can write, and only the operator
-merges. These limits are called [the fence](fence.md). That page also says
-where they end, which you should read before you give agents a repository that
-matters.
+- **Saying what done means.** Agents build what the issue says, and the
+  reviewer judges by it: [write one agents do well
+  on](../guides/write-issues.md).
+- **Deciding what needs a person.** By default no person approves a merge: the
+  checks and the reviewer decide. [Approval
+  rules](../getting-started/approvals.md) change that, for all changes or for
+  some paths.
+- **Limiting the money.** The model costs you per use, and no limit is set until
+  you give a Crew a [`taskBudgetUSD`](crews.md#what-stops-a-crew).
 
 ## Who it is for
 
@@ -93,12 +82,11 @@ thopus fits when:
 ## What it is not
 
 - **Not a hosted service.** You install it, run it and pay for the cluster and
-  the model. There is no thopus account.
+  the model. There is no thopus account. [How it compares](../comparison.md)
+  has the hosted alternatives.
 - **Not a coding assistant.** It does not sit in your editor. You give it
   issues. You can also work in its repositories yourself, by pull request; only
   the operator merges.
-- **Not without Kubernetes.** To try it, one command starts a small cluster on
-  your own machine: the [quickstart](../getting-started/quickstart.md).
 - **Not a place to run your apps, nor a monitor for them.** It hands a release
   to the tool that owns the place, such as Argo CD or CloudFormation. It
   watches how that deploy went, and it listens to [the alerts your own tools
@@ -106,25 +94,18 @@ thopus fits when:
 - **Not for a cluster that runs production,** and not safe to share with
   strangers. One installation is for people who trust each other: [one install
   is one trust domain](fence.md#one-install-is-one-trust-domain).
-- **Not a guarantee that the code is right.** What an agent writes merges, by
-  default, after the repository's checks and another agent's review. How much
-  that is worth depends on the tests and on how clearly the issue says what
-  done means.
+- **Not a guarantee that the code is right.** What an agent writes merges after
+  the repository's checks and another agent's review. How much that is worth
+  depends on the tests and on the issue.
+- **Not finished.** thopus has not reached version 1.0, and some of its
+  connections, GitHub among them, are tested only against stand-ins for the real
+  service. [Feature status](../reference/status.md) says what is proven, and how.
 
-## How far it is
+## Next steps
 
-thopus has not reached version 1.0. The whole loop runs on Gitea, and each
-minor release is tested by running it on a cluster, with a stand-in for the AI
-model. Its support for GitHub, GitLab, Slack, Linear, Jira and OpenAI's Codex
-is built, and tested against stand-ins for those services. Nobody has recorded
-a full run against the real ones yet.
-
-## Next
-
-- [Quickstart](../getting-started/quickstart.md): see it run on your machine,
-  with no token. Or [let your own AI agent set it
-  up](../getting-started/ai-agent.md).
-- [The model](model.md): the words for your software, and who owns what.
-- [How thopus compares](../comparison.md) with a hosted factory.
-- [Glossary](glossary.md): every word of ours in a sentence or two.
-- [Questions people ask](../help/faq.md).
+- [Quickstart](../getting-started/quickstart.md): watch the loop run on your own
+  machine, with no account and no key.
+- [How a change gets built](change.md): the real run above, from the issue to the
+  merge.
+- [Risks of agents that merge code](risks.md): read this before you give agents a
+  repository that matters.

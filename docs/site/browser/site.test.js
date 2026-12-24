@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const types = {
   '.css': 'text/css', '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.md': 'text/markdown',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
 const desktop = { viewport: { width: 1280, height: 900 } };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -183,7 +183,7 @@ test('search puts the page a reader wants first', async (t) => {
   const page = await open(t, 'next/');
   const wrong = [];
   for (const [query, want] of Object.entries({
-    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'get-started/first-problem/',
+    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'concepts/model/',
     'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/models/', template: 'guides/template-authoring/',
     backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
     requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/faq/', 'helm values': 'reference/values/',
@@ -231,6 +231,36 @@ test('diagrams are drawn, in light and dark', async (t) => {
   for (const colorScheme of ['light', 'dark']) {
     const page = await open(t, `next/${drawn}`, { ...desktop, colorScheme });
     await page.locator('.mermaid svg').first().waitFor();
+  }
+});
+
+// withPicture is the first page of next whose picture has what a pattern finds.
+const withPicture = (what) => pagesOf('next').find((p) => what.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
+
+test('a picture has its caption, and opens at full size', async (t) => {
+  const address = withPicture(/<figcaption>/);
+  if (address === undefined) return t.skip('no page of next has a picture with a caption');
+  const page = await open(t, `next/${address}`);
+  const picture = page.locator('.picture', { has: page.locator('figcaption') }).first();
+  assert.ok(await picture.locator('figcaption').isVisible());
+  const src = await picture.locator('img:visible').evaluate((img) => img.src);
+  await picture.locator('a:visible').click();
+  await page.waitForURL(src);
+});
+
+test('the dark theme shows the dark picture, and loads no other', async (t) => {
+  const address = withPicture(/class=only-dark/);
+  if (address === undefined) return t.skip('no picture of next has one for the dark theme beside it');
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await open(t, `next/${address}`, { ...desktop, colorScheme });
+    const picture = page.locator('.picture', { has: page.locator('.only-dark') }).first();
+    await picture.scrollIntoViewIfNeeded();
+    const shown = picture.locator('img:visible');
+    assert.equal(await shown.count(), 1);
+    assert.equal(await shown.getAttribute('class'), `only-${colorScheme}`);
+    await shown.evaluate((img) => img.decode());
+    const other = await picture.locator('img:not(:visible)').evaluate((img) => img.src);
+    assert.ok(!page.requests.includes(other), `${other} is loaded too`);
   }
 });
 

@@ -17,7 +17,8 @@ markup:
   goldmark:
     # Quotes and dashes stay as written, and heading ids are GitHub's.
     extensions: {typographer: {disable: true}}
-    parser: {autoHeadingIDType: github, attribute: {title: true}}
+    # A picture alone in its paragraph is a <figure>, which no <p> can hold.
+    parser: {autoHeadingIDType: github, attribute: {title: true}, wrapStandAloneImageWithinParagraph: false}
     renderer: {unsafe: false}
   highlight: {noClasses: false}
 # internal/markdown reports raw HTML by its line; Hugo knows only the file.
@@ -32,7 +33,6 @@ params:
   page: {width: wide, contextMenu: {enable: true}}
   navbar: {width: wide}
   toc: {displayTags: false}
-  editURL: {enable: true}
   # Both scripts are committed: the theme's default fetches the newest from a
   # CDN during the build.
   mermaid: {js: js/mermaid.min.js}

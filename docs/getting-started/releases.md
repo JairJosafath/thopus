@@ -1,138 +1,144 @@
 # Release an app
 
-A Problem's app is released when its plan says so. The planner names the Units
-that ship, and the Crew of each then prepares and tags the releases, once a day
-unless you choose [another rhythm](#how-often-it-releases). CI puts the finished
-files on the release in Gitea, and on GitHub too if you want. You never edit the
-Crew for this.
+A release is a version of your app that somebody can download or run. For an app
+planned from an idea, thopus makes them by itself once the plan says that the app
+ships. This page turns that on, publishes the releases on GitHub if you want, and
+chooses how often they go out.
 
-You need a Problem that is `Planned` ([Your first Problem](problems.md)). The
-commands name the Problem `cel-lens`, its Unit `linter` and its project
-`cel-lens`; put yours in their place.
+> **Status:** publishing to GitHub is tested against a fake GitHub, not yet against a real organization.
+> [What the levels mean](../reference/status.md)
+
+## What you need
+
+- **An app planned from an idea,** whose Problem (the object that holds the idea)
+  has the phase `Planned`: [Build your first app](problems.md).
+- **For GitHub:** a repository there with a first commit.
+
+The commands use the Problem `webshop` in the project `webshop`, and its Unit
+`orders-api`, one of the apps it was split into. Put your names in their place.
+
+If you wrote the Crew yourself, set `tagReleases: true` on it instead. [Deploy an
+app](deploys.md#what-you-need) has the command.
 
 ## Turn releases on
 
-1. **Ask for it.** If the Problem's choices don't say a Unit ships
-   releases, add a prompt, such as "Release the CLI.". The next round turns
-   releases on and files at least one issue for it: a release with no merged
-   work is never made.
-2. **Say where they go**, for releases on GitHub as well. Make the token as in
-   step 1 of [Ship each release to its
-   targets](deploys.md#ship-each-release-to-its-targets). Then store it in the
-   Problem's namespace, under the name used below:
+Ask for it, like any other change. On the app's page, under *Ask for a change*,
+write "Release the orders API." The next planning round turns releases on for that
+app and files at least one issue, because a version with nothing new in it is
+never made.
+
+You make no milestones and edit no Crew, the app's team of agents. The Crew
+prepares each version, with a changelog, and tags it. CI then puts the files on
+the release in the project's own Git host.
+
+### Publish them on GitHub too
+
+1. **Make a token** for the one repository, as in step 1 of [Ship each release to
+   its targets](deploys.md#ship-each-release-to-its-targets), and store it:
 
    ```bash
    read -rsp 'GitHub token: ' GH_TOKEN; echo
-   kubectl -n cel-lens create secret generic cel-lens-github --from-literal=token="$GH_TOKEN"
+   kubectl -n webshop create secret generic orders-api-github --from-literal=token="$GH_TOKEN"
    unset GH_TOKEN
    ```
 
-   Then name the Unit in the Problem's
-   [`spec.releases`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releases):
-
-   ```yaml
-   spec:
-     releases:
-     - unit: linter                         # the Unit, as the plan names it
-       github:
-         repository: your-name/cel-lens     # owner/name on github.com
-         tokenSecretRef: {name: cel-lens-github}
-       tagPrefix: ""                        # optional, as on a Crew
-       latest: true                         # optional, as on a Crew
-       source: {path: linter}               # optional, as on a Crew; entries of one repository need folders apart
-   ```
-
-   With `source`, the app's source goes out too. Source goes out only with a
-   license and a README at its root, and with no secret in it. Set
-   `spec.license` (such as `MIT`) on the Project or the Unit before the Unit is
-   scaffolded; for one that is scaffolded already, commit a `LICENSE` file to
-   its repository.
-
-   This sets the repository and the Secret with a command:
+2. **Name the app** in the Problem's
+   [`spec.releases`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releases),
+   with your repository in place of `your-name/orders-api`:
 
    ```bash
-   kubectl -n cel-lens patch problem cel-lens --type merge -p \
-     '{"spec":{"releases":[{"unit":"linter","github":{"repository":"your-name/cel-lens","tokenSecretRef":{"name":"cel-lens-github"}}}]}}'
+   kubectl -n webshop patch problem webshop --type merge -p \
+     '{"spec":{"releases":[{"unit":"orders-api","github":{"repository":"your-name/orders-api","tokenSecretRef":{"name":"orders-api-github"}}}]}}'
    ```
 
-   An entry turns releases on for its Unit by itself, and sets the
-   `publishReleases` of the Crew the Problem made for it at once, without
-   waiting for a round; the next round's planner sees it too and names the Unit
-   if the plan hasn't made it yet. Up to 10 entries, one per Unit. With [the
-   UI's actions](../guides/ui.md#turn-on-more-actions) on, *Settings* on the
-   app's page sets them too, under *Releases published to GitHub*. The Secret is
-   always yours to make.
+An entry turns releases on by itself, without a planning round. This command
+replaces the whole list, so write every entry you want in it: one for each app, ten
+at most. An entry also takes these:
+
+| Field | What it does |
+| --- | --- |
+| `tagPrefix` | Goes before the version in the tag. `api-` gives `api-v0.1.0`, for a repository that several apps share. |
+| `latest` | `false` keeps the app's releases from becoming the repository's *Latest*. |
+| `source.path` | Publishes the app's source as well, into this folder. `.` is the whole repository. It needs [a license, a README and no secrets](deploys.md#publish-a-service-on-github). |
+| `requests` | [Takes requests](requests.md) from the repository's issues. |
+
+With [the UI's actions](../guides/ui.md#turn-on-more-actions) on, *Settings* on the
+app's page has the same, under *Releases published to GitHub*.
+
+To run the app somewhere, instead of offering files to download, [name a
+target](deploys.md) on the Unit.
+
+## Choose how often
+
+Versions go out once a day at 18:00 UTC, with what is merged by then. What is
+still open moves to the next version. Set another rhythm in the Problem's
+[`spec.releaseCadence`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releasecadence):
+
+```bash
+kubectl -n webshop patch problem webshop --type merge \
+  -p '{"spec":{"releaseCadence":{"every":"Week","weekday":"Monday","at":"09:00","timeZone":"Europe/Amsterdam"}}}'
+```
+
+| Field | Values | When you leave it out |
+| --- | --- | --- |
+| `every` | `Release` (each version as soon as its work is done), `Day` or `Week` | `Day` |
+| `at` | A time, `HH:MM` on a 24-hour clock | `18:00` |
+| `timeZone` | An IANA name, such as `Europe/Amsterdam` | `UTC` |
+| `weekday` | A day, with `every: Week` only | `Friday` |
+
+The Problem sets this on every Crew it made. The first version is `v0.1.0`. A
+release of fixes alone gets the next patch version, `v0.1.1`; anything else the next
+minor one, `v0.2.0`.
+
+**Something can't wait?** Ask for it in those words, such as "ship the login fix
+today", or put the label `release/now` on its issue. Once the issue is merged, its
+version goes out at once, with whatever else is merged.
+
+## See that it worked
+
+```bash
+kubectl -n webshop get problem webshop -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
+```
+
+```console
+orders-api: Release v0.2.0 could not be published to webshop-co/orders-api; the Crew says why and tries again.
+storefront: Releases are off: ask for them in a prompt, or name this app in spec.releases.
+catalog-api: The app has no Crew yet, so nothing releases it.
+```
+
+This is demo data, with three apps in three states. `status.apps` also links each
+app's latest release, and says in `nextRelease` what the next one holds and when it
+goes out. `kubectl get problem` shows the latest versions in the column `RELEASES`.
+
+![A table of releases and targets. orders-api v0.2.0: CI succeeded, publishing failed, staging is Degraded with a link to bug 19, prod waits for approval and still runs v0.1.0](../guides/images/crop-releases.webp "The web UI has a table of every version and how far it got. Demo data.")
 
 ## Turn releases off
 
-Releases only turn on by themselves: a later plan that leaves a Unit out, or an
-entry removed from `spec.releases`, changes nothing on its Crew, and what is on
-GitHub stays. To stop releasing, edit the Crew. A Crew the Problem didn't make,
-such as one you made for a Unit of your own, is never changed: its releases are
-yours.
-
-## See how they go
-
-The Problem shows each app's releases in `status.apps`: whether they are on,
-where they are published, the latest tag with links to its Gitea and GitHub
-releases, and a sentence on how they go, such as how to turn them on.
-`kubectl get problem` prints the latest tags:
+Nothing turns releases off by itself, not even a later plan that leaves the app
+out. An entry in `spec.releases` keeps them on, so take that out first. If it is the
+first one:
 
 ```bash
-kubectl -n cel-lens get problem cel-lens
-kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
+kubectl -n webshop patch problem webshop --type json -p '[{"op":"remove","path":"/spec/releases/0"}]'
+kubectl -n webshop patch crew orders-api --type merge \
+  -p '{"spec":{"tagReleases":false,"prepareReleases":false,"publishReleases":null}}'
 ```
 
-When a release run or a publish failed, the Crew named after the Unit says why.
-[Publish releases to GitHub](deploys.md#publish-releases-to-github) lists the
-reasons.
+What is on GitHub stays.
 
-## How often it releases
+## When it doesn't work
 
-By default a release goes out once a day, at 18:00 UTC. That is the **cut**:
-the Crew ships what is merged by then and moves the rest to the next release. A
-day of fixes alone goes out as the next patch (`v0.14.1` after `v0.14.0`).
-Agents keep starting and merging Tasks all day; only while the cut release's
-prepare issue runs does a Task ready to merge wait (`WaitingForRelease`), so
-the changelog holds all the tag carries.
+| What you see | What to do |
+| --- | --- |
+| `could not be published` | The Crew of the same name says why, in its condition `Published`. [Every reason and its repair](../guides/publish-releases.md#when-it-doesnt-work). |
+| `was tagged, but its CI run failed` | Open the run of the tag on the Git host. |
+| The Crew's `Ready` is `False`, `InvalidTimeZone` | The operator doesn't know the name in `timeZone`. Correct it on the Problem. |
+| A Task is approved and not merged, reason `WaitingForRelease` | Nothing. A version is being prepared, and the Task merges once that is tagged, so that the changelog is complete. |
+| The Crew's `Released` is `False`, `PrepareWaitsForTasks` | Nothing. The Crew lets the Tasks at work end before it writes the changelog. |
 
-Choose your own in the Problem's
-[`spec.releaseCadence`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releasecadence).
-The Problem sets it on the Crews it made:
+## Next steps
 
-```yaml
-spec:
-  releaseCadence:
-    every: Day                 # Day, Week, or Release: each release as soon as it is done
-    at: "09:00"                # HH:MM, 24-hour; default 18:00
-    timeZone: Europe/Amsterdam # an IANA name; default UTC
-    # weekday: Monday          # only with every: Week; default Friday
-```
-
-A time zone the operator can't load stops the Crews (`Ready=False`,
-`InvalidTimeZone`).
-
-### Something that can't wait
-
-A fix of a crash that users hit can ship at once: ask for it in a prompt ("ship
-the login fix today") and the planner marks it, or add the `release/now` label
-to the issue in Gitea yourself; once merged, its release goes out with the
-day's work so far. `status.apps[].nextRelease` says what the next release holds
-and when it goes out.
-
-### A release for each round
-
-With `every: Release`, each round of the planner makes a release of its own, as
-soon as its work is done: fixes go in the next patch version, other work in the
-next minor (`v0.1.0`, then `v0.2.0`). Once the round's issues are merged, the
-Crew prepares the release (the version files and a changelog) and tags it.
-
-The Crew first waits for the Tasks at work to end, so that the changelog lists
-all that the tag carries. Until then its condition `Released` is `False`, reason
-`PrepareWaitsForTasks`. It starts no new issue meanwhile, except an urgent one
-or a Standard change that a blocked Task waits for.
-
-## What next
-
-- [Releases and deploys](deploys.md): ship each release to a cluster or to AWS.
-- [Take requests from GitHub issues](requests.md)
+- [Deploy an app](deploys.md): send each version to staging and production.
+- [Take requests from your users](requests.md): let them ask for the next one.
+- [Releases and deploys](../concepts/releases.md): what happens between a merge and
+  a release.

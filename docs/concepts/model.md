@@ -1,20 +1,39 @@
 # The model: Projects, Problems and Units
 
-The model is your software, written down as Kubernetes objects. thopus reads it
-and makes the world match: it creates the repositories the model names, and
-reports on each object how that went. This page explains the three objects you
-start with, and the catalog they choose from.
+Someone wants a web shop, writes this and applies it:
+
+```yaml {filename="webshop.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata:
+  name: webshop
+  namespace: webshop
+spec:
+  idea: >-
+    An online shop for home goods. Customers browse and search the products,
+    fill a cart and pay by card. An order counts as placed once the payment
+    provider says so.
+```
+
+An agent, the **planner**, reads those sentences and proposes the applications
+the shop needs, and the first issues for each. thopus checks the plan, makes the
+repositories and puts agents to work. What it knows about your software stays in
+objects like this one, which you read with `kubectl` or in the UI. This page
+explains the three you start with, and the catalog they choose from.
 
 ## Three words
 
-- A **Project** is one product or team. It has a Kubernetes namespace to
-  itself, and it is named after that namespace. It keeps things in order; it is
-  [not a wall](fence.md#one-install-is-one-trust-domain) between teams.
-- A **Problem** says what you want solved.
-- A **Unit** is one application that helps solve it: something you build, run
-  and release by itself, such as a service or a command-line program.
+- A [**Project**](../../config/crd/bases/factory.thopus.io_projects.yaml) is one
+  product or team. It has a Kubernetes namespace to itself, and the namespace's
+  name. It keeps things in order; it is [not a
+  wall](fence.md#one-install-is-one-trust-domain) between teams.
+- A [**Problem**](../../config/crd/bases/factory.thopus.io_problems.yaml) says
+  what you want solved.
+- A [**Unit**](../../config/crd/bases/factory.thopus.io_units.yaml) is one
+  application that helps solve it: something you build, run and release by
+  itself, such as a service or a command-line program.
 
-The webshop is one Project, `webshop`. Its Problem `webshop-core` has four
+The sample webshop is one Project, `webshop`. Its Problem `webshop-core` has four
 Units:
 
 ```mermaid
@@ -31,30 +50,29 @@ flowchart TD
 
 ## A Problem: written by hand, or planned
 
-You can write a Problem in two ways. You choose when you create it, and it
-stays that way.
+You choose one of two ways when you create a Problem, and it stays that way.
 
-**By hand.** You write the Problem and its Units yourself. The Problem only
-groups them. A Unit then gets its repository, and no agent works on it until
-you also write a Crew, the group of agents that builds it. `webshop-core` is
-one of these.
+**From an idea**, as above. The text in `spec.idea` never changes. Later you add
+a **prompt**, such as *Show the delivery cost before checkout*, and the planner
+plans again. Each time is called a **round**. A round never rewrites a Unit's
+code: it adds Units and files issues. It can also propose to split, merge or
+move Units, and by default it waits for your yes before it does.
 
-**From an idea.** You write a few plain sentences in `spec.idea`. An agent, the
-**planner**, reads them and proposes the Units, and the first issues for each.
-The operator checks the plan before it creates anything, and gives each new
-Unit a [Crew](crews.md) to build it. Later you add a **prompt**, such as *Show
-the delivery cost before checkout*, and the planner plans again. Each time is
-called a **round**.
+The operator, thopus' own program in the cluster, checks each plan before it
+creates anything. A plan may touch only this Problem's Units, may choose only
+from the catalog, and only what fits a Unit's type. If it breaks a rule, the
+planner gets the reasons and tries again. Each new Unit gets a
+[Crew](crews.md), the group of agents that builds it.
 
-A round never rewrites a Unit's code. It adds Units and files issues. It can
-also propose to split, merge or move Units, and by default it waits for your
-yes before it does.
+**By hand.** You leave `idea` out and write the Units yourself; the Problem only
+groups them. A Unit then gets its repository, and no agent works on it until you
+also write a Crew. `webshop-core` is one of these.
 
 ## A Unit
 
 This is the webshop's order service, a little shortened:
 
-```yaml
+```yaml {filename="orders-api.yaml"}
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
@@ -79,7 +97,7 @@ spec:
 
 **Its type** is one of nine shapes: `static-site`, `service`, `job`, `worker`,
 `mobile-app`, `cli`, `extension`, `operator` or `function`. The catalog that
-comes with thopus has no template for a `mobile-app` yet.
+comes with thopus has a Framework for each of them but `mobile-app`.
 
 **Its place** is a repository and a folder in it. Without a `place`, a Unit
 gets a repository of its own, named after it. Units of one Problem can share a
@@ -95,9 +113,9 @@ fence](fence.md#what-an-agent-can-change).
 
 ## The catalog
 
-A Unit does not describe its tools. It picks them from the Project's
-**catalog**, a list of ready-made choices. Most entries point to a
-**template**, files in a Git repository at a fixed version.
+A Unit picks its tools from the Project's **catalog**, a list of ready-made
+choices. Most entries point to a **template**, files in a Git repository at a
+fixed version.
 
 | Entry | The question it answers | For `orders-api` |
 | --- | --- | --- |
@@ -112,9 +130,32 @@ A **Bundle** names a Framework and, if you like, a Standard, a Compute and a
 Deployment together, so that a team can say `python-service` in place of all
 four. It has no template.
 
-Each entry but a Domain lists the types it supports. A Unit that picks an entry
-which does not support its type fails, and says so. How the choices become
+Each entry but a Domain lists the types it supports. How the choices become
 files is in [Scaffolding and Standards](scaffolding.md).
+
+## The status says what happened
+
+You write an object's `spec`, what you want. thopus writes its `status`, what
+is true. These Units are demo data, cut:
+
+```console
+$ kubectl -n webshop get units
+NAME           PROBLEM   TYPE          PHASE         AGE
+catalog-api    webshop   service       Pending       3h
+order-worker   webshop   worker        Scaffolding   3h
+orders-api     webshop   service       Ready         3h
+storefront     webshop   static-site   Failed        3h
+```
+
+`kubectl -n webshop describe unit storefront` says why this one failed: its
+condition `ChoicesValid` is `False`, with the reason `UnsupportedType` and the
+message `python-fastapi does not support static-site`. Correct the Unit, and
+thopus tries again. [Conditions and reasons](../reference/conditions.md) lists
+the others.
+
+The same rules hold for whoever writes an object, you, the UI or a planner. The
+API server refuses some mistakes at once, such as a changed `problemRef`. The
+operator finds the others after the object exists, as here.
 
 ## Who owns what
 
@@ -130,36 +171,19 @@ flowchart TD
   unit --> work["Crew, Tasks and Sessions"]
 ```
 
+- **Deleting an object never removes code.** The repositories stay on the Git
+  host.
 - Deleting a Problem deletes its Units, and with them their Crews and Tasks.
 - Deleting the Project deletes all of these. A few other objects, such as the
   places you deploy to, have no owner, and go when you delete the namespace.
-- **Deleting an object never removes code.** The repositories stay on the Git
-  host.
 - Nothing refers to an object in another namespace. To use a catalog entry in a
   second Project, you copy it.
 
-## The objects are the truth
+## Next steps
 
-Whoever writes an object, the same rules hold, because the rules sit with the
-objects and not with the tool that writes them. The API server refuses some
-mistakes at once, such as a changed `problemRef`. The operator finds the others
-after the object exists, such as a Framework that does not fit the type.
-
-It reports what it found in the object's `status`. A Unit goes from `Pending`
-through `Scaffolding` to `Ready`, or to `Failed` with the reason. So the first
-question to ask when something does not happen is always the same:
-
-```bash
-kubectl -n webshop describe unit orders-api
-```
-
-## Next
-
-- [Your first Problem](../getting-started/problems.md): try it.
-- [Scaffolding and Standards](scaffolding.md): from a Unit to a repository.
-- [Crews, Agents and Tasks](crews.md): from an issue to a merge.
-- The [webshop's model](../../config/samples/webshop/story.yaml) in full, and
-  [the part of the design](../design.md#the-model) that specifies it.
-- Every field: [Project](../../config/crd/bases/factory.thopus.io_projects.yaml),
-  [Problem](../../config/crd/bases/factory.thopus.io_problems.yaml) and
-  [Unit](../../config/crd/bases/factory.thopus.io_units.yaml).
+- [Build your first app](../getting-started/problems.md): write an idea and see
+  what is planned.
+- [Scaffolding and Standards](scaffolding.md): how a Unit becomes a repository.
+- [How a change gets built](change.md): what the agents do with an issue.
+- [The webshop's model](../../config/samples/webshop/story.yaml): all four Units
+  in full.

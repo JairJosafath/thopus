@@ -2,7 +2,7 @@
 // a page has the words, and a reference has them all, many times. Here a page
 // whose title is the query comes first, then the pages with every word of it
 // in the title, in a heading, and in one passage; of two such pages the one
-// with a word of the query in its title comes first. The reference section comes
+// whose title has more of the query's words, and fewer others, comes first. The reference section comes
 // after every guide that has the words, the page called by them first: a guide
 // says "framework" to teach it, the reference to list its fields. Two words or
 // more that are all in the title of a reference page (helm values) ask for that
@@ -39,8 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (has(title)) return contributes ? 3 : 2;
     if (!passage) return 11;
     if (contributes) return 10;
-    const named = words(title).some((w) => query.includes(w)) ? 0 : 0.5;
-    return (matches.some((m) => has(`${title} ${m.title}`)) ? 4 : 5) + named;
+    const others = words(title).filter((w) => !query.includes(w)).length / words(title).length;
+    return (matches.some((m) => has(`${title} ${m.title}`)) ? 4 : 5) + others / 2;
   }
 
   const most = 20;
