@@ -140,8 +140,8 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 
 	var steps strings.Builder
 	fmt.Fprintf(&steps, "Read %d files of %s.\n", len(paths), dir)
-	if shown := hostNames[f.host]; shown != "" && len(finding.CheckContexts) > 0 {
-		fmt.Fprintf(&steps, "The model names the CI checks as %s does; --host names another Git host.\n", shown)
+	if f.host != "" && len(finding.CheckContexts) > 0 {
+		fmt.Fprintf(&steps, "The model names the CI checks as they are on %s; --host names another Git host.\n", f.host)
 	}
 	for _, note := range finding.Notes {
 		fmt.Fprintln(&steps, "Look at this:", note)
@@ -172,9 +172,6 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 	_, err = io.WriteString(stderr, steps.String())
 	return err
 }
-
-// hostNames are the Git hosts --host takes, as a person writes them.
-var hostNames = map[string]string{"gitea": "Gitea", model.ProviderGitHub: "GitHub"}
 
 // originOf is the URL of the origin of the clone at dir, or "" when it has
 // none or is no clone.

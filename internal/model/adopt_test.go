@@ -29,8 +29,12 @@ import (
 // path, with the contents of those it reads.
 type adoptRepo map[string]string
 
-// detect is the repository read as one on Gitea.
-func (r adoptRepo) detect() RepoFinding { return r.detectOn("gitea") }
+// adoptOwnHost is the host the chart brings, whose checks have the workflow
+// in front.
+var adoptOwnHost = AdoptionHosts()[0]
+
+// detect is the repository read as one on that host.
+func (r adoptRepo) detect() RepoFinding { return r.detectOn(adoptOwnHost) }
 
 func (r adoptRepo) detectOn(host string) RepoFinding {
 	paths := slices.Sorted(maps.Keys(r))
@@ -180,7 +184,7 @@ func TestDetectRepositoryEdges(t *testing.T) {
 }
 
 // A check has the name its host gives it (#700): GitHub's is the job alone,
-// Gitea's has the workflow in front, and a host nobody told is said.
+// the chart's own host's has the workflow in front, and a host nobody told is said.
 func TestDetectRepositoryNamesChecksAsTheHostDoes(t *testing.T) {
 	t.Parallel()
 	const github = ".github/workflows/"
@@ -198,16 +202,16 @@ func TestDetectRepositoryNamesChecksAsTheHostDoes(t *testing.T) {
 	}{
 		{name: "#700: GitHub names a check after its job", repo: fromGitHub, host: ProviderGitHub,
 			contexts: []string{"Lint*", "test*"}, noNotes: []string{cantTell}},
-		{name: "#700: Gitea puts the workflow in front, in .github/workflows/ too", repo: fromGitHub, host: "gitea",
+		{name: "#700: the chart's host puts the workflow in front, in .github/workflows/ too", repo: fromGitHub, host: adoptOwnHost,
 			contexts: []string{"ci / Lint*", "ci / test*"}, noNotes: []string{cantTell}},
-		{name: "#700: a host nobody told gets Gitea's names, and a note with both", repo: fromGitHub,
+		{name: "#700: a host nobody told gets the chart's host's names, and a note with both", repo: fromGitHub,
 			contexts: []string{"ci / Lint*", "ci / test*"},
 			notes:    []string{cantTell, `"ci / Lint*", "ci / test*"`, `"Lint*", "test*"`, "--host"}},
 		{name: "#700: GitHub reads no workflows but its own", repo: both, host: ProviderGitHub,
 			contexts: []string{"Lint*", "test*"}},
 		{name: "#700: a host nobody told, with workflows for each", repo: both, contexts: []string{"own / unit*"},
 			notes: []string{cantTell, `"own / unit*"`, `"Lint*", "test*"`}},
-		{name: "#700: only Gitea reads its own folder", repo: adoptRepo{adoptOwnWorkflows + "ci.yml": adoptCIWorkflow},
+		{name: "#700: only the chart's host reads its own folder", repo: adoptRepo{adoptOwnWorkflows + "ci.yml": adoptCIWorkflow},
 			contexts: []string{"ci / Lint*", "ci / test*"}, noNotes: []string{cantTell}},
 		{name: "#700: GitHub needs no workflow name", host: ProviderGitHub,
 			repo:     adoptRepo{github + "ci.yml": "on: pull_request\njobs:\n  test: {}\n"},
@@ -252,7 +256,8 @@ func TestAdoptionHost(t *testing.T) {
 	t.Parallel()
 	tests := []struct{ name, provider, remote, want string }{
 		{"#700: the GitProvider's name", "github", "", ProviderGitHub},
-		{"#700: a repository on its way to Gitea", "gitea", "https://github.com/acme/invoices.git", "gitea"},
+		{"#700: a repository on its way to the chart's host", adoptOwnHost, "https://github.com/acme/invoices.git",
+			adoptOwnHost},
 		{"#700: an https remote", "git", "https://github.com/acme/invoices.git", ProviderGitHub},
 		{"#700: an https remote with a user", "git", "https://me@GitHub.com/acme/invoices", ProviderGitHub},
 		{"#700: an ssh remote", "git", "ssh://git@github.com:22/acme/invoices.git", ProviderGitHub},

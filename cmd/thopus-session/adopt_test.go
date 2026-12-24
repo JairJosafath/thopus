@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // clone writes files into a folder named name, as a repository's clone, and
@@ -84,23 +86,24 @@ func TestAdopt(t *testing.T) {
 // --host, the GitProvider's name or the clone's origin tells.
 func TestAdoptNamesChecksAsTheHostDoes(t *testing.T) {
 	t.Parallel()
-	const github, gitea = "  checkContexts:\n  - \"test*\"\n", "  checkContexts:\n  - \"ci / test*\"\n"
+	const github, own = "  checkContexts:\n  - \"test*\"\n", "  checkContexts:\n  - \"ci / test*\"\n"
+	ownHost := model.AdoptionHosts()[0]
 	const cantTell = "can't tell which Git host"
 	for name, tt := range map[string]struct {
 		remote, provider, host string
 		want, says             string
 	}{
 		"the origin": {remote: "git@github.com:acme/orders.git", provider: "git", want: github,
-			says: "as GitHub does"},
+			says: "as they are on github;"},
 		"the GitProvider's name": {provider: "github", want: github,
-			says: "as GitHub does"},
-		"on its way to Gitea": {remote: "https://github.com/acme/orders", provider: "gitea", want: gitea,
-			says: "as Gitea does"},
-		"--host before the rest": {remote: "https://github.com/acme/orders", provider: "github", host: "gitea", want: gitea,
-			says: "as Gitea does"},
-		"nothing tells": {provider: "git", want: gitea,
+			says: "as they are on github;"},
+		"on its way to the chart's": {remote: "https://github.com/acme/orders", provider: ownHost, want: own,
+			says: "as they are on " + ownHost + ";"},
+		"--host before the rest": {remote: "https://github.com/acme/orders", provider: "github", host: ownHost, want: own,
+			says: "as they are on " + ownHost + ";"},
+		"nothing tells": {provider: "git", want: own,
 			says: cantTell},
-		"a remote nobody can say": {remote: "https://git.example.com/acme/orders", provider: "git", want: gitea,
+		"a remote nobody can say": {remote: "https://git.example.com/acme/orders", provider: "git", want: own,
 			says: cantTell},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -174,7 +177,7 @@ func TestAdoptRefusesWhatTheClusterWould(t *testing.T) {
 			`--name "Orders_API" is no name the cluster takes`},
 		"a host adopt doesn't know": {
 			[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--host", "gitlab"},
-			`--host "gitlab" is none adopt knows: gitea or github`},
+			`--host "gitlab" is none adopt knows: `},
 		"an empty folder": {[]string{"--dir", t.TempDir(), "--project", "shop", "--git-provider", "git", "--name", "x"},
 			"has no files"},
 	} {
