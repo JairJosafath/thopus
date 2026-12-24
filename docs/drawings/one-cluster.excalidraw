@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"one-cluster","source":"e0c26066412b047519935fe7713804b81fc129148e2c0a6cfcd05e3cf6bf046d","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"ce8359749e71435b92a92a249d4e7f27e4cf61e28a01f755ddf671c741eb9b64","self":"1b63146d27fb8ce31762a77c8e70addde378683b9f42606db5ee86bce0116809","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/globe.svg","icons/key.svg","icons/server.svg","icons/settings.svg","logos/claude-code.svg","logos/claude.svg","logos/gitea.svg","logos/kubernetes.svg","logos/playwright.svg"]},
+{"thopus": {"drawing":"one-cluster","source":"18c94d933a32f7a685611c44401b252c827635475105ef6e8aacdbc2c8036fb3","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"3dcbbf7c6498145b0bcee51c3429d925879258db231a3064e0ec299b99a0ffba","self":"14bcc37e4f10e8aff2d53083f0577f6c90c933dc0e8ec5232d13ac927db869ef","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/globe.svg","icons/key.svg","icons/server.svg","icons/settings.svg","logos/claude-code.svg","logos/claude.svg","logos/gitea.svg","logos/kubernetes.svg","logos/playwright.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -1010,7 +1010,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "logo-claude-code",
+   "fileId": "icon-eye-b0440d",
    "scale": [
     1,
     1
@@ -2037,6 +2037,13 @@
    "id": "logo-gitea",
    "mimeType": "image/svg+xml",
    "dataURL": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNjA5OTI2IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0ZWE8L3RpdGxlPjxwYXRoIGQ9Ik00LjIwOSA0LjYwM2MtLjI0NyAwLS41MjUuMDItLjg0LjA4OC0uMzMzLjA3LTEuMjguMjgzLTIuMDU0IDEuMDI3Qy0uNDAzIDcuMjUuMDM1IDkuNjg1LjA4OSAxMC4wNTJjLjA2NS40NDYuMjYzIDEuNjg3IDEuMjEgMi43NjggMS43NDkgMi4xNDEgNS41MTMgMi4wOTIgNS41MTMgMi4wOTJzLjQ2MiAxLjEwMyAxLjE2OCAyLjExOWMuOTU1IDEuMjYzIDEuOTM2IDIuMjQ4IDIuODkgMi4zNjcgMi40MDYgMCA3LjIxMi0uMDA0IDcuMjEyLS4wMDRzLjQ1OC4wMDQgMS4wOC0uMzk0Yy41MzUtLjMyNCAxLjAxMy0uODkzIDEuMDEzLS44OTNzLjQ5Mi0uNTI3IDEuMTgtMS43M2MuMjEtLjM3LjM4NS0uNzI5LjUzOC0xLjA2OCAwIDAgMi4xMDctNC40NzEgMi4xMDctOC44MjMtLjA0Mi0xLjMxOC0uMzY3LTEuNTUtLjQ0My0xLjYyNy0uMTU2LS4xNTYtLjM2Ni0uMTUzLS4zNjYtLjE1M3MtNC40NzUuMjUyLTYuNzkyLjMwNmMtLjUwOC4wMTEtMS4wMTIuMDIzLTEuNTEyLjAyN3Y0LjQ3NGwtLjYzNC0uMzAxYzAtMS4zOS0uMDA0LTQuMTctLjAwNC00LjE3LTEuMTA3LjAxNi0zLjQwNS0uMDg0LTMuNDA1LS4wODRzLTUuMzk5LS4yNy01Ljk4Ny0uMzI0Yy0uMTg3LS4wMTEtLjQwMS0uMDMyLS42NDgtLjAzMnptLjM1NCAxLjgzMmguMTExcy4yNzEgMi4yNjkuNiAzLjU5N0M1LjU0OSAxMS4xNDcgNi4yMiAxMyA2LjIyIDEzcy0uOTk2LS4xMTktMS42NDEtLjM0OGMtLjk5LS4zMjQtMS40MDktLjcxNC0xLjQwOS0uNzE0cy0uNzMtLjUxMS0xLjA5Ni0xLjUyQzEuNDQ0IDguNzMgMi4wMjEgNy43IDIuMDIxIDcuN3MuMzItLjg1OSAxLjQ3LTEuMTQ1Yy4zOTUtLjEwNi44NjMtLjEyIDEuMDcyLS4xMnptOC4zMyAyLjU1NGMuMjYuMDAzLjUwOS4xMjcuNTA5LjEyN2wuODY4LjQyMi0uNTI5IDEuMDc1YS42ODYuNjg2IDAgMCAwLS42MTQuMzU5LjY4NS42ODUgMCAwIDAgLjA3Mi43NTZsLS45MzkgMS45MjRhLjY5LjY5IDAgMCAwLS42Ni41MjcuNjg3LjY4NyAwIDAgMCAuMzQ3Ljc2My42ODYuNjg2IDAgMCAwIC44NjctLjIwNi42ODguNjg4IDAgMCAwLS4wNjktLjg4MmwuOTE2LTEuODc0YS42NjcuNjY3IDAgMCAwIC4yMzctLjAyLjY1Ny42NTcgMCAwIDAgLjI3MS0uMTM3IDguODI2IDguODI2IDAgMCAxIDEuMDE2LjUxMi43NjEuNzYxIDAgMCAxIC4yODYuMjgyYy4wNzMuMjEtLjA3My41NjktLjA3My41NjktLjA4Ny4yOS0uNzAyIDEuNTUtLjcwMiAxLjU1YS42OTIuNjkyIDAgMCAwLS42NzYuNDc3LjY4MS42ODEgMCAxIDAgMS4xNTctLjI1MmMuMDczLS4xNDEuMTQxLS4yODIuMjE0LS40MzEuMTktLjM5Ny41MTUtMS4xNi41MTUtMS4xNi4wMzUtLjA2Ni4yMTgtLjM5NC4xMDMtLjgxNC0uMDk1LS40MzUtLjQ4LS42MzgtLjQ4LS42MzgtLjQ2Ny0uMzAxLTEuMTE2LS41OC0xLjExNi0uNThzMC0uMTU2LS4wNDItLjI3YS42ODguNjg4IDAgMCAwLS4xNDgtLjI0MWwuNTE2LTEuMDYyIDIuODkgMS40MDFzLjQ4LjIxOC41ODMuNjE5Yy4wNzMuMjgyLS4wMTkuNTM0LS4wNjkuNjU3LS4yNC41ODctMi4xIDQuMzE3LTIuMSA0LjMxN3MtLjIzMi41NTQtLjc0OC41ODhhMS4wNjUgMS4wNjUgMCAwIDEtLjM5My0uMDQ1bC0uMjAyLS4wOC00LjMxLTIuMXMtLjQxNy0uMjE4LS40OS0uNTk2Yy0uMDgzLS4zMS4xMDQtLjY5MS4xMDQtLjY5MWwyLjA3My00LjI3MnMuMTgzLS4zNy40NjYtLjQ5N2EuODU1Ljg1NSAwIDAgMSAuMzUtLjA3N3oiLz48L3N2Zz4=",
+   "created": 1,
+   "lastRetrieved": 1
+  },
+  "icon-eye-b0440d": {
+   "id": "icon-eye-b0440d",
+   "mimeType": "image/svg+xml",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1leWUiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iI2IwNDQwZCIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNMi4wNjIgMTIuMzQ4YTEgMSAwIDAgMSAwLS42OTYgMTAuNzUgMTAuNzUgMCAwIDEgMTkuODc2IDAgMSAxIDAgMCAxIDAgLjY5NiAxMC43NSAxMC43NSAwIDAgMS0xOS44NzYgMCIgLz4KICA8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzIiAvPgo8L3N2Zz4K",
    "created": 1,
    "lastRetrieved": 1
   },

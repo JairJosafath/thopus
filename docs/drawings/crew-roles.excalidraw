@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"crew-roles","source":"b31e0eb2419de02c4b127a06f9aa7cdaac711060bd60eae0949e11972b19b5de","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"45ca5bc3c784a699e56c984683e824548b8f62656f08bf14c1175dcb5014bba9","self":"5a2a078a8f3477bab0ec919ac3b5bcb77fe1155f9a23c46b3d2eeb518f2c2c81","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/file-text.svg","icons/search.svg","icons/test-tube.svg","icons/users.svg","logos/claude-code.svg","logos/claude.svg"]},
+{"thopus": {"drawing":"crew-roles","source":"cca74f539ea149eab572e76c418c42ebe03f0e121ec9e7a652dcb64328611f22","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"eb9587e591f91d16b76a0c507073cbee902b6bcc2160a864d06f11021c69550a","self":"06ff63160d828d0ee2f9122e0133f86ef76a1eb37a8d7a7aabf5ebc2ede51b94","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/file-text.svg","icons/search.svg","icons/test-tube.svg","icons/users.svg","logos/claude-code.svg","logos/claude.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -331,6 +331,10 @@
     {
      "id": "k36",
      "type": "arrow"
+    },
+    {
+     "id": "k37",
+     "type": "arrow"
     }
    ],
    "updated": 1,
@@ -372,7 +376,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "icon-search-525a63",
+   "fileId": "icon-file-text-525a63",
    "scale": [
     1,
     1
@@ -406,10 +410,10 @@
    "type": "text",
    "x": 64,
    "y": 192.2,
-   "width": 63.95,
+   "width": 102.42,
    "height": 24.98,
-   "text": "Triager",
-   "originalText": "Triager",
+   "text": "Spec writer",
+   "originalText": "Spec writer",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -448,10 +452,10 @@
    "type": "text",
    "x": 32,
    "y": 221.18,
-   "width": 124.55,
+   "width": 189.06,
    "height": 20.25,
-   "text": "Sorts new issues.",
-   "originalText": "Sorts new issues.",
+   "text": "Designs a big change first.",
+   "originalText": "Designs a big change first.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -486,10 +490,6 @@
    "boundElements": [
     {
      "id": "k36",
-     "type": "arrow"
-    },
-    {
-     "id": "k37",
      "type": "arrow"
     }
    ],
@@ -532,7 +532,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "icon-file-text-525a63",
+   "fileId": "icon-search-525a63",
    "scale": [
     1,
     1
@@ -566,10 +566,10 @@
    "type": "text",
    "x": 362.67,
    "y": 192.2,
-   "width": 102.42,
+   "width": 63.95,
    "height": 24.98,
-   "text": "Spec writer",
-   "originalText": "Spec writer",
+   "text": "Triager",
+   "originalText": "Triager",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -608,10 +608,10 @@
    "type": "text",
    "x": 330.67,
    "y": 221.18,
-   "width": 189.06,
+   "width": 124.55,
    "height": 20.25,
-   "text": "Designs a big change first.",
-   "originalText": "Designs a big change first.",
+   "text": "Sorts new issues.",
+   "originalText": "Sorts new issues.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -893,7 +893,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "logo-claude",
+   "fileId": "icon-eye-b0440d",
    "scale": [
     1,
     1
@@ -1442,7 +1442,7 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 273.67,
+   "x": 309.67,
    "y": 216.81,
    "width": 36,
    "height": 0,
@@ -1452,19 +1452,19 @@
      0
     ],
     [
-     36,
+     -36,
      0
     ]
    ],
    "elbowed": false,
    "lastCommittedPoint": null,
    "startBinding": {
-    "elementId": "k8",
+    "elementId": "k12",
     "focus": 0,
     "gap": 5
    },
    "endBinding": {
-    "elementId": "k12",
+    "elementId": "k8",
     "focus": 0,
     "gap": 5
    },
@@ -1494,53 +1494,34 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 309.67,
-   "y": 237.12,
-   "width": 36.67,
-   "height": 78.61,
+   "x": 142.33,
+   "y": 262.42,
+   "width": 0,
+   "height": 28,
    "points": [
     [
      0,
      0
     ],
     [
-     -24.67,
-     0
-    ],
-    [
-     -24.67,
-     78.61
-    ],
-    [
-     -36.67,
-     78.61
+     0,
+     28
     ]
    ],
-   "elbowed": true,
+   "elbowed": false,
    "lastCommittedPoint": null,
    "startBinding": {
-    "elementId": "k12",
+    "elementId": "k8",
     "focus": 0,
-    "gap": 5,
-    "fixedPoint": [
-     -0.0198,
-     0.75
-    ]
+    "gap": 5
    },
    "endBinding": {
     "elementId": "k17",
     "focus": 0,
-    "gap": 5,
-    "fixedPoint": [
-     1.0198,
-     0.25
-    ]
+    "gap": 5
    },
    "startArrowhead": null,
-   "endArrowhead": "triangle",
-   "fixedSegments": null,
-   "startIsSpecial": null,
-   "endIsSpecial": null
+   "endArrowhead": "triangle"
   },
   {
    "id": "k38",
@@ -1732,13 +1713,6 @@
    "created": 1,
    "lastRetrieved": 1
   },
-  "icon-search-525a63": {
-   "id": "icon-search-525a63",
-   "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1zZWFyY2giCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzUyNWE2MyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJtMjEgMjEtNC4zNC00LjM0IiAvPgogIDxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjgiIC8+Cjwvc3ZnPgo=",
-   "created": 1,
-   "lastRetrieved": 1
-  },
   "icon-file-text-525a63": {
    "id": "icon-file-text-525a63",
    "mimeType": "image/svg+xml",
@@ -1746,10 +1720,24 @@
    "created": 1,
    "lastRetrieved": 1
   },
+  "icon-search-525a63": {
+   "id": "icon-search-525a63",
+   "mimeType": "image/svg+xml",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1zZWFyY2giCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzUyNWE2MyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJtMjEgMjEtNC4zNC00LjM0IiAvPgogIDxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjgiIC8+Cjwvc3ZnPgo=",
+   "created": 1,
+   "lastRetrieved": 1
+  },
   "logo-claude-code": {
    "id": "logo-claude-code",
    "mimeType": "image/svg+xml",
    "dataURL": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+CiAgPHRpdGxlPkNsYXVkZSBDb2RlPC90aXRsZT4KICA8cGF0aCBjbGlwLXJ1bGU9ImV2ZW5vZGQiCiAgICAgICAgZD0iTTIwLjk5OCAxMC45NDlIMjR2My4xMDJoLTN2My4wMjhoLTEuNDg3VjIwSDE4di0yLjkyMWgtMS40ODdWMjBIMTV2LTIuOTIxSDlWMjBINy40ODh2LTIuOTIxSDZWMjBINC40ODd2LTIuOTIxSDNWMTQuMDVIMFYxMC45NWgzVjVoMTcuOTk4djUuOTQ5ek02IDEwLjk0OWgxLjQ4OFY4LjEwMkg2djIuODQ3em0xMC41MSAwSDE4VjguMTAyaC0xLjQ5djIuODQ3eiIKICAgICAgICBmaWxsPSIjRDk3NzU3IgogICAgICAgIGZpbGwtcnVsZT0iZXZlbm9kZCIgLz4KPC9zdmc+",
+   "created": 1,
+   "lastRetrieved": 1
+  },
+  "icon-eye-b0440d": {
+   "id": "icon-eye-b0440d",
+   "mimeType": "image/svg+xml",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1leWUiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iI2IwNDQwZCIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNMi4wNjIgMTIuMzQ4YTEgMSAwIDAgMSAwLS42OTYgMTAuNzUgMTAuNzUgMCAwIDEgMTkuODc2IDAgMSAxIDAgMCAxIDAgLjY5NiAxMC43NSAxMC43NSAwIDAgMS0xOS44NzYgMCIgLz4KICA8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzIiAvPgo8L3N2Zz4K",
    "created": 1,
    "lastRetrieved": 1
   },

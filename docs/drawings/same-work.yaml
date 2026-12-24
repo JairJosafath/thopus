@@ -5,8 +5,8 @@ draw:
   - row:
       - {box: Same goals, id: goals, role: git, icon: issue, text: "From one commit."}
       - column:
-          - {box: implementer, id: a, role: agent, icon: claude-code, text: Three tries.}
-          - {box: implementer-strong, id: b, role: agent, icon: claude-code, text: Three tries.}
+          - {box: implementer, id: a, role: agent, icon: claude-code, text: Three attempts.}
+          - {box: implementer-strong, id: b, role: agent, icon: claude-code, text: Three attempts.}
         grow: 1.6
         gap: 24
       - {box: Reviewer, role: agent, icon: review}
@@ -21,7 +21,7 @@ links:
 phone:
   draw:
     - {box: Same goals, id: goals, role: git, icon: issue, text: "From one commit."}
-    - group: Three tries each
+    - group: Three attempts each
       id: tries
       role: agent
       column:

@@ -8,7 +8,7 @@ draw:
   - row:
       - {box: Implementer, role: agent, icon: claude-code, text: Writes the change.}
       - {box: Checks, role: git, icon: gitea, text: Run the tests.}
-      - {box: Reviewer, role: agent, icon: claude, text: Judges the change.}
+      - {box: Reviewer, role: agent, icon: review, text: Judges the change.}
       - {box: You, role: you, icon: person, text: Only if a rule asks.}
       - {box: Merge, role: operator, icon: merge, text: By thopus.}
     gap: 34
@@ -32,7 +32,7 @@ phone:
         - column:
             - {box: Implementer, role: agent, icon: claude-code}
             - {box: Checks, role: git, icon: gitea}
-            - {box: Reviewer, role: agent, icon: claude}
+            - {box: Reviewer, role: agent, icon: review}
             - {box: You, role: you, icon: person, text: Only if a rule asks.}
             - {box: Merge, role: operator, icon: merge, text: By thopus.}
           grow: 1.2

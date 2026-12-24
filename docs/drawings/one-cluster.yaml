@@ -23,7 +23,7 @@ draw:
                 icon: server
                 column:
                   - {box: Implementer, id: i2, role: agent, icon: claude-code}
-                  - {box: Reviewer, role: agent, icon: claude-code}
+                  - {box: Reviewer, role: agent, icon: review}
                 gap: 12
               - group: Node 3
                 icon: server

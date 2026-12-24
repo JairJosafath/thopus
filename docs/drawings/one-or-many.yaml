@@ -24,7 +24,7 @@ draw:
       - group: "layout: multirepo"
         id: multi
         column:
-          - {box: catalog-api, id: r1, role: git, icon: gitea, logos: [fastapi]}
-          - {box: orders-api, id: r2, role: git, icon: gitea, logos: [fastapi]}
-          - {box: payments-worker, id: r3, role: git, icon: gitea, logos: [python]}
-          - {box: storefront, id: r4, role: git, icon: gitea, logos: [react]}
+          - {box: catalog-api, id: r1, role: git, icon: fastapi}
+          - {box: orders-api, id: r2, role: git, icon: fastapi}
+          - {box: payments-worker, id: r3, role: git, icon: python}
+          - {box: storefront, id: r4, role: git, icon: react}

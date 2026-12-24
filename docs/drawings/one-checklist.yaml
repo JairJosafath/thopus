@@ -4,7 +4,7 @@ alt: >-
 width: 700
 draw:
   - {box: Planner, role: agent, icon: claude, text: Writes the list. Or you do.}
-  - {box: "Issue: Reorder at today's prices", id: issue, role: git, icon: gitea, text: ["☐ Current price per line.", "☐ Sold out is left out."]}
+  - {box: "Issue: Reorder at today's prices", id: issue, role: git, icon: gitea, text: "☐ Current price per line.\n☐ Sold out is left out."}
   - row:
       - {box: Implementer, role: agent, icon: claude-code, text: Does each line.}
       - {box: Reviewer, role: agent, icon: review, text: Marks each line.}
@@ -16,7 +16,7 @@ links:
 phone:
   draw:
     - {box: Planner, role: agent, icon: claude, text: Writes the list. Or you do.}
-    - {box: "Issue: today's prices", id: issue, role: git, icon: gitea, text: ["☐ Current price.", "☐ Sold out left out."]}
+    - {box: "Issue: today's prices", id: issue, role: git, icon: gitea, text: "☐ Current price.\n☐ Sold out left out."}
     - row:
         - {box: Implementer, role: agent, icon: claude-code, text: Does it.}
         - {box: Reviewer, role: agent, icon: review, text: Marks it.}
