@@ -33,11 +33,43 @@ Only you raise the limit. It doesn't stop everything:
 | The run that crosses the limit | The limit is checked before a run |
 | A second or third attempt at the issue | Each has the whole budget |
 | A model without [a price](../guides/models.md#give-a-model-a-price) | It counts as free |
-| The planner, Benchmarks and Scorers | They run outside an issue |
+| The planner, Benchmarks and Scorers | They run outside an issue; [a daily budget](#limit-the-cost-of-a-day) stops them too |
+
+## Limit the cost of a day
+
+Stop the app once all its agents together have cost 50 dollars today:
+
+```yaml {filename="day.yaml"}
+spec:
+  dailyBudgetUSD: 50   # whole dollars; an example, not advice
+```
+
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file day.yaml
+```
+
+Everything counts: every crew, second attempts, the planner, Benchmarks and Scorers. Deleting a `Task` gives
+nothing back. Once the budget is spent, each `Task` waits and says so:
+
+```text
+The app's agent runs cost $51.30 today, at its daily budget of $50.00; no run starts until 2026-12-25 00:00 UTC, or until you raise the Problem's dailyBudgetUSD
+```
+
+The app's page shows the amount, and *Decisions* asks you once. The work goes on by itself the next day, which
+starts at 00:00 UTC. To go on now, raise the number with the same command.
+
+The day can still cost more than the budget:
+
+| Not stopped | Because |
+| --- | --- |
+| Runs under way | They finish, and count on the day they end |
+| A model without [a price](../guides/models.md#give-a-model-a-price) | It counts as free; the message says how many such runs there were |
+| A run whose `Task` you delete before it ends | Its cost is never reported |
+| Test environments | They have [a budget of their own](../guides/test-environments.md) |
 
 ## Get an alert on daily spending
 
-No setting stops at a daily amount. The chart can alert you, if your cluster has Prometheus with
+The chart can also alert you, if your cluster has Prometheus with
 prometheus-operator. Add this to your settings file:
 
 ```yaml {filename="values.yaml"}
@@ -51,7 +83,7 @@ prometheus:
 Then apply the file and let Prometheus read the numbers, as in section 1 of [Monitoring](../monitoring.md). Until
 then there is no alert.
 
-Only a limit at your model provider stops spending for the day. By hand, [pause the
+The alert stops nothing. A limit at your model provider covers all apps at once. By hand, [pause the
 app](../getting-started/approvals.md#pause-an-app).
 
 ## Change how much runs at once
@@ -118,6 +150,7 @@ period.
 | What you see | What to do |
 | --- | --- |
 | `OverBudget` | Raise `taskBudgetUSD`, where you set it. Or delete the Task to stop: the issue then waits until you label it `status/ready`, and that attempt has a whole new budget |
+| `OverDailyBudget` | Wait until 00:00 UTC, or raise the app's `dailyBudgetUSD` |
 | `MILLIUSD` is `<none>` | No run has ended, or its model has no price |
 
 ## Next steps

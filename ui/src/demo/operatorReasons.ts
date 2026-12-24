@@ -47,6 +47,7 @@ export const OPERATOR_REASONS: Record<string, readonly string[]> = {
   NeedsInput: ['PlannerNeedsInput', 'Resolved'],
   Paused: ['Paused'],
   Planned: ['Applied', 'PlannerNeedsInput'],
+  WithinDailyBudget: ['OverDailyBudget', 'WithinBudget'],
 
   // Units: api/v1beta1/shared_types.go and, for Deployed, internal/model/deploy_ship.go.
   Applied: ['AddedAfterScaffold', 'WaitingForScaffold'],

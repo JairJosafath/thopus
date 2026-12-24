@@ -230,6 +230,18 @@ spec:
                     minimum: 1
                     type: integer
                 type: object
+              dailyBudgetUSD:
+                description: |-
+                  dailyBudgetUSD is the most the app's agent runs may cost in a UTC day, in
+                  US dollars (docs/plans/done/daily-budget.md): the runs of all Tasks of its
+                  Units, retries, triage, Benchmarks and Scorers included, and its
+                  planner's. Once they cost that much no further run starts, reason
+                  OverDailyBudget, until the next day or until this is raised; a run under
+                  way goes on to its end. A run whose cost isn't known counts as free.
+                  Unset means no daily budget.
+                format: int32
+                minimum: 1
+                type: integer
               description:
                 description: description says what the Problem is, for a person reading
                   the list.
@@ -1007,7 +1019,9 @@ spec:
                       type: string
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape or
+                        Problem, the Problem itself once its daily budget is spent
+                        (spec.dailyBudgetUSD), which only the spec raises. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
@@ -1061,7 +1075,9 @@ spec:
                   why not. NeedsInput, while True, says in one sentence what the Problem
                   waits for from the person. NeedsYou, while True, says the first of
                   needsYou and how many more. Requests says whether the issues of the
-                  repositories that take requests can be read.
+                  repositories that take requests can be read. WithinDailyBudget says
+                  whether today's agent runs may still start, while spec.dailyBudgetUSD
+                  is set.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -1213,6 +1229,81 @@ spec:
                 maxItems: 500
                 type: array
                 x-kubernetes-list-type: atomic
+              dailySpend:
+                description: |-
+                  dailySpend is what the app's agent runs cost today, while
+                  spec.dailyBudgetUSD is set.
+                properties:
+                  costMilliUSD:
+                    description: costMilliUSD is what the day's runs cost, in thousandths
+                      of a US dollar.
+                    format: int64
+                    type: integer
+                  day:
+                    description: day is the UTC day, YYYY-MM-DD, that a run counts
+                      in when it ends in it.
+                    maxLength: 10
+                    type: string
+                  deletedCostMilliUSD:
+                    description: deletedCostMilliUSD is the part of costMilliUSD of
+                      Tasks deleted since.
+                    format: int64
+                    type: integer
+                  deletedRunsWithoutCost:
+                    description: |-
+                      deletedRunsWithoutCost is the part of runsWithoutCost of Tasks deleted
+                      since.
+                    format: int32
+                    type: integer
+                  resetsAt:
+                    description: resetsAt is when the next day starts, and what waits
+                      goes on.
+                    format: date-time
+                    type: string
+                  runsWithoutCost:
+                    description: |-
+                      runsWithoutCost counts the day's runs whose cost isn't known;
+                      costMilliUSD leaves them out.
+                    format: int32
+                    type: integer
+                  tasks:
+                    description: |-
+                      tasks are the Tasks whose runs count in the day, by UID, the
+                      costliest 500.
+                    items:
+                      description: ProblemTaskSpend is one Task's part of a ProblemDailySpend.
+                      properties:
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost that day.
+                          format: int64
+                          type: integer
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs of that day
+                            whose cost isn't known.
+                          format: int32
+                          type: integer
+                        uid:
+                          description: 'uid is the Task''s metadata.uid: a Task made
+                            again is another one.'
+                          maxLength: 64
+                          type: string
+                      required:
+                      - uid
+                      type: object
+                    maxItems: 500
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - uid
+                    x-kubernetes-list-type: map
+                  waitingTasks:
+                    description: waitingTasks is how many Tasks wait for the next
+                      day or a higher budget.
+                    format: int32
+                    type: integer
+                required:
+                - day
+                - resetsAt
+                type: object
               domains:
                 description: |-
                   domains are the installed Domains a round picked for the Problem
@@ -1506,6 +1597,7 @@ spec:
                       - Request
                       - Preference
                       - Reshape
+                      - Problem
                       type: string
                     name:
                       description: |-

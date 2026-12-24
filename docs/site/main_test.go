@@ -81,6 +81,19 @@ func newDocs(t *testing.T) (dir string, write func(name, text string)) {
 	return dir, write
 }
 
+// #66: README, the site's numbers and the newest report's page are what
+// hack/results writes from the newest report's JSON. The check runs here too,
+// because a pull request of documents alone runs these tests and not make
+// check's.
+func TestNumbersAreTheNewestReports(t *testing.T) {
+	t.Parallel()
+	cmd := exec.Command("go", "run", "./hack/results", "-check")
+	cmd.Dir = filepath.Join("..", "..")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+}
+
 // The landing page's guides are missing here, so next has problems.
 func TestCheckFails(t *testing.T) {
 	t.Parallel()

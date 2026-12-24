@@ -29,6 +29,10 @@
 # the chart's, or whose tag origin already has. GOVERNANCE.md lets the
 # maintainer run it: the bump and the baseline are the only change it commits.
 #
+# A release goes out with the factory's own numbers when main has its report
+# (docs/results/vX.Y.Z.md, hack/publish-results.sh, #66). Without one the
+# command says so, first and last, and releases all the same.
+#
 #   ROOT     the tree --bump and --check read (default the repository's root)
 #   REMOTE   the remote to fetch main from and push to (default origin)
 set -euo pipefail
@@ -182,6 +186,13 @@ if git -C "$ROOT" ls-remote --exit-code --tags "$REMOTE" "refs/tags/$tag" >/dev/
   exit 1
 fi
 
+# no_report: reminds of the numbers when main has no report of the release.
+report=docs/results/$tag.md
+no_report() {
+  [ -f "$WT/$report" ] || echo "main has no $report, so $tag $1: hack/publish-results.sh $tag makes it, by a person whose kubectl reaches the factory" >&2
+}
+no_report "goes out without the factory's numbers (stop now to add them)"
+
 branch=chore/release-$tag
 bump "$WT" "$to"
 # dropped.txt goes in the same commit: bump emptied its entries, and a commit
@@ -217,3 +228,4 @@ git -C "$WT" checkout --quiet --detach "$sha"
 ROOT=$WT "$HACK/release.sh" --check "$tag"
 git -C "$WT" push --quiet "$REMOTE" "$sha:refs/tags/$tag"
 echo "tagged $sha as $tag; Release builds it"
+no_report "has none of the factory's numbers, and they can still be published"

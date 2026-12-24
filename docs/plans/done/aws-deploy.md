@@ -153,7 +153,9 @@ with its image. No test uses an AWS account.
    - **Ship**, for the tier's assembly, in the manifest's dependency order
      (the backup-copy stack first; a stack whose environment names another
      region than the target's is refused with a plain error naming both,
-     until cross-region assemblies are supported): publish each asset
+     until cross-region assemblies are supported; since #757 the Unit's
+     `backups.copyToRegion` is, [aws-copy-region.md](aws-copy-region.md)):
+     publish each asset
      the stack needs that S3 lacks (`HeadObject`, then a streamed
      `PutObject` of the release file), then `CreateChangeSet` (`CREATE` or
      `UPDATE` as the stack exists; `TemplateURL` of the template asset;

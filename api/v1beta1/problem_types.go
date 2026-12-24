@@ -188,6 +188,17 @@ type ProblemSpec struct {
 	// these again. Unset, a Crew has the rules and the budget set on it alone.
 	// +optional
 	CrewDefaults ProblemCrewDefaults `json:"crewDefaults,omitzero"`
+
+	// dailyBudgetUSD is the most the app's agent runs may cost in a UTC day, in
+	// US dollars (docs/plans/done/daily-budget.md): the runs of all Tasks of its
+	// Units, retries, triage, Benchmarks and Scorers included, and its
+	// planner's. Once they cost that much no further run starts, reason
+	// OverDailyBudget, until the next day or until this is raised; a run under
+	// way goes on to its end. A run whose cost isn't known counts as free.
+	// Unset means no daily budget.
+	// +kubebuilder:validation:Minimum=1
+	// +optional
+	DailyBudgetUSD int32 `json:"dailyBudgetUSD,omitempty"`
 }
 
 // ProblemCrewDefaults is what a Crew the Problem made has where the Crew
@@ -497,6 +508,10 @@ const (
 	// ConditionPaused is True while spec.paused is; it names the Tasks still
 	// running in the Problem's Crews and its planner Task.
 	ConditionPaused = "Paused"
+	// ConditionWithinDailyBudget is False while today's agent runs cost
+	// spec.dailyBudgetUSD, so none starts until the next UTC day or a higher
+	// budget, and True below it; a Problem without a budget has none.
+	ConditionWithinDailyBudget = "WithinDailyBudget"
 	// ConditionRequests is True while the Problem reads the issues of each
 	// spec.releases repository that takes requests, and False, with the
 	// reason, while one of them can't be read or answered.
@@ -672,7 +687,9 @@ type ProblemFailedIssue struct {
 // ProblemHealing is an item the Problem watches and leaves alone for now, as it
 // may heal by itself, and when the Problem acts if it hasn't.
 type ProblemHealing struct {
-	// kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+	// kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape or
+	// Problem, the Problem itself once its daily budget is spent
+	// (spec.dailyBudgetUSD), which only the spec raises. A
 	// Request is answered in spec.releases[].requests or
 	// spec.requestSources, and a Unit whose Standard files an update left
 	// out on the Unit, not by a prompt. A Preference is a preference the
@@ -777,7 +794,7 @@ type ProblemNeedsYou struct {
 	// spec.requestSources, and a Unit whose Standard files an update left
 	// out on the Unit, not by a prompt. A Preference is a preference the
 	// planner learned, answered yes or no in a prompt.
-	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape
+	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape;Problem
 	// +required
 	Kind string `json:"kind"`
 
@@ -1168,6 +1185,65 @@ type ProblemRound struct {
 	NeedsInput string `json:"needsInput,omitempty"`
 }
 
+// ProblemDailySpend is what the agent runs of a Problem's app cost in one UTC
+// day. It holds each Task's part, so a deleted Task's stays counted.
+type ProblemDailySpend struct {
+	// day is the UTC day, YYYY-MM-DD, that a run counts in when it ends in it.
+	// +kubebuilder:validation:MaxLength=10
+	// +required
+	Day string `json:"day"`
+
+	// resetsAt is when the next day starts, and what waits goes on.
+	// +required
+	ResetsAt metav1.Time `json:"resetsAt"`
+
+	// costMilliUSD is what the day's runs cost, in thousandths of a US dollar.
+	// +optional
+	CostMilliUSD int64 `json:"costMilliUSD,omitempty"`
+
+	// runsWithoutCost counts the day's runs whose cost isn't known;
+	// costMilliUSD leaves them out.
+	// +optional
+	RunsWithoutCost int32 `json:"runsWithoutCost,omitempty"`
+
+	// waitingTasks is how many Tasks wait for the next day or a higher budget.
+	// +optional
+	WaitingTasks int32 `json:"waitingTasks,omitempty"`
+
+	// tasks are the Tasks whose runs count in the day, by UID, the
+	// costliest 500.
+	// +listType=map
+	// +listMapKey=uid
+	// +kubebuilder:validation:MaxItems=500
+	// +optional
+	Tasks []ProblemTaskSpend `json:"tasks,omitempty"`
+
+	// deletedCostMilliUSD is the part of costMilliUSD of Tasks deleted since.
+	// +optional
+	DeletedCostMilliUSD int64 `json:"deletedCostMilliUSD,omitempty"`
+
+	// deletedRunsWithoutCost is the part of runsWithoutCost of Tasks deleted
+	// since.
+	// +optional
+	DeletedRunsWithoutCost int32 `json:"deletedRunsWithoutCost,omitempty"`
+}
+
+// ProblemTaskSpend is one Task's part of a ProblemDailySpend.
+type ProblemTaskSpend struct {
+	// uid is the Task's metadata.uid: a Task made again is another one.
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	UID string `json:"uid"`
+
+	// costMilliUSD is what its runs cost that day.
+	// +optional
+	CostMilliUSD int64 `json:"costMilliUSD,omitempty"`
+
+	// runsWithoutCost counts its runs of that day whose cost isn't known.
+	// +optional
+	RunsWithoutCost int32 `json:"runsWithoutCost,omitempty"`
+}
+
 // ProblemStatus is what the Problem planned and made so far.
 type ProblemStatus struct {
 	// phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
@@ -1422,6 +1498,11 @@ type ProblemStatus struct {
 	// +optional
 	Tokens *TokenUsage `json:"tokens,omitempty"`
 
+	// dailySpend is what the app's agent runs cost today, while
+	// spec.dailyBudgetUSD is set.
+	// +optional
+	DailySpend *ProblemDailySpend `json:"dailySpend,omitempty"`
+
 	// observedGeneration is the spec generation the status reflects.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
@@ -1430,7 +1511,9 @@ type ProblemStatus struct {
 	// why not. NeedsInput, while True, says in one sentence what the Problem
 	// waits for from the person. NeedsYou, while True, says the first of
 	// needsYou and how many more. Requests says whether the issues of the
-	// repositories that take requests can be read.
+	// repositories that take requests can be read. WithinDailyBudget says
+	// whether today's agent runs may still start, while spec.dailyBudgetUSD
+	// is set.
 	// +listType=map
 	// +listMapKey=type
 	// +optional

@@ -66,3 +66,5 @@ Dockerfile.cross
 
 # This checkout's local Gitea (make gitea-local): data and credentials
 /.gitea-local/
+# The throwaway Synapses of make test-synapse: data, logs and credentials
+/.synapse-local/

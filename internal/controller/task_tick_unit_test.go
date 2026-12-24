@@ -310,6 +310,9 @@ func TestTaskTurnSaysWhatAWaitSays336(t *testing.T) {
 			Message: "Waiting for checks"}, "Waiting", r.checksRecheck()},
 		{"over budget", factoryv1beta1.TaskPending, model.TaskStep{Action: model.ActionWait,
 			Reason: model.ReasonOverBudget, Message: "at the cap"}, model.ReasonOverBudget, 0},
+		{"for its app's next day, which has come (#755)", factoryv1beta1.TaskChecking, model.TaskStep{
+			Action: model.ActionWait, Reason: model.ReasonOverDailyBudget, Message: "spent", RetryAt: time.Unix(0, 0)},
+			model.ReasonOverDailyBudget, time.Second},
 		{"for a slot", factoryv1beta1.TaskPending, model.TaskStep{Action: model.ActionWait, SlotWait: true,
 			Message: "Waiting for a free agent slot"}, "WaitingForSlot", 0},
 		{"on the Standard change", factoryv1beta1.TaskBlocked, model.TaskStep{Action: model.ActionWait,

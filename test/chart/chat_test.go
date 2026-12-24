@@ -345,6 +345,10 @@ func checkAccountsJob(t *testing.T, objs map[string]runtime.Object, url string) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	// deploy/dedicated/restore.sh runs it again, so a Job that is done stays (#754).
+	if got := job.Annotations["helm.sh/hook-delete-policy"]; got != "before-hook-creation" {
+		t.Errorf("#754: the accounts Job's delete policy is %q; restore.sh needs it to stay", got)
+	}
 	jc := job.Spec.Template.Spec.Containers[0]
 	if len(jc.Args) != 1 || jc.Args[0] != string(script) {
 		t.Errorf("the accounts Job doesn't run files/matrix-accounts.sh as it is")

@@ -1223,7 +1223,7 @@ catalog:
               them. One pull request. Say what you updated, and what you left and why.
     - kind: Standard
       name: aws-standard
-      ref: v1.46.0
+      ref: v1.47.0
       spec:
         displayName: AWS quality standard
         description: "ts-standard's lint and Prettier, go-standard's golangci-lint, go vet and go test for a Go function, and python-standard's ruff, mypy and pytest for a Python function, plus cdk synth under CDK Nag's AwsSolutions and Serverless packs, cfn-lint, the Standard's stack assertions, Well-Architected and AWS digests per Framework, role guides for agents and the make check CI. Nothing deploys."
@@ -1593,6 +1593,16 @@ requests:
     ## <apiURL>/ex/jira/<cloudID>, never the site. Empty: the operator's own
     ## default, the same address.
     apiURL: https://api.atlassian.com
+
+## The chart refuses an upgrade across a release that broke the API
+## (files/breaks.txt), which would lose your objects (docs/install/upgrade.md,
+## Cross an API break). Once you have brought this install over by hand, name
+## the newest break you crossed, such as v0.33.0: a later break is refused
+## again. A tool that renders outside the cluster, such as Argo CD or helm
+## template, can't see what is installed and is not guarded.
+##
+upgrade:
+  crossedBreak: ""
 
 ## Values an install must set, by their dotted path, such as
 ## gitea.persistence.storageClassName: the chart refuses an install where one

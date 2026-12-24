@@ -359,6 +359,11 @@ func taskAttention(t WatchedTask, now time.Time) (*Healing, *NeedsYou) {
 	}
 	waited := formatHours(now.Sub(t.Since))
 	switch {
+	case t.Reason == ReasonOverDailyBudget:
+		// Its app's one item asks for a higher budget (DailyBudgetNeedsYou);
+		// each Task goes on by itself the next day.
+		_, next := SpendDay(now)
+		return &Healing{AttentionTask, t.Name, "Today's budget of its app is spent; it goes on tomorrow.", next}, nil
 	case !t.AgentBackAt.IsZero():
 		return window("Its agent is back at "+t.AgentBackAt.UTC().Format(time.RFC3339)+".",
 			t.AgentBackAt.Add(AgentBackGrace),

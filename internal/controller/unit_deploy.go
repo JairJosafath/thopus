@@ -469,7 +469,7 @@ func isHostError(err error) bool {
 // Unit's name unless the target sets one), whether its releases take
 // Latest, and with source set the folder of its source (the Unit's name
 // unless the target sets one) and its source tag prefix when the target sets
-// one.
+// one; and the region the cloudFormation member may copy the Unit's backups to.
 func unitTarget(dt *factoryv1beta1.DeployTarget, unit *factoryv1beta1.Unit) ports.Target {
 	target, _ := deployTarget(dt)
 	if gh := dt.Spec.GitHub; gh != nil {
@@ -500,6 +500,12 @@ func unitTarget(dt *factoryv1beta1.DeployTarget, unit *factoryv1beta1.Unit) port
 				target.Settings[model.GitHubSettingSourceTagPrefix] = *src.TagPrefix
 			}
 		}
+	}
+	// Another region is the Unit's to name, as asked for and as its
+	// repository has it: a release may be of either (#757).
+	if dt.Spec.CloudFormation != nil {
+		target.Settings[model.CloudFormationSettingCopyRegions] = model.CloudFormationCopyRegions(target.Tier,
+			specOperations(unit), scaffoldedOperations(unit, &unit.Status))
 	}
 	return target
 }

@@ -49,18 +49,166 @@ need() {
   done
 }
 
-# refuse_homeserver: neither script covers the chart's Matrix homeserver
-# (chat.homeserver), whose rooms live on its own volume; until a step adds
-# it, a backup or a restore of an install that runs one is refused by name.
-# A Chat object on a homeserver outside the cluster is kept like any object.
-refuse_homeserver() {
-  local found
-  found=$(k -n "$NAMESPACE" get statefulsets -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.metadata.labels.app\.kubernetes\.io/name}{"\n"}{end}' |
-    awk '$2 ~ /-matrix$/ { print $1 }')
-  if [ -n "$found" ]; then
-    die "the chat homeserver StatefulSet $NAMESPACE/$found runs here, and its rooms are not in a backup yet; turn chat.homeserver off or back it up by hand (docs/operate/backup.md)"
-  fi
+# wait_gone NS PODS...: wait until kubectl get pods PODS... finds none, WAIT
+# seconds at most.
+wait_gone() {
+  local deadline=$((SECONDS + WAIT)) ns=$1
+  shift
+  while [ -n "$(k -n "$ns" get pods "$@" -o name)" ]; do
+    [ $SECONDS -lt "$deadline" ] || die "pods $* in $ns still there after ${WAIT}s"
+    sleep 2
+  done
 }
+
+# find_matrix: MATRIX is the StatefulSet of the chart's Matrix homeserver
+# (chat.homeserver), empty when none runs here, and MATRIX_JSON is its object,
+# which names Secrets and holds none of their data. A homeserver outside the
+# cluster is backed up there.
+MATRIX="" MATRIX_JSON=""
+find_matrix() {
+  local all
+  all=$(k -n "$NAMESPACE" get statefulsets -o json |
+    jq -c '[.items[] | select((.metadata.labels["app.kubernetes.io/name"] // "") | endswith("-matrix"))]')
+  case $(jq length <<<"$all") in
+    0) return 0 ;;
+    1) MATRIX_JSON=$(jq -c '.[0]' <<<"$all"); MATRIX=$(jq -r .metadata.name <<<"$MATRIX_JSON") ;;
+    *) die "namespace $NAMESPACE runs more than one chat homeserver: $(jq -r '[.[].metadata.name] | join(", ")' <<<"$all")" ;;
+  esac
+}
+
+# matrix_env NAME: a setting of the homeserver's container.
+matrix_env() {
+  jq -r --arg n "$1" '[.spec.template.spec.containers[] | select(.name == "homeserver") | .env[]? | select(.name == $n) | .value // empty][0] // empty' <<<"$MATRIX_JSON"
+}
+
+# matrix_down, matrix_up: the homeserver stopped, and as it was. Its replicas
+# are kept in an annotation, so a run after one that was killed knows them.
+MATRIX_REPLICAS_ANNOTATION=factory.thopus.io/matrix-replicas
+matrix_down() {
+  local kept
+  kept=$(jq -r --arg a "$MATRIX_REPLICAS_ANNOTATION" '.metadata.annotations[$a] // empty' <<<"$MATRIX_JSON")
+  if [ -z "$kept" ]; then
+    k -n "$NAMESPACE" annotate statefulset "$MATRIX" \
+      "$MATRIX_REPLICAS_ANNOTATION=$(jq -r '.spec.replicas // 1' <<<"$MATRIX_JSON")" --overwrite >/dev/null
+  fi
+  k -n "$NAMESPACE" scale statefulset "$MATRIX" --replicas=0 >/dev/null
+  # By name: the accounts Job's pods carry the homeserver's labels.
+  wait_gone "$NAMESPACE" "$MATRIX-0" --ignore-not-found
+}
+matrix_up() {
+  local replicas
+  replicas=$(jq -r --arg a "$MATRIX_REPLICAS_ANNOTATION" '.metadata.annotations[$a] // .spec.replicas // 1' <<<"$MATRIX_JSON")
+  k -n "$NAMESPACE" scale statefulset "$MATRIX" --replicas="$replicas" >/dev/null &&
+    k -n "$NAMESPACE" annotate statefulset "$MATRIX" "$MATRIX_REPLICAS_ANNOTATION-" >/dev/null
+}
+
+# matrix_pod NAME [reset]: a pod on the stopped homeserver's volume, ready.
+# Its container files runs the chart's kubectl image, which has a shell; the
+# homeserver's own has none. With reset it also has the homeserver's image,
+# idle on a database of its own in /tmp, for restore.sh to run its commands
+# in, and files gets the bot's password from its Secret, which no one reads.
+matrix_pod() {
+  k -n "$NAMESPACE" delete pod "$1" --ignore-not-found --wait=true >/dev/null
+  jq --arg name "$1" --arg reset "${2:-}" --arg data "$MATRIX_DATA" '
+    .metadata.name as $sts | .spec.template.spec as $pod
+    | ($pod.containers[] | select(.name == "homeserver")) as $hs
+    | {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}} as $locked
+    | [{name: "data", mountPath: $data}, {name: "work", mountPath: "/work"}] as $mounts
+    | {apiVersion: "v1", kind: "Pod",
+      metadata: {name: $name, labels: {"app.kubernetes.io/name": $name}},
+      spec: ({restartPolicy: "Never", automountServiceAccountToken: false,
+        securityContext: $pod.securityContext,
+        containers: ([{name: "files", image: ($pod.initContainers[] | select(.name == "credentials") | .image),
+            command: ["sleep", "86400"], securityContext: $locked, volumeMounts: $mounts}
+          + (if $reset == "" then {} else {env: [{name: "BOT_PASSWORD",
+              valueFrom: {secretKeyRef: {name: ($sts + "-bot"), key: "password"}}}]} end)]
+          + (if $reset == "" then [] else [{name: "homeserver", image: $hs.image,
+              args: ["--option", "database_path=\"/tmp/idle\""],
+              env: [$hs.env[] | select(.name != "TUWUNEL_ADMIN_EXECUTE")], securityContext: $locked,
+              volumeMounts: ($mounts + [{name: "tmp", mountPath: "/tmp"}])}] end)),
+        volumes: [{name: "data", persistentVolumeClaim: {claimName: ("data-" + $sts + "-0")}},
+          {name: "work", emptyDir: {medium: "Memory"}}, {name: "tmp", emptyDir: {}}]}
+        + (if $pod.imagePullSecrets then {imagePullSecrets: $pod.imagePullSecrets} else {} end))}' <<<"$MATRIX_JSON" |
+    k -n "$NAMESPACE" apply -f - >/dev/null
+  k -n "$NAMESPACE" wait --for=condition=Ready "pod/$1" --timeout="${WAIT}s" >/dev/null
+}
+
+# Where the homeserver's volume is mounted: its database and its media.
+MATRIX_DATA=/var/lib/tuwunel
+
+# MATRIX_SAVE_SCRIPT, run as `sh -c "$MATRIX_SAVE_SCRIPT" matrix-save DIR`
+# with the homeserver stopped: DIR as a tar.gz on stdout. A copy of the files
+# of a database that runs is no backup of it.
+# shellcheck disable=SC2016 # expanded by the sh that runs it
+MATRIX_SAVE_SCRIPT='set -eu
+cd "$1"
+[ ! -e .thopus-old ] || { echo "matrix-save: a restore was cut short on $1; run restore.sh again first" >&2; exit 1; }
+set --
+for f in * .[!.]*; do
+  case $f in lost+found | .thopus-restore) continue ;; esac
+  if [ -e "$f" ]; then set -- "$@" "./$f"; fi
+done
+[ $# -gt 0 ] || { echo "matrix-save: the volume is empty" >&2; exit 1; }
+tar -czf - "$@"
+'
+
+# MATRIX_LOAD_SCRIPT, run as `sh -c "$MATRIX_LOAD_SCRIPT" matrix-load DIR`
+# with the homeserver stopped and matrix-save output on stdin: it replaces
+# what is in DIR. DIR is the root of a volume, which nothing can rename, so
+# each entry moves by itself. As with Gitea (#694), what was there is touched
+# only once all is unpacked and waits in .thopus-old until the last step: a
+# step that fails puts it back, and so does the next run when this one was
+# killed. moved says that every old entry has gone, so what stands in DIR is
+# new; loaded, that the new is complete.
+# shellcheck disable=SC2016 # expanded by the sh that runs it
+MATRIX_LOAD_SCRIPT='set -eu
+cd "$1"
+new=.thopus-restore old=.thopus-old
+# move FROM TO: every entry of FROM into TO.
+move() {
+  for f in "$1"/* "$1"/.[!.]*; do
+    case ${f##*/} in lost+found | $new | $old) continue ;; esac
+    if [ -e "$f" ]; then mv "$f" "$2/"; fi
+  done
+}
+undo() {
+  [ -e $old ] || return 0
+  if [ -e $new/moved ]; then
+    for f in * .[!.]*; do
+      case $f in lost+found | $new | $old) ;; *) rm -rf "./$f" ;; esac
+    done
+    rm $new/moved
+  fi
+  move $old .
+  rmdir $old
+}
+[ -e $new/loaded ] || undo
+rm -rf $old
+rm -rf $new
+mkdir -p $new/data
+tar -xzf - -C $new/data
+[ -f $new/data/CURRENT ] || { echo "matrix-load: the backup holds no database" >&2; exit 1; }
+trap "undo; echo \"matrix-load: failed, and put back what was there\" >&2" EXIT
+mkdir $old
+move . $old
+touch $new/moved
+move $new/data .
+touch $new/loaded
+trap - EXIT
+rm -rf $old
+rm -rf $new
+echo "matrix-load: loaded"
+'
+
+# MATRIX_RESET_SCRIPT, run as `sh -c "$MATRIX_RESET_SCRIPT" matrix-reset BOT FILE`
+# with BOT_PASSWORD set: writes FILE, the homeserver settings with which it
+# gives BOT that password and stops. In a file, since a value in argv shows.
+# shellcheck disable=SC2016 # expanded by the sh that runs it
+MATRIX_RESET_SCRIPT='set -eu
+umask 077
+{ echo "[global]"; printf "admin_execute = "
+  BOT=$1 jq -nc "[\"users reset-password \(env.BOT) \(env.BOT_PASSWORD)\", \"server shutdown\"]"; } >"$2"
+'
 
 # GITEA_LOAD_SCRIPT, run as `sh -c "$GITEA_LOAD_SCRIPT" gitea-load WORK APP_INI`
 # where Gitea's volume is and Gitea is stopped, with a gitea dump tar.gz on
