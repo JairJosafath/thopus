@@ -1,152 +1,82 @@
-# Scaffolding, templates and Standards
+# Your repositories
 
-Say you have twenty Python services, and from today on their linter must refuse
-one more kind of mistake. You change one line, the version of the Standard they
-share:
+Every part gets its code in a Git repository, or in a folder of one. thopus writes the
+first version from templates, in layers. After that the code is yours.
 
-```yaml
-spec:
-  template:
-    url: http://gitea.gitea.svc.cluster.local:3000/templates/python-standard
-    ref: v1.17.0       # was v1.16.0
-```
-
-thopus then opens a pull request in each of their repositories, titled *Update
-the Standard python-standard to v1.17.0*, and merges each one whose checks pass.
-Where they fail, the agents of that service get an issue to fix its code.
-
-Only a Standard's files follow a version like that. All other files are written
-once, when a Unit (one application) is made, and are yours from then on. That
-first writing is called **scaffolding**. There is one exception: when you change
-`operations` on a Unit built for AWS, such as how long its backups are kept, thopus
-brings that to its `infra/operations.ts` with a pull request too.
+![The layers of orders-api's folder in the repository webshop. The app, its machine size, its deployment, its database and its Domain are written once. The Standard, the rules for the code, follows the version you choose. thopus brings it by pull request and merges that when the checks are green.](../drawings/layers.svg "Grey layers are written once.")
 
 ## What a new repository contains
 
-The files come from **templates**: folders of files in a Git repository, with
-gaps for names such as the Unit's. Each choice of the Unit is one template, and
-so one **layer** of files. This is what the webshop's `orders-api` starts with
-(shortened; the layer is on the right):
+Each layer is a choice on the part, a `Unit`. These lines choose the layers of the
+webshop's `orders-api`:
 
-```text
-orders-api/
-  app/main.py, app/db.py, app/auth.py ...     Framework    python-fastapi
-  tests/test_main.py, pyproject.toml          Framework
-  Makefile, ruff.toml, mypy.ini, AGENTS.md    Standard     python-standard
-  docs/style/, docs/agents/                   Standard
-  deploy/k8s/compute.yaml                     Compute      small
-  Dockerfile, deploy/k8s/deployment.yaml ...  Deployment   k8s-manifests
-  deploy/k8s/connector-postgres.yaml          Connector    postgres
-  .env.example                                Connector
-  docs/agents/domain/webshop/                 Domain       webshop
-  .thopus.yaml                                thopus: which Unit this is
-.gitea/workflows/check.yaml                   Standard: the check that CI runs
-.gitea/workflows/image.yaml                   Deployment: builds the image
-.claude/agents/                               Standard: helpers for the agents
-.devcontainer/                                thopus: a development container
-AGENTS.md, GNUmakefile                        thopus: they point to the folders
+```yaml {filename="orders-api.yaml"}
+spec:
+  frameworkRef: {name: python-fastapi}
+  standardRef: {name: python-standard}
+  computeRef: {name: small}
+  deploymentRef: {name: k8s-manifests}
+  connectorRefs: [postgres]
 ```
 
-`orders-api` shares its repository, so its files are in a folder of its own.
-Files that must be at the root of a repository are there. In a repository of its
-own, everything is at the root. If you named a license, thopus adds the
-`LICENSE`. A Unit with more Connectors or Domains has more layers.
+| Layer | Files it writes, for example |
+| --- | --- |
+| Framework | `app/main.py`, `tests/test_main.py` |
+| Standard | `Makefile`, `ruff.toml`, `AGENTS.md`, the CI check |
+| Compute | `deploy/k8s/compute.yaml` |
+| Deployment | `Dockerfile`, `deploy/k8s/deployment.yaml` |
+| Connector | `deploy/k8s/connector-postgres.yaml` |
+| Domain, which the app names | `docs/agents/domain/webshop/` |
 
-**Every file belongs to one layer.** If two layers write the same path, thopus
-does not choose between them: the Unit fails with the reason `LayerConflict`,
-and the message names the path. So you always know which template a file came
-from.
+Two layers never write the same file: the part then fails with `LayerConflict`. Each
+template has a fixed version, never a branch.
 
-## Once
+## What is written once
 
-For the first Unit of a repository, the operator (thopus' own program):
+thopus writes these files one time. Add the Connector `postgres` to `payments-worker`
+later, and its code doesn't change. The part's status says so:
 
-1. checks that the choices fit together;
-2. creates the repository;
-3. renders the layers, which fills the gaps in the templates;
-4. pushes the result as one commit;
-5. protects `main`: from here on it changes only by pull request, with green
-   checks.
+```yaml
+- type: Applied
+  status: "False"
+  reason: AddedAfterScaffold
+  message: "Connectors added after the scaffold: postgres; scaffolding happens once"
+```
 
-Then the Unit is `Ready`. A later Unit that shares the repository arrives as a
-pull request with its own folder, which the operator opens and merges at once.
-When a step fails, the Unit says `Failed` and why. It tries again when you correct
-the Unit or an object it uses. After a repair elsewhere, such as on the Git host,
-[ask it to retry](../getting-started/troubleshooting.md#a-unit).
-
-After that, thopus does not scaffold the Unit again. People and agents change
-the files from the first commit on, and writing the templates over them would
-undo that work. The consequences are worth knowing:
-
-- **A Connector you add later is not applied.** The Unit says so: its condition
-  `Applied` is `False`, with the reason `AddedAfterScaffold`. File an issue,
-  and an agent writes the code.
-- **A newer Framework, Deployment or Domain does not reach the Unit.** It
-  counts for Units you make from then on.
-- **Deleting a file is final.** Nothing puts it back by itself. If a later
-  update of the Standard changes a file you deleted, thopus asks what you want.
-
-## Pinned versions
-
-The `ref` of a template is a tag or a full commit, never a branch. A branch
-changes under you: two Units made a day apart would differ, and nobody would
-have decided that. A Unit whose entry names a branch fails with the reason
-`UnpinnedRef`.
-
-Each Unit records what it was made from in `status.scaffoldedFrom`, such as
-`python-standard@v1.17.0`.
+File an issue instead, and an agent writes the code. [When a change takes
+effect](configure-it.md#when-a-change-takes-effect) lists what else is set once.
 
 ## Standards keep following
 
-A **Standard** is how code is written and checked in your project: the settings
-of the linters, the command `make check`, the check that CI runs, and the
-guides that tell agents how to work here. You want these to be the same in
-every repository, and to improve in all of them together. So when you raise the
-Standard's `ref`, the operator compares the old version with the new, and opens a
-pull request in the repository of every Unit on it. Then the checks decide:
+A Standard is your coding rules: the checks, the CI and the guides for agents. Raise its
+version in one place, and every part that uses it gets a pull request:
 
-```mermaid
-flowchart TD
-  accTitle: What happens to the pull request of a Standard's update. Green checks merge it. Red checks file an issue, the Unit's Crew fixes the code, and the checks run again.
-  ci{"Do the checks pass?"}
-  ci -->|yes| merge["The operator merges it"]
-  ci -->|no| issue["It files an issue"]
-  issue --> crew["The Unit's Crew fixes the code, with a pull request of its own"]
-  crew --> ci
+```yaml {filename="standard.yaml"}
+spec:
+  template:
+    ref: v1.17.0
 ```
 
-The pull request says what it brings and lists each file:
+```sh
+kubectl patch standard python-standard -n webshop --type merge --patch-file standard.yaml
+```
 
-> The operator opened this pull request to bring the files of the Standard
-> `python-standard` from `v1.16.0` to `v1.17.0`.
+| What happens | Then |
+| --- | --- |
+| The checks pass | thopus merges it, without asking you |
+| The checks fail | The part's crew gets an issue to fix the code |
+| You edited other lines of a file | Both changes are kept |
+| You edited the same lines | Your file stays, and the part says `FilesBehind` until you choose |
 
-No agent and no person has to take part when the checks pass. To drop an
-update, close its pull request.
+To refuse an update, close its pull request. **What overrules it:** an upgrade of thopus sets
+its own Standards to the versions it brings.
 
-**When you changed one of the files yourself,** thopus combines your change
-with the update if they touch different lines. If they overlap, it leaves the
-file as you have it, updates the rest, and lists the file under
-`status.standard.behind`. The Unit then says `FilesBehind` until you choose:
-take the Standard's version, or keep yours, on the Unit's page in the UI or
-with an annotation.
+An agent may also change these files in one repository. That edit goes in a pull request
+of its own, and merges once the reviewer approves it.
 
-A Standard can also list **protected paths**: files that agents must not change
-on the side, such as the linters' settings, so that an agent fixes its code and
-not the rule. [The fence](fence.md#what-an-agent-can-change) says how that is
-enforced.
-
-## A repository you already have
-
-A Unit with `adopt: true` takes over a repository that exists. Nothing is
-scaffolded, and adopting writes nothing to its `main`. It can do without a
-Framework and a Standard, and then names the repository's own check command. If
-you give it a Standard later, the files arrive as a pull request that you read
-and merge.
+On AWS, a second set of files follows: [the operations settings](../guides/aws.md).
 
 ## Next steps
 
-- [Write a template](../template-authoring.md): a folder in any Git repository
-  that thopus can read, so a team can keep a Standard of its own.
-- [Templates](../templates.md): the ones that come with thopus.
-- [Adopt a repository](../adopt.md): start with code you have.
-- [How a change gets built](change.md): what happens after the first commit.
+- [Bring your own repository](../adopt.md): start with code you have.
+- [Write a template](../template-authoring.md): make a layer of your own.
