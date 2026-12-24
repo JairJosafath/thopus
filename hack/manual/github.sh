@@ -25,6 +25,7 @@
 # THOPUS_GITHUB_HOOK_PORT, THOPUS_GITHUB_APP_INSTALLATION_ID. And
 # THOPUS_GITHUB_UNSEEN, owner/name of a private repository the token can't see.
 
+# The Go tests know $GO, $OP and $TAG by name too.
 PY=$MANUAL_NAME-python GO=$MANUAL_NAME-go OP=$MANUAL_NAME-operator
 UNIT=$MANUAL_NAME-orders PROVIDER=$MANUAL_NAME-github TAG=v0.1.0
 SCOPES="repo workflow delete_repo write:packages delete:packages admin:org admin:org_hook"
@@ -420,7 +421,7 @@ check_release_operator() {
   same "the image install.yaml names" "$(installs)" "$image@$DIGEST"
 
   pushed=$DIGEST
-  go_test TestManualPublishIntegration "THOPUS_GITHUB_REPO=$OP" "THOPUS_GITHUB_TAG=$TAG"
+  go_test TestManualPublishIntegration
   for RUN in "$asked" "$release"; do
     hub POST "/repos/$THOPUS_GITHUB_ORG/$OP/actions/runs/$RUN/rerun"
     same "GitHub runs $RUN again" "$http_status" 201
@@ -437,7 +438,7 @@ check_release_operator() {
 
 check_gate() {
   go_repository
-  go_test TestManualGateIntegration "THOPUS_GITHUB_REPO=$GO"
+  go_test TestManualGateIntegration
 }
 
 # --- adoption --------------------------------------------------------------------

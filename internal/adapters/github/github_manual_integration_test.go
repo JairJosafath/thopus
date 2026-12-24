@@ -33,27 +33,21 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// What the GitHub sitting (hack/manual/github.sh, #361) asks of GitHub
+// What the GitHub sitting of the manual kit (#361) asks of GitHub
 // through the adapter, each asked of the fake GitHub too, so the two are held
 // to the same thing. On GitHub they run on repositories the sitting made and
 // GitHub's own runners have checked. They take THOPUS_GITHUB_ORG,
 // THOPUS_GITHUB_TOKEN and THOPUS_GITHUB_URL as the contract suites do
 // (github_org_integration_test.go), leave the organization's repositories
-// alone, and are no part of make test-github, which empties it. Also:
-//
-//	THOPUS_GITHUB_UNSEEN  owner/name of a private repository the token can't see
-//	THOPUS_GITHUB_REPO    the organization's repository to test on
-//	THOPUS_GITHUB_TAG     its release that holds an image archive
+// alone, and are no part of make test-github, which empties it. One also takes
+// THOPUS_GITHUB_UNSEEN, owner/name of a private repository the token can't see.
 
-// manualRepo is the repository THOPUS_GITHUB_REPO names, skipping t without one.
-func manualRepo(t *testing.T, h ports.GitHost) ports.Repository {
-	t.Helper()
-	name := os.Getenv("THOPUS_GITHUB_REPO")
-	if name == "" {
-		t.Skip("THOPUS_GITHUB_REPO not set: hack/manual.sh run github names the repository it made")
-	}
-	return h.Repository(name)
-}
+// What the sitting has made before it runs a test here.
+const (
+	manualGoRepo       = "thopus-manual-go"
+	manualOperatorRepo = "thopus-manual-operator" // its release manualTag holds an image archive
+	manualTag          = "v0.1.0"
+)
 
 // gitAnswer is the HTTP status the host answers Git's first request to repo,
 // with token as its password.
@@ -251,7 +245,7 @@ func TestGatesMerges369(t *testing.T) {
 func TestManualGateIntegration(t *testing.T) {
 	t.Parallel()
 	e := newOrgEnv(t)
-	repo := manualRepo(t, e.ops)
+	repo := e.ops.Repository(manualGoRepo)
 	gatesMerges(t, e.ops, repo, func(t *testing.T, commit string, pass bool) {
 		t.Helper()
 		deadline := time.Now().Add(20 * time.Minute)
@@ -316,10 +310,5 @@ func TestPublishesArchive375(t *testing.T) {
 func TestManualPublishIntegration(t *testing.T) {
 	t.Parallel()
 	e := newOrgEnv(t)
-	repo := manualRepo(t, e.ops)
-	tag := os.Getenv("THOPUS_GITHUB_TAG")
-	if tag == "" {
-		t.Skip("THOPUS_GITHUB_TAG not set: the release whose image archive to push")
-	}
-	publishesArchive(t, e.ops, repo, tag)
+	publishesArchive(t, e.ops, e.ops.Repository(manualOperatorRepo), manualTag)
 }
