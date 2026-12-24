@@ -7,7 +7,8 @@ started on.
 ![What runs in your cluster. thopus starts a pod for each run, and the pods of agents, CI jobs and a test browser share three nodes. The agents reach the model through the model proxy, which holds the shared key and calls Claude outside the cluster. They reach the public web directly.](../drawings/one-cluster.svg)
 
 By default, at most two agents run for each node of the cluster, and further runs wait
-(`agentSandboxes.perNode` in the chart). More nodes mean more work at once.
+(`agentSandboxes.perNode` in the chart). More nodes mean more work at once. The
+Quickstart instead allows four in all, on its one node.
 
 ## What runs where
 

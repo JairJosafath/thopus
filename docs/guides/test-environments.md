@@ -17,7 +17,8 @@ The browser and the AWS environments are [tested against fakes](../reference/sta
 
 ## Use the browser
 
-The browser comes with the chart. Put the label `env/browser` on an issue. Its implementer and verifier can then
+The browser comes with the chart. Make the label `env/browser` in the repository (*Issues*, *Labels*,
+*New Label*), and put it on an issue before `status/ready`. Its implementer and verifier can then
 run, by themselves:
 
 ```sh
@@ -52,9 +53,14 @@ spec:
 kubectl apply -f postgres.yaml
 ```
 
-An issue with the label `env/postgres` gets it. There are samples for [an Android
+An issue with the label `env/postgres` gets it. Make that label too.
+
+There are samples for [an Android
 emulator](../../config/samples/webshop/testenvironment-android.yaml) and [the Godot
-engine](../../config/samples/webshop/testenvironment-godot.yaml). A label must be met: without the
+engine](../../config/samples/webshop/testenvironment-godot.yaml). Apply them with `kubectl apply -n webshop -f`.
+The first needs a node with KVM and its device plugin, the second an NVIDIA GPU and the RuntimeClass `nvidia`.
+
+A label must be met: without the
 environment, the issue waits. What a Standard or Framework lists in `testEnvironments` is skipped when it is missing.
 
 ## Lease a GPU machine on AWS
@@ -103,7 +109,7 @@ spec:
     account: "123456789012"          # refuses a key of another account
     instanceType: g5.xlarge
     imageId: ami-0123456789abcdef0   # Linux with curl, sha256sum and cloud-init
-    subnetId: subnet-0123456789abcdef0
+    subnetId: subnet-0123456789abcdef0   # must route to the internet
     credentialsSecretRef: {name: gpu-aws}
   limits:
     maxLeases: 1
@@ -115,7 +121,8 @@ spec:
 kubectl apply -f gpu.yaml
 ```
 
-Past `budgetUSDPerDay`, no machine starts that day (UTC).
+Past `budgetUSDPerDay`, no machine starts that day (UTC). One that runs goes on until its run ends, so the bill
+can pass the budget. Start with a small one, and look in the AWS console that the machines end.
 
 > [!WARNING]
 > Delete the environment and wait until it is gone, which can take a day for a Mac. Only then delete its Secret.
@@ -123,7 +130,8 @@ Past `budgetUSDPerDay`, no machine starts that day (UTC).
 
 ### Lease a Mac on AWS
 
-Start from [the sample](../../config/samples/webshop/testenvironment-ios.yaml). AWS bills a Mac's host for 24
+Start from [the sample](../../config/samples/webshop/testenvironment-ios.yaml). Apply it with `-n webshop`. It names the
+Secret `ios-aws`: make it like `gpu-aws`. AWS bills a Mac's host for 24
 hours at least, about 16 dollars for a `mac2`, all of it from that day's budget. The key also needs:
 
 ```text
@@ -134,7 +142,8 @@ ec2:ReleaseHosts
 
 ### Run an app's tests on real phones
 
-Start from [the sample](../../config/samples/webshop/testenvironment-devices.yaml). The agent runs test
+Start from [the sample](../../config/samples/webshop/testenvironment-devices.yaml). Apply it with `-n webshop`. It
+names the Secret `devices-aws`: make it like `gpu-aws`. The agent runs test
 packages, not commands:
 
 ```sh

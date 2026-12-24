@@ -3,7 +3,7 @@
 A schedule files an issue at a set time, such as a dependency update every Monday. A release schedule sets when
 merged work goes out.
 
-![One week of a crew. On Monday at six a schedule files an issue to update the dependencies. An agent builds it, another reviews it, and thopus merges it. On Friday at six in the evening one release takes everything that was merged.](../drawings/week.svg)
+![One week of a crew. On Monday at six a schedule files an issue to update the dependencies. An agent builds it, another reviews it, and thopus merges it. On Friday at six in the evening one release takes what was merged for it.](../drawings/week.svg)
 
 The examples use a made-up app, `webshop`. Schedules are [tested against fakes](../reference/status.md).
 
@@ -26,8 +26,9 @@ spec:
 kubectl patch crew orders-api -n webshop --type merge --patch-file schedules.yaml
 ```
 
-The issue goes the way of every other: checks, reviewer and your [approval rules](approvals.md). The patch replaces
-the crew's whole list of schedules, which holds at most 8.
+The issue goes the way of every other: checks, reviewer and your [approval rules](approvals.md). A run that finds
+nothing to update still costs the implementer's run. The patch replaces the crew's whole list of schedules, which holds at most 8.
+If no version is under way, the update is merged but not released until the next one.
 While the schedule's last issue is open, no new one is filed. A paused crew files none
 until you resume it.
 
@@ -62,8 +63,12 @@ kubectl patch problem webshop -n webshop --type merge --patch-file cadence.yaml
 | `Week` | Once a week, on `weekday` |
 | `Release` | As soon as its work is merged |
 
+This sets when, not whether: a part releases nothing until you [turn its releases on](deploys.md#turn-releases-on).
+
 **What overrules it:** the label `release/now`. On a crew that you wrote yourself, set `releaseCadence` there,
-with `tagReleases: true` and `prepareReleases: true`.
+with `tagReleases: true` and `prepareReleases: true`, and [make a
+milestone](../concepts/releases.md#a-release-is-a-milestone) `v0.1.0` with a due date and your issues in it.
+Without one nothing goes out.
 
 ## Release or build one issue now
 
@@ -72,7 +77,7 @@ with `tagReleases: true` and `prepareReleases: true`.
 | `status/ready` | An agent may take it |
 | `unit/<name>` | It is for this part. An issue in a shared repository needs it |
 | `priority/urgent` | It goes before every other issue |
-| `release/now` | It is released once it is merged |
+| `release/now` | With `Day` or `Week`, it is released once it is merged. It must be in the milestone of a version that isn't out yet: put your own issue in one |
 
 An urgent issue still waits for a free place.
 
@@ -90,4 +95,4 @@ The message names a time or a time zone that can't be read. Names such as `MON` 
 ## Next steps
 
 - [Write a good issue](../guides/write-issues.md): the goal becomes the issue's text.
-- [Releases](releases.md): what a release does.
+- [Releases](deploys.md): what a release does.

@@ -102,7 +102,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | Reason | Meaning and fix |
 | --- | --- |
 | `Failed` | Rendering or the first commit failed. The message has the cause. |
-| `UnpinnedRef` | A template's `ref` is a branch. Use a tag or commit. |
+| `UnpinnedRef` | A template's `ref` is a branch, or a tag that doesn't exist. Use a tag or commit. |
 | `TemplatePathNotFound` | The template's `path` isn't at that `ref`. |
 | `LayerConflict` | Two templates write the same file; the message has the path. Drop one. |
 | `UnsupportedCI` | A template lacks this host's CI workflow. |
@@ -395,7 +395,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |
 | `LabelClash` | Project `CIRunners` False: rename a clashing label. |
 | `Running`, `Finished` | Benchmark `Done` False, True. It is under way, or has its result. |
-| `OverBudget` | Benchmark `Done` False: raise the budget. |
+| `OverBudget` | Benchmark `Done` False: the budget is spent. Make a new Benchmark with more; this one can't change. |
 | `UnitNotFound`, `IssueUnreadable` | Benchmark `Done` False: the message names what it can't find or read. |
 | `Judging` | Scorer `Ready` True. It judges what finishes. |
 | `JudgeNotFound` | Scorer `Ready` False: make `judgeRef`'s Agent. |

@@ -21,7 +21,7 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 | --- | --- |
 | By itself | once a day at 18:00 UTC |
 | At another pace | `spec.releaseCadence.every` on the app: `Release`, `Day` or `Week` |
-| At once | label a merged issue `release/now` |
+| At once | label a merged issue `release/now`, if it is in a version's [milestone](../concepts/releases.md#a-release-is-a-milestone) |
 
 > [!IMPORTANT]
 > On Gitea, a part that builds a container image releases nothing until you [register an
@@ -164,8 +164,9 @@ kubectl patch unit receipts -n webshop --type merge --patch-file order.yaml
 ```
 
 **The patch replaces the whole list.** **What overrules it:** `approval` on the target
-beats its `tier`. Don't use one Argo CD for both targets: both would share one
-Application name.
+beats its `tier`. Don't use one Argo CD for both targets: both write the same
+Application, so a deploy to staging can replace what runs in production, without your
+approval.
 
 ### Approve a version
 

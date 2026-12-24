@@ -1,11 +1,11 @@
 alt: >-
   One week of a crew. On Monday at six a schedule files an issue to update the dependencies. An agent builds it,
-  another reviews it, and thopus merges it. On Friday at six in the evening one release takes everything
-  that was merged.
+  another reviews it, and thopus merges it. On Friday at six in the evening one release takes what
+  was merged for it.
 draw:
   - steps:
       - {box: Monday 06:00, id: mon, role: operator, icon: time, text: A schedule files an issue.}
       - {box: Implementer, role: agent, icon: claude-code, text: Updates the dependencies.}
       - {box: Reviewer, role: agent, icon: review, text: Judges the change.}
       - {box: Merge, role: operator, icon: merge, text: Into main.}
-      - {box: Friday 18:00, id: fri, role: operator, icon: release, text: All merged work is released.}
+      - {box: Friday 18:00, id: fri, role: operator, icon: release, text: What was merged for it is released.}
