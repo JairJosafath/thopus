@@ -20,7 +20,7 @@ cat >"$T/bin/curl" <<'CURL'
 config=$(cat) out='' url='' method=GET
 printf '%s\n' "$*" >>"$T/argv"
 while [ $# -gt 0 ]; do
-  case $1 in -o) out=$2; shift ;; -X) method=$2; shift ;; https://*) url=$1 ;; esac
+  case $1 in -o) out=$2; shift ;; -D) echo HTTP/2 >"$2"; shift ;; -X) method=$2; shift ;; https://*) url=$1 ;; esac
   shift
 done
 sent=$(printf '%s\n' "$config" | sed -n 's/^data[a-z-]* = //p' | head -n 1 | jq -r . 2>/dev/null)

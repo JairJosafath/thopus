@@ -21,6 +21,8 @@
 #     says "that specific user". Were no_permission a rule for everyone, the Chat would stay
 #     Ready and its condition Invited would name each person with the code: nothing is hidden.
 #   app_cannot_join_channel                    another app that Slack keeps out of channels
+#
+# shellcheck disable=SC2154 # http_headers and http_body are the kit's
 . "${BASH_SOURCE[0]%/*}/../lib/manual-go.sh"
 
 SLACK_API=https://slack.com/api
@@ -28,7 +30,7 @@ SLACK_API=https://slack.com/api
 SLACK_MANIFEST='{"display_information":{"name":"thopus-manual"},"features":{"bot_user":{"display_name":"thopus-manual"}},"oauth_config":{"scopes":{"bot":["groups:write","groups:read","groups:history","chat:write","reactions:write"]}}}'
 
 preflight() {
-  local scope
+  local scope scopes
   tool curl "install curl"
   tool jq "install jq"
   command -v jq >/dev/null || return 0
@@ -39,7 +41,7 @@ preflight() {
   fi
   secret SLACK_TOKEN "The app's bot token, xoxb-..."
   [ -n "$SLACK_TOKEN" ] || return 0
-  slack_auth
+  http SLACK_TOKEN POST "$SLACK_API/auth.test"
   if [ "$(answered .ok)" != true ]; then
     missing "the token" "Slack answers $(answered .error)"
     return 0
@@ -47,8 +49,9 @@ preflight() {
   if [ -z "$(answered .bot_id)" ]; then missing "a bot token" "this is a person's; take the one that starts with xoxb-"; fi
   SLACK_URL=$(answered .url)
   have "the token, for $SLACK_URL"
+  scopes=$(printf '%s\n' "$http_headers" | sed -n 's/^[Xx]-[Oo][Aa]uth-[Ss]copes: *//p' | tr -d ' ')
   for scope in groups:write groups:read groups:history chat:write; do
-    case ",$SLACK_SCOPES," in
+    case ",$scopes," in
       *",$scope,"*) have "scope $scope" ;;
       *) missing "scope $scope" "add it under OAuth & Permissions, Bot Token Scopes, then reinstall the app" ;;
     esac
@@ -75,16 +78,6 @@ member() {
   esac
 }
 
-# slack_auth: auth.test into $http_body, and the token's scopes, which are a
-# header, into $SLACK_SCOPES. The kit's http gives no headers.
-slack_auth() {
-  local out=$STATE/auth.json
-  SLACK_SCOPES=$(printf 'header = %s\n' "$(curl_quote "Authorization: Bearer $SLACK_TOKEN")" |
-    curl -sS -K - -D - -o "$out" --max-time 60 -X POST "$SLACK_API/auth.test" |
-    tr -d '\r' | sed -n 's/^[Xx]-[Oo][Aa]uth-[Ss]copes: *//p' | tr -d ' ')
-  http_body=$(cat "$out" 2>/dev/null)
-  rm -f "$out"
-}
 # answered FILTER: a field of the last answer, empty for none.
 answered() { printf '%s' "$http_body" | jq -r "$1 // empty" 2>/dev/null; }
 

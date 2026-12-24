@@ -1214,6 +1214,32 @@ The follow-ups of #234's review, each with its test:
   workspace ever shows it, a condition is the next step.
 - **`chat.update` on a real Slack** (`blocks: []` or omitted on an edit with
   no mrkdwn) is a person's check, moved to #368; `Edit` is unchanged.
+  Since then: [what the hosts' pages say](#what-the-hosts-pages-say-227-254-368).
+
+## What the hosts' pages say (#227, #254, #368)
+
+Slack's and Linear's pages, Linear's published schema and Atlassian's
+reference were read again on 2026-12-24, for the manual sittings
+(`hack/manual/slack.sh`, `hack/manual/trackers.sh`). No real host has seen
+any of this yet; the sittings are how one does.
+
+- **`chat.update` refuses a text over 4,000 characters** with
+  `msg_too_long`, where `chat.postMessage` cuts it, so an edit to a long text
+  never landed. `Edit` cuts the text (`TestEditCutsLongText`). The page also
+  says that a text without `blocks` removes the earlier blocks, as an empty
+  array does; `Edit` keeps sending the empty array until #368 has seen both.
+- **`conversations.invite` lists `app_cannot_join_channel`,** the refusal of
+  one invited app, so `Invite` takes it as that one's
+  (`TestInviteRefusedOrUnreachable`).
+- **Linear's `issue(id:)` gives an archived or trashed issue too,** so
+  `IssueOpen` reads `archivedAt` and says no for one (`TestIssueOpen`). Its
+  SDK names three more errors of Linear's own, "lock timeout", "internal
+  error" and "network error", which are now `TrackerUnavailable`
+  (`TestFailures`).
+- **Jira's search takes a project's old key** after the key was changed, and
+  answers with the new one. The adapter reads that as `TrackerNotFound`, as
+  Linear's does for a renamed team, instead of listing items it then leaves
+  alone (`TestRenamedProject`).
 
 ## Step 9 as built (#160)
 

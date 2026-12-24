@@ -17,14 +17,14 @@ cat >"$T/bin/curl" <<'CURL'
 #!/usr/bin/env bash
 config=$(cat) out='' url='' head=''
 while [ $# -gt 0 ]; do
-  case $1 in -o) out=$2; shift ;; -D) head=1; shift ;; https://*) url=$1 ;; esac
+  case $1 in -o) out=$2; shift ;; -D) head=$2; shift ;; https://*) url=$1 ;; esac
   shift
 done
 method=${url##*/api/}
+printf 'HTTP/2 200\r\nx-oauth-scopes: %s\r\n\r\n' "$SCOPES" >"$head"
 echo "$method" >>"$T/calls"
 case $method in
   auth.test)
-    [ -z "$head" ] || printf 'HTTP/2 200\r\nX-OAuth-Scopes: %s\r\n\r\n' "$SCOPES"
     if [ -n "${REFUSED:-}" ]; then body='{"ok": false, "error": "invalid_auth"}'
     else body='{"ok": true, "url": "https://acme.slack.com/", "bot_id": "B1", "user_id": "U0BOT"}'; fi ;;
   users.conversations*)
@@ -39,7 +39,7 @@ case $method in
   *) body='{"ok": false, "error": "already_in_channel"}' ;;
 esac
 printf '%s' "$body" >"$out"
-[ -n "$head" ] || printf 200
+printf 200
 CURL
 cat >"$T/bin/go" <<'GO'
 #!/usr/bin/env bash
