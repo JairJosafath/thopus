@@ -73,6 +73,8 @@ describe('the Problem page with actions on', () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Ask</)
     expect(html).not.toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>Off</)
     expect(html).toContain('Set parallel')
+    expect(html).toContain('Set budget') // #755
+    expect(html).toContain('Remove budget')
     expect(html).toContain('Publish its releases')
     expect(html).not.toContain('ui.actions.enabled')
   })
@@ -104,6 +106,8 @@ describe('the Problem page with actions off', () => {
   it('shows the settings and says where to change them', () => {
     expect(html).toContain('ui.actions.enabled')
     expect(html).not.toContain('Set parallel')
+    expect(html).not.toContain('Set budget')
+    expect(html).toContain('<strong>$20</strong>; today $13.73 of $20.00')
     expect(html).not.toContain('Publish its releases')
     expect(html).toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>Off</)
   })

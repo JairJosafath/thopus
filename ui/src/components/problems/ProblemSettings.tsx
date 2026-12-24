@@ -1,7 +1,7 @@
-// A Problem's settings on its page: autopilot, parallel and the apps whose
+// A Problem's settings on its page: autopilot, parallel, the daily budget and the apps whose
 // releases are published to GitHub, each with whether it takes requests from
 // the repository's issues. With actions on each is a write the UI
-// server allows (spec.autopilot, spec.parallel, spec.releases); off, or with
+// server allows (spec.autopilot, spec.parallel, spec.dailyBudgetUSD, spec.releases); off, or with
 // nobody signed in with OIDC, the page shows them and says why it can't
 // change them. The CRD judges each value; a refusal shows the API's message.
 
@@ -11,6 +11,7 @@ import { sourceTagPrefix } from '../../k8s/crews'
 import { canWrite } from '../../k8s/session'
 import type { Problem, ProblemAutopilot, ProblemRelease, ProblemRequests, ProblemRequestsMode } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
+import { todaySpend } from '../../model/dailyBudget'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { REQUEST_MODES, entryWithRequests, requestsSummary, splitNames, withRequests } from '../../model/requests'
 import { SignInLink } from '../Account'
@@ -76,6 +77,7 @@ export function ProblemSettings({
 
       <Autopilot problem={problem} act={act} busy={busy} save={save} sending={sending} />
       <Parallel problem={problem} act={act} busy={busy} save={save} />
+      <DailyBudget problem={problem} act={act} busy={busy} save={save} />
       <Releases problem={problem} act={act} busy={busy} save={save} sending={sending} />
       {error ? <FormError error={error} /> : null}
     </section>
@@ -157,6 +159,60 @@ function Parallel({ problem, act, busy, save }: SettingProps) {
           <Button variant="secondary" type="submit" disabled={busy || !typed.trim()}>
             Set parallel
           </Button>
+        </div>
+      ) : null}
+    </form>
+  )
+}
+
+/** What the app's agents may cost in a day (#755): raising it lets what waits go on at once. */
+function DailyBudget({ problem, act, busy, save }: SettingProps) {
+  const id = useId()
+  const [typed, setTyped] = useState('')
+  const current = problem.spec.dailyBudgetUSD
+  const today = todaySpend(problem)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const t = typed.trim()
+    if (!t) return
+    if (await save('dailyBudget', { dailyBudgetUSD: /^-?\d+$/.test(t) ? Number(t) : t })) setTyped('')
+  }
+
+  return (
+    <form className="problem-setting" onSubmit={submit}>
+      <label className="field" htmlFor={act ? `${id}-daily-budget` : undefined}>
+        <span className="field-label">Budget per day, US dollars</span>
+        <span className="field-hint">
+          Once its agents have cost this much in a day (UTC), no new work starts until the next day or a higher budget:{' '}
+          {current ? <strong>${current}</strong> : 'no limit yet'}
+          {today ? `; ${today.line}` : ''}.
+        </span>
+      </label>
+      {act ? (
+        <div className="form-row">
+          <input
+            id={`${id}-daily-budget`}
+            className="input problem-setting-number"
+            inputMode="numeric"
+            value={typed}
+            placeholder={current ? String(current) : 'such as 50'}
+            onChange={(e) => setTyped(e.target.value)}
+            disabled={busy}
+          />
+          <Button variant="secondary" type="submit" disabled={busy || !typed.trim()}>
+            Set budget
+          </Button>
+          {current ? (
+            <Button
+              variant="secondary"
+              title="Its agents work with no limit per day, from now on"
+              disabled={busy}
+              onClick={() => save('dailyBudget', { dailyBudgetUSD: null })}
+            >
+              Remove budget
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </form>

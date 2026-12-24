@@ -329,7 +329,10 @@ func quote(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
 }
 
-// search reads every page of the open requests, asking for fields.
+// search reads every page of the open requests, asking for fields. A project
+// whose key was changed goes on answering to the old one, with items of the
+// new, and no call on one of them would then find it (item): the project is
+// not there under the key the source names.
 func (j *jira) search(ctx context.Context, fields string) ([]issueNode, error) {
 	var all []issueNode
 	token := ""
@@ -341,6 +344,12 @@ func (j *jira) search(ctx context.Context, fields string) ([]issueNode, error) {
 		var p searchPage
 		if err := j.get(ctx, "list the open items", "/search/jql", q, ports.ReasonTrackerNotFound, &p); err != nil {
 			return nil, err
+		}
+		for _, i := range p.Issues {
+			if now, _, ok := strings.CutLast(i.Key, "-"); ok && !strings.EqualFold(now, j.project) {
+				return nil, &ports.IssuesError{Reason: ports.ReasonTrackerNotFound,
+					Message: fmt.Sprintf("jira: the project %s has the key %s now", j.project, oneLine(now, maxAuthor))}
+			}
 		}
 		all = append(all, p.Issues...)
 		if p.IsLast || p.NextPageToken == "" || len(p.Issues) == 0 {

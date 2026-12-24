@@ -206,6 +206,7 @@ type (
 		External    *user     `json:"externalUserCreator"`
 		Team        *team     `json:"team"`
 		State       *state    `json:"state"`
+		ArchivedAt  *string   `json:"archivedAt"`
 		Labels      *struct {
 			Nodes []labelNode `json:"nodes"`
 		} `json:"labels"`
@@ -268,9 +269,10 @@ const queryIssue = `query ` + opIssue + `($id: String!) {
 }`
 
 // queryIssueOpen reads what makes an item a request: its state's type and
-// its labels. An item carries at most a few labels; 250 is Linear's most.
+// its labels, and whether it is in the archive or the trash, where
+// issue(id:) still finds it and no list does. An item carries at most a few labels; 250 is Linear's most.
 const queryIssueOpen = `query ` + opIssueOpen + `($id: String!) {
-  issue(id: $id) { id number team { key } state { type } labels(first: 250) { nodes { name } } }
+  issue(id: $id) { id number team { key } archivedAt state { type } labels(first: 250) { nodes { name } } }
 }`
 
 const queryComments = `query ` + opComments + `($id: String!, $first: Int!, $after: String) {
@@ -482,7 +484,7 @@ func (l *linear) issue(ctx context.Context, number int) (issueNode, error) {
 // IssueOpen reads item number on its own, never through the search
 // ListOpenIssues makes, and reports whether that search lists it: in a state
 // that isn't closed, and carrying the label (#161). An item that isn't
-// there, or is another team's now, is false.
+// there, is archived or deleted (#227), or is another team's now, is false.
 func (l *linear) IssueOpen(ctx context.Context, number int) (bool, error) {
 	if number < 1 {
 		return false, nil
@@ -498,7 +500,7 @@ func (l *linear) IssueOpen(ctx context.Context, number int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if data.Issue == nil || l.own(data.Issue, number) != nil {
+	if data.Issue == nil || l.own(data.Issue, number) != nil || data.Issue.ArchivedAt != nil {
 		return false, nil
 	}
 	if data.Issue.State == nil {
