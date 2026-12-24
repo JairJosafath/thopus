@@ -207,8 +207,9 @@ func TestGitHubTokenIsScopedToTheRepository(t *testing.T) {
 // TestGitHubTokenEvictsExpiredTokens is #1792's other half: a kept token that
 // expired goes when the next one is kept, so a rotated key or a deleted
 // target leaves nothing behind for good.
+//
+//nolint:paralleltest // its clock runs an hour on, which evicts the tokens the tests beside it keep in the same cache
 func TestGitHubTokenEvictsExpiredTokens(t *testing.T) {
-	t.Parallel()
 	key, pemKey := appKey(t, false)
 	clock := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 	now := func() time.Time { return clock }
