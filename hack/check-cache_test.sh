@@ -128,7 +128,7 @@ out=$(ran ui-test); check "run, miss: exit 0" $? 0
 [ -e "$T/ran" ]; check "run, miss: runs the command" $? 0
 out=$(ran ui-test); check "run, hit: exit 0" $? 0
 [ ! -e "$T/ran" ]; check "run, hit: doesn't run it" $? 0
-[[ $out == "ui-test: cached (ui/, the CRDs and the operator's reasons unchanged since "*", passed in $R); FORCE=1 to rerun" ]]
+[[ $out == "ui-test: cached (ui/, the CRDs and the operator code unchanged since "*", passed in $R); FORCE=1 to rerun" ]]
 check "run, hit: says so in one line" $? 0
 FORCE=1 ran ui-test >/dev/null; [ -e "$T/ran" ]; check "run, FORCE=1: runs it" $? 0
 echo 2 >>hack/x.sh
@@ -142,13 +142,13 @@ ran ui-test >/dev/null; [ ! -e "$T/ran" ]; check "run, back to inputs that passe
 # cached (#127): the cached line of a tier whose inputs passed, without
 # running anything; a miss on other inputs and with FORCE=1.
 out=$("$CACHE" cached ui-test); check "cached, inputs that passed: exit 0" $? 0
-[[ $out == "ui-test: cached (ui/, the CRDs and the operator's reasons unchanged since "*", passed in $R); FORCE=1 to rerun" ]]
+[[ $out == "ui-test: cached (ui/, the CRDs and the operator code unchanged since "*", passed in $R); FORCE=1 to rerun" ]]
 check "cached: the line run prints" $? 0
 FORCE=1 "$CACHE" cached ui-test >/dev/null; check "cached, FORCE=1: miss" $? 1
 echo 3 >>ui/app.ts
 "$CACHE" cached ui-test >/dev/null; check "cached, ui/ changed since: miss" $? 1
 git checkout -q -- ui/app.ts
-check "inputs: what a tier reads, in a few words" "$("$CACHE" inputs ui-test)" "ui/, the CRDs and the operator's reasons"
+check "inputs: what a tier reads, in a few words" "$("$CACHE" inputs ui-test)" "ui/, the CRDs and the operator code"
 
 # changed (#127): the files among a tier's inputs that differ from a commit,
 # committed, uncommitted or untracked: what make check selects the tier by,

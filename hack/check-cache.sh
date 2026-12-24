@@ -130,7 +130,7 @@ version() {
 # tier_desc TIER: what TIER's key covers, in a word, for the cached line.
 tier_desc() {
   case $1 in
-    ui-test) echo "ui/, the CRDs and the operator's reasons" ;;
+    ui-test) echo "ui/, the CRDs and the operator code" ;;
     test-hack) echo "hack/ and the rest outside the Go, UI and docs trees" ;;
     doc-links) echo "the Markdown" ;;
     license-headers) echo "the Go files" ;;

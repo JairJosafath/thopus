@@ -130,7 +130,7 @@ check "docs only: says which file" "$(grep -c '^  doc-links  *ran  *[0-9]*s; doc
 check "docs only: the block says what the change is" \
   "$(grep -c '^make check: passed. 1 file changed since origin/main ([0-9a-f]\{12\}); the steps that change selects:$' "$T/out")" 1
 check "docs only: says why vet is skipped" "$(grep -c '^  vet  *skipped  no changed file lies in a Go package$' "$T/out")" 1
-check "docs only: says why the UI check is skipped" "$(grep -c '^  ui-test  *skipped  none of its inputs changed: ui/ and the CRDs$' "$T/out")" 1
+check "docs only: says why the UI check is skipped" "$(grep -c '^  ui-test  *skipped  none of its inputs changed: ui/, the CRDs and the operator code$' "$T/out")" 1
 check "docs only: says why no package is tested" "$(grep -c '^  test  *skipped  no Go package changed since origin/main' "$T/out")" 1
 check "docs only: the pass is recorded" "$(grep -c '^make check: passed on tree [0-9a-f]*; recorded$' "$T/out")" 1
 check "the block ends the output" "$(tail -n 1 "$T/out" | cut -c1-8)" "  test  "
