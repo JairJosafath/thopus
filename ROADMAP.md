@@ -36,8 +36,7 @@ Wanted, and not planned in detail:
   [alerts](docs/alerts.md);
 - short-lived tokens for [Sessions](docs/concepts/glossary.md#session), a person or agent at work in a
   devcontainer;
-- a Unit whose parts don't fit together refused when you create it, not reported afterwards;
-- Microsoft Teams, once its way to connect without a public address is out of preview.
+- a Unit whose parts don't fit together refused when you create it, not reported afterwards.
 
 ## What 1.0 means
 
