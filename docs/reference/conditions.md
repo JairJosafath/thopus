@@ -124,7 +124,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `UpToDate` | `StandardUpdated`, `BundleCurrent`, `OperationsApplied` True. |
 | `SharedRepository` | `StandardUpdated` True. Another Unit updates this shared repository. |
 | `UpdateMerged` | `OperationsApplied` True. The change is in the repository. |
-| `EveryChange`, `BeforeRelease` | `ChecksApplied` True. [When the full check runs](../getting-started/checks.md). |
+| `EveryChange`, `BeforeRelease` | `ChecksApplied` True. [When the full check runs](../operate/cost.md#run-the-full-checks-only-before-a-release). |
 | `Updating` | `StandardUpdated`, `OperationsApplied` False. A pull request merges when green. |
 | `PullRequestOpen` | `StandardUpdated` False. Adopted repository: you merge or close it. |
 | `ChecksFailed` | `StandardUpdated`, `OperationsApplied` False. The update's checks failed. thopus files an issue for a Standard. Repair `main` or read the pull request. |
@@ -133,10 +133,10 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `FilesBehind` | `StandardUpdated` False. The update left out Standard files that you changed. The message has commands to take the Standard's or keep yours. |
 | `StandardFilesDiffer` | `StandardUpdated` False. In an adopted repository, `main` holds other contents than the Standard. |
 | `Failed` | Several, False. The update couldn't be made. The message has the cause. |
-| `Pending` | `ChecksApplied` False. The new checks aren't merged. |
+| `Pending` | `ChecksApplied` False. The new checks aren't merged. Wait, or read the pull request's checks. |
 | `StandardRunsFullChecks` | `ChecksApplied` False. No light check, so the full one runs. |
-| `NoLightCheck` | `StandardUpdated`, `ChecksApplied` False. No `check-light` in the `Makefile`. File an issue that adds it. |
-| `ChecksLeftOut` | `StandardUpdated`, `ChecksApplied` False. You changed a file the new checks need. [What to do](../getting-started/checks.md#when-it-doesnt-work). |
+| `NoLightCheck` | `StandardUpdated`, `ChecksApplied` False. No `check-light` in the `Makefile`. File an issue that adds it; the switch then goes on by itself. |
+| `ChecksLeftOut` | `StandardUpdated`, `ChecksApplied` False. You edited a file the new checks have to change; the message names it. Undo your edit, then set `checks` back and forth once. |
 | `BundleChanged` | `BundleCurrent` False. The Bundle now names other templates. The Unit keeps what it has. |
 | `Protected` | `Protected` True. Adopted `main` requires your checks. |
 | `NoMatchingCheck` | `Protected` False. `main` has no check of that name; no agent works. [Correct the name](../adopt.md#when-it-doesnt-work). |
@@ -278,7 +278,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `Interrupted` | The sandbox went away, such as with its node. Goes on or restarts. |
 | `ApprovalEnded` | CI outlasted the approval: checked and reviewed again. |
 | `Resumed` | The change it waited for is in, and it goes on. |
-| `WaitingForSlot` | As many agents work as you allow. Waits. [More at once](../operate/cost.md#the-switches) |
+| `WaitingForSlot` | As many agents work as you allow. Waits. [More at once](../operate/cost.md#change-how-much-runs-at-once) |
 | `WaitingForProblem` | Another Task plans for this Problem. Waits. |
 | `WaitingForStandardChange` | A change to protected files goes first, in an issue of its own. |
 | `WaitingForRelease` | A release is being tagged, and the merge waits for it. |

@@ -33,7 +33,7 @@ for you, [report it](../help/support.md).
 | The quickstart on macOS or in WSL | Not tested | No run |
 | [Specs](../guides/write-issues.md#3-ask-for-a-spec-when-the-shape-is-open), triage and the verifier | Tested against fakes | A test API server, a fake Git host |
 | [Approval rules](../getting-started/approvals.md) | Tested against fakes | The same |
-| [Autopilot](../guides/autopilot.md), [schedules](../getting-started/schedules.md), [Benchmarks and Scorers](../guides/benchmarks.md) | Tested against fakes | The same |
+| [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues), [schedules](../getting-started/schedules.md), [Benchmarks and Scorers](../guides/benchmarks.md) | Tested against fakes | The same |
 
 A changed [template](../templates.md) is written out in combinations, and each one's
 checks run. Nothing is deployed.

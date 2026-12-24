@@ -190,7 +190,7 @@ These pages keep a table of their own, next to what they set up:
 
 - how agents work: [Crews](../concepts/crews.md#what-stops-a-crew),
   [issues](../guides/write-issues.md#when-it-doesnt-work),
-  [checks](checks.md#when-it-doesnt-work),
+  [cost](../operate/cost.md#when-it-doesnt-work),
   [approvals](approvals.md#when-it-doesnt-work),
   [schedules](schedules.md#when-it-doesnt-work) and
   [better results](../guides/better-results.md#when-it-doesnt-work);
