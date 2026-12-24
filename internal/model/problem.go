@@ -50,9 +50,6 @@ const PlanAPIVersion = "factory.thopus.io/v1beta1"
 // objects at the storage version.
 var planAPIVersions = []string{PlanAPIVersion}
 
-// LabelDesign marks an issue that is a design idea for a Crew's designer.
-const LabelDesign = "status/design"
-
 // Limits on one round's plan (B7).
 const (
 	MaxPlanObjects = 20
@@ -673,10 +670,6 @@ type CurrentModel struct {
 	Bundles []Bundle
 	// GitProvider is the Problem's; every new Unit names it.
 	GitProvider string
-	// Designer says the Problem names a designer, so a new Unit's Crew has one.
-	Designer bool
-	// CrewDesigners are the existing Units whose Crew has a designer.
-	CrewDesigners []string
 	// Released are the existing Units whose Crew has made a release.
 	Released []string
 	// NewPrompt says the round takes a new prompt, or the idea no round
@@ -1087,21 +1080,12 @@ var unitTypes = []string{TypeStaticSite, TypeService, TypeJob, TypeWorker, TypeM
 
 func checkPlanIssue(plan Plan, current CurrentModel, issue PlanIssue, refuse func(string, string, ...any)) {
 	checkNeverPaths(issue, refuse)
-	unit, ok := findObject(plan.Objects, Ref{KindUnit, issue.Unit})
+	_, ok := findObject(plan.Objects, Ref{KindUnit, issue.Unit})
 	if !ok && slices.Contains(mergingAway(plan, current), issue.Unit) {
-		unit, ok = findObject(current.Objects, Ref{KindUnit, issue.Unit})
+		_, ok = findObject(current.Objects, Ref{KindUnit, issue.Unit})
 	}
 	if !ok {
 		refuse(issue.File, "is for Unit %q, which is not in the namespace or the plan", issue.Unit)
-		return
-	}
-	if slices.Contains(issue.Labels, LabelDesign) {
-		_, existing := findObject(current.Objects, unit.Ref())
-		if (!existing && current.Designer) || (existing && slices.Contains(current.CrewDesigners, unit.Name)) {
-			return
-		}
-		refuse(issue.File, "is a design idea (%s), but %s's Crew has no designer; write a ready issue "+
-			"with acceptance criteria instead", LabelDesign, unit.Name)
 		return
 	}
 	if MissingAcceptanceCriteria(issue.Body) != "" {
@@ -1127,18 +1111,12 @@ func checkNeverPaths(issue PlanIssue, refuse func(string, string, ...any)) {
 }
 
 // checkAfter refuses an after: that names no issue of the plan, the issue
-// itself, a number two issues share, a design idea, a by-hand issue, a number
-// twice or more than MaxPlanIssues issues; and a design idea that has an
-// after:. A design idea goes to a designer and a by-hand issue to a person,
-// not a Crew's Task, so no merge closes them. A by-hand issue may wait on
-// agents' work: the screenshot of a screen once the screen is built.
+// itself, a number two issues share, a by-hand issue, a number twice or more
+// than MaxPlanIssues issues. A by-hand issue goes to a person, not a Crew's
+// Task, so no merge closes it. It may itself wait on agents' work: the
+// screenshot of a screen once the screen is built.
 func checkAfter(plan Plan, issue PlanIssue, refuse func(string, string, ...any)) {
 	if len(issue.After) == 0 {
-		return
-	}
-	if slices.Contains(issue.Labels, LabelDesign) {
-		refuse(issue.File, "is a design idea (%s) and has after:; a design idea waits on nothing, "+
-			"so drop after: or make it a ready issue", LabelDesign)
 		return
 	}
 	if len(issue.After) > MaxPlanIssues {
@@ -1162,9 +1140,6 @@ func checkAfter(plan Plan, issue PlanIssue, refuse func(string, string, ...any))
 			refuse(issue.File, "after: names %d, which is no issue of the plan; name the nn of a plan/issues/<nn>-<unit>.md", n)
 		case len(blockers) > 1:
 			refuse(issue.File, "after: names %d, which %d issues share; give each issue its own number", n, len(blockers))
-		case slices.Contains(blockers[0].Labels, LabelDesign):
-			refuse(issue.File, "after: names %d, a design idea (%s); nothing waits on a design idea, "+
-				"since no merge closes it", n, LabelDesign)
 		case IsByHand(blockers[0].Labels):
 			refuse(issue.File, "after: names %d, a person's work (%s); nothing waits on it, "+
 				"since no Task merges it", n, LabelByHand)
@@ -1172,18 +1147,12 @@ func checkAfter(plan Plan, issue PlanIssue, refuse func(string, string, ...any))
 	}
 }
 
-// checkUses refuses a uses: on a design idea, and one that names the issue's
-// own Unit, a Unit twice, one not in the plan, one the issue's
+// checkUses refuses a uses: that names the issue's own Unit, a Unit twice, one not in the plan, one the issue's
 // Unit's spec.uses doesn't name, or one with neither a release made nor
 // one the round makes: released in releases.yaml, with an issue of the round
 // to release, since a release with no work is never made (R7).
 func checkUses(plan Plan, current CurrentModel, issue PlanIssue, refuse func(string, string, ...any)) {
 	if len(issue.Uses) == 0 {
-		return
-	}
-	if slices.Contains(issue.Labels, LabelDesign) {
-		refuse(issue.File, "is a design idea (%s) and has uses:; a design idea builds no code, "+
-			"so drop uses: or make it a ready issue", LabelDesign)
 		return
 	}
 	seen := map[string]bool{}

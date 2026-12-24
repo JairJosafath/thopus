@@ -432,7 +432,7 @@ type ProblemJiraOutcome struct {
 }
 
 // ProblemAgents names the Agent for each role: the planner turns the Problem into
-// the model, and each new Unit's Crew gets the other three.
+// the model, and each new Unit's Crew gets the implementer and the reviewer.
 type ProblemAgents struct {
 	// planner names the Agent that plans each round.
 	// +kubebuilder:default={name: planner}
@@ -449,7 +449,9 @@ type ProblemAgents struct {
 	// +optional
 	Reviewer LocalRef `json:"reviewer,omitzero"`
 
-	// designer names the Agent that designs for the Crews.
+	// designer is unused: nothing reads it, and no Agent of its name needs to
+	// exist. It stays, default and all, since v1beta1 loses no field (#737). To
+	// have a design written first, give a Crew a specWriter.
 	// +kubebuilder:default={name: designer}
 	// +optional
 	Designer LocalRef `json:"designer,omitzero"`
