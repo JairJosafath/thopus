@@ -68,7 +68,8 @@ case "$args" in
   *" exec matrix-restore -c homeserver -- tuwunel --config /work/reset.toml --maintenance ")
     # The homeserver prints the password it sets.
     echo "Successfully reset the password: $SECRET_VALUE"
-    if [ -e "$C/reset" ]; then cat "$C/reset"; exit 1; fi ;;
+    if [ -e "$C/reset" ]; then exit 1; fi ;;
+  *" wait --for=condition=complete job/thopus-matrix-restore-"*) if [ -e "$C/nojob" ]; then exit 1; fi ;;
   " get deployment gitea -o name ")
     [ -e "$C/gitea" ] || { echo "Error from server (NotFound)" >&2; exit 1; }
     echo deployment.apps/gitea ;;
@@ -246,13 +247,15 @@ check "#754: after they are dropped and before the objects" \
   "$([ "$(line 'delete secret thopus-matrix-account-ada')" -lt "$(line 'job/thopus-matrix-restore-')" ] &&
     [ "$(line 'job/thopus-matrix-restore-')" -lt "$(line 'apply --server-side')" ] && echo between)" between
 check "#754: the password the homeserver prints is not shown" "$(grep -c "$SECRET_VALUE" "$T/out" "$T/log" | tr '\n' ' ')" "$T/out:0 $T/log:0 "
-echo 'User "@thopus:thopus.internal" does not exist on this server.' >"$C/reset"
+touch "$C/reset"
 run "$RESTORE" --from "$M"
-check "#754: a bot the copy doesn't have is left for the Job to make" "$?" 0
-echo 'Database is damaged' >"$C/reset"
+check "#754: a bot the copy doesn't have is left for the Job to make, and named" \
+  "$?/$(grep -c 'did not set the password of its bot thopus' "$T/out")/$(grep -c "$SECRET_VALUE" "$T/out")" 0/1/0
+touch "$C/nojob"
 run "$RESTORE" --from "$M"
-check "#754: another failure stops the restore, its password not shown" "$?/$(grep -c "$SECRET_VALUE" "$T/out")" 1/0
-check "#754: before the accounts' Secrets are touched" "$(grep -c 'delete secret' "$T/log")" 0
+check "#754: and when that Job fails the operator stays stopped" \
+  "$?/$(grep -c 'Job thopus-system/thopus-matrix-restore-.* did not complete' "$T/out")/$(grep -c 'scale deployment.apps/thopus-controller-manager --replicas=2' "$T/log")" 1/1/0
+rm "$C/nojob"
 rm "$C/reset"
 # refused WHY PATTERN: the restore of $M stops before it changes anything.
 refused() {

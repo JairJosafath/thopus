@@ -217,13 +217,12 @@ restore_matrix() {
   printf '%s\n' "$out" | sed 's/^/  /'
   # The restored accounts have the old install's passwords, and the bot's
   # Secret this one's. The homeserver prints the password it sets, so its
-  # output goes nowhere but the check for a bot the copy doesn't have, which
-  # the Job then makes.
+  # output goes nowhere. It fails for a bot the copy doesn't have, which the
+  # Job below makes; after any other failure the bot can't log in, and that Job
+  # fails and stops the restore.
   k -n "$NAMESPACE" exec "$pod" -c files -- sh -c "$MATRIX_RESET_SCRIPT" matrix-reset "$bot" /work/reset.toml
-  if ! out=$(k -n "$NAMESPACE" exec "$pod" -c homeserver -- tuwunel --config /work/reset.toml --maintenance 2>&1) &&
-    ! grep -q 'does not exist on this server' <<<"$out"; then
-    die "the chat homeserver did not take the bot's new password; fix it and run restore.sh again with --force"
-  fi
+  k -n "$NAMESPACE" exec "$pod" -c homeserver -- tuwunel --config /work/reset.toml --maintenance >/dev/null 2>&1 ||
+    log "The chat homeserver did not set the password of its bot $bot; if the copy has no such account, it is made below"
   k -n "$NAMESPACE" delete pod "$pod" --wait=true >/dev/null
   log "Starting the chat homeserver on the restored data"
   matrix_up

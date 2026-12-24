@@ -81,8 +81,7 @@ reset() { # reset BOT
   TUWUNEL_DATABASE_PATH=$T/new "$TUWUNEL" --config "$T/reset.toml" --maintenance >"$T/reset.log" 2>&1
 }
 check "the bot's password is set" "$(reset thopus && echo set)" set
-check "a bot the copy doesn't have is named as restore.sh looks for it" \
-  "$(reset nobody || grep -c 'does not exist on this server' "$T/reset.log")" 1
+check "one the copy doesn't have fails, for the accounts Job to make" "$(reset nobody || echo failed)" failed
 stop
 start "$T/new"
 

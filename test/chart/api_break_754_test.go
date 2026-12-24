@@ -46,6 +46,8 @@ func TestChartsBreaksAreTheList(t *testing.T) {
 // server that holds an older release's manager Deployment, as helm upgrade
 // does (#754): across a line of breaks.txt it fails, naming the page, unless
 // upgrade.crossedBreak names the break.
+//
+//nolint:paralleltest // the subtests set the same Deployment on one API server
 func TestChartRefusesAnUpgradeAcrossABreak(t *testing.T) {
 	t.Parallel()
 	helm := os.Getenv("HELM")
@@ -104,7 +106,6 @@ func TestChartRefusesAnUpgradeAcrossABreak(t *testing.T) {
 		{name: "a crossing that names no release", crossed: "yes", want: "must be a release"},
 		{name: "helm template, which can't look", installed: "0.32.0", template: true},
 	} {
-		//nolint:paralleltest // the subtests set the same Deployment on one API server
 		t.Run(tc.name, func(t *testing.T) {
 			deployments := cs.AppsV1().Deployments(releaseNS)
 			if tc.installed != "" {

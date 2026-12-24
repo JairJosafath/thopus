@@ -66,6 +66,15 @@ func TestMatrixBackupFitsTheChart(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	pod := matrixPod(t, list)
+	checkMatrixPodMounts(t, sts, pod)
+	checkMatrixPodSecurity(t, pod)
+}
+
+// matrixPod runs lib.sh's matrix_pod on the StatefulSets in list, with
+// kubectl faked, and returns the pod it applies.
+func matrixPod(t *testing.T, list []byte) corev1.Pod {
+	t.Helper()
 	dir := t.TempDir()
 	for name, content := range map[string]string{
 		"sts.json": string(list),
@@ -96,21 +105,27 @@ func TestMatrixBackupFitsTheChart(t *testing.T) {
 	if err := yaml.UnmarshalStrict(raw, &pod); err != nil {
 		t.Fatalf("matrix_pod makes no Pod: %v\n%s", err, raw)
 	}
+	return pod
+}
 
+// checkMatrixPodMounts requires the StatefulSet's volume, images and bot
+// Secret, and none of the install's own startup commands.
+func checkMatrixPodMounts(t *testing.T, sts appsv1.StatefulSet, pod corev1.Pod) {
+	t.Helper()
 	hs := sts.Spec.Template.Spec
-	if got, want := pod.Spec.Volumes[0].PersistentVolumeClaim, sts.Spec.VolumeClaimTemplates[0].Name+"-"+sts.Name+"-0"; got == nil ||
-		got.ClaimName != want {
-		t.Errorf("the pod's volume is %+v, want claim %s", got, want)
+	claim := sts.Spec.VolumeClaimTemplates[0].Name + "-" + sts.Name + "-0"
+	if got := pod.Spec.Volumes[0].PersistentVolumeClaim; got == nil || got.ClaimName != claim {
+		t.Errorf("the pod's volume is %+v, want claim %s", got, claim)
 	}
 	if got, want := len(pod.Spec.Containers), 2; got != want {
 		t.Fatalf("the pod has %d containers, want %d", got, want)
 	}
-	files, server2 := pod.Spec.Containers[0], pod.Spec.Containers[1]
-	if files.Image != hs.InitContainers[0].Image || server2.Image != hs.Containers[0].Image {
+	files, homeserver := pod.Spec.Containers[0], pod.Spec.Containers[1]
+	if files.Image != hs.InitContainers[0].Image || homeserver.Image != hs.Containers[0].Image {
 		t.Errorf("the pod runs %s and %s, want the chart's %s and %s",
-			files.Image, server2.Image, hs.InitContainers[0].Image, hs.Containers[0].Image)
+			files.Image, homeserver.Image, hs.InitContainers[0].Image, hs.Containers[0].Image)
 	}
-	for _, m := range []corev1.VolumeMount{files.VolumeMounts[0], server2.VolumeMounts[0]} {
+	for _, m := range []corev1.VolumeMount{files.VolumeMounts[0], homeserver.VolumeMounts[0]} {
 		if m.Name != "data" || m.MountPath != hs.Containers[0].VolumeMounts[0].MountPath {
 			t.Errorf("the data is mounted as %+v, want at %s", m, hs.Containers[0].VolumeMounts[0].MountPath)
 		}
@@ -119,11 +134,17 @@ func TestMatrixBackupFitsTheChart(t *testing.T) {
 		ref.SecretKeyRef.Name != matrixName+"-bot" || ref.SecretKeyRef.Key != "password" {
 		t.Errorf("BOT_PASSWORD comes from %+v, want Secret %s-bot, key password", ref, matrixName)
 	}
-	for _, e := range server2.Env {
+	for _, e := range homeserver.Env {
 		if e.Name == "TUWUNEL_ADMIN_EXECUTE" {
 			t.Error("the install's own TUWUNEL_ADMIN_EXECUTE would run over the reset's")
 		}
 	}
+}
+
+// checkMatrixPodSecurity requires the restricted Pod Security Standard and
+// the chart's pull Secret.
+func checkMatrixPodSecurity(t *testing.T, pod corev1.Pod) {
+	t.Helper()
 	for _, c := range pod.Spec.Containers {
 		sc := c.SecurityContext
 		if sc == nil || sc.AllowPrivilegeEscalation == nil || *sc.AllowPrivilegeEscalation ||
