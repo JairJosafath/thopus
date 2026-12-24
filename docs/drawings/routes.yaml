@@ -1,0 +1,33 @@
+alt: >-
+  How a label chooses the agent. An issue with the label hard goes to implementer-strong, and an issue without it
+  to the implementer. The same reviewer judges both.
+draw:
+  - row:
+      - column:
+          - {box: Issue 14, id: a, role: git, icon: gitea, text: "Label: hard"}
+          - {box: Issue 15, id: b, role: git, icon: gitea, text: No such label}
+        gap: 30
+      - column:
+          - {box: implementer-strong, id: strong, role: agent, icon: claude-code, text: A stronger model.}
+          - {box: implementer, id: usual, role: agent, icon: claude-code, text: "The crew's own."}
+        gap: 30
+        grow: 1.5
+      - {box: Reviewer, role: agent, icon: review, text: Judges both.}
+    gap: 80
+links:
+  - a -> strong
+  - b -> usual
+  - strong -> Reviewer
+  - usual -> Reviewer
+phone:
+  draw:
+    - row: [{box: Issue 14, id: a, role: git, icon: gitea, text: "Label: hard"}, {box: Issue 15, id: b, role: git, icon: gitea, text: No such label}]
+      gap: 20
+    - row: [{box: Stronger, id: strong, role: agent, icon: claude-code, text: For hard work.}, {box: Usual, id: usual, role: agent, icon: claude-code, text: For the rest.}]
+      gap: 20
+    - {box: Reviewer, role: agent, icon: review, text: Judges both.}
+  links:
+    - a -> strong
+    - b -> usual
+    - strong -> Reviewer
+    - usual -> Reviewer

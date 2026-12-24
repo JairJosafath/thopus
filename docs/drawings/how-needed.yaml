@@ -1,0 +1,11 @@
+alt: >-
+  Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A
+  change waits only if an approval rule says so. A deploy to production waits. The release in between
+  goes by itself.
+draw:
+  - steps:
+      - {box: Issue, role: git, icon: gitea}
+      - {box: Spec, role: you, icon: spec, text: "Waits, if you ask for one."}
+      - {box: Change, role: you, icon: pr, text: "Waits only with a rule."}
+      - {box: Release, role: operator, icon: release}
+      - {box: Production, role: you, icon: deploy, text: Waits for you.}

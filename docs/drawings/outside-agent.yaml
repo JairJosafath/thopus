@@ -1,0 +1,23 @@
+alt: >-
+  How your own agent takes a job. thopus offers the work in a comment on the issue. Claude Code on your laptop
+  claims it and pushes a branch. From there the checks, the reviewer and the merge are inside, as for
+  every change.
+draw:
+  - row:
+      - {box: Issue, role: git, icon: gitea, text: thopus offers the work.}
+      - {box: Your laptop, id: laptop, role: you, icon: claude-code, text: "Your own Claude Code. Your key, no fence."}
+    gap: 150
+  - group: Inside thopus
+    id: inside
+    role: operator
+    icon: operator
+    row:
+      - {box: Checks, role: git, icon: ci}
+      - {box: Reviewer, role: agent, icon: review}
+      - {box: Merge, role: operator, icon: merge}
+    gap: 50
+links:
+  - "Issue -> laptop: claimed"
+  - "laptop -> inside: branch pushed"
+  - Checks -> Reviewer
+  - Reviewer -> Merge

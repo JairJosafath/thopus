@@ -1,194 +1,162 @@
-# Require your approval
+# Approvals
 
-Out of the box a Crew (the agents that work on one Unit) merges every change
-that passes its checks and its reviewer. Nobody asks you. With `approval` rules
-you say which changes wait for a person, by file, label or size, and which need
-no review at all.
+Approval rules say which changes wait for you before thopus merges them. Without rules, green checks and the
+reviewer are enough.
 
-Approval rules are [tested against a fake Git host](../reference/status.md), not yet on a
-real one.
+![Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A change waits only if an approval rule says so. A deploy to production waits. The release in between goes by itself.](../drawings/how-needed.svg)
+
+Each part has its own crew (a `Crew`) and rules; a new crew starts without any. The examples use a made-up app,
+`webshop`. All of this is [tested against fakes](../reference/status.md).
 
 ## What you need
 
-- A Crew, such as `orders-cli` of [Build an app by hand](first-app.md) in project
-  `webshop`.
-- `kubectl` on the cluster.
-- An account of your own on the Git host. An approval by one of the factory's
-  accounts doesn't count, and on the Gitea that comes with thopus that includes
-  its admin, `c4admin`. The next section makes you one. With [single
-  sign-on](../operate/access.md#sign-in-to-gitea-with-the-same-account) you have one
-  already: skip it. On GitHub or GitLab your own account will do, unless the operator
-  works with its token. Then approve with another person's account, or give the
-  operator a machine account.
+- `kubectl`, and an app with a crew.
+- An account on the Git host whose token thopus doesn't have.
 
-## Make yourself an account in Gitea
+### Make yourself an account in Gitea
 
-1. Open Gitea at <http://localhost:3000>, with this running in a second terminal:
+In the Gitea that comes with thopus, the approval of its admin, `c4admin`, doesn't count. [Single
+sign-on](../operate/access.md#sign-in-to-gitea-with-the-same-account) gives you an account. Without it:
 
-   ```bash
-   kubectl -n gitea port-forward service/gitea 3000:3000
-   ```
-
-2. Sign in as its admin. This prints the password; the name is `c4admin`, unless
-   you changed it:
-
-   ```bash
-   kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d; echo
-   ```
-
-3. Open the menu of your account at the top right, then *Site Administration*,
-   *Identity & Access*, *User Accounts*, and press *Create User Account*. Give a
-   name, an email address and a password.
-4. Open the organization `webshop`, then *Teams*, *New Team*. Name it `builders`,
-   choose *All repositories*, and give it *Write* on *Code*, *Issues* and *Pull
-   Requests*. Open the team and add the new account to it. Leave `Owners` alone:
-   who administers a repository can pass every guard on it.
-5. Sign out, and sign in with the new account. Use this one for reviews.
-
-## Hold everything but the documentation
-
-A good first rule set for a repository that matters:
-
-```bash
-kubectl -n webshop patch crew orders-cli --type merge \
-  -p '{"spec":{"approval":[{"paths":["docs/","*.md"],"require":"None"},{"require":"Person"}]}}'
+```sh
+kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d; echo
+kubectl -n gitea port-forward service/gitea 3000:3000   # leave it running
 ```
 
-Changes to documentation now merge once CI passes. Every other change waits for
-you. The patch replaces the Crew's whole list of rules, and takes effect at
-once, also for changes under way.
+1. Sign in at <http://localhost:3000> as `c4admin`, with the password printed first.
+2. Under *Site Administration*, *Identity & Access*, *User Accounts*, create your account.
+3. In the organization `webshop`, make a team `builders`: all repositories, with *Write* on code, issues and pull
+   requests. Add your account. Don't add it to `Owners`, who can pass every guard.
+4. Sign out, and review with the new account.
 
-## What a rule says
+## Require your approval
 
-Every rule has a `require`:
+This rule makes every change to `payments-worker` wait for you:
 
-| `require` | Who lets the change in |
-| --- | --- |
-| `Person` | You, after CI, the reviewer and the Crew's verifier, if it has one, passed it |
-| `Reviewer` | The reviewer Agent. This is what happens without rules |
-| `None` | CI alone. No reviewer runs |
-
-And it says what it is for. A rule without any of these is for every change:
-
-| Field | Matches |
-| --- | --- |
-| `paths` | A file, a folder ending in `/`, or a pattern: in `*.md` the `*` stands for any characters, slashes too. Paths start at the root of the repository, without a `/` in front. |
-| `labels` | The issue has one of these labels. |
-| `changedLinesOver` | The pull request adds and deletes more lines than this. |
-
-**Each changed file takes the first rule that matches it. The change needs the
-strictest of what its files need.** With the rules above, a pull request that
-changes `docs/usage.md` merges on CI. One that changes `docs/usage.md` and
-`main.go` waits for you, because `main.go` falls to the second rule. A file that
-no rule matches needs the reviewer.
-
-When a Unit is a folder of a shared repository, which is the default for a
-planned app, put its folder first: `orders-api/migrations/`.
-
-[Every field](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-approval)
-has its limits: at most 16 rules, each with at most 16 paths and 16 labels.
-
-## Loosen it as you gain trust
-
-A common second step is the other way round. The Crew merges by itself, except
-where a mistake is costly:
-
-```yaml
+```yaml {filename="approve-all.yaml"}
+spec:
   approval:
-    - paths: ["migrations/", "internal/auth/"]
+    - require: Person
+```
+
+```sh
+kubectl patch crew payments-worker -n webshop --type merge --patch-file approve-all.yaml
+```
+
+![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
+
+The patch replaces the crew's whole list of rules, and holds for changes under way too. With `approval: null`
+the rules are gone, and what waited can merge. **What overrules it:** nothing, for a feature. Two kinds of change never wait for a rule: an agent's change to a
+[protected file](../concepts/fence.md#what-an-agent-can-change), and an update of the part's Standard or operations
+files.
+
+## Require approval for risky changes
+
+Here `orders-api` merges by itself, except where a mistake is costly:
+
+```yaml {filename="approve-risky.yaml"}
+spec:
+  approval:
+    - paths: ["orders-api/pyproject.toml", "orders-api/uv.lock"]
       require: Person
     - labels: ["risk/high"]
       require: Person
     - changedLinesOver: 400
       require: Person
-    - paths: ["docs/", "*.md"]
+    - paths: ["orders-api/docs/", "*.md"]
       require: None
 ```
 
-`risk/high` is a label you can put on any issue. A Crew with a triager (an agent
-that sorts new issues) puts it on work that is costly or hard to undo, such as a
-data migration. It does nothing until a rule names it.
+```sh
+kubectl patch crew orders-api -n webshop --type merge --patch-file approve-risky.yaml
+```
 
-[crew-approval.yaml](../../config/samples/first-app/crew-approval.yaml) is a
-whole Crew of this kind, to copy. It names no namespace, so apply it with
-`kubectl -n webshop apply -f`. Applying a file removes what an earlier file set
-and this one leaves out, such as `schedules`. Keep both in one file.
+![When a change waits for you. After the checks and the reviewer, thopus looks at the files and the labels of the change. If a rule calls it risky, it waits for you, and is merged after your yes. If not, it is merged at once.](../drawings/one-change-risky.svg)
+
+You or a [triager](../guides/crew.md#let-agents-sort-and-prepare-the-issues) put `risk/high` on an issue. Without
+a rule the label does nothing.
+
+**What overrules it:** the reviewer. On a crew with rules it can send you a change that no rule holds. It can't
+let one past you.
+
+### What a rule says
+
+| `require` | Who lets the change in |
+| --- | --- |
+| `Person` | You, after the checks and the reviewer |
+| `Reviewer` | The reviewer, as without rules |
+| `None` | Green checks alone |
+
+| Field | Matches |
+| --- | --- |
+| `paths` | A file, a folder that ends in `/`, or a pattern. `*` stands for any characters, slashes too |
+| `labels` | An issue with one of these labels |
+| `changedLinesOver` | More lines added and deleted than this |
+
+Paths start at the root of the repository, so in a shared one with the part's folder. A rule without a field
+is for every change.
+
+**Each file takes the first rule that matches it. Then the strictest answer holds for the whole change.** A file
+that no rule matches needs the reviewer.
+
+![One change touches three files, and the strictest rule decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs you. So the whole change waits for you.](../drawings/strictest-wins.svg)
+
+## Review a spec before the code
+
+A spec is a written plan for one issue. You approve it before an agent writes code:
+
+```yaml {filename="spec.yaml"}
+spec:
+  specWriter: {name: planner}
+  specApproval: Person
+```
+
+```sh
+kubectl patch crew orders-api -n webshop --type merge --patch-file spec.yaml
+```
+
+![An issue that gets a spec first. The spec writer writes the plan, the reviewer judges it, and then the plan waits for you. After your yes the issue is ready and the implementer starts.](../drawings/one-change-spec.svg)
+
+Put the label `status/needs-spec` on the issue. The plan comes as a pull request with one page in `docs/specs/`.
+
+**What overrules it:** `specApproval: Reviewer` lets the reviewer approve plans. Approval rules don't count here.
+
+## Pause an app
+
+```yaml {filename="pause.yaml"}
+spec:
+  paused: true      # start nothing new
+  pauseRuns: true   # running agents save their work and stop
+```
+
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file pause.yaml
+```
+
+![What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you resume, an agent takes the issue, and the saved run goes on.](../drawings/one-change-paused.svg)
+
+To resume, set both to `false`. **What overrules it:** a crew that you paused by hand stays paused.
 
 ## Answer a change that waits
 
-You find it in the UI under *Decisions*, and as a Task in phase
-`AwaitingApproval`.
+The UI lists it under *Decisions*:
 
 ![The list of decisions in the web UI, with filters for questions, specs and deploys](../guides/images/ui-decisions.webp "Everything that waits for a person, of all apps. Demo data.")
 
-On the Git host:
-
-- **Approve** the pull request, and the Crew merges it. In Gitea that is *Files
-  Changed*, *Review*, *Approve*.
-- **Request changes**, and the implementer gets another round with your words.
-- **Close** it, and the Task ends.
-
-With a chat ([Matrix](../guides/matrix.md) or [Slack](../chat-slack.md)) the
-change has a thread in its `reviews` room. Say `approve` there, or `changes:`
-and what to change.
-
-A waiting change holds up nothing else. The Crew goes on with its next issue.
-
-## See that it worked
-
-For a Task that waits, here one for issue 7, this prints which rule held it:
-
-```bash
-kubectl -n webshop get task orders-cli-7 -o jsonpath='{.status.approval.reason}{"\n"}'
-```
-
-With the rules above it is:
-
-```text
-approval rule 2 (every change) asks for a person
-```
-
-**An approval that counted** has your account's name in the Task's status, and the
-Task goes on to `Merged`:
-
-```bash
-kubectl -n webshop get task orders-cli-7 -o jsonpath='{.status.approval.approvedBy}{"\n"}'
-```
-
-Empty means that nobody's approval has counted yet.
-
-The reviewer can also ask for you. When it finds a change high-risk that no rule
-holds, the change waits with the reviewer's reason. That only happens on a Crew
-that has rules. It never works the other way: no agent lets a change past a rule
-of yours.
-
-To undo it, take the rules away. **What waited for a person then merges:**
-
-```bash
-kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"approval":null}}'
-```
+| On the pull request | Then |
+| --- | --- |
+| Approve | thopus merges it |
+| Request changes | The implementer gets another round, with your words |
+| Close | The work on it ends |
 
 ## When it doesn't work
 
-**Your approval changes nothing.** You approved with an account of the factory, or
-the pull request got new commits after the review. On GitHub or GitLab, the account
-whose token the operator uses is one of the factory's. Approve the newest commit
-with [an account of your own](#what-you-need) that the operator doesn't use.
-
-**A change merged that you wanted to see.** Look at `status.approval` of its Task:
-it names the rule and the file that decided. Two kinds of change never follow
-these rules:
-
-- A spec, a design in `docs/specs/`. It has a setting of its own, the Crew's
-  `specApproval`, which asks for a person unless you change it.
-- A Standard change: an agent's change to protected files, such as the CI
-  workflow. The reviewer always judges it, and
-  [you can't require a person for it](../concepts/fence.md#what-an-agent-can-change).
+| What you see | What to do |
+| --- | --- |
+| Your approval changes nothing | Approve the newest commit, with an account that isn't thopus's |
+| A change merged without you | The rule is on another crew, or its path lacks the part's folder |
 
 ## Next steps
 
-- [Who approves](../concepts/crews.md#who-approves): every approval in the life
-  of a change.
-- [Schedule recurring work](schedules.md): now that you know what may merge.
-- [Connect Slack](../chat-slack.md) or [Matrix](../guides/matrix.md): approve from
-  your phone.
+- [Who approves](../concepts/crews.md#who-approves): every approval in the life of a change.
+- Approve from [Slack](../chat-slack.md) or [Matrix](../guides/matrix.md).

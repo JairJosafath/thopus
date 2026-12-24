@@ -1,0 +1,10 @@
+alt: >-
+  An issue that gets a spec first. The spec writer writes the plan, the reviewer judges it, and then the plan
+  waits for you. After your yes the issue is ready and the implementer starts.
+draw:
+  - steps:
+      - {box: Issue, role: git, icon: gitea, text: It needs a spec.}
+      - {box: Spec, role: agent, icon: spec, text: "A plan, no code."}
+      - {box: Reviewer, role: agent, icon: review}
+      - {box: You, role: you, icon: person, text: The plan waits for you.}
+      - {box: Implementer, role: agent, icon: claude-code, text: Starts the code.}

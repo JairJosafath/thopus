@@ -1,132 +1,130 @@
-# Get better results
+# Your coding rules
 
-When the agents of a Crew build the wrong thing, or fail three times on the same
-issue, the cause is usually in one of four places: the issue, what the
-repository tells them, the checks, or the model. This page goes from what you see
-to the one setting that changes it.
+Your coding rules tell agents how you want the code written. Where you write a rule decides who follows it.
 
-## What you need
+![Four places for a rule, and who follows it. The planner reads your preferences. Every agent in the repository reads AGENTS.md. The checks run the linter's rules. The reviewer reads its own guide.](../drawings/where-to-say-it.svg)
 
-- A Crew (the agents that work on one Unit) that has built a few issues, such as
-  `orders-cli` of [Build an app by hand](../getting-started/first-app.md).
-- `kubectl` on the cluster, and an account on the Git host.
-- Money to try things: every attempt spends from your model account.
-
-## Read what happened first
-
-Open the pull request of the issue that went wrong. The implementer's summary
-says how it read each acceptance criterion, and the review says what was missing.
-Then ask the Task (the work on one issue), here the one for issue 7, how it went:
-
-```bash
-kubectl -n webshop get task orders-cli-7 \
-  -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
-```
-
-A reason that isn't about the change, such as a runner without disk space, is in
-[Troubleshooting](../getting-started/troubleshooting.md). Nothing on this page
-helps there.
-
-## Find what to change
-
-| What you see | Most likely | Change this |
+| A rule for | Write it in | Counts from |
 | --- | --- | --- |
-| It built the wrong thing, and the review passed it | The criteria allow it | [The issue](write-issues.md#2-write-criteria-that-a-test-can-check): name the input and the result. For a design choice, [ask for a spec first](write-issues.md#3-ask-for-a-spec-when-the-shape-is-open). |
-| Three rounds, then the Task failed | The issue is too big, or two criteria conflict | Split it. If the remarks differ each round, try [a stronger implementer](models.md#send-some-issues-to-another-agent) for that label. |
-| Each round ends at the time limit | The work or its checks take too long | Split the issue, or raise the Agent's `timeoutMinutes` (5 to 240, 45 by default). |
-| It ignores how you do things | Nobody told it | [Write it down](#tell-the-agents-how-you-work) in the repository. |
-| The reviewer lets mistakes pass | It checks other things than you do | Its guide `docs/agents/reviewer.md`, or a stronger model for the reviewer. |
-| CI is green, and the program doesn't work | The tests don't cover it | A test in `make check`, and [a verifier](#have-the-change-tried). |
-| A page looks wrong | The agents never saw it | [A browser](test-environments.md#use-the-browser), with the label `env/browser` on the issue. |
-| You can't say which model is better | You have seen too few cases | [A Benchmark](benchmarks.md) on goals like your own. |
+| every agent in a repository | `AGENTS.md` | the next run |
+| one job | `docs/agents/reviewer.md`, `implementer.md` and others | the next run |
+| what a machine can check | the linter's settings | the merge |
+| all repositories | a Standard of your own | the Standard's update |
+| the choice of parts and tools | `preferences` | the planner's next round |
 
 ## Tell the agents how you work
 
-What you write reaches different agents, so choose the place by who has to know:
+Write rules that can be checked, and add them by pull request:
 
-| Where | Who reads it | When it counts |
-| --- | --- | --- |
-| `AGENTS.md` in the repository | Every agent that works there | From the next run |
-| `docs/agents/implementer.md`, `docs/agents/reviewer.md` | The agent with that job | From the next run |
-| The Problem's [`preferences`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-preferences) | The planner, when it chooses parts and tools | From the next round. At most 20 sentences of 300 characters. Without them, the Project's count. |
-| The Problem's [`domainRefs`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-domainrefs) | Every agent, as `docs/agents/domain/` in the repository | Only for repositories made after you set it. At most 5 Domains, guides to a subject such as a webshop. |
-
-In a repository that Units share, these files are in each Unit's folder.
-
-**With a Standard,** as in every repository that thopus made from its own catalog,
-`AGENTS.md` and `docs/agents/` come from it, and agents can't change them. You do
-that, with a pull request of your own. Merging it takes the operator's account or an
-administrator of the repository. The Standard's updates
-[keep your change](../concepts/scaffolding.md#standards-keep-following) where the
-two don't touch the same lines. For a rule that holds in every repository, use a
-Standard of your own.
-
-**In a repository that you [adopted](../adopt.md) without a Standard,** an agent writes
-`AGENTS.md` first, and a later change can touch it too. Hold it for yourself with an
-[approval rule](../getting-started/approvals.md#what-a-rule-says) on that path.
-
-Write rules that can be checked: "Money is in whole cents, never a float" does
-more than "write clean code". A rule that a linter can check belongs in the
-linter.
-
-## Have the change tried
-
-A **verifier** is one more agent. After the review it starts the changed program
-and tries each criterion. It uses `make verify` if the repository has one, else
-what the README says. This gives the job to the Agent `reviewer`:
-
-```bash
-kubectl -n webshop patch crew orders-cli --type merge \
-  -p '{"spec":{"verifier":{"name":"reviewer"}}}'
+```md {filename="orders-api/AGENTS.md"}
+- Money is in whole cents, never a float.
+- Each endpoint has a test for a wrong input.
 ```
 
-It costs one more run for each round that the reviewer approves. To take it away,
-set `"verifier":null`.
+In a shared repository each part's folder has its own `AGENTS.md` and `docs/agents/`. With one of thopus's
+Standards, agents can't change these files. You can, and on the built-in Gitea an administrator merges it.
 
-## Change one thing at a time
+## Set the rules for all repositories
 
-1. Pick two or three small issues whose right answer you know, such as changes
-   that you made yourself before.
-2. Write their criteria first, and don't touch them after.
-3. Change one thing: a rule, a model or a setting.
-4. File issues of the same kind and size, and compare the rounds, the time and
-   the reviewer's remarks. An issue that merged isn't built again.
+A `Standard` holds the linter, the checks and the agents' guides that new repositories start with. [Write a
+template](../template-authoring.md) shows how to make one:
 
-One good run proves little: the same agent can fail the same issue tomorrow. A
-Benchmark does these steps for Agents, with repetitions, a budget and nothing
-merged.
-
-![A Benchmark's result: two variants with the share approved, rounds, time and cost, and the sentence "No clear difference at 12 finished runs"](images/benchmark.webp "Twelve runs, and still no clear winner: the ranges overlap. Demo data.")
-
-## See that it worked
-
-The issues you try now merge in fewer rounds. `ROUND` counts them:
-
-```bash
-kubectl -n webshop get tasks
+```yaml {filename="our-standard.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: Standard
+metadata:
+  name: our-python-standard
+  namespace: webshop
+spec:
+  displayName: Our Python rules
+  description: Our linter, our agent guides and our make check.
+  supportedTypes: [service]
+  supportedFrameworks: [python-fastapi]
+  protectedPaths: [AGENTS.md, Makefile, ruff.toml, docs/agents/, .claude/, CLAUDE.md, .mcp.json]
+  template:
+    url: https://git.example.com/you/house-templates
+    ref: v1.0.0
+    path: our-python-standard
 ```
 
-This is demo data. Issue 13 failed in its third round, and merged in the first
-round of its second Task:
-
-```console
-NAME                          UNIT         ISSUE   PHASE              ROUND   CHECKS    REVIEW    AGE
-orders-api-13                 orders-api   13      Failed             3       failure   changes   84m
-orders-api-13-2               orders-api   13      Merged             1       success   approve   45m
+```sh
+kubectl apply -f our-standard.yaml
 ```
 
-To watch quality all the time, have a [Scorer](benchmarks.md#judge-finished-work)
-judge merged changes by criteria of yours.
+Change `ref` to a new tag, and each repository on this Standard gets a pull request with the difference.
+**What overrules it:** your own edits stay, where the two don't touch the same lines.
+
+## Give agents an MCP server
+
+Claude Code reads `.mcp.json` at the root of the repository. Agents can't change that file, so you add it by pull
+request:
+
+```json {filename=".mcp.json"}
+{"mcpServers": {"docs": {"type": "http", "url": "https://mcp.example.com/docs"}}}
+```
+
+The server needs a public HTTPS address: the [fence](../concepts/fence.md#what-an-agent-can-reach) closes private
+ones. Don't put a key in the file. **What overrules it:** `approach: lean` on the agent, which loads no MCP server. Codex doesn't read this file.
+
+## Set preferences for new apps
+
+```yaml {filename="preferences.yaml"}
+spec:
+  preferences:
+    - TypeScript for anything with a UI
+    - Keep dependencies few
+```
+
+```sh
+kubectl patch project webshop -n webshop --type merge --patch-file preferences.yaml
+```
+
+Only the planner reads these, when it chooses parts and tools. **What overrules it:** an app with preferences of its own. Its list replaces this one.
+
+## Teach agents your terms
+
+A `Domain` is a guide to your field, in Markdown: your words, your practices, common mistakes.
+
+```yaml {filename="domain.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: Domain
+metadata:
+  name: home-goods
+  namespace: webshop
+spec:
+  displayName: Home goods retail
+  description: Refunds, stock and seasons, in our own words.
+  template:
+    url: https://git.example.com/you/house-templates
+    ref: v1.0.0
+    path: home-goods-domain
+```
+
+Name it in an app's `domainRefs: [home-goods]`. Each new repository then has it in `docs/agents/domain/`. **What overrules it:** a repository that exists doesn't get it.
+
+## Set a licence
+
+```yaml {filename="license.yaml"}
+spec:
+  license: MIT
+```
+
+```sh
+kubectl patch project webshop -n webshop --type merge --patch-file license.yaml
+```
+
+Each new repository gets a `LICENSE`. **What overrules it:** the `license` of a part. Repositories that exist stay
+as they are.
 
 ## When it doesn't work
 
-If an issue fails whatever you change, it may be work for a person. [Keep some
-work for people](write-issues.md#4-keep-some-work-for-people) says which. After
-three failed Tasks the Crew stops trying it anyway.
+| What you see | Change this |
+| --- | --- |
+| It built the wrong thing, and the review passed it | [The issue](write-issues.md): name the input and the result |
+| It fails after three rounds | Split the issue, or use [a stronger model](models.md#send-some-issues-to-another-agent) |
+| The checks pass, and the program doesn't work | Add [a verifier](models.md#have-each-change-tried-by-a-verifier) |
 
 ## Next steps
 
-- [Write a good issue](write-issues.md): weak and strong criteria side by side.
-- [Compare Agents and judge their work](benchmarks.md): numbers instead of an
-  impression.
-- [Configure a Crew](crew.md): every setting of a Crew, and when to use it.
+- [How agents are guided](../concepts/how-agents-are-guided.md): which instruction wins.
+- [Measure your crew](benchmarks.md): see whether a rule helps.

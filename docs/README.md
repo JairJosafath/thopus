@@ -50,9 +50,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
 - [Approvals](getting-started/approvals.md): Hold changes for a person by path, label or size, and let the rest merge.
 - [Models](guides/models.md): Change the model of a role, use Codex, or connect a model you host.
-- [Choose agents](getting-started/agents.md): The Agents that come with the chart, and which harness, provider and machine each can use.
 - [Cost](operate/cost.md): What drives the bill, how to cap it, and how to report what was spent.
-- [Choose when CI runs](getting-started/checks.md): Run the full check on every change, or a light one until a release.
 - [Your coding rules](guides/better-results.md): From what you see an agent do wrong to the one setting to change.
 - [Schedules](getting-started/schedules.md): File an issue on a timer, such as dependency updates every Monday.
 - [Test environments](guides/test-environments.md): Lease agents and CI a browser, a GPU, a Mac or a real phone.

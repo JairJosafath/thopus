@@ -1,0 +1,28 @@
+alt: >-
+  How an agent reaches a model. The agent in its sandbox has no key. It calls the model proxy, which adds the
+  key from a Secret and sends the call on to Claude, to OpenAI, or to Ollama in your own cluster.
+draw:
+  - row:
+      - {box: Agent, role: agent, icon: agent, text: "No key in its sandbox."}
+      - {box: Model proxy, id: proxy, role: operator, icon: operator, text: Adds the key from your Secret.}
+      - column:
+          - {box: Claude, role: plain, icon: claude}
+          - {box: OpenAI, role: plain, icon: openai}
+          - {box: Ollama, role: plain, icon: ollama, text: In your cluster.}
+    gap: 90
+links:
+  - Agent -> proxy
+  - proxy -> Claude
+  - proxy -> OpenAI
+  - proxy -> Ollama
+phone:
+  draw:
+    - {box: Agent, role: agent, icon: agent, text: "No key in its sandbox."}
+    - {box: Model proxy, id: proxy, role: operator, icon: operator, text: Adds the key from your Secret.}
+    - row: [{box: Claude, role: plain, icon: claude}, {box: OpenAI, role: plain, icon: openai}, {box: Ollama, role: plain, icon: ollama}]
+      gap: 10
+  links:
+    - Agent -> proxy
+    - proxy -> Claude
+    - proxy -> OpenAI
+    - proxy -> Ollama
