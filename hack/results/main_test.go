@@ -35,7 +35,8 @@ const readmeText = "# thopus\n\nWords.\n\n" + begin + end + "\nMore words.\n"
 
 // readmeNumbers is README's block for the fixture, called v0.5.0.
 const readmeNumbers = `
-**14** changes merged by the factory's agents · **83%** with no commit by a person (10 of 12) · **$1.01** the median cost of a merged change (over 12).
+**14** changes merged by the factory's agents · **83%** with no commit by a person (10 of 12) · ` +
+	`**$1.01** the median cost of a merged change (over 12).
 That is 6 October to 5 November 2026, from [the report of v0.5.0](docs/results/v0.5.0.md).
 
 `
@@ -120,7 +121,8 @@ func TestNumbersComeFromTheReport(t *testing.T) {
 		t.Errorf("without a report: %v", err)
 	}
 	addReport(t, root, "v0.5.0", nil)
-	if err := run(root, true, "", io.Discard); err == nil || !strings.Contains(err.Error(), "README.md, docs/results/v0.5.0.md, docs/site/numbers.yaml: not what") {
+	const stale = "README.md, docs/results/v0.5.0.md, docs/site/numbers.yaml: not what"
+	if err := run(root, true, "", io.Discard); err == nil || !strings.Contains(err.Error(), stale) {
 		t.Errorf("with a report nothing quotes yet, the check says %v", err)
 	}
 	if text(t, root, readme) != readmeText {

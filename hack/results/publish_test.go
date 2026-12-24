@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -67,9 +68,7 @@ func (f *factory) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer = map[string]any{"kind": "APIGroupList", "apiVersion": "v1", "groups": []any{served}}
 	case r.URL.Path == "/apis/"+group:
 		answer = map[string]any{"kind": "APIGroup", "apiVersion": "v1"}
-		for k, v := range served {
-			answer[k] = v
-		}
+		maps.Copy(answer, served)
 	case r.URL.Path == "/apis/"+api:
 		answer = map[string]any{"kind": "APIResourceList", "apiVersion": "v1", "groupVersion": api,
 			"resources": []any{resource("tasks", "Task"), resource("units", "Unit")}}
@@ -157,7 +156,8 @@ func newOwner(t *testing.T) *owner {
 			"contexts": [{"name": "home", "context": {"cluster": "home", "user": "me"}}],
 			"users": [{"name": "me", "user": {}}]}`,
 	} {
-		if err := os.WriteFile(filepath.Join(o.dir, name), []byte(text), 0o700); err != nil { //nolint:gosec // two of them are programs
+		//nolint:gosec // two of them are programs
+		if err := os.WriteFile(filepath.Join(o.dir, name), []byte(text), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -241,7 +241,8 @@ func TestPublish(t *testing.T) {
 	if code != 1 {
 		t.Errorf("exit %d for a period with one Task:\n%s", code, said)
 	}
-	contains(t, said, "can't be published: it counts 1 merged change, too few", "Nothing was written", "from 2026-11-05T12:00:00Z to now", "--from first")
+	contains(t, said, "can't be published: it counts 1 merged change, too few", "Nothing was written",
+		"from 2026-11-05T12:00:00Z to now", "--from first")
 	if text(t, o.root, readme) != was || text(t, o.root, "docs/results/v0.6.0.json") != "" {
 		t.Error("a refused report was written")
 	}

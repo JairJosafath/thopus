@@ -94,7 +94,7 @@ func PublicReport(period ReportPeriod, tasks []ReportTask) Report {
 // no name and password in it. Any other is empty.
 func ReportRepository(address string) string {
 	u, err := url.Parse(address)
-	if err != nil || u.Scheme != "https" || u.Port() != "" {
+	if err != nil || !strings.HasPrefix(address, "https://") || u.Port() != "" {
 		return ""
 	}
 	host := strings.ToLower(u.Hostname())

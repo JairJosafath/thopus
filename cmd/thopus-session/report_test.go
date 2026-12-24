@@ -718,7 +718,9 @@ func TestReportNamesNothingUnasked(t *testing.T) {
 		if !strings.Contains(string(page), "| Merged a change | 14 |") {
 			t.Errorf("names %v: the page doesn't count the 14 merged Tasks:\n%s", named, page)
 		}
-		for where, text := range map[string]string{"page": string(page), "document": string(document), "output": stdout.String()} {
+		for where, text := range map[string]string{
+			"page": string(page), "document": string(document), "output": stdout.String(),
+		} {
 			if named {
 				if where == "document" && !strings.Contains(text, secret) {
 					t.Error("--names names nothing")
