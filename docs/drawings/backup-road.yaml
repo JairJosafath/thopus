@@ -1,0 +1,16 @@
+alt: >-
+  A backup's road. backup.sh copies Gitea and the thopus objects from the old cluster into
+  a folder. restore.sh loads it onto a new cluster with the same release. Secrets are not
+  in the folder: you make them again.
+width: 760
+draw:
+  - row:
+      - {box: Old cluster, id: old, role: operator, icon: kubernetes, text: Gitea and thopus objects.}
+      - {box: A folder, id: folder, role: git, icon: folder, text: Treat it as a secret.}
+      - {box: New cluster, id: new, role: operator, icon: kubernetes, text: Same release.}
+    gap: 100
+  - {box: Your Secrets, id: secrets, role: you, icon: secret, text: Not in the backup.}
+links:
+  - old -> folder: backup.sh
+  - folder -> new: restore.sh
+  - secrets -> new: you make them

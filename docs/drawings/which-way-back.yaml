@@ -1,0 +1,40 @@
+alt: >-
+  Three ways off a release. Back within a minor release is a helm rollback. Back across a
+  minor release is a new cluster restored from your backup. Forward across a release that
+  breaks the API is a new cluster too.
+width: 720
+draw:
+  - row:
+      - {box: X.Y.2 to X.Y.1, id: patch, role: git, icon: tag, text: Back within a minor.}
+      - {box: helm rollback, id: rollback, role: operator, icon: helm}
+    gap: 90
+  - row:
+      - {box: X.2 to X.1, id: minor, role: you, icon: tag, text: Back across a minor.}
+      - {box: New cluster, id: restore, role: you, icon: server, text: Restore your backup.}
+    gap: 90
+  - row:
+      - {box: 0.32 to 0.33, id: break, role: fence, icon: warning, text: Forward over an API break.}
+      - {box: New cluster, id: move, role: fence, icon: server, text: Bring Gitea's data over.}
+    gap: 90
+links:
+  - patch -> rollback
+  - minor -> restore
+  - break -> move
+phone:
+  draw:
+    - group: X.Y.2 to X.Y.1
+      id: patch
+      icon: tag
+      role: git
+      column: [{box: helm rollback, role: operator, icon: helm}]
+    - group: X.2 to X.1
+      id: minor
+      icon: tag
+      role: you
+      column: [{box: New cluster, id: restore, role: you, icon: server, text: Restore your backup.}]
+    - group: 0.32 to 0.33, an API break
+      id: break
+      icon: warning
+      role: fence
+      column: [{box: New cluster, id: move, role: fence, icon: server, text: Bring Gitea's data over.}]
+  links: []

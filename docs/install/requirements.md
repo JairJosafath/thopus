@@ -1,53 +1,55 @@
-# Requirements and trust
+# Requirements
 
-thopus needs a Kubernetes cluster of its own: version 1.30 or later, `amd64`
-nodes, about 4 CPUs and 8 GiB of memory free, and a network plugin that enforces
-NetworkPolicies. thopus can't tell when the last one is missing, and then
-nothing limits what an agent reaches. [Check the network
-plugin](#check-the-network-plugin) tests it in about a minute.
+thopus needs a Kubernetes cluster of its own, with a network plugin that enforces
+NetworkPolicies. One install is one trust domain: whoever can create an app can run code on it.
+
+![One cluster is one trust domain. You and your team create apps, so everyone who does can run code there. Inside the cluster, thopus, the model key, the agents and CI share the nodes. Production belongs in another cluster.](../drawings/one-trust.svg)
 
 ## The cluster
 
 | You need | Why |
 | --- | --- |
-| Kubernetes 1.30 or later | The chart's admission policies need it. |
-| Nodes with an `amd64` processor | The published images are `linux/amd64` only. |
-| About 4 CPUs and 8 GiB of memory free | The release requests about 2.1 CPU and 3.4 GiB, the CI pods of each project 1.1 CPU more, and an agent that writes code 1 CPU and 2 GiB. |
-| A network plugin that enforces NetworkPolicies, such as Calico or Cilium | The fences around agents and CI jobs are NetworkPolicies. |
-| Cluster DNS in `kube-system`, labelled `k8s-app=kube-dns` | The fences let only that DNS through. If yours runs elsewhere, set `clusterDNS`. |
-| A default StorageClass | For Gitea's volume, and 1 GiB for each agent's checkpoint, from which an interrupted run goes on. To use another class, set `gitea.persistence.storageClassName` and `checkpointStorageClass` (`none` makes no checkpoint volumes). |
-| [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | Each agent runs in one of its Sandboxes. [Install with Helm](../getting-started.md#1-install-the-factory) installs it first. |
-| The right to create CRDs, ClusterRoles and admission policies | The chart installs all three. `cluster-admin` has it. |
+| Kubernetes 1.30 or later | the chart's admission policies |
+| `amd64` nodes, about 4 CPUs and 8 GiB free | the release requests 2.1 CPU and 3.4 GiB, a project's CI pods 1.1 CPU more, an agent that writes code 1 CPU and 2 GiB |
+| A NetworkPolicy plugin, such as Calico or Cilium | the fences around agents and CI jobs |
+| Cluster DNS in `kube-system`, labelled `k8s-app=kube-dns` | the fences let only that DNS through; else set `clusterDNS` |
+| A default StorageClass | Gitea's volume and 1 GiB per agent's checkpoint; else set `gitea.persistence.storageClassName` and `checkpointStorageClass` (`none` for no checkpoints) |
+| The right to create CRDs, ClusterRoles and admission policies | the chart installs all three |
 
-> [!IMPORTANT]
-> Gitea keeps every repository, package, image and CI log on one volume of
-> **1 GiB**, and many StorageClasses can't make a volume larger later. For
-> anything but a trial, set `gitea.persistence.size` before you install. The
-> production profile uses 50 GiB. [Decide before you
-> install](../getting-started/dedicated.md#decide-before-you-install) lists the other
-> choices that are hard to change.
+On your machine: `kubectl`, `helm` 3.8 or later, `git`, `jq` and `curl`.
 
-A [Kind](https://kind.sigs.k8s.io) cluster on your own machine is enough to try
-thopus, with Kind v0.24 or later: the network plugin of an older one [ignores
-NetworkPolicies](https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0). The
-[quickstart](../getting-started/quickstart.md) brings v0.30.0.
-[Compatibility](../reference/compatibility.md) has every version in one table.
+## Versions
+
+| Part | Version |
+| --- | --- |
+| [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, with the patch in [Install with Helm](../getting-started.md#1-install-the-factory) |
+| Kubernetes | 1.30 or later; tests run against 1.37 |
+| Kind, on your machine | v0.24 or later: older ones ignore NetworkPolicies |
+| thopus releases | only the newest gets fixes ([SECURITY.md](../../SECURITY.md)) |
+| API `factory.thopus.io` | `v1beta1`; an upgrade keeps your objects valid ([rules](../design.md#compatibility)) |
+
+What each connection was tested against is in [Feature status](../reference/status.md).
+
+## Common questions
+
+| Question | Answer |
+| --- | --- |
+| ARM nodes? | No. The images are `amd64` only. |
+| Highly available? | No. Gitea is one pod; on network storage it starts on another node ([node loss](../getting-started/operations.md#when-a-node-goes-away)). |
+| Without internet? | Not as it is. Agents need a model and builds fetch packages. [Your registry](../getting-started/dedicated.md#use-your-own-registry) and [your model](../guides/models.md#a-model-you-host) help; no run with no way out has been tried. |
 
 ### Check your cluster
 
 | Run | You want to see |
 | --- | --- |
-| `kubectl version` | a server version of v1.30 or later |
-| `kubectl get nodes -L kubernetes.io/arch` | `amd64` in the last column |
-| `kubectl get storageclass` | one with `(default)` behind its name |
-| `kubectl -n kube-system get pods -l k8s-app=kube-dns` | at least one pod, `Running` |
+| `kubectl version` | server v1.30 or later |
+| `kubectl get nodes -L kubernetes.io/arch` | `amd64` |
+| `kubectl get storageclass` | one marked `(default)` |
 | `kubectl auth can-i '*' '*' --all-namespaces` | `yes` |
-| `kubectl describe nodes \| grep -A 8 '^Allocated'` | room for 4 CPUs and 8 GiB more |
 
 ### Check the network plugin
 
-This starts a web server and asks it for a page twice, the second time under a
-policy that forbids it:
+This asks a web server for a page, then again under a policy that forbids it:
 
 ```bash
 kubectl create namespace fence-check
@@ -73,71 +75,44 @@ ask
 kubectl delete namespace fence-check
 ```
 
-It must print `reached`, and then `refused`. If it prints `reached` twice, your
-plugin ignores policies: don't run agents on this cluster. `refused` twice means
-that the first request didn't get through either, so the test says nothing.
+| It prints | Meaning |
+| --- | --- |
+| `reached`, then `refused` | good |
+| `reached` twice | policies are ignored: don't run agents here |
+| `refused` twice | the test says nothing |
 
 ### A small or a strict cluster
 
-- **4 CPUs or fewer.** Let the CI runners ask for less, or a CI job can wait for
-  room forever. Set `resources.requests` of `runners.go`, `runners.go-release`
-  and `runners.image` to `cpu: 100m` and `memory: 128Mi`, as the quickstart does.
-  On two CPUs, turn a runner off too.
-- **Pod Security `baseline` or stricter on namespace `gitea`.** It refuses the
-  `image` runner's pod, which builds images with seccomp and AppArmor off. Set
-  `runners.image.enabled=false`. That runner serves the checks of the templates
-  only, so your projects lose nothing.
-- **Release jobs that build container images.** A project has CI runners for its
-  checks and its releases, and none for `runs-on: image`. Such a job waits until
-  you [register a runner that builds images](../operate/gitea.md#build-container-images).
-
-## Your machine
-
-- `kubectl` and `helm` 3.8 or later, pointing at the cluster;
-- `git`, for a clone with the sample files and the scripts;
-- `jq` and `curl`;
-- for the agents, a Claude subscription and the `claude` command, or an Anthropic
-  API key. The [quickstart](../getting-started/quickstart.md) needs neither.
+| Case | What to do |
+| --- | --- |
+| 4 CPUs or fewer | set `resources.requests` of `runners.go`, `runners.go-release` and `runners.image` to `cpu: 100m`, `memory: 128Mi`; on 2 CPUs turn a runner off too |
+| Pod Security `baseline` or stricter on `gitea` | set `runners.image.enabled=false`; it only builds images for the templates' checks |
+| A release builds a container image | [register an image runner](../operate/gitea.md#build-container-images) |
 
 ## What the cluster reaches
 
-Let the nodes and the pods reach these over HTTPS:
+All over HTTPS.
 
-| Address | Who | For |
-| --- | --- | --- |
-| `ghcr.io` | nodes | the chart's images; or [your own registry](verify.md#use-your-own-registry) |
-| `registry.k8s.io` | nodes | Agent Sandbox |
-| `docker.io` | nodes | Gitea's image |
-| `api.anthropic.com` | the model proxy | Claude, unless your Agents use [another model](../guides/models.md) |
-| `proxy.golang.org` | the operator | checking that a released Go module can be found; `goProxy: "off"` stops it |
-| the public internet, port 443 | agents and CI jobs | packages a project depends on |
+| Address | For |
+| --- | --- |
+| `ghcr.io`, `registry.k8s.io`, `docker.io` | images of thopus, Agent Sandbox and Gitea |
+| `api.anthropic.com` | Claude, from the model proxy |
+| `proxy.golang.org` | the operator checks released Go modules; `goProxy: "off"` stops it |
+| the public internet, port 443 | agents and CI jobs fetch packages |
 
 ## What the factory trusts
 
-**One install is one trust domain.** Whoever can create a Project or a Problem in
-the cluster can have the factory run code, and that includes everyone who can
-open the UI. So run it for people you would hand your model credential to.
+Run it for people you would hand your model credential to. What projects still share:
 
-**Give it a cluster of its own,** and not one that also runs your production
-services or anybody else's workloads. "A production install" in these pages means
-a factory that a team relies on, on a cluster set aside for it.
+| Shared | Detail |
+| --- | --- |
+| The node's kernel | sandboxes and CI pods of projects can share it; `agentSandboxes.placement` keeps agents apart |
+| The operator's rights | it can read, make and delete Secrets and pods in every namespace, so can whoever runs commands in its pod |
+| The UI's rights, with sign-in on | its pod may [act as any user](../operate/access.md#what-the-ui-may-do) |
 
-[The fence](../concepts/fence.md) says what keeps an agent, a CI job and the model
-credential apart. What they still share:
-
-- **The node.** Sandboxes and CI pods of different projects can land on the same
-  node, and share its kernel. `agentSandboxes.placement` keeps agents on nodes of
-  their own.
-- **The operator's rights.** Its ClusterRole can read, make and delete Secrets and
-  pods in every namespace. Whoever can run a command in the operator's pod has
-  those rights.
-- **The UI's rights, with sign-in on.** Its pod may then act as any user of the
-  cluster ([Access and single sign-on](../operate/access.md#what-the-ui-may-do)).
+More in [The fence](../concepts/fence.md) and [Risks](../concepts/risks.md).
 
 ## Next steps
 
-- [Install with Helm](../getting-started.md) if the checks passed.
-- [A production install](../getting-started/dedicated.md) if a team will rely on
-  it: sign-in, TLS and network storage.
-- [Risks of agents that merge code](../concepts/risks.md) before you decide who
-  may use it.
+- [Install with Helm](../getting-started.md), or [a production install](../getting-started/dedicated.md)
+  for a team.

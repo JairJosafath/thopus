@@ -28,12 +28,12 @@ pages:
         description: Install the chart, check it with a scripted agent, and connect a model.
         url: install/helm
         type: how-to
+        search: [token, key, api key]
       - source: docs/install/credentials.md
         menu: Model credentials
         description: Give the agents a Claude subscription token or an API key, check it and replace it.
         url: install/credentials
         type: how-to
-        search: [token, key, api key]
       - source: docs/getting-started/dedicated.md
         limit: 950
         menu: Production install

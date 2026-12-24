@@ -1,0 +1,27 @@
+alt: >-
+  You sign in at your own sign-in provider. The UI and Gitea each are a client of it, so one
+  account opens both. In the UI your changes are made as you, and your cluster decides what
+  you may do. In Gitea your groups become teams.
+width: 700
+draw:
+  - {box: You, id: you, role: you, icon: person}
+  - {box: Your provider, id: idp, role: plain, icon: key, text: OpenID Connect}
+  - row:
+      - {box: UI, role: ui, icon: web, text: Acts as you.}
+      - {box: Gitea, role: git, icon: gitea, text: Adds you to teams.}
+    gap: 80
+links:
+  - you -> idp: sign in
+  - idp -> UI
+  - idp -> Gitea
+phone:
+  draw:
+    - {box: You, id: you, role: you, icon: person}
+    - {box: Your provider, id: idp, role: plain, icon: key, text: OpenID Connect}
+    - row:
+        - {box: UI, role: ui, icon: web, text: Acts as you.}
+        - {box: Gitea, role: git, icon: gitea, text: Adds you to teams.}
+  links:
+    - you -> idp: sign in
+    - idp -> UI
+    - idp -> Gitea

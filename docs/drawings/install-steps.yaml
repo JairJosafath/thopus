@@ -1,0 +1,24 @@
+alt: >-
+  The install in four steps. First Agent Sandbox, then the Helm chart, then a first change
+  by a scripted agent with no key, then your Claude token. The token goes into a Kubernetes
+  Secret, which only the model proxy reads before it calls Claude. No agent gets it.
+width: 760
+draw:
+  - steps:
+      - {box: Agent Sandbox, role: plain, icon: box}
+      - {box: Chart, role: operator, icon: helm}
+      - {box: First change, role: agent, icon: merge, text: No key needed.}
+      - {box: Token, role: you, icon: secret}
+    across: 4
+  - graph:
+      - {box: Secret, role: you, icon: kubernetes, text: In thopus-system.}
+      - {box: Agents, role: agent, icon: agent, text: Never hold the token.}
+      - {box: Model proxy, id: proxy, role: operator, icon: shield-check}
+      - {box: Claude, role: agent, icon: claude}
+    links:
+      - {Secret -> proxy: read by, only: wide}
+      - {Secret -> proxy: "", only: phone}
+      - Agents -> proxy: ask
+      - proxy -> Claude
+links:
+  - Token -> Secret

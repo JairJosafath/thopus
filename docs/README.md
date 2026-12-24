@@ -88,11 +88,8 @@ Put thopus on a Kubernetes cluster you own, and keep it running. Read the [requi
 Take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
 
 - [Requirements](install/requirements.md): What the cluster needs, what the install reaches, and who you trust by running it.
-- [Compatibility](reference/compatibility.md): The Kubernetes and API versions, and how long each is supported.
 - [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
-- [Model credentials](install/credentials.md): Give the agents a Claude subscription token or an API key, check it and replace it.
 - [Production install](getting-started/dedicated.md): A team install with TLS, single sign-on, two operators and backups.
-- [Verify and mirror](install/verify.md): Check the signatures of a release, refuse unsigned images, and pull from your own registry.
 - [Upgrade](install/upgrade.md): Move to a new release, change a setting, or go back.
 - [Uninstall](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
 
@@ -105,7 +102,6 @@ Take the short way, [Install with Helm](getting-started.md), or a [production in
 - [The built-in Gitea](operate/gitea.md): Reach the chart's Gitea from outside the cluster, and replace its password and token.
 - [Monitoring](monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
 - [Backup and restore](operate/backup.md): Copy an install while it runs, and bring it back on a new cluster.
-- [When a node fails](operate/node-loss.md): What a drained or lost node stops, and what to set so that less does.
 
 ## Reference
 
