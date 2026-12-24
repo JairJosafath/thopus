@@ -1,0 +1,106 @@
+name: Probe 361
+
+# Throwaway (#361): what the hosted runners can do. It makes no cluster, and
+# the next commits of this branch remove it.
+on:
+  push:
+    branches: [claude/361-sitting-machine]
+    paths: [.github/workflows/probe-361.yml]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions: {}
+
+jobs:
+  mac-check:
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: /bin/bash ./dev setup --lite
+      - run: |
+          sysctl -n hw.ncpu hw.memsize; sw_vers; uname -m; df -h /
+          base=$(git rev-list -1 --first-parent --before='8 days ago' origin/main)
+          TEST_BASE=$base ./dev run make check
+
+  mac-docker:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sysctl -n hw.ncpu hw.memsize kern.hv_support; sw_vers; uname -m; df -h /
+          time brew install colima docker
+          time colima start --cpu 4 --memory 8 --disk 40 || { tail -50 ~/.colima/_lima/colima/serial*.log; exit 1; }
+          docker version
+          docker run --rm hello-world
+          docker run --rm --privileged alpine sh -c 'uname -m; nproc; free -g; df -h /'
+
+  arm:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          uname -m; nproc; free -g; df -h /; ls /proc/sys/fs/binfmt_misc
+          v=$(sed -n 's/^VERSION=${THOPUS_VERSION:-\(.*\)}$/\1/p' hack/quickstart.sh)
+          r=ghcr.io/jairjosafath/thopus
+          t() { echo "### $*"; local s=$SECONDS; timeout 300 "$@" 2>&1 | tail -15; echo "exit ${PIPESTATUS[0]} after $((SECONDS - s))s"; }
+          echo "== without emulation"
+          t docker run --rm --platform linux/amd64 --entrypoint go $r/go:$v version
+          echo "== the node's containerd pulls"
+          docker run -d --name node --privileged --entrypoint /usr/local/bin/containerd kindest/node:v1.34.0
+          sleep 8
+          t docker exec node uname -m
+          t docker exec node crictl pull $r/operator:$v
+          t docker exec node crictl images
+          docker rm -f node
+          echo "== with emulation"
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq qemu-user-static >/dev/null
+          ls /proc/sys/fs/binfmt_misc
+          for i in go agent-go gitea-runner-go; do
+            t docker run --rm --platform linux/amd64 --entrypoint sh $r/$i:$v -c 'uname -m; go version; git --version'
+          done
+          t docker run --rm --platform linux/amd64 $r/operator:$v --help
+          for n in 1 2 3; do
+            t docker run --rm --platform linux/amd64 --entrypoint sh $r/go:$v -c 'cd /tmp && mkdir x && cd x && go mod init x && printf "package x\nimport \"testing\"\nfunc TestX(t *testing.T) {}\n" >x_test.go && go vet ./... && go test ./...'
+          done
+
+  wsl:
+    permissions:
+      contents: read
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - shell: pwsh
+        run: |
+          $env:WSL_UTF8 = 1
+          wsl --version
+          wsl --status
+          wsl --list --verbose
+          Get-PSDrive C, D
+          wsl --install -d Ubuntu-24.04 --no-launch
+          wsl --list --verbose
+          wsl -d Ubuntu-24.04 -u root -- uname -a
+      - shell: pwsh
+        run: |
+          $env:WSL_UTF8 = 1
+          wsl -d Ubuntu-24.04 -u root -- bash -c 'nproc; free -g; df -h /; ps -p 1 -o comm=; apt-get update -q >/dev/null; apt-get install -yq docker.io >/dev/null; (systemctl start docker || (nohup dockerd >/var/log/dockerd.log 2>&1 &)); sleep 10; docker info | head -40; docker run --rm hello-world; docker run --rm --privileged alpine uname -a'
