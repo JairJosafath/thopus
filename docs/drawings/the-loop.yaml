@@ -45,20 +45,21 @@ phone:
   draw:
     - {box: You ask, id: you, role: you, icon: person, text: "“An online shop for home goods.”"}
     - group: Understand
+      id: understand
       role: agent
       row: [{box: Planner, role: agent, icon: claude}, {box: Issue, role: git, icon: gitea}]
       gap: 36
     - group: Build
       role: git
-      row: [{box: Review, id: Reviewer, role: agent, icon: review}, {box: Build, id: Implementer, role: agent, icon: claude-code}]
-      gap: 36
+      row: [{box: Reviewer, role: agent, icon: review}, {box: Implementer, role: agent, icon: claude-code, grow: 1.25}]
+      gap: 28
     - group: Ship
       role: operator
       row: [{box: Merge, id: merge, role: operator, icon: merge}, {box: Release, role: operator, icon: release}]
       gap: 36
     - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then agents build it.}
   links:
-    - you -> Planner
+    - you -> understand
     - Planner -> Issue
     - Issue -> Implementer
     - Implementer -> Reviewer

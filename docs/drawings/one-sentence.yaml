@@ -24,7 +24,7 @@ draw:
           + price = price_of(line)
         id: s6
         diff: true
-      - {text: "The changed line does what you asked.", grow: 2.3}
+      - {text: "The changed line does what you asked.", grow: 1.9}
     gap: 46
 width: 850
 links:

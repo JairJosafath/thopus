@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"one-sentence","source":"324ddffa36b26e82fb2dc1b0284a1d5cc7e26d1ab295051cb2bc7ad29b0bc66e","kit":"f63c0e53eb1b3ebd431564a1cd50fccabebd72a0acddc5e99f887bb0cb7ed7fa","look":"e2890c66d9d22c2c2f7ed2a05b23d0585ac0461a0bf255fb68e92172d4526479","self":"f44b59b2c531fb3b60c84f3e1047507deaedbaec9f8b4beaf1131346da1e12a6","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/eye.svg","icons/settings.svg","icons/user.svg","logos/claude-code.svg","logos/claude.svg","logos/gitea.svg"]},
+{"thopus": {"drawing":"one-sentence","source":"d8f9809da30c41ce0ab3fb1ac2aa4f3f4c68624ad25dd68146707323cce197d6","kit":"f63c0e53eb1b3ebd431564a1cd50fccabebd72a0acddc5e99f887bb0cb7ed7fa","look":"e2890c66d9d22c2c2f7ed2a05b23d0585ac0461a0bf255fb68e92172d4526479","self":"2649bce9a37edf6518772db6f06f6292d380798f41cdad1966fd0e592354bca6","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/eye.svg","icons/settings.svg","icons/user.svg","logos/claude-code.svg","logos/claude.svg","logos/gitea.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -1465,7 +1465,7 @@
    "type": "rectangle",
    "x": 0,
    "y": 671.4,
-   "width": 243.64,
+   "width": 277.24,
    "height": 67.5
   },
   {
@@ -1495,7 +1495,7 @@
    "type": "rectangle",
    "x": 8,
    "y": 683.4,
-   "width": 227.64,
+   "width": 261.24,
    "height": 21.75
   },
   {
@@ -1564,7 +1564,7 @@
    "type": "rectangle",
    "x": 8,
    "y": 705.15,
-   "width": 227.64,
+   "width": 261.24,
    "height": 21.75
   },
   {
@@ -1629,7 +1629,7 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 289.64,
+   "x": 323.24,
    "y": 694.75,
    "width": 284.46,
    "height": 20.8,
