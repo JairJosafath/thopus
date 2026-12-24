@@ -216,7 +216,7 @@ describe('the Problem page’s units and context (#505)', () => {
     const html = page({ otab: 'units' })
     expect(html).toContain('aria-labelledby="repo-webshop"')
     expect(html).toMatch(/data-unit="orders-api".*?orders-api\/.*?Uses.*?inventory-api.*?another app’s/s)
-    expect(html).toMatch(/data-unit="order-worker".*?ships inside its releases/s)
+    expect(html).toMatch(/data-unit="payments-worker".*?ships inside its releases/s)
     expect(html).toContain('Open in Git')
   })
 

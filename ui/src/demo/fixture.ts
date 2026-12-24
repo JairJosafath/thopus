@@ -279,12 +279,12 @@ export function demoStory(now: number): StoryData {
       },
     ),
     unit(
-      'order-worker',
+      'payments-worker',
       {
-        displayName: 'Order Worker',
-        description: 'Sends paid orders to the warehouse.',
+        displayName: 'Payments Worker',
+        description: 'Confirms each payment with the provider and marks its order paid.',
         type: 'worker',
-        place: { repository: 'webshop', path: 'order-worker' },
+        place: { repository: 'webshop', path: 'payments-worker' },
         uses: [{ unit: 'orders-api', bundles: true }],
         connectorRefs: ['postgres'],
         frameworkRef: { name: 'python-fastapi' },
@@ -1487,7 +1487,7 @@ export function demoStory(now: number): StoryData {
           { kind: 'Unit', name: 'storefront' },
           { kind: 'Unit', name: 'orders-api' },
           { kind: 'Unit', name: 'catalog-api' },
-          { kind: 'Unit', name: 'order-worker' },
+          { kind: 'Unit', name: 'payments-worker' },
           { kind: 'Crew', name: 'orders-api' },
           { kind: 'Crew', name: 'storefront' },
         ],
@@ -1679,14 +1679,14 @@ export function demoStory(now: number): StoryData {
           { kind: 'Concept', name: 'past-order', links: [{ to: 'cart', as: 'refills' }], units: ['orders-api'] },
           {
             kind: 'ExternalSystem',
-            name: 'payments',
+            name: 'payment-provider',
             links: [{ to: 'orders-api', as: 'charges-for' }],
-            units: ['orders-api', 'order-worker'],
+            units: ['orders-api', 'payments-worker'],
           },
-          { kind: 'ExternalSystem', name: 'warehouse', links: [{ to: 'order-worker', as: 'ships-for' }] },
+          { kind: 'ExternalSystem', name: 'warehouse' },
           {
             kind: 'Decision',
-            name: 'one-click-reorder',
+            name: 'todays-prices',
             links: [
               { to: 'past-order', as: 'about' },
               { to: 'storefront', as: 'shown-in' },
@@ -1696,7 +1696,7 @@ export function demoStory(now: number): StoryData {
           {
             kind: 'Lesson',
             name: 'cart-api-first',
-            links: [{ to: 'one-click-reorder', as: 'learned-from' }],
+            links: [{ to: 'todays-prices', as: 'learned-from' }],
             units: ['storefront'],
           },
           { kind: 'Regulation', name: 'gdpr', links: [{ to: 'customer', as: 'protects' }], units: ['orders-api'] },

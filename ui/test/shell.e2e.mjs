@@ -428,7 +428,7 @@ describe('the shell', () => {
     const shared = problem.getByRole('region', { name: /Repository\s*webshop/ })
     await shared.waitFor({ timeout: 10000 })
     await shared.locator('[data-unit="orders-api"]').getByText('orders-api/', { exact: true }).waitFor()
-    await shared.locator('[data-unit="order-worker"]').waitFor()
+    await shared.locator('[data-unit="payments-worker"]').waitFor()
     assert.equal(new URL(page.url()).searchParams.get('otab'), 'units')
 
     // Context: a node per file of any kind; selecting one lists its links, and a Unit's opens its page.
