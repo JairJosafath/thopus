@@ -26,6 +26,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/internal/model"
@@ -51,8 +52,8 @@ Flags:
 
 // adoptFlags are what a person says of the repository they bring.
 type adoptFlags struct {
-	dir, project, problem, name, gitProvider string
-	writeIdentity                            bool
+	dir, project, problem, name, gitProvider, host string
+	writeIdentity                                  bool
 }
 
 // kubeName is a name the API server takes for a Unit: a DNS label.
@@ -69,6 +70,8 @@ func adoptMain(args []string, stdout, stderr io.Writer) int {
 		"The project's GitProvider, as kubectl -n <project> get gitproviders names it (required)")
 	set.StringVar(&f.name, "name", "", "The Unit's name, which is the repository's (default: the clone's folder)")
 	set.StringVar(&f.problem, "problem", "", "The Problem it is part of (default: the project's name)")
+	set.StringVar(&f.host, "host", "", "The Git host the factory finds the repository on, which names its CI checks: "+
+		strings.Join(model.AdoptionHosts(), " or ")+" (default: what the GitProvider's name or the clone's origin says)")
 	set.BoolVar(&f.writeIdentity, "write-identity", false,
 		"Write .thopus.yaml into the clone, for you to commit and push to main")
 	set.Usage = func() {
@@ -111,6 +114,11 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 				named.flag, named.value)
 		}
 	}
+	if f.host == "" {
+		f.host = model.AdoptionHost(f.gitProvider, originOf(dir))
+	} else if !slices.Contains(model.AdoptionHosts(), f.host) {
+		return fmt.Errorf("--host %q is none adopt knows: %s", f.host, strings.Join(model.AdoptionHosts(), " or "))
+	}
 	paths, err := repoFiles(dir)
 	if err != nil {
 		return err
@@ -123,7 +131,7 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 		}
 		read[p] = string(data)
 	}
-	finding := model.DetectRepository(paths, read)
+	finding := model.DetectRepository(f.host, paths, read)
 	manifests, identity := model.AdoptionProposal(model.AdoptionInput{Project: f.project, Problem: f.problem,
 		Unit: f.name, GitProvider: f.gitProvider}, finding)
 	if _, err := io.WriteString(stdout, manifests); err != nil {
@@ -132,6 +140,9 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 
 	var steps strings.Builder
 	fmt.Fprintf(&steps, "Read %d files of %s.\n", len(paths), dir)
+	if shown := hostNames[f.host]; shown != "" && len(finding.CheckContexts) > 0 {
+		fmt.Fprintf(&steps, "The model names the CI checks as %s does; --host names another Git host.\n", shown)
+	}
 	for _, note := range finding.Notes {
 		fmt.Fprintln(&steps, "Look at this:", note)
 	}
@@ -160,6 +171,19 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 		"   the project's CI runners, which GitProvider %s lists in its spec.ci.\n", f.project, f.name, f.gitProvider)
 	_, err = io.WriteString(stderr, steps.String())
 	return err
+}
+
+// hostNames are the Git hosts --host takes, as a person writes them.
+var hostNames = map[string]string{"gitea": "Gitea", model.ProviderGitHub: "GitHub"}
+
+// originOf is the URL of the origin of the clone at dir, or "" when it has
+// none or is no clone.
+func originOf(dir string) string {
+	out, err := exec.Command("git", "-C", dir, "config", "--get", "remote.origin.url").Output() //nolint:gosec // the person's own clone
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // repoFiles lists the files of the repository at dir, relative to it: the

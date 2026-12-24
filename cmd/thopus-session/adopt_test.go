@@ -19,6 +19,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -79,6 +80,54 @@ func TestAdopt(t *testing.T) {
 	}
 }
 
+// #700: the checks have the names the repository's host gives them, which
+// --host, the GitProvider's name or the clone's origin tells.
+func TestAdoptNamesChecksAsTheHostDoes(t *testing.T) {
+	t.Parallel()
+	const github, gitea = "  checkContexts:\n  - \"test*\"\n", "  checkContexts:\n  - \"ci / test*\"\n"
+	const cantTell = "can't tell which Git host"
+	for name, tt := range map[string]struct {
+		remote, provider, host string
+		want, says             string
+	}{
+		"the origin":              {remote: "git@github.com:acme/orders.git", provider: "git", want: github, says: "as GitHub does"},
+		"the GitProvider's name":  {provider: "github", want: github, says: "as GitHub does"},
+		"on its way to Gitea":     {remote: "https://github.com/acme/orders", provider: "gitea", want: gitea, says: "as Gitea does"},
+		"--host before the rest":  {remote: "https://github.com/acme/orders", provider: "github", host: "gitea", want: gitea, says: "as Gitea does"},
+		"nothing tells":           {provider: "git", want: gitea, says: cantTell},
+		"a remote nobody can say": {remote: "https://git.example.com/acme/orders", provider: "git", want: gitea, says: cantTell},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := clone(t, "orders", map[string]string{"go.mod": "",
+				".github/workflows/ci.yml": "name: ci\non: pull_request\njobs:\n  test: {}\n"})
+			gitArgs := [][]string{{"init", "-q"}, {"add", "."}}
+			if tt.remote != "" {
+				gitArgs = append(gitArgs, []string{"remote", "add", "origin", tt.remote})
+			}
+			for _, a := range gitArgs {
+				if out, err := exec.Command("git", append([]string{"-C", dir}, a...)...).CombinedOutput(); err != nil { //nolint:gosec // the test's own clone
+					t.Fatalf("git %v: %v: %s", a, err, out)
+				}
+			}
+			args := []string{"--dir", dir, "--project", "shop", "--git-provider", tt.provider}
+			if tt.host != "" {
+				args = append(args, "--host", tt.host)
+			}
+			var stdout, stderr bytes.Buffer
+			if code := adoptMain(args, &stdout, &stderr); code != 0 {
+				t.Fatalf("adopt exited %d: %s", code, stderr.String())
+			}
+			if !strings.Contains(stdout.String(), tt.want) {
+				t.Errorf("the model lacks %q:\n%s", tt.want, stdout.String())
+			}
+			if !strings.Contains(stderr.String(), tt.says) {
+				t.Errorf("the steps lack %q:\n%s", tt.says, stderr.String())
+			}
+		})
+	}
+}
+
 func TestAdoptWritesTheIdentityWhenAsked(t *testing.T) {
 	t.Parallel()
 	dir := clone(t, "orders", map[string]string{"go.mod": "module example.com/orders\n", "main.go": "package main\n",
@@ -116,6 +165,8 @@ func TestAdoptRefusesWhatTheClusterWould(t *testing.T) {
 		"no GitProvider": {[]string{"--dir", dir, "--project", "shop"}, "--git-provider is required"},
 		"a name in caps": {[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--name", "Orders_API"},
 			`--name "Orders_API" is no name the cluster takes`},
+		"a host adopt doesn't know": {[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--host", "gitlab"},
+			`--host "gitlab" is none adopt knows: gitea or github`},
 		"an empty folder": {[]string{"--dir", t.TempDir(), "--project", "shop", "--git-provider", "git", "--name", "x"},
 			"has no files"},
 	} {
