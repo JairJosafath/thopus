@@ -1594,6 +1594,16 @@ requests:
     ## default, the same address.
     apiURL: https://api.atlassian.com
 
+## The chart refuses an upgrade across a release that broke the API
+## (files/breaks.txt), which would lose your objects (docs/install/upgrade.md,
+## Cross an API break). Once you have brought this install over by hand, name
+## the newest break you crossed, such as v0.33.0: a later break is refused
+## again. A tool that renders outside the cluster, such as Argo CD or helm
+## template, can't see what is installed and is not guarded.
+##
+upgrade:
+  crossedBreak: ""
+
 ## Values an install must set, by their dotted path, such as
 ## gitea.persistence.storageClassName: the chart refuses an install where one
 ## is empty or missing, naming each. A profile such as

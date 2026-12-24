@@ -37,6 +37,10 @@ pages:
     menu: What only a maintainer runs
     description: The Kind cluster, a real GitHub organization, and the scripts for GitHub issues.
     type: reference
+  - source: docs/dev/manual-checks.md
+    menu: Checks by hand
+    description: Run the checks that need a person's own account, cluster or machine, and hand in the evidence.
+    type: how-to
   - source: docs/dev/writing.md
     menu: Writing style
     description: The page shapes, words and evidence these docs use.

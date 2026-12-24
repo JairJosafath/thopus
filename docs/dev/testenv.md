@@ -19,6 +19,7 @@ Test a rule at the lowest tier that can see it ([design](../design.md#test-tiers
 | 1. Table tests | `make test`, no API server | `internal/model` decisions, `internal/scaffold` rendering of every template, the Agent Sandbox and pod specs and the fence's NetworkPolicy (`sandbox_fence_unit_test.go`), the generated RBAC role naming only CRD plurals and subresources they have (`rbac_unit_test.go`) |
 | 2. Offline YAML | `make validate-yaml`, in `make check` | samples, e2e fixtures, kustomize builds, the chart, rendered manifests, against the CRDs: valid YAML passes their create-time CEL rules |
 | 3. Local Gitea | `make test-gitea`, `make seed-local` | the Gitea API's real behaviour, the seed, template tags |
+| 3a. A throwaway Synapse | `make test-synapse` | the Matrix API's real behaviour: the ChatHost contract and what an invite is answered |
 | 3b. A real GitHub organization | `make test-github`, only a person with a test organization | the GitHub API's real behaviour: the six contract suites the fake GitHub passes in `make test` |
 | 4. envtest | `make test` | reconcilers, status, ownerReferences, the admission policy, every CEL rule's failing case (create-time and on `oldSelf`), the reaction to faked Sandbox and pod status, the generated RBAC, for the calls the specs make: the reconcilers run as the operator's ServiceAccount bound to `config/rbac/role.yaml`, so a call no spec makes is not checked |
 | 5. Kind | `make e2e`, factory-ops, only when a human asks | the whole loop on stand-in agents: four specs on the `hello-html` app in `test/e2e/testdata/apps` |
@@ -79,7 +80,9 @@ make session             # Run the test Session pod; make session-kill kills its
 make gitea-local seed-local  # A Gitea of this checkout's own, seeded like Kind's (no kubectl)
 make test-gitea          # the Gitea adapter against a local Gitea (make gitea-local), or THOPUS_GITEA_URL if set
 make test-gitea-kind     # the Gitea adapter against the seeded Gitea of the Kind cluster
-make test-backup-gitea   # deploy/dedicated's Gitea round trip: a local Gitea dumped as backup.sh does, loaded into a fresh one as restore.sh does, the same after (#615)
+make test-synapse        # the Matrix adapter against a throwaway Synapse in a virtual environment (needs uv)
+make test-backup-gitea   # deploy/dedicated's Gitea round trip: a local Gitea dumped as backup.sh does, loaded into a fresh one as restore.sh does, the same after (#615); the Backup workflow runs it
+make test-backup-matrix  # the same of the chart's chat homeserver, from its pinned image (#754; TUWUNEL=path for a binary of your own)
 make test-github         # the six contract suites against a real GitHub organization (a person's; THOPUS_GITHUB_ORG and THOPUS_GITHUB_TOKEN)
 make toolchain-base runner-base agent-sandbox agent-image-base  # Minimal toolchain (with uv), CI runner (label base), Agent Sandbox, agent image
 make argocd              # Argo CD core (config/argocd), where the webshop's Units deploy to
@@ -148,9 +151,11 @@ whose inputs list them, and no Go package.
 `CHECK_STEPS` takes a part of the check, by the steps' names: `generate`
 (`manifests` and `generate`), `fmt`, `vet`, `lint`, `validate-yaml`,
 `test-hack`, `doc-links`, `license-headers`, `readers`, `names`, `ui-test`,
-`test`, and `test-gitea`, which runs only when named:
+`test`, and two that run only when named: `test-gitea`,
 the Gitea adapter against a local Gitea, when `make test` tests
-`internal/adapters/gitea` or `hack/seed/` or `hack/gitea-local.sh` changed.
+`internal/adapters/gitea` or `hack/seed/` or `hack/gitea-local.sh` changed, and
+`test-synapse`, the Matrix adapter against a throwaway Synapse, when `make test`
+tests `internal/adapters/matrix` or `hack/synapse-local.sh` or `hack/synapse/` changed.
 A workflow's job runs its part that way; such a run records no pass of the
 tree. The run ends with one block, which is what a pull request pastes:
 
@@ -238,7 +243,7 @@ now selects `lint`, and each other step, by the change since the same base
 (#127). `land`'s `make check` selects
 the same way, and so do the workflows on GitHub, each job with its part of
 `make check`: *Tests* runs `CHECK_STEPS="generate fmt vet test"` and then
-`CHECK_STEPS=test-gitea`, *Lint* `CHECK_STEPS="generate lint validate-yaml"`
+`CHECK_STEPS=test-gitea` and `CHECK_STEPS=test-synapse`, *Lint* `CHECK_STEPS="generate lint validate-yaml"`
 and, in its *Shell tests* job, `CHECK_STEPS="test-hack doc-links
 license-headers readers names"`. *Lint* starts for a push to main or a pull request
 that changes one of its `paths`: Go, the linter's configuration, the YAML,
@@ -390,6 +395,30 @@ main, with node and uv set up in its job, so the tests that install the
 packages they publish run there in full; run it yourself while you change
 `internal/adapters/gitea` or the seed. Without `npm` or `uv` on PATH only the
 install subtests skip, and say so; the publish still runs (#1702).
+
+## A throwaway Synapse
+
+`make test-synapse` runs the Matrix adapter against a real homeserver (#254), with no
+Kubernetes and no Docker. It takes about half a minute and needs `uv`, `openssl`, `jq` and
+Linux. `hack/synapse-local.sh`:
+
+- installs two Synapses from PyPI, each in a virtual environment under `.synapse-local/`
+  (gitignored). `hack/synapse/*.lock` pins every package and its sha256;
+- starts them with SQLite on free ports of 127.0.0.1, with secrets and an admin made for the run,
+  whose tokens are in `.synapse-local/credentials.env` (mode 0600);
+- removes it all when the tests pass. A failed run stops the servers and keeps their logs.
+
+The bot is on the first, the current release. The second is from before room version 12 and
+federates with it, so that an invite meets a homeserver that can't take the room.
+
+The tests are the ChatHost contract (`TestChatHostContractIntegration`) and a table of what
+Synapse answers to an invite and what the adapter makes of it (`TestInviteCodesIntegration`).
+When they fail after an update, Synapse changed: the adapter and its fake, `matrixtest`, follow
+it. To update, set `SYNAPSE_VERSION` in the script, run `hack/synapse-local.sh lock`, then the
+tests.
+
+The Tests workflow runs it when the change reaches the adapter, the script or the pins. It has
+no schedule: the versions are pinned, so a weekly run would repeat the last one.
 
 ## What CI runs
 

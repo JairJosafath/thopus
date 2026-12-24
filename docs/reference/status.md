@@ -64,7 +64,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | No real workspace yet |
 | [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
-| [Matrix](../guides/matrix.md) | Tested against fakes | A fake homeserver |
+| [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. No real project yet, and not the chart's own homeserver |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 
 ## Releases, deploys and test environments
@@ -90,9 +90,9 @@ checks run. Nothing is deployed.
 | [Roll back](../install/upgrade.md#roll-back) | Not tested | |
 | Monitoring with Prometheus | Not tested | |
 | An image runner for the built-in Gitea | Not tested | |
-| An upgrade across an API break | Not tested | |
+| An upgrade across an API break | Not tested | That the chart refuses it is, on a test API server |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
-| [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea and a test API server. No whole restore is on record |
+| [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea, a real chat homeserver and a test API server. No whole restore is on record |
 | [Uninstall](../install/uninstall.md) | Not tested | Written from the code |
 | Nodes with ARM processors | Not supported | The images are for `amd64` only |
 

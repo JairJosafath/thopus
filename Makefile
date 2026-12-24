@@ -178,6 +178,10 @@ test: manifests generate fmt vet setup-envtest install-helm ## Run the tests of 
 
 # The shell tests of hack/ (hack/**/*_test.sh), all at once; each fakes what it
 # calls, so none needs a cluster or the network. make check runs them.
+.PHONY: manual
+manual: ## List the manual checks of #361, what each needs and what is done (a person's: hack/manual.sh run SITTING).
+	@hack/manual.sh
+
 .PHONY: test-hack
 test-hack: install-helm ## Run the shell tests of the scripts in hack/ and deploy/.
 	@hack/test-hack.sh
@@ -271,7 +275,7 @@ test-e2e: e2e ## Same as e2e.
 # selects every step and FORCE=1 runs every step, past every cache.
 # CHECK_STEPS takes a part of the check, by the steps' names (generate fmt vet
 # lint validate-yaml test-hack doc-links license-headers readers names ui-test test,
-# and test-gitea, which only runs when named): a workflow's job runs its part,
+# and test-gitea and test-synapse, which only run when named): a workflow's job runs its part,
 # selected the same way.
 # The UI's own check (make ui-test: typecheck, eslint, prettier, its tests) is
 # part of it: the UI workflow runs only after a merge to main, so nothing else
