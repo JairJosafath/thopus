@@ -397,11 +397,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch {
-	case r.Method == http.MethodGet && len(parts) == 2 && parts[0] == "account" && parts[1] == "whoami":
-		s.calls["whoami"]++
-		writeJSON(w, http.StatusOK, map[string]string{"user_id": user})
-	case r.Method == http.MethodGet && len(parts) == 2 && parts[0] == "profile":
-		s.profile(w, parts[1])
+	case r.Method == http.MethodGet && len(parts) == 2:
+		s.accountCall(w, user, parts[0], parts[1])
 	case r.Method == http.MethodGet && len(parts) == 1 && parts[0] == "joined_rooms":
 		s.calls["joined_rooms"]++
 		joined := []string{}
@@ -424,6 +421,20 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.createRoom(w, user, body)
 	case len(parts) >= 3 && parts[0] == "rooms":
 		s.roomCall(w, r.Method, user, parts[1], parts[2:], body)
+	default:
+		matrixError(w, http.StatusNotFound, "M_UNRECOGNIZED", "Unrecognized request")
+	}
+}
+
+// accountCall answers GET /account/whoami and GET /profile/{user}, of the
+// path what/which. The caller holds mu.
+func (s *Server) accountCall(w http.ResponseWriter, user, what, which string) {
+	switch {
+	case what == "account" && which == "whoami":
+		s.calls["whoami"]++
+		writeJSON(w, http.StatusOK, map[string]string{"user_id": user})
+	case what == "profile":
+		s.profile(w, which)
 	default:
 		matrixError(w, http.StatusNotFound, "M_UNRECOGNIZED", "Unrecognized request")
 	}
