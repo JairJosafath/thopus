@@ -63,7 +63,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | No real workspace yet |
 | [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
-| [Matrix](../guides/matrix.md) | Tested against fakes | A fake homeserver |
+| [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. No real project yet, and not the chart's own homeserver |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 
 ## Releases, deploys and test environments
