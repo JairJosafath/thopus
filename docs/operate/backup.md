@@ -58,7 +58,7 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
 
    | Change before you install | So that |
    | --- | --- |
-   | `gitea.persistence.size` | it is at least twice the unpacked dump |
+   | `gitea.persistence.size` | it holds the unpacked dump, and twice that to restore a second time |
    | `gitea.externalURL` | point its DNS name at the new cluster first, or CI goes to the old Gitea |
    | `gitea.database` | it names a **new, empty** database, or the old one is changed |
 
@@ -106,11 +106,9 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
 ### See that it worked
 
 It names missing Secrets and ends with `Restored.` Make them, except a project's
-`claude-credentials`. Then restart the runners and look:
+`claude-credentials`. Then look:
 
 ```bash
-kubectl -n gitea rollout restart deployment/gitea-runner-base \
-  deployment/gitea-runner-go deployment/gitea-runner-image
 kubectl get units,tasks -A
 ```
 

@@ -17,7 +17,8 @@
 #      replicas it had are kept in an annotation, factory.thopus.io/restore-replicas.
 #   3. With a Gitea dump: stop Gitea, load the dump onto its volume from a pod
 #      of Gitea's image, start it, and run the seed again, which replaces the
-#      new install's tokens that the restored database no longer knows. With a
+#      new install's tokens that the restored database no longer knows, and
+#      restart the shared CI runners, which register with one of them. With a
 #      database server (gitea.database), it stops after loading the files: load
 #      gitea-db.sql from the dump into the empty database, then run it again
 #      with --gitea-db-loaded.
@@ -153,6 +154,29 @@ restore_gitea() {
   log "Running the seed again as Job $GITEA_NAMESPACE/$seed"
   k -n "$GITEA_NAMESPACE" wait --for=condition=complete "job/$seed" --timeout="${WAIT}s" >/dev/null ||
     die "Job $GITEA_NAMESPACE/$seed did not complete; see kubectl -n $GITEA_NAMESPACE logs job/$seed, then run restore.sh again with --force"
+  restart_runners
+}
+
+# restart_runners: the shared CI runners again, as the chart's runners.yaml makes
+# them. They registered with the new install's Gitea, whose database is gone,
+# and register when a pod starts, with the token the seed has just stored. A
+# restart that fails stops nothing: the operator still has to come back.
+restart_runners() {
+  local runners runner
+  runners=$(k -n "$GITEA_NAMESPACE" get deployments -o json |
+    jq -r '.items[] | select(.spec.template.metadata.labels["app.kubernetes.io/component"] == "ci-runner") | .metadata.name') ||
+    runners=""
+  if [ -z "$runners" ]; then
+    log "No shared CI runner found in $GITEA_NAMESPACE to restart"
+    return
+  fi
+  for runner in $runners; do
+    if k -n "$GITEA_NAMESPACE" rollout restart "deployment/$runner" >/dev/null; then
+      log "Restarted the CI runner $GITEA_NAMESPACE/$runner, which registers with the restored Gitea"
+    else
+      log "Could not restart the CI runner; run: kubectl -n $GITEA_NAMESPACE rollout restart deployment/$runner"
+    fi
+  done
 }
 if [ -f "$FROM/gitea-dump.tar.gz" ]; then
   k -n "$GITEA_NAMESPACE" get deployment gitea -o name >/dev/null 2>&1 ||

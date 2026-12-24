@@ -125,6 +125,7 @@ Work on thopus itself: from an issue to a merged pull request, and how the code,
 - [API types and controllers](dev/api-and-controllers.md): Add or change a kind, a reconciler or a log line.
 - [Tests](dev/testenv.md): What each tier of the tests covers, and how to run it.
 - [Template tests](dev/templates-tested.md): The evidence behind each template, and which check to run after a change.
-- [Release policy](dev/releases.md): When a release is cut, which number it gets, and what may not go out.
+- [Releases](dev/releases.md): When a release is cut and which number it gets, how to cut and check one, and what to do when it fails.
+- [What only a maintainer runs](dev/maintainer.md): The Kind cluster, a real GitHub organization, and the scripts for GitHub issues.
 - [Writing style](dev/writing.md): The page shapes, words and evidence these docs use.
 - [Build the docs site](site/README.md): Preview an edit, add a page, and see how a release publishes the docs.

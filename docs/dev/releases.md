@@ -1,8 +1,14 @@
 # Releases
 
 When thopus is released, which number a release gets and what may not go out. An owner's session cuts
-each one ([Governance](../../GOVERNANCE.md#what-agents-decide)); [Checking a
-release](testenv.md#checking-a-release) has the command and what the workflows do after it.
+each one ([Governance](../../GOVERNANCE.md#what-agents-decide)).
+
+| To | Go to |
+| --- | --- |
+| decide whether to release | [When](#when), [Which number](#which-number), [What waits](#what-waits) |
+| release | [Cut a release](#cut-a-release) |
+| see why *Release* failed | [What the tag starts](#what-the-tag-starts), [The GHCR packages](#the-ghcr-packages) |
+| see whether a release installs | [Check a release](#check-a-release) |
 
 ## When
 
@@ -39,6 +45,231 @@ Two releases go out anyway, and their notes say what is a preview:
 release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Left out are a
 pull request that only touches the project's own files, such as `hack/` and `docs/dev/`, and one of type
 `chore`, `ci`, `test` or `docs`, unless it is a security or a breaking change.
+
+## Cut a release
+
+An owner's session cuts a release with one command
+([GOVERNANCE.md](../../GOVERNANCE.md), "What agents decide"):
+`hack/release.sh minor`, `patch` or `X.Y.Z`. From origin/main, in a worktree
+of its own, it names the version in `dist/chart/Chart.yaml` and in
+`docs/getting-started.md` (its `VERSION` and the release its prose names) and
+in each page under `docs/getting-started/` that sets a `VERSION` (the
+upgrade's),
+merges that bump as a pull request of its own with a merge commit, and pushes
+the tag `vX.Y.Z` on the merge commit, so the guide at a tag installs that
+tag's release (#370). It refuses a version that isn't above the chart's, or
+whose tag already exists. The tag starts *Release*, which first runs
+`hack/release.sh --check vX.Y.Z` and builds nothing when the chart or the
+guide names another version; `hack/release_test.sh` holds both to that, and
+`test/chart/guide_version_test.go` keeps main's guide on the chart's version.
+
+A release that deprecates a version gives its drop issue the date: once the
+release is published, the session that cut it writes the earliest drop date (the
+release's date plus 90 days) into that issue's body. The CRDs' warnings,
+the guide and the chart's README name the rule ("a release 90 or more days
+after vX.Y.Z"), never the date (#1983). No version is deprecated today:
+every kind is served at `v1beta1` alone, `v1alpha1` dropped before thopus's
+first release (#1963).
+
+## What the tag starts
+
+A pushed `vX.Y.Z` tag runs the *Release* workflow. Its first job, *Full
+check*, runs `make check FORCE=1` (every step, on every package, past every
+cache), `make check-generated` and `make test-gitea`: a release is the one
+place the whole check runs (#127), and a tag whose full check fails is not a
+release. Then it builds the operator,
+UI, toolchain, agent and runner images, pushes them and the chart to GHCR and
+creates the GitHub release ([plan](../plans/done/release-workflow.md)), its
+notes drafted by `hack/release-notes.sh` from the pull requests merged since
+the previous release. The previous release is the highest published release
+below the tag (`hack/previous-release.sh`; drafts and prereleases don't
+count): a tag whose *Release* failed has no release, so the next notes carry
+what it did. The tag must be the `version` of `dist/chart/Chart.yaml`, or
+*Release* stops; the commit that bumps it bumps `VERSION` in
+[getting-started](../getting-started.md) too, so the guide at a tag installs
+that release (`make check` holds the two together).
+
+A release builds on the self-hosted runners' Docker, whose build cache a rerun
+reuses, so a step that leaves a broken layer fails every rerun too. Every
+image it builds starts from bases pinned by version and digest
+(`hack/check-pinned-images.sh`, in `make check`, #919), except the agent and
+runner images' `${BASE}`, our own toolchain image built in the same run; to
+take a newer base, bump the tag and its digest together (`docker buildx
+imagetools inspect IMAGE:TAG` prints the digest). The UI's `npm ci` step fails unless every native binding the
+lockfile lists for the platform is installed (`ui/scripts/check-native.mjs`):
+npm skips an optional package it fails to fetch without failing, which broke
+v0.19.0 (#912). Every download in those Dockerfiles retries, since the
+runners share a busy device and one TLS handshake timeout failed v0.28.1
+(#1494): curl takes `--retry 5 --retry-all-errors` and writes to a file, as
+a retried transfer piped to `tar` would arrive twice; `go install`, `go get`,
+`go mod download`, `setup-envtest use` and `apk add` run under a `retry`
+shell function that the same `RUN` defines; apt-get sets `Acquire::Retries`
+and npm `--fetch-retries` (`hack/check-download-retries.sh`, in `make
+check`).
+
+## Check a release
+
+No agent touches a cluster, so a workflow installs a release. Once *Release* has
+published `vX.Y.Z`, *Verify Release* (`.github/workflows/verify-release.yml`)
+checks it twice, each on a Kind cluster of its own, building nothing.
+*Release* dispatches it on main, with `from` empty, for every minor it
+publishes (`vX.Y.0`, #1105); `hack/check-workflows.sh` keeps that step and its
+condition, and the last step of each workflow, under `if: always()`, that
+removes the images it built or pulled from the device's Docker ("Disk space
+on WSL"). A patch isn't checked: it ships a fix within the hour on the
+upgrade path its minor checked. A human checks any other release by hand:
+Actions → Verify Release → Run workflow, or `gh workflow run
+verify-release.yml -f tag=vX.Y.Z`. Agents never dispatch it. A failed run on
+main files (or comments on) `Release vX.Y.Z fails its check`, ready and
+`priority/1`, as for a red main.
+
+The install check installs the published chart and images on a fresh cluster,
+waits for the seed's repositories, the runners, the manager and the UI, and
+scaffolds the release's `orders-api` sample. Then it follows
+[getting-started](../getting-started.md) for the first app: the `ghcr` pull
+Secret on `webshop`'s `default` ServiceAccount (it pulls `agent-go` through
+it) and `config/samples/first-app/`, set to the release's agent tag and
+template refs, until `orders-cli` is scaffolded and its Crew is `Idle`; no
+Claude Agent runs, as CI has no Claude token. A tag without `first-app` skips that
+part and says so. Then it follows the guide's *Without a token* command for
+command: a Problem on the chart's Agent `stand-in` plans, its Crew's stand-in
+Tasks merge the issue and "Prepare v0.1.0", the Crew tags `v0.1.0` and the
+release run puts the binaries and `SHA256SUMS` on the Gitea release, in up to
+75 minutes (#1083). `test/chart/verify_release_guide_test.go` holds that step
+to the guide's commands. A tag before v0.24.0, whose stand-in releases
+nothing, stops at the Crew's first Task; from v0.24.0 on a Crew without
+`tagReleases` fails the step (#1240). Publishing to GitHub isn't checked: it
+needs a repository and token of the owner's (#1216).
+
+The upgrade check takes the path a device takes: `helm upgrade` from the
+release it already runs. It installs the previous release (the highest
+published release below this one; the summary names any tag it skipped for
+having none) the same way, with its own `orders-api` sample and its
+`first-app` (else the guide's) until `orders-cli`'s Crew is `Idle`, notes what
+is there,
+and `helm upgrade`s to the new release with the same values. Then it checks
+that the CRDs are the new chart's (`kubectl diff` against the CRDs it
+renders), that every earlier `thopus` and `c4catalog` object is still
+there with its phase and its `Ready` condition, that the new manager logs no
+`Reconciler error` in its first two minutes (optimistic-lock conflicts
+aside), that Secrets `gitea-admin` and `gitea-runner` are unchanged (one
+exception: a `gitea-runner` that held an instance token before, with no
+`factory.thopus.io/token-owner` annotation, is replaced once by the templates
+organization's token the seed stores, and the check wants that one to be
+there after), and that
+every Gitea repository is still there with its earlier head commit (the seed
+may add template tags). The chart up to v0.12.0 recreated its GitProviders,
+catalog and Agents as hooks on every upgrade; later ones have the seed apply
+them in place, keeping their uid, but objects are still matched by kind,
+namespace and name, not uid. On the first release there is no previous one, and the
+check is skipped and says so. A release whose chart has no catalog (v0.3.0 and
+older) has no `first-app` of its own that works on it, so either check takes
+the newest samples that made their own catalog and Agents, from history.
+
+Their results are the run's job summaries and the artifacts
+`release-vX.Y.Z-install` and `release-vX.Y.Z-upgrade` (Actions → Verify
+Release). When a dispatch on main fails it files `Release vX.Y.Z fails its check` (`status/ready`, `priority/1`), or
+comments on the open one; the issue says which check
+failed and if the runner ran short of memory or disk. A dispatch on another
+branch only reports in its run. Any published release can be checked; add
+`--ref <branch>` to try a branch's workflow, and `-f from=vA.B.C` to upgrade
+from another release than the one below (the same tag upgrades it to itself,
+which tries the check's own steps). The install check takes the `first-app` samples from the ref it runs on, so on main it checks
+the guide's current samples against that release.
+
+An upgrade from v0.2.0 is one Verify Release no longer takes: from v0.4.0
+on it upgrades from the release just below. What that upgrade alone runs is
+the chart's pre-upgrade hook `templates/gitea/keep-secrets.yaml`, which marks
+the Secrets `gitea-admin` and `gitea-runner` that a chart up to 0.2.0 rendered
+`helm.sh/resource-policy: keep`, so the upgrade keeps Gitea's admin password
+and runner token. It renders only on an upgrade whose `lookup` finds those
+Secrets owned by the release, so no `helm template` shows it. `make test`
+covers it in `test/chart`: `helm template --is-upgrade --dry-run=server`
+against envtest's API server, holding such Secrets, must render the hook for
+the release's own Secrets alone and nothing on an install; the test creates
+what it renders and, as the hook's ServiceAccount, does what its Job's
+`kubectl annotate` does; and the seed image the Job runs must still install
+kubectl. What it leaves to a node, the Job's pod running, was checked by hand
+on Kind in #329; `gh workflow run verify-release.yml -f tag=vX.Y.Z -f
+from=v0.2.0` runs the whole upgrade again.
+
+## The GHCR packages
+
+*Release* pushes each image to `ghcr.io/<owner>/<repository>/<name>` and the
+chart to `.../charts/thopus` with the workflow's `GITHUB_TOKEN`, through
+`hack/push-release.sh`. A push GHCR refuses fails with `error from registry:
+denied`, after the layers went up, when GHCR denies the manifest.
+
+**A first release may hit it once.** v0.32.0 was denied twice: on
+`operator` in its first attempt, on `gitea-runner-base` in its second. The
+package list showed `gitea-runner-base` created at the second its push was
+denied, linked to this repository, by that push itself; six other new
+packages pushed fine in the same run, and `operator`, which the first
+attempt created, pushed in the second. GHCR can deny the first push of a
+package it is creating that moment. So each push that fails is tried again,
+up to 4 times, 15, 30 and 60 seconds apart (`PUSH_TRIES`, `PUSH_WAIT`); a
+retry is a `::warning::`, and a push that passes on one is a release like
+any other.
+
+**What the error says.** `hack/push-release.sh` pushes every image and the
+chart whatever happens to the others, then fails the step with one
+`::error::` per package still denied after every try, naming the package
+and its settings page,
+`https://github.com/users/<owner>/packages/container/<repository>%2F<name>/settings`
+(`orgs/` for an organization). On that page, *Manage Actions access*:
+
+- If this repository isn't listed with the *Write* role, add it (*Add
+  repository*, role *Write*). That is a package that existed before this
+  repository pushed to it, under the owner and not connected to it: the
+  token may create a package but not write to such a one, and no workflow can
+  grant itself the access, so it is the owner's step, once per package.
+  *Release* holds no long-lived token to get around it.
+- If it is listed with *Write*, as a package this repository created is, the
+  denial was GHCR's, and longer than the retries.
+
+Either way, re-run the failed jobs: what pushed pushes again to the same
+digest. A push that failed another way (the network, a timeout) gets its own
+`::error::` without a settings page.
+
+**Packages stay connected.** Every Dockerfile *Release* builds labels its
+image `org.opencontainers.image.source` with the repository (`ARG
+IMAGE_SOURCE`, defaulting to `https://github.com/JairJosafath/thopus`;
+*Release* passes its own repository, so a fork's images name the fork, and
+checks each image's label before it pushes), and GHCR connects a new package
+to the repository its label names, whoever pushes it first. The chart's
+first `sources` entry is its label: `helm push` writes it as the same
+annotation, and *Release* sets it to its own repository before packaging.
+`hack/check-image-source.sh` (in `make check`) fails on a Dockerfile
+*Release* builds that lacks the label.
+
+GHCR reads the label only from a single image's config, never from inside an
+index. The owner pushed a labelled image with `docker buildx` and its default
+attestations, which push an index, and the packages came out unconnected. So
+*Release* builds with `--provenance=false --sbom=false` and pushes one
+manifest per image (its SBOMs and provenance are attested separately, after
+the push), and `make docker-buildx`, which pushes a multi-platform index,
+sets the source as an annotation on the index and on each manifest too
+(`--annotation "index,manifest:org.opencontainers.image.source=..."`). Do the
+same in any push of your own: a single-platform `docker build
+--provenance=false` and `docker push`, or that annotation.
+
+**A package made by hand needs the access granted.** A package someone
+creates outside *Release* (a person's push with their own token, or a push
+whose label GHCR didn't read) is not writable by this repository's
+`GITHUB_TOKEN` until its *Manage Actions access* lists this repository with
+the *Write* role. Add it there before the next release, or *Release* is
+denied the package and names it.
+
+**Why there is no preflight.** A check before the hour-long build would have
+to tell, for each package, whether this run's token may write to it, and
+leave nothing behind. GHCR's token endpoint doesn't tell: it granted push to
+`gitea-runner-base`, and its layers went up, before the manifest was denied.
+Only a manifest `PUT` asks the question that fails, and one that succeeds
+leaves a version in the package; a `PUT` of a manifest whose blobs don't
+exist might be refused for either reason, in an order GHCR doesn't document.
+And a transient denial of a package that doesn't exist yet is no preflight's
+to see. So *Release* retries at the push, and names in one run every package
+that still fails.
 
 ## Support
 

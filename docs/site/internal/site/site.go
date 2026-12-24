@@ -361,6 +361,7 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 		front["url"], front["weight"], front["tab"] = "/"+p.URL, p.Weight, p.Tab
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
 		front["sourceURL"], front["edit"] = b.source(v, p)
+		front["reportURL"] = b.report(v, p)
 		front["search"], front["folded"], front["guide"] = p.Search, p.Folded, p.Guide
 		front["cards"] = b.cards(v, p)
 	}
@@ -437,6 +438,14 @@ func (b *builder) source(v *version, p *content.Page) (address string, edit bool
 	return b.set.GitHub + "/" + kind + "/" + v.ref + "/" + file, edit
 }
 
+// report is the address of the bug form with the page's title, and the version
+// that its field asks for: that of the docs, which on next is no release.
+func (b *builder) report(v *version, p *content.Page) string {
+	return b.set.GitHub + "/issues/new?" + url.Values{
+		"template": {"bug.yml"}, "title": {"docs: " + p.Menu + ": "}, "version": {cmp.Or(v.Tag, "main (docs of next)")},
+	}.Encode()
+}
+
 // beside is the page before p and the one after it, in the order of the menu
 // and within its tab: false when there is none.
 func (v *version) beside(p *content.Page) (prev, next any) {
@@ -472,7 +481,7 @@ func (b *builder) notice(v *version) string {
 	case v.Newest:
 		return ""
 	}
-	return "These are the docs of " + v.Name + ", which is not the latest release."
+	return "These are the docs of " + v.Name + ", which gets no more fixes: only the newest release does."
 }
 
 // build writes the version's workspace and runs Hugo on it.

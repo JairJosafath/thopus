@@ -326,13 +326,14 @@ Register it in `main.go` and place it in the navigation with
 link to `dist/chart/values.yaml` then leads to the values' page on the site,
 and to the file on GitHub.
 
-There are four, and one kind of page that is committed:
+There are five, and one kind of page that is committed:
 
 | Page | Made from | By |
 | --- | --- | --- |
 | Custom resources | `config/crd/bases`, with an example from `config/samples` and the guides that have a manifest of the kind, apply a sample of it or link to its file | [internal/crds](internal/crds/crds.go), at each build |
 | Limits and defaults | the numbers in `config/crd/bases`; a list's CEL rule counts when it allows less than `maxItems` | [internal/crds](internal/crds/limits.go), at each build |
 | Helm chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
+| Template versions | `templates/versions.txt`, and `catalog.entries` of `dist/chart/values.yaml` for what goes together | [internal/templates](internal/templates/templates.go), at each build |
 | Release notes, under *Help* | its own text; the notes themselves are on GitHub | [internal/releases](internal/releases/releases.go), at each build |
 | Commands | what each command prints for `-h` | [internal/commands](internal/commands/commands.go), when you run `go run . commands` |
 

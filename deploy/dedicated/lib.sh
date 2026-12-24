@@ -71,6 +71,11 @@ refuse_homeserver() {
 # app.ini before it is replaced. With SQLite the database is in the data;
 # with a database server it prints "database DB_TYPE" and leaves gitea-db.sql
 # in WORK, for a person to load into the empty database.
+# What was there is touched only once the whole dump is unpacked, and then
+# everything changes place by a rename: the volume needs room for one unpacked
+# dump beside what it holds, and no more after that. What was there waits as
+# DIR.thopus-old until the last step is done: a step that fails puts it back,
+# and so does the next run when this one was killed (#694).
 # shellcheck disable=SC2016 # expanded by the sh that runs it
 GITEA_LOAD_SCRIPT='set -eu
 work=$1 ini=$2
@@ -85,19 +90,33 @@ ini_get() {
     }" "$3"
 }
 tmp=$work/.thopus-restore
-rm -rf "$tmp"
-mkdir -p "$tmp"
-tar -xzf - -C "$tmp"
-[ -f "$tmp/app.ini" ] || { echo "gitea-load: the dump holds no app.ini" >&2; exit 1; }
 data=$(ini_get server APP_DATA_PATH "$ini")
 data=${data:-$work/data}
 repos=$(ini_get repository ROOT "$ini")
 repos=${repos:-$data/gitea-repositories}
-rm -rf "$data" "$repos"
-mkdir -p "$data" "$repos" "$(dirname "$ini")"
-if [ -d "$tmp/data" ]; then cp -a "$tmp/data/." "$data/"; fi
-if [ -d "$tmp/repos" ]; then cp -a "$tmp/repos/." "$repos/"; fi
-cp "$tmp/app.ini" "$ini"
+# The repositories may be inside the data, so they go back first.
+undo() {
+  if [ -e "$repos.thopus-old" ]; then rm -rf "$repos"; mv "$repos.thopus-old" "$repos"; fi
+  if [ -e "$data.thopus-old" ]; then rm -rf "$data"; mv "$data.thopus-old" "$data"; fi
+}
+[ -e "$tmp/loaded" ] || undo
+rm -rf "$repos.thopus-old" "$data.thopus-old" "$tmp"
+mkdir -p "$tmp"
+tar -xzf - -C "$tmp"
+[ -f "$tmp/app.ini" ] || { echo "gitea-load: the dump holds no app.ini" >&2; exit 1; }
+trap "undo; echo \"gitea-load: failed, and put back what was in $data and $repos\" >&2" EXIT
+mkdir -p "$(dirname "$data")" "$(dirname "$ini")"
+if [ -e "$data" ]; then mv "$data" "$data.thopus-old"; fi
+if [ -d "$tmp/data" ]; then mv "$tmp/data" "$data"; else mkdir "$data"; fi
+mkdir -p "$(dirname "$repos")"
+if [ -e "$repos" ]; then mv "$repos" "$repos.thopus-old"; fi
+if [ -d "$tmp/repos" ]; then mv "$tmp/repos" "$repos"; else mkdir "$repos"; fi
+# app.ini last: a run again reads the paths from it.
+cp "$tmp/app.ini" "$ini.thopus-new"
+touch "$tmp/loaded"
+mv "$ini.thopus-new" "$ini"
+trap - EXIT
+rm -rf "$repos.thopus-old" "$data.thopus-old"
 db=$(ini_get database DB_TYPE "$ini")
 case ${db:-sqlite3} in
   sqlite3) ;;
