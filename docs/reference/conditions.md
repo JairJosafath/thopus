@@ -99,7 +99,7 @@ These stand on the condition `Requests`, for
 | `GitError` | Several conditions, False. The Git host didn't answer or refused. thopus tries again. Look at the GitProvider if it stays. |
 | `WaitingForScaffold` | `Applied` Unknown. Connectors go in with the first commit. Waits. |
 | `AppliedAtScaffold` | `Applied`, `DomainsApplied`, `OperationsApplied` True. It was in the first commit. |
-| `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. You added it after the first commit, and thopus [writes that once](../concepts/scaffolding.md#once). File an issue that adds it to the code. |
+| `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. You added it after the first commit, and thopus [writes that once](../concepts/scaffolding.md#what-is-written-once). File an issue that adds it to the code. |
 | `Present` | `TestEnvironments` True. The project has the environments that the parts ask for. |
 | `NotInProject` | `TestEnvironments` False. It lacks one. Runs go on without it. [Add it](../guides/test-environments.md#add-an-environment-of-your-own) if you need it. |
 

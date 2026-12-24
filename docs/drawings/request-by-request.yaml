@@ -1,0 +1,73 @@
+alt: >-
+  The webshop grows request by request. It starts as one part, storefront, from the idea of a page with the products. The request to order and pay adds the parts orders-api and payments-worker. The request to reorder at today's prices adds no part, only the note todays-prices.
+draw:
+  - row:
+      - {box: “A page with our products.”, id: q1, role: you, icon: person}
+      - {box: “Let customers order and pay.”, id: q2, role: you, icon: person}
+      - {box: “Reorder at today's prices.”, id: q3, role: you, icon: person}
+    gap: 50
+  - row:
+      - group: One part
+        id: g1
+        role: plain
+        column:
+          - {pill: storefront, id: n00, role: operator, icon: react}
+        gap: 12
+      - group: Three parts
+        id: g2
+        role: plain
+        column:
+          - {pill: storefront, id: o10, role: plain, icon: react}
+          - {pill: orders-api, id: n10, role: operator, icon: fastapi}
+          - {pill: payments-worker, id: n11, role: operator, icon: python}
+        gap: 12
+      - group: Three parts and a note
+        id: g3
+        role: plain
+        column:
+          - {pill: storefront, id: o20, role: plain, icon: react}
+          - {pill: orders-api, id: o21, role: plain, icon: fastapi}
+          - {pill: payments-worker, id: o22, role: plain, icon: python}
+          - {pill: todays-prices, id: n20, role: agent, icon: document}
+        gap: 12
+    gap: 50
+links:
+  - q1 -> g1
+  - q2 -> g2
+  - q3 -> g3
+  - g1 -> g2
+  - g2 -> g3
+phone:
+  draw:
+    - {box: “A page with our products.”, id: q1, role: you, icon: person}
+    - group: One part
+      id: g1
+      role: plain
+      column:
+        - {pill: storefront, id: n00, role: operator, icon: react}
+      gap: 12
+    - {box: “Let customers order and pay.”, id: q2, role: you, icon: person}
+    - group: Three parts
+      id: g2
+      role: plain
+      column:
+        - {pill: storefront, id: o10, role: plain, icon: react}
+        - {pill: orders-api, id: n10, role: operator, icon: fastapi}
+        - {pill: payments-worker, id: n11, role: operator, icon: python}
+      gap: 12
+    - {box: “Reorder at today's prices.”, id: q3, role: you, icon: person}
+    - group: Three parts and a note
+      id: g3
+      role: plain
+      column:
+        - {pill: storefront, id: o20, role: plain, icon: react}
+        - {pill: orders-api, id: o21, role: plain, icon: fastapi}
+        - {pill: payments-worker, id: o22, role: plain, icon: python}
+        - {pill: todays-prices, id: n20, role: agent, icon: document}
+      gap: 12
+  links:
+    - q1 -> g1
+    - g1 -> q2
+    - q2 -> g2
+    - g2 -> q3
+    - q3 -> g3
