@@ -350,8 +350,9 @@ check_arm_images() {
   if docker run --rm --platform linux/amd64 --entrypoint go "$image" version; then
     remember images yes
     pass "an amd64 image starts"
-    # What a Crew's checks do: compile and run. Emulation breaks here first.
-    succeeds "Go compiles and tests in it, three times" docker run --rm --platform linux/amd64 --entrypoint sh "$image" -c '
+    # What a Crew's checks do: compile and run. Emulation breaks here first, or
+    # hangs, so it gets 15 minutes.
+    succeeds "Go compiles and tests in it, three times" docker run --rm --platform linux/amd64 --entrypoint timeout "$image" 900 sh -c '
       set -e
       mkdir /tmp/x && cd /tmp/x && go mod init x
       printf "package x\nimport \"testing\"\nfunc TestX(t *testing.T) {}\n" >x_test.go
