@@ -33,6 +33,9 @@ import (
 // builtDigest is the digest the stub BuildKit gives every image it builds.
 const builtDigest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
+// defaultCI is the CI system loadCombo renders for, the built-in Git host's.
+const defaultCI = "default"
+
 // folderUnit is a Unit in a folder of a shared repository, released by the
 // host release Deployment.
 type folderUnit struct {
@@ -59,23 +62,19 @@ func TestFolderReleaseBuildsItsImageWhicheverUnitCameFirst753(t *testing.T) {
 	cli := folderUnit{"tools/cli", "cli", "go-cli", "go-standard", false}
 	fargate := folderUnit{"orders", "service", model.FrameworkAWSFargate, "aws-standard", true}
 	lambda := folderUnit{"thumbs", "function", "aws-lambda-ts", "aws-standard", false}
-	for _, system := range []string{model.CIGiteaActions, model.CIGitHubActions, model.CIGitLabCI} {
-		ci, err := model.CIByName(system)
-		if err != nil {
-			t.Fatal(err)
-		}
+	for _, system := range []string{defaultCI, model.CIGitHubActions, model.CIGitLabCI} {
 		for _, units := range [][2]folderUnit{{operator, cli}, {cli, operator}, {fargate, lambda}, {lambda, fargate}} {
 			t.Run(system+"/"+units[0].framework+" first, then "+units[1].framework, func(t *testing.T) {
 				t.Parallel()
-				files := sharedRepository(t, ci, units[:])
+				files, workflow := sharedRepository(t, system, units[:])
 				for _, u := range units {
 					t.Run(u.path, func(t *testing.T) {
 						t.Parallel()
 						r := newFolderRelease(t, files, u.path+"/v1.2.3")
 						if system == model.CIGitLabCI {
-							r.gitlab(t, files[".gitlab/workflows/release.yaml"].Data)
+							r.gitlab(t, files[workflow].Data)
 						} else {
-							r.actions(t, files[ci.Dir()+"workflows/release.yaml"].Data, u.image)
+							r.actions(t, files[workflow].Data, u.image)
 						}
 						r.check(t, system, u)
 						assertContains(t, u.path+"/RELEASING.md", string(files[u.path+"/RELEASING.md"].Data),
@@ -88,15 +87,24 @@ func TestFolderReleaseBuildsItsImageWhicheverUnitCameFirst753(t *testing.T) {
 }
 
 // sharedRepository is main of a repository whose Units joined in the order of
-// units: the first with the root's files, each later one by its folder.
-func sharedRepository(t *testing.T, ci model.CI, units []folderUnit) Tree {
+// units, on CI system: the first with the root's files, each later one by its
+// folder. It returns the path of the release workflow too.
+func sharedRepository(t *testing.T, system string, units []folderUnit) (files Tree, workflow string) {
 	t.Helper()
-	files := Tree{}
+	files = Tree{}
 	joined := make([]RepositoryUnit, 0, len(units))
 	for i, u := range units {
 		in, layers := loadCombo(t, u.typ, []side{{model.SideFramework, u.framework}, {model.SideStandard, u.standard},
 			{model.SideDeployment, model.DeploymentHostRelease}}, "")
-		in.CI, in.Path, in.Unit = ci, u.path, filepath.Base(u.path)+"-unit"
+		if system != defaultCI {
+			ci, err := model.CIByName(system)
+			if err != nil {
+				t.Fatal(err)
+			}
+			in.CI = ci
+		}
+		workflow = in.CI.Dir() + "workflows/release.yaml"
+		in.Path, in.Unit = u.path, filepath.Base(u.path)+"-unit"
 		joined = append(joined, RepositoryUnit{Name: in.Unit, Path: u.path})
 		result, err := BuildInFolder(in, layers, Options{}, joined, i == 0)
 		if err != nil {
@@ -107,7 +115,7 @@ func sharedRepository(t *testing.T, ci model.CI, units []folderUnit) Tree {
 		}
 		maps.Copy(files, result.Files)
 	}
-	return files
+	return files, workflow
 }
 
 // folderRelease runs a release workflow's scripts for one tag in a checkout
@@ -140,7 +148,9 @@ func newFolderRelease(t *testing.T, files Tree, tag string) *folderRelease {
 		"make": "printf '%s\\n' \"$@\" > \"$LOGS/make\"\nd=.; [ \"$1\" = -C ] && d=$2\n" +
 			"mkdir -p \"$d/dist\" && echo bin > \"$d/dist/app\"\n",
 		// BuildKit, by either client: its arguments, and the metadata it writes.
-		"docker": "[ \"$1 $2\" = 'buildx create' ] && echo builder\n[ \"$1 $2\" = 'buildx build' ] || exit 0\n" +
+		// Its login reads the password, as docker does: a pipe nobody reads
+		// ends the script now and then.
+		"docker": "[ \"$1\" = login ] && cat > /dev/null\n[ \"$1 $2\" = 'buildx create' ] && echo builder\n[ \"$1 $2\" = 'buildx build' ] || exit 0\n" +
 			"printf '%s\\n' \"$@\" > \"$LOGS/build\"\nwhile [ $# -gt 0 ]; do\n" +
 			"[ \"$1\" = --metadata-file ] && printf '{\\n  \"containerimage.digest\": \"" + builtDigest + "\"\\n}\\n' > \"$2\"\nshift\ndone\n",
 		"buildctl-daemonless.sh": "exec docker buildx \"$@\"\n",
@@ -194,7 +204,7 @@ func output(data, key string) string {
 	return value
 }
 
-// actions runs the workflow as Gitea and GitHub Actions do: the plan job, the
+// actions runs the workflow as the default CI system and GitHub Actions do: the plan job, the
 // image job when the plan's output says so, and the release job.
 func (r *folderRelease) actions(t *testing.T, data []byte, image bool) {
 	t.Helper()
@@ -271,7 +281,7 @@ func (r *folderRelease) gitlab(t *testing.T, data []byte) {
 // check compares what the release of u did with what its folder's should.
 func (r *folderRelease) check(t *testing.T, system string, u folderUnit) {
 	t.Helper()
-	image := map[string]string{model.CIGiteaActions: "host.test/webshop/shop/",
+	image := map[string]string{defaultCI: "host.test/webshop/shop/",
 		model.CIGitHubActions: "containers.host.test/webshop/shop/",
 		model.CIGitLabCI:      "registry.gitlab.test/webshop/shop/"}[system] + u.path
 	wantMake := "-C\n" + u.path + "\n-f\n" + r.work + "/" + u.path + "/Makefile\ndist\nVERSION=v1.2.3\n"
@@ -300,7 +310,7 @@ func (r *folderRelease) check(t *testing.T, system string, u folderUnit) {
 	}
 	archive := "Shop-" + strings.ReplaceAll(r.tag, "/", "-") + model.ImageArchiveSuffix
 	switch system {
-	case model.CIGiteaActions:
+	case defaultCI:
 		assertContains(t, "buildctl's arguments", build, []string{"context=" + u.path + "\n", "dockerfile=" + u.path + "\n"})
 	case model.CIGitLabCI:
 		assertContains(t, "docker's arguments", build, []string{"\n" + image + ":v1.2.3\n", "\n--push\n" + u.path + "\n"})
