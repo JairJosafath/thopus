@@ -153,6 +153,7 @@ export function read(source, view, art) {
     if (n >= kids.length) { node.kind = n === 1 ? 'column' : 'row'; return; }
     node.kind = 'column';
     if (n === 1) return;
+    node.lines = true;
     node.children = [];
     for (let i = 0; i < kids.length; i += n) {
       const line = kids.slice(i, i + n);
@@ -225,16 +226,16 @@ export function read(source, view, art) {
   // All is faint but the shapes named, by id or title, what is in them and what
   // is around them.
   function dim(names) {
-    const lit = new Set(), found = new Set();
+    const lit = new Set(), named = new Set(), found = new Set();
     (function walk(n, inside) {
       const name = names.find((l) => l && (l === n.id || l === slug(n.title ?? '')));
-      if (name) { found.add(name); for (let p = n.parent; p; p = p.parent) lit.add(p); }
+      if (name) { found.add(name); named.add(n); for (let p = n.parent; p; p = p.parent) lit.add(p); }
       if (name || inside) lit.add(n);
       n.children.forEach((k) => walk(k, name || inside));
     })(root, false);
     // What only a wide screen shows is missed on a phone by no one.
     for (const l of names) if (!found.has(l) && (view === 'wide' || !found.size)) fault(`lit names "${l}", and no shape is called that`);
-    (function walk(n) { n.faint = !lit.has(n); n.children.forEach(walk); })(root);
+    (function walk(n) { n.faint = !lit.has(n); n.lit = named.has(n); n.children.forEach(walk); })(root);
     for (const l of links) l.faint = !lit.has(l.fromNode) || !lit.has(l.toNode);
   }
 

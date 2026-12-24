@@ -391,7 +391,7 @@ page and drawing takes a scene from that one story.
 
 | Name | Who or what | Drawn as (kit) |
 | --- | --- | --- |
-| Ada | the owner of the shop. *You* are in her place | `role: you`, `icon: person`; her words in the blue handwriting |
+| Ada | the owner of the shop. *You* are in her place | `role: you`, `icon: person`; her words in blue |
 | `webshop` | the app (a Problem) | `role: operator`, `icon: idea` |
 | `storefront` | the pages in the browser | React |
 | `catalog-api` | products, prices, stock | FastAPI, PostgreSQL |
@@ -920,7 +920,7 @@ Pointers are the old files of the table in section 1. *Drawings* are names in `d
 
 A reviewer opens each page on a wide screen, on a phone and in the dark, and answers with numbers. One *no* sends it back.
 
-**Every drawing**
+**Every drawing** has the clean look that the kit gives it: even thin lines, the site's font, neutral boxes, and a role's colour only on the edge, the icon and the number. It was hand-drawn at first. The owner asked for what a reader knows from the docs of established products, and a sketch looks like an idea, not like something that runs. A filled box is what the drawing is about.
 
 1. Ten seconds: someone who hasn't read the page says what it means. Ask one agent that sees only the picture, and compare its sentence with the alt text.
 2. **Cover the words.** The arrangement alone still says something: it narrows, it splits, it goes back, one thing is lit. Boxes in a row with a sentence in each fail.

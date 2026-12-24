@@ -1,29 +1,31 @@
-// The look of docs/images/how-it-works.excalidraw: a colour per role, for the
-// light theme and the dark one. A role is [stroke, fill].
+// The look: even lines, neutral boxes on the page, and a role's colour as an
+// accent on them. A role is [edge, tint, accent]: the line round a box, the fill
+// of what a drawing lights, and icons, numbers and coloured words.
 
-export const FONT = { title: 5, body: 6, code: 8 }; // Excalifont, Nunito, Comic Shanns
-export const SIZE = { heading: 28, title: 21, body: 16, small: 15, code: 15 };
-export const LINE = 1.3;
+// Excalidraw's own numbers: 6 is Nunito and 3 Cascadia in its editor. In the
+// pictures 6 is the site's Inter (draw.mjs). TITLE is 6 too, set heavier.
+export const FONT = { body: 6, code: 3, title: 60 };
+export const WEIGHT = { [FONT.title]: 600 };
+export const SIZE = { heading: 24, title: 18.5, lesser: 16.5, body: 15, small: 15, code: 15 };
+export const LINE = 1.35;
+export const ROUND = 8;
 
 export const ROLES = ['you', 'api', 'operator', 'git', 'agent', 'ui', 'fence', 'plain'];
 
 export const THEMES = {
   light: {
-    page: '#ffffff', ink: '#1e1e1e', text: '#343a40', quiet: '#5c636a', inner: '#ffffff', tile: null,
-    code: { page: '#f8f9fa', line: '#868e96', key: '#1864ab', text: '#343a40', comment: '#5c636a', prompt: '#2b8a3e' },
-    you: ['#1971c2', '#e7f5ff'], api: ['#0c8599', '#e3fafc'], operator: ['#6741d9', '#f3f0ff'],
-    git: ['#2f9e44', '#ebfbee'], agent: ['#e8590c', '#fff4e6'], ui: ['#f08c00', '#fff9db'],
-    fence: ['#e03131', '#fff5f5'], plain: ['#868e96', '#f8f9fa'],
-    // The same roles as letters: dark enough to read on their own fill.
-    letters: { you: '#1864ab', api: '#0b7285', operator: '#5f3dc4', git: '#2b8a3e', agent: '#b8440a', ui: '#8f5200', fence: '#c92a2a', plain: '#495057' },
+    page: '#ffffff', ink: '#16191d', text: '#454c54', quiet: '#5c646d', surface: '#ffffff', panel: '#f6f7f9', edge: '#d3d8de', arrow: '#6b747e', tile: null,
+    code: { page: '#f6f7f9', line: '#d3d8de', key: '#1f5fa8', text: '#2f353b', comment: '#5c646d', prompt: '#2b7a3f' },
+    you: ['#9cc3ea', '#eaf3fc', '#1b66b3'], api: ['#93cdd6', '#e6f6f8', '#0b7285'], operator: ['#bfb0ee', '#f2effd', '#5f3dc4'],
+    git: ['#9fd0ac', '#eaf7ed', '#2b7a3f'], agent: ['#efb793', '#fdf1e8', '#b0440d'], ui: ['#e3c476', '#fdf6e0', '#855000'],
+    fence: ['#efabab', '#fdeeee', '#c22f2f'], plain: ['#d3d8de', '#f1f3f5', '#525a63'],
   },
   dark: {
-    page: '#111111', ink: '#f1f3f5', text: '#dee2e6', quiet: '#adb5bd', inner: '#17191c', tile: '#ffffff',
-    code: { page: '#1a1d21', line: '#868e96', key: '#74c0fc', text: '#dee2e6', comment: '#adb5bd', prompt: '#69db7c' },
-    you: ['#4dabf7', '#10253a'], api: ['#3bc9db', '#0c2a30'], operator: ['#9775fa', '#221b3d'],
-    git: ['#51cf66', '#13291a'], agent: ['#ff922b', '#33200f'], ui: ['#fcc419', '#2f270b'],
-    fence: ['#ff6b6b', '#371a1a'], plain: ['#868e96', '#1c1f23'],
-    letters: { you: '#74c0fc', api: '#66d9e8', operator: '#b197fc', git: '#69db7c', agent: '#ffa94d', ui: '#ffd43b', fence: '#ff8787', plain: '#ced4da' },
+    page: '#111111', ink: '#f2f4f6', text: '#c5cbd2', quiet: '#a3abb4', surface: '#1b1d20', panel: '#161719', edge: '#3b4047', arrow: '#8d96a0', tile: '#ffffff',
+    code: { page: '#161719', line: '#3b4047', key: '#85bdf5', text: '#d9dde2', comment: '#a3abb4', prompt: '#7fd197' },
+    you: ['#2f5f8f', '#15293d', '#7db8f0'], api: ['#28626c', '#10292e', '#6ccbd9'], operator: ['#5c4a99', '#251e3f', '#b09df5'],
+    git: ['#34694a', '#152a1c', '#7fd197'], agent: ['#8a5230', '#33200f', '#f5a76c'], ui: ['#75601f', '#2c250d', '#ecc75a'],
+    fence: ['#8c4040', '#371a1a', '#f28d8d'], plain: ['#3b4047', '#24272b', '#c5cbd2'],
   },
 };
 

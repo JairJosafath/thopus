@@ -40,19 +40,24 @@ To change a drawing, change its source and draw it again. The `.excalidraw` file
 is for trying things out: an edit there doesn't come back to the source, and the
 check refuses it.
 
+In Excalidraw's editor the drawing stands as in the picture. A box moves with what
+is in it, its arrows follow, and every text can be changed. Three things differ
+from the picture: the letters are Nunito and not Inter, titles are larger but not
+heavier, and nothing plays.
+
 ## The shapes
 
 Each source below is a whole drawing: copy it, and it draws.
 
 ### Boxes and groups
 
-![The box shapes. The box Operator has an icon and a text, the box Release has two logos with their names and what a person decides, and a dashed group holds three small boxes. A legend names the colours of the operator, of a person, and of the repository and CI.](../drawings/kit-boxes.svg)
+![The box shapes. The box Operator has an icon and a text, the box Release has two logos with their names and what a person decides, and a group holds three small boxes. A legend names the colours of the operator, of a person, and of the repository and CI.](../drawings/kit-boxes.svg)
 
 ```yaml
 alt: >-
   The box shapes. The box Operator has an icon and a text, the box Release has two
-  logos with their names and what a person decides, and a dashed group holds three
-  small boxes. A legend names the colours of the operator, of a person, and of
+  logos with their names and what a person decides, and a group holds three small
+  boxes. A legend names the colours of the operator, of a person, and of
   the repository and CI.
 width: 600
 legend: true
@@ -74,8 +79,9 @@ draw:
 
 A box takes `icon`, `logos`, `text` (a list becomes bullets), `you` for what a
 person decides, and `number`. A logo is its name, or `github: GitHub` to have the
-name beside it. A box and a `group` can hold an arrangement. Only a name, such as
-`Repository`, is a plain box in the colour of what it is in.
+name beside it. A box and a `group` can hold an arrangement: it is then a grey
+panel, and what is in it stands out on that. Only a name, such as `Repository`, is
+a box too.
 
 ### Small shapes
 
@@ -269,11 +275,11 @@ links:
   - Check -> red
 ```
 
-`of` draws another drawing again. `lit` names the shapes that keep their colour,
-with what is in them and around them; the rest is faint, and so is a link unless
-both its ends are lit. `below` puts shapes in a row under it, and `links` adds to
-its links. It has an `alt` of its own, and may have its own `play`, `legend` and
-`phone`. A new shape is faint too unless `lit` names it.
+`of` draws another drawing again. `lit` names the shapes the drawing is about: they
+are filled with the colour of their role. What is in them and around them stays as
+it is; the rest is faint, and so is a link unless both its ends are lit. `below`
+puts shapes in a row under it, and `links` adds to its links. It has an `alt` of
+its own, and may have its own `play`, `legend` and `phone`. A new shape is faint too unless `lit` names it.
 
 `lit` works without `of` too. A `phone: {draw: [...]}` in the same source is drawn in
 full colour, and `lit: true` in it puts the light on there as well. When the other
@@ -295,7 +301,7 @@ Arrangements are `row`, `column`, `steps`, `layers`, `graph` and `map`, and one 
 hold another. `row`, `column`, `steps` and `graph` take `gap`, the room between the
 shapes: `gap: 60` makes place for the words on a link. Every shape takes:
 
-- `role`, its colour: `you` blue, `operator` violet, `git` green, `agent` orange,
+- `role`, the colour of its edge, icon and number: `you` blue, `operator` violet, `git` green, `agent` orange,
   `api` teal, `ui` yellow, `fence` red. `plain`, grey, is for what has none of
   these: a product, a thing of the user's app, an outside system;
 - `id`, when two shapes have one name and a link must say which;
@@ -344,6 +350,10 @@ one product. Nowhere else: not in text, headings, tables, lists or menus.
   and YAML are common words, so those need `icon`. "Teams" alone gets one only
   beside Slack, because Gitea has teams too. A product that isn't in
   `logos.yaml` goes unnoticed: add it first.
+- **Give a logo its name** wherever a reader may not know the mark:
+  `logos: [linear: Linear, jira: Jira]`. `thopus-loop` still has bare logos. The
+  drawing of [#717](https://github.com/JairJosafath/thopus/pull/717) replaces it,
+  so don't start from it.
 - **On a card:** `card` in `logos.yaml` names the guide that is about the
   product, such as "Connect GitHub". Its card on its group's own page then has
   the logo in the corner. The page that lists all guides has none.
@@ -369,8 +379,17 @@ owner drew it.
 
 ## Why it is like this
 
-- **Excalidraw draws, a program places.** The look is the owner's choice and
-  anyone can open the file. Placing by hand is what let texts run out of boxes.
+- **Excalidraw draws, a program places.** Anyone can open the file. Placing by
+  hand is what let texts run out of boxes.
+- **Clean, and not by hand.** The first drawings had wavy lines and handwriting.
+  A reader takes a sketch for an idea, and these show a product that runs. So the
+  lines are even and thin, on one grid, and the letters are the site's own.
+- **Little colour.** Boxes are neutral, and a role colours their edge, icon and
+  number. Then a filled box means something: this one is what the drawing is
+  about. Logos keep their colours, and stand out.
+- **The site's font needs a detour.** Excalidraw can't use a font of ours, so the
+  kit gives it Inter in place of its Nunito, and it puts the letters in use in
+  each picture. The file names Nunito, which the editor has.
 - **The pictures are committed,** so building the site takes Go alone. Each file
   holds the hashes of its source, the kit and its logos, and the check compares
   them.

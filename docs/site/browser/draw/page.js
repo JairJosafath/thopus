@@ -9,23 +9,52 @@ import { pieces } from './pieces.js';
 import { play } from './play.js';
 import { route } from './route.js';
 import { Faults, combine, read } from './spec.js';
-import { SHOWN, SMALLEST, THEMES, WIDTH } from './theme.js';
+import { FONT, SHOWN, SMALLEST, THEMES, WEIGHT, WIDTH } from './theme.js';
 
 const PAD = 14;
-const FAMILIES = { 5: ['Kit Title', 'Excalifont'], 6: ['Kit Body', 'Nunito'], 8: ['Kit Code', 'ComicShanns'] };
+const FAMILIES = { [FONT.title]: 'Kit Body', [FONT.body]: 'Kit Body', [FONT.code]: 'Kit Code' };
 const canvas = document.createElement('canvas').getContext('2d');
 const widths = new Map();
+const EM = 2048; // units of an em, in both fonts
 
-// At a large size, so that a browser's rounding has no say in the layout.
+// Letter by letter, with the kerning of each pair, in whole units of the font: at
+// this size a pixel is one unit. A machine that hints its letters rounds each to
+// whole pixels, and a drawing must come out the same there.
+function units(font, letters) {
+  const key = `${font}${letters}`;
+  if (!widths.has(key)) { canvas.font = `${WEIGHT[font] ?? 400} ${EM}px "${FAMILIES[font]}"`; widths.set(key, canvas.measureText(letters).width); }
+  return widths.get(key);
+}
+
 function measure(text, font, size) {
-  const key = `${font}${text}`;
-  if (!widths.has(key)) { canvas.font = `1000px "${FAMILIES[font][0]}"`; widths.set(key, canvas.measureText(text).width / 1000); }
-  return widths.get(key) * size;
+  let sum = 0, last = '';
+  for (const c of text) {
+    sum += Math.round(units(font, c));
+    if (last) sum += Math.round(units(font, last + c) - units(font, last) - units(font, c));
+    last = c;
+  }
+  return (sum / EM) * size;
+}
+
+// The site's font under its own name, and the titles heavier: Excalidraw knows
+// neither, and has put the letters it needs of Inter into its Nunito.
+function inter(svg, elements) {
+  const style = svg.querySelector('.style-fonts');
+  style.textContent = style.textContent.replace(/font-family: Nunito;/g, 'font-family: Inter; font-weight: 100 900;');
+  const lines = [...svg.querySelectorAll('text')];
+  for (const e of elements) {
+    if (e.type !== 'text') continue;
+    for (const line of lines.splice(0, e.text.split('\n').length)) {
+      if (e.fontFamily !== FONT.body) continue;
+      line.setAttribute('font-family', 'Inter, sans-serif');
+      if (e.customData?.weight) line.setAttribute('font-weight', e.customData.weight);
+    }
+  }
 }
 
 export async function prepare(fonts) {
   for (const [font, files] of Object.entries(fonts)) {
-    for (const f of files) document.fonts.add(await new FontFace(FAMILIES[font][0], `url(${f.url})`, f.range ? { unicodeRange: f.range } : {}).load());
+    for (const f of files) document.fonts.add(await new FontFace(FAMILIES[font], `url(${f.url})`, f.weight ? { weight: f.weight } : {}).load());
   }
 }
 
@@ -50,7 +79,7 @@ export async function draw(source, base, logos, icons) {
       spec.person = icons.user;
       const tools = layout(spec, measure);
       pieces(spec, tools, measure);
-      route(spec);
+      route(spec, tools.label);
       faults.push(...check(spec, view, art).map((f) => (view === 'phone' ? `on a phone: ${f}` : f)));
       const bottom = Math.max(...spec.all.flatMap((n) => n.pieces.map((p) => p.y + p.h)), ...spec.links.flatMap((l) => [...(l.points ?? []).map((p) => p[1] + 3), l.at ? l.at[1] + l.block.h : 0]));
       const top = Math.min(0, ...spec.links.flatMap((l) => [...(l.points ?? []).map((p) => p[1] - 3), l.at ? l.at[1] : 0]));
@@ -62,6 +91,7 @@ export async function draw(source, base, logos, icons) {
         const scene = elements(spec, theme, height, PAD);
         const appState = { viewBackgroundColor: theme.page, exportBackground: true, exportWithDarkMode: false };
         const svg = await exportToSvg({ elements: scene.elements, files: scene.files, appState, exportPadding: 0 });
+        inter(svg, scene.elements);
         const moves = play(spec, theme, PAD);
         const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
         title.textContent = alt;
