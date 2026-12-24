@@ -151,7 +151,14 @@ func newFolderRelease(t *testing.T, files Tree, tag string) *folderRelease {
 		// BuildKit, by either client: its arguments, and the metadata it writes.
 		// Its login reads the password, as docker does: a pipe nobody reads
 		// ends the script now and then.
-		"docker": "[ \"$1\" = login ] && cat > /dev/null\n[ \"$1 $2\" = 'buildx create' ] && echo builder\n[ \"$1 $2\" = 'buildx build' ] || exit 0\n" +
+		// Over TLS, as GitLab.com's Docker-in-Docker service is reached,
+		// buildx makes a builder only from a context that holds the
+		// certificates (#369).
+		"docker": "[ \"$1\" = login ] && cat > /dev/null\n" +
+			"[ \"$1 $2\" = 'context create' ] && touch \"$LOGS/context-$3\"\n" +
+			"if [ \"$1 $2\" = 'buildx create' ] && [ -n \"${DOCKER_TLS_VERIFY:-}\" ]; then\n" +
+			"for last; do :; done\n[ -f \"$LOGS/context-$last\" ] || {\n" +
+			"echo 'could not create a builder instance with TLS data loaded from environment' >&2; exit 1; }\nfi\n[ \"$1 $2\" = 'buildx create' ] && echo builder\n[ \"$1 $2\" = 'buildx build' ] || exit 0\n" +
 			"printf '%s\\n' \"$@\" > \"$LOGS/build\"\nwhile [ $# -gt 0 ]; do\n" +
 			"[ \"$1\" = --metadata-file ] && printf '{\\n  \"containerimage.digest\": \"" + builtDigest + "\"\\n}\\n' > \"$2\"\nshift\ndone\n",
 		"buildctl-daemonless.sh": "exec docker buildx \"$@\"\n",
@@ -263,7 +270,7 @@ func (r *folderRelease) gitlab(t *testing.T, data []byte) {
 		"CI_JOB_TOKEN=" + rand.Text(), "CI_SERVER_HOST=gitlab.test", "CI_PROJECT_NAMESPACE=webshop",
 		"CI_PROJECT_ROOT_NAMESPACE=webshop", "CI_PROJECT_URL=https://gitlab.test/webshop/shop",
 		"CI_REGISTRY=registry.gitlab.test", "CI_REGISTRY_IMAGE=registry.gitlab.test/webshop/shop",
-		"CI_REGISTRY_USER=ci", "CI_REGISTRY_PASSWORD=" + rand.Text()}
+		"DOCKER_TLS_VERIFY=1", "CI_REGISTRY_USER=ci", "CI_REGISTRY_PASSWORD=" + rand.Text()}
 	for _, name := range []string{"build-image", "release"} {
 		job, ok := doc[name]
 		if !ok {
@@ -326,6 +333,34 @@ func (r *folderRelease) check(t *testing.T, system string, u folderUnit) {
 	}
 	if want := "/v2/webshop/shop/" + u.path + "/manifests/v1.2.3\n"; !strings.HasSuffix(r.log("registry"), want) {
 		t.Errorf("the registry was asked %q, want %s", r.log("registry"), want)
+	}
+}
+
+// TestReleasingGuideOnGitLab369 checks that RELEASING.md sends a reader on
+// GitLab to what is there: its pipelines, not an Actions tab, and the
+// build-image job, which pushes the image itself, also when a tag moves.
+func TestReleasingGuideOnGitLab369(t *testing.T) {
+	t.Parallel()
+	for _, u := range []folderUnit{
+		{"operator", "operator", "go-kubebuilder", "go-operator-standard", true},
+		{"orders", "service", model.FrameworkAWSFargate, "aws-standard", true},
+		{"tools/cli", "cli", "go-cli", "go-standard", false},
+	} {
+		t.Run(u.framework, func(t *testing.T) {
+			t.Parallel()
+			files, _ := sharedRepository(t, model.CIGitLabCI, []folderUnit{u})
+			guide := string(files[u.path+"/RELEASING.md"].Data)
+			want := []string{"re-run the job from **Build > Pipelines**"}
+			if u.image {
+				want = append(want, "- **The `build-image` job failed**", "Moving the tag pushes the image again")
+			}
+			assertContains(t, "RELEASING.md", guide, want)
+			for _, never := range []string{"**Actions**", "`image` job", ".oci.tar", "image archive", "does not re-push"} {
+				if strings.Contains(guide, never) {
+					t.Errorf("RELEASING.md on GitLab contains %q:\n%s", never, guide)
+				}
+			}
+		})
 	}
 }
 

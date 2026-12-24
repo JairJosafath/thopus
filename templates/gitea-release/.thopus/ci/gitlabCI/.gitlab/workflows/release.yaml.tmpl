@@ -61,7 +61,10 @@ build-image:
       fi
       test -f "$dir/Dockerfile" || { echo "No Dockerfile in $dir: a release that builds an image needs one." >&2; exit 1; }
       printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-      builder=$(docker buildx create --driver docker-container)
+      # The Docker-in-Docker service is reached over TLS, and buildx takes its
+      # certificates from a context, not from the environment (#369).
+      docker context create builder
+      builder=$(docker buildx create --driver docker-container builder)
       trap 'docker buildx rm "$builder"' EXIT
       docker buildx build \
         --builder "$builder" \

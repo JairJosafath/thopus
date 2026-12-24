@@ -120,18 +120,20 @@ Every file directly in `dist/` is what the release would get; folders in
 ## When a run fails
 
 The run's log says which step failed: `make dist`, or attaching the files{{ if $image }};
-or the `image` job before them, which builds the image and
-attaches it{{ end }}.
+or the {{ if $gitlab }}`build-image` job before them, which builds the image and
+pushes it{{ else }}`image` job before them, which builds the image and
+attaches it{{ end }}{{ end }}.
 
 {{ if $image -}}
-- **The `image` job failed** (no `Dockerfile` {{ if .Path }}in `{{ .Path }}/`{{ else }}at the root{{ end }}, a build error, or
-  the upload of the `.oci.tar` broke): nothing was attached and no image was
+- **The {{ if $gitlab }}`build-image`{{ else }}`image`{{ end }} job failed** (no `Dockerfile` {{ if .Path }}in `{{ .Path }}/`{{ else }}at the root{{ end }}, a build error, or
+  the {{ if $gitlab }}push to the registry{{ else }}upload of the `.oci.tar`{{ end }} broke): nothing was attached and no image was
   pushed. Fix it on main, then move the tag to the fixed commit and push it
   again, as for `make dist` below.
 
 {{ end -}}
 - **`make dist` failed** (a build error{{ if $manifest }}, or the tag doesn't
-  match `{{ $manifest }}`{{ end }}): nothing was attached{{ if $image }} but the
+  match `{{ $manifest }}`{{ end }}): nothing was attached{{ if and $image $gitlab }}, but the
+  image is in the registry{{ else if $image }} but the
   image archive, which the factory pushes to the registry{{ end }}. Fix it on
   main, then move the tag to the fixed commit and push it again:
 
@@ -141,7 +143,12 @@ attaches it{{ end }}.
 
   Or, when the tag was already shared, leave it and tag the fix as the next
   version (`{{ $tag }}v0.2.1`).
-{{- if $image }}
+{{- if and $image $gitlab }}
+
+  Moving the tag pushes the image again: the registry's tag then names the
+  rebuild. When someone already runs the first one, tag the fix as the next
+  version.
+{{- else if $image }}
 
   Moving the tag does not re-push the image: the registry keeps the image
   first pushed under a tag, the new run attaches its rebuild but the factory
@@ -150,7 +157,7 @@ attaches it{{ end }}.
 {{- end }}
 
 - **Attaching failed** ({{ $host }} was unreachable, or an upload broke halfway):
-  re-run the job from the **Actions** tab, or push the tag again. A run
+  re-run the job from {{ if $gitlab }}**Build > Pipelines**{{ else }}the **Actions** tab{{ end }}, or push the tag again. A run
   replaces the files that are already on the release, so running it again
   is safe.
 
