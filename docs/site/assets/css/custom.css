@@ -156,11 +156,6 @@
 .content .status-badge:hover { border-color: currentColor; }
 .dark .content .status-badge { border-color: #5a4316; background: #2a2010; color: #fbdf9d; }
 
-/* The small drawing above a title. */
-.small-board { display: none; }
-@media (min-width: 48rem) { .small-board { display: block; width: fit-content; margin: 1rem 0 .75rem; } }
-.small-board img { width: auto; max-width: 100%; height: auto; max-height: 9rem; }
-
 /* Each picture, and the one that stands in for it in the dark theme. */
 .picture { margin-block: 1.5rem; }
 .picture a { display: block; width: fit-content; max-width: 100%; }

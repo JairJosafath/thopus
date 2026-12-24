@@ -48,7 +48,7 @@ phone:
       role: api
       column:
         - {box: thopus, role: operator, icon: operator, text: Starts a pod for each run.}
-        - group: Pods on three nodes
+        - group: On any node with room
           id: nodes
           role: plain
           icon: server

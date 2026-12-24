@@ -38,31 +38,22 @@ draw:
   - row: [{pill: "Part: what gets built", id: l1, role: operator}, {pill: "Note: what to remember", id: l2, role: agent}, {text: "Dashed: that part's agents get the note.", id: l3}]
 phone:
   draw:
-    - {text: "Each part, with the notes its agents get."}
-    - group: storefront
-      role: operator
-      logos: [react]
-      column:
-        - row: [{pill: cart, id: p0-cart, role: agent}, {pill: cart-api-first, id: p0-cart-api-first, role: agent}]
-        - row: [{pill: todays-prices, id: p0-todays-prices, role: agent}]
-    - group: orders-api
-      role: operator
-      logos: [fastapi, postgresql]
-      column:
-        - row: [{pill: cart, id: p1-cart, role: agent}, {pill: gdpr, id: p1-gdpr, role: agent}]
-        - row: [{pill: past-order, id: p1-past-order, role: agent}, {pill: payment-provider, id: p1-payment-provider, role: agent}]
-        - row: [{pill: todays-prices, id: p1-todays-prices, role: agent}]
-    - group: payments-worker
-      role: operator
-      logos: [python]
-      column:
-        - row: [{pill: payment-provider, id: p2-payment-provider, role: agent}]
-    - group: catalog-api
-      role: operator
-      logos: [fastapi, postgresql]
-      column:
-        - row: [{pill: stock, id: p3-stock, role: agent}]
-    - group: Linked from other notes
-      role: plain
-      row: [{pill: customer, id: c, role: agent}, {pill: warehouse, id: w, role: agent}]
-  links: []
+    - row:
+        - column:
+            - {box: gdpr, role: agent, text: Regulation}
+            - {box: customer, role: agent, text: Actor}
+            - {box: cart, role: agent, text: Concept}
+          gap: 44
+        - column:
+            - {box: todays-prices, role: agent, text: Decision}
+            - {box: past-order, role: agent, text: Concept}
+          gap: 44
+      gap: 24
+    - {box: orders-api, role: operator, icon: fastapi, text: A part}
+    - {text: "Part of the map. Dashed: that part's agents get the note."}
+  links:
+    - "gdpr -> customer: protects"
+    - "customer -> cart: fills"
+    - "todays-prices -> past-order: about"
+    - {cart -> orders-api: '', style: dashed, role: operator}
+    - {past-order -> orders-api: '', style: dashed, role: operator}
