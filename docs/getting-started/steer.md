@@ -42,9 +42,14 @@ suggestions about input safety, skip the rest."
 ## Answer a failed issue
 
 A task that used up its rounds, gave up or found the issue unclear leaves a failed
-issue. The last comment on the issue says why. So does `kubectl -n webshop describe task NAME`:
-[what each reason means](../reference/conditions.md#a-task-that-ended). Say what to do: "Try it again, the checker is merged now." An issue with
-three failed tasks isn't tried again as it is.
+issue.
+
+| You want | Do |
+| --- | --- |
+| To know why | Read the last comment on the issue, or run `kubectl -n webshop describe task NAME`: [what each reason means](../reference/conditions.md#a-task-that-ended) |
+| It tried again | Say what to do: "Try it again, the checker is merged now." |
+
+An issue with three failed tasks isn't tried again as it is.
 
 ## Decide what happens to failed issues
 

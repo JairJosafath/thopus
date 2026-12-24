@@ -66,9 +66,7 @@ cluster. [More help](troubleshooting.md#the-quickstart).
 ## 3. Look at what it made
 
 Open <http://localhost:8080/>, choose *Idea owner*, and open `stand-in-demo`
-under *My apps*:
-
-Its story shows the plan, the issue and the merge.
+under *My apps*. Its story shows the plan, the issue and the merge.
 
 ## 4. Open the merged change
 
@@ -92,11 +90,11 @@ The repository, CI, review and merge were real. Only the agent is scripted.
 
 > **Status:** not tested. No run with `--key` is on record. [What the levels mean](../reference/status.md)
 
-Real agents spend from a Claude subscription or an Anthropic API key. Run the
-script without a key first, then repeat the two `export` lines of step 4 in a
+Real agents spend from a Claude subscription or API key. Run without a
+key first, then repeat the two `export` lines of step 4 in a
 new terminal. On v0.33.2 or older, [do this first](problems.md#on-v0332-or-older).
 [Store your key](../getting-started.md#2-the-agents-token) and
-[build your first app](problems.md), or let the script ask for it:
+[build your first app](problems.md), or let the script ask:
 
 ```sh
 THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key

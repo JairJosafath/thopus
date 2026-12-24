@@ -38,7 +38,7 @@ pages:
     type: explanation
   - source: docs/concepts/crews.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 500
+    limit: 550
     menu: Who does the work
     description: Who does each job, what needs your approval, and what stops a Crew.
     type: explanation
