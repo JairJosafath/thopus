@@ -4,7 +4,7 @@ thopus is a Kubernetes operator that plans, builds and releases apps with AI age
 You describe the app. Agents plan it, write the code and review each other's
 changes, on your own cluster.
 
-![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](../drawings/the-loop.svg "Shown with the defaults: Claude Code as the agent, Gitea as the Git host.")
+![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](../drawings/the-loop.svg "By default the agent is Claude Code and the Git host is Gitea.")
 
 Unless you say otherwise, thopus merges an agent's change only after another agent
 approved it. A deploy that fails, or an [alert](../alerts.md) from a tool that you connect,

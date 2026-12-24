@@ -71,10 +71,14 @@ func List(files fs.FS) (string, error) {
 		if len(shown) == 0 {
 			continue
 		}
-		w.heading("##", tab, "")
+		name := tab
+		if len(shown) == 1 {
+			name = shown[0].Title
+		}
+		w.heading("##", name, "")
 		for _, s := range shown {
 			level := "###"
-			if s.Title != tab {
+			if s.Title != name {
 				w.heading(level, s.Title, "")
 				level += "#"
 			}

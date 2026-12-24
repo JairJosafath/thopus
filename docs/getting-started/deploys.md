@@ -30,10 +30,10 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 
 ### Turn releases off
 
-Nothing does it by itself:
+Releases don't turn off by themselves. Do this:
 
-1. Remove the app's `spec.releases` entry.
-2. Wait a few seconds: thopus sets the Crew one last time.
+1. If the app has a `spec.releases` entry for the part, remove it.
+2. Then wait a few seconds: thopus sets the Crew one last time.
 3. On the Crew, set `tagReleases` and `prepareReleases` to `false`, and `publishReleases` to `null`.
 4. Check that `tagReleases` stays `false`.
 
@@ -114,7 +114,7 @@ spec:
   tier: development
 ```
 
-Apply it with `kubectl apply -f argo.yaml`, then name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
+Apply it with `kubectl apply -f argo.yaml`, then [name it on the part](#staging-first-then-production). `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
 `argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
 `credentialsSecretRef`.
 

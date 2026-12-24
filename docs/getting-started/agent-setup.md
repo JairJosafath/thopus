@@ -205,7 +205,7 @@ Check the pods as in step 5. Report as in step 6, but:
 
 - **Web page:** `kubectl --context "$CONTEXT" -n thopus-system port-forward svc/thopus-ui 8080:8080`
 - **Real agents:** the person follows
-  <https://github.com/JairJosafath/thopus/blob/main/docs/install/credentials.md>
+  <https://github.com/JairJosafath/thopus/blob/main/docs/getting-started.md#2-the-agents-token>
   in their own terminal, with `--context`.
 - **Remove it,** each after a yes, in this order, while thopus still runs:
   `delete problems --all` in namespace `webshop`; then that namespace, if its

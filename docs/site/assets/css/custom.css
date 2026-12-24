@@ -73,7 +73,7 @@
   .site-tabs a { padding-inline: .2rem; font-size: .8rem; }
 }
 
-/* An upright tablet: the eight tabs fit only closer together. */
+/* An upright tablet: the seven tabs fit only closer together. */
 @media (min-width: 48rem) and (max-width: 53.99rem) {
   .site-tabs { margin-inline: 0 auto; }
   .site-tabs a { padding-inline: .22rem; font-size: .75rem; }

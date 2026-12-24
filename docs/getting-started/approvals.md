@@ -140,6 +140,8 @@ kubectl patch problem webshop -n webshop --type merge --patch-file pause.yaml
 ![What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you resume, an agent takes the issue, and the saved run goes on.](../drawings/one-change-paused.svg)
 
 To resume, set both to `false`. A crew that you paused by hand stays paused.
+A crew that you wrote yourself, as for a repository you brought, isn't paused with the app. Pause it
+with the same file: `kubectl patch crew NAME -n webshop --type merge --patch-file pause.yaml`.
 
 ## Answer a change that waits
 

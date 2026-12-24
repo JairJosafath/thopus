@@ -12,7 +12,7 @@ lead: >-
 # alt is the drawing's own, word for word.
 drawing:
   source: docs/drawings/the-loop.svg
-  caption: "Shown with the defaults: Claude Code as the agent, Gitea as the Git host."
+  caption: "By default the agent is Claude Code and the Git host is Gitea."
   alt: >-
     How thopus works, from left to right. You ask for an online shop. In your
     Kubernetes cluster the planner maps it and writes issues with checklists. An

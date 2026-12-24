@@ -89,8 +89,9 @@ reviewer's guide is read from main, so a change can't alter the guide it is judg
 
 ![Three ways thopus learns. A reviewer's remark becomes a proposed issue, which counts after your yes. A failed issue becomes a lesson, a note that the next plan can add. Something you seem to like becomes a proposed preference, which counts after your yes.](../drawings/how-it-learns.svg)
 
-A triager leaves a proposed issue from a remark alone. A [scorer](../guides/benchmarks.md#judge-finished-work)
-can also judge finished work.
+The planner adds a lesson only in a round that you ask for, not when it looks at a failed issue by
+itself. Only you accept an issue made from a remark: a triager doesn't. A
+[scorer](../guides/benchmarks.md#judge-finished-work) can also judge finished work.
 
 ## Next steps
 

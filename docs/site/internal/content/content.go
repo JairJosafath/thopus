@@ -228,7 +228,7 @@ func (s *Set) empty(where, title, section, own string, addresses []string) {
 }
 
 // redirect leads every old address to its page, once all pages are known. A
-// link to a pointer leads to the page too, and is a warning.
+// link to a pointer leads to the page too, and is a problem.
 func (s *Set) redirect() {
 	taken := map[string]string{}
 	add := func(where string, m Moved) {

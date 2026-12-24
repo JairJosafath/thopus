@@ -5,7 +5,7 @@ alt: >-
 width: 760
 draw:
   - row:
-      - {box: A remark, id: remark, role: agent, icon: review, text: Beside the point.}
+      - {box: A remark, id: remark, role: agent, icon: review, text: From the reviewer.}
       - {box: Proposed issue, id: issue, role: git, icon: gitea}
       - {box: Your yes, id: yes1, role: you, icon: person}
     gap: 60

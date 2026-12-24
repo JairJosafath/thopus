@@ -52,9 +52,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
 
-## Connect
-
-### Connect and ship
+## Connect and ship
 
 thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
 
@@ -66,13 +64,11 @@ thopus works without any of these: the chart brings a Git host, Gitea. Choose [a
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
 - [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
 
-## Install
-
-### Install and operate
+## Install and operate
 
 Put thopus on a Kubernetes cluster you own, and keep it running. Read the [requirements](install/requirements.md) first: an install trusts its cluster with everything on it.
 
-#### Install
+### Install
 
 Take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
 
@@ -82,7 +78,7 @@ Take the short way, [Install with Helm](getting-started.md), or a [production in
 - [Upgrade and roll back](install/upgrade.md): Move to a new release, change a setting, or go back.
 - [Uninstall](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
 
-#### Operate
+### Operate
 
 [Day to day](getting-started/operations.md) says what to look at and what is normal. The other pages are one job each.
 

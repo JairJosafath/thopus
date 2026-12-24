@@ -15,7 +15,7 @@ repository you brought, takes no prompts: [file an issue](../guides/write-issues
 
 On the app's page, write one wish under *Ask for a change* and press *Ask*:
 
-![The box Ask for a change, with room for your own words and the button Ask](../guides/images/crop-ask.webp "What waits for you stands above it. Demo data.")
+![The box Ask for a change, with room for your own words and the button Ask](../guides/images/crop-ask.webp "The box on the app's page. Demo data.")
 
 With `kubectl`, a wish is a prompt on the app. The first one makes the list, later
 ones go at the end. A prompt can't be edited, only added:

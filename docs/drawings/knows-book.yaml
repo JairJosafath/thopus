@@ -1,9 +1,9 @@
 alt: >-
-  The implementer on orders-api gets two kinds of knowledge. The webshop Domain says to take the money when the order ships, which holds for any shop. The notes are about your shop, such as that an order keeps today's prices.
+  The implementer on orders-api gets two kinds of knowledge. The webshop Domain says to take the money when the order ships, which holds for any shop. The notes are about your shop, such as that a reorder is at today's prices.
 draw:
   - row:
       - {box: Domain, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
-      - {box: Notes, role: git, icon: document, text: "Your shop: an order keeps today's prices."}
+      - {box: Notes, role: git, icon: document, text: "Your shop: a reorder is at today's prices."}
     gap: 90
   - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Reads both.}
 links:
@@ -13,7 +13,7 @@ phone:
   draw:
     - {box: Domain, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
     - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Reads both.}
-    - {box: Notes, role: git, icon: document, text: "Your shop: an order keeps today's prices."}
+    - {box: Notes, role: git, icon: document, text: "Your shop: a reorder is at today's prices."}
   links:
     - Domain -> agent
     - Notes -> agent

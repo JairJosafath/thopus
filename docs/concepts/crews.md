@@ -23,7 +23,8 @@ Everything a crew builds is an issue in the part's repository:
 | A reviewer's remark | Once you accept it: a triager doesn't. One kind is ready at once, a gap that `main` has too, found in the [last round](change.md#when-a-round-isnt-accepted) |
 | A part's release | It files an issue only in the parts that bundle it |
 
-Without a `status/` label nothing happens.
+Without a `status/` label, or in a shared repository without the part's label, nothing happens,
+and nothing tells you.
 
 ## Write a crew
 

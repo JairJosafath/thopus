@@ -60,7 +60,7 @@ pages:
     type: how-to
   - source: docs/getting-started/deploys.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 900
+    limit: 950
     menu: Release and deploy an app
     description: Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
     url: guides/deploys

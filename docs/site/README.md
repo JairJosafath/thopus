@@ -158,7 +158,7 @@ The check prints these and passes:
 
 What a reader reads counts as words: text, headings, tables and captions. Code
 and alt texts don't. A reference may have any length unless it has a `limit`,
-and the pages of *Contribute* are held to none of the last four.
+and the pages of *Contribute* are held to none of these.
 
 `strict: true` in `site.yaml` makes these fail too.
 
@@ -172,9 +172,8 @@ to the page. A link to a file that isn't on the site, such as a sample or
 The check fails, with the file and the line, on:
 
 - a link or an image whose file doesn't exist;
-- an anchor that no heading has, on the same page, in a generated one or in a
-  Markdown file on GitHub. For one of another guide there is [a
-  warning](#warnings);
+- an anchor that no heading has, on the same page, in another guide, in a generated page or in a
+  Markdown file on GitHub;
 - a Mermaid diagram: the site draws none;
 - raw HTML, which the site leaves out. Put a placeholder such as `<name>` in
   backticks. A comment is fine.
