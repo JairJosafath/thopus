@@ -54,6 +54,8 @@ unmake() { http EXAMPLE_TOKEN DELETE "$EXAMPLE_URL/projects/$1"; [ "$http_status
 - `made`, `unmake` and `versions` are optional. `clean` runs `preflight` first, with `cleaning` true.
 - A secret goes through `secret`, and on to a program with `NAME=$NAME program`, `http` or `git_as`: never
   as an argument, in a URL or in a file. `hide` takes out of the evidence what is private but no secret.
+- When the result differs by machine, set `EVIDENCE_PART` at the top of the file, such as `EVIDENCE_PART=macos`
+  from `uname`: each part has its own evidence folder, results and branch.
 - Write for bash 3.2, macOS and Linux.
 - Test it as `hack/manual/<sitting>_test.sh`, against a fake `curl`, `git` or `kubectl`: `make test-hack` finds it.
 

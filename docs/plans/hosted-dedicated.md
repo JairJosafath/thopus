@@ -399,8 +399,8 @@ step needs a cluster or an account; the tiers are those of
      - The restore loads the dump into the new install's Gitea, then
        applies the objects, parents first, and their status through the
        status subresource.
-     - Both refuse a chat homeserver they don't cover, naming it, until a
-       step adds it.
+     - Both refused a chat homeserver they didn't cover, naming it, until
+       #754 added it (below).
    - **Where.** `deploy/dedicated/`, and *Backup and restore* in
      [operations.md](../getting-started/operations.md) for every install.
      That section says what is kept, what comes back from elsewhere, how
@@ -445,6 +445,32 @@ step needs a cluster or an account; the tiers are those of
      - The new cluster is made by `install.sh` (#612) with the same
        values file, or by the chart as the guide installs it; the
        operations page names both.
+   - **#754: what was lost without a word.**
+     - **The chart refuses an upgrade across a break itself,** since the
+       documented way is `helm upgrade`. It reads the installed version from
+       its manager Deployment's `helm.sh/chart` label with `lookup`, and its
+       own copy of `breaks.txt`. The way through is a value that names the
+       break, `upgrade.crossedBreak: v0.33.0`, not a yes: left in a values
+       file, a yes would wave the next break through. The guided crossing
+       needs none, since its new cluster has no older thopus.
+     - **A backup fails when a GitProvider points at the chart's Gitea**
+       (`gitea.NAMESPACE.svc`) and that isn't the one it dumps, before it
+       writes. `--no-gitea` is for who backs that Gitea up another way.
+     - **The chat homeserver is copied while it is stopped.** Its image has no
+       shell to ask it for an online backup, and files copied under a running
+       database are no backup. A pod of the chart's kubectl image copies the
+       volume; chat is away for that long, and comes back if the copy fails.
+     - **Its load keeps #694's promise:** what was on the volume waits there
+       until the last step, and a step that fails, or the run after one that
+       was killed, puts it back.
+     - **No Secret is in the backup, so the bot's password is set anew.** The
+       restored accounts have the old install's passwords. The homeserver
+       sets the bot's to the one in the new install's Secret, and the accounts
+       Job runs again for the tokens; it stays after it is done for that.
+       People keep the passwords they had.
+     - **Tests.** `backup_test.sh`; `test/chart` holds the pod to the chart's
+       StatefulSet; `make test-backup-matrix` does the round trip on the
+       pinned homeserver, and the *Backup* workflow runs it and Gitea's.
 6. **#616: The upgrade procedure (done).** Needs steps 2 and 5.
    - **What.** Decision 7, in
      [operations.md](../getting-started/operations.md), *Upgrading*, and
@@ -575,8 +601,6 @@ step:
   before it is planned (roadmap decision 6).
 - `kubectl`, the Session client and external Agents for a customer's
   people (decision 5).
-- Backing up a chat homeserver. A dedicated install leaves `chat.enabled`
-  off until a step adds it.
 - The infrastructure code of the owner's clusters, which is private.
 
 ## Done when

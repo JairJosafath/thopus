@@ -65,7 +65,7 @@ export TEST_READERS=$T/readers
 src=$T/src
 git init -q -b main "$src"
 cd "$src" || exit 1
-mkdir -p hack/lib hack/render hack/runner-fence internal/scaffold internal/other internal/adapters/gitea ui config/crd/bases templates/x docs
+mkdir -p hack/lib hack/render hack/runner-fence internal/scaffold internal/other internal/adapters/gitea internal/adapters/matrix ui config/crd/bases templates/x docs
 cp "$HERE/check.sh" "$HERE/check-cache.sh" "$HERE/test-packages.sh" hack/
 cp "$HERE/lib/change.sh" hack/lib/
 printf 'module example.com/r\n\ngo 1.22\n' >go.mod
@@ -76,6 +76,7 @@ pkg() { # pkg DIR NAME
 pkg internal/scaffold scaffold
 pkg internal/other other
 pkg internal/adapters/gitea gitea
+pkg internal/adapters/matrix matrix
 printf 'package main\n\nimport _ "example.com/r/internal/scaffold"\n\nfunc main() {}\n' >hack/render/main.go
 printf 'package main\n\nfunc main() {}\n' >hack/runner-fence/main.go
 for f in Makefile .golangci.yml ui/package.json ui/app.ts hack/x.sh config/crd/bases/a.yaml templates/x/a.txt docs/notes.md; do echo 1 >"$f"; done
@@ -119,7 +120,7 @@ calls() { tr '\n' ';' <"$T/calls"; }
 m=example.com/r
 none="skipped skipped skipped skipped skipped skipped skipped skipped"
 every="ran ran ran ran ran ran ran ran"
-all_pkgs="$m/hack/render $m/hack/runner-fence $m/internal/adapters/gitea $m/internal/other $m/internal/scaffold"
+all_pkgs="$m/hack/render $m/hack/runner-fence $m/internal/adapters/gitea $m/internal/adapters/matrix $m/internal/other $m/internal/scaffold"
 
 change docs/notes.md
 run; check "docs only: exit 0" $? 0
@@ -145,7 +146,7 @@ check "one Go package: the scan that reads Go files, and the names" "$(scans)" "
 check "one Go package: the block says which gta selects" \
   "$(grep -c '^  vet  *ran  *[0-9]*s; the package gta selects: internal/other$' "$T/out")" 1
 check "one Go package: the block says which are tested" \
-  "$(grep -c '^  test  *ran  *[0-9]*s; 1 of 5 packages, .*; changed: internal/other$' "$T/out")" 1
+  "$(grep -c '^  test  *ran  *[0-9]*s; 1 of 6 packages, .*; changed: internal/other$' "$T/out")" 1
 hack/check.sh --idle >"$T/idle" 2>&1; check "one Go package: --idle exits 1" $? 1
 check "one Go package: --idle says nothing" "$(cat "$T/idle")" ""
 check "--idle runs nothing" "$(: >"$T/calls"; hack/check.sh --idle >/dev/null 2>&1; calls)" ""
@@ -369,6 +370,23 @@ check "test-gitea, FORCE=1: runs" "$(calls)" "test-gitea;"
 change internal/adapters/gitea/gitea.go
 run
 check "test-gitea is no step of a plain make check" "$(grep -c '^test-gitea' "$T/calls")" 0
+
+# test-synapse, the Matrix adapter against a real Synapse (#254), likewise.
+change internal/adapters/matrix/matrix.go
+CHECK_STEPS="test test-synapse" run
+check "#254 test-synapse, the adapter changed: its tests and the integration tests" "$(calls)" \
+  "test TEST_PACKAGES=$m/internal/adapters/matrix;test-synapse;"
+change hack/synapse/synapse.lock
+CHECK_STEPS="test test-synapse" run
+check "#254 test-synapse, a pin changed: runs, with no package to test" "$(states)" "skipped ran"
+change internal/other/other.go
+CHECK_STEPS="test test-synapse" run
+check "#254 test-synapse, another package changed: skipped" "$(states)" "ran skipped"
+FORCE=1 CHECK_STEPS=test-synapse run
+check "#254 test-synapse, FORCE=1: runs" "$(calls)" "test-synapse;"
+change internal/adapters/matrix/matrix.go
+run
+check "#254 test-synapse is no step of a plain make check" "$(grep -c '^test-synapse' "$T/calls")" 0
 
 # The Makefile of this repository: make check runs hack/check.sh, a dry run
 # runs nothing of it, and a check that is idle takes no heavy-job slot.

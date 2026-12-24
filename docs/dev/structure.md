@@ -22,7 +22,7 @@ internal/adapters/gitea/           The Gitea adapter: the Git host ports over RE
 internal/adapters/packages/        What the host adapters share of publishing a release's packages: npm tarballs, wheels and sdists read and sent to an npm registry and a Python index
 internal/adapters/linear/          The Linear adapter: request intake (ports.IssueTracker) over Linear's GraphQL API, for one team and one label; lineartest/ is its fake Linear
 internal/adapters/jira/            The Jira Cloud adapter: request intake (ports.IssueTracker) over the REST API version 3, for one project and one label; jiratest/ is its fake Jira Cloud
-internal/adapters/matrix/          The Matrix adapter: the ChatHost port over the client-server API; matrixtest/ is its fake homeserver
+internal/adapters/matrix/          The Matrix adapter: the ChatHost port over the client-server API; matrixtest/ is its fake homeserver, and make test-synapse runs it on a real one
 internal/adapters/slack/           The Slack adapter: the ChatHost port over the Web API and Socket Mode; slacktest/ is its fake workspace
 internal/adapters/sitting/         What the adapters' TestSitting tests share: they call a real host, and run only when a manual sitting (hack/manual/, through hack/lib/manual-go.sh) names one
 internal/adapters/github/          The GitHub adapter: the release copy, a Problem's requests, a GitHub App's tokens, and the Git host ports as docs/plans/done/github-host.md adds them (GitHost, Issues, AgentAccess, CI, Events and the Registry, so far); githubtest/ is its fake GitHub, REST and Git over HTTP
@@ -75,6 +75,7 @@ hack/env-godot/                    The godot test environment's image: the Godot
 hack/gh-runner/                    Self-hosted GitHub Actions runners for this repository (make gh-runner RUNNERS=N)
 hack/render/                       Renders templates locally, the way the operator scaffolds
 hack/gta/                          The Go packages a change affects, selected by digitalocean/gta: what make test and make check test, vet and lint
+hack/synapse-local.sh, hack/synapse/  The throwaway Synapses of make test-synapse, and the pins of their Python packages
 hack/check.sh                      make check's steps, each run only when the change can have broken it, and the block that says what ran
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
 test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
