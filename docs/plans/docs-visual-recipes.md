@@ -8,7 +8,7 @@ search for the field when they have moved.
 
 **How it was checked.** Every object passes the schemas in `config/crd/bases`: types, enums, patterns, limits, and no unknown field. The create-time CEL rules on these fields were read, not run. The chart
 values were looked up in `values.yaml`, and rendered with `helm template`. None of it ran on a cluster. `webshop`, `your-org`, and the Slack and AWS ids are examples; `:0.33.2` stands for the installed version. What changes an
-object that exists is a merge patch with only the changed lines; the patches were cut from whole objects that passed. A patch replaces a whole list: name every rule, route or schedule you want to keep. `kubectl patch` was not run.
+object that exists is a merge patch with only the changed lines; the patches were cut from whole objects that passed. A patch replaces a whole list: name every rule, route or schedule you want to keep. Each `kubectl patch` was run without a cluster, with `--local` on an object from `config/samples`, and its result passes `kubectl-validate`, the CEL rules included.
 The headings are plain, as the pages have them.
 
 ---
