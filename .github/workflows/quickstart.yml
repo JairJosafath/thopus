@@ -129,13 +129,15 @@ jobs:
           # The next run writes its own.
           cp "$THOPUS_HOME/timings" "$RUNNER_TEMP/evidence/timings" || true
 
-      # What a person would look at: the merged change in the UI.
-      - name: A picture of the UI
+      # What a person would look at: the merged Task in the UI. It waits for
+      # the word Merged on its page, so a UI that doesn't show it fails here.
+      - name: The merged change in the UI
+        working-directory: ui
         run: |
-          curl -fsS -o /dev/null 'http://localhost:8080/?area=work'
-          timeout 60 google-chrome --headless --no-sandbox --hide-scrollbars --window-size=1400,1000 \
-            --timeout=15000 --screenshot="$RUNNER_TEMP/evidence/ui.png" 'http://localhost:8080/?area=work'
-          [ -s "$RUNNER_TEMP/evidence/ui.png" ]
+          npm ci --no-audit --no-fund
+          npx playwright install chromium-headless-shell
+          node scripts/screenshot.mjs 'http://localhost:8080/?ns=webshop&kind=Task&name=stand-in-demo-1&full=1' \
+            "$RUNNER_TEMP/evidence/ui.png" --height 1000 --scale 2 --wait-for 'main >> text=/^Merged$/ >> nth=0'
 
       # The hints must be commands that work, so none may say "bash --down"
       # (#365). The script comes from the checkout, as no release has it yet.
