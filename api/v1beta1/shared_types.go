@@ -196,6 +196,12 @@ const (
 	// with reason NotInProject naming the ones it lacks, whose runs go on
 	// without them. Absent when neither asks for one.
 	ConditionTestEnvironments = "TestEnvironments"
+	// ConditionImageRunner is, on a Unit whose release builds a container
+	// image on the project's own CI runners, True when one registered to the
+	// GitProvider's owner takes the label image; False with reason
+	// NoImageRunner while none does, so the release would wait. Absent for
+	// any other Unit.
+	ConditionImageRunner = "ImageRunner"
 )
 
 // Condition reasons.

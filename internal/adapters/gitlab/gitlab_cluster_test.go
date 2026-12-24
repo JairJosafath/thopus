@@ -132,6 +132,40 @@ func TestNoProjectAccessTokens299(t *testing.T) {
 	}
 }
 
+// #685: GitLab refuses a project access token with a 400 and its reason,
+// which the error repeats; it names neither the operator's token nor an
+// agent's.
+func TestRefusedProjectAccessToken685(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
+	h := clusterHost(t, gl)
+	repo, err := h.EnsureRepository(ctx, "app", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	made, err := h.EnsureAgentAccess(ctx, repo, "dev-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gl.NoProjectTokens()
+	_, err = h.EnsureAgentAccess(ctx, repo, "dev-1")
+	var unavailable *ports.AgentAccessUnavailable
+	if !errors.As(err, &unavailable) || unavailable.Reason != ReasonNeedsProjectAccessTokens {
+		t.Fatalf("EnsureAgentAccess() = %v, want AgentAccessUnavailable, %s", err, ReasonNeedsProjectAccessTokens)
+	}
+	for _, want := range []string{"HTTP 400", "User does not have permission to create project access token", "/app"} {
+		if !strings.Contains(unavailable.Message, want) {
+			t.Errorf("the message %q lacks %q", unavailable.Message, want)
+		}
+	}
+	for name, token := range map[string]string{"the operator's": hostToken, "an agent's": made.Token} {
+		if strings.Contains(unavailable.Message, token) {
+			t.Errorf("the message holds %s token", name)
+		}
+	}
+}
+
 // #299: an agent's token expires two days on, as a date, which the
 // credential says.
 func TestAgentTokenExpires299(t *testing.T) {

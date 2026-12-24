@@ -76,6 +76,12 @@ describe('describeCondition', () => {
     expect(info.tone).toBe('error')
   })
 
+  it('says that no CI runner builds a Unit’s image (#685)', () => {
+    const info = describeCondition({ type: 'ImageRunner', status: 'False', reason: 'NoImageRunner' })
+    expect(info.title).toBe('No CI runner builds its container image, so its release waits until you register one')
+    expect(info.tone).toBe('error')
+  })
+
   // #172: StandardUpdated on a Ready Unit whose Standard comes into the repository it adopted
   // as a pull request (#97), with the operator's messages.
   it.each([

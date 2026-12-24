@@ -349,6 +349,25 @@ func forUnit(p ports.Provider, unit *factoryv1beta1.Unit) ports.Provider {
 	return unitView{Provider: p, unit: unit.Name, prefix: model.UnitTagPrefix(unit.Path())}
 }
 
+// CheckAgentAccess is the host's own (ports.AgentAccessChecker), which the
+// embedded Provider hides: a host without one always mints (#685).
+func (u unitView) CheckAgentAccess() error {
+	if checker, ok := u.Provider.(ports.AgentAccessChecker); ok {
+		return checker.CheckAgentAccess()
+	}
+	return nil
+}
+
+// readAccess is host's ports.ReadAccess, and whether it has one, seen
+// through a folder Unit's view of it, which hides it (#685).
+func readAccess(host any) (ports.ReadAccess, bool) {
+	if u, ok := host.(unitView); ok {
+		host = u.Provider
+	}
+	reader, ok := host.(ports.ReadAccess)
+	return reader, ok
+}
+
 // own is the host's name of the Unit's milestone or tag name.
 func (u unitView) own(name string) string { return u.prefix + name }
 

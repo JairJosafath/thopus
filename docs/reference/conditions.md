@@ -91,6 +91,8 @@ On the condition `Requests`, for [requests from your users](../getting-started/r
 | `AppliedAtScaffold` | `Applied`, `DomainsApplied`, `OperationsApplied` True. In the first commit. |
 | `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. You added it after the first commit, which [is written once](../concepts/scaffolding.md#what-is-written-once). File an issue that adds it to the code. |
 | `Present` | `TestEnvironments` True. The project has what the parts ask for. |
+| `RunnerRegistered` | `ImageRunner` True. A runner takes the jobs that build the release's image. |
+| `NoImageRunner` | `ImageRunner` False. No CI runner builds the release's image, so the release waits. [Register one](../operate/gitea.md#build-container-images). |
 | `NotInProject` | `TestEnvironments` False. One is lacking; runs go on. [Add it](../guides/test-environments.md#add-an-environment-of-your-own). |
 
 These leave the Unit `Failed` until you repair the cause and retry:
@@ -345,7 +347,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
-| `NeedsProjectAccessTokens` | GitProvider `AgentAccess` False. The GitLab plan lacks [project access tokens](../github.md#use-gitlab-as-the-git-host). No Task starts. |
+| `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
 | `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
 | `Complete` | GitProvider `Capabilities` True. Nothing is missing. |
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
@@ -393,6 +395,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `PoolKept` | Project `CIRunners` True. The runners are there. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |
+| `ImagePoolRefused` | Project `CIRunners` False: a project gets no pool for the label `image`. Take it out of the `ci` block and [register a runner](../operate/gitea.md#build-container-images). |
 | `LabelClash` | Project `CIRunners` False: rename a clashing label. |
 | `Running`, `Finished` | Benchmark `Done` False, True. It is under way, or has its result. |
 | `OverBudget` | Benchmark `Done` False: the budget is spent. Make a new Benchmark with more; this one can't change. |

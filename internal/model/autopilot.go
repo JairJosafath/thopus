@@ -159,6 +159,10 @@ type WatchedUnit struct {
 	// EnvironmentsSince since when.
 	Environments      string
 	EnvironmentsSince time.Time
+	// ImageRunner is its ImageRunner condition's message while no CI runner
+	// builds its release's image, and ImageRunnerSince since when.
+	ImageRunner      string
+	ImageRunnerSince time.Time
 }
 
 // TendedIssue is a failed issue a round answered, as the Problem remembers it
@@ -271,6 +275,13 @@ func ProblemAttention(f AttentionFacts, now time.Time) Attention {
 		a.add(h, entry)
 	}
 	for _, c := range f.Units {
+		if c.Phase != unitFailed && c.ImageRunner != "" {
+			// #685: only a person registers one.
+			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionUnit, c.Name,
+				fmt.Sprintf("Unit `%s` can't release: %s", c.Name, sentence(c.ImageRunner, "see the Unit")),
+				"Register an image runner for the project, or build the app on GitHub or GitLab.",
+				"Its release waits for a runner that the factory doesn't keep.", c.ImageRunnerSince})
+		}
 		switch {
 		case c.Phase == unitFailed:
 			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionUnit, c.Name,

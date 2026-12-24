@@ -896,6 +896,10 @@ runs out within that hour; and a person who administers the repository is
 held by nothing of this, on GitHub as on any host. A GitProvider whose
 Secret holds a token and no App scaffolds and reads issues, and its agent
 access says `NeedsGitHubApp`: a person's token never reaches a sandbox.
+GitLab tells only when asked for a token whether it makes project access
+tokens, so there the Task says it (#685): its `Progressing` is False, reason
+`NeedsProjectAccessTokens`, with GitLab's own words and never a token, and the
+operator asks again each minute.
 
 ### The CI fence
 
@@ -952,7 +956,20 @@ Helm installs register to the templates organization and serve the
 templates' checks only; the GitProviders the chart renders carry a pool of a
 `base`, a `go` and a `go-release` runner, the labels the templates' checks
 and releases run on, so an install needs nothing added for a project's
-checks and releases to run. Who cancelled a job is read from its pod: a pod that
+checks and releases to run. No project gets a pool of `image` runners (#685): BuildKit needs
+seccomp and AppArmor `Unconfined`, the pool's pods run the agents' code in the
+project's namespace, and Pod Security `baseline`, which every pod the operator
+starts there keeps to, refuses both. Loosening them would widen what a project's
+CI may do on a shared node, so the factory refuses instead, and early: a `ci`
+block that names `image` gets no pool for it (the Project's `CIRunners`,
+reason `ImagePoolRefused`), and a Ready Unit whose release builds an image on a
+GitProvider with a runner pool says `ImageRunner=False`, reason `NoImageRunner`,
+and is under "Needs you", until a runner registered to the project's Git
+organization takes the label. A person registers that one, outside the project's
+namespace ([operate/gitea.md](operate/gitea.md#build-container-images)). Only the
+organization's runners are read, not those of the whole Git host.
+
+Who cancelled a job is read from its pod: a pod that
 ended its one job on its own after the cancel was a person's; one deleted,
 evicted or killed before its job ended was the runner's, and the Task reruns
 the checks at no cost to a round (`model.Canceller`). The isolation left is

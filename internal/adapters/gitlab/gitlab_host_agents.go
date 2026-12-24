@@ -96,12 +96,15 @@ func (h *host) EnsureAgentAccess(ctx context.Context, repo ports.Repository, use
 			"scopes": []string{"write_repository", "read_api"}, keyAccessLevel: accessDeveloper, "expires_at": expires},
 		&made, http.StatusCreated)
 	if err != nil {
-		if a.status == http.StatusNotFound || a.status == http.StatusForbidden {
+		// GitLab answers a user, a plan or a group that may make none with a
+		// 400 and why, not a 403 (#685).
+		switch a.status {
+		case http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound:
 			return ports.Credentials{}, &ports.AgentAccessUnavailable{Reason: ReasonNeedsProjectAccessTokens,
-				Message: fmt.Sprintf("GitLab made no project access token for %s/%s (HTTP %d): the agents' "+
+				Message: fmt.Sprintf("GitLab made no project access token for %s/%s (HTTP %d: %s): the agents' "+
 					"credentials are project access tokens, which a self-managed GitLab makes on every tier and "+
 					"gitlab.com from Premium, and the GitProvider's token must be of a maintainer of the project",
-					repo.Owner, repo.Name, a.status)}
+					repo.Owner, repo.Name, a.status, gitlabMessage(&http.Response{StatusCode: a.status}, a.data))}
 		}
 		return ports.Credentials{}, err
 	}

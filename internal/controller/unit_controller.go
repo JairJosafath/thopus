@@ -282,6 +282,7 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		reportDomainsApplied(&unit, status, &problem)
 		reportConnectorsApplied(&unit, status)
 		r.reportTestEnvironments(ctx, &unit, status)
+		result = sooner(result, ctrl.Result{RequeueAfter: r.reportImageRunner(ctx, &unit, status)})
 		failed := r.updateOperations(ctx, &unit, status, live)
 		// A failed Crew list leaves status.image and status.deploys as they
 		// were: the pass would act on a newest release it couldn't read (#1570, #1576).

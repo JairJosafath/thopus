@@ -30,6 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
@@ -332,6 +333,28 @@ var _ = Describe("CI runner pool", func() {
 		Expect(k8sClient.Delete(ctx, &project)).To(Succeed())
 		Eventually(func() []corev1.Pod { return poolPods(ns) }).Should(BeEmpty())
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(MatchError(apierrors.IsNotFound, "IsNotFound"))
+	})
+
+	It("refuses a pool that builds images, keeps the others, and says so (#685)", func() {
+		ns := newProjectNamespace()
+		provider := newCIProvider(ns)
+		Eventually(func() []corev1.Pod { return livePoolPods(ns) }).Should(HaveLen(2))
+		Expect(patch(provider, func() {
+			pool := runnerPool(provider)
+			pool.Runners = append(pool.Runners, factoryv1beta1.CIRunnerSpec{Label: "image", Image: "thopus/runner-image:dev", Size: 1})
+		})).To(Succeed())
+		Eventually(func(g Gomega) {
+			var project factoryv1beta1.Project
+			g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
+			g.Expect(condition(project.Status.Conditions, ConditionCIRunners)).To(And(
+				HaveField("Status", metav1.ConditionFalse), HaveField("Reason", model.ReasonImagePoolRefused),
+				HaveField("Message", ContainSubstring("label image gets no pool"))))
+		}).Should(Succeed())
+		Consistently(func(g Gomega) {
+			pods := livePoolPods(ns)
+			g.Expect(pods).To(HaveLen(2))
+			g.Expect(pods).NotTo(ContainElement(HaveField("Labels", HaveKeyWithValue(LabelCILabel, "image"))))
+		}, time.Second).Should(Succeed())
 	})
 
 	It("reports a provider whose credentials it cannot read instead of a pool", func() {

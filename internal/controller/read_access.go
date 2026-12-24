@@ -45,21 +45,32 @@ func agentReadSecret(unit string) string {
 	return unit + "-agent-read"
 }
 
-// projectRepositories are the repositories of the namespace's Units on
-// GitProvider provider that exist, those with a repository URL, by name.
+// projectRepositories are the repositories the namespace's Units on
+// GitProvider provider have their code in, sorted, each once: the place a
+// Unit was scaffolded in, which Units may share and which need not have the
+// name of one (#685). A name that is no repository would cost the project
+// its read credential: GitHub refuses a token that names one. A Unit
+// without a repository URL has none yet.
 func projectRepositories(ctx context.Context, c client.Reader, ns, provider string) ([]string, error) {
 	var units factoryv1beta1.UnitList
 	if err := c.List(ctx, &units, client.InNamespace(ns)); err != nil {
 		return nil, err
 	}
 	var names []string
-	for _, ct := range units.Items {
-		if ct.Spec.GitProviderRef.Name == provider && ct.Status.RepositoryURL != "" {
-			names = append(names, ct.Name)
+	for i := range units.Items {
+		unit := &units.Items[i]
+		if unit.Spec.GitProviderRef.Name != provider || unit.Status.RepositoryURL == "" {
+			continue
 		}
+		name := unit.Repository()
+		// A move's new place may not exist until it is scaffolded.
+		if p := unit.Status.ScaffoldedPlace; p != nil && p.Repository != "" {
+			name = p.Repository
+		}
+		names = append(names, name)
 	}
 	slices.Sort(names)
-	return names, nil
+	return slices.Compact(names), nil
 }
 
 // ensureReadGit returns the Secret with the credential that reads the
@@ -70,7 +81,7 @@ func projectRepositories(ctx context.Context, c client.Reader, ns, provider stri
 // "".
 func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1.Unit,
 	provider ports.GitHost) (string, error) {
-	reader, ok := provider.(ports.ReadAccess)
+	reader, ok := readAccess(provider)
 	if !ok {
 		return "", nil
 	}

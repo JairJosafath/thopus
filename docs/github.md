@@ -179,7 +179,7 @@ name its namespace too, and use an address it reaches.
 | `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | Repair `appId` and `privateKey` in the Secret. |
 | No Task gets a token, though `AgentAccess` is `Available` | Install the App on *All repositories*. |
 | `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes. |
-| GitLab: no run starts, and the log says no project access token | Check the plan and that the account is a maintainer. |
+| GitLab: no run starts, and the Task's `Progressing` says `NeedsProjectAccessTokens` | Check the plan and that the account is a maintainer. |
 
 ## Disconnect
 

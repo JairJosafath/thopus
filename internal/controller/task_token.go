@@ -29,8 +29,8 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// tokenRenewRetry is how soon a running sandbox's Task tries again to mint
-// a token that failed to.
+// tokenRenewRetry is how soon a Task tries again to mint a token its Git
+// host refused: a running sandbox's, or a run's first.
 const tokenRenewRetry = time.Minute
 
 // renewRunToken mints the Unit's agent token again while a sandbox
