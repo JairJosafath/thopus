@@ -184,7 +184,7 @@ test('search puts the page a reader wants first', async (t) => {
   const wrong = [];
   for (const [query, want] of Object.entries({
     install: 'run-it/install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'concepts/model/',
-    'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/models/', template: 'guides/template-authoring/',
+    'github app': 'guides/github/', slack: 'guides/matrix/', codex: 'guides/models/', template: 'guides/template-authoring/',
     backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
     requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/faq/', 'helm values': 'reference/values/',
     approve: 'guides/approvals/', budget: 'operate/cost/', stuck: 'help/troubleshooting/', token: 'install/credentials/',
@@ -307,7 +307,7 @@ test('a card about one product has its logo, in light and dark', async (t) => {
       const [mark, box] = [await logo.boundingBox(), await card.boundingBox()];
       assert.ok(mark.x > box.x + box.width / 2 && mark.x + mark.width < box.x + box.width && mark.y > box.y, 'the logo is in the corner');
       // A screen reader gets the name alone.
-      assert.match(await card.ariaSnapshot(), /link "GitHub"/);
+      assert.match(await card.ariaSnapshot(), /link "GitHub or GitLab"/);
       // The card of a choice between products has none.
       assert.equal(await page.locator('.content li', { has: page.locator('a[href$="/guides/git-hosts/"]') }).locator('img').count(), 0);
     }

@@ -16,8 +16,8 @@ pages:
     type: how-to
   - source: docs/github.md
     limit: 1100
-    menu: GitHub
-    description: Keep the repositories in your GitHub organization, with GitHub Actions as CI.
+    menu: GitHub or GitLab
+    description: Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
     url: guides/github
     type: how-to
   - source: docs/guides/gitlab.md
@@ -27,8 +27,8 @@ pages:
     type: how-to
   - source: docs/getting-started/requests.md
     limit: 700
-    menu: Requests
-    description: Choose GitHub issues, Linear or Jira, and see how a user's request becomes planned work.
+    menu: Requests from GitHub, Linear and Jira
+    description: Turn what your users ask for into planned work, and answer them once it ships.
     url: guides/requests
     type: how-to
   - source: docs/requests-linear.md
@@ -43,8 +43,8 @@ pages:
     type: how-to
   - source: docs/guides/matrix.md
     limit: 700
-    menu: Chat on Matrix
-    description: Follow and steer a project from Matrix rooms. Has the rooms and commands for Slack too.
+    menu: Slack and Matrix
+    description: Read your project's news in chat, and approve from your phone.
     url: guides/matrix
     type: how-to
   - source: docs/chat-slack.md
@@ -59,8 +59,8 @@ pages:
     type: how-to
   - source: docs/getting-started/deploys.md
     limit: 750
-    menu: Deploy an app
-    description: Send each release to staging and production, approve it, and go back.
+    menu: Release and deploy an app
+    description: Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
     url: guides/deploys
     type: how-to
   - source: docs/guides/publish-releases.md
@@ -77,7 +77,7 @@ pages:
   - source: docs/alerts.md
     limit: 500
     menu: Alerts
-    description: Let Alertmanager or Sentry file a bug that a Crew picks up.
+    description: Let Alertmanager or Sentry file a bug that waits for your yes.
     url: guides/alerts
     type: how-to
   - source: docs/guides/recipe-alert-to-fix.md

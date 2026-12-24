@@ -65,12 +65,12 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
 
 - [What you can plug in](concepts/sockets.md): The places where thopus takes what you already have, and what fits each.
-- [GitHub](github.md): Keep the repositories in your GitHub organization, with GitHub Actions as CI.
-- [Requests](getting-started/requests.md): Choose GitHub issues, Linear or Jira, and see how a user's request becomes planned work.
-- [Chat on Matrix](guides/matrix.md): Follow and steer a project from Matrix rooms. Has the rooms and commands for Slack too.
-- [Deploy an app](getting-started/deploys.md): Send each release to staging and production, approve it, and go back.
+- [GitHub or GitLab](github.md): Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
+- [Requests from GitHub, Linear and Jira](getting-started/requests.md): Turn what your users ask for into planned work, and answer them once it ships.
+- [Slack and Matrix](guides/matrix.md): Read your project's news in chat, and approve from your phone.
+- [Release and deploy an app](getting-started/deploys.md): Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
-- [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that a Crew picks up.
+- [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for your yes.
 
 ## Run it
 
