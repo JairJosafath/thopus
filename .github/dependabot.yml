@@ -39,6 +39,13 @@ updates:
       ui:
         patterns: ["*"]
         update-types: [minor, patch]
+    # TypeScript 7 waits for typescript-eslint: 8.77.0 takes typescript below
+    # 6.1.0 only and refuses to load with 7, so npm ci failed in #642. Remove
+    # this when `npm view typescript-eslint peerDependencies` admits 7. The
+    # UI's own code already type-checks with 7.1.2.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # The docs site's own Go module (docs/site), Hugo with it: its tool line.
   # Hextra, the theme, is vendored and only in _vendor/modules.txt, which

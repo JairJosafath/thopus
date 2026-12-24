@@ -59,13 +59,13 @@ list() {
   while IFS= read -r f; do
     [ -n "$f" ] || { echo "no sitting in $MANUAL_DIR"; return; }
     FILE=$f SITTING=$(basename "$f" .sh)
-    printf '\n%s: %s (%s minutes)\n' "$SITTING" "$(header "$f" title)" "$(header "$f" minutes)"
+    printf '\n%s: %s, %s minutes\n' "$SITTING" "$(header "$f" title)" "$(header "$f" minutes)"
     header "$f" needs | sed 's/^/  needs  /'
     for id in $(check_ids); do
       line=$(check_line "$id")
       got=$(result_of "$id")
       [ -z "$got" ] || got="$got $(said "$MANUAL_EVIDENCE/$SITTING/$id.txt" date | cut -c1-10)"
-      printf '  %-18s %-10s %s (%s)\n' "${got:-open}" "$id" "$(field 3 "$line")" "$(field 2 "$line")"
+      printf '  %-18s %-17s %s (%s)\n' "${got:-open}" "$id" "$(field 3 "$line")" "$(field 2 "$line")"
     done
   done <<<"$(sittings)"
   printf '\nRun one: hack/manual.sh run SITTING\n'
@@ -106,7 +106,8 @@ checked_preflight() {
     printf '\n%s missing. Nothing was made.\n' "$MISSING"
     return 1
   fi
-  printf '\nNothing is missing.\n'
+  if [ -z "$CHECKS" ]; then printf '\nNo check is left to run.\n'; return 1; fi
+  printf '\nNothing is missing. To run:%s\n' "$CHECKS"
 }
 
 # run_check ID: the check in a subshell, its output redacted, on the screen and in its evidence file.
