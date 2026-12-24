@@ -1,0 +1,31 @@
+alt: >-
+  When a change waits for you. After the checks and the reviewer, thopus looks at the files and the labels of
+  the change. If a rule calls it risky, it waits for you, and is merged after your yes. If not, it is merged
+  at once.
+draw:
+  - row:
+      - {box: Reviewer, role: agent, icon: review, text: After green checks.}
+      - {decision: A risky file or label?, id: q, role: operator, grow: 1.4}
+      - column:
+          - {box: You, role: you, icon: person, text: The change waits for you.}
+          - {box: Merge, role: operator, icon: merge}
+        gap: 40
+    gap: 80
+links:
+  - Reviewer -> q
+  - "q -> You: yes"
+  - "q -> Merge: no"
+  - You -> Merge
+phone:
+  draw:
+    - {box: Reviewer, role: agent, icon: review, text: After green checks.}
+    - {decision: A risky file or label?, id: q, role: operator}
+    - row:
+        - {box: You, role: you, icon: person, text: The change waits.}
+        - {box: Merge, role: operator, icon: merge}
+      gap: 50
+  links:
+    - Reviewer -> q
+    - "q -> You: yes"
+    - "q -> Merge: no"
+    - You -> Merge

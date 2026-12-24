@@ -1,0 +1,10 @@
+alt: >-
+  How a Scorer watches merged work. A judge, which is an agent, reads each merged change against sentences you
+  wrote. When one sentence fails in three of the newest ten changes, thopus files a proposed issue. It
+  waits for you or a triager.
+draw:
+  - steps:
+      - {box: Merged change, role: git, icon: merge}
+      - {box: Judge, role: agent, icon: claude, text: Reads it against your sentences.}
+      - {box: Score, role: operator, icon: chart, text: "“Has a test”: 3 of 10 failed."}
+      - {box: Proposed issue, id: issue, role: you, icon: issue, text: Waits for you or a triager.}
