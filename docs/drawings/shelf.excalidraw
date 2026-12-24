@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"shelf","source":"77c1834eef4a78e8768ce60489d41eddc2462627a19e2af0ff586bf740eed236","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"4606bec1b68d04ff1a73e91e1c0049c34697ed5afbec4038c5488246d2ea041d","self":"a4332e72a80a860064e702c33944944dd9c80b4d6aaf6a64da062800ef6e1aab","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/clock.svg","icons/globe.svg","icons/repeat.svg","icons/server.svg","icons/smartphone.svg","icons/terminal.svg","logos/aws-dark.svg","logos/aws.svg","logos/eventbridge.svg","logos/fastapi.svg","logos/go-dark.svg","logos/go.svg","logos/kubernetes.svg","logos/lambda.svg","logos/postgresql.svg","logos/python.svg","logos/react.svg","logos/sqs.svg","logos/typescript.svg","logos/vs-code.svg"]},
+{"thopus": {"drawing":"shelf","source":"887cbdaf3164cce788dd3394974ef49276a397cc382498b8e942a9c2a7fc0aa7","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"9eb90b47249de8c56f5724000ded961bf017a9b343b2a544d8322fcb4ffc6409","self":"b5034a7ee8836f9fce3a8f4a1a75fc3c83f356236bebc30cdace0d86052ab114","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/globe.svg","icons/play.svg","icons/repeat.svg","icons/server.svg","icons/smartphone.svg","icons/terminal.svg","logos/aws-dark.svg","logos/aws.svg","logos/eventbridge.svg","logos/fastapi.svg","logos/go-dark.svg","logos/go.svg","logos/kubernetes.svg","logos/lambda.svg","logos/postgresql.svg","logos/python.svg","logos/react.svg","logos/sqs.svg","logos/typescript.svg","logos/vs-code.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -1068,7 +1068,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "icon-clock-5f3dc4",
+   "fileId": "icon-play-5f3dc4",
    "scale": [
     1,
     1
@@ -2034,10 +2034,10 @@
    "created": 1,
    "lastRetrieved": 1
   },
-  "icon-clock-5f3dc4": {
-   "id": "icon-clock-5f3dc4",
+  "icon-play-5f3dc4": {
+   "id": "icon-play-5f3dc4",
    "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1jbG9jayIKICB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgd2lkdGg9IjI0IgogIGhlaWdodD0iMjQiCiAgdmlld0JveD0iMCAwIDI0IDI0IgogIGZpbGw9Im5vbmUiCiAgc3Ryb2tlPSIjNWYzZGM0IgogIHN0cm9rZS13aWR0aD0iMiIKICBzdHJva2UtbGluZWNhcD0icm91bmQiCiAgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIKPgogIDxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjEwIiAvPgogIDxwYXRoIGQ9Ik0xMiA2djZsNCAyIiAvPgo8L3N2Zz4K",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1wbGF5IgogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9IiM1ZjNkYzQiCiAgc3Ryb2tlLXdpZHRoPSIyIgogIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICBzdHJva2UtbGluZWpvaW49InJvdW5kIgo+CiAgPHBhdGggZD0iTTUgNWEyIDIgMCAwIDEgMy4wMDgtMS43MjhsMTEuOTk3IDYuOTk4YTIgMiAwIDAgMSAuMDAzIDMuNDU4bC0xMiA3QTIgMiAwIDAgMSA1IDE5eiIgLz4KPC9zdmc+Cg==",
    "created": 1,
    "lastRetrieved": 1
   },
