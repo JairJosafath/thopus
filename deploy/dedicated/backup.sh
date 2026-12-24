@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Back up an install of thopus (#615; docs/getting-started/operations.md,
-# "Backup and restore"): what restore.sh needs to bring the install back on a
-# new cluster.
+# Back up an install of thopus (#615; docs/operate/backup.md):
+# what restore.sh needs to bring the install back on a new cluster.
 #
 #   deploy/dedicated/backup.sh --to DIR [--namespace NS] [--gitea-namespace NS] [--context CTX]
 #
@@ -26,7 +25,8 @@
 # database. Where a backup is copied to, and when one runs, is whoever runs it.
 #
 # It runs while Tasks run. It refuses an install that runs the chart's chat
-# homeserver, by name, until a step adds it. Needs kubectl and jq.
+# homeserver, by name, until a step adds it. Needs kubectl and jq,
+# and runs with bash 3.2, macOS's own, or later.
 set -euo pipefail
 
 PROG=backup.sh
@@ -73,11 +73,11 @@ else
 fi
 
 # 2. Every factory.thopus.io object, spec and status.
-mapfile -t plurals < <(k get crd -o json |
+plurals=$(k get crd -o json |
   jq -r --arg g "$GROUP" '.items[] | select(.spec.group == $g) | .spec.names.plural' | sort)
-[ ${#plurals[@]} -gt 0 ] || die "no $GROUP CRDs on this cluster: is thopus installed here?"
+[ -n "$plurals" ] || die "no $GROUP CRDs on this cluster: is thopus installed here?"
 lists=()
-for plural in "${plurals[@]}"; do
+for plural in $plurals; do
   k get "$plural.$GROUP" --all-namespaces -o json >"$work/$plural.json"
   lists+=("$work/$plural.json")
 done
@@ -95,8 +95,8 @@ mv "$work/objects.json" "$TO/objects.json"
 objects=$(jq '.items | length' "$TO/objects.json")
 
 # 3. Their namespaces, with labels and annotations, for a cluster that lacks one.
-mapfile -t namespaces < <(jq -r '.items[].metadata.namespace' "$TO/objects.json" | sort -u)
-for ns in "${namespaces[@]}"; do
+namespaces=$(jq -r '.items[].metadata.namespace' "$TO/objects.json" | sort -u)
+for ns in $namespaces; do
   k get namespace "$ns" -o json
 done | jq -s '{apiVersion: "v1", kind: "List", items: [.[] | {apiVersion: "v1", kind: "Namespace",
     metadata: {name: .metadata.name,
@@ -112,7 +112,7 @@ jq -r '.items[] as $o | ($o.spec // {}) | paths(type == "string") as $p
       or ($p[-1] == "name" and ($p | length) > 1 and ($p[-2] | tostring | test("secret"; "i"))))
   | "\($o.metadata.namespace)/\(getpath($p))\t\($o.kind)/\($o.metadata.name) spec.\($p | map(tostring) | join("."))"' \
   "$TO/objects.json" | sort -u >"$TO/secrets-named.tsv"
-for ns in $(printf '%s\n' "$NAMESPACE" "$GITEA_NAMESPACE" "${namespaces[@]}" | sort -u); do
+for ns in $(printf '%s\n' "$NAMESPACE" "$GITEA_NAMESPACE" $namespaces | sort -u); do
   # A namespace that isn't there (no Gitea in the cluster) has none.
   table=$(k -n "$ns" get secrets --no-headers 2>/dev/null || true)
   awk -v ns="$ns" 'NF && $2 != "kubernetes.io/service-account-token" && $2 != "helm.sh/release.v1" {
@@ -130,5 +130,5 @@ release=$(k -n "$NAMESPACE" get deployment -l control-plane=controller-manager \
   echo "objects: $objects"
 } >"$TO/backup.txt"
 
-log "Backed up $objects objects in ${#namespaces[@]} namespaces, Gitea: $gitea, to $TO"
+log "Backed up $objects objects in $(wc -w <<<"$namespaces" | tr -d ' ') namespaces, Gitea: $gitea, to $TO"
 log "No Secret's data is in it: bring back the ones in $TO/secrets-named.tsv before restore.sh"

@@ -70,6 +70,9 @@ worth repeating:
   deletion cascades.
 
 ### Agents Never Touch a Cluster
+This rule is for agents that develop thopus. A user's agent that installs it
+follows [docs/getting-started/agent-setup.md](docs/getting-started/agent-setup.md).
+
 Go tests are the gate: `make check` for every change, `make test-gitea` and
 `make seed-local` for the Gitea code and the seed. Agents never create or
 deploy to a cluster, and never run `make e2e`. What only a real node would

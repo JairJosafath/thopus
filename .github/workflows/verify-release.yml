@@ -314,8 +314,8 @@ jobs:
           $KUBECTL -n agent-sandbox-system rollout status deployment --timeout=300s
 
       # The pull secret covers the chart's pods; the agent images run in
-      # Sandboxes outside the chart, so they are loaded (dist/chart/README.md,
-      # "Images from a registry of your own"), both releases' for the
+      # Sandboxes outside the chart, so they are loaded (docs/getting-started/dedicated.md,
+      # "Use your own registry"), both releases' for the
       # upgrade. Each one leaves Docker once Kind has it, for disk. hack/load-images.sh is the guide's
       # (the dispatched ref's): the installed release's tree may not have it.
       # It tries a failed pull again, as a runner's containerd can lose a
@@ -459,7 +459,7 @@ jobs:
           curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/$contents" |
             jq -r '.[].path'
 
-      # docs/getting-started.md, "Registry login and the pull secret": a
+      # docs/getting-started/dedicated.md, "Use your own registry": a
       # project needs no pull secret of its own. The operator copies `ghcr`
       # into webshop, labeled factory.thopus.io/shared-secrets=true by the chart,
       # and names it in the agents' pods (#1271). A pod naming it with

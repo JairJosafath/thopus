@@ -4,9 +4,9 @@
 # tag, and every image carries an SPDX SBOM attestation signed the same way.
 # cosign checks each against the workflow's identity, so an image or a chart
 # that another workflow, another tag or another repository pushed fails.
-# Release runs it right after it signs; docs/getting-started.md shows its one
-# cosign verify line, and dist/chart/README.md how a cluster refuses an image
-# that doesn't pass.
+# Release runs it right after it signs; docs/getting-started/dedicated.md,
+# "Verify and mirror", has a person run it, and shows how a cluster refuses an
+# image that doesn't pass. Runs with bash 3.2, macOS's own, or later.
 #
 #   hack/verify-signatures.sh vX.Y.Z
 #
@@ -24,7 +24,7 @@ if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 2
 fi
 REPO=${REPO:-${GITHUB_REPOSITORY:-JairJosafath/thopus}}
-REGISTRY=${REGISTRY:-ghcr.io/${REPO,,}}
+REGISTRY=${REGISTRY:-ghcr.io/$(tr '[:upper:]' '[:lower:]' <<<"$REPO")}
 IMAGES=${IMAGES:-operator ui seed base go agent-base agent-go gitea-runner-base gitea-runner-go gitea-runner-image env-browser env-android env-godot}
 VERSION=${TAG#v}
 # The certificate Fulcio gave Release on this tag names the workflow and the tag.

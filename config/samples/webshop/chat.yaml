@@ -7,7 +7,7 @@
 # homeserver out to use the chart's in-cluster one (chat.homeserver.enabled),
 # whose accounts Job makes the bot and Secret matrix-bot in each of
 # gitea.projects. On a homeserver of your own, make the bot an account there,
-# then its Secret, the token on stdin (dist/chart/README.md, Chat):
+# then its Secret, the token on stdin (docs/guides/matrix.md):
 #   printf '%s' "$TOKEN" | kubectl -n webshop create secret generic matrix-bot --from-file=accessToken=/dev/stdin
 # Not in kustomization.yaml: apply it on its own with
 # kubectl apply -n webshop -f config/samples/webshop/chat.yaml

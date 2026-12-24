@@ -9,7 +9,8 @@
 # shared CI runners; the load needs no second copy of the data, and one that
 # fails or is killed halfway loses nothing (#694); it refuses,
 # before it changes anything, a chat homeserver, a kind it has no place for and
-# an install that already holds Units; and every kind in PROJECT has a place.
+# an install that already holds Units; every kind in PROJECT has a place; and a
+# project on the shared token isn't asked for a Secret of its own (#685).
 # Run: deploy/dedicated/backup_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -77,6 +78,8 @@ case "$args" in
   *" get deployment -l control-plane=controller-manager -o jsonpath="*) echo thopus-0.33.1 ;;
   *" get deployment.apps/thopus-controller-manager -o jsonpath="*restore-replicas*) cat "$C/kept" 2>/dev/null|| true ;;
   *" get deployment.apps/thopus-controller-manager -o jsonpath={.spec.replicas} ") echo 2 ;;
+  *" get deployment.apps/thopus-controller-manager -o json ")
+    echo '{"spec":{"template":{"spec":{"containers":[{"name":"manager","args":["--leader-elect","--shared-secret=claude-credentials"]}]}}}}' ;;
   *" get pods -l "*) ;;
   " get deployments -o json ") cat "$C/deployments.json" 2>/dev/null || echo '{"items":[]}' ;;
   " rollout restart deployment/"*) if [ -e "$C/norestart" ]; then echo "Error from server (Forbidden)" >&2; exit 1; fi ;;
@@ -98,7 +101,8 @@ jq -n '{items: ([("agents", "crews", "gitproviders", "problems", "projects", "ta
 # obj KIND NAME [EXTRA]: an object as the API server returns it, with what the
 # server sets and an ownerReference.
 obj() {
-  jq -nc --arg kind "$1" --arg name "$2" --argjson extra "${3:-{\}}" '{apiVersion: "factory.thopus.io/v1beta1",
+  local none='{}'
+  jq -nc --arg kind "$1" --arg name "$2" --argjson extra "${3:-$none}" '{apiVersion: "factory.thopus.io/v1beta1",
     kind: $kind, metadata: {name: $name, namespace: "webshop", uid: ("uid-" + $name), resourceVersion: "42",
       generation: 3, creationTimestamp: "2026-12-01T00:00:00Z", managedFields: [{manager: "thopus"}],
       ownerReferences: [{apiVersion: "factory.thopus.io/v1beta1", kind: "Problem", name: "shop", uid: "uid-shop"}],
@@ -228,6 +232,23 @@ check "it names a Secret the objects name that the cluster lacks" \
   "$(grep -c 'webshop/claude-credentials (Agent/claude spec.env.0.valueFrom.secretKeyRef.name)' "$T/out")" 1
 check "and not one it has" "$(grep -c 'webshop/gitea-credentials (' "$T/out")" 0
 check "it never asks for a Secret with its data" "$(grep -c 'get secret.* -o' "$T/log")" 0
+
+# #685: two Agents of a project on the shared token, which only the operator's
+# namespace has, and one of a project with a credential of its own.
+S=$T/shared
+cp -r "$B" "$S"
+printf '%s\tAgent/%s spec.credentialsSecretRef.name\n' webshop/claude-credentials claude \
+  webshop/claude-credentials reviewer own/claude-credentials claude >"$S/secrets-named.tsv"
+jq '.items += [{apiVersion: "v1", kind: "Namespace", metadata: {name: "own", labels: {}}}]' "$B/namespaces.json" >"$S/namespaces.json"
+echo thopus-system/claude-credentials >"$C/secrets"
+run "$RESTORE" --from "$S"
+check "#685: a project on the shared token lacks no Secret, one with its own does" \
+  "$?/$(grep '^  .*claude-credentials (' "$T/out")" "0/  own/claude-credentials (Agent/claude spec.credentialsSecretRef.name)"
+: >"$C/secrets"
+run "$RESTORE" --from "$S"
+check "#685: without the shared token it asks for it once, in the operator's namespace" \
+  "$(grep -c '^  thopus-system/claude-credentials (the Agents, through the model proxy)$' "$T/out")/$(grep -c 'webshop/claude-credentials' "$T/out")" 1/0
+printf 'webshop/gitea-credentials\n' >"$C/secrets"
 
 echo webshop >"$C/namespaces"
 run "$RESTORE" --from "$B"
@@ -391,5 +412,8 @@ ranks=$(bash -c '. "$1"; printf "%s" "$KIND_RANKS"' _ "$ROOT/deploy/dedicated/li
 kinds=$(sed -n 's/^ *kind: //p' "$ROOT/PROJECT" | sort -u)
 check "every kind in PROJECT has a place in the restore's order" \
   "$(for kind in $kinds; do jq -e --arg k "$kind" 'has($k)' <<<"$ranks" >/dev/null || echo "$kind"; done | tr '\n' ' ')" ""
+
+check "#685: they run under bash 3.2: no associative array, mapfile or case conversion" \
+  "$(cat "$BACKUP" "$RESTORE" "$ROOT/deploy/dedicated/lib.sh" | grep -c 'declare -A\|mapfile\|readarray\|\${[a-zA-Z_]*,,}\|\${[a-zA-Z_]*^^}')" 0
 
 exit $fail

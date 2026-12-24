@@ -45,10 +45,10 @@ manager:
   ##     qwen3-coder: {input: 0, output: 0}
   modelPrices: {}
 
-  ## Arguments (go run ./cmd --help lists them), after the ones the chart's
-  ## values decide, so a flag given here wins. How many agents work at once
-  ## and where is agentSandboxes', below (#123); the Go build caches are
-  ## goCache's (#120).
+  ## Arguments (go run ./cmd --help lists them). A flag here wins over those of
+  ## agentSandboxes, metrics and webhook; for any other that the chart sets,
+  ## use its value. A list of your own replaces this one: keep --leader-elect
+  ## in it.
   ##
   args:
     - --leader-elect
@@ -178,7 +178,8 @@ serviceAccount:
 crd:
   # Install CRDs with the chart
   enabled: true
-  # Keep CRDs when uninstalling
+  # Keep CRDs when uninstalling. While the operator is gone, a kind that
+  # converts by its webhook can't be read (webhook, below); none does today.
   keep: true
 
 ## Controller metrics endpoint.
@@ -344,21 +345,6 @@ goProxy: https://proxy.golang.org
 ##
 checkpointStorageClass: ""
 
-## The Go build caches (#120, docs/architecture.md, "Go build caches"). Empty
-## storageClass, the default: no persistent caches. Agent sandboxes and the
-## projects' CI pods build on their image's warm cache (the Kubernetes
-## libraries) and compile a project's own packages again every time; the
-## shared go runner keeps its cache in an emptyDir for as long as its pod
-## lives. That works on any cluster, Pod Security enforced or not.
-## A storageClass gives each project two claims of size in it, made and owned
-## by the operator (--go-cache-storage-class), one its sandboxes share and one
-## its go CI pods share, deleted with the Project; and the shared go runner a
-## claim of its own. ReadWriteMany (an NFS, CephFS, EFS or Filestore class)
-## lets every node use the same cache, so a round compiles only what changed
-## wherever it lands; ReadWriteOnce does on a cluster of one node only, where
-## a claim of the node's local-path class does. A class that retains its
-## volumes keeps a deleted project's caches: use one that deletes them.
-##
 ## Agent sandboxes (#123): how many work at once and on which nodes.
 ## - perNode: the agent slots each node gives, so the install's capacity
 ##   follows the cluster: a node added adds slots, a node lost, cordoned or not
@@ -393,6 +379,22 @@ agentSandboxes:
     affinity: {}
     runtimeClassName: ""
 
+## The Go build caches (#120, docs/architecture.md, "Go build caches"). Empty
+## storageClass, the default: no persistent caches. Agent sandboxes and the
+## projects' CI pods build on their image's warm cache (the Kubernetes
+## libraries) and compile a project's own packages again every time; the
+## shared go runner keeps its cache in an emptyDir for as long as its pod
+## lives. That works on any cluster, Pod Security enforced or not.
+## A storageClass gives each project two claims of size in it, made and owned by
+## the operator (--go-cache-storage-class), c4-go-cache-sandbox that its
+## sandboxes share and c4-go-cache-ci that its go CI pods share, deleted with
+## the Project; and the shared go runner claim gitea-runner-go-go-cache.
+## ReadWriteMany (an NFS, CephFS, EFS or Filestore class) lets every node use
+## the same cache, so a round compiles only what changed wherever it lands;
+## ReadWriteOnce does on a cluster of one node only, where a claim of the node's
+## local-path class does. A class that retains its volumes keeps a deleted
+## project's caches: use one that deletes them.
+##
 goCache:
   storageClass: ""
   size: 10Gi
@@ -437,8 +439,9 @@ networkPolicy:
   enabled: false
 
 
-## The read-only UI (ui/): it reads factory.thopus.io resources in every
-## namespace and changes none of them. Open it with
+## The UI (ui/): it reads factory.thopus.io resources in every namespace.
+## Without ui.actions it writes only Problems: it creates one, adds a prompt
+## and pauses it. Open it with
 ##   kubectl -n <namespace> port-forward svc/<release>-ui 8080
 ##
 ui:
@@ -511,8 +514,8 @@ ui:
   actions:
     enabled: false
 
-  ## Sign-in for the actions behind an Ingress (docs/getting-started/operations.md, UI
-  ## actions behind an Ingress). With oidc set and actions enabled, a person
+  ## Sign-in for the actions behind an Ingress (docs/operate/access.md, "Let
+  ## people act in the UI"). With oidc set and actions enabled, a person
   ## signs in at the issuer (authorization code with PKCE) and every write is
   ## made as them: the UI impersonates usernamePrefix + the usernameClaim (an
   ## email only when the issuer verified it) and groupsPrefix + each of the
@@ -544,8 +547,8 @@ ui:
   #     actionGroups: [factory-actors]
   #     credentialGroups: [factory-admins]
 
-  ## The model keys a person sets from the UI, write-only (docs/getting-started/operations.md,
-  ## Model keys from the UI): Secrets in the release namespace, such as
+  ## The model keys a person sets from the UI, write-only (docs/operate/access.md,
+  ## "Set model keys from the UI"): Secrets in the release namespace, such as
   ## agents.credentialsSecret. Only with ui.auth.oidc and actions enabled: the
   ## Agents & models area gets a Model keys tab that shows each key as set or
   ## not and when, and takes a new value, which it writes as the person signed
@@ -687,18 +690,20 @@ ciImages:
 ## from the release namespace into every project namespace and names it in the
 ## agents' sandbox pods, so you make it once, in the release namespace (and in
 ## Gitea's for its pods). The published images on GHCR need none; one for a
-## registry of your own: dist/chart/README.md, "Images from a registry of your
-## own".
+## registry of your own: docs/getting-started/dedicated.md, "Use your own
+## registry".
 ##
 global:
   imagePullSecrets: []
   #  - name: ghcr
 
-## The namespace of each of gitea.projects, labeled to receive the Secrets the
-## operator shares (agents.credentialsSecret and global.imagePullSecrets) and
-## kept on uninstall. One that exists and the release didn't make (by hand, as
-## on v0.5.0) is left as it is, and the seed only labels it. Off: you make
-## each namespace before the install; the seed still labels it.
+## The namespace of each of gitea.projects, labeled to share what the operator
+## shares: the pull Secrets of global.imagePullSecrets, which it copies there,
+## and the token of agents.credentialsSecret, which its agents use through the
+## model proxy and which is never copied. Kept on uninstall. One that exists and
+## the release didn't make (by hand, as on v0.5.0) is left as it is, and the
+## seed only labels it. Off: you make each namespace before the install; the
+## seed still labels it.
 ##
 projectNamespaces:
   create: true
@@ -728,9 +733,10 @@ gitea:
   ## to HTTPS on 443 at public addresses only.
   ## Something must serve it: gitea.ingress below, gitea.service's type, or
   ## your own proxy. Nodes pull a Unit's image by this host only when a
-  ## DeployTarget's argoCD.imageRegistry names it (docs/getting-started/operations.md,
-  ## "Gitea outside the cluster"). Empty, the default: Gitea has only its
-  ## in-cluster URL, http://gitea.<namespace>.svc.cluster.local:3000.
+  ## DeployTarget's argoCD.imageRegistry names it (docs/operate/gitea.md,
+  ## "Deploy to this cluster from Gitea's registry"). Empty, the default:
+  ## Gitea has only its in-cluster URL,
+  ## http://gitea.<namespace>.svc.cluster.local:3000.
   ##
   externalURL: ""
   ## Gitea's Service, gitea, on port 3000. ClusterIP is the default; NodePort
@@ -774,13 +780,13 @@ gitea:
   ## the password: kubectl -n gitea delete secret gitea-admin, then kubectl -n
   ## gitea rollout restart deployment/gitea. To rotate the token: reset it in
   ## Gitea, delete the Secret, helm upgrade, then restart the runner
-  ## Deployments (README.md).
+  ## Deployments (docs/operate/gitea.md, "The runners' token").
   ##
   admin:
     username: c4admin
     email: c4admin@factory.thopus.io
     # existingSecret: ""
-  ## Single sign-on (docs/getting-started/operations.md, "Single sign-on"):
+  ## Single sign-on (docs/operate/access.md, "Sign in to Gitea with the same account"):
   ## with oidc set, people sign in to Gitea at your OpenID Connect issuer,
   ## the same one ui.auth.oidc names, as a client of its own. Gitea's pod
   ## adds the sign-in on every start with Gitea's CLI (files/gitea-oidc.sh),
@@ -899,7 +905,14 @@ gitea:
 ## fresh install (#1698). The `check` workflows of the Standards run on `go`
 ## and `base`, gitea-release's release job on `go-release`, a pool label
 ## only (enabled: false: no shared runner); `image` builds release images,
-## which have no pool yet.
+## which have no pool yet. Going by the code, a pool of `image` can't build one
+## either: its pods get neither the Unconfined profiles that buildkit, below,
+## asks for, nor its work directory on disk.
+##
+## Each label takes: replicas, the shared runner's pods (1 when left out), one
+## job at a time each; workSize, a job's checkout and build, and tmpSize, its
+## /tmp, both in memory and counted against the memory limit unless buildkit is
+## set; pool.size, how many runner pods each project keeps (0: no pool).
 runners:
   ## The minimal toolchain (Node, bash, git, make).
   base:
@@ -1328,14 +1341,14 @@ catalog:
 externalAgents:
   recheck: 30s
 
-## For each of gitea.projects, the four Agents a Problem's plan and its Crews use
-## by default: Claude Code on the release's Go and Node toolchain image, reading
-## Secret claude-credentials (key CLAUDE_CODE_OAUTH_TOKEN, from
-## `claude setup-token`), which you create once in the release namespace: the
-## operator copies it into every project namespace and keeps the copies in step.
-## A project with its own token makes the Secret in its namespace instead.
-## Never a Fable model: the chart refuses one. Off: make your own Agents, and
-## the operator shares no token.
+## For each of gitea.projects, the four Agents a Problem's plan and its Crews
+## use by default: Claude Code on the release's Go and Node toolchain image,
+## reading Secret claude-credentials (key CLAUDE_CODE_OAUTH_TOKEN, from
+## `claude setup-token`), which you create once in the release namespace: only
+## the model proxy reads it there, and it is never copied into a project. For a project
+## with a credential of its own, see docs/guides/models.md, "Give one project
+## its own credential". Never a Fable model: the chart refuses one. Off: make
+## your own Agents, and the operator shares no token.
 ##
 agents:
   enabled: true
@@ -1347,7 +1360,8 @@ agents:
   ## The model proxy (docs/plans/done/model-proxy.md): a Deployment of the operator
   ## image running /model-proxy in the release namespace, Service c4-model-proxy
   ## on 8080, the one place the Secret above is used. It mounts the Secret as a
-  ## volume and admits only agent sandboxes. Two replicas and a
+  ## volume, starts without it and answers 503 until it is there, and admits
+  ## only agent sandboxes. Two replicas and a
   ## PodDisruptionBudget keep one serving through a rollout; a stopping replica
   ## fails its readiness probe for drainSeconds before it closes.
   modelProxy:
@@ -1379,6 +1393,8 @@ agents:
     resources:
       requests: {cpu: 10m, memory: 32Mi}
       limits: {cpu: 500m, memory: 128Mi}
+  ## The four Agents. maxRounds is how many rounds a Task gets to implement
+  ## before it fails; timeoutMinutes ends one run of the agent.
   planner:
     description: "Plans a Problem: the model and the first issues, from its idea and prompts."
     model: claude-opus-5-5
@@ -1415,6 +1431,7 @@ agents:
   ## Agent stand-in: no model and no token. It plans a Problem from the catalog,
   ## makes a scripted change and approves it, so a Problem or a Crew naming it
   ## shows the whole loop for free (config/samples/problem/stand-in.yaml).
+  ## Off with agents.enabled false too.
   standIn:
     enabled: true
     description: "Plans from the catalog, makes a scripted change and approves it: the loop without a model."
@@ -1441,9 +1458,9 @@ agents:
 ## from runnerURL (the operator's --test-environment-runner-url) the same
 ## way, by default the Gitea runner attached to the same release, checked
 ## against the same SHA256SUMS; empty runs no CI job on a remote
-## environment. The machines reach the Git host at its GitProvider's
-## ci.giteaActions.publicURL, which the chart's in-cluster Gitea has none of,
-## so remote CI is off until you give one.
+## environment, and an EC2 Mac never runs one. The machines reach the Git host
+## at its GitProvider's ci.giteaActions.publicURL, which the chart's in-cluster
+## Gitea has none of, so remote CI is off until you give one.
 ##
 testEnvironments:
   toolsImage:
@@ -1467,6 +1484,8 @@ testEnvironments:
     resources:
       requests: {cpu: 500m, memory: 1Gi}
       limits: {cpu: "2", memory: 4Gi}
+    ## How many runs may hold the browser at once (one more waits), and how
+    ## long one may keep it.
     limits:
       maxLeases: 2
       maxLeaseMinutes: 180
@@ -1479,7 +1498,7 @@ testEnvironments:
 ## posts in each Chat's rooms and runs its people's commands as them, by
 ## impersonation. A project then makes a Chat naming the bot's token Secret
 ## (config/samples/webshop/chat.yaml), and each person adds themselves to
-## its people (README.md, Chat).
+## its people (docs/guides/matrix.md).
 ##
 chat:
   enabled: false

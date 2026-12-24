@@ -10,7 +10,7 @@ crossing an API break [Not tested](../reference/status.md). Try it on a copy fir
 
 ## Know your two versions
 
-You need `kubectl`, `helm`, `jq`, `curl`, a clone, and bash 4 for `backup.sh`. Use one terminal
+You need `kubectl`, `helm`, `jq`, `curl` and a clone. Use one terminal
 for the whole page.
 
 ```bash

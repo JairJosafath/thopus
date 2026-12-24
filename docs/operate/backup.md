@@ -8,7 +8,7 @@ brings them back on a **new** cluster with the same release, never onto an insta
 ## Back up
 
 Feature status: [Tested in parts](../reference/status.md). You need a clone at your release's
-tag, `kubectl`, `jq` and bash 4.
+tag, `kubectl` and `jq`.
 
 > [!WARNING]
 > Treat the folder as a secret: Gitea's dump holds its accounts, tokens and secret key.
@@ -105,8 +105,7 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
 
 ### See that it worked
 
-It names missing Secrets and ends with `Restored.` Make them, except a project's
-`claude-credentials`. Then look:
+It names missing Secrets and ends with `Restored.` Make them. Then look:
 
 ```bash
 kubectl get units,tasks -A

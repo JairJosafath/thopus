@@ -3,6 +3,8 @@
 
 # Binaries and tools downloaded by the Makefile
 bin/
+# go build ./cmd/thopus, run in the root
+/thopus
 dist/*
 !dist/chart/
 *.exe

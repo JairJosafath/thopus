@@ -43,8 +43,7 @@ decision with its reasons where the work is:
 - **Review:** of pull requests, its own excepted. Each defect found in
   merged work becomes an issue.
 - **Releases:** the version bump, the tag and the notes, as
-  [ROADMAP.md](ROADMAP.md) and
-  [docs/dev/testenv.md](docs/dev/testenv.md#checking-a-release) say.
+  [docs/dev/releases.md](docs/dev/releases.md) says.
 
 An Agent of the factory's Crew decides only how to do its one Task.
 

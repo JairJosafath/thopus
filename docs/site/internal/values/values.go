@@ -141,7 +141,7 @@ func Read(src []byte) ([]*Value, error) {
 }
 
 // giveBack gives goCache the first paragraph above agentSandboxes, which the
-// file has in one comment and which speaks of goCache alone.
+// file had in one comment up to v0.33.2 and which speaks of goCache alone.
 func giveBack(all []*Value) {
 	for _, sandboxes := range all {
 		first, rest, more := strings.Cut(sandboxes.Comment, "\n\n")

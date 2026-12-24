@@ -284,6 +284,13 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         echo "$f: doesn't run for a change to config/crd/bases/**, which a test of the UI reads (#127)" >&2
         fail=1
       fi
+      # #685: ui/src/demo/operatorReasons.test.ts reads the operator's Go code.
+      for dir in api/v1beta1 internal/controller internal/engine internal/model; do
+        if ! grep -qxF "path $dir/**" <<<"$pr"; then
+          echo "$f: doesn't run for a change to $dir/**, where a test of the UI looks for the operator's reasons (#685)" >&2
+          fail=1
+        fi
+      done
       ;;
     test.yml)
       if ! grep -qx 'branches \[main\]' <<<"$(trigger "$f" push)"; then

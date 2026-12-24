@@ -31,11 +31,11 @@ Set one before the command, as in `THOPUS_UI_PORT=8090 bash quickstart.sh`.
 | `THOPUS_REGISTRY` | where the chart and images are | `ghcr.io/jairjosafath/thopus` |
 | `THOPUS_MODEL_KEY` | the model key, instead of asking for it; set, it means `--key` |  |
 | `THOPUS_WAIT_MINUTES` | how long it waits for the plan and for the merge | 20, and 45 with a model key: a real planner takes 10 to 30 |
-| `GHCR_USER`, `GHCR_TOKEN` | a user and a token for `THOPUS_REGISTRY`'s host, only for a registry of your own that wants a login (the published packages on GHCR need none): they log helm in and become the pull secret, as the chart's README says |  |
+| `GHCR_USER`, `GHCR_TOKEN` | a user and a token for `THOPUS_REGISTRY`'s host, only for a registry of your own that wants a login (the published packages on GHCR need none): they log helm in and become the pull secret (`docs/getting-started/dedicated.md`) |  |
 
 ## What it does
 
-One command from a machine with Docker to a factory that has taken an idea to a merged change, with no model and no token: a Kind cluster of its own, Agent Sandbox, the published chart with Gitea and its runners, and a Problem the stand-in Agent plans, implements and reviews; it ends when the first change is merged, and says how long that took. Given a model key, the same command does it with the chart's real Agents. It follows `docs/getting-started.md`, sections 1 and 2, and `docs/getting-started/quickstart.md`, step for step, after one question the guide doesn't ask: can the release's chart be pulled at all? A release that isn't published, or a registry that wants a login it wasn't given, end it there.
+One command from a machine with Docker to a factory that has taken an idea to a merged change, with no model and no token: a Kind cluster of its own, Agent Sandbox, the published chart with Gitea and its runners, and a Problem the stand-in Agent plans, implements and reviews; it ends when the first change is merged, and says how long that took. Given a model key, the same command does it with the chart's real Agents. It follows `docs/getting-started.md`, sections 1 and 2, and `docs/getting-started/quickstart.md`, step for step, after one question the guide doesn't ask: can the release's chart be pulled at all? A release that isn't published, or a registry that wants a login it wasn't given, end it there. So does a UI port that something else already uses.
 
 The key, a Claude token from `claude setup-token` or an Anthropic API key, goes on stdin into Secret claude-credentials in thopus-system, which only the model proxy reads: the agents' sandboxes never hold it, and it is never in an argument or printed. Asked for without echo, or `THOPUS_MODEL_KEY`.
 

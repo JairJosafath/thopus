@@ -224,6 +224,12 @@ out=$("$CHECK" "$T/r/wf" 2>&1)
 check "UI off the CRDs fails (#127)" "$?" 1
 check "UI off the CRDs says so" "$(grep -c "ui.yml: doesn't run for a change to config/crd/bases" <<<"$out")" 1
 
+# #685: and another the operator's Go code.
+real ui '/internal\/engine/d'
+out=$("$CHECK" "$T/r/wf" 2>&1)
+check "UI off the operator's code fails (#685)" "$?" 1
+check "UI off the operator's code says so" "$(grep -c "ui.yml: doesn't run for a change to internal/engine" <<<"$out")" 1
+
 real test '/^  pull_request:/,/^  workflow_dispatch:/{/^  workflow_dispatch:/!d;}'
 out=$("$CHECK" "$T/r/wf" 2>&1)
 check "Tests off pull requests fails" "$?" 1

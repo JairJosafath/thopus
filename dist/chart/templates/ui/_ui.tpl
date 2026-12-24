@@ -1,5 +1,5 @@
 {{/*
-The read-only UI. Hand-written: the helm plugin generates only from
+The UI. Hand-written: the helm plugin generates only from
 dist/install.yaml, which holds config/default, not config/ui.
 */}}
 {{- define "thopus.uiName" -}}

@@ -25,7 +25,7 @@ Feature status: [Tested against fakes](../reference/status.md).
   controller and a network StorageClass.
 - Two host names with DNS records and certificates, and two clients at your OpenID Connect
   provider.
-- `kubectl`, `helm`, `curl`, `git`; `jq` and bash 4 for backups.
+- `kubectl`, `helm`, `curl`, `git`; `jq` for backups.
 
 ## The install
 
@@ -245,7 +245,7 @@ same field on an Agent, which replaces the chart's.
 
 ### Check the signatures
 
-Optional. With `cosign`, `jq`, `curl` and bash 4, in a clone at the release's tag:
+Optional. With `cosign`, `jq` and `curl`, in a clone at the release's tag:
 
 ```bash
 hack/verify-signatures.sh "v${VERSION:?set it first}"
