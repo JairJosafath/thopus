@@ -11,7 +11,6 @@ New here? Run the [quickstart](getting-started/quickstart.md) to watch one chang
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, without an account or a model key.
-- [Set up with an AI agent](getting-started/ai-agent.md): Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 
@@ -21,11 +20,8 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 
 - [Write a good issue](guides/write-issues.md): What a Crew needs in an issue, with weak and strong examples side by side.
 - [Change a running app](getting-started/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
-- [Let an app fix itself](guides/autopilot.md): Choose what a Problem may decide without you, and what still reaches you.
 - [Bring your own repository](adopt.md): Put a Crew on a repository you already have, with its own CI.
-- [Your first month on your own code](guides/recipe-first-month.md): Put agents on a repository you have, and loosen what waits for you step by step.
 - [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
-- [Example: the webshop](getting-started/webshop.md): Four Units that use each other, read through file by file.
 
 ## How it works
 
@@ -46,17 +42,15 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 [Configuration](concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other pages take one subject each.
 
 - [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
-- [Approvals](getting-started/approvals.md): Hold changes for a person by path, label or size, and let the rest merge.
-- [Models](guides/models.md): Change the model of a role, use Codex, or connect a model you host.
-- [Choose agents](getting-started/agents.md): The Agents that come with the chart, and which harness, provider and machine each can use.
-- [Cost](operate/cost.md): What drives the bill, how to cap it, and how to report what was spent.
-- [Choose when CI runs](getting-started/checks.md): Run the full check on every change, or a light one until a release.
-- [Your coding rules](guides/better-results.md): From what you see an agent do wrong to the one setting to change.
-- [Schedules](getting-started/schedules.md): File an issue on a timer, such as dependency updates every Monday.
-- [Test environments](guides/test-environments.md): Lease agents and CI a browser, a GPU, a Mac or a real phone.
-- [Measure your crew](guides/benchmarks.md): Run the same work on two Agents, and score finished work by your criteria.
-- [Your own Claude Code](external-agents.md): Take a Task on your laptop with your own agent, and hand it back for review.
-- [Write a template](template-authoring.md): Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
+- [Approvals](getting-started/approvals.md): Choose which changes, specs and apps wait for you, by example.
+- [Models](guides/models.md): Change the model of a role or of some issues, host your own, and add a verifier.
+- [Cost](operate/cost.md): Limit what an attempt may cost, get an alert, and see what you spent.
+- [Your coding rules](guides/better-results.md): Tell agents how you want the code written, and give them your terms and MCP servers.
+- [Schedules](getting-started/schedules.md): File an issue on a timer, and choose when releases go out.
+- [Test environments](guides/test-environments.md): Lend agents a browser, a database, a GPU, a Mac or a real phone.
+- [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
+- [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
+- [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
 
 ## Connect and ship
 

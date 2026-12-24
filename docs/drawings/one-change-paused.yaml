@@ -1,0 +1,40 @@
+alt: >-
+  What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you
+  resume, an agent takes the issue, and the saved run goes on.
+draw:
+  - row:
+      - column:
+          - {box: Next issue, id: next, role: git, icon: gitea}
+          - {box: Running agent, id: run, role: agent, icon: claude-code}
+        gap: 40
+      - group: Paused
+        id: paused
+        role: you
+        icon: person
+        column:
+          - {box: Waiting issue, id: waits, role: git, icon: time}
+          - {box: Saved work, id: saved, role: agent, icon: document}
+        gap: 40
+      - column:
+          - {box: New agent, id: takes, role: agent, icon: claude-code}
+          - {box: Same run, id: on, role: agent, icon: claude-code}
+        gap: 40
+    gap: 100
+links:
+  - "next -> waits: pause"
+  - "run -> saved: pause"
+  - "waits -> takes: resume"
+  - "saved -> on: resume"
+phone:
+  draw:
+    - row: [{box: Next issue, id: next, role: git, icon: gitea}, {box: Agent, id: run, role: agent, icon: claude-code}]
+      gap: 24
+    - row: [{box: Paused, id: waits, role: you, icon: person, text: The issue waits.}, {box: Paused, id: saved, role: you, icon: person, text: The work is saved.}]
+      gap: 24
+    - row: [{box: Agent, id: takes, role: agent, icon: claude-code}, {box: Same run, id: on, role: agent, icon: claude-code}]
+      gap: 24
+  links:
+    - next -> waits
+    - run -> saved
+    - "waits -> takes: resume"
+    - "saved -> on: resume"
