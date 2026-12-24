@@ -217,7 +217,10 @@ func RaisedByReviewer(need ApprovalNeed, risk string) (raisedNeed ApprovalNeed, 
 }
 
 // ApprovalRulesKey names a list of rules by what they say, so a Task can
-// tell that its Crew's rules changed since it asked them; "" for none.
+// tell that its Crew's rules changed since it asked them; "" for none. A
+// Crew's record of its Problem's rules holds it too (CrewDefaultsRecord): the
+// key of rules people have must stay what it is, or their Crews stop following
+// their Problem, so a new field may only count where it is set.
 func ApprovalRulesKey(rules []ApprovalRule) string {
 	if len(rules) == 0 {
 		return ""

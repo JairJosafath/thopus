@@ -63,7 +63,8 @@ The crew takes the next ready issue with these agents. The triager, the spec wri
 the verifier are *tested against fakes*: [Feature status](../reference/status.md).
 
 **What overrules it:** on a crew that the planner made, the app writes `parallel` and
-`releaseCadence` back. [Set those two on the app](configure-it.md#main-settings).
+`releaseCadence` back. [Set those two on the app](configure-it.md#main-settings). The rules and the
+limit in this file overrule the app's `crewDefaults`.
 
 ## What stops a crew
 

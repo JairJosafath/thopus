@@ -55,8 +55,10 @@ func (r *ProblemReconciler) applyParallel(ctx context.Context, problem *factoryv
 // syncParallel sets the parallel and the release cadence of every Crew the
 // Problem made, earlier rounds' included, whatever its round is doing (decision
 // 1; docs/plans/done/release-cadence.md, C2): a change to the Problem reaches them
-// without waiting for a round, and a hand edit of one is set back. A Crew the
-// Problem didn't make is never touched.
+// without waiting for a round, and a hand edit of one is set back. In the same
+// write it sets the approval rules and the task budget of those that follow
+// the Problem's (setCrewDefaults), whose hand edits stay. A Crew the Problem
+// didn't make is never touched.
 func (r *ProblemReconciler) syncParallel(ctx context.Context, problem *factoryv1beta1.Problem) error {
 	var crews factoryv1beta1.CrewList
 	if err := r.List(ctx, &crews, client.InNamespace(problem.Namespace),
@@ -66,14 +68,23 @@ func (r *ProblemReconciler) syncParallel(ctx context.Context, problem *factoryv1
 	parallel, cadence := problemParallel(problem), problemCadence(problem)
 	for i := range crews.Items {
 		crew := &crews.Items[i]
-		if crew.Spec.Parallel == parallel && equality.Semantic.DeepEqual(crew.Spec.ReleaseCadence, cadence) {
+		orig := crew.DeepCopy()
+		step, defaulted := setCrewDefaults(crew, problem)
+		if !defaulted && crew.Spec.Parallel == parallel &&
+			equality.Semantic.DeepEqual(crew.Spec.ReleaseCadence, cadence) {
 			continue
 		}
-		orig := crew.DeepCopy()
 		crew.Spec.Parallel, crew.Spec.ReleaseCadence = parallel, cadence.DeepCopy()
-		if err := r.Patch(ctx, crew, client.MergeFrom(orig)); err != nil {
-			return fmt.Errorf("setting the parallel and release cadence of Crew %s: %w", crew.Name, err)
+		write := client.MergeFrom(orig)
+		if defaulted {
+			// Rules a person sets on the Crew right now must not be written
+			// over from an older read: the next reconcile judges them.
+			write = client.MergeFromWithOptions(orig, client.MergeFromWithOptimisticLock{})
 		}
+		if err := r.Patch(ctx, crew, write); err != nil {
+			return fmt.Errorf("setting the parallel, release cadence and defaults of Crew %s: %w", crew.Name, err)
+		}
+		logCrewDefaults(ctx, crew, step)
 		if orig.Spec.Parallel != parallel {
 			logf.FromContext(ctx).Info("Set the Crew's parallel from the Problem", "crew", crew.Name,
 				"from", orig.Spec.Parallel, "parallel", parallel)

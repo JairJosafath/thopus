@@ -1,0 +1,48 @@
+$ go test ./internal/model -run "TestNextCrewDefaults|TestCrewDefaultsRecord|KeyIsStable|AcrossUnits" -v
+--- PASS: TestApprovalRulesKeyIsStable (0.00s)
+--- PASS: TestApprovalPathsAcrossUnits (0.00s)
+--- PASS: TestCrewDefaultsRecord (0.00s)
+--- PASS: TestNextCrewDefaults (0.00s)
+    --- PASS: TestNextCrewDefaults/nothing_set_anywhere_changes_nothing (0.00s)
+    --- PASS: TestNextCrewDefaults/a_change_of_the_Problem_reaches_a_Crew_that_follows (0.00s)
+    --- PASS: TestNextCrewDefaults/a_Crew_that_has_them_is_left_as_it_is (0.00s)
+    --- PASS: TestNextCrewDefaults/a_new_Crew_gets_both (0.00s)
+    --- PASS: TestNextCrewDefaults/defaults_taken_off_the_Problem_go_from_a_Crew_that_follows (0.00s)
+    --- PASS: TestNextCrewDefaults/a_Problem_without_defaults_leaves_a_Crew's_own_values (0.00s)
+    --- PASS: TestNextCrewDefaults/cleared_by_hand,_the_Crew_gets_the_Problem's_again:_no_rules_is_never_weaker_than_the_app's (0.00s)
+    --- PASS: TestNextCrewDefaults/values_set_by_hand_stay,_and_are_not_recorded (0.00s)
+    --- PASS: TestNextCrewDefaults/each_field_is_judged_by_itself (0.00s)
+    --- PASS: TestNextCrewDefaults/values_set_by_hand_stay_when_the_Problem_has_the_same (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.016s
+
+$ go test ./internal/controller -run TestControllers -v -ginkgo.focus "Problem crew defaults" -ginkgo.v
+Problem crew defaults makes a Crew with the Problem's rules and budget
+• [1.640 seconds]
+Problem crew defaults leaves the Crews of a Problem without defaults as they were
+• [0.480 seconds]
+Problem crew defaults reaches the Crews that follow it, and keeps what a person set on one
+  STEP: giving a Crew made earlier, with none of its own, the Problem's
+  STEP: keeping a budget set by hand while the rules go on following
+  STEP: keeping rules set by hand, even looser ones
+  STEP: giving a Crew cleared by hand the Problem's again
+  STEP: taking them off once the Problem has none
+• [1.301 seconds]
+Problem crew defaults never touches a Crew it didn't make
+• [0.455 seconds]
+Problem crew defaults refuses a path from the root
+• [0.101 seconds]
+Problem crew defaults refuses an empty path
+• [0.100 seconds]
+Problem crew defaults refuses a rule that asks nothing
+• [0.100 seconds]
+Problem crew defaults refuses a word it doesn't know
+• [0.100 seconds]
+Problem crew defaults refuses a size below one line
+• [0.101 seconds]
+Problem crew defaults refuses 17 rules
+• [0.099 seconds]
+Problem crew defaults refuses a budget below one dollar
+• [0.100 seconds]
+Ran 11 of 980 Specs in 11.942 seconds
+--- PASS: TestControllers (11.96s)
+ok  	github.com/JairJosafath/thopus/internal/controller	11.998s
