@@ -189,7 +189,7 @@ for is kept here so the steps' plans start from it.
   *Verify Release* runs the script for each release it checks, the time to
   a merged change is measured on a hosted runner and stated in README, and
   `--key` swaps the stand-in for a real agent. Open: the run on
-  macOS and WSL with 8 GiB free, a person's check, #365; the Quickstart
+  macOS and on Docker Desktop, as in WSL, with 8 GiB free, a person's check, #365; the Quickstart
   workflow is the Linux run.
 
 ### The rename

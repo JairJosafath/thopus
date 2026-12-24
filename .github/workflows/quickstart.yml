@@ -20,8 +20,8 @@ name: Quickstart
 # reads the script differs. Then --down from a pipe, after which no cluster, no
 # port-forward and no file outside THOPUS_HOME may be left: the script gets an
 # empty home and an empty temporary folder of its own to show it. Its output
-# and a picture of the UI are in the run's artifact. macOS and WSL stay a
-# person's: no hosted runner has Docker on either.
+# and a picture of the UI are in the run's artifact. macOS and Docker Desktop,
+# as on WSL, stay a person's.
 on:
   pull_request:
     branches: [main]
