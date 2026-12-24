@@ -29,11 +29,11 @@ spec:
   base: "0000000000000000000000000000000000000000"
   goals:
     - goal: Add GET /orders/{id}/receipt, with a test for an order that doesn't exist.
-    - issue: 12        # or an issue of the repository
+    - issue: 12        # an issue that exists in the repository; else leave this line out
   variants:
     - name: usual
       implementerRef: {name: implementer}
-      reviewerRef: {name: reviewer}
+      reviewerRef: {name: reviewer}     # without it, the implementer reviews itself
     - name: strong
       implementerRef: {name: implementer-strong}
       reviewerRef: {name: reviewer}
@@ -45,8 +45,8 @@ spec:
 kubectl apply -f benchmark.yaml
 ```
 
-These are twelve attempts: two agents, two goals, three times. Each opens a pull request, which is closed
-afterwards.
+With two goals these are twelve attempts: two agents, two goals, three times. Each opens a pull
+request, which is closed afterwards.
 
 Past `budgetUSD`, no attempt starts. A Benchmark can't be changed: make a new one.
 
@@ -112,7 +112,7 @@ time.
 | Reason | What to do |
 | --- | --- |
 | `OverBudget` | The numbers are of what finished. Make a new Benchmark with more |
-| `UnitNotFound`, `IssueUnreadable` | Check `unitRef`, or the issue's number |
+| `UnitNotFound`, `IssueUnreadable` | Make a new Benchmark with the right `unitRef` or issue number |
 | `JudgeNotFound` | Check `judgeRef` |
 
 ## Next steps

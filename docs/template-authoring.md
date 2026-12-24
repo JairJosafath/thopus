@@ -17,7 +17,7 @@ catalog](templates.md) lacks your stack or your rules.
 ## What you need
 
 - A Git repository that thopus can fetch: a public one, or one on the project's own Git host.
-- Go, and a clone of thopus, to try the template.
+- Go, and a clone of thopus at the tag of the release you run, to try the template.
 
 ## 1. Write the files
 
@@ -89,8 +89,8 @@ sh -n main.sh
 sh tests/main_test.sh
 ```
 
-Planned apps often share a repository, so try `-path greeter` too. Most files then land in that folder, and the
-Standard's CI files at the root.
+Planned apps often share a repository, so run it again with `-path greeter` and a new folder, `-out /tmp/shared`.
+Most files then land in `greeter/`, and the Standard's CI files at the root.
 
 ## 3. Install it
 
@@ -126,7 +126,7 @@ spec:
   displayName: Shell rules
   supportedTypes: [cli]
   supportedFrameworks: [shell-cli]
-  protectedPaths: [Makefile, AGENTS.md]   # agents can't change these
+  protectedPaths: [Makefile, AGENTS.md]   # Makefile: only in a change of its own; AGENTS.md: never by an agent
   template:
     url: https://git.example.com/you/house-templates
     ref: v0.1.0

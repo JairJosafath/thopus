@@ -77,7 +77,7 @@ It moves no part that exists.
 | `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait, or raise `limits.budgetUSDPerDay`. Refused: repair its Secret |
 | `Running`, pod `Pending` | No node has room, or no checkpoint volume: `kubectl -n webshop describe pod NAME` |
-| Hours in one phase | `kubectl -n webshop logs POD`, or delete the Task and the crew restarts it |
+| Hours in one phase | `kubectl -n webshop logs POD`, or delete the Task and label its issue `status/ready` again |
 
 ## `kubectl apply` says "is invalid"
 
@@ -175,7 +175,7 @@ goes on. `bash quickstart.sh --status` lists what is done.
 | `no change of Problem stand-in-demo merged` | The same. A Task stuck `Checking` may lack room for CI |
 | `Insufficient cpu` or `memory` | Give Docker 4 CPUs and 8 GiB |
 | `exec format error` | Not `amd64` |
-| Page doesn't open, or another program answers | `THOPUS_UI_PORT=8090 bash quickstart.sh`; see `~/.thopus/ui-forward.log`. A restart of the UI's pod ends it too: run the script again |
+| Page doesn't open, or another program answers | `THOPUS_UI_PORT=8090 bash quickstart.sh`; see `~/.thopus/ui-forward.log`. A restart of the UI's pod ends it too: run `kubectl -n thopus-system port-forward svc/thopus-ui 8080` (the script would also reset settings that you changed with Helm) |
 
 ```bash
 export KUBECONFIG=~/.thopus/kubeconfig

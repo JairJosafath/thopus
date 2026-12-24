@@ -4,6 +4,9 @@ You say what should be different, and thopus plans one more round on top of your
 app: it files issues, or adds a part. An issue that fails comes
 back to you, or to the planner.
 
+This is for an app that thopus planned from your idea. An app you wrote by hand, or a
+repository you brought, takes no prompts: [file an issue](../guides/write-issues.md).
+
 > **Status:** the autopilot is tested against fakes. [What the levels mean](../reference/status.md)
 
 ![What happens to a failed issue, by the app's autopilot. Off: it waits for your prompt. Ask, the default: the planner proposes what to do, and you say yes. On: the planner does what it proposes.](../drawings/failed-issue.svg)
@@ -55,7 +58,8 @@ kubectl patch problem webshop -n webshop --type merge --patch-file autopilot.yam
 
 With `On` the planner does what it proposes. With `Ask` it waits for your yes.
 Each look at a failed issue is a planner run, on Opus by default, at most once an
-hour. `Off` spends nothing by itself. A proposal reads like this (demo data):
+hour. With `On` you also pay for each new attempt, without a
+yes. `Off` spends nothing by itself. A proposal reads like this (demo data):
 
 ```text
 storefront #3

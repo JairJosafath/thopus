@@ -55,6 +55,9 @@ Find what is stuck, and how to fix it.
 
 ## Work in progress and cost
 
+*Work in progress* is a tab of *Agents & models*. An *Idea owner* or *Approver* doesn't
+see it: change *Role*, at the top of the menu, to *Operator*.
+
 ![Work in progress: a board with a column for each step](images/work-board.webp "One card for each task. Demo data.")
 
 ![Cost and performance](images/ui-cost.webp "Merged work by model and size. The numbers are made up.")
@@ -62,13 +65,17 @@ Find what is stuck, and how to fix it.
 ## Turn on more actions
 
 As installed, the UI creates apps, takes requests and pauses. To approve, retry
-or change a crew, turn actions on:
+or change a crew, turn actions on. After the Quickstart, first repeat its [two
+`export` lines](../getting-started/quickstart.md#4-open-the-merged-change):
 
 ```bash
 VERSION=...   # the version you run
 helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system --reuse-values --set ui.actions.enabled=true
 ```
+
+The command restarts the page, so open it again with the `port-forward`
+[above](#open-it). Running `quickstart.sh` again turns these actions off.
 
 > [!WARNING]
 > With a settings file, [put the setting there](../install/upgrade.md#change-a-setting).

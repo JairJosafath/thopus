@@ -18,7 +18,7 @@ GitLab, the description template `task`):
 | Acceptance criteria | The checklist. **The only part a crew requires** |
 | Out of scope | What to leave alone |
 | Notes | Files, libraries, pitfalls |
-| Dependencies | Issues to close first: also set *Blocked by* on the issue, which the crew reads |
+| Dependencies | Issues to close first. Also set them beside the issue, under *Dependencies* on Gitea or *Blocked by* on GitHub: the crew reads only that |
 
 On GitLab only thopus records dependencies: label the second issue
 `status/ready` once the first is closed. Size an issue for one pull request.
@@ -48,7 +48,10 @@ A customer reorders a past order at today's prices.
 
 ## 3. Ask for a spec when the shape is open
 
-For a new file format or protocol, a crew with a `specWriter` writes a design first:
+For a new file format or protocol, let an agent write a design first. A crew needs a
+`specWriter` for that, and the planner's crews have none: [add
+one](../getting-started/approvals.md#review-a-spec-before-the-code), or the label does
+nothing.
 
 | Step | Who |
 | --- | --- |

@@ -21,8 +21,10 @@ Write rules that can be checked, and add them by pull request:
 - Each endpoint has a test for a wrong input.
 ```
 
-In a shared repository each part's folder has its own `AGENTS.md` and `docs/agents/`. With one of thopus's
-Standards, agents can't change these files. You can, and on the built-in Gitea an administrator merges it.
+In a shared repository each part's folder has its own `AGENTS.md` and `docs/agents/`. In a repository that v0.33.2
+or older made, agents read only the ones at the root: write your rules there.
+
+With one of thopus's Standards, agents can't change these files. You can, and on the built-in Gitea an administrator merges it.
 
 ## Share rules between repositories
 
@@ -102,6 +104,8 @@ spec:
     ref: v1.0.0
     path: home-goods-domain
 ```
+
+The folder holds only Markdown files, and one of them is `README.md`. Otherwise the new part fails.
 
 Name it in an app's `domainRefs: [home-goods]`. Each new repository then has it in `docs/agents/domain/`. A repository that
 exists doesn't get it.
