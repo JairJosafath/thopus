@@ -3,3 +3,7 @@
 # beside its name; checked with sha256sum. The drawing kit no longer writes it.
 c65d419d3941f4c3dd17d912b77b66ad5e031037:docs/drawings/thopus-loop.excalidraw:sentry-access-token:1
 d3911d8e7b4c143f96c9207380777a8925699e35:docs/drawings/thopus-loop.excalidraw:sentry-access-token:1
+# A false finding of "private-key" (#361): a key's first and last line around the
+# letters MII, in the test that the manual kit takes keys out of its evidence. The
+# test makes the text at run time since; the commit stays on its branch's history.
+c0f1241784b29c01528803b2ba942b062e6136bb:hack/manual_test.sh:private-key:127
