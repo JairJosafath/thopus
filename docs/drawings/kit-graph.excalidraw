@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"kit-graph","source":"e884fe35f0c016274143fa9ad1c528185fcec44444053bd89a1da51af246c968","kit":"2516ed9e33032dcbdf78b359861d83276139b63473a5a22b9f11efc3fd65f4cf","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":{"icons/eye.svg":"8f7418c3678d04b27a480cf50e1f5d07ca78cb8bdfc2e73c8f58bab02468d865","icons/git-branch.svg":"e75dd49d524923e2ea8f48b7134d19efd6dac27a0b18af7afd1c951706e1d1f0"},"self":"4e99887435d7e4cea75ca84f37b2ea0efb60fd005984da7f3db2a324f53c19ed"},
+{"thopus": {"drawing":"kit-graph","source":"e884fe35f0c016274143fa9ad1c528185fcec44444053bd89a1da51af246c968","kit":"2516ed9e33032dcbdf78b359861d83276139b63473a5a22b9f11efc3fd65f4cf","look":"4f389a6478ce6513298709322304dd48a1a07bb91b4bed48f6d70d5382b7301d","self":"9036b4db8539739d242b45699bcd76e50037310563cb206d28e5a12d477d00ec","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/git-branch.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",

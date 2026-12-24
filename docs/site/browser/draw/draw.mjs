@@ -17,17 +17,18 @@ export const DRAWINGS = path.join(root, 'docs/drawings');
 const PARTS = { wide: '.svg', 'wide-dark': '-dark.svg', phone: '-phone.svg', 'phone-dark': '-phone-dark.svg' };
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
+// One hash of several files of a folder, with their names.
+const shaOf = (dir, names) => sha(names.map((n) => `${n}\0${sha(fs.readFileSync(path.join(dir, n)))}\n`).join(''));
+
 // The files that decide what a source looks like. internal/drawings has the
 // same rule: every .js here but the tests.
 export function kitHash() {
-  const h = createHash('sha256');
-  for (const f of fs.readdirSync(here).filter((n) => n.endsWith('.js') && !n.endsWith('.test.js')).sort()) h.update(`${f}\0${sha(fs.readFileSync(path.join(here, f)))}\n`);
-  return h.digest('hex');
+  return shaOf(here, fs.readdirSync(here).filter((n) => n.endsWith('.js') && !n.endsWith('.test.js')).sort());
 }
 
 // sign writes in the text what it was made of, and a hash of itself.
 function sign(text, stamp) {
-  const blank = text.replace('@STAMP@', JSON.stringify({ ...stamp, self: '' }).slice(1, -1));
+  const blank = text.replace('@STAMP@', JSON.stringify(stamp).slice(1, -1));
   return blank.replace('"self":""', `"self":"${sha(blank)}"`);
 }
 
@@ -89,8 +90,8 @@ export async function open() {
       const { faults, out, alt, words, used } = await page.evaluate(([s, l, i]) => window.kit.draw(s, l, i), [source, logos, icons]);
       if (faults.length) return { faults, out };
       const made = Object.keys(PARTS).filter((k) => out[k]);
-      const stamp = { drawing: name, source: sha(text), kit, files: ['.excalidraw', ...made.map((k) => PARTS[k])] };
-      stamp.art = Object.fromEntries([...new Set(used)].sort().map((f) => [f, sha(fs.readFileSync(path.join(statics, f)))]));
+      const art = [...new Set(used)].sort();
+      const stamp = { drawing: name, source: sha(text), kit, look: shaOf(statics, art), self: '', files: ['.excalidraw', ...made.map((k) => PARTS[k])], art };
       const files = {};
       for (const k of made) files[name + PARTS[k]] = sign(out[k].replace(/<metadata(\/>|>\s*<\/metadata>)/, '<metadata>{@STAMP@}</metadata>'), stamp) + '\n';
       files[`${name}.excalidraw`] = sign(JSON.stringify(out.scene, null, 1).replace(/^\{/, '{"thopus": {@STAMP@},'), stamp) + '\n';

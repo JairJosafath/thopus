@@ -53,7 +53,7 @@ test('a product that is named has its logo, in a box, a pill and a link', async 
   const { faults, files } = await draw(links(['A -> B: with Slack'], { box: 'A', text: 'On GitLab.' }, { pill: 'Gitea', id: 'b' }));
   assert.deepEqual(faults, []);
   const { art } = JSON.parse(files['test.excalidraw']).thopus;
-  assert.deepEqual(Object.keys(art), ['logos/gitea.svg', 'logos/gitlab.svg', 'logos/slack.svg']);
+  assert.deepEqual(art, ['logos/gitea.svg', 'logos/gitlab.svg', 'logos/slack.svg']);
 });
 
 test('an animation stands still for a reader who asks for less motion', async () => {

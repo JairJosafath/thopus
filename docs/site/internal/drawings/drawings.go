@@ -50,17 +50,18 @@ const redraw = "run `go run . draw %s` in docs/site, and commit what it writes"
 
 // stamp is what draw.mjs writes into each file.
 type stamp struct {
-	Drawing string            `json:"drawing"`
-	Source  string            `json:"source"`
-	Kit     string            `json:"kit"`
-	Files   []string          `json:"files"`
-	Art     map[string]string `json:"art"`
-	Self    string            `json:"self"`
+	Drawing string   `json:"drawing"`
+	Source  string   `json:"source"`
+	Kit     string   `json:"kit"`
+	Look    string   `json:"look"` // of the logos and icons in it
+	Self    string   `json:"self"`
+	Files   []string `json:"files"`
+	Art     []string `json:"art"` // the logos and icons
 
 	alt string // the source's, which the kit puts in the picture's title
 }
 
-var stampRE = regexp.MustCompile(`\{"drawing":"[^{}]*"art":\{[^{}]*\},"self":"[0-9a-f]*"\}`)
+var stampRE = regexp.MustCompile(`\{"drawing":"[^{}]*"art":\[[^\]{}]*\]\}`)
 
 var titleRE = regexp.MustCompile(`<title[^>]*>([^<]*)</title>`)
 
@@ -151,10 +152,8 @@ func stale(files fs.FS, s stamp, name, source, now string) string {
 	case s.Kit != now:
 		return "was drawn by an older kit (" + kit + ")"
 	}
-	for file, hash := range s.Art {
-		if data, err := fs.ReadFile(files, statics+"/"+file); err != nil || sum(data) != hash {
-			return "has an older " + file
-		}
+	if look, err := sumOf(files, statics, s.Art); err != nil || look != s.Look {
+		return "has an older version of one of its logos and icons"
 	}
 	return ""
 }
@@ -165,17 +164,25 @@ func kitHash(files fs.FS) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	slices.Sort(scripts)
-	var all strings.Builder
+	var names []string
 	for _, script := range scripts {
-		if strings.HasSuffix(script, ".test.js") {
-			continue
+		if !strings.HasSuffix(script, ".test.js") {
+			names = append(names, path.Base(script))
 		}
-		data, err := fs.ReadFile(files, script)
+	}
+	slices.Sort(names)
+	return sumOf(files, kit, names)
+}
+
+// sumOf is one hash of several files of a folder, with their names.
+func sumOf(files fs.FS, dir string, names []string) (string, error) {
+	var all strings.Builder
+	for _, name := range names {
+		data, err := fs.ReadFile(files, dir+"/"+name)
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(&all, "%s\x00%s\n", path.Base(script), sum(data))
+		fmt.Fprintf(&all, "%s\x00%s\n", name, sum(data))
 	}
 	return sum([]byte(all.String())), nil
 }
