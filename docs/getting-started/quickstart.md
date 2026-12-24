@@ -6,6 +6,8 @@ need no account, no model key and no cluster.
 
 ![What the quickstart runs on your machine. In Docker, one Kubernetes cluster holds thopus, its Gitea and a stand-in for the agents. One change goes through: an idea, a plan, code, checks, a review and a merge by thopus. It costs nothing and needs no model key.](../drawings/on-your-laptop.svg)
 
+Rather have your coding agent do it? [Paste it this prompt](#let-your-own-agent-do-it).
+
 The stand-in proves that the machinery works, not that agents write good code.
 
 ## What you need
@@ -14,7 +16,7 @@ The stand-in proves that the machinery works, not that agents write good code.
 | --- | --- |
 | Docker, running | `docker info` answers without an error |
 | Linux, macOS or Windows with WSL | Runs on record are on Linux |
-| An `amd64` processor | thopus's images are for it only. See [the demo data](../guides/ui.md#look-around-without-a-factory) |
+| Intel or AMD (`amd64`), not a Mac with an M chip | thopus's images are for it only. See [the demo data](../guides/ui.md#look-around-without-a-factory) |
 | About 4 CPUs and 8 GiB free | With Docker Desktop, set this in Docker's settings |
 | Port 8080 free | Or choose another |
 | 4 minutes or more | The first run downloads about 2.5 GB |
@@ -78,8 +80,9 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 
 Leave it running, and go to
 <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. The pull
-request adds one line to `stand-in-demo/STAND-IN.md`. Everything around it was
-real: a repository from templates, CI, a review and a merge by thopus:
+request adds one line to `stand-in-demo/STAND-IN.md`:
+
+The repository, CI, review and merge were real. The added line is:
 
 ```console
 Round 1 of the stand-in agent.
@@ -171,6 +174,8 @@ Read all of agent-setup.md, then follow it.
 - At the end, show me proof that it works, what you installed and how to remove
   it.
 ```
+
+On v0.33.2 the first `curl` prints a 404 and the second gets the file.
 
 The agent checks your machine, shows a plan and waits for your yes. It follows
 [these instructions](agent-setup.md), which tell it never to ask for a key and

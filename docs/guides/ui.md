@@ -3,7 +3,7 @@
 The web UI is where you describe an app, watch it get built and answer what waits
 for a person. The pictures here use demo data.
 
-![Three roles, three places in the UI. The idea owner sees My apps, the approver sees Decisions, and the operator sees Health. All three look at the same factory.](../drawings/three-people.svg)
+![The walk through the UI. In My apps you pick an app. In Work in progress you watch its tasks. In Decisions you answer, if something waits for you. In Shipped you find what is live.](../drawings/three-people.svg)
 
 The first visit asks *What do you come to thopus for?* A role is a preference of
 your browser, not a permission.
@@ -23,23 +23,33 @@ After the Quickstart it is on <http://localhost:8080>. Otherwise:
 kubectl -n thopus-system port-forward svc/thopus-ui 8080
 ```
 
-## My apps: whose turn is it?
+## My apps
+
+Pick the app that waits on you, or describe a new one.
 
 ![My apps: a card for each app](images/my-apps.webp "Each card says the one next step. Demo data.")
 
-## An app: what happens, and what next?
+## An app's page
+
+Read what waits on you, and ask for a change.
 
 ![An app's page: what waits on you, the box to ask for a change, what is live and the story so far](images/ui-app.webp "Ask for a change under Story. Demo data.")
 
-## What thopus knows: what did it understand?
+## What thopus knows
+
+Check what it understood about your app.
 
 ![What thopus knows: the notes of an app, linked to each other and to its parts](images/what-thopus-knows.webp "The notes it keeps about your app. Demo data.")
 
-## Decisions: what waits for a person?
+## Decisions
 
-![The Decisions page](images/ui-decisions.webp "Read the evidence, then press the button. Demo data.")
+Answer questions, and judge what waits for a person.
 
-## Health: what is stuck?
+![The Decisions page](images/ui-decisions.webp "Read the evidence, then approve on the Git host. Demo data.")
+
+## Health
+
+Find what is stuck, and how to fix it.
 
 ![The Health page](images/health.webp "Each stuck thing has its fix. Demo data.")
 

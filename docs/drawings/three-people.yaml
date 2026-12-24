@@ -1,23 +1,12 @@
 alt: >-
-  Three roles, three places in the UI. The idea owner sees My apps, the approver
-  sees Decisions, and the operator sees Health. All three look at the same factory.
-width: 700
+  The walk through the UI. In My apps you pick an app. In Work in progress you
+  watch its tasks. In Decisions you answer, if something waits for you. In
+  Shipped you find what is live.
+width: 760
 draw:
-  - group: One factory
-    id: factory
-    icon: operator
-    role: operator
-    row:
-      - {box: Idea owner, id: owner, role: you, icon: person, text: My apps}
-      - {box: Approver, id: approver, role: you, icon: check, text: Decisions}
-      - {box: Operator, id: operator, role: you, icon: settings, text: Health}
-phone:
-  draw:
-    - group: One factory
-      id: factory
-      icon: operator
-      role: operator
-      column:
-        - {box: Idea owner, id: owner, role: you, icon: person, text: My apps}
-        - {box: Approver, id: approver, role: you, icon: check, text: Decisions}
-        - {box: Operator, id: operator, role: you, icon: settings, text: Health}
+  - steps:
+      - {box: My apps, id: apps, role: you, icon: person, text: Pick one.}
+      - {box: Work in progress, id: work, role: you, icon: build, text: Watch it.}
+      - {box: Decisions, id: decisions, role: you, icon: check, text: If it waits.}
+      - {box: Shipped, id: shipped, role: you, icon: merge, text: What's live.}
+    across: 4

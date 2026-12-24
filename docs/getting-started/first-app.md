@@ -43,7 +43,8 @@ kubectl -n webshop wait unit/orders-cli --for=jsonpath='{.status.phase}'=Ready -
 kubectl -n webshop wait crew/orders-cli --for=jsonpath='{.status.phase}'=Idle --timeout=5m
 ```
 
-The repository `webshop/orders-cli` is now in Gitea. In a second terminal:
+The repository `webshop/orders-cli` is now in Gitea. In a second terminal, repeat the two `export` lines of step 1,
+then keep this running:
 
 ```bash
 kubectl -n gitea port-forward service/gitea 3000:3000
@@ -94,14 +95,18 @@ cd .. && git clone http://localhost:3000/webshop/orders-cli && cd orders-cli
 printf '2 4.50\n1 10\n' | go run . total
 ```
 
-It prints `19.00`.
+It prints `19.00`. Without Go, let Docker run the last line:
+
+```bash
+printf '2 4.50\n1 10\n' | docker run --rm -i -v "$PWD":/src -w /src golang:1.27 go run . total
+```
 
 ## Choose the stack for the shop
 
 The same way, each part of the webshop takes its stack from you. Apply an app
 without an `idea`, and a part:
 
-```yaml {filename="orders-api.yaml",hl_lines=["14-15"]}
+```yaml {filename="orders-api.yaml",hl_lines=["15-16"]}
 apiVersion: factory.thopus.io/v1beta1
 kind: Problem
 metadata: {name: webshop-core, namespace: webshop}
@@ -124,12 +129,25 @@ spec:
 kubectl apply -f orders-api.yaml
 ```
 
-No planner runs: you get FastAPI, the Python rules and PostgreSQL. Give it a crew.
-**What overrules it:** a `bundleRef` stands for four template refs; name one or the
-other. [config/samples/webshop/story.yaml](../../config/samples/webshop/story.yaml)
-has all four parts.
+No planner runs: you get FastAPI, the Python rules and PostgreSQL. For a crew,
+apply `crew.yaml` of [step 3](#3-the-model-and-the-crew) with `orders-api` for
+`orders-cli`, in `-n webshop`.
+**What overrules it:** `bundleRef` replaces four template refs.
+
+[config/samples/webshop/story.yaml](../../config/samples/webshop/story.yaml) has
+all four parts. It names `orders-api`'s templates one by one and gives it a
+`place`, and neither can change on a Unit. So delete yours first. On v0.33.2 or
+older, also remove the file's three `place:` blocks
+([why](problems.md#on-v0332-or-older)). Then:
+
+```bash
+kubectl -n webshop delete unit orders-api
+kubectl apply -n webshop -f config/samples/webshop/story.yaml
+```
 
 ## Clean up
+
+This removes `orders-cli` too:
 
 ```bash
 kubectl -n webshop delete problem webshop-core

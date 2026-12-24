@@ -34,6 +34,18 @@ item. Name the input and what must come out. These are made up, for `orders-api`
 | "Handle sold-out things." | "A sold-out line is left out, and the answer names it." |
 | "Don't break anything." | "The old order doesn't change." |
 
+A whole issue, also made up:
+
+```markdown
+## Goal
+A customer reorders a past order at today's prices.
+
+## Acceptance criteria
+- [ ] A reorder has each line at its current price.
+- [ ] A sold-out line is left out, and the answer names it.
+- [ ] The old order doesn't change.
+```
+
 ## 3. Ask for a spec when the shape is open
 
 For a new file format or protocol, a crew with a `specWriter` writes a design first:

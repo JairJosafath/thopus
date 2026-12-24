@@ -3,6 +3,8 @@
 You describe an app in three sentences, and agents plan, build and review it.
 Then you run it and ask for one more thing.
 
+> **Status:** idea to release is run with stand-ins. [What the levels mean](../reference/status.md)
+
 ![Three sentences become an app. You write what a shop for home goods must do. The planner splits it into four parts: storefront, catalog-api, orders-api and payments-worker, each with a first issue.](../drawings/three-sentences.svg "The four parts are made up: your planner may choose otherwise.")
 
 ## What you need
@@ -12,7 +14,7 @@ Then you run it and ask for one more thing.
 | A factory with a model key | The [Quickstart](quickstart.md#with-a-model-key), or [your own cluster](../getting-started.md) |
 | Git, and the app's tools | Node 24 for pages; Go or [uv](https://docs.astral.sh/uv/) for programs |
 | Time | 10 to 30 minutes for the plan, then the building |
-| Money | Agents spend from your model account, with no limit until you [set one](#set-a-limit-in-money) |
+| Money | Agents spend from your model account, with no limit until you [set one](#set-a-limit-in-money). This shop costs more than a small first app |
 
 ## 1. Point your terminal at the factory
 
@@ -27,25 +29,30 @@ cluster, first run `kubectl -n thopus-system port-forward svc/thopus-ui 8080`.
 
 ## 2. Say how you like things built
 
-This step is optional. Preferences hold for every app in the project that states
-none of its own:
+### On v0.33.2 or older
+
+**Don't skip this: the Quickstart installs v0.33.2.** On v0.33.0 to v0.33.2, a
+TypeScript, Python or AWS part in a shared repository fails its own first check.
+Before the first plan, give each part its own:
+
+```bash
+kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"multirepo"}}'
+```
+
+Setting it later moves no part that exists.
+
+### Preferences, if you like
+
+These are optional. They hold for every app in the project that states none of
+its own:
 
 ```bash
 kubectl -n webshop patch project webshop --type merge \
   -p '{"spec":{"preferences":["TypeScript for anything with a UI","Keep dependencies few"]}}'
 ```
 
-Parts built the same way share one repository, a folder each. For a repository
-each, set `layout: multirepo`.
-
-### On v0.33.2 or older
-
-On v0.33.0 to v0.33.2, a TypeScript, Python or AWS part in a shared repository
-fails its own first check. Before the first plan, give each part its own:
-
-```bash
-kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"multirepo"}}'
-```
+On a release after v0.33.2, parts built the same way share one repository, a
+folder each, unless you set `layout: multirepo`.
 
 ## 3. Describe the app
 
@@ -105,7 +112,13 @@ merges it. No person has to approve, unless you [ask for that](approvals.md).
 
 ```bash
 kubectl -n webshop get units,crews,tasks
-kubectl -n gitea port-forward service/gitea 3000:3000   # in a second terminal
+```
+
+In a second terminal, repeat the two `export` lines of step 1, then keep this
+running:
+
+```bash
+kubectl -n gitea port-forward service/gitea 3000:3000
 ```
 
 Read the issues and reviews on <http://localhost:3000/webshop>. A `Failed` task
@@ -121,6 +134,7 @@ with `http://localhost:3000` in front of its path, and go to the part's folder:
 | A page (`react-vite`) | `npm ci`, `npm run dev` | <http://localhost:5173> |
 | A Go program | `go run . --help` | its commands |
 | A Python program | `uv sync`, `uv run` and the part's name | its commands |
+| A FastAPI service | `uv sync`, `uv run uvicorn app.main:app --reload` | <http://localhost:8000/docs> |
 
 Each `README.md` says how to run it.
 

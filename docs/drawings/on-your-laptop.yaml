@@ -17,7 +17,7 @@ draw:
         column:
           - steps:
               - {box: Idea, id: idea, role: you, icon: person}
-              - {box: Plan, id: plan, role: operator, icon: idea}
+              - {box: Plan, id: plan, role: agent, icon: idea, text: A stand-in.}
               - {box: Code, id: code, role: agent, icon: bot, text: A stand-in.}
               - {box: Checks, id: checks, role: git, icon: ci}
               - {box: Review, id: review, role: agent, icon: review, text: A stand-in.}
@@ -37,7 +37,7 @@ phone:
           role: api
           column:
             - {box: Idea, id: idea, role: you, icon: person}
-            - {box: Plan, id: plan, role: operator, icon: idea}
+            - {box: Plan, id: plan, role: agent, icon: idea, text: A stand-in.}
             - {box: Code, id: code, role: agent, icon: bot, text: A stand-in.}
             - {box: Checks, id: checks, role: git, icon: ci}
             - {box: Review, id: review, role: agent, icon: review, text: A stand-in.}

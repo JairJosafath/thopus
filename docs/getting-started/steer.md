@@ -1,7 +1,7 @@
 # Change a running app
 
-A planned app is never finished. You say what should be different, and thopus plans
-one more round on top: it files issues, or adds a part. An issue that fails comes
+You say what should be different, and thopus plans one more round on top of your
+app: it files issues, or adds a part. An issue that fails comes
 back to you, or to the planner.
 
 > **Status:** the autopilot is tested against fakes. [What the levels mean](../reference/status.md)
@@ -46,14 +46,16 @@ three failed tasks isn't tried again as it is.
 
 ```yaml {filename="autopilot.yaml"}
 spec:
-  autopilot: Ask   # the default. Quote "On" and "Off"
+  autopilot: "On"   # Ask is the default. Quote "On" and "Off"
 ```
 
 ```sh
 kubectl patch problem webshop -n webshop --type merge --patch-file autopilot.yaml
 ```
 
-The planner then looks at a failed issue, at most once an hour. This is demo data:
+With `On` the planner does what it proposes. With `Ask` it waits for your yes.
+Each look at a failed issue is a planner run, on Opus by default, at most once an
+hour. `Off` spends nothing by itself. A proposal reads like this (demo data):
 
 ```text
 storefront #3
@@ -61,9 +63,10 @@ Its Task failed on a product out of stock; try it again, or wait for orders-api#
 It recommends: Wait until orders-api#14 merges, then try it again.
 ```
 
-It isn't "merge without me": [approval rules](approvals.md) decide that. With `On`,
-you still hear about approvals, money limits, broken checks and reviewers'
-suggestions. **What overrules it:** what only you can decide.
+It isn't "merge without me": [approval rules](approvals.md) decide that. With
+`On`, you still hear about approvals, money limits, broken checks and reviewers'
+suggestions. `On` never approves a change or a production deploy, raises a money
+limit or takes a reviewer's suggestion.
 
 | A prompt's round wants to split or move parts | Mode |
 | --- | --- |
@@ -80,6 +83,6 @@ suggestions. **What overrules it:** what only you can decide.
 | --- | --- |
 | A prompt, but no round | The app is paused, or a round still runs |
 | `NeedsInput` | Answer it, or add what it says is missing |
-| `kubectl` refuses the 51st prompt | An app holds 50; retire old ones with `spec.promptsRetired` |
+| `kubectl` refuses the 51st prompt | An app holds 50. In one change, take the oldest planned ones out and raise `spec.promptsRetired` by as many |
 
 Next: [take requests from your users](requests.md).
