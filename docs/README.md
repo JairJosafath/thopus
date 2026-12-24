@@ -90,7 +90,7 @@ Take the short way, [Install with Helm](getting-started.md), or a [production in
 - [Requirements](install/requirements.md): What the cluster needs, what the install reaches, and who you trust by running it.
 - [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
 - [Production install](getting-started/dedicated.md): A team install with TLS, single sign-on, two operators and backups.
-- [Upgrade](install/upgrade.md): Move to a new release, change a setting, or go back.
+- [Upgrade and roll back](install/upgrade.md): Move to a new release, change a setting, or go back.
 - [Uninstall](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
 
 ### Operate

@@ -47,7 +47,7 @@ pages:
         type: how-to
       - source: docs/install/upgrade.md
         limit: 600
-        menu: Upgrade
+        menu: Upgrade and roll back
         description: Move to a new release, change a setting, or go back.
         url: install/upgrade
         type: how-to
