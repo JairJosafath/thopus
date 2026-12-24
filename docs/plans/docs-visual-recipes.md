@@ -610,7 +610,6 @@ spec:
   description: A command in POSIX shell with our rules.
   frameworkRef: {name: shell-cli}
   standardRef: {name: shell-standard}
-  computeRef: {name: small}
   deploymentRef: {name: gitea-release}
 ```
 

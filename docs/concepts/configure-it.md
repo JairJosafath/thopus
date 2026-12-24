@@ -107,9 +107,9 @@ set those two on the app.
 | Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Releases](../getting-started/releases.md#choose-how-often) |
 | Who writes and reviews, `routes` | Crew | The first route that matches, for each role | [Models](../guides/models.md#send-some-issues-to-another-agent) |
 | Approval, `approval` | Crew | The first rule that matches each file; then the strictest of all files | [Approvals](../getting-started/approvals.md) |
-| Cost limit, `taskBudgetUSD` | Crew | | [Cost](../operate/cost.md#1-set-a-limit) |
+| Cost limit, `taskBudgetUSD` | Crew | | [Cost](../operate/cost.md#limit-the-cost-of-an-attempt) |
 | Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
-| Machines for agents | Agent or chart | The Agent, field by field | [Choose agents](../getting-started/agents.md) |
+| Machines for agents | Agent or chart | The Agent, field by field | [Requirements](../install/requirements.md#what-the-factory-trusts) |
 | Failed issues, `autopilot` | App | | [Autopilot](../guides/autopilot.md) |
 | Coding rules | Standard, or `AGENTS.md` | | [Your coding rules](../guides/better-results.md#tell-the-agents-how-you-work) |
 

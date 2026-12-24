@@ -1,0 +1,40 @@
+alt: >-
+  An app built by hand. Three files, for the project, the app with its part, and the
+  crew, make one repository, orders-cli. An issue there becomes a pull request.
+width: 700
+draw:
+  - row:
+      - {box: project.yaml, id: project, role: you, icon: document, text: The project.}
+      - {box: story.yaml, id: story, role: you, icon: document, text: The app and its part.}
+      - {box: crew.yaml, id: crew, role: you, icon: document, text: Who works.}
+  - group: "Repository: orders-cli"
+    id: repo
+    icon: gitea
+    role: git
+    row:
+      - {box: An issue, id: issue, role: git, icon: issue, text: You write it.}
+      - {box: A pull request, id: pr, role: git, icon: pr, text: Agents build it.}
+links:
+  - project -> repo
+  - story -> repo
+  - crew -> repo
+  - issue -> pr
+phone:
+  draw:
+    - group: Three files
+      id: files
+      role: you
+      column:
+        - {box: project.yaml, id: project, role: you, icon: document, text: The project.}
+        - {box: story.yaml, id: story, role: you, icon: document, text: The app and its part.}
+        - {box: crew.yaml, id: crew, role: you, icon: document, text: Who works.}
+    - group: "Repository: orders-cli"
+      id: repo
+      icon: gitea
+      role: git
+      column:
+        - {box: An issue, id: issue, role: git, icon: issue, text: You write it.}
+        - {box: A pull request, id: pr, role: git, icon: pr, text: Agents build it.}
+  links:
+    - files -> repo
+    - issue -> pr

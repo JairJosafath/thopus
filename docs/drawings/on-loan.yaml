@@ -1,0 +1,14 @@
+alt: >-
+  How an agent borrows a browser. The issue has the label env/browser. The implementer works in its sandbox and
+  sends its files to a test environment with Playwright, where the tests run. The results come back, and the
+  environment is deleted when the run ends.
+draw:
+  - row:
+      - {box: Issue, role: git, icon: gitea, text: "Label: env/browser"}
+      - {box: Implementer, role: agent, icon: claude-code, text: "In its sandbox, without a browser."}
+      - {box: Test environment, id: env, role: operator, icon: playwright, text: "Playwright's browsers. Deleted when the run ends."}
+    gap: 120
+links:
+  - Issue -> Implementer
+  - "Implementer -> env: files"
+  - "env -> Implementer: results"
