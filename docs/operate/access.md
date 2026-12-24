@@ -59,7 +59,7 @@ kubectl -n webshop create rolebinding ui-actions-alice \
   --clusterrole=thopus-ui-actions --user=oidc:alice@example.com
 ```
 
-| | |
+| Also | |
 | --- | --- |
 | A sign-in ends | with its token, or when the UI restarts: the UI is one pod |
 | To undo | set `ui.ingress.enabled` and `ui.actions.enabled` to `false`, remove `ui.auth.oidc`, delete your RoleBindings |
