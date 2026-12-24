@@ -1,202 +1,130 @@
-# Take requests from your users
+# Requests from GitHub, Linear and Jira
 
-Your users ask for things where they already are: in GitHub issues, in Linear
-or in Jira. When a Problem (the UI calls it an *app*) takes requests, thopus
-reads those items, asks you which ones to take, plans them into work for its
-agents, and says on each item what became of it, up to the release that has it.
-It is off until you turn it on.
+A request is an item in your users' tracker that thopus turns into work, and answers
+on once it ships. It is off until you turn it on.
 
-> **Status:** tested against fakes of GitHub, Linear and Jira, not yet against
-> the real services. [What the levels mean](../reference/status.md)
+![A request from a user goes there and back. It is an item in GitHub, Linear or Jira. You accept it, the planner makes issues from it, agents build them, and thopus releases them. Then the same item says which release has it.](../drawings/there-and-back.svg)
 
-## Choose where they come from
-
-| Question | GitHub issues | Linear | Jira |
-| --- | --- | --- | --- |
-| When do you choose it? | users file issues on the repository where you publish releases | your team sorts requests in a Linear team | your team or service desk works in a Jira Cloud project |
-| What makes an item a request? | its author is a person or in a team that you name | it carries a label that you choose | it carries a label that you choose |
-| Where do you set it? | `spec.releases[].requests` | `spec.requestSources[].linear` | `spec.requestSources[].jira` |
-| What is it when you add it? | off | in `Ask` | in `Ask` |
-| How do you set it up? | [on this page](#turn-it-on-for-github) | [Take requests from Linear](../requests-linear.md) | [Take requests from Jira](../requests-jira.md) |
-
-One Problem can use all three, wherever its code is: on Gitea, GitHub or GitLab.
-
-## What you need
-
-- **A Problem that thopus planned**, such as `webshop` in project `webshop`:
-  [Build your first app](problems.md).
-- **For GitHub,** an entry in its `spec.releases`, which publishes the app's
-  releases to a GitHub repository: [Release an app](releases.md).
-- **For Linear or Jira,** an account there for the factory.
+Requests are [Tested against fakes](../reference/status.md).
 
 ## How an item becomes work
 
-thopus looks every ten minutes, and at once when you change the setting. An open
-item that is a request then goes through these stages:
-
-| Stage | What happened | What thopus writes on the item |
+| Stage | What happens | What the item says |
 | --- | --- | --- |
-| `Waiting` | in `Ask`: it waits for you to accept or decline | nothing |
-| `Accepted` | it is let through, and waits for a planning round | nothing |
-| `Planning` | the planner Agent reads it, like a prompt | nothing |
-| `Planned` | it became one or more issues for the agents | `Planned as "Add a dark theme", in release v0.3.0.`, with links |
-| `Released` | those issues are merged and released | where it shipped and the pull requests; the item is closed as done |
-| `Skipped` | the planner didn't take it | `Not planned:` and why; the item is closed as not planned |
-| `Declined` | you turned it down | `Not taken by the app's owners.`; the item is closed as not planned |
+| `Waiting` | It waits for you. You see its title and author, none of its text | |
+| `Accepted`, `Planning` | The planner reads the title and up to 4,000 characters of the text, as data | |
+| `Planned` | It is now issues | `Planned as "Add a dark theme", in release v0.3.0.` |
+| `Released` | The work is out, and the item is closed | where it shipped |
+| `Skipped`, `Declined` | The planner or you said no, and the item is closed | why |
 
-The planner gets the title and the text, cut at 4,000 characters, as data and not
-as instructions. It doesn't get the comments. Each issue that comes out of it
-links back to the item.
+The mode decides the first step. `Ask` waits for you, `On` sends each request straight
+to the planner, and `Off` reads nothing. Use `On` only if every possible sender may
+give your factory work. You need a planned app, here `webshop`.
 
-## Who can reach the planner
+## Let your users ask in Linear
 
-A request is text from someone else that an AI agent will read, so choose who
-may send one.
+In Linear, make an account for the factory, an API key with read and write, and a label
+such as `factory`. Store the key:
 
-| Mode | What it does |
-| --- | --- |
-| `Ask` | each request waits for a person. Until you accept it, you see its title and author, and none of its text goes to an agent |
-| `On` | each request goes to the planner when thopus first sees it |
-| `Off` | thopus reads nothing |
+```bash
+printf 'Linear key: '; read -rs LINEAR_KEY; echo
+printf 'token=%s\n' "$LINEAR_KEY" |
+  kubectl -n webshop create secret generic product-linear --from-env-file=/dev/stdin
+unset LINEAR_KEY
+```
 
-Use `On` only where you would let every possible sender give the factory work
-directly. Who that is depends on the place:
+```yaml {filename="requests.yaml"}
+spec:
+  requestSources:
+    - name: product
+      linear: {team: ENG, label: factory}
+      credentialsSecretRef: {name: product-linear}
+      mode: Ask
+```
 
-- **On GitHub** it is the people in `authors` and the members of `teams`. An
-  issue by anyone else is left alone: no comment, no label, and no agent sees it.
-- **On Linear and Jira** it is whoever may put the label on an item. There is no
-  list of authors.
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file requests.yaml
+```
 
-## Turn it on for GitHub
+**Then:** a labelled item waits for your yes, becomes planned work, and hears back when
+it is released. The patch replaces the whole list. **What overrules it:** whoever may
+label an item can send a request.
 
-1. **Give the token the right.** thopus uses the token or the GitHub App of the
-   entry in `spec.releases`, so there is no new Secret. On GitHub, add to it:
+## From Jira
 
-   - *Repository permissions → Issues: Read and write*;
-   - *Organization permissions → Members: Read*, only if you name `teams`.
+Jira Cloud only. Make an account that may browse, comment and move items, and give it
+an API token **with scopes** `read:jira-work`, `write:jira-work` and `read:jira-user`.
+The Secret has the keys `email` and `token`. Your site's cloud ID is at
+`https://<your-site>.atlassian.net/_edge/tenant_info`. The source:
 
-   For a GitHub App, accept the new permissions on its installation too.
+```yaml {filename="jira.yaml"}
+spec:
+  requestSources:
+    - name: support
+      jira:
+        site: https://your-site.atlassian.net
+        cloudID: 00000000-0000-4000-8000-000000000000
+        project: SHOP
+        label: factory
+      credentialsSecretRef: {name: acme-jira}
+```
 
-2. **Turn it on** in the entry. With `kubectl -n webshop edit problem webshop`,
-   add `requests`:
+If your workflow's names differ, set `jira.close`.
 
-   ```yaml
-   spec:
-     releases:
-     - unit: orders-api
-       github:
-         repository: webshop-co/orders-api
-         tokenSecretRef: {name: orders-api-github}
-       requests:
-         mode: Ask
-         authors: [kim-shop]               # GitHub logins
-         teams: [webshop-co/support]       # optional: org/slug
-   ```
+## From GitHub issues
 
-   With [the UI's actions](../guides/ui.md#turn-on-more-actions) on, *Settings* on
-   the app's page sets the same. Every field is
-   [in the reference](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releases-requests).
+GitHub issues go through `spec.releases`, the entry that [publishes
+releases](deploys.md#publish-releases-on-github): give its token *Issues: read and
+write*, and add `requests` to it:
 
-`authors` or `teams` must name someone unless `mode` is `Off`. Otherwise the
-cluster refuses the change: `requests need authors or teams unless mode is Off`.
-If two entries publish to the same repository, only one of them may take
-requests.
+```yaml {filename="github-requests.yaml"}
+spec:
+  releases:
+    - unit: orders-api
+      github:
+        repository: your-name/orders-api
+        tokenSecretRef: {name: orders-api-github}
+      requests:
+        mode: Ask
+        authors: [your-customer]
+```
+
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file github-requests.yaml
+```
+
+Only those authors, or the members of `teams` (which needs *Members: read*), reach the
+planner. One of the two must name someone.
 
 ## Answer a request
 
-In the UI, a waiting request is in *Decisions*, under the filter *Requests*, and in
-the box *Needs you* on the app's own page. With the UI's actions on, press *Accept*
-or *Decline*.
-
-With `kubectl`, add the item's number to `accepted` or `declined`, beside `mode`:
-on the entry's `requests` for GitHub, on the source for Linear and Jira. A number
-can't be in both.
+In the UI, open *Decisions* and filter on *Requests*
+([turn on actions](../guides/ui.md#turn-on-more-actions) first). Or add the item's
+number to `accepted` or `declined` beside `mode`:
 
 ```yaml
-requests:
-  mode: Ask
-  authors: [kim-shop]
-  accepted: [12]
-  declined: [13]
+mode: Ask
+accepted: [12]
+declined: [13]
 ```
 
-An accepted request starts a planning round, like a new prompt does.
-
-## See how far each got
-
-The app's page lists the open requests with their stage. With `kubectl`, this is
-the UI's demo data:
-
-```console
-$ kubectl -n webshop get problem webshop \
-    -o jsonpath='{range .status.requests[*]}{.repository}#{.number} {.stage}: {.title}{"\n"}{end}'
-webshop-co/orders-api#7 Released: Let me order again what I bought last time
-```
-
-For Linear and Jira, print `{.source}:{.key}` in place of
-`{.repository}#{.number}`.
-
-Whether thopus can read the items is in the condition `Requests`. It is `True`,
-`Reading` when all is well, and names what it reads:
+Read each stage:
 
 ```bash
-kubectl -n webshop get problem webshop \
-  -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n webshop get problem webshop -o jsonpath='{.status.requests}'
 ```
-
-## When it doesn't work
-
-These are the reasons of `Requests` for GitHub. There is a table for
-[Linear](../requests-linear.md#when-requests-cant-be-read) and one for
-[Jira](../requests-jira.md#when-requests-cant-be-read). Releases still publish
-while requests can't be read.
-
-| Reason | What to do |
-| --- | --- |
-| `TokenLacksIssues` | Give the token *Issues: Read and write*. |
-| `TokenLacksMembers` | Give it *Organization permissions → Members: Read*, or remove `teams`. |
-| `SecretMissing`, `SecretUnreadable` | Make the Secret that the entry names, in the Problem's namespace, with the key `token` or the App's `appId`, `installationId` and `privateKey`. |
-| `Unauthorized` | GitHub refused the token: it expired or was revoked. For an App, check its ID, its key and that it is still installed. |
-| `TrackerNotFound` | There is no such repository, or the token can't see it: check `repository` and the token's *Repository access*. |
-| `IssuesDisabled` | Turn issues on in the repository's settings. |
-| `TrackerUnavailable` | A rate limit, or GitHub couldn't be reached. thopus tries again within ten minutes. |
-| `TrackerError` | GitHub answered something unexpected; the message says what. thopus tries again within ten minutes. |
-
-If the condition is `True` and an issue doesn't show up, check that its author is
-in `authors` or `teams`, or that the item has the label.
-
-## Limits
-
-| What | At most |
-| --- | --- |
-| `authors` and `teams` of an entry | 50 and 20 |
-| Numbers in `accepted`, and in `declined` | 200 each |
-| Linear and Jira sources of a Problem | 10 |
-| Open requests listed in `status.requests` | 50; `status.requestsWaiting` counts all |
-
-The operator never changes `accepted` and `declined`. Once an item is closed and
-done with, its number does nothing more, and you can take it out. *Accept* and
-*Decline* in the UI do that for you. With `kubectl`, these are the numbers that can
-go:
-
-```bash
-kubectl -n webshop get problem webshop \
-  -o jsonpath='{.status.requestsSettled}{.status.requestSourcesSettled}{"\n"}'
-```
-
-If someone reopens an item whose number you took out, it is a new request, and
-`Ask` asks you again.
 
 ## Turn it off
 
-Set `mode: Off`, or remove `requests` or the source. thopus then reads nothing
-there. What a round already took goes on as work, but its item isn't answered or
-closed when that work ships. Then take the permissions off the token, or revoke
-the account's key.
+Set `mode: Off` or remove the source. What a round already took goes on, but its item
+isn't answered. Then revoke the key.
 
-## Next steps
+## When it doesn't work
 
-- [Take requests from Linear](../requests-linear.md) or
-  [from Jira](../requests-jira.md): the account, its key and the label.
-- [Steer an app](steer.md): the other ways to tell thopus what to build next.
-- [Release an app](releases.md): what `Released` waits for.
+The app's `Requests` condition gives the reason. The common ones:
+
+| Reason | What to do |
+| --- | --- |
+| `Unauthorized` | The key or token was refused. Make a new one. |
+| `TokenLacksIssues` | Give it the right to read and write issues. |
+| `CannotClose` | Your Jira workflow needs other names: set `jira.close`. |

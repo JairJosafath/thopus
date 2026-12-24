@@ -5,7 +5,6 @@ description: >-
   [another one](docs/guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
 pages:
   - source: docs/concepts/sockets.md
-    planned: true
     limit: 400
     menu: What you can plug in
     description: The places where thopus takes what you already have, and what fits each.

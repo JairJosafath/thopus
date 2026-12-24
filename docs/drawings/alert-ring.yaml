@@ -1,0 +1,29 @@
+alt: >-
+  What happens when something breaks. An alert from Alertmanager or Sentry becomes a
+  proposed issue. It waits until you or a triager accept it. Then agents build the fix and
+  thopus releases it.
+width: 760
+draw:
+  - {box: Alert, role: fence, row: [{logo: prometheus, label: Alertmanager}, {logo: sentry}]}
+  - row:
+      - {box: Proposed issue, id: issue, role: git, icon: issue, text: Waits.}
+      - {box: You or a triager, id: you, role: you, icon: person, text: Accept it.}
+      - {box: Agents, role: agent, icon: build, text: Build the fix.}
+      - {box: Release, role: operator, icon: release, text: By thopus.}
+links:
+  - Alert -> issue
+  - issue -> you
+  - you -> Agents
+  - Agents -> Release
+phone:
+  draw:
+    - {box: Alert, role: fence, row: [{logo: prometheus, label: Alertmanager}, {logo: sentry}]}
+    - {box: Proposed issue, id: issue, role: git, icon: issue, text: Waits.}
+    - {box: You or a triager, id: you, role: you, icon: person, text: Accept it.}
+    - {box: Agents, role: agent, icon: build, text: Build the fix.}
+    - {box: Release, role: operator, icon: release, text: By thopus.}
+  links:
+    - Alert -> issue
+    - issue -> you
+    - you -> Agents
+    - Agents -> Release

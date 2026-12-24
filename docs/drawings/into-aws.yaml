@@ -1,0 +1,25 @@
+alt: >-
+  What lands in your account. thopus takes a release and runs it as CloudFormation stacks
+  in AWS. For a function app, the stacks hold an API Gateway in front of a Lambda function
+  and a DynamoDB table. You delete the stacks.
+width: 700
+draw:
+  - row:
+      - {box: Release, id: release, role: git, icon: release, text: Tagged by thopus.}
+      - {box: CloudFormation, id: cfn, role: operator, logos: [cloudformation]}
+    gap: 70
+  - group: Your AWS account
+    id: account
+    logos: [aws]
+    icon: cloud
+    text: You delete the stacks.
+    row:
+      - {box: API Gateway, id: api, icon: network}
+      - {box: Lambda, id: fn, logos: [lambda]}
+      - {box: DynamoDB, id: db, logos: [dynamodb]}
+    gap: 40
+links:
+  - release -> cfn
+  - cfn -> account
+  - api -> fn
+  - fn -> db
