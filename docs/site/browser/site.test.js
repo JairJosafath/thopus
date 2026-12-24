@@ -264,6 +264,29 @@ test('a touch screen shows the button that copies a command', async (t) => {
   assert.equal(await button.evaluate((e) => getComputedStyle(e).opacity), '1');
 });
 
+test('the tabs fit beside the search, and lead to every section', async (t) => {
+  const page = await open(t, 'latest/');
+  for (const width of [768, 800, 1000, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [bar, last] = await page.evaluate(() => [document.querySelector('.site-title'), document.querySelector('.hextra-nav-container nav > :last-child').previousElementSibling].map((e) => e.getBoundingClientRect().toJSON()));
+    assert.ok(bar.left >= 0 && last.right <= width, `${width}px: the bar runs from ${bar.left} to ${last.right}`);
+    const cut = await page.locator('.site-tabs').evaluate((e) => e.scrollWidth - e.clientWidth);
+    assert.ok(cut <= 0, `${width}px: ${cut}px of the tabs are cut off`);
+  }
+  await page.click('.site-tabs a:has-text("Guides")');
+  await page.waitForURL(`${base}latest/guides/`);
+  assert.equal(await page.locator('.site-tabs [aria-current]').innerText(), 'Guides');
+});
+
+test('a phone has the headings of a page', async (t) => {
+  const page = await open(t, 'next/install/helm/', phone);
+  await page.click('.page-contents summary');
+  const link = page.locator('.page-contents a').last();
+  const id = new URL(await link.evaluate((a) => a.href)).hash;
+  await link.click();
+  await page.waitForURL(`**${id}`);
+});
+
 test("a phone's menu leads to every section", async (t) => {
   const page = await open(t, 'next/', phone);
   await page.click('.hextra-hamburger-menu');

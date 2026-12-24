@@ -56,6 +56,7 @@ type Page struct {
 	Description string
 	Type        string // one of nav.Types, or ""
 	Body        string // Markdown; its first line is the title's, and empty, so that lines count as in the guide
+	Tab         string // the tab of the bar that has its section
 	Weight      int    // its place among its siblings
 	Children    []*Page
 	guide       bool
@@ -93,6 +94,7 @@ func Collect(in Input) (*Set, error) {
 	}
 	generated := map[string]bool{}
 	for _, sec := range in.Sections {
+		first := len(s.All)
 		children, err := s.collect(sec, sec.Slug, sec.Pages, generated)
 		if err != nil {
 			return nil, err
@@ -100,6 +102,9 @@ func Collect(in Input) (*Set, error) {
 		if p := s.list(sec.File, sec.Slug, sec.Slug, sec.Title, sec.Description, children); p != nil {
 			p.Weight = len(s.Sections) + 1
 			s.Sections = append(s.Sections, p)
+		}
+		for _, p := range s.All[first:] {
+			p.Tab = sec.Tab
 		}
 	}
 	if in.Complete {
@@ -292,7 +297,7 @@ func writeList(b *strings.Builder, heading string, pages []*Page) {
 		}
 		fmt.Fprintf(b, "- [%s](/%s)", Escape(p.Menu), p.Key())
 		if p.Description != "" {
-			b.WriteString(": " + Escape(p.Description))
+			b.WriteString("\n  " + Escape(p.Description)) // the site shows it below the link
 		}
 		b.WriteString("\n")
 	}

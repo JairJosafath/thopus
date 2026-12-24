@@ -43,6 +43,7 @@ var Types = []string{"tutorial", "how-to", "reference", "explanation"}
 type Section struct {
 	File        string  `yaml:"-"`
 	Title       string  `yaml:"title"`
+	Tab         string  `yaml:"tab"`         // the tab of the bar it is under, with others of the same; its title when not set
 	Slug        string  `yaml:"slug"`        // the first part of its pages' addresses; from the title when not set
 	Description string  `yaml:"description"` // one sentence, on the section's own page
 	Pages       []Entry `yaml:"pages"`
@@ -109,6 +110,7 @@ func (s *Section) complete() error {
 		return fmt.Errorf("%s: no title", s.File)
 	}
 	s.Slug = cmp.Or(s.Slug, slug(s.Title))
+	s.Tab = cmp.Or(s.Tab, s.Title)
 	return s.completeAll(s.Pages)
 }
 

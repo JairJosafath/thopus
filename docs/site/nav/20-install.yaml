@@ -1,4 +1,5 @@
 title: Install
+tab: Get started
 description: thopus on a Kubernetes cluster of your own, from its Helm chart.
 pages:
   - source: docs/install/requirements.md

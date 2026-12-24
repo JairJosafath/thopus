@@ -1,0 +1,9 @@
+{{- /* The tabs as links, for the bar and for a phone's menu. They are links
+     and no tablist: each loads a page. */ -}}
+{{- $page := .page -}}
+<ul class="{{ .class }}">
+  {{- range partial "tabs.html" $page }}
+  {{- $first := index .sections 0 }}
+  <li><a href="{{ $first.RelPermalink }}"{{ if eq $first $page }} aria-current="page"{{ else if .current }} aria-current="true"{{ end }}>{{ .name }}</a></li>
+  {{- end }}
+</ul>

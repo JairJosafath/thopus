@@ -42,11 +42,43 @@
 .content :where(h4) { font-size: 1.05rem; line-height: 1.5; }
 .dark .content :where(a) { color: var(--site-link); }
 
-.site-title { margin-inline-end: auto; gap: .55rem; color: var(--site-text); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+.site-title { gap: .55rem; color: var(--site-text); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
 .site-title svg { color: var(--site-link); }
 .site-title-docs { font-weight: 400; color: var(--site-text-secondary); }
 
-@media (min-width: 48rem) { .hextra-search-trigger { min-width: 15.5rem; } }
+/* The tabs of the bar. On a phone they are in the menu. */
+.site-tabs { display: none; align-self: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; margin-inline: 1.25rem auto; }
+.site-tabs li { display: flex; }
+.site-tabs a { display: flex; align-items: center; padding-inline: .7rem; border-block: 2px solid transparent; color: var(--site-text-secondary); font-size: .875rem; white-space: nowrap; }
+.site-tabs a:hover { color: var(--site-text); }
+.site-tabs [aria-current] { border-bottom-color: var(--site-link); color: var(--site-text); font-weight: 600; }
+@media (max-width: 47.99rem) { .site-title { margin-inline-end: auto; } }
+@media (min-width: 48rem) { .site-tabs { display: flex; } }
+@media (min-width: 48rem) and (max-width: 74.99rem) {
+  .site-title-docs { display: none; }
+  .site-tabs { margin-inline-start: .25rem; }
+  .site-tabs a { padding-inline: .45rem; }
+  .hextra-search-trigger { width: auto; }
+  .hextra-search-trigger :is(.hextra-search-trigger-label, .hextra-search-trigger-kbd) { display: none; }
+}
+@media (min-width: 75rem) { .hextra-search-trigger { min-width: 13.5rem; } }
+
+@media (min-width: 48rem) and (max-width: 57.99rem) {
+  .version-menu-latest { display: none; }
+  .site-tabs a { padding-inline: .3rem; }
+}
+
+/* The menu beside a page: the current tab's pages, under their groups. */
+.site-menu a { display: block; padding: .3rem .6rem; border-radius: .375rem; color: var(--site-text-secondary); font-size: .875rem; line-height: 1.4; overflow-wrap: break-word; }
+.site-menu a:hover { background: var(--site-surface); color: var(--site-text); }
+.site-menu .site-menu-label { margin-top: 1.1rem; color: var(--site-text); font-size: .75rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
+.site-menu > ul > li:first-child > .site-menu-label { margin-top: 0; }
+.site-menu .hextra-sidebar-active-item { background: color-mix(in srgb, var(--site-link) 12%, transparent); color: var(--site-link); font-weight: 600; }
+.site-menu a:focus-visible { outline: 2px solid var(--site-link); outline-offset: -2px; }
+.site-menu-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: .75rem 1rem; border-bottom: 1px solid var(--site-line); }
+.site-menu-tabs a { display: block; padding: .6rem .5rem; border-radius: .375rem; color: var(--site-text); font-size: .95rem; font-weight: 600; text-align: center; }
+.site-menu-tabs [aria-current] { background: color-mix(in srgb, var(--site-link) 12%, transparent); color: var(--site-link); }
+@media (max-width: 47.99rem) { .site-menu a { padding-block: .55rem; font-size: .95rem; } }
 .hextra-search-trigger-label, .hextra-search-trigger-kbd { white-space: nowrap; }
 
 /* The version menu: as high as the page lets it be, and the releases without
@@ -69,13 +101,39 @@
 .version-notice a { font-weight: 600; text-decoration: underline; }
 .dark .version-notice { border-color: #5a4316; background: #2a2010; color: #fbdf9d; }
 
-/* A section's own page: its guides, each with a line on what it is about. */
+/* A section's own page: a card for each guide. A long list, such as the
+   custom resources, stays a list, which is quicker to look through. */
 .index-page ~ .content > h2 { border-bottom: 0; }
-.index-page ~ .content > ul { margin-top: .75rem; margin-inline-start: 0; list-style: none; }
-.index-page ~ .content > ul > li { margin: 0; padding: .8rem 0; border-top: 1px solid var(--site-line); color: var(--site-text-secondary); line-height: 1.55; }
-.index-page ~ .content > ul > li:last-child { border-bottom: 1px solid var(--site-line); }
-.index-page ~ .content > ul > li > a { font-weight: 600; text-decoration: none; }
-.index-page ~ .content > ul > li > a:hover { text-decoration: underline; }
+.index-page ~ .content > ul { display: grid; gap: .75rem; margin: .75rem 0 0; list-style: none; }
+.index-page ~ .content > ul > li { position: relative; margin: 0; padding: .85rem 1.1rem; border: 1px solid var(--site-line); border-radius: .6rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.55; }
+.index-page ~ .content > ul > li:hover { border-color: var(--site-link); background: var(--site-surface); }
+.index-page ~ .content > ul > li > a { display: block; font-size: 1rem; font-weight: 600; text-decoration: none; }
+.index-page ~ .content > ul > li > a::after { content: ''; position: absolute; inset: 0; border-radius: .6rem; }
+@media (min-width: 40rem) { .index-page ~ .content > ul { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); } }
+.index-page ~ .content > ul:has(> li:nth-child(10)) { display: block; }
+.index-page ~ .content > ul:has(> li:nth-child(10)) > li { padding: .6rem 0; border-width: 1px 0 0; border-radius: 0; }
+
+.crumbs ol { display: flex; flex-wrap: wrap; margin-top: .375rem; color: var(--site-text-secondary); font-size: .875rem; }
+.crumbs li + li::before { content: '/'; margin-inline: .5rem; opacity: .6; }
+.crumbs a:hover { color: var(--site-link); text-decoration: underline; }
+.crumbs [aria-current] { color: var(--site-text); font-weight: 500; }
+/* Room for the parent alone on a phone. */
+@media (max-width: 30rem) { .crumbs li:not(:nth-last-child(2)) { display: none; } .crumbs li:nth-last-child(2)::before { content: '‹'; margin-inline-start: 0; } }
+
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; }
+.pager a { padding: .8rem 1.1rem; border: 1px solid var(--site-line); border-radius: .6rem; color: var(--site-link); font-weight: 600; }
+.pager a:hover { border-color: var(--site-link); background: var(--site-surface); }
+.pager span { display: block; color: var(--site-text-secondary); font-size: .8125rem; font-weight: 400; }
+.pager-next { grid-column: 2; text-align: end; }
+
+.page-contents { margin-bottom: 1.5rem; padding: .6rem .9rem; border: 1px solid var(--site-line); border-radius: .5rem; font-size: .925rem; }
+.page-contents summary { cursor: pointer; font-weight: 600; }
+.page-contents a { display: block; padding-block: .3rem; }
+@media (min-width: 80rem) { .page-contents, .page-end a:first-child { display: none; } }
+@media print { .page-contents, .pager, .page-end { display: none; } }
+
+.page-end { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.5rem; font-size: .875rem; }
+.page-end a { color: var(--site-text-secondary); text-decoration: underline; text-underline-offset: .2em; }
 
 .landing { box-sizing: border-box; width: 100%; min-width: 0; padding: 2.5rem 1.5rem 5rem; color: var(--site-text); }
 .landing :is(h1, h2, h3) { color: var(--site-text); letter-spacing: -.02em; }
@@ -134,9 +192,6 @@
 /* The theme hides its menu on a phone by moving it, and leaves its links in
    the way of the keyboard. */
 aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; transition: none; }
-
-/* It gives a closed section no height, and leaves its links to the keyboard. */
-.hextra-sidebar-container li:not(.open) > .hextra-sidebar-children { visibility: hidden; }
 
 /* It shows the copy button on hover, which a touch screen doesn't have. */
 @media (hover: none) {

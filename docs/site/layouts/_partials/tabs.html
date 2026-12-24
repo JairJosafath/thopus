@@ -1,0 +1,15 @@
+{{- /* The tabs of the bar: each has the sections that name it in nav/, in
+     their order. A tag's navigation from before tabs has one per section.
+     Input: a page. Returns name, sections and current of each. */ -}}
+{{- $page := . -}}
+{{- $names := slice -}}
+{{- $tabs := slice -}}
+{{- $sections := site.Home.Sections.ByWeight -}}
+{{- range $sections -}}
+  {{- $name := .Params.tab -}}
+  {{- if not (in $names $name) -}}
+    {{- $names = $names | append $name -}}
+    {{- $tabs = $tabs | append (dict "name" $name "sections" (where $sections "Params.tab" $name) "current" (eq $name $page.Params.tab)) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $tabs -}}

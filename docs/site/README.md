@@ -37,6 +37,7 @@ python3 -m http.server --directory docs-site   # http://localhost:8000/thopus/
 
    ```yaml
    title: Guides                  # the section, as the menu has it
+   tab: Guides                    # its tab in the bar; the title when not set
    description: One task each.    # on the section's own page
    pages:
      - source: docs/adopt.md      # from the repository's root
@@ -49,6 +50,10 @@ python3 -m http.server --directory docs-site   # http://localhost:8000/thopus/
    ```
 
 3. Look at it in the preview.
+
+Sections with the same `tab` share one, and the menu beside a page has that
+tab's pages alone. A tab adds nothing to an address, so a section can change
+tabs after a release.
 
 The address is the section and the file's name: `/guides/adopt/`. A group adds
 nothing to it. `slug` sets the last part, `url` the whole address, and a

@@ -1,0 +1,15 @@
+{{- /* The page before and the one after, as the build orders them
+     (internal/site): prev and next are false at the end of a tab. */ -}}
+{{- $prev := false -}}{{- $next := false -}}
+{{- with .Params.prev }}{{ $prev = site.GetPage . }}{{ end -}}
+{{- with .Params.next }}{{ $next = site.GetPage . }}{{ end -}}
+{{- if or $prev $next -}}
+<nav class="pager" aria-label="{{ T "pager" }}">
+  {{- with $prev }}
+  <a class="pager-prev" rel="prev" href="{{ .RelPermalink }}"><span>{{ T "previous" }}</span>{{ .LinkTitle }}</a>
+  {{- end }}
+  {{- with $next }}
+  <a class="pager-next" rel="next" href="{{ .RelPermalink }}"><span>{{ T "next" }}</span>{{ .LinkTitle }}</a>
+  {{- end }}
+</nav>
+{{- end -}}

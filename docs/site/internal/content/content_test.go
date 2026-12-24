@@ -154,13 +154,16 @@ func TestCollect(t *testing.T) {
 
 How to use \<name>.
 
-- [Adopt](/@guides/adopt): Take one you have.
+- [Adopt](/@guides/adopt)
+  Take one you have.
 
 ## Git hosts
 
-- [GitHub](/@guides/github): Your organization.
+- [GitHub](/@guides/github)
+  Your organization.
 
-- [Moved](/@old/place): Text.
+- [Moved](/@old/place)
+  Text.
 - [Design](/@guides/design)
 `
 	if body := set.Sections[0].Body; body != wantBody {

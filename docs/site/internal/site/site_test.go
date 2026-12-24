@@ -420,8 +420,10 @@ func TestVersions(t *testing.T) {
 		"[the design]("+github+"/blob/v0.33.0/docs/design.md#the-fence)", "[the values]("+baseURL+"v0.33/reference/values/index.md#image)")
 	wantAll(t, "a generated page's Markdown", file(t, out, "v0.33/reference/values/index.md"),
 		"# Chart values\n\n> thopus docs v0.33. Every page, for agents: "+baseURL+"v0.33/llms.txt\n\nWhat the chart takes at v0.33.0.\n\n## `image`\n")
-	wantAll(t, "the last page of a section", old, `href=/thopus/v0.33/guides/linked/ title="Linked & more"`)
-	wantAll(t, "the next page", file(t, out, "v0.33/guides/linked/index.html"), `href=/thopus/v0.33/reference/values/ title="Chart values"`)
+	wantAll(t, "the last page of a section", old, `rel=next href=/thopus/v0.33/guides/linked/><span>Next</span>Linked & more</a>`)
+	if last := file(t, out, "v0.33/guides/linked/index.html"); strings.Contains(last, "rel=next") {
+		t.Error("the last page of a tab leads out of it")
+	}
 	wantAll(t, "llms.txt", file(t, out, "llms.txt"),
 		"## Guides\n", "- [A guide]("+baseURL+"latest/guides/moved/index.md): New text.")
 	wantAll(t, "the root", file(t, out, "index.html"), "url=/thopus/latest/")
@@ -431,6 +433,32 @@ func TestVersions(t *testing.T) {
 		t.Error("the sitemap has other versions")
 	}
 	wantAll(t, "the first page of v0.33", file(t, out, "v0.33/index.html"), "releases/download/v0.33.0/quickstart.sh")
+}
+
+// The bar has a tab for each name in the navigation, and the menu only the
+// pages of the current one. A section without a tab is one by itself.
+func TestTabs(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.write("docs/more.md", "# More\n\nText.\n")
+	r.write(nav.Dir+"/40-more.yaml", "title: Extra\ntab: Guides\npages: [{source: docs/more.md}]\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	page := file(t, out, "next/extra/more/index.html")
+	_, bar, _ := strings.Cut(page, "class=site-tabs>")
+	bar, _, _ = strings.Cut(bar, "</ul>")
+	wantAll(t, "the bar", bar, `<a href=/thopus/next/guides/ aria-current=true>Guides</a>`, `<a href=/thopus/next/reference/>Reference</a>`)
+	if strings.Contains(bar, "Extra") {
+		t.Errorf("a section of another's tab has its own: %s", bar)
+	}
+	_, menu, _ := strings.Cut(page, "aria-label=Guides>")
+	menu, _, _ = strings.Cut(menu, "</aside>")
+	wantAll(t, "the menu", menu, "/next/guides/guide/", "/next/guides/some/", "/next/extra/more/ class=hextra-sidebar-active-item aria-current=page")
+	if strings.Contains(menu, "/next/reference/") {
+		t.Error("the menu has another tab's pages")
+	}
 }
 
 func TestBeforeAnyRelease(t *testing.T) {

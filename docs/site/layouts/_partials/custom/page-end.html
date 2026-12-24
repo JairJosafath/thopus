@@ -1,0 +1,4 @@
+{{- /* A static site can't take an answer to "was this helpful?": an issue can. */ -}}
+{{- with .Params.editURL }}
+<p class="page-end"><a href="{{ . }}">{{ T "editThisPage" }}</a> <a href="{{ hugo.Data.site.github }}/issues/new?template=bug.yml&amp;title={{ printf "docs: %s: " $.LinkTitle | urlquery }}">{{ T "reportPage" }}</a></p>
+{{- end -}}

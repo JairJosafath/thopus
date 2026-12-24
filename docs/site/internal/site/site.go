@@ -266,7 +266,7 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 	if p != nil {
 		front["prev"], front["next"] = v.beside(p)
 		front["title"], front["linkTitle"], front["description"] = p.Title, p.Menu, p.Description
-		front["url"], front["weight"] = "/"+p.URL, p.Weight
+		front["url"], front["weight"], front["tab"] = "/"+p.URL, p.Weight, p.Tab
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
 		front["editURL"] = b.set.GitHub + "/blob/" + v.ref + "/" + p.Source
 		if p.Source == "" {
@@ -298,13 +298,13 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 }
 
 // beside is the page before p and the one after it, in the order of the menu
-// and across its sections: false when there is none, which tells the theme.
+// and within its tab: false when there is none.
 func (v *version) beside(p *content.Page) (prev, next any) {
 	prev, next = false, false
 	found := false
 	for _, other := range v.pages.All {
 		switch {
-		case other.Children != nil: // a list of pages
+		case other.Children != nil || other.Tab != p.Tab: // a list of pages, or none of this menu
 		case other == p:
 			found = true
 		case !found:

@@ -36,6 +36,7 @@ func TestRead(t *testing.T) {
 	sections, err := read(t, true, map[string]string{
 		"20-guides.yaml": `
 title: Guides & more
+tab: Learn
 pages:
   - source: docs/adopt.md
     menu: Adopt a repository
@@ -51,6 +52,9 @@ pages:
 	if err != nil {
 		t.Fatal(err)
 	}
+	if sections[0].Tab != "Get started" || sections[1].Tab != "Learn" {
+		t.Errorf("tabs = %q, %q", sections[0].Tab, sections[1].Tab)
+	}
 	if len(sections) != 2 || sections[0].Slug != "start" || sections[1].Slug != "guides-more" {
 		t.Fatalf("sections = %+v", sections)
 	}
@@ -58,7 +62,7 @@ pages:
 		t.Errorf("slug from the file's name = %q", got)
 	}
 	guides := sections[1].Pages
-	if guides[0].Source != (Name{"docs/adopt.md", 4}) || guides[0].Slug != "adopt" {
+	if guides[0].Source != (Name{"docs/adopt.md", 5}) || guides[0].Slug != "adopt" {
 		t.Errorf("guide = %+v", guides[0])
 	}
 	group := guides[1]
