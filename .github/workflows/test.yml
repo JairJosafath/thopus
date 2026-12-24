@@ -1,7 +1,7 @@
 name: Tests
 
-# Unit and envtest suites, then the Gitea integration tests against a local Gitea
-# (make test-gitea). They read the Go code, the generated CRDs, the admission
+# Unit and envtest suites, then the integration tests against a local Gitea
+# (make test-gitea) and a throwaway Synapse (make test-synapse). They read the Go code, the generated CRDs, the admission
 # policy, the templates (the fake Git host serves them) and the seed, so only
 # documentation, the UI and the Kind-only parts of the test environment are left out.
 # Of the UI, the fixtures its tests share with Go's stay in: internal/model's
@@ -38,6 +38,8 @@ on:
       - hack/boilerplate.go.txt
       - hack/gitea-local.sh
       - hack/publish-results.sh
+      - hack/synapse-local.sh
+      - hack/synapse/**
       - hack/seed/seed.sh
       - hack/testenv.mk
       - hack/check.sh
@@ -68,6 +70,8 @@ on:
       - hack/boilerplate.go.txt
       - hack/gitea-local.sh
       - hack/publish-results.sh
+      - hack/synapse-local.sh
+      - hack/synapse/**
       - hack/seed/seed.sh
       - hack/testenv.mk
       - hack/check.sh
@@ -177,6 +181,24 @@ jobs:
       # Gitea's script (hack/check.sh): the step says so when it skips them.
       - name: Gitea integration tests
         run: make check CHECK_STEPS=test-gitea
+
+      # Only when the change reaches the Matrix adapter or what pins and
+      # starts the Synapse (#254). No schedule: the versions are pinned, so a
+      # weekly run would repeat the last one. It takes about half a minute.
+      - name: Matrix integration tests
+        run: make check CHECK_STEPS=test-synapse
+
+      # The logs alone: the folder holds the servers' keys too.
+      - name: Keep the throwaway Synapse's logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synapse-local-log
+          path: |
+            .synapse-local/*/homeserver.log
+            .synapse-local/*/out
+          include-hidden-files: true
+          if-no-files-found: ignore
 
       - name: Keep the local Gitea's log
         if: failure()

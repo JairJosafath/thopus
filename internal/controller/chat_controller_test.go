@@ -447,7 +447,7 @@ var _ = Describe("Chat", func() {
 		chatBot(ns)
 		ada, _ := chatFake.NewUser("ada-" + ns)
 		carol, _ := chatFake.NewUser("carol-" + ns)
-		// ghost has no account on the homeserver yet: it answers 404 M_NOT_FOUND.
+		// ghost has no account on the homeserver yet, which its profile says.
 		ghost := "@ghost-" + ns + ":" + matrixtest.ServerName
 		people := []factoryv1beta1.ChatPerson{{MatrixID: ada, User: "ada-" + ns + "@example.com"},
 			{MatrixID: ghost, User: "ghost-" + ns + "@example.com"}, {MatrixID: carol, User: "carol-" + ns + "@example.com"}}
@@ -532,7 +532,7 @@ var _ = Describe("Chat", func() {
 			banned, _ := chatFake.NewUser("banned-" + ns)
 			carol, _ := chatFake.NewUser("carol-" + ns)
 			// Every room bans banned, those the operator makes too: an invite
-			// is 403 M_FORBIDDEN and the room's state says ban.
+			// is 403 M_BAD_STATE and the room's state says ban.
 			chatFake.Ban(banned)
 			people := []factoryv1beta1.ChatPerson{{MatrixID: ada, User: "ada-" + ns + "@example.com"},
 				{MatrixID: banned, User: "banned-" + ns + "@example.com"},
@@ -543,7 +543,7 @@ var _ = Describe("Chat", func() {
 				len(people))
 
 			cond := chatInvited(chat, metav1.ConditionFalse, model.ChatInviteRefused)
-			Expect(cond.Message).To(ContainSubstring("refused to invite " + banned + " (M_FORBIDDEN)"))
+			Expect(cond.Message).To(ContainSubstring("refused to invite " + banned + " (M_BAD_STATE)"))
 			ready := chatReady(chat, metav1.ConditionTrue, model.ChatReady)
 			Expect(ready.Reason).NotTo(Equal(model.ChatUnreachable))
 			Expect(chat.Status.Invited).To(ConsistOf(ada, carol))
