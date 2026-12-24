@@ -54,7 +54,9 @@ files.
 
 ## Require approval for risky changes
 
-Here `orders-api` merges by itself, except where a mistake is costly:
+Here `orders-api` merges by itself, except where a mistake is costly. These paths are for a repository that
+parts share. If the part has its own (`layout: multirepo`, as on v0.33.2), leave `orders-api/` out: else the first
+rule never matches, and such a change merges without you.
 
 ```yaml {filename="approve-risky.yaml"}
 spec:
@@ -157,7 +159,7 @@ The UI lists it under *Decisions*:
 | What you see | What to do |
 | --- | --- |
 | Your approval changes nothing | Approve the newest commit, with an account that isn't thopus's |
-| A change merged without you | The rule is on another crew, or its path lacks the part's folder |
+| A change merged without you | The rule is on another crew, or its path lacks the part's folder, or names it in a repository of the part's own |
 
 ## Next steps
 

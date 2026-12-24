@@ -63,7 +63,8 @@ spec:
     limits: {cpu: "2", memory: 4Gi}
 ```
 
-Then send it the issues with the label `hard`:
+Then send it the issues with the label `hard`. Make that label in the repository first (*Issues*, *Labels*, *New
+Label*): thopus doesn't make it. Put it on an issue before `status/ready`: it is read when the work starts.
 
 ```yaml {filename="routes.yaml"}
 spec:
@@ -109,7 +110,8 @@ Apply it with `helm upgrade`, as above. Then make an agent like `implementer-str
 | OpenAI's Responses API | `codex` | `/v1` |
 | Anthropic's API | `claude-code` | the host, without `/v1` |
 
-To keep all code inside your cluster, the planner and the reviewer need it too. This is [tested against
+To keep all code inside your cluster, every agent that your app, its crews and your Scorers name needs it: also
+the planner, the reviewer, the verifier, the spec writer and the triager. This is [tested against
 fakes](../reference/status.md). **What overrules it:** a Secret of the agent's own. `upstream` works only with the
 shared one.
 
@@ -161,6 +163,8 @@ Then make an agent like `implementer-strong`, with the name `implementer-own` an
   credentialsSecretRef: {name: webshop-claude}
 ```
 
+For Codex, the key in a Secret of your own is named `CODEX_API_KEY`.
+
 Name it in each crew. The other roles need an agent of their own too:
 
 ```yaml {filename="own-credential.yaml"}
@@ -180,7 +184,8 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file own-credentia
 
 ## Have each change tried by a verifier
 
-A verifier is one more agent. It starts the changed program and tries each acceptance criterion:
+A verifier is one more agent. It starts the changed program and tries each acceptance criterion. That is one more
+paid run each time the reviewer approves:
 
 ```yaml {filename="verifier.yaml"}
 spec:

@@ -43,8 +43,12 @@ kubectl -n webshop wait unit/orders-cli --for=jsonpath='{.status.phase}'=Ready -
 kubectl -n webshop wait crew/orders-cli --for=jsonpath='{.status.phase}'=Idle --timeout=5m
 ```
 
-The repository `webshop/orders-cli` is now in Gitea. In a second terminal, repeat the two `export` lines of step 1,
-then keep this running:
+The repository `webshop/orders-cli` is now in Gitea. The part also names a place to
+ship to, `orders-cli-releases`, which doesn't exist yet: nothing leaves Gitea until
+you [make it](deploys.md).
+
+In a second terminal, repeat the two `export` lines of step 1, then keep this
+running:
 
 ```bash
 kubectl -n gitea port-forward service/gitea 3000:3000
@@ -76,13 +80,20 @@ File **Total an order** with the label `status/ready`:
 
 ## 5. Watch it build
 
+Within a minute the crew starts a Task, `orders-cli-1`. Once the first command lists
+it, run the second:
+
 ```bash
+kubectl -n webshop get crew,tasks
 kubectl -n webshop wait task/orders-cli-1 --for=jsonpath='{.status.phase}'=Merged --timeout=45m
 ```
 
 The implementer writes, CI runs `make check`, the reviewer judges, and thopus
-merges. This crew asks no person. A `Failed` issue gets `status/needs-human`: fix it
-and set `status/ready` again.
+merges. This crew asks no person.
+
+If the Task ends `Failed`, stop the `wait` with Ctrl+C. The issue gets
+`status/needs-human` and a comment that says why: fix it and set `status/ready`
+again. The next Task is `orders-cli-1-2`.
 
 ## 6. Read the pull request
 
@@ -103,8 +114,11 @@ printf '2 4.50\n1 10\n' | docker run --rm -i -v "$PWD":/src -w /src golang:1.27 
 
 ## Choose the stack for the shop
 
-The same way, each part of the webshop takes its stack from you. Apply an app
-without an `idea`, and a part:
+The same way, each part of the webshop takes its stack from you. First run
+`kubectl -n webshop get units`. If it lists `orders-api`, for example from [Build your
+first app](problems.md), stop here: the delete below would remove that part.
+
+Apply an app without an `idea`, and a part:
 
 ```yaml {filename="orders-api.yaml",hl_lines=["15-16"]}
 apiVersion: factory.thopus.io/v1beta1
@@ -136,8 +150,9 @@ apply `crew.yaml` of [step 3](#3-the-model-and-the-crew) with `orders-api` for
 
 [config/samples/webshop/story.yaml](../../config/samples/webshop/story.yaml) has
 all four parts. It names `orders-api`'s templates one by one and gives it a
-`place`, and neither can change on a Unit. So delete yours first. On v0.33.2 or
-older, also remove the file's three `place:` blocks
+`place`, and neither can change on a Unit. So delete yours first; its crew goes with
+it. On v0.33.2 or older, also delete the repository `webshop/orders-api` in Gitea,
+and remove the file's three `place:` blocks
 ([why](problems.md#on-v0332-or-older)). Then:
 
 ```bash
@@ -145,9 +160,14 @@ kubectl -n webshop delete unit orders-api
 kubectl apply -n webshop -f config/samples/webshop/story.yaml
 ```
 
+The file has no crews, so no agent works on these parts yet. Apply a `crew.yaml` for
+each, as above. The parts name a place to ship to, `kind-cluster`, that no step here
+makes. Nothing is deployed until you [add one](deploys.md).
+
 ## Clean up
 
-This removes `orders-cli` too:
+This removes `orders-cli` too. Its repository stays in Gitea: delete it there before
+you do this page again, or the part fails.
 
 ```bash
 kubectl -n webshop delete problem webshop-core

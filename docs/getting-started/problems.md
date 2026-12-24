@@ -134,7 +134,7 @@ with `http://localhost:3000` in front of its path, and go to the part's folder:
 | A page (`react-vite`) | `npm ci`, `npm run dev` | <http://localhost:5173> |
 | A Go program | `go run . --help` | its commands |
 | A Python program | `uv sync`, `uv run` and the part's name | its commands |
-| A FastAPI service | `uv sync`, `uv run uvicorn app.main:app --reload` | <http://localhost:8000/docs> |
+| A FastAPI service | `uv sync`, `AUTH_DISABLED=true uv run uvicorn app.main:app --reload` (no sign-in: only on your machine) | <http://localhost:8000/docs> |
 
 Each `README.md` says how to run it.
 
@@ -149,7 +149,9 @@ app](steer.md) has the rest.
 
 ## Clean up
 
-This removes the app, its parts and crews. The repositories stay in Gitea:
+This removes the app, its parts and crews. The repositories stay in Gitea. To start
+over, delete them there first: a new part can't use the name of an old repository
+with changes in it.
 
 ```bash
 kubectl -n webshop delete problem webshop

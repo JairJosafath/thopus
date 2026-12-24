@@ -16,13 +16,18 @@ fakes](reference/status.md); the examples use a made-up app, `webshop`.
 | A cost limit | None: thopus doesn't see its cost |
 | A key it can't read, and a token for one run | Your model account, and a token until you revoke it |
 | Work that is saved at a pause | Only what it pushed |
+| The [test environment](guides/test-environments.md) that a label asks for | None |
 
-It still can't merge, change protected files or tag a release.
+It can't merge or tag a release, and thopus doesn't merge its change to a protected file. But its account can
+write: it can push to any branch but `main`, and edit, label and close issues and pull requests in that repository.
+On GitHub that can include a branch with a changed workflow, if its token allows it.
 
 ## What you need
 
 - `kubectl` as yourself, not as a ServiceAccount.
 - An account for the agent on the Git host, here `jane-agent`, that administers nothing. Its approvals don't count.
+  In the built-in Gitea, sign in as `c4admin` and make it under *Site Administration*, *Identity & Access*, *User
+  Accounts*. Put it in no team: thopus gives it access.
 - A token of that account. In Gitea, give it the scopes `repository` and `issue` (read and write) and `user`
   (read).
 
@@ -107,9 +112,13 @@ git config --global credential.http://localhost:3000.username jane-agent
 git config --global credential.http://localhost:3000.helper '!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f'
 ```
 
+Every clone from this address on your laptop now uses that account. To undo it:
+`git config --global --remove-section credential.http://localhost:3000`.
+
 ## 3. Take an issue
 
-Label an issue `jane` and `unit/orders-api`, then `status/ready` last. The offer comes as a comment. Take it with:
+Make the label `jane` in the repository first (*Issues*, *Labels*, *New Label*). Label an issue `jane` and
+`unit/orders-api`, then `status/ready` last. The offer comes as a comment. Take it with:
 
 ```sh
 thopus next -C shop                                          # the open offers
@@ -131,7 +140,11 @@ After 65 minutes without a sign, the offer is made again.
 
 ## Stop it
 
-Remove its route, then revoke its token on the Git host. thopus can't stop a program on your laptop.
+Remove its route, then revoke its token on the Git host. thopus can't stop a program on your laptop,
+and a pause doesn't either.
+
+Remove the route before you delete the part or its project: if the Git host doesn't answer, thopus gives up after
+ten minutes, and the account keeps its access. An Event `OutsideAccessLeft` names it.
 
 ## When it doesn't work
 
@@ -146,7 +159,7 @@ kubectl get unit orders-api -n webshop -o jsonpath='{.status.outsideAccounts}{"\
 | `AccountAdministers` | Use an account without admin rights |
 | `AccountAlreadyWrites` | Take away the access it has through a team |
 | `AccountNotInvited` | Accept the invitation on GitHub |
-| `DoneNotHead` | Push the commit that `done` named |
+| `DoneNotHead`, on the Task (`kubectl describe task NAME -n webshop`) | Push the commit that `done` named |
 
 ## Next steps
 
