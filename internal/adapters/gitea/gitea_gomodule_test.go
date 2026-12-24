@@ -77,10 +77,26 @@ func TestRepackModule(t *testing.T) {
 	mod := module.Version{Path: "thopus.local/cel-lens/cel-lens-core", Version: "v0.1.0"}
 	for _, tt := range []struct {
 		name    string
+		folder  string
 		files   map[string]string
 		want    []string
 		invalid string
 	}{{
+		name:   "takes a folder's files alone, with the repository's license, as go does (#753)",
+		folder: "services/core",
+		files: map[string]string{
+			"LICENSE": "MIT\n", "README.md": "# shared\n", "go.mod": "module example.com/root\n",
+			"services/core/go.mod": coreGoMod, "services/core/eval/eval.go": "package eval\n",
+			"services/core/tools/go.mod": "module thopus.local/cel-lens/cel-lens-core/tools\n",
+			"services/core-api/main.go":  "package main\n",
+		},
+		want: []string{"LICENSE", "eval/eval.go", "go.mod"},
+	}, {
+		name:   "a folder's own license is the one it has (#753)",
+		folder: "core",
+		files:  map[string]string{"LICENSE": "MIT\n", "core/LICENSE": "Apache\n", "core/go.mod": coreGoMod},
+		want:   []string{"LICENSE", "go.mod"},
+	}, {
 		name: "keeps the module's files below module@version",
 		files: map[string]string{
 			"go.mod": coreGoMod, "main.go": "package main\n", "eval/eval.go": "package eval\n",
@@ -109,7 +125,7 @@ func TestRepackModule(t *testing.T) {
 				t.Fatal(err)
 			}
 			var out bytes.Buffer
-			err = repackModule(&out, archive, mod)
+			err = repackModule(&out, archive, mod, tt.folder)
 			if tt.invalid != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.invalid) {
 					t.Fatalf("repackModule() = %v, want an error naming %s", err, tt.invalid)
@@ -134,6 +150,8 @@ func TestRepackModule(t *testing.T) {
 // archive and the owner's Go registry.
 type goRegistry struct {
 	goMod    string // "" when the repository has none
+	folder   string // where go.mod is, with a trailing slash; "" is the root
+	ref      string // the ref go.mod was read at
 	files    map[string]string
 	versions map[string]bool // published module versions, by module@version
 	conflict bool            // the upload finds the version there, as in a race
@@ -153,7 +171,8 @@ func newGoRegistry(t *testing.T) (*goRegistry, ports.Provider) {
 		const repo = "/api/v1/repos/cel-lens/cel-lens-core"
 		const registry = "/api/packages/cel-lens/go/"
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == repo+"/raw/go.mod":
+		case r.Method == http.MethodGet && r.URL.Path == repo+"/raw/"+h.folder+"go.mod":
+			h.ref = r.URL.Query().Get("ref")
 			if h.goMod == "" || r.URL.Query().Get("ref") == "" {
 				http.NotFound(w, r)
 				return
@@ -211,6 +230,31 @@ func TestPublishGoModule(t *testing.T) {
 		}
 		if !slices.Contains(h.calls, "GET /api/v1/repos/cel-lens/cel-lens-core/archive/v0.1.0.zip") {
 			t.Errorf("calls = %v, want the tag's archive downloaded", h.calls)
+		}
+	})
+
+	t.Run("publishes a folder's module at the folder's tag (#753)", func(t *testing.T) {
+		t.Parallel()
+		h, p := newGoRegistry(t)
+		h.folder = "services/core/"
+		h.files = map[string]string{"README.md": "# shared\n", "services/core/go.mod": coreGoMod,
+			"services/core/main.go": "package main\n", "services/api/main.go": "package main\n"}
+		repo := p.Repository("cel-lens-core")
+		repo.Folder = "services/core"
+		got, err := p.PublishGoModule(ctx, repo, "v0.1.0")
+		want := ports.GoModule{Outcome: ports.GoModulePublished, Path: modPath, Version: "v0.1.0"}
+		if err != nil || got != want {
+			t.Fatalf("PublishGoModule() = %+v, %v; want %+v", got, err, want)
+		}
+		if names := zipNames(t, h.uploaded); !slices.Equal(names,
+			[]string{modPath + "@v0.1.0/go.mod", modPath + "@v0.1.0/main.go"}) {
+			t.Errorf("uploaded a zip of %v", names)
+		}
+		if !slices.Contains(h.calls, "GET /api/v1/repos/cel-lens/cel-lens-core/archive/services/core/v0.1.0.zip") {
+			t.Errorf("calls = %v, want the folder's tag's archive downloaded", h.calls)
+		}
+		if h.ref != "services/core/v0.1.0" {
+			t.Errorf("go.mod was read at %q, want the folder's tag", h.ref)
 		}
 	})
 

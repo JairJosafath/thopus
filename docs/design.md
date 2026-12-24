@@ -1464,7 +1464,9 @@ The operator moves bytes with credentials it holds; it builds nothing.
   `ModulePublished` turns True once `go get <path>@<version>` finds it: a
   `thopus.local/` path through the registry, any other through the public
   proxy (`--go-proxy`), else `NotFetchable` or `ProxyUnavailable`. Agent pods
-  and the Go Standard's CI fetch `thopus.local/...` from the registry.
+  and the Go Standard's CI fetch `thopus.local/...` from the registry. A
+  Unit in a folder has its module there: its `go.mod` is read in the folder,
+  at the folder's tag, `<folder>/vX.Y.Z`, as `go` does.
 - **npm and PyPI packages** (#1087): the release's npm tarballs, wheels and
   sdists, published once to the npm registry and the PyPI index
   `GitProvider.spec.packages` names, by default the Git host's own, by the

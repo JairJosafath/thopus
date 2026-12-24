@@ -60,6 +60,7 @@ func Registry(t *testing.T, env RegistryEnv) {
 	runSubtests(t, registrySuite{ctx: ctx, env: env}, env.Cannot, []subtest[registrySuite]{
 		{"has no Go module to publish without a go.mod", registrySuite.noGoMod},
 		{"publishes a Go module once", registrySuite.publishesGoModule},
+		{"publishes the Go module of a folder at the folder's tag", registrySuite.publishesFolderGoModule},
 	})
 }
 
@@ -117,5 +118,50 @@ func (s registrySuite) publishesGoModule(t *testing.T) {
 		if w := (ports.GoModule{Outcome: want, Path: path(repo), Version: firstTag}); err != nil || got != w {
 			t.Errorf("PublishGoModule() = %+v, %v; want %+v", got, err, w)
 		}
+	}
+}
+
+// publishesFolderGoModule follows #753: a repository Units share holds a
+// module per folder, each released by its folder's tag, <folder>/v0.1.0. The
+// module's version is the tag's v0.1.0, and a folder without a go.mod, whose
+// neighbour has one, is no module.
+func (s registrySuite) publishesFolderGoModule(t *testing.T) {
+	const folder, other = "services/greet", "docs"
+	h, registry := s.env.New(t)
+	repo := must(h.EnsureRepository(s.ctx, contractRepo, "the Registry contract suite"))(t)
+	repo.Folder = folder
+	path := "example.com/" + repo.Owner + "/" + repo.Name
+	if s.env.ModulePath != nil {
+		path = s.env.ModulePath(repo)
+	}
+	path += "/" + folder
+	head := must(h.PushInitialCommit(s.ctx, repo, scaffold.Tree{
+		"README.md":          {Data: []byte("# Shared\n")},
+		folder + "/go.mod":   {Data: []byte("module " + path + "\n\ngo 1.24\n")},
+		folder + "/greet.go": {Data: []byte("package greet\n")},
+		other + "/index.md":  {Data: []byte("# Docs\n")},
+	}, "Scaffold\n", contractAuthor))(t)
+	for _, f := range []string{folder, other} {
+		if err := h.CreateTag(s.ctx, repo, f+"/"+firstTag, head, "Release "+f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.env.GoMod != nil {
+		s.env.GoMod(t, repo, path)
+	}
+	first := ports.GoModulePublished
+	if s.env.NoUpload {
+		first = ports.GoModuleExists
+	}
+	for _, want := range []ports.GoModuleOutcome{first, ports.GoModuleExists} {
+		got, err := registry.PublishGoModule(s.ctx, repo, firstTag)
+		if w := (ports.GoModule{Outcome: want, Path: path, Version: firstTag}); err != nil || got != w {
+			t.Errorf("PublishGoModule() of a folder = %+v, %v; want %+v", got, err, w)
+		}
+	}
+	repo.Folder = other
+	want := ports.GoModule{Outcome: ports.GoModuleNoGoMod, Version: firstTag}
+	if got, err := registry.PublishGoModule(s.ctx, repo, firstTag); err != nil || got != want {
+		t.Errorf("PublishGoModule() of a folder with no go.mod = %+v, %v; want %+v", got, err, want)
 	}
 }
