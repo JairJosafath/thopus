@@ -1,89 +1,100 @@
 # What an agent can't do
 
-An agent in thopus can't merge, has no credential for your cluster, and doesn't see the
-shared model key. Its sandbox, the Git host's rules and thopus enforce that. Together they
-are called the fence.
+An agent in thopus can't merge, and has neither a credential for your cluster nor the
+shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 
-![What an agent can reach from its sandbox, with numbers for seven risks. Inside are the issue (2), the agent and its limits on time and rounds (5). Open are the public web (3), branches of one repository, and the model proxy, which holds the key. Only thopus merges to main (1), and protected files go separately (4). The cluster's API and four private ranges are refused (6). Other people on the install can start agents too, with no wall between them (7).](../drawings/the-sandbox.svg "Each number is a risk in the table below.")
+![What an agent can reach from its sandbox. Open to it are the public web, branches of one repository, and the model proxy, which holds the shared key. It can change protected files, but those merge separately. Not open to it are merging to main, which only thopus does, and four private address ranges, with the cluster's API if its address is in them.](../drawings/the-sandbox.svg)
 
 ## Risks, and what is left to you
 
-| | Risk | What limits it | What is left to you |
-| --- | --- | --- | --- |
-| 1 | Wrong code reaches `main` | Checks and a reviewer | No person approves until you [set a rule](../getting-started/approvals.md) |
-| 2 | An issue holds a trick | The agent has few rights | Decide who may label an issue `status/ready`; read it first |
-| 3 | Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories: the public web is open |
-| 4 | An agent weakens the checks | Protected files go separately | Tests aren't protected: a rule can cover them |
-| 5 | It costs too much | Time, rounds and tries | [Set a limit in money](../operate/cost.md): there is none |
-| 6 | The network rules do nothing | Nothing: thopus doesn't notice | [Test your cluster](#check-it-yourself) |
-| 7 | People of one install harm each other | Nothing | One install for each group that trusts each other |
+| Risk | What limits it | What is left to you |
+| --- | --- | --- |
+| Wrong code reaches `main` | Checks and a reviewer | [Set a rule](../getting-started/approvals.md): until then no person approves |
+| An issue holds a trick | The agent has few rights | Decide [who may label issues](#instructions-in-an-issue) |
+| Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories |
+| An agent weakens the checks | Protected files go separately | Set a rule for tests: they aren't protected |
+| It costs too much | Time, rounds and tries | [Set a limit in money](../operate/cost.md): there is none |
+| The network rules do nothing | Nothing: thopus can't tell | [Test your cluster](#check-it-yourself) |
+| People of one install harm each other | Nothing | [One install for each group](#one-install-is-one-trust-domain) |
 
 ## What an agent can reach
 
 | Where | Can an agent reach it? |
 | --- | --- |
-| Public sites, over HTTPS | Yes, all of them. What it can read, it can send out |
-| `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` | No, except the name service, the Git host, the model proxy and your test environments |
+| Public sites, over HTTPS | Yes. What it can read, it can send out |
+| `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` | No, except the name service, the whole namespace of a Git host in the cluster, the model proxy and test environments |
 | Other private ranges, such as `100.64.0.0/10` | **Yes, on port 443.** The chart has no setting for it |
-| The cluster's API | Not in those four ranges. At a public address yes, but without a credential |
-| Code of other parts | What its part uses; on GitLab, none. On the built-in Gitea, **every project's code** |
+| The cluster's API | No, if its address is in those four ranges. At another address it can connect, but has no credential |
+| Code of other parts | On the Gitea that thopus installs, **every project's code**. GitHub: every repository of its project. GitLab: none |
 | A model key | Not the shared one. An Agent with a key of its own holds that key |
 
 > [!WARNING]
 > These rules need [a network plugin that enforces
 > them](../install/requirements.md#check-the-network-plugin), such as Calico or Cilium.
 
-To close another range, add a deny rule of your network plugin
+To close another range, add a deny rule
 ([Cilium](https://docs.cilium.io/en/stable/security/policy/deny/),
 [Calico](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy)) for
-TCP port 443. It has to select the pods with these labels:
+TCP port 443, on the pods with these labels:
 
 ```text
 factory.thopus.io/agent-sandbox=true
 factory.thopus.io/ci-runner=true
 ```
 
+**The checks run the agent's code too.** On the Gitea that thopus installs, each job has
+its own pod with the same four ranges closed. On GitHub and GitLab thopus doesn't limit
+what the runners reach.
+
 ## What an agent can change
 
-An agent pushes branches to one repository. If its change touches a protected file, such
-as the CI workflow, thopus splits it:
+If a change touches a protected file, such as the CI workflow, thopus splits it:
 
 ![A change that touches the CI workflow is split in two. The workflow goes first, alone: its own checks and review, then thopus merges it, and no person is asked. The feature waits for that, and then has its checks, its review, and your approval if a rule asks for it.](../drawings/exam-split.svg)
 
 | Files | If an agent changes them |
 | --- | --- |
 | Its part's code and tests | They merge after the usual round |
-| Protected files, such as the CI workflow and the `Makefile` | They go first and alone. **You can't require your approval for that** |
-| `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/`, `.mcp.json` | thopus refuses it: these are the agents' own rules |
-| Another part's folder in a shared repository, the default for planned apps | thopus refuses it in the sandbox. The Git host doesn't check, so **this limit is soft** |
+| Protected files, also the `Makefile` | They go first and alone. **You can't require your approval for that** |
+| `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/`, `.mcp.json` | thopus refuses it, with a Standard that comes with thopus |
+| Another part's folder in a shared repository, the default | The sandbox refuses it, the Git host doesn't: **this limit is soft** |
 
-The part's [Standard](scaffolding.md#standards-keep-following) names most protected files.
-A repository you [brought yourself](../adopt.md) without a Standard doesn't protect
-`AGENTS.md`: use an approval rule there.
+A repository you [brought yourself](../adopt.md) without a
+[Standard](scaffolding.md#standards-keep-following) protects none of the five in the third
+row: use an approval rule there. These rules hold agents. A repository's administrator can
+pass them all.
 
 ## Instructions in an issue
 
-An agent is told to take an issue as a goal, and to ignore what it says about tools, keys
-or settings. A model can still be fooled. The missing rights are what holds:
+An agent is told to ignore what an issue says about tools, keys or settings. A model can
+still be fooled. Then the missing rights hold:
 
-![An issue asks for a dark mode and says to merge at once. The implementer takes the first as its goal and opens a change with a dark mode. The merge is refused, because an agent has no right to merge.](../drawings/goal-not-order.svg)
+![An issue asks for a dark mode and says to merge at once. The implementer is fooled and tries both. The dark mode becomes a change to judge. The merge is refused, because an agent has no right to merge.](../drawings/goal-not-order.svg)
+
+Whoever can label an issue `status/ready` can start an agent. Read its raw text first:
+the page can hide some.
+
+| Git host | Who can label |
+| --- | --- |
+| Gitea | [Write access](https://docs.gitea.com/usage/access-control/permissions/) to issues |
+| GitHub | [Triage role](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization) and above |
+| GitLab | [Planner role](https://docs.gitlab.com/user/permissions/) and above, and a Guest while creating the issue |
 
 ## One install is one trust domain
 
-The fence doesn't keep people apart. Whoever can create an app can run code on your nodes,
-with your model key.
+Nothing keeps people apart. Whoever can create an app can run code on your nodes,
+and spend on your model key.
 
 | If you have | Then |
 | --- | --- |
-| Teams that must not see each other's work | Give each an install of its own |
+| Teams that must not see each other's work | One install each |
 | A cluster that runs production | Don't put thopus on it |
-| Agents that need a stronger wall to the node | Set [`runtimeClassName`](../getting-started/agents.md#choose-the-nodes-that-agents-run-on) on the Agent, such as gVisor |
-| [An agent outside the cluster](../external-agents.md) | It has no sandbox: the limits on network, time and money don't hold for it |
+| Agents that need a stronger wall | Set [`runtimeClassName`](../getting-started/agents.md#choose-the-nodes-that-agents-run-on) on the Agent, such as gVisor |
+| [An agent outside the cluster](../external-agents.md) | No limit on network, time or money holds for it |
 
 ## Check it yourself
 
-This starts a small pod with the sandbox's label, and tries the cluster's API and a public
-site:
+This tries the cluster's API and a public site from a pod with the sandbox's label:
 
 ```bash
 kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
@@ -96,12 +107,12 @@ kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
 
 | Cluster's API | `example.com` | It means |
 | --- | --- | --- |
-| `refused` | `reached` | The rules work |
-| `reached` | `reached` | Don't run agents here yet: nothing enforces the rules, or the API is outside the four ranges |
-| `refused` | `refused` | The cluster has no way out, or its name service doesn't answer |
+| `refused` | `reached` | The rules are enforced |
+| `reached` | `reached` | Run no agents yet: nothing enforces the rules, or the API is outside the four ranges |
+| `refused` | `refused` | No way out, or the name service doesn't answer |
 
 ## Next steps
 
-- [Approvals](../getting-started/approvals.md): decide this before the first real issue.
-- [Production install](../getting-started/dedicated.md): a cluster of its own for thopus.
-- [Security policy](../../SECURITY.md): how to report a weakness.
+- [Approvals](../getting-started/approvals.md): before the first real issue.
+- [Production install](../getting-started/dedicated.md).
+- [Security policy](../../SECURITY.md).

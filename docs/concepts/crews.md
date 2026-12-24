@@ -3,7 +3,7 @@
 A crew is the group of agents that works on one part of your app. It always has an
 implementer and a reviewer, and you can name agents for more jobs.
 
-![The crew of orders-api. The planner files issues for it. The implementer and the reviewer are always there. Faint are the jobs that are empty until you name an agent for them: the triager and the spec writer before the implementer, the verifier after the reviewer, and implementer-strong for issues with the label hard.](../drawings/crew-roles.svg)
+![The crew of orders-api. The planner files issues for it. The implementer and the reviewer are always there. Grey are the jobs that are empty until you name an agent for them: the triager and the spec writer before the implementer, the verifier after the reviewer, and implementer-strong, which writes the issues labelled hard for the same reviewer.](../drawings/crew-roles.svg)
 
 The crew is a `Crew` object, and each job names an `Agent`: a program such as Claude Code,
 a model, and limits. One Agent may do several jobs, each in a run of its own. A crew that
@@ -13,16 +13,17 @@ the planner made has only an implementer and a reviewer.
 
 Everything a crew builds is an issue in the part's repository:
 
-![Where a crew's issues come from. An issue from you or the planner, from a schedule, or from a new release of a part is ready at once. An alert or a failed deploy, and a reviewer's remark, become a proposed issue, which waits until it is accepted. The crew builds only what is ready.](../drawings/into-one-list.svg)
+![Where a crew's issues come from. An issue from the planner, from a schedule, or from a new release of a part is ready at once. Your own issue, an alert or a failed deploy, and a reviewer's remark start as a proposed issue, which waits until it is accepted. The crew builds only what is ready.](../drawings/into-one-list.svg)
 
-You accept a proposed issue by labelling it `status/ready`, once it has a checklist. In a
-shared repository it also needs the part's label, such as `unit/orders-api`. A
-triager does that for alerts, but leaves a reviewer's remarks to you. A part's release
+Your own issue needs the label `status/ready` and a checklist, and in a shared repository
+the part's label, such as `unit/orders-api`. The planner sets them. Without a
+`status/` label nothing happens. A triager accepts alerts, not a reviewer's remarks. A part's release
 files an issue only in the parts that bundle it.
 
 ## Write a crew
 
-This file gives `orders-api` a full crew. Highlighted is what the planner leaves out:
+This file adds a triager, a spec writer and a verifier to the crew of `orders-api`.
+Highlighted is what the planner leaves out:
 
 ```yaml {filename="crew.yaml",hl_lines=["10-17"]}
 apiVersion: factory.thopus.io/v1beta1
@@ -51,7 +52,7 @@ The crew takes the next ready issue with these agents. The triager, the spec wri
 the verifier are *tested against fakes*: [Feature status](../reference/status.md).
 
 **What overrules it:** on a crew that the planner made, the app writes `parallel` and
-`releaseCadence` back. [Set those two on the app](configure-it.md#settings-the-app-controls).
+`releaseCadence` back. [Set those two on the app](configure-it.md#main-settings).
 
 ## What stops a crew
 
@@ -61,8 +62,11 @@ the verifier are *tested against fakes*: [Feature status](../reference/status.md
 | Rounds, `maxRounds` on the Agent | 3 | The issue comes back to you |
 | Tries for one issue | 3, fixed | The crew leaves it alone |
 | Time of one run, `timeoutMinutes` on the Agent | 45 minutes; 90 for `implementer` | The run ends, and the round is lost |
-| Money, `taskBudgetUSD` | **None** | No further run starts |
+| Money, `taskBudgetUSD` | **None** | No further run starts. The one under way can [pass the limit](../operate/cost.md) |
 | `paused: true` | Off | No new issue starts |
+
+Change the Agents that came with thopus [in the chart](../guides/models.md#set-the-charts-models):
+an upgrade sets them back.
 
 ## Work beside them
 
