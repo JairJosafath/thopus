@@ -14,14 +14,14 @@ pages:
   - source: docs/getting-started/approvals.md
     limit: 700
     menu: Approvals
-    description: Hold changes for a person by path, label or size, and let the rest merge.
+    description: Choose which changes, specs and apps wait for you, by example.
     url: guides/approvals
     type: how-to
     search: [approve, approval]
   - source: docs/guides/models.md
     limit: 600
     menu: Models
-    description: Change the model of a role, use Codex, or connect a model you host.
+    description: Change the model of a role or of some issues, host your own, and add a verifier.
     url: guides/models
     type: how-to
   - source: docs/getting-started/agents.md
@@ -32,7 +32,7 @@ pages:
   - source: docs/operate/cost.md
     limit: 450
     menu: Cost
-    description: What drives the bill, how to cap it, and how to report what was spent.
+    description: Limit what an issue may cost, get an alert, and see what you spent.
     url: operate/cost
     type: how-to
     search: [budget, limit, spend, price]
@@ -44,36 +44,36 @@ pages:
   - source: docs/guides/better-results.md
     limit: 550
     menu: Your coding rules
-    description: From what you see an agent do wrong to the one setting to change.
+    description: Tell agents how you want the code written, and give them your terms and MCP servers.
     url: guides/better-results
     type: how-to
   - source: docs/getting-started/schedules.md
     limit: 350
     menu: Schedules
-    description: File an issue on a timer, such as dependency updates every Monday.
+    description: File an issue on a timer, and choose when releases go out.
     url: guides/schedules
     type: how-to
   - source: docs/guides/test-environments.md
     limit: 600
     menu: Test environments
-    description: Lease agents and CI a browser, a GPU, a Mac or a real phone.
+    description: Lend agents a browser, a database, a GPU, a Mac or a real phone.
     url: guides/test-environments
     type: how-to
   - source: docs/guides/benchmarks.md
     limit: 500
     menu: Measure your crew
-    description: Run the same work on two Agents, and score finished work by your criteria.
+    description: Compare two agents on the same work, and judge merged work by your criteria.
     url: guides/benchmarks
     type: how-to
   - source: docs/external-agents.md
     limit: 500
     menu: Your own Claude Code
-    description: Take a Task on your laptop with your own agent, and hand it back for review.
+    description: Let the Claude Code on your laptop take an issue, and thopus review it.
     url: guides/external-agents
     type: how-to
   - source: docs/template-authoring.md
     limit: 650
     menu: Write a template
-    description: Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
+    description: Start new repositories from your own stack and rules.
     url: guides/template-authoring
     type: how-to

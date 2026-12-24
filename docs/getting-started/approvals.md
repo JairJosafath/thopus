@@ -5,17 +5,17 @@ reviewer are enough.
 
 ![Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A change waits only if an approval rule says so. A deploy to production waits. The release in between goes by itself.](../drawings/how-needed.svg)
 
-Each part has its own crew (a `Crew`) and rules; a new crew starts without any. The examples use a made-up app,
-`webshop`. All of this is [tested against fakes](../reference/status.md).
+Each part has its own crew (a `Crew`), and a new crew starts without rules. The examples use a made-up app,
+`webshop`. Approval rules are [tested against fakes](../reference/status.md).
 
 ## What you need
 
 - `kubectl`, and an app with a crew.
-- An account on the Git host whose token thopus doesn't have.
+- An account on the Git host that isn't thopus's own.
 
 ### Make yourself an account in Gitea
 
-In the Gitea that comes with thopus, the approval of its admin, `c4admin`, doesn't count. [Single
+The approval of Gitea's admin, `c4admin`, doesn't count. [Single
 sign-on](../operate/access.md#sign-in-to-gitea-with-the-same-account) gives you an account. Without it:
 
 ```sh

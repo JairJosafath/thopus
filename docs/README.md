@@ -48,15 +48,15 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 [Configuration](concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other pages take one subject each.
 
 - [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
-- [Approvals](getting-started/approvals.md): Hold changes for a person by path, label or size, and let the rest merge.
-- [Models](guides/models.md): Change the model of a role, use Codex, or connect a model you host.
-- [Cost](operate/cost.md): What drives the bill, how to cap it, and how to report what was spent.
-- [Your coding rules](guides/better-results.md): From what you see an agent do wrong to the one setting to change.
-- [Schedules](getting-started/schedules.md): File an issue on a timer, such as dependency updates every Monday.
-- [Test environments](guides/test-environments.md): Lease agents and CI a browser, a GPU, a Mac or a real phone.
-- [Measure your crew](guides/benchmarks.md): Run the same work on two Agents, and score finished work by your criteria.
-- [Your own Claude Code](external-agents.md): Take a Task on your laptop with your own agent, and hand it back for review.
-- [Write a template](template-authoring.md): Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
+- [Approvals](getting-started/approvals.md): Choose which changes, specs and apps wait for you, by example.
+- [Models](guides/models.md): Change the model of a role or of some issues, host your own, and add a verifier.
+- [Cost](operate/cost.md): Limit what an issue may cost, get an alert, and see what you spent.
+- [Your coding rules](guides/better-results.md): Tell agents how you want the code written, and give them your terms and MCP servers.
+- [Schedules](getting-started/schedules.md): File an issue on a timer, and choose when releases go out.
+- [Test environments](guides/test-environments.md): Lend agents a browser, a database, a GPU, a Mac or a real phone.
+- [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
+- [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
+- [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
 
 ## Connect and ship
 
