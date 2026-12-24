@@ -97,7 +97,7 @@ unfit() {
 
 # minutes_of CHECK: about how long it takes.
 minutes_of() {
-  case $1 in port) echo 1 ;; arm-images) echo 5 ;; setup-lite) echo 5 ;; make-check) echo 60 ;; setup-*) echo 10 ;; *) echo 20 ;; esac
+  case $1 in port) echo 1 ;; arm-images) echo 8 ;; setup-lite) echo 5 ;; make-check) echo 60 ;; setup-*) echo 10 ;; *) echo 20 ;; esac
 }
 
 # free_gb DIR
