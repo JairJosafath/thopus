@@ -204,7 +204,8 @@ it other shapes, and `phone: wide` lets the wide one scroll.
 `go run . check`, which every pull request runs, needs neither Node nor a
 browser. It refuses a picture that is older than its source, the kit or a logo,
 one that was changed by hand, one without a source, and a page whose alt text
-isn't the drawing's. The browser test draws all of them again and compares.
+isn't the drawing's. The browser test draws all of them again and compares, but for the last digits
+of a coordinate, which differ between browsers.
 
 After a change to the kit, in `docs/site/browser/draw/`, or a new version of
 Excalidraw, run `go run . draw` without a name: it draws all.

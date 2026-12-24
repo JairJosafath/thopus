@@ -61,12 +61,34 @@ test('an animation stands still for a reader who asks for less motion', async ()
   assert.match(files['test.svg'], /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 });
 
+// Browsers differ in the last digits of a coordinate, and so in the file's hash
+// of itself, which "go run . check" compares. All else must be the same: the
+// text, the letters' shapes, and each number within a twentieth of a pixel.
+function difference(old, now) {
+  const parts = (s) => s.replace(/"self":"[0-9a-f]*"/, '').split(/(-?\d+(?:\.\d+)?(?:e-?\d+)?)/);
+  const [a, b] = [parts(old), parts(now)];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i] === b[i] || (i % 2 && Math.abs(a[i] - b[i]) < 0.05)) continue;
+    const near = (p) => p.slice(Math.max(0, i - 4), i + 5).join('').slice(0, 160);
+    return `was ${near(a)}\nnow ${near(b)}`;
+  }
+  return '';
+}
+
+test('a redrawn picture may differ in the last digits alone', () => {
+  assert.equal(difference('<path d="M1.00000001 -2"/>"self":"0a"', '<path d="M1 -2.0000001"/>"self":"0b"'), '');
+  assert.match(difference('<path d="M1 2"/>', '<path d="M1.1 2"/>'), /was .*M1 2.*\nnow .*M1\.1 2/);
+  assert.notEqual(difference('<text>Merge</text>', '<text>Review</text>'), '');
+  assert.notEqual(difference('<g/>', '<g/><g/>'), '');
+});
+
 for (const name of fs.readdirSync(DRAWINGS).filter((f) => f.endsWith('.yaml'))) {
   test(`docs/drawings/${name} gives its pictures`, async () => {
     const { faults, files } = await kit.draw(path.join(DRAWINGS, name));
     assert.deepEqual(faults, []);
     for (const [file, text] of Object.entries(files)) {
-      assert.ok(fs.readFileSync(path.join(DRAWINGS, file), 'utf8') === text, `${file} is not what its source gives: run "go run . draw" in docs/site`);
+      const where = difference(fs.readFileSync(path.join(DRAWINGS, file), 'utf8'), text);
+      assert.equal(where, '', `${file} is not what its source gives: run "go run . draw" in docs/site`);
     }
   });
 }
