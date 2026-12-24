@@ -4,7 +4,7 @@ thopus guides an agent by giving it one issue, a checklist, and only the rules a
 notes that belong to that piece of work. The planner sees the whole app; an agent that
 writes code gets one piece.
 
-![How one sentence becomes one line of code. On the left it gets smaller at each step: your words, a decision, an issue with a checklist, one implementer in one folder, a second round, one changed line. On the right stands what joins at each step: your preferences, thopus's check, the rules with seven notes and the Domain, and the reviewer's no.](../drawings/one-sentence.svg "Left: the work gets smaller. Right: what is added at each step. The issue, the code and the review on this page are made up. What thopus tells its agents is quoted.")
+![How one sentence becomes one line of code. On the left it gets smaller at each step: your words, a decision, an issue with a checklist, one implementer in one folder, a second round, one changed line. On the right stands what joins at each step: your preferences, thopus's check, the rules with seven notes and the Domain, and the reviewer's no.](../drawings/one-sentence.svg "The work gets smaller at each step, and something is added beside it. The issue, the code and the review on this page are made up. What thopus tells its agents is quoted.")
 
 ## The plan
 

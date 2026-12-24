@@ -91,6 +91,29 @@ for (const [what, source, fault] of [
   ['a light on nothing', { of: 'kit-steps', lit: ['Fly'] }, /lit names "fly"/],
 ]) test(`refuses ${what}`, async () => assert.match((await draw(source)).faults.join('\n'), fault));
 
+test('nothing looks drawn by hand, and the letters are the site\'s', async () => {
+  const { files } = await draw({ draw: [{ row: [{ box: 'Title', icon: 'person', role: 'you', text: 'Some words.' }, { code: 'a: 1' }] }], links: [] });
+  const { elements } = JSON.parse(files['test.excalidraw']);
+  assert.ok(elements.every((e) => e.roughness === 0));
+  assert.deepEqual(new Set(elements.filter((e) => e.type === 'text').map((e) => e.fontFamily)), new Set([6, 3])); // Nunito and Cascadia
+  const svg = files['test.svg'];
+  assert.deepEqual([...svg.matchAll(/@font-face \{ font-family: ([^;]+);/g)].map((m) => m[1]).sort(), ['Cascadia', 'Inter']);
+  assert.match(svg, /<text [^>]*font-family="Inter,[^>]*font-weight="600"[^>]*>Title</);
+  assert.doesNotMatch(svg, /<text [^>]*font-weight[^>]*>Some words/);
+});
+
+test('only what is lit is filled with its colour', async () => {
+  const fills = async (more) => {
+    const { files } = await draw({ draw: [{ row: [{ box: 'One', role: 'git' }, { box: 'Two', role: 'git' }] }], ...more });
+    return JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'rectangle' && e.strokeColor !== 'transparent').map((e) => e.backgroundColor);
+  };
+  const [plain] = await fills({});
+  assert.deepEqual(await fills({}), [plain, plain]);
+  const [one, two] = await fills({ lit: 'Two' });
+  assert.equal(one, plain);
+  assert.notEqual(two, plain);
+});
+
 test('a diff colours the lines that change', async () => {
   const { files } = await draw({ draw: [{ code: '  a: 1\n- b: 2\n+ b: 3', diff: true }] });
   const color = Object.fromEntries(JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => [e.text, e.strokeColor]));
@@ -150,6 +173,19 @@ test('a redrawn picture may differ in the last digits alone', () => {
   assert.match(difference('<path d="M1 2"/>', '<path d="M1.1 2"/>'), /was .*M1 2.*\nnow .*M1\.1 2/);
   assert.notEqual(difference('<text>Merge</text>', '<text>Review</text>'), '');
   assert.notEqual(difference('<g/>', '<g/><g/>'), '');
+});
+
+test('a machine that fits letters to pixels draws the same', async () => {
+  const hint = (to) => `<match target="${to}"><edit name="hinting" mode="assign"><bool>true</bool></edit><edit name="hintstyle" mode="assign"><const>hintfull</const></edit></match>`;
+  const conf = path.join(dir, 'fonts.conf');
+  fs.writeFileSync(conf, `<?xml version="1.0"?><fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>${hint('pattern')}${hint('font')}</fontconfig>`);
+  const hinted = await open({ FONTCONFIG_FILE: conf });
+  try {
+    for (const name of ['kit-boxes', 'task-rounds', 'the-loop']) {
+      const file = path.join(DRAWINGS, `${name}.yaml`);
+      assert.deepEqual((await hinted.draw(file)).files, (await kit.draw(file)).files, name);
+    }
+  } finally { await hinted.close(); }
 });
 
 for (const name of fs.readdirSync(DRAWINGS).filter((f) => f.endsWith('.yaml'))) {

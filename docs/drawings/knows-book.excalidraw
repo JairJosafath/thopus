@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"knows-book","source":"030a513744021b76f4c09f158f93991e9ccb582a1ace1f3b7dde51369f164ba6","kit":"f63c0e53eb1b3ebd431564a1cd50fccabebd72a0acddc5e99f887bb0cb7ed7fa","look":"0b72f99c7f84f12bfcdc77a29115ca430f96a841b6e8663d4400047589e032bc","self":"435dfbc9253fc28485197d980b30fc2e58fa068f17860c8f5fa5721d7fa8df5b","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","logos/claude-code.svg","logos/gitea.svg"]},
+{"thopus": {"drawing":"knows-book","source":"030a513744021b76f4c09f158f93991e9ccb582a1ace1f3b7dde51369f164ba6","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"0b72f99c7f84f12bfcdc77a29115ca430f96a841b6e8663d4400047589e032bc","self":"9007550d53f9f86d3944c0bebf5e582afc1ee84685ae69821b114ce016c13fdb","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","logos/claude-code.svg","logos/gitea.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -9,7 +9,7 @@
    "strokeColor": "transparent",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
@@ -29,17 +29,17 @@
    "x": -14,
    "y": -14,
    "width": 908,
-   "height": 248
+   "height": 237
   },
   {
    "id": "k1",
    "angle": 0,
-   "strokeColor": "#868e96",
-   "backgroundColor": "#f8f9fa",
+   "strokeColor": "#d3d8de",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g2"
@@ -47,7 +47,8 @@
    "frameId": null,
    "index": null,
    "roundness": {
-    "type": 3
+    "type": 3,
+    "value": 8
    },
    "seed": 15838,
    "version": 1,
@@ -66,7 +67,7 @@
    "x": 0,
    "y": 0,
    "width": 395,
-   "height": 86.8
+   "height": 81.22
   },
   {
    "id": "k2",
@@ -74,9 +75,9 @@
    "strokeColor": "transparent",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g2"
@@ -94,11 +95,11 @@
    "locked": false,
    "type": "image",
    "x": 16,
-   "y": 16,
-   "width": 28,
-   "height": 28,
+   "y": 16.49,
+   "width": 24,
+   "height": 24,
    "status": "saved",
-   "fileId": "icon-book-open-495057",
+   "fileId": "icon-book-open-525a63",
    "scale": [
     1,
     1
@@ -108,12 +109,12 @@
   {
    "id": "k3",
    "angle": 0,
-   "strokeColor": "#1e1e1e",
+   "strokeColor": "#16191d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g2"
@@ -130,29 +131,32 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 54,
-   "y": 16.35,
-   "width": 71.17,
-   "height": 27.3,
+   "x": 48,
+   "y": 16,
+   "width": 68.07,
+   "height": 24.98,
    "text": "Domain",
    "originalText": "Domain",
-   "fontSize": 21,
-   "fontFamily": 5,
+   "fontSize": 18.5,
+   "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
   },
   {
    "id": "k4",
    "angle": 0,
-   "strokeColor": "#343a40",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g2"
@@ -170,28 +174,28 @@
    "locked": false,
    "type": "text",
    "x": 16,
-   "y": 50,
-   "width": 322.77,
-   "height": 20.8,
+   "y": 44.98,
+   "width": 315.75,
+   "height": 20.25,
    "text": "Any webshop: take the money when it ships.",
    "originalText": "Any webshop: take the money when it ships.",
-   "fontSize": 16,
+   "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35
   },
   {
    "id": "k5",
    "angle": 0,
-   "strokeColor": "#2f9e44",
-   "backgroundColor": "#ebfbee",
+   "strokeColor": "#9fd0ac",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g3"
@@ -199,7 +203,8 @@
    "frameId": null,
    "index": null,
    "roundness": {
-    "type": 3
+    "type": 3,
+    "value": 8
    },
    "seed": 47514,
    "version": 1,
@@ -218,7 +223,7 @@
    "x": 485,
    "y": 0,
    "width": 395,
-   "height": 86.8
+   "height": 81.22
   },
   {
    "id": "k6",
@@ -226,9 +231,9 @@
    "strokeColor": "transparent",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g3"
@@ -246,9 +251,9 @@
    "locked": false,
    "type": "image",
    "x": 501,
-   "y": 16,
-   "width": 28,
-   "height": 28,
+   "y": 16.49,
+   "width": 24,
+   "height": 24,
    "status": "saved",
    "fileId": "logo-gitea",
    "scale": [
@@ -260,12 +265,12 @@
   {
    "id": "k7",
    "angle": 0,
-   "strokeColor": "#1e1e1e",
+   "strokeColor": "#16191d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g3"
@@ -282,29 +287,32 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 539,
-   "y": 16.35,
-   "width": 57.04,
-   "height": 27.3,
+   "x": 533,
+   "y": 16,
+   "width": 47.71,
+   "height": 24.98,
    "text": "Issue",
    "originalText": "Issue",
-   "fontSize": 21,
-   "fontFamily": 5,
+   "fontSize": 18.5,
+   "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
   },
   {
    "id": "k8",
    "angle": 0,
-   "strokeColor": "#343a40",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g3"
@@ -322,28 +330,28 @@
    "locked": false,
    "type": "text",
    "x": 501,
-   "y": 50,
-   "width": 250.55,
-   "height": 20.8,
+   "y": 44.98,
+   "width": 250.79,
+   "height": 20.25,
    "text": "☐ The card is charged at checkout.",
    "originalText": "☐ The card is charged at checkout.",
-   "fontSize": 16,
+   "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35
   },
   {
    "id": "k9",
    "angle": 0,
-   "strokeColor": "#e8590c",
-   "backgroundColor": "#fff4e6",
+   "strokeColor": "#efb793",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g4"
@@ -351,7 +359,8 @@
    "frameId": null,
    "index": null,
    "roundness": {
-    "type": 3
+    "type": 3,
+    "value": 8
    },
    "seed": 79190,
    "version": 1,
@@ -372,9 +381,9 @@
    "locked": false,
    "type": "rectangle",
    "x": 0,
-   "y": 132.8,
+   "y": 127.23,
    "width": 880,
-   "height": 86.8
+   "height": 81.22
   },
   {
    "id": "k10",
@@ -382,9 +391,9 @@
    "strokeColor": "transparent",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g4"
@@ -402,9 +411,9 @@
    "locked": false,
    "type": "image",
    "x": 16,
-   "y": 148.8,
-   "width": 28,
-   "height": 28,
+   "y": 143.71,
+   "width": 24,
+   "height": 24,
    "status": "saved",
    "fileId": "logo-claude-code",
    "scale": [
@@ -416,12 +425,12 @@
   {
    "id": "k11",
    "angle": 0,
-   "strokeColor": "#1e1e1e",
+   "strokeColor": "#16191d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g4"
@@ -438,29 +447,32 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 54,
-   "y": 149.15,
-   "width": 263.3,
-   "height": 27.3,
+   "x": 48,
+   "y": 143.23,
+   "width": 238.37,
+   "height": 24.98,
    "text": "Implementer on orders-api",
    "originalText": "Implementer on orders-api",
-   "fontSize": 21,
-   "fontFamily": 5,
+   "fontSize": 18.5,
+   "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
   },
   {
    "id": "k12",
    "angle": 0,
-   "strokeColor": "#343a40",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [
     "g4"
@@ -478,28 +490,28 @@
    "locked": false,
    "type": "text",
    "x": 16,
-   "y": 182.8,
-   "width": 213.66,
-   "height": 20.8,
+   "y": 172.2,
+   "width": 213.7,
+   "height": 20.25,
    "text": "Charges the card at checkout.",
    "originalText": "Charges the card at checkout.",
-   "fontSize": 16,
+   "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35
   },
   {
    "id": "k13",
    "angle": 0,
-   "strokeColor": "#1e1e1e",
+   "strokeColor": "#6b747e",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.5,
    "strokeStyle": "dashed",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [],
    "frameId": null,
@@ -515,7 +527,7 @@
    "locked": false,
    "type": "arrow",
    "x": 197.5,
-   "y": 91.8,
+   "y": 86.23,
    "width": 0,
    "height": 36,
    "points": [
@@ -541,17 +553,17 @@
     "gap": 5
    },
    "startArrowhead": null,
-   "endArrowhead": "arrow"
+   "endArrowhead": "triangle"
   },
   {
    "id": "k14",
    "angle": 0,
-   "strokeColor": "#5c636a",
+   "strokeColor": "#5c646d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [],
    "frameId": null,
@@ -567,9 +579,9 @@
    "locked": false,
    "type": "text",
    "x": 208.5,
-   "y": 100.05,
-   "width": 67.41,
-   "height": 19.5,
+   "y": 94.1,
+   "width": 70.76,
+   "height": 20.25,
    "text": "gives way",
    "originalText": "gives way",
    "fontSize": 15,
@@ -578,17 +590,17 @@
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35
   },
   {
    "id": "k15",
    "angle": 0,
-   "strokeColor": "#1e1e1e",
+   "strokeColor": "#6b747e",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.5,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [],
    "frameId": null,
@@ -604,7 +616,7 @@
    "locked": false,
    "type": "arrow",
    "x": 682.5,
-   "y": 91.8,
+   "y": 86.23,
    "width": 0,
    "height": 36,
    "points": [
@@ -630,17 +642,17 @@
     "gap": 5
    },
    "startArrowhead": null,
-   "endArrowhead": "arrow"
+   "endArrowhead": "triangle"
   },
   {
    "id": "k16",
    "angle": 0,
-   "strokeColor": "#5c636a",
+   "strokeColor": "#5c646d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 2,
+   "strokeWidth": 1.25,
    "strokeStyle": "solid",
-   "roughness": 1,
+   "roughness": 0,
    "opacity": 100,
    "groupIds": [],
    "frameId": null,
@@ -656,9 +668,9 @@
    "locked": false,
    "type": "text",
    "x": 693.5,
-   "y": 100.05,
-   "width": 32.04,
-   "height": 19.5,
+   "y": 94.1,
+   "width": 32.69,
+   "height": 20.25,
    "text": "wins",
    "originalText": "wins",
    "fontSize": 15,
@@ -667,17 +679,17 @@
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.3
+   "lineHeight": 1.35
   }
  ],
  "appState": {
   "viewBackgroundColor": "#ffffff"
  },
  "files": {
-  "icon-book-open-495057": {
-   "id": "icon-book-open-495057",
+  "icon-book-open-525a63": {
+   "id": "icon-book-open-525a63",
    "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1ib29rLW9wZW4iCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzQ5NTA1NyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNMTIgNXYxNiIgLz4KICA8cGF0aCBkPSJNMjAuMDAxIDE5QTIgMiAwIDAgMCAyMiAxN1Y1YTIgMiAwIDAgMC0xLjk5OS0yTDE2IDMuMDAyQTUgNSAwIDAgMCAxMiA1YTUgNSAwIDAgMC00LTJINGEyIDIgMCAwIDAtMiAydjEyYTIgMiAwIDAgMCAxLjk5OSAySDhhNSA1IDAgMCAxIDQgMiA1IDUgMCAwIDEgNC0yeiIgLz4KPC9zdmc+Cg==",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1ib29rLW9wZW4iCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzUyNWE2MyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNMTIgNXYxNiIgLz4KICA8cGF0aCBkPSJNMjAuMDAxIDE5QTIgMiAwIDAgMCAyMiAxN1Y1YTIgMiAwIDAgMC0xLjk5OS0yTDE2IDMuMDAyQTUgNSAwIDAgMCAxMiA1YTUgNSAwIDAgMC00LTJINGEyIDIgMCAwIDAtMiAydjEyYTIgMiAwIDAgMCAxLjk5OSAySDhhNSA1IDAgMCAxIDQgMiA1IDUgMCAwIDEgNC0yeiIgLz4KPC9zdmc+Cg==",
    "created": 1,
    "lastRetrieved": 1
   },

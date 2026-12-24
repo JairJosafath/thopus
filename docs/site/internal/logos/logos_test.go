@@ -102,8 +102,8 @@ func TestMisspelt(t *testing.T) {
 	}
 	dir := t.TempDir()
 	for file, page := range map[string]string{
-		"a.html": "<head><title>Gitea</title></head><p>Github and GitHub on Kind, with github, GITLAB and <code>Gitlab</code>. Github",
-		"b.html": "<p>Github\nactions, GiteaX, my-Gitlab, https://x/Gitlab/y <pre><b>Gitlab</b></pre> Github.",
+		"a.html": "<head><title>GitLab</title></head><p>Github and GitHub on Kind, with github, GITLAB and <code>Gitlab</code>. Github",
+		"b.html": "<p>Github\nactions, GitlabX, my-Gitlab, https://x/Gitlab/y <pre><b>Gitlab</b></pre> Github.",
 		"c.html": `<nav class="x hextra-toc"><nav>Gitlab</nav>Gitlab</nav><a href="/Gitlab">GitLab</a>`,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, file), []byte(page), 0o600); err != nil {

@@ -1,7 +1,7 @@
 alt: >-
   The box shapes. The box Operator has an icon and a text, the box Release has two
-  logos with their names and what a person decides, and a dashed group holds three
-  small boxes. A legend names the colours of the operator, of a person, and of
+  logos with their names and what a person decides, and a group holds three small
+  boxes. A legend names the colours of the operator, of a person, and of
   the repository and CI.
 width: 600
 legend: true

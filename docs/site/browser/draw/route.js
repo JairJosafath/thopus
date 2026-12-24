@@ -23,7 +23,7 @@ export function solid(spec, link) {
   return rects;
 }
 
-export function route(spec) {
+export function route(spec, relabel) {
   const { links, all, width, root } = spec;
   const done = []; // segments of the links before
   const ports = new Map();
@@ -45,7 +45,16 @@ export function route(spec) {
     if (!l.points) continue;
     for (let i = 1; i < l.points.length; i++) done.push({ a: l.points[i - 1], b: l.points[i], l });
     // At once: the links after it then leave its label free.
-    if (l.label) l.at = placeLabel(l);
+    if (!l.label) continue;
+    let place = placeLabel(l);
+    // Where one line is too long for the room, two may stand better.
+    if ((!place || place.cost > TIGHT / 2) && l.label.includes(' ')) {
+      const whole = l.block;
+      relabel(l, whole.w * 0.7);
+      const narrow = placeLabel(l);
+      if (narrow && (!place || narrow.cost < place.cost)) place = narrow; else l.block = whole;
+    }
+    l.at = place?.at ?? null;
   }
 
   function direct(l) {
@@ -204,12 +213,16 @@ export function route(spec) {
         if (flat && w > len) c2 += (w - len) * 0.3;
         if (!flat && h > len) c2 += (h - len) * 0.5;
         for (const g of inner) if (r.x < g.x + 4 || r.x + w > g.x + g.w - 4 || r.y + h > g.y + g.h - 4) c2 += 200;
+        // An arrowhead is wider than its line.
+        if (others.some((o) => o.l !== l && !o.slanted && hits(r, o, 9))) c2 += TIGHT;
         if (c2 < least) { least = c2; best = at; }
       }
     }
-    return best;
+    return best && { at: best, cost: least };
   }
 }
+
+const TIGHT = 60; // what a label costs that nearly touches another link
 
 const within = (outer, n) => { for (let p = n; p; p = p.parent) if (p === outer) return true; return false; };
 
