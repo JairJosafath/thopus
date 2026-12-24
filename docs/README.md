@@ -132,8 +132,7 @@ The options of each command, as it prints them. You run [quickstart.sh](referenc
 When something does not work, look for what you see in [Troubleshooting](getting-started/troubleshooting.md) first. To work on thopus itself, begin with [From an issue to a merge](../CONTRIBUTING.md).
 
 - [Troubleshooting](getting-started/troubleshooting.md): Find what you see, why it happens, and what to do.
-- [FAQ](help/faq.md): Short answers to what people ask before and after they install.
-- [Get help](help/support.md): Where to ask, what to send, and how to report a security problem.
+- [Questions and support](help/support.md): Short answers, what to send with a report, and how to report a security problem.
 
 ### Contribute
 

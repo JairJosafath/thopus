@@ -1,0 +1,52 @@
+alt: >-
+  The stations of an issue. A proposed issue waits until you or a triager let it in. A
+  ready one is taken by the crew and is in progress until thopus merges its change.
+  When agents can't go on, the issue needs a human, and is ready again once you have
+  repaired it. An issue that needs a spec gets one first, and is ready once the spec
+  is approved.
+width: 620
+draw:
+  - graph:
+      - {box: proposed, role: git, icon: issue}
+      - {box: needs-spec, role: git, icon: spec}
+      - {box: spec-review, role: you, icon: person}
+      - {box: ready, role: git, icon: issue}
+      - {box: in-progress, role: agent, icon: claude-code}
+      - {box: needs-human, role: you, icon: person}
+      - {box: merged, role: operator, icon: merge}
+    links:
+      - {proposed -> ready: you or a triager, role: you}
+      - proposed -> needs-spec
+      - needs-spec -> spec-review
+      - {spec-review -> ready: approved, role: you}
+      - ready -> in-progress
+      - in-progress -> merged
+      - in-progress -> needs-human
+      - {needs-human -> ready: repaired, role: you, style: dashed}
+    flow: down
+phone:
+  draw:
+    - row:
+        - column:
+            - {box: proposed, role: git}
+            - {box: ready, role: git}
+            - {box: in-progress, role: agent}
+            - {box: merged, role: operator}
+          gap: 56
+          grow: 0.9
+        - column:
+            - {box: needs-spec, role: git}
+            - {box: spec-review, role: you}
+            - {box: needs-human, role: you}
+          gap: 56
+          grow: 1.15
+      gap: 24
+  links:
+    - {proposed -> ready: accept, role: you}
+    - proposed -> needs-spec
+    - needs-spec -> spec-review
+    - {spec-review -> ready: approve, role: you}
+    - ready -> in-progress
+    - in-progress -> merged
+    - in-progress -> needs-human
+    - {needs-human -> ready: repaired, role: you, style: dashed}
