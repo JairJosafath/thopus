@@ -175,6 +175,19 @@ test('a redrawn picture may differ in the last digits alone', () => {
   assert.notEqual(difference('<g/>', '<g/><g/>'), '');
 });
 
+test('a machine that fits letters to pixels draws the same', async () => {
+  const hint = (to) => `<match target="${to}"><edit name="hinting" mode="assign"><bool>true</bool></edit><edit name="hintstyle" mode="assign"><const>hintfull</const></edit></match>`;
+  const conf = path.join(dir, 'fonts.conf');
+  fs.writeFileSync(conf, `<?xml version="1.0"?><fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>${hint('pattern')}${hint('font')}</fontconfig>`);
+  const hinted = await open({ FONTCONFIG_FILE: conf });
+  try {
+    for (const name of ['kit-boxes', 'task-rounds', 'thopus-loop']) {
+      const file = path.join(DRAWINGS, `${name}.yaml`);
+      assert.deepEqual((await hinted.draw(file)).files, (await kit.draw(file)).files, name);
+    }
+  } finally { await hinted.close(); }
+});
+
 for (const name of fs.readdirSync(DRAWINGS).filter((f) => f.endsWith('.yaml'))) {
   test(`docs/drawings/${name} gives its pictures`, async () => {
     const { faults, files } = await kit.draw(path.join(DRAWINGS, name));

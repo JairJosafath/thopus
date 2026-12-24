@@ -54,16 +54,17 @@ function art() {
 }
 
 // open starts the browser with the kit in it, on files of this machine alone.
-export async function open() {
+export async function open(env = {}) {
   const bundle = await build({
     entryPoints: [path.join(here, 'page.js')], bundle: true, format: 'esm', splitting: true, write: false, outdir: '/kit', minify: true,
     define: { 'process.env.NODE_ENV': '"production"', 'process.env.IS_PREACT': '"false"' }, external: ['@excalidraw/mermaid-to-excalidraw'], logLevel: 'error',
   });
   const files = new Map(bundle.outputFiles.map((f) => [f.path, f.contents]));
   const lib = path.join(here, '../node_modules/@excalidraw/excalidraw/dist/prod/fonts');
-  // The widths come from the fonts alone, so any recent Chromium draws the same.
+  // The widths come from the fonts alone, so any recent Chromium draws the same,
+  // however its machine draws letters.
   const other = [process.env.CHROMIUM, path.join(process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/none', 'chromium')].find((f) => f && fs.existsSync(f));
-  const browser = await chromium.launch({ executablePath: other }).catch((e) => {
+  const browser = await chromium.launch({ executablePath: other, env: { ...process.env, ...env } }).catch((e) => {
     throw new Error(`no browser to draw with: run "npx playwright install chromium" in docs/site/browser, or name one with CHROMIUM (${e.message.split('\n')[0]})`);
   });
   const page = await browser.newPage();

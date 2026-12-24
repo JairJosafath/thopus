@@ -17,12 +17,12 @@ const canvas = document.createElement('canvas').getContext('2d');
 const widths = new Map();
 const EM = 2048; // units of an em, in both fonts
 
-// Letter by letter, with the kerning of each pair, in whole units of the font.
-// Browsers round the width of a whole line in their own ways, and a drawing
-// must come out the same in each.
+// Letter by letter, with the kerning of each pair, in whole units of the font: at
+// this size a pixel is one unit. A machine that hints its letters rounds each to
+// whole pixels, and a drawing must come out the same there.
 function units(font, letters) {
   const key = `${font}${letters}`;
-  if (!widths.has(key)) { canvas.font = `${WEIGHT[font] ?? 400} 1000px "${FAMILIES[font]}"`; widths.set(key, (canvas.measureText(letters).width / 1000) * EM); }
+  if (!widths.has(key)) { canvas.font = `${WEIGHT[font] ?? 400} ${EM}px "${FAMILIES[font]}"`; widths.set(key, canvas.measureText(letters).width); }
   return widths.get(key);
 }
 
