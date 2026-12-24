@@ -37,11 +37,9 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Start small, then grow](concepts/model.md): How an idea becomes parts, how an app grows, and one repository or many.
 - [How a change gets built](concepts/change.md): One issue from label to merge, step by step, with who acts and where you can step in.
 - [Who does the work](concepts/crews.md): Who does each job, what needs your approval, and what stops a Crew.
-- [Configure a Crew](guides/crew.md): A whole Crew to copy, what each part does, and how to read its status.
 - [Your repositories](concepts/scaffolding.md): What thopus writes into a repository once, and which files keep following.
 - [From merge to production](concepts/releases.md): When a change goes live, and how you approve production.
 - [What an agent can't do](concepts/fence.md): What an agent can reach, change and spend, and how to check it yourself.
-- [Risks](concepts/risks.md): What can go wrong with agents that merge code, what limits it, and what is left to you.
 
 ## Configure
 

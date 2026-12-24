@@ -1,0 +1,62 @@
+alt: >-
+  What an agent can reach from its sandbox. Open to it are the public web, branches of one
+  repository, and the model proxy, which holds the shared key. It can change protected files,
+  but those merge separately. Not open to it are merging to main, which only thopus does, and
+  four private address ranges, with the cluster's API if its address is in them.
+draw:
+  - row:
+      - group: Sandbox, one for each run
+        id: sandbox
+        icon: kubernetes
+        role: api
+        column:
+          - {box: Agent, role: agent, icon: claude-code, text: Has no cluster credential.}
+      - column:
+          - group: Open to it
+            id: open
+            role: git
+            row:
+              - {box: Public web, id: web, role: plain, icon: web, text: Over HTTPS.}
+              - {box: Branches, id: repo, role: git, icon: gitea, text: Of one repository.}
+              - {box: Model proxy, id: proxy, role: operator, icon: secret, text: Holds the shared key.}
+            gap: 12
+          - {box: Protected files, id: files, role: operator, icon: lock, text: Merge separately.}
+          - group: Not open to it
+            id: shut
+            role: fence
+            row:
+              - {box: Merging to main, id: main, role: operator, icon: merge, text: Only thopus merges.}
+              - {box: Four private ranges, id: private, role: fence, icon: no, text: "The cluster's API too, if its address is in them."}
+            gap: 12
+        grow: 2.6
+    gap: 100
+links:
+  - sandbox -> open
+  - sandbox -> files
+  - {sandbox -> shut: refused, style: dashed, role: fence}
+phone:
+  draw:
+    - group: Sandbox, one for each run
+      id: sandbox
+      icon: kubernetes
+      role: api
+      column:
+        - {box: Agent, role: agent, icon: claude-code}
+    - group: Open to it
+      id: open
+      role: git
+      column:
+        - {box: Public web, id: web, role: plain, icon: web}
+        - {box: Branches of one repository, id: repo, role: git, icon: gitea}
+        - {box: Model proxy with the key, id: proxy, role: operator, icon: secret}
+      gap: 10
+    - {box: "Protected files: merge separately", id: files, role: operator, icon: lock}
+    - group: Not open to it
+      id: shut
+      role: fence
+      column:
+        - {box: Merging to main, id: main, role: operator, icon: merge}
+        - {box: Four private ranges, id: private, role: fence, icon: no}
+      gap: 10
+  links:
+    - sandbox -> open

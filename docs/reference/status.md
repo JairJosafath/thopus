@@ -24,7 +24,7 @@ for you, [report it](../help/support.md).
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
-| Issue to merge on the built-in Gitea, with Claude Code | Run for real, 0.3.0 | [One pull request](../concepts/change.md#3-an-agent-writes-the-change), about four minutes. No later run is published |
+| Issue to merge on the built-in Gitea, with Claude Code | Run for real, 0.3.0 | [One pull request](../concepts/what-is-thopus.md#a-real-change), about four minutes. No later run is published |
 | Idea to release `v0.1.0`: plan, scaffold, build, review, merge, release on Gitea | Run with stand-ins | A new Kind cluster, each minor release |
 | The [quickstart](../getting-started/quickstart.md) without a key | Run with stand-ins | GitHub's Linux runner, weekly and each checked release |
 | The quickstart with `--key` | Not tested | No run |

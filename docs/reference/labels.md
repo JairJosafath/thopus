@@ -19,7 +19,7 @@ the old one off.
 | `status/needs-spec` | A triager, you | A `specWriter` proposes a plan as a pull request. Without one, you do |
 | `status/spec-review` | thopus | Waits for approval. Merged, it becomes `status/ready` |
 
-Without one, an issue is left alone.
+Without one, an issue is left alone. [Where issues come from](../concepts/crews.md#where-issues-come-from).
 
 ## Labels you can add
 
