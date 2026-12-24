@@ -670,6 +670,9 @@ type CurrentModel struct {
 	Bundles []Bundle
 	// GitProvider is the Problem's; every new Unit names it.
 	GitProvider string
+	// PersonPaths are the paths its Git host takes from no agent
+	// (CI.PersonPaths): only a by-hand issue asks for a change to them.
+	PersonPaths []string
 	// Released are the existing Units whose Crew has made a release.
 	Released []string
 	// NewPrompt says the round takes a new prompt, or the idea no round
@@ -1080,6 +1083,7 @@ var unitTypes = []string{TypeStaticSite, TypeService, TypeJob, TypeWorker, TypeM
 
 func checkPlanIssue(plan Plan, current CurrentModel, issue PlanIssue, refuse func(string, string, ...any)) {
 	checkNeverPaths(issue, refuse)
+	checkPersonPaths(issue, current.PersonPaths, refuse)
 	_, ok := findObject(plan.Objects, Ref{KindUnit, issue.Unit})
 	if !ok && slices.Contains(mergingAway(plan, current), issue.Unit) {
 		_, ok = findObject(current.Objects, Ref{KindUnit, issue.Unit})
@@ -1098,13 +1102,36 @@ func checkPlanIssue(plan Plan, current CurrentModel, issue PlanIssue, refuse fun
 // path under AgentNeverPaths: no change may make it, so its Task could only end
 // Blocked. The rest of the body may name one ("as AGENTS.md says").
 func checkNeverPaths(issue PlanIssue, refuse func(string, string, ...any)) {
-	criteria, _ := criteriaSection(issue.Body)
-	for _, field := range [][2]string{{"title", issue.Title}, {"acceptance criteria", criteria}} {
+	for _, field := range askedIn(issue) {
 		if path := NeverPathNamed(field[1]); path != "" {
 			refuse(issue.File, "names %s in its %s, a path no change may make: %s are the agents' rules and "+
 				"the platform's settings. File no issue for it; say what wasn't planned in %s and why in %s. "+
 				"Notes for the agents go in %s in the Unit's folder, which an issue may write", path, field[0], neverPathsCode(),
 				PlanSummaryFile, PlanChoicesFile, ProjectNotesPath)
+			return
+		}
+	}
+}
+
+// askedIn is what an issue asks for: its title and its acceptance criteria,
+// each after its name.
+func askedIn(issue PlanIssue) [][2]string {
+	criteria, _ := criteriaSection(issue.Body)
+	return [][2]string{{"title", issue.Title}, {"acceptance criteria", criteria}}
+}
+
+// checkPersonPaths refuses an agents' issue whose title or acceptance
+// criteria name a path the Git host takes from no agent (#756): its Task
+// could only end Blocked. A by-hand issue may name one: a person does it.
+func checkPersonPaths(issue PlanIssue, person []string, refuse func(string, string, ...any)) {
+	if IsByHand(issue.Labels) {
+		return
+	}
+	for _, field := range askedIn(issue) {
+		if path := PersonPathNamed(field[1], person); path != "" {
+			refuse(issue.File, "names %s in its %s, a file the Git host lets no agent change: ask for it in an "+
+				"issue of its own labelled %s, for the person, and plan this one to work without it",
+				path, field[0], LabelByHand)
 			return
 		}
 	}

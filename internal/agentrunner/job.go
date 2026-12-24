@@ -90,6 +90,9 @@ const (
 	// EnvProtectedPaths lists the paths the agent must not change, the
 	// platform's and the Standard's, comma-separated.
 	EnvProtectedPaths = "THOPUS_PROTECTED_PATHS"
+	// EnvPersonPaths lists the protected paths the Git host takes from no
+	// agent, comma-separated: only a person changes them (#756).
+	EnvPersonPaths = "THOPUS_PERSON_PATHS"
 	// EnvUnitPath is the folder of the Unit's code in a repository Units
 	// share, "" at its root: the agent may change only files under it, besides
 	// a Standard change's allowed paths (#270).
@@ -227,6 +230,9 @@ type Job struct {
 	// computed them for the Unit's CI system: the platform's and the
 	// Standard's.
 	ProtectedPaths []string
+	// PersonPaths are the paths the Git host refuses from an agent's push: a
+	// change that needs one ends the Task as a request to a person (#756).
+	PersonPaths []string
 	// AllowedPaths gate the Task: when set, it may change only these paths.
 	AllowedPaths []string
 	// UnitPath is the folder of the Unit's code in a repository Units
@@ -407,6 +413,7 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		job.Base = "main"
 	}
 	job.ProtectedPaths = splitList(getenv(EnvProtectedPaths))
+	job.PersonPaths = splitList(getenv(EnvPersonPaths))
 	job.AllowedPaths = splitList(getenv(EnvAllowedPaths))
 	job.UnitPath = strings.Trim(getenv(EnvUnitPath), "/")
 	job.GuidesPath = strings.Trim(getenv(EnvGuidesPath), "/")

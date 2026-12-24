@@ -1581,6 +1581,86 @@ func TestRunImplementProposesAStandardChange(t *testing.T) {
 	})
 }
 
+// refuseWorkflows makes the repository at url refuse a push that changes a
+// workflow, as GitHub does an agent's.
+func refuseWorkflows(t *testing.T, url string) {
+	t.Helper()
+	const hook = `#!/bin/sh
+while read -r _ new ref; do
+	if [ -n "$(git diff --name-only main "$new" -- .github/workflows)" ]; then
+		echo "refusing to allow a GitHub App to create or update workflow without workflows permission ($ref)" >&2
+		exit 1
+	fi
+done
+`
+	path := filepath.Join(strings.TrimPrefix(url, "file://"), "hooks", "pre-receive")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(hook), 0o755); err != nil { //nolint:gosec // a hook is run
+		t.Fatal(err)
+	}
+}
+
+// #756: on GitHub a round that changes a workflow ends as a request to a
+// person that names the file, not as a push the host refuses, which costs
+// every round. Elsewhere the change is proposed as a Standard change.
+func TestRunImplementAsksAPersonForAWorkflow756(t *testing.T) {
+	t.Parallel()
+	const workflow = ".github/workflows/check.yaml"
+	job := func(t *testing.T) Job {
+		url := bareRepo(t, map[string]string{"README.md": "hi\n", workflow: "on: push\n"})
+		refuseWorkflows(t, url)
+		job := testJob(t, url, RoleImplement, 1)
+		job.Issue, job.ProtectedPaths = 4, []string{".github/"}
+		return job
+	}
+	agent := filesAgent{files: map[string]string{workflow: "on: [push, schedule]\n", "src.txt": "x\n"},
+		summary: "Done.\nStandard change: the slow tests need a nightly run"}
+
+	github := job(t)
+	github.PersonPaths = []string{".github/workflows/"}
+	got := Run(context.Background(), github, agent, t.TempDir())
+	if got.Error != "" || got.Proposal != nil || !strings.Contains(got.Blocked, "`"+workflow+"`") ||
+		!strings.Contains(got.Blocked, "a person must change") || !strings.Contains(got.Blocked, "a nightly run") {
+		t.Errorf("Run() = %+v, want it blocked, naming the file and why", got)
+	}
+	if head := branchHead(t, github.RepoURL, "task/add-crop"); head != "" {
+		t.Errorf("the round pushed %s", head)
+	}
+
+	// The refusal the operator's word of these paths spares: a lost round.
+	if got := Run(context.Background(), job(t), agent, t.TempDir()); !strings.Contains(got.Error, "refusing to allow") {
+		t.Errorf("Run() untold = %+v, want the host's refusal", got)
+	}
+
+	// The rest of .github/ still goes as a Standard change.
+	owners := filesAgent{files: map[string]string{".github/CODEOWNERS": "* @ada\n"}, summary: "Done."}
+	other := job(t)
+	other.PersonPaths = []string{".github/workflows/"}
+	if got := Run(context.Background(), other, owners, t.TempDir()); got.Error != "" || got.Blocked != "" || got.Proposal == nil {
+		t.Errorf("Run() with another protected file = %+v, want a proposal", got)
+	}
+}
+
+// #756: the implementer hears of the paths before it works, on the host that
+// refuses them and on no other.
+func TestImplementPromptNamesPersonPaths756(t *testing.T) {
+	t.Parallel()
+	job, err := JobFromEnv(env(map[string]string{EnvPersonPaths: ".github/workflows/", EnvIssue: "4"}))
+	if err != nil || !slices.Equal(job.PersonPaths, []string{".github/workflows/"}) {
+		t.Fatalf("JobFromEnv().PersonPaths = %v, %v", job.PersonPaths, err)
+	}
+	const rule = "Only a person can change .github/workflows/"
+	if prompt := ImplementPrompt(job, Workspace{}); !strings.Contains(prompt, rule) || !strings.Contains(prompt, model.BlockedPrefix) {
+		t.Errorf("the prompt lacks %q:\n%s", rule, prompt)
+	}
+	job.PersonPaths = nil
+	if prompt := ImplementPrompt(job, Workspace{}); strings.Contains(prompt, "Only a person can change") {
+		t.Errorf("the prompt of a host that takes every path has the rule:\n%s", prompt)
+	}
+}
+
 // A round that adds one protected file and deletes another: the proposal adds and
 // removes them as the work head has them, and the task branch restores both as
 // main has them (removing the added one).

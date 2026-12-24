@@ -19,6 +19,7 @@ package model
 import (
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -218,5 +219,129 @@ func TestGuidesInAFolderAreNeverChanged660(t *testing.T) {
 		VerdictApprove, []string{"orders/Makefile", "orders/AGENTS.md"}, []string{"orders/Makefile", "orders/AGENTS.md"},
 		protected); !strings.Contains(why, "orders/AGENTS.md") {
 		t.Errorf("GatedMergeRefusal() = %q, want orders/AGENTS.md refused", why)
+	}
+}
+
+// #756: the ranges an install closes besides the four: IPv4 blocks no public
+// site is in, written from their first address. The chart's
+// thopus.closedRanges takes the same (its shell test mirrors
+// this table).
+func TestClosedRanges756(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct{ entry, err string }{
+		{entry: "100.64.0.0/10"},
+		{entry: "100.96.0.0/11"},
+		{entry: "198.18.0.0/15"},
+		{entry: "240.0.0.0/4"},
+		{entry: "192.0.0.0/24"},
+		{entry: "100.64.0.10/32"},
+		{entry: "10.1.0.0/16"}, // closed already
+		{entry: "", err: "not an IPv4 address block"},
+		{entry: "100.64.0.0", err: "not an IPv4 address block"},
+		{entry: "100.64.0/10", err: "not an IPv4 address block"},
+		{entry: "100.064.0.0/10", err: "not an IPv4 address block"},
+		{entry: "100.64.0.0/33", err: "not an IPv4 address block"},
+		{entry: "100.64.0.0/010", err: "not an IPv4 address block"},
+		{entry: "fd00::/8", err: "not an IPv4 address block"},
+		{entry: "::ffff:100.64.0.0/106", err: "not an IPv4 address block"},
+		{entry: "100.64.1.0/10", err: "the block starts at another address; write 100.64.0.0/10"},
+		{entry: "8.8.8.0/24", err: "reaches public addresses"},
+		{entry: "100.0.0.0/8", err: "reaches public addresses"},
+		{entry: "0.0.0.0/0", err: "reaches public addresses"},
+		{entry: "10.0.0.0/7", err: "reaches public addresses"},
+	} {
+		got, err := ClosedRanges([]string{tt.entry})
+		if tt.err == "" {
+			if err != nil || !slices.Equal(got, []string{tt.entry}) {
+				t.Errorf("ClosedRanges(%q) = %v, %v; want it taken", tt.entry, got, err)
+			}
+			continue
+		}
+		if err == nil || !strings.Contains(err.Error(), tt.err) || !strings.Contains(err.Error(), strconv.Quote(tt.entry)) {
+			t.Errorf("ClosedRanges(%q) error %v, want one that names it and says %q", tt.entry, err, tt.err)
+		}
+	}
+	if got, err := ClosedRanges(nil); err != nil || len(got) != 0 {
+		t.Errorf("ClosedRanges(nil) = %v, %v; want none", got, err)
+	}
+	if _, err := ClosedRanges([]string{"100.64.0.0/10", "1.1.1.1/32"}); err == nil {
+		t.Error("ClosedRanges takes a public address after a good entry")
+	}
+}
+
+// #756: an install's ranges only ever add: whatever they are, the four stay.
+func TestPrivateRangesOnlyGrow756(t *testing.T) {
+	t.Parallel()
+	four := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"}
+	for _, more := range [][]string{nil, {}, {"100.64.0.0/10"}, {"10.0.0.0/8"}, {"100.64.0.0/10", "100.64.0.0/10", "240.0.0.0/4"}} {
+		got := PrivateRanges(more...)
+		if len(got) < 4 || !slices.Equal(got[:4], four) {
+			t.Errorf("PrivateRanges(%v) = %v, want the four first", more, got)
+		}
+		for _, r := range more {
+			if n := len(slices.DeleteFunc(slices.Clone(got), func(g string) bool { return g != r })); n != 1 {
+				t.Errorf("PrivateRanges(%v) = %v, with %s %d times, want once", more, got, r, n)
+			}
+		}
+	}
+}
+
+// #756: only GitHub refuses an agent's push that changes a workflow; the other
+// hosts stay as they are. What it refuses is protected there anyway.
+func TestPersonPathsAreGitHubsWorkflows756(t *testing.T) {
+	t.Parallel()
+	for _, host := range Hosts() {
+		ci, err := HostCI(host)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want []string
+		if host == ProviderGitHub {
+			want = []string{".github/workflows/"}
+		}
+		if !slices.Equal(ci.PersonPaths, want) || !slices.Equal(ci.ForAdopted(nil).PersonPaths, want) {
+			t.Errorf("%s: PersonPaths = %v, want %v", host, ci.PersonPaths, want)
+		}
+		for _, p := range ci.PersonPaths {
+			if !coveredByAny(PlatformProtectedPaths(ci), p) {
+				t.Errorf("%s: %s is not protected", host, p)
+			}
+		}
+	}
+}
+
+// #756: the note names every file and what to do, and keeps the agent's why
+// within a blocked note's length.
+func TestPersonPathsNote756(t *testing.T) {
+	t.Parallel()
+	person := []string{".github/workflows/"}
+	touched := PersonPathsTouched([]string{"main.go", ".github/workflows/check.yaml", ".github/CODEOWNERS",
+		".github/workflows/nightly.yaml"}, person)
+	if want := []string{".github/workflows/check.yaml", ".github/workflows/nightly.yaml"}; !slices.Equal(touched, want) {
+		t.Fatalf("PersonPathsTouched() = %v, want %v", touched, want)
+	}
+	note := PersonPathsNote(touched, "the tests need\na nightly run. "+strings.Repeat("And more. ", 200))
+	for _, want := range []string{"a person must change `.github/workflows/check.yaml` and `.github/workflows/nightly.yaml`",
+		"the tests need a nightly run."} {
+		if !strings.Contains(note, want) {
+			t.Errorf("note lacks %q:\n%s", want, note)
+		}
+	}
+	if len(note) > MaxBlockedNote {
+		t.Errorf("note is %d bytes, want at most %d", len(note), MaxBlockedNote)
+	}
+	if note := PersonPathsNote(touched, ""); strings.Contains(note, "Why") {
+		t.Errorf("a note with no reason gives one:\n%s", note)
+	}
+	if IssueUnseen(note) {
+		t.Errorf("the note reads as an issue the agent couldn't see:\n%s", note)
+	}
+	if PersonPathsTouched([]string{".github/workflows/check.yaml"}, nil) != nil {
+		t.Error("a host with no such paths has some touched")
+	}
+	step := NextTaskStep(TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3, Run: RunState{Started: true, Done: true,
+		Result: &RunResult{Blocked: note}}})
+	if step.Action != ActionFail || step.Reason != ReasonBlocked || !strings.Contains(step.Message, ".github/workflows/check.yaml") {
+		t.Errorf("round 1 of 3 goes on with %+v, want the Task ended, naming the file", step)
 	}
 }

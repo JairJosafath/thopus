@@ -93,8 +93,11 @@ type Provider struct {
 	// runnerURL is where a machine that runs a CI job downloads the CI
 	// runner, as toolsURL (ci.go).
 	runnerURL string
-	probe     Probe
-	now       func() time.Time
+	// closed are the ranges a machine's security group keeps HTTPS from
+	// besides model.PrivateRanges (WithClosedRanges).
+	closed []string
+	probe  Probe
+	now    func() time.Time
 
 	mu sync.Mutex
 	// prices are the on-demand prices read, by region and instance type.
@@ -116,6 +119,15 @@ func New(clients NewClients, toolsURL string) *Provider {
 	return &Provider{clients: clients, toolsURL: toolsURL, probe: PinnedProbe, now: time.Now}
 }
 
+// WithClosedRanges makes the security groups of p's machines keep HTTPS from
+// ranges too, the install's own (--closed-range, #756), as the local fence
+// does. Each splits the public blocks into more rules, and a security group
+// takes 60 by default: past that AWS refuses the lease, saying so. It returns p.
+func (p *Provider) WithClosedRanges(ranges []string) *Provider {
+	p.closed = ranges
+	return p
+}
+
 // session opens env's credential, without calling AWS.
 func (p *Provider) session(env ports.Environment) (*session, error) {
 	if env.AWS == nil {
@@ -125,7 +137,7 @@ func (p *Provider) session(env ports.Environment) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &session{env: env, clients: p.clients(cfg)}, nil
+	return &session{env: env, clients: p.clients(cfg), closed: p.closed}, nil
 }
 
 // CheckCredentials reads the credential's identity, refuses an account

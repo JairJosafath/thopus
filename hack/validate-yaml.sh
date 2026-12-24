@@ -427,6 +427,16 @@ want "the manager's default --cluster-dns isn't kube-dns in kube-system" \
 	"$(doc "$OUT/chart-gitea.yaml" Deployment thopus-controller-manager)" '^ *- --cluster-dns=kube-system/k8s-app=kube-dns$'
 echo "The CI fence and the manager take clusterDNS"
 
+# closedRanges adds to the ranges both fences keep out (#756): the chart's
+# default, and the manifests that render without the chart.
+want "the CI fence doesn't close 100.64.0.0/10 beside the four" "$(doc "$OUT/chart-gitea.yaml" NetworkPolicy ci-runner)" \
+	'^ *except: \["10\.0\.0\.0/8","172\.16\.0\.0/12","192\.168\.0\.0/16","169\.254\.0\.0/16","100\.64\.0\.0/10"\]$'
+for f in chart-gitea kustomize-default; do
+	want "$f: the manager lacks --closed-range" \
+		"$(doc "$OUT/$f.yaml" Deployment thopus-controller-manager)" '^ *- --closed-range=100\.64\.0\.0/10$'
+done
+echo "The CI fence and the manager take closedRanges"
+
 # test/invalid holds YAML each create-time CEL rule must reject: each file's
 # first line says "# expect: <message>", which the rejection must contain.
 checked=0

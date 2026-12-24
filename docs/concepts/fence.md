@@ -3,7 +3,7 @@
 An agent in thopus can't merge, and has neither a credential for your cluster nor the
 shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 
-![What an agent can reach from its sandbox. Open to it are the public web, branches of one repository, and the model proxy, which holds the shared key. It can change protected files, but those merge separately. Not open to it are merging to main, which only thopus does, and private addresses in four ranges, with the cluster's API if it is in them.](../drawings/the-sandbox.svg)
+![What an agent can reach from its sandbox. Open to it are the public web, branches of one repository, and the model proxy, which holds the shared key. It can change protected files, but those merge separately. Not open to it are merging to main, which only thopus does, and private addresses in the closed ranges, with the cluster's API if it is in them.](../drawings/the-sandbox.svg)
 
 ## What an agent can reach
 
@@ -11,8 +11,9 @@ shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 | --- | --- |
 | Public sites, over HTTPS | Yes. What it can read, it can send out |
 | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` | No, except the name service, the whole namespace of a Git host in the cluster, the model proxy and test environments |
-| Other private ranges, such as `100.64.0.0/10` | **Yes, on port 443.** The chart has no setting for it |
-| The cluster's API | No, if its address is in those four ranges. At another address it can connect, but has no credential |
+| `100.64.0.0/10`, which some clusters use | No, with the same exceptions. The chart's `closedRanges` holds it |
+| Another range that is yours | **Yes, on port 443**, until you [close it](../install/requirements.md#close-another-range) |
+| The cluster's API | No, if its address is in those ranges. At another address it can connect, but has no credential |
 | Code of other parts | On the Gitea that thopus installs, **every project's code**. GitHub: every repository of its project. GitLab: none |
 | A model key | Not the shared one. An Agent with a key of its own holds that key |
 
@@ -20,10 +21,8 @@ shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 > These rules need [a network plugin that enforces
 > them](../install/requirements.md#check-the-network-plugin), such as Calico or Cilium.
 
-To close another range, [add a rule to your network plugin](../install/requirements.md#close-another-range).
-
 **The checks run the agent's code too.** On the Gitea that thopus installs, each job has
-its own pod with the same four ranges closed. On GitHub and GitLab thopus doesn't limit
+its own pod with the same ranges closed. On GitHub and GitLab thopus doesn't limit
 what the runners reach.
 
 ## What an agent can change
@@ -32,8 +31,10 @@ If a change touches a protected file, such as the CI workflow, thopus splits it:
 
 ![A change that touches the CI workflow is split in two. The workflow goes first, alone: its own checks and review, then thopus merges it, and no person is asked. The feature waits for that, and then has its checks, its review, and your approval if a rule asks for it.](../drawings/exam-split.svg)
 
-**Not on GitHub:** there GitHub refuses an agent's push that changes `.github/workflows/`,
-and the round is lost. Change those files yourself.
+**Not on GitHub:** there GitHub lets no agent change `.github/workflows/`. Agents know it
+before they start: a plan asks you for such a change in an issue labelled `kind/by-hand`,
+and a Task that needs one stops at once with the reason `Blocked` and names the file.
+Change it yourself, then label the issue `status/ready` again.
 
 | Files | If an agent changes them |
 | --- | --- |
@@ -99,7 +100,7 @@ kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
 | Cluster's API | `example.com` | It means |
 | --- | --- | --- |
 | `refused` | `reached` | The rules are enforced |
-| `reached` | `reached` | Run no agents yet: nothing enforces the rules, or the API is outside the four ranges |
+| `reached` | `reached` | Run no agents yet: nothing enforces the rules, or the API is outside the closed ranges |
 | `refused` | `refused` | No way out, or the name service doesn't answer |
 
 ## Next steps

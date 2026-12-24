@@ -818,7 +818,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
 - **A protected file without a person.** An issue needing a file a Standard
   protects (the Makefile, a CI workflow) gets a gated Task: the operator files
   a `kind/standard-change` issue, the waiting Task is `Blocked`, and the
-  operator merges the reviewed change after its checks. It never weakens a
+  operator merges the reviewed change after its checks (a workflow on GitHub
+  is a person's, *The fence*). It never weakens a
   check (no target, test, lint rule or CI job removed or skipped): the
   implementer stops with a `Blocked:` line instead. The agents' rules
   (`AGENTS.md`, `docs/agents/`), their Claude Code configuration (`.claude/`,
@@ -853,7 +854,13 @@ reviewed commit only; the Git host refuses changes to the platform's and the
 Standard's protected files (the gated merge aside) and keeps `v*` tags to the
 operator. A per-project NetworkPolicy allows only cluster DNS (where `--cluster-dns`
 says it runs; kube-dns in kube-system by default), the Git host and public
-HTTPS. Each run has a deadline. The factory's token never enters a sandbox: a
+HTTPS. Public leaves out 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and
+169.254.0.0/16, always, and the ranges the install adds (`--closed-range`, the
+chart's `closedRanges`, 100.64.0.0/10 by default): a setting that only
+tightens, so a block with public addresses is refused, and DNS, the model
+proxy and a Git host in the cluster keep their own rules (#756,
+[plans/done/fence-gaps.md](plans/done/fence-gaps.md)).
+Each run has a deadline. The factory's token never enters a sandbox: a
 sandbox on the shared token reaches Claude through the model proxy in the
 release namespace, which adds the token to the agent's requests, and the fence
 lets it reach the proxy alone
@@ -886,7 +893,11 @@ GitHub tells accounts apart, not tokens, so the rulesets that keep `main`
 and `v*` tags to the operator let the administrators past and nobody else,
 and the pull request the App opened is one the operator's account may
 review. GitHub itself refuses a push that changes a workflow from a token
-without the `workflows` permission, which an agent's token never has. The
+without the `workflows` permission, which an agent's token never has. So
+`.github/workflows/` is a person's there (`model.CI`'s `PersonPaths`, #756):
+problem.md and the implementer's prompt say it, a plan asks for such a change
+only in a `kind/by-hand` issue, and a round that made one ends its Task
+`Blocked`, naming the files, with nothing pushed. The
 Standard's protected paths and its checks are no setting of a branch there:
 the operator's merge checks the pull request's files and its checks itself,
 against a rule only an administrator of the repository can change. What
@@ -916,7 +927,8 @@ DNS, Gitea's port 3000 and public HTTPS out, and the registration token goes
 only to the init container; `make validate-yaml` checks both. Its DNS peers
 are the chart's `clusterDNS`, the same entries the operator gets as
 `--cluster-dns`, so a cluster whose pods resolve through NodeLocal DNSCache or
-through DNS in another namespace sets it once for both fences (#1257). The `image` runner builds
+through DNS in another namespace sets it once for both fences (#1257); `closedRanges` closes the same ranges
+in both (#756). The `image` runner builds
 release images (#1069) with rootless BuildKit: its job container alone runs
 seccomp and AppArmor `Unconfined`, which BuildKit's user namespaces need, as uid
 1000, never privileged, with no added capability and no node directory;
@@ -1024,7 +1036,8 @@ remote member's `CredentialsValid` is True.
   `thopus-test-environment` selects `app.kubernetes.io/component:
   test-environment` and lets in only the project's agent sandboxes, on
   `thopus-env`'s port, and out only cluster DNS and public HTTPS: no Git host,
-  no model proxy, no private range. Each lease has a token of its own, which
+  no model proxy, no private range, the install's `closedRanges` included, as
+  in an `aws` machine's security group. Each lease has a token of its own, which
   the operator makes and gives only to the run that holds the lease, so one
   Task can't use another's environment. A remote environment is reached over
   public HTTPS on port 443, which the sandbox fence lets out already, with
