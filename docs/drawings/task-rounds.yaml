@@ -1,0 +1,20 @@
+alt: >-
+  A Task's rounds. The implementer writes the change, CI checks it, and the
+  reviewer judges it. A person approves if a rule asks for one, and the operator
+  merges. Red checks or a request for changes start the next round, up to three.
+  After the last one the issue waits for a person.
+play: [Implement, CI checks, Review, You approve, Merge]
+draw:
+  - graph:
+      - {box: Implement, role: agent, icon: claude-code, text: An agent writes the change in a sandbox.}
+      - {box: CI checks, role: git, icon: ci, text: The repository's own checks run.}
+      - {box: Review, role: agent, icon: review, text: Another agent judges each criterion.}
+      - {box: You approve, role: you, icon: person, text: Only if a rule asks for you.}
+      - {box: Merge, role: operator, icon: merge, text: The operator merges that commit.}
+    links:
+      - Implement -> CI checks
+      - CI checks -> Review: green
+      - Review -> You approve
+      - You approve -> Merge
+      - {CI checks -> Implement: red, style: dashed, role: agent}
+      - {Review -> Implement: "changes asked: the next round", style: dashed, role: agent}
