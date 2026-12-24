@@ -7,9 +7,12 @@
 # subresource, with the operator scaled to zero meanwhile and back after; it
 # loads the Gitea dump with Gitea stopped, runs the seed again and restarts the
 # shared CI runners; the load needs no second copy of the data, and one that
-# fails or is killed halfway loses nothing (#694); it refuses,
-# before it changes anything, a chat homeserver, a kind it has no place for and
-# an install that already holds Units; every kind in PROJECT has a place; and a
+# fails or is killed halfway loses nothing (#694); the chat homeserver is
+# stopped, copied and started again, whatever comes of the copy, and restored
+# with the bot's password and tokens made again (#754); a backup that would
+# miss the chart's Gitea fails before it writes (#754); the restore refuses,
+# before it changes anything, a chat homeserver the install can't take, a kind
+# it has no place for and an install that already holds Units; every kind in PROJECT has a place; and a
 # project on the shared token isn't asked for a Secret of its own (#685).
 # Run: deploy/dedicated/backup_test.sh
 T=$(mktemp -d)
@@ -52,7 +55,20 @@ case "$args" in
     name=$(awk '{print $3}' <<<"$*")
     grep -qx "$ns/$name" "$C/secrets" 2>/dev/null || { echo "Error from server (NotFound)" >&2; exit 1; }
     echo "$name   Opaque   1   1m" ;;
-  *" get statefulsets "*) cat "$C/statefulsets" 2>/dev/null|| true ;;
+  " get statefulsets -o json ") cat "$C/statefulsets.json" ;;
+  *" get job thopus-matrix-accounts -o json ")
+    cat "$C/accounts.json" 2>/dev/null || { echo "Error from server (NotFound)" >&2; exit 1; } ;;
+  " get pods thopus-matrix-0 --ignore-not-found -o name ") ;;
+  *" exec matrix-backup -c files -- sh -c "*" matrix-save /var/lib/tuwunel ")
+    printf 'MATRIX' | gzip
+    if [ -e "$C/nocopy" ]; then echo "command terminated" >&2; exit 1; fi ;;
+  *" exec -i matrix-restore -c files -- sh -c "*" matrix-load /var/lib/tuwunel ")
+    gzip -dc >"$C/matrix-loaded"; echo "matrix-load: loaded" ;;
+  *" exec matrix-restore -c files -- sh -c "*" matrix-reset thopus /work/reset.toml ") ;;
+  *" exec matrix-restore -c homeserver -- tuwunel --config /work/reset.toml --maintenance ")
+    # The homeserver prints the password it sets.
+    echo "Successfully reset the password: $SECRET_VALUE"
+    if [ -e "$C/reset" ]; then cat "$C/reset"; exit 1; fi ;;
   " get deployment gitea -o name ")
     [ -e "$C/gitea" ] || { echo "Error from server (NotFound)" >&2; exit 1; }
     echo deployment.apps/gitea ;;
@@ -119,7 +135,7 @@ obj Problem shop | list >"$C/objects/problems.json"
   obj Unit going-away '{"metadata":{"deletionTimestamp":"2026-12-09T00:00:00Z"}}'; } | list >"$C/objects/units.json"
 obj Crew orders-cli | list >"$C/objects/crews.json"
 obj Task add-crop '{"status":{"phase":"Implementing","round":1,"sandbox":"add-crop-r1-implement"}}' | list >"$C/objects/tasks.json"
-: >"$C/statefulsets"
+echo '{"items":[{"metadata":{"name":"other"}}]}' >"$C/statefulsets.json"
 touch "$C/gitea"
 jq -n '{items: [
   {metadata: {name: "seed-1", creationTimestamp: "2026-12-01T00:00:00Z", labels: {"app.kubernetes.io/name": "seed"}},
@@ -174,12 +190,117 @@ run "$BACKUP" --to "$B"
 check "a backup into a directory that isn't empty is refused" "$?" 1
 check "and says so" "$(grep -c "$B is not empty" "$T/out")" 1
 
-echo "thopus-matrix thopus-matrix" >"$C/statefulsets"
-run "$BACKUP" --to "$T/chat-backup"
-check "a chat homeserver is refused" "$?" 1
-check "by name" "$(grep -c 'the chat homeserver StatefulSet thopus-system/thopus-matrix' "$T/out")" 1
-check "before anything is written" "$([ -e "$T/chat-backup" ] && echo written || echo none)" none
-: >"$C/statefulsets"
+# --- #754: the chart's chat homeserver, as templates/chat makes it
+# (test/chart/matrix_backup_754_test.go holds the pod made of it to the chart).
+matrix_sts() { # matrix_sts SERVER ANNOTATIONS
+  jq -n --arg server "$1" --argjson annotations "$2" '{items: [{metadata: {name: "thopus-matrix", annotations: $annotations,
+      labels: {"app.kubernetes.io/name": "thopus-matrix"}},
+    spec: {replicas: 1, template: {spec: {securityContext: {runAsUser: 65532},
+      initContainers: [{name: "credentials", image: "seed:1"}],
+      containers: [{name: "homeserver", image: "tuwunel:1", env: [{name: "TUWUNEL_SERVER_NAME", value: $server}]}]}}}}]}' \
+    >"$C/statefulsets.json"
+}
+matrix_accounts() {
+  jq -n '{metadata: {name: "thopus-matrix-accounts", labels: {app: "matrix", "controller-uid": "x"}, annotations: {"helm.sh/hook": "post-install"}},
+    spec: {selector: {matchLabels: {"controller-uid": "x"}}, template: {metadata: {labels: {"controller-uid": "x"}}, spec: {containers: [
+      {name: "accounts", image: "seed:1", env: [{name: "BOT", value: "thopus"}, {name: "TOKEN_SECRET", value: "matrix-bot"},
+        {name: "NAMESPACES", value: "webshop apps"}, {name: "ACCOUNTS", value: "ada"},
+        {name: "ACCOUNT_PREFIX", value: "thopus-matrix-account-"}]}]}}}}' >"$C/accounts.json"
+}
+matrix_sts thopus.internal '{}'
+M=$T/chat-backup
+run "$BACKUP" --to "$M"
+check "#754: an install with the chat homeserver is backed up" "$?" 0
+check "#754: with the homeserver's volume" "$(gzip -dc "$M/matrix-data.tar.gz")" MATRIX
+check "#754: and all the rest" "$(jq '.items | length' "$M/objects.json")/$(cat "$M/gitea-dump.tar.gz")" 7/GITEA-DUMP
+check "#754: backup.txt names its server" "$(sed -n 's/^matrix-server: //p' "$M/backup.txt")" thopus.internal
+matrix_steps() { grep -o 'scale statefulset thopus-matrix --replicas=[0-9]\|get pods thopus-matrix-0\|exec .*matrix-backup\|delete pod matrix-backup --wait' "$T/log" | sed 's/^exec.*/copy/' | tr '\n' ';'; }
+check "#754: copied while the homeserver is stopped, which then starts" "$(matrix_steps)" \
+  "scale statefulset thopus-matrix --replicas=0;get pods thopus-matrix-0;copy;delete pod matrix-backup --wait;scale statefulset thopus-matrix --replicas=1;"
+touch "$C/nocopy"
+run "$BACKUP" --to "$T/chat-cut"
+check "#754: a copy that fails fails the backup" "$?/$([ -e "$T/chat-cut/backup.txt" ] && echo whole || echo none)" 1/none
+check "#754: and the homeserver starts again" "$(grep -c 'scale statefulset thopus-matrix --replicas=1' "$T/log")" 1
+rm "$C/nocopy"
+matrix_sts thopus.internal '{"factory.thopus.io/matrix-replicas": "1"}'
+jq '.items[0].spec.replicas = 0' "$C/statefulsets.json" >"$T/sts" && mv "$T/sts" "$C/statefulsets.json"
+run "$BACKUP" --to "$T/chat-again"
+check "#754: a homeserver that a killed backup left stopped starts at the next one" \
+  "$?/$(grep -c 'scale statefulset thopus-matrix --replicas=1' "$T/log")" 0/1
+
+matrix_sts thopus.internal '{}'
+matrix_accounts
+run "$RESTORE" --from "$M"
+check "#754: the restore brings the homeserver back" "$?/$(cat "$C/matrix-loaded")" 0/MATRIX
+check "#754: loaded and the bot's password set while it is stopped" \
+  "$(grep -o 'scale statefulset thopus-matrix --replicas=[0-9]\|matrix-load /var/lib/tuwunel\|tuwunel --config\|delete pod matrix-restore --wait' "$T/log" | tr '\n' ';')" \
+  "scale statefulset thopus-matrix --replicas=0;matrix-load /var/lib/tuwunel;tuwunel --config;delete pod matrix-restore --wait;scale statefulset thopus-matrix --replicas=1;"
+check "#754: the new install's tokens and first passwords are dropped" \
+  "$(sed -n 's/^kubectl \(.*delete secret .*\) --ignore-not-found$/\1/p' "$T/log" | tr '\n' ';')" \
+  "-n webshop delete secret matrix-bot;-n apps delete secret matrix-bot;-n thopus-system delete secret thopus-matrix-account-ada;"
+job=$(sed -n '/^--- -n thopus-system create -f -$/,/^$/p' "$T/applied" | grep -v '^---')
+check "#754: and the accounts Job runs again, no hook and with no old label" \
+  "$(jq -c '[(.metadata.name | test("^thopus-matrix-restore-[0-9]+$")), .metadata.annotations, .metadata.labels, .spec.selector, .spec.template.metadata.labels]' <<<"$job")" \
+  '[true,null,{"app":"matrix"},null,{}]'
+check "#754: after they are dropped and before the objects" \
+  "$([ "$(line 'delete secret thopus-matrix-account-ada')" -lt "$(line 'job/thopus-matrix-restore-')" ] &&
+    [ "$(line 'job/thopus-matrix-restore-')" -lt "$(line 'apply --server-side')" ] && echo between)" between
+check "#754: the password the homeserver prints is not shown" "$(grep -c "$SECRET_VALUE" "$T/out" "$T/log" | tr '\n' ' ')" "$T/out:0 $T/log:0 "
+echo 'User "@thopus:thopus.internal" does not exist on this server.' >"$C/reset"
+run "$RESTORE" --from "$M"
+check "#754: a bot the copy doesn't have is left for the Job to make" "$?" 0
+echo 'Database is damaged' >"$C/reset"
+run "$RESTORE" --from "$M"
+check "#754: another failure stops the restore, its password not shown" "$?/$(grep -c "$SECRET_VALUE" "$T/out")" 1/0
+check "#754: before the accounts' Secrets are touched" "$(grep -c 'delete secret' "$T/log")" 0
+rm "$C/reset"
+# refused WHY PATTERN: the restore of $M stops before it changes anything.
+refused() {
+  run "$RESTORE" --from "$M"
+  check "#754: $1 is refused before anything changes" \
+    "$?/$(grep -c "$2" "$T/out")/$(grep -c ' \(scale\|apply\|patch\|create\|delete\|annotate\) ' "$T/log")" 1/1/0
+}
+rm "$C/accounts.json"
+refused "an install with no accounts Job" 'no Job thopus-system/thopus-matrix-accounts'
+matrix_sts other.example '{}'
+refused "an install with another server name" 'is thopus.internal and this install.s is other.example'
+echo '{"items":[]}' >"$C/statefulsets.json"
+refused "an install without a homeserver" 'install with chat.homeserver.enabled'
+cp "$M/matrix-data.tar.gz" "$T/whole.tar.gz"
+head -c 12 "$T/whole.tar.gz" >"$M/matrix-data.tar.gz"
+refused "a copy that is cut short" 'matrix-data.tar.gz is damaged'
+matrix_sts thopus.internal '{}'
+run "$RESTORE" --from "$B"
+check "#754: a backup without a homeserver leaves the install's alone" "$?/$(grep -c 'thopus-matrix ' "$T/log")" 0/0
+echo '{"items":[]}' >"$C/statefulsets.json"
+
+# --- #754: a backup that would miss the chart's Gitea.
+gitprovider() { obj GitProvider gitea "{\"spec\":{\"url\":\"$1\"}}" | list >"$C/objects/gitproviders.json"; }
+cp "$C/objects/gitproviders.json" "$T/gitproviders.json"
+rm "$C/gitea"
+for url in http://gitea.git.svc.cluster.local:3000 http://gitea.git.svc:3000 https://gitea.git.svc; do
+  gitprovider "$url"
+  rm -rf "$T/missed"
+  run "$BACKUP" --to "$T/missed"
+  check "#754: with $url and no Gitea found the backup fails and writes nothing" \
+    "$?/$([ -e "$T/missed" ] && echo written || echo none)/$(grep -c 'Give --gitea-namespace git' "$T/out")" 1/none/1
+done
+run "$BACKUP" --to "$T/own" --no-gitea
+check "#754: --no-gitea says the person saves it" "$?/$(sed -n 's/^gitea: //p' "$T/own/backup.txt")" 0/none
+touch "$C/gitea"
+run "$BACKUP" --to "$T/missed"
+check "#754: a Gitea found in another namespace than the GitProvider's is not it" "$?" 1
+run "$BACKUP" --to "$T/named" --gitea-namespace git
+check "#754: the named namespace is backed up" "$?/$(cat "$T/named/gitea-dump.tar.gz")" 0/GITEA-DUMP
+rm "$C/gitea"
+for url in https://git.example.com https://gitea.example.com http://gitlab.git.svc https://gitea.svc.example.com; do
+  gitprovider "$url"
+  rm -rf "$T/outside"
+  run "$BACKUP" --to "$T/outside"
+  check "#754: with the Git host $url there is no dump, and no failure" "$?" 0
+done
+cp "$T/gitproviders.json" "$C/objects/gitproviders.json"
+touch "$C/gitea"
 
 rm "$C/gitea"
 run "$BACKUP" --to "$T/no-gitea"
@@ -308,11 +429,6 @@ check "#616: a restore with no objects exits 0" "$?" 0
 check "#616: and loads the Gitea dump" "$(cat "$C/loaded")" GITEA-DUMP
 check "#616: and applies no object" "$(grep -c '^--- apply --server-side' "$T/applied")" 0
 
-echo "thopus-matrix thopus-matrix" >"$C/statefulsets"
-run "$RESTORE" --from "$B"
-check "the restore refuses a chat homeserver too" "$?/$(grep -c ' scale ' "$T/log")" 1/0
-: >"$C/statefulsets"
-
 # --- The load itself, on a volume that is a folder here (#694).
 # shellcheck disable=SC2016 # expanded by the bash that runs it
 load_script=$(bash -c '. "$1"; printf "%s" "$GITEA_LOAD_SCRIPT"' _ "$ROOT/deploy/dedicated/lib.sh")
@@ -406,6 +522,76 @@ for repos in git/repositories data/gitea-repositories; do
   rm -rf "$V/.thopus-restore"
   check "#694: with $repos, a dump that is cut short changes nothing" "$((rc > 0))/$(held)" "1/$before"
 done
+
+# --- #754: the same of the homeserver's volume, whose root nothing can rename,
+# so each entry moves by itself.
+# shellcheck disable=SC2016 # expanded by the bash that runs it
+matrix_load=$(bash -c '. "$1"; printf "%s" "$MATRIX_LOAD_SCRIPT"' _ "$ROOT/deploy/dedicated/lib.sh")
+# shellcheck disable=SC2016 # expanded by the bash that runs it
+matrix_save=$(bash -c '. "$1"; printf "%s" "$MATRIX_SAVE_SCRIPT"' _ "$ROOT/deploy/dedicated/lib.sh")
+mkdir -p "$T/old-matrix/media" "$T/old-matrix/lost+found" "$T/matrix/media"
+for f in CURRENT 000001.sst media/a; do echo new >"$T/matrix/$f"; done
+for f in CURRENT 000009.sst .hidden media/b; do echo old >"$T/old-matrix/$f"; done
+matrix_volume() {
+  V=$T/volume
+  rm -rf "$V" "$T/mv-calls" "$T/mv-fails" "$T/mv-kills"
+  cp -R "$T/old-matrix" "$V"
+}
+mload() { (PATH="$T/loadbin:$PATH" sh -c "$matrix_load" matrix-load "$V" <"$1") >"$T/load.out" 2>&1; }
+settled() { rm -rf "$V/.thopus-restore"; held; }
+sh -c "$matrix_save" matrix-save "$T/matrix" >"$T/matrix.tar.gz"
+check "#754: the homeserver's volume is copied" "$?" 0
+matrix_volume
+before=$(held)
+after="./000001.sst=new ./CURRENT=new ./media/a=new "
+sh -c "$matrix_save" matrix-save "$V" >"$T/own.tar.gz"
+check "#754: without lost+found, and with what is hidden" \
+  "$(tar -tzf "$T/own.tar.gz" | grep -v '/$' | LC_ALL=C sort | tr '\n' ' ')" "./.hidden ./000009.sst ./CURRENT ./media/b "
+mload "$T/matrix.tar.gz"
+check "#754: the load leaves the copy's files and no others" "$?/$(held)" "0/$after"
+moves=$(wc -l <"$T/mv-calls" | tr -d ' ')
+bad_fail="" bad_kill="" bad_again=""
+for n in $(seq "$moves"); do
+  matrix_volume
+  echo "$n" >"$T/mv-fails"
+  mload "$T/matrix.tar.gz" && bad_fail="$bad_fail $n:passed"
+  [ "$(settled)" = "$before" ] || bad_fail="$bad_fail $n:$(held)"
+  matrix_volume
+  echo "$n" >"$T/mv-fails"
+  touch "$T/mv-kills"
+  mload "$T/matrix.tar.gz" 2>/dev/null
+  rm -f "$T/mv-fails"
+  if [ -e "$V/.thopus-old" ]; then
+    sh -c "$matrix_save" matrix-save "$V" >/dev/null 2>&1 && bad_kill="$bad_kill $n:copied"
+  fi
+  mload "$T/broken.tar.gz" && bad_kill="$bad_kill $n:passed"
+  [ "$(settled)" = "$before" ] || bad_kill="$bad_kill $n:$(held)"
+  mload "$T/matrix.tar.gz" && [ "$(held)" = "$after" ] || bad_again="$bad_again $n:$(held)"
+done
+check "#754: a load that fails at any of its $moves moves leaves what was there" "$bad_fail" ""
+check "#754: one that is killed there does so at the next run, and no backup copies it before" "$bad_kill" ""
+check "#754: and a run again after that loads the copy" "$bad_again" ""
+# The run that puts it back may be killed too.
+bad_twice=""
+for n in $(seq "$moves"); do
+  for m in $(seq "$n"); do
+    matrix_volume
+    touch "$T/mv-kills"
+    for at in "$n" "$m"; do
+      rm -f "$T/mv-calls"
+      echo "$at" >"$T/mv-fails"
+      if [ "$at" = "$n" ]; then mload "$T/matrix.tar.gz" 2>/dev/null; else mload "$T/broken.tar.gz" 2>/dev/null; fi
+    done
+    rm -f "$T/mv-fails"
+    mload "$T/broken.tar.gz"
+    [ "$(settled)" = "$before" ] || bad_twice="$bad_twice $n,$m:$(held)"
+  done
+done
+check "#754: killed again while it puts that back, it still does" "$bad_twice" ""
+matrix_volume
+head -c 100 "$T/matrix.tar.gz" >"$T/cut.tar.gz"
+mload "$T/cut.tar.gz"
+check "#754: a copy that is cut short changes nothing" "$(($? > 0))/$(settled)" "1/$before"
 
 # Every kind the operator serves has a place in the restore's order.
 ranks=$(bash -c '. "$1"; printf "%s" "$KIND_RANKS"' _ "$ROOT/deploy/dedicated/lib.sh")

@@ -181,6 +181,19 @@ seed-local: gitea-local ## Seed the local Gitea like make seed, no kubectl: temp
 test-backup-gitea: $(GITEA_BIN) ## Run the backup's Gitea round trip: dump a local Gitea, load it into a fresh one, compare.
 	@GITEA="$(GITEA_BIN)" hack/dedicated-gitea-roundtrip.sh
 
+# The chart's chat homeserver, copied and loaded the same way (#754). Its
+# binary is static, and comes out of the image the chart pins with
+# CONTAINER_TOOL, or give one that you have: TUWUNEL=path.
+TUWUNEL_IMAGE = $(shell awk '/^  homeserver:/{h=1} h&&/repository:/{r=$$2} h&&/^      tag:/{t=$$2} h&&/digest:/{print r ":" t "@" $$2; exit}' dist/chart/values.yaml)
+
+.PHONY: test-backup-matrix
+test-backup-matrix: ## Run the backup's chat homeserver round trip: copy a local Tuwunel, load it into a new one, compare (TUWUNEL=path: that binary, no container tool).
+	@if [ -n "$(TUWUNEL)" ]; then TUWUNEL="$(TUWUNEL)" hack/dedicated-matrix-roundtrip.sh; exit; fi; \
+	dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT && \
+	id=$$($(CONTAINER_TOOL) create '$(TUWUNEL_IMAGE)') && \
+	{ $(CONTAINER_TOOL) cp "$$id:/usr/bin/tuwunel" "$$dir/tuwunel"; rc=$$?; $(CONTAINER_TOOL) rm "$$id" >/dev/null; [ $$rc = 0 ]; } && \
+	TUWUNEL="$$dir/tuwunel" hack/dedicated-matrix-roundtrip.sh
+
 .PHONY: gitea-local-stop
 gitea-local-stop: ## Stop this checkout's local Gitea; its data stays in .gitea-local/.
 	@hack/gitea-local.sh stop
