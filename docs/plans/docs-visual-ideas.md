@@ -1,6 +1,6 @@
 # The ideas behind the new docs (#702)
 
-What makes thopus thopus, one idea at a time, for whoever writes or draws a page of [docs-visual.md](docs-visual.md). Each has one breath to say it in, the facts with where they are in the code, and an example. Most facts don't
+What makes thopus thopus, one idea at a time, for whoever writes or draws a page of [docs-visual.md](docs-visual.md). Each has one breath to say it in, the facts with where they are in the code, and an example. The rules at the top of [docs-visual.md](docs-visual.md#rules-for-every-page) win over the wording here: these are facts and thoughts, not text to copy. Most facts don't
 belong on the page. They are here so that nobody invents one. Which drawing shows an idea is in the plan, section 2; the YAML is in [docs-visual-recipes.md](docs-visual-recipes.md).
 
 The line numbers are from commit `64c699c7`. Search for the name when they have moved. *Illustrated* marks an example that follows the rules but was made up; the rest is a sample file or a quoted message.
@@ -8,7 +8,7 @@ Nothing was run on a cluster.
 
 # A. What is this?
 
-## 1. The whole circle
+## 1. The whole loop
 
 *Page: What is thopus; home page.*
 
@@ -64,7 +64,7 @@ and the page says so. The old order never changes.
 - *Facts:* `internal/model/opencontext.go:248`; every role gets it in its prompt, up to 16 KB: `internal/agentrunner/prompt.go:107`; a Task never reads the map itself: `docs/design.md:1807`.
 - *Honest edge:* the slice is focus, not a wall. The rest is not secret, it is just not handed over.
 
-**2b. The textbook and the notebook**. A Domain is what anyone who builds shops should know. The notes are what is true of *your* shop. The agent gets both, and the issue beats the textbook.
+**2b. Domain and notes**. A Domain is what anyone who builds shops should know. The notes are what is true of *your* shop. The agent gets both, and the issue wins over the Domain.
 - *Facts:* seven topics plus a README in `templates/webshop-domain/`; "makes the listed choices unless the issue says otherwise": `templates/webshop-domain/README.md:9`; the sold-out line: `templates/webshop-domain/cart.md:72`; the reviewer blocks a listed common mistake: `templates/python-standard/docs/agents/reviewer.md.tmpl:44`.
 
 **2c. Links that do something, links that tell**. `uses` on a part changes what agents can read. An arrow on a note only helps them understand.
@@ -105,9 +105,9 @@ spec:
 **One breath.** Your sentence gets smaller and sharper at every step, until one agent has one issue, one folder and one checklist it can finish.
 
 **The example is the page** *(illustrated from real files)*. Six short steps:
-1. She writes: *reorders any of them in two clicks, at today's prices* (`config/samples/webshop/problem.yaml:29`).
+1. You write: *reorders any of them in two clicks, at today's prices* (`config/samples/webshop/problem.yaml:29`).
 2. The planner writes the decision, and an issue for `orders-api`: *Reordering makes a new order that charges each line's current price.*
-3. The webshop textbook warns that an order freezes its prices (`templates/webshop-domain/checkout-and-orders.md:19`).
+3. The webshop Domain says that an order freezes its prices (`templates/webshop-domain/checkout-and-orders.md:19`).
 4. Round 1: the agent copies the old order, old price and all. The tests are green, because no price ever changed in them.
 5. The reviewer reads the checklist: *criterion 1, not met.*
 6. Round 2: one test, one changed line:
@@ -117,14 +117,14 @@ spec:
 +    new_order.add(line.variant, line.quantity, unit_price=catalog.price_of(line.variant))
 ```
 
-That line is her sentence.
+That line is your sentence.
 
 **The facts.** Issue to task: `internal/model/crew.go:388` (no checklist, no work). The goal and the last round's feedback go into the prompt: `internal/agentrunner/prompt.go:118`, `internal/agentrunner/prompt.go:129`.
 
 **4a. The issue is a contract you can tick off**. The same checklist is the planner's output, the implementer's to-do list and the reviewer's exam.
 - *Facts:* the operator refuses a plan's issue without one: `internal/model/problem.go:1107`.
 
-**4b. Learning goes up, with your yes**. A reviewer's idea becomes a follow-up issue; a surprise becomes a lesson on the map; a habit of yours becomes a proposed preference.
+**4b. What it learns**. A remark becomes a *proposed* issue that nobody builds until you take it. The planner can add a lesson when you next ask for something. A preference waits for your yes.
 - *Careful:* a failed issue does **not** write a lesson by itself. A round the factory starts on its own may only answer failed issues, sum up and file new issues: `internal/model/autopilot.go:582`. A lesson comes in a round started by your prompt or an accepted request.
 
 ## 5. What lies on an agent's desk
@@ -136,7 +136,7 @@ That line is her sentence.
 **The facts.**
 - Role guides come from the main branch, never from the change being judged: `internal/agentrunner/prompt.go:50`.
 - Neighbours' repositories are read-only: `internal/agentrunner/prompt.go:639`.
-- When they disagree: house rules and the role guide beat the project notes (`internal/agentrunner/prompt.go:30`); the issue beats the textbook's choices (`templates/webshop-domain/README.md:9`).
+- When they disagree: house rules and the role guide beat the project notes (`internal/agentrunner/prompt.go:30`); the issue wins over the Domain's choices (`templates/webshop-domain/README.md:9`).
 
 **Example.** An excerpt of a real prompt: *"This is round 2. The previous round was not accepted. Address all of this feedback:"* (`internal/agentrunner/prompt.go:129`).
 
@@ -252,7 +252,7 @@ propose:
   reviewer: {name: reviewer}
   routes:
     - label: hard
-      implementer: {name: senior}   # an Agent you made, on a stronger model
+      implementer: {name: implementer-strong}   # an Agent you made, on a stronger model
 ```
 
 **10a. Everything becomes an issue**. You, a clock, an alert, a neighbour's release, a reviewer: whoever wants something, it becomes an issue and takes the same road.
@@ -384,13 +384,13 @@ propose:
 
 # G. How do I make it mine?
 
-## 15. Closest to the work wins
+## 15. Which setting counts
 
-*Page: Make it yours.*
+*Page: Configuration.*
 
-**One breath.** Say it for the whole install, a project, an app, a part, a crew or one issue. The closest one that says something wins.
+**One breath.** Each setting has its place, and some can stand in two. Each of those has its own order; there is no general rule.
 
-**The facts.** The pattern is real, but each question has its own chain; not every setting exists on every level.
+**The facts.** Say the order per setting, in a table.
 
 | Question | First answer wins | Where |
 | --- | --- | --- |
@@ -413,10 +413,10 @@ spec:
   layout: monorepo
 ```
 
-**15a. Concrete, inspector, light switches**. The stack is poured once. The rules follow by pull request. How the crew works, you flip any time.
+**15a. When a change takes effect**. The stack is set once. The rules follow by pull request. How the crew works, you flip any time.
 - *Facts:* `api/v1beta1/unit_types.go:27`; a Connector added later does nothing and says so, `AddedAfterScaffold`: `api/v1beta1/unit_types.go:62`.
 
-**15b. Two hands on one crew**. The app keeps its hand on two dials of the crews it made: how many at once, and how often to release. Turn them on the crew and they turn back.
+**15b. Settings the app controls**. The app keeps its hand on two dials of the crews it made: how many at once, and how often to release. Turn them on the crew and they turn back.
 - *Facts:* `internal/controller/problem_parallel.go:55`. Our page says otherwise today.
 
 **15c. Brake, speed limit, warning light**. Some settings stop the spending, some slow it, some only tell you. There is no "stop at 20 dollars a day" for a project.
@@ -442,7 +442,7 @@ spec:
 
 ## 17. I want…
 
-*Page: Make it yours.*
+*Page: Configuration.*
 
 **One breath.** Start from the wish, not from the setting. Each one has the smallest file that grants it, and what overrules it.
 
@@ -526,7 +526,7 @@ Each was opened in the code.
 | `docs/design.md` on GitLab deploys and Linear | Behind the code: both are built |
 | Agent skills ship with a Standard | None do; subagents do |
 | Nothing merges without me, with one rule on a Crew | An agent's change to the checks, an update of the Standard and an update of `operations` merge without a person (`internal/model/approval.go:247`, `internal/controller/task_standard.go:409`, `internal/controller/unit_standard.go:1020`, `internal/controller/unit_operations_update.go:412`) |
-| Ada's notes beat the textbook | Only the issue does (`templates/webshop-domain/README.md:9`). Nothing ranks a note against a Domain |
+| The app's notes beat the Domain | Only the issue does (`templates/webshop-domain/README.md:9`). Nothing ranks a note against a Domain |
 | You can edit a note | Only the operator writes that repository's main (`internal/controller/problem_workspace.go:134`), and the UI has no edit. Say it in a prompt |
 | A lost node costs nothing | Only with a network StorageClass. On node-local storage the run waits or starts again, and Gitea can be lost with its node (`docs/operate/node-loss.md`) |
 | Private networks are shut | Four ranges are: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and the link-local one (`docs/concepts/fence.md`, *What an agent can reach*) |
@@ -534,266 +534,7 @@ Each was opened in the code.
 
 # Drawings to start from
 
-Seven for the plan's pages, drawn with the kit and through its checks. `of`, `lit` and `diff` are the additions that part 2 makes ([the plan](docs-visual.md#its-drawings-and-more-to-start-from)). A small board and a
-strip are short, because they only say what is lit:
-
-`docs/drawings/one-page-build.yaml`
-
-```yaml
-alt: thopus on one page, with Build in colour. It holds one issue and its checklist, the agent that writes, the checks, the agent that judges, and the merge.
-of: one-page
-lit: [Build]
-```
-
-`docs/drawings/one-change-you.yaml`
-
-```yaml
-alt: >-
-  One change on its way to main: an agent writes, the checks run, the reviewer judges, you
-  decide, the operator merges.
-of: one-change
-lit: [Agent, Checks, Reviewer, You, Merge]
-```
-
-`docs/drawings/the-loop.yaml`
-
-```yaml
-alt: >-
-  How thopus works. Ada's sentence becomes a map of her shop, inside her own
-  Kubernetes cluster. The map goes to every agent: one plans, one builds, one
-  reviews, each in a sandbox of its own. Ada's rules come in from the side. The
-  operator merges and releases, and ships where she chooses. What breaks
-  there comes back as an issue.
-play: [The map, agents, Merge, v0.2.0, shop]
-draw:
-  - row:
-      - {box: Ada, role: you, icon: person, you: An online shop for home goods., grow: 1}
-      - {box: Her rules, role: you, icon: document, you: Ask me about new dependencies., grow: 1.2}
-  - group: Her own Kubernetes cluster
-    id: cluster
-    icon: kubernetes
-    role: api
-    column:
-      - row:
-          - {box: The map, role: agent, icon: map, text: What thopus knows about the shop.}
-          - group: Each agent in its own sandbox
-            id: agents
-            icon: lock
-            role: fence
-            grow: 2.3
-            row:
-              - {box: Plans, role: agent, icon: claude}
-              - {box: Builds, role: agent, icon: claude-code}
-              - {box: Reviews, role: agent, icon: review}
-      - row:
-          - {box: v0.2.0, role: operator, icon: release, text: Every day at six.}
-          - {box: Merge, role: operator, icon: merge, text: No agent can.}
-          - {box: An issue, role: git, icon: gitea, text: With a checklist., grow: 1.2}
-        gap: 40
-  - {box: It ships where you choose, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab}]}
-links:
-  - Ada -> cluster
-  - Her rules -> agents
-  - The map -> agents
-  - agents -> Merge
-  - Merge -> v0.2.0
-  - v0.2.0 -> shop
-  - An issue -> agents
-  - {shop -> An issue: something broke, style: dashed, role: fence}
-```
-
-`docs/drawings/one-page.yaml`
-
-```yaml
-alt: >-
-  All of thopus on one page. Ada asks for a shop, in a browser, a chat, a tracker
-  or a file. In her Kubernetes cluster a planner draws the map and files
-  the first issues. One agent writes, the checks run, another agent judges, each
-  agent in its own sandbox, and the operator merges. A release goes to staging and
-  waits for Ada before production. Her taste, coding rules, yes and limits come in from
-  below. What breaks comes back as an issue.
-draw:
-  - row:
-      - {box: Ada, role: you, icon: person, you: An online shop for home goods., grow: 2}
-      - {icon: web, label: Browser}
-      - {icon: terminal, label: kubectl}
-      - {logo: git, label: Git}
-      - {logo: slack}
-      - {logo: linear}
-      - {logo: jira}
-  - group: Your Kubernetes cluster
-    id: cluster
-    icon: kubernetes
-    role: api
-    column:
-      - row:
-          - group: Understand
-            number: 1
-            role: agent
-            column:
-              - {box: Planner, role: agent, icon: claude, text: Draws the map.}
-              - row:
-                  - {box: Parts, role: operator, icon: boxes}
-                  - {box: Notes, role: agent, icon: map}
-              - {box: First issues, role: git, icon: gitea}
-          - group: Build
-            number: 2
-            role: git
-            grow: 1.75
-            column:
-              - {box: One issue and its checklist, id: issue, role: git, icon: issue}
-              - row:
-                  - {group: Sandbox, id: s1, icon: lock, role: fence, column: [{box: Writes, role: agent, icon: claude-code}]}
-                  - {box: Checks run, id: checks, role: git, icon: ci}
-              - row:
-                  - {box: Merges, role: operator, icon: merge}
-                  - {group: Sandbox, id: s2, icon: lock, role: fence, column: [{box: Judges, role: agent, icon: review}]}
-          - group: Ship
-            number: 3
-            role: operator
-            column:
-              - {box: v0.2.0, role: operator, icon: release, text: Every day at six.}
-              - {box: Staging, role: plain, icon: deploy}
-              - {box: Production, role: you, icon: person, text: Waits for you.}
-        gap: 34
-      - row:
-          - {box: Your taste, role: you, icon: sparkles, text: Few dependencies.}
-          - {box: Your rules, role: you, icon: document, text: For every part.}
-          - {box: Your yes, role: you, icon: yes, text: Where a slip hurts.}
-          - {box: Your limits, role: you, icon: money, text: "$20 a try."}
-  - row:
-      - {group: Thinks with, role: plain, row: [{logo: claude}, {logo: openai}]}
-      - {group: Ships to, role: plain, grow: 1.9, row: [{logo: github}, {logo: gitlab}, {logo: argo-cd}, {logo: aws}]}
-      - {group: Hears from, role: plain, grow: 1.1, row: [{logo: prometheus}, {logo: sentry}]}
-links:
-  - Ada -> cluster
-  - Understand -> Build
-  - Build -> Ship
-  - s1 -> checks
-  - checks -> s2
-  - s2 -> Merges
-  - {s2 -> s1: not yet, style: dashed, role: agent}
-  - Staging -> Production
-```
-
-`docs/drawings/one-sentence.yaml`
-
-```yaml
-alt: >-
-  How one sentence becomes one line of code. On the left it gets smaller at each step:
-  Ada's words, a decision, an issue with a checklist, one agent in one folder, a second
-  round, one changed line. On the right stands what joins at each step and from whom:
-  Ada's taste, the operator's check, her rules with seven notes and the textbook, and
-  the reviewer's no.
-draw:
-  - {box: Ada, id: s1, role: you, icon: person, you: "Customers reorder in two clicks, at today's prices."}
-  - row:
-      - {box: The planner decides, id: s2, role: agent, icon: claude, text: A reorder charges today's price. It belongs to orders-api., grow: 2.6}
-      - {box: Her taste, id: j2, role: you, icon: person, text: Few dependencies.}
-  - row:
-      - {box: An issue, id: s3, role: git, icon: gitea, text: ☐ Each line has its current price., grow: 1.8}
-      - {box: The operator, id: j3, role: operator, icon: operator, text: "No checklist, no work."}
-  - row:
-      - {box: One agent, id: s4, role: agent, icon: claude-code, text: "One issue, one folder."}
-      - {box: "Rules, notes, textbook", id: j4, role: you, icon: document, text: "Her AGENTS.md, seven notes, and a warning: an order freezes its prices."}
-  - row:
-      - {box: Round 2, id: s5, role: agent, icon: claude-code, text: Same issue again.}
-      - {box: The reviewer, id: j5, role: agent, icon: review, text: "“Line one, not met: the old price is copied.”", grow: 1.5}
-  - code: |
-      - unit_price=line.unit_price
-      + unit_price=price_of(line.variant)
-    name: orders-api
-    diff: true
-    id: s6
-width: 850
-links:
-  - s1 -> s2
-  - s2 -> s3
-  - s3 -> s4
-  - s4 -> s5
-  - s5 -> s6
-  - {j2 -> s2: '', style: dashed}
-  - {j3 -> s3: '', style: dashed}
-  - {j4 -> s4: '', style: dashed}
-  - {j5 -> s5: '', style: dashed}
-```
-
-`docs/drawings/levels.yaml`
-
-```yaml
-alt: >-
-  Six levels, from one issue out to the whole install, each with one setting. Two
-  questions come in. Which agent writes this stops at the issue, because its label hard has a
-  route on the crew. One repository or many finds nothing on the first three levels and stops at
-  the app. What the project says, further out, no longer counts.
-draw:
-  - row:
-      - {box: Issue, id: l1, role: git, icon: gitea, text: "label: hard", grow: 1.2}
-      - {box: Which agent writes this?, id: q1, role: you, icon: person}
-    gap: 90
-  - row:
-      - {box: Crew, id: l2, role: git, icon: people, text: "hard: senior", grow: 1.2}
-      - {text: "senior does. The label picks the route, and the route picks the agent."}
-    gap: 90
-  - row:
-      - {box: Part, id: l3, role: plain, icon: puzzle, text: "bundleRef: python-service", grow: 1.2}
-      - {text: Nothing to say on either.}
-    gap: 90
-  - row:
-      - {box: App, id: l4, role: git, icon: idea, text: "layout: monorepo", grow: 1.2}
-      - {box: One repository or many?, id: q2, role: you, icon: person}
-    gap: 90
-  - row:
-      - {box: Project, id: l5, role: plain, icon: boxes, text: "layout: multirepo", grow: 1.2}
-      - {text: "One. The app is closer to the work, so the project's word no longer counts."}
-    gap: 90
-  - row:
-      - {box: Install, id: l6, role: plain, icon: helm, text: "agentSandboxes.max: 4", grow: 1.2}
-      - {text: Counts for every app.}
-    gap: 90
-links:
-  - q1 -> l1
-  - q2 -> l4
-  - l1 -> l2
-```
-
-`docs/drawings/strictest-wins.yaml`
-
-```yaml
-alt: >-
-  One change touches three files, and the strictest rule decides for all of it. The usage page needs only
-  green checks. The Python file needs the reviewer. The file with the
-  dependencies needs Ada. So the whole change waits for Ada.
-draw:
-  - group: One change to orders-api
-    icon: pr
-    role: git
-    row:
-      - {box: usage.md, role: plain, icon: document, text: Green checks are enough.}
-      - {box: orders.py, role: agent, icon: python, text: The reviewer decides.}
-      - {box: pyproject.toml, role: you, icon: puzzle, text: Ada decides.}
-  - {box: The whole change waits for Ada, id: ada, role: you, icon: person, text: The strictest of the three counts.}
-links:
-  - {usage.md -> ada: '', style: dashed}
-  - {orders.py -> ada: '', style: dashed}
-  - pyproject.toml -> ada
-```
-
-`docs/drawings/one-change.yaml`
-
-```yaml
-alt: >-
-  One change on its way to main: an agent writes, the checks run, the reviewer judges, and the
-  operator merges. You stand between the last two, in grey, because no rule asks for you.
-lit: [Agent, Checks, Reviewer, Merge]
-draw:
-  - steps:
-      - {box: Agent, role: agent, icon: claude-code}
-      - {box: Checks, role: git, icon: ci}
-      - {box: Reviewer, role: agent, icon: review}
-      - {box: You, role: you, icon: person}
-      - {box: Merge, role: operator, icon: merge}
-```
+Those of part 1 are in `docs/drawings/`, each with its source. One for a page of another part, which passed the kit's checks:
 
 `docs/drawings/gets-better.yaml`
 

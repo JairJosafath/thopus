@@ -1,7 +1,7 @@
 # Docs that draw thopus (#702)
 
 **Goal.** Someone who has never seen thopus understands its ideas from the drawings, and sets it up from the examples.
-The pages stop describing our code and start telling one story: Ada's webshop.
+The pages stop describing our code and explain thopus with one example app, the webshop.
 
 **What was wrong,** in the owner's words: too much text, too much about another product, soulless, no diagrams for hard
 things, no ontology, no way to see how agents are guided or how things are configured.
@@ -17,6 +17,28 @@ Counted the same way before and after (words outside code blocks, without genera
 | Words, all of them | 83,447 | about 34,250 |
 | Words on pages people read (all but Reference and Help) | 69,747 | about 25,300 |
 | Drawings on them | 1, and 7 Mermaid charts | 73, and no Mermaid |
+
+# Rules for every page
+
+Four judges read part 1 as the owner would, looked at the drawings alone, opened the facts in the code, and laid the pages beside
+Databricks and Warp. The owner wants the industry's standard. These rules came out of it, and **they win where an older line of the plan, the ideas or the
+recipes says otherwise.** The pages of part 1 follow them: copy those.
+
+1. **Sentence one defines the thing or names the task:** "thopus is a Kubernetes operator that…". The H1 is the menu's name. Headings are words that people
+   search for: *Require your approval*, not a wish in quotes.
+2. **Write "you".** The webshop is the example app, without a character who owns it.
+3. **App, part and crew,** as the UI says. The kind (`Problem`, `Unit`, `Crew`) stands once, in code. One word per thing, in drawings too: *planner*,
+   *implementer*, *reviewer*, *Domain*; and *thopus* merges, not "the operator".
+4. **A drawing holds one idea** and at most nine boxes, all connected, and fits one phone screen. Labels are nouns.
+5. **Settings, comparisons and lists are tables,** not drawings.
+6. **A recipe:** the goal, only the lines that change, the command, the result, what overrules it.
+7. **Every name in an example exists,** or is made on the page or in a linked guide. Examples on one page don't undo each other.
+8. **Draw the gate** wherever work waits for a person. Never show as automatic what isn't.
+9. **No aphorisms, no captions that comment,** no other factory products. A caption is a legend, or says that data is made up.
+10. **State proof once,** in the exact words of *Feature status*, with a link.
+11. **Show the real UI** where the reader acts in it.
+
+Logos stand in drawings and on cards about a product, not in running text.
 
 ---
 
@@ -39,8 +61,8 @@ beside *Operate*, since the same person does both.
 
 ## The menu, page by page
 
-**Bold** is new. Everything else is rewritten in place, so its file and address stay. The menu has the words people search for; the
-page's own title may be the wish. *Limit* is words outside code. *Part* is who writes it (section 6).
+**Bold** is new. Everything else is rewritten in place, so its file and address stay. The menu has the words people search for, and the
+page's title is the same. *Limit* is words outside code. *Part* is who writes it (section 6).
 
 | Menu | File | Kind | Limit | Part |
 | --- | --- | --- | --: | --: |
@@ -65,7 +87,7 @@ page's own title may be the wish. *Limit* is words outside code. *Part* is who w
 | From merge to production | `docs/concepts/releases.md` | explanation | 450 | 4 |
 | What an agent can't do | `docs/concepts/fence.md` | explanation | 700 | 3 |
 | *Configure* | | | | |
-| **Make it yours** | `docs/concepts/configure-it.md` | explanation | 600 | 1 |
+| **Configuration** | `docs/concepts/configure-it.md` | explanation | 600 | 1 |
 | Approvals | `docs/getting-started/approvals.md` | how-to | 700 | 6 |
 | Models | `docs/guides/models.md` | how-to | 600 | 6 |
 | Cost | `docs/operate/cost.md` | how-to | 450 | 6 |
@@ -120,7 +142,7 @@ lays down the whole menu and every redirect at once, and nobody else touches the
 
 | Old page | Goes to | Part |
 | --- | --- | --: |
-| `docs/comparison.md` | What is thopus, section *Is it for you?* (at most 80 words) | 1 |
+| `docs/comparison.md` | What is thopus, section *When to use thopus* | 1 |
 | `docs/guides/crew.md`, `docs/concepts/risks.md` | Who does the work; What an agent can't do | 3 |
 | `docs/getting-started/ai-agent.md` | Quickstart, *Let your own agent do it* | 5 |
 | `docs/guides/autopilot.md` | Change a running app | 5 |
@@ -138,8 +160,7 @@ lays down the whole menu and every redirect at once, and nobody else touches the
 | `docs/operate/node-loss.md` | Day to day, *When a node goes away* | 8 |
 | `docs/help/faq.md` | Questions and support | 9 |
 
-**Other products.** The comparison is a section, not a page: when a hosted factory, or a coding agent on its own, fits better. The README, the menu, the
-home page and the questions no longer name the other product.
+**Other products.** No page names another factory. *When to use thopus* is two short lists: when it fits, and when it doesn't.
 
 ## What must survive the cut
 
@@ -147,8 +168,8 @@ Shorter pages may not lose what keeps someone out of trouble. Each part keeps th
 
 | Fact today | New home | Part |
 | --- | --- | --: |
-| Before 1.0. The whole loop has run only on Gitea; the others were tested against imitations | home page, one line under the drawing with a link to *Feature status* | 1 |
-| Not for a cluster that runs production; what thopus is not | What is thopus, *Is it for you?* | 1 |
+| Before 1.0. The whole loop has run only on Gitea; the others were tested against imitations | home page and README, one line under the drawing with a link to *Feature status* | 1 |
+| Not for a cluster that runs production; what thopus is not | What is thopus, *When to use thopus* | 1 |
 | *When it doesn't work* (37 pages, about 5,400 words) | the two or three most common failures stay on their page, the rest goes to *Troubleshooting* | all; 9 collects |
 | Four private ranges are closed; `100.64.0.0/10` is not, and the chart has no setting for it | What an agent can't do | 3 |
 | On the built-in Gitea an agent can read every project's code. In a shared repository the folder limit is soft. One install is one trust domain | What an agent can't do | 3 |
@@ -179,46 +200,34 @@ Shorter pages may not lose what keeps someone out of trouble. Each part keeps th
 *Opens with* is the drawing on the first screen. Names in `code` are files in `docs/drawings/`. "Today" is a fact that is wrong or missing on the
 current page. "Careful" is easily written wrong. Sources without a path are the old pages in the table above.
 
-**The board comes back.** `one-page` is the one drawing of everything. Each page of *How it works* and *Make it yours* starts with a small copy of it,
-above the title, with that page's part in colour and the rest faint. A key `here` in the menu file says which copy; the words of the page don't mention it. A phone leaves it out.
-
-| Copy | In colour | Pages |
-| --- | --- | --- |
-| `one-page-understand` | Understand | The ontology; How agents are guided; Start small, then grow |
-| `one-page-cluster` | the cluster's frame and what stands around it | Why Kubernetes |
-| `one-page-build` | Build | How a change gets built; Who does the work; Your repositories |
-| `one-page-ship` | Ship, *Ships to*, *Hears from* | From merge to production |
-| `one-page-sandbox` | the two sandboxes | What an agent can't do |
-| `one-page-yours` | your taste, rules, yes and limits | Make it yours |
-
 ## Home page and README (part 1)
 
 - **Question.** What is this, in ten seconds?
-- **Drawings.** `the-loop`: Ada's sentence goes into her own cluster and becomes a map; the map feeds every agent; her rules come in from the side; each agent
-  sits in a sandbox; only the operator merges; what breaks comes back as an issue. It plays (the dot runs along). Below it one real picture of the UI.
-- **Says.** Title, one sentence, the drawing, one line on what isn't proven with a link to *Feature status*, the one command, then four cards: *How it understands
-  you*, *How it guides agents*, *Make it yours*, *What an agent can't do*. No tiles below.
-- **README.** At most 350 words: what it is, `the-loop`, the command, one real pull request, the links. One row of logos, each with its name.
+- **Drawing.** `the-loop`, the one master drawing, on the home page, in the README and on *What is thopus*. Left to right: you ask, the planner maps, an issue
+  with a checklist, an agent builds, another agent reviews, thopus merges and releases. The steps are grouped as Understand, Build and Ship. One arrow
+  returns, and it stops at a gate: what breaks is a *proposed* issue, and agents start once you or a triager accept it.
+- **Says.** Title, one sentence, the drawing, one line on what isn't proven with a link to *Feature status*, the one command, then four cards: *The ontology*,
+  *How agents are guided*, *Configuration*, *What an agent can't do*. Below them one real picture of the UI.
+- **README.** At most 350 words: what it is, `the-loop`, the command, one real pull request, the links.
 - **Today.** The README's second sentence is about another product. The home page shows ten doors and no drawing.
 - **Careful.** The line about what isn't proven stands today in `command_note` of `docs/site/landing.yaml`. Shorten it, don't drop it. *Every day at six* holds for a planned app, at 18:00 UTC.
 
 ## What is thopus (part 1)
 
 - **Question.** What does it do, and is it for me?
-- **Opens with** `one-page`, the whole of thopus on one board: who asks, understand, build, ship, your four hands on it, what it thinks with, ships to and hears from.
-  Then the real pull request of 0.3.0 with its true caption.
+- **Opens with** `the-loop`. Then the real pull request of 0.3.0, cropped until it can be read, with its true caption.
 - **Example.** The true run: *Total an order*, 232 lines, about four minutes.
-- `shelf`: **what can it build?** Nine kinds of app on a shelf, each with the logos of what builds it today: Go, Python, FastAPI, React, TypeScript, AWS Lambda, Kubernetes operator, VS Code extension.
+- `shelf`: **what can it build?** Nine kinds of app, each with the logos of what builds it today: Go, Python, FastAPI, React, TypeScript, AWS Lambda, Kubernetes operator, VS Code extension.
   A kind without a template stands there grey: *bring your own*.
-- **Sections.** The board. One true change. What it can build. Your code outlives the factory: delete the app in thopus and the repositories stay.
-  *Is it for you?*: five short lines, the comparison and what thopus is not among them.
+- **Sections.** A definition and the drawing. One real change. What it can build. Your code stays: delete the app in thopus and the repositories remain.
+  *When to use thopus*: two short lists.
 - **Careful.** The arrow back from production files an issue that **waits** until a triager or a person lets it in. *Production waits for you* holds for a target
   with `tier: production`. thopus is not for a cluster that also runs production.
 
 ## The ontology (part 1)
 
-Written out in full: section 4 of the plan, and the end of the issue of part 1. Drawings: `knows-map`, `map-grows`, `knows-slice`, `knows-book`, one
-picture of the UI.
+Drawings: `sentence-to-map` (phrases of the request, and the part or note each became), `knows-map`, `knows-slice`, `knows-book`, one
+picture of the UI. Growth gets one sentence. Two labels hold everywhere: *Parts: what gets built* and *Notes: what to remember*.
 
 - **Today.** Missing everywhere. `docs/concepts/model.md:20` says that what thopus knows "stays in objects like this
   one", which hides the half that lives in Git.
@@ -227,22 +236,24 @@ picture of the UI.
 
 ## How agents are guided (part 1)
 
-- **Question.** How does an agent know what to do? The page's title is *From your sentence to one line of code*.
-- **Opens with** `one-sentence`, a funnel. On the left the sentence gets smaller, from Ada's words to one changed line in red and green. On the right stands what joins
-  at each step and from whom: her taste, the operator's check, her rules with the notes and the textbook, the reviewer's no.
-- **Then** the page *is* the example, in six short steps: her sentence; the decision; the textbook's warning that an order
+- **Question.** How does an agent know what to do?
+- **Opens with** `one-sentence`, a funnel. On the left the sentence gets smaller, from your words to one changed line in red and green. On the right stands what joins
+  at each step: your preferences, thopus's check, your rules with the notes and the Domain, the reviewer's no.
+- **Then** the page *is* the example, in short steps: your sentence; the decision; the Domain, which says that an order
   freezes its prices; round 1 copies the old price and the tests are green; the reviewer says *line one, not met*;
   round 2 changes one line.
-- `who-wins`: a small ladder for when they disagree. The issue stands above the textbook. `AGENTS.md` and the role guide stand above the project notes.
-- `learning-up`: follow-up issue, lesson, preference, each a step nearer to you; the last one stops at *your yes*.
-- **Says also.** Role guides are read from the main branch, so a change can't rewrite its own exam.
-- **Careful.** The code and the review in this story are made up, and the page says so once. Standards ship no skills. The textbook travels in the repository, so the agent meets it
-  while it builds. The planner sees which textbooks there are.
+- `who-wins`: two separate pairs for when they disagree. The issue wins over the Domain. `AGENTS.md` and the role guide win over the project notes. Around all of it stands the fence:
+  the sandbox, the branch rules and the bot's rights.
+- **What it learns** is a table of three rows. A remark becomes a proposed issue that nobody builds until you take it. The planner can add a lesson when you next ask for
+  something. A preference waits for your yes.
+- **Says also.** Role guides are read from the main branch, so a change can't alter the rules it is judged by.
+- **Careful.** The code and the review in this story are made up, and the page says so once. Standards ship no skills. The Domain travels in the repository, so the agent meets it
+  while it builds. The planner sees which Domains there are. The planner writes an issue, and thopus files it after checking the plan.
 - **Takes from** `guides/better-results.md`, `concepts/change.md`.
 
-## Make it yours (part 1)
+## Configuration (part 1)
 
-Section 5. Drawings: `levels`, `strictest-wins`, `one-change`, `one-change-you`, `concrete-or-switch`, `two-hands` (a Crew with a hand of the app on its pace and yours on the rest).
+Section 5. Drawings: `one-change`, `strictest-wins`. The rest is tables.
 
 ## Why Kubernetes (part 4)
 
@@ -258,9 +269,9 @@ Section 5. Drawings: `levels`, `strictest-wins`, `one-change`, `one-change-you`,
 ## Start small, then grow (part 4)
 
 - **Question.** How does a sentence become parts?
-- **Opens with** `plan-checked`: Ada's idea, the planner [Claude] draws a plan, thopus checks it, repositories and issues
+- **Opens with** `plan-checked`: your idea, the planner [Claude] draws a plan, thopus checks it, repositories and issues
   appear [Gitea]. A refused plan goes back with its reasons.
-- `map-grows`, from part 1, for how it grows. Here with `config/samples/problem/first-run.yaml` beside Ada's idea.
+- **How it grows:** two real ideas side by side, `config/samples/problem/first-run.yaml` and the webshop, with the parts each became.
 - `one-or-many`: left `monorepo`, one repository `webshop` with three folders and `webshop-storefront` beside it, because
   it is built from another stack; right `multirepo`, four repositories.
 - **Example.** A real refusal: `MissingAcceptanceCriteria`.
@@ -285,7 +296,7 @@ Section 5. Drawings: `levels`, `strictest-wins`, `one-change`, `one-change-you`,
 
 - **Question.** Who is in a Crew, and where does their work come from?
 - **Opens with** `crew-roles`: planner, writer, reviewer filled [Claude]; triager, spec writer, tester dashed: *empty until you
-  name one*; an issue labelled `hard` goes to `senior`.
+  name one*; an issue labelled `hard` goes to `implementer-strong`.
 - `into-one-list`: you, a clock, an alert [Sentry], a neighbour's release, a reviewer: each becomes an issue [Gitea].
 - **Example.** One whole Crew to copy for `orders-api`, lit where it differs from what the planner made.
 - **Says also.** A person can sit down beside them. Which settings of a planned Crew the app writes back.
@@ -309,9 +320,9 @@ Section 5. Drawings: `levels`, `strictest-wins`, `one-change`, `one-change-you`,
 ## Your repositories (part 4)
 
 - **Question.** What is in the repository I get, and who changes it later?
-- **Opens with** `layers`: app [Python, FastAPI], rules, size, deployment [Kubernetes], database [PostgreSQL], textbook, pressed into
+- **Opens with** `layers`: app [Python, FastAPI], rules, size, deployment [Kubernetes], database [PostgreSQL], Domain, written into
   `webshop/orders-api` [Gitea]. One arrow keeps coming: the rules, as a pull request.
-- `concrete-or-switch`, from part 1.
+- The table *When a change takes effect* of *Configuration*, linked, not repeated.
 - **Example.** The five lines that chose it, from `config/samples/webshop/story.yaml`. A Connector added later answers
   `AddedAfterScaffold`.
 - **Careful.** *Standard change* (an agent's edit) and *Standard update* (a new version, your choice) are two things. Both merge without a person.
@@ -330,7 +341,7 @@ Section 5. Drawings: `levels`, `strictest-wins`, `one-change`, `one-change-you`,
 | Page | Question | Drawings | Its recipes | Today, or careful |
 | --- | --- | --- | --- | --- |
 | Approvals | How much do you want to be needed? | `how-needed`: a dial from *ask me everything* to *show me when it's done*, with what waits at each stop. By default no merge waits for you; production, specs, stuck issues and a new taste do. `one-change-risky`, `one-change-spec`, `one-change-paused` | 1 to 4 | Rules are per Crew; a later part starts without them. In a shared repository paths start at its root. **An agent's change to the checks, an update of the rules and an update of AWS operations merge without a person, whatever your rules say.** To approve you need an account of your own in Gitea, not `c4admin`, and in the UI sign-in has to be set up. The UI's number: how many changes merged with no commit by a person |
-| Models | Which model does which job? | `model-road`: agent, proxy with the key, then Claude, OpenAI or Ollama in your cluster; `routes`: label `hard` to `senior` | 5 to 9 | The next upgrade sets the chart's own Agents back: change them in the chart, or make an Agent of your own. Codex has no recorded run. A model without a price counts as free |
+| Models | Which model does which job? | `model-road`: agent, proxy with the key, then Claude, OpenAI or Ollama in your cluster; `routes`: label `hard` to `implementer-strong` | 5 to 9 | The next upgrade sets the chart's own Agents back: change them in the chart, or make an Agent of your own. Codex has no recorded run. A model without a price counts as free |
 | Cost | What stops the spending? | `brake-limit-light`: stops ($20 a try), slows (3 at once), tells ($50 a day) [Prometheus] | 10 to 13 | There is no daily stop for a project. The budget is checked before a run, so a try can end above it |
 | Your coding rules | Where do I say it, so the right agent hears it? | `where-to-say-it`: five places, who reads each | 14 to 17 | Leaves out prompts, the issue, project notes and the slice. An app's own preferences replace the project's |
 | Schedules | Can it do this every week? | `week`: Monday an issue, Friday a release | 18 to 20 | The daily default holds for planned apps |
@@ -344,7 +355,7 @@ Section 5. Drawings: `levels`, `strictest-wins`, `one-change`, `one-change-you`,
 | Page | Question | Drawings | Example | Today, or careful |
 | --- | --- | --- | --- | --- |
 | Quickstart | Can I see it work, now, for nothing? | `on-your-laptop`: Docker, a cluster, thopus, Gitea, one change going through; *$0, no key* | the script | The section `## Without a token` and its commands are held by a test; keep them. Ends with *Let your own agent do it*: the prompt, held by a test too |
-| Build your first app | What do I type, and what do I get? | `three-sentences`: Ada's words beside the parts and issues they become; then the UI | Ada's idea | The normal choice *one repository or many* reads as a bug fix. The note about v0.33.0 to v0.33.2 stands here once, and nowhere else but Troubleshooting |
+| Build your first app | What do I type, and what do I get? | `three-sentences`: your words beside the parts and issues they become; then the UI | the webshop's idea | The normal choice *one repository or many* reads as a bug fix. The note about v0.33.0 to v0.33.2 stands here once, and nowhere else but Troubleshooting |
 | Tour of the UI | Which screen answers my question? | `three-people`: idea, decisions, health; then real pictures, one line each | demo | Shows *What thopus knows*, which today is one bullet |
 | Write a good issue | What does an agent need from me? | `one-checklist`: the planner writes it, the agent does it, the reviewer marks it [Gitea] | *Reorder at today's prices*, weak and strong | |
 | Change a running app | How do I ask for more, and what if it gets stuck? | `failed-issue`: three roads for Off, Ask and On | a prompt; the question that comes back | The autopilot isn't "merge without me". It is about work that failed, and about reshaping. Tested against fakes |
@@ -384,27 +395,27 @@ mix up side by side (Standard change and update, a Task's round and an app's rou
 
 ---
 
-# 3. One example, one cast
+# 3. One example
 
-**Ada has a small shop in home goods and wants to sell online.** She writes the idea of `config/samples/webshop/problem.yaml`. Every
-page and drawing takes a scene from that one story.
+**The webshop.** You sell home goods and want to sell them online. The idea is the one of `config/samples/webshop/problem.yaml`. Every
+page and drawing takes its example from that one app. Nobody in it has a name.
 
 | Name | Who or what | Drawn as (kit) |
 | --- | --- | --- |
-| Ada | the owner of the shop. *You* are in her place | `role: you`, `icon: person`; her words in the blue handwriting |
+| You | the reader, who owns the app | `role: you`, `icon: person` |
 | `webshop` | the app (a Problem) | `role: operator`, `icon: idea` |
 | `storefront` | the pages in the browser | React |
 | `catalog-api` | products, prices, stock | FastAPI, PostgreSQL |
 | `orders-api` | carts, orders, reorders. **The part in the spotlight** | FastAPI, PostgreSQL |
 | `payments-worker` | asks the payment provider what was paid | Python |
 | planner, implementer, reviewer | three of the five Agents the chart makes | `role: agent`, `icon: claude-code`; the reviewer `icon: review` |
-| `senior` | an Agent Ada adds, for issues labelled `hard` | the same |
-| the operator | thopus's own program: opens, merges, ships | `role: operator` |
+| `implementer-strong` | an Agent that you add, for issues labelled `hard`. *Models* makes it, so link there first | the same |
+| thopus | files issues, opens, merges, ships. Not "the operator" | `role: operator` |
 | Gitea | where the code and the issues are. GitHub or GitLab when the page is about them | `role: git`, the logo |
 | `staging`, `prod` | two AWS accounts | AWS |
 | `v0.2.0` | the release in every drawing | `icon: release` |
 
-**The thread:** *at today's prices*. Ada says it, it becomes the note `todays-prices`, the first line of an issue's checklist, a
+**The thread:** *at today's prices*. You say it, it becomes the note `todays-prices`, the first line of an issue's checklist, a
 reviewer's no, and one line of Python. Whenever a page needs a change to talk about, it is this one.
 
 **The nine notes and their links.** The UI's demo gets the same (part 2), so that a screenshot and the drawing above it show one shop.
@@ -432,316 +443,39 @@ true notes, a true review and a true diff. That is a wish for the owner, not a s
 
 ## The pictures that may come back
 
-Drawings show the real things: apps, parts, issues, agents, clusters. **No metaphors** in a drawing: no desks, hotels, trains, stages or suitcases. Five pictures recur, always in the
+Drawings show the real things: apps, parts, issues, agents, clusters. **No metaphors** in a drawing. Three pictures recur, always in the
 same arrangement:
 
-1. **The board** (`one-page`): everything. Small and partly faint above each page of *How it works*.
-2. **The loop** (`the-loop`): home page and README.
-3. **The map** (`knows-map`): core and notes.
-4. **One change** (`one-change`): agent, checks, reviewer, you, merge. A strip under each approval recipe, in which only *you* moves.
-5. **The levels** (`levels`): issue, crew, part, app, project, install.
-
-A page may open with **one** comparison from ordinary life, in one sentence. Never a second one. On *The ontology* that is the textbook, because a Domain is one.
+1. **The loop** (`the-loop`): home page, README and *What is thopus*.
+2. **The map** (`knows-map`): parts and notes.
+3. **One change** (`one-change`): agent, checks, reviewer, you, merge. *You* says "waits for you".
 
 **Colours are the kit's roles** and mean the same everywhere: blue is a person, orange an agent and what it reads, purple the operator and what it acts on, green the Git
 host or *this one counts*, red a wall, grey a place or *not now*. A thing keeps its colour from one drawing to the next.
 
-**Say app and part,** as the UI does, and name Problem and Unit once on a page, where the YAML begins. Never the prefix that names have in our code.
+**Say app and part,** as the UI does, and name `Problem` and `Unit` once on a page, in code. Never the prefix that names have in our code.
 
 ---
 
 # 4. The voice
 
-**Who speaks:** someone who knows thopus well, at a whiteboard, to one person who is curious and busy. **To whom:** *you*. **About
-whom:** Ada, so that you can watch before you do.
+**Who speaks:** someone who knows thopus well, to one busy person. **To whom:** *you*.
 
-- Start with something that happens, not with what a thing is.
-- Say the surprising part first: *an agent can't merge*; *any word will do*; *by default no merge waits for you*.
-- Short sentences. One thought each. Contractions are fine.
+- Start with what the thing is, in one sentence. Then show it.
+- Put what surprises early: *an agent can't merge*; *by default no merge waits for you*.
+- Short sentences, one thought each. Contractions are fine.
 - Draw it, then add only what the drawing can't say.
-- Name the object after the reader has seen it, not before.
 - A limit is one plain sentence beside the thing it limits. How far a feature is tested is a badge.
-- Say what we don't know. "It says *no clear difference*" is a better line than any promise.
-- Read it aloud. If you wouldn't say it to someone beside you, it goes.
-- Out: "robust", "seamless", "simply", lists of four that define something, "this page explains", apologies, our file names, jokes only we get.
+- Say what we don't know.
+- Out: "robust", "seamless", "simply", "this page explains", sayings, jokes, apologies, our file names.
 
 | Before | After |
 | --- | --- |
-| "An Agent is a worker that you can name: an agent program such as Claude Code, a model, a sandbox image, and limits on its time and its tries. thopus brings five." | "Every part gets its own small team. One agent writes. Another reads what it wrote, and can send it back." |
-| "Its settings decide which Agents write and judge a change, how many issues they work on at once, what may merge without you, and what a change may cost." | "They get three goes at an issue. Then they stop and come to you." |
+| "An Agent is a worker that you can name: an agent program such as Claude Code, a model, a sandbox image, and limits on its time and its tries. thopus brings five." | "Each part has its own crew: an implementer writes the change, and a reviewer judges it." |
+| "They get three goes at an issue. Then they stop and come to you." | "After three failed tries, thopus stops and asks for you." |
 
-**The sample page** below has about 560 words, four drawings and one picture, and the first drawing starts after 46 words. Builders copy its rhythm: a scene, a drawing, one or two short paragraphs,
-the next drawing. It is part 1's to finish, and the owner's to accept.
-
-## The page, in full
-
-````markdown
-# The ontology: what thopus knows about your app
-
-Ada sells home goods and wants to sell them online. "Customers browse, order and
-pay," she types, "and reorder in two clicks, at today's prices." Before anyone
-writes code, thopus draws a map of what she means.
-
-![What thopus knows about the webshop. In the middle the fixed core: its four parts. Around it the open rest: nine linked notes of six kinds, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg "A dashed line goes to the parts whose agents get the note. Ada's shop is made up, and so are its notes.")
-
-The core is what has to be built. thopus makes repositories from it and puts agents to
-work on it, so it's strict: every field is checked. In YAML the app is a `Problem`,
-and each part a `Unit`.
-
-The rest is what's worth remembering, and there anything goes. A `Regulation`, a
-`Lesson`: the kind is any word that fits. Core and rest together are the shop's
-**ontology**.
-
-Look at the payment provider. The shop can't live without it, but nobody builds it here.
-It belongs to another company. So it's a note, not a part.
-
-## Small problem, small map
-
-Ask for a tool that prints a greeting, and you get one part, one issue and hardly a
-note. Ask for a webshop, and you get four parts and the notes to go with them. The
-planner is told to start with the least that can work.
-
-![The same kind of map, three times. A greeting is one part and no notes. A webshop is four parts and eight notes. Later Ada asks for returns: a fifth part splits off orders-api after her yes, and a ninth note, a lesson, joins the others. Her preference, few dependencies, goes into all three.](../drawings/map-grows.svg "It grows because the problem does.")
-
-Then the shop goes on living. Ada asks for returns, and a new part appears. A button got
-built before the service behind it was ready, and that left a lesson: `cart-api-first`.
-The next agent on the storefront starts with it.
-
-How *you* like things built counts too. Say "few dependencies" once, and the planner
-follows it. If it only suspects you'd like something, it asks first.
-
-## A note is a small file
-
-You don't write these. The planner does, the agent that turns Ada's idea into a plan.
-Her "at today's prices" became this:
-
-```markdown {filename="context/todays-prices.md",hl_lines=["4-7"]}
----
-kind: Decision
-name: todays-prices
-links:
-  - {to: past-order, as: about}
-  - {to: storefront, as: shown-in}
-units: [storefront, orders-api]
----
-A reorder is a new order at today's prices. What is out of stock is left out,
-and the page says so. The old order never changes.
-```
-
-`links` ties it to the rest of the map. `units` names the parts whose agents need it.
-thopus checks that both lead somewhere, and leaves the meaning alone.
-
-Is a note wrong? [Say so in a sentence](../getting-started/steer.md). The planner can
-rewrite it in the round that follows.
-
-## Each agent gets its own corner
-
-An agent that works on `orders-api` gets the notes that name `orders-api`, and what
-those link to, one link further.
-
-![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind.](../drawings/knows-slice.svg "Seven of nine. An agent on payments-worker gets one: the payment provider.")
-
-This is focus, not secrecy. The other notes lie in the same folder, and an agent may open
-them. They just aren't handed over.
-
-## The issue beats the textbook
-
-Notes are about Ada's shop. What holds for *any* shop comes from a **Domain**: a
-textbook that travels with the code. thopus brings one for webshops. Sometimes it
-isn't what you want.
-
-![The textbook for webshops says to take the money when the order ships. The issue says to take it at checkout. The agent on orders-api reads both, and does what the issue says.](../drawings/knows-book.svg "The textbook itself says so: make these choices, unless the issue says otherwise.")
-
-So when something has to be your way, get it into the issue's checklist. That's what
-the reviewer judges by.
-
-## See it in the UI
-
-![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The same map, on your app's page. Demo data.")
-
-> [!NOTE]
-> Only an app that starts from an idea has a map. One that you [describe part by
-> part](../getting-started/first-app.md) has the core alone.
-
-Next, watch one sentence travel through all of this: [from Ada's words to one line of
-code](how-agents-are-guided.md).
-````
-
-## Its drawings, and more to start from
-
-Eleven drawings were made with the kit of #703 as it is on its branch, and passed its checks on a wide screen and a phone. Two things were tried with a patched copy, in which the lit drawings had their whole source written out. Part 2 builds them:
-
-- `of: NAME` with `lit: [...]` draws another drawing again, with everything faint but the names in the list; `below` adds a row under it, and `links` adds arrows. That is the small board, the slice and the strip.
-- `diff: true` on `code` colours the lines that begin with `-` and `+`.
-
-A picture's text in brackets has to be the drawing's own `alt`, word for word. On a phone, `one-page` gets long and the arrows of `the-loop` run round the boxes: part 1 gives both an arrangement of their own there.
-
-The other seven stand in [docs-visual-ideas.md](docs-visual-ideas.md#drawings-to-start-from).
-
-`docs/drawings/knows-map.yaml`
-
-```yaml
-alt: >-
-  What thopus knows about the webshop. In the middle the fixed core: its four
-  parts. Around it the open rest: nine linked notes of six kinds, among them the
-  customer, a law, a decision and a lesson. A dashed line runs from a note to each
-  part whose agents need it.
-draw:
-  - group: The open rest
-    icon: map
-    role: agent
-    text: "Agents read it. Any kind of note, linked to anything."
-    column:
-      - row:
-          - {box: gdpr, role: agent, text: Regulation}
-          - {box: customer, role: agent, text: Actor}
-          - {box: cart, role: agent, text: Concept}
-          - {box: stock, role: agent, text: Concept}
-          - {box: warehouse, role: agent, text: ExternalSystem, grow: 1.15}
-        gap: 40
-      - group: The fixed core
-        id: core
-        icon: lock
-        role: operator
-        text: thopus acts on it.
-        row:
-          - {box: storefront, role: operator, text: React}
-          - {box: orders-api, role: operator, text: "FastAPI, PostgreSQL"}
-          - {box: payments-worker, role: operator, text: Python, grow: 1.05}
-          - {box: catalog-api, role: operator, text: "FastAPI, PostgreSQL"}
-        gap: 16
-      - row:
-          - {box: cart-api-first, role: agent, text: Lesson}
-          - {box: todays-prices, role: agent, text: Decision}
-          - {box: past-order, role: agent, text: Concept, grow: 0.8}
-          - {box: payment-provider, role: agent, text: ExternalSystem, grow: 1.12}
-        gap: 40
-    gap: 40
-links:
-  - {gdpr -> orders-api: '', style: dashed, role: operator}
-  - {cart -> orders-api: '', style: dashed, role: operator}
-  - {cart -> storefront: '', style: dashed, role: operator}
-  - {stock -> catalog-api: '', style: dashed, role: operator}
-  - {cart-api-first -> storefront: '', style: dashed, role: operator}
-  - {todays-prices -> storefront: '', style: dashed, role: operator}
-  - {todays-prices -> orders-api: '', style: dashed, role: operator}
-  - {past-order -> orders-api: '', style: dashed, role: operator}
-  - {payment-provider -> payments-worker: '', style: dashed, role: operator}
-  - {payment-provider -> orders-api: '', style: dashed, role: operator}
-  - gdpr -> customer
-  - customer -> cart: fills
-  - cart -> stock
-  - stock -> warehouse
-  - cart-api-first -> todays-prices
-  - todays-prices -> past-order: about
-phone:
-  draw:
-    - {text: "The fixed core is four parts. Below each stand the notes its agents need."}
-    - group: storefront
-      role: operator
-      logos: [react]
-      column:
-        - row: [{pill: cart, id: p0-cart, role: agent}, {pill: cart-api-first, id: p0-cart-api-first, role: agent}]
-        - row: [{pill: todays-prices, id: p0-todays-prices, role: agent}]
-    - group: orders-api
-      role: operator
-      logos: [fastapi, postgresql]
-      column:
-        - row: [{pill: cart, id: p1-cart, role: agent}, {pill: gdpr, id: p1-gdpr, role: agent}]
-        - row: [{pill: past-order, id: p1-past-order, role: agent}, {pill: payment-provider, id: p1-payment-provider, role: agent}]
-        - row: [{pill: todays-prices, id: p1-todays-prices, role: agent}]
-    - group: payments-worker
-      role: operator
-      logos: [python]
-      column:
-        - row: [{pill: payment-provider, id: p2-payment-provider, role: agent}]
-    - group: catalog-api
-      role: operator
-      logos: [fastapi, postgresql]
-      column:
-        - row: [{pill: stock, id: p3-stock, role: agent}]
-    - group: No part of their own
-      role: plain
-      row: [{pill: customer, id: c, role: agent}, {pill: warehouse, id: w, role: agent}]
-  links: []
-```
-
-`docs/drawings/map-grows.yaml`
-
-```yaml
-alt: >-
-  The same kind of map, three times. A greeting is one part and no notes. A webshop is
-  four parts and eight notes. Later Ada asks for returns: a fifth part splits
-  off orders-api after her yes, and a ninth note, a lesson, joins the others.
-  Her preference, few dependencies, goes into all three.
-draw:
-  - {box: Few dependencies, id: taste, role: you, icon: person, text: "Said once, and it counts for all three."}
-  - row:
-      - group: A greeting
-        id: small
-        role: plain
-        column:
-          - {text: "“Print a hello.”"}
-          - {pill: greeting, role: operator}
-      - group: A webshop
-        id: shop
-        role: plain
-        grow: 1.7
-        column:
-          - {text: "“Browse, order, pay.”"}
-          - {box: storefront, role: operator}
-          - row: [{box: catalog-api, role: operator}, {box: orders-api, id: o1, role: operator}]
-          - {box: payments-worker, role: operator}
-          - {box: 8 notes, role: agent, icon: map}
-      - group: Later
-        id: later
-        role: plain
-        grow: 1.7
-        column:
-          - {text: "“And returns.”"}
-          - {box: The other three, role: operator}
-          - {box: orders-api, id: o2, role: operator}
-          - {box: returns, role: operator, you: Split off after your yes.}
-          - row: [{box: 8 notes, id: n8, role: agent, icon: map}, {box: cart-api-first, role: agent}]
-links:
-  - taste -> small
-  - taste -> shop
-  - taste -> later
-  - o2 -> returns
-```
-
-`docs/drawings/knows-slice.yaml`
-
-```yaml
-alt: >-
-  The same map, with only what an agent on orders-api gets. Five notes name
-  orders-api. The customer and the stock come along, one link further. The warehouse
-  and the lesson about the storefront stay behind.
-of: knows-map
-lit: [cart, gdpr, past-order, payment-provider, todays-prices, customer, stock, orders-api, agent]
-below:
-  - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: "Seven of the nine notes, on one page."}
-links:
-  - orders-api -> agent
-```
-
-`docs/drawings/knows-book.yaml`
-
-```yaml
-alt: >-
-  The textbook for webshops says to take the money when the order ships. The issue says to
-  take it at checkout. The agent on orders-api reads both, and does what the
-  issue says.
-draw:
-  - row:
-      - {box: The textbook, role: git, icon: book-open, text: "Any webshop: take the money when it ships."}
-      - {box: The issue, role: you, icon: issue, you: "☐ The card is charged at checkout."}
-    gap: 90
-  - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
-links:
-  - {The textbook -> agent: gives way, style: dashed}
-  - The issue -> agent: wins
-```
+**The pages to copy** are part 1's, as they stand in `docs/concepts/`. Their drawings are in `docs/drawings/`, each with its source. Ideas for the
+others stand in [docs-visual-ideas.md](docs-visual-ideas.md#drawings-to-start-from).
 
 ---
 
@@ -749,56 +483,47 @@ links:
 
 ## What a recipe looks like
 
-A recipe is a wish in Ada's words, then five things in this order. At most 80 words beside the YAML.
+A recipe has these things in this order, with at most 80 words beside the code:
 
-1. **The wish** is the heading, in quotes, as someone would say it.
-2. **What it changes, drawn.** Approval recipes show the strip `one-change` with *you* where the rule puts you. Models and cost have one drawing each at the top of their page, and a recipe points at its spot in it.
-   A recipe that switches one thing on needs none.
-3. **The smallest YAML that is valid.** It's whole, so that it can be pasted and the docs check can hold it against the CRDs. Only the
-   lines that grant the wish are lit, with `hl_lines`. Never more than five.
-4. **Then**: what happens next, in one or two sentences, as you would see it.
-5. **What overrules it**: one sentence. The part people get wrong.
+1. **The goal** is the heading, in words that people search for: *Require your approval*.
+2. **The lines that change,** and no others, in a small patch file.
+3. **The command** that applies them: `kubectl patch … --type merge --patch-file …`. A second whole file would undo the first: it drops what it doesn't
+   name. A patch replaces a whole list, so say that where a list is patched. `idea` can't change, so a whole Problem with other words is refused.
+4. **The result**: what you then see.
+5. **What overrules it**: one sentence.
 
-Here is one, as it stands on the page:
+An object that is new is a whole file with `kubectl apply -f`. Here is one recipe:
 
 ````markdown
-## "No feature merges without me"
+## Require your approval
 
-![One change on its way to main: an agent writes, the checks run, the reviewer judges, you decide, the operator merges.](../drawings/one-change-you.svg)
+By default no merge waits for you. This rule makes every change of `orders-api` wait:
 
-```yaml {filename="orders-api-crew.yaml",hl_lines=["8-9"]}
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata: {name: orders-api, namespace: webshop}
+```yaml {filename="approval.yaml"}
 spec:
-  unitRef: {name: orders-api}
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
   approval:
     - require: Person
 ```
 
-**Then** the agents write, the checks run, the reviewer judges, and it stops. You are asked last, so you only see
-what the others let through. Say yes on the pull request, [with an account of your own](#make-yourself-an-account-in-gitea).
+```sh
+kubectl patch crew orders-api -n webshop --type merge --patch-file approval.yaml
+```
 
-**What overrules it:** a change to the checks themselves goes its own way: checks and a reviewer, no person. So do updates of the rules. And it's said
-per crew: a part that the planner adds next month starts without it.
+Now a change that passed its checks and its reviewer waits for your yes on the pull request. Give it [with an account of your
+own](#make-yourself-an-account-in-gitea): the yes of `c4admin` doesn't count.
+
+**What overrules it:** nothing makes it looser. An agent's change to a protected file, and an update of the rules, still merge without you.
 ````
 
-## The page "Make it yours"
+## The page "Configuration"
 
-1. **Opening.** "Ada wants one repository, though her company likes many. She says so on her app, and that settles it." Then **the wall of wishes**: the 39 in six groups, one line each, linked to the page that
-   answers it. Most recipes don't exist yet, so the links to the recipe itself come in part 9's last step.
-2. **Closest wins,** with `levels`: a real line of YAML on each of six levels, and two questions. *One repository or many?* stops at the app. *Which agent writes this?* stops at the issue's label.
-   The recipe: *"One repository for everything"* (32).
-3. **The label wins.** *"The hard ones go to the best model"* (6): the route for label `hard` beats the Crew's own implementer.
-4. **The strictest wins.** *"No feature merges without me"* (1), with `strictest-wins`: for what may merge it's the other way round. A reviewer can make
-   it stricter, never looser.
-5. **When it counts,** with `concrete-or-switch`: poured once (stack, licence, Git host), follows by pull request (rules, checks), a switch
-   (approval, pace, models, pause).
-6. **Two hands on one crew.** `two-hands`: the app holds a planned Crew's pace and release rhythm and sets them back. The rest is yours.
+1. **What settings are:** fields of the objects that thopus reads, and how to change one.
+2. **Three examples:** *Use fewer repositories* (32), *Send hard issues to a stronger model* (6), *Require your approval* (1), each a patch.
+3. **When a change takes effect:** a table. Set once, follows by pull request, at any time.
+4. **Settings the app controls:** the app writes `parallel` and `releaseCadence` back on the crews it planned.
+5. **All settings:** one table: *Setting*, *Where you set it*, *If two disagree*, *Guide*. About ten rows.
 
-Who wins, for the builder. Not every question has an answer on every level, and *closest wins* isn't a law: for pace the app beats its own Crew. Open the code again before writing.
+Who wins, for the builder. Each question has its own order, and there is no general rule: never write that the closest one wins. Open the code again before writing.
 
 | Question | The first that answers wins | In the code |
 | --- | --- | --- |
@@ -812,16 +537,17 @@ Who wins, for the builder. Not every question has an answer on every level, and 
 
 ## The recipes
 
-The YAML of each stands in [docs-visual-recipes.md](docs-visual-recipes.md), under the same number.
+The YAML of each stands in [docs-visual-recipes.md](docs-visual-recipes.md), under the same number. The names below are for finding them there. On the page a
+recipe has a plain heading.
 
-| # | The wish | Set on | Page | Part |
+| # | What someone wants | Set on | Page | Part |
 | --: | --- | --- | --- | --: |
-| 1 | "No feature merges without me" | Crew | Approvals; Make it yours | 6, 1 |
+| 1 | "No feature merges without me" | Crew | Approvals; Configuration | 6, 1 |
 | 2 | "Only ask me about what is risky" | Crew | Approvals | 6 |
 | 3 | "Show me the plan before it writes code" | Crew and a label | Approvals | 6 |
 | 4 | "Stop. Everything. Now." | Problem | Approvals | 6 |
 | 5 | "A strong model for review, a cheaper one for code" | chart, or an Agent of your own | Models | 6 |
-| 6 | "The hard ones go to the best model" | Crew, Agent, label | Models; Make it yours | 6, 1 |
+| 6 | "The hard ones go to the best model" | Crew, Agent, label | Models; Configuration | 6, 1 |
 | 7 | "Our code may not leave our cluster" | chart, Agent | Models | 6 |
 | 8 | "Use OpenAI" (experimental) | Agent | Models | 6 |
 | 9 | "Don't trust the tests. Start it and try it" | Crew | Models | 6 |
@@ -847,7 +573,7 @@ The YAML of each stands in [docs-visual-recipes.md](docs-visual-recipes.md), und
 | 29 | "Work inside, show the world the releases" | Problem | Release and deploy an app | 7 |
 | 30 | "Deploy to AWS" | DeployTarget, Unit | Deploy to AWS | 7 |
 | 31 | "When production breaks, file the bug yourself" | AlertSource | Alerts | 7 |
-| 32 | "One repository for everything" | Project or Problem | Make it yours; Start small, then grow | 1, 4 |
+| 32 | "One repository for everything" | Project or Problem | Configuration; Start small, then grow | 1, 4 |
 | 33 | "Fix your own failures, but ask me first" | Problem | Change a running app | 5 |
 | 34 | "Sort the inbox for me" | Crew | Write a good issue | 5 |
 | 35 | "I'll pick the stack myself" | Unit | Build an app by hand | 5 |
@@ -868,8 +594,8 @@ a new idea has to be found, a cheaper one where the facts lie ready and have to 
 
 | Part | What | Model | Waits for |
 | --: | --- | --- | --- |
-| 1 | **The showcase:** home page, README, menu, *What is thopus*, *The ontology*, *How agents are guided*, *Make it yours* | Opus, high effort: it sets the voice and the pictures for all others | #703 to start, part 2 to finish |
-| 2 | **The ground:** pointers and planned pages, the small board, the checks, two additions to the kit, missing logos, one shop in the UI's pictures | Opus: the site's Go code, the kit and their tests | #703 |
+| 1 | **The showcase:** home page, README, menu, *What is thopus*, *The ontology*, *How agents are guided*, *Configuration* | Opus, high effort: it sets the voice and the pictures for all others | #703 to start, part 2 to finish |
+| 2 | **The ground:** pointers and planned pages, the checks, two additions to the kit, missing logos, one shop in the UI's pictures | Opus: the site's Go code, the kit and their tests | #703 |
 | 3 | How a change gets built, Who does the work, What an agent can't do | Opus: trust | the owner's yes to part 1 |
 | 4 | Why Kubernetes, Start small, then grow, Your repositories, From merge to production | Opus: ideas that aren't on any page today | the same |
 | 5 | First steps, and working with it: seven pages | Sonnet, high effort | the same |
@@ -893,7 +619,7 @@ Pointers are the old files of the table in section 1. *Drawings* are names in `d
 
 | Part | Pages | Drawings | Other files |
 | --: | --- | --- | --- |
-| 1 | `docs/concepts/`: `how-thopus-understands.md`, `how-agents-are-guided.md`, `configure-it.md`, `what-is-thopus.md`; pointer `docs/comparison.md` | `the-loop`, `one-page` and its six copies, `shelf`, `knows-map`, `map-grows`, `knows-slice`, `knows-book`, `one-sentence`, `who-wins`, `learning-up`, `levels`, `strictest-wins`, `concrete-or-switch`, `two-hands`, `one-change`, `one-change-you`; takes out `thopus-loop` | `README.md`, `docs/site/nav/`, `docs/site/landing.yaml`, `docs/site/layouts/docs/home.html`, `docs/site/internal/site/landing.go`, `docs/dev/writing.md`; the line of `docs/design.md` that shows `thopus-loop` |
+| 1 | `docs/concepts/`: `how-thopus-understands.md`, `how-agents-are-guided.md`, `configure-it.md`, `what-is-thopus.md`; pointer `docs/comparison.md` | `the-loop`, `shelf`, `sentence-to-map`, `knows-map`, `knows-slice`, `knows-book`, `one-sentence`, `who-wins`, `strictest-wins`, `one-change`; takes out `thopus-loop` | `README.md`, `docs/site/nav/`, `docs/site/landing.yaml`, `docs/site/layouts/docs/home.html`, `docs/site/internal/site/landing.go`, `docs/dev/writing.md`; the line of `docs/design.md` that shows `thopus-loop` |
 | 2 | none | none | the rest of `docs/site/`, `browser/draw/` included once #703 is merged; `docs/dev/drawings.md`; `ui/src/demo/`, the UI's tests that name the demo's shop, `ui/scripts/docs-shots.mjs`; `docs/guides/images/` |
 | 3 | `docs/concepts/`: `change.md`, `crews.md`, `fence.md`; pointers `docs/guides/crew.md`, `docs/concepts/risks.md` | `change-rounds` (takes out `task-rounds`), `made-up-shots`, `honest-endings`, `one-main`, `crew-roles`, `into-one-list`, `the-sandbox`, `exam-split`, `goal-not-order` | none |
 | 4 | `docs/concepts/`: `model.md`, `scaffolding.md`, `releases.md`, `where-it-runs.md` | `one-cluster`, `one-door`, `plan-checked`, `one-or-many`, `layers`, `to-production` | `docs/images/where-it-runs.*` (taken out) |
@@ -924,10 +650,10 @@ A reviewer opens each page on a wide screen, on a phone and in the dark, and ans
 
 1. Ten seconds: someone who hasn't read the page says what it means. Ask one agent that sees only the picture, and compare its sentence with the alt text.
 2. **Cover the words.** The arrangement alone still says something: it narrows, it splits, it goes back, one thing is lit. Boxes in a row with a sentence in each fail.
-3. At most **8** main boxes (a group of small ones counts as one), **110** words (aim for 60), **5** colours, **1** idea. Only `one-page` may have more boxes, because everything is its idea. It keeps to the words.
-4. **0** bare names and **0** bare logos: every product has its logo, and every logo its name.
+3. At most **9** boxes, all connected, **110** words (aim for 60), **5** colours, **1** idea.
+4. In a drawing, **0** bare names and **0** bare logos: every product has its logo, and every logo its name.
 5. Every box is a real thing of thopus from the cast, or a file, a person, a place. **0** metaphors.
-6. On a phone, nothing needs sideways scrolling, and no arrow crosses another box.
+6. On a phone, it fits one screen, nothing needs sideways scrolling, and no arrow crosses another box.
 7. **0** things that aren't true, or that the page corrects afterwards.
 
 **Every page**
@@ -936,12 +662,12 @@ A reviewer opens each page on a wide screen, on a phone and in the dark, and ans
 9. On an explanation, the first drawing starts within **60** words.
 10. At least **1** real thing: YAML, output, a pull request or a screen. Made-up text is called made up, once.
 11. The first paragraph and the first drawing fail if they still make sense with another product's name in them.
-12. **0** other factories named outside *Is it for you?*.
+12. **0** other factories named.
 13. **1** question. Say it in one sentence, and the first screen has to answer it.
 14. **5** facts, picked at random, opened in the code: 5 of 5 hold. All the facts marked *Today* or *Careful* in section 2 are right, and each row of *What must survive the cut* has its place.
 15. A badge wherever a feature was tested against a stand-in or a fake only. Approval rules, adoption and the autopilot are among them.
-16. Only the names of the cast, and no names of our Go files.
-17. Read aloud by someone else: **0** sentences they stumble on.
+16. Only the names of section 3, and no names of our Go files.
+17. Read aloud by someone else: **0** sentences they stumble on. And the eleven rules at the top hold.
 
 **The site**
 
@@ -969,7 +695,7 @@ These are for issues of their own. No page may promise them away.
 - **About 34,250 words and not 30,000.** 8,950 of them are look-up pages. The rest keeps the limits and warnings of *What must survive the cut*. What a reader reads to understand, *How it works*, is 4,700.
 - **The risks are in the drawing and in seven lines.** Someone may have to act on them, and a drawing can't be searched or read aloud.
 - **`payments-worker`'s one note is a caption,** not a second frame. The map already shows its one dashed line, and two big maps in a row say one thing twice.
-- **`knows-book` compares two voices, not three.** Nothing in thopus ranks a note against a textbook, so the drawing doesn't either. The clash is real: `templates/webshop-domain/payments.md` takes the money when the order ships.
+- **`knows-book` compares two voices, not three.** Nothing in thopus ranks a note against a Domain, so the drawing doesn't either. The clash is real: `templates/webshop-domain/payments.md` takes the money when the order ships.
 - **No page called *Who decides what*.** The dial opens *Approvals*, so the rule is told once.
 
 # 10. How we know it's done
