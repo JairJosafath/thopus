@@ -1,5 +1,13 @@
 {{- /* A picture in a link of its own leads there, and not to its file. */ -}}
 {{- $text := .Text -}}
 {{- if in $text "<figure" }}{{ $text = delimit (findRE `<img[^>]*>` $text) "" | safeHTML }}{{ end -}}
+{{- /* On a section's page, the card of a guide about one product has its logo. */ -}}
+{{- $dest := .Destination -}}
+{{- range where (.PageInner.Params.cards | default slice) "link" $dest -}}
+  {{- $class := cond .tile "card-logo logo-tile" "card-logo" -}}
+  {{- $text = printf `%s<img class="%s%s" src="%s" alt="">` $text $class (cond (ne .dark "") " only-light" "") .logo -}}
+  {{- with .dark }}{{ $text = printf `%s<img class="%s only-dark" src="%s" alt="">` $text $class . }}{{ end -}}
+  {{- $text = $text | safeHTML -}}
+{{- end -}}
 <a href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ $text }}</a>
 {{- /* Without the line's end, which would show as a space. */ -}}
