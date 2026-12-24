@@ -88,7 +88,7 @@ On the condition `Requests`, for [requests from your users](../getting-started/r
 | `GitError` | Several, False. The Git host failed; retried. If it stays, check the GitProvider. |
 | `WaitingForScaffold` | `Applied` Unknown. Connectors go with the first commit. |
 | `AppliedAtScaffold` | `Applied`, `DomainsApplied`, `OperationsApplied` True. In the first commit. |
-| `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. Added after the first commit, which [is written once](../concepts/scaffolding.md#once). File an issue for it. |
+| `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. Added after the first commit, which [is written once](../concepts/scaffolding.md#what-is-written-once). File an issue for it. |
 | `Present` | `TestEnvironments` True. The project has what the parts ask for. |
 | `NotInProject` | `TestEnvironments` False. One is lacking; runs go on. [Add it](../guides/test-environments.md#add-an-environment-of-your-own). |
 

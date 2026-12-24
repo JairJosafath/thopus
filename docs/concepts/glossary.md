@@ -86,7 +86,7 @@ Tools or a place a run [borrows to test in](../guides/test-environments.md).
 
 ### Unit
 
-One application you [build, run and release](model.md#a-unit) by itself.
+One application you [build, run and release](model.md) by itself.
 
 ## Words
 
