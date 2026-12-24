@@ -17,6 +17,7 @@ limitations under the License.
 package scaffold
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -91,7 +92,7 @@ func TestFolderReleaseBuildsItsImageWhicheverUnitCameFirst753(t *testing.T) {
 func sharedRepository(t *testing.T, ci model.CI, units []folderUnit) Tree {
 	t.Helper()
 	files := Tree{}
-	var joined []RepositoryUnit
+	joined := make([]RepositoryUnit, 0, len(units))
 	for i, u := range units {
 		in, layers := loadCombo(t, u.typ, []side{{model.SideFramework, u.framework}, {model.SideStandard, u.standard},
 			{model.SideDeployment, model.DeploymentHostRelease}}, "")
@@ -104,9 +105,7 @@ func sharedRepository(t *testing.T, ci model.CI, units []folderUnit) Tree {
 		if built := model.BuildsImage(in.Deployment, in.Framework, in.Type, result.ScaffoldedFrom); built != u.image {
 			t.Fatalf("model.BuildsImage of %s = %v, want %v", u.framework, built, u.image)
 		}
-		for p, f := range result.Files {
-			files[p] = f
-		}
+		maps.Copy(files, result.Files)
 	}
 	return files
 }
