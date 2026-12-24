@@ -11,13 +11,15 @@ Stop an attempt once its runs have cost 20 dollars. An issue gets up to three, s
 
 ```yaml {filename="budget.yaml"}
 spec:
-  taskBudgetUSD: 20   # whole dollars; an example, not advice
+  crewDefaults:
+    taskBudgetUSD: 20   # whole dollars; an example, not advice
 ```
 
 ```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file budget.yaml
+kubectl patch problem webshop -n webshop --type merge --patch-file budget.yaml
 ```
 
+Later parts have it too. `spec.taskBudgetUSD` on a crew wins.
 At the limit, the attempt (a `Task`) waits and says so:
 
 ```text
@@ -115,7 +117,7 @@ period.
 
 | What you see | What to do |
 | --- | --- |
-| `OverBudget` | Raise `taskBudgetUSD`. Or delete the Task to stop: the issue then waits until you label it `status/ready`, and that attempt has a whole new budget |
+| `OverBudget` | Raise `taskBudgetUSD`, where you set it. Or delete the Task to stop: the issue then waits until you label it `status/ready`, and that attempt has a whole new budget |
 | `MILLIUSD` is `<none>` | No run has ended, or its model has no price |
 
 ## Next steps
