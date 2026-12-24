@@ -3,6 +3,8 @@
 You configure thopus by changing fields on its objects: the project, an app, a part, a
 crew or an Agent.
 
+![The five objects you configure, and what you set on each. A project holds apps, an app holds parts, each part has a crew, and the crew names its Agents. The project has defaults for its apps. The app has preferences, the number of issues at once and the release schedule. The part has its framework, Domains and licence. The crew has approval, routes and a cost limit. The Agent has its model and machines.](../drawings/settings-map.svg)
+
 The examples below work on an app called `webshop` with a part `orders-api`. Each
 file holds only the lines that change. A patch keeps the rest of the object, but it
 replaces a whole list: name every route or rule you want to keep.
@@ -39,7 +41,7 @@ A rule can [name the files that matter](../getting-started/approvals.md#what-a-r
 Each file takes the first rule that matches it, so put the strict rules first. The
 strictest answer then holds for the whole change:
 
-![One change touches three files, and the strictest rule decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs you. So the whole change waits for you.](../drawings/strictest-wins.svg)
+![One change touches three files, and the strictest answer decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs you. So the whole change waits for you.](../drawings/strictest-wins.svg)
 
 ## Send hard issues to a stronger model
 
@@ -91,21 +93,10 @@ v0.33.2, TypeScript, Python and AWS parts [need
 | Licence | | `parallel`, release schedule, pause |
 | Git host, repository and folder | | Where a part deploys |
 
-## Settings the app controls
+## Main settings
 
-On a crew that the planner made, the app writes `parallel` and `releaseCadence` back. Set
-those two on the app, and all its crews follow:
-
-```yaml {filename="parallel.yaml"}
-spec:
-  parallel: 1
-```
-
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file parallel.yaml
-```
-
-## All settings
+On a crew that the planner made, the app writes `parallel` and `releaseCadence` back, so
+set those two on the app.
 
 | Setting | Where you set it | If two disagree | Guide |
 | --- | --- | --- | --- |

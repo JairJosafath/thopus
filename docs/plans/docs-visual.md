@@ -29,7 +29,8 @@ recipes says otherwise.** The pages of part 1 follow them: copy those.
 2. **Write "you".** The webshop is the example app, without a character who owns it.
 3. **App, part and crew,** as the UI says. The kind (`Problem`, `Unit`, `Crew`) stands once, in code. One word per thing, in drawings too: *planner*,
    *implementer*, *reviewer*, *Domain*; and *thopus* merges, not "the operator".
-4. **A drawing holds one idea** and at most nine boxes, all connected, and fits one phone screen. Labels are nouns.
+4. **A drawing holds one idea** and at most nine boxes, all connected, and fits one phone screen. A phone drawing may drop detail, never
+   the idea. Labels are nouns.
 5. **Settings, comparisons and lists are tables,** not drawings.
 6. **A recipe:** the goal, only the lines that change, the command, the result, what overrules it.
 7. **Every name in an example exists,** or is made on the page or in a linked guide. Examples on one page don't undo each other.
@@ -253,7 +254,7 @@ picture of the UI. Growth gets one sentence. Two labels hold everywhere: *Parts:
 
 ## Configuration (part 1)
 
-Section 5. Drawings: `one-change`, `strictest-wins`. The rest is tables.
+Section 5. Drawings: `settings-map` (the five objects, first on the page), `one-change`, `strictest-wins`. The rest is tables.
 
 ## Why Kubernetes (part 4)
 

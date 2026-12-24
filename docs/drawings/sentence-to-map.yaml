@@ -35,7 +35,7 @@ phone:
       id: parts
       role: operator
       column:
-        - row: [{box: “Browse”, id: p1, role: you}, {box: "storefront, catalog-api", id: a, role: operator, grow: 1.5}]
+        - row: [{box: “Browse the products”, id: p1, role: you}, {box: "storefront, catalog-api", id: a, role: operator, grow: 1.5}]
           gap: 36
         - row: [{box: “order”, id: p2, role: you}, {box: orders-api, id: b, role: operator, grow: 1.5}]
           gap: 36
