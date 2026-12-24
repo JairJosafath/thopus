@@ -16,7 +16,7 @@ phone:
   draw:
     - row:
         - {box: thopus, role: operator, icon: operator, text: Makes and merges.}
-        - {box: Agent, role: agent, icon: agent, text: Writes to one.}
+        - {box: Agent, role: agent, icon: agent, text: Writes to one repository.}
       gap: 60
     - {box: Your Git host, id: host, role: git, logos: [github: GitHub, gitlab: GitLab]}
   links:
