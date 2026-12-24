@@ -20,6 +20,7 @@ Test a rule at the lowest tier that can see it ([design](../design.md#test-tiers
 | 2. Offline YAML | `make validate-yaml`, in `make check` | samples, e2e fixtures, kustomize builds, the chart, rendered manifests, against the CRDs: valid YAML passes their create-time CEL rules |
 | 3. Local Gitea | `make test-gitea`, `make seed-local` | the Gitea API's real behaviour, the seed, template tags |
 | 3b. A real GitHub organization | `make test-github`, only a person with a test organization | the GitHub API's real behaviour: the six contract suites the fake GitHub passes in `make test` |
+| 3c. A real GitLab group | `make test-gitlab`, only a person with a test group | GitLab's real behaviour, GitLab CI on rendered repositories included: what the fake GitLab passes in `make test` |
 | 4. envtest | `make test` | reconcilers, status, ownerReferences, the admission policy, every CEL rule's failing case (create-time and on `oldSelf`), the reaction to faked Sandbox and pod status, the generated RBAC, for the calls the specs make: the reconcilers run as the operator's ServiceAccount bound to `config/rbac/role.yaml`, so a call no spec makes is not checked |
 | 5. Kind | `make e2e`, factory-ops, only when a human asks | the whole loop on stand-in agents: four specs on the `hello-html` app in `test/e2e/testdata/apps` |
 
@@ -81,6 +82,7 @@ make test-gitea          # the Gitea adapter against a local Gitea (make gitea-l
 make test-gitea-kind     # the Gitea adapter against the seeded Gitea of the Kind cluster
 make test-backup-gitea   # deploy/dedicated's Gitea round trip: a local Gitea dumped as backup.sh does, loaded into a fresh one as restore.sh does, the same after (#615)
 make test-github         # the six contract suites against a real GitHub organization (a person's; THOPUS_GITHUB_ORG and THOPUS_GITHUB_TOKEN)
+make test-gitlab         # the contract suites and rendered repositories against a real GitLab group (a person's; THOPUS_GITLAB_GROUP and THOPUS_GITLAB_TOKEN)
 make toolchain-base runner-base agent-sandbox agent-image-base  # Minimal toolchain (with uv), CI runner (label base), Agent Sandbox, agent image
 make argocd              # Argo CD core (config/argocd), where the webshop's Units deploy to
 make e2e-apps            # The e2e fixture project apps: one hello-world Unit (test/e2e/testdata/apps)
@@ -414,7 +416,7 @@ turn *UI* red with no page changed (#109).
 
 ## A real GitHub organization
 
-`make test-github` is [a maintainer's](maintainer.md#a-real-github-organization).
+`make test-github` and `make test-gitlab` are [a maintainer's](maintainer.md#a-real-github-organization).
 
 ## Checking a release
 

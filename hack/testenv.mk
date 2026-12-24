@@ -136,6 +136,18 @@ test-github: ## Run the six contract suites against the GitHub organization THOP
 	fi
 	go test -count=1 -v -timeout 60m ./internal/adapters/github/ -run 'ContractIntegration$$'
 
+# The same suites, and tests on repositories rendered with hack/render, against
+# a real GitLab group (#369, docs/dev/maintainer.md "A real GitLab group"):
+# a person runs it with a test group of their own. Each test makes a subgroup
+# named thopus-manual-... in THOPUS_GITLAB_GROUP and removes it.
+.PHONY: test-gitlab
+test-gitlab: ## Run the GitLab adapter's contract suites and pipelines against the group THOPUS_GITLAB_GROUP with THOPUS_GITLAB_TOKEN (a person's test group; agents never run it).
+	@if [ -z "$$THOPUS_GITLAB_GROUP" ] || [ -z "$$THOPUS_GITLAB_TOKEN" ]; then \
+		echo "make test-gitlab needs THOPUS_GITLAB_GROUP, a test group, and THOPUS_GITLAB_TOKEN, a token of its owner (docs/dev/maintainer.md)" >&2; \
+		exit 1; \
+	fi
+	go test -count=1 -v -timeout 180m ./internal/adapters/gitlab/ -run 'Integration$$$$'
+
 .PHONY: test-gitea-kind
 test-gitea-kind: ## Run the Gitea adapter's integration tests against the seeded Gitea of the Kind cluster.
 	@$(TESTENV_KUBECTL) -n gitea port-forward svc/gitea $(GITEA_PORT):3000 >/dev/null 2>&1 & pf=$$!; \

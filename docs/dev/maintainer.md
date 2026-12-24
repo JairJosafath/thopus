@@ -111,6 +111,36 @@ difference the real run finds is fixed in the fake, with a contract subtest
 that would have caught it. The first run, with its output as evidence, is
 [#362](https://github.com/JairJosafath/thopus/issues/362).
 
+## A real GitLab group
+
+`make test-gitlab` does for GitLab what `make test-github` does for GitHub (#369): the
+contract suites, and tests on repositories that `hack/render` makes and GitLab CI runs. A person runs it
+with a group of their own; agents never hold a GitLab credential, and no pull request waits for it.
+
+`hack/manual.sh run gitlab` ([Checks by hand](manual-checks.md)) runs the same tests one at a time, and
+then the guide's path on a cluster. On its own:
+
+```bash
+export THOPUS_GITLAB_GROUP=your-test-group  # its full path
+export THOPUS_GITLAB_TOKEN=...              # an owner's personal access token, scope api
+make test-gitlab
+```
+
+Every test works in a subgroup of its own, `thopus-manual-...`, and removes it. The tests on rendered
+repositories use the group's runners: on gitlab.com those take compute minutes, and a new account must
+verify itself first.
+
+| Variable | For |
+| --- | --- |
+| `THOPUS_GITLAB_URL` | your own GitLab's address; gitlab.com without it |
+| `THOPUS_GITLAB_OUTSIDE_LOGIN` | the account subtests: an account outside the group |
+| `THOPUS_GITLAB_HOOK_BASES`, `THOPUS_GITLAB_HOOK_PORT` | Events' delivery subtests: two public base URLs, space-separated, that both forward to the local port |
+| `THOPUS_GITLAB_KEEP` | the name of a subgroup, starting with `thopus-manual`, where the rendered repositories stay for the next run |
+
+What the plan doesn't have skips and says so: AgentAccess on a plan without project access tokens, and
+the refusal's own test on one that has them. A gitlab.com trial allows one such token, so the AgentAccess
+subtest that needs two fails there. `TestGroupHarness369` runs all of it against the fake GitLab in `make test`.
+
 ## GitHub issues by hand
 
 The relay is retired, and its scripts are gone: the factory works
