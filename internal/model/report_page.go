@@ -89,9 +89,13 @@ func (r Report) Markdown() (string, error) {
 	document := r.Name + ".json"
 	line("# The factory's numbers: %s", reportCell(r.Name))
 	line("")
-	period := "The Tasks that finished up to " + reportTime(r.To)
+	tasks := "The Tasks"
+	if r.Projects > 0 {
+		tasks = fmt.Sprintf("The Tasks of %d chosen %s", r.Projects, plural(r.Projects, "project", "projects"))
+	}
+	period := tasks + " that finished up to " + reportTime(r.To)
 	if r.From != "" {
-		period = "The Tasks that finished after " + reportTime(r.From) + ", up to " + reportTime(r.To)
+		period = tasks + " that finished after " + reportTime(r.From) + ", up to " + reportTime(r.To)
 	}
 	line("%s, counted from what each Task records. The same numbers as JSON: [%s](%s).",
 		period, reportCell(document), document)
@@ -104,7 +108,7 @@ func (r Report) Markdown() (string, error) {
 		{"Failed", fmt.Sprint(r.Failed)},
 		{"Ended with no change needed", fmt.Sprint(r.NoChange)},
 	})
-	if r.Merged > 0 {
+	if r.Merged > 0 && !r.Unnamed {
 		line("The JSON names each merged Task and its pull request, or its Standard change, under `mergedTasks`, so a number here can be " +
 			"held against the changes it counts.")
 		line("")
@@ -192,9 +196,11 @@ func (r Report) Markdown() (string, error) {
 	groups("Harness, model and approach", r.ByConfig)
 	groups("Agent", r.ByAgent)
 
-	line("## What the Scorers found")
-	line("")
-	if len(r.Scorers) == 0 {
+	if !r.Unnamed {
+		line("## What the Scorers found")
+		line("")
+	}
+	if len(r.Scorers) == 0 && !r.Unnamed {
 		line("No Scorer judged a Task in this period.")
 		line("")
 	}

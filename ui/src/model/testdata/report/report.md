@@ -117,5 +117,5 @@ Against the period before (earlier): the Tasks that finished after 2026-09-06 12
 - Why a Task failed. Failed Tasks are counted by the reason the Task recorded; what went wrong is on each Task's issue and pull request.
 - What the failures cost. Cost is the median of the merged Tasks whose agents reported one. A failed Task's runs cost money too, and are in no number here.
 - What is no longer recorded. The numbers come from the Tasks the cluster held when the report was made: a Task deleted before that is not counted, and a Task keeps the newest 64 steps of its timeline, so the times of a longer one are cut short.
-- Other projects. This is one factory building one codebase, with its own Standards, Agents and issues. It says how that went, not how another project would go.
+- Other projects. This is one factory, with its own Standards, Agents and issues. It says how that went, not how another project would go.
 - What the period before has lost since. The side before is counted again from the Tasks the cluster held when this report was made, so it differs from that period's own report where a Task was deleted in between. Neither side holds a failed Task's cost.

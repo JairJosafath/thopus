@@ -1,0 +1,342 @@
+{
+  "name": "public",
+  "from": "2026-10-06T12:00:00Z",
+  "to": "2026-11-05T12:00:00Z",
+  "projects": 2,
+  "unnamed": true,
+  "merged": 14,
+  "failed": 4,
+  "noChange": 1,
+  "failedByReason": [
+    {
+      "key": "NoCIResult",
+      "tasks": 2
+    },
+    {
+      "key": "BaseRed",
+      "tasks": 1
+    },
+    {
+      "key": "Failed",
+      "tasks": 1
+    }
+  ],
+  "noPersonCommit": {
+    "tasks": 10,
+    "of": 12,
+    "share": 0.8333333333333334
+  },
+  "personApproved": {
+    "tasks": 2,
+    "of": 14,
+    "share": 0.14285714285714285
+  },
+  "firstRound": {
+    "tasks": 11,
+    "of": 14,
+    "share": 0.7857142857142857
+  },
+  "leadTimes": [
+    {
+      "key": "toPullRequest",
+      "label": "The pull request",
+      "tasks": 14,
+      "medianSeconds": 1350,
+      "p90Seconds": 5400
+    },
+    {
+      "key": "toFirstReview",
+      "label": "The first review",
+      "tasks": 14,
+      "medianSeconds": 1800,
+      "p90Seconds": 6600
+    },
+    {
+      "key": "toMerge",
+      "label": "The merge",
+      "tasks": 14,
+      "medianSeconds": 4920,
+      "p90Seconds": 37500
+    }
+  ],
+  "stageTimes": [
+    {
+      "key": "queued",
+      "label": "Queued",
+      "tasks": 12,
+      "medianSeconds": 120,
+      "p90Seconds": 300
+    },
+    {
+      "key": "slot",
+      "label": "Waiting for a slot",
+      "tasks": 1,
+      "medianSeconds": 360,
+      "p90Seconds": 360
+    },
+    {
+      "key": "implement",
+      "label": "Implementing",
+      "tasks": 14,
+      "medianSeconds": 1350,
+      "p90Seconds": 6000
+    },
+    {
+      "key": "checks",
+      "label": "CI checks",
+      "tasks": 14,
+      "medianSeconds": 510,
+      "p90Seconds": 3600
+    },
+    {
+      "key": "review",
+      "label": "Reviewing",
+      "tasks": 14,
+      "medianSeconds": 450,
+      "p90Seconds": 1800
+    },
+    {
+      "key": "verify",
+      "label": "Verifying",
+      "tasks": 1,
+      "medianSeconds": 1200,
+      "p90Seconds": 1200
+    },
+    {
+      "key": "approval",
+      "label": "Awaiting approval",
+      "tasks": 2,
+      "medianSeconds": 23400,
+      "p90Seconds": 36000
+    },
+    {
+      "key": "blocked",
+      "label": "Blocked",
+      "tasks": 2,
+      "medianSeconds": 57600,
+      "p90Seconds": 86400
+    }
+  ],
+  "cost": {
+    "tasks": 12,
+    "medianMilliUSD": 1012.5
+  },
+  "costBySize": [
+    {
+      "size": "S",
+      "merged": 6,
+      "cost": {
+        "tasks": 6,
+        "medianMilliUSD": 450
+      }
+    },
+    {
+      "size": "M",
+      "merged": 4,
+      "cost": {
+        "tasks": 3,
+        "medianMilliUSD": 2500
+      }
+    },
+    {
+      "size": "L",
+      "merged": 1,
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 9000
+      }
+    },
+    {
+      "size": "XL",
+      "merged": 1,
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 20000
+      }
+    }
+  ],
+  "withoutSize": 2,
+  "comparison": {
+    "before": {
+      "name": "earlier",
+      "from": "2026-09-06T12:00:00Z",
+      "to": "2026-10-06T12:00:00Z",
+      "merged": 5
+    },
+    "after": {
+      "name": "public",
+      "from": "2026-10-06T12:00:00Z",
+      "to": "2026-11-05T12:00:00Z",
+      "merged": 14
+    },
+    "cost": {
+      "before": {
+        "tasks": 4,
+        "medianMilliUSD": 700
+      },
+      "after": {
+        "tasks": 12,
+        "medianMilliUSD": 1012.5
+      },
+      "changeMilliUSD": 312.5
+    },
+    "costBySize": [
+      {
+        "size": "S",
+        "before": {
+          "tasks": 3,
+          "medianMilliUSD": 700
+        },
+        "after": {
+          "tasks": 6,
+          "medianMilliUSD": 450
+        },
+        "changeMilliUSD": -250
+      },
+      {
+        "size": "M",
+        "before": {
+          "tasks": 1,
+          "medianMilliUSD": 1500
+        },
+        "after": {
+          "tasks": 3,
+          "medianMilliUSD": 2500
+        },
+        "changeMilliUSD": 1000
+      },
+      {
+        "size": "L",
+        "before": {
+          "tasks": 0
+        },
+        "after": {
+          "tasks": 1,
+          "medianMilliUSD": 9000
+        }
+      },
+      {
+        "size": "XL",
+        "before": {
+          "tasks": 0
+        },
+        "after": {
+          "tasks": 1,
+          "medianMilliUSD": 20000
+        }
+      }
+    ]
+  },
+  "byConfig": [
+    {
+      "key": "claude-code · sonnet",
+      "merged": 5,
+      "noPersonCommit": {
+        "tasks": 4,
+        "of": 4,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 4,
+        "medianMilliUSD": 850
+      },
+      "toMergeSeconds": 1440
+    },
+    {
+      "key": "claude-code · opus",
+      "merged": 3,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 3,
+        "share": 0.3333333333333333
+      },
+      "cost": {
+        "tasks": 3,
+        "medianMilliUSD": 3000
+      },
+      "toMergeSeconds": 12900
+    },
+    {
+      "key": "claude-code · Opus",
+      "merged": 1,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 1,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 1125
+      },
+      "toMergeSeconds": 2520
+    },
+    {
+      "key": "claude-code · default model",
+      "merged": 1,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 1,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 9000
+      },
+      "toMergeSeconds": 92700
+    },
+    {
+      "key": "claude-code · haiku",
+      "merged": 1,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 1,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 400
+      },
+      "toMergeSeconds": 1920
+    },
+    {
+      "key": "claude-code · sonnet · lean",
+      "merged": 1,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 1,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 300
+      },
+      "toMergeSeconds": 840
+    },
+    {
+      "key": "not recorded",
+      "merged": 2,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 1,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 500
+      },
+      "toMergeSeconds": 21450
+    }
+  ],
+  "byAgent": null,
+  "scorers": null,
+  "mergedTasks": null,
+  "notShown": [
+    "What people decided. Which issues were filed, what a spec says and when a release is deployed are people's choices. A Task a person approved still counts as merged with no person's commit when the person wrote none of its code: the share is of code, not of decisions.",
+    "Why a Task failed. Failed Tasks are counted by the reason the Task recorded; what went wrong is on each Task's issue and pull request.",
+    "What the failures cost. Cost is the median of the merged Tasks whose agents reported one. A failed Task's runs cost money too, and are in no number here.",
+    "What is no longer recorded. The numbers come from the Tasks the cluster held when the report was made: a Task deleted before that is not counted, and a Task keeps the newest 64 steps of its timeline, so the times of a longer one are cut short.",
+    "Other projects. This is one factory, with its own Standards, Agents and issues. It says how that went, not how another project would go.",
+    "What the period before has lost since. The side before is counted again from the Tasks the cluster held when this report was made, so it differs from that period's own report where a Task was deleted in between. Neither side holds a failed Task's cost.",
+    "Names. The report names no project, repository, Task, Agent or Scorer, and calls a model it doesn't know \"another model\". The person who made it could have named them, and didn't, so no number here can be held against its pull requests."
+  ]
+}

@@ -37,6 +37,7 @@ on:
       - '!hack/**'
       - hack/boilerplate.go.txt
       - hack/gitea-local.sh
+      - hack/publish-results.sh
       - hack/seed/seed.sh
       - hack/testenv.mk
       - hack/check.sh
@@ -66,6 +67,7 @@ on:
       - '!hack/**'
       - hack/boilerplate.go.txt
       - hack/gitea-local.sh
+      - hack/publish-results.sh
       - hack/seed/seed.sh
       - hack/testenv.mk
       - hack/check.sh

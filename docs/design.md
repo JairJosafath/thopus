@@ -1554,12 +1554,12 @@ be judged by numbers the factory keeps itself.
   reports usage per `exec`, not per model call, so its runs have none; the
   stand-in reports a scripted one (18000 tokens of overhead, 12 tools,
   version `stand-in`) and a first turn that grows with its prompt.
-- **A release publishes the numbers** (#66, [plans/results-report.md](plans/results-report.md)).
+- **A release publishes the numbers** (#66, [plans/done/results-report.md](plans/done/results-report.md)).
   `thopus-session report --name <tag> [--from <time>] [--to <time>]` reads
   the Tasks and Units of the cluster its kubeconfig names, changes
   nothing there, and writes one page and one JSON document,
   `docs/results/<tag>.md` and `<tag>.json` (`--dir` for a repository that
-  keeps its pages elsewhere, `--namespace` for one project's Tasks): the
+  keeps its pages elsewhere, `--namespace` for the projects that count): the
   Tasks that finished after `--from`, up to and including `--to`, so the
   next report begins where this one ends and no Task is counted twice.
   Without `--from` it runs from the first Task, and without `--to` up to
@@ -1574,14 +1574,21 @@ be judged by numbers the factory keeps itself.
   (`FactoryReport`), the UI's written again in Go and held to them by one
   fixture both sides' tests read; the command only maps a Task to what the
   rules read, and the same fixture, decoded as the API's typed Tasks, holds
-  that mapping. The JSON names every merged Task with its pull request's
-  number and its Unit's repository, so a number can be checked against
-  the pull requests; the page and the JSON say what the numbers don't show
+  that mapping. The report is made to be published, so it names no project,
+  repository, Task, Agent or Scorer, and no model but the public ones, and
+  says so. `--names` adds them: the JSON then has every merged Task with its
+  pull request's number and its Unit's repository, so a number can be checked
+  against the pull requests. The page and the JSON say what the numbers don't show
   (what people decided, why a Task failed, what failures cost, what is no
   longer recorded, that it is one project). A name that is no name, a time
   that is none, or a directory that can't be one fails before the cluster is
   read and before a file is written. A person runs it before tagging the
-  release and commits both files; `hack/release-notes.sh` links the page
+  release, through `hack/publish-results.sh <tag>`, which refuses a report
+  with too little in it or numbers that can't be true, and prints the commands
+  that commit what it wrote: both files, and README's three numbers and the
+  docs site's, which `go run ./hack/results` writes from the newest report's
+  JSON and a check holds to it. A release without a report goes out with a reminder;
+  `hack/release-notes.sh` links the page
   from the release's notes when the tag's tree has it (`RESULTS` names the
   directory there). The median cost per merged Task, over all and by size,
   stands beside the period before's, each with how many Tasks it is over,
