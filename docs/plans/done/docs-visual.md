@@ -706,7 +706,7 @@ The counts of section 7 are in the pull request of part 9's last step, with pict
 
 # 11. What was built, and what differs
 
-Built in ten parts (epic #702), finished 2026-12-24. Counted as in section 7, the menu has 51 hand-written pages (71 before) and 32,991
+Built in ten parts (epic #702), finished 2026-12-24. Counted as in section 7, the menu has 51 hand-written pages (71 before) and 33,101
 words outside code blocks (83,447 before; the target was about 34,250, the ceiling 36,000).
 
 | The plan said | What was built |
