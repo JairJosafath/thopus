@@ -539,39 +539,19 @@ test("a phone's menu leads to every section", async (t) => {
   await page.waitForURL(`${base}next/configure/`);
 });
 
-// The pages come and go, so this puts the parts on one: the styles are the
-// site's, and what the build makes of the Markdown is TestBadgeBoardAndLitLines.
-test('a badge and lit lines can be read, and the small drawing leaves a phone', async (t) => {
-  const address = pagesOf('next').find((p) => /<h2[^]*class="line"[^]*language-yaml|language-yaml[^]*<h2/.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
-  for (const [name, device] of Object.entries({ desktop, phone })) {
-    for (const colorScheme of ['light', 'dark']) {
-      const page = await open(t, `next/${address}`, { ...device, colorScheme });
-      const lit = await page.evaluate(() => {
-        const main = document.querySelector('main .content');
-        main.querySelector('h2').insertAdjacentHTML('beforeend', ' <a class="status-badge" href="#top">tested against a stand-in</a>');
-        main.insertAdjacentHTML('beforebegin', '<a class="small-board" href="#top" aria-label="Board"><svg width="80" height="60"></svg></a>');
-        const lines = [...main.querySelectorAll('.hextra-code-block:not(.code-wraps) .line')];
-        for (const line of lines) line.classList.add('hl');
-        return lines.length;
-      });
-      const at = `${name}, ${colorScheme}`;
-      assert.ok(lit > 0, `${address} has code`);
-      assert.equal(await page.locator('.small-board').isVisible(), name === 'desktop', at);
-      const [pill, heading] = [await page.locator('.status-badge').boundingBox(), await page.locator('h2:has(.status-badge)').boundingBox()];
-      assert.ok(pill.y >= heading.y && pill.y + pill.height <= heading.y + heading.height, `${at}: the badge is beside the heading`);
-      // From edge to edge of what scrolls, also below a longer line.
-      const short = await page.locator('.line.hl').evaluateAll((lines) => lines.filter((line) => line.offsetWidth < line.closest('pre').scrollWidth - 1).length);
-      assert.equal(short, 0, `${at}: lit lines stop short`);
-      await page.evaluate(axe);
-      const { violations } = await page.evaluate(() => axe.run('main', { runOnly: ['color-contrast'] }));
-      assert.deepEqual(violations.flatMap((v) => v.nodes.map((n) => n.html)), [], at);
-    }
+// The site's root is a redirect as those of old addresses are.
+test('a redirect takes the heading of a bookmark along', async (t) => {
+  const page = await open(t, '');
+  for (const hash of ['', '#a-heading']) {
+    await page.goto('about:blank');
+    await page.goto(base + hash);
+    await page.waitForURL((url) => url.href === `${base}latest/${hash}`);
   }
 });
 
 // The pages come and go, so this puts the parts on one: the styles are the
-// site's, and what the build makes of the Markdown is TestBadgeBoardAndLitLines.
-test('a badge and lit lines can be read, and the small drawing leaves a phone', async (t) => {
+// site's, and what the build makes of the Markdown is TestBadgeAndLitLines.
+test('a badge and lit lines can be read', async (t) => {
   const address = pagesOf('next').find((p) => /<h2[^]*class="line"[^]*language-yaml|language-yaml[^]*<h2/.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
   for (const [name, device] of Object.entries({ desktop, phone })) {
     for (const colorScheme of ['light', 'dark']) {
@@ -579,14 +559,12 @@ test('a badge and lit lines can be read, and the small drawing leaves a phone', 
       const lit = await page.evaluate(() => {
         const main = document.querySelector('main .content');
         main.querySelector('h2').insertAdjacentHTML('beforeend', ' <a class="status-badge" href="#top">tested against a stand-in</a>');
-        main.insertAdjacentHTML('beforebegin', '<a class="small-board" href="#top" aria-label="Board"><svg width="80" height="60"></svg></a>');
         const lines = [...main.querySelectorAll('.hextra-code-block:not(.code-wraps) .line')];
         for (const line of lines) line.classList.add('hl');
         return lines.length;
       });
       const at = `${name}, ${colorScheme}`;
       assert.ok(lit > 0, `${address} has code`);
-      assert.equal(await page.locator('.small-board').isVisible(), name === 'desktop', at);
       const [pill, heading] = [await page.locator('.status-badge').boundingBox(), await page.locator('h2:has(.status-badge)').boundingBox()];
       assert.ok(pill.y >= heading.y && pill.y + pill.height <= heading.y + heading.height, `${at}: the badge is beside the heading`);
       // From edge to edge of what scrolls, also below a longer line.
