@@ -23,9 +23,11 @@
 # in an argument or printed. Asked for without echo, or THOPUS_MODEL_KEY.
 #
 # It touches nothing of yours: the cluster's kubeconfig is its own file
-# (THOPUS_HOME/kubeconfig, never ~/.kube/config), and kind, kubectl and helm
-# are used from PATH when they are there, else downloaded once into
-# THOPUS_HOME/bin at the versions below and checked against their sha256.
+# (THOPUS_HOME/kubeconfig, never ~/.kube/config), what helm and kubectl keep
+# goes into THOPUS_HOME too, helm never reads your Docker login, and kind,
+# kubectl and helm are used from PATH when they are there, else downloaded
+# once into THOPUS_HOME/bin at the versions below and checked against their
+# sha256. Docker keeps Kind's node image and its network, kind, after --down.
 # Runs on Linux, macOS and WSL with bash 3.2 or later.
 #
 #   THOPUS_VERSION       the release to install (default: the one this script shipped with)
@@ -62,6 +64,16 @@ KIND_TUNING+=",runners.go.resources.requests.cpu=100m,runners.go.resources.reque
 KIND_TUNING+=",runners.go-release.resources.requests.cpu=100m,runners.go-release.resources.requests.memory=128Mi"
 KIND_TUNING+=",runners.image.resources.requests.cpu=100m,runners.image.resources.requests.memory=128Mi"
 BIN=$THOPUS_HOME/bin
+# What helm and kubectl would else keep in ~/.cache, ~/.config, ~/.local and
+# ~/.kube (#365); --down removes it. A setting of the caller's own that names
+# one of helm's files would win over the folders, so those are dropped.
+CACHE=$THOPUS_HOME/quickstart-cache
+export KUBECACHEDIR=$CACHE/kube
+export HELM_CACHE_HOME=$CACHE/helm/cache HELM_CONFIG_HOME=$CACHE/helm/config HELM_DATA_HOME=$CACHE/helm/data
+unset HELM_REPOSITORY_CACHE HELM_REPOSITORY_CONFIG HELM_CONTENT_CACHE HELM_PLUGINS
+# A Docker config folder without your login, and helm's registry logins.
+DOCKER_CONFIG_OWN=$CACHE/docker
+export HELM_REGISTRY_CONFIG=$DOCKER_CONFIG_OWN/config.json
 PID_FILE=$THOPUS_HOME/ui-forward.pid
 # Each step's end, in seconds from the start: "<step> <seconds>" per line.
 # The Quickstart workflow reports it (.github/workflows/quickstart.yml).
@@ -89,6 +101,24 @@ sha256_of() {
     helm-darwin-amd64) echo 347a784877e0e20eac865e8d1c36a80f6bb0861d6f29abd34defb6570ef95d92 ;;
     helm-darwin-arm64) echo d3870437e1e95b67f8edbde964156c84a26503f560821d40c542441658934fba ;;
   esac
+}
+
+# This script's file, empty when there is none to run again: piped into bash,
+# $0 is "bash", and the hints named that (#365).
+SCRIPT=${BASH_SOURCE[0]:-}
+case $SCRIPT in /dev/* | /proc/*) SCRIPT= ;; esac
+SCRIPT_URL=https://github.com/JairJosafath/thopus/releases/download/v$VERSION/quickstart.sh
+# again [OPTION [SETTING]]: the command that runs this script again. Piped, the
+# script can't ask for a key, since its stdin is the script: --key needs a file.
+again() {
+  local option=${1:-} setting=${2:+$2 }
+  if [ -n "$SCRIPT" ]; then
+    echo "${setting}bash $SCRIPT${option:+ $option}"
+  elif [ "$option" = --key ]; then
+    echo "curl -fsSLO $SCRIPT_URL && ${setting}bash quickstart.sh --key"
+  else
+    echo "curl -fsSL $SCRIPT_URL | ${setting}bash${option:+ -s -- $option}"
+  fi
 }
 
 say() { printf '\n==> %s\n' "$*"; }
@@ -270,7 +300,7 @@ until_planned() {
         die "Problem $name is $phase, for the reason above"
         ;;
     esac
-    [ "$SECONDS" -lt "$deadline" ] || die "Problem $name is ${phase:-not planned}, not Planned, after $WAIT_MINUTES minutes; bash $0 --status shows the factory"
+    [ "$SECONDS" -lt "$deadline" ] || die "Problem $name is ${phase:-not planned}, not Planned, after $WAIT_MINUTES minutes; to see the factory: $(again --status)"
     sleep 5
   done
 }
@@ -295,7 +325,7 @@ until_merged() {
     fi
     if [ "$SECONDS" -ge "$deadline" ]; then
       printf '%s\n' "$tasks" >&2
-      die "no change of Problem $name merged after $WAIT_MINUTES minutes; bash $0 --status shows the factory"
+      die "no change of Problem $name merged after $WAIT_MINUTES minutes; to see the factory: $(again --status)"
     fi
     sleep 5
   done
@@ -333,7 +363,7 @@ port_free() {
   [ -z "$DRY" ] && ! forwarding || return 0
   case $(ask_port) in
     6 | 7 | 127) ;;
-    *) die "port $UI_PORT on this machine is taken, and the UI needs one; nothing was made. Pick another: THOPUS_UI_PORT=8090 bash $0" ;;
+    *) die "port $UI_PORT on this machine is taken, and the UI needs one; nothing was made. Pick another: $(again "" THOPUS_UI_PORT=8090)" ;;
   esac
 }
 
@@ -365,8 +395,43 @@ no_ui() {
   printf 'quickstart: to open it: kubectl --kubeconfig %s -n thopus-system port-forward svc/thopus-ui 8090:8080, then http://localhost:8090\n' "$KUBECONFIG_FILE" >&2
 }
 
+# usage: the comment at this file's top. Piped, there is no file to read, so
+# it is the release's.
+usage() {
+  local text
+  if [ -n "$SCRIPT" ]; then
+    text=$(cat "$SCRIPT")
+  else
+    text=$(curl -fsSL "$SCRIPT_URL") || die "could not download $SCRIPT_URL, which has the options at its top"
+  fi
+  sed -n '2,/^set -euo/p' <<<"$text" | sed -e '$d' -e 's/^# \{0,1\}//'
+}
+
+# own_docker_config: a Docker config without your login, for helm. The
+# packages are public, and Docker Desktop's credential helper fails where WSL
+# can't run Windows programs (#365). It names one host that doesn't exist: in
+# a config with no login at all, helm looks for a helper by itself.
+own_docker_config() {
+  [ -z "$DRY" ] || return 0
+  mkdir -p "$DOCKER_CONFIG_OWN"
+  (umask 077 && echo '{"auths":{"none.invalid":{}}}' >"$HELM_REGISTRY_CONFIG")
+}
+
+# broken_login: the name of the credential helper your Docker config names,
+# when this machine can't run it; docker then can't pull a public image either.
+# A helper that runs and knows no login is fine.
+broken_login() {
+  local config=${DOCKER_CONFIG:-$HOME/.docker}/config.json helper rc=0
+  [ -f "$config" ] || return 0
+  helper=$(tr -d '\n' <"$config" | sed -n 's/.*"credsStore"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+  [ -n "$helper" ] || return 0
+  echo https://index.docker.io/v1/ | "docker-credential-$helper" get >/dev/null 2>&1 || rc=$?
+  case $rc in 126 | 127) echo "docker-credential-$helper" ;; esac
+}
+
 # published HELM: the chart of this release can be pulled, or the script ends
-# here saying the two reasons it can't, with helm's own words.
+# here with helm's own words, and with the two reasons when they are a
+# registry's no; anything else, such as no network, is named by helm alone.
 published() {
   local helm=$1 why
   if [ -n "$DRY" ]; then
@@ -375,11 +440,15 @@ published() {
   fi
   why=$($helm show chart "oci://$REGISTRY/charts/thopus" --version "$VERSION" 2>&1 >/dev/null) && return 0
   printf '%s\n' "$why" | tail -n 3 >&2
+  case $why in
+    *[Nn]"ot found"* | *[Dd]enied* | *DENIED* | *[Uu]nauthorized* | *[Ff]orbidden* | *UNAUTHORIZED* | *"code 401"* | *"code 403"*) ;;
+    *) die "can't pull the chart of thopus $VERSION from $REGISTRY, for the reason above, and nothing was made" ;;
+  esac
   die "can't pull the chart of thopus $VERSION from $REGISTRY, and nothing was made. Either that release isn't published there (THOPUS_VERSION picks another), or the registry wants a login: then GHCR_USER and GHCR_TOKEN, a user and a token that may read it, log this in"
 }
 
 up() {
-  local kind kubectl helm sets clusters name task agents total p open
+  local kind kubectl helm sets clusters name task agents total p open broken host
   p=$(platform) || exit 1
   if [ "${p#*-}" != amd64 ]; then
     printf "quickstart: thopus's images are for amd64 only. Nobody has shown that they run on this %s machine.\n" "${p#*-}" >&2
@@ -395,7 +464,8 @@ up() {
   mkdir -p "$THOPUS_HOME"
   [ -n "$DRY" ] || : >"$TIMINGS"
   kubectl="$kubectl --kubeconfig $KUBECONFIG_FILE"
-  helm="$helm --kubeconfig $KUBECONFIG_FILE"
+  helm="env DOCKER_CONFIG=$DOCKER_CONFIG_OWN $helm --kubeconfig $KUBECONFIG_FILE"
+  own_docker_config
 
   if [ -n "${GHCR_USER:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
     say "A login to $REGISTRY_HOST, as $GHCR_USER"
@@ -419,7 +489,16 @@ up() {
     echo "It exists; using it."
     "$kind" export kubeconfig --name "$CLUSTER" --kubeconfig "$KUBECONFIG_FILE" >/dev/null
   else
-    run "$kind" create cluster --name "$CLUSTER" --kubeconfig "$KUBECONFIG_FILE" --wait 120s
+    # Kind pulls its node image with docker, on your login as ever, but for a
+    # login that can't work. The address of Docker is in the config too.
+    broken=
+    [ -n "$DRY" ] || broken=$(broken_login)
+    if [ -n "$broken" ]; then
+      printf "quickstart: %s, which your Docker config names, doesn't run on this machine; pulling without your Docker login.\n" "$broken" >&2
+      host=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)}
+      kind="env DOCKER_CONFIG=$DOCKER_CONFIG_OWN ${host:+DOCKER_HOST=$host }$kind"
+    fi
+    run $kind create cluster --name "$CLUSTER" --kubeconfig "$KUBECONFIG_FILE" --wait 120s
   fi
   mark cluster
 
@@ -514,23 +593,24 @@ Task ${task:-<the Task>} is Merged; each step's time is in $TIMINGS.
               for it, and its Crew's merged change. A release follows: the
               Crew prepares v0.1.0, tags it, and the release run puts the
               binaries on the Gitea release.
-  Watch       bash $0 --status
+  Watch       $(again --status)
   kubectl     export KUBECONFIG=$KUBECONFIG_FILE
-  Real agents bash $0 --key: the same, with a Claude token or an Anthropic API key
-  Remove it   bash $0 --down
+  Real agents $(again --key)
+              the same, with a Claude token or an Anthropic API key
+  Remove it   $(again --down)
 EOF
 }
 
 status() {
   local kubectl
-  [ -f "$KUBECONFIG_FILE" ] || die "no factory here: run bash $0 first"
+  [ -f "$KUBECONFIG_FILE" ] || die "no factory here: first run: $(again)"
   kubectl=$(tool kubectl) || exit 1
   kubectl="$kubectl --kubeconfig $KUBECONFIG_FILE"
   $kubectl -n "$PROJECT" get problems,units,crews,tasks
   if ui_answers; then
     echo "The UI is on http://localhost:$UI_PORT"
   else
-    echo "The UI doesn't answer on http://localhost:$UI_PORT; bash $0 starts its port-forward again."
+    echo "The UI doesn't answer on http://localhost:$UI_PORT. To start its port-forward again: $(again)"
   fi
 }
 
@@ -540,8 +620,9 @@ down() {
   stop_forward
   say "Removing the Kind cluster $CLUSTER"
   run "$kind" delete cluster --name "$CLUSTER"
-  [ -n "$DRY" ] || rm -f "$KUBECONFIG_FILE" "$THOPUS_HOME/ui-forward.log"
+  [ -n "$DRY" ] || rm -rf "$KUBECONFIG_FILE" "$THOPUS_HOME/ui-forward.log" "$CACHE"
   echo "Gone. The downloaded tools stay in $BIN; remove $THOPUS_HOME to drop them too."
+  echo "Docker keeps Kind's node image (docker image ls kindest/node), over 1 GB, and the network kind, for your next Kind cluster."
 }
 
 action=up
@@ -556,15 +637,16 @@ for arg in "$@"; do
     --status) action=status ;;
     --dry-run) DRY=1 ;;
     -h | --help)
-      sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'
+      usage
       exit 0
       ;;
-    *) die "unknown argument $arg; see bash $0 --help" ;;
+    *) die "unknown argument $arg; for the options: $(again --help)" ;;
   esac
 done
 # --key without THOPUS_MODEL_KEY asks for it, without echo; the time to
 # type it isn't the factory's.
 if [ "$action" = up ] && [ -n "$ask_key" ] && [ -z "$MODEL_KEY" ]; then
+  [ -n "$SCRIPT" ] || die "--key asks for the model key on a terminal, which a script from a pipe hasn't: set THOPUS_MODEL_KEY, or run the file: $(again --key)"
   [ -t 0 ] || die "--key asks for the model key on a terminal; without one, set THOPUS_MODEL_KEY"
   read -rs -p 'Model key (a Claude token from `claude setup-token`, or an Anthropic API key): ' MODEL_KEY
   echo

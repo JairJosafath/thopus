@@ -12,8 +12,16 @@ name: Quickstart
 # release it checks (verify-release.yml calls it with the release's tag).
 # It runs on the literal ubuntu-latest whatever vars.RUNS_ON says: the number
 # is the hosted runner's, and a device's would be another
-# (hack/check-workflows.sh). The run on a person's Linux, macOS or WSL
-# machine is #365.
+# (hack/check-workflows.sh).
+#
+# It is the Linux run of #365 too. The timed run is from the file. The same
+# script then runs from a pipe, as curl gives it, on the cluster that is there:
+# a second one would take minutes to show the same steps, and only how bash
+# reads the script differs. Then --down from a pipe, after which no cluster, no
+# port-forward and no file outside THOPUS_HOME may be left: the script gets an
+# empty home and an empty temporary folder of its own to show it. Its output
+# and a picture of the UI are in the run's artifact. macOS and WSL stay a
+# person's: no hosted runner has Docker on either.
 on:
   pull_request:
     branches: [main]
@@ -64,16 +72,20 @@ jobs:
       - name: Free disk space
         run: |
           echo "THOPUS_HOME=$RUNNER_TEMP/thopus" >>"$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/home" "$RUNNER_TEMP/tmp"
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
           echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem:/ {print $2}') GiB of memory, $(df -BG --output=avail / | tail -1 | tr -d ' ') free on /" |
-            tee "$RUNNER_TEMP/runner.txt"
+            tee "$RUNNER_TEMP/evidence/runner.txt"
 
       # The one command, as README gives it, with no token: the runner's
       # kind, kubectl and helm out of PATH, so the script downloads its
-      # pinned ones as on a machine that never ran thopus.
+      # pinned ones as on a machine that never ran thopus. Its home and
+      # temporary folder are empty ones, which --down is held to below; the
+      # runner's XDG folders would lead its tools past them.
       - name: hack/quickstart.sh
         run: |
+          set -o pipefail
           path=
           IFS=: read -ra dirs <<<"$PATH"
           for d in "${dirs[@]}"; do
@@ -84,7 +96,10 @@ jobs:
             if p=$(PATH=$path command -v "$t"); then echo "::warning::the runner's $t ($p) stays on PATH, so the script uses it"; fi
           done
           if [ -n "$VERSION_INPUT" ]; then export THOPUS_VERSION=${VERSION_INPUT#v}; fi
-          PATH=$path hack/quickstart.sh
+          echo "QUICKSTART_PATH=$path" >>"$GITHUB_ENV"
+          unset "${!XDG_@}"
+          export HOME=$RUNNER_TEMP/home TMPDIR=$RUNNER_TEMP/tmp
+          PATH=$path hack/quickstart.sh 2>&1 | tee "$RUNNER_TEMP/evidence/file.txt"
 
       - name: Report the time
         if: always()
@@ -94,7 +109,7 @@ jobs:
           {
             echo "## hack/quickstart.sh on GitHub's hosted runner"
             echo
-            echo "thopus $version, the stand-in Agent, no key. $(cat "$RUNNER_TEMP/runner.txt")."
+            echo "thopus $version, the stand-in Agent, no key. $(cat "$RUNNER_TEMP/evidence/runner.txt")."
             echo
             if [ -s "$THOPUS_HOME/timings" ]; then
               echo "| Step ended | Seconds from the command |"
@@ -111,6 +126,52 @@ jobs:
               echo "The script noted no step."
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # The next run writes its own.
+          cp "$THOPUS_HOME/timings" "$RUNNER_TEMP/evidence/timings" || true
+
+      # What a person would look at: the merged change in the UI.
+      - name: A picture of the UI
+        run: |
+          curl -fsS -o /dev/null 'http://localhost:8080/?area=work'
+          timeout 60 google-chrome --headless --no-sandbox --hide-scrollbars --window-size=1400,1000 \
+            --timeout=15000 --screenshot="$RUNNER_TEMP/evidence/ui.png" 'http://localhost:8080/?area=work'
+          [ -s "$RUNNER_TEMP/evidence/ui.png" ]
+
+      # The hints must be commands that work, so none may say "bash --down"
+      # (#365). The script comes from the checkout, as no release has it yet.
+      - name: The script from a pipe
+        run: |
+          set -o pipefail
+          if [ -n "$VERSION_INPUT" ]; then export THOPUS_VERSION=${VERSION_INPUT#v}; fi
+          unset "${!XDG_@}"
+          export HOME=$RUNNER_TEMP/home TMPDIR=$RUNNER_TEMP/tmp PATH=$QUICKSTART_PATH
+          out=$RUNNER_TEMP/evidence/pipe.txt
+          cat hack/quickstart.sh | bash 2>&1 | tee "$out"
+          grep -q '^  Open  *http://localhost:8080/' "$out"
+          grep -q '^  Remove it  .*/quickstart.sh | bash -s -- --down$' "$out"
+          cat hack/quickstart.sh | bash -s -- --status 2>&1 | tee -a "$out"
+
+      - name: --down leaves nothing
+        run: |
+          set -o pipefail
+          out=$RUNNER_TEMP/evidence/down.txt
+          (
+            unset "${!XDG_@}"
+            export HOME=$RUNNER_TEMP/home TMPDIR=$RUNNER_TEMP/tmp PATH=$QUICKSTART_PATH
+            cat hack/quickstart.sh | bash -s -- --down 2>&1 | tee "$out"
+          )
+          left=0
+          # nothing WHAT OUTPUT: OUTPUT is empty, or what it lists is left.
+          nothing() {
+            if [ -z "$2" ]; then echo "ok   no $1 is left" | tee -a "$out"; else printf '::error::%s left after --down\n%s\n' "$1" "$2" | tee -a "$out"; left=1; fi
+          }
+          nothing "cluster" "$(docker ps -aq --filter label=io.x-k8s.kind.cluster)"
+          nothing "port-forward" "$(pgrep -af 'port-forward svc/thopus-ui' || true)"
+          nothing "listener on the UI's port" "$(ss -Hltn 'sport = :8080')"
+          nothing "file outside THOPUS_HOME" "$(find "$RUNNER_TEMP/home" "$RUNNER_TEMP/tmp" -mindepth 1)"
+          nothing "file in THOPUS_HOME but the tools and the timings" \
+            "$(find "$THOPUS_HOME" -mindepth 1 -maxdepth 1 ! -name bin ! -name timings)"
+          exit $left
 
       - name: The factory's state
         if: failure()
@@ -128,12 +189,10 @@ jobs:
             done || true
           kubectl describe nodes | sed -n '/Allocated resources/,/Events/p' || true
 
-      - name: Upload the timings
+      - name: Upload the evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quickstart-timings${{ inputs.version && format('-{0}', inputs.version) || '' }}
-          path: |
-            ${{ runner.temp }}/thopus/timings
-            ${{ runner.temp }}/runner.txt
+          path: ${{ runner.temp }}/evidence
           if-no-files-found: ignore

@@ -30,7 +30,8 @@ for you, [report it](../help/support.md).
 | Idea to release `v0.1.0`: plan, scaffold, build, review, merge, release on Gitea | Run with stand-ins | A new Kind cluster, each minor release |
 | The [quickstart](../getting-started/quickstart.md) without a key | Run with stand-ins | GitHub's Linux runner, weekly and each checked release |
 | The quickstart with `--key` | Not tested | No run |
-| The quickstart on macOS or in WSL | Not tested | No run |
+| The quickstart in WSL | Run with stand-ins, 0.32.0 | One Windows 11 machine, by hand |
+| The quickstart on macOS | Not tested | No run |
 | [Specs](../guides/write-issues.md#3-ask-for-a-spec-when-the-shape-is-open), triage and the verifier | Tested against fakes | A test API server, a fake Git host |
 | [Approval rules](../getting-started/approvals.md) | Tested against fakes | The same |
 | [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues), [schedules](../getting-started/schedules.md), [Benchmarks and Scorers](../guides/benchmarks.md) | Tested against fakes | The same |
