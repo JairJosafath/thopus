@@ -450,7 +450,9 @@ to the project's generic package registry under `release/<tag>` and links it
 from the tag's GitLab release, with the job's token. An operator's or an
 `aws-fargate-ts` service's `build-image` job pushes the image to the
 project's container registry first, and an operator's release names it
-`$CI_REGISTRY_IMAGE@<digest>` (`TestGitLabReleaseNamesTheImageItPushed296`).
+`$CI_REGISTRY_IMAGE@<digest>` (`TestGitLabReleaseNamesTheImageItPushed296`). Since v1.17.0 (#666) a
+`<folder>/v*` tag releases the Unit in that folder on GitLab too, as it does on
+the other hosts since v1.15.0 (`TestGitLabReleaseShipsAUnitInAFolder666`).
 
 Since v1.13.0 a GitHub job reads the project's other repositories, a Go module
 of a sibling private repository among them, with the repository's own Actions
