@@ -533,7 +533,7 @@ Who wins, for the builder. Each question has its own order, and there is no gene
 | How many issues at once? | app, the number a prompt asked for, 3 | `internal/controller/problem_parallel.go:35` |
 | Who writes, reviews or tries this issue? | the first route whose label it has and that names that role, or else the Crew | `internal/model/crew.go:205` |
 | On which machines? | the Agent, field by field, or else the chart | `internal/controller/sandbox_placement.go:64` |
-| What may merge? | **not the first**: the strictest rule of all changed files | `internal/model/approval.go:79` |
+| What may merge? | per file the first rule that matches; then the strictest of all files | `internal/model/approval.go:160` |
 
 ## The recipes
 
