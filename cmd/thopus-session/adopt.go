@@ -179,7 +179,8 @@ var hostNames = map[string]string{"gitea": "Gitea", model.ProviderGitHub: "GitHu
 // originOf is the URL of the origin of the clone at dir, or "" when it has
 // none or is no clone.
 func originOf(dir string) string {
-	out, err := exec.Command("git", "-C", dir, "config", "--get", "remote.origin.url").Output() //nolint:gosec // the person's own clone
+	//nolint:gosec // the person's own clone
+	out, err := exec.Command("git", "-C", dir, "config", "--get", "remote.origin.url").Output()
 	if err != nil {
 		return ""
 	}

@@ -90,12 +90,18 @@ func TestAdoptNamesChecksAsTheHostDoes(t *testing.T) {
 		remote, provider, host string
 		want, says             string
 	}{
-		"the origin":              {remote: "git@github.com:acme/orders.git", provider: "git", want: github, says: "as GitHub does"},
-		"the GitProvider's name":  {provider: "github", want: github, says: "as GitHub does"},
-		"on its way to Gitea":     {remote: "https://github.com/acme/orders", provider: "gitea", want: gitea, says: "as Gitea does"},
-		"--host before the rest":  {remote: "https://github.com/acme/orders", provider: "github", host: "gitea", want: gitea, says: "as Gitea does"},
-		"nothing tells":           {provider: "git", want: gitea, says: cantTell},
-		"a remote nobody can say": {remote: "https://git.example.com/acme/orders", provider: "git", want: gitea, says: cantTell},
+		"the origin": {remote: "git@github.com:acme/orders.git", provider: "git", want: github,
+			says: "as GitHub does"},
+		"the GitProvider's name": {provider: "github", want: github,
+			says: "as GitHub does"},
+		"on its way to Gitea": {remote: "https://github.com/acme/orders", provider: "gitea", want: gitea,
+			says: "as Gitea does"},
+		"--host before the rest": {remote: "https://github.com/acme/orders", provider: "github", host: "gitea", want: gitea,
+			says: "as Gitea does"},
+		"nothing tells": {provider: "git", want: gitea,
+			says: cantTell},
+		"a remote nobody can say": {remote: "https://git.example.com/acme/orders", provider: "git", want: gitea,
+			says: cantTell},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -106,7 +112,8 @@ func TestAdoptNamesChecksAsTheHostDoes(t *testing.T) {
 				gitArgs = append(gitArgs, []string{"remote", "add", "origin", tt.remote})
 			}
 			for _, a := range gitArgs {
-				if out, err := exec.Command("git", append([]string{"-C", dir}, a...)...).CombinedOutput(); err != nil { //nolint:gosec // the test's own clone
+				cmd := exec.Command("git", append([]string{"-C", dir}, a...)...) //nolint:gosec // the test's own clone
+				if out, err := cmd.CombinedOutput(); err != nil {
 					t.Fatalf("git %v: %v: %s", a, err, out)
 				}
 			}
@@ -165,7 +172,8 @@ func TestAdoptRefusesWhatTheClusterWould(t *testing.T) {
 		"no GitProvider": {[]string{"--dir", dir, "--project", "shop"}, "--git-provider is required"},
 		"a name in caps": {[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--name", "Orders_API"},
 			`--name "Orders_API" is no name the cluster takes`},
-		"a host adopt doesn't know": {[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--host", "gitlab"},
+		"a host adopt doesn't know": {
+			[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--host", "gitlab"},
 			`--host "gitlab" is none adopt knows: gitea or github`},
 		"an empty folder": {[]string{"--dir", t.TempDir(), "--project", "shop", "--git-provider", "git", "--name", "x"},
 			"has no files"},
