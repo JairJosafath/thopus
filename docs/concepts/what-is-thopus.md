@@ -8,12 +8,12 @@ changes, on your own cluster.
 
 Unless you say otherwise, thopus merges an agent's change only after another agent
 approved it. What breaks comes back as a *proposed* issue. Agents start on it once you
-accept it, or your triager does: an agent that sorts new issues.
+accept it, or your triager does: an agent that sorts issues.
 
 ## A real change
 
 *Total an order* asked for a command that prints what an order costs. One agent wrote
-232 lines, and another checked them against the issue's five points. About four minutes
+232 lines, and another checked them against its five points. About four minutes
 after the issue was ready, thopus merged them.
 
 ![The merged pull request on Gitea](../images/real-pull-request.webp "A real run, thopus 0.3.0, and the only one with real models that is published. c4admin is the account that thopus merges with.")
