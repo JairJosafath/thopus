@@ -29,10 +29,11 @@ kubectl get pods -n webshop -l factory.thopus.io/agent-sandbox=true -o wide
 An app, a part and a crew are Kubernetes objects: `Problem`, `Unit` and `Crew`. So the
 same rules hold, whoever writes them.
 
-![Four ways to write the same objects. You use kubectl, the UI or a chat bot, and thopus writes what the planner planned. All of it goes through the Kubernetes API, which holds each to the same rules. thopus acts on the objects that pass.](../drawings/one-door.svg)
+![Four ways to write the same objects. You use kubectl, the UI or a chat bot, and thopus writes what the planner planned. All of it goes through the Kubernetes API, which holds every write to the same rules. thopus acts on the objects that pass.](../drawings/one-door.svg)
 
 This is why you can keep your settings in Git, limit who may change them with
-Kubernetes roles, and read with `kubectl` why something waits.
+Kubernetes roles, and read with `kubectl` why something waits. The UI acts in its own
+name until you [set up sign-in](../operate/access.md).
 
 ## When a node goes away
 
@@ -53,7 +54,8 @@ starts again. If the node held the built-in Gitea, thopus stops, and your reposi
 can be lost with it: [prepare for that](../operate/node-loss.md).
 
 A node drained while an agent works is [run with stand-ins](../reference/status.md) for
-each minor release. A node that fails without warning isn't tested.
+each minor release. That test keeps its storage on one node. Going on from another one,
+or after a sudden failure, isn't tested.
 
 ## What leaves the cluster
 

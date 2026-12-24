@@ -7,16 +7,16 @@ fewest parts that can work, and you ask for more when you need it.
 
 In YAML the app is a `Problem`, and each part becomes a `Unit`. This is a whole app:
 
-```yaml {filename="first-run.yaml"}
+```yaml {filename="webshop.yaml"}
 apiVersion: factory.thopus.io/v1beta1
 kind: Problem
 metadata:
-  name: first-run
+  name: webshop
   namespace: webshop
 spec:
   idea: >-
-    A small command-line tool that prints a greeting for the name it is
-    given, with a test; one Unit and one issue are enough.
+    An online shop for home goods. Customers browse the products,
+    order, and pay by card.
 ```
 
 ## How many parts
@@ -48,14 +48,18 @@ One round makes or changes at most 20 parts and files at most 10 issues.
 ## Grow the app
 
 [Ask for a change](../getting-started/steer.md) in a sentence, and the planner plans
-another round. It files issues, or adds a part. Your idea never changes; each request is
-added below it. The planner can also split a part, merge two or move one. The app's `autopilot` says
-whether that waits for you:
+another round. It files issues, and adds a part or a [note](how-thopus-understands.md) if
+it needs one. The shop could also start as one page:
+
+![The webshop grows request by request. It starts as one part, storefront, from the idea of a page with the products. The request to order and pay adds the parts orders-api and payments-worker. The request to reorder at today's prices adds no part, only the note todays-prices.](../drawings/request-by-request.svg "A made-up example.")
+
+Your idea never changes; each request is added below it. The planner can also split a
+part, merge two or move one. The app's `autopilot` says whether that waits for you:
 
 | `autopilot` | A split, merge or move |
 | --- | --- |
 | `Ask`, the default | Waits for your yes |
-| `On` | Goes ahead |
+| `On` | Goes ahead. It also retries and closes failed issues by itself: [Autopilot](../guides/autopilot.md) |
 | `Off` | Goes ahead only in a round that your own request started |
 
 ## Choose one repository or many
@@ -66,7 +70,9 @@ whether that waits for you:
 
 With `monorepo`, parts share a repository if they have the same Git host, coding rules
 and way to deploy. The storefront is TypeScript with other rules, so it gets a second
-one. A part that exists stays where it is. [Change
+one. On v0.33.0 to v0.33.2, TypeScript, Python and AWS parts [need
+`multirepo`](../getting-started/problems.md#on-v0332-or-older), set before the first plan.
+A part that exists stays where it is. [Change
 `layout`](configure-it.md#use-fewer-repositories).
 
 ## Describe the parts yourself

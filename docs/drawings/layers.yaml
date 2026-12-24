@@ -1,45 +1,24 @@
 alt: >-
-  The layers of orders-api's folder in the repository webshop. The app, its machine size, its
-  deployment, its database and its Domain are written once. The Standard, the rules for the
-  code, follows the version you choose. thopus brings it by pull request and merges that when the
-  checks are green.
+  The layers of orders-api's folder in the repository webshop. The Standard, the rules for the
+  code, follows the version you choose: thopus brings it by pull request and merges that when the
+  checks are green. The other layers are written once: the Domain, the database, the
+  deployment, the machine size and the app itself.
 draw:
   - row:
-      - group: webshop/orders-api
-        id: repo
-        icon: gitea
-        role: git
-        grow: 2
-        layers:
-          - {box: Domain, role: plain, icon: book-open, text: What to know about webshops.}
-          - {box: Connector, role: plain, logos: [postgresql: PostgreSQL]}
-          - {box: Deployment, role: plain, logos: [kubernetes: Kubernetes]}
-          - {box: Compute, role: plain, icon: server, text: Processor and memory.}
-          - {box: Standard, id: std, role: operator, icon: scale, text: "Checks, coding rules, CI."}
-          - {box: Framework, role: plain, logos: [python: Python, fastapi: FastAPI]}
-      - column:
-          - {box: Standard v1.17.0, id: new, role: you, icon: person, text: You choose the version.}
-          - {box: Pull request, id: pr, role: operator, icon: pr, text: thopus merges it when the checks are green.}
-        gap: 40
-    gap: 80
+      - {box: Standard v0.2.0, id: new, role: you, icon: person, text: You choose the version.}
+      - {box: Pull request, id: pr, role: operator, icon: pr, text: thopus merges it when the checks are green.}
+    gap: 60
+  - group: orders-api/
+    id: repo
+    icon: gitea
+    role: git
+    layers:
+      - {box: Standard, id: std, role: operator, icon: scale, text: "Checks, coding rules, CI."}
+      - {box: Domain, role: plain, icon: book-open, text: What to know about webshops.}
+      - {box: Connector, role: plain, logos: [postgresql: PostgreSQL]}
+      - {box: Deployment, role: plain, logos: [kubernetes: Kubernetes]}
+      - {box: Compute, role: plain, icon: server, text: Processor and memory.}
+      - {box: Framework, role: plain, logos: [python: Python, fastapi: FastAPI]}
 links:
   - new -> pr
   - pr -> std
-phone:
-  draw:
-    - {box: Standard v1.17.0, id: new, role: you, icon: person, text: You choose the version.}
-    - {box: Pull request, id: pr, role: operator, icon: pr, text: thopus merges it when the checks are green.}
-    - group: orders-api/
-      id: repo
-      icon: gitea
-      role: git
-      layers:
-        - {box: Standard, id: std, role: operator, icon: scale, text: "Checks, coding rules, CI."}
-        - {box: Domain, role: plain, icon: book-open, text: What to know about webshops.}
-        - {box: Connector, role: plain, logos: [postgresql: PostgreSQL]}
-        - {box: Deployment, role: plain, logos: [kubernetes: Kubernetes]}
-        - {box: Compute, role: plain, icon: server, text: Processor and memory.}
-        - {box: Framework, role: plain, logos: [python: Python, fastapi: FastAPI]}
-  links:
-    - new -> pr
-    - pr -> std

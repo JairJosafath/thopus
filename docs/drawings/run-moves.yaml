@@ -16,7 +16,7 @@ draw:
         role: git
         column:
           - {box: Implementer, id: b, role: agent, icon: claude-code, text: Goes on from there.}
-    gap: 70
+    gap: 90
 links:
   - "a -> cp: saves"
-  - cp -> b
+  - "cp -> b: resumes"

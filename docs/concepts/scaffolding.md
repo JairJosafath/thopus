@@ -3,7 +3,7 @@
 Every part gets its code in a Git repository, or in a folder of one. thopus writes the
 first version from templates, in layers. After that the code is yours.
 
-![The layers of orders-api's folder in the repository webshop. The app, its machine size, its deployment, its database and its Domain are written once. The Standard, the rules for the code, follows the version you choose. thopus brings it by pull request and merges that when the checks are green.](../drawings/layers.svg "Grey layers are written once.")
+![The layers of orders-api's folder in the repository webshop. The Standard, the rules for the code, follows the version you choose: thopus brings it by pull request and merges that when the checks are green. The other layers are written once: the Domain, the database, the deployment, the machine size and the app itself.](../drawings/layers.svg "Layers with a grey edge are written once.")
 
 ## What a new repository contains
 
@@ -28,7 +28,7 @@ spec:
 | Connector | `deploy/k8s/connector-postgres.yaml` |
 | Domain, which the app names | `docs/agents/domain/webshop/` |
 
-Two layers never write the same file: the part then fails with `LayerConflict`. Each
+If two layers would write the same file, the part fails with `LayerConflict`. Each
 template has a fixed version, never a branch.
 
 ## What is written once
@@ -48,17 +48,18 @@ effect](configure-it.md#when-a-change-takes-effect) lists what else is set once.
 
 ## Standards keep following
 
-A Standard is your coding rules: the checks, the CI and the guides for agents. Raise its
-version in one place, and every part that uses it gets a pull request:
+A Standard is your coding rules: the checks, the CI and the guides for agents. Raise the
+version of [one you wrote](../template-authoring.md), here `shell-standard`, and every
+part that uses it gets a pull request:
 
 ```yaml {filename="standard.yaml"}
 spec:
   template:
-    ref: v1.17.0
+    ref: v0.2.0
 ```
 
 ```sh
-kubectl patch standard python-standard -n webshop --type merge --patch-file standard.yaml
+kubectl patch standard shell-standard -n webshop --type merge --patch-file standard.yaml
 ```
 
 | What happens | Then |
@@ -68,11 +69,12 @@ kubectl patch standard python-standard -n webshop --type merge --patch-file stan
 | You edited other lines of a file | Both changes are kept |
 | You edited the same lines | Your file stays, and the part says `FilesBehind` until you choose |
 
-To refuse an update, close its pull request. **What overrules it:** an upgrade of thopus sets
-its own Standards to the versions it brings.
+To refuse an update, close its pull request. thopus's own Standards move when you upgrade
+thopus.
 
-An agent may also change these files in one repository. That edit goes in a pull request
-of its own, and merges once the reviewer approves it.
+An agent may also change the checks or the CI in one repository, in a pull request of its
+own that merges once the reviewer approves it and the checks pass. The agents' own rules,
+such as `AGENTS.md`, change only by you or an update of the Standard.
 
 On AWS, a second set of files follows: [the operations settings](../guides/aws.md).
 

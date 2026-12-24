@@ -1,7 +1,7 @@
 alt: >-
   Four ways to write the same objects. You use kubectl, the UI or a chat bot, and thopus writes what the
-  planner planned. All of it goes through the Kubernetes API, which holds each to the
-  same rules. thopus acts on the objects that pass.
+  planner planned. All of it goes through the Kubernetes API, which holds every write
+  to the same rules. thopus acts on the objects that pass.
 draw:
   - group: Whoever writes
     id: who
@@ -11,7 +11,7 @@ draw:
       - {box: UI, role: you, icon: web}
       - {box: Chat bot, role: you, icon: chat}
       - {box: Planner's plan, id: plan, role: agent, icon: claude, grow: 1.3}
-  - {box: Kubernetes API, id: api, role: api, icon: kubernetes, text: Holds each to the same rules.}
+  - {box: Kubernetes API, id: api, role: api, icon: kubernetes, text: Holds every write to the same rules.}
   - group: Objects
     id: objects
     role: operator
@@ -31,9 +31,10 @@ phone:
       role: plain
       column:
         - row: [{box: kubectl, role: you, icon: terminal}, {box: UI, role: you, icon: web}]
-        - row: [{box: Chat bot, role: you, icon: chat}, {box: Planner, role: agent, icon: claude}]
+        - {box: Chat bot, role: you, icon: chat}
+        - {box: Planner's plan, id: plan, role: agent, icon: claude}
       gap: 12
-    - {box: Kubernetes API, id: api, role: api, icon: kubernetes, text: Holds each to the same rules.}
+    - {box: Kubernetes API, id: api, role: api, icon: kubernetes, text: Holds every write to the same rules.}
     - group: Objects
       id: objects
       role: operator

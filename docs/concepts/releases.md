@@ -3,22 +3,26 @@
 A merged change goes live with the next release of its part. thopus tags the release and
 ships it to staging. Production waits for your approval.
 
-![From merged issues to production. Three merged issues go into release v0.2.0, and an open one waits for the next release. The release ships to staging. Then it waits for you, and after your approval it ships to production.](../drawings/to-production.svg "The issues are made up.")
+![From merged issues to production. Three merged issues go into release v0.2.0. The release ships to staging. Then it waits for you, and after your approval it ships to production.](../drawings/to-production.svg "The issues are made up.")
 
-Deploys are [tested against fakes](../reference/status.md), not yet against a real
-cluster or AWS account.
+Deploys are [tested against fakes](../reference/status.md), not yet a real cluster or
+AWS account.
 
 ## A release is a milestone
 
-A milestone on the Git host, such as `v0.2.0`, groups the issues of a release. thopus
-tags the merged code with that version, and CI builds the files or the image. A tag
-never moves: to repair a release, make the next one.
+A release is a milestone on the Git host with a version as its title, such as `v0.2.0`,
+and a due date. In a repository that parts share, the title starts with the part's
+folder: `orders-api/v0.2.0`. thopus makes the milestones of a planned app. For a crew
+you wrote, you make them.
 
 | `every` | A release goes out | Open issues |
 | --- | --- | --- |
 | `Day`, the default for a planned app | At 18:00 UTC | Move to the next release |
 | `Week` | Friday at 18:00 UTC | Move to the next release |
 | `Release`, the default for a crew you wrote with `tagReleases: true` | When all its issues are done | Hold it back |
+
+thopus tags the merged code, and CI builds the files or the image. A tag never moves: to
+repair a release, make the next one.
 
 A planned part has releases only if the plan says so: [turn them
 on](../getting-started/releases.md#turn-releases-on). To release each week instead:
@@ -33,32 +37,26 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file cadence.yaml
 ```
 
-**What overrules it:** the label `release/now` on an issue. Its release goes out as soon as
-that issue is merged.
+**What overrules it:** with `Day` or `Week`, the label `release/now` on an issue. Its
+release goes out as soon as that issue is merged.
 
 ## Where it goes
 
-A `DeployTarget` is a place to ship to: a cluster with Argo CD, an AWS account, a GitHub
-repository or a GitLab project. Production, here a cluster with its own Argo CD:
+A `DeployTarget` is a place to ship to. [Deploy an app](../getting-started/deploys.md)
+makes `staging`.
 
-```yaml {filename="prod.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata:
-  name: prod
-  namespace: webshop
-spec:
-  tier: production
-  argoCD:
-    destination:
-      namespace: webshop-apps
-  credentialsSecretRef:
-    name: prod-cluster   # holds the cluster's kubeconfig
-```
+| Place | Which parts |
+| --- | --- |
+| A cluster with Argo CD | Those with the Deployment `k8s-manifests` |
+| An AWS account | Those on an AWS Framework |
+| GitHub or GitLab | Every part |
+
+For Argo CD on the built-in Gitea, first [register a runner that builds
+images](../operate/gitea.md#build-container-images).
 
 ### Approve production
 
-A part lists its targets. One with `tier: production` waits for a person, for every
+A part lists its targets. One with `tier: production` waits for a person at every
 version:
 
 ```yaml {filename="orders-api.yaml",hl_lines=[6]}
@@ -77,7 +75,7 @@ set `approved`, the part says:
 v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its spec.deploy entry
 ```
 
-The UI asks the same question:
+With [its actions](../guides/ui.md#turn-on-more-actions) on, the UI asks the same question:
 
 ![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "Under Decisions. Demo data.")
 
@@ -86,8 +84,8 @@ use the same Application.
 
 ## When it breaks
 
-thopus files a bug in the part's repository. It is a proposed issue, so agents start on
-it once you or a triager accept it. thopus doesn't roll back by itself: [pin the earlier
+thopus files a bug in the part's repository. Agents start on it once you or a triager accept
+it. thopus doesn't roll back by itself: [pin the earlier
 version](../getting-started/deploys.md#go-back-to-an-earlier-version), and approve that too.
 
 ## What others get
