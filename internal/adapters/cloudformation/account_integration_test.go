@@ -40,7 +40,7 @@ import (
 )
 
 // The Deployer against a real development account (#361), as
-// docs/guides/aws.md takes a person there. hack/manual/aws.sh makes what the
+// docs/guides/aws.md takes a person there. The AWS sitting makes what the
 // account needs, runs these one at a time and removes it all; without
 // THOPUS_AWS_ACCOUNT each skips. TestAccountHarness361 runs them on the fake
 // AWS. Agents never hold an AWS credential.
@@ -70,7 +70,7 @@ func newAccountEnv(t *testing.T) accountEnv {
 	t.Helper()
 	account := os.Getenv("THOPUS_AWS_ACCOUNT")
 	if account == "" {
-		t.Skip("THOPUS_AWS_ACCOUNT not set: hack/manual.sh run aws runs this against a development account")
+		t.Skip("THOPUS_AWS_ACCOUNT not set: the AWS sitting runs this against a development account")
 	}
 	tier := cmp.Or(os.Getenv("THOPUS_AWS_TIER"), "development")
 	e := accountEnv{d: New(accountClients), target: ports.Target{Name: "webshop/aws-" + tier, Member: "cloudFormation",

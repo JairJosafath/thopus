@@ -45,7 +45,7 @@ import (
 // them (hack/render), pushed, protected, merged and released through the
 // adapter: what GitLab CI and GitLab's own rules do with them is what no
 // fake can say. make test-gitlab runs them with the contract suites, and
-// hack/manual/gitlab.sh one at a time. gitlab_group_integration_test.go
+// the GitLab sitting (#361) one at a time. gitlab_group_integration_test.go
 // lists the environment.
 
 // pipelineTime is how long a pipeline may take: a free runner, the
@@ -91,7 +91,7 @@ func render(t *testing.T, out string, args ...string) {
 // goUnit is the arguments of a Go command line Unit.
 func goUnit(name string, more ...string) []string {
 	return slices.Concat([]string{"-type", "cli", "-unit", name}, more,
-		[]string{"Framework=go-cli", "Standard=go-standard", "Deployment=gitea-release"})
+		[]string{"Framework=go-cli", "Standard=go-standard", "Deployment=" + model.DeploymentHostRelease})
 }
 
 // scaffolded is the project name holding what the renders make, with main

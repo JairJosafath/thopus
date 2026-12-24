@@ -27,7 +27,7 @@ import (
 	"time"
 )
 
-// TestAccountHarness361 runs what hack/manual/aws.sh runs against a
+// TestAccountHarness361 runs what the AWS sitting runs against a
 // development account (#361) on the fake AWS: the refusals before the
 // bootstrap, the ship, and the app's address, which a server here plays.
 //

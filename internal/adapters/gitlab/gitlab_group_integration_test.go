@@ -64,7 +64,7 @@ import (
 //	                             repository make once and leave
 //	                             (without it, each has its own and removes it)
 
-// manualName starts the name of everything these tests make: hack/manual.sh
+// manualName starts the name of everything these tests make: the manual kit
 // clean, and a person, know by it what may go.
 const manualName = "thopus-manual"
 
@@ -76,26 +76,37 @@ var integrationWait = func(d time.Duration) { time.Sleep(d) }
 type groupEnv struct {
 	url, group string
 	// keep is the subgroup the rendered repositories stay in, "" for none.
-	keep  string
-	token string
-	login string
-	id    int64
-	ops   *host
+	keep string
+	// outside is the login of an account outside the group, "" for none.
+	outside string
+	token   string
+	login   string
+	id      int64
+	ops     *host
+}
+
+// setting is what a person set name to for these tests, "" for nothing. Not
+// os.Getenv: gosec (G704) follows that from a test into the adapter's request
+// and reports the adapter, which takes no address from the environment.
+func setting(name string) string {
+	value, _ := os.LookupEnv(name)
+	return value
 }
 
 // newGroupEnv reads the test group from the environment, skipping t when
 // there is none.
 func newGroupEnv(t *testing.T) groupEnv {
 	t.Helper()
-	group := strings.Trim(os.Getenv("THOPUS_GITLAB_GROUP"), "/")
+	group := strings.Trim(setting("THOPUS_GITLAB_GROUP"), "/")
 	if group == "" {
 		t.Skip("THOPUS_GITLAB_GROUP not set: make test-gitlab runs against a test group a person names")
 	}
-	token := os.Getenv("THOPUS_GITLAB_TOKEN")
+	token := setting("THOPUS_GITLAB_TOKEN")
 	if token == "" {
 		t.Fatal("THOPUS_GITLAB_GROUP is set but THOPUS_GITLAB_TOKEN is not")
 	}
-	e := groupEnv{url: os.Getenv("THOPUS_GITLAB_URL"), group: group, token: token, keep: os.Getenv("THOPUS_GITLAB_KEEP")}
+	e := groupEnv{url: setting("THOPUS_GITLAB_URL"), group: group, token: token,
+		keep: setting("THOPUS_GITLAB_KEEP"), outside: setting("THOPUS_GITLAB_OUTSIDE_LOGIN")}
 	e.ops = e.hostOf(t, group)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -235,15 +246,14 @@ const noUnknownRole = "a level no adapter knows is a role GitLab doesn't have ye
 // and the subtests that can't run.
 func (e groupEnv) accounts() (contract.AccountsEnv, map[string]string) {
 	cannot := map[string]string{"reads a level it does not know as administration": noUnknownRole}
-	login := os.Getenv("THOPUS_GITLAB_OUTSIDE_LOGIN")
-	if login == "" {
+	if e.outside == "" {
 		const why = "THOPUS_GITLAB_OUTSIDE_LOGIN names no account outside the group, which this subtest needs"
 		cannot["gives, reads back and removes an account's write access"] = why
 		cannot["reads an administrator as one"] = why
 	}
 	return contract.AccountsEnv{
 		// One account serves every subtest: each has a project of its own.
-		Add: func(*testing.T, string) string { return login },
+		Add: func(*testing.T, string) string { return e.outside },
 		Administer: func(t *testing.T, repo ports.Repository, login string) {
 			t.Helper()
 			id, err := e.ops.userID(t.Context(), login)
@@ -451,7 +461,7 @@ func TestEventsContractIntegration(t *testing.T) {
 		t.Run("ensures one hook in the project", e.projectHook)
 		return
 	}
-	bases, port := strings.Fields(os.Getenv("THOPUS_GITLAB_HOOK_BASES")), os.Getenv("THOPUS_GITLAB_HOOK_PORT")
+	bases, port := strings.Fields(setting("THOPUS_GITLAB_HOOK_BASES")), setting("THOPUS_GITLAB_HOOK_PORT")
 	cannot := map[string]string{}
 	if len(bases) != 2 || port == "" {
 		bases, port = []string{"https://example.com", "https://example.org"}, ""

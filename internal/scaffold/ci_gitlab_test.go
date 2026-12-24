@@ -269,6 +269,7 @@ func TestGitLabImageBuildsOverTLS369(t *testing.T) {
 	write(t, bin, "docker", `#!/bin/sh
 echo "$*" >> "`+calls+`"
 case "$1 $2" in
+  "login "*) cat > /dev/null ;;
   "buildx create")
     for last; do :; done
     grep -qx "context create $last" "`+calls+`" ||
