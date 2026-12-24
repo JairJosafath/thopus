@@ -255,6 +255,9 @@ func (b *builder) prepare() error {
 		b.versions = append(b.versions, v)
 	}
 	b.keepAddresses()
+	if err := b.keepPublished(); err != nil {
+		return err
+	}
 	b.menu = slices.DeleteFunc(slices.Clone(b.versions), func(v *version) bool {
 		return v.Newest && v.Folder != versions.Latest && b.latest() != nil
 	})
@@ -282,6 +285,40 @@ func (b *builder) keepAddresses() {
 				"/%s, an old address that %s leads on from, leads nowhere: keep its pointer or its was", m.URL, latest.Tag)})
 		}
 	}
+}
+
+// published is where the addresses are that a release without a navigation of
+// its own had on the site, a file per tag.
+const published = "addresses"
+
+// keepPublished reports the addresses in published that lead nowhere now. Such a
+// release has main's navigation, so a change of that moves its pages as well,
+// and keepAddresses sees the same in both. It fails the build of next, which is
+// where the change is.
+func (b *builder) keepPublished() error {
+	checked := map[string]bool{}
+	for _, v := range b.versions {
+		if v.Tag == "" || checked[v.Tag] {
+			continue
+		}
+		checked[v.Tag] = true
+		name := published + "/" + v.Tag + ".txt"
+		list, err := os.ReadFile(filepath.Join(b.Dir, name)) //nolint:gosec // a file of this module, by a tag of the clone
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		for address := range strings.FieldsSeq(string(list)) {
+			if !v.pages.Has(address) {
+				in := b.versions[0].pages
+				in.Problems = append(in.Problems, content.Problem{Where: "docs/site/" + name, What: fmt.Sprintf(
+					"/%s leads nowhere in %s: name it under was, at the page, group or section that has its text now", address, v.Tag)})
+			}
+		}
+	}
+	return nil
 }
 
 // latest is the newest release's version, or nil without one.
@@ -650,10 +687,13 @@ func (b *builder) writeRedirects(v *version) error {
 		if m.Anchor != "" {
 			anchor = "#" + m.Anchor
 		}
-		dir, to := filepath.Join(b.Out, v.Folder, m.URL), b.url(v, m.To)
-		text := fmt.Sprintf("# %s\n\nThis page has moved: [%s](%s%sindex.md%s)\n", m.Title, content.Escape(m.To.Title), b.origin, to, anchor)
+		dir, to, title := filepath.Join(b.Out, v.Folder, m.URL), b.url(v, m.To), b.landing.Title
+		if m.To != nil {
+			title = m.To.Title
+		}
+		text := fmt.Sprintf("# %s\n\nThis page has moved: [%s](%s%sindex.md%s)\n", m.Title, content.Escape(title), b.origin, to, anchor)
 		if err := errors.Join(
-			write(filepath.Join(dir, "index.html"), b.redirect(m.To.Title, to+anchor)),
+			write(filepath.Join(dir, "index.html"), b.redirect(title, to+anchor)),
 			write(filepath.Join(dir, "index.md"), []byte(text)),
 		); err != nil {
 			return err

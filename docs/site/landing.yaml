@@ -30,7 +30,8 @@ proof:
 
 # RELEASE becomes the address of the version's own files.
 command: |
-  curl -fsSLO RELEASE/quickstart.sh
+  curl -fsSLO \
+  RELEASE/quickstart.sh
   bash quickstart.sh
 command_note: >-
   A script plays the agents, so you need no account and no model key. It takes Docker on

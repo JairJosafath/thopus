@@ -227,13 +227,16 @@
 @media (min-width: 64rem) {
   .landing-hero { margin-top: 2rem !important; }
 }
-/* Where the drawing fits beside the words, and four cards in a row. */
 @media (min-width: 80rem) {
-  .landing-hero { display: grid; grid-template: auto 1fr / 2fr 3fr; column-gap: 3rem; }
+  .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+}
+/* Where the drawing fits beside the words, and the command's address on one line. */
+@media (min-width: 88rem) {
+  .landing-hero { display: grid; grid-template: auto 1fr / 12fr 13fr; column-gap: 2.5rem; }
+  .landing-try pre { font-size: .75rem; }
   .landing-hero > * { min-width: 0; }
   .landing-hero > .picture { grid-area: 1 / 2 / 3 / 3; margin: 0; }
   .landing-hero h1 { font-size: 2.6rem; }
-  .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 }
 
 /* In line with the first page's text. */

@@ -869,6 +869,55 @@ func TestAddressesStay(t *testing.T) {
 	wantAll(t, "the log", log, "/guides/some/, an old address that v0.34.0 leads on from, leads nowhere")
 }
 
+// A release without a navigation of its own has main's. The addresses it had on
+// the site lead on there too when main's sections change, also those of a
+// section that has none of its guides (#707).
+func TestAddressesStayInARelease(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	const guides = nav.Dir + "/20-guides.yaml"
+	first, reference, main := file(t, r.dir, nav.Dir+"/10-first.yaml"), file(t, r.dir, nav.Dir+"/30-reference.yaml"), file(t, r.dir, guides)
+	if err := os.RemoveAll(filepath.Join(r.dir, nav.Dir)); err != nil {
+		t.Fatal(err)
+	}
+	r.release("v0.33.0")
+	r.write(nav.Dir+"/10-first.yaml", first)
+	r.write(nav.Dir+"/30-reference.yaml", reference)
+
+	r.site = strict(t)
+	addresses := filepath.Join(r.site, published)
+	if err := os.Remove(addresses); err != nil { // the link to this module's
+		t.Fatal(err)
+	}
+	if err := write(filepath.Join(addresses, "v0.33.0.txt"), []byte("guides/\nguides/some/\nguides/guide/\nguides/linked/\n")); err != nil {
+		t.Fatal(err)
+	}
+	r.write(guides, main)
+	if _, log, err := r.build(); err != nil {
+		t.Fatalf("before the change: %v\n%s", err, log)
+	}
+
+	const moved = "pages: [{source: docs/guide.md, url: guides/guide}, {source: docs/linked.md, url: guides/linked}]\n"
+	r.write(guides, "title: Use it\n"+moved)
+	_, log, err := r.build()
+	if !errors.Is(err, ErrProblems) {
+		t.Errorf("the build gives %v", err)
+	}
+	wantAll(t, "the log", log, "docs/site/addresses/v0.33.0.txt: /guides/ leads nowhere in v0.33.0", "/guides/some/ leads nowhere in v0.33.0")
+
+	r.write("docs/newer.md", "# Newer\n\nText.\n")
+	r.write(nav.Dir+"/25-new.yaml", "title: New\nwas: [guides]\npages:\n  - group: Newest\n    was: [guides/some]\n    pages: [{source: docs/newer.md}]\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	for _, address := range []string{"guides", "guides/some", "new", "new/newest"} {
+		wantAll(t, address, file(t, out, "latest/"+address+"/index.html"), "url=/thopus/latest/\"")
+	}
+	wantAll(t, "the Markdown", file(t, out, "latest/guides/index.md"), "("+baseURL+"latest/index.md)")
+	wantAll(t, "next", file(t, out, "next/guides/index.html"), "url=/thopus/next/new/\"")
+}
+
 // What a guide's Markdown becomes: a badge beside its heading, whose anchor it
 // leaves alone, and lit lines.
 func TestBadgeAndLitLines(t *testing.T) {
