@@ -40,7 +40,7 @@ suggestions about input safety, skip the rest."
 
 A task that used up its rounds, gave up or found the issue unclear leaves a failed
 issue. Say what to do: "Try it again, the checker is merged now." An issue with
-three failed tasks is closed and filed anew.
+three failed tasks isn't tried again as it is.
 
 ## Decide what happens to failed issues
 

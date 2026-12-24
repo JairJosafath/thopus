@@ -23,7 +23,7 @@ draw:
               - {box: Review, id: review, role: agent, icon: review, text: A stand-in.}
               - {box: Merge, id: merge, role: operator, icon: merge, text: By thopus.}
             across: 3
-  - {text: "$0, and no model key.", id: cost}
+  - {text: "Costs nothing. No model key.", id: cost}
 phone:
   draw:
     - group: Docker on your machine
@@ -43,7 +43,7 @@ phone:
             - {box: Review, id: review, role: agent, icon: review, text: A stand-in.}
             - {box: Merge, id: merge, role: operator, icon: merge, text: By thopus.}
           gap: 30
-    - {text: "$0, and no model key.", id: cost}
+    - {text: "Costs nothing. No model key.", id: cost}
   links:
     - idea -> plan
     - plan -> code

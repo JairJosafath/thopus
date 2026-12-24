@@ -64,11 +64,12 @@ thopus protects `main` once it finds your checks. This output is an example:
 main requires the checks matching test*, which its head reports (test)
 ```
 
-Until then, no agent starts.
+Until then, no agent starts. The rule lets only thopus or an administrator merge, so
+tell the people who push to `main`.
 
 ## 4. Start with one issue
 
-The crew holds every change for you (`require: Person`). Its first pull request is
+Every feature waits for you (`require: Person`). Its first pull request is
 an `AGENTS.md`, which every later agent reads. Correct it, then approve it. Label
 your issues `status/ready` with [a checklist](guides/write-issues.md).
 
@@ -76,7 +77,7 @@ your issues `status/ready` with [a checklist](guides/write-issues.md).
 
 | When | `approval` rules | What waits for you |
 | --- | --- | --- |
-| Week 1 | `require: Person` | Every change |
+| Week 1 | `require: Person` | Every feature |
 | Week 3 | Agents' guides `Person`, then `docs/` and `*.md` `None`, then `Person` | All but documentation |
 | Week 4 | Guides, dependencies, `risk/high`, over 400 lines `Person` | Risky changes |
 

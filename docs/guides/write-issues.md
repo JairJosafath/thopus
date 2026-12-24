@@ -83,3 +83,5 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file triager.yaml
 | `status/needs-human`, no Task | The checklist is missing; the comment shows an example. Add it, label `status/ready` |
 | `status/needs-human` after a Task | Read the comment, change what was wrong, label `status/ready`. After three failed Tasks, split it |
 | Merged, but wrong | File the rest as a new issue |
+
+Next: [your coding rules](better-results.md), when a good issue still fails.
