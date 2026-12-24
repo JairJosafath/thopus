@@ -276,6 +276,9 @@ func TestIssueOpen(t *testing.T) {
 	}
 	open, unlabelled, done, canceled, moved := w.request("Open"), w.request("Unlabelled"), w.request("Done"),
 		w.request("Canceled"), w.request("Moved")
+	// #227: Linear returns a deleted item to who asks for it by its key.
+	deleted := w.request("Deleted")
+	w.Trash(testTeam, deleted)
 	w.Unlabel(testTeam, unlabelled, testLabel)
 	w.MoveTo(testTeam, done, "Done")
 	if err := w.tracker.CloseIssue(ctx, canceled, ports.CloseNotPlanned); err != nil {
@@ -283,7 +286,7 @@ func TestIssueOpen(t *testing.T) {
 	}
 	w.Move(testTeam, moved, "OPS")
 	for n, want := range map[int]bool{open: true, unlabelled: false, done: false, canceled: false, moved: false,
-		0: false, 5000: false} {
+		deleted: false, 0: false, 5000: false} {
 		if got, err := reader.IssueOpen(ctx, n); err != nil || got != want {
 			t.Errorf("IssueOpen(%d) = %v, %v; want %v", n, got, err, want)
 		}
@@ -540,6 +543,13 @@ func TestFailures(t *testing.T) {
 		{"200 that says forbidden", json(200, oneError("No access", "forbidden", "FORBIDDEN")),
 			ports.ReasonTokenLacksIssues, ports.ReasonTokenLacksIssues},
 		{"429 that says rate limited", json(429, oneError("Rate limit exceeded", "ratelimited", "RATELIMITED")),
+			ports.ReasonTrackerUnavailable, ports.ReasonTrackerUnavailable},
+		// #227: the types Linear's own SDK names for what passes by itself.
+		{"400 that says lock timeout", json(400, oneError("Timed out", "lock timeout", "")),
+			ports.ReasonTrackerUnavailable, ports.ReasonTrackerUnavailable},
+		{"200 that says internal error", json(200, oneError("Internal server error", "internal error", "")),
+			ports.ReasonTrackerUnavailable, ports.ReasonTrackerUnavailable},
+		{"200 that says network error", json(200, oneError("Fetch failed", "network error", "")),
 			ports.ReasonTrackerUnavailable, ports.ReasonTrackerUnavailable},
 		{"502 from a proxy", func(w http.ResponseWriter) { http.Error(w, "<html>Bad gateway</html>", http.StatusBadGateway) },
 			ports.ReasonTrackerUnavailable, ports.ReasonTrackerUnavailable},
