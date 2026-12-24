@@ -133,8 +133,8 @@ case "$1 $2" in
   "test "*)
     name=$(printf '%s\n' "$@" | sed -n 's/^^\(.*\)\$$/\1/p')
     grep -q "^func $name(" "$ROOT/internal/adapters/github/github_manual_integration_test.go" || { echo "no test $name"; exit 1; }
-    echo "$name org=$THOPUS_GITHUB_ORG repo=${THOPUS_GITHUB_REPO:-} tag=${THOPUS_GITHUB_TAG:-} unseen=${THOPUS_GITHUB_UNSEEN:-} token=$([ "$THOPUS_GITHUB_TOKEN" = "$HUB_TOKEN" ] && echo given)" >>"$T/tests"
-    [ "$name" != TestManualPublishIntegration ] || cp "$T/hub/repos/$THOPUS_GITHUB_REPO/built" "$T/hub/package"
+    echo "$name org=$THOPUS_GITHUB_ORG unseen=${THOPUS_GITHUB_UNSEEN:-} token=$([ "$THOPUS_GITHUB_TOKEN" = "$HUB_TOKEN" ] && echo given)" >>"$T/tests"
+    [ "$name" != TestManualPublishIntegration ] || cp "$T/hub/repos/thopus-manual-operator/built" "$T/hub/package"
     echo "--- ${GO_RESULT:-PASS}: $name (0.00s)" ;;
 esac
 GO
@@ -179,12 +179,16 @@ KUBE
 chmod +x "$T/bin/"*
 
 token=$(printf 'gh%s_%s' p "$(head -c 60 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 36)")
-{ echo "-----BEGIN RSA PRIVATE KEY-----"; head -c 90 /dev/urandom | base64; echo "-----END RSA PRIVATE KEY-----"; } >"$T/app.pem"
+edge() { printf -- '-----%s RSA %s KEY-----\n' "$1" PRIVATE; }
+{ edge BEGIN; head -c 90 /dev/urandom | base64; edge END; } >"$T/app.pem"
 keyline=$(sed -n 2p "$T/app.pem")
 export HUB_TOKEN=$token MANUAL_EVIDENCE=$T/evidence MANUAL_STATE=$T/state MANUAL_TTY=$T/tty MANUAL_POLL=0 PATH="$T/bin:$PATH"
 # Git reaches github.com's addresses in $T/git, whatever Git the person has set up.
 export GIT_CONFIG_GLOBAL=$T/gitconfig GIT_CONFIG_NOSYSTEM=1
 git config --file "$T/gitconfig" "url.$T/git/.insteadOf" https://github.com/
+for name in thopus-manual-go thopus-manual-operator v0.1.0; do
+  check "the Go tests know $name" "$(grep -c "= \"$name\"" "$ROOT/internal/adapters/github/github_manual_integration_test.go")" 1
+done
 # sit ANSWERS ARG...: the sitting's output in $out, its exit code in $rc. Every setting comes from the environment.
 sit() {
   printf '%b' "$1" >"$T/tty"
@@ -208,7 +212,7 @@ holds "a token GitHub refuses" "$out" "answers 401"
 
 sit '' run github answers
 check "answers runs the Go test" "$(told answers) $(cat "$T/tests")" \
-  "pass TestManualAnswersIntegration org=acme repo= tag= unseen=github/github token=given"
+  "pass TestManualAnswersIntegration org=acme unseen=github/github token=given"
 GO_RESULT=SKIP sit '' run github answers
 check "  and a skipped one is no pass" "$(told answers)" fail
 
@@ -228,7 +232,7 @@ check "  in private repositories" "$(cat "$T/hub/repos/"*/made | jq -r .private 
 holds "  replaced by the second run" "$(evidence release-go)" "files of the first run that stayed: 0"
 holds "  with what the registry said" "$(evidence release-operator)" "for a tag that is not there: the registry answers 404"
 holds "  before and after the push" "$(evidence release-operator)" "for the tag thopus pushed: the registry answers 200"
-holds "  pushed by the adapter" "$(cat "$T/tests")" "TestManualPublishIntegration org=acme repo=thopus-manual-operator tag=v0.1.0"
+holds "  pushed by the adapter" "$(cat "$T/tests")" "TestManualPublishIntegration org=acme"
 sit '' preflight github contracts
 holds "contracts is left out while the organization holds repositories" "$out" "left out contracts: acme holds thopus-manual-go"
 
@@ -245,7 +249,7 @@ sit '' run github release-python release-go
 
 sit '' run github gate
 check "gate runs its test on the Go repository" "$(told gate) $(tail -1 "$T/tests")" \
-  "pass TestManualGateIntegration org=acme repo=thopus-manual-go tag= unseen= token=given"
+  "pass TestManualGateIntegration org=acme unseen= token=given"
 sit '' run github adopt
 check "adopt's names match GitHub's" "$(told adopt)" pass
 check "  told by an origin on github.com" "$(cat "$T/origin")" https://github.com/acme/thopus-manual-python.git
