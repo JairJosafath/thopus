@@ -11,16 +11,17 @@ replaces a whole list: name every route or rule you want to keep.
 
 ## Require your approval
 
-By default, no merge waits for you. With this rule, every change of the crew does:
+By default, no merge waits for you. With this rule, every change of the app does:
 
 ```yaml {filename="approval.yaml"}
 spec:
-  approval:
-    - require: Person
+  crewDefaults:
+    approval:
+      - require: Person
 ```
 
 ```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file approval.yaml
+kubectl patch problem webshop -n webshop --type merge --patch-file approval.yaml
 ```
 
 ![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
@@ -29,10 +30,11 @@ Approve the pull request [with an account of your
 own](../getting-started/approvals.md#make-yourself-an-account-in-gitea): the approval of
 `c4admin` doesn't count. The changes that prepare a release wait for you too.
 
-Each part has its own crew, and a new crew starts without rules. Patch every crew, and
-again when the app gets a part.
+Each part has its own crew, and the crew of a part that comes later starts with the app's
+rules too.
 
-**What overrules it:** nothing, for a feature. An agent's change to a protected file, such
+**What overrules it:** [rules on a crew](../getting-started/approvals.md#other-rules-for-one-part),
+for that part. An agent's change to a protected file, such
 as the CI workflow, goes separately and merges once the reviewer approves it.
 
 ### Only for some files
@@ -99,7 +101,8 @@ v0.33.2, TypeScript, Python and AWS parts [need
 ## Main settings
 
 On a crew that the planner made, the app writes `parallel` and `releaseCadence` back, so
-set those two on the app.
+set those two on the app. `crewDefaults` on the app fills approval and the cost limit where
+such a crew has none.
 
 | Setting | Where you set it | If two disagree | Guide |
 | --- | --- | --- | --- |
@@ -109,8 +112,8 @@ set those two on the app.
 | Issues at once, `parallel` | App, or a crew you wrote | The app, on crews it planned | [Limit the work](../operate/cost.md#change-how-much-runs-at-once) |
 | Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Release schedule](../getting-started/schedules.md#set-a-release-schedule) |
 | Who writes and reviews, `routes` | Crew | The first route that matches, for each role | [Models](../guides/models.md#send-some-issues-to-another-agent) |
-| Approval, `approval` | Crew | The first rule that matches each file; then the strictest of all files | [Approvals](../getting-started/approvals.md#require-approval-for-risky-changes) |
-| Cost limit, `taskBudgetUSD` | Crew | | [Cost](../operate/cost.md#limit-the-cost-of-an-attempt) |
+| Approval, `approval` | App, in `crewDefaults`, or crew | The crew. Then the first rule that matches each file; then the strictest of all files | [Approvals](../getting-started/approvals.md#require-approval-for-risky-changes) |
+| Cost limit, `taskBudgetUSD` | App, in `crewDefaults`, or crew | The crew | [Cost](../operate/cost.md#limit-the-cost-of-an-attempt) |
 | Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
 | Machines for agents | Agent or chart | The Agent, field by field | [Requirements](../install/requirements.md#what-the-factory-trusts) |
 | Failed issues, `autopilot` | App | | [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues) |

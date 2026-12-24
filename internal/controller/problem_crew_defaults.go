@@ -47,9 +47,9 @@ func setCrewDefaults(crew *factoryv1beta1.Crew, problem *factoryv1beta1.Problem)
 		crew.Spec.TaskBudgetUSD = defaults.TaskBudgetUSD
 	}
 	record := step.Record.String()
-	switch {
-	case record == before:
-	case record == "":
+	switch record {
+	case before:
+	case "":
 		delete(crew.Annotations, factoryv1beta1.AnnotationProblemCrewDefaults)
 	default:
 		if crew.Annotations == nil {

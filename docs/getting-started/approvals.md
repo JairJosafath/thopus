@@ -5,7 +5,7 @@ reviewer are enough.
 
 ![Where work can wait for you, on its way from an issue to production. A spec waits, if you ask for one. A change waits only if an approval rule says so. A deploy to production waits. A release goes by itself, unless a rule holds the change that prepares it.](../drawings/how-needed.svg)
 
-Each part has its own crew (a `Crew`), and a new crew starts without rules. The examples use a made-up app,
+Set them on the app (a `Problem`): the crew of each part takes them. The examples use a made-up app,
 `webshop`. Approval rules are [tested against fakes](../reference/status.md).
 
 ## What you need
@@ -31,48 +31,67 @@ kubectl -n gitea port-forward service/gitea 3000:3000   # leave it running
 
 ## Require your approval
 
-This rule makes every change to `payments-worker` wait for you:
+This rule makes every change to `webshop` wait for you, in parts that come later too:
 
 ```yaml {filename="approve-all.yaml"}
 spec:
-  approval:
-    - require: Person
+  crewDefaults:
+    approval:
+      - require: Person
 ```
 
 ```sh
-kubectl patch crew payments-worker -n webshop --type merge --patch-file approve-all.yaml
+kubectl patch problem webshop -n webshop --type merge --patch-file approve-all.yaml
 ```
 
-The changes that prepare a release wait for you too. Patch every crew, and again when the app gets a part.
+The changes that prepare a release wait for you too.
 
 ![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
 
-The patch replaces the crew's whole list of rules, and holds for changes under way too. With `approval: null`
-the rules are gone, and what waited can merge. **What overrules it:** two kinds of change never wait
-for a rule: an agent's change to a [protected file](../concepts/fence.md#what-an-agent-can-change), and an update of the part's Standard or operations
-files.
+The patch replaces the app's whole list of rules, and holds for changes under way too. With `approval: null`
+the rules are gone, and what waited can merge. **What overrules it:** a crew's own rules, below. And two kinds of
+change never wait for a rule: an agent's change to a [protected
+file](../concepts/fence.md#what-an-agent-can-change), and an update of the part's Standard or operations files.
 
-## Require approval for risky changes
+### Other rules for one part
 
-Here `orders-api` merges by itself, except where a mistake is costly. These paths are for a repository that
-parts share. If the part has its own (`layout: multirepo`, as on v0.33.2), leave `orders-api/` out: else the first
-rule never matches, and such a change merges without you.
+Rules on a crew (a `Crew`) replace the app's for that part. Here `storefront` needs only its reviewer:
 
-```yaml {filename="approve-risky.yaml"}
+```yaml {filename="own-rules.yaml"}
 spec:
   approval:
-    - paths: ["orders-api/pyproject.toml", "orders-api/uv.lock"]
-      require: Person
-    - labels: ["risk/high"]
-      require: Person
-    - changedLinesOver: 400
-      require: Person
-    - paths: ["orders-api/docs/", "*.md"]
-      require: None
+    - require: Reviewer
 ```
 
 ```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file approve-risky.yaml
+kubectl patch crew storefront -n webshop --type merge --patch-file own-rules.yaml
+```
+
+![One rule and one cost limit on the app webshop, and what its crews have. The crew of orders-api has none of its own and takes the app's. So does the crew of a part that comes later, from its first change. The crew of storefront has its own, set by hand, and keeps them.](../drawings/crew-defaults.svg)
+
+`approval: null` on the crew gives it the app's again. A crew you wrote yourself has only its own.
+
+## Require approval for risky changes
+
+Here `webshop` merges by itself, except where a mistake is costly. The `*` matches the
+folder of any part.
+
+```yaml {filename="approve-risky.yaml"}
+spec:
+  crewDefaults:
+    approval:
+      - paths: ["*pyproject.toml", "*uv.lock"]
+        require: Person
+      - labels: ["risk/high"]
+        require: Person
+      - changedLinesOver: 400
+        require: Person
+      - paths: ["*.md"]
+        require: None
+```
+
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file approve-risky.yaml
 ```
 
 ![When a change waits for you. After the checks and the reviewer, thopus looks at the files and the labels of the change. If a rule calls it risky, it waits for you, and is merged after your yes. If not, it is merged at once.](../drawings/one-change-risky.svg)
@@ -96,8 +115,8 @@ a rule the label does nothing.
 | `labels` | An issue with one of these labels |
 | `changedLinesOver` | More lines added and deleted than this |
 
-Paths start at the root of the repository, so in a shared one with the part's folder. A rule without a field
-is for every change.
+Paths start at the root of the repository. Where parts share one, `migrations/` on the app matches in no part,
+and the change merges: write `*migrations/*`. A rule without a field is for every change.
 
 **Each file takes the first rule that matches it. Then the strictest answer holds for the whole change.** A file
 that no rule matches needs the reviewer.
@@ -160,7 +179,7 @@ The UI lists it under *Decisions*:
 | What you see | What to do |
 | --- | --- |
 | Your approval changes nothing | Approve the newest commit, with an account that isn't thopus's |
-| A change merged without you | The rule is on another crew, or its path lacks the part's folder, or names it in a repository of the part's own |
+| A change merged without you | The crew has rules of its own, or the path needs a `*` in front |
 
 ## Next steps
 

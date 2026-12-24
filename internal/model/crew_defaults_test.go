@@ -20,6 +20,7 @@ import "testing"
 
 // #736: a Crew follows its Problem's defaults where it has nothing of its own.
 func TestNextCrewDefaults(t *testing.T) {
+	t.Parallel()
 	person := []ApprovalRule{{Require: ApprovalPerson}}
 	migrations := []ApprovalRule{{Paths: []string{"*migrations/*"}, Require: ApprovalPerson}}
 	reviewer := []ApprovalRule{{Require: ApprovalReviewer}}
@@ -70,6 +71,7 @@ func TestNextCrewDefaults(t *testing.T) {
 				Record: CrewDefaultsRecord{Approval: key(person), TaskBudgetUSD: 20}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextCrewDefaults(tc.defaults, tc.crew, tc.last)
 			if got != tc.want {
 				t.Errorf("NextCrewDefaults() = %+v, want %+v", got, tc.want)
@@ -79,6 +81,7 @@ func TestNextCrewDefaults(t *testing.T) {
 }
 
 func TestCrewDefaultsRecord(t *testing.T) {
+	t.Parallel()
 	for _, r := range []CrewDefaultsRecord{{}, {Approval: "abc"}, {TaskBudgetUSD: 20}, {Approval: "abc", TaskBudgetUSD: 20}} {
 		if got := ParseCrewDefaultsRecord(r.String()); got != r {
 			t.Errorf("ParseCrewDefaultsRecord(%q) = %+v, want %+v", r.String(), got, r)
@@ -96,6 +99,7 @@ func TestCrewDefaultsRecord(t *testing.T) {
 
 // Stored Crews hold this key: if it changes, each stops following its Problem.
 func TestApprovalRulesKeyIsStable(t *testing.T) {
+	t.Parallel()
 	const want = "b6511821765c1dcf"
 	if got := ApprovalRulesKey(approvalExample); got != want {
 		t.Errorf("ApprovalRulesKey() = %q, want %q as in the Crews of earlier releases", got, want)
@@ -104,6 +108,7 @@ func TestApprovalRulesKeyIsStable(t *testing.T) {
 
 // #736: one rule on the app holds for the folder in every part of a shared repository.
 func TestApprovalPathsAcrossUnits(t *testing.T) {
+	t.Parallel()
 	for pattern, want := range map[string]bool{"*migrations/*": true, "migrations/": false} {
 		rules := []ApprovalRule{{Paths: []string{pattern}, Require: ApprovalPerson}}
 		for _, file := range []string{"orders-api/migrations/001.sql", "catalog-api/db/migrations/002.sql"} {

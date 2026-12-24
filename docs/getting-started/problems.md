@@ -96,13 +96,11 @@ The crews start as soon as the plan is there. This caps what one task may cost, 
 US dollars; 10 is only an example:
 
 ```bash
-for crew in $(kubectl -n webshop get crews -l factory.thopus.io/problem=webshop -o name); do
-  kubectl -n webshop patch "$crew" --type merge -p '{"spec":{"taskBudgetUSD":10}}'
-done
+kubectl -n webshop patch problem webshop --type merge -p '{"spec":{"crewDefaults":{"taskBudgetUSD":10}}}'
 ```
 
-A task that has cost this much starts no further run. Run it again for parts that
-a later round adds. [Control cost](../operate/cost.md). *Pause* on the app's page
+A task that has cost this much starts no further run. Parts that a later round adds
+have the limit too. [Control cost](../operate/cost.md). *Pause* on the app's page
 stops new work.
 
 ## 5. Watch it build
