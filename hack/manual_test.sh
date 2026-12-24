@@ -28,6 +28,7 @@ preflight() {
   [ -z "${DEMO_NEEDS:-}" ] || tool "$DEMO_NEEDS" "install $DEMO_NEEDS"
   setting DEMO_NAME "Its name" world
   secret DEMO_TOKEN "Its token"
+  [ -z "${DEMO_ALONE:-}" ] || leave_out "no maker here" make-it look
   secret DEMO_OTHER "Another token" -
 }
 versions() { echo "demo: 1.0 for $DEMO_TOKEN"; }
@@ -58,9 +59,9 @@ kit() {
 told() { sed -n "s/^result: //p" "$T/evidence/demo/$1.txt" 2>/dev/null; }
 
 kit ''
-holds "list names the sitting" "$out" "demo: Demo (5 minutes)"
+holds "list names the sitting" "$out" "demo: Demo, 5 minutes"
 holds "  and what it needs" "$out" "needs  a folder"
-holds "  and an open check" "$out" "open               make-it    It makes a thing (#2)"
+holds "  and an open check" "$out" "open               make-it           It makes a thing (#2)"
 lacks "  and no file without a title" "$out" "demo_test"
 
 DEMO_NEEDS=no-such-tool DEMO_TOKEN='' kit '' run demo
@@ -97,6 +98,12 @@ check "  and does the rest" "$(told make-it) $(told look)" "pass pass"
 check "  with the name as answered before" "$(sed -n 's/^DEMO_NAME=//p' "$T/state/demo/kept")" moon
 kit '\n' run demo
 holds "all passed: nothing runs" "$out" "Every check of demo has passed"
+DEMO_ALONE=1 kit '\n' run demo hello look
+holds "a check that can't run here is left out" "$out" "left out look: no maker here"
+lacks "  and doesn't run" "$out" "== look"
+holds "  while the others do" "$out" "== hello: pass"
+DEMO_ALONE=1 kit '\n' run demo look
+check "  with no other, that is an error" "$rc" 1
 DEMO_FAIL=1 kit '\n' run demo hello
 check "a named check runs again" "$(told hello)" fail
 DEMO_BREAK=1 kit '\n' run demo hello
@@ -120,11 +127,13 @@ check "clean of nothing is fine" "$rc" 0
 
 # The library by itself, in the bash under test.
 lib() { "$SH" -c 'STATE=$1; . "$2/lib/manual.sh"; SECRETS=; eval "$3"' - "$T" "$HERE" "$1"; }
+made() { head -c 200 /dev/urandom | base64 | tr -dc a-z0-9 | head -c "$1"; }
+edge() { printf -- '-----%s RSA %s KEY-----\n' "$1" PRIVATE; }
 g=$(printf 'gh%s_%s' p "$(head -c 40 /dev/urandom | base64 | tr -dc a-z0-9)aaaaaaaaaaaaaaaaaaaa")
 check "a token nobody gave is taken out by its form" "$(echo "x $g y" | lib redact)" "x [redacted] y"
-check "  and a header's" "$(echo "Authorization: Bearer abcdefghijklmnopq" | lib redact)" "Authorization: Bearer [redacted]"
-check "  and a URL's password" "$(echo "https://me:abc@host/x" | lib redact)" "https://me:[redacted]@host/x"
-check "  and a private key" "$(printf 'a\n-----BEGIN RSA PRIVATE KEY-----\nMII\n-----END RSA PRIVATE KEY-----\nb\n' | lib redact)" \
+check "  and a header's" "$(echo "Authorization: Bearer $(made 24)" | lib redact)" "Authorization: Bearer [redacted]"
+check "  and a URL's password" "$(echo "https://me:$(made 5)@host/x" | lib redact)" "https://me:[redacted]@host/x"
+check "  and a private key" "$( (echo a; edge BEGIN; made 40; echo; edge END; echo b) | lib redact)" \
   "$(printf 'a\n[redacted private key]\nb')"
 check "a secret inside another leaves nothing of it" \
   "$(echo 'x abcdefgh-long' | lib 'hide abcdefgh; hide abcdefgh-long; redact')" "x [redacted]"
@@ -145,6 +154,7 @@ lacks "  nor the body" "$(cat "$T/argv")" s3cret
 holds "  both on stdin, quoted" "$(cat "$T/stdin")" 'data-binary = "{\"p\": \"s3cret\"}"'
 holds "  as a bearer token" "$(cat "$T/stdin")" 'Authorization: Bearer t&0k/en\"\\'
 TOK=$token PATH="$T/bin:$PATH" lib 'http TOK=PRIVATE-TOKEN GET https://h/x'
+lacks "  which no redirect takes elsewhere" " $(cat "$T/argv") " " -L "
 holds "  or in the header asked for" "$(cat "$T/stdin")" 'header = "PRIVATE-TOKEN: t&0k'
 check "git_as answers Git with the secret" \
   "$(TOK=$token lib 'printf "protocol=https\nhost=h\n\n" | git_as TOK me credential fill' | sed -n 's/^password=//p')" "$token"
