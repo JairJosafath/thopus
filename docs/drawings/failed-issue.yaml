@@ -1,0 +1,27 @@
+alt: >-
+  What happens to a failed issue, by the app's autopilot. Off: it waits for your
+  prompt. Ask, the default: the planner proposes what to do, and you say yes. On:
+  the planner does what it proposes.
+width: 760
+draw:
+  - {box: An issue failed, id: failed, role: fence, icon: issue}
+  - row:
+      - {box: "Off", id: off, role: you, icon: pause, text: Waits for your prompt.}
+      - {box: "Ask, the default", id: ask, role: agent, icon: claude, text: The planner proposes., you: You say yes.}
+      - {box: "On", id: on, role: agent, icon: claude, text: The planner does it.}
+links:
+  - failed -> off
+  - failed -> ask
+  - failed -> on
+phone:
+  draw:
+    - {box: An issue failed, id: failed, role: fence, icon: issue}
+    - group: The app's autopilot
+      id: modes
+      role: operator
+      column:
+        - {box: "Off", id: off, role: you, icon: pause, text: Waits for your prompt.}
+        - {box: "Ask, the default", id: ask, role: agent, icon: claude, text: The planner proposes., you: You say yes.}
+        - {box: "On", id: on, role: agent, icon: claude, text: The planner does it.}
+  links:
+    - failed -> modes

@@ -1,0 +1,52 @@
+alt: >-
+  What the quickstart runs on your machine. In Docker, one Kubernetes cluster holds
+  thopus, its Gitea and a stand-in for the agents. One change goes through: an idea,
+  a plan, code, checks, a review and a merge by thopus. It costs nothing and needs
+  no model key.
+width: 600
+draw:
+  - group: Docker on your machine
+    id: machine
+    icon: docker
+    role: api
+    column:
+      - group: "Kubernetes: thopus and Gitea"
+        id: cluster
+        icon: kubernetes
+        role: api
+        column:
+          - steps:
+              - {box: Idea, id: idea, role: you, icon: person}
+              - {box: Plan, id: plan, role: operator, icon: idea}
+              - {box: Code, id: code, role: agent, icon: bot, text: A stand-in.}
+              - {box: Checks, id: checks, role: git, icon: ci}
+              - {box: Review, id: review, role: agent, icon: review, text: A stand-in.}
+              - {box: Merge, id: merge, role: operator, icon: merge, text: By thopus.}
+            across: 3
+  - {text: "$0, and no model key.", id: cost}
+phone:
+  draw:
+    - group: Docker on your machine
+      id: machine
+      icon: docker
+      role: api
+      column:
+        - group: "Kubernetes: thopus, Gitea"
+          id: cluster
+          icon: kubernetes
+          role: api
+          column:
+            - {box: Idea, id: idea, role: you, icon: person}
+            - {box: Plan, id: plan, role: operator, icon: idea}
+            - {box: Code, id: code, role: agent, icon: bot, text: A stand-in.}
+            - {box: Checks, id: checks, role: git, icon: ci}
+            - {box: Review, id: review, role: agent, icon: review, text: A stand-in.}
+            - {box: Merge, id: merge, role: operator, icon: merge, text: By thopus.}
+          gap: 30
+    - {text: "$0, and no model key.", id: cost}
+  links:
+    - idea -> plan
+    - plan -> code
+    - code -> checks
+    - checks -> review
+    - review -> merge

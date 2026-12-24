@@ -11,7 +11,6 @@ New here? Run the [quickstart](getting-started/quickstart.md) to watch one chang
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, without an account or a model key.
-- [Set up with an AI agent](getting-started/ai-agent.md): Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 

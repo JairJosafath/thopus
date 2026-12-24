@@ -1,0 +1,38 @@
+alt: >-
+  Three sentences become an app. You write what a shop for home goods must do. The
+  planner splits it into four parts: storefront, catalog-api, orders-api and
+  payments-worker, each with a first issue.
+width: 760
+draw:
+  - {box: Your three sentences, id: you, role: you, icon: person, text: ["A shop for home goods.", "Customers pay by card.", "They reorder at today's prices."]}
+  - {box: Planner, id: planner, role: agent, icon: claude, text: Splits it into parts.}
+  - group: Your app, each part with a first issue
+    id: app
+    role: operator
+    icon: idea
+    column:
+      - row:
+          - {box: storefront, role: git, icon: react, text: "☐ Browse"}
+          - {box: catalog-api, role: git, icon: fastapi, text: "☐ Prices"}
+      - row:
+          - {box: orders-api, role: git, icon: fastapi, text: "☐ Reorder"}
+          - {box: payments-worker, id: pay, role: git, icon: python, text: "☐ Paid"}
+links:
+  - you -> planner
+  - planner -> app
+phone:
+  draw:
+    - {box: Your three sentences, id: you, role: you, icon: person, text: ["A shop for home goods.", "Customers pay by card.", "They reorder at today's prices."]}
+    - {box: Planner, id: planner, role: agent, icon: claude, text: Splits it into parts.}
+    - group: Parts, each with an issue
+      id: app
+      role: operator
+      icon: idea
+      column:
+        - {box: storefront, role: git, icon: react, text: "☐ Browse"}
+        - {box: catalog-api, role: git, icon: fastapi, text: "☐ Prices"}
+        - {box: orders-api, role: git, icon: fastapi, text: "☐ Reorder"}
+        - {box: payments-worker, id: pay, role: git, icon: python, text: "☐ Paid"}
+  links:
+    - you -> planner
+    - planner -> app

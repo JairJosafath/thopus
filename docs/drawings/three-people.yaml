@@ -1,0 +1,23 @@
+alt: >-
+  Three roles, three places in the UI. The idea owner sees My apps, the approver
+  sees Decisions, and the operator sees Health. All three look at the same factory.
+width: 700
+draw:
+  - group: One factory
+    id: factory
+    icon: operator
+    role: operator
+    row:
+      - {box: Idea owner, id: owner, role: you, icon: person, text: My apps}
+      - {box: Approver, id: approver, role: you, icon: check, text: Decisions}
+      - {box: Operator, id: operator, role: you, icon: settings, text: Health}
+phone:
+  draw:
+    - group: One factory
+      id: factory
+      icon: operator
+      role: operator
+      column:
+        - {box: Idea owner, id: owner, role: you, icon: person, text: My apps}
+        - {box: Approver, id: approver, role: you, icon: check, text: Decisions}
+        - {box: Operator, id: operator, role: you, icon: settings, text: Health}

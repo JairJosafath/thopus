@@ -1,0 +1,23 @@
+alt: >-
+  What thopus changes in a repository you have. You add one file, .thopus.yaml, and
+  thopus puts one rule on main. Your code, your CI and your history stay as they are.
+width: 700
+draw:
+  - group: Your repository
+    id: repo
+    icon: repository
+    role: git
+    row:
+      - group: Added
+        id: added
+        role: operator
+        column:
+          - {box: .thopus.yaml, id: file, role: you, icon: document, text: You commit it.}
+          - {box: A rule on main, id: rule, role: operator, icon: lock, text: "Your checks, then a merge by thopus."}
+      - group: Left as it is
+        id: kept
+        role: plain
+        column:
+          - {box: Your code, role: plain, icon: document}
+          - {box: Your CI, role: plain, icon: ci}
+          - {box: Your history, role: plain, icon: branch}
