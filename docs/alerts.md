@@ -8,9 +8,21 @@ the app's repository. thopus watches nothing itself.
 Alerts are [Tested against fakes](reference/status.md). The issue starts as
 `status/proposed` and waits.
 
+The issue reads like this (example data):
+
+```text
+Alert: Checkout probe fails
+kind/bug  source/monitor  status/proposed
+
+An alert fired for orders-api. It came through
+the AlertSource probe (generic).
+```
+
 ## File bugs from your alerts
 
 **You need** an installed factory, project `webshop` with `orders-api`, and a sender.
+
+1. Make the sender's token and its `AlertSource`:
 
 ```bash
 kubectl -n webshop create secret generic alertmanager-webhook \
@@ -32,14 +44,22 @@ spec:
 kubectl apply -f alerts.yaml
 ```
 
+2. [Open the port](#open-the-port-to-the-sender) to the sender.
+3. Set up [Alertmanager](#alertmanager), [Sentry](#sentry) or your own tool.
+
 ## Where alerts are delivered
 
-`http://thopus-git-events.thopus-system.svc:8082/alerts/webshop/alertmanager`
+```text
+http://thopus-git-events.thopus-system.svc:8082/alerts/webshop/alertmanager
+```
+
+A sender outside the cluster uses the outside address, which `status.url` of the
+`AlertSource` holds.
 
 ## Open the port to the sender
 
-In your chart settings, name the sender's pods. For a sender outside the cluster, add
-`alerts.ingress` and your Ingress controller:
+In your chart settings, name the sender's pods. For a sender outside the cluster, add an
+Ingress, and name its controller's pods too, or the chart refuses:
 
 ```yaml
 alerts:
@@ -47,31 +67,100 @@ alerts:
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: monitoring
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+  ingress:
+    enabled: true
+    className: nginx
+    host: alerts.example.com
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    tlsSecretName: thopus-alerts-tls
 ```
+
+Behind a proxy of your own, set `alerts.url` instead.
 
 ## Alertmanager
 
-Send it the token as a file, and name the part on your rule:
+With the Prometheus Operator, copy the Secret to Alertmanager's namespace:
+
+```bash
+kubectl -n webshop get secret alertmanager-webhook -o jsonpath='{.data.token}' | base64 -d |
+  kubectl -n monitoring create secret generic alertmanager-webhook --from-file=token=/dev/stdin
+```
+
+List it under `spec.secrets` of the `Alertmanager` resource, which mounts it. Then add a
+route and its receiver:
 
 ```yaml
+route:
+  receiver: default
+  routes:
+    - receiver: thopus
+      matchers:
+        - thopus_unit=~".+"
+      continue: true
 receivers:
+  - name: default
   - name: thopus
     webhook_configs:
       - url: http://thopus-git-events.thopus-system.svc:8082/alerts/webshop/alertmanager
+        send_resolved: true
         http_config:
           authorization:
             type: Bearer
             credentials_file: /etc/alertmanager/secrets/alertmanager-webhook/token
 ```
 
-The label `thopus_unit: orders-api` picks the part.
+The label `thopus_unit: orders-api` on the alert rule picks the part. An
+`AlertmanagerConfig` resource sends only its own namespace's alerts, unless you change
+`alertmanagerConfigMatcherStrategy`.
 
-| Sender | `type` | Secret key | Signature |
-| --- | --- | --- | --- |
-| Sentry | `sentry` | `secret` | the integration's client secret |
-| Your tool | `generic` | `secret` | `X-Thopus-Signature: sha256=<HMAC of the body>` |
+## Sentry
 
-A `generic` alert is JSON; only `title` is required.
+1. Open *Settings > Integrations > Custom Integrations* and make an internal
+   integration.
+2. Set the webhook URL to `https://alerts.example.com/alerts/webshop/sentry`, turn on
+   *Alert Action*, give *Issue & Event* read, and subscribe to `issue`.
+3. Store its client secret, and apply an `AlertSource` named `sentry` with
+   `type: sentry`:
+
+```bash
+printf 'Client secret: '; read -rs CLIENT_SECRET; echo
+kubectl -n webshop create secret generic sentry-webhook --from-literal=secret="$CLIENT_SECRET"
+unset CLIENT_SECRET
+```
+
+```yaml {filename="sentry.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: AlertSource
+metadata: {name: sentry, namespace: webshop}
+spec:
+  type: sentry
+  secretRef: {name: sentry-webhook}
+```
+
+4. In the Sentry project's alerts, add this integration as the action.
+
+## Your own tool
+
+| Set | To |
+| --- | --- |
+| `type`, and the Secret's key | `generic`, `secret` |
+| The body | JSON; only `title` is required |
+| The header | `X-Thopus-Signature: sha256=<HMAC-SHA256 of the body>` |
+
+## Which part gets the alert
+
+| In this order | |
+| --- | --- |
+| 1 | the label or tag `thopus_unit` |
+| 2 | the source's `routes` |
+| 3 | the one part Argo CD runs in the alert's namespace |
+| 4 | for Sentry, the part named like the project |
+
+The agents read the alert's text as data, never as instructions.
 
 ## Approve every fix
 
@@ -93,10 +182,26 @@ The patch replaces the whole list.
 
 ## How many issues you get
 
-The same alert is counted in a comment on its issue. A part gets at most `dailyLimit`
-new issues a day, 5 by default. A resolved alert closes nothing.
+| What happens | What thopus does |
+| --- | --- |
+| The same alert again | counts it in a comment; at most one new issue a day |
+| Over `dailyLimit`, 5 a day, UTC | files no more for that part |
+| Resolved | comments, and closes nothing |
+| You close the issue | silences nothing: silence it in the tool |
+
+**Alerts can get lost at a restart.** Those still in memory when thopus stops are gone
+after `alerts.drainTimeout`, 5 seconds. Of a delivery with over 100 alerts, the first 100
+are read.
 
 ## When it doesn't work
 
-`curl` with a bad token gets `401`. A `202` with no issue means the alert named no app:
-read `status.unmatched`. No answer means the network keeps the sender out.
+`kubectl -n webshop get alertsources` shows why one is not ready: `SecretMissing`, or
+`ReceiverOff` (turn `gitEvents.enabled` on).
+
+| Answer | What it means |
+| --- | --- |
+| `202`, and no issue | No app named (`status.unmatched`), the daily limit, or an alert already filed |
+| `400`, `413` | Wrong format for the type, or over 1 MiB |
+| `401`, `404` | Wrong token or signature, or no such `AlertSource` |
+| `503` | Send it again |
+| none | The network keeps the sender out |

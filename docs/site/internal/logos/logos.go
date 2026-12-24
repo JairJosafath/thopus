@@ -48,7 +48,7 @@ type Logo struct {
 	License string            `yaml:"license"`
 	Owner   string            `yaml:"owner"`
 	Beside  map[string]string `yaml:"beside"`
-	Card    string            `yaml:"card"`
+	Card    Guides            `yaml:"card"`
 	Without string            `yaml:"without"` // why there is no logo; then only names is set
 }
 
@@ -93,15 +93,31 @@ func Read(dir string) (*Set, error) {
 	return s, err
 }
 
-// Card is the logo for the card of the guide source, if the guide is about one
-// product.
-func (s *Set) Card(source string) (Logo, bool) {
+// Guides are the guides that are about one product, the preferred one first:
+// logos.yaml writes one, or a list.
+type Guides []string
+
+// UnmarshalYAML reads a guide or a list of them.
+func (g *Guides) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		*g = Guides{n.Value}
+		return nil
+	}
+	return n.Decode((*[]string)(g))
+}
+
+// Cards are the logos for the card of the guide source, in the order of
+// logos.yaml. A logo stands on one card of a list of pages: that of the first of
+// its guides that listed says is there. So a guide that two products share has
+// both logos, and a version with a guide for each has one on each.
+func (s *Set) Cards(source string, listed func(string) bool) []Logo {
+	var found []Logo
 	for _, l := range s.Logos {
-		if source != "" && l.Card == source {
-			return l, true
+		if i := slices.IndexFunc(l.Card, listed); i >= 0 && l.Card[i] == source {
+			found = append(found, l)
 		}
 	}
-	return Logo{}, false
+	return found
 }
 
 // Wrong is a name that is not written as its owner writes it, such as Github.

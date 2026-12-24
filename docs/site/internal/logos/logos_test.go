@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -64,33 +65,45 @@ func TestLogos(t *testing.T) {
 	}
 }
 
-// A card's guide exists, so that one that moves takes its logo along.
+// A card's guide exists, so that one that moves takes its logo along, and a
+// logo stands on the first of its guides that a list of pages has.
 func TestCards(t *testing.T) {
 	t.Parallel()
 	s, err := Read(folder)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cards := map[string]string{}
+	cards := 0
 	for _, l := range s.Logos {
-		if l.Card == "" {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(module, "..", "..", l.Card)); err != nil || l.File == "" || cards[l.Card] != "" {
-			t.Errorf("%s: its card needs a guide of its own, and a logo: %v", l.ID, err)
-		}
-		cards[l.Card] = l.ID
-	}
-	for source, want := range cards {
-		if got, ok := s.Card(source); !ok || got.ID != want {
-			t.Errorf("the card of %s has %q, want %q", source, got.ID, want)
+		for _, guide := range l.Card {
+			cards++
+			if _, err := os.Stat(filepath.Join(module, "..", "..", guide)); err != nil || l.File == "" {
+				t.Errorf("%s: its card needs a guide, and a logo: %v", l.ID, err)
+			}
 		}
 	}
-	if len(cards) == 0 {
+	if cards == 0 {
 		t.Error("no card has a logo")
 	}
-	if l, ok := s.Card(""); ok {
-		t.Errorf("a list of pages has the logo %s", l.ID)
+	for _, c := range []struct {
+		source string
+		listed []string
+		want   []string
+	}{
+		{"docs/github.md", []string{"docs/github.md"}, []string{"github", "gitlab"}},
+		{"docs/github.md", []string{"docs/github.md", "docs/guides/gitlab.md"}, []string{"github"}},
+		{"docs/guides/gitlab.md", []string{"docs/github.md", "docs/guides/gitlab.md"}, []string{"gitlab"}},
+		{"docs/guides/matrix.md", []string{"docs/guides/matrix.md"}, []string{"slack", "matrix"}},
+		{"docs/guides/matrix.md", []string{"docs/guides/matrix.md", "docs/chat-slack.md"}, []string{"matrix"}},
+		{"", []string{"docs/github.md"}, nil},
+	} {
+		var got []string
+		for _, l := range s.Cards(c.source, func(guide string) bool { return slices.Contains(c.listed, guide) }) {
+			got = append(got, l.ID)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("the card of %q beside %v has %v, want %v", c.source, c.listed, got, c.want)
+		}
 	}
 }
 

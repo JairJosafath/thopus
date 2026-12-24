@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"sockets","source":"1314d507d9c5cd46cfdf43f4aa07a4d656667269de0e90ba9164b04e3ea9ce3c","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"a74849317948d1f1ab0f063260758d32092173449d1b54c34d1c79548d5fa3ec","self":"15f1290fad34145ec4e8eb9da21d2eef32daa9fc1d8b9e4402353633b225fcba","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/settings.svg","logos/android.svg","logos/argo-cd.svg","logos/aws-dark.svg","logos/aws.svg","logos/claude-code.svg","logos/codex-dark.svg","logos/codex.svg","logos/gitea.svg","logos/github-dark.svg","logos/github.svg","logos/gitlab.svg","logos/jira.svg","logos/linear.svg","logos/matrix-dark.svg","logos/matrix.svg","logos/ollama-dark.svg","logos/ollama.svg","logos/playwright.svg","logos/prometheus.svg","logos/sentry.svg","logos/slack.svg"]},
+{"thopus": {"drawing":"sockets","source":"7793c1ddae910f472345927bd730a3c93b7dbdba52bcff868be74968818fd64b","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"a74849317948d1f1ab0f063260758d32092173449d1b54c34d1c79548d5fa3ec","self":"dfcfb03047115c8d27beeafeb570fb70152f6d61cd4b58771165664cd3b4d5d1","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/settings.svg","logos/android.svg","logos/argo-cd.svg","logos/aws-dark.svg","logos/aws.svg","logos/claude-code.svg","logos/codex-dark.svg","logos/codex.svg","logos/gitea.svg","logos/github-dark.svg","logos/github.svg","logos/gitlab.svg","logos/jira.svg","logos/linear.svg","logos/matrix-dark.svg","logos/matrix.svg","logos/ollama-dark.svg","logos/ollama.svg","logos/playwright.svg","logos/prometheus.svg","logos/sentry.svg","logos/slack.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 668,
-   "height": 1026
+   "height": 1285
   },
   {
    "id": "k1",
@@ -56,7 +56,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k59",
+     "id": "k65",
      "type": "arrow"
     }
    ],
@@ -438,11 +438,11 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k59",
+     "id": "k65",
      "type": "arrow"
     },
     {
-     "id": "k60",
+     "id": "k66",
      "type": "arrow"
     }
    ],
@@ -598,7 +598,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k60",
+     "id": "k66",
      "type": "arrow"
     }
    ],
@@ -609,7 +609,7 @@
    "x": 0,
    "y": 294.2,
    "width": 640,
-   "height": 703.15
+   "height": 961.9
   },
   {
    "id": "k16",
@@ -684,7 +684,7 @@
    "x": 16,
    "y": 351.18,
    "width": 189.33,
-   "height": 225.48
+   "height": 397.98
   },
   {
    "id": "k18",
@@ -754,7 +754,7 @@
    "locked": false,
    "type": "image",
    "x": 90.67,
-   "y": 408.15,
+   "y": 494.4,
    "width": 40,
    "height": 40,
    "status": "saved",
@@ -791,7 +791,7 @@
    "locked": false,
    "type": "text",
    "x": 86.2,
-   "y": 454.15,
+   "y": 540.4,
    "width": 48.93,
    "height": 20.25,
    "text": "GitHub",
@@ -830,7 +830,7 @@
    "locked": false,
    "type": "image",
    "x": 90.67,
-   "y": 494.4,
+   "y": 580.65,
    "width": 40,
    "height": 40,
    "status": "saved",
@@ -867,7 +867,7 @@
    "locked": false,
    "type": "text",
    "x": 87.76,
-   "y": 540.4,
+   "y": 626.65,
    "width": 45.82,
    "height": 20.25,
    "text": "GitLab",
@@ -911,7 +911,7 @@
    "x": 225.33,
    "y": 351.18,
    "width": 189.33,
-   "height": 225.48
+   "height": 397.98
   },
   {
    "id": "k24",
@@ -985,7 +985,7 @@
    "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-argo-cd",
+   "fileId": "logo-github",
    "scale": [
     1,
     1
@@ -1017,12 +1017,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 290.03,
+   "x": 295.53,
    "y": 454.15,
-   "width": 59.94,
+   "width": 48.93,
    "height": 20.25,
-   "text": "Argo CD",
-   "originalText": "Argo CD",
+   "text": "GitHub",
+   "originalText": "GitHub",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -1056,12 +1056,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 286.59,
+   "x": 300,
    "y": 494.4,
-   "width": 66.81,
+   "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-aws",
+   "fileId": "logo-gitlab",
    "scale": [
     1,
     1
@@ -1093,12 +1093,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 303.05,
+   "x": 297.09,
    "y": 540.4,
-   "width": 33.9,
+   "width": 45.82,
    "height": 20.25,
-   "text": "AWS",
-   "originalText": "AWS",
+   "text": "GitLab",
+   "originalText": "GitLab",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -1110,8 +1110,8 @@
   {
    "id": "k29",
    "angle": 0,
-   "strokeColor": "#d3d8de",
-   "backgroundColor": "#f6f7f9",
+   "strokeColor": "transparent",
+   "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
@@ -1122,10 +1122,7 @@
    ],
    "frameId": null,
    "index": null,
-   "roundness": {
-    "type": 3,
-    "value": 8
-   },
+   "roundness": null,
    "seed": 237570,
    "version": 1,
    "versionNonce": 237570,
@@ -1134,16 +1131,23 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "rectangle",
-   "x": 434.67,
-   "y": 351.18,
-   "width": 189.33,
-   "height": 225.48
+   "type": "image",
+   "x": 300,
+   "y": 580.65,
+   "width": 40,
+   "height": 40,
+   "status": "saved",
+   "fileId": "logo-argo-cd",
+   "scale": [
+    1,
+    1
+   ],
+   "crop": null
   },
   {
    "id": "k30",
    "angle": 0,
-   "strokeColor": "#16191d",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1165,22 +1169,19 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 450.67,
-   "y": 367.18,
-   "width": 55.65,
-   "height": 24.98,
-   "text": "Model",
-   "originalText": "Model",
-   "fontSize": 18.5,
+   "x": 290.03,
+   "y": 626.65,
+   "width": 59.94,
+   "height": 20.25,
+   "text": "Argo CD",
+   "originalText": "Argo CD",
+   "fontSize": 15,
    "fontFamily": 6,
-   "textAlign": "left",
+   "textAlign": "center",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35,
-   "customData": {
-    "weight": 600
-   }
+   "lineHeight": 1.35
   },
   {
    "id": "k31",
@@ -1193,7 +1194,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g19"
+    "g18"
    ],
    "frameId": null,
    "index": null,
@@ -1207,12 +1208,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 514.2,
-   "y": 408.15,
-   "width": 30.26,
+   "x": 286.59,
+   "y": 666.9,
+   "width": 66.81,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-ollama",
+   "fileId": "logo-aws",
    "scale": [
     1,
     1
@@ -1230,7 +1231,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g19"
+    "g18"
    ],
    "frameId": null,
    "index": null,
@@ -1244,12 +1245,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 504.97,
-   "y": 454.15,
-   "width": 48.72,
+   "x": 303.05,
+   "y": 712.9,
+   "width": 33.9,
    "height": 20.25,
-   "text": "Ollama",
-   "originalText": "Ollama",
+   "text": "AWS",
+   "originalText": "AWS",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -1261,19 +1262,22 @@
   {
    "id": "k33",
    "angle": 0,
-   "strokeColor": "transparent",
-   "backgroundColor": "transparent",
+   "strokeColor": "#d3d8de",
+   "backgroundColor": "#f6f7f9",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g20"
+    "g19"
    ],
    "frameId": null,
    "index": null,
-   "roundness": null,
+   "roundness": {
+    "type": 3,
+    "value": 8
+   },
    "seed": 269246,
    "version": 1,
    "versionNonce": 269246,
@@ -1282,23 +1286,16 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "image",
-   "x": 509.33,
-   "y": 494.4,
-   "width": 40,
-   "height": 40,
-   "status": "saved",
-   "fileId": "logo-codex",
-   "scale": [
-    1,
-    1
-   ],
-   "crop": null
+   "type": "rectangle",
+   "x": 434.67,
+   "y": 351.18,
+   "width": 189.33,
+   "height": 397.98
   },
   {
    "id": "k34",
    "angle": 0,
-   "strokeColor": "#454c54",
+   "strokeColor": "#16191d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1306,7 +1303,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g20"
+    "g19"
    ],
    "frameId": null,
    "index": null,
@@ -1320,39 +1317,39 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 506.47,
-   "y": 540.4,
-   "width": 45.73,
-   "height": 20.25,
-   "text": "Codex",
-   "originalText": "Codex",
-   "fontSize": 15,
+   "x": 450.67,
+   "y": 367.18,
+   "width": 134.57,
+   "height": 24.98,
+   "text": "Model or agent",
+   "originalText": "Model or agent",
+   "fontSize": 18.5,
    "fontFamily": 6,
-   "textAlign": "center",
+   "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
   },
   {
    "id": "k35",
    "angle": 0,
-   "strokeColor": "#d3d8de",
-   "backgroundColor": "#f6f7f9",
+   "strokeColor": "transparent",
+   "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g22"
+    "g21"
    ],
    "frameId": null,
    "index": null,
-   "roundness": {
-    "type": 3,
-    "value": 8
-   },
+   "roundness": null,
    "seed": 285084,
    "version": 1,
    "versionNonce": 285084,
@@ -1361,16 +1358,23 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "rectangle",
-   "x": 16,
-   "y": 596.65,
-   "width": 189.33,
-   "height": 225.48
+   "type": "image",
+   "x": 514.2,
+   "y": 494.4,
+   "width": 30.26,
+   "height": 40,
+   "status": "saved",
+   "fileId": "logo-ollama",
+   "scale": [
+    1,
+    1
+   ],
+   "crop": null
   },
   {
    "id": "k36",
    "angle": 0,
-   "strokeColor": "#16191d",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1378,7 +1382,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g22"
+    "g21"
    ],
    "frameId": null,
    "index": null,
@@ -1392,22 +1396,19 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 32,
-   "y": 612.65,
-   "width": 42.11,
-   "height": 24.98,
-   "text": "Chat",
-   "originalText": "Chat",
-   "fontSize": 18.5,
+   "x": 504.97,
+   "y": 540.4,
+   "width": 48.72,
+   "height": 20.25,
+   "text": "Ollama",
+   "originalText": "Ollama",
+   "fontSize": 15,
    "fontFamily": 6,
-   "textAlign": "left",
+   "textAlign": "center",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35,
-   "customData": {
-    "weight": 600
-   }
+   "lineHeight": 1.35
   },
   {
    "id": "k37",
@@ -1420,7 +1421,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g24"
+    "g22"
    ],
    "frameId": null,
    "index": null,
@@ -1434,12 +1435,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 90.71,
-   "y": 653.63,
-   "width": 39.92,
+   "x": 509.33,
+   "y": 580.65,
+   "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-slack",
+   "fileId": "logo-codex",
    "scale": [
     1,
     1
@@ -1457,7 +1458,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g24"
+    "g22"
    ],
    "frameId": null,
    "index": null,
@@ -1471,12 +1472,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 91.43,
-   "y": 699.63,
-   "width": 38.48,
+   "x": 506.47,
+   "y": 626.65,
+   "width": 45.73,
    "height": 20.25,
-   "text": "Slack",
-   "originalText": "Slack",
+   "text": "Codex",
+   "originalText": "Codex",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -1488,19 +1489,22 @@
   {
    "id": "k39",
    "angle": 0,
-   "strokeColor": "transparent",
-   "backgroundColor": "transparent",
+   "strokeColor": "#d3d8de",
+   "backgroundColor": "#f6f7f9",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g25"
+    "g24"
    ],
    "frameId": null,
    "index": null,
-   "roundness": null,
+   "roundness": {
+    "type": 3,
+    "value": 8
+   },
    "seed": 316760,
    "version": 1,
    "versionNonce": 316760,
@@ -1509,23 +1513,16 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "image",
-   "x": 90.67,
-   "y": 739.88,
-   "width": 40,
-   "height": 40,
-   "status": "saved",
-   "fileId": "logo-matrix",
-   "scale": [
-    1,
-    1
-   ],
-   "crop": null
+   "type": "rectangle",
+   "x": 16,
+   "y": 769.15,
+   "width": 189.33,
+   "height": 311.73
   },
   {
    "id": "k40",
    "angle": 0,
-   "strokeColor": "#454c54",
+   "strokeColor": "#16191d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1533,7 +1530,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g25"
+    "g24"
    ],
    "frameId": null,
    "index": null,
@@ -1547,25 +1544,28 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 88.42,
-   "y": 785.88,
-   "width": 44.49,
-   "height": 20.25,
-   "text": "Matrix",
-   "originalText": "Matrix",
-   "fontSize": 15,
+   "x": 32,
+   "y": 785.15,
+   "width": 42.11,
+   "height": 24.98,
+   "text": "Chat",
+   "originalText": "Chat",
+   "fontSize": 18.5,
    "fontFamily": 6,
-   "textAlign": "center",
+   "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
   },
   {
    "id": "k41",
    "angle": 0,
-   "strokeColor": "#d3d8de",
-   "backgroundColor": "#f6f7f9",
+   "strokeColor": "transparent",
+   "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
@@ -1576,10 +1576,7 @@
    ],
    "frameId": null,
    "index": null,
-   "roundness": {
-    "type": 3,
-    "value": 8
-   },
+   "roundness": null,
    "seed": 332598,
    "version": 1,
    "versionNonce": 332598,
@@ -1588,16 +1585,23 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "rectangle",
-   "x": 225.33,
-   "y": 596.65,
-   "width": 189.33,
-   "height": 225.48
+   "type": "image",
+   "x": 90.71,
+   "y": 869.25,
+   "width": 39.92,
+   "height": 40,
+   "status": "saved",
+   "fileId": "logo-slack",
+   "scale": [
+    1,
+    1
+   ],
+   "crop": null
   },
   {
    "id": "k42",
    "angle": 0,
-   "strokeColor": "#16191d",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1619,22 +1623,19 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 241.33,
-   "y": 612.65,
-   "width": 83.29,
-   "height": 24.98,
-   "text": "Requests",
-   "originalText": "Requests",
-   "fontSize": 18.5,
+   "x": 91.43,
+   "y": 915.25,
+   "width": 38.48,
+   "height": 20.25,
+   "text": "Slack",
+   "originalText": "Slack",
+   "fontSize": 15,
    "fontFamily": 6,
-   "textAlign": "left",
+   "textAlign": "center",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35,
-   "customData": {
-    "weight": 600
-   }
+   "lineHeight": 1.35
   },
   {
    "id": "k43",
@@ -1647,7 +1648,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g28"
+    "g27"
    ],
    "frameId": null,
    "index": null,
@@ -1661,12 +1662,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 300,
-   "y": 653.63,
+   "x": 90.67,
+   "y": 955.5,
    "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-linear",
+   "fileId": "logo-matrix",
    "scale": [
     1,
     1
@@ -1684,7 +1685,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g28"
+    "g27"
    ],
    "frameId": null,
    "index": null,
@@ -1698,12 +1699,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 298.03,
-   "y": 699.63,
-   "width": 43.94,
+   "x": 88.42,
+   "y": 1001.5,
+   "width": 44.49,
    "height": 20.25,
-   "text": "Linear",
-   "originalText": "Linear",
+   "text": "Matrix",
+   "originalText": "Matrix",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -1715,19 +1716,22 @@
   {
    "id": "k45",
    "angle": 0,
-   "strokeColor": "transparent",
-   "backgroundColor": "transparent",
+   "strokeColor": "#d3d8de",
+   "backgroundColor": "#f6f7f9",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g29"
+    "g28"
    ],
    "frameId": null,
    "index": null,
-   "roundness": null,
+   "roundness": {
+    "type": 3,
+    "value": 8
+   },
    "seed": 364274,
    "version": 1,
    "versionNonce": 364274,
@@ -1736,23 +1740,16 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "image",
-   "x": 300,
-   "y": 739.88,
-   "width": 40,
-   "height": 40,
-   "status": "saved",
-   "fileId": "logo-jira",
-   "scale": [
-    1,
-    1
-   ],
-   "crop": null
+   "type": "rectangle",
+   "x": 225.33,
+   "y": 769.15,
+   "width": 189.33,
+   "height": 311.73
   },
   {
    "id": "k46",
    "angle": 0,
-   "strokeColor": "#454c54",
+   "strokeColor": "#16191d",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1760,7 +1757,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g29"
+    "g28"
    ],
    "frameId": null,
    "index": null,
@@ -1774,25 +1771,28 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 306.87,
-   "y": 785.88,
-   "width": 26.26,
-   "height": 20.25,
-   "text": "Jira",
-   "originalText": "Jira",
-   "fontSize": 15,
+   "x": 241.33,
+   "y": 785.15,
+   "width": 83.29,
+   "height": 24.98,
+   "text": "Requests",
+   "originalText": "Requests",
+   "fontSize": 18.5,
    "fontFamily": 6,
-   "textAlign": "center",
+   "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
   },
   {
    "id": "k47",
    "angle": 0,
-   "strokeColor": "#d3d8de",
-   "backgroundColor": "#f6f7f9",
+   "strokeColor": "transparent",
+   "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
    "strokeStyle": "solid",
@@ -1803,10 +1803,7 @@
    ],
    "frameId": null,
    "index": null,
-   "roundness": {
-    "type": 3,
-    "value": 8
-   },
+   "roundness": null,
    "seed": 380112,
    "version": 1,
    "versionNonce": 380112,
@@ -1815,16 +1812,23 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "rectangle",
-   "x": 434.67,
-   "y": 596.65,
-   "width": 189.33,
-   "height": 225.48
+   "type": "image",
+   "x": 300,
+   "y": 826.13,
+   "width": 40,
+   "height": 40,
+   "status": "saved",
+   "fileId": "logo-github",
+   "scale": [
+    1,
+    1
+   ],
+   "crop": null
   },
   {
    "id": "k48",
    "angle": 0,
-   "strokeColor": "#16191d",
+   "strokeColor": "#454c54",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.25,
@@ -1846,22 +1850,19 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 450.67,
-   "y": 612.65,
-   "width": 53.46,
-   "height": 24.98,
-   "text": "Alerts",
-   "originalText": "Alerts",
-   "fontSize": 18.5,
+   "x": 295.53,
+   "y": 872.13,
+   "width": 48.93,
+   "height": 20.25,
+   "text": "GitHub",
+   "originalText": "GitHub",
+   "fontSize": 15,
    "fontFamily": 6,
-   "textAlign": "left",
+   "textAlign": "center",
    "verticalAlign": "top",
    "containerId": null,
    "autoResize": true,
-   "lineHeight": 1.35,
-   "customData": {
-    "weight": 600
-   }
+   "lineHeight": 1.35
   },
   {
    "id": "k49",
@@ -1874,7 +1875,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g32"
+    "g31"
    ],
    "frameId": null,
    "index": null,
@@ -1888,12 +1889,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 509.33,
-   "y": 653.63,
+   "x": 300,
+   "y": 912.38,
    "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-prometheus",
+   "fileId": "logo-linear",
    "scale": [
     1,
     1
@@ -1911,7 +1912,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g32"
+    "g31"
    ],
    "frameId": null,
    "index": null,
@@ -1925,12 +1926,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 481.36,
-   "y": 699.63,
-   "width": 95.95,
+   "x": 298.03,
+   "y": 958.38,
+   "width": 43.94,
    "height": 20.25,
-   "text": "Alertmanager",
-   "originalText": "Alertmanager",
+   "text": "Linear",
+   "originalText": "Linear",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -1950,7 +1951,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g33"
+    "g32"
    ],
    "frameId": null,
    "index": null,
@@ -1964,12 +1965,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 506.78,
-   "y": 739.88,
-   "width": 45.11,
+   "x": 300,
+   "y": 998.63,
+   "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-sentry",
+   "fileId": "logo-jira",
    "scale": [
     1,
     1
@@ -1987,7 +1988,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g33"
+    "g32"
    ],
    "frameId": null,
    "index": null,
@@ -2001,12 +2002,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 506.11,
-   "y": 785.88,
-   "width": 46.45,
+   "x": 306.87,
+   "y": 1044.63,
+   "width": 26.26,
    "height": 20.25,
-   "text": "Sentry",
-   "originalText": "Sentry",
+   "text": "Jira",
+   "originalText": "Jira",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -2026,7 +2027,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g34"
+    "g33"
    ],
    "frameId": null,
    "index": null,
@@ -2043,10 +2044,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 16,
-   "y": 842.13,
-   "width": 608,
-   "height": 139.23
+   "x": 434.67,
+   "y": 769.15,
+   "width": 189.33,
+   "height": 311.73
   },
   {
    "id": "k54",
@@ -2059,7 +2060,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g34"
+    "g33"
    ],
    "frameId": null,
    "index": null,
@@ -2073,12 +2074,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 32,
-   "y": 858.13,
-   "width": 86.94,
+   "x": 450.67,
+   "y": 785.15,
+   "width": 53.46,
    "height": 24.98,
-   "text": "Test tools",
-   "originalText": "Test tools",
+   "text": "Alerts",
+   "originalText": "Alerts",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -2101,7 +2102,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g36"
+    "g35"
    ],
    "frameId": null,
    "index": null,
@@ -2115,12 +2116,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 187,
-   "y": 899.1,
+   "x": 509.33,
+   "y": 869.25,
    "width": 40,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-playwright",
+   "fileId": "logo-prometheus",
    "scale": [
     1,
     1
@@ -2138,7 +2139,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g36"
+    "g35"
    ],
    "frameId": null,
    "index": null,
@@ -2152,12 +2153,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 169.74,
-   "y": 945.1,
-   "width": 74.52,
+   "x": 481.36,
+   "y": 915.25,
+   "width": 95.95,
    "height": 20.25,
-   "text": "Playwright",
-   "originalText": "Playwright",
+   "text": "Alertmanager",
+   "originalText": "Alertmanager",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "center",
@@ -2177,7 +2178,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g37"
+    "g36"
    ],
    "frameId": null,
    "index": null,
@@ -2191,12 +2192,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 402,
-   "y": 899.1,
-   "width": 68.27,
+   "x": 506.78,
+   "y": 955.5,
+   "width": 45.11,
    "height": 40,
    "status": "saved",
-   "fileId": "logo-android",
+   "fileId": "logo-sentry",
    "scale": [
     1,
     1
@@ -2214,7 +2215,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g37"
+    "g36"
    ],
    "frameId": null,
    "index": null,
@@ -2228,8 +2229,235 @@
    "link": null,
    "locked": false,
    "type": "text",
+   "x": 506.11,
+   "y": 1001.5,
+   "width": 46.45,
+   "height": 20.25,
+   "text": "Sentry",
+   "originalText": "Sentry",
+   "fontSize": 15,
+   "fontFamily": 6,
+   "textAlign": "center",
+   "verticalAlign": "top",
+   "containerId": null,
+   "autoResize": true,
+   "lineHeight": 1.35
+  },
+  {
+   "id": "k59",
+   "angle": 0,
+   "strokeColor": "#d3d8de",
+   "backgroundColor": "#f6f7f9",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g37"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": {
+    "type": 3,
+    "value": 8
+   },
+   "seed": 475140,
+   "version": 1,
+   "versionNonce": 475140,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "rectangle",
+   "x": 16,
+   "y": 1100.88,
+   "width": 608,
+   "height": 139.23
+  },
+  {
+   "id": "k60",
+   "angle": 0,
+   "strokeColor": "#16191d",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g37"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": null,
+   "seed": 483059,
+   "version": 1,
+   "versionNonce": 483059,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "text",
+   "x": 32,
+   "y": 1116.88,
+   "width": 86.94,
+   "height": 24.98,
+   "text": "Test tools",
+   "originalText": "Test tools",
+   "fontSize": 18.5,
+   "fontFamily": 6,
+   "textAlign": "left",
+   "verticalAlign": "top",
+   "containerId": null,
+   "autoResize": true,
+   "lineHeight": 1.35,
+   "customData": {
+    "weight": 600
+   }
+  },
+  {
+   "id": "k61",
+   "angle": 0,
+   "strokeColor": "transparent",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g39"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": null,
+   "seed": 490978,
+   "version": 1,
+   "versionNonce": 490978,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "image",
+   "x": 187,
+   "y": 1157.85,
+   "width": 40,
+   "height": 40,
+   "status": "saved",
+   "fileId": "logo-playwright",
+   "scale": [
+    1,
+    1
+   ],
+   "crop": null
+  },
+  {
+   "id": "k62",
+   "angle": 0,
+   "strokeColor": "#454c54",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g39"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": null,
+   "seed": 498897,
+   "version": 1,
+   "versionNonce": 498897,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "text",
+   "x": 169.74,
+   "y": 1203.85,
+   "width": 74.52,
+   "height": 20.25,
+   "text": "Playwright",
+   "originalText": "Playwright",
+   "fontSize": 15,
+   "fontFamily": 6,
+   "textAlign": "center",
+   "verticalAlign": "top",
+   "containerId": null,
+   "autoResize": true,
+   "lineHeight": 1.35
+  },
+  {
+   "id": "k63",
+   "angle": 0,
+   "strokeColor": "transparent",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g40"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": null,
+   "seed": 506816,
+   "version": 1,
+   "versionNonce": 506816,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "image",
+   "x": 402,
+   "y": 1157.85,
+   "width": 68.27,
+   "height": 40,
+   "status": "saved",
+   "fileId": "logo-android",
+   "scale": [
+    1,
+    1
+   ],
+   "crop": null
+  },
+  {
+   "id": "k64",
+   "angle": 0,
+   "strokeColor": "#454c54",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g40"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": null,
+   "seed": 514735,
+   "version": 1,
+   "versionNonce": 514735,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "text",
    "x": 408.33,
-   "y": 945.1,
+   "y": 1203.85,
    "width": 55.61,
    "height": 20.25,
    "text": "Android",
@@ -2243,7 +2471,7 @@
    "lineHeight": 1.35
   },
   {
-   "id": "k59",
+   "id": "k65",
    "angle": 0,
    "strokeColor": "#6b747e",
    "backgroundColor": "transparent",
@@ -2256,9 +2484,9 @@
    "frameId": null,
    "index": null,
    "roundness": null,
-   "seed": 475140,
+   "seed": 522654,
    "version": 1,
-   "versionNonce": 475140,
+   "versionNonce": 522654,
    "isDeleted": false,
    "boundElements": [],
    "updated": 1,
@@ -2295,7 +2523,7 @@
    "endArrowhead": null
   },
   {
-   "id": "k60",
+   "id": "k66",
    "angle": 0,
    "strokeColor": "#6b747e",
    "backgroundColor": "transparent",
@@ -2308,9 +2536,9 @@
    "frameId": null,
    "index": null,
    "roundness": null,
-   "seed": 483059,
+   "seed": 530573,
    "version": 1,
-   "versionNonce": 483059,
+   "versionNonce": 530573,
    "isDeleted": false,
    "boundElements": [],
    "updated": 1,

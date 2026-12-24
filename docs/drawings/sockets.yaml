@@ -18,11 +18,11 @@ draw:
     column:
       - row:
           - {box: Git host, column: [{logo: github}, {logo: gitlab, label: GitLab}]}
-          - {box: Ship, column: [{logo: argo-cd}, {logo: aws}]}
-          - {box: Model, column: [{logo: ollama}, {logo: codex}]}
+          - {box: Ship, column: [{logo: github}, {logo: gitlab, label: GitLab}, {logo: argo-cd}, {logo: aws}]}
+          - {box: Model or agent, column: [{logo: ollama}, {logo: codex}]}
       - row:
           - {box: Chat, column: [{logo: slack}, {logo: matrix}]}
-          - {box: Requests, column: [{logo: linear}, {logo: jira}]}
+          - {box: Requests, column: [{logo: github}, {logo: linear}, {logo: jira}]}
           - {box: Alerts, column: [{logo: prometheus, label: Alertmanager}, {logo: sentry}]}
       - {box: Test tools, row: [{logo: playwright}, {logo: android}]}
 links:
@@ -43,13 +43,13 @@ phone:
       column:
         - row:
             - {box: Git host, column: [{logo: github}, {logo: gitlab, label: GitLab}]}
-            - {box: Ship, column: [{logo: argo-cd}, {logo: aws}]}
+            - {box: Ship, column: [{logo: github}, {logo: gitlab, label: GitLab}, {logo: argo-cd}, {logo: aws}]}
         - row:
-            - {box: Chat, row: [{logo: slack}, {logo: matrix}]}
-            - {box: Requests, row: [{logo: linear}, {logo: jira}]}
+            - {box: Chat, column: [{logo: slack}, {logo: matrix}]}
+            - {box: Requests, column: [{logo: github}, {logo: linear}, {logo: jira}]}
         - row:
             - {box: Alerts, column: [{logo: prometheus, label: Alertmanager}, {logo: sentry}]}
-            - {box: Model, row: [{logo: ollama}, {logo: codex}]}
+            - {box: Model or agent, column: [{logo: ollama}, {logo: codex}]}
         - {box: Test tools, row: [{logo: playwright}, {logo: android}]}
   links:
     - thopus -- real

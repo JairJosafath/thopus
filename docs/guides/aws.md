@@ -3,7 +3,7 @@
 thopus ships each release of an AWS app to your account as CloudFormation stacks, in
 the account and region you name.
 
-![What lands in your account. thopus takes a release and runs it as CloudFormation stacks in AWS. For a function app, the stacks hold an API Gateway in front of a Lambda function and a DynamoDB table. You delete the stacks.](../drawings/into-aws.svg)
+![What lands in your account. thopus makes a release, and you approve production. In your AWS account, CloudFormation then makes the stacks. For a function app they hold an API Gateway in front of a Lambda function and a DynamoDB table. thopus never deletes a stack.](../drawings/into-aws.svg)
 
 Deploys to AWS are [Tested against fakes](../reference/status.md): start with a
 development account. **thopus never deletes a stack**, so it costs money until you do.
@@ -13,8 +13,8 @@ development account. **thopus never deletes a stack**, so it costs money until y
 | You need | For |
 | --- | --- |
 | An installed factory with project `webshop` | every app |
-| An AWS account per tier, someone who may make roles there, and the CDK CLI | every app |
-| A certificate in the region you deploy to, and its domain | a service |
+| An AWS account per tier, someone who may make roles there, and the CDK and AWS CLIs | every app |
+| A certificate in the region you deploy to, its domain and access to its DNS | a service |
 
 ## The apps that can go
 
@@ -24,12 +24,21 @@ A part ships to AWS only when it was made on one of these Frameworks, with the S
 | Framework | What it builds |
 | --- | --- |
 | `aws-lambda-ts`, `-go`, `-py` | an HTTP API with a DynamoDB table |
-| `aws-fargate-ts`, `aws-ec2-ts` | a service behind a load balancer |
+| `aws-fargate-ts` | a service behind an HTTPS load balancer on the internet, with Cognito sign-in |
+| `aws-ec2-ts` | the same on EC2, behind a load balancer only its own network reaches |
 | `aws-static-site-ts` | a site on S3 behind CloudFront |
 | `aws-queue-ts`, `aws-event-ts`, `aws-schedule-ts` | workers and jobs |
 
 On Gitea, `aws-fargate-ts` waits until you [register an image
 runner](../operate/gitea.md#build-container-images).
+
+Some need values in the target's `spec.parameters`, which aren't secret:
+
+| Parameter | For | Value |
+| --- | --- | --- |
+| `CertificateArn` | a service: required | the certificate's ARN, in the target's region |
+| `DomainName` and `CertificateArn` | a site: optional, only together | its domain, and a certificate in `us-east-1` |
+| `AlertEmail` | all | who gets the alarms |
 
 ## 1. Prepare the account
 
@@ -59,35 +68,83 @@ An IAM user for thopus may only take the bootstrap's roles and read the stacks:
 ```bash
 printf 'Access key ID: '; read -r KEY_ID
 printf 'Secret access key: '; read -rs KEY; echo
-kubectl -n webshop create secret generic prod-aws \
+kubectl -n webshop create secret generic dev-aws \
   --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
 unset KEY_ID KEY
 ```
 
-## 3. Deploy to AWS
+A temporary credential also needs the key `sessionToken`.
+
+## 3. Add a development target
 
 ```yaml {filename="aws.yaml",hl_lines=["6-8"]}
 apiVersion: factory.thopus.io/v1beta1
 kind: DeployTarget
-metadata: {name: aws-prod, namespace: webshop}
+metadata: {name: aws-dev, namespace: webshop}
 spec:
   cloudFormation:
     region: eu-west-1
     account: "123456789012"
-  credentialsSecretRef: {name: prod-aws}
-  tier: production
+  credentialsSecretRef: {name: dev-aws}
+  tier: development
 ```
 
 ```bash
 kubectl apply -f aws.yaml
-kubectl -n webshop patch unit orders-api --type merge \
-  -p '{"spec":{"deploy":[{"target":"aws-prod"}]}}'
+kubectl -n webshop get deploytarget aws-dev
 ```
 
-**Then:** each release waits for your yes, then becomes stacks in that account. A key of
-another account is refused. **What overrules it:** `approval: None` on the target.
-Production stacks are protected from deletion. Certificates and `AlertEmail` go in the
-target's `spec.parameters`.
+`READY` is `True` once AWS takes the key. `CredentialRefused` means that it doesn't, or
+that the key is of another account.
+
+## 4. Make the app
+
+`receipts` is a small HTTP API, with a Crew that tags releases:
+
+```yaml {filename="receipts.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: Unit
+metadata: {name: receipts, namespace: webshop}
+spec:
+  problemRef: {name: webshop-core}
+  type: function
+  gitProviderRef: {name: gitea}
+  frameworkRef: {name: aws-lambda-ts}
+  standardRef: {name: aws-standard}
+  deploymentRef: {name: gitea-release}
+  deploy:
+    - target: aws-dev
+---
+apiVersion: factory.thopus.io/v1beta1
+kind: Crew
+metadata: {name: receipts, namespace: webshop}
+spec:
+  unitRef: {name: receipts}
+  implementer: {name: implementer}
+  reviewer: {name: reviewer}
+  tagReleases: true
+```
+
+```bash
+kubectl apply -f receipts.yaml
+```
+
+**Then:** each release becomes stacks in that account. A key of another account is
+refused.
+
+## 5. Add production
+
+Give the production account its own bootstrap, a key in a Secret `prod-aws`, and a
+target `aws-prod` with `tier: production`. Then ship there after development:
+
+```bash
+kubectl -n webshop patch unit receipts --type json \
+  -p '[{"op":"add","path":"/spec/deploy/-","value":{"target":"aws-prod","after":"aws-dev"}}]'
+```
+
+**Then:** each version waits for your yes. **What overrules it:** `approval: None` on the
+target. thopus looks after the stacks and nothing else: turn on CloudTrail, GuardDuty,
+Security Hub, AWS Config and a budget yourself.
 
 ## Say what the app promises
 
@@ -103,7 +160,7 @@ spec:
 ```
 
 ```sh
-kubectl patch unit orders-api -n webshop --type merge --patch-file operations.yaml
+kubectl patch unit receipts -n webshop --type merge --patch-file operations.yaml
 ```
 
 Leave `backups.copyToRegion` out: thopus ships only to the target's region, so the
@@ -111,24 +168,38 @@ production deploy fails.
 
 ## See that it worked
 
-`kubectl -n webshop get unit orders-api -o jsonpath='{.status.deploys}'` shows the
-phase and the address. Before you trust it, check that the newest change set is thopus's:
+`kubectl -n webshop get unit receipts -o jsonpath='{.status.deploys}'` shows the phase
+and the address:
+
+| App | The address |
+| --- | --- |
+| Function | takes only requests signed with AWS credentials |
+| Service | the load balancer: point your domain's DNS record at it. `/health` needs no sign-in |
+| Site | the site itself |
+
+Before you trust it, check that the newest change set is thopus's: its name starts with
+`thopus-`.
 
 ```bash
-aws cloudformation list-change-sets --stack-name orders-api
+aws cloudformation list-change-sets --stack-name receipts-development
 ```
 
-A development stack's name ends in `-development`.
+The production stack is named `receipts`.
 
 ## Delete what it made
 
-Take the entry out of `spec.deploy`, turn off termination protection, then
-`aws cloudformation delete-stack`. What holds your data stays until you delete it too.
+**Deleting a development stack deletes its data too. In production, what holds your data
+stays, and costs money, until you delete it.** `docs/runbook-resources.md` in the app's
+repository lists what each stack keeps. Take the entry out of `spec.deploy`, then run `aws cloudformation delete-stack`. A
+production stack needs its termination protection turned off first.
 
 ## When it doesn't work
 
 | Reason | What to do |
 | --- | --- |
-| `PrerequisiteMissing` | The message names it: the bootstrap, or a parameter. |
+| `Incompatible` | The part wasn't made for AWS. |
+| `PrerequisiteMissing` | The message names it: the bootstrap, or a parameter. thopus tries again. |
 | `CredentialRefused` | Check the key, its policy and the account. |
-| `RolledBack`, `StackFailed` | Read the message, repair, release again. A first deploy that failed must be deleted first. |
+| `ArtifactMissing` | The release has no file to deploy. Look at its tag's CI run. |
+| `RolledBack`, `RollbackFailed`, `StackFailed` | Repair and release again. A failed first stack must be deleted first. |
+| `StackDeleted` | Release again once it is gone, or remove the entry. |

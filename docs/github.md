@@ -3,7 +3,7 @@
 thopus can keep each app's code, issues and CI in your GitHub organization or GitLab
 group, instead of the Gitea that the chart installs.
 
-![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, for one repository only. On GitHub it lasts an hour.](drawings/git-host-keys.svg)
+![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, for one repository only.](drawings/git-host-keys.svg)
 
 Decide before you describe an app: a part is made once on one host, and doesn't move.
 
@@ -16,13 +16,15 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 | Packages | Gitea's registries | `ghcr.io` and GitHub's npm | GitLab's registries |
 | An agent's key | a restricted user for the app | one repository, one hour | one project, two days |
 | New repositories | public to whoever reaches Gitea | private | private |
-| Tested | [Run for real](reference/status.md) | Tested against fakes | Tested against fakes |
+| Can pass every guard | who administers the repository | the same | the same |
+| Tested | [Run for real](reference/status.md): one change, on 0.3.0 | Tested against fakes | Tested against fakes |
 
 ## Use GitHub as the Git host
 
-**You need:** an installed factory with project `webshop`
-([Install with Helm](getting-started.md)); an organization; an account that administers
-its repositories.
+| You need | |
+| --- | --- |
+| An installed factory | with project `webshop` ([Install with Helm](getting-started.md)) |
+| An organization | and an account that administers its repositories |
 
 ### 1. The agents' GitHub App
 
@@ -32,15 +34,19 @@ Open this link, with your organization for `YOUR-ORG` (twice), and create the Ap
 https://github.com/organizations/YOUR-ORG/settings/apps/new?name=thopus-agents-YOUR-ORG&description=Agents+of+the+thopus+factory&url=https%3A%2F%2Fgithub.com%2FJairJosafath%2Fthopus&public=false&webhook_active=false&contents=write&pull_requests=write&issues=read
 ```
 
-It asks for *Contents* and *Pull requests* (read and write) and *Issues* (read). Add
-nothing more: thopus refuses a token with more. Then generate a private key, note the
+| Permission it asks for | Level |
+| --- | --- |
+| *Contents*, *Pull requests* | read and write |
+| *Issues* | read |
+
+Add nothing more: thopus refuses a token with more. Then generate a private key, note the
 *App ID*, and install the App on *All repositories*.
 
 ### 2. The operator's token and the Secret
 
 On the administering account, make a classic token with `repo`, `workflow`,
-`write:packages`, `admin:org` and `admin:org_hook`. Put it in a Secret. `username` is
-that account's login:
+`write:packages`, `admin:org` and `admin:org_hook`. Put it in a Secret. Don't leave out
+`username`, that account's login: by it thopus tells its own reviews from a person's.
 
 ```bash
 printf 'GitHub token: '; read -rs GH_TOKEN; echo
@@ -94,7 +100,7 @@ For GitHub Enterprise Server, add `url` under `spec`. A personal account works a
 
 | You need | Which |
 | --- | --- |
-| A group | for a first try |
+| A group | one that holds nothing else, for a first try |
 | Project access tokens | Premium on gitlab.com, every tier on your own GitLab |
 | An account | one that may create projects there, and is their maintainer |
 | Runners | privileged Docker, for images |
@@ -123,8 +129,17 @@ spec:
     name: gitlab-credentials
 ```
 
-Apply it, then name `gitlab` in `gitProviderRef`. You make no token for agents.
-Private packages in CI need the group's variables `THOPUS_NPM_*` or `THOPUS_PYPI_*`.
+Apply it, then name `gitlab` in `gitProviderRef`. You make no token for agents. A
+maintainer who merges by hand isn't held to thopus's checks.
+
+For your own packages, set these CI variables on the group. Mark the tokens as masked,
+not protected, and let them only read:
+
+| For | Variables |
+| --- | --- |
+| npm | `THOPUS_NPM_SCOPE`, `THOPUS_NPM_REGISTRY`, `THOPUS_NPM_TOKEN` |
+| Python | `THOPUS_PYPI_INDEX`, `THOPUS_PYPI_TOKEN` |
+| Your own toolchain images | `THOPUS_CI_IMAGE_GO`, `THOPUS_CI_IMAGE_BASE` |
 
 ## Use a Gitea of your own
 
@@ -144,19 +159,25 @@ kubectl -n webshop get gitproviders
 ```
 
 `AGENTS` says `Available`. `EVENTS` says `Receiving` after the first webhook delivery;
-until then thopus asks the host every minute. For deliveries from outside, set the
-chart's `gitEvents.url` and `gitEvents.from`.
+until then thopus asks the host every minute.
+
+For deliveries from outside, set the chart's `gitEvents.url` to a public HTTPS address,
+and `gitEvents.from` to where they come from (GitHub lists its `hooks` addresses at
+`https://api.github.com/meta`). **`from` replaces the default:** with the chart's Gitea,
+name its namespace too, and use an address it reaches.
 
 ## When it doesn't work
 
 | What you see | What to do |
 | --- | --- |
 | `operatorLogin` is empty | The Secret is missing or the token was refused. Read the operator's log. |
-| `AgentAccess` is `NeedsGitHubApp` | Add `appId` and `privateKey` to the Secret. |
+| `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | Repair `appId` and `privateKey` in the Secret. |
+| No Task gets a token, though `AgentAccess` is `Available` | Install the App on *All repositories*. |
+| `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes. |
 | GitLab: no run starts, and the log says no project access token | Check the plan and that the account is a maintainer. |
 
 ## Disconnect
 
 Delete the parts on that host, then the `GitProvider` and its Secret, and only then the
 webhook, App and tokens on the host: while the provider exists, thopus makes the
-webhook again. The repositories stay.
+webhook again. Delete any `THOPUS_` variables there too. The repositories stay.

@@ -351,22 +351,34 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 	return front
 }
 
-// logoCard is the logo on the card of a guide about one product, on the page of the
-// guide's section or group. dark is "" when the logo is the same there.
+// logoCard is the logos on the card of a guide about a product or two, on the
+// page of the guide's section or group.
 type logoCard struct {
-	Link string `json:"link"` // as the list of the page's body has it
+	Link  string     `json:"link"` // as the list of the page's body has it
+	Logos []cardLogo `json:"logos"`
+}
+
+// cardLogo is one of them. dark is "" when the logo is the same there.
+type cardLogo struct {
 	Logo string `json:"logo"`
 	Dark string `json:"dark"`
 	Tile bool   `json:"tile"`
 }
 
 func (b *builder) cards(v *version, p *content.Page) (cards []logoCard) {
+	listed := func(source string) bool {
+		return slices.ContainsFunc(p.Children, func(child *content.Page) bool { return child.Source == source })
+	}
 	for _, child := range p.Children {
-		if l, ok := b.logos.Card(child.Source); ok {
-			c := logoCard{Link: "/" + child.Key(), Logo: b.url(v, nil) + "logos/" + l.File, Tile: l.Tile}
+		c := logoCard{Link: "/" + child.Key()}
+		for _, l := range b.logos.Cards(child.Source, listed) {
+			logo := cardLogo{Logo: b.url(v, nil) + "logos/" + l.File, Tile: l.Tile}
 			if l.Dark != "" {
-				c.Dark = b.url(v, nil) + "logos/" + l.Dark
+				logo.Dark = b.url(v, nil) + "logos/" + l.Dark
 			}
+			c.Logos = append(c.Logos, logo)
+		}
+		if len(c.Logos) > 0 {
 			cards = append(cards, c)
 		}
 	}

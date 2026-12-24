@@ -15,18 +15,18 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 | --- | --- |
 | Planned | ask for it: "Release the orders API." |
 | With a Crew you wrote | set `tagReleases: true` on the Crew |
-
-## Choose how often
+| Off again (nothing does it by itself) | remove its `spec.releases` entry, then on the Crew set `tagReleases` and `prepareReleases` to `false`, `publishReleases` to `null` |
 
 A planned app releases once a day at 18:00 UTC. Set `spec.releaseCadence.every` on the
 app (`Release`, `Day` or `Week`). A merged issue labelled `release/now` cuts its release
 at once.
 
-## Publish releases on GitHub
+## Publish to GitHub or GitLab
 
-Keep the work inside, and show the world the releases. Put a fine-grained token with
-*Contents: read and write* on that one repository in a Secret `orders-api-github`, key
-`token`. Then:
+### Publish releases on GitHub
+
+Put a fine-grained token with *Contents: read and write* on that one repository in a
+Secret `orders-api-github`, key `token`. The repository needs a first commit. Then:
 
 ```yaml {filename="releases.yaml"}
 spec:
@@ -42,10 +42,78 @@ kubectl patch problem webshop -n webshop --type merge --patch-file releases.yaml
 ```
 
 **Then:** releases go on, and each appears on GitHub with its notes and files. Code and
-issues stay where they are. The patch replaces the whole list. **What overrules it:** a
-different target on the Crew, and thopus asks you which one is right.
+issues stay where they are. The patch replaces the whole list. If the Crew names another
+target, thopus publishes nothing until the two agree.
+
+### Publish a service on GitHub
+
+A `github` target with `source` also publishes the code, without the agents' files. Use
+it **instead of** the entry above: both publish the same part to the same repository.
+
+```yaml {filename="public.yaml"}
+apiVersion: factory.thopus.io/v1beta1
+kind: DeployTarget
+metadata: {name: public, namespace: webshop}
+spec:
+  github:
+    repository: your-name/orders-api
+    source: {}
+  credentialsSecretRef: {name: orders-api-github}
+  tier: production
+```
+
+Name it in the part's `spec.deploy`. It needs a license, a README and no secrets. A
+`packagesToken` in the Secret also copies the image to `ghcr.io`.
+
+| Also | How |
+| --- | --- |
+| Several apps in one repository | `github.latest: false` on all but one. `github.tagPrefix: ""` drops the app's name from tags |
+| GitHub Enterprise | `github.url` |
+| A GitHub App, not a token | Secret keys `appId`, `installationId`, `privateKey`; an image still needs `packagesToken` |
+
+### Publish releases to GitLab
+
+Each release becomes a GitLab release. The project needs a first commit.
+
+| Set | To |
+| --- | --- |
+| `gitlab.project` on a `DeployTarget` | your project |
+| `token` in its Secret | a project access token with the role *Maintainer* and scope `api` |
+
+### Still using publishReleases?
+
+That field of a Crew is deprecated. Make a `github` target and copy the settings:
+
+| From the Crew's `publishReleases` | To the target |
+| --- | --- |
+| `github.tokenSecretRef` | `credentialsSecretRef` |
+| `tagPrefix`, or nothing | `github.tagPrefix`, or `""` |
+| `latest` | `github.latest` |
+| `source` | `github.source` |
+
+Name it on the part, wait until it shows `Deployed`, then remove the field:
+
+```bash
+kubectl -n webshop patch crew orders-cli --type json \
+  -p '[{"op":"remove","path":"/spec/publishReleases"}]'
+```
+
+A planned app has nothing to move.
 
 ## Ship each release to its targets
+
+`receipts` [ships to AWS](../guides/aws.md#4-make-the-app). Here it gets a staging and a
+production account, each with its own key:
+
+```bash
+for name in staging-aws prod-aws; do
+  printf '%s access key ID: ' "$name"; read -r KEY_ID
+  printf '%s secret access key: ' "$name"; read -rs KEY; echo
+  kubectl -n webshop create secret generic "$name" \
+    --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
+done
+unset KEY_ID KEY
+```
 
 ```yaml {filename="targets.yaml"}
 apiVersion: factory.thopus.io/v1beta1
@@ -65,10 +133,12 @@ spec:
   tier: production
 ```
 
-For a `github` or `gitlab` target, give `repository` or `project` instead. Name them on
-the part, in order, up to five. [AWS](../guides/aws.md) makes the keys.
+For a `github` or `gitlab` target, give `repository` or `project` instead. Name targets
+on the part, in order, up to five.
 
 ### Staging first, then production
+
+![Staging first. A release ships to staging by itself. Once it runs there, it waits for your approval, and then ships to production.](../drawings/staging-to-prod.svg)
 
 ```yaml {filename="order.yaml"}
 spec:
@@ -79,26 +149,36 @@ spec:
 ```
 
 ```sh
-kubectl patch unit orders-api -n webshop --type merge --patch-file order.yaml
+kubectl patch unit receipts -n webshop --type merge --patch-file order.yaml
 ```
 
-**Then:** each release goes to staging by itself, and waits at production. **What
-overrules it:** `approval` on the target beats its `tier`. Don't use one Argo CD for
-both targets: read in the code, not tried, both would share one Application name.
+**The patch replaces the whole list.** **What overrules it:** `approval` on the target
+beats its `tier`. Don't use one Argo CD for both targets: both would share one
+Application name.
 
-## Approve a version
+### Approve a version
 
 Open *Decisions* in the UI, answer `approve v0.2.0` in chat, or set `approved` on the
 entry (`prod` is number 1):
 
 ```bash
-kubectl -n webshop patch unit orders-api --type json \
+kubectl -n webshop patch unit receipts --type json \
   -p '[{"op":"add","path":"/spec/deploy/1/approved","value":"v0.2.0"}]'
 ```
 
-![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "In the UI the version waits under Decisions. Demo data.")
+![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "In the UI a version waits under Decisions. This card is for another part, Orders API. Demo data.")
 
-To go back, set `version` on the entry, and `approved` too for production.
+### Go back to an earlier version
+
+Set `version` on the entry, and `approved` too for production. **The pin stays, and no
+newer release ships there until you remove it:**
+
+```bash
+kubectl -n webshop patch unit receipts --type json \
+  -p '[{"op":"remove","path":"/spec/deploy/1/version"}]'
+```
+
+To stop shipping somewhere, remove its entry. What runs there stays.
 
 ## Deploy to a cluster with Argo CD
 
@@ -116,43 +196,21 @@ spec:
   tier: development
 ```
 
-## Publish a service on GitHub
-
-A `github` target with `source` also publishes the code, without the agents' files:
-
-```yaml {filename="public.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: public, namespace: webshop}
-spec:
-  github:
-    repository: your-name/orders-api
-    source: {}
-  credentialsSecretRef: {name: orders-api-github}
-  tier: production
-```
-
-It needs a license, a README and no secrets. A `packagesToken` in the Secret also
-copies the image to `ghcr.io`.
-
-## Publish releases to GitLab
-
-Each release becomes a GitLab release.
-
-| Set | To |
-| --- | --- |
-| `gitlab.project` on a `DeployTarget` | your project |
-| `token` in its Secret | a project access token with the role *Maintainer* and scope `api` |
-
-## Still using publishReleases?
-
-That field of a Crew is deprecated. Make a `github` target with the same Secret, set
-`github.tagPrefix: ""` to keep your tags, name it on the part, then remove the field.
+Name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
+`argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
+`credentialsSecretRef`.
 
 ## When it doesn't work
 
 | Reason | What to do |
 | --- | --- |
-| `CredentialRefused` | The place refused the Secret. |
+| `SecretMissing`, `SecretIncomplete`, `CredentialRefused` | Repair the Secret that the message names. |
+| `Unreachable` | thopus tries again. |
 | `Incompatible` | This part can't ship to that kind of place. |
-| `DeployFailed`, `SyncFailed` | Read the message, repair, and release again. |
+| `EmptyRepository` | Push a first commit. |
+| `PrerequisiteMissing`, `ReleaseNotFound`, `NameRejected` | The message says what is wrong. thopus tries again. |
+| `FolderOverlaps` | Two parts publish to one folder: change one `source.path`. |
+| `TargetDiffersFromProblem` | Make the Crew and `spec.releases` agree. |
+| `ArtifactMissing`, `DeployFailed`, `SyncFailed` | Repair, then release again. |
+| `LicenseMissing`, `ReadmeMissing`, `SecretFound` | Repair the file, then release again. |
+| `NoRelease` | No release has all its CI runs green yet. |

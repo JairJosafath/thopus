@@ -296,20 +296,28 @@ test('a phone gets the picture that was made for it', async (t) => {
   }
 });
 
-test('a card about one product has its logo, in light and dark', async (t) => {
+test('a card about a product has its logo, and one about two has both', async (t) => {
   for (const device of [desktop, phone]) {
-    for (const [colorScheme, file] of [['light', 'github.svg'], ['dark', 'github-dark.svg']]) {
+    for (const [colorScheme, files] of [['light', ['github.svg', 'gitlab.svg']], ['dark', ['github-dark.svg', 'gitlab.svg']]]) {
       const page = await open(t, 'next/connect-and-ship/', { ...device, colorScheme });
       const card = page.locator('.content li', { has: page.locator('a[href$="/guides/github/"]') });
-      const logo = card.locator('img:visible');
-      assert.equal(await logo.count(), 1);
-      assert.equal(path.basename(await logo.evaluate(async (img) => { await img.decode(); return img.currentSrc; })), file);
-      const [mark, box] = [await logo.boundingBox(), await card.boundingBox()];
-      assert.ok(mark.x > box.x + box.width / 2 && mark.x + mark.width < box.x + box.width && mark.y > box.y, 'the logo is in the corner');
+      const logos = card.locator('img:visible');
+      assert.equal(await logos.count(), files.length);
+      const box = await card.boundingBox();
+      let before = box.x + box.width / 2;
+      for (const [i, file] of files.entries()) {
+        const logo = logos.nth(i);
+        assert.equal(path.basename(await logo.evaluate(async (img) => { await img.decode(); return img.currentSrc; })), file);
+        const mark = await logo.boundingBox();
+        assert.ok(mark.x >= before && mark.x + mark.width < box.x + box.width && mark.y > box.y, 'the logos are side by side in the corner');
+        before = mark.x + mark.width;
+      }
       // A screen reader gets the name alone.
       assert.match(await card.ariaSnapshot(), /link "GitHub or GitLab"/);
-      // The card of a choice between products has none.
-      assert.equal(await page.locator('.content li', { has: page.locator('a[href$="/guides/git-hosts/"]') }).locator('img').count(), 0);
+      // The card of a choice among many products has none.
+      const choice = page.locator('.content li', { has: page.locator('a[href$="/guides/deploys/"]') });
+      assert.equal(await choice.count(), 1);
+      assert.equal(await choice.locator('img').count(), 0);
     }
   }
 });

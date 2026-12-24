@@ -46,16 +46,27 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file requests.yaml
 ```
 
-**Then:** a labelled item waits for your yes, becomes planned work, and hears back when
-it is released. The patch replaces the whole list. **What overrules it:** whoever may
-label an item can send a request.
+- **Then:** a labelled item waits for your yes.
+- **What overrules it:** `mode: On` skips your yes.
+- **Take it back:** remove the label.
+
+> [!WARNING]
+> Whoever may label an item can send a request; in Jira, whoever may edit it. The patch
+> replaces all sources.
 
 ## From Jira
 
 Jira Cloud only. Make an account that may browse, comment and move items, and give it
 an API token **with scopes** `read:jira-work`, `write:jira-work` and `read:jira-user`.
-The Secret has the keys `email` and `token`. Your site's cloud ID is at
-`https://<your-site>.atlassian.net/_edge/tenant_info`. The source:
+Your site's cloud ID is at `https://<your-site>.atlassian.net/_edge/tenant_info`.
+
+```bash
+printf "The account's e-mail address: "; read -r JIRA_EMAIL
+printf 'API token: '; read -rs JIRA_TOKEN; echo
+printf 'email=%s\ntoken=%s\n' "$JIRA_EMAIL" "$JIRA_TOKEN" |
+  kubectl -n webshop create secret generic acme-jira --from-env-file=/dev/stdin
+unset JIRA_EMAIL JIRA_TOKEN
+```
 
 ```yaml {filename="jira.yaml"}
 spec:
@@ -69,7 +80,29 @@ spec:
       credentialsSecretRef: {name: acme-jira}
 ```
 
-If your workflow's names differ, set `jira.close`.
+**Applied the same way, this removes the Linear source:** to keep both, list both. The
+token expires: make a new one in time.
+
+### If your Jira workflow differs
+
+Name the states that close an item:
+
+```yaml
+spec:
+  requestSources:
+    - name: support
+      jira:
+        site: https://your-site.atlassian.net
+        cloudID: 00000000-0000-4000-8000-000000000000
+        project: SHOP
+        label: factory
+        close:
+          completed: {status: Resolved, resolution: Fixed}
+          notPlanned: {resolution: "Won't Fix"}
+      credentialsSecretRef: {name: acme-jira}
+```
+
+A team-managed project takes `status` only.
 
 ## From GitHub issues
 
@@ -93,8 +126,8 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file github-requests.yaml
 ```
 
-Only those authors, or the members of `teams` (which needs *Members: read*), reach the
-planner. One of the two must name someone.
+**This replaces the whole `releases` list.** Only those authors, or the members of
+`teams` (which needs *Members: read*), reach the planner. One of the two must name someone.
 
 ## Answer a request
 
@@ -117,7 +150,7 @@ kubectl -n webshop get problem webshop -o jsonpath='{.status.requests}'
 ## Turn it off
 
 Set `mode: Off` or remove the source. What a round already took goes on, but its item
-isn't answered. Then revoke the key.
+isn't answered. Then revoke the key. thopus ends each comment with a line `<!-- … -->`. Leave it: it finds its comments by it.
 
 ## When it doesn't work
 
@@ -127,4 +160,4 @@ The app's `Requests` condition gives the reason. The common ones:
 | --- | --- |
 | `Unauthorized` | The key or token was refused. Make a new one. |
 | `TokenLacksIssues` | Give it the right to read and write issues. |
-| `CannotClose` | Your Jira workflow needs other names: set `jira.close`. |
+| `CannotClose` | [Name your Jira workflow's states](#if-your-jira-workflow-differs). |

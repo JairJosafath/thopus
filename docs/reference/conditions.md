@@ -77,7 +77,7 @@ These stand on the condition `Requests`, for
 | `TrackerNotFound` | There is no such repository, team or project, or the credential can't see it. |
 | `IssuesDisabled` | The repository has its issues turned off. |
 | `IssueNotFound` | An item that was a request is gone, or can't be seen any more. |
-| `CannotClose` | The tracker's workflow has no step to close the item. Close it yourself, or [name the state](../requests-jira.md#5-say-how-an-item-is-closed-if-your-workflow-differs). |
+| `CannotClose` | The tracker's workflow has no step to close the item. Close it yourself, or [name the state](../getting-started/requests.md#if-your-jira-workflow-differs). |
 | `TrackerUnavailable`, `TrackerError` | A limit, an outage or an answer that thopus can't read. Waits. |
 
 ## Unit

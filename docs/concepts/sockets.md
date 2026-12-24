@@ -3,9 +3,9 @@
 thopus connects to the tools you already use, through small objects that you add to
 your project. Without any, the chart's Gitea and Claude Code do the work.
 
-![The places where thopus takes what you already have. A solid line leads to what has run for real: Gitea as the Git host, and Claude Code as the agent. A dashed line leads to what is tested against fakes: GitHub and GitLab as the Git host, places to ship, chat, requests, alerts, test tools, and other models and agents.](../drawings/sockets.svg "A solid line: a real run is on record. A dashed line: only stand-ins.")
+![The places where thopus takes what you already have. A solid line leads to what has run for real: Gitea as the Git host, and Claude Code as the agent. A dashed line leads to what is tested against fakes: GitHub and GitLab as the Git host, places to ship, chat, requests, alerts, test tools, and other models and agents.](../drawings/sockets.svg "A dashed line: tested against fakes.")
 
-Everything on the dashed side is [Tested against fakes](../reference/status.md).
+[Feature status](../reference/status.md) says what has run, and how.
 
 ## The places
 
@@ -26,21 +26,3 @@ Everything on the dashed side is [Tested against fakes](../reference/status.md).
 - **Argo CD needs a part** with the Deployment `k8s-manifests`.
 - **AWS needs a part** on an AWS Framework, with the Deployment `gitea-release`.
 - **A GitHub or GitLab release** takes any part that has releases.
-
-## The smallest plug
-
-An AlertSource is a whole connection: a sender and a Secret.
-
-```yaml {filename="alerts.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: AlertSource
-metadata:
-  name: alertmanager
-  namespace: webshop
-spec:
-  type: alertmanager
-  secretRef:
-    name: alertmanager-webhook
-```
-
-[Alerts](../alerts.md) makes the Secret and tells Alertmanager where to send.

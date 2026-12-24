@@ -77,7 +77,7 @@ pages:
   - source: docs/alerts.md
     limit: 500
     menu: Alerts
-    description: Let Alertmanager or Sentry file a bug that waits for your yes.
+    description: Let Alertmanager or Sentry file a bug that waits for you or a triager.
     url: guides/alerts
     type: how-to
   - source: docs/guides/recipe-alert-to-fix.md

@@ -52,21 +52,49 @@ spec:
         user: you@example.com
 ```
 
+`slackID` is in Slack: your profile, *⋮*, *Copy member ID*. It starts with `U` or `W`.
+
 ```bash
 kubectl apply -f chat.yaml
 ```
 
-**Then:** six channels, `webshop-updates` to `webshop-alerts`, where you type `approve`
-or `changes: refund to the card`. **What overrules it:** chat gives no new powers. A
-command runs as whoever typed it, and each person adds only their own entry. The
-cluster needs a direct route to Slack: the connection reads no proxy.
+- **Then:** six channels, `webshop-updates` to `webshop-alerts`, where you type `approve`.
+- **What overrules it:** chat gives no new powers. A command runs as whoever typed it.
+- The cluster needs a direct route to Slack: the connection reads no proxy.
+- `aliasPrefix` can't change later. Unanswered after a restart? Send it again.
 
 ## Use Matrix instead
 
-| Homeserver | What to do |
-| --- | --- |
-| Yours | Make a bot account, set `chat.homeserverURL` with Helm, and put its token in Secret `matrix-bot` as `accessToken` |
-| The chart's | `--set chat.homeserver.enabled=true --set chat.homeserver.serverName=thopus.internal`, with the people in `chat.homeserver.accounts`. You can't change the server name later, and the backup scripts don't cover it |
+With a homeserver of yours, make a bot account, set `chat.homeserverURL` with Helm, and
+store its token:
+
+```bash
+printf "The bot's access token: "; read -rs TOKEN; echo
+printf '%s' "$TOKEN" | kubectl -n webshop create secret generic matrix-bot \
+  --from-file=accessToken=/dev/stdin
+unset TOKEN
+```
+
+Or let the chart run one:
+
+```bash
+# With a settings file, put these settings in it too, or your next upgrade drops them.
+helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+  -n thopus-system --reuse-values \
+  --set chat.enabled=true --set chat.homeserver.enabled=true \
+  --set chat.homeserver.serverName=thopus.internal \
+  --set 'chat.homeserver.accounts={you}'
+kubectl -n thopus-system get secret thopus-matrix-account-you \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+kubectl -n thopus-system port-forward svc/thopus-matrix 8008
+```
+
+Sign in at `http://localhost:8008` with that first password, and change it. A phone needs
+an Ingress of yours, with TLS, before the Service `thopus-matrix`.
+
+> [!CAUTION]
+> You can't change `serverName` later. And `backup.sh` and `restore.sh` refuse to run at
+> all on an install with the chart's homeserver.
 
 ```yaml {filename="chat-matrix.yaml"}
 apiVersion: factory.thopus.io/v1beta1
@@ -83,6 +111,10 @@ spec:
 
 A project has one Chat, on one host.
 
+**Each person adds their own entry:** nobody can add someone else. If your permissions
+come from a group, list it under `groups`. A user or a group that starts with `system:`
+is refused.
+
 ## Rooms and commands
 
 | Room | What you type | Right you need |
@@ -96,7 +128,16 @@ A project has one Chat, on one host.
 
 `help` in any room lists what you can type.
 
-![A spec that waits for approval, with a summary, links to its pull request and issue, and the buttons Approve spec and Ask for changes](images/crop-decision-spec.webp "The same decision in the UI. Demo data.")
+A thread in `specs` reads like this (example data):
+
+```text
+Spec of issue #12: Refund to the card
+Waits for your approval of commit 1a2b3c4:
+say approve in this thread,
+or changes: <what to change>.
+
+you: approve
+```
 
 ## Give people the right
 
@@ -116,6 +157,11 @@ kubectl -n webshop create rolebinding your-actions \
 | --- | --- |
 | `SecretMissing`, `SecretIncomplete` | Make the Secret with the keys above. |
 | `ScopeMissing` | Add the scope it names, and install the Slack app again. |
+| `HomeserverUnset` | Set `chat.homeserverURL`. |
+| `CredentialRefused`, `Unreachable` | Make a new token, or check the address. |
+| `AliasTaken`, `Duplicate` | Keep one Chat per project, with a free `aliasPrefix`. |
+| `InviteRefused` | Correct the ID of the person it names. |
 | `Ready`, but no answer | Read `kubectl -n thopus-system logs deploy/thopus-chat`. |
 
-To turn it off, delete the Chat and its Secret.
+Posts link to `http://localhost:8080` unless you set `chat.uiURL`. To turn chat off,
+delete the Chat and its Secret. The rooms, and the chart homeserver's volume, stay.
