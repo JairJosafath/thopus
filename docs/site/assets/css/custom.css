@@ -134,7 +134,7 @@
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; }
 .pager a { padding: .8rem 1.1rem; border: 1px solid var(--site-line); border-radius: .6rem; color: var(--site-link); font-weight: 600; }
 .pager a:hover { border-color: var(--site-link); background: var(--site-surface); }
-.pager span { display: block; color: var(--site-text-secondary); font-size: .8125rem; font-weight: 400; }
+.pager a > span:first-child { display: block; color: var(--site-text-secondary); font-size: .8125rem; font-weight: 400; }
 .pager-next { grid-column: 2; text-align: end; }
 
 .page-contents { margin-bottom: 1.5rem; padding: .6rem .9rem; border: 1px solid var(--site-line); border-radius: .5rem; font-size: .925rem; }
