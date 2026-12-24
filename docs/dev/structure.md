@@ -24,6 +24,7 @@ internal/adapters/linear/          The Linear adapter: request intake (ports.Iss
 internal/adapters/jira/            The Jira Cloud adapter: request intake (ports.IssueTracker) over the REST API version 3, for one project and one label; jiratest/ is its fake Jira Cloud
 internal/adapters/matrix/          The Matrix adapter: the ChatHost port over the client-server API; matrixtest/ is its fake homeserver, and make test-synapse runs it on a real one
 internal/adapters/slack/           The Slack adapter: the ChatHost port over the Web API and Socket Mode; slacktest/ is its fake workspace
+internal/adapters/sitting/         What the adapters' TestSitting tests share: they call a real host, and run only when a manual sitting (hack/manual/, through hack/lib/manual-go.sh) names one
 internal/adapters/github/          The GitHub adapter: the release copy, a Problem's requests, a GitHub App's tokens, and the Git host ports as docs/plans/done/github-host.md adds them (GitHost, Issues, AgentAccess, CI, Events and the Registry, so far); githubtest/ is its fake GitHub, REST and Git over HTTP
 internal/adapters/gitlab/          The GitLab adapter: the Git host ports, GitLab CI, the registries, and the gitlab member of the Deployer; gitlabtest/ is its fake GitLab
 internal/adapters/argocd/          The argoCD member of the Deployer: one Argo CD Application per Unit

@@ -176,6 +176,8 @@ type issue struct {
 	state              string
 	previous           []string
 	comments           []*comment
+	// archived is when a person deleted or archived it, zero when not.
+	archived time.Time
 }
 
 type comment struct {
@@ -386,6 +388,13 @@ func (s *Server) Move(team string, number int, to string) int {
 	i.team, i.number, i.state = to, t.last, t.open().id
 	i.updated = s.tick()
 	return i.number
+}
+
+// Trash deletes the item as a person does: Linear moves it to the trash,
+// where it is archived, no list shows it, and issue(id:) still returns it
+// ("Archived issues can also be returned", the schema says of the query).
+func (s *Server) Trash(team string, number int) {
+	s.change(team, number, func(i *issue) { i.archived = s.tick() })
 }
 
 // Say comments body on the item as the user with that display name.
@@ -607,7 +616,10 @@ func (s *Server) issueJSON(i *issue) map[string]any {
 	for _, l := range i.labels {
 		labels = append(labels, map[string]any{keyName: l})
 	}
-	var creator, bot, external any
+	var creator, bot, external, archived any
+	if !i.archived.IsZero() {
+		archived = stamp(i.archived)
+	}
 	switch {
 	case i.by.User != "":
 		creator = s.userJSON(s.userID(i.by.User))
@@ -621,7 +633,8 @@ func (s *Server) issueJSON(i *issue) map[string]any {
 		"title": i.title, "description": nilIfEmpty(i.description),
 		"url":       fmt.Sprintf("https://linear.test/acme/issue/%s-%d", i.team, i.number),
 		"createdAt": stamp(i.created), "updatedAt": stamp(i.updated),
-		"creator": creator, "botActor": bot, "externalUserCreator": external,
+		"archivedAt": archived,
+		"creator":    creator, "botActor": bot, "externalUserCreator": external,
 		"team":                s.teamJSON(i.team),
 		"state":               map[string]any{"id": st.id, keyName: st.Name, keyType: st.Type},
 		"previousIdentifiers": i.previous,
@@ -654,7 +667,7 @@ func (s *Server) openIssues(vars map[string]any, stamps bool) (map[string]any, *
 	}
 	var found []*issue
 	for _, i := range s.issues {
-		if match(i, s.state(i)) {
+		if i.archived.IsZero() && match(i, s.state(i)) {
 			found = append(found, i)
 		}
 	}
