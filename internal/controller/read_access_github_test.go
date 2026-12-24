@@ -72,4 +72,34 @@ var _ = Describe("Reading a project's other repositories on GitHub (#418)", func
 		Expect(err).NotTo(HaveOccurred())
 		Expect(run.Token).NotTo(Equal(jobs), "a run's credential is its own")
 	})
+
+	It("reads a repository that Units share by its own name, not by theirs (#685)", func() {
+		ns := newProjectNamespace()
+		provider := githubProvider(ns, true)
+		service := factoryv1beta1.UnitTypeService
+		orders := newPlacedUnit(ns, "orders-api", "shop", "orders")
+		orders.Spec.GitProviderRef = factoryv1beta1.LocalRef{Name: "github"}
+		mustCreate(provider, newStandard(ns, "python-strict", "python-fastapi"),
+			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
+				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)},
+			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
+				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
+			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
+			newHandProblem(ns, "webshop-core"), orders)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+
+		By("giving the shared repository's jobs their token")
+		Eventually(func() bool {
+			_, ok := githubHostFake.RepoSecret(ns, "shop", ActionsSecretReadToken)
+			return ok
+		}).Should(BeTrue())
+
+		By("starting a run, whose read credential names the repository")
+		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
+		var secret corev1.Secret
+		Expect(k8sClient.Get(ctx, key(ns, agentReadSecret("orders-api")), &secret)).To(Succeed())
+		Expect(string(secret.Data[readSecretKeyRepositories])).To(Equal("shop"))
+	})
 })
