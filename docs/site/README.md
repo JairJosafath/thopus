@@ -105,7 +105,10 @@ An old address always leads on to where the text is now. There are three cases:
   The marker names a guide of the navigation from the repository's root, and may
   name a heading. Leave the pointer's entry in `nav/`: it says which address leads
   on. The site has the pointer in no menu, index, search, `llms.txt` or sitemap. A
-  link to it leads to the new page, whatever heading the link names.
+  link to it leads to the new page, whatever heading the link names. A reader's
+  bookmark of a heading keeps it when the marker names none, and is at the top
+  when the new page has no such heading. When the marker names one, all go there.
+  The check reads the pointer's own links and HTML as those of any guide.
 - **A section or a group goes, or gets another name.** Its own page had an
   address too. Give that to what took over, a section, a group or a guide:
 
@@ -115,7 +118,9 @@ An old address always leads on to where the text is now. There are three cases:
   ```
 
 A build of all versions fails when an address of the newest release leads
-nowhere in `next`. A version has the redirects of its own pointers and `was`.
+nowhere in `next`. A version has the redirects of its own pointers and `was`. A
+pointer's entry can have a `was` too. An address there is a plain path such as
+`guides/connect`, and none that a page has: the check fails on any other.
 
 A test that reads a page by its name reads the page that its pointer leads to
 (`text` in [quickstart_test.go](quickstart_test.go)).

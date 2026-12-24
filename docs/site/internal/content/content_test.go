@@ -387,7 +387,7 @@ description: First [Adopt](docs/adopt.md), then [Later](docs/later.md#x).
 was: [start]
 pages:
   - {source: docs/adopt.md, was: [adopt, /old/adopt/]}
-  - {source: docs/moved.md, url: old/place}
+  - {source: docs/moved.md, url: old/place, was: [older/place]}
   - {source: docs/later.md, planned: true}
   - {source: docs/github.md, hidden: true}
 `
@@ -407,6 +407,7 @@ func TestMovedPlannedHidden(t *testing.T) {
 	adopt := set.byURL["guides/adopt/"]
 	want := []Moved{
 		{URL: "old/place/", Source: "docs/moved.md", Title: "Moved", To: adopt, Anchor: "the-part"},
+		{URL: "older/place/", Title: "Moved", To: adopt, Anchor: "the-part"},
 		{URL: "adopt/", Title: "Adopt", To: adopt},
 		{URL: "old/adopt/", Title: "Adopt", To: adopt},
 		{URL: "start/", Title: "Guides", To: set.Sections[0]},
@@ -441,6 +442,30 @@ func TestMovedPlannedHidden(t *testing.T) {
 	}
 }
 
+// An old address is a folder of the version that no page has. What else it says
+// is written nowhere.
+func TestWrongOldAddresses(t *testing.T) {
+	t.Parallel()
+	for _, address := range []string{"", "/", ".", "..", "../../outside", "guides/../../outside", "a//b", "./a", `a\b`, "a#b", "a?b", "a%2e", "guides/adopt", "guides"} {
+		for what, c := range map[string]struct{ old, line string }{
+			"a section's": {"was: [start]", ""}, "a guide's": {"was: [adopt, /old/adopt/]", ":6"}, "a pointer's": {"was: [older/place]", ":7"},
+		} {
+			set := collect(t, true, []generate.Generator{kinds{}}, with(map[string]string{
+				nav.Dir + "/10-guides.yaml": strings.Replace(place, c.old, "was: ['"+address+"']", 1),
+				"docs/moved.md":             "<!-- moved: docs/adopt.md -->\n# Moved\n\n[Adopt](adopt.md)\n",
+				"docs/adopt.md":             "# Adopt\n", "docs/design.md": "gone",
+			}))
+			got := problems(set)
+			if !strings.HasPrefix(got, nav.Dir+"/10-guides.yaml"+c.line+": ") || strings.Contains(got, "\n") {
+				t.Errorf("%s old address %q gives the problems %q", what, address, got)
+			}
+			if slices.ContainsFunc(set.Moved, func(m Moved) bool { return strings.Trim(m.URL, "/") == strings.Trim(address, "/") }) {
+				t.Errorf("%s old address %q is written", what, address)
+			}
+		}
+	}
+}
+
 func TestWrongPointers(t *testing.T) {
 	t.Parallel()
 	const text = "\n# Moved\n\n[Adopt](adopt.md)\n"
@@ -456,6 +481,12 @@ func TestWrongPointers(t *testing.T) {
 			nav.Dir + "/10-guides.yaml:7: /guides/adopt/ is the address of docs/adopt.md"},
 		"one address twice": {strings.Replace(place, "url: old/place", "url: adopt", 1), "<!-- moved: docs/adopt.md -->" + text,
 			nav.Dir + "/10-guides.yaml:6: " + nav.Dir + "/10-guides.yaml:7 has the old address /adopt/ too"},
+		"raw HTML":         {place, "<!-- moved: docs/adopt.md -->" + text + "\nA <br> word.\n", "docs/moved.md:6: raw HTML, which the site leaves out: <br>"},
+		"a gone heading":   {place, "<!-- moved: docs/adopt.md -->\n" + text + "[x](adopt.md#none)\n", "docs/moved.md:6: gone heading: docs/adopt.md has no #none"},
+		"its own heading":  {place, "<!-- moved: docs/adopt.md -->" + text + "[x](#none)\n", "docs/moved.md:5: bad anchor: this page has no heading #none"},
+		"a file's heading": {place, "<!-- moved: docs/adopt.md -->" + text + "[x](plans/later.md#none)\n", "docs/moved.md:5: bad anchor: docs/plans/later.md has no heading #none"},
+		"a kind's heading": {place, "<!-- moved: docs/adopt.md -->" + text + "[x](/crds/crew.yaml#none)\n", "docs/moved.md:5: bad anchor: crds/crew.yaml has no heading #none"},
+		"a dead link":      {place, "<!-- moved: docs/adopt.md -->" + text + "[x](none.md)\n", "docs/moved.md:5: dead link: docs/none.md is not in the repository"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

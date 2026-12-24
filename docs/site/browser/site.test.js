@@ -539,6 +539,16 @@ test("a phone's menu leads to every section", async (t) => {
   await page.waitForURL(`${base}next/guides/`);
 });
 
+// The site's root is a redirect as those of old addresses are.
+test('a redirect takes the heading of a bookmark along', async (t) => {
+  const page = await open(t, '');
+  for (const hash of ['', '#a-heading']) {
+    await page.goto('about:blank');
+    await page.goto(base + hash);
+    await page.waitForURL((url) => url.href === `${base}latest/${hash}`);
+  }
+});
+
 // The pages come and go, so this puts the parts on one: the styles are the
 // site's, and what the build makes of the Markdown is TestBadgeAndLitLines.
 test('a badge and lit lines can be read', async (t) => {

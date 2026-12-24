@@ -720,7 +720,11 @@ func TestMovedPlannedHidden(t *testing.T) {
 	wantAll(t, "the old address", file(t, out, "next/guides/old/index.html"),
 		`content="0; url=/thopus/next/guides/linked/#part-two"`, `<link rel="canonical" href="https://docs.example.com/thopus/next/guides/linked/">`, "<h1><a href=")
 	wantAll(t, "its Markdown", file(t, out, "next/guides/old/index.md"), "# Old\n", "[Linked & more]("+baseURL+"next/guides/linked/index.md#part-two)")
-	wantAll(t, "the old address of a group", file(t, out, "next/guides/some/index.html"), "url=/thopus/next/guides/")
+	if strings.Contains(file(t, out, "next/guides/old/index.html"), "<script>") {
+		t.Error("the marker's heading gives way to the reader's")
+	}
+	wantAll(t, "the old address of a group", file(t, out, "next/guides/some/index.html"),
+		`<noscript><meta http-equiv="refresh" content="0; url=/thopus/next/guides/"></noscript>`, "<script>location.replace(document.links[0].href + location.hash)</script>")
 	wantAll(t, "the version before", file(t, out, "latest/guides/old/index.html"), "Words that moved.",
 		"href=/thopus/next/guides/linked/") // the version menu's
 	page := file(t, out, "next/guides/guide/index.html")

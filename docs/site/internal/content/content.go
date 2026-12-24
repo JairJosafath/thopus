@@ -20,10 +20,12 @@ limitations under the License.
 package content
 
 import (
+	"bytes"
 	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
+	neturl "net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -124,7 +126,9 @@ type Set struct {
 type pointer struct {
 	Moved
 	where, to string
-	rest      []byte // the guide below the marker
+	was       []string // the addresses of its entry
+	rest      []byte   // the guide below the marker
+	above     int      // the lines above that
 }
 
 // was is an address that a page had before.
@@ -200,6 +204,10 @@ func (s *Set) problem(where, format string, args ...any) {
 	s.Problems = append(s.Problems, Problem{Where: where, What: fmt.Sprintf(format, args...)})
 }
 
+func (s *Set) warning(where, format string, args ...any) {
+	s.Problems = append(s.Problems, Problem{Where: where, What: fmt.Sprintf(format, args...), Warning: true})
+}
+
 // before notes the addresses that a page had.
 func (s *Set) before(where string, p *Page, addresses []string) {
 	for _, a := range addresses {
@@ -212,6 +220,11 @@ func (s *Set) before(where string, p *Page, addresses []string) {
 func (s *Set) redirect() {
 	taken := map[string]string{}
 	add := func(where string, m Moved) {
+		// Hugo makes no page of it, so nothing else says that it is wrong.
+		if a := strings.TrimSuffix(m.URL, "/"); a == "." || !fs.ValidPath(a) || strings.ContainsAny(a, `\?#%`) {
+			s.problem(where, "%q is no old address: write it as guides/connect", a)
+			return
+		}
 		if p := s.byURL[m.URL]; p != nil {
 			s.problem(where, "/%s is the address of %s, so nothing can lead on from it", m.URL, p.Where)
 			return
@@ -233,6 +246,9 @@ func (s *Set) redirect() {
 		}
 		moved[p.Source] = p.Moved
 		add(p.where, p.Moved)
+		for _, a := range p.was {
+			add(p.where, Moved{URL: strings.Trim(a, "/") + "/", Title: p.Title, To: p.To, Anchor: p.Anchor})
+		}
 	}
 	for file, m := range moved {
 		s.Links[file] = m.To
@@ -240,15 +256,69 @@ func (s *Set) redirect() {
 	for _, w := range s.was {
 		add(w.where, Moved{URL: w.url, Title: w.page.Title, To: w.page})
 	}
-	for _, p := range s.All {
-		for _, link := range markdown.Links([]byte(p.Body)) {
+	old := func(source, where, body string, above int) {
+		for _, link := range markdown.Links([]byte(body)) {
 			file, _, _ := strings.Cut(link.Dest, "#")
-			if m, ok := moved[Resolve(p.Source, file)]; ok && file != "" {
-				s.Problems = append(s.Problems, Problem{
-					Where: fmt.Sprintf("%s:%d", p.Where, link.Line), Warning: true,
-					What: fmt.Sprintf("%s has moved: link to %s", m.Source, m.Target()),
-				})
+			if m, ok := moved[Resolve(source, file)]; ok && file != "" {
+				s.warning(fmt.Sprintf("%s:%d", where, link.Line+above), "%s has moved: link to %s", m.Source, m.Target())
 			}
+		}
+	}
+	for _, p := range s.All {
+		old(p.Source, p.Where, p.Body, 0)
+	}
+	for _, p := range s.pointers {
+		if _, ok := moved[p.Source]; ok {
+			old(p.Source, p.Source, string(p.rest), p.above)
+			s.checkPointer(p, moved)
+		}
+	}
+}
+
+// checkPointer looks at what a reader on GitHub sees of a pointer. Of any other
+// guide Hugo does it (layouts/_partials/resolve.html), and that has no page of
+// this one.
+func (s *Set) checkPointer(p pointer, moved map[string]Moved) {
+	doc, _ := markdown.Parse(p.rest) // wrong has read it
+	for i := range doc.RawHTML {
+		doc.RawHTML[i].Line += p.above
+	}
+	s.rawHTML(p.Source, doc.RawHTML)
+	for _, link := range markdown.Links(p.rest) {
+		where := fmt.Sprintf("%s:%d", p.Source, link.Line+p.above)
+		u, err := neturl.Parse(link.Dest)
+		if err != nil {
+			s.problem(where, "bad link: %s is no address", link.Dest)
+			continue
+		}
+		if u.Scheme != "" || u.Host != "" {
+			continue
+		}
+		if u.Path == "" {
+			if !markdown.Anchors(p.rest)[u.Fragment] {
+				s.problem(where, "bad anchor: this page has no heading #%s", u.Fragment)
+			}
+			continue
+		}
+		file := Resolve(p.Source, u.Path)
+		page := s.Links[file]
+		if _, err := fs.Stat(s.in.Files, file); err != nil && page == nil {
+			s.problem(where, "dead link: %s is not in the repository", file)
+			continue
+		}
+		if _, ok := moved[file]; ok || u.Fragment == "" || u.RawQuery != "" || (page == nil && path.Ext(file) != ".md") {
+			continue
+		}
+		switch b, err := fs.ReadFile(s.in.Files, file); {
+		case page != nil && !page.Guide: // its headings have ids of their own
+			if !strings.Contains(page.Body, "{#"+u.Fragment+"}") && !markdown.Anchors([]byte(page.Body))[u.Fragment] {
+				s.problem(where, "bad anchor: %s has no heading #%s", file, u.Fragment)
+			}
+		case err != nil || markdown.Anchors(b)[u.Fragment]:
+		case page != nil:
+			s.warning(where, "gone heading: %s has no #%s any more: link to the one that has its text", file, u.Fragment)
+		default:
+			s.problem(where, "bad anchor: %s has no heading #%s", file, u.Fragment)
 		}
 	}
 }
@@ -374,7 +444,8 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 	if to, rest, ok := markdown.Moved(b); ok {
 		doc, _ := markdown.Parse(rest) // wrong reports one without a title
 		s.pointers = append(s.pointers, pointer{
-			Moved: Moved{URL: url, Source: source, Title: doc.Title}, where: where, to: to, rest: rest,
+			Moved: Moved{URL: url, Source: source, Title: doc.Title}, where: where, to: to, was: e.Was,
+			rest: rest, above: bytes.Count(b, []byte("\n")) - bytes.Count(rest, []byte("\n")),
 		})
 		return nil, nil
 	}
