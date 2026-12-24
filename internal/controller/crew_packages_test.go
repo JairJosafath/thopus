@@ -249,14 +249,17 @@ var _ = Describe("Crew release packages", func() {
 			Data: map[string][]byte{"token": []byte(npmToken), "readToken": []byte("npm-read")}})).To(Succeed())
 		Expect(k8sClient.Create(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "acme-pypi"),
 			Data: map[string][]byte{"readToken": []byte("pypi-read")}})).To(Succeed())
-		provider := &factoryv1beta1.GitProvider{}
-		Expect(k8sClient.Get(ctx, key(ns, "forge"), provider)).To(Succeed())
-		provider.Spec.Packages = &factoryv1beta1.PackagesSpec{
-			NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "@thopus", Registry: "https://npm.example.com/",
-				CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}},
-			PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple",
-				Upload: "https://pypi.example.com/legacy/", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-pypi"}}}
-		Expect(k8sClient.Update(ctx, provider)).To(Succeed())
+		// A conflict with the GitProvider's reconciler reads it again (#695).
+		Eventually(func(g Gomega) {
+			provider := &factoryv1beta1.GitProvider{}
+			g.Expect(k8sClient.Get(ctx, key(ns, "forge"), provider)).To(Succeed())
+			provider.Spec.Packages = &factoryv1beta1.PackagesSpec{
+				NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "@thopus", Registry: "https://npm.example.com/",
+					CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}},
+				PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple",
+					Upload: "https://pypi.example.com/legacy/", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-pypi"}}}
+			g.Expect(k8sClient.Update(ctx, provider)).To(Succeed())
+		}).Should(Succeed())
 		packagedReleaseOf(ns, "completed", "success", []fake.ReleaseFile{ordersTarball, ordersWheel}, ordersNpm, ordersPyPI)
 
 		Eventually(func(g Gomega) {
