@@ -13,7 +13,7 @@ the run lasts.
 | macOS | [A Mac on AWS](#lease-a-mac-on-aws) | 24 hours at least |
 | Real phones | [AWS Device Farm](#run-an-apps-tests-on-real-phones) | By the minute |
 
-All five are [tested against fakes](../reference/status.md). The examples use a made-up app, `webshop`.
+The browser and the AWS environments are [tested against fakes](../reference/status.md). The examples use a made-up app, `webshop`.
 
 ## Use the browser
 
