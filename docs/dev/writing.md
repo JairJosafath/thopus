@@ -37,11 +37,14 @@ made up.
 
 ## Limits
 
-- An explanation has 400 to 700 words, a how-to up to 750. Code doesn't count.
+- At most 700 words for an explanation, 650 for a tutorial, 750 for a how-to. Headings, tables and captions
+  count; code and alt texts don't. `limit` in `docs/site/nav/` sets another number for a page.
 - An explanation's first drawing starts within 60 words.
 - At most 2 paragraphs and 80 words stand between two things to look at: a drawing, a screen, code or a
   table.
 - A sentence that a drawing already says goes.
+
+`go run . check` in `docs/site` warns about the first three.
 
 ## Drawings
 
