@@ -1,0 +1,61 @@
+alt: >-
+  The same kind of map, three times, and each time it is larger. A greeting is one part and no
+  notes. A webshop is four parts and eight notes. When Ada asks for returns, a fifth part
+  and a ninth note, a lesson, join the others, in green.
+draw:
+  - row:
+      - group: “Print a hello.”
+        id: g1
+        role: plain
+        icon: person
+        grow: 1
+        column:
+          - row: [{pill: greeting, id: p-greeting, role: operator}]
+      - {text: "", grow: 2.1}
+  - row:
+      - group: “Browse, order, pay.”
+        id: g2
+        role: plain
+        icon: person
+        grow: 3.2
+        column:
+          - row: [{pill: storefront, id: s-storefront, role: operator}, {pill: catalog-api, id: s-catalog-api, role: operator}, {pill: orders-api, id: s-orders-api, role: operator}, {pill: payments-worker, id: s-payments-worker, role: operator}]
+          - row: [{pill: customer, id: s-customer, role: agent}, {pill: cart, id: s-cart, role: agent}, {pill: stock, id: s-stock, role: agent}, {pill: warehouse, id: s-warehouse, role: agent}, {pill: gdpr, id: s-gdpr, role: agent}]
+          - row: [{pill: past-order, id: s-past-order, role: agent}, {pill: todays-prices, id: s-todays-prices, role: agent}, {pill: payment-provider, id: s-payment-provider, role: agent}]
+      - {text: "", grow: 0.6}
+  - group: “And returns.”
+    id: g3
+    role: plain
+    icon: person
+    column:
+      - row: [{pill: storefront, id: l-storefront, role: operator}, {pill: catalog-api, id: l-catalog-api, role: operator}, {pill: orders-api, id: l-orders-api, role: operator}, {pill: payments-worker, id: l-payments-worker, role: operator}, {pill: returns, id: l-returns, role: git}]
+      - row: [{pill: customer, id: l-customer, role: agent}, {pill: cart, id: l-cart, role: agent}, {pill: stock, id: l-stock, role: agent}, {pill: warehouse, id: l-warehouse, role: agent}, {pill: gdpr, id: l-gdpr, role: agent}]
+      - row: [{pill: past-order, id: l-past-order, role: agent}, {pill: todays-prices, id: l-todays-prices, role: agent}, {pill: payment-provider, id: l-payment-provider, role: agent}, {pill: cart-api-first, id: l-cart-api-first, role: git}]
+links:
+  - g2 -> g3
+phone:
+  draw:
+    - group: “Print a hello.”
+      id: g1
+      role: plain
+      icon: person
+      column:
+        - row: [{pill: greeting, id: p-greeting, role: operator}]
+    - group: “Browse, order, pay.”
+      id: g2
+      role: plain
+      icon: person
+      column:
+        - row: [{pill: storefront, id: s-storefront, role: operator}, {pill: catalog-api, id: s-catalog-api, role: operator}]
+        - row: [{pill: orders-api, id: s-orders-api, role: operator}, {pill: payments-worker, id: s-payments-worker, role: operator}]
+        - row: [{pill: customer, id: s-customer, role: agent}, {pill: cart, id: s-cart, role: agent}]
+        - row: [{pill: stock, id: s-stock, role: agent}, {pill: warehouse, id: s-warehouse, role: agent}]
+        - row: [{pill: gdpr, id: s-gdpr, role: agent}, {pill: past-order, id: s-past-order, role: agent}]
+        - row: [{pill: todays-prices, id: s-todays-prices, role: agent}, {pill: payment-provider, id: s-payment-provider, role: agent}]
+    - group: “And returns.”
+      id: g3
+      role: plain
+      icon: person
+      column:
+        - {box: "All of the above, and", id: l-all, role: plain}
+        - row: [{pill: returns, id: l-returns, role: git}, {pill: cart-api-first, id: l-first, role: git}]

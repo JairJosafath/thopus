@@ -1,107 +1,88 @@
 # Writing style
 
-These rules are for the pages of the docs site and for the READMEs. They exist
-because our first docs were correct and generic: they said what thopus is in
-words that fit any product, and hardly ever showed it.
+People don't read docs, they look for something. So draw it, show it, and write only what is left. The
+four pages to copy: [What is thopus](../concepts/what-is-thopus.md), [the
+ontology](../concepts/how-thopus-understands.md), [how agents are
+guided](../concepts/how-agents-are-guided.md) and [make it yours](../concepts/configure-it.md).
 
-## Two tests for every page
+## The voice
 
-Before a page is done, ask:
+You know thopus well, and stand at a whiteboard with one curious, busy person.
 
-1. **Would the first paragraph still be true with another product's name in
-   it?** Then rewrite it with a name, a number, a condition or an example.
-2. **Does the page show something only thopus has?** Its output, its screen, a
-   real issue, a default, a limit. If not, add it.
+- Something happens first. The explanation follows.
+- Say the surprising part early: *an agent can't merge*.
+- Short sentences, one thought each. No list that defines a word, no apology, no "simply".
+- Name a thing after the reader has seen it. Say app and part; name Problem and Unit once, where the YAML
+  begins.
+- Read it aloud. What you wouldn't say to someone beside you goes.
 
-## Page shapes
-
-A page is one of four kinds ([Diátaxis](https://diataxis.fr)). `type` in
-`docs/site/nav/` says which, and `go run . check` in `docs/site` holds the
-headings in bold.
-
-| Kind | The reader wants | The page has, in this order |
-| --- | --- | --- |
-| Tutorial | to learn by doing it once | what they'll have at the end; **What you need**, with time and cost; numbered steps, each with its command, what comes back and one line on what it means; how to clean up; **Next steps** |
-| How-to | to get one job done | when you need it, in one or two sentences; **What you need**; steps; `See that it worked`, with output; how to undo it; `When it doesn't work`; **Next steps** |
-| Explanation | to understand and decide | the thing in one example first; how it behaves; a table or diagram; what it does not do; **Next steps** |
-| Reference | to look up a fact | the facts in a table, in an order that can be scanned; one short example that works |
-
-- **Next steps** is two to four links, each with the reason to go there.
-- Limits stand beside the thing they limit. A `## Limits` section is only for
-  hard numbers.
-- A page never has the title Overview, Introduction or How it works: name the
-  subject.
-
-## Words
-
-- Speak to the reader as "you", in the present tense. Start a step with a verb.
-- The first sentence says what the reader gets or when they need the page, not
-  what the page contains.
-- Name the object and the field: "the Crew's `parallel`", not "the setting".
-- A number in place of "fast", "large" or "a few". Take it from the code, the
-  chart or a record, never from memory.
-- Explain our own words at first use, in at most eight words: "a Unit, one app
-  or service". The [glossary](../concepts/glossary.md) has the rest.
-- Plain verbs: "Connect GitHub", not "Connecting GitHub".
-- Say a fact once, on the page that owns it, and link to it from the others.
-- No slogans. "Only the operator can merge, and only what the reviewer
-  approved" beats "safe by construction".
-
-Off the user pages: links to `docs/plans/`, issue numbers, names of Go files,
-functions and tests, and why we chose something. They belong in
-`docs/plans/`, `docs/design.md` or a commit message.
-
-## Show what comes back
-
-After the main command of a step, show its output in a `console` block, cut to
-the lines that matter, and say what to look at.
-
-```console
-$ kubectl -n webshop get tasks
-NAME            UNIT         ISSUE   PHASE          ROUND   CHECKS    REVIEW    AGE
-orders-api-14   orders-api   14      Implementing   2       success   changes   29m
-```
-
-Output and pictures are one of three things. The sentence or caption beside
-them always says which:
-
-| Say | It is |
+| Before | After |
 | --- | --- |
-| "demo data" or "example output" | the UI's built-in demo, or the same objects read with `kubectl` |
-| "a stand-in run" | a real install where a script played the agent |
-| "a real run, thopus 0.3.0" | real models did the work; name the version |
+| "An Agent is a worker that you can name: a program, a model, an image, and limits on its time and tries." | "Every part gets its own small team. One agent writes. Another reads it, and can send it back." |
 
-Never let the first two pass for the third, and never invent output. When
-nothing real exists, describe the result in words.
+## One story
 
-## Examples
+Ada has a small shop in home goods and wants to sell online. Use these names and no others:
 
-- One example world: the project `webshop`. `orders-cli` is what a reader
-  types and builds; `orders-api` is the service, where a deploy or a second
-  app is needed.
-- A manifest in a `yaml` block is checked against the CRDs. Give it a file
-  name when the reader saves it: ` ```yaml {filename="crew.yaml"} `.
-- A reader must be able to run a command as it stands. Say which values to
-  replace, right above it.
+| Name | What |
+| --- | --- |
+| `webshop` | the app |
+| `storefront`, `catalog-api`, `orders-api`, `payments-worker` | its parts: React, twice FastAPI with PostgreSQL, Python |
+| `planner`, `implementer`, `reviewer`, `senior` | the agents; `senior` takes the hard issues |
+| *Reorder at today's prices*, on `orders-api` | the change to talk about |
+| `v0.2.0`, Gitea | the release, and the Git host unless the page is about another |
 
-## Pictures
+`orders-cli` is only for *Build an app by hand* and the one real run. What is made up is called so, once
+on the page.
 
-Take the UI's pictures with `ui/scripts/docs-shots.mjs`, so that anyone can
-take them again. Prefer a crop of one card to a whole window. Write the alt
-text for someone who can't see the picture, and use the title for the caption:
-`![What it shows](images/x.webp "What to notice. Demo data.")`.
+## Limits
 
-The script takes up to four files for one picture: `x.webp`, `x-dark.webp` for the
-dark theme, and `x-phone.webp` and `x-phone-dark.webp` for a window narrower than
-768 pixels. The Markdown names only the first, and the site finds the others. Write
-an alt text and a caption that are true of the phone's picture too, which often
-shows less.
+- An explanation has 400 to 700 words, a how-to up to 750. Code doesn't count.
+- An explanation's first drawing starts within 60 words.
+- At most 2 paragraphs and 80 words stand between two things to look at: a drawing, a screen, code or a
+  table.
+- A sentence that a drawing already says goes.
 
-## What isn't proven
+## Drawings
 
-[Feature status](../reference/status.md) says for each feature how it was
-tested. A page of a feature that never ran against the real service has one
-line for it below its first paragraph, in this form, and nothing more:
+[Drawings and logos](drawings.md) says how to make one. It shows the real things of thopus, never a
+metaphor. One idea, at most 8 main boxes and 110 words; aim for 60. Cover the words: the arrangement alone
+should still say something. A product has its logo, and a logo its name. Colours mean the same everywhere:
 
-> **Status:** tested against a fake GitHub, not yet against a real organization.
-> [What the levels mean](../reference/status.md)
+| Blue | Orange | Purple | Green | Red | Grey |
+| --- | --- | --- | --- | --- | --- |
+| a person | an agent, and what it reads | the operator, and what it acts on | the Git host, or *this one counts* | a wall | not now |
+
+## A recipe
+
+For anything the reader can set:
+
+1. A heading in their words: *"No feature merges without me"*.
+2. What it changes, drawn when that helps.
+3. The smallest YAML that is valid, whole, with at most 5 lines lit: `hl_lines=["8-9"]`.
+4. **Then:** what they see happen.
+5. **What overrules it:** the setting that wins, or nothing.
+
+At most 80 words beside the YAML.
+
+## Facts
+
+- Open the code for each claim. It wins over an older page.
+- Take a number from the code, the chart or a record. Say a fact once, on the page that owns it.
+- Say what an example is: "demo data", "a stand-in run", or "a real run, thopus 0.3.0". Never let the
+  first two pass for the third, and never invent output.
+- A feature that was only tested against fakes says so in one line, linked to [Feature
+  status](../reference/status.md).
+- Plans, issue numbers and names of Go files stay off the user's pages.
+
+Take pictures of the UI with `ui/scripts/docs-shots.mjs`, so that anyone can take them again.
+
+## Before it is done
+
+The reviewer looks at the page, wide, dark and on a phone, and asks:
+
+1. Does someone who only scrolls past the drawings get it?
+2. Could the first paragraph be about another product? Then rewrite it.
+3. Is there one real thing on it: YAML, output, a pull request, a screen?
+4. Does the arrow in each drawing mean what the code does?
+5. What can still go?

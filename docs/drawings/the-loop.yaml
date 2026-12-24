@@ -1,0 +1,68 @@
+alt: >-
+  How thopus works. Ada asks for an online shop. Inside her own Kubernetes cluster
+  her sentence becomes a map of the shop. The map and her rules go to the agents: one
+  plans, one builds, one reviews, each in a sandbox of its own. The operator merges,
+  no agent can, and ships the release where she chooses. What breaks there comes
+  back as an issue, and the agents go round again.
+play: [An issue, agents, Merge, v0.2.0, shop, An issue]
+draw:
+  - row:
+      - {box: “An online shop for my home goods.”, id: ada, role: you, icon: person, text: "Ada, who owns the shop.", grow: 1.25}
+      - {box: Her rules, id: rules, role: you, icon: document, text: Ask me about new dependencies.}
+  - group: Her own Kubernetes cluster
+    id: cluster
+    icon: kubernetes
+    role: api
+    column:
+      - row:
+          - {box: The map, role: agent, icon: map, text: What thopus knows about her shop.}
+          - group: Each agent in its own sandbox
+            id: agents
+            icon: lock
+            role: fence
+            grow: 2.3
+            row:
+              - {box: Plans, role: agent, icon: claude}
+              - {box: Builds, role: agent, icon: claude-code}
+              - {box: Reviews, role: agent, icon: review}
+      - row:
+          - {box: v0.2.0, role: operator, icon: release, text: Every day at six.}
+          - {box: Merge, role: operator, icon: merge, text: No agent can.}
+          - {box: An issue, role: git, icon: gitea, text: With a checklist., grow: 1.2}
+        gap: 40
+  - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab}]}
+links:
+  - ada -> cluster
+  - rules -> agents
+  - The map -> agents
+  - agents -> Merge
+  - Merge -> v0.2.0
+  - v0.2.0 -> shop
+  - An issue -> agents
+  - {shop -> An issue: something broke, role: fence}
+phone:
+  play: [An issue, agents, Merge, v0.2.0, shop, An issue]
+  draw:
+    - {box: “An online shop for my home goods.”, id: ada, role: you, icon: person, text: "Ada, who owns the shop."}
+    - group: Her own cluster
+      id: cluster
+      icon: kubernetes
+      role: api
+      column:
+        - {box: The map, role: agent, icon: map, text: What thopus knows about her shop.}
+        - group: In sandboxes
+          id: agents
+          icon: lock
+          role: fence
+          row: [{icon: claude, label: Plans, role: agent}, {icon: claude-code, label: Builds, role: agent}, {icon: review, label: Reviews, role: agent}]
+        - row: [{box: Merge, role: operator, icon: merge}, {box: Issue, id: An issue, role: git, icon: gitea}]
+        - {box: v0.2.0, role: operator, icon: release}
+    - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab}]}
+  links:
+    - ada -> cluster
+    - The map -> agents
+    - agents -> Merge
+    - Merge -> v0.2.0
+    - v0.2.0 -> shop
+    - An issue -> agents
+    - {shop -> An issue: broke, role: fence}

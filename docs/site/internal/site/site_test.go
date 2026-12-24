@@ -33,6 +33,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
@@ -82,7 +84,7 @@ func newRepository(t *testing.T) repository {
 		t.Fatal(err)
 	}
 	list := "title: From the first page\npages:\n"
-	for _, l := range append(page.Cards, page.Tiles.Items...) {
+	for _, l := range page.Cards {
 		if !l.Planned && !strings.Contains(list, l.Source) {
 			r.write(l.Source, "# "+l.Title+"\n\nText.\n")
 			list += "  - source: " + l.Source + "\n"
@@ -90,6 +92,7 @@ func newRepository(t *testing.T) repository {
 	}
 	r.write(nav.Dir+"/10-first.yaml", list)
 	r.write(page.Picture.Source, "<svg xmlns='http://www.w3.org/2000/svg'/>")
+	r.write(page.Drawing.Source, "<svg xmlns='http://www.w3.org/2000/svg'/>")
 	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages:\n  - group: Some\n    pages:\n      - {source: docs/guide.md, menu: Guide}\n      - source: docs/linked.md\n")
 	r.write(nav.Dir+"/30-reference.yaml", "title: Reference\npages:\n  - generated: values\n")
 	r.write("docs/linked.md", "# Linked & more\n\nText.\n\n## Part two\n")
@@ -265,7 +268,7 @@ func TestProblems(t *testing.T) {
 		},
 		"the landing page's guide is gone": {
 			func(r repository) { r.write(nav.Dir+"/10-first.yaml", "{title: First, pages: []}") },
-			"docs/site/landing.yaml: docs/getting-started/quickstart.md is not published",
+			"docs/site/landing.yaml: docs/concepts/how-thopus-understands.md is not published",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -556,6 +559,38 @@ func TestLandingPicture(t *testing.T) {
 		t.Errorf("a first page without its picture gives %v", err)
 	}
 	wantAll(t, "the log", log, "docs/site/landing.yaml: "+source+" does not exist")
+}
+
+// The first page shows its drawing above the command, with the words of the
+// drawing's own source for who can't see it.
+func TestLandingDrawing(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	page, err := readLanding(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.ReadFile(filepath.Join(module, "../..", strings.TrimSuffix(page.Drawing.Source, ".svg")+".yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drawing struct {
+		Alt string `yaml:"alt"`
+	}
+	if err := yaml.Unmarshal(source, &drawing); err != nil {
+		t.Fatal(err)
+	}
+	if page.Drawing.Alt != drawing.Alt {
+		t.Errorf("landing.yaml says of its drawing\n%s\nand the drawing\n%s", page.Drawing.Alt, drawing.Alt)
+	}
+	out, log, err := r.build(versions.Next)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	html := file(t, out, "next/index.html")
+	if d, c := strings.Index(html, "landing/"+path.Base(page.Drawing.Source)), strings.Index(html, "quickstart.sh"); d < 0 || d > c {
+		t.Errorf("the drawing is at %d and the command at %d", d, c)
+	}
 }
 
 // A guide of next is one click from GitHub's editor. A generated page, a list

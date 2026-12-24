@@ -1,0 +1,27 @@
+alt: >-
+  Who wins when an agent reads two things that disagree. The issue beats the textbook.
+  The rules of the repository, AGENTS.md and the role guide, beat the project's own notes. And
+  whatever any of them says, the sandbox has the last word.
+draw:
+  - row:
+      - {box: The issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+      - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+    gap: 60
+  - row:
+      - {box: The textbook, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+      - {box: Project notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+    gap: 60
+  - {box: The sandbox, role: fence, icon: lock, text: "Whatever any of them says: no push to main, no merge."}
+links:
+  - The issue -> The textbook: beats
+  - rules -> Project notes: beats
+phone:
+  draw:
+    - {box: The issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+    - {box: The textbook, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+    - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+    - {box: Project notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+    - {box: The sandbox, role: fence, icon: lock, text: "Whatever any of them says: no push to main, no merge."}
+  links:
+    - The issue -> The textbook: beats
+    - rules -> Project notes: beats

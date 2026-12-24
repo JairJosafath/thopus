@@ -179,6 +179,8 @@
 .landing section > p { max-width: 44rem; color: var(--site-text-secondary); line-height: 1.65; }
 .landing-hero { margin-top: 1rem !important; }
 .landing-lead { max-width: 46rem; margin-top: 1.25rem; color: var(--site-text-secondary); font-size: 1.125rem; line-height: 1.65; }
+.landing-proof { max-width: 46rem; margin-top: 1.5rem; }
+.landing-proof a { color: var(--site-link); text-decoration: underline; text-underline-offset: .2em; }
 .landing-try { display: grid; gap: 1rem 2.5rem; align-items: center; margin-top: 2.25rem; }
 .landing-try > * { min-width: 0; }
 .landing-try p { color: var(--site-text-secondary); font-size: .875rem; line-height: 1.6; }

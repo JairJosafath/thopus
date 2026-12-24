@@ -1,0 +1,67 @@
+alt: >-
+  The same map, with only what an agent on orders-api gets. Five notes name
+  orders-api. The customer and the stock come along, one link further. The warehouse
+  and the lesson about the storefront stay behind, in grey.
+draw:
+  - group: The open rest
+    icon: map
+    role: agent
+    text: "Notes, of any kind. Agents read them."
+    column:
+      - row:
+          - {box: gdpr, role: agent, text: Regulation}
+          - {box: customer, role: agent, text: Actor}
+          - {box: cart, role: agent, text: Concept}
+          - {box: stock, role: agent, text: Concept}
+          - {box: warehouse, role: plain, text: ExternalSystem, grow: 1.15}
+        gap: 40
+      - group: The fixed core
+        id: core
+        icon: lock
+        role: operator
+        text: "Parts. thopus builds them."
+        row:
+          - {box: storefront, role: plain, text: React}
+          - {box: orders-api, role: operator, text: "FastAPI, PostgreSQL"}
+          - {box: payments-worker, role: plain, text: Python, grow: 1.05}
+          - {box: catalog-api, role: plain, text: "FastAPI, PostgreSQL"}
+        gap: 16
+      - row:
+          - {box: cart-api-first, role: plain, text: Lesson}
+          - {box: todays-prices, role: agent, text: Decision}
+          - {box: past-order, role: agent, text: Concept, grow: 0.8}
+          - {box: payment-provider, role: agent, text: ExternalSystem, grow: 1.12}
+        gap: 40
+    gap: 40
+  - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: "Seven of the nine notes, on one page."}
+links:
+  - {gdpr -> orders-api: '', style: dashed, role: operator}
+  - {cart -> orders-api: '', style: dashed, role: operator}
+  - {todays-prices -> orders-api: '', style: dashed, role: operator}
+  - {past-order -> orders-api: '', style: dashed, role: operator}
+  - {payment-provider -> orders-api: '', style: dashed, role: operator}
+  - gdpr -> customer
+  - customer -> cart: fills
+  - cart -> stock
+  - todays-prices -> past-order: about
+  - orders-api -> agent
+phone:
+  draw:
+    - group: orders-api
+      role: operator
+      icon: lock
+      column:
+        - {text: Five notes name it.}
+        - row: [{pill: cart, role: agent}, {pill: gdpr, role: agent}]
+        - row: [{pill: past-order, role: agent}, {pill: todays-prices, role: agent}]
+        - row: [{pill: payment-provider, role: agent}]
+    - group: One link further
+      id: further
+      role: agent
+      row: [{pill: customer, role: agent}, {pill: stock, role: agent}]
+    - group: Stays behind
+      id: behind
+      role: plain
+      row: [{pill: warehouse, role: plain}, {pill: cart-api-first, role: plain}]
+    - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: Seven of the nine notes.}
+  links: []

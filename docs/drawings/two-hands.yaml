@@ -1,0 +1,35 @@
+alt: >-
+  Two hands on one crew. The app webshop holds the pace and the release rhythm of
+  every crew it planned. Change them on the crew, and the app sets them back. Who writes, what needs a yes and
+  what a try may cost are yours, on the crew itself.
+draw:
+  - row:
+      - {box: The app webshop, id: app, role: operator, icon: idea, text: "parallel: 3"}
+      - {box: You, id: you, role: you, icon: person, text: "On the app, or on the crew?"}
+    gap: 60
+  - group: A crew
+    id: crew
+    icon: people
+    role: plain
+    row:
+      - {box: Pace and release rhythm, id: held, role: operator, icon: time, text: Held by the app. An edit here is set back.}
+      - {box: "Agents, approval, budget", id: yours, role: you, icon: yes, text: "Yours, and nobody overwrites them."}
+    gap: 40
+links:
+  - you -> app
+  - app -> held: sets back
+  - you -> yours
+phone:
+  draw:
+    - {box: The app webshop, id: app, role: operator, icon: idea, text: "parallel: 3"}
+    - group: A crew
+      id: crew
+      icon: people
+      role: plain
+      column:
+        - {box: Pace and release rhythm, id: held, role: operator, icon: time, text: Held by the app.}
+        - {box: "Agents, approval, budget", id: yours, role: you, icon: yes, text: Yours.}
+    - {box: You, id: you, role: you, icon: person}
+  links:
+    - app -> held: sets back
+    - you -> yours

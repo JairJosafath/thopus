@@ -1,0 +1,75 @@
+title: Connect and ship
+description: >-
+  thopus works without any of these: the chart brings a Git host, Gitea. Choose
+  [another one](docs/guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
+pages:
+  - source: docs/guides/git-hosts.md
+    menu: Choose a Git host
+    description: "Gitea, GitHub or GitLab: what each needs, and what differs."
+    url: guides/git-hosts
+    type: how-to
+  - source: docs/github.md
+    menu: GitHub
+    description: Keep the repositories in your GitHub organization, with GitHub Actions as CI.
+    url: guides/github
+    type: how-to
+  - source: docs/guides/gitlab.md
+    menu: GitLab
+    description: Keep the repositories in a GitLab group, or publish releases to a GitLab project.
+    url: guides/gitlab
+    type: how-to
+  - source: docs/getting-started/requests.md
+    menu: Requests
+    description: Choose GitHub issues, Linear or Jira, and see how a user's request becomes planned work.
+    url: guides/requests
+    type: how-to
+  - source: docs/requests-linear.md
+    menu: Requests from Linear
+    description: Turn labelled Linear issues into planned work, and report back on them.
+    url: guides/requests-linear
+    type: how-to
+  - source: docs/requests-jira.md
+    menu: Requests from Jira
+    description: Turn labelled Jira work items into planned work, and report back on them.
+    url: guides/requests-jira
+    type: how-to
+  - source: docs/guides/matrix.md
+    menu: Chat on Matrix
+    description: Follow and steer a project from Matrix rooms. Has the rooms and commands for Slack too.
+    url: guides/matrix
+    type: how-to
+  - source: docs/chat-slack.md
+    menu: Chat on Slack
+    description: Set up the same rooms and commands in your Slack workspace.
+    url: guides/chat-slack
+    type: how-to
+  - source: docs/getting-started/releases.md
+    menu: Release an app
+    description: Turn releases on, publish them to GitHub, and choose how often they go out.
+    url: guides/releases
+    type: how-to
+  - source: docs/getting-started/deploys.md
+    menu: Deploy an app
+    description: Send each release to staging and production, approve it, and go back.
+    url: guides/deploys
+    type: how-to
+  - source: docs/guides/publish-releases.md
+    menu: Publish releases, the older way
+    description: What spec.publishReleases of a Crew does, for installs that still use it, and how to move to deploys.
+    url: guides/publish-releases
+    type: how-to
+  - source: docs/guides/aws.md
+    menu: Deploy to AWS
+    description: Ship each release to your AWS account as CloudFormation stacks.
+    url: guides/aws
+    type: how-to
+  - source: docs/alerts.md
+    menu: Alerts
+    description: Let Alertmanager or Sentry file a bug that a Crew picks up.
+    url: guides/alerts
+    type: how-to
+  - source: docs/guides/recipe-alert-to-fix.md
+    menu: From an alert to a fix
+    description: Let an alert become an issue, a pull request and, once you approve it, a fix.
+    url: guides/recipe-alert-to-fix
+    type: how-to

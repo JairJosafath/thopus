@@ -1,0 +1,83 @@
+alt: >-
+  What thopus knows about the webshop. In the middle the fixed core: its four
+  parts. Around it the open rest: nine linked notes of six kinds, among them the
+  customer, a law, a decision and a lesson. A dashed line runs from a note to each
+  part whose agents need it.
+draw:
+  - group: The open rest
+    icon: map
+    role: agent
+    text: "Notes, of any kind. Agents read them."
+    column:
+      - row:
+          - {box: gdpr, role: agent, text: Regulation}
+          - {box: customer, role: agent, text: Actor}
+          - {box: cart, role: agent, text: Concept}
+          - {box: stock, role: agent, text: Concept}
+          - {box: warehouse, role: agent, text: ExternalSystem, grow: 1.15}
+        gap: 40
+      - group: The fixed core
+        id: core
+        icon: lock
+        role: operator
+        text: "Parts. thopus builds them."
+        row:
+          - {box: storefront, role: operator, text: React}
+          - {box: orders-api, role: operator, text: "FastAPI, PostgreSQL"}
+          - {box: payments-worker, role: operator, text: Python, grow: 1.05}
+          - {box: catalog-api, role: operator, text: "FastAPI, PostgreSQL"}
+        gap: 16
+      - row:
+          - {box: cart-api-first, role: agent, text: Lesson}
+          - {box: todays-prices, role: agent, text: Decision}
+          - {box: past-order, role: agent, text: Concept, grow: 0.8}
+          - {box: payment-provider, role: agent, text: ExternalSystem, grow: 1.12}
+        gap: 40
+    gap: 40
+links:
+  - {gdpr -> orders-api: '', style: dashed, role: operator}
+  - {cart -> orders-api: '', style: dashed, role: operator}
+  - {cart -> storefront: '', style: dashed, role: operator}
+  - {stock -> catalog-api: '', style: dashed, role: operator}
+  - {cart-api-first -> storefront: '', style: dashed, role: operator}
+  - {todays-prices -> storefront: '', style: dashed, role: operator}
+  - {todays-prices -> orders-api: '', style: dashed, role: operator}
+  - {past-order -> orders-api: '', style: dashed, role: operator}
+  - {payment-provider -> payments-worker: '', style: dashed, role: operator}
+  - {payment-provider -> orders-api: '', style: dashed, role: operator}
+  - gdpr -> customer
+  - customer -> cart: fills
+  - cart -> stock
+  - stock -> warehouse
+  - cart-api-first -> todays-prices
+  - todays-prices -> past-order: about
+phone:
+  draw:
+    - {text: "The fixed core is four parts. Below each stand the notes its agents need."}
+    - group: storefront
+      role: operator
+      logos: [react]
+      column:
+        - row: [{pill: cart, id: p0-cart, role: agent}, {pill: cart-api-first, id: p0-cart-api-first, role: agent}]
+        - row: [{pill: todays-prices, id: p0-todays-prices, role: agent}]
+    - group: orders-api
+      role: operator
+      logos: [fastapi, postgresql]
+      column:
+        - row: [{pill: cart, id: p1-cart, role: agent}, {pill: gdpr, id: p1-gdpr, role: agent}]
+        - row: [{pill: past-order, id: p1-past-order, role: agent}, {pill: payment-provider, id: p1-payment-provider, role: agent}]
+        - row: [{pill: todays-prices, id: p1-todays-prices, role: agent}]
+    - group: payments-worker
+      role: operator
+      logos: [python]
+      column:
+        - row: [{pill: payment-provider, id: p2-payment-provider, role: agent}]
+    - group: catalog-api
+      role: operator
+      logos: [fastapi, postgresql]
+      column:
+        - row: [{pill: stock, id: p3-stock, role: agent}]
+    - group: No part of their own
+      role: plain
+      row: [{pill: customer, id: c, role: agent}, {pill: warehouse, id: w, role: agent}]
+  links: []

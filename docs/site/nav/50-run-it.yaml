@@ -1,0 +1,91 @@
+title: Run it
+description: >-
+  Put thopus on a Kubernetes cluster you own, and keep it running. Read the
+  [requirements](docs/install/requirements.md) first: an install trusts its cluster with everything on it.
+pages:
+  - group: Install
+    slug: install
+    description: >-
+      Take the short way, [Install with Helm](docs/getting-started.md), or a
+      [production install](docs/getting-started/dedicated.md) for a team.
+    pages:
+      - source: docs/install/requirements.md
+        menu: Requirements
+        description: What the cluster needs, what the install reaches, and who you trust by running it.
+        url: install/requirements
+        type: reference
+        search: [prerequisites, cluster size]
+      - source: docs/reference/compatibility.md
+        menu: Compatibility
+        description: The Kubernetes and API versions, and how long each is supported.
+        url: reference/compatibility
+        type: reference
+      - source: docs/getting-started.md
+        menu: Install with Helm
+        description: Install the chart, check it with a scripted agent, and connect a model.
+        url: install/helm
+        type: how-to
+      - source: docs/install/credentials.md
+        menu: Model credentials
+        description: Give the agents a Claude subscription token or an API key, check it and replace it.
+        url: install/credentials
+        type: how-to
+        search: [token, key, api key]
+      - source: docs/getting-started/dedicated.md
+        menu: Production install
+        description: A team install with TLS, single sign-on, two operators and backups.
+        url: install/production
+        type: how-to
+      - source: docs/install/verify.md
+        menu: Verify and mirror
+        description: Check the signatures of a release, refuse unsigned images, and pull from your own registry.
+        url: install/verify
+        type: how-to
+      - source: docs/install/upgrade.md
+        menu: Upgrade
+        description: Move to a new release, change a setting, or go back.
+        url: install/upgrade
+        type: how-to
+      - source: docs/install/uninstall.md
+        menu: Uninstall
+        description: What helm uninstall removes, what it leaves, and how to remove the rest.
+        url: install/uninstall
+        type: how-to
+  - group: Operate
+    slug: operate
+    description: >-
+      [Day to day](docs/getting-started/operations.md) says what to look at and what is normal. The other pages are one job
+      each.
+    pages:
+      - source: docs/getting-started/operations.md
+        menu: Day to day
+        description: What to look at each week, what is normal, and where each job is described.
+        url: operate/operations
+        type: how-to
+      - source: docs/operate/access.md
+        menu: Access and single sign-on
+        description: Let people sign in to the UI and Gitea with one account, and decide who may act.
+        url: operate/access
+        type: how-to
+        search: [login, sign in, sso, oidc]
+      - source: docs/operate/gitea.md
+        menu: The built-in Gitea
+        description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
+        url: operate/gitea
+        type: how-to
+        search: [image runner, runner, container image, "runs-on: image"]
+      - source: docs/monitoring.md
+        menu: Monitoring
+        description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
+        url: operate/monitoring
+        type: how-to
+      - source: docs/operate/backup.md
+        menu: Backup and restore
+        description: Copy an install while it runs, and bring it back on a new cluster.
+        url: operate/backup
+        type: how-to
+      - source: docs/operate/node-loss.md
+        menu: When a node fails
+        description: What a drained or lost node stops, and what to set so that less does.
+        url: operate/node-loss
+        type: how-to

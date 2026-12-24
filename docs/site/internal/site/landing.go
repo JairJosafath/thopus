@@ -34,17 +34,15 @@ const landingFile = "landing.yaml"
 type landing struct {
 	Title       string `yaml:"title"`
 	Lead        string `yaml:"lead"`
+	Drawing     shot   `yaml:"drawing"` // a source and its alt: what the lead says, drawn
+	Proof       string `yaml:"proof"`   // what isn't proven, below the drawing
 	Command     string `yaml:"command"`
 	CommandNote string `yaml:"command_note"`
 	Cards       []lead `yaml:"cards"`
 	Picture     shot   `yaml:"picture"`
-	Tiles       struct {
-		Title string `yaml:"title"`
-		Items []lead `yaml:"items"`
-	} `yaml:"tiles"`
 }
 
-// shot is the picture and what stands with it.
+// shot is a picture and what stands with it.
 type shot struct {
 	Title   string `yaml:"title" json:"title"`
 	Text    string `yaml:"text" json:"text"`
@@ -53,7 +51,7 @@ type shot struct {
 	Caption string `yaml:"caption" json:"caption"`
 }
 
-// lead is a card or a tile.
+// lead is a card.
 type lead struct {
 	Title   string `yaml:"title"`
 	Text    string `yaml:"text"`
@@ -85,9 +83,9 @@ func readLanding(siteDir string) (landing, error) {
 
 // forVersion is the landing page's data for the version whose pages are set,
 // and the same as Markdown. Release is the address of the version's files, and
-// shown the picture, nil when there is none. What it wants and the version
-// lacks is a problem of the set.
-func (l landing) forVersion(set *content.Set, release string, shown *picture) (data map[string]any, body string) {
+// drawn and shown are the drawing and the picture, nil when there is none. What
+// it wants and the version lacks is a problem of the set.
+func (l landing) forVersion(set *content.Set, release string, drawn, shown *picture) (data map[string]any, body string) {
 	where := "docs/site/" + landingFile
 	leads := func(items []lead) (out []card) {
 		for _, item := range items {
@@ -102,35 +100,40 @@ func (l landing) forVersion(set *content.Set, release string, shown *picture) (d
 		}
 		return out
 	}
-	cards, tiles := leads(l.Cards), leads(l.Tiles.Items)
+	cards := leads(l.Cards)
 	command := strings.ReplaceAll(l.Command, "RELEASE", release)
 	data = map[string]any{
-		"title": l.Title, "lead": l.Lead, "command": command, "note": l.CommandNote,
-		"cards": cards, "tiles": tiles, "tiles_title": l.Tiles.Title,
+		"title": l.Title, "lead": l.Lead, "proof": l.Proof, "command": command, "note": l.CommandNote, "cards": cards,
 	}
-	var md strings.Builder
-	fmt.Fprintf(&md, "\n\n%s\n\n```sh\n%s```\n\n%s\n", l.Lead, command, l.CommandNote)
-	list := func(title string, items []card) {
-		if len(items) > 0 {
-			fmt.Fprintf(&md, "\n## %s\n\n", title)
+	// put is what the page shows of p, and says so when its file is missing.
+	put := func(key string, p shot, file *picture) bool {
+		if file == nil {
+			set.Problems = append(set.Problems, content.Problem{Where: where, What: p.Source + " does not exist"})
+			return false
 		}
-		for _, item := range items {
-			fmt.Fprintf(&md, "- [%s](/%s): %s\n", item.Title, item.Key, item.Text)
-		}
-	}
-	list("Start here", cards)
-	if p := l.Picture; shown != nil {
-		data["picture"] = struct {
+		data[key] = struct {
 			shot
 			picture
-		}{p, *shown}
+		}{p, *file}
+		return true
+	}
+	var md strings.Builder
+	fmt.Fprintf(&md, "\n\n%s\n", l.Lead)
+	if put("drawing", l.Drawing, drawn) {
+		fmt.Fprintf(&md, "\n%s\n", l.Drawing.Alt)
+	}
+	fmt.Fprintf(&md, "\n%s\n\n```sh\n%s```\n\n%s\n", l.Proof, command, l.CommandNote)
+	if len(cards) > 0 {
+		md.WriteString("\n## Start here\n\n")
+	}
+	for _, item := range cards {
+		fmt.Fprintf(&md, "- [%s](/%s): %s\n", item.Title, item.Key, item.Text)
+	}
+	if p := l.Picture; put("picture", p, shown) {
 		fmt.Fprintf(&md, "\n## %s\n\n%s\n\n%s\n", p.Title, p.Text, p.Alt)
 		if p.Caption != "" {
 			fmt.Fprintf(&md, "\n%s\n", p.Caption)
 		}
-	} else {
-		set.Problems = append(set.Problems, content.Problem{Where: where, What: p.Source + " does not exist"})
 	}
-	list(l.Tiles.Title, tiles)
 	return data, md.String()
 }

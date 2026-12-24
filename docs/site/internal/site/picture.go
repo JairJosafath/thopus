@@ -66,12 +66,11 @@ func (b *builder) pictures(v *version, work string) (map[string]picture, error) 
 	return all, nil
 }
 
-// landingPicture is the first page's picture for version v, nil when there is
-// none. The words of that page are the checkout's for every version, so its
-// picture is too, at an address of its own: the version's guides may show what
+// landingPicture is a picture of the first page for version v, by its name, nil
+// when there is none. The words of that page are the checkout's for every
+// version, so its pictures are too, at an address of its own: the version's guides may show what
 // the file was then.
-func (b *builder) landingPicture(v *version, work string) (*picture, error) {
-	name := b.landing.Picture.Source
+func (b *builder) landingPicture(v *version, work, name string) (*picture, error) {
 	p, err := b.picture(v, work, b.checkout, name, "landing/"+path.Base(name))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

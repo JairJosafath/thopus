@@ -1,0 +1,10 @@
+alt: >-
+  One change on its way to main: an agent writes, the checks run, the reviewer judges, and the
+  operator merges. You stand between the last two, in grey, because no rule asks for you.
+draw:
+  - steps:
+      - {box: Agent, role: agent, icon: claude-code}
+      - {box: Checks, role: git, icon: ci}
+      - {box: Reviewer, role: agent, icon: review}
+      - {box: You, role: plain, icon: person}
+      - {box: Merge, role: operator, icon: merge}
