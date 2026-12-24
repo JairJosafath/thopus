@@ -4,9 +4,9 @@ A drawing is a short text file. One command turns it into the pictures of the
 site, for light, dark and a phone, and into a file that
 [Excalidraw](https://excalidraw.com) opens. Nobody places a box by hand.
 
-![A Task's rounds. The implementer writes the change, CI checks it, the reviewer and then the verifier, if there is one, judge it, and a person approves if a rule asks for one. Then the operator merges. Red checks, or a reviewer or a person who asks for changes, start the next round. When no round is left, the issue gets status/needs-human and waits for a person.](../drawings/task-rounds.svg)
+![One change, from the issue to the merge. The implementer writes it, the checks run, the reviewer judges it, you approve it if a rule asks for you, and thopus merges it. Red checks, or a reviewer or a person who asks for changes, start the next round, three by default. When none is left, the issue waits for you.](../drawings/change-rounds.svg)
 
-[Its source](../drawings/task-rounds.yaml) is a page of text.
+[Its source](../drawings/change-rounds.yaml) is a page of text.
 
 ## Make one
 

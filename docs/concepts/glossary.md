@@ -160,7 +160,7 @@ The UI's word for a Problem and what it makes.
 ### Approval rule
 
 A Crew's rule that says which changes need a person, a reviewer or neither.
-See [Who approves](crews.md#who-approves).
+See [Who approves](../getting-started/approvals.md).
 
 ### Autopilot
 

@@ -331,11 +331,11 @@ test('a drawing shows its own version in each theme and on a phone', async (t) =
   for (const [device, end] of [[desktop, ''], [phone, '-phone']]) {
     for (const [colorScheme, dark] of [['light', ''], ['dark', '-dark']]) {
       const page = await open(t, 'next/concepts/change/', { ...device, colorScheme });
-      const shown = page.locator('.picture img[src*="task-rounds"]:visible');
+      const shown = page.locator('.picture img[src*="change-rounds"]:visible');
       assert.equal(await shown.count(), 1);
       await shown.scrollIntoViewIfNeeded();
       const [name, scale] = await shown.evaluate(async (img) => { await img.decode(); return [img.currentSrc, img.clientWidth / img.naturalWidth]; });
-      assert.equal(path.basename(name), `task-rounds${end}${dark}.svg`);
+      assert.equal(path.basename(name), `change-rounds${end}${dark}.svg`);
       assert.ok(scale > 0.7 && scale < 1.05, `shown at ${scale} of its size`);
     }
   }

@@ -78,7 +78,7 @@ type Moved struct {
 	URL    string // the old address in the version: guides/crew/
 	Source string // the pointer
 	Title  string
-	To     *Page
+	To     *Page  // nil is the first page of the version
 	Anchor string // the heading of To, or ""
 }
 
@@ -133,8 +133,9 @@ type pointer struct {
 
 // was is an address that a page had before.
 type was struct {
-	where, url string
-	page       *Page
+	where, url, title string
+	page              *Page
+	section           string // where it leads without a page: this address, or the first page when nothing is there
 }
 
 // Collect reads the version. What is wrong with the documents is in the
@@ -166,6 +167,8 @@ func Collect(in Input) (*Set, error) {
 			}
 			p.Weight = len(s.Sections) + 1
 			s.Sections = append(s.Sections, p)
+		} else if len(children) == 0 {
+			s.empty(sec.File, sec.Title, "", sec.Slug, sec.Was)
 		}
 		for _, p := range s.All[first:] {
 			p.Section, p.Tab = sec.Slug, sec.Tab
@@ -211,7 +214,20 @@ func (s *Set) warning(where, format string, args ...any) {
 // before notes the addresses that a page had.
 func (s *Set) before(where string, p *Page, addresses []string) {
 	for _, a := range addresses {
-		s.was = append(s.was, was{where, strings.Trim(a, "/") + "/", p})
+		s.was = append(s.was, was{where: where, url: strings.Trim(a, "/") + "/", title: p.Title, page: p})
+	}
+}
+
+// empty notes the addresses of what has no page in this version. A release
+// without a navigation of its own has main's, and lacks the newer guides; the
+// addresses that a reader of it knows lead to the section, or to the first page.
+// own is the address of a section or a group, which such a release may have had.
+func (s *Set) empty(where, title, section, own string, addresses []string) {
+	if own != "" && !s.in.Complete {
+		addresses = append([]string{own}, addresses...)
+	}
+	for _, a := range addresses {
+		s.was = append(s.was, was{where: where, url: strings.Trim(a, "/") + "/", title: title, section: section + "/"})
 	}
 }
 
@@ -254,7 +270,10 @@ func (s *Set) redirect() {
 		s.Links[file] = m.To
 	}
 	for _, w := range s.was {
-		add(w.where, Moved{URL: w.url, Title: w.page.Title, To: w.page})
+		if w.page == nil {
+			w.page = s.byURL[w.section]
+		}
+		add(w.where, Moved{URL: w.url, Title: w.title, To: w.page})
 	}
 	old := func(source, where, body string, above int) {
 		for _, link := range markdown.Links([]byte(body)) {
@@ -399,6 +418,8 @@ func (s *Set) collect(sec nav.Section, dir string, entries []nav.Entry, generate
 			p := s.list(where, dir+"/"+e.Slug, address(sec, e, e.Slug), e.Group.Value, e.Description, children)
 			if p != nil {
 				s.before(where, p, e.Was)
+			} else if len(children) == 0 {
+				s.empty(where, e.Group.Value, sec.Slug, address(sec, e, e.Slug), e.Was)
 			}
 			add(p)
 		case e.Generated.Value != "":
@@ -435,6 +456,7 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 		if s.in.Complete && !e.Planned {
 			s.problem(where, "%s does not exist; planned: true leaves it out until it does", source)
 		}
+		s.empty(where, cmp.Or(e.Menu, source), sec.Slug, "", e.Was)
 		return nil, nil
 	}
 	if err != nil {

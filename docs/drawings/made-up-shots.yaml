@@ -1,0 +1,54 @@
+alt: >-
+  What happened to a request for screenshots, before and now. Before, the implementer
+  had no editor to run and drew three pictures, and the reviewer approved them. Now the
+  implementer leaves that point open and says why, the reviewer approves the rest,
+  and a new issue with the open point waits for you.
+draw:
+  - group: Before
+    id: before
+    role: fence
+    icon: no
+    row:
+      - {box: Issue, id: i1, role: git, icon: issue, text: Show the editor in the README.}
+      - {box: Implementer, id: a1, role: agent, icon: agent, text: "Has no editor. Draws three pictures."}
+      - {box: Reviewer, id: r1, role: agent, icon: review, text: Believes them.}
+      - {box: Merged, id: m1, role: fence, icon: warning, text: Made-up pictures.}
+    gap: 34
+  - group: Now
+    id: now
+    role: git
+    icon: yes
+    row:
+      - {box: Issue, id: i2, role: git, icon: issue, text: Show the editor in the README.}
+      - {box: Implementer, id: a2, role: agent, icon: agent, text: "Leaves it open, and says why."}
+      - {box: Reviewer, id: r2, role: agent, icon: review, text: Approves the rest.}
+      - {box: New issue, id: m2, role: you, icon: person, text: You take the picture.}
+    gap: 34
+links:
+  - i1 -> a1
+  - a1 -> r1
+  - r1 -> m1
+  - i2 -> a2
+  - a2 -> r2
+  - r2 -> m2
+phone:
+  draw:
+    - group: Before
+      id: before
+      role: fence
+      icon: no
+      column:
+        - {box: Implementer, id: a1, role: agent, icon: agent, text: "Has no editor. Draws three pictures."}
+        - {box: Reviewer, id: r1, role: agent, icon: review, text: Believes them.}
+    - group: Now
+      id: now
+      role: git
+      icon: yes
+      column:
+        - {box: Implementer, id: a2, role: agent, icon: agent, text: "Leaves it open, and says why."}
+        - {box: Reviewer, id: r2, role: agent, icon: review, text: Approves the rest.}
+        - {box: New issue, id: m2, role: you, icon: person, text: You take the picture.}
+  links:
+    - a1 -> r1
+    - a2 -> r2
+    - r2 -> m2
