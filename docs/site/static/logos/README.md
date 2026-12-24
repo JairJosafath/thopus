@@ -4,7 +4,7 @@ These are the marks of the products that the docs name. They belong to their
 owners. They are here to say which product is meant, not that its owner has a
 part in thopus or approves of it, and thopus's licence doesn't cover them.
 
-[logos.yaml](logos.yaml) has, for each: the names it stands beside, its files
+[logos.yaml](logos.yaml) has, for each: the names a drawing shows it with, its files
 for the light and the dark theme, its owner, and the licence that
 [theSVG](https://github.com/JairJosafath/thesvg), the collection they are from,
 gives for the file. A licence for a file is none for the mark: the owner's
