@@ -4,4 +4,5 @@
   <a href="{{ . }}">{{ T (cond $.Params.edit "editThisPage" "viewSource") }}</a>
   {{- end }}
   <a href="{{ hugo.Data.site.github }}/issues/new?template=bug.yml&amp;title={{ printf "docs: %s: " .LinkTitle | urlquery }}">{{ T "reportPage" }}</a>
+  <a href="#top">{{ T "backToTop" }}</a>
 </p>

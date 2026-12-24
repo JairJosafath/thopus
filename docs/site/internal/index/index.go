@@ -74,7 +74,7 @@ func List(files fs.FS) (string, error) {
 				level += "#"
 			}
 			if s.Description != "" {
-				w.b.WriteString("\n" + content.Escape(s.Description) + "\n")
+				w.b.WriteString("\n" + content.Linked(s.Description, fromList) + "\n")
 			}
 			if err := w.entries(level, s.Pages); err != nil {
 				return "", err
@@ -92,7 +92,7 @@ type writer struct {
 func (w *writer) heading(level, title, description string) {
 	fmt.Fprintf(&w.b, "\n%s %s\n", level, content.Escape(title))
 	if description != "" {
-		w.b.WriteString("\n" + content.Escape(description) + "\n")
+		w.b.WriteString("\n" + content.Linked(description, fromList) + "\n")
 	}
 }
 
@@ -121,6 +121,15 @@ func (w *writer) entries(level string, entries []nav.Entry) error {
 	return nil
 }
 
+// fromList is a file of the repository as a link in File has it.
+func fromList(file string) string {
+	link, err := filepath.Rel(filepath.Dir(File), file)
+	if err != nil || strings.Contains(file, "://") {
+		return file
+	}
+	return filepath.ToSlash(link)
+}
+
 func hasGuide(entries []nav.Entry) bool {
 	for _, e := range entries {
 		if e.Source.Value != "" || hasGuide(e.Pages) {
@@ -131,7 +140,7 @@ func hasGuide(entries []nav.Entry) bool {
 }
 
 func (w *writer) guide(e nav.Entry) error {
-	title, description := e.Menu, e.Description
+	title, description := e.Menu, content.Plain(e.Description)
 	if title == "" || description == "" {
 		b, err := fs.ReadFile(w.files, e.Source.Value)
 		if err != nil {
@@ -143,11 +152,7 @@ func (w *writer) guide(e nav.Entry) error {
 		}
 		title, description = cmp.Or(title, doc.Title), cmp.Or(description, doc.Description)
 	}
-	link, err := filepath.Rel(filepath.Dir(File), e.Source.Value)
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(&w.b, "- [%s](%s)", content.Escape(title), filepath.ToSlash(link))
+	fmt.Fprintf(&w.b, "- [%s](%s)", content.Escape(title), fromList(e.Source.Value))
 	if description != "" {
 		w.b.WriteString(": " + content.Escape(description))
 	}

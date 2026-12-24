@@ -35,6 +35,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
 	"github.com/JairJosafath/thopus/docs/site/internal/index"
 	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
+	notes "github.com/JairJosafath/thopus/docs/site/internal/releases"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/shape"
 	"github.com/JairJosafath/thopus/docs/site/internal/site"
@@ -44,7 +45,7 @@ import (
 
 // generators make the pages that nobody writes by hand. A navigation file
 // gives each one its place.
-var generators = []generate.Generator{crds.Generator{}, crds.Limits{}, values.Generator{}}
+var generators = []generate.Generator{crds.Generator{}, crds.Limits{}, values.Generator{}, notes.Generator{}}
 
 // checks look at every page of next.
 var checks = []generate.Check{manifests.Check}

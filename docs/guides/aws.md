@@ -39,9 +39,9 @@ An app can ship to AWS only on one of these, which the install brings
 | `aws-schedule-ts` | `job` | a function that runs on a schedule |
 
 > [!IMPORTANT]
-> For `aws-fargate-ts` on the Gitea that thopus installs, the job that builds a
-> release's image waits until you register a CI runner with the label `image` for
-> the project's organization in Gitea. A project gets none by itself.
+> For `aws-fargate-ts` on the Gitea that thopus installs, a release waits until you
+> [register a runner that builds images](../operate/gitea.md#build-container-images).
+> A project gets none by itself.
 
 Each goes with the Standard `aws-standard` and the Deployment `gitea-release`,
 and with no Compute. An app on another Framework can't be moved there: it is
@@ -218,7 +218,8 @@ each stack and runs it. The stack is named after the Unit, with
 ## See that it worked
 
 ```bash
-kubectl -n webshop get unit stock-api -o jsonpath='{range .status.deploys[*]}{.target} {.phase} {.version} {.url} {.reason} {.message}{"\n"}{end}'
+kubectl -n webshop get unit stock-api \
+  -o jsonpath='{range .status.deploys[*]}{.target} {.phase} {.version} {.url} {.reason} {.message}{"\n"}{end}'
 ```
 
 The entry's `phase` goes from `Deploying` to `Deployed`. Its `url` comes from

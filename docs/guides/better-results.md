@@ -51,13 +51,19 @@ What you write reaches different agents, so choose the place by who has to know:
 | The Problem's [`preferences`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-preferences) | The planner, when it chooses parts and tools | From the next round. At most 20 sentences of 300 characters. Without them, the Project's count. |
 | The Problem's [`domainRefs`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-domainrefs) | Every agent, as `docs/agents/domain/` in the repository | Only for repositories made after you set it. At most 5 Domains, guides to a subject such as a webshop. |
 
-In a repository that Units share, these files are in each Unit's folder. Agents
-can't change `AGENTS.md` or `docs/agents/`: you do that, with a pull request of
-your own. Merging it takes the operator's account or an administrator of the
-repository. They come from the Unit's Standard, and its updates
+In a repository that Units share, these files are in each Unit's folder.
+
+**With a Standard,** as in every repository that thopus made from its own catalog,
+`AGENTS.md` and `docs/agents/` come from it, and agents can't change them. You do
+that, with a pull request of your own. Merging it takes the operator's account or an
+administrator of the repository. The Standard's updates
 [keep your change](../concepts/scaffolding.md#standards-keep-following) where the
 two don't touch the same lines. For a rule that holds in every repository, use a
 Standard of your own.
+
+**In a repository that you [adopted](../adopt.md) without a Standard,** an agent writes
+`AGENTS.md` first, and a later change can touch it too. Hold it for yourself with an
+[approval rule](../getting-started/approvals.md#what-a-rule-says) on that path.
 
 Write rules that can be checked: "Money is in whole cents, never a float" does
 more than "write clean code". A rule that a linter can check belongs in the

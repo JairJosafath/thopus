@@ -1,7 +1,8 @@
 // The Work area's demo: the webshop's Tasks in every stage, one that ran
 // before timelines, a component that just restarted, and both agent slots in
 // use, by a Task here and one of the story's, with another of the story's
-// waiting for one; the story adds the Crews and their issue Tasks. Times are relative to `now`.
+// waiting for one; the story adds the Crews and their issue Tasks. Times are
+// relative to `now`.
 
 import type { FactoryHealth, PodHealth } from '../k8s/health'
 import type { FactoryData } from '../k8s/sources'

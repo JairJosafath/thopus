@@ -1,5 +1,7 @@
 title: Operate
-description: Keep an install running, safe and affordable. Day-to-day checks says what to look at and what is normal; the other pages are one job each.
+description: >-
+  Keep an install running, safe and affordable. [Day-to-day checks](docs/getting-started/operations.md) says what to look
+  at and what is normal; the other pages are one job each. No thopus yet? [Install it](docs/getting-started.md) first.
 pages:
   - source: docs/getting-started/operations.md
     menu: Day-to-day checks
@@ -9,14 +11,17 @@ pages:
     menu: Access and single sign-on
     description: Let people sign in to the UI and Gitea with one account, and decide who may act.
     type: how-to
+    search: [login, sign in, sso, oidc]
   - source: docs/operate/gitea.md
     menu: The built-in Gitea
     description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
     type: how-to
+    search: [image runner, runner, container image, "runs-on: image"]
   - source: docs/operate/cost.md
     menu: Control cost
     description: What drives the bill, how to cap it, and how to report what was spent.
     type: how-to
+    search: [budget, limit, spend, price]
   - source: docs/monitoring.md
     menu: Monitoring
     description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.

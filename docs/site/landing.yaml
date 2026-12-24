@@ -18,7 +18,9 @@ command_note: >-
   Starts a local cluster and takes one change through the whole loop, from a
   plan to a merge, with a scripted stand-in for the agents. It needs Docker
   on an amd64 machine, about 4 CPUs and 8 GiB of memory, and no account or model key.
-  `bash quickstart.sh --down` removes it all.
+  `bash quickstart.sh --down` removes it all. **thopus is before version 1.0.**
+  The whole loop has run on the Gitea that it installs. GitHub, GitLab, AWS and
+  the chat and request services are tested only against imitations.
 
 cards:
   - title: Try it
@@ -31,7 +33,7 @@ cards:
     text: The Helm chart on a cluster of your own, a model key for the agents and a first app.
     source: docs/getting-started.md
   - title: Bring your repository
-    text: Put agents on code you already have, with its own checks. Every change waits for you until you say otherwise.
+    text: Put agents on code you already have, with its own checks. There, changes wait for you until you say otherwise. Needs an install with a model key and a connected Git host.
     source: docs/adopt.md
 
 picture:
@@ -56,11 +58,14 @@ tiles:
     - title: Let your own agent set it up
       text: Paste a prompt. Your coding agent checks the machine, shows its plan and does the setup.
       source: docs/getting-started/ai-agent.md
+    - title: Check what is proven
+      text: For each feature, whether it ran for real, with a scripted agent or only against an imitation, and the known problems.
+      source: docs/reference/status.md
     - title: Know the risks
       text: What can go wrong when agents merge code, what limits the damage, and what stays with you.
       source: docs/concepts/risks.md
     - title: Require your approval
-      text: By default no person approves a merge. Choose which changes wait for you, by path, label or size.
+      text: In a new app no person approves a merge by default. Choose which changes wait for you, by path, label or size.
       source: docs/getting-started/approvals.md
     - title: Choose a Git host
       text: The Gitea that comes with the install, your GitHub organization or your GitLab group.
@@ -71,9 +76,6 @@ tiles:
     - title: Deploy what is merged
       text: Send each release to GitHub, GitLab, Argo CD or CloudFormation, with your approval where you want it.
       source: docs/getting-started/deploys.md
-    - title: Turn alerts into issues
-      text: A failed deploy or an alert from Alertmanager or Sentry becomes a bug in the app's repository.
-      source: docs/alerts.md
     - title: Compare it
       text: thopus beside a hosted software factory, and when to choose that instead.
       source: docs/comparison.md

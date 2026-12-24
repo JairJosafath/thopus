@@ -7,7 +7,7 @@ release, with search and with a page for every custom resource and chart value.
 
 ## Get started
 
-New here? Run the quickstart to watch one change go from a plan to a merge on your own machine, then build an app of your own. To put thopus on a cluster for real, go to Install.
+New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine, then [build an app of your own](getting-started/problems.md). To put thopus on a cluster for real, begin with its [requirements](install/requirements.md).
 
 - [What is thopus](concepts/what-is-thopus.md): One real change from issue to merge, who thopus is for, and what it does not do.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, without an account or a model key.
@@ -17,7 +17,7 @@ New here? Run the quickstart to watch one change go from a plan to a merge on yo
 
 ### Install
 
-Put thopus on a Kubernetes cluster you own. Read the requirements first: an install needs a cluster it can trust with everything on it.
+Put thopus on a Kubernetes cluster you own. Read the [requirements](install/requirements.md) first: an install needs a cluster it can trust with everything on it. Then take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
 
 - [Requirements](install/requirements.md): What the cluster needs, what the install reaches, and who you trust by running it.
 - [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
@@ -29,7 +29,7 @@ Put thopus on a Kubernetes cluster you own. Read the requirements first: an inst
 
 ## Concepts
 
-How thopus works, for people who decide on it or run it. Start with How a change gets built, which follows one issue to its merge.
+How thopus works, for people who decide on it or run it. Start with [How a change gets built](concepts/change.md), which follows one issue to its merge. If you decide on it, read [Risks](concepts/risks.md) and [How thopus compares](comparison.md) next.
 
 - [How a change gets built](concepts/change.md): One issue from label to merge, step by step, with who acts and where you can step in.
 - [Problems and Units](concepts/model.md): The objects you write, the ones thopus makes, and which owns which.
@@ -44,9 +44,18 @@ How thopus works, for people who decide on it or run it. Start with How a change
 
 ## Guides
 
-One task per page, for a thopus that runs. If agents already work for you, start with Write a good issue: it decides most of what you get back.
+One task per page, for a thopus that runs. If agents already work for you, start with [Write a good issue](guides/write-issues.md): it decides most of what you get back.
+
+### Recipes
+
+A recipe is one whole path with all its files, where the other guides take one task each. Start with [Your first month on your own code](guides/recipe-first-month.md) if you bring a repository. Take [From an alert to a fix](guides/recipe-alert-to-fix.md) when an app already runs.
+
+- [Your first month on your own code](guides/recipe-first-month.md): Put agents on a repository you have, and loosen what waits for you step by step.
+- [From an alert to a fix](guides/recipe-alert-to-fix.md): Let an alert become an issue, a pull request and, once you approve it, a fix.
 
 ### Ask for work
+
+Agents start from an issue on your Git host, or from a sentence that you give an app and that a planner turns into issues. Start with [Write a good issue](guides/write-issues.md). When you already have an app that a planner made, [Change a running app](getting-started/steer.md) is the shorter way.
 
 - [Write a good issue](guides/write-issues.md): What a Crew needs in an issue, with weak and strong examples side by side.
 - [Change a running app](getting-started/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
@@ -57,16 +66,22 @@ One task per page, for a thopus that runs. If agents already work for you, start
 
 ### Review and quality
 
+In a new app a change merges when its checks pass and a second agent approves it; no person has to. Start with [Require your approval](getting-started/approvals.md) if you want to see some changes first. Go to [Get better results](guides/better-results.md) when what merges isn't good enough.
+
 - [Require your approval](getting-started/approvals.md): Hold changes for a person by path, label or size, and let the rest merge.
 - [Choose when CI runs](getting-started/checks.md): Run the full check on every change, or a light one until a release.
 - [Get better results](guides/better-results.md): From what you see an agent do wrong to the one setting to change.
 
 ### Repositories
 
+A new app starts from templates: a Framework gives it its first code, a Standard its rules and checks. Code that you already have keeps its own. Start with [Adopt a repository](adopt.md) to put agents on such code, or with [Write a template](template-authoring.md) when new apps should start your way.
+
 - [Adopt a repository](adopt.md): Put a Crew on a repository you already have, with its own CI.
 - [Write a template](template-authoring.md): Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
 
 ### Agents
+
+A Crew names the Agents that work on one app: who writes, who reviews. An Agent names a program, such as Claude Code, and a model. Start with [Configure a Crew](guides/crew.md), then pick [other Agents](getting-started/agents.md) or [other models](guides/models.md) for it.
 
 - [Configure a Crew](guides/crew.md): A whole Crew to copy, what each part does, and how to read its status.
 - [Choose agents](getting-started/agents.md): The Agents that come with the chart, and which harness, provider and machine each can use.
@@ -76,6 +91,8 @@ One task per page, for a thopus that runs. If agents already work for you, start
 - [Use your own Claude Code](external-agents.md): Take a Task on your laptop with your own agent, and hand it back for review.
 
 ### Connect
+
+thopus works without any of these: the chart brings a Git host, Gitea. Connect GitHub or GitLab to keep the code there, Linear or Jira to take requests from, and Slack or Matrix to follow the work. Read [Choose a Git host](guides/git-hosts.md) before you describe your first app, because an app doesn't move to another host later.
 
 - [Choose a Git host](guides/git-hosts.md): Gitea, GitHub or GitLab: what each needs, and what differs.
 - [GitHub](github.md): Keep the repositories in your GitHub organization, with GitHub Actions as CI.
@@ -88,6 +105,8 @@ One task per page, for a thopus that runs. If agents already work for you, start
 
 ### Ship
 
+A release is a version of an app that somebody can download or run. A deploy takes it to a place: a GitHub repository, a cluster or an AWS account. Start with [Release an app](getting-started/releases.md), then [deploy it](getting-started/deploys.md). [Alerts](alerts.md) from what runs come back as issues.
+
 - [Release an app](getting-started/releases.md): Turn releases on, publish them to GitHub, and choose how often they go out.
 - [Deploy an app](getting-started/deploys.md): Send each release to staging and production, approve it, and go back.
 - [Publish releases, the older way](guides/publish-releases.md): What spec.publishReleases of a Crew does, for installs that still use it, and how to move to deploys.
@@ -96,7 +115,7 @@ One task per page, for a thopus that runs. If agents already work for you, start
 
 ## Operate
 
-Keep an install running, safe and affordable. Day-to-day checks says what to look at and what is normal; the other pages are one job each.
+Keep an install running, safe and affordable. [Day-to-day checks](getting-started/operations.md) says what to look at and what is normal; the other pages are one job each. No thopus yet? [Install it](getting-started.md) first.
 
 - [Day-to-day checks](getting-started/operations.md): What to look at each week, what is normal, and where each job is described.
 - [Access and single sign-on](operate/access.md): Let people sign in to the UI and Gitea with one account, and decide who may act.
@@ -108,7 +127,7 @@ Keep an install running, safe and affordable. Day-to-day checks says what to loo
 
 ## Reference
 
-Facts to look up. For what is proven and what is not, start with Feature status.
+Facts to look up. For what is proven and what is not, start with [Feature status](reference/status.md). For what a word means, the [Glossary](concepts/glossary.md) is quicker.
 
 - [Feature status](reference/status.md): Which features have run for real, which with scripted agents, and which only in tests.
 - [Conditions and reasons](reference/conditions.md): Each reason in the status of an object, what it means and what to do.
@@ -118,7 +137,7 @@ Facts to look up. For what is proven and what is not, start with Feature status.
 
 ### Commands
 
-What each command prints for its options.
+The options of each command, as it prints them. You run [quickstart.sh](reference/commands/quickstart.md), [thopus](reference/commands/thopus.md) and [thopus-session](reference/commands/thopus-session.md) yourself. The chart runs the operator, and an agent runs thopus-env.
 
 - [thopus](reference/commands/thopus.md): Take Tasks with an agent outside the cluster.
 - [thopus-session](reference/commands/thopus-session.md): Register work in a devcontainer, adopt a repository, or write a report.
@@ -128,11 +147,12 @@ What each command prints for its options.
 
 ## Help
 
-When something does not work, look for what you see in Troubleshooting first.
+When something does not work, look for what you see in [Troubleshooting](getting-started/troubleshooting.md) first. To work on thopus itself, begin with [From an issue to a merge](../CONTRIBUTING.md).
 
 - [Troubleshooting](getting-started/troubleshooting.md): Find what you see, why it happens, and what to do.
 - [FAQ](help/faq.md): Short answers to what people ask before and after they install.
 - [Get help](help/support.md): Where to ask, what to send, and how to report a security problem.
+- [Roadmap](../ROADMAP.md): What comes next in thopus, and what has to be true before it is called 1.0.
 - [Instructions for AI agents](getting-started/agent-setup.md): What the prompt of "Set up with an AI agent" makes an agent do. Written for the agent, not for you.
 
 ### Contribute

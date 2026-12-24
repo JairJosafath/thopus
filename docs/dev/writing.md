@@ -91,6 +91,12 @@ take them again. Prefer a crop of one card to a whole window. Write the alt
 text for someone who can't see the picture, and use the title for the caption:
 `![What it shows](images/x.webp "What to notice. Demo data.")`.
 
+The script takes up to four files for one picture: `x.webp`, `x-dark.webp` for the
+dark theme, and `x-phone.webp` and `x-phone-dark.webp` for a window narrower than
+768 pixels. The Markdown names only the first, and the site finds the others. Write
+an alt text and a caption that are true of the phone's picture too, which often
+shows less.
+
 ## What isn't proven
 
 [Feature status](../reference/status.md) says for each feature how it was

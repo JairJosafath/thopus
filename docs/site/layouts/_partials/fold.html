@@ -1,0 +1,24 @@
+{{- /* A page's text. A generated page names the headings of the second level
+     with many below them (internal/generate, Folded). The headings below such
+     a one wait in a closed box: a status has as many fields as a spec, and few
+     readers want them. The page's search data and its Markdown have them as
+     before, and fold.js opens the box for a link to one. */ -}}
+{{- $content := .Content -}}
+{{- with .Params.folded -}}
+  {{- $folded := . -}}
+  {{- $parts := slice -}}
+  {{- range split $content "<h2 " -}}
+    {{- $part := . -}}
+    {{- /* The heading's id, its own text, what is right under it, and the rest. */ -}}
+    {{- range findRESubmatch `(?s)^(data-hextra-search-id="?([^" >]+)"?[^>]*>(.*?)<span.*?)(<h3 .+)$` $part 1 -}}
+      {{- if in $folded (index . 2) -}}
+        {{- $title := index . 3 | plainify | htmlUnescape | strings.TrimSpace -}}
+        {{- $box := `<details class="fold hx:mt-6 hx:rounded-lg hx:border hx:border-gray-200 hx:dark:border-neutral-700 hx:p-2"><summary class="hx:cursor-pointer hx:p-2"><strong>%s</strong></summary>` -}}
+        {{- $part = printf "%s%s%s</details>" (index . 1) (printf $box (T "folded" $title | htmlEscape)) (index . 4) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $parts = $parts | append $part -}}
+  {{- end -}}
+  {{- $content = delimit $parts "<h2 " | safeHTML -}}
+{{- end -}}
+{{- $content -}}

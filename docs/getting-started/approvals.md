@@ -12,9 +12,35 @@ no review at all.
 - `kubectl` on the cluster.
 - An account of your own on the Git host. An approval by one of the factory's
   accounts doesn't count, and on the Gitea that comes with thopus that includes
-  the admin of [Build an app by hand](first-app.md). That admin can make you an
-  account under *Site Administration*, or [set up single
-  sign-on](../operate/access.md#sign-in-to-gitea-with-the-same-account).
+  its admin, `c4admin`. The next section makes you one. With [single
+  sign-on](../operate/access.md#sign-in-to-gitea-with-the-same-account) you have one
+  already: skip it. On GitHub or GitLab your own account will do, unless the operator
+  works with its token. Then approve with another person's account, or give the
+  operator a machine account.
+
+## Make yourself an account in Gitea
+
+1. Open Gitea at <http://localhost:3000>, with this running in a second terminal:
+
+   ```bash
+   kubectl -n gitea port-forward service/gitea 3000:3000
+   ```
+
+2. Sign in as its admin. This prints the password; the name is `c4admin`, unless
+   you changed it:
+
+   ```bash
+   kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d; echo
+   ```
+
+3. Open the menu of your account at the top right, then *Site Administration*,
+   *Identity & Access*, *User Accounts*, and press *Create User Account*. Give a
+   name, an email address and a password.
+4. Open the organization `webshop`, then *Teams*, *New Team*. Name it `builders`,
+   choose *All repositories*, and give it *Write* on *Code*, *Issues* and *Pull
+   Requests*. Open the team and add the new account to it. Leave `Owners` alone:
+   who administers a repository can pass every guard on it.
+5. Sign out, and sign in with the new account. Use this one for reviews.
 
 ## Hold everything but the documentation
 
@@ -94,7 +120,8 @@ You find it in the UI under *Decisions*, and as a Task in phase
 
 On the Git host:
 
-- **Approve** the pull request, and the Crew merges it.
+- **Approve** the pull request, and the Crew merges it. In Gitea that is *Files
+  Changed*, *Review*, *Approve*.
 - **Request changes**, and the implementer gets another round with your words.
 - **Close** it, and the Task ends.
 
@@ -118,6 +145,15 @@ With the rules above it is:
 approval rule 2 (every change) asks for a person
 ```
 
+**An approval that counted** has your account's name in the Task's status, and the
+Task goes on to `Merged`:
+
+```bash
+kubectl -n webshop get task orders-cli-7 -o jsonpath='{.status.approval.approvedBy}{"\n"}'
+```
+
+Empty means that nobody's approval has counted yet.
+
 The reviewer can also ask for you. When it finds a change high-risk that no rule
 holds, the change waits with the reviewer's reason. That only happens on a Crew
 that has rules. It never works the other way: no agent lets a change past a rule
@@ -131,9 +167,10 @@ kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"approval":nu
 
 ## When it doesn't work
 
-**Your approval changes nothing.** You approved with an account of the factory,
-or the pull request got new commits after the review. Approve the newest commit
-with an account of your own.
+**Your approval changes nothing.** You approved with an account of the factory, or
+the pull request got new commits after the review. On GitHub or GitLab, the account
+whose token the operator uses is one of the factory's. Approve the newest commit
+with [an account of your own](#what-you-need) that the operator doesn't use.
 
 **A change merged that you wanted to see.** Look at `status.approval` of its Task:
 it names the rule and the file that decided. Two kinds of change never follow

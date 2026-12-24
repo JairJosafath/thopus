@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
@@ -62,7 +64,9 @@ type Page struct {
 	Tab         string // the tab of the bar that has its section
 	Weight      int    // its place among its siblings
 	Children    []*Page
-	Guide       bool // of a file that somebody writes, and no generated page or list
+	Guide       bool     // of a file that somebody writes, and no generated page or list
+	Search      []string // what finds it, besides its title
+	Folded      []string // see generate.Page
 }
 
 // Key is what a link to the page is made of, for a page that has no file of
@@ -106,6 +110,14 @@ func Collect(in Input) (*Set, error) {
 			return nil, err
 		}
 		if p := s.list(sec.File, sec.Slug, sec.Slug, sec.Title, sec.Description, children); p != nil {
+			// The tab leads to its first section, which leads on to the others.
+			if i := slices.IndexFunc(s.Sections, func(o *Page) bool { return o.Tab == sec.Tab }); i >= 0 {
+				var b strings.Builder
+				fmt.Fprintf(&b, "\n## %s\n", Escape(sec.Title))
+				s.about(&b, sec.Description)
+				writeList(&b, "###", children)
+				s.Sections[i].Body += b.String()
+			}
 			p.Weight = len(s.Sections) + 1
 			s.Sections = append(s.Sections, p)
 		}
@@ -222,8 +234,8 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 	s.rawHTML(source, doc.RawHTML)
 	return s.add(where, &Page{
 		File: file(dir, e.Slug), URL: address(sec, e, e.Slug) + "/", Source: source, Where: source,
-		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(e.Description, doc.Description), Type: e.Type,
-		Described: e.Description != "", Body: "\n" + doc.Body, Guide: true,
+		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(Plain(e.Description), doc.Description), Type: e.Type,
+		Described: e.Description != "", Body: "\n" + doc.Body, Guide: true, Search: e.Search,
 	}, doc, source), nil
 }
 
@@ -273,6 +285,7 @@ func (s *Set) generate(sec nav.Section, dir string, e nav.Entry) ([]*Page, error
 			File: file(dir, m.Slug), URL: address(sec, nav.Entry{}, m.Slug) + "/",
 			Source: m.Source, Where: name, Title: m.Title, Menu: cmp.Or(m.Menu, m.Title),
 			Description: cmp.Or(m.Description, doc.Description), Type: cmp.Or(e.Type, "reference"), Body: m.Body,
+			Search: e.Search, Folded: m.Folded,
 		}, doc, m.StandsFor...)
 		if p != nil {
 			pages = append(pages, p)
@@ -289,14 +302,27 @@ func (s *Set) list(where, dir, url, title, description string, children []*Page)
 	}
 	var b strings.Builder
 	b.WriteString("\n")
-	if description != "" {
-		b.WriteString("\n" + Escape(description) + "\n")
-	}
+	s.about(&b, description)
 	writeList(&b, "##", children)
 	return s.add(where, &Page{
 		File: dir + "/_index.md", URL: url + "/", Where: where, Title: title, Menu: title,
-		Description: cmp.Or(description, titles(children)), Body: b.String(), Children: children,
+		Description: cmp.Or(Plain(description), titles(children)), Body: b.String(), Children: children,
 	}, markdown.Doc{})
+}
+
+// about writes the description of a section or a group. A tag may lack a guide
+// that the navigation of main links to, and then has its name alone.
+func (s *Set) about(b *strings.Builder, description string) {
+	if description == "" {
+		return
+	}
+	b.WriteString("\n" + Linked(description, func(dest string) string {
+		file, _, _ := strings.Cut(dest, "#")
+		if _, err := fs.Stat(s.in.Files, file); err != nil && !s.in.Complete && !strings.Contains(dest, "://") {
+			return ""
+		}
+		return dest
+	}) + "\n")
 }
 
 func writeList(b *strings.Builder, heading string, pages []*Page) {
@@ -318,6 +344,31 @@ func writeList(b *strings.Builder, heading string, pages []*Page) {
 		}
 		b.WriteString("\n")
 	}
+}
+
+// link is a link in a description of the navigation. Its path is a guide's
+// from the repository's root, as that of a source.
+var link = regexp.MustCompile(`\[([^\[\]]+)\]\(([^()\s]+)\)`)
+
+// Plain is a description without its links: for a card, which is a link
+// itself, for search engines and for llms.txt.
+func Plain(description string) string { return link.ReplaceAllString(description, "$1") }
+
+// Linked is a description as Markdown. A link leads to what to returns for it;
+// for none, its text is left.
+func Linked(description string, to func(dest string) string) string {
+	var b strings.Builder
+	done := 0
+	for _, m := range link.FindAllStringSubmatchIndex(description, -1) {
+		b.WriteString(Escape(description[done:m[0]]))
+		text, dest := Escape(description[m[2]:m[3]]), to(description[m[4]:m[5]])
+		if dest != "" {
+			text = "[" + text + "](" + dest + ")"
+		}
+		b.WriteString(text)
+		done = m[1]
+	}
+	return b.String() + Escape(description[done:])
 }
 
 // Escape makes Markdown of plain text, such as a title or a description.

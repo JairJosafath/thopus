@@ -2,8 +2,8 @@
 
 When the Unit `catalog-api` doesn't get its repository, its status says why:
 condition `ReferencesResolved`, reason `NotFound`, and the message `Framework
-"go-chi" not found`. This page lists every such reason in thopus 0.33.2, what it
-means and what to do. Search it for the word you see.
+"go-chi" not found`. This page lists every such reason, what it means and
+what to do. Search it for the word you see.
 
 ## Read them
 
@@ -11,13 +11,14 @@ This prints the conditions of one object that aren't True:
 
 ```bash
 kubectl -n webshop get unit orders-api -o json | jq -r \
-  '.status.conditions[] | select(.status != "True") | "\(.type)  \(.reason)  \(.message)"'
+  '.status.conditions[] | select(.status != "True") |
+    "\(.type)  \(.reason)  \(.message)"'
 ```
 
 For the Unit `orders-api` of the UI's demo data that is:
 
 ```console
-Applied  AddedAfterScaffold  Connectors added after the scaffold: redis; add its settings by hand, as scaffolding happens once
+Applied  AddedAfterScaffold  Connectors added after the scaffold: redis; scaffolding happens once
 Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its spec.deploy entry
 ```
 
@@ -27,6 +28,8 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
   and most others while thopus is still busy.
 - **"Waits" means that you do nothing:** thopus looks again by itself, and goes on
   once the cause is gone.
+- **A row starts with the condition and its status,** as in "`ChoicesValid` False",
+  where the reasons of a table stand on more than one condition.
 - One reason can stand on several kinds, such as `SecretMissing`. Look under the kind
   that you see it on.
 
@@ -45,19 +48,19 @@ listed here.
 
 ## Problem
 
-| Reason | Condition | What it means, and what to do |
-| --- | --- | --- |
-| `Applied` | `Planned` True | The last round's plan is in place. Nothing to do. |
-| `Applying` | `Planned` False | The plan is being put in place. Waits for its Units. |
-| `ApplyFailed` | `Planned` False | A step of the plan didn't work. thopus tries again; the message has the cause. |
-| `RoundFailed` | `Planned` False | The round ended without a plan. Repair what the message names, then add a prompt, which starts a new round. |
-| `PlannerNeedsInput` | `Planned` False, `NeedsInput` True | The planner asks you something. [Answer it](../getting-started/steer.md#answer-a-question) in a prompt. |
-| `NotFound` | `NeedsInput` True | An Agent, a GitProvider, its Secret or an entry of the catalog is missing. The message names it. Make it, and the Problem goes on. |
-| `Resolved` | `NeedsInput`, `IssuesFailed`, `NeedsYou` False | Nothing waits for you there. |
-| `IssuesWaiting` | `IssuesFailed` True | Agents gave up on one or more issues. [Answer them](../getting-started/steer.md#answer-a-failed-issue). |
-| `Waiting` | `NeedsYou` True | The *Needs you* list has an entry that only a person can settle. |
-| `Paused` | `Paused` True | Somebody paused it. The message names the Tasks that still run. |
-| `Resumed` | `Paused` False | It was paused, and goes on. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Applied` | `Planned` True. The last round's plan is in place. Nothing to do. |
+| `Applying` | `Planned` False. The plan is being put in place. Waits for its Units. |
+| `ApplyFailed` | `Planned` False. A step of the plan didn't work. thopus tries again; the message has the cause. |
+| `RoundFailed` | `Planned` False. The round ended without a plan. Repair what the message names, then add a prompt, which starts a new round. |
+| `PlannerNeedsInput` | `Planned` False, `NeedsInput` True. The planner asks you something. [Answer it](../getting-started/steer.md#answer-a-question) in a prompt. |
+| `NotFound` | `NeedsInput` True. An Agent, a GitProvider, its Secret or an entry of the catalog is missing. The message names it. Make it, and the Problem goes on. |
+| `Resolved` | `NeedsInput`, `IssuesFailed`, `NeedsYou` False. Nothing waits for you there. |
+| `IssuesWaiting` | `IssuesFailed` True. Agents gave up on one or more issues. [Answer them](../getting-started/steer.md#answer-a-failed-issue). |
+| `Waiting` | `NeedsYou` True. The *Needs you* list has an entry that only a person can settle. |
+| `Paused` | `Paused` True. Somebody paused it. The message names the Tasks that still run. |
+| `Resumed` | `Paused` False. It was paused, and goes on. |
 
 ### Requests of a Problem
 
@@ -79,26 +82,26 @@ These stand on the condition `Requests`, for
 
 ## Unit
 
-| Reason | Condition | What it means, and what to do |
-| --- | --- | --- |
-| `Resolved` | `ReferencesResolved` True | Everything that the Unit names exists. |
-| `NotFound` | `ReferencesResolved` False | Something that it names doesn't. Make it, and the Unit goes on. |
-| `Valid` | `ChoicesValid` True | The parts fit together. |
-| `UnsupportedType` | `ChoicesValid` False | A part doesn't support the Unit's `type`. Choose another. |
-| `UnsupportedFramework` | `ChoicesValid`, `StandardUpdated` False | The Standard or another part doesn't support the Framework. Choose another. |
-| `DeploysItself` | `ChoicesValid` False | This Framework has its own way to deploy. Use the Deployment `gitea-release`, which only makes releases. |
-| `NotWired` | `ChoicesValid` False | The Framework has no code for a Connector that you named. The message says which. |
-| `Created` | `RepositoryCreated` True | The repository exists. |
-| `Settling` | `Scaffolded` False | A new Unit waits a moment for what is applied with it. |
-| `Scaffolding`, `Moving` | `Scaffolded` False | The files are being written, for a move in the new place. |
-| `WaitingForRepository` | `Scaffolded` False | Another Unit makes the shared repository first. Waits. |
-| `Scaffolded` | `Scaffolded` True | The first commit is in place. |
-| `GitError` | several, False | The Git host didn't answer or refused. thopus tries again. Look at the GitProvider if it stays. |
-| `WaitingForScaffold` | `Applied` Unknown | Connectors go in with the first commit. Waits. |
-| `AppliedAtScaffold` | `Applied`, `DomainsApplied`, `OperationsApplied` True | It was in the first commit. |
-| `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False | You added it after the first commit, and thopus [writes that once](../concepts/scaffolding.md#once). File an issue that adds it to the code. |
-| `Present` | `TestEnvironments` True | The project has the environments that the parts ask for. |
-| `NotInProject` | `TestEnvironments` False | It lacks one. Runs go on without it. [Add it](../guides/test-environments.md#add-an-environment-of-your-own) if you need it. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Resolved` | `ReferencesResolved` True. Everything that the Unit names exists. |
+| `NotFound` | `ReferencesResolved` False. Something that it names doesn't exist. Make it, and the Unit goes on. |
+| `Valid` | `ChoicesValid` True. The parts fit together. |
+| `UnsupportedType` | `ChoicesValid` False. A part doesn't support the Unit's `type`. Choose another. |
+| `UnsupportedFramework` | `ChoicesValid`, `StandardUpdated` False. The Standard or another part doesn't support the Framework. Choose another. |
+| `DeploysItself` | `ChoicesValid` False. This Framework has its own way to deploy. Use the Deployment `gitea-release`, which only makes releases. |
+| `NotWired` | `ChoicesValid` False. The Framework has no code for a Connector that you named. The message says which. |
+| `Created` | `RepositoryCreated` True. The repository exists. |
+| `Settling` | `Scaffolded` False. A new Unit waits a moment for what is applied with it. |
+| `Scaffolding`, `Moving` | `Scaffolded` False. The files are being written, for a move in the new place. |
+| `WaitingForRepository` | `Scaffolded` False. Another Unit makes the shared repository first. Waits. |
+| `Scaffolded` | `Scaffolded` True. The first commit is in place. |
+| `GitError` | Several conditions, False. The Git host didn't answer or refused. thopus tries again. Look at the GitProvider if it stays. |
+| `WaitingForScaffold` | `Applied` Unknown. Connectors go in with the first commit. Waits. |
+| `AppliedAtScaffold` | `Applied`, `DomainsApplied`, `OperationsApplied` True. It was in the first commit. |
+| `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. You added it after the first commit, and thopus [writes that once](../concepts/scaffolding.md#once). File an issue that adds it to the code. |
+| `Present` | `TestEnvironments` True. The project has the environments that the parts ask for. |
+| `NotInProject` | `TestEnvironments` False. It lacks one. Runs go on without it. [Add it](../guides/test-environments.md#add-an-environment-of-your-own) if you need it. |
 
 The reasons below end the scaffolding: the Unit is `Failed`, and stays so until you
 repair the cause and ask for another try:
@@ -128,28 +131,28 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 A [Standard's files keep following it](../concepts/scaffolding.md#standards-keep-following),
 through pull requests. So do the checks and, for some Frameworks, the operations.
 
-| Reason | Condition | What it means, and what to do |
-| --- | --- | --- |
-| `UpToDate` | `StandardUpdated`, `BundleCurrent`, `OperationsApplied` True | Nothing to do. |
-| `SharedRepository` | `StandardUpdated` True | Another Unit's updates keep the files of this shared repository. |
-| `UpdateMerged` | `OperationsApplied` True | The change is in the repository. |
-| `EveryChange`, `BeforeRelease` | `ChecksApplied` True | [When the full check runs](../getting-started/checks.md). |
-| `Updating` | `StandardUpdated`, `OperationsApplied` False | A pull request is open, and merges when its checks pass. |
-| `PullRequestOpen` | `StandardUpdated` False | In an adopted repository, a person merges this pull request or closes it. |
-| `ChecksFailed` | `StandardUpdated`, `OperationsApplied` False | The update's checks failed. thopus files an issue for a Standard. Repair `main`, or read the pull request. |
-| `UpdateClosed` | the same, and `ChecksApplied` False | A person closed the pull request. thopus doesn't offer that version again. |
-| `UpdateRefused` | the same, and `ChecksApplied` False | Somebody else pushed to the pull request's branch, or it changes files that it may not. |
-| `FilesBehind` | `StandardUpdated` False | The repository changed some of the Standard's files, so an update left them out. Take the Standard's version or keep yours: the message has both commands. |
-| `StandardFilesDiffer` | `StandardUpdated` False | The Standard came into an adopted repository, and `main` holds other contents. |
-| `Failed` | several, False | The update couldn't be made. The message has the cause. |
-| `Pending` | `ChecksApplied` False | The pull request with the new checks isn't merged yet. |
-| `StandardRunsFullChecks` | `ChecksApplied` False | The Standard has no light check, so the full one runs. |
-| `NoLightCheck` | `StandardUpdated`, `ChecksApplied` False | The `Makefile` has no `check-light`. File an issue that adds it. |
-| `ChecksLeftOut` | `StandardUpdated`, `ChecksApplied` False | The repository changed a file that the new checks need. [What to do](../getting-started/checks.md#when-it-doesnt-work). |
-| `BundleChanged` | `BundleCurrent` False | The Bundle now names other parts. The Unit keeps what it has. |
-| `Protected` | `Protected` True | `main` of an adopted repository requires the checks that you named. |
-| `NoMatchingCheck` | `Protected` False | `main` reports no check of that name, so no agent works there. [Correct the name](../adopt.md#when-it-doesnt-work). |
-| `ChangedAfterScaffold`, `AdoptedRepository`, `NotReadByFramework` | `OperationsApplied` False | thopus can't carry `spec.operations` into this repository. File an issue that changes `infra/operations.ts`. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `UpToDate` | `StandardUpdated`, `BundleCurrent`, `OperationsApplied` True. Nothing to do. |
+| `SharedRepository` | `StandardUpdated` True. Another Unit's updates keep the files of this shared repository. |
+| `UpdateMerged` | `OperationsApplied` True. The change is in the repository. |
+| `EveryChange`, `BeforeRelease` | `ChecksApplied` True. [When the full check runs](../getting-started/checks.md). |
+| `Updating` | `StandardUpdated`, `OperationsApplied` False. A pull request is open, and merges when its checks pass. |
+| `PullRequestOpen` | `StandardUpdated` False. In an adopted repository, a person merges this pull request or closes it. |
+| `ChecksFailed` | `StandardUpdated`, `OperationsApplied` False. The update's checks failed. thopus files an issue for a Standard. Repair `main`, or read the pull request. |
+| `UpdateClosed` | `StandardUpdated`, `OperationsApplied`, `ChecksApplied` False. A person closed the pull request. thopus doesn't offer that version again. |
+| `UpdateRefused` | `StandardUpdated`, `OperationsApplied`, `ChecksApplied` False. Somebody else pushed to the pull request's branch, or it changes files that it may not. |
+| `FilesBehind` | `StandardUpdated` False. The repository changed some of the Standard's files, so an update left them out. Take the Standard's version or keep yours: the message has both commands. |
+| `StandardFilesDiffer` | `StandardUpdated` False. The Standard came into an adopted repository, and `main` holds other contents. |
+| `Failed` | Several conditions, False. The update couldn't be made. The message has the cause. |
+| `Pending` | `ChecksApplied` False. The pull request with the new checks isn't merged yet. |
+| `StandardRunsFullChecks` | `ChecksApplied` False. The Standard has no light check, so the full one runs. |
+| `NoLightCheck` | `StandardUpdated`, `ChecksApplied` False. The `Makefile` has no `check-light`. File an issue that adds it. |
+| `ChecksLeftOut` | `StandardUpdated`, `ChecksApplied` False. The repository changed a file that the new checks need. [What to do](../getting-started/checks.md#when-it-doesnt-work). |
+| `BundleChanged` | `BundleCurrent` False. The Bundle now names other parts. The Unit keeps what it has. |
+| `Protected` | `Protected` True. `main` of an adopted repository requires the checks that you named. |
+| `NoMatchingCheck` | `Protected` False. `main` reports no check of that name, so no agent works there. [Correct the name](../adopt.md#when-it-doesnt-work). |
+| `ChangedAfterScaffold`, `AdoptedRepository`, `NotReadByFramework` | `OperationsApplied` False. thopus can't carry `spec.operations` into this repository. File an issue that changes `infra/operations.ts`. |
 
 ### Deploys of a Unit
 
@@ -199,48 +202,48 @@ The container image of a release has a condition of its own, `ImagePublished`:
 
 ## Crew
 
-| Reason | Condition | What it means, and what to do |
-| --- | --- | --- |
-| `Idle`, `Working`, `Paused` | `Ready` True | The Crew's phase: no ready issue, at work, or paused. |
-| `UnitNotFound` | `Ready` False | `unitRef` names no Unit here. It can't change, so make a new Crew. |
-| `UnitNotReady` | `Ready` False | Look at the [Unit](#unit). |
-| `UnitNotProtected` | `Ready` False | `main` doesn't require its checks yet. |
-| `AgentNotFound` | `Ready` False | Make the Agent that the message names, or name another. |
-| `ExternalNotAllowed` | `Ready` False | An [agent outside the cluster](../external-agents.md) can't have this job. |
-| `InvalidTimeZone` | `Ready` False | Give `releaseCadence.timeZone` an IANA name, such as `Europe/Amsterdam`. |
-| `GitProviderUnavailable`, `GitHostUnavailable` | `Ready` False | thopus can't use the Git host. It tries again. |
-| `Paused`, `Resumed` | `Paused` True, False | Its runs are paused, or go on again. |
-| `OutsideAgents` | `OutsideAgents` True | One of its Agents works outside the cluster, with [less of a fence](../external-agents.md#what-this-agent-does-not-get). |
-| `Scheduled` | `Scheduled` True | Every schedule waits for its time. |
-| `InvalidSchedule` | `Scheduled` False | A cron expression or time zone can't be read. |
-| `ScheduleNotFiled` | `Scheduled` False | The Git host didn't take the issue. Waits. |
-| `UnknownSchedule` | `Scheduled` False | You asked to run a schedule that the Crew doesn't have. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Idle`, `Working`, `Paused` | `Ready` True. The Crew's phase: no ready issue, at work, or paused. |
+| `UnitNotFound` | `Ready` False. `unitRef` names no Unit here. It can't change, so make a new Crew. |
+| `UnitNotReady` | `Ready` False. Look at the [Unit](#unit). |
+| `UnitNotProtected` | `Ready` False. `main` doesn't require its checks yet. |
+| `AgentNotFound` | `Ready` False. Make the Agent that the message names, or name another. |
+| `ExternalNotAllowed` | `Ready` False. An [agent outside the cluster](../external-agents.md) can't have this job. |
+| `InvalidTimeZone` | `Ready` False. Give `releaseCadence.timeZone` an IANA name, such as `Europe/Amsterdam`. |
+| `GitProviderUnavailable`, `GitHostUnavailable` | `Ready` False. thopus can't use the Git host. It tries again. |
+| `Paused`, `Resumed` | `Paused` True, False. Its runs are paused, or go on again. |
+| `OutsideAgents` | `OutsideAgents` True. One of its Agents works outside the cluster, with [less of a fence](../external-agents.md#what-this-agent-does-not-get). |
+| `Scheduled` | `Scheduled` True. Every schedule waits for its time. |
+| `InvalidSchedule` | `Scheduled` False. A cron expression or time zone can't be read. |
+| `ScheduleNotFiled` | `Scheduled` False. The Git host didn't take the issue. Waits. |
+| `UnknownSchedule` | `Scheduled` False. You asked to run a schedule that the Crew doesn't have. |
 
 ### Releases of a Crew
 
 [Releases and deploys](../concepts/releases.md) explains the steps.
 
-| Reason | Condition | What it means, and what to do |
-| --- | --- | --- |
-| `Released` | `Released` True | The message names the tag. It also says when CI is late. |
-| `NoReleaseDone` | `Released` True | No open milestone is finished. |
-| `PreparingRelease` | `Released` True | An issue to set the version and write the changelog was filed. |
-| `ReleaseCut` | `Released` True | The time you set came, and the release takes no more work. |
-| `WaitingForCut` | `Released` False | It goes out at the time in the message. |
-| `PrepareWaitsForTasks` | `Released` False | Tasks end first, so that the changelog has their work. |
-| `WaitsForEarlierRelease` | `Released` False | A lower version isn't out yet. |
-| `FullCheckRunning` | `Released` False | The full check runs before the tag. |
-| `FullCheckFailed` | `Released` False | It failed. An issue to repair it is in the release. |
-| `NoFullCheck` | `Released` False | No run of it started within an hour. Look at the CI, and tag it yourself. |
-| `NoMergedIssue` | `Released` False | All its issues are closed and no Task merged one. Tag it yourself. |
-| `NoMergeCommit` | `Released` False | thopus doesn't know yet which commit an issue became. Move that issue out to release without it. |
-| `MergedAfterPrepare` | `Released` False | Work merged after the changelog was written. File another `kind/release` issue, or tag it yourself. |
-| `BehindPreviousRelease` | `Released` False | The tag would be on older code than the last one. Tag it yourself. |
-| `TagClash` | `Released` False | The tag exists on another commit. thopus never moves a tag. |
-| `GitHostUnavailable` | `Released`, `ModulePublished`, `PackagesPublished` False | The Git host didn't answer. Waits. |
-| `SetByProblem` | `ReleaseTarget` True | The Problem says where releases go. Change it there. |
-| `DiffersFromProblem` | `ReleaseTarget` False | The Crew names another place than its Problem. Make them agree. |
-| `TargetDiffersFromProblem` | `Published` False | For that reason the release is held. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Released` | `Released` True. The message names the tag. It also says when CI is late. |
+| `NoReleaseDone` | `Released` True. No open milestone is finished. |
+| `PreparingRelease` | `Released` True. An issue to set the version and write the changelog was filed. |
+| `ReleaseCut` | `Released` True. The time you set came, and the release takes no more work. |
+| `WaitingForCut` | `Released` False. It goes out at the time in the message. |
+| `PrepareWaitsForTasks` | `Released` False. Tasks end first, so that the changelog has their work. |
+| `WaitsForEarlierRelease` | `Released` False. A lower version isn't out yet. |
+| `FullCheckRunning` | `Released` False. The full check runs before the tag. |
+| `FullCheckFailed` | `Released` False. It failed. An issue to repair it is in the release. |
+| `NoFullCheck` | `Released` False. No run of it started within an hour. Look at the CI, and tag it yourself. |
+| `NoMergedIssue` | `Released` False. All its issues are closed and no Task merged one. Tag it yourself. |
+| `NoMergeCommit` | `Released` False. thopus doesn't know yet which commit an issue became. Move that issue out to release without it. |
+| `MergedAfterPrepare` | `Released` False. Work merged after the changelog was written. File another `kind/release` issue, or tag it yourself. |
+| `BehindPreviousRelease` | `Released` False. The tag would be on older code than the last one. Tag it yourself. |
+| `TagClash` | `Released` False. The tag exists on another commit. thopus never moves a tag. |
+| `GitHostUnavailable` | `Released`, `ModulePublished`, `PackagesPublished` False. The Git host didn't answer. Waits. |
+| `SetByProblem` | `ReleaseTarget` True. The Problem says where releases go. Change it there. |
+| `DiffersFromProblem` | `ReleaseTarget` False. The Crew names another place than its Problem. Make them agree. |
+| `TargetDiffersFromProblem` | `Published` False. For that reason the release is held. |
 
 `Published` is about releases that go to GitHub or GitLab:
 
@@ -322,18 +325,18 @@ With an [agent outside the cluster](../external-agents.md#when-it-doesnt-work):
 
 These stand on the condition `Succeeded`.
 
-| Reason | Status | What it means, and what to do |
-| --- | --- | --- |
-| `Merged` | True | The change is on `main`. For a Benchmark, which merges nothing, it was approved. |
-| `DoneByStandardChange` | True | Another change did the whole issue. |
-| `NothingToDo` | True | The agent found that the issue needs no change, and says why in it. |
-| `PlanAccepted`, `Triaged`, `Scored` | True | A plan, a triage or a judgement is finished. |
-| `Failed` | False | It used its rounds, or something broke. The issue has `status/needs-human` and a comment. |
-| `Blocked` | False | The agent says why it can't do the issue. Change the issue, or answer it. |
-| `IssueClosed`, `PullRequestClosed` | False | A person closed the issue or the pull request. |
-| `SpecDeclined` | False | A person closed the spec's pull request. |
-| `GatedMergeRefused` | False | The Git host or thopus refused to merge a change to protected files. The message says why. |
-| `IssueUnseen` | False | The agent says it didn't get the issue's text. The first time costs the issue no try. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Merged` | True. The change is on `main`. For a Benchmark, which merges nothing, it was approved. |
+| `DoneByStandardChange` | True. Another change did the whole issue. |
+| `NothingToDo` | True. The agent found that the issue needs no change, and says why in it. |
+| `PlanAccepted`, `Triaged`, `Scored` | True. A plan, a triage or a judgement is finished. |
+| `Failed` | False. It used its rounds, or something broke. The issue has `status/needs-human` and a comment. |
+| `Blocked` | False. The agent says why it can't do the issue. Change the issue, or answer it. |
+| `IssueClosed`, `PullRequestClosed` | False. A person closed the issue or the pull request. |
+| `SpecDeclined` | False. A person closed the spec's pull request. |
+| `GatedMergeRefused` | False. The Git host or thopus refused to merge a change to protected files. The message says why. |
+| `IssueUnseen` | False. The agent says it didn't get the issue's text. The first time costs the issue no try. |
 
 These five are the CI runner's fault, and cost the issue no try. Repair the runner,
 then label the issue `status/ready` again:
@@ -348,72 +351,72 @@ then label the issue `status/ready` again:
 
 ## Connections
 
-| Reason | Kind and condition | What it means, and what to do |
-| --- | --- | --- |
-| `Receiving` | GitProvider `Events` True, AlertSource `Ready` True | Messages arrive. |
-| `Registered` | GitProvider `Events` False | The webhook is made, and nothing came yet. Normal until the first push. |
-| `Disabled` | GitProvider `Events` False | The operator has no address for webhooks. It asks the Git host now and then, which is slower. |
-| `Unsupported` | GitProvider `Events` False | This Git host sends none that thopus can use. |
-| `RegisterFailed` | GitProvider `Events` False | The Git host refused the webhook. The message has its answer. |
-| `DeliveryRefused` | GitProvider `Events` False | A message had a wrong signature. |
-| `Available` | GitProvider `AgentAccess` True | Agents can get a credential. |
-| `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False | [Make the agents' GitHub App](../github.md#1-the-agents-github-app), or correct its Secret. No Task starts. |
-| `NeedsProjectAccessTokens` | GitProvider `AgentAccess` False | Your GitLab plan has no [project access tokens](../guides/gitlab.md#what-you-need). No Task starts. |
-| `CheckFailed` | GitProvider `AgentAccess` False | thopus couldn't find out. Waits. |
-| `Complete` | GitProvider `Capabilities` True | The host has all that thopus can use. |
-| `Missing` | GitProvider `Capabilities` False | The message names what this host lacks. The rest works. |
-| `ReceiverOff` | AlertSource `Ready` False | The operator [listens for no alerts](../alerts.md#where-alerts-are-delivered). |
-| `Ready` | DeployTarget, Chat `Ready` True | It works. |
-| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False | Make the Secret, with the keys that the message names. |
-| `CredentialRefused` | DeployTarget, Chat `Ready` False | The other side refuses it. Make a new one. |
-| `Unreachable` | DeployTarget, Chat `Ready` False | No answer. Waits. |
-| `HomeserverUnset` | Chat `Ready` False | Set the chat's address. |
-| `ScopeMissing` | Chat `Ready` False | Give the bot the scope that the message names. |
-| `AliasTaken` | Chat `Ready` False | Another room has the name. Use another `aliasPrefix`. |
-| `Duplicate` | Chat `Ready` False | The namespace has a Chat already. |
-| `HostNotSupported` | Chat `Ready` False | This version can't talk to that chat. |
-| `Invited` | Chat `Invited` True | All people are in the rooms. |
-| `InviteRefused` | Chat `Invited` False | The message names who isn't, and why. |
-| `NotChecked` | Chat `Invited` Unknown | The Chat isn't Ready, so nobody was invited yet. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Receiving` | GitProvider `Events` True, AlertSource `Ready` True. Messages arrive. |
+| `Registered` | GitProvider `Events` False. The webhook is made, and nothing came yet. Normal until the first push. |
+| `Disabled` | GitProvider `Events` False. The operator has no address for webhooks. It asks the Git host now and then, which is slower. |
+| `Unsupported` | GitProvider `Events` False. This Git host sends none that thopus can use. |
+| `RegisterFailed` | GitProvider `Events` False. The Git host refused the webhook. The message has its answer. |
+| `DeliveryRefused` | GitProvider `Events` False. A message had a wrong signature. |
+| `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
+| `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../github.md#1-the-agents-github-app), or correct its Secret. No Task starts. |
+| `NeedsProjectAccessTokens` | GitProvider `AgentAccess` False. Your GitLab plan has no [project access tokens](../guides/gitlab.md#what-you-need). No Task starts. |
+| `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
+| `Complete` | GitProvider `Capabilities` True. The host has all that thopus can use. |
+| `Missing` | GitProvider `Capabilities` False. The message names what this host lacks. The rest works. |
+| `ReceiverOff` | AlertSource `Ready` False. The operator [listens for no alerts](../alerts.md#where-alerts-are-delivered). |
+| `Ready` | DeployTarget, Chat `Ready` True. It works. |
+| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False. Make the Secret, with the keys that the message names. |
+| `CredentialRefused` | DeployTarget, Chat `Ready` False. The other side refuses it. Make a new one. |
+| `Unreachable` | DeployTarget, Chat `Ready` False. No answer. Waits. |
+| `HomeserverUnset` | Chat `Ready` False. Set the chat's address. |
+| `ScopeMissing` | Chat `Ready` False. Give the bot the scope that the message names. |
+| `AliasTaken` | Chat `Ready` False. Another room has the name. Use another `aliasPrefix`. |
+| `Duplicate` | Chat `Ready` False. The namespace has a Chat already. |
+| `HostNotSupported` | Chat `Ready` False. This version can't talk to that chat. |
+| `Invited` | Chat `Invited` True. All people are in the rooms. |
+| `InviteRefused` | Chat `Invited` False. The message names who isn't, and why. |
+| `NotChecked` | Chat `Invited` Unknown. The Chat isn't Ready, so nobody was invited yet. |
 
 ## TestEnvironment
 
-| Reason | Condition | What it means, and what to do |
-| --- | --- | --- |
-| `Ready` | `Ready` True | Runs can lease it. |
-| `ImageNotPinned` | `Ready` False | Name a tag other than `latest`, or a digest. |
-| `FenceMissing` | `Ready` False | Its NetworkPolicy isn't there yet. The operator makes it. |
-| `CredentialsInvalid` | `Ready` False | See `CredentialsValid`. |
-| `Valid` | `CredentialsValid` True | The provider takes the credential. |
-| `SecretMissing`, `SecretIncomplete` | `CredentialsValid` False | Make the Secret, with the keys that the message names. |
-| `CredentialRefused` | `CredentialsValid` False | The provider refuses it, or it is of another account than you named. |
-| `Unreachable` | `CredentialsValid`, `CI` False | No answer. Waits. |
-| `Serving` | `CI` True | It leases a machine for each CI job that asks. |
-| `NoGitProvider` | `CI` False | No GitProvider here has a `ci` block that keeps runners. |
-| `NoPublicAddress` | `CI` False | A machine outside the cluster can't reach the Git host. [Configure the built-in Gitea](../operate/gitea.md). |
-| `Unsupported` | `CI` False | The provider or the Git host can't run one job on a leased machine. |
-| `OverBudget` | `CI` False | The day's budget is spent. It goes on at the next UTC day, or with a higher one. |
-| `LabelClash` | `CI` False | A GitProvider's `ci` block uses its label already. Rename one. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `Ready` | `Ready` True. Runs can lease it. |
+| `ImageNotPinned` | `Ready` False. Name a tag other than `latest`, or a digest. |
+| `FenceMissing` | `Ready` False. Its NetworkPolicy isn't there yet. The operator makes it. |
+| `CredentialsInvalid` | `Ready` False. See `CredentialsValid`. |
+| `Valid` | `CredentialsValid` True. The provider takes the credential. |
+| `SecretMissing`, `SecretIncomplete` | `CredentialsValid` False. Make the Secret, with the keys that the message names. |
+| `CredentialRefused` | `CredentialsValid` False. The provider refuses it, or it is of another account than you named. |
+| `Unreachable` | `CredentialsValid`, `CI` False. No answer. Waits. |
+| `Serving` | `CI` True. It leases a machine for each CI job that asks. |
+| `NoGitProvider` | `CI` False. No GitProvider here has a `ci` block that keeps runners. |
+| `NoPublicAddress` | `CI` False. A machine outside the cluster can't reach the Git host. [Configure the built-in Gitea](../operate/gitea.md). |
+| `Unsupported` | `CI` False. The provider or the Git host can't run one job on a leased machine. |
+| `OverBudget` | `CI` False. The day's budget is spent. It goes on at the next UTC day, or with a higher one. |
+| `LabelClash` | `CI` False. A GitProvider's `ci` block uses its label already. Rename one. |
 
 ## Project, Benchmark and Scorer
 
-| Reason | Kind and condition | What it means, and what to do |
-| --- | --- | --- |
-| `NameMatches`, `NameMismatch` | Project `NameMatchesNamespace` True, False | A Project has the name of its namespace. |
-| `Shared` | Project `SecretsShared` True | The project uses the install's model credential. |
-| `NotOptedIn` | Project `SecretsShared` False | The namespace lacks the label `factory.thopus.io/shared-secrets=true`. That is right for a project with its own credential. |
-| `SourceMissing` | Project `SecretsShared` False | `thopus-system` has no such Secret. [Make it](../install/credentials.md). |
-| `PoolKept` | Project `CIRunners` True | The project's CI runners are there. |
-| `ProviderUnavailable` | Project `CIRunners` False | The Git host didn't answer. Waits. |
-| `UnsupportedCI` | Project `CIRunners` False | thopus can keep no runners for this host's CI. |
-| `LabelClash` | Project `CIRunners` False | A test environment uses the same label. Rename one. |
-| `Running`, `Finished` | Benchmark `Done` False, True | It is under way, or has its result. |
-| `OverBudget` | Benchmark `Done` False | It spent its budget. Raise it to go on. |
-| `UnitNotFound`, `IssueUnreadable` | Benchmark `Done` False | The message names what it can't find or read. |
-| `Judging` | Scorer `Ready` True | It judges what finishes. |
-| `JudgeNotFound` | Scorer `Ready` False | Make the Agent that `judgeRef` names. |
-| `Paused` | Scorer `Ready` False | `samplePercent` is 0, so it judges only what a Benchmark gives it. |
-| `DailyCapReached`, `BudgetReached` | Scorer `Ready` False | It goes on at the next UTC day, or with a higher limit. |
+| Reason | What it means, and what to do |
+| --- | --- |
+| `NameMatches`, `NameMismatch` | Project `NameMatchesNamespace` True, False. A Project has the name of its namespace. |
+| `Shared` | Project `SecretsShared` True. The project uses the install's model credential. |
+| `NotOptedIn` | Project `SecretsShared` False. The namespace lacks the label `factory.thopus.io/shared-secrets=true`. That is right for a project with its own credential. |
+| `SourceMissing` | Project `SecretsShared` False. `thopus-system` has no such Secret. [Make it](../install/credentials.md). |
+| `PoolKept` | Project `CIRunners` True. The project's CI runners are there. |
+| `ProviderUnavailable` | Project `CIRunners` False. The Git host didn't answer. Waits. |
+| `UnsupportedCI` | Project `CIRunners` False. thopus can keep no runners for this host's CI. |
+| `LabelClash` | Project `CIRunners` False. A test environment uses the same label. Rename one. |
+| `Running`, `Finished` | Benchmark `Done` False, True. It is under way, or has its result. |
+| `OverBudget` | Benchmark `Done` False. It spent its budget. Raise it to go on. |
+| `UnitNotFound`, `IssueUnreadable` | Benchmark `Done` False. The message names what it can't find or read. |
+| `Judging` | Scorer `Ready` True. It judges what finishes. |
+| `JudgeNotFound` | Scorer `Ready` False. Make the Agent that `judgeRef` names. |
+| `Paused` | Scorer `Ready` False. `samplePercent` is 0, so it judges only what a Benchmark gives it. |
+| `DailyCapReached`, `BudgetReached` | Scorer `Ready` False. It goes on at the next UTC day, or with a higher limit. |
 
 ## Next steps
 

@@ -937,7 +937,10 @@ function AboutArea({ versions, chat, chatTroubles }: { versions: Versions; chat?
         </dl>
         <ul className="about-links">
           <li>
-            <ExternalLink href={links.docs}>The design: what the factory does, and why</ExternalLink>
+            <ExternalLink href={links.docs}>Documentation</ExternalLink>
+          </li>
+          <li>
+            <ExternalLink href={links.design}>The design: what the factory does, and why</ExternalLink>
           </li>
           <li>
             <ExternalLink href={links.releaseNotes}>Release notes</ExternalLink>

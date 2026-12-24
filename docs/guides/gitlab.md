@@ -57,9 +57,13 @@ Sign in as the operator's account and make a personal access token
 
 ## 2. Make the Secret
 
+`username` is the login of the account that the token belongs to. By it thopus tells its
+own reviews from a person's, so don't leave it out:
+
 ```bash
 printf 'GitLab token: '; read -rs GITLAB_TOKEN; echo
-kubectl -n webshop create secret generic gitlab-credentials --from-literal=token="$GITLAB_TOKEN"
+kubectl -n webshop create secret generic gitlab-credentials \
+  --from-literal=username=your-token-account --from-literal=token="$GITLAB_TOKEN"
 unset GITLAB_TOKEN
 ```
 

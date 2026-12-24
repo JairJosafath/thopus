@@ -40,7 +40,7 @@ pages:
   - source: CONTRIBUTING.md
   - {group: Made by a program, pages: [{generated: resources}]}
   - group: Hosts
-    description: Where it runs.
+    description: Where it runs. See [A](docs/a.md) and [how](CONTRIBUTING.md#x).
     pages: [{source: docs/a.md, menu: A}]
 `)},
 		"CONTRIBUTING.md": {Data: []byte("# How to help\n\nAll are welcome.\n")},
@@ -62,7 +62,7 @@ Begin at the \<top>.
 
 #### Hosts
 
-Where it runs.
+Where it runs. See [A](a.md) and [how](../CONTRIBUTING.md#x).
 
 - [A](a.md)
 `

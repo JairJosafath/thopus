@@ -19,11 +19,17 @@ A higher level includes the ones below it. A feature that works for you and is
 "tested against fakes" here is worth [a report](../help/support.md): it moves
 the feature up.
 
+## Known problems
+
+| Versions | What goes wrong | What to do |
+| --- | --- | --- |
+| v0.33.0 to v0.33.2 | A Unit in TypeScript, Python or on AWS fails its own checks from the start when it is a folder of a shared repository, which is the default for the Units of a Problem | Before the first plan, [give each Unit a repository of its own](../getting-started/problems.md#on-v0332-or-older). Changing the setting later moves no Unit that exists. Fixed in the release after v0.33.2 |
+
 ## The loop
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
-| Issue to merge on the built-in Gitea, with Claude Code | Run for real, 0.3.0 | [One pull request](../concepts/change.md#3-an-agent-writes-the-change): written, reviewed and merged. No run of a later version is published |
+| Issue to merge on the built-in Gitea, with Claude Code | Run for real, 0.3.0 | [One pull request](../concepts/change.md#3-an-agent-writes-the-change): written, reviewed and merged, in about four minutes. No run of a later version is published |
 | Idea to release `v0.1.0`: plan, scaffold, build, review, merge, release on Gitea | Run with stand-ins | The published chart on a new Kind cluster, for each minor release |
 | The [quickstart](../getting-started/quickstart.md) without a key | Run with stand-ins | On GitHub's hosted Linux runner, every week and for each release that is checked |
 | The quickstart with `--key` | Not tested | No run is on record |

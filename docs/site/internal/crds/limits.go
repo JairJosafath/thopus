@@ -67,7 +67,7 @@ func (w *writer) numbers(file, name string, parent *Schema) []string {
 	var rows []string
 	for _, field := range slices.Sorted(maps.Keys(parent.Properties)) {
 		s, full := parent.Properties[field], strings.TrimPrefix(name+"."+field, ".")
-		if full == "metadata" || full == "status" {
+		if full == "metadata" || full == status {
 			continue
 		}
 		link := "(/" + file + "#" + prose.ID(full) + ")"
@@ -108,9 +108,9 @@ func (s *Schema) limit() string {
 
 var mostItems = regexp.MustCompile(`^size\(self\) <= (\d+)$`)
 
-// most is how many items a list may have, nil without a limit. A rule may hold it to less than
-// maxItems: a Problem's prompts have room for one more, so that the rule and
-// not the schema answers who appends to a full list.
+// most is how many items a list may have, nil without a limit. A rule may hold
+// it to less than maxItems: a Problem's prompts have room for one more, so that
+// the rule and not the schema answers who appends to a full list.
 func (s *Schema) most() *int64 {
 	if s.MaxItems == nil {
 		return nil

@@ -36,7 +36,8 @@ production ([what you trust](../install/requirements.md#what-the-factory-trusts)
 
 Yes, on Linux, macOS or Windows with WSL, with Docker and an Intel or AMD
 processor: the [quickstart](../getting-started/quickstart.md) makes a small
-cluster there. The runs on record are on Linux.
+cluster there. The runs on record are on Linux; nobody has recorded one on macOS
+or in WSL.
 
 ### Can it run on ARM nodes?
 
@@ -54,8 +55,10 @@ Yes, it can [adopt it](../adopt.md), and leaves what is in it alone.
 
 ### Is it highly available?
 
-No. Gitea and the operator are one pod each. With network storage they start
-again on another node ([When a node goes away](../operate/node-loss.md)).
+No. Gitea is always one pod: with network storage it starts again on another
+node. The operator is one pod by default. The [production
+profile](../getting-started/dedicated.md) runs two, and the second takes over
+within a minute ([When a node goes away](../operate/node-loss.md)).
 
 ### Can it run without access to the internet?
 

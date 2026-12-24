@@ -8,14 +8,15 @@ orders-cli total` prints `19.00`.
 thopus gives the issue to an AI agent. The agent writes 232 lines in 5 files on a
 branch of its own and opens a pull request. CI runs the repository's checks. A
 second agent, on another model, judges each of the five points and approves. Then
-thopus merges, about a minute after the pull request was opened. The reviewer also
-had smaller remarks, such as amounts that are not exact to the cent. thopus filed
-three of them as issues, which wait until you take them up.
+thopus merges, about four minutes after the issue was labelled ready. The reviewer
+also had smaller remarks, such as amounts that are not exact to the cent. thopus
+filed three of them as issues, which wait until you take them up.
 
 ![The merged pull request on Gitea](../images/real-pull-request.webp "The first agent says how it met each of the five points, most of them with the name of a test. c4admin is the account that thopus merges with. A real run, thopus 0.3.0.")
 
-That is a real run, on thopus 0.3.0. [How a change gets built](change.md) follows
-it step by step.
+That is a real run, on thopus 0.3.0. It is the only one with real models that we
+have published, so the version is older than the one you install. [How a change
+gets built](change.md) follows it step by step.
 
 **thopus is a software factory that runs on your own Kubernetes cluster:** you
 say what your software must do, it makes the repositories, and AI agents build

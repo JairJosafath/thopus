@@ -1,5 +1,8 @@
 title: Concepts
-description: How thopus works, for people who decide on it or run it. Start with How a change gets built, which follows one issue to its merge.
+description: >-
+  How thopus works, for people who decide on it or run it. Start with
+  [How a change gets built](docs/concepts/change.md), which follows one issue to its merge. If you decide on it, read
+  [Risks](docs/concepts/risks.md) and [How thopus compares](docs/comparison.md) next.
 pages:
   - source: docs/concepts/change.md
     menu: How a change gets built

@@ -22,8 +22,13 @@ Total an order
 
 From there no person has to act. In a real run, with thopus 0.3.0, one agent
 wrote the change (232 lines added and 19 removed, in 5 files), CI passed, a
-second agent approved, and thopus merged the pull request about a minute after
-it was opened. Three remarks of the reviewer became new issues.
+second agent approved, and thopus merged the pull request. Three remarks of the
+reviewer became new issues.
+
+From the label to the merge that took about four minutes: about two for the agent
+that wrote it, with the start of its pod, and less than one each for CI and the
+review. It was a small change in a new repository. It is also the only run with
+real models that we have published: there is none of a later version yet.
 
 You stay in charge in three places: what you ask for, which changes wait for
 you, and what goes to production. This page follows the issue from label to
@@ -44,18 +49,19 @@ it takes, it makes a **Task**, and the Task's phase says how far the work is.
 | [6. A person approves, if you asked for that](#6-a-person-approves-if-you-asked-for-that) | You | `status/in-progress` | `AwaitingApproval` |
 | [7. The operator merges it](#7-the-operator-merges-it) | The operator | closed | `Merged` |
 
-`kubectl` shows the phase of each Task. Here another application, `orders-api`,
-has Tasks at each of steps 3 to 6 (demo data, cut; number 21 is the design of a
-change, waiting for a person):
+`kubectl` shows the phase of each Task. Here two other applications have Tasks at
+each of steps 3 to 6 (demo data, cut). `orders-api-21-spec` is the design of a
+change, which waits for a person. `api-reference` was started by hand, so it has
+no issue, and its `REVIEW` is still the verdict on round 1:
 
 ```console
 $ kubectl -n webshop get tasks
-NAME            UNIT         ISSUE   PHASE              ROUND   CHECKS    REVIEW   AGE
-orders-api-15   orders-api   15      Checking           1       pending            25m
-orders-api-21   orders-api   21      AwaitingApproval   1                          70m
-orders-api-22   orders-api   22      Reviewing          1       success            50m
-orders-api-23   orders-api   23      Verifying          1       success            45m
-orders-api-24   orders-api   24      Implementing       1                          12m
+NAME                 UNIT            ISSUE   PHASE              ROUND   CHECKS    REVIEW    AGE
+api-reference        inventory-api           Reviewing          2       success   changes   75m
+orders-api-15        orders-api      15      Checking           1       pending             25m
+orders-api-21-spec   orders-api      21      AwaitingApproval   1       success   approve   70m
+orders-api-23        orders-api      23      Verifying          1       success   approve   45m
+orders-api-24        orders-api      24      Implementing       1                           12m
 ```
 
 Steps 3 to 6 are one **round**. A round that isn't accepted starts the next

@@ -18,6 +18,7 @@ package commands
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -39,5 +40,22 @@ func TestParse(t *testing.T) {
 	}
 	if !slices.Equal(flags, want) {
 		t.Errorf("the flags are %q, want %q", flags, want)
+	}
+}
+
+// What a reader looks up comes first, in tables.
+func TestScript(t *testing.T) {
+	t.Parallel()
+	got := command{example: "A=1 bash x.sh"}.script("One command (docs/x.md).\n\n" +
+		"  tools/x.sh          bring it up\n  tools/x.sh --down   take it away\n\nIt gets kind\nat the versions below.\n\n" +
+		"  MY_HOME  where it goes (default ~/.x)\n" +
+		"  MY_WAIT  how long (default\n           20, and 45 with a key)\n  U_A, U_B  a user\n           and a token\n")
+	want := "\n## Options\n\n| Command | What it does |\n| --- | --- |\n" +
+		"| `bash x.sh` | bring it up |\n| `bash x.sh --down` | take it away |\n" +
+		"\n## Variables\n\nSet one before the command, as in `A=1 bash x.sh`.\n\n| Variable | What it is | Default |\n| --- | --- | --- |\n" +
+		"| `MY_HOME` | where it goes | `~/.x` |\n| `MY_WAIT` | how long | 20, and 45 with a key |\n| `U_A`, `U_B` | a user and a token |  |\n" +
+		"\n## What it does\n\nOne command (`docs/x.md`).\n\nIt gets kind at the versions that the script names.\n"
+	if got != want {
+		t.Errorf("the page is\n%s\nwant\n%s", strings.ReplaceAll(got, "\n", "$\n"), strings.ReplaceAll(want, "\n", "$\n"))
 	}
 }

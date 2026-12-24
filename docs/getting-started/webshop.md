@@ -119,9 +119,9 @@ planner [asks you something](steer.md#answer-a-question).
 You can stop here: the code and the manifests are in the repositories. Nothing is
 deployed until three things are there:
 
-- **A CI runner that builds images.** On the chart's Gitea, a release waits until
-  you register a runner with the label `image` for the project's organization
-  ([Requirements](../install/requirements.md#the-cluster)).
+- **A CI runner that builds images.** On the chart's Gitea a project has none, and
+  the image of a release waits until you [register
+  one](../operate/gitea.md#build-container-images).
 - **A place to go.** Each hand-written Unit names the DeployTarget
   `kind-cluster`, an Argo CD in the factory's own cluster. With Argo CD
   installed, apply

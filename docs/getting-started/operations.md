@@ -52,15 +52,16 @@ are ideas of the reviewers.
 
 ```console
 $ kubectl -n webshop get tasks
-NAME              UNIT         ISSUE   PHASE              ROUND   CHECKS    REVIEW    AGE
-orders-api-13     orders-api   13      Failed             3       failure   changes   84m
-orders-api-13-2   orders-api   13      Merged             1       success   approve   45m
-orders-api-14     orders-api   14      Implementing       2       success   changes   29m
-orders-api-15     orders-api   15      Checking           1       pending             25m
-orders-api-21     orders-api   21      AwaitingApproval   1                           70m
+NAME                 UNIT         ISSUE   PHASE              ROUND   CHECKS    REVIEW    AGE
+orders-api-13        orders-api   13      Failed             3       failure   changes   84m
+orders-api-13-2      orders-api   13      Merged             1       success   approve   45m
+orders-api-14        orders-api   14      Implementing       2       success   changes   29m
+orders-api-15        orders-api   15      Checking           1       pending             25m
+orders-api-21-spec   orders-api   21      AwaitingApproval   1       success   approve   70m
 ```
 
-Demo data too, with some rows left out. A Task is one try at one issue.
+Demo data too, with some rows left out. A Task is one try at one issue; `-spec` marks one
+that writes a design first.
 
 **Normal:** most are `Merged`, and one now and then is `Failed`: a second try can still
 merge, as for issue 13 here.

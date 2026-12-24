@@ -6,39 +6,12 @@ import type { Condition, Task } from '../k8s/types'
 import { isFinal, runningTasks, slotQueue } from '../model/factory'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { demoStory } from './fixture'
-
-// What writes the statuses: the operator's own sources.
-const OPERATOR = import.meta.glob<string>(
-  [
-    '../../../api/v1beta1/*.go',
-    '../../../internal/controller/*.go',
-    '../../../internal/engine/*.go',
-    '../../../internal/model/*.go',
-    '!**/*_test.go',
-  ],
-  { query: '?raw', import: 'default', eager: true },
-)
+import { OPERATOR_REASONS } from './operatorReasons'
 
 const NOW = Date.parse('2026-12-08T12:00:00Z')
 
-/**
- * Every reason the operator can write on a condition: its constants for them,
- * and the words it passes beside a condition's status or as a Task's end. A
- * phase's constant is no reason, so a phase written as one is found.
- */
-function operatorReasons(): Set<string> {
-  const family = String.raw`\w*[rR]eason\w*|(?:Benchmark|Chat|Deploy|Publish|TestEnv)\w+|Crew(?:Idle|Working)`
-  const patterns = [
-    new RegExp(String.raw`\b(?:${family})\s*:?=\s*"([A-Z]\w+)"`, 'g'),
-    /metav1\.Condition(?:True|False|Unknown),\s*"([A-Z]\w+)"/g,
-    /\bReason:\s*"([A-Z]\w+)"/g,
-  ]
-  const source = Object.values(OPERATOR).join('\n')
-  return new Set(patterns.flatMap((p) => [...source.matchAll(p)].map((m) => m[1])))
-}
-
-/** Every condition and history step under a value, with the object it is on. */
-function reasonsOf(value: unknown, on = ''): { on: string; reason: string }[] {
+/** Every condition and history step under a value, with the object it is on and the condition's type, or history. */
+function reasonsOf(value: unknown, on = ''): { on: string; type: string; reason: string }[] {
   if (Array.isArray(value)) return value.flatMap((v) => reasonsOf(v, on))
   if (typeof value !== 'object' || value === null) return []
   const o = value as Record<string, unknown>
@@ -46,9 +19,10 @@ function reasonsOf(value: unknown, on = ''): { on: string; reason: string }[] {
   const here = name ? `${typeof o.kind === 'string' ? o.kind : 'Task'} ${name}` : on
   const status = o.status as { conditions?: Condition[]; history?: { reason?: string }[] } | undefined
   const said = typeof status === 'object' && status !== null ? status : undefined
-  const own = [...(said?.conditions ?? []), ...(said?.history ?? [])]
-    .filter((c) => c.reason)
-    .map((c) => ({ on: `${here}${'type' in c ? ` ${c.type}` : ' history'}`, reason: c.reason! }))
+  const own = [
+    ...(said?.conditions ?? []).map((c) => ({ type: c.type, reason: c.reason })),
+    ...(said?.history ?? []).map((h) => ({ type: 'history', reason: h.reason })),
+  ].flatMap(({ type, reason }) => (reason ? [{ on: here, type, reason }] : []))
   return name ? own : Object.values(o).flatMap((v) => reasonsOf(v, here))
 }
 
@@ -69,18 +43,33 @@ function createRules(): { rule: string; message: string }[] {
   return spec['x-kubernetes-validations'].filter((v: { rule: string }) => !v.rule.includes('oldSelf'))
 }
 
+/**
+ * Whether a spec passes a create-time rule, which runs as JavaScript: has(), == and != between fields and
+ * strings, and the boolean operators mean the same there. A rule with more than that is refused, not run.
+ */
+function passes(rule: string, spec: unknown): boolean {
+  const rest = rule.replace(/'[^'\\]*'|\bhas(?=\()|\bself(?:\.\w+)*\b(?!\s*\()|[=!]=|&&|\|\||[!?:()\s]/g, '')
+  if (rest)
+    throw new Error(
+      `This test can't run the Task CRD's rule "${rule}": it knows no "${rest}". ` +
+        'Teach passes() what it means, or leave the rule out here if no Task of the demo is about it.',
+    )
+  return new Function('self', 'has', `return ${rule}`)(spec, (value: unknown) => value !== undefined)
+}
+
 describe('the demo factory', () => {
   it('has only Tasks the Task CRD accepts: a Triage Task has no reviewer', () => {
     const rules = createRules()
     expect(rules.map((r) => r.message)).toContain('a Triage Task has no reviewerRef and no allowedProtectedPaths')
-    // These rules use only has(), comparisons and boolean operators, which read the same in JavaScript.
-    const has = (value: unknown) => value !== undefined
     const refused = demoFactory(NOW).tasks.flatMap((task) =>
-      rules
-        .filter(({ rule }) => !new Function('self', 'has', `return ${rule}`)(task.spec, has))
-        .map(({ message }) => `${task.metadata.name}: ${message}`),
+      rules.filter(({ rule }) => !passes(rule, task.spec)).map(({ message }) => `${task.metadata.name}: ${message}`),
     )
     expect(refused).toEqual([])
+  })
+
+  it('refuses to run a rule of the CRD that JavaScript would read otherwise', () => {
+    for (const rule of ['size(self.goal) > 0', "self.goal.startsWith('a')", "self.kind in ['Plan']"])
+      expect(() => passes(rule, { goal: 'a', kind: 'Plan' })).toThrow("This test can't run")
   })
 
   it('has no more agents at work than slots, no free slot while a Task waits for one, and a sandbox per agent', () => {
@@ -92,15 +81,16 @@ describe('the demo factory', () => {
     expect(sandboxes.map((s) => s.name).sort()).toEqual(running.map((t) => t.status?.sandbox).sort())
   })
 
-  it('gives only reasons that the operator writes, in every condition and history', () => {
-    const known = operatorReasons()
-    for (const r of ['Running', 'Failed', 'Resolved', 'WaitingForApproval', 'NextRound']) expect(known).toContain(r)
-    // What the demo once said: phases, and words of its own.
-    for (const r of ['RoundsExhausted', 'Triaging', 'Writing', 'NothingAsked', 'Reviewing', 'AwaitingApproval'])
-      expect(known).not.toContain(r)
+  it('gives only the reasons listed as the operator’s, each on its condition, and lists no other', () => {
     const used = reasonsOf([demoFactory(NOW), demoStory(NOW)])
     expect(used.length).toBeGreaterThan(100)
-    expect(used.filter((u) => !known.has(u.reason)).map((u) => `${u.on}: ${u.reason}`)).toEqual([])
+    // Not in the list: look it up in the operator's code, as operatorReasons.ts says.
+    const unlisted = used.filter((u) => !OPERATOR_REASONS[u.type]?.includes(u.reason))
+    expect(unlisted.map((u) => `${u.on} ${u.type}: ${u.reason}`)).toEqual([])
+    // In the list, but no longer in the demo: take it out, as nothing holds it to the operator.
+    const listed = Object.entries(OPERATOR_REASONS).flatMap(([type, reasons]) => reasons.map((r) => `${type}: ${r}`))
+    const given = new Set(used.map((u) => `${u.type}: ${u.reason}`))
+    expect(listed.filter((r) => !given.has(r))).toEqual([])
   })
 
   it('has an agent in a sandbox for each Task that says one works, and for no other', () => {
@@ -154,6 +144,51 @@ describe('the demo factory', () => {
         expect(placed).toHaveLength(crew.spec.parallel ?? 1)
       if (triages.length) expect(crew.spec.triager).toBeDefined()
       if (active.some((t) => t.spec.kind === 'Spec')) expect(crew.spec.specWriter).toBeDefined()
+    }
+  })
+
+  it('reports each deploy as the operator does: what the target runs, or the first thing it waits for', () => {
+    // NextDeploy in internal/model/deploy_ship.go: an entry after another waits until that one runs the
+    // version and isn't unhealthy with it, and only then for a person.
+    let waiting = 0
+    for (const unit of demoStory(NOW).units)
+      for (const d of unit.status?.deploys ?? []) {
+        const entry = unit.spec.deploy?.find((e) => e.target === d.target)
+        expect(entry).toBeDefined()
+        const before = unit.status?.deploys?.find((s) => s.target === entry?.after)
+        const held =
+          !!entry?.after &&
+          !entry.version &&
+          !(
+            before?.phase === 'Deployed' &&
+            before.version === d.wantedVersion &&
+            ['Healthy', 'Unknown', undefined].includes(before.health)
+          )
+        if (d.phase === 'Deployed') expect(d.message).toBe(`${d.target} runs ${d.version}`)
+        if (d.phase !== 'Waiting') continue
+        expect([d.target, d.reason]).toEqual([d.target, held ? 'WaitingForPrevious' : 'WaitingForApproval'])
+        waiting++
+        expect(unit.status?.conditions).toContainEqual(
+          expect.objectContaining({ type: 'Deployed', status: 'False', reason: d.reason, message: d.message }),
+        )
+      }
+    expect(waiting).toBe(1)
+  })
+
+  it('says what a Benchmark found in the operator’s words, on the status and on Done', () => {
+    // CompareBenchmark in internal/model/benchmark_compare.go.
+    const { benchmarks = [] } = demoStory(NOW)
+    expect(benchmarks.length).toBeGreaterThan(1)
+    for (const { status } of benchmarks) {
+      const runs = (status?.variants ?? []).reduce((n, v) => n + (v.finished ?? 0), 0)
+      const found = status?.comparison ?? ''
+      if (found.startsWith('No clear'))
+        expect(found).toBe(`No clear difference at ${runs} finished runs: the 95% intervals overlap.`)
+      else
+        expect(found).toMatch(
+          / is (ahead of|faster than|cheaper than|leaner than|smaller than) .*, their 95% intervals apart\.$/,
+        )
+      expect(status?.conditions?.find((c) => c.type === 'Done')?.message).toBe(found)
     }
   })
 

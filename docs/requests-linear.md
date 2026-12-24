@@ -66,7 +66,8 @@ Put the label on an item. Within ten minutes it is in the list. This is the
 demo's:
 
 ```console
-$ kubectl -n webshop get problem product-feedback -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
+$ kubectl -n webshop get problem product-feedback \
+    -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
 product:ENG-409 Planned: Show the stock left on the product page
 product:ENG-412 Waiting: Add a dark mode to the storefront
 product:ENG-418 Waiting: Let customers export their order history
@@ -105,7 +106,8 @@ The Problem's `Requests` condition says why, and names the source as
 `request source product`. Releases still publish meanwhile.
 
 ```bash
-kubectl -n webshop get problem product-feedback -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n webshop get problem product-feedback \
+  -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |

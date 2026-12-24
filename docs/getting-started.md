@@ -13,6 +13,8 @@ how fast the nodes pull the images.
   it with one command, on a throw-away cluster on your machine.
 - Installing for a team, with sign-in, TLS and network storage? Use
   [a production install](getting-started/dedicated.md).
+- Will you keep this install? Some choices can't be changed later:
+  [decide them first](getting-started/dedicated.md#decide-before-you-install).
 
 ## What you need
 
@@ -198,7 +200,8 @@ alone keeps your repositories and projects, and other things too.
 ## Next steps
 
 - [Build your first app](getting-started/problems.md) from a few sentences, now that
-  the agents have a model.
+  the agents have a model. On v0.33.0 to v0.33.2, [change one setting of the
+  project](getting-started/problems.md#on-v0332-or-older) before you do.
 - [Change a setting](install/upgrade.md#change-a-setting) to add a second project
   (`gitea.projects`), or to leave out the catalog (`catalog.enabled`) or the Agents
   (`agents.enabled`).

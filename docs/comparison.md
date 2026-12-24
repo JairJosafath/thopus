@@ -41,13 +41,13 @@ run only against imitations: see [Where thopus is behind](#where-thopus-is-behin
 
 ## Side by side
 
-| | thopus | Warp Factories | Copilot cloud agent |
+| What | thopus | Warp Factories | Copilot cloud agent |
 | --- | --- | --- | --- |
 | Where agents run | Pods on [your cluster](concepts/where-it-runs.md) | [Warp's machines; your own on Enterprise](https://docs.warp.dev/factories/self-hosting/) | [GitHub's sandboxes, or GitHub Actions, also on runners of your own](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
 | Who runs the control plane | You | [Warp, also when you host the agents](https://docs.warp.dev/factories/self-hosting/) | GitHub |
 | Who merges | thopus, after CI and a reviewer; [a person where you say so](getting-started/approvals.md) | [Your team, by default](https://docs.warp.dev/factories/how-factories-work/#where-your-team-stays-in-charge) | [A person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
 | Who reviews | A second agent that didn't write the change | [The same worker by default, or a separate one](https://docs.warp.dev/factories/factory-agents/#review) | [Copilot code review, then a person](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations) |
-| Git host | Its own Gitea, [GitHub or GitLab](guides/git-hosts.md) | [GitHub, GitLab.com, Azure DevOps](https://docs.warp.dev/factories/connect-your-factory/); [others for access only](https://docs.warp.dev/factories/code-forges/other-code-forges/) | [GitHub only](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
+| Git host | Its own Gitea, [GitHub on the Team or Enterprise plan, or GitLab](guides/git-hosts.md#compare-the-three) | [GitHub, GitLab.com, Azure DevOps](https://docs.warp.dev/factories/connect-your-factory/); [others for access only](https://docs.warp.dev/factories/code-forges/other-code-forges/) | [GitHub only](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
 | New software | [Plans it from an idea](getting-started/problems.md) and makes the repositories | [Works on repositories you connect](https://docs.warp.dev/factories/quickstart/) | [Works in repositories you have](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
 | Shared rules | [Standards](concepts/scaffolding.md#standards-keep-following), updated in every app by pull request | [Shared components from Warp; your own on Enterprise](https://docs.warp.dev/factories/shared-components/) | [Custom instructions, agents and skills](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github) |
 | Agent programs | Claude Code; [Codex as an experiment](guides/models.md#codex-instead-of-claude-code-experimental) | [Warp Agent; Claude Code, Codex and Pi from the Scale plan](https://docs.warp.dev/factories/harnesses/) | Copilot |
@@ -74,8 +74,10 @@ built](concepts/change.md) follows one issue through it.
 
 - **It is yours.** The agents, the orchestration and the Git host run where you
   install them, and the code that decides what an agent may do is there to read.
-- **It builds, and doesn't only maintain.** An idea becomes repositories that
-  pass their own checks from the first commit.
+- **It builds, and doesn't only maintain.** An idea becomes repositories with
+  code that runs, tests and CI from the first commit. On v0.33.0 to v0.33.2 one
+  setting has to come first, or a Unit in TypeScript, Python or on AWS [fails
+  those checks](reference/status.md#known-problems).
 - **It leaves you plain Git.** Deleting an object in the cluster never deletes a
   repository, and each one holds its own checks and CI.
 - **It merges.** Small changes land without you, once CI and another agent agree.
@@ -83,11 +85,14 @@ built](concepts/change.md) follows one issue through it.
 
 ## Where thopus is behind
 
-- **Proof.** With real models we can show one merged change, from version 0.3.0.
+- **Proof.** With real models we can show one merged change, from version 0.3.0,
+  and none of a later one.
   GitHub, GitLab, AWS, Slack, Linear and Jira are tested only against imitations.
   [Feature status](reference/status.md) has each one.
 - **What you must bring.** A Kubernetes cluster of its own, with `amd64` nodes
-  and a network plugin that enforces policies.
+  and a network plugin that enforces policies. For GitHub also an organization on
+  the Team or Enterprise plan, and a token of an account that administers its
+  repositories; for GitLab.com a Premium group.
 - **Agent programs.** Claude Code, and Codex as an experiment. No OpenCode, no
   Gemini CLI, no Pi.
 - **The first run is a demo.** The one command shows a scripted agent on a small
@@ -95,7 +100,7 @@ built](concepts/change.md) follows one issue through it.
 - **Places to work from.** No Microsoft Teams and no Azure DevOps.
 - **Container images.** On the built-in Gitea a project has no CI runner that
   builds images. You [register one
-  yourself](install/requirements.md#a-small-or-a-strict-cluster).
+  yourself](operate/gitea.md#build-container-images).
 - **Numbers.** It publishes none about its own results.
 - **Support.** Answers come from maintainers and users, with [no promised
   time](help/support.md#what-to-expect). There is no paid plan.

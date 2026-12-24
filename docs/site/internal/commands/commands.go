@@ -27,6 +27,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -44,6 +45,8 @@ type command struct {
 	// parts are the ways to call it that print flags, each under a heading:
 	// its own flags have none.
 	parts []part
+	// example is a command with one of a script's variables.
+	example string
 }
 
 type part struct {
@@ -99,7 +102,11 @@ var all = []command{
 	},
 	{
 		name: "quickstart.sh", source: "hack/quickstart.sh",
-		about: "The script behind the [quickstart](../../getting-started/quickstart.md). This is what\n`--help` prints. On a cluster of your own, [install with Helm](../../getting-started.md) instead.\n[The script](../../../hack/quickstart.sh) has the versions it downloads.",
+		about: "Puts thopus on your machine, in a cluster of its own, and lets it build a first app.\n" +
+			"[The quickstart](../../getting-started/quickstart.md) is the guide. On a cluster you have,\n" +
+			"[install with Helm](../../getting-started.md) instead. [The script](../../../hack/quickstart.sh)\n" +
+			"names the versions that it downloads.",
+		example: "THOPUS_UI_PORT=8090 bash quickstart.sh",
 	},
 }
 
@@ -122,7 +129,7 @@ func Pages(dir string) (map[string]string, error) {
 				return nil, fmt.Errorf("go build ./%s: %w\n%s", c.source, err, out)
 			}
 		}
-		page, err := c.page(program, dir)
+		page, err := c.page(program)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", c.name, err)
 		}
@@ -178,7 +185,7 @@ func Stale(dir string) ([]string, error) {
 	return stale, nil
 }
 
-func (c command) page(program, dir string) (string, error) {
+func (c command) page(program string) (string, error) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n\n<!-- Made from what the command prints: change it there, then run `go run . commands` in docs/site. -->\n\n%s\n", c.name, c.about)
 	if len(c.parts) == 0 {
@@ -186,9 +193,7 @@ func (c command) page(program, dir string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		// Links in a committed page are relative, and this text needs none.
-		text := &prose.Writer{Files: os.DirFS(filepath.Join(dir, Dir))}
-		fmt.Fprintf(&b, "\n%s\n", text.Markdown(strings.TrimSpace(out)))
+		b.WriteString(c.script(out))
 		return b.String(), nil
 	}
 	out, err := run(program, "-h")
@@ -226,6 +231,62 @@ func (c command) page(program, dir string) (string, error) {
 	return b.String(), nil
 }
 
+var (
+	// call is a line of a script's help with one of its options.
+	call = regexp.MustCompile(`^  (\S+\.sh(?: --?[a-z][\w-]*)*) {2,}(\S.*)$`)
+	// setting is one with a variable, or with some that go together.
+	setting = regexp.MustCompile(`^  ([A-Z][A-Z0-9_]*(?:, [A-Z][A-Z0-9_]*)*) {2,}(\S.*)$`)
+	// rest is a line that goes on with the one above it.
+	rest = regexp.MustCompile(`^ {6,}(\S.*)$`)
+	// otherwise is a default, with or without a colon.
+	otherwise = regexp.MustCompile(` \(default:? ([^()]*)\)`)
+	// below is what the script's own comment has below it, and a page hasn't.
+	below = regexp.MustCompile(`\bat the versions below\b`)
+)
+
+// row is a line of one of the page's tables.
+type row struct{ name, about string }
+
+// script is the page of a script's help: a table of its options, one of the
+// variables it reads, and then the text around them.
+func (c command) script(out string) string {
+	var text []string
+	var options, variables []*row
+	var last *row // the one that a line may go on with
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
+		if m := call.FindStringSubmatch(line); m != nil {
+			last = &row{prose.Code("bash " + path.Base(m[1])), m[2]}
+			options = append(options, last)
+		} else if m := setting.FindStringSubmatch(line); m != nil {
+			last = &row{"`" + strings.ReplaceAll(m[1], ", ", "`, `") + "`", m[2]}
+			variables = append(variables, last)
+		} else if m := rest.FindStringSubmatch(line); m != nil && last != nil {
+			last.about += " " + m[1]
+		} else {
+			text, last = append(text, line), nil
+		}
+	}
+	var b strings.Builder
+	b.WriteString("\n## Options\n\n| Command | What it does |\n| --- | --- |\n")
+	for _, r := range options {
+		fmt.Fprintf(&b, "| %s | %s |\n", r.name, words(r.about))
+	}
+	b.WriteString("\n## Variables\n\nSet one before the command, as in `" + c.example + "`.\n\n| Variable | What it is | Default |\n| --- | --- | --- |\n")
+	for _, r := range variables {
+		about, preset := r.about, ""
+		if m := otherwise.FindStringSubmatch(about); m != nil {
+			about, preset = strings.Replace(about, m[0], "", 1), words(m[1])
+			if !strings.Contains(m[1], " ") {
+				preset = prose.Code(m[1])
+			}
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s |\n", r.name, words(about), preset)
+	}
+	prosaic := below.ReplaceAllString(strings.Join(text, "\n"), "at the versions that the script names")
+	fmt.Fprintf(&b, "\n## What it does\n\n%s\n", words(prosaic))
+	return b.String()
+}
+
 // run is what a command prints for help, whatever its exit code: two of them
 // take -h for a wrong flag. Its environment is empty, since a variable can be
 // a flag's default.
@@ -241,7 +302,7 @@ func run(program string, args ...string) (string, error) {
 	if strings.TrimSpace(out.String()) == "" {
 		return "", fmt.Errorf("%s prints nothing", strings.Join(args, " "))
 	}
-	return out.String(), nil
+	return prose.ForReaders(out.String()), nil
 }
 
 type option struct{ name, typ, usage, preset string }

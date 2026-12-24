@@ -64,7 +64,8 @@ may be on at once: each finds the release that the other made and leaves it alon
 3. **Wait** until the entry is `Deployed`:
 
    ```bash
-   kubectl -n webshop get unit orders-cli -o jsonpath='{range .status.deploys[*]}{.target} {.phase}: {.message}{"\n"}{end}'
+   kubectl -n webshop get unit orders-cli \
+     -o jsonpath='{range .status.deploys[*]}{.target} {.phase}: {.message}{"\n"}{end}'
    ```
 
 4. **Take the field out.** What is on GitHub stays:
@@ -131,7 +132,8 @@ module path the source is published all the same, and the Event
 ## See that it worked
 
 ```bash
-kubectl -n webshop get crew orders-cli -o jsonpath='{.status.lastRelease.publish.state}: {.status.lastRelease.publish.message}{"\n"}'
+kubectl -n webshop get crew orders-cli \
+  -o jsonpath='{.status.lastRelease.publish.state}: {.status.lastRelease.publish.message}{"\n"}'
 ```
 
 A release that could not be published, on the Crew `orders-api` (demo data):
@@ -149,7 +151,8 @@ every minute, so for most reasons repairing the cause is enough.
 The reason is on the Crew's condition `Published`:
 
 ```bash
-kubectl -n webshop get crew orders-cli -o jsonpath='{.status.conditions[?(@.type=="Published")]}{"\n"}'
+kubectl -n webshop get crew orders-cli \
+  -o jsonpath='{.status.conditions[?(@.type=="Published")]}{"\n"}'
 ```
 
 | Reason | What to do |

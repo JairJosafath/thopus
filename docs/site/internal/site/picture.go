@@ -29,19 +29,27 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 
 	_ "golang.org/x/image/webp"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
 )
 
-// picture is an image of the pages. Its size keeps its place while it loads;
-// it is zero when the file doesn't say.
-type picture struct {
-	Src    string `json:"src"`  // its address
-	Dark   string `json:"dark"` // that of its twin for the dark theme, or ""
+// imageFile is an image at its address. Its size keeps its place while it
+// loads; it is zero when the image doesn't say.
+type imageFile struct {
+	Src    string `json:"src"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
+}
+
+// picture is an image of the pages, with those that stand beside it.
+type picture struct {
+	imageFile
+	Dark      string     `json:"dark"`      // the address of the one for the dark theme, or ""
+	Phone     *imageFile `json:"phone"`     // the one for a narrow window, or nil
+	PhoneDark *imageFile `json:"phonedark"` // that one's for the dark theme, or nil
 }
 
 // pictures writes the images of version v into its workspace, and returns them
@@ -71,26 +79,50 @@ func (b *builder) landingPicture(v *version, work string) (*picture, error) {
 	return &p, err
 }
 
-// picture writes the image name of files, and the one for the dark theme that
-// stands beside it, into the workspace of version v, for the address to.
+// picture writes the image name of files into the workspace of version v, for
+// the address to, with those that stand beside it: x-dark.webp for the dark
+// theme, x-phone.webp for a narrow window and x-phone-dark.webp for both.
 func (b *builder) picture(v *version, work string, files fs.FS, name, to string) (picture, error) {
-	put := func(name, to string) (data []byte, address string, err error) {
-		if data, err = fs.ReadFile(files, name); err != nil {
-			return nil, "", err
+	put := func(name, to string) (*imageFile, error) {
+		data, err := fs.ReadFile(files, name)
+		if err != nil {
+			return nil, err
 		}
-		address = (&url.URL{Path: b.url(v, nil) + to}).String()
-		return data, address, write(filepath.Join(work, "static", to), data)
+		f := &imageFile{Src: (&url.URL{Path: b.url(v, nil) + to}).String()}
+		f.Width, f.Height = size(data)
+		return f, write(filepath.Join(work, "static", to), data)
 	}
-	data, address, err := put(name, to)
+	// beside is put for an image that may be missing, which is nil then.
+	beside := func(name, to string) (*imageFile, error) {
+		f, err := put(name, to)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		return f, err
+	}
+	own, err := put(name, to)
 	if err != nil {
 		return picture{}, err
 	}
-	p := picture{Src: address}
-	p.Width, p.Height = size(data)
-	if _, p.Dark, err = put(content.Dark(name), content.Dark(to)); errors.Is(err, fs.ErrNotExist) {
-		err = nil
+	p := picture{imageFile: *own}
+	dark, err := beside(content.Dark(name), content.Dark(to))
+	if err != nil {
+		return picture{}, err
 	}
+	if dark != nil {
+		p.Dark = dark.Src
+	}
+	if p.Phone, err = beside(phone(name), phone(to)); err != nil || p.Phone == nil {
+		return p, err
+	}
+	p.PhoneDark, err = beside(content.Dark(phone(name)), content.Dark(phone(to)))
 	return p, err
+}
+
+// phone is the name of an image's twin for a phone: a-phone.png for a.png.
+func phone(name string) string {
+	ext := path.Ext(name)
+	return strings.TrimSuffix(name, ext) + "-phone" + ext
 }
 
 var svgSize = regexp.MustCompile(`<svg\b[^>]*?\swidth="(\d+)"[^>]*?\sheight="(\d+)"`)

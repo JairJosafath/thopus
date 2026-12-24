@@ -7,14 +7,14 @@ upgrade leaves as it was.
 
 ## What it runs on
 
-| | Version |
+| Part | Version |
 | --- | --- |
 | Kubernetes | 1.30 or later. Tested against 1.37; the versions between aren't tested one by one |
 | Processor of the nodes | `amd64`. There are no images for ARM |
 | Helm | 3.8 or later |
 | [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, with the patch in [Install with Helm](../getting-started.md#1-install-the-factory) |
 | Network plugin | one that enforces NetworkPolicies |
-| Kind, for a cluster on your own machine | v0.23 or later |
+| Kind, for a cluster on your own machine | v0.24 or later, the first whose network plugin enforces NetworkPolicies |
 
 Without such a network plugin the factory runs, but nothing holds an agent to the
 hosts it may reach. [The fence](../concepts/fence.md) says what that means, and
@@ -26,15 +26,15 @@ One install is one cluster.
 
 [Feature status](status.md#what-the-levels-mean) says what the levels mean.
 
-| | What works with it | Level |
+| Connection | What works with it | Level |
 | --- | --- | --- |
 | Git host | Gitea 1.27.3, installed by the chart | Run for real, thopus 0.3.0 |
-| | [GitHub](../github.md), an organization on Team or Enterprise | Tested against fakes |
-| | [GitLab](../guides/gitlab.md), with project access tokens | Tested against fakes |
+| Git host | [GitHub](../github.md), an organization on Team or Enterprise | Tested against fakes |
+| Git host | [GitLab](../guides/gitlab.md), with project access tokens | Tested against fakes |
 | Agent program | Claude Code | Run for real, thopus 0.3.0 |
-| | [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental |
+| Agent program | [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental |
 | Model | Anthropic, with a Claude token or an API key | Run for real, thopus 0.3.0 |
-| | [A server of your own](../guides/models.md#a-model-you-host) that speaks Anthropic's API or OpenAI's Responses API | Tested against fakes |
+| Model | [A server of your own](../guides/models.md#a-model-you-host) that speaks Anthropic's API or OpenAI's Responses API | Tested against fakes |
 | Deploys | [Argo CD](../getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd), [AWS CloudFormation](../guides/aws.md), releases on GitHub and GitLab | Tested against fakes |
 | Chat | [Matrix](../guides/matrix.md), [Slack](../chat-slack.md) | Tested against fakes |
 | Requests | [GitHub issues, Linear, Jira Cloud](../getting-started/requests.md) | Tested against fakes |

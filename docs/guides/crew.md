@@ -174,14 +174,16 @@ Set both to `false` to go on where they stopped.
 
 ```console
 $ kubectl -n webshop get crews
-NAME          UNIT          IMPLEMENTER          REVIEWER          PHASE     PARALLEL   TASKS                               AGE
-catalog-api   catalog-api   claude-implementer   claude-reviewer   Waiting   1                                              3h
-orders-api    orders-api    claude-implementer   claude-reviewer   Working   2          ["orders-api-14","orders-api-15"]   3h
-storefront    storefront    claude-implementer   claude-reviewer   Paused    1                                              3h
+NAME          UNIT          PHASE     PARALLEL   AGE
+catalog-api   catalog-api   Waiting   1          3h
+orders-api    orders-api    Working   5          3h
+storefront    storefront    Paused    1          3h
 ```
 
-This is demo data. `Idle` means that no issue is ready, `Working` that `TASKS` has
-work, and `Waiting` that something stops the Crew. The message says it in words:
+This is demo data, cut: yours also has the columns `IMPLEMENTER`, `REVIEWER` and
+`TASKS`, the Tasks under way. `Idle` means that no issue is ready, `Working` that
+there are such Tasks, and `Waiting` that something stops the Crew. The message says
+it in words:
 
 ```bash
 kubectl -n webshop get crew orders-cli \
@@ -212,13 +214,11 @@ Other conditions appear when you use what they are about: `Scheduled` for
 `OutsideAgents` for agents outside the cluster.
 [Conditions](../reference/conditions.md) lists the reasons.
 
-The API server refuses a Crew that contradicts itself, and says why. This is its
-answer to `publishReleases` without `tagReleases`:
+The API server refuses a Crew that contradicts itself, and says why. With
+`publishReleases` and without `tagReleases`, `kubectl apply` answers:
 
-```console
-$ kubectl apply -f crew.yaml
-The Crew "orders-cli" is invalid: spec: Invalid value: publishReleases needs tagReleases: only a release the Crew tagged is published
-```
+> The Crew "orders-cli" is invalid: spec: Invalid value: publishReleases needs
+> tagReleases: only a release the Crew tagged is published
 
 If the Crew is `Idle` and your issue stays where it is, check its label and its
 checklist: [write an issue an agent can build](write-issues.md).

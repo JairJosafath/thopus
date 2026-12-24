@@ -228,6 +228,8 @@ arrive as ordinary updates.
 
 ## Next steps
 
+- [Your first month on your own code](guides/recipe-first-month.md): this page and what comes
+  after it, week by week.
 - [Get better results](guides/better-results.md): what to put in `AGENTS.md`, and in an issue.
 - [Require your approval](getting-started/approvals.md), once you trust the first changes.
 - [What an agent can and can't do](concepts/fence.md), to show whoever owns the repository.

@@ -90,11 +90,14 @@ A fine-grained token has not been tried.
 
 ## 3. The Secret
 
-Put your App ID and the name of your `.pem` file in this command, then run it:
+Put three things of yours in this command, then run it: the login of the account that
+made the token, the App ID and the name of your `.pem` file. By that login thopus tells
+its own reviews from a person's, so don't leave it out:
 
 ```bash
 printf 'GitHub token (step 2): '; read -rs GH_TOKEN; echo
 kubectl -n webshop create secret generic github-credentials \
+  --from-literal=username=your-machine-account \
   --from-literal=token="$GH_TOKEN" \
   --from-literal=appId=123456 \
   --from-file=privateKey=./thopus-agents-your-org.private-key.pem

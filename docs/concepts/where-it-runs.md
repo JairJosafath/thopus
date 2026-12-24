@@ -13,7 +13,7 @@ and the projects are yours to name.
 
 | Pods | What they do | When |
 | --- | --- | --- |
-| `thopus-controller-manager` | The **operator**: starts agents, opens and merges pull requests, ships releases | Always, 1 pod |
+| `thopus-controller-manager` | The **operator**: starts agents, opens and merges pull requests, ships releases | Always, 1 pod; 2 in the [production install](../getting-started/dedicated.md) |
 | `thopus-ui` | The web UI | On by default, 1 pod |
 | `c4-model-proxy` | The **model proxy**: adds the model key to the agents' requests and passes them on | Always, 2 pods |
 | `thopus-chat` | The bot for Slack or Matrix | `chat.enabled`, off by default |
@@ -120,9 +120,10 @@ removed yet. It is empty when no issue is being built.
 - **It does not spread over clusters.** One install works in one cluster. An
   [agent outside the cluster](../external-agents.md) can take work, through the
   Git host.
-- **It is not highly available.** The operator and Gitea are one pod each. [When
-  a node goes away](../operate/node-loss.md) says what stops and what starts
-  again by itself.
+- **It is not highly available.** Gitea is one pod. The operator is one pod by
+  default, and two in the [production install](../getting-started/dedicated.md),
+  where the second takes over within a minute. [When a node goes
+  away](../operate/node-loss.md) says what stops and what starts again by itself.
 - **It does not host your apps.** A release goes to the tool that runs them.
 
 ## Next steps

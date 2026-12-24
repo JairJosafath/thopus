@@ -98,7 +98,8 @@ version goes out at once, with whatever else is merged.
 ## See that it worked
 
 ```bash
-kubectl -n webshop get problem webshop -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
+kubectl -n webshop get problem webshop \
+  -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
 ```
 
 ```console
@@ -120,7 +121,8 @@ out. An entry in `spec.releases` keeps them on, so take that out first. If it is
 first one:
 
 ```bash
-kubectl -n webshop patch problem webshop --type json -p '[{"op":"remove","path":"/spec/releases/0"}]'
+kubectl -n webshop patch problem webshop --type json \
+  -p '[{"op":"remove","path":"/spec/releases/0"}]'
 ```
 
 Give thopus a few seconds to see that, because it sets the Crew one last time.

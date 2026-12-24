@@ -44,25 +44,31 @@ python3 -m http.server --directory docs-site   # http://localhost:8000/thopus/
        menu: Adopt a repository   # when the title is too long for the menu
        type: how-to               # tutorial, how-to, reference or explanation
        description: Put a Crew on a repository you have.   # what a reader gets from it
+       search: [existing code]    # words to find it by that its title lacks
      - group: Connect             # a heading in the menu
        pages:
          - source: docs/github.md
      - generated: values          # pages that a program makes
    ```
 
+   The description of a section or a group may link to a guide, by its path
+   from the repository's root as in `source`.
+
 3. Run `go run . index`, which writes [docs/README.md](../README.md), the list
    of the guides on GitHub, from `nav/`. A test fails until you do.
 4. Look at it in the preview.
 
 Sections with the same `tab` share one, and the menu beside a page has that
-tab's pages alone. A tab adds nothing to an address, so a section can change
-tabs after a release.
+tab's pages alone. The tab leads to the page of its first section, which goes on
+with the other sections of the tab, each under a heading with its description
+and its pages. Those sections have a page of their own too. A tab adds nothing
+to an address, so a section can change tabs after a release.
 
 The address is the section and the file's name: `/guides/adopt/`. A group adds
-nothing to it, and a section's groups come after its other pages. `slug` sets the last part, `url` the whole address, and a
-section can have a `slug` too. The site shows `description` wherever it lists
-the page. An address is a promise: once a release has published
-it, keep it.
+nothing to it, and a section's groups come after its other pages. `slug` sets
+the last part, `url` the whole address, and a section can have a `slug` too. The
+site shows `description` wherever it lists the page. An address is a promise:
+once a release has published it, keep it.
 
 A release raises the line `VERSION=X.Y.Z` in docs/getting-started.md and in the
 pages directly in docs/getting-started/, and nowhere else. On any other page
@@ -120,6 +126,14 @@ says what it shows. The title is its caption, in plain text:
 - For the dark theme, put a second file beside it, `images/spec-dark.webp`. The
   site finds it by its name; the Markdown names the first alone. An SVG without
   one gets its light and dark swapped.
+- For a phone, put `images/spec-phone.webp` beside it, and
+  `images/spec-phone-dark.webp`. A window narrower than 768 pixels shows it, and
+  a click still opens the first. Without one a phone shows the first whole; an
+  SVG or a picture without a dark twin that is wider than 720 pixels it scrolls
+  sideways, so that its words can be read.
+- `ui/scripts/docs-shots.mjs` takes the pictures of the UI, with two pixels to a
+  point. The site shows a `.webp` with a dark twin at half its pixels at most,
+  so that a small card isn't blown up.
 - Give a picture a paragraph of its own. One in a line of text or in a link has
   no caption.
 
@@ -136,8 +150,17 @@ flowchart LR
   hugo --> site["/v0.33/, /latest/, /next/"]
 ```
 
+One that runs from side to side (`flowchart LR`) scrolls in a window narrower
+than 1024 pixels, so that its words can be read. Keep it to four boxes in a row,
+which fit beside the menu on a wide screen.
+
 Notes use GitHub's own form, `> [!NOTE]`, with `TIP`, `IMPORTANT`, `WARNING`
 or `CAUTION`.
+
+Put what a command prints in a `console` block, and a message or a text to copy
+in a `text` block. Their long lines wrap, unless a line has three spaces or more
+between words, as the columns of `kubectl get` have: then the block scrolls. So
+does one in any other language.
 
 ## Versions
 
@@ -222,13 +245,14 @@ Register it in `main.go` and place it in the navigation with
 link to `dist/chart/values.yaml` then leads to the values' page on the site,
 and to the file on GitHub.
 
-The reference has three, and one kind of page that is committed:
+There are four, and one kind of page that is committed:
 
 | Page | Made from | By |
 | --- | --- | --- |
 | Custom resources | `config/crd/bases`, with an example from `config/samples` and the guides that have a manifest of the kind, apply a sample of it or link to its file | [internal/crds](internal/crds/crds.go), at each build |
 | Limits and defaults | the numbers in `config/crd/bases`; a list's CEL rule counts when it allows less than `maxItems` | [internal/crds](internal/crds/limits.go), at each build |
 | Helm chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
+| Release notes, under *Help* | its own text; the notes themselves are on GitHub | [internal/releases](internal/releases/releases.go), at each build |
 | Commands | what each command prints for `-h` | [internal/commands](internal/commands/commands.go), when you run `go run . commands` |
 
 The commands' pages are in `docs/reference/commands`, because a build of the
@@ -236,8 +260,16 @@ site doesn't build the operator. `go test ./...` fails when one is stale: run
 `go run . commands` and commit what changed. A tag from before they were
 committed has none.
 
-*Conditions and reasons* is written by hand. A test fails when it lacks a
-`Reason` constant of `api/v1beta1` or `internal/model`.
+The reference has more fields than a reader wants at once. The fields of a
+custom resource's `status`, and those of a chart value that holds several, wait
+in a closed box below a table of their names and first sentences. A generator
+asks for it with `Folded`, the ids of such headings. A link to a field opens its
+box, the search finds what is in one, and the page's Markdown has it all. On a
+narrow window a table of fields has their type and default below the name.
+
+*Conditions and reasons* is written by hand. A test fails when it lacks a reason
+of `api/v1beta1`, `internal/model`, `internal/controller` or `internal/engine`:
+a `Reason` constant, or a text right after a condition's status in a call.
 
 ## Manifests in the guides
 
@@ -258,10 +290,11 @@ npm test
 ```
 
 It builds the site, then checks in a browser what the build can't: the version
-menu, the notice, search within one version, copying a page, captions and dark
-pictures, phones, and accessibility with axe in light and dark. `SITE=DIR npm
-test` tests a site that is already built, and `CHROMIUM=PATH` uses a browser
-you have. It needs the clone's tags.
+menu, the notice, search within one version, copying a page, the menu beside a
+page at each width, the mark in "On this page", the reference's closed boxes,
+pictures and their captions, wrapped output, phones, and accessibility with axe
+in light and dark. `SITE=DIR npm test` tests a site that is already built, and
+`CHROMIUM=PATH` uses a browser you have. It needs the clone's tags.
 
 ## Update what is vendored
 
@@ -283,7 +316,21 @@ Dependabot proposes updates every week, of Hugo and the test's packages as
 well. Its pull request for one of the last three stays red until you copy the
 file on its branch, and it doesn't see Hextra: look for a new version by hand.
 
-Their licences are in `static/licenses/` and go out with the site. Run the
-browser test after an update of the theme: the version menu
-(`layouts/_partials/language-switch.html`) sits in the theme's language menu
-and uses its class names.
+Their licences are in `static/licenses/` and go out with the site.
+
+A file under `layouts/` or `assets/` with the path of one of Hextra's takes its
+place, and an update of Hextra doesn't change it. This lists them:
+
+```sh
+(cd _vendor/github.com/imfing/hextra && find layouts assets -type f) |
+  while read -r file; do if [ -e "$file" ]; then echo "$file"; fi; done
+```
+
+They are the page (`docs/single.html`), its menu, "On this page", breadcrumb,
+pager and version menu, the code block, diagram, image and link in
+`layouts/_markup/`, and the scripts `sidebar.js` and `toc-scroll.js`, with a few
+small ones. After an update, compare each with the new version in `_vendor/`,
+take over what changed there, and run the browser test. Look at the version menu
+too (`layouts/_partials/language-switch.html`): it sits in the theme's language
+menu and uses its class names. `custom.css` and what is in
+`layouts/_partials/custom/` have a place that the theme leaves for a site.

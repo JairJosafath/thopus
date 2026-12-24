@@ -10,10 +10,13 @@
 //   --scale <n>       device scale factor (default 2)
 //   --quality <n>     the WebP quality, 1 to 100 (default 85)
 //
-// Each picture is written twice: <name>.webp and <name>-dark.webp. A whole
-// window is 1440 wide and keeps the "Demo data" mark, which says it is no real
-// run. A crop-* is one card, readable in a page's text column; it has no mark,
-// so its caption must say it. A new picture is a line in SHOTS.
+// Each picture is written twice: <name>.webp and <name>-dark.webp. One whose
+// text is too small to read on a phone has two more, of the same page in a
+// phone's window: <name>-phone.webp and <name>-phone-dark.webp, about 780 pixels
+// wide at scale 2. They must show what the picture's alt text and caption say.
+// A whole window is 1440 wide and keeps the "Demo data" mark, which says it is
+// no real run. A crop-* is one card, readable in a page's text column; it has no
+// mark, so its caption must say it. A new picture is a line in SHOTS.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -44,6 +47,8 @@ const out = path.resolve(positionals[0])
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 /** The page's background left around a cropped card, in CSS pixels. */
 const MARGIN = 12
+/** The width of a phone's window. */
+const PHONE = 390
 
 const page = (kind, name, tab) => `ns=webshop&kind=${kind}&name=${name}&full=1${tab ? `&otab=${tab}` : ''}`
 /** Steps before the picture. */
@@ -56,28 +61,37 @@ async function describeAnApp(p) {
 
 /**
  * role: the UI's role in "What do you come for?"; query: the address, without
- * demo=1; before: a step on the page; advanced: Advanced mode on; card: crop
+ * demo=1; before: a step on the page, told if it is a phone's; advanced: Advanced mode on; card: crop
  * to the card that holds this text; width and height: the window's, so that it
- * ends where the page's content does, or between two cards.
+ * ends where the page's content does, or between two cards; phone: the height
+ * of a phone's window for the phone's picture, or true for the card on it, or
+ * the card there, the text it ends above and the window's width; none without it.
  */
 const SHOTS = [
-  { name: 'my-apps', role: 'owner', query: 'area=problems', height: 620 },
-  { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900 },
-  { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700 },
-  { name: 'ui-app', role: 'owner', query: page('Problem', 'webshop'), height: 1012 },
-  { name: 'app-knows', role: 'owner', query: page('Problem', 'webshop', 'context'), height: 800 },
-  { name: 'shipped', role: 'owner', query: 'area=problems', before: press('link', 'Shipped'), height: 620 },
-  { name: 'ui-decisions', role: 'approver', query: 'area=needs', before: pick('Review the spec for'), height: 755 },
-  { name: 'health', role: 'operator', query: 'area=health', height: 920 },
-  { name: 'work-board', role: 'operator', query: 'area=agents&tab=work', height: 760 },
-  { name: 'ui-cost', role: 'operator', query: 'area=cost', height: 702 },
-  { name: 'unit', role: 'operator', query: page('Unit', 'orders-api'), height: 866 },
+  { name: 'my-apps', role: 'owner', query: 'area=problems', height: 620, phone: 752 },
+  { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900, phone: 940 },
+  { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700, phone: 740 },
+  { name: 'ui-app', role: 'owner', query: page('Problem', 'webshop'), height: 1012, phone: 1212 },
+  {
+    name: 'ui-decisions',
+    role: 'approver',
+    query: 'area=needs',
+    // A phone shows the list or one of it, never both: its picture is the list.
+    before: (p, phone) => (phone ? undefined : pick('Review the spec for')(p)),
+    height: 755,
+    phone: 966,
+  },
+  { name: 'health', role: 'operator', query: 'area=health', height: 920, phone: 1036 },
+  { name: 'work-board', role: 'operator', query: 'area=agents&tab=work', height: 760, phone: 640 },
+  { name: 'ui-cost', role: 'operator', query: 'area=cost', height: 702, phone: 850 },
   {
     name: 'benchmark',
     role: 'operator',
     query: page('Benchmark', 'implementer-models'),
     advanced: true,
     height: 668,
+    // The approval rates whole, with their ranges; rounds, time and cost scroll out of a phone's window.
+    phone: { card: 'What it found', until: 'What its Scorers found, by variant', width: 402 },
   },
   {
     name: 'crop-decision-spec',
@@ -98,6 +112,7 @@ const SHOTS = [
     role: 'operator',
     query: page('Task', 'orders-api-14', 'activity'),
     card: 'Timeline',
+    phone: true,
   },
   {
     name: 'crop-review',
@@ -105,6 +120,7 @@ const SHOTS = [
     query: page('Task', 'orders-api-14'),
     card: 'In the agents’ words',
     width: 1100,
+    phone: true,
   },
   {
     name: 'crop-releases',
@@ -112,8 +128,9 @@ const SHOTS = [
     query: 'area=agents&tab=releases',
     card: 'Each release, through each target',
     width: 1200,
+    phone: true,
   },
-  { name: 'crop-stuck', role: 'operator', query: 'area=health', card: 'What is stuck', width: 1200 },
+  { name: 'crop-stuck', role: 'operator', query: 'area=health', card: 'What is stuck', width: 1200, phone: true },
 ]
 
 /** The box of the smallest card around an element: a border, round corners and some size. */
@@ -148,10 +165,13 @@ async function toWebP(tab, png) {
   return Buffer.from(body, 'base64')
 }
 
-async function shoot(browser, base, shot, dark) {
+async function shoot(browser, base, shot, dark, phone) {
+  const cut = phone && typeof shot.phone === 'object' ? shot.phone : { card: shot.card }
   const context = await browser.newContext({
     // A crop names no height: its window is tall, so its card is on it whole.
-    viewport: { width: shot.width ?? 1440, height: shot.height ?? 1600 },
+    viewport: phone
+      ? { width: cut.width ?? PHONE, height: cut.card ? 1600 : shot.phone }
+      : { width: shot.width ?? 1440, height: shot.height ?? 1600 },
     deviceScaleFactor: scale,
     colorScheme: dark ? 'dark' : 'light',
     reducedMotion: 'reduce',
@@ -175,20 +195,24 @@ async function shoot(browser, base, shot, dark) {
     await tab.locator('.status', { hasText: 'Demo data' }).waitFor()
     if (await tab.getByText('UI dev', { exact: true }).count())
       throw new Error('the build says "UI dev": build it with THOPUS_UI_VERSION set to the release')
-    await shot.before?.(tab)
+    await shot.before?.(tab, phone)
     // Off what the step pressed, so nothing shows its hover or tooltip.
     await tab.mouse.move(0, 0)
     await tab.evaluate(() => globalThis.document.fonts.ready)
     await tab.waitForTimeout(400)
     let clip
-    if (shot.card) {
-      const card = await tab.getByText(shot.card, { exact: true }).first().evaluate(cardAround)
-      if (!card) throw new Error(`no card around "${shot.card}"`)
+    if (cut.card) {
+      const card = await tab.getByText(cut.card, { exact: true }).first().evaluate(cardAround)
+      if (!card) throw new Error(`no card around "${cut.card}"`)
       clip = {
         x: card.x - MARGIN,
         y: card.y - MARGIN,
         width: card.width + 2 * MARGIN,
         height: card.height + 2 * MARGIN,
+      }
+      if (cut.until) {
+        const end = await tab.getByText(cut.until, { exact: true }).first().boundingBox()
+        clip.height = end.y - clip.y
       }
     }
     const png = await tab.screenshot({ clip })
@@ -198,6 +222,10 @@ async function shoot(browser, base, shot, dark) {
     await context.close()
   }
 }
+
+/** The pictures of a shot, each as [phone, dark]. */
+const variantsOf = (shot) =>
+  [false, ...(shot.phone ? [true] : [])].flatMap((phone) => [false, true].map((d) => [phone, d]))
 
 const shots = SHOTS.filter((s) => s.name.startsWith(values.only))
 if (!shots.length) {
@@ -209,17 +237,19 @@ const upstream = resolveUpstream({ K8S_API: await listen(api.server) })
 const ui = createServer({ distDir: path.join(root, 'dist'), upstream, log: () => {} })
 const base = await listen(ui)
 const browser = await launchChromiumOrExit()
+let saved = 0
 let failed = 0
 let bytes = 0
 try {
   await mkdir(out, { recursive: true })
   for (const shot of shots) {
-    for (const dark of [false, true]) {
-      const file = `${shot.name}${dark ? '-dark' : ''}.webp`
+    for (const [phone, dark] of variantsOf(shot)) {
+      const file = `${shot.name}${phone ? '-phone' : ''}${dark ? '-dark' : ''}.webp`
       try {
-        const webp = await shoot(browser, base, shot, dark)
+        const webp = await shoot(browser, base, shot, dark, phone)
         await writeFile(path.join(out, file), webp)
         bytes += webp.length
+        saved++
         console.log(`${file}  ${Math.round(webp.length / 1024)} KB`)
       } catch (err) {
         failed++
@@ -234,5 +264,5 @@ try {
   api.server.closeAllConnections()
   api.server.close()
 }
-console.log(`Saved ${2 * shots.length - failed} pictures in ${out}, ${(bytes / 2 ** 20).toFixed(1)} MB`)
+console.log(`Saved ${saved} pictures in ${out}, ${(bytes / 2 ** 20).toFixed(1)} MB`)
 if (failed) process.exitCode = 1

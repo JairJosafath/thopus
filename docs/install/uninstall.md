@@ -30,7 +30,7 @@ There are two ways. Pick one before you start, because the order matters:
 
 `helm uninstall` alone does this:
 
-| | What |
+| Part | What |
 | --- | --- |
 | **Goes** | The operator, the UI, the model proxy, Gitea's pod and the shared CI runners, with their Services, Ingresses, settings, roles and admission policies. Nobody can reach Gitea until you install again. |
 | **Stays: your data** | Gitea's volume (`gitea/gitea-data`), with every repository, issue and package. The projects' namespaces, with all their Problems, Units, Crews and Tasks. |
@@ -125,7 +125,8 @@ For each project, delete its work first and then its namespace, here `webshop`.
 **Everything in that namespace goes,** also what you put there yourself:
 
 ```bash
-kubectl -n webshop delete problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io --all
+kubectl -n webshop delete --all \
+  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io
 kubectl delete namespace webshop
 ```
 

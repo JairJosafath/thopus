@@ -357,7 +357,7 @@ describe('attention', () => {
     const failed = task('qr-scanner-v1', {
       phase: 'Failed',
       completedAt: at(0),
-      conditions: [{ type: 'Succeeded', status: 'False', reason: 'RoundsExhausted', message: 'Failed after 4 rounds' }],
+      conditions: [{ type: 'Succeeded', status: 'False', reason: 'Failed', message: 'Failed after 4 rounds' }],
     })
     const unit = {
       metadata: { name: 'web', namespace: 'webshop' },

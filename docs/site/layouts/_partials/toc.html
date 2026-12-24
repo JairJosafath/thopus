@@ -1,0 +1,53 @@
+{{- /* The theme's list of a page's headings, without its tags and its edit
+     link, and with as many levels as give 60 entries at most: a page of the
+     reference has a heading for every field, up to 250. What fold.html folds
+     isn't in the list: the table above the box leads there. A field is listed
+     without the name of the one it is in, which is above it: github below
+     spec.publishReleases. A long one breaks after a dot. The class names are the theme's, for its styles, and
+     the button's id is for its script, which shows it once a reader scrolls. */ -}}
+{{- $most := 60 -}}
+{{- $top := (partial "utils/headings.html" .).headings -}}
+{{- $folded := .Params.folded | default slice -}}
+{{- $levels := 1 -}}
+{{- $count := 0 -}}
+{{- $level := slice -}}
+{{- range $top }}{{ $level = $level | append .Headings }}{{ end -}}
+{{- range seq 5 -}}
+  {{- $count = add $count (len $level) -}}
+  {{- if and $level (le $count $most) }}{{ $levels = . }}{{ end -}}
+  {{- $below := slice -}}
+  {{- range $level }}{{ with cond (in $folded .ID) slice .Headings }}{{ $below = $below | append . }}{{ end }}{{ end -}}
+  {{- $level = $below -}}
+{{- end -}}
+<nav class="hextra-toc hx:order-last hx:hidden hx:w-64 hx:shrink-0 hx:xl:block hx:print:hidden hx:px-4" aria-label="{{ T "tableOfContents" }}">
+  <div class="hextra-scrollbar hx:sticky hx:top-[var(--hextra-navbar-height)] hx:overflow-y-auto hx:pr-4 hx:pt-6 hx:text-sm [hyphens:auto] hx:max-h-[calc(100vh-var(--hextra-navbar-height)-env(safe-area-inset-bottom))] hx:ltr:-mr-4 hx:rtl:-ml-4">
+    {{- with $top }}
+    <p class="hx:mb-4 hx:font-semibold hx:tracking-tight">{{ T "onThisPage" }}</p>
+    {{- range . }}
+    <ul>{{ template "toc-links" (dict "headings" .Headings "level" 1 "levels" $levels "folded" $folded) }}</ul>
+    {{- end }}
+    <div class="hx:sticky hx:bottom-0 hx:mt-4 hx:bg-white hx:py-4 hx:dark:bg-dark">
+      <button id="backToTop" type="button" tabindex="-1" class="hx:cursor-pointer hx:opacity-0 hx:text-xs hx:font-medium hx:text-gray-500 hx:hover:text-gray-900 hx:dark:text-gray-400 hx:dark:hover:text-gray-100">{{ T "backToTop" }} <span aria-hidden="true">&uarr;</span></button>
+    </div>
+    {{- end }}
+  </div>
+</nav>
+
+{{- define "toc-links" -}}
+  {{- $level := .level -}}
+  {{- $levels := .levels -}}
+  {{- $folded := .folded -}}
+  {{- $class := cond (eq $level 1) "hx:font-medium" (printf "hx:ltr:pl-%[1]d hx:rtl:pr-%[1]d" (mul (sub $level 1) 4)) -}}
+  {{- $in := .in | default "" -}}
+  {{- range .headings }}
+  {{- $title := .Title | safeHTML | plainify | htmlUnescape -}}
+  {{- $short := $title -}}
+  {{- if and $in (or (hasPrefix $title (printf "%s." $in)) (hasPrefix $title (printf "%s[]." $in))) -}}
+    {{- $short = strings.TrimPrefix $in $title | strings.TrimPrefix "[]" | strings.TrimPrefix "." -}}
+  {{- end -}}
+  {{- if $title }}
+  <li class="hx:my-2 hx:scroll-my-6 hx:scroll-py-6"><a class="{{ $class }} hx:inline-block hx:rounded-sm hx:text-gray-500 hx:hover:text-gray-900 hx:dark:text-gray-400 hx:dark:hover:text-gray-300 hx:contrast-more:text-gray-900 hx:contrast-more:underline hx:contrast-more:dark:text-gray-50 hx:w-full hx:wrap-break-word hx:hextra-focus-visible-inset" href="#{{ anchorize .ID }}"{{ if ne $short $title }} aria-label="{{ $title }}"{{ end }}>{{ replaceRE `\.([A-Za-z])` ".<wbr>$1" ($short | htmlEscape) | safeHTML }}</a></li>
+  {{- end }}
+  {{- if and (lt $level $levels) (not (in $folded .ID)) }}{{ with .Headings }}{{ template "toc-links" (dict "headings" . "level" (add $level 1) "levels" $levels "folded" $folded "in" $title) }}{{ end }}{{ end }}
+  {{- end }}
+{{- end -}}

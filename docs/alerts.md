@@ -260,7 +260,8 @@ send to `http://localhost:8082/alerts/webshop/probe`.
 
 ## See that it worked
 
-Raise a test alert in your tool. The app's repository gets an issue *Alert:* and its
+Raise a test alert in your tool, under a name that no real alert has: one alert
+[files at most one issue a day](#how-many-issues-you-get). The app's repository gets an issue *Alert:* and its
 name, and the AlertSource counts the delivery:
 
 ```bash
@@ -299,7 +300,8 @@ spec:
   filed. A comment on the day's last issue says how many more there were.
 - **A resolved alert** gets a comment, and closes nothing.
 - **Closing the issue silences nothing.** An alert that still fires on a later day
-  files a new one. Silence it in the tool.
+  files a new one. Silence it in the tool. For the rest of the same day, in UTC, it
+  files none: one alert gets at most one new issue a day.
 
 ## When it doesn't work
 
@@ -336,6 +338,7 @@ counts the rest.
 
 ## Next steps
 
+- [From an alert to a fix](guides/recipe-alert-to-fix.md): the whole path, with a Crew to copy.
 - [Chat on Matrix](guides/matrix.md) or [Slack](chat-slack.md): hear on your phone
   what failed.
 - [Deploy an app](getting-started/deploys.md): thopus also files a bug when a deploy

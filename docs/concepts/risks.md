@@ -16,7 +16,7 @@ here.
 | [Wrong code reaches `main`](#wrong-code-reaches-main) | CI, a reviewer that didn't write the change, at most 3 rounds, a protected `main` | A person's approval is off until you set a rule |
 | [An issue holds instructions for the agent](#an-issue-holds-instructions-for-the-agent) | The issue is given as data; the sandbox has few rights | Who may file and label issues; reading them first |
 | [Code or data leaks](#code-or-data-leaks) | No cluster credential and no shared model key in the sandbox | Any public site can be reached; keep secrets out of repositories |
-| [An agent weakens the checks](#an-agent-weakens-the-checks) | CI files are protected; changing one is a separate, reviewed change | No person has to approve that change |
+| [An agent weakens the checks](#an-agent-weakens-the-checks) | CI files are protected; changing one is a separate change, which another agent reviews | No person has to approve that change |
 | [It costs too much](#it-costs-too-much) | Limits on time, rounds, tries and sandboxes | There is no limit in money until you set one |
 | [The network limits aren't there](#the-network-limits-arent-there) | Nothing: thopus does not notice | Testing it, once for each cluster |
 | [People of one install harm each other](#people-of-one-install-harm-each-other) | Nothing: an install is for people who trust each other | One install for each group |

@@ -149,7 +149,8 @@ What differs from Claude Code:
 ## A model you host
 
 A model served in your cluster, by Ollama, vLLM or LiteLLM, is one more address for
-the model proxy. An agent's sandbox can't reach private addresses. The proxy can, if
+the model proxy. An agent's sandbox can't reach the usual [private address
+ranges](../concepts/fence.md#what-an-agent-can-reach). The proxy can, if
 your cluster's network policies let the namespace `thopus-system` reach the server.
 
 1. Add the server to your values. The list replaces the default one, so keep

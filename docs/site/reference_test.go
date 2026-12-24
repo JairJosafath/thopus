@@ -151,6 +151,15 @@ func TestResources(t *testing.T) {
 			served := spec["versions"].([]any)
 			newest := served[len(served)-1].(map[string]any)
 			root := newest["schema"].(map[string]any)["openAPIV3Schema"].(map[string]any)
+			// What the kind is, in the first sentence, the glossary says instead.
+			if text, ok := root["description"].(string); ok {
+				if !strings.HasPrefix(page.Body, prose.Sentence(text)) {
+					root["description"] = crds.Details(text)
+				} else if v.Name == "next" {
+					t.Errorf("%s starts with the comment of its Go type: internal/crds finds no entry \"### %s\" "+
+						"among the kinds of docs/concepts/glossary.md", h.page, page.Title)
+				}
+			}
 			h.schema("", "", root)
 			rules += h.rules
 			// Every rule starts an item of the file, with whichever key comes first.
@@ -191,7 +200,7 @@ func (h *held) schema(name, id string, s map[string]any) {
 	}
 	h.limits(id, s)
 	if text, ok := s["description"].(string); ok {
-		for word := range strings.FieldsSeq(plain(text)) {
+		for word := range strings.FieldsSeq(plain(prose.ForReaders(text))) {
 			if !strings.Contains(plain(h.sections[id]), word) {
 				h.t.Errorf("%s: #%s lacks %q of its description", h.page, id, word)
 			}
@@ -441,7 +450,7 @@ func TestValues(t *testing.T) {
 		}
 
 		inside := -1 // the indent of such a key, while its lines last
-		for i, line := range strings.Split(string(src), "\n") {
+		for i, line := range strings.Split(forReaders(string(src)), "\n") {
 			text := strings.TrimSpace(line)
 			if text == "" {
 				continue
@@ -462,6 +471,48 @@ func TestValues(t *testing.T) {
 					t.Errorf("%s: line %d is not on the page: %s", v.Name, i+1, text)
 				}
 			}
+		}
+	}
+}
+
+// origin is a plan or an issue that a comment came from, and its place there.
+// It may go on on the next line.
+var origin = regexp.MustCompile(`docs/plans/[\w./-]+(?:,[\s#]+(?:decisions?|steps?|"[^"]*"|T\d+)[^();]*)?|#\d{2,}`)
+
+var lineStart = regexp.MustCompile(`\n *#* *`)
+
+// forReaders is the values file as the page has it: without the origins, and
+// with every line in its place.
+func forReaders(src string) string {
+	return origin.ReplaceAllStringFunc(src, func(s string) string {
+		return strings.Join(lineStart.FindAllString(s, -1), "")
+	})
+}
+
+// A page of the reference is for who uses thopus, and the comments it is made
+// from are not: no plan and no issue of the project is on one.
+func TestNoOrigins(t *testing.T) {
+	t.Parallel()
+	inside := regexp.MustCompile(`docs/plans/|[( ]#\d{2,}\b`)
+	for _, v := range versionsOf(t) {
+		for _, g := range generators {
+			for _, p := range pagesOf(t, g, v) {
+				for line := range strings.Lines(p.Description + "\n" + p.Body) {
+					if inside.MatchString(line) {
+						t.Errorf("%s: %s has %s", v.Name, p.Title, line)
+					}
+				}
+			}
+		}
+	}
+	files := os.DirFS(filepath.Join("..", ".."))
+	names, err := fs.Glob(files, commands.Dir+"/*.md")
+	if err != nil || len(names) < 5 {
+		t.Fatalf("the commands have the pages %q, %v", names, err)
+	}
+	for _, name := range names {
+		if m := inside.FindString(text(t, files, name)); m != "" {
+			t.Errorf("%s has %s", name, m)
 		}
 	}
 }
@@ -491,21 +542,25 @@ var noCondition = map[string]string{
 	"ReasonTended": "how a round of a Problem ended, in its status.history",
 }
 
-// A reader who sees a reason in a condition finds it on the page of conditions.
+// A reader who sees a reason in a condition finds it on the page of conditions:
+// one that is a constant called Reason, and one that is written as a text right
+// after the condition's status.
 func TestConditionsPageHasEveryReason(t *testing.T) {
 	t.Parallel()
 	files := os.DirFS(filepath.Join("..", ".."))
 	const page = "docs/reference/conditions.md"
 	onPage := text(t, files, page)
 	var sources []string
-	for _, dir := range []string{"api/v1beta1", "internal/model"} {
+	for _, dir := range []string{"api/v1beta1", "internal/model", "internal/controller", "internal/engine"} {
 		found, err := fs.Glob(files, dir+"/*.go")
 		if err != nil || len(found) == 0 {
 			t.Fatalf("%s has the files %q, %v", dir, found, err)
 		}
 		sources = append(sources, found...)
 	}
-	reasons := map[string]string{} // their constants, by what a status says
+	reasons := map[string]string{} // where each is, by what a status says
+	states := []string{"ConditionTrue", "ConditionFalse", "ConditionUnknown"}
+	written := 0
 	for _, source := range sources {
 		if strings.HasSuffix(source, "_test.go") {
 			continue
@@ -515,6 +570,20 @@ func TestConditionsPageHasEveryReason(t *testing.T) {
 			t.Fatal(err)
 		}
 		ast.Inspect(file, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				for i := 1; i < len(call.Args); i++ {
+					status, _ := call.Args[i-1].(*ast.SelectorExpr)
+					reason, _ := call.Args[i].(*ast.BasicLit)
+					if status == nil || reason == nil || !slices.Contains(states, status.Sel.Name) {
+						continue
+					}
+					value, err := strconv.Unquote(reason.Value)
+					if err != nil {
+						t.Fatal(err)
+					}
+					reasons[value], written = source, written+1
+				}
+			}
 			spec, ok := n.(*ast.ValueSpec)
 			if !ok {
 				return true
@@ -538,8 +607,8 @@ func TestConditionsPageHasEveryReason(t *testing.T) {
 			return true
 		})
 	}
-	if len(reasons) < 80 {
-		t.Errorf("only the reasons %v were found", reasons)
+	if len(reasons) < 80 || written < 10 {
+		t.Errorf("only the reasons %v were found, %d of them written as a text", reasons, written)
 	}
 	for _, reason := range slices.Sorted(maps.Keys(reasons)) {
 		if !strings.Contains(onPage, "`"+reason+"`") {

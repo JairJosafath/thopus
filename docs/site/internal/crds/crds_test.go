@@ -37,7 +37,7 @@ spec:
           type: object
           properties:
             metadata: {type: object, properties: {generation: {type: integer, maximum: 9}}}
-            status: {type: object, properties: {rounds: {type: integer, maximum: 9}}}
+            status: {type: object, properties: {rounds: {type: integer, maximum: 9, description: rounds is the count. More.}, last: {type: string}}}
             spec:
               type: object
               required: [parts, type, unitRef]
@@ -159,12 +159,48 @@ func TestResourcePage(t *testing.T) {
 		t.Errorf("the guides are %q, want %q", links, want)
 	}
 
+	// The shape of a field in the table, and no column for defaults without one.
+	for part, want := range map[string]string{
+		"spec":   "| Field | Type | Default | What it is |\n| --- | --- | --- | --- |\n| [`counts`]",
+		"status": "| Field | Type | What it is |\n| --- | --- | --- |\n| [`last`](#status-last) | string |  |\n| [`rounds`](#status-rounds) | integer | rounds is the count. |\n",
+	} {
+		if text := section(t, body, part); !strings.Contains(text, want) {
+			t.Errorf("the table of %s is\n%s\nwant\n%s", part, text, want)
+		}
+	}
+	if row := "| [`parallel`](#spec-parallel) | integer | `1` | parallel is how many. |\n"; !strings.Contains(body, row) {
+		t.Errorf("the table of spec lacks %s", row)
+	}
+
 	_, table, _ := strings.Cut(section(t, body, "required"), "| --- | --- | --- |\n")
 	want := "| [`spec.parts[].size`](#spec-parts-size) | integer | size is a \\| b. |\n" +
 		"| [`spec.type`](#spec-type) | string | type is its shape. |\n" +
 		"| [`spec.unitRef.name`](#spec-unitref-name) | string | unitRef names the Unit. |\n\n"
 	if table != want {
 		t.Errorf("the required fields are\n%s\nwant\n%s", table, want)
+	}
+}
+
+// The glossary says what a kind is, in the place of its comment's first
+// sentence, which speaks to who works on the code.
+func TestDefinition(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{
+		"go.mod": "require (\n\tk8s.io/api v0.37.0\n)\n",
+		Dir + "/crews.yaml": strings.Replace(crew, "          type: object\n",
+			"          type: object\n          description: |-\n            Crew is a type of\n            ours. It has a Unit (docs/plans/x.md).\n\n            And more.\n", 1),
+	}
+	page := pages(t, Generator{}, files)[0]
+	if page.Description != "Crew is a type of ours." || !strings.HasPrefix(page.Body, "Crew is a type of ours. It has a Unit.\n\nAnd more.\n\n| Property |") {
+		t.Errorf("without a glossary the page is %q:\n%s", page.Description, page.Body)
+	}
+	files[glossary] = "# Glossary\n\n## Kinds\n\n### Crew\n\nThe [Agents](#agent) of\none app. See [Crews](crews.md#who).\n[Fields](../../x.yaml).\n\n## Words\n\n### Agent\n\nNo kind.\n"
+	page = pages(t, Generator{}, files)[0]
+	if page.Description != "The Agents of one app." || !slices.Equal(page.Folded, []string{"status"}) {
+		t.Errorf("the page is %q, folded at %q", page.Description, page.Folded)
+	}
+	if want := "The [Agents](/docs/concepts/glossary.md#agent) of\none app. See [Crews](/docs/concepts/crews.md#who).\n\nIt has a Unit.\n\nAnd more.\n\n| Property |"; !strings.HasPrefix(page.Body, want) {
+		t.Errorf("the page starts\n%.300s\nwant\n%s", page.Body, want)
 	}
 }
 

@@ -190,7 +190,8 @@ A paused Crew starts no issue, but Tasks that already started run to their end.
 The Problem counts them down until it says `Paused; nothing is running`:
 
 ```bash
-kubectl -n webshop get problem webshop -o jsonpath='{.status.conditions[?(@.type=="Paused")].message}'; echo
+kubectl -n webshop get problem webshop \
+  -o jsonpath='{.status.conditions[?(@.type=="Paused")].message}'; echo
 kubectl -n webshop get tasks
 ```
 

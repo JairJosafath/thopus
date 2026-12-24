@@ -96,7 +96,8 @@ With [the UI's actions](ui.md#turn-on-more-actions) on, a Unit's page can start 
 
 ```bash
 kubectl -n webshop get benchmark implementer-models
-kubectl -n webshop get benchmark implementer-models -o jsonpath='{.status.comparison}{"\n"}'
+kubectl -n webshop get benchmark implementer-models \
+  -o jsonpath='{.status.comparison}{"\n"}'
 ```
 
 `DONE` turns True, with the reason `Finished`. The second command answers with a sentence,

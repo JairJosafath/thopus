@@ -205,7 +205,8 @@ can't reach `ghcr.io`, or may pull only from a mirror.
 `ghcr.io/jairjosafath/thopus`:
 
 ```bash
-kubectl get pods -A -o jsonpath='{range .items[*]}{.spec.initContainers[*].image} {.spec.containers[*].image}{"\n"}{end}' | tr ' ' '\n' | sort | uniq -c
+kubectl get pods -A -o jsonpath='{range .items[*]}{.spec.initContainers[*].image} {.spec.containers[*].image}{"\n"}{end}' \
+  | tr ' ' '\n' | sort | uniq -c
 ```
 
 For a project, this says which pull secrets were copied:

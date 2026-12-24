@@ -19,7 +19,12 @@ any other.
 This has the Crew update its dependencies every Monday at 06:00 in Amsterdam:
 
 ```bash
-kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":[{"name":"dependencies","cron":"0 6 * * 1","timeZone":"Europe/Amsterdam","goal":"Update the dependencies that have a new minor or patch version. One pull request. Say what you updated, and what you left and why."}]}}'
+kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":[{
+  "name": "dependencies",
+  "cron": "0 6 * * 1",
+  "timeZone": "Europe/Amsterdam",
+  "goal": "Update the dependencies that have a new minor or patch version. Say what you left and why."
+}]}}'
 ```
 
 > [!IMPORTANT]

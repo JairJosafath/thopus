@@ -136,7 +136,9 @@ files is in [Scaffolding and Standards](scaffolding.md).
 ## The status says what happened
 
 You write an object's `spec`, what you want. thopus writes its `status`, what
-is true. These Units are demo data, cut:
+is true. The Units below are demo data, cut. They belong to the made-up shop of
+the UI's demo, not to the sample above: its Problem is called `webshop`, and it
+has an `order-worker` and no `payments-worker`.
 
 ```console
 $ kubectl -n webshop get units
@@ -147,7 +149,8 @@ orders-api     webshop   service       Ready         3h
 storefront     webshop   static-site   Failed        3h
 ```
 
-`kubectl -n webshop describe unit storefront` says why this one failed: its
+`kubectl -n webshop describe unit storefront` says why this one failed. It is a
+page in the browser, and somebody chose a Framework that makes services: the
 condition `ChoicesValid` is `False`, with the reason `UnsupportedType` and the
 message `python-fastapi does not support static-site`. Correct the Unit, and
 thopus tries again. [Conditions and reasons](../reference/conditions.md) lists

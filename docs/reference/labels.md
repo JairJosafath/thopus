@@ -1,7 +1,7 @@
 # Issue labels
 
 An issue with the label `status/ready` starts an agent. This page lists the labels
-that thopus 0.33.2 reads or sets on an issue, who sets each, and what it starts. They
+that thopus reads or sets on an issue, who sets each, and what it starts. They
 are the same on Gitea, GitHub and GitLab, and the operator makes each one in a
 repository when it first needs it.
 

@@ -84,6 +84,11 @@ type Page struct {
 	// link to one of them, from a guide or another generated page, leads here
 	// instead of to GitHub. Two pages can't stand for one file.
 	StandsFor []string
+	// Folded is the ids of the headings of the second level that have many
+	// below them, which the site shows only once a reader opens them. The text
+	// right under such a heading, best with a table that leads to what is
+	// folded, stays in view. The page's Markdown is the same.
+	Folded []string
 }
 
 // Check looks for what is wrong in the pages of a version, besides the links

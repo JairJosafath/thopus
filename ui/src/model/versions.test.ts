@@ -74,10 +74,11 @@ describe('factoryVersions', () => {
 })
 
 describe('aboutLinks', () => {
-  it('links the docs and release notes of the release the operator reported', () => {
+  it('links the docs, and the design and release notes of the release the operator reported', () => {
     expect(runningRelease({ ui: DEV_VERSION, operator: '1.4.0' })).toBe('1.4.0')
     expect(aboutLinks({ ui: '1.3.0', operator: '1.4.0' })).toEqual({
-      docs: `${REPO_URL}/blob/v1.4.0/docs/design.md`,
+      docs: 'https://jairjosafath.github.io/thopus/',
+      design: `${REPO_URL}/blob/v1.4.0/docs/design.md`,
       releaseNotes: `${REPO_URL}/releases/tag/v1.4.0`,
       repo: REPO_URL,
     })
@@ -91,7 +92,8 @@ describe('aboutLinks', () => {
   it('links main and every release when nothing is released', () => {
     expect(runningRelease({ ui: DEV_VERSION, operator: DEV_VERSION })).toBeUndefined()
     expect(aboutLinks({ ui: DEV_VERSION, operator: undefined })).toEqual({
-      docs: `${REPO_URL}/blob/main/docs/design.md`,
+      docs: 'https://jairjosafath.github.io/thopus/',
+      design: `${REPO_URL}/blob/main/docs/design.md`,
       releaseNotes: `${REPO_URL}/releases`,
       repo: REPO_URL,
     })

@@ -67,7 +67,8 @@ the checkpoints for you, once you name a network StorageClass.
 ## See that it worked
 
 ```bash
-kubectl -n gitea get pvc gitea-data -o custom-columns='CLASS:.spec.storageClassName,STATUS:.status.phase'
+kubectl -n gitea get pvc gitea-data \
+  -o custom-columns='CLASS:.spec.storageClassName,STATUS:.status.phase'
 kubectl -n thopus-system get pods -l control-plane=controller-manager -o wide
 ```
 

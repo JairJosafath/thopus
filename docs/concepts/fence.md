@@ -92,12 +92,16 @@ program in the cluster, decide:
 | A branch of its repository | The agent | The credential, which is good for that repository only |
 | `main` | Only the operator, with a merge of the commit that was judged | The Git host's branch protection |
 | Release tags such as `v1.2.0` | Only the operator | The Git host's tag protection |
-| Agents' instructions and settings: `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/`, `.mcp.json`, `.thopus.yaml` | A person, or an update of the Standard | The Git host or the operator, at the merge |
+| `.thopus.yaml`, which names the project and the Unit | A person, or the operator | The Git host or the operator, at the merge |
+| With a Standard that comes with thopus, the agents' instructions and settings: `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/`, `.mcp.json` | A person, or an update of the Standard | The same |
 | Other protected files, such as CI workflows and the `Makefile` | An agent, through a Standard change | The same |
 
 Which files are protected comes from the Unit's
 [Standard](scaffolding.md#standards-keep-following), the rules and files it
-shares with others. thopus adds its own.
+shares with others. thopus adds its own: `.thopus.yaml`, `.devcontainer/` and the CI
+system's files. A repository that you [adopted](../adopt.md) without a Standard has only
+those. There, hold `AGENTS.md` for a person with an [approval
+rule](../getting-started/approvals.md#what-a-rule-says).
 
 A **Standard change** is the one way for an agent to change those other
 protected files. The agent stops and says which file it needs changed and why.

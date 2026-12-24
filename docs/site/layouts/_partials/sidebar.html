@@ -8,7 +8,7 @@
 <aside class="hextra-sidebar-container hx:flex hx:flex-col hx:print:hidden hx:md:top-[var(--hextra-navbar-height)] hx:md:shrink-0 hx:md:w-64 hx:md:self-start hx:max-md:[transform:translate3d(0,-100%,0)] {{ cond (.disableSidebar | default false) "hx:md:hidden" "hx:md:sticky" }}">
   <nav class="hx:md:hidden" aria-label="{{ T "sections" }}">{{ partial "tab-links.html" (dict "page" $page "class" "site-menu-tabs") }}</nav>
   {{- range where (partial "tabs.html" $page) "current" true }}
-  <nav class="site-menu hextra-scrollbar hx:overflow-y-auto hx:overflow-x-hidden hx:p-4 hx:grow hx:md:h-[calc(100vh-var(--hextra-navbar-height))]" aria-label="{{ .name }}">
+  <nav class="site-menu hextra-scrollbar hx:overflow-y-auto hx:overflow-x-hidden hx:p-4 hx:grow" aria-label="{{ .name }}">
     {{- $labels := gt (len .sections) 1 }}
     <ul>
       {{- range .sections }}

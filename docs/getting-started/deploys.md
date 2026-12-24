@@ -128,7 +128,8 @@ An approval holds for that one version. The next one asks again.
 ## See that it worked
 
 ```bash
-kubectl -n webshop get unit orders-api -o jsonpath='{range .status.deploys[*]}{.target} {.phase}, runs {.version}, wants {.wantedVersion}: {.message}{"\n"}{end}'
+kubectl -n webshop get unit orders-api \
+  -o jsonpath='{range .status.deploys[*]}{.target} {.phase}, runs {.version}, wants {.wantedVersion}: {.message}{"\n"}{end}'
 ```
 
 ```console
@@ -237,15 +238,18 @@ target added to a whole sample shop.
 
 > [!IMPORTANT]
 > On the Gitea that thopus installs, the job that builds a release's image waits
-> until you register a CI runner with the label `image` for the project's
-> organization in Gitea. A project gets none by itself. This holds for Argo CD
-> below too.
+> until you [register a runner that builds
+> images](../operate/gitea.md#build-container-images). A project gets none by itself.
 
 ## Deploy to a cluster with Argo CD
 
 [Argo CD](https://argo-cd.readthedocs.io) keeps a cluster equal to files in Git.
 thopus tells it which version to run. It can deploy a service, worker, job or
 static site whose Deployment is `k8s-manifests`.
+
+**On the Gitea that thopus installs, do one thing first:** [register a runner that
+builds images](../operate/gitea.md#build-container-images). Without it a release has
+no image, and Argo CD gets nothing to deploy.
 
 1. **Install Argo CD,** if the cluster has none. thopus never does. Its core
    install, without a web page, is enough:

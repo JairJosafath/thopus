@@ -130,9 +130,8 @@ kubectl -n webshop get task orders-cli-7
 **The issue gets `status/needs-human` and there is no Task.** The checklist is
 missing. The comment on the issue says so, with an example to copy:
 
-```text
-This issue has no "Acceptance criteria" section with a checklist ("- [ ] ..."), so a reviewer could not tell when it is done. Add one, then label it status/ready again. For example:
-```
+> This issue has no "Acceptance criteria" section with a checklist ("- [ ] ..."), so a
+> reviewer could not tell when it is done. Add one, then label it status/ready again.
 
 Fix the text, and label it `status/ready` again.
 

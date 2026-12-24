@@ -46,7 +46,15 @@
           <h3><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>
           <ul>
             {{- range .Pages.ByWeight }}
-            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+              {{- /* A group's pages too, but for a long list, such as the custom resources. */ -}}
+              {{- if and .IsSection (lt (len .Pages) 10) }}
+              <ul>
+                {{- range .Pages.ByWeight }}
+                <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+                {{- end }}
+              </ul>
+              {{- end }}</li>
             {{- end }}
           </ul>
         </div>

@@ -13,7 +13,7 @@ factory's agents. Your own agent uses its own account, as always.
 
 - **What the [Quickstart needs](quickstart.md#what-you-need):** Docker, an
   `amd64` machine with Linux, macOS or WSL, and about 4 CPUs and 8 GiB of memory
-  free. Your agent checks these for you.
+  free. The runs on record are on Linux. Your agent checks the machine for you.
 - **An agent that can run commands** in a terminal on your own machine.
 - **A new, empty folder.** Start your agent there, not in a clone of thopus: the
   clone tells agents never to touch a cluster, and yours would be right to
@@ -119,8 +119,8 @@ On a cluster that you own, follow [Uninstall](../install/uninstall.md) instead.
   forbid clusters. Start it in an empty folder, or run the
   [Quickstart](quickstart.md) yourself.
 - **The script stops.** The agent shows you its last lines, which say why.
-  [Troubleshooting](troubleshooting.md) has the common causes. Running the same
-  command again goes on with the cluster it made.
+  [When the quickstart stops](troubleshooting.md#the-quickstart) explains them.
+  Running the same command again goes on with the cluster it made.
 
 ## Next steps
 

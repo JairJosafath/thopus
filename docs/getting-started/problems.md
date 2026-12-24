@@ -20,8 +20,10 @@ for each app or service it needs. Each Unit gets a repository or a folder, a
 - **Time:** a few minutes of yours, 10 to 30 for the plan, and after that the
   time that the agents need to build.
 - **Money:** real models work on this, so it spends from your Claude or
-  Anthropic account. The app's page counts what it has cost so far. [Control
-  cost](../operate/cost.md) says how to spend less.
+  Anthropic account. We have no figure for what an app costs, and there is **no
+  limit in money** until you [set one](#set-a-limit-in-money). What does bound it
+  by default: each Crew works on three issues at once, a Task gets three rounds
+  and an issue three Tasks, and one run ends after 90 minutes.
 
 ## 1. Point your terminal at the factory
 
@@ -60,7 +62,7 @@ that role sees. You can switch at the top of the sidebar.
 **Don't skip this one.** By default the Units of a Problem are folders of one
 repository. On v0.33.0 to v0.33.2, every Unit in TypeScript, Python or on AWS
 then fails its own first check. Give each Unit a repository of its own before
-the first plan, since a Unit keeps the place it got:
+the first plan, since changing the setting later moves no Unit that exists:
 
 ```bash
 kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"multirepo"}}'
@@ -95,7 +97,7 @@ from them, on our phones too. Keep the plan in the browser: no accounts and no
 server.
 ```
 
-![The form that describes an app](../guides/images/new-app.webp "The idea is the only field you must fill in. The right side says what happens next. Demo data.")
+![The form that describes an app](../guides/images/new-app.webp "The idea is the only field you must fill in. How it will run says what happens next. Demo data.")
 
 On v0.33.2 the form has no field *Repositories*: what you set in step 2 holds.
 
@@ -140,8 +142,29 @@ asks. Type your answer, press *Answer*, and it plans again:
 In the terminal, this prints the question:
 
 ```bash
-kubectl -n webshop get problem meal-planner -o jsonpath='{.status.conditions[?(@.type=="NeedsInput")].message}{"\n"}'
+kubectl -n webshop get problem meal-planner \
+  -o jsonpath='{.status.conditions[?(@.type=="NeedsInput")].message}{"\n"}'
 ```
+
+### Set a limit in money
+
+The Crews start as soon as the plan is there. This sets what one Task may cost, in
+US dollars, on each of them; the 10 is an example, not advice:
+
+```bash
+for crew in $(kubectl -n webshop get crews -l factory.thopus.io/problem=meal-planner -o name); do
+  kubectl -n webshop patch "$crew" --type merge -p '{"spec":{"taskBudgetUSD":10}}'
+done
+```
+
+A Task that has cost this much starts no further run. The planner's own runs don't
+count, and a Unit that a later round adds gets a Crew without the limit, so run it
+again then. For fewer issues at once, set `parallel` on the Problem, not on the
+Crews, which take it from there. The app's page counts what was spent, and
+[Control cost](../operate/cost.md) has the rest.
+
+**To stop spending,** press *Pause* on the app's page. No new work starts, and what
+runs already is finished.
 
 ## 5. Watch it build
 

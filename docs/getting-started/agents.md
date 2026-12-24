@@ -12,12 +12,13 @@ stand-in needs none. To see the Agents of your project:
 
 ```console
 $ kubectl -n webshop get agents
-NAME                 DISPLAY NAME                        HARNESS       MODEL               IMAGE                     ROUNDS   AGE
-claude-implementer   Claude Code, Sonnet (implementer)   claude-code   claude-sonnet-5-5   thopus/agent-python:dev   3        3h
-claude-reviewer      Claude Code, Opus (reviewer)        claude-code   claude-opus-5-5     thopus/agent-python:dev   3        3h
+NAME                 DISPLAY NAME                        HARNESS       MODEL               ROUNDS   AGE
+claude-implementer   Claude Code, Sonnet (implementer)   claude-code   claude-sonnet-5-5   3        3h
+claude-reviewer      Claude Code, Opus (reviewer)        claude-code   claude-opus-5-5     3        3h
 ```
 
-This is demo data, with names of its own. Yours has the Agents below.
+This is demo data, with names of its own and without the column `IMAGE`. Yours has the
+Agents below.
 
 ## The Agents that come with thopus
 

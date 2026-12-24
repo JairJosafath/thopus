@@ -233,6 +233,9 @@ func walk(root ast.Node, visit func(ast.Node)) {
 	})
 }
 
+// Plain is the text of a piece of Markdown, without its marks and its links.
+func Plain(src string) string { return plain(parser.Parse(text.NewReader([]byte(src))), []byte(src)) }
+
 // plain is the text of a node, images left out: a badge says nothing in a
 // title or a description.
 func plain(n ast.Node, src []byte) string {

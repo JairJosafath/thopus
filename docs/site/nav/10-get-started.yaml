@@ -1,6 +1,9 @@
 # docs/site/README.md says what the fields are.
 title: Get started
-description: New here? Run the quickstart to watch one change go from a plan to a merge on your own machine, then build an app of your own. To put thopus on a cluster for real, go to Install.
+description: >-
+  New here? Run the [quickstart](docs/getting-started/quickstart.md) to watch one change go from a plan to a merge on
+  your own machine, then [build an app of your own](docs/getting-started/problems.md). To put thopus on a cluster for
+  real, begin with its [requirements](docs/install/requirements.md).
 pages:
   - source: docs/concepts/what-is-thopus.md
     menu: What is thopus
@@ -10,6 +13,7 @@ pages:
     menu: Quickstart
     description: Run the whole loop on your own machine with one command, without an account or a model key.
     type: tutorial
+    search: [getting started, try it, demo]
   - source: docs/getting-started/problems.md
     menu: Build your first app
     description: Describe an app in a few sentences, let agents build it, run it, and ask for a change.

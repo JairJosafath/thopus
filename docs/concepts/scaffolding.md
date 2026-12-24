@@ -59,22 +59,20 @@ from.
 
 ## Once
 
-```mermaid
-flowchart TD
-  accTitle: Scaffolding a Unit in a new repository. The operator checks the choices, creates the repository, renders the layers, pushes one commit and protects main. Then the Unit is Ready.
-  check["Check that the choices fit together"] --> repo["Create the repository"]
-  repo --> render["Render the layers"]
-  render --> push["Push one commit"]
-  push --> protect["Protect main: changes only by pull request, with green checks"]
-  protect --> ready["The Unit is Ready"]
-```
+For the first Unit of a repository, the operator (thopus' own program):
 
-This is the first Unit of a repository. A later one that shares it arrives as a
-pull request with its own folder, which the operator (thopus' own program)
-opens and merges at once. When a step fails, the Unit says `Failed` and why. It
-tries again when you correct the Unit or an object it uses. After a repair
-elsewhere, such as on the Git host, [ask it to
-retry](../getting-started/troubleshooting.md#a-unit).
+1. checks that the choices fit together;
+2. creates the repository;
+3. renders the layers, which fills the gaps in the templates;
+4. pushes the result as one commit;
+5. protects `main`: from here on it changes only by pull request, with green
+   checks.
+
+Then the Unit is `Ready`. A later Unit that shares the repository arrives as a
+pull request with its own folder, which the operator opens and merges at once.
+When a step fails, the Unit says `Failed` and why. It tries again when you correct
+the Unit or an object it uses. After a repair elsewhere, such as on the Git host,
+[ask it to retry](../getting-started/troubleshooting.md#a-unit).
 
 After that, thopus does not scaffold the Unit again. People and agents change
 the files from the first commit on, and writing the templates over them would
@@ -103,15 +101,14 @@ Each Unit records what it was made from in `status.scaffoldedFrom`, such as
 A **Standard** is how code is written and checked in your project: the settings
 of the linters, the command `make check`, the check that CI runs, and the
 guides that tell agents how to work here. You want these to be the same in
-every repository, and to improve in all of them together. So for every Unit on
-the Standard, a new `ref` does this:
+every repository, and to improve in all of them together. So when you raise the
+Standard's `ref`, the operator compares the old version with the new, and opens a
+pull request in the repository of every Unit on it. Then the checks decide:
 
 ```mermaid
 flowchart TD
-  accTitle: A Standard's update. The operator compares the old and new version and opens a pull request in each repository. Green checks merge it; red checks file an issue for the Crew.
-  bump["You raise the Standard's ref"] --> diff["The operator compares the old version with the new"]
-  diff --> pr["It opens a pull request in each repository"]
-  pr --> ci{"Do the checks pass?"}
+  accTitle: What happens to the pull request of a Standard's update. Green checks merge it. Red checks file an issue, the Unit's Crew fixes the code, and the checks run again.
+  ci{"Do the checks pass?"}
   ci -->|yes| merge["The operator merges it"]
   ci -->|no| issue["It files an issue"]
   issue --> crew["The Unit's Crew fixes the code, with a pull request of its own"]

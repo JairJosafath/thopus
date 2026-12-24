@@ -71,7 +71,9 @@ credential yet.` That is expected: the install doesn't wait for a credential.
 
 **Claude accepts it.** That shows only when an agent runs. To find out on a small
 job, give the agents a greeting program to build, from the clone that you
-installed from. It uses real models:
+installed from. It uses real models. On v0.33.0 to v0.33.2, [give each Unit a
+repository of its own](../getting-started/problems.md#on-v0332-or-older) first, or a
+Unit in TypeScript, Python or on AWS fails its first check:
 
 ```bash
 kubectl apply -f config/samples/problem/first-run.yaml
@@ -83,7 +85,8 @@ credential, the planner's Task waits with the reason `AgentUnavailable`, and tri
 again later:
 
 ```bash
-kubectl -n webshop get tasks -o custom-columns='TASK:.metadata.name,PHASE:.status.phase,WAITS:.status.conditions[?(@.type=="Progressing")].reason'
+kubectl -n webshop get tasks \
+  -o custom-columns='TASK:.metadata.name,PHASE:.status.phase,WAITS:.status.conditions[?(@.type=="Progressing")].reason'
 ```
 
 [Replace the credential](#replace-it) then, and the Task goes on by itself. To stop

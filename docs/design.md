@@ -101,7 +101,7 @@ follows the tree. `metadata.name` is the stable id; `displayName` and
 | Kind | Owned by | Parent field | What it is |
 | --- | --- | --- | --- |
 | Project | nothing | none; name equals the namespace | The whole story, one per namespace |
-| Problem | nothing | none | What to solve: an idea in plain words and its prompts, which a planner Agent turns into Units, or, with no idea, a hand-written group of Units |
+| Problem | Project | none | What to solve: an idea in plain words and its prompts, which a planner Agent turns into Units, or, with no idea, a hand-written group of Units |
 | Unit | Problem | `spec.problemRef` | An application at the root of its own repository or in a folder of a shared one, with the Connectors and the other Units it uses |
 | Session | Unit | `spec.unitRef` | An agent or human at work in a devcontainer |
 | Task | Unit | `spec.unitRef` | A goal for a Unit, implemented, checked, reviewed and merged by agents |
@@ -111,8 +111,8 @@ follows the tree. `metadata.name` is the stable id; `displayName` and
 | Domain | Project | none | A catalog entry: a pinned template of what a system is about (a webshop's carts, stock and payments), its practices, common mistakes and choices; a Problem names it in `spec.domainRefs` |
 | Bundle | Project | none | A catalog entry with no template: a Framework and, optionally, a Standard, Compute and Deployment a team picked together; it supports the types all its entries support |
 | Agent | Project | none | Who does Tasks: a harness, a model, a toolchain image, credentials and limits |
-| DeployTarget | Project | none | A place releases ship to, with its credential |
-| Scorer | Project | none | Plain-words criteria a judge Agent checks finished Tasks against; each judge run is a Task of kind `Score` it owns |
+| DeployTarget | nothing | none | A place releases ship to, with its credential |
+| Scorer | nothing | none | Plain-words criteria a judge Agent checks finished Tasks against; each judge run is a Task of kind `Score` it owns |
 | Benchmark | Unit | `spec.unitRef` | The same goals from one pinned commit under two or more Agent variants, repeated; its Tasks end `Approved` and never merge |
 
 ```yaml

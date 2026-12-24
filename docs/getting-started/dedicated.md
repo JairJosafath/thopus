@@ -26,6 +26,21 @@ does it, from one file of your own, and the same command upgrades it later.
 - `kubectl`, `helm`, `curl` and `git`; for the backup before an upgrade also `jq`
   and bash 4 or later.
 
+## Decide before you install
+
+These choices are hard to take back once the factory has made repositories:
+
+| Decision | Our advice | Can you change it later? | Page |
+| --- | --- | --- | --- |
+| Which cluster | One for the factory alone | No. You move by restoring a backup on another cluster | [What you trust](../install/requirements.md#what-the-factory-trusts) |
+| Host names of the UI and Gitea | Names of your own domain, which you can point at a new cluster | Yes, but every clone and both sign-in clients name them | [Configure Gitea](../operate/gitea.md#set-the-address) |
+| Git host | The Gitea of the chart, unless your team reviews on GitHub or GitLab today | For new apps. A Unit (one app or service) stays on the host it was made on | [Choose a Git host](../guides/git-hosts.md) |
+| Size of Gitea's volume | 50 GiB, as the profile sets | Only if your StorageClass can make a volume larger | [Requirements](../install/requirements.md) |
+| Class of Gitea's volume | A network class | Only with a backup and a new install | [When a node goes away](../operate/node-loss.md) |
+| Gitea's database | SQLite on that volume, or a server of yours (`gitea.database`) if you run one | No. The chart doesn't move the data | [When a node goes away](../operate/node-loss.md) |
+| One repository for a Problem (a described app), or one for each Unit | On v0.33.0 to v0.33.2 one for each: `spec.layout: multirepo` of the Project | For new Units. Changing the setting moves no Unit that exists, and one that shares a repository with others can't move out to its own | [Build your first app](problems.md#on-v0332-or-older) |
+| Idea, or written by hand | An idea, so that a planner makes the Units | No. A Problem is one or the other for good | [Build your first app](problems.md) |
+
 ## The install
 
 Clone the repository at the release's tag, so that the profile and the chart are
@@ -121,11 +136,11 @@ deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
 ```
 
 It checks your values and the versions before it changes anything, and your Secrets
-before it installs. With a Secret not made, it stops like this (example output):
+before it installs. With a Secret not made, it stops like this (example output, cut):
 
 ```console
 ==> The Secrets your values name
-install: make these Secrets before the install (docs/getting-started/dedicated.md, The install), then run this again:
+install: make these Secrets before the install (...), then run this again:
   thopus-system/thopus-ui-oidc, named by ui.auth.oidc.existingSecret
   gitea/thopus-gitea-oidc, named by gitea.auth.oidc.existingSecret
 ```
@@ -145,11 +160,15 @@ you do one of these, no agent gets an answer from its model:
   no group there yet, add one and run the script again first;
 - or [store it with `kubectl`](../install/credentials.md).
 
+**Before the first Problem on v0.33.0 to v0.33.2,** set each project to
+[a repository for each Unit](problems.md#on-v0332-or-older). In a shared one, a Unit in
+TypeScript, Python or on AWS fails its first check.
+
 ## See that it worked
 
 The script ends with its own check: every Deployment is available, each GitProvider
 can log in to its host and give agents access, and both addresses answer. The last
-lines are these (example output):
+lines are these (example output, cut):
 
 ```console
 ==> The check
@@ -157,7 +176,7 @@ Every GitProvider has its login and its agents' access.
 https://factory.example.com/ answers (200).
 https://git.example.com/ answers (200).
 
-thopus 0.33.2 is installed and answers. Run this again with your file to change it, or with a new release to upgrade.
+thopus 0.33.2 is installed and answers. ...
 ```
 
 It exits with 1 and names what failed otherwise, with the release installed.
@@ -197,7 +216,7 @@ or an Ingress controller's annotations, goes in your file.
 | `ui.auth.oidc`, `ui.actions.enabled: true` | Every write the UI makes is made as the person signed in, so the cluster's own permissions decide ([Let people act in the UI](../operate/access.md#let-people-act-in-the-ui)). The UI stays one pod, because it keeps its sign-ins in memory; the chart refuses more. |
 | `gitea.ingress` on, `gitea.auth.oidc` | People sign in to Gitea with the same account, are signed up the first time and join the teams of their groups. Nobody signs up with a password ([Sign in to Gitea](../operate/access.md#sign-in-to-gitea-with-the-same-account)). |
 | `gitea.persistence.size: 50Gi` | Gitea has room for a team's repositories, packages, images and CI logs. |
-| `manager.replicas: 2`, spread over nodes | One operator leads, and the other takes over within a minute when its node goes away ([When a node goes away](../operate/node-loss.md)). |
+| `manager.replicas: 2`, spread over nodes | One operator leads, and the other takes over within a minute when its node goes away. Gitea stays one pod, which starts again on another node ([When a node goes away](../operate/node-loss.md)). |
 | `gitea.createNamespace: false` | The Secret of Gitea's client is there when Gitea first starts. |
 | `requiredValues` | The chart refuses the install, naming each value, while one that only you can give is empty. |
 

@@ -14,7 +14,8 @@ key](#with-a-model-key), real agents build on the same factory.
 
 - **Docker**, installed and running. `docker info` must answer without an
   error.
-- **Linux, macOS or Windows with WSL.** On Windows, run everything inside WSL.
+- **Linux, macOS or Windows with WSL.** The runs on record are on Linux; nobody
+  has recorded one on macOS or in WSL. On Windows, run everything inside WSL.
 - **An Intel or AMD (`amd64`) processor.** thopus's images are for it only.
   Nobody has shown that they run on an Apple silicon Mac or another ARM
   machine. There you can still [look around the UI with made-up
@@ -103,16 +104,24 @@ Task stand-in-demo-1 is Merged; each step's time is in /home/you/.thopus/timings
 ```
 
 If it stops earlier, its last lines say why. Fix that and run the same command
-again: it goes on with the cluster it made. [Troubleshooting](troubleshooting.md)
-has the common causes.
+again: it goes on with the cluster it made. [When the quickstart
+stops](troubleshooting.md#the-quickstart) explains the script's messages.
 
 ## 3. Look at what it made
 
-Open <http://localhost:8080/>. It asks what you come for: choose *Not now*. You
-can pick a role later. Under *Apps* you find `stand-in-demo`: its plan, and its
-one part (a [**Unit**](../concepts/model.md#a-unit), one app or service). A
-[**Crew**](../concepts/crews.md), the group of agents that works on that Unit,
-made the merged change. [Tour of the UI](../guides/ui.md) explains each page.
+Open <http://localhost:8080/>. It asks what you come for: choose *Idea owner*. You
+can switch at the top of the sidebar. Under *My apps*, open `stand-in-demo`:
+
+![An app's page: what waits on you, the box to ask for a change, what is live and the story so far](../guides/images/ui-app.webp "This is a larger, made-up app: a webshop with four parts, three rounds and work that waits. Yours has one part and one round. Demo data.")
+
+- The line below the name says how far the app is: round 1 is planned, and its
+  one part is ready. A part is a [**Unit**](../concepts/model.md#a-unit), one app
+  or service.
+- *The story so far* has the round that planned it, and your idea.
+- *Parts of your app* has the Unit. A [**Crew**](../concepts/crews.md), the group
+  of agents that works on that Unit, made the merged change.
+
+[Tour of the UI](../guides/ui.md) explains each page.
 
 In the terminal, this lists the same:
 
@@ -154,6 +163,9 @@ real: the repository was made from templates, CI ran the repository's own
 checks, and only the **operator**, thopus's own program, merged.
 
 ## With a model key
+
+> **Status:** nobody has recorded a run of the script with `--key` yet.
+> [What the levels mean](../reference/status.md)
 
 Real agents need a Claude subscription or an Anthropic API key, and they spend
 from that account. Both ways below use the factory you have, so run the script

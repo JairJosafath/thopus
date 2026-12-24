@@ -205,7 +205,7 @@ GitLab CI.
 
 > [!IMPORTANT]
 > On the Gitea that thopus installs, a job that builds an image waits until you
-> register a CI runner with the label `image` for the project's organization. A
+> [register a runner that builds images](operate/gitea.md#build-container-images). A
 > project gets none by itself.
 
 ## Connectors
@@ -225,7 +225,7 @@ kubectl -n webshop-apps create secret generic orders-api-postgres \
 
 `rds` differs by the place it is deployed to:
 
-| | Development | Production |
+| Setting | Development | Production |
 | --- | --- | --- |
 | Size, in Aurora capacity units | 0 to 1, and it pauses | 0.5 to 8, with a second instance to read from |
 | Backups | 1 day | 35 days |

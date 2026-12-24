@@ -1,0 +1,10 @@
+{{- /* The theme's code block. Output and messages wrap, since their end is what
+       a reader needs; a command, code and columns, such as a table of kubectl,
+       keep their lines and scroll. */ -}}
+{{- $filename := .Attributes.filename | default "" -}}
+{{- $lang := .Attributes.lang | default .Type -}}
+{{- $wraps := and (in (slice "text" "console") $lang) (not (findRE `\S {3,}\S` .Inner 1)) -}}
+<div class="hextra-code-block{{ if $wraps }} code-wraps{{ end }} hx:relative hx:mt-6 hx:first:mt-0 hx:group/code">
+  {{- partial "components/codeblock" (dict "filename" $filename "lang" $lang "base_url" (.Attributes.base_url | default "") "content" .Inner "options" .Options) -}}
+  {{- partialCached "components/codeblock-copy-button" (dict "filename" $filename) $filename -}}
+</div>

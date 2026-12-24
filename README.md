@@ -9,12 +9,13 @@ It is the open source alternative to Warp's software factory ([how they compare]
 
 For example: the issue *Total an order* asks for a command that adds up the lines of an order. One
 agent wrote it with its tests, CI passed, and a second agent checked it against the issue's five
-criteria. thopus merged it about a minute after the pull request was opened, and filed three of the
-reviewer's smaller remarks as new issues.
+criteria. thopus merged it about four minutes after the issue was labelled ready, and filed three of
+the reviewer's remarks as issues.
 
 ![The merged pull request: the agent's summary, with how it met each criterion](docs/images/real-pull-request.webp)
 
-*That pull request, from a real run of thopus 0.3.0, with Claude Sonnet writing and Claude Opus reviewing.*
+*That pull request, with Claude Sonnet writing and Claude Opus reviewing. It is from thopus 0.3.0, the
+only published run with real models.*
 
 **[Documentation](https://jairjosafath.github.io/thopus/)** ·
 [What is thopus](docs/concepts/what-is-thopus.md) · [Quickstart](#quickstart) · [Status](#status)
@@ -25,8 +26,7 @@ This takes an idea to a merged change on your own machine. A script plays the ag
 account and no model key. You do need:
 
 - Docker, running, with about 4 CPUs and 8 GiB of memory free;
-- Linux, macOS or WSL on an Intel or AMD processor: the images are `amd64` only, and nobody has tried
-  them on Apple silicon;
+- Linux, macOS or WSL on an Intel or AMD processor (`amd64`). The runs on record are on Linux;
 - port 8080 free, and room for about 2.5 GB of images.
 
 ```sh
@@ -42,10 +42,9 @@ An idea became a merged change in 3m53s, on the stand-in Agent, with no model an
 ```
 
 Open <http://localhost:8080> to see the plan and the merged change. The change only adds a line to
-`STAND-IN.md`: it shows the path, not what a model writes. For that, run
-`THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key` with a Claude token or an Anthropic API key.
-`bash quickstart.sh --down` removes the cluster. The [guide](docs/getting-started/quickstart.md) goes
-through each step.
+`STAND-IN.md`: it shows the path, not what a model writes. `bash quickstart.sh --down` removes the
+cluster. The [guide](docs/getting-started/quickstart.md) explains each step. For real agents, go on
+[with a model key](docs/getting-started/quickstart.md#with-a-model-key).
 
 ## How it works
 
@@ -77,7 +76,9 @@ You can also write the Units and issues yourself, or [adopt a repository](docs/a
 - **Merge.** Only the operator, thopus's own program, can, and only the commit that was judged.
 - **Use your cluster.** An agent works in a pod with no credential for the cluster's API.
 - **See the shared model key.** A proxy outside the pod adds it.
-- **Change CI files in passing.** That takes a separate, reviewed change.
+- **Change CI files in passing.** That takes [a separate
+  change](docs/concepts/fence.md#what-an-agent-can-change), judged by another agent. You can't yet
+  require a person for it.
 
 They can reach any public site over HTTPS, and their changes merge without a person until you
 [say which ones wait](docs/getting-started/approvals.md). [The fence](docs/concepts/fence.md) has
@@ -88,14 +89,14 @@ each limit and where it ends.
 thopus is before 1.0, and only the newest release gets fixes.
 
 - **Run end to end:** issue to release on the built-in Gitea, with stand-in agents, for each minor
-  release. With real models: the run above, on 0.3.0.
+  release. With real models: the run above.
 - **Built, tested only against fakes:** GitHub, GitLab, Slack, Matrix, Linear, Jira and AWS. OpenAI's
   Codex is experimental.
 - **Don't:** install it where production runs, or share one install between teams that must not see
   each other's work.
 
-[Feature status](docs/reference/status.md) has every feature, and the [roadmap](ROADMAP.md) what
-comes next.
+[Feature status](docs/reference/status.md) has every feature and the known problems, the
+[roadmap](ROADMAP.md) what comes next.
 
 ## Documentation
 

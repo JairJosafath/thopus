@@ -31,7 +31,7 @@ func TestCheck(t *testing.T) {
 			<a href="b/">ok</a><a href="b/#there">ok</a><a href="/thopus/latest/a.svg">ok</a><a href="#top">ok</a>
 			<a href="https://example.com/gone">not ours</a><a href="mailto:a@example.com">nor this</a>`,
 		"latest/a.svg":        "<svg/>",
-		"latest/b/index.html": `<h1>B</h1><h1>C</h1><p id=there><a href="../c/">x</a><a href="/thopus/latest/#no">x</a><img src="/a.svg"><a href>x</a>`,
+		"latest/b/index.html": `<h1>B</h1><h1>C</h1><p id=there><a href="../c/">x</a><a href="/thopus/latest/#no">x</a><a href="#top">ok</a><img src="/a.svg"><a href>x</a>`,
 	} {
 		file := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {

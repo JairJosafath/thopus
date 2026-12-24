@@ -141,7 +141,8 @@ export function demoStory(now: number): StoryData {
           recovery: { rpo: '15m' },
           alerts: { email: 'orders-oncall@example.com' },
         },
-        deploy: [{ target: 'staging' }, { target: 'prod', after: 'staging', approved: 'v0.1.0' }],
+        // No `after` on prod: with it, prod would wait for a healthy staging before it asks a person.
+        deploy: [{ target: 'staging' }, { target: 'prod', approved: 'v0.1.0' }],
       },
       {
         phase: 'Ready',
@@ -174,7 +175,7 @@ export function demoStory(now: number): StoryData {
             health: 'Degraded',
             url: 'https://github.com/webshop-co/orders-staging/releases/tag/v0.2.0',
             reason: 'Deployed',
-            message: 'staging runs v0.2.0, and its tool reports it Degraded',
+            message: 'staging runs v0.2.0',
             since: ago(40 * 60),
             // The monitor filed a bug in the Unit's repository for this version.
             issue: {
@@ -968,6 +969,9 @@ export function demoStory(now: number): StoryData {
 
   // The approaches Benchmark's pinned commit (config/samples/webshop/benchmark-approaches.yaml).
   const approachesBase = '5c2d8e0a1b3f4c6d7e8f9a0b1c2d3e4f5a6b7c8d'
+  // What it found, in the operator's words (CompareBenchmark), from its variants' first turns below.
+  const approachesFound =
+    "implement's first turn: lean (14300 tokens, 13800 to 15100 tokens) is smaller than default (31500 tokens, 30900 to 32600 tokens); review's first turn: lean (11800 tokens, 11500 to 12300 tokens) is smaller than default (29700 tokens, 29300 to 30400 tokens), their 95% intervals apart."
 
   // What the Python Standard proposes to the Crews of its Units (#144), as
   // the API server stores it: UTC written into a proposal that names no zone.
@@ -1948,13 +1952,13 @@ export function demoStory(now: number): StoryData {
             ],
           },
         ],
-        comparison: 'No clear difference at 12 finished runs: the approval rates’ 95% intervals overlap.',
+        comparison: 'No clear difference at 12 finished runs: the 95% intervals overlap.',
         conditions: [
           cond(
             'Done',
             'True',
             'Finished',
-            'No clear difference at 12 finished runs: the approval rates’ 95% intervals overlap.',
+            'No clear difference at 12 finished runs: the 95% intervals overlap.',
             at(300),
           ),
         ],
@@ -2078,9 +2082,8 @@ export function demoStory(now: number): StoryData {
             ],
           },
         ],
-        comparison:
-          "implement's first turn: lean (14300 tokens, 13800 to 15100 tokens) is smaller than default (31500 tokens, 30900 to 32600 tokens); review's first turn: lean (11800 tokens, 11500 to 12300 tokens) is smaller than default (29700 tokens, 29300 to 30400 tokens), their 95% intervals apart.",
-        conditions: [cond('Done', 'True', 'Finished', 'lean’s first turns are smaller than default’s', at(200))],
+        comparison: approachesFound,
+        conditions: [cond('Done', 'True', 'Finished', approachesFound, at(200))],
       },
     },
   ]

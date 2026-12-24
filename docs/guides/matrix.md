@@ -27,11 +27,11 @@ in a Slack workspace, see [Chat on Slack](../chat-slack.md).
 
 Which homeserver?
 
-| | The chart's | Yours |
+| Question | The chart's | Yours |
 | --- | --- | --- |
-| Who can join | only the people whose accounts you list | whoever has an account that yours can invite |
-| Who can reach it | your cluster, until you put an Ingress in front | as you set it up |
-| Backup | `backup.sh` and `restore.sh` stop at an install that runs it, because they don't copy its rooms ([Back up and restore](../operate/backup.md)) | yours to do; the scripts work |
+| Who can join? | only the people whose accounts you list | whoever has an account that yours can invite |
+| Who can reach it? | your cluster, until you put an Ingress in front | as you set it up |
+| Can you back it up? | `backup.sh` and `restore.sh` stop at an install that runs it, because they don't copy its rooms ([Back up and restore](../operate/backup.md)) | yours to do; the scripts work |
 
 For an install that you must be able to restore, use one of yours.
 
@@ -162,13 +162,13 @@ about the item that the thread is about.
 | --- | --- | --- | --- |
 | `updates` | merges, releases, deploys and planning rounds, collected every 10 minutes | nothing: it is for reading | |
 | `general` | answers to commands | `status` | |
-| | | `problem <idea>` starts a new app | create `problems` |
-| | | `prompt <problem>: <text>` asks for a change to one | patch `problems` |
-| | | `pause <problem>`, `resume <problem>` | patch `problems` |
+| `general` | | `problem <idea>` starts a new app | create `problems` |
+| `general` | | `prompt <problem>: <text>` asks for a change to one | patch `problems` |
+| `general` | | `pause <problem>`, `resume <problem>` | patch `problems` |
 | `triage` | questions about an issue, a thread for each | your answer | patch `tasks` |
 | `specs` | specs to approve | `approve`, or `changes: <text>` | patch `tasks` |
 | `reviews` | changes that wait for a person | `approve`, or `changes: <text>` | patch `tasks` |
-| | deploys that wait for a person | `approve <version>` | patch `units` |
+| `reviews` | deploys that wait for a person | `approve <version>` | patch `units` |
 | `alerts` | what failed | `retry`, for a Unit that failed | patch `units` |
 
 `help` in any room lists what you can type there. An idea is at most 4,000

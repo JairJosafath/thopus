@@ -1,10 +1,13 @@
 title: Help
-description: When something does not work, look for what you see in Troubleshooting first.
+description: >-
+  When something does not work, look for what you see in [Troubleshooting](docs/getting-started/troubleshooting.md) first.
+  To work on thopus itself, begin with [From an issue to a merge](CONTRIBUTING.md).
 pages:
   - source: docs/getting-started/troubleshooting.md
     menu: Troubleshooting
     description: Find what you see, why it happens, and what to do.
     type: reference
+    search: [stuck, error, fails, not working, port 8080 in use, docker not running]
   - source: docs/help/faq.md
     menu: FAQ
     description: Short answers to what people ask before and after they install.
@@ -12,6 +15,13 @@ pages:
   - source: docs/help/support.md
     menu: Get help
     description: Where to ask, what to send, and how to report a security problem.
+    type: reference
+    search: [contact, report a bug]
+  - generated: releases
+    search: [changelog, "what's new", new version]
+  - source: ROADMAP.md
+    menu: Roadmap
+    description: What comes next in thopus, and what has to be true before it is called 1.0.
     type: reference
   - source: docs/getting-started/agent-setup.md
     menu: Instructions for AI agents

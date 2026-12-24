@@ -110,7 +110,8 @@ func follow(self *url.URL, link, base string, pages map[string]page, files map[s
 	if !files[name] {
 		return "dead link"
 	}
-	if p, ok := pages[name]; ok && u.Fragment != "" && !p.ids[u.Fragment] {
+	// Every page has a #top: a browser goes to its start.
+	if p, ok := pages[name]; ok && u.Fragment != "" && u.Fragment != "top" && !p.ids[u.Fragment] {
 		return "bad anchor"
 	}
 	return ""

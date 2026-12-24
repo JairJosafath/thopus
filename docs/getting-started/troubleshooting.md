@@ -5,7 +5,8 @@ When an agent stops, thopus writes why on the object it stopped at, as a reason 
 it up in [Conditions and reasons](../reference/conditions.md), which has them all.
 
 The examples use the project `webshop` and its Unit `orders-cli` (a Unit is one app or
-service); put your own names there.
+service); put your own names there. If the quickstart's script stopped, go to [The
+quickstart](#the-quickstart).
 
 ## Look here first
 
@@ -19,7 +20,8 @@ service); put your own names there.
    ```bash
    kubectl -n webshop get thopus
    kubectl -n webshop describe problem webshop
-   kubectl -n webshop get task NAME -o jsonpath='{range .status.conditions[*]}{.type}: {.reason}: {.message}{"\n"}{end}'
+   kubectl -n webshop get task NAME \
+     -o jsonpath='{range .status.conditions[*]}{.type}: {.reason}: {.message}{"\n"}{end}'
    ```
 
 3. If nothing there explains it, read the operator's log:
@@ -35,7 +37,8 @@ service); put your own names there.
 The Problem (your app, in your words) stays `NeedsInput`, and its sentence says what for:
 
 ```bash
-kubectl -n webshop get problem webshop -o jsonpath='{.status.conditions[?(@.type=="NeedsInput")].message}'; echo
+kubectl -n webshop get problem webshop \
+  -o jsonpath='{.status.conditions[?(@.type=="NeedsInput")].message}{"\n"}'
 ```
 
 | It says | What to do |
@@ -69,9 +72,8 @@ kubectl -n webshop describe crew orders-cli
 
 The comment on an issue without a checklist begins:
 
-```text
-This issue has no "Acceptance criteria" section with a checklist ("- [ ] ..."), so a reviewer could not tell when it is done.
-```
+> This issue has no "Acceptance criteria" section with a checklist ("- [ ] ..."), so a
+> reviewer could not tell when it is done.
 
 [Issue labels](../reference/labels.md) has every label, and which issue goes first.
 
@@ -101,9 +103,8 @@ And where the reason is `Running`, but nothing happens:
 The cluster refuses an object that can't work, before anything runs. The end of the
 answer is the rule that it breaks. For example:
 
-```text
-The Crew "orders-cli" is invalid: spec: Invalid value: publishReleases needs tagReleases: only a release the Crew tagged is published
-```
+> The Crew "orders-cli" is invalid: spec: Invalid value: publishReleases needs
+> tagReleases: only a release the Crew tagged is published
 
 | The answer says | What to do |
 | --- | --- |
@@ -122,8 +123,50 @@ annotation` is harmless: the chart made that object, and `kubectl` adds what is 
 | --- | --- |
 | Agents get 503, `The model proxy has no credential yet.` | Secret `claude-credentials` in **`thopus-system`** is missing or empty, or its key isn't `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`. [Check it](../install/credentials.md#see-that-it-worked). A Secret of that name in the project's namespace does nothing. |
 | The agent says that it isn't logged in, or the token expired | The credential is there, and Claude refuses it. [Replace it](../install/credentials.md#replace-it). For an Agent with a Secret of its own (`credentialsSecretRef`), replace that one. |
-| Agents wait for a usage limit | The plan or the key has used up its limit. The Task goes on when the limit resets. Fewer agents at once make it last longer: lower the Crews' `parallel`. |
+| Agents wait for a usage limit | The plan or the key has used up its limit. The Task goes on when the limit resets. Fewer agents at once make it last longer: lower the `parallel` of the Problem, or of a Crew that you made yourself. |
 | Agents can't reach the model, and the network plugin or DNS isn't the usual one | The fence lets out only the DNS that `clusterDNS` names. Set it to yours. |
+
+## The quickstart
+
+The script's last lines say why it stopped, most often after `quickstart:`. Repair that and
+run the same command again: it goes on with the cluster it made. To list what the factory
+has done so far, run `bash quickstart.sh --status`.
+
+| It says | Why, and what to do |
+| --- | --- |
+| `needs Docker: install Docker Desktop or Docker Engine` | There is no `docker` command. On Windows, run the script inside WSL. |
+| `Docker is installed but not running, or this user may not use it` | `docker info` fails. Start Docker. If `sudo docker info` works, your user has no right to it: follow [Docker's steps for Linux](https://docs.docker.com/engine/install/linux-postinstall/). |
+| `could not download` | The machine can't reach that address, or a proxy stops it. Nothing was installed. |
+| `has sha256 ..., not the pinned ...` | The file isn't the one that the script expects, and it was removed. Something between you and the site changed it, such as a proxy. Don't work around the check. |
+| `can't pull the chart of thopus` | The machine can't reach `ghcr.io`, or `THOPUS_VERSION` names a release that isn't there. Nothing was made yet. |
+| Helm's own error, after 15 minutes | The images are still being pulled, or a pod has no room. Look at the pods, as below. |
+| `Problem stand-in-demo is Failed` or `is NeedsInput` | The lines above it say why, and so does the app's page. With `--key`, look at [the credential](#agents-and-models) first. |
+| `not Planned, after 20 minutes` | Mostly a pod that waits for memory or for an image. Look at the pods, as below. With `--key` a plan takes 10 to 30 minutes: set `THOPUS_WAIT_MINUTES=45`. |
+| `no change of Problem stand-in-demo merged after 20 minutes` | The same. If the Task stays `Checking`, a CI job's pod may have no room. |
+
+This shows the pods that don't run, and why:
+
+```bash
+export KUBECONFIG=~/.thopus/kubeconfig
+export PATH="$PATH:$HOME/.thopus/bin"
+kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
+kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp
+```
+
+- **`Insufficient cpu` or `Insufficient memory`:** the cluster is too small. Give Docker
+  about 4 CPUs and 8 GiB, in Docker Desktop's settings, or stop other containers.
+- **`exec format error` in a pod's log:** the processor isn't `amd64`, which the images need.
+
+**The page doesn't open, or another program answers.** A taken port doesn't stop the
+script: only the way to the page fails, and `~/.thopus/ui-forward.log` says so. Choose
+another port and run it again:
+
+```bash
+THOPUS_UI_PORT=8090 bash quickstart.sh
+```
+
+The way to the page also ends when the UI's pod restarts. Running the script again opens
+it, on the port you give.
 
 ## The rest, by part
 
@@ -138,7 +181,7 @@ annotation` is harmless: the chart made that object, and `kubectl` adds what is 
 | The operator's pod restarts, and its log names the kind `Sandbox` | Agent Sandbox isn't installed, or was removed. |
 | Agent Sandbox's controller restarts with `leader election lost` | Its patch is missing. Run the `kubectl patch` of [step 1](../getting-started.md#1-install-the-factory) again. Every `kubectl apply` of `sandbox.yaml` undoes it. |
 | A volume stays `Pending` | The cluster has no default StorageClass. Name one in `gitea.persistence.storageClassName` and `checkpointStorageClass`. |
-| The `image` runner's pod is refused, with `PodSecurity` in the event | The cluster enforces Pod Security on `gitea`. Set `runners.image.enabled=false` ([Requirements](../install/requirements.md#the-cluster)). |
+| The `image` runner's pod is refused, with `PodSecurity` in the event | The cluster enforces Pod Security on `gitea`. Set `runners.image.enabled=false` ([A small or a strict cluster](../install/requirements.md#a-small-or-a-strict-cluster)). |
 | `install.sh` refuses, naming a Secret | Make that Secret, and run it again ([The install](dedicated.md#the-install)). |
 
 ### The UI and signing in
@@ -163,7 +206,7 @@ annotation` is harmless: the chart made that object, and `kubectl` adds what is 
 
 | What you see | Why, and what to do |
 | --- | --- |
-| A CI job waits for a runner | `kubectl -n webshop get pods -l factory.thopus.io/ci-runner` shows the project's runners. If there are none, look at the operator's log. If they are `Pending`, no node has room. A job with `runs-on: image`, which builds a release's image, has **no** runner in a project unless you register one: the chart's `image` runner serves the templates only. |
+| A CI job waits for a runner | `kubectl -n webshop get pods -l factory.thopus.io/ci-runner` shows the project's runners. If there are none, look at the operator's log. If they are `Pending`, no node has room. A job with `runs-on: image`, which builds a release's image, has **no** runner in a project unless you [register one](../operate/gitea.md#build-container-images): the chart's `image` runner serves the templates only. |
 | A check fails with no space left, or was killed for memory | The runner ran short, and not because of the change. Free disk space on the node, or raise the runner's resources (`runners.<label>.resources`). |
 | CI can't fetch the repository after you gave Gitea an address | The address isn't public ([Configure the built-in Gitea](../operate/gitea.md#what-you-need)). |
 | GitProvider `gitea`'s condition `Events` stays `Registered` after a Task's first push | Gitea's messages don't reach the operator. The factory still works, only slower, because it also asks Gitea regularly. With the chart's Gitea, `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the operator's `--git-events-url`. A Gitea of your own needs `gitEvents.url`, `gitEvents.from` and its own list of allowed hosts ([the chart's README](../../dist/chart/README.md#git-events)). |

@@ -66,10 +66,17 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", File, err)
 	}
+	var folded []string
+	for _, v := range all {
+		if len(v.Parts) > 1 {
+			folded = append(folded, prose.ID(v.Name))
+		}
+	}
 	return []generate.Page{{
 		Slug: "values", Title: "Helm chart values", Source: File, StandsFor: []string{File},
 		Description: "Every value of the Helm chart, with its default and what it does.",
 		Body:        write(all, &prose.Writer{Files: v.Files, Dir: path.Dir(File), Names: names(all), Breaks: true}),
+		Folded:      folded,
 	}}, nil
 }
 
@@ -306,10 +313,14 @@ func write(all []*Value, text *prose.Writer) string {
 	var b strings.Builder
 	b.WriteString("Set these with `--set` or in a values file of your own, as [Helm](https://helm.sh/docs/chart_template_guide/values_files/) has it. " +
 		"A value that says *not set* has no default: the chart leaves it out until you give one.\n" +
-		"\n| Value | What it is for |\n| --- | --- |\n")
-	for _, v := range all {
-		fmt.Fprintf(&b, "| [`%s`](#%s) | %s |\n", v.Name, prose.ID(v.Name), prose.Escape(brief(v.Comment)))
+		"\n")
+	index := func(all []*Value) {
+		b.WriteString("| Value | What it is for |\n| --- | --- |\n")
+		for _, v := range all {
+			fmt.Fprintf(&b, "| [`%s`](#%s) | %s |\n", v.Name, prose.ID(v.Name), prose.Escape(brief(v.Comment)))
+		}
 	}
+	index(all)
 	var add func(v *Value, level int)
 	add = func(v *Value, level int) {
 		fmt.Fprintf(&b, "\n%s `%s` {#%s}\n", strings.Repeat("#", level), v.Name, prose.ID(v.Name))
@@ -324,7 +335,11 @@ func write(all []*Value, text *prose.Writer) string {
 			b.WriteString("\n" + text.Markdown(v.Comment) + "\n")
 		}
 		if v.Example != "" {
-			fmt.Fprintf(&b, "\nFor example:\n\n```yaml\n%s\n```\n", v.Example)
+			fmt.Fprintf(&b, "\nFor example:\n\n```yaml\n%s\n```\n", prose.ForReaders(v.Example))
+		}
+		if level == 2 && len(v.Parts) > 1 {
+			b.WriteString("\n")
+			index(v.Parts) // to go to one from: the site folds what follows
 		}
 		for _, part := range v.Parts {
 			add(part, min(level+1, 4))
@@ -356,11 +371,11 @@ func (v *Value) preset() string {
 	case v.Unset && lines == 1 && !strings.HasPrefix(v.Default, "- "):
 		return "Default: *not set*. For example: " + prose.Code(v.Default)
 	case v.Unset:
-		return "Default: *not set*. For example:\n\n```yaml\n" + v.Default + "\n```"
+		return "Default: *not set*. For example:\n\n```yaml\n" + prose.ForReaders(v.Default) + "\n```"
 	case lines > long:
 		return fmt.Sprintf("Default: %d lines, [in the file](/%s?plain=1#L%d-L%d)", lines, File, v.Line, v.Line+lines)
 	case lines > 1:
-		return "Default:\n\n```yaml\n" + v.Default + "\n```"
+		return "Default:\n\n```yaml\n" + prose.ForReaders(v.Default) + "\n```"
 	}
 	return "Default: " + prose.Code(v.Default)
 }

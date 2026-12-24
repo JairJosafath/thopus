@@ -156,7 +156,7 @@ While you wait, this happens:
 If the phase becomes `Failed`, stop the `wait` with Ctrl+C. The issue then has the
 label `status/needs-human` and a comment that says why. Put `status/ready` on it
 again to try once more. That Task is called `orders-cli-1-2`.
-[Troubleshooting](troubleshooting.md) has the common causes.
+[Troubleshooting](troubleshooting.md#a-task-that-doesnt-move) has the common causes.
 
 ## 6. Read the pull request
 

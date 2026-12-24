@@ -76,7 +76,7 @@ issues that failed, requests, and things to fix. Pick one to read the evidence,
 then press its button, such as *Approve spec* or *Take*. A deploy to production
 is marked as such.
 
-![The Decisions page](images/ui-decisions.webp "The list of what waits, and the one that is open, with its evidence and its buttons. Demo data.")
+![The Decisions page](images/ui-decisions.webp "The list of what waits. On a wide screen the open one stands beside it, with its evidence and its buttons. Demo data.")
 
 J and K move through the list, and Enter opens one. Some buttons need [actions
 turned on](#turn-on-more-actions). Without them, *Where it is done* names the
@@ -100,7 +100,7 @@ from the left to the right.
 long it takes and what it costs, for each model and size of change. A model
 without a known price shows no cost: [give it one](models.md#give-a-model-a-price).
 
-![Cost and performance](images/ui-cost.webp "Merged work by model, with its time and cost. Demo data: the numbers are made up and measure no model.")
+![Cost and performance](images/ui-cost.webp "Merged work by model and by size, with its time and cost. Demo data: the numbers are made up and measure no model.")
 
 ## 6. Find the rest
 

@@ -15,11 +15,11 @@ proposal. With `Off` nothing happens until you write a prompt.
 
 ## Choose
 
-| | `Ask` (default) | `On` | `Off` |
+| Question | `Ask` (default) | `On` | `Off` |
 | --- | --- | --- | --- |
-| **What it decides** | For each failed issue: try again, close, wait or split. It proposes, and does none of it yet. | The same, and does it. | Nothing. |
-| **What still reaches you** | Every try or close, as a question with what it would do. | What only you can decide, listed below. | All of it. Failed issues wait on the app's page for a prompt. |
-| **What it costs** | One planner run for each look, then the work you say yes to. | One planner run for each look, and each new attempt. | Nothing by itself. |
+| **What does it decide?** | For each failed issue: try again, close, wait or split. It proposes, and does none of it yet. | The same, and does it. | Nothing. |
+| **What still reaches you?** | Every try or close, as a question with what it would do. | What only you can decide, listed below. | All of it. Failed issues wait on the app's page for a prompt. |
+| **What does it cost?** | One planner run for each look, then the work you say yes to. | One planner run for each look, and each new attempt. | Nothing by itself. |
 
 A look is a round without a prompt. thopus starts one only when a failed issue is
 due, and at most once an hour. The planner that comes with
@@ -53,9 +53,9 @@ what happened, what the planner recommends and why. This one is demo data:
 
 ```text
 storefront #3
-Its Task failed on the cart API; try it again, or wait for orders-api#14?
+Its Task failed on a product out of stock; try it again, or wait for orders-api#14?
 It recommends: Wait until orders-api#14 merges, then try it again.
-Why: The button calls the cart API that orders-api#14 adds.
+Why: The button orders what is sold out until orders-api#14 rejects it.
 ```
 
 Answer with [a prompt](../getting-started/steer.md#ask-for-a-change): "Do what

@@ -12,16 +12,12 @@ runs or can be downloaded, first to a target for trying out. This page follows
 that road.
 
 ```mermaid
-flowchart TD
-  accTitle: From a merge to a deploy. Merged issues fill a milestone. When it is done the operator tags the version, CI builds it, and the operator ships it to development and then, with a person's approval, to production.
-  merged["Issues merged"] --> milestone["The milestone v0.2.0 is done"]
-  milestone --> tag["The operator tags v0.2.0"]
-  tag --> build["CI builds the files and the image"]
-  build --> dev["Deploy to staging, a development target"]
-  dev --> approve["A person approves the version"]
-  approve --> prod["Deploy to prod, a production target"]
+flowchart LR
+  accTitle: From a merge to a deploy. When the issues of milestone v0.2.0 are merged, the operator tags the version and CI builds it. The operator ships it to staging and then, once a person approves, to prod. If a deploy breaks, at staging or at prod, the operator files a new issue.
+  merged["Issues merged"] --> built["Tagged v0.2.0, built by CI"]
+  built --> dev["staging"]
+  dev -->|"you approve"| prod["prod"]
   dev -.->|"it breaks"| issue["A new issue"]
-  prod -.->|"it breaks"| issue
 ```
 
 ## A release is a milestone
@@ -73,9 +69,9 @@ tool that owns the place. An image is shipped by its digest, a fingerprint of
 its content, so what runs is exactly what was built.
 
 > [!NOTE]
-> On the Gitea that thopus installs, a Project does not yet get the CI runner
-> that builds container images, the one labelled `image`. Files and packages are
-> not affected.
+> On the Gitea that thopus installs, a Project does not get the CI runner that
+> builds container images. The image of a release waits until you [register
+> one](../operate/gitea.md#build-container-images).
 
 ## Where it goes
 
@@ -107,9 +103,14 @@ change either with the target's `approval`. The person approves by setting
 `approved` as above, with `kubectl`, or in the UI or chat once you have set
 those up. Until then the Unit's status says what it waits for (demo data):
 
-```text
-v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its spec.deploy entry
-```
+> v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its
+> spec.deploy entry
+
+**Order.** With `after: staging`, `prod` waits until `staging` runs the version and is
+healthy. While `staging` is unhealthy, `prod` waits for that with the reason
+`WaitingForPrevious`, whether or not you approved the version. An entry with a `version`
+of its own doesn't wait for the other target. It still needs your approval where the
+target asks for one.
 
 **Going back.** Set `version: v0.1.0` on the entry. Leave the folder out, also
 in a shared repository. It stays on that version until you remove the line. A
@@ -124,7 +125,7 @@ as `status/proposed`, so it takes the [same road as any other
 issue](change.md). A version that the tool tried and failed is not tried again
 by itself.
 
-![A table of releases and targets. orders-api v0.2.0: CI succeeded, publishing failed, staging is Degraded with a link to bug 19, prod waits for approval and still runs v0.1.0](../guides/images/crop-releases.webp "Staging is unhealthy with v0.2.0, so issue 19 was filed. Production still runs v0.1.0. Demo data.")
+![A table of releases and targets. orders-api v0.2.0: CI succeeded, publishing failed, staging is Degraded with a link to bug 19, prod waits for approval and still runs v0.1.0](../guides/images/crop-releases.webp "Staging is unhealthy with v0.2.0, so issue 19 was filed. Production still runs v0.1.0. It names no after here, so it asks for approval all the same. Demo data.")
 
 An [**AlertSource**](../alerts.md) does the same for trouble that shows later.
 Your own monitoring, such as Alertmanager or Sentry, sends its alert, and thopus

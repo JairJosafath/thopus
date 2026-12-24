@@ -177,7 +177,8 @@ Restart the shared CI runners, which the restored Gitea doesn't know yet (leave
 out one that you turned off):
 
 ```bash
-kubectl -n gitea rollout restart deployment/gitea-runner-base deployment/gitea-runner-go deployment/gitea-runner-image
+kubectl -n gitea rollout restart deployment/gitea-runner-base \
+  deployment/gitea-runner-go deployment/gitea-runner-image
 ```
 
 Then:

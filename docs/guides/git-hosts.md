@@ -15,7 +15,7 @@ app or service) is made once on one host, and thopus doesn't move it.
 
 ## Compare the three
 
-| | Gitea | GitHub | GitLab |
+| Question | Gitea | GitHub | GitLab |
 | --- | --- | --- | --- |
 | What you need | nothing: the chart installs it and makes the token | an organization on Team or Enterprise, an account that administers its repositories, a GitHub App for the agents | a group, project access tokens (Premium on gitlab.com, every tier on a GitLab you run), an account that may create projects |
 | Who runs CI | the chart's runners, a pool for each project in your cluster | GitHub Actions, on GitHub's runners or yours | GitLab CI, on GitLab's runners or yours |
@@ -57,7 +57,9 @@ a host, an owner and a Secret) for each.
 
 A new app goes to the GitProvider named `gitea` unless you say otherwise. On a
 Problem (the UI calls it an *app*), name another in `gitProviderRef`, and every
-Unit that the planner makes for it goes there too:
+Unit that the planner makes for it goes there too. On v0.33.0 to v0.33.2, [give each
+Unit a repository of its own](../getting-started/problems.md#on-v0332-or-older) first,
+or a Unit in TypeScript, Python or on AWS fails its first check:
 
 ```yaml {filename="problem.yaml"}
 apiVersion: factory.thopus.io/v1beta1

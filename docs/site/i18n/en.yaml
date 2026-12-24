@@ -13,3 +13,6 @@ pager: "Previous and next page"
 previous: "Previous"
 next: "Next"
 reportPage: "Report a problem with this page"
+# A closed box in the reference, by the name of what it holds, such as status.
+folded: "Everything in {{ . }}"
+backToTop: "Back to top"

@@ -11,13 +11,13 @@ It is off until you turn it on.
 
 ## Choose where they come from
 
-| | GitHub issues | Linear | Jira |
+| Question | GitHub issues | Linear | Jira |
 | --- | --- | --- | --- |
-| Choose it when | users file issues on the repository where you publish releases | your team sorts requests in a Linear team | your team or service desk works in a Jira Cloud project |
-| What makes an item a request | its author is a person or in a team that you name | it carries a label that you choose | it carries a label that you choose |
-| Where you set it | `spec.releases[].requests` | `spec.requestSources[].linear` | `spec.requestSources[].jira` |
-| When you add it, it is | off | in `Ask` | in `Ask` |
-| How to set it up | [on this page](#turn-it-on-for-github) | [Take requests from Linear](../requests-linear.md) | [Take requests from Jira](../requests-jira.md) |
+| When do you choose it? | users file issues on the repository where you publish releases | your team sorts requests in a Linear team | your team or service desk works in a Jira Cloud project |
+| What makes an item a request? | its author is a person or in a team that you name | it carries a label that you choose | it carries a label that you choose |
+| Where do you set it? | `spec.releases[].requests` | `spec.requestSources[].linear` | `spec.requestSources[].jira` |
+| What is it when you add it? | off | in `Ask` | in `Ask` |
+| How do you set it up? | [on this page](#turn-it-on-for-github) | [Take requests from Linear](../requests-linear.md) | [Take requests from Jira](../requests-jira.md) |
 
 One Problem can use all three, wherever its code is: on Gitea, GitHub or GitLab.
 
@@ -128,7 +128,8 @@ The app's page lists the open requests with their stage. With `kubectl`, this is
 the UI's demo data:
 
 ```console
-$ kubectl -n webshop get problem webshop -o jsonpath='{range .status.requests[*]}{.repository}#{.number} {.stage}: {.title}{"\n"}{end}'
+$ kubectl -n webshop get problem webshop \
+    -o jsonpath='{range .status.requests[*]}{.repository}#{.number} {.stage}: {.title}{"\n"}{end}'
 webshop-co/orders-api#7 Released: Let me order again what I bought last time
 ```
 
@@ -139,7 +140,8 @@ Whether thopus can read the items is in the condition `Requests`. It is `True`,
 `Reading` when all is well, and names what it reads:
 
 ```bash
-kubectl -n webshop get problem webshop -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n webshop get problem webshop \
+  -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 ## When it doesn't work
@@ -178,7 +180,8 @@ done with, its number does nothing more, and you can take it out. *Accept* and
 go:
 
 ```bash
-kubectl -n webshop get problem webshop -o jsonpath='{.status.requestsSettled}{.status.requestSourcesSettled}{"\n"}'
+kubectl -n webshop get problem webshop \
+  -o jsonpath='{.status.requestsSettled}{.status.requestSourcesSettled}{"\n"}'
 ```
 
 If someone reopens an item whose number you took out, it is a new request, and

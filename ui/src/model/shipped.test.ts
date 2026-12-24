@@ -160,7 +160,7 @@ describe('where a version runs (#573)', () => {
     ['Deploying', undefined, 'v0.3.0 is on its way', 'progress'],
     ['Failed', undefined, 'v0.3.0 failed to ship here', 'error'],
     ['Waiting', 'WaitingForApproval', 'v0.3.0 waits for a person’s approval to ship here', 'waiting'],
-    ['Waiting', 'WaitingForAfter', 'v0.3.0 comes next', 'waiting'],
+    ['Waiting', 'WaitingForPrevious', 'v0.3.0 comes next', 'waiting'],
   ] as const)('says what comes next where a newer version is %s (%s)', (phase, reason, next, tone) => {
     const d = story((d) => {
       Object.assign(unit(d, 'orders-api').status!.deploys![0], { phase, reason, wantedVersion: 'v0.3.0' })

@@ -1,8 +1,29 @@
 title: Guides
-description: "One task per page, for a thopus that runs. If agents already work for you, start with Write a good issue: it decides most of what you get back."
+description: >-
+  One task per page, for a thopus that runs. If agents already work for you, start with
+  [Write a good issue](docs/guides/write-issues.md): it decides most of what you get back.
 pages:
+  - group: Recipes
+    slug: recipes
+    description: >-
+      A recipe is one whole path with all its files, where the other guides take one task each. Start with
+      [Your first month on your own code](docs/guides/recipe-first-month.md) if you bring a repository. Take
+      [From an alert to a fix](docs/guides/recipe-alert-to-fix.md) when an app already runs.
+    pages:
+      - source: docs/guides/recipe-first-month.md
+        menu: Your first month on your own code
+        description: Put agents on a repository you have, and loosen what waits for you step by step.
+        type: how-to
+      - source: docs/guides/recipe-alert-to-fix.md
+        menu: From an alert to a fix
+        description: Let an alert become an issue, a pull request and, once you approve it, a fix.
+        type: how-to
   - group: Ask for work
     slug: steer-the-work
+    description: >-
+      Agents start from an issue on your Git host, or from a sentence that you give an app and that a planner turns into
+      issues. Start with [Write a good issue](docs/guides/write-issues.md). When you already have an app that a planner
+      made, [Change a running app](docs/getting-started/steer.md) is the shorter way.
     pages:
       - source: docs/guides/write-issues.md
         menu: Write a good issue
@@ -12,6 +33,7 @@ pages:
         menu: Change a running app
         description: Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
         type: how-to
+        search: [prompt, suggestions]
       - source: docs/guides/autopilot.md
         menu: Let an app fix itself
         description: Choose what a Problem may decide without you, and what still reaches you.
@@ -31,11 +53,16 @@ pages:
         url: get-started/webshop
         type: tutorial
   - group: Review and quality
+    description: >-
+      In a new app a change merges when its checks pass and a second agent approves it; no person has to. Start with
+      [Require your approval](docs/getting-started/approvals.md) if you want to see some changes first. Go to
+      [Get better results](docs/guides/better-results.md) when what merges isn't good enough.
     pages:
       - source: docs/getting-started/approvals.md
         menu: Require your approval
         description: Hold changes for a person by path, label or size, and let the rest merge.
         type: how-to
+        search: [approve, approval]
       - source: docs/getting-started/checks.md
         menu: Choose when CI runs
         description: Run the full check on every change, or a light one until a release.
@@ -46,6 +73,10 @@ pages:
         type: how-to
   - group: Repositories
     slug: build
+    description: >-
+      A new app starts from templates: a Framework gives it its first code, a Standard its rules and checks. Code that
+      you already have keeps its own. Start with [Adopt a repository](docs/adopt.md) to put agents on such code, or with
+      [Write a template](docs/template-authoring.md) when new apps should start your way.
     pages:
       - source: docs/adopt.md
         menu: Adopt a repository
@@ -57,6 +88,10 @@ pages:
         type: how-to
   - group: Agents
     slug: agents-and-models
+    description: >-
+      A Crew names the Agents that work on one app: who writes, who reviews. An Agent names a program, such as Claude
+      Code, and a model. Start with [Configure a Crew](docs/guides/crew.md), then pick
+      [other Agents](docs/getting-started/agents.md) or [other models](docs/guides/models.md) for it.
     pages:
       - source: docs/guides/crew.md
         menu: Configure a Crew
@@ -83,6 +118,11 @@ pages:
         description: Take a Task on your laptop with your own agent, and hand it back for review.
         type: how-to
   - group: Connect
+    description: >-
+      thopus works without any of these: the chart brings a Git host, Gitea. Connect GitHub or GitLab to keep the code
+      there, Linear or Jira to take requests from, and Slack or Matrix to follow the work. Read
+      [Choose a Git host](docs/guides/git-hosts.md) before you describe your first app, because an app doesn't move to
+      another host later.
     pages:
       - source: docs/guides/git-hosts.md
         menu: Choose a Git host
@@ -117,6 +157,10 @@ pages:
         description: Set up the same rooms and commands in your Slack workspace.
         type: how-to
   - group: Ship
+    description: >-
+      A release is a version of an app that somebody can download or run. A deploy takes it to a place: a GitHub
+      repository, a cluster or an AWS account. Start with [Release an app](docs/getting-started/releases.md), then
+      [deploy it](docs/getting-started/deploys.md). [Alerts](docs/alerts.md) from what runs come back as issues.
     pages:
       - source: docs/getting-started/releases.md
         menu: Release an app

@@ -127,6 +127,9 @@ func Read(files fs.FS) (map[string]*CRD, []string, error) {
 	return found, names, nil
 }
 
+// status is the field of an object that thopus writes.
+const status = "status"
+
 // Generator is the pages of the custom resources.
 type Generator struct{}
 
@@ -151,17 +154,21 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 	if err != nil {
 		return nil, err
 	}
+	defined, err := definitions(v.Files)
+	if err != nil {
+		return nil, err
+	}
 	w := &writer{text: &prose.Writer{Files: v.Files, Dir: Dir}, kubernetes: kubernetes}
 	var pages []generate.Page
 	for _, name := range names {
 		crd := found[name]
 		kind := crd.Spec.Names.Kind
 		w.b.Reset()
-		w.kind(crd, examples[kind], guides[kind])
+		w.kind(crd, defined[kind], examples[kind], guides[kind])
 		pages = append(pages, generate.Page{
 			Slug: "resources/" + strings.ToLower(kind), Title: kind,
-			Description: prose.Sentence(crd.newest().Schema.Root.Description),
-			Body:        w.b.String(), Source: name, StandsFor: []string{name},
+			Description: cmp.Or(defined[kind].plain, prose.Sentence(crd.newest().Schema.Root.Description)),
+			Body:        w.b.String(), Source: name, StandsFor: []string{name}, Folded: []string{status},
 		})
 	}
 	return pages, nil
@@ -186,9 +193,17 @@ type writer struct {
 
 func (w *writer) f(format string, args ...any) { fmt.Fprintf(&w.b, format, args...) }
 
-func (w *writer) kind(crd *CRD, example *example, guides []string) {
+func (w *writer) kind(crd *CRD, defined definition, example *example, guides []string) {
 	names, newest := crd.Spec.Names, crd.newest()
-	w.f("%s\n\n| Property | Value |\n| --- | --- |\n", w.text.Markdown(newest.Schema.Root.Description))
+	about := newest.Schema.Root.Description
+	if defined.markdown != "" {
+		w.f("%s\n\n", defined.markdown)
+		about = Details(about)
+	}
+	if about != "" {
+		w.f("%s\n\n", w.text.Markdown(about))
+	}
+	w.f("| Property | Value |\n| --- | --- |\n")
 	w.f("| apiVersion | `%s/%s` |\n| kind | `%s` |\n", crd.Spec.Group, newest.Name, names.Kind)
 	w.f("| Scope | %s |\n", crd.Spec.Scope)
 	w.f("| For kubectl | `%s`", names.Plural)
@@ -291,17 +306,27 @@ func (w *writer) sentence(s *Schema) string {
 
 // index is the fields of a part, to go to one from.
 func (w *writer) index(name string, part *Schema) {
-	w.f("\n| Field | Type | Default |\n| --- | --- | --- |\n")
-	for _, field := range slices.Sorted(maps.Keys(part.Properties)) {
-		s := part.Properties[field]
-		preset := ""
+	presets := map[string]string{}
+	for field, s := range part.Properties {
 		switch {
 		case slices.Contains(part.Required, field):
-			preset = "**required**"
+			presets[field] = "**required**"
 		case !s.Default.IsZero():
-			preset = value(&s.Default)
+			presets[field] = strings.ReplaceAll(value(&s.Default), "|", `\|`)
 		}
-		w.f("| [`%s`](#%s) | %s | %s |\n", field, prose.ID(name+"."+field), s.typeName(), strings.ReplaceAll(preset, "|", `\|`))
+	}
+	// A status has none, and needs no column for them.
+	column, line := " Default |", " --- |"
+	if len(presets) == 0 {
+		column, line = "", ""
+	}
+	w.f("\n| Field | Type |%s What it is |\n| --- | --- |%s --- |\n", column, line)
+	for _, field := range slices.Sorted(maps.Keys(part.Properties)) {
+		s, preset := part.Properties[field], ""
+		if len(presets) > 0 {
+			preset = " " + presets[field] + " |"
+		}
+		w.f("| [`%s`](#%s) | %s |%s %s |\n", field, prose.ID(name+"."+field), s.typeName(), preset, w.sentence(s))
 	}
 }
 

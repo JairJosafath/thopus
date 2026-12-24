@@ -59,6 +59,9 @@ export function versionSummary(v: Pick<Versions, 'ui' | 'operator'>): {
 /** Where the factory's code, docs and releases live. */
 export const REPO_URL = 'https://github.com/JairJosafath/thopus'
 
+/** The docs site's first page, which opens the docs of the newest release. */
+export const DOCS_URL = 'https://jairjosafath.github.io/thopus/'
+
 /**
  * The release the factory runs, for the About area's links: the operator's
  * version when it reported a release, else the UI's; undefined for
@@ -69,15 +72,21 @@ export function runningRelease(v: Pick<Versions, 'ui' | 'operator'>): string | u
 }
 
 /**
- * The About area's links: the docs and release notes of the running release
- * (its tag is `v` and the version), or main's docs and every release's notes
- * when no release is known; and the repository.
+ * The About area's links: the docs site; the design and release notes of the
+ * running release (its tag is `v` and the version), or main's design and every
+ * release's notes when no release is known; and the repository.
  */
-export function aboutLinks(v: Pick<Versions, 'ui' | 'operator'>): { docs: string; releaseNotes: string; repo: string } {
+export function aboutLinks(v: Pick<Versions, 'ui' | 'operator'>): {
+  docs: string
+  design: string
+  releaseNotes: string
+  repo: string
+} {
   const release = runningRelease(v)
   const tag = release ? `v${release.replace(/^v/, '')}` : undefined
   return {
-    docs: `${REPO_URL}/blob/${tag ?? 'main'}/docs/design.md`,
+    docs: DOCS_URL,
+    design: `${REPO_URL}/blob/${tag ?? 'main'}/docs/design.md`,
     releaseNotes: tag ? `${REPO_URL}/releases/tag/${tag}` : `${REPO_URL}/releases`,
     repo: REPO_URL,
   }

@@ -23,11 +23,14 @@ plugin](#check-the-network-plugin) tests it in about a minute.
 > Gitea keeps every repository, package, image and CI log on one volume of
 > **1 GiB**, and many StorageClasses can't make a volume larger later. For
 > anything but a trial, set `gitea.persistence.size` before you install. The
-> [production profile](../getting-started/dedicated.md) uses 50 GiB.
+> production profile uses 50 GiB. [Decide before you
+> install](../getting-started/dedicated.md#decide-before-you-install) lists the other
+> choices that are hard to change.
 
 A [Kind](https://kind.sigs.k8s.io) cluster on your own machine is enough to try
-thopus, with Kind v0.23 or later. The [quickstart](../getting-started/quickstart.md)
-brings v0.30.0. Check the network plugin of an older Kind too, as below.
+thopus, with Kind v0.24 or later: the network plugin of an older one [ignores
+NetworkPolicies](https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0). The
+[quickstart](../getting-started/quickstart.md) brings v0.30.0.
 [Compatibility](../reference/compatibility.md) has every version in one table.
 
 ### Check your cluster
@@ -86,7 +89,7 @@ that the first request didn't get through either, so the test says nothing.
   only, so your projects lose nothing.
 - **Release jobs that build container images.** A project has CI runners for its
   checks and its releases, and none for `runs-on: image`. Such a job waits until
-  you register a runner with that label for the project's organization in Gitea.
+  you [register a runner that builds images](../operate/gitea.md#build-container-images).
 
 ## Your machine
 

@@ -154,6 +154,7 @@ describe('the shell', () => {
     const href = (name) => about.getByRole('link', { name }).getAttribute('href')
     // The test build is unreleased, so main's docs and every release.
     assert.equal(await href('Release notes'), 'https://github.com/JairJosafath/thopus/releases')
+    assert.equal(await href('Documentation'), 'https://jairjosafath.github.io/thopus/')
     assert.match(await href(/The design/), /\/blob\/main\/docs\/design\.md$/)
     assert.equal(await href('The repository'), 'https://github.com/JairJosafath/thopus')
   })
@@ -367,6 +368,20 @@ describe('the shell', () => {
     assert.equal(await task.locator('[aria-current="step"]').textContent({ timeout: 10000 }), 'Implementing')
     await page.goBack()
     await heading('Work in progress').waitFor({ timeout: 10000 })
+  })
+
+  it('gives the board’s title its whole width on a phone, with the counts below it', async () => {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    try {
+      await phone.goto(`${base}/?area=agents&tab=work`)
+      const board = phone.locator('section.panel', { has: phone.locator('#work-board') })
+      const counts = await board.locator('.board-summary').boundingBox()
+      const caption = await board.locator('.panel-caption').boundingBox()
+      assert.ok(counts.y >= caption.y + caption.height, `counts at ${counts.y}, beside the caption`)
+      assert.ok(caption.width > 250, `the caption is ${caption.width} px wide`)
+    } finally {
+      await phone.close()
+    }
   })
 
   it('sends the retired Overview and Loop to the home that does their job, and lists neither (#576)', async () => {

@@ -141,11 +141,11 @@ In `thopus_tasks_merged`:
 | Label | Value | It means |
 | --- | --- | --- |
 | `code` | `factory` | no commit by a person |
-| | `person` | a person added a commit |
-| | `unknown` | the Git host wasn't read, or a change to protected files did the whole issue |
+| `code` | `person` | a person added a commit |
+| `code` | `unknown` | the Git host wasn't read, or a change to protected files did the whole issue |
 | `approved` | `person` | a person approved: a spec, or a change that an `approval` rule held |
-| | `reviewer` | the reviewer Agent, and the verifier where there is one |
-| | `none` | the rules asked for no review |
+| `approved` | `reviewer` | the reviewer Agent, and the verifier where there is one |
+| `approved` | `none` | the rules asked for no review |
 
 Plans, triages and judgements have no pull request and aren't counted. Neither is a
 Task that ended with `NothingToDo`.

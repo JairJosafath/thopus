@@ -3,8 +3,8 @@
 The chart brings a Gitea of its own, and straight after an install only pods in the
 cluster know its name, `gitea.gitea.svc.cluster.local:3000`. You reach it over a
 port-forward, and the nodes can't pull the images it holds. This page gives it an
-address that people, nodes and deploys can use, and replaces its admin password and
-its runners' token.
+address that people, nodes and deploys can use, replaces its admin password and its
+runners' token, and adds a runner that builds container images.
 
 If your Git host is GitHub, GitLab or a Gitea of your own, you don't need this page.
 
@@ -14,6 +14,7 @@ If your Git host is GitHub, GitLab or a Gitea of your own, you don't need this p
 | give it a host name | [Set the address](#set-the-address) |
 | sign in as its admin, or replace the password | [The admin password](#the-admin-password) |
 | replace the token of the CI runners | [The runners' token](#the-runners-token) |
+| have a release build a container image | [Build container images](#build-container-images) |
 
 ## Open it over a port-forward
 
@@ -155,11 +156,139 @@ replace it:
 3. Restart the runners:
 
    ```bash
-   kubectl -n gitea rollout restart deployment/gitea-runner-base deployment/gitea-runner-go deployment/gitea-runner-image
+   kubectl -n gitea rollout restart deployment/gitea-runner-base \
+     deployment/gitea-runner-go deployment/gitea-runner-image
    ```
 
 **See that it worked.** The runners' pods run, and the runners page in Gitea lists
 them as idle.
+
+## Build container images
+
+A project's CI runners check pull requests and build release files. None of them
+builds a container image, so on this Gitea a release job with `runs-on: image`
+waits for a runner until you register one. These have such a job:
+
+- a Unit whose Deployment is `k8s-manifests`, which is any app that Argo CD runs;
+- a Unit of type `operator`, and one on `aws-fargate-ts`. The whole release waits
+  for its image, files included.
+
+The shared `gitea-runner-image` doesn't take them: it serves only the
+organization `templates`.
+
+**Without such a runner,** make the app on [GitHub or GitLab](../guides/git-hosts.md),
+whose CI builds the image. For an app with `k8s-manifests` you can also build and apply
+it by hand, as `deploy/k8s/README.md` in its repository says.
+
+> **Status:** not tested. The steps repeat what the chart does for its shared
+> runner, with your project's token. Nobody has recorded a run of them.
+> [What the levels mean](../reference/status.md)
+
+### Know the risk
+
+- The runner's container has seccomp and AppArmor off, because BuildKit needs that
+  to build without root. It runs as user 1000 and isn't privileged, but one layer
+  between it and the node's kernel is gone.
+- It runs what the project's repositories say: their workflows and the `RUN` lines
+  of their Dockerfiles, which agents write.
+- One pod serves every repository of the organization, one job after another. The
+  runners that thopus makes for a project take one job each.
+
+Give it a node of its own if you can, with a `nodeSelector`. Make one runner for
+each project, and none for a project whose code you don't trust.
+
+### Register the runner
+
+For the project `webshop`; replace the name if yours is another.
+
+1. **Copy the token.** The operator keeps the organization's registration token in
+   the project's namespace. The runner needs it in namespace `gitea`:
+
+   ```bash
+   TOKEN=$(kubectl -n webshop get secret c4-ci-runner-gitea \
+     -o jsonpath='{.data.token}' | base64 -d)
+   kubectl -n gitea create secret generic webshop-image-runner --from-literal=token="$TOKEN"
+   unset TOKEN
+   ```
+
+2. **Save the runner.** Replace `VERSION` with the version of thopus you run, such as
+   the one `helm -n thopus-system list` shows:
+
+   ```yaml {filename="image-runner.yaml"}
+   apiVersion: apps/v1
+   kind: Deployment
+   metadata:
+     name: webshop-image-runner
+     namespace: gitea
+   spec:
+     replicas: 1
+     strategy: {type: Recreate}
+     selector:
+       matchLabels: {app.kubernetes.io/name: webshop-image-runner}
+     template:
+       metadata:
+         labels:
+           app.kubernetes.io/name: webshop-image-runner
+           app.kubernetes.io/component: ci-runner     # the CI fence holds this label
+       spec:
+         automountServiceAccountToken: false
+         initContainers:
+           - name: register
+             image: ghcr.io/jairjosafath/thopus/gitea-runner-image:VERSION
+             command: [c4-runner-register]
+             env:
+               - {name: GITEA_INSTANCE, value: "http://gitea.gitea.svc.cluster.local:3000"}
+               - {name: RUNNER_LABELS, value: "image:host"}
+               - name: RUNNER_TOKEN
+                 valueFrom: {secretKeyRef: {name: webshop-image-runner, key: token}}
+             volumeMounts:
+               - {name: data, mountPath: /data}
+         containers:
+           - name: runner
+             image: ghcr.io/jairjosafath/thopus/gitea-runner-image:VERSION
+             securityContext:
+               runAsUser: 1000
+               runAsGroup: 1000
+               runAsNonRoot: true
+               seccompProfile: {type: Unconfined}
+               appArmorProfile: {type: Unconfined}
+             resources:
+               requests: {cpu: "1", memory: 2Gi}
+               limits: {cpu: "4", memory: 8Gi}
+             volumeMounts:
+               - {name: data, mountPath: /data}
+               - {name: work, mountPath: /data/work}
+               - {name: tmp, mountPath: /tmp}
+         volumes:
+           - {name: data, emptyDir: {}}
+           - {name: work, emptyDir: {sizeLimit: 20Gi}}
+           - {name: tmp, emptyDir: {sizeLimit: 1Gi}}
+   ```
+
+   Keep the label `ci-runner`. The chart's NetworkPolicy goes by it, and lets the
+   pod reach only DNS, this Gitea and public addresses on port 443.
+
+3. **Start it:**
+
+   ```bash
+   kubectl apply -f image-runner.yaml
+   kubectl -n gitea rollout status deployment/webshop-image-runner
+   ```
+
+**See that it worked.** In Gitea, open the organization `webshop`, then *Settings*,
+*Actions*, *Runners*. The new runner is there with the label `image`, as idle or at
+work. A job that was waiting starts, and the release gets a file that ends in
+`.oci.tar`. The operator pushes the image to the registry from that file.
+
+Set the new `VERSION` after each upgrade of thopus. If you reset the token in Gitea,
+delete the Secret and do step 1 again. After each restart the pod registers as a new
+runner, so old ones stay in Gitea's list as offline until you delete them.
+
+**To undo it,** delete both:
+
+```bash
+kubectl -n gitea delete deployment/webshop-image-runner secret/webshop-image-runner
+```
 
 ## When it doesn't work
 
@@ -169,7 +298,10 @@ them as idle.
 | Pushing an image ends with `413` | Your controller limits the size of a request. Lift that, as in [step 1](#set-the-address). |
 | An app's pod can't pull its image | The DeployTarget has no `imageRegistry`, or the node doesn't trust the address ([above](#deploy-to-this-cluster-from-giteas-registry)). |
 | The old admin password still works after you deleted the Secret | Gitea hasn't restarted yet. The second command does that. |
-| The runners' page lists nobody | The runners still have the old token. Restart them, as in step 3 above. |
+| The runners' page lists nobody | The runners still have the old token. Restart them, as in [The runners' token](#the-runners-token). |
+| A job with `runs-on: image` waits | No runner of the project's organization has that label. [Register one](#build-container-images). |
+| The image runner's pod is refused, with `PodSecurity` in the event | Namespace `gitea` enforces Pod Security `baseline` or stricter, which forbids a pod without seccomp. Take [another way](#build-container-images). |
+| The image runner's build stops at once, on nodes with Ubuntu 24.04 or later | Ubuntu limits user namespaces, which BuildKit needs. Its [notes on running without root](https://github.com/moby/buildkit/blob/master/docs/rootless.md) say which setting of the node to change. |
 
 ## Next steps
 

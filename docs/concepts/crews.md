@@ -37,14 +37,15 @@ through it.
   of work under way, usually one issue. The Crew makes it, and its status shows
   how far it is.
 
-These are the Crews of the webshop (demo data, cut):
+These are the Crews of the UI's demo shop, whose `orders-api` may work on five issues
+at once (demo data, without the columns for the Agents and the Tasks):
 
 ```console
 $ kubectl -n webshop get crews
-NAME          UNIT          PHASE     PARALLEL   TASKS                               AGE
-catalog-api   catalog-api   Waiting   1                                              3h
-orders-api    orders-api    Working   2          ["orders-api-14","orders-api-15"]   3h
-storefront    storefront    Paused    1                                              3h
+NAME          UNIT          PHASE     PARALLEL   AGE
+catalog-api   catalog-api   Waiting   1          3h
+orders-api    orders-api    Working   5          3h
+storefront    storefront    Paused    1          3h
 ```
 
 A Crew is `Working`, `Idle` when no issue is ready, `Paused` by you, or

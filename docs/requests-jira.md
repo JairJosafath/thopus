@@ -112,7 +112,8 @@ Put the label on an item. Within ten minutes this lists it, as
 `support:SHOP-88 Waiting:` and its title:
 
 ```bash
-kubectl -n webshop get problem product-feedback -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
+kubectl -n webshop get problem product-feedback \
+  -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
 ```
 
 Accept it in the UI, or add its number to the source: `accepted: [88]`.
@@ -146,7 +147,8 @@ The Problem's `Requests` condition says why, and names the source as
 `request source support`. Releases still publish meanwhile.
 
 ```bash
-kubectl -n webshop get problem product-feedback -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n webshop get problem product-feedback \
+  -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |
