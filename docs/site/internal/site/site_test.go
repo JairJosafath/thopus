@@ -587,8 +587,8 @@ func TestLandingDrawing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, log)
 	}
-	html := file(t, out, "next/index.html")
-	if d, c := strings.Index(html, "landing/"+path.Base(page.Drawing.Source)), strings.Index(html, "quickstart.sh"); d < 0 || d > c {
+	first := file(t, out, "next/index.html")
+	if d, c := strings.Index(first, "landing/"+path.Base(page.Drawing.Source)), strings.Index(first, "quickstart.sh"); d < 0 || d > c {
 		t.Errorf("the drawing is at %d and the command at %d", d, c)
 	}
 }
