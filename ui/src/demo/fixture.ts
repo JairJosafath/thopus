@@ -1892,7 +1892,7 @@ export function demoStory(now: number): StoryData {
             kind: 'Problem',
             name: 'product-feedback',
             question: `Today's budget of $3.00 is spent: the agents cost $3.21, and 1 task waits until ${goesOn}.`,
-            recommend: "Wait: the work goes on by itself then. To go on now, raise the Problem's dailyBudgetUSD.",
+            recommend: "Wait: the work goes on by itself then. To go on now, raise the app's dailyBudgetUSD.",
             why: "No agent run starts past the app's daily budget.",
             since: ago(25 * 60),
           },

@@ -220,7 +220,7 @@ func TestDailyBudgetNeedsYou755(t *testing.T) {
 	got := DailyBudgetNeedsYou("shop", b, 3, budgetNow)
 	if len(got) != 1 || got[0].Kind != AttentionProblem || got[0].Name != "shop" || !got[0].Since.Equal(budgetNow) ||
 		got[0].Question != "Today's budget of $20.00 is spent: the agents cost $21.34, and 3 tasks wait until 2026-12-25 00:00 UTC." ||
-		!strings.Contains(got[0].Recommend, "raise the Problem's dailyBudgetUSD") {
+		!strings.Contains(got[0].Recommend, "raise the app's dailyBudgetUSD") {
 		t.Errorf("DailyBudgetNeedsYou() = %+v", got)
 	}
 	if one := DailyBudgetNeedsYou("shop", b, 1, budgetNow); !strings.Contains(one[0].Question, "and 1 task waits until") {

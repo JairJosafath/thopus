@@ -93,7 +93,7 @@ func DailyBudgetNeedsYou(problem string, b DailyBudget, waiting int, since time.
 	return []NeedsYou{{Kind: AttentionProblem, Name: problem,
 		Question: fmt.Sprintf("Today's budget of $%.2f is spent: the agents cost $%.2f, and %s until %s.",
 			dollars(b.BudgetMilliUSD), dollars(b.SpentMilliUSD), tasks, b.ResetsAt.UTC().Format(budgetTime)),
-		Recommend: "Wait: the work goes on by itself then. To go on now, raise the Problem's dailyBudgetUSD.",
+		Recommend: "Wait: the work goes on by itself then. To go on now, raise the app's dailyBudgetUSD.",
 		Why:       "No agent run starts past the app's daily budget.", Since: since}}
 }
 
