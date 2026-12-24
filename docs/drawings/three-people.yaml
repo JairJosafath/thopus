@@ -1,0 +1,12 @@
+alt: >-
+  The walk through the UI. In My apps you pick an app. In Work in progress you
+  watch its tasks. In Decisions you answer, if something waits for you. In
+  Shipped you find what is live.
+width: 760
+draw:
+  - steps:
+      - {box: My apps, id: apps, role: you, icon: person, text: Pick one.}
+      - {box: Work in progress, id: work, role: you, icon: build, text: Watch it.}
+      - {box: Decisions, id: decisions, role: you, icon: check, text: If it waits.}
+      - {box: Shipped, id: shipped, role: you, icon: merge, text: What's live.}
+    across: 4

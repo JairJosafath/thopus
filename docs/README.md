@@ -11,7 +11,6 @@ New here? Run the [quickstart](getting-started/quickstart.md) to watch one chang
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, without an account or a model key.
-- [Set up with an AI agent](getting-started/ai-agent.md): Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 
@@ -21,11 +20,8 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 
 - [Write a good issue](guides/write-issues.md): What a Crew needs in an issue, with weak and strong examples side by side.
 - [Change a running app](getting-started/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
-- [Let an app fix itself](guides/autopilot.md): Choose what a Problem may decide without you, and what still reaches you.
 - [Bring your own repository](adopt.md): Put a Crew on a repository you already have, with its own CI.
-- [Your first month on your own code](guides/recipe-first-month.md): Put agents on a repository you have, and loosen what waits for you step by step.
 - [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
-- [Example: the webshop](getting-started/webshop.md): Four Units that use each other, read through file by file.
 
 ## How it works
 
