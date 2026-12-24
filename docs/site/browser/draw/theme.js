@@ -41,7 +41,15 @@ export const ICONS = {
 // How wide the site shows a drawing beside its menus on a common screen, and
 // on a phone, in pixels. The letters must stay readable at that size.
 export const SHOWN = { wide: 672, phone: 342 };
-export const WIDTH = { wide: 880, phone: 336 };
+export const WIDTH = { wide: 840, phone: 336 };
+
+// The shapes that only arrange others: nothing is drawn for them.
+export const BARE = ['row', 'column', 'space', 'map'];
+
+// What a legend says of each role. Plain is what has none.
+export const LEGEND = {
+  you: 'You', operator: 'The operator', agent: 'Agents', git: 'Repository and CI', api: 'API', ui: 'UI', fence: 'The fence',
+};
 export const SMALLEST = 11;
 export const MOST_WORDS = 110;
 export const MOST_WORDS_IN_BOX = 24;

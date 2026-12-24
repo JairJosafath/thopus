@@ -131,9 +131,8 @@ func TestGallery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, shapes, _ := strings.Cut(string(data), "\ndraw:\n")
-		if !strings.Contains(string(page), "```yaml\ndraw:\n"+shapes+"```\n") {
-			t.Errorf("docs/dev/drawings.md doesn't have %s from draw: on", filepath.Base(source))
+		if !strings.Contains(string(page), "```yaml\n"+string(data)+"```\n") {
+			t.Errorf("docs/dev/drawings.md doesn't have all of %s", filepath.Base(source))
 		}
 	}
 }

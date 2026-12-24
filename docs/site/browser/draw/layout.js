@@ -1,8 +1,10 @@
 // Gives every shape its place: a width comes in from above, a height goes
 // back up, as on a web page. measure(text, font, size) is a line's width.
+import { scatter } from './map.js';
 import { FONT, LINE, SIZE } from './theme.js';
 
-const PAD = 16, ICON = 28, SMALL_ICON = 22;
+const PAD = 16, ICON = 28;
+export const LOGO = 35; // in the row of a box's logos
 
 export function layout(spec, measure) {
   const { root, links, width } = spec;
@@ -65,13 +67,36 @@ export function layout(spec, measure) {
       case 'logo': case 'icon': return Math.max(44, ...node.icons.map((a) => iconWidth(a, 40)), block(balance(node.title, FONT.body, SIZE.small, 104), FONT.body, SIZE.small).w);
       case 'pill': return measure(node.title, FONT.body, SIZE.small) + 28 + node.icons.reduce((w, a) => w + iconWidth(a, 18) + 6, 0);
       case 'decision': return Math.max(150, block(balance(node.title, FONT.title, 18, 130), FONT.title, 18).w * 1.75);
+      case 'note': return node.parent.kind === 'map' ? Math.min(170, measure(node.title, FONT.title, 17) + 28) : 0;
+      case 'box': {
+        if (node.parent.kind !== 'map' || node.children.length) return 0;
+        const icons = node.icons.reduce((a, i) => a + iconWidth(i, 22) + 8, 0) + (node.number ? 36 : 0);
+        const title = block(balance(node.title, FONT.title, 17, 130), FONT.title, 17).w;
+        const logos = node.logos.reduce((a, i) => a + logoWidth(i) + 9, 0);
+        return Math.ceil(Math.max(title + icons + 26, logos + 2 * PAD, node.text || node.you ? 176 : 0));
+      }
       default: return 0;
     }
+  }
+  const logoWidth = (a) => iconWidth(a, LOGO) + (a.label ? measure(a.label, FONT.body, SIZE.small) + 6 : 0);
+
+  function map(node, w) {
+    const kids = node.children, own = links.filter((l) => l.loose && l.fromNode.parent === node);
+    for (const k of kids) { size(k, Math.min(w, Math.ceil(natural(k) || Math.min(w, 190)))); k.w = Math.ceil(k.w); k.h = Math.ceil(k.h); }
+    const edges = own.map((l) => {
+      const b = l.label ? label(l, 108) : null;
+      return { a: kids.indexOf(l.fromNode), b: kids.indexOf(l.toNode), label: b && { w: Math.ceil(b.w) + 6, h: Math.ceil(b.h) } };
+    });
+    const got = scatter(kids.map((k) => ({ w: k.w, h: k.h })), edges, Math.floor(w));
+    node.crowded = got.bad;
+    kids.forEach((k, i) => { [k.mx, k.my] = [got.places[i].x, got.places[i].y]; });
+    return got.height;
   }
 
   function size(node, w) {
     node.w = w;
     if (['row', 'column'].includes(node.kind)) return (node.h = line(node, w));
+    if (node.kind === 'map') return (node.h = map(node, w));
     if (node.kind === 'space') return (node.h = 0);
     const own = natural(node);
     if (own) node.w = Math.min(own, w);
@@ -109,32 +134,35 @@ export function layout(spec, measure) {
       }
     }
     // box and group: a title line, the text, what is inside.
-    const own2 = !node.text && !node.you && !node.children.length;
+    const bare = !node.text && !node.you && !node.children.length;
+    const own2 = bare && !node.left; // its title stands in the middle
+    const chip = node.parent.kind === 'map' && !node.children.length, iconH = (T.iconH = chip ? 22 : ICON);
+    const pad = (T.pad = chip ? 11 : PAD);
     const innerW = w - (own2 ? 20 : 2 * PAD);
-    const icons = node.icons.reduce((a, i) => a + iconWidth(i, ICON) + 10, 0) + (node.number ? 36 : 0);
-    const right = node.logos.reduce((a, i) => a + iconWidth(i, SMALL_ICON) + 7, 0);
+    const icons = node.icons.reduce((a, i) => a + iconWidth(i, iconH) + (chip ? 8 : 10), 0) + (node.number ? 36 : 0);
+    const right = node.logos.reduce((a, i) => a + logoWidth(i) + 9, 0);
     const longestAt = (z) => Math.max(...node.title.split(/\s+/).map((t) => measure(t, FONT.title, z)));
-    const s = node.kind === 'group' ? 23 : own2 && (node.small || node.title.length > 26 || longestAt(SIZE.title) > innerW) ? 17 : SIZE.title;
+    const s = node.kind === 'group' ? 23 : chip ? 17 : bare && (node.small || node.title.length > 26 || longestAt(SIZE.title) > innerW) ? 17 : SIZE.title;
     const longest = longestAt(s);
     let beside = right && innerW - icons - right > Math.max(longest, Math.min(measure(node.title, FONT.title, s), innerW * 0.45));
-    T.centred = own2; T.shrunk = own2 && s === 17;
+    T.centred = own2; T.shrunk = bare && !chip && s === 17;
     T.icons = icons; T.logosBeside = beside = beside && !node.below; T.logosW = right;
     // A narrow box has its icon above its title.
     T.above = icons > 0 && (node.above || innerW - icons < longest);
     const room = innerW - (T.above ? 0 : icons) - (beside ? right : 0);
     T.title = block(balance(node.title, FONT.title, s, room), FONT.title, s);
-    let h = PAD + (T.above ? ICON + 6 + T.title.h : Math.max(T.title.h, icons ? ICON : 0));
-    T.headH = h - PAD;
+    let h = pad + (T.above ? iconH + 6 + T.title.h : Math.max(T.title.h, icons ? iconH : 0, beside ? LOGO : 0));
+    T.headH = h - pad;
     if (node.text) { h += 6; T.textY = h; T.text = block(wrap(node.text, FONT.body, SIZE.body, innerW), FONT.body, SIZE.body); h += T.text.h; }
     if (node.you) {
       h += 8; T.youY = h;
       T.you = block(wrap(node.you, FONT.title, 17, innerW - 24), FONT.title, 17); h += T.you.h;
     }
-    if (right && !beside) { h += 10; T.logosY = h; h += SMALL_ICON; }
+    if (right && !beside) { h += 10; T.logosY = h; h += LOGO; }
     if (node.children.length) { h += 14; T.innerY = h; h += size(node.children[0], innerW); }
-    T.contentH = h - PAD;
+    T.contentH = h - pad;
     T.x0 = x0;
-    return (node.h = h + PAD);
+    return (node.h = h + pad);
   }
 
   function line(node, w) {
@@ -169,18 +197,24 @@ export function layout(spec, measure) {
   function alike(kids, row = true) {
     const above = row && kids.some((k) => k.parts?.above), below = kids.some((k) => k.logos.length && k.parts?.logosBeside === false);
     const small = row && kids.some((k) => k.parts?.shrunk);
+    // One title is on the left: then all are.
+    const boxes = kids.filter((k) => ['box', 'group'].includes(k.kind)), left = boxes.some((k) => !k.parts?.centred) && boxes.some((k) => k.parts?.centred);
+    for (const k of boxes) k.left ||= left;
     for (const k of kids) { k.above = above; k.below = below; k.small = small; }
-    return above || below || small;
+    return above || below || small || left;
   }
 
   function place(node, x, y, h) {
+    const h0 = node.h;
     node.x = x; node.y = y; node.h = Math.max(node.h, h ?? 0);
     const kids = node.children, bare = ['row', 'column'].includes(node.kind);
+    if (node.kind === 'map') node.mapH ??= h0;
+    if (node.kind === 'map') { for (const k of kids) place(k, x + k.mx, y + Math.max(0, node.h - node.mapH) / 2 + k.my); return; }
     if (!bare) { if (kids.length) place(kids[0], x + PAD, y + node.parts.innerY, node.h - node.parts.innerY - PAD); return; }
-    const grows = (k) => ['box', 'group', 'row', 'column', 'code', 'terminal'].includes(k.kind);
+    const grows = (k) => ['box', 'group', 'row', 'column', 'map'].includes(k.kind);
     if (node.kind === 'row') {
-      const spread = node.slack / (kids.length + 1);
-      let at = x + spread;
+      const spread = node.tight ? 0 : node.slack / (kids.length + 1);
+      let at = x + (node.tight ? node.slack / 2 : spread);
       const full = node.h - node.lane;
       kids.forEach((k, i) => {
         if (grows(k)) place(k, at, y, full); else place(k, at + (node.widths[i] - k.w) / 2, y + (full - k.h) / 2);
@@ -189,11 +223,11 @@ export function layout(spec, measure) {
       return;
     }
     const used = kids.reduce((a, k) => a + k.h, 0) + node.gaps.reduce((a, b) => a + b, 0);
-    const extra = Math.max(0, node.h - used), taking = kids.filter((k) => grows(k) && !['code', 'terminal'].includes(k.kind)).length;
+    const extra = Math.max(0, node.h - used), taking = kids.filter(grows).length;
     let at = y + (taking ? 0 : extra / 2);
     kids.forEach((k, i) => {
-      const more = taking && grows(k) && !['code', 'terminal'].includes(k.kind) ? extra / taking : 0;
-      place(k, k.w < node.w - node.lane && !grows(k) && k.kind !== 'text' ? x + (node.w - node.lane - k.w) / 2 : x, at, k.h + more);
+      const more = taking && grows(k) ? extra / taking : 0;
+      place(k, k.w < node.w - node.lane && !grows(k) && !['text', 'code', 'terminal'].includes(k.kind) ? x + (node.w - node.lane - k.w) / 2 : x, at, k.h + more);
       at += k.h + (node.gaps[i] ?? 0);
     });
   }
@@ -201,5 +235,5 @@ export function layout(spec, measure) {
   size(root, width);
   place(root, 0, 0);
   for (const l of links) if (l.label && !l.block) label(l, 130);
-  return { iconWidth, label };
+  return { iconWidth, label, logoWidth };
 }

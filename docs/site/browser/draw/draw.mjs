@@ -39,7 +39,7 @@ function art() {
     return box ? box[2] / box[3] : n('width') / n('height') || 1;
   };
   const get = (f) => fs.readFileSync(path.join(statics, f), 'utf8');
-  const logos = parse(get('logos/logos.yaml')).map((l) => {
+  const logos = parse(get('logos/logos.yaml')).filter((l) => !l.without).map((l) => {
     const svg = get(`logos/${l.file}`);
     return { ...l, key: `logo ${l.id}`, name: l.names[0], svg, darkSvg: l.dark && get(`logos/${l.dark}`), ratio: ratio(svg), files: [l.file, l.dark].filter(Boolean).map((f) => `logos/${f}`) };
   });

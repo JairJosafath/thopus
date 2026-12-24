@@ -27,5 +27,8 @@ if (dark) {
 entry.from = dark ? `${slug}: ${variant}, ${dark}` : `${slug}: ${variant}`;
 entry.license = icon.license ?? 'none given';
 entry.owner = icon.url;
-doc.add(doc.createNode(entry));
+const node = doc.createNode(entry);
+node.spaceBefore = true;
+node.get('names').flow = true;
+doc.add(node);
 fs.writeFileSync(list, doc.toString({ lineWidth: 0 }));

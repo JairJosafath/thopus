@@ -1,21 +1,21 @@
 // Reads a drawing's source into a tree of nodes, and says what is wrong with
 // it in the author's words. docs/dev/drawings.md is the format's page.
-import { ICONS, MOST_WORDS, MOST_WORDS_IN_BOX, ROLES, WIDTH } from './theme.js';
+import { BARE, ICONS, LEGEND, MOST_WORDS, MOST_WORDS_IN_BOX, ROLES, WIDTH } from './theme.js';
 
 export class Faults extends Error {
   constructor(list) { super(list.join('\n')); this.list = list; }
 }
 
-const INNER = ['row', 'column', 'steps', 'layers', 'graph'];
+const INNER = ['row', 'column', 'steps', 'layers', 'graph', 'map'];
 const SHAPES = ['box', 'group', 'decision', 'pill', 'note', 'text', 'code', 'terminal', 'logo', 'icon'];
 const COMMON = ['id', 'role', 'only', 'grow'];
 const TAKES = {
   box: ['icon', 'logos', 'text', 'you', 'number', ...INNER], group: ['icon', 'logos', 'text', 'number', ...INNER],
   decision: [], pill: ['icon'], note: ['about', 'icon'], text: ['size'], code: ['name'], terminal: ['name'],
   logo: ['label'], icon: ['label'],
-  row: ['gap'], column: ['gap'], layers: [], steps: ['across', 'from'], graph: ['flow', 'links'],
+  row: ['gap'], column: ['gap'], layers: [], steps: ['across', 'from', 'gap'], graph: ['flow', 'links', 'gap'], map: ['links'],
 };
-const TOP = ['alt', 'width', 'draw', 'links', 'phone', 'play'];
+const TOP = ['alt', 'width', 'draw', 'links', 'phone', 'play', 'legend'];
 
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const words = (s) => String(s ?? '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -83,13 +83,21 @@ export function read(source, view, art) {
       icon(raw[type], node.icons);
       node.title = raw.label === undefined ? (node.icons[0]?.name ?? '') : String(raw.label ?? '');
     } else for (const i of list(raw.icon)) icon(i, node.icons);
-    for (const l of list(raw.logos)) icon(l, node.logos);
+    for (const l of list(raw.logos)) {
+      // One is an id, or {id: the name beside it}.
+      const [id, label] = typeof l === 'object' && l ? Object.entries(l)[0] : [l];
+      const n = node.logos.length;
+      icon(id, node.logos);
+      if (label && node.logos.length > n) node.logos[n] = { ...node.logos[n], label: String(label) };
+    }
     if (['code', 'terminal'].includes(type)) { node.code = String(raw[type]).replace(/\s+$/, ''); node.title = raw.name ? String(raw.name) : ''; }
     if (type !== 'text' && raw.text != null) node.text = (Array.isArray(raw.text) ? raw.text.map((t) => `• ${t}`).join('\n') : String(raw.text)).trim();
     if (raw.you) node.you = String(raw.you).trim();
     if (raw.number != null) node.number = String(raw.number);
     node.size = raw.size; node.gap = raw.gap;
     // A product that is named gets its logo, unless an icon shows it already.
+    const letters = [node.title, node.text, node.you, ...node.logos.map((l) => l.label)].filter(Boolean).join('\n');
+    if (!['code', 'terminal'].includes(type)) for (const [wrong, right] of art.wrong(letters)) fault(`write ${right}, not ${wrong}`);
     for (const a of art.named(`${node.title ?? ''}\n${node.text ?? ''}\n${node.you ?? ''}`)) {
       if (['code', 'terminal'].includes(type) || [...node.icons, ...node.logos].some((o) => o.key === a.key)) continue;
       const first = !node.icons.length && (art.named(node.title ?? '').some((o) => o.key === a.key) || ['pill', 'note', 'text'].includes(type));
@@ -123,7 +131,8 @@ export function read(source, view, art) {
     }
     if (node.kind === 'layers') { node.kind = 'column'; node.gap ??= 8; }
     if (node.kind === 'graph') graph(node, raw, kids);
-    if (view === 'phone' && node.kind === 'row' && !fitsPhone(kids)) node.kind = 'column';
+    if (node.kind === 'map') for (const l of list(raw.links)) { const link = parseLink(l); if (link) links.push(link); }
+    if (view === 'phone' && node.kind === 'row' && !own.draw && !fitsPhone(kids)) node.kind = 'column';
   }
 
   // Lines of n, every second one from right to left, as an ox ploughs.
@@ -134,7 +143,7 @@ export function read(source, view, art) {
     node.children = [];
     for (let i = 0; i < kids.length; i += n) {
       const line = kids.slice(i, i + n);
-      const row = { kind: 'row', index: count++, parent: node, role: node.role, grow: 1, icons: [], logos: [], children: line };
+      const row = { kind: 'row', gap: node.gap, index: count++, parent: node, role: node.role, grow: 1, icons: [], logos: [], children: line };
       while (line.length < n) line.push({ kind: 'space', index: count++, parent: row, role: node.role, grow: 1, children: [], icons: [], logos: [] });
       if ((i / n) % 2) line.reverse();
       for (const k of line) k.parent = row;
@@ -181,7 +190,7 @@ export function read(source, view, art) {
     node.children = ranks.map((r) => {
       if (r.length === 1) return kids[r[0]];
       const kind = down && !(view === 'phone' && !fitsPhone(r.map((i) => kids[i]), 3)) ? 'row' : 'column';
-      const line = { kind, index: count++, parent: node, role: node.role, grow: 1, icons: [], logos: [], children: r.map((i) => kids[i]) };
+      const line = { kind, gap: node.gap, index: count++, parent: node, role: node.role, grow: 1, icons: [], logos: [], children: r.map((i) => kids[i]) };
       for (const k of line.children) k.parent = line;
       return line;
     });
@@ -200,6 +209,18 @@ export function read(source, view, art) {
     return { from: slug(m[1]), to: slug(m[3]), head: m[2], label: String(o[key] ?? '').trim(), style: o.style ?? 'solid', role: o.role };
   }
 
+  // One pill for each role that is drawn, in the order of ROLES.
+  function legend() {
+    const used = new Set();
+    (function walk(n) { if (!BARE.includes(n.kind) && !['logo', 'icon', 'text', 'code', 'terminal'].includes(n.kind)) used.add(n.role); if (n.you) used.add('you'); n.children.forEach(walk); })(root);
+    const roles = ROLES.filter((r) => LEGEND[r] && used.has(r)), most = view === 'phone' ? 2 : 6;
+    for (let i = 0; i < roles.length; i += most) {
+      const row = { kind: 'row', gap: 10, tight: true, index: count++, parent: root, role: 'plain', grow: 1, children: [], icons: [], logos: [] };
+      row.children = roles.slice(i, i + most).map((r) => ({ kind: 'pill', title: LEGEND[r], index: count++, parent: row, own: r, role: r, grow: 1, children: [], icons: [], logos: [] }));
+      root.children.push(row);
+    }
+  }
+
   const root = { kind: 'column', index: count++, parent: null, role: 'plain', grow: 1, children: [], icons: [], logos: [] };
   root.children = list(own.draw ?? src.draw).map((r) => shape(r, root)).filter(Boolean);
   for (const l of list(own.links ?? src.links)) { const link = parseLink(l); if (link) links.push(link); }
@@ -212,11 +233,15 @@ export function read(source, view, art) {
       l[`${end}Node`] = node;
     }
     l.icons = l.label ? art.named(l.label).slice(0, 2) : [];
+    for (const [wrong, right] of art.wrong(l.label ?? '')) fault(`write ${right}, not ${wrong}`);
+    // Two in one map: a straight line, and not a way round.
+    l.loose = l.fromNode?.parent?.kind === 'map' && l.fromNode.parent === l.toNode?.parent;
   }
+  if (src.legend) legend();
   let total = 0;
   const all = [];
   (function walk(n) {
-    all.push(n); total += words(n.title) + words(n.text) + words(n.you) + (n.code ? Math.ceil(words(n.code) / 3) : 0);
+    all.push(n); total += words(n.title) + n.logos.reduce((a, l) => a + words(l.label), 0) + words(n.text) + words(n.you) + (n.code ? Math.ceil(words(n.code) / 3) : 0);
     n.children.forEach(walk);
   })(root);
   for (const l of links) total += words(l.label);
@@ -234,7 +259,7 @@ export function read(source, view, art) {
   return { alt, width, root, all, links, play, words: total };
 }
 
-// Only small things stand side by side on a phone.
+// Only small things stand side by side on a phone, but in a draw of its own.
 function fitsPhone(kids, most = 4) {
   const small = (k) => ['logo', 'icon', 'pill'].includes(k.kind) || (k.kind === 'box' && !k.text && !k.you && !k.children.length && (k.title ?? '').length <= 13 && k.icons.length < 2);
   return kids.length <= most && kids.every(small) && (kids.length < 3 || kids.every((k) => ['logo', 'icon'].includes(k.kind) || (k.title ?? '').length <= 7));

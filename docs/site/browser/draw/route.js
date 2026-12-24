@@ -1,3 +1,6 @@
+import { crosses, ends, touches } from './map.js';
+import { BARE } from './theme.js';
+
 // Leads the links round the shapes, in straight pieces with few bends, and
 // finds their labels a free place beside them.
 const CLEAR = 9, STUB = 17, TIP = 5;
@@ -13,7 +16,7 @@ export function solid(spec, link) {
   for (const end of [link.fromNode, link.toNode]) for (let n = end.parent; n; n = n.parent) around.add(n);
   const rects = [];
   for (const n of spec.all) {
-    if (['row', 'column', 'space'].includes(n.kind)) continue;
+    if (BARE.includes(n.kind)) continue;
     if (around.has(n)) rects.push(...n.letters);
     else rects.push(n);
   }
@@ -30,7 +33,12 @@ export function route(spec) {
   // Near ones first: they have the straight ways. Then the shorter ones, so
   // that a long way round goes outside a short one.
   const far = (l) => Math.hypot(l.fromNode.x - l.toNode.x, l.fromNode.y - l.toNode.y);
-  const order = [...links].sort((a, b) => (b.near ? 1 : 0) - (a.near ? 1 : 0) || far(a) - far(b));
+  for (const l of links.filter((o) => o.loose)) {
+    l.points = ends(l.fromNode, l.toNode);
+    done.push({ a: l.points[0], b: l.points[1], l, slanted: true });
+    if (l.label) l.at = [(l.points[0][0] + l.points[1][0] - l.block.w) / 2, (l.points[0][1] + l.points[1][1] - l.block.h) / 2];
+  }
+  const order = links.filter((o) => !o.loose).sort((a, b) => (b.near ? 1 : 0) - (a.near ? 1 : 0) || far(a) - far(b));
   for (const l of order) {
     const rects = solid(spec, l).concat(links.filter((o) => o.at).map((o) => ({ x: o.at[0], y: o.at[1], w: o.block.w, h: o.block.h })));
     l.points = l.style === 'note' ? direct(l) : straight(l, rects) ?? search(l, rects);
@@ -78,7 +86,7 @@ export function route(spec) {
         p[i] = forward ? A[i] + a[w] + TIP : A[i] - TIP;
         q[i] = forward ? B[i] - TIP : B[i] + b[w] + TIP;
         const seg = box(p, q);
-        if (rects.some((r) => r !== a && r !== b && hits(seg, r, 4)) || done.some((d) => hits(box(d.a, d.b), seg, 5))) continue;
+        if (rects.some((r) => r !== a && r !== b && hits(seg, r, 4)) || done.some((d) => (d.slanted ? crosses(p, q, d.a, d.b) : hits(box(d.a, d.b), seg, 5)))) continue;
         take(a, sa, m, true); take(b, sb, m, false);
         return [p, q];
       }
@@ -110,6 +118,7 @@ export function route(spec) {
       if (s.y < 0) c += 40 + len;
       for (const t of edges) if ((s.w > s.h) === (t.w > t.h) && hits(s, t, 8)) c += 150 + 2 * len;
       for (const d of done) {
+        if (d.slanted) { if (crosses(p, q, d.a, d.b)) c += 90; continue; }
         const t = box(d.a, d.b), along = (s.w > s.h) === (t.w > t.h);
         if (along ? hits(s, t, 9) : hits(s, t)) c += along ? 500 : 90;
       }
@@ -178,7 +187,7 @@ export function route(spec) {
 
   function placeLabel(l) {
     const { w, h } = l.block, rects = solid(spec, l).concat(l.fromNode, l.toNode);
-    const others = done.map((d) => ({ ...box(d.a, d.b), own: d.l === l }));
+    const others = done.map((d) => ({ ...box(d.a, d.b), ...d }));
     const labels = links.filter((o) => o.at).map((o) => ({ x: o.at[0], y: o.at[1], w: o.block.w, h: o.block.h }));
     const inner = frames.filter((f) => within(f, l.fromNode) && within(f, l.toNode));
     let best = null, least = 1e9;
@@ -190,7 +199,7 @@ export function route(spec) {
         const at = flat ? [c[0] - w / 2, side ? c[1] + 8 : c[1] - h - 8] : [side ? c[0] - w - 11 : c[0] + 11, c[1] - h / 2];
         const r = { x: at[0], y: at[1], w, h };
         if (r.x < -12 || r.x + w > width + 12) continue;
-        if (rects.some((o) => hits(r, o, 2)) || edges.some((o) => hits(r, o, 3)) || others.some((o) => hits(r, o, 2)) || labels.some((o) => hits(r, o, 4))) continue;
+        if (rects.some((o) => hits(r, o, 2)) || edges.some((o) => hits(r, o, 3)) || others.some((o) => (o.slanted ? touches(o.a, o.b, r, 2) : hits(r, o, 2))) || labels.some((o) => hits(r, o, 4))) continue;
         let c2 = Math.abs(f - 0.5) * 40 + side * 6 - Math.min(len, 160) * 0.3;
         if (flat && w > len) c2 += (w - len) * 0.3;
         if (!flat && h > len) c2 += (h - len) * 0.5;
