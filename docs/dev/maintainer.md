@@ -141,6 +141,17 @@ What the plan doesn't have skips and says so: AgentAccess on a plan without proj
 the refusal's own test on one that has them. A gitlab.com trial allows one such token, so the AgentAccess
 subtest that needs two fails there. `TestGroupHarness369` runs all of it against the fake GitLab in `make test`.
 
+## A real AWS account
+
+`hack/manual.sh run aws` takes the CloudFormation adapter through
+[the AWS guide](../guides/aws.md) on a development account and back to nothing (#361):
+preflight shows the account, its region and the cost, and refuses one that looks like
+production. It makes a bootstrap of its own beside the account's, a user with the guide's
+policy, and a key for each check that it deletes after it.
+`internal/adapters/cloudformation/account_integration_test.go` holds the Go tests it names;
+they skip unless `THOPUS_AWS_ACCOUNT` is set, and `make test` runs them on the fake AWS
+(`TestAccountHarness361`).
+
 ## GitHub issues by hand
 
 The relay is retired, and its scripts are gone: the factory works
