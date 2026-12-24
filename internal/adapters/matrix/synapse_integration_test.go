@@ -42,7 +42,7 @@ type synapse struct {
 	name string
 }
 
-// synapseAt is the Synapse that hack/synapse-local.sh names in the
+// synapseAt is the Synapse that make test-synapse names in the
 // environment variables prefix_URL and prefix_TOKEN; t is skipped without.
 func synapseAt(t *testing.T, prefix string) synapse {
 	t.Helper()

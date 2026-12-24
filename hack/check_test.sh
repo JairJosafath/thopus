@@ -146,7 +146,7 @@ check "one Go package: the scan that reads Go files, and the names" "$(scans)" "
 check "one Go package: the block says which gta selects" \
   "$(grep -c '^  vet  *ran  *[0-9]*s; the package gta selects: internal/other$' "$T/out")" 1
 check "one Go package: the block says which are tested" \
-  "$(grep -c '^  test  *ran  *[0-9]*s; 1 of 5 packages, .*; changed: internal/other$' "$T/out")" 1
+  "$(grep -c '^  test  *ran  *[0-9]*s; 1 of 6 packages, .*; changed: internal/other$' "$T/out")" 1
 hack/check.sh --idle >"$T/idle" 2>&1; check "one Go package: --idle exits 1" $? 1
 check "one Go package: --idle says nothing" "$(cat "$T/idle")" ""
 check "--idle runs nothing" "$(: >"$T/calls"; hack/check.sh --idle >/dev/null 2>&1; calls)" ""
