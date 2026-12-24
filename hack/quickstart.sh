@@ -619,7 +619,8 @@ down() {
   kind=$(tool kind) || exit 1
   stop_forward
   say "Removing the Kind cluster $CLUSTER"
-  run "$kind" delete cluster --name "$CLUSTER"
+  # Without a kubeconfig named, kind edits ~/.kube/config (#365).
+  run "$kind" delete cluster --name "$CLUSTER" --kubeconfig "$KUBECONFIG_FILE"
   [ -n "$DRY" ] || rm -rf "$KUBECONFIG_FILE" "$THOPUS_HOME/ui-forward.log" "$CACHE"
   echo "Gone. The downloaded tools stay in $BIN; remove $THOPUS_HOME to drop them too."
   echo "Docker keeps Kind's node image (docker image ls kindest/node), over 1 GB, and the network kind, for your next Kind cluster."

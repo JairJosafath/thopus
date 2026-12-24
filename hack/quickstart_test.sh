@@ -85,9 +85,12 @@ case " \$* " in
 esac
 exit 0
 FAKE
+# As the real one, it takes the cluster out of the kubeconfig it is given, or of the
+# user's own, whose folder it makes (#365).
 cat >"$T/fakes/kind" <<FAKE
 #!/usr/bin/env bash
 echo "kind \$*" >>"$T/log"
+case " \$* " in *" --kubeconfig "* | *" get clusters "*) ;; *) mkdir -p "\$HOME/.kube" ;; esac
 [ "\$1" != create ] || echo "\${DOCKER_CONFIG:-the login} \${DOCKER_HOST:-the context}" >"$T/kind-docker"
 [ "\$1 \$2" = "get clusters" ] && cat "$T/clusters" 2>/dev/null
 exit 0
@@ -358,11 +361,11 @@ rm -f "$T/phase"
 
 quick
 quick --down
-check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart"
+check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart $kubeconfig"
 check "and ends the port-forward" "$([ -e "$T/forward" ] && echo runs)" ""
 check "and its kubeconfig" "$([ -e "$T/home/kubeconfig" ] && echo there)" ""
 # Every run above, those with a login too, had the home $T/userhome.
-check "#365: nothing of helm's or kubectl's is in the user's home" "$(find "$T/userhome" -type f 2>/dev/null)" ""
+check "#365: nothing of kind's, helm's or kubectl's is in the user's home" "$(find "$T/userhome" -mindepth 1 2>/dev/null)" ""
 check "#365: --down leaves the timings alone in THOPUS_HOME" "$(ls -A "$T/home")" "timings"
 check "#365: and names what Docker keeps" "$(grep -c "^Docker keeps Kind's node image .* and the network kind" "$T/out")" 1
 
