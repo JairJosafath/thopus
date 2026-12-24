@@ -6,6 +6,7 @@ each one ([Governance](../../GOVERNANCE.md#what-agents-decide)).
 | To | Go to |
 | --- | --- |
 | decide whether to release | [When](#when), [Which number](#which-number), [What waits](#what-waits) |
+| publish the factory's numbers | [The numbers](#the-numbers) |
 | release | [Cut a release](#cut-a-release) |
 | see why *Release* failed | [What the tag starts](#what-the-tag-starts), [The GHCR packages](#the-ghcr-packages) |
 | see whether a release installs | [Check a release](#check-a-release) |
@@ -45,6 +46,35 @@ Two releases go out anyway, and their notes say what is a preview:
 release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Left out are a
 pull request that only touches the project's own files, such as `hack/` and `docs/dev/`, and one of type
 `chore`, `ci`, `test` or `docs`, unless it is a security or a breaking change.
+
+## The numbers
+
+A release goes out with [the factory's own numbers](../design.md#measuring-the-factory): how many changes
+its agents merged, how many without a person's commit, and what one cost. Whoever's `kubectl` reaches the
+factory makes them, before the release is cut:
+
+```sh
+hack/publish-results.sh vX.Y.Z --projects factory
+```
+
+It reads the cluster, shows the page, writes README's numbers and prints the commands that open the pull
+request. It changes nothing on the cluster and pushes nothing.
+
+| What | Leaves the cluster |
+| --- | --- |
+| Counts, shares, times and costs of the projects you choose | yes |
+| The names of public models | yes |
+| Projects, repositories, Tasks, pull requests, Agents, Scorers, other models | only with `--names` |
+| What the install used and paid | never by this script |
+
+- **Which projects?** Without `--projects`, a cluster with several lists them for you to choose from.
+- **Which period?** Since the release before. `--from first` counts from the first Task.
+- **Refused?** It says why: fewer than five changes, no cost reported, or a script that played the agent.
+- **No report?** `hack/release.sh` and *Release* remind you, and release all the same. README keeps the
+  numbers of the newest report, with its dates.
+
+No one types a number. `go run ./hack/results` writes README, the docs site's first page and the report's
+page from `docs/results/<tag>.json`, and the checks fail when they differ.
 
 ## Cut a release
 

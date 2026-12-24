@@ -18,7 +18,9 @@ package site
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -29,7 +31,10 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
 )
 
-const landingFile = "landing.yaml"
+const (
+	landingFile = "landing.yaml"
+	numbersFile = "numbers.yaml"
+)
 
 // landing is landing.yaml.
 type landing struct {
@@ -42,6 +47,22 @@ type landing struct {
 	Cards       []lead `yaml:"cards"`
 	Older       []lead `yaml:"older"` // the cards of a version that lacks the guide of one above
 	Picture     shot   `yaml:"picture"`
+
+	numbers *numbers
+}
+
+// numbers is numbers.yaml, which hack/results writes from the factory's newest
+// report (#66). Without a report there is no such file, and the page says
+// nothing of it.
+type numbers struct {
+	Report  string `yaml:"report" json:"report"` // the release
+	Source  string `yaml:"source" json:"-"`      // the report's page in the repository
+	Period  string `yaml:"period" json:"period"`
+	Numbers []struct {
+		Value string `yaml:"value" json:"value"`
+		Text  string `yaml:"text" json:"text"`
+	} `yaml:"numbers" json:"numbers"`
+	URL string `yaml:"-" json:"url"`
 }
 
 // shot is a picture and what stands with it.
@@ -80,7 +101,24 @@ func readLanding(siteDir string) (landing, error) {
 	if err := dec.Decode(&l); err != nil {
 		return l, fmt.Errorf("%s: %w", landingFile, err)
 	}
-	return l, nil
+	l.numbers, err = readNumbers(siteDir)
+	return l, err
+}
+
+func readNumbers(siteDir string) (*numbers, error) {
+	b, err := os.ReadFile(filepath.Join(siteDir, numbersFile)) //nolint:gosec // this module's own file
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	var n numbers
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&n); err != nil {
+		return nil, fmt.Errorf("%s: %w", numbersFile, err)
+	}
+	return &n, nil
 }
 
 // forVersion is the landing page's data for the version whose pages are set,
@@ -112,6 +150,9 @@ func (l landing) forVersion(set *content.Set, release string, drawn, shown *pict
 	data = map[string]any{
 		"title": l.Title, "lead": l.Lead, "proof": l.Proof.Text, "proven": proof, "command": command, "note": l.CommandNote, "cards": cards,
 	}
+	if l.numbers != nil {
+		data["numbers"] = l.numbers
+	}
 	// put is what the page shows of p, and says so when its file is missing.
 	put := func(key string, p shot, file *picture) bool {
 		if file == nil {
@@ -134,6 +175,12 @@ func (l landing) forVersion(set *content.Set, release string, drawn, shown *pict
 		fmt.Fprintf(&md, " [%s](/%s).", p.Title, p.Key)
 	}
 	md.WriteString("\n")
+	if n := l.numbers; n != nil {
+		fmt.Fprintf(&md, "\nThe factory's numbers, %s, from [the report of %s](%s):\n\n", n.Period, n.Report, n.URL)
+		for _, one := range n.Numbers {
+			fmt.Fprintf(&md, "- %s %s\n", one.Value, one.Text)
+		}
+	}
 	if len(cards) > 0 {
 		md.WriteString("\n## Start here\n\n")
 	}
