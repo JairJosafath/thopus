@@ -188,7 +188,7 @@ kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp
 
 These pages keep a table of their own, next to what they set up:
 
-- how agents work: [Crews](../guides/crew.md#when-it-doesnt-work),
+- how agents work: [Crews](../concepts/crews.md#what-stops-a-crew),
   [issues](../guides/write-issues.md#when-it-doesnt-work),
   [checks](checks.md#when-it-doesnt-work),
   [approvals](approvals.md#when-it-doesnt-work),

@@ -7,8 +7,7 @@ and GitLab, and thopus makes them.
 
 ## Where an issue stands
 
-An issue has one at a time. When you change one by hand on GitHub or GitLab, take
-the old one off.
+One at a time. By hand on GitHub or GitLab, take the old one off.
 
 | Label | Set by | What happens |
 | --- | --- | --- |
