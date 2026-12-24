@@ -87,6 +87,9 @@ checks run. Nothing is deployed.
 | A node drained while an agent works | Run with stand-ins | Each minor release: the Task goes on |
 | [Upgrade](../install/upgrade.md) from the release before | Run with stand-ins | Each minor release, except across an API break |
 | [Roll back](../install/upgrade.md#roll-back) | Not tested | |
+| Monitoring with Prometheus | Not tested | |
+| An image runner for the built-in Gitea | Not tested | |
+| An upgrade across an API break | Not tested | |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea and a test API server. No whole restore is on record |
 | [Uninstall](../install/uninstall.md) | Not tested | Written from the code |

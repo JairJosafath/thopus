@@ -16,7 +16,7 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 | Planned | ask for it: "Release the orders API." |
 | With a Crew you wrote | set `tagReleases: true` on the Crew, and put its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date and a version as its title, such as `v0.1.0`. Without a milestone nothing is released |
 
-| A planned app releases | |
+| A planned app releases | When |
 | --- | --- |
 | By itself | once a day at 18:00 UTC |
 | At another pace | `spec.releaseCadence.every` on the app: `Release`, `Day` or `Week` |

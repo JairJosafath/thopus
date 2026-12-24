@@ -24,15 +24,8 @@ in an issue.
 | Gitea's admin password? | [The built-in Gitea](../operate/gitea.md#the-admin-password) |
 | Why did an Agent's model go back? | The chart sets it: change `agents.<role>.model` in your settings |
 | Can agents use MCP servers? | Yes, from `.mcp.json`, which a person commits. Not with `lean` |
+| Add or remove a project? | [Change the list of projects](../getting-started/operations.md#add-or-remove-a-project) |
 | I deleted a repository | It isn't made again. Delete the part too |
-
-## Add or remove a project
-
-- **Add:** put the name in `gitea.projects`, then
-  [apply](../install/upgrade.md#change-a-setting).
-- **Remove:** take the name out and apply **first**, or the next upgrade makes it again.
-  Then [delete its work](../install/uninstall.md#2-delete-the-projects-while-the-operator-runs).
-  Its repositories stay in Gitea.
 
 ## How do I stop everything at once?
 

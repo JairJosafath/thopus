@@ -49,7 +49,9 @@ version](requirements.md#versions), apply it first
 ([step 1](../getting-started.md#1-install-the-factory)).
 
 > [!IMPORTANT]
-> Don't use `--reuse-values`: you would miss the new release's defaults, such as Gitea's version and the Agents' models.
+> When you move to a newer release, don't use `--reuse-values`: you would miss the new release's
+> defaults, such as Gitea's version and the Agents' models. To change a setting on the release you
+> already run, it is fine.
 
 ```bash
 helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${VERSION:?set it first}" \

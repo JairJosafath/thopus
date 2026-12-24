@@ -12,7 +12,7 @@ One at a time. By hand on GitHub or GitLab, take the old one off.
 
 | Label | What happens | Set by |
 | --- | --- | --- |
-| `status/proposed` | Nobody builds it. A `triager` sorts it, unless its milestone is `Later` | You, an issue template, a reviewer's follow-up, an alert |
+| `status/proposed` | Nobody builds it. A `triager` sorts it, unless its milestone is `Later`, where a reviewer's follow-ups go | You, an issue template, a reviewer's follow-up, an alert |
 | `status/ready` | The crew takes it, once a place is free and nothing blocks it. It needs a [checklist](../guides/write-issues.md) | You, a triager, the planner, thopus |
 | `status/in-progress` | A Task works on it | thopus |
 | `status/needs-human` | A comment says why. Repair, then set `status/ready` | thopus |

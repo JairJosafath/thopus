@@ -49,7 +49,7 @@ A promise: what your install builds keeps working when you upgrade. It needs all
 | The shared model key never enters an agent's sandbox | Met |
 | Every release is checked by upgrading to it from the one before | Each minor release is, on a Kind cluster, unless it breaks the API as 0.33.0 did; a patch release only on request |
 | The [OpenSSF Best Practices](docs/openssf.md) passing criteria | What is left is for the owner to do |
-| An idea becomes a released app with nothing but the published release and [the guide](docs/getting-started.md) | Each minor release does it with stand-in agents; not yet recorded with real models on a current version |
+| An idea becomes a released app with nothing but the published release and [the guide](docs/getting-started.md) | Each minor release does it with stand-in agents; not yet recorded with real models |
 
 ## Releases
 

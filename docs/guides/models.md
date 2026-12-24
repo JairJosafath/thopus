@@ -7,11 +7,11 @@ it at a model that you host.
 
 | Agent | Its model |
 | --- | --- |
-| `planner`, `designer`, `reviewer` | `claude-opus-5-5` |
+| `planner`, `reviewer` | `claude-opus-5-5` |
 | `implementer` | `claude-sonnet-5-5` |
 | `stand-in` | none: it plays a script, at no cost |
 
-The chart makes these five in each project. The agents' image has Go, Node and Python's `uv`. An app in another
+The chart makes these four in each project, and `designer`, which no Crew uses until you name it. The agents' image has Go, Node and Python's `uv`. An app in another
 language needs an Agent with an image of your own. The examples use a made-up app, `webshop`.
 
 ## What you need

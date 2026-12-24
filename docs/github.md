@@ -9,7 +9,7 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 
 ## Compare the three
 
-| | Gitea | GitHub | GitLab |
+| Compare | Gitea | GitHub | GitLab |
 | --- | --- | --- | --- |
 | You need | nothing | an organization on Team or Enterprise | a group, and project access tokens |
 | CI | runners in your cluster | GitHub Actions | GitLab CI |
@@ -21,7 +21,7 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 
 ## Use GitHub as the Git host
 
-| You need | |
+| You need | Notes |
 | --- | --- |
 | An installed factory | with project `webshop` ([Install with Helm](getting-started.md)) |
 | An organization | and an account that administers its repositories |

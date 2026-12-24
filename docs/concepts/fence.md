@@ -79,7 +79,7 @@ and spend on your model key.
 | An issue holds a trick | The agent has few rights | Decide [who may label issues](#instructions-in-an-issue) |
 | Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories |
 | An agent weakens the checks | Protected files go separately | Set a rule for tests: they aren't protected |
-| It costs too much | Time, rounds and tries | [Set a limit in money](../operate/cost.md): there is none |
+| It costs too much | Time, rounds and attempts | [Set a limit in money](../operate/cost.md): there is none |
 | The network rules do nothing | Nothing: thopus can't tell | [Test your cluster](#check-it-yourself) |
 | People of one install harm each other | Nothing | [One install for each group](#one-install-is-one-trust-domain) |
 

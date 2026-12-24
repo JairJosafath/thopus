@@ -111,7 +111,7 @@ time.
 
 | Reason | What to do |
 | --- | --- |
-| `OverBudget` | The numbers are of what finished. Make a new Benchmark with more |
+| `OverBudget` | The numbers are of what finished. Make a new Benchmark with a higher `budgetUSD` |
 | `UnitNotFound`, `IssueUnreadable` | Make a new Benchmark with the right `unitRef` or issue number |
 | `JudgeNotFound` | Check `judgeRef` |
 

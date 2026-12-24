@@ -80,12 +80,11 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file approve-risky
 You or a [triager](../concepts/crews.md#write-a-crew) put `risk/high` on an issue. Without
 a rule the label does nothing.
 
-**What overrules it:** the reviewer. On a crew with rules it can send you a change that no rule holds. It can't
-let one past you.
+**What overrules it:** the reviewer. On a crew with rules it can send you a change that no rule holds. It can't merge a change that a rule holds for you.
 
 ### What a rule says
 
-| `require` | Who lets the change in |
+| `require` | Who must approve |
 | --- | --- |
 | `Person` | You, after the checks and the reviewer |
 | `Reviewer` | The reviewer, as without rules |

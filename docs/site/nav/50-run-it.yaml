@@ -50,7 +50,7 @@ pages:
         type: how-to
       - source: docs/install/upgrade.md
         # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 850
+        limit: 900
         menu: Upgrade and roll back
         description: Move to a new release, change a setting, or go back.
         url: install/upgrade

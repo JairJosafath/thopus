@@ -12,6 +12,7 @@ lead: >-
 # alt is the drawing's own, word for word.
 drawing:
   source: docs/drawings/the-loop.svg
+  caption: "Shown with the defaults: Claude Code as the agent, Gitea as the Git host."
   alt: >-
     How thopus works, from left to right. You ask for an online shop. In your
     Kubernetes cluster the planner maps it and writes issues with checklists. An
@@ -24,7 +25,7 @@ proof:
   text: >-
     Before 1.0. From idea to release it has run on the built-in Gitea, with a script
     in the agents' place. Real models: one published change. Deploys, alerts,
-    GitHub, GitLab and AWS: tested against imitations.
+    GitHub, GitLab and AWS: tested against fakes.
   title: See what is proven
   source: docs/reference/status.md
 

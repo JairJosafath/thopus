@@ -124,7 +124,7 @@ $ kubectl -n webshop delete problem stand-in-demo
 
 ## 2. The agents' token
 
-The Agents `planner`, `designer`, `implementer` and `reviewer` do nothing until you store a
+The Agents `planner`, `implementer` and `reviewer` do nothing until you store a
 credential. Make a long-lived token, run on its own, and copy it:
 
 ```bash

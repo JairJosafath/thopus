@@ -74,7 +74,7 @@ spec:
 EOT
 ```
 
-![The form that describes an app](../guides/images/new-app.webp "Only the idea is required. Demo data.")
+![The Describe an app form: an idea typed in, a suggested name, and four steps at the side](../guides/images/new-app.webp "Only the idea is required. Demo data.")
 
 ## 4. Read the plan
 

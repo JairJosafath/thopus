@@ -27,7 +27,7 @@ kubectl -n thopus-system port-forward svc/thopus-ui 8080
 
 Pick the app that waits on you, or describe a new one.
 
-![My apps: a card for each app](images/my-apps.webp "Each card says the one next step. Demo data.")
+![My apps: six apps as cards, each with its state, what comes next and what it cost so far](images/my-apps.webp "Each card says the one next step. Demo data.")
 
 ## An app's page
 
@@ -45,22 +45,22 @@ Check what it understood about your app.
 
 Answer questions, and judge what waits for a person.
 
-![The Decisions page](images/ui-decisions.webp "Read the evidence, then approve on the Git host. Demo data.")
+![The Decisions page: a list of what waits, and beside it the open one, a spec to approve](images/ui-decisions.webp "Read the evidence, then approve on the Git host. Demo data.")
 
 ## Health
 
 Find what is stuck, and how to fix it.
 
-![The Health page](images/health.webp "Each stuck thing has its fix. Demo data.")
+![The Health page: four things that are stuck with their fixes, and the agent slots, 2 of 2 in use](images/health.webp "Each stuck thing has its fix. Demo data.")
 
 ## Work in progress and cost
 
 *Work in progress* is a tab of *Agents & models*. An *Idea owner* or *Approver* doesn't
 see it: change *Role*, at the top of the menu, to *Operator*.
 
-![Work in progress: a board with a column for each step](images/work-board.webp "One card for each task. Demo data.")
+![The Work in progress board: tasks in columns for queued, waiting for a slot, implementing and CI checks](images/work-board.webp "One card for each task. Demo data.")
 
-![Cost and performance](images/ui-cost.webp "Merged work by model and size. The numbers are made up.")
+![The Cost and performance page: merged work by model and by size, with time and cost](images/ui-cost.webp "Merged work by model and size. The numbers are made up.")
 
 ## Turn on more actions
 

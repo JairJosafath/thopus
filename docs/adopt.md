@@ -82,8 +82,7 @@ agent's separate change to a protected file, such as `.devcontainer/`. The revie
 judges it, and no rule can hold it.
 
 The first pull request is an `AGENTS.md` for later agents: correct it, approve it.
-Approve with another account than the one whose token thopus uses: its approval
-doesn't count. Label
+Approve with your own account. An approval from the account whose token thopus uses doesn't count. Label
 your issues `status/ready` with [a checklist](guides/write-issues.md).
 
 ## Watch the money
@@ -104,7 +103,7 @@ To go on, run it again with `false`.
 ## Let go over four weeks
 
 In weeks 1 and 2 every feature waits for you. The pace is a suggestion. In week 3,
-documentation merges alone. Put this in the Crew in `model.yaml`, and apply it:
+documentation merges without you. Put this in the Crew in `model.yaml`, and apply it:
 
 ```yaml
 approval:
