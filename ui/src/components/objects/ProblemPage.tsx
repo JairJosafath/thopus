@@ -29,7 +29,6 @@ import type { WriteError } from '../problems/errors'
 import { ObjectHeader } from '../ObjectHeader'
 import { ProblemSettings } from '../problems/ProblemSettings'
 import { ProblemRounds } from '../problems/ProblemRounds'
-import { todaySpend } from '../../model/dailyBudget'
 import { ProblemAside } from '../problems/ProblemAside'
 import { madeBy } from '../problems/made'
 import { problemTimeline } from './rows'
@@ -38,11 +37,10 @@ import '../problems.css'
 import { useAdvanced, usePlain } from '../../lib/prefs'
 
 /** The header's line of facts: its round, cost and autopilot, and that it is paused. */
-function metaLine(view: ProblemView, today?: string): string {
+function metaLine(view: ProblemView): string {
   return [
     view.handWritten ? 'hand-written' : view.round ? `round ${view.round}` : 'no round yet',
     view.usage?.cost,
-    today,
     view.handWritten ? undefined : view.autopilot.label.toLowerCase(),
     view.paused ? (view.pauseRuns ? 'paused, runs too' : 'paused') : undefined,
   ]
@@ -102,7 +100,7 @@ export function ProblemPage({
           note: c.unit ? (c.unit.status?.phase ?? 'no status yet') : undefined,
         }))}
         links={view.repositoryURL ? [{ href: view.repositoryURL, label: 'Its plans, in its repository' }] : []}
-        meta={metaLine(view, todaySpend(problem)?.line)}
+        meta={metaLine(view)}
         headActions={
           view.paused ? undefined : <PauseMenu namespace={ns} view={view} writer={writer} onError={setPauseError} />
         }
