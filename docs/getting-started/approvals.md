@@ -161,5 +161,5 @@ The UI lists it under *Decisions*:
 
 ## Next steps
 
-- [Who approves](../concepts/change.md): every approval in the life of a change.
+- [Who approves](../concepts/change.md): where your approval stands in the round.
 - Approve from [Slack](../chat-slack.md) or [Matrix](../guides/matrix.md).
