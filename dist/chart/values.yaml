@@ -1265,7 +1265,7 @@ catalog:
         supportedTypes: [service, worker, job, static-site]
     - kind: Deployment
       name: gitea-release
-      ref: v1.16.0
+      ref: v1.17.0
       spec:
         displayName: Gitea release
         description: Ships the release files (binaries, a .vsix, an npm tarball, a Python wheel and sdist, an operator's install.yaml, an AWS Framework's cloud assembly) on a Gitea release for each version tag.
@@ -1341,13 +1341,13 @@ catalog:
 externalAgents:
   recheck: 30s
 
-## For each of gitea.projects, the four Agents a Problem's plan and its Crews
+## For each of gitea.projects, the three Agents a Problem's plan and its Crews
 ## use by default: Claude Code on the release's Go and Node toolchain image,
 ## reading Secret claude-credentials (key CLAUDE_CODE_OAUTH_TOKEN, from
 ## `claude setup-token`), which you create once in the release namespace: only
-## the model proxy reads it there, and it is never copied into a project. For a project
-## with a credential of its own, see docs/guides/models.md, "Give one project
-## its own credential". Never a Fable model: the chart refuses one. Off: make
+## the model proxy reads it there, and it is never copied into a project. For a
+## project with a credential of its own, see docs/guides/models.md, "Give one
+## project its own credential". Never a Fable model: the chart refuses one. Off: make
 ## your own Agents, and the operator shares no token.
 ##
 agents:
@@ -1393,18 +1393,10 @@ agents:
     resources:
       requests: {cpu: 10m, memory: 32Mi}
       limits: {cpu: 500m, memory: 128Mi}
-  ## The four Agents. maxRounds is how many rounds a Task gets to implement
+  ## The three Agents. maxRounds is how many rounds a Task gets to implement
   ## before it fails; timeoutMinutes ends one run of the agent.
   planner:
     description: "Plans a Problem: the model and the first issues, from its idea and prompts."
-    model: claude-opus-5-5
-    maxRounds: 3
-    timeoutMinutes: 60
-    resources:
-      requests: {cpu: 500m, memory: 1Gi}
-      limits: {cpu: "2", memory: 4Gi}
-  designer:
-    description: Turns a design idea into issues with acceptance criteria.
     model: claude-opus-5-5
     maxRounds: 3
     timeoutMinutes: 60

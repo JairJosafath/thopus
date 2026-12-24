@@ -79,7 +79,10 @@ spec:
                   designer:
                     default:
                       name: designer
-                    description: designer names the Agent that designs for the Crews.
+                    description: |-
+                      designer is unused: nothing reads it, and no Agent of its name needs to
+                      exist. It stays, default and all, since v1beta1 loses no field (#737). To
+                      have a design written first, give a Crew a specWriter.
                     properties:
                       name:
                         description: name of the referenced object.

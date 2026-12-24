@@ -315,11 +315,6 @@ func TestCheckPlan(t *testing.T) {
 			webUsesAPI(p)
 			p.Issues = p.Issues[:1]
 		}, "plan/issues/01-web.md", `the round files no issue for it`},
-		{"a design idea with uses:", func(p *Plan, c *CurrentModel) {
-			webUsesAPI(p)
-			c.Designer = true
-			p.Issues[0].Body, p.Issues[0].Labels = "A calm page for orders", []string{LabelDesign}
-		}, "plan/issues/01-web.md", "is a design idea (status/design) and has uses:"},
 		{"story text of what exists may change", func(p *Plan, _ *CurrentModel) {
 			api := object(p, "Unit/api")
 			api.DisplayName, api.Description = "API", "Serves orders"
@@ -559,21 +554,14 @@ func TestCheckPlan(t *testing.T) {
 		{"an issue without acceptance criteria", func(p *Plan, _ *CurrentModel) {
 			p.Issues[0].Body = "## Goal\n\nA page lists the orders."
 		}, "plan/issues/01-web.md", "MissingAcceptanceCriteria"},
-		{"a design idea for a new Unit when the Problem has a designer", func(p *Plan, c *CurrentModel) {
-			c.Designer = true
-			p.Issues[0].Body, p.Issues[0].Labels = "A calm page for orders", []string{LabelDesign}
+		{"status/design is no label of thopus's: with acceptance criteria it is work like any other (#737)", func(p *Plan, _ *CurrentModel) {
+			p.Issues[0].Labels = []string{"status/design"}
+			p.Issues[1].Labels = []string{"status/design"}
+			p.Issues[0].After = []int{2}
 		}, "", ""},
-		{"a design idea for an existing Unit whose Crew has a designer", func(p *Plan, c *CurrentModel) {
-			c.CrewDesigners = []string{"api"}
-			p.Issues[1].Body, p.Issues[1].Labels = "An API people like", []string{LabelDesign}
-		}, "", ""},
-		{"a design idea for a new Unit when the Problem has no designer", func(p *Plan, _ *CurrentModel) {
-			p.Issues[0].Body, p.Issues[0].Labels = "A calm page for orders", []string{LabelDesign}
-		}, "plan/issues/01-web.md", "web's Crew has no designer"},
-		{"a design idea for an existing Unit whose Crew has no designer", func(p *Plan, c *CurrentModel) {
-			c.Designer = true
-			p.Issues[1].Body, p.Issues[1].Labels = "An API people like", []string{LabelDesign}
-		}, "plan/issues/02-api.md", "api's Crew has no designer"},
+		{"status/design excuses no missing acceptance criteria (#737)", func(p *Plan, _ *CurrentModel) {
+			p.Issues[0].Body, p.Issues[0].Labels = "A calm page for orders", []string{"status/design"}
+		}, "plan/issues/01-web.md", "MissingAcceptanceCriteria"},
 		{"an ordered plan across Units", func(p *Plan, _ *CurrentModel) {
 			p.Issues[0].After = []int{2}
 			p.Issues = append(p.Issues, PlanIssue{File: "plan/issues/03-api.md", N: 3, Unit: "api",
@@ -593,16 +581,6 @@ func TestCheckPlan(t *testing.T) {
 				Body: p.Issues[0].Body})
 			p.Issues[0].After = []int{2}
 		}, "plan/issues/01-web.md", "after: names 2, which 2 issues share"},
-		{"after: naming a design idea", func(p *Plan, c *CurrentModel) {
-			c.CrewDesigners = []string{"api"}
-			p.Issues[1].Body, p.Issues[1].Labels = "An API people like", []string{LabelDesign}
-			p.Issues[0].After = []int{2}
-		}, "plan/issues/01-web.md", "after: names 2, a design idea"},
-		{"a design idea with after:", func(p *Plan, c *CurrentModel) {
-			c.Designer = true
-			p.Issues[0].Body, p.Issues[0].Labels = "A calm page for orders", []string{LabelDesign}
-			p.Issues[0].After = []int{2}
-		}, "plan/issues/01-web.md", "is a design idea (status/design) and has after:"},
 		{"a person's work, after the agents' work it shows", func(p *Plan, _ *CurrentModel) {
 			p.Issues[0].Labels = []string{LabelByHand}
 			p.Issues[0].After = []int{2}
