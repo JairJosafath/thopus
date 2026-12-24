@@ -2,10 +2,10 @@
 // condition's type; `history` is a Task's status.history. fixture.test.ts
 // holds the demo to this list, so that it says nothing the operator can't.
 //
-// The operator's Go code is where they come from, and nothing compares the
-// two: the UI's check doesn't run when that code changes. So look there before
-// you add a word, and take one out that the demo no longer gives. A reason
-// is a constant, or a word beside a condition's status:
+// The operator's Go code is where they come from. operatorReasons.test.ts
+// looks for each word there, but can't tell which condition it is written
+// on. So look yourself before you add a word, and take one out that the demo
+// no longer gives. A reason is a constant, or a word beside a condition's status:
 //
 //   grep -rnE '"WaitingForSlot"' api/v1beta1 internal --include='*.go' --exclude='*_test.go'
 //

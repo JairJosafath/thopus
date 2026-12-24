@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Restore a backup of thopus onto a new install (#615;
-# docs/getting-started/operations.md, "Backup and restore").
+# Restore a backup of thopus onto a new install (#615; docs/operate/backup.md).
 #
 #   deploy/dedicated/restore.sh --from DIR [--namespace NS] [--gitea-namespace NS] [--context CTX]
 #                               [--force] [--gitea-db-loaded]
@@ -30,9 +29,11 @@
 #      restored with its status is not scaffolded again; a Task whose sandbox
 #      is gone runs its round again.
 # It names each Secret the objects name and the cluster lacks: a GitProvider
-# or an Agent waits for its Secret, and the restore goes on without it.
+# or an Agent waits for its Secret, and the restore goes on without it. The
+# token a project shares (--shared-secret, the chart's agents.credentialsSecret)
+# is looked for in the operator's namespace, where the model proxy reads it.
 #
-# Needs kubectl and jq.
+# Needs kubectl and jq, and runs with bash 3.2, macOS's own, or later.
 set -euo pipefail
 
 PROG=restore.sh
@@ -216,10 +217,21 @@ jq -c --argjson ranks "$KIND_RANKS" \
 log "Restored $(wc -l <"$work/applied" | tr -d ' ') objects with their status"
 
 # The Secrets the objects name that the cluster lacks, by name; their data is
-# never read.
+# never read. In a namespace labelled shared-secrets, an Agent that names a
+# shared Secret is on the one in the operator's namespace (#685).
+shared=" $(k -n "$NAMESPACE" get "$manager" -o json |
+  jq -r '[.spec.template.spec.containers[].args[]? | select(startswith("--shared-secret=")) | sub("^--shared-secret="; "")] | join(" ")' || true) "
+sharing=" $(jq -r '[.items[] | select(.metadata.labels["factory.thopus.io/shared-secrets"] == "true") | .metadata.name] | join(" ")' \
+  "$FROM/namespaces.json") "
 missing=()
+asked=" "
 while IFS=$'\t' read -r secret named; do
   [ -n "$secret" ] || continue
+  if [[ $named == Agent/*" spec.credentialsSecretRef.name" && $shared == *" ${secret#*/} "* && $sharing == *" ${secret%%/*} "* ]]; then
+    secret=$NAMESPACE/${secret#*/} named="the Agents, through the model proxy"
+  fi
+  if [[ $asked == *" $secret $named "* ]]; then continue; fi
+  asked+="$secret $named "
   k -n "${secret%%/*}" get secret "${secret#*/}" --no-headers >/dev/null 2>&1 || missing+=("$secret ($named)")
 done <"$FROM/secrets-named.tsv"
 

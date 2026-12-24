@@ -9,7 +9,7 @@
 # docs/getting-started/quickstart.md, step for step, after one question the
 # guide doesn't ask: can the release's chart be pulled at all? A release
 # that isn't published, or a registry that wants a login it wasn't given,
-# end it there.
+# end it there. So does a UI port that something else already uses.
 #
 #   hack/quickstart.sh            bring the factory up, on the stand-in Agent
 #   hack/quickstart.sh --key      the same with real agents: asks for a model key
@@ -40,8 +40,8 @@
 #   GHCR_USER, GHCR_TOKEN  a user and a token for THOPUS_REGISTRY's host, only
 #                       for a registry of your own that wants a login (the
 #                       published packages on GHCR need none): they log helm
-#                       in and become the pull secret, as the chart's README
-#                       says
+#                       in and become the pull secret
+#                       (docs/getting-started/dedicated.md)
 set -euo pipefail
 
 # The release this script installs. hack/release.sh bumps it with the chart.
@@ -267,10 +267,10 @@ until_planned() {
       Planned) return 0 ;;
       Failed | NeedsInput)
         $kubectl -n "$PROJECT" get "problem/$name" -o 'jsonpath={range .status.conditions[*]}{.reason}: {.message}{"\n"}{end}' >&2 || true
-        die "Problem $name is $phase; the UI on http://localhost:$UI_PORT says why"
+        die "Problem $name is $phase, for the reason above"
         ;;
     esac
-    [ "$SECONDS" -lt "$deadline" ] || die "Problem $name is ${phase:-not planned}, not Planned, after $WAIT_MINUTES minutes; $0 --status shows the factory"
+    [ "$SECONDS" -lt "$deadline" ] || die "Problem $name is ${phase:-not planned}, not Planned, after $WAIT_MINUTES minutes; bash $0 --status shows the factory"
     sleep 5
   done
 }
@@ -295,17 +295,74 @@ until_merged() {
     fi
     if [ "$SECONDS" -ge "$deadline" ]; then
       printf '%s\n' "$tasks" >&2
-      die "no change of Problem $name merged after $WAIT_MINUTES minutes; $0 --status shows the factory"
+      die "no change of Problem $name merged after $WAIT_MINUTES minutes; bash $0 --status shows the factory"
     fi
     sleep 5
   done
 }
 
+# forwarding: the port-forward this script started still runs.
+forwarding() { [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; }
+
+# stop_forward: ends it, and waits a moment for it to let go of the port.
 stop_forward() {
+  local pid n=0
   if [ -f "$PID_FILE" ]; then
-    kill "$(cat "$PID_FILE")" 2>/dev/null || true
+    pid=$(cat "$PID_FILE")
+    kill "$pid" 2>/dev/null || true
+    while kill -0 "$pid" 2>/dev/null && [ $n -lt 10 ]; do
+      sleep 0.1
+      n=$((n + 1))
+    done
     rm -f "$PID_FILE"
   fi
+}
+
+# ask_port: curl's exit code for a request to the UI's port on this machine, never
+# through a proxy: 0 a page, 7 nothing listens. 127 without curl, which only
+# the downloads need: then nothing here can tell.
+ask_port() {
+  local rc=0
+  curl -fsS --noproxy '*' -m 5 -o /dev/null "http://localhost:$UI_PORT/" >/dev/null 2>&1 || rc=$?
+  echo "$rc"
+}
+
+# port_free: ends the script when something else listens on the UI's port. The
+# port-forward of an earlier run is ours, and is replaced.
+port_free() {
+  [ -z "$DRY" ] && ! forwarding || return 0
+  case $(ask_port) in
+    6 | 7 | 127) ;;
+    *) die "port $UI_PORT on this machine is taken, and the UI needs one; nothing was made. Pick another: THOPUS_UI_PORT=8090 bash $0" ;;
+  esac
+}
+
+# forward_ui KUBECTL: the UI's port-forward, in the background. Exit 1 when it
+# ended or the UI doesn't answer through it within 30 seconds.
+forward_ui() {
+  local kubectl=$1 deadline=$((SECONDS + 30))
+  stop_forward
+  nohup $kubectl -n thopus-system port-forward svc/thopus-ui "$UI_PORT:8080" >"$THOPUS_HOME/ui-forward.log" 2>&1 &
+  echo $! >"$PID_FILE"
+  while forwarding; do
+    case $(ask_port) in 0 | 127) forwarding && return 0 ;; esac
+    [ "$SECONDS" -lt "$deadline" ] || return 1
+    sleep 0.5
+  done
+  return 1
+}
+
+# ui_answers: the UI answers through this script's port-forward.
+ui_answers() {
+  forwarding || return 1
+  case $(ask_port) in 0 | 127) return 0 ;; *) return 1 ;; esac
+}
+
+# no_ui: what to do when the UI doesn't answer. The factory works without it.
+no_ui() {
+  printf 'quickstart: the UI does not answer on http://localhost:%s; the factory goes on without it.\n' "$UI_PORT" >&2
+  tail -n 3 "$THOPUS_HOME/ui-forward.log" >&2 || true
+  printf 'quickstart: to open it: kubectl --kubeconfig %s -n thopus-system port-forward svc/thopus-ui 8090:8080, then http://localhost:8090\n' "$KUBECONFIG_FILE" >&2
 }
 
 # published HELM: the chart of this release can be pulled, or the script ends
@@ -322,9 +379,14 @@ published() {
 }
 
 up() {
-  local kind kubectl helm sets clusters name task agents total
+  local kind kubectl helm sets clusters name task agents total p open
+  p=$(platform) || exit 1
+  if [ "${p#*-}" != amd64 ]; then
+    printf "quickstart: thopus's images are for amd64 only. Nobody has shown that they run on this %s machine.\n" "${p#*-}" >&2
+  fi
   command -v docker >/dev/null 2>&1 || die "needs Docker: install Docker Desktop or Docker Engine, start it, and run this again"
   [ -n "$DRY" ] || docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user may not use it: start it and run this again"
+  port_free
   # One by one: a failed download ends the script here, which a failure
   # inside a line of several assignments would not.
   kind=$(tool kind) || exit 1
@@ -415,14 +477,14 @@ up() {
     problem | $kubectl apply -f -
   fi
 
-  say "The UI on http://localhost:$UI_PORT"
-  if [ -z "$DRY" ]; then
-    stop_forward
-    nohup $kubectl -n thopus-system port-forward svc/thopus-ui "$UI_PORT:8080" >"$THOPUS_HOME/ui-forward.log" 2>&1 &
-    echo $! >"$PID_FILE"
+  # The address only once the UI answers on it.
+  if [ -n "$DRY" ] || forward_ui "$kubectl"; then
+    say "The UI on http://localhost:$UI_PORT"
+    say "Waiting for the plan (open the UI to watch it)"
+  else
+    no_ui
+    say "Waiting for the plan"
   fi
-
-  say "Waiting for the plan (open the UI to watch it)"
   until_planned "$kubectl" "$name"
   mark planned
   say "Waiting for the first change to merge: an issue implemented, checked by CI and reviewed"
@@ -434,34 +496,41 @@ up() {
   fi
   mark merged
   total=$((SECONDS - STARTED))
+  # A port-forward ends when the UI's pod does, so look again.
+  if ui_answers || forward_ui "$kubectl"; then
+    open="http://localhost:$UI_PORT/?area=work"
+  else
+    no_ui
+    open="the UI, once it answers: see above"
+  fi
 
   cat <<EOF
 
 An idea became a merged change in $((total / 60))m$((total % 60))s, on $agents.
 Task ${task:-<the Task>} is Merged; each step's time is in $TIMINGS.
 
-  Open        http://localhost:$UI_PORT/?area=work
+  Open        $open
   You see     the Problem "$name": its plan, the Unit the factory scaffolded
               for it, and its Crew's merged change. A release follows: the
               Crew prepares v0.1.0, tags it, and the release run puts the
               binaries on the Gitea release.
-  Watch       $0 --status
+  Watch       bash $0 --status
   kubectl     export KUBECONFIG=$KUBECONFIG_FILE
-  Real agents $0 --key: the same, with a Claude token or an Anthropic API key
-  Remove it   $0 --down
+  Real agents bash $0 --key: the same, with a Claude token or an Anthropic API key
+  Remove it   bash $0 --down
 EOF
 }
 
 status() {
   local kubectl
-  [ -f "$KUBECONFIG_FILE" ] || die "no factory here: run $0 first"
+  [ -f "$KUBECONFIG_FILE" ] || die "no factory here: run bash $0 first"
   kubectl=$(tool kubectl) || exit 1
   kubectl="$kubectl --kubeconfig $KUBECONFIG_FILE"
   $kubectl -n "$PROJECT" get problems,units,crews,tasks
-  if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+  if ui_answers; then
     echo "The UI is on http://localhost:$UI_PORT"
   else
-    echo "The UI's port-forward is not running; $0 starts it again."
+    echo "The UI doesn't answer on http://localhost:$UI_PORT; bash $0 starts its port-forward again."
   fi
 }
 
@@ -490,7 +559,7 @@ for arg in "$@"; do
       sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'
       exit 0
       ;;
-    *) die "unknown argument $arg; see $0 --help" ;;
+    *) die "unknown argument $arg; see bash $0 --help" ;;
   esac
 done
 # --key without THOPUS_MODEL_KEY asks for it, without echo; the time to

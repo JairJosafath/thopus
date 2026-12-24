@@ -65,4 +65,7 @@ want=$(sed -n 's/^      IMAGES: //p' "$HERE/../.github/workflows/release.yml")
 got=$(sed -n 's/^IMAGES=\${IMAGES:-\(.*\)}$/\1/p' "$VERIFY")
 check "it checks every image release.yml pushes" "$got" "$want"
 
+check "#685: it runs under bash 3.2: no associative array, mapfile or case conversion" \
+  "$(grep -c 'declare -A\|mapfile\|readarray\|\${[a-zA-Z_]*,,}\|\${[a-zA-Z_]*^^}' "$VERIFY")" 0
+
 exit $fail

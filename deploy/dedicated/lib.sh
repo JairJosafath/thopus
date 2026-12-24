@@ -58,7 +58,7 @@ refuse_homeserver() {
   found=$(k -n "$NAMESPACE" get statefulsets -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.metadata.labels.app\.kubernetes\.io/name}{"\n"}{end}' |
     awk '$2 ~ /-matrix$/ { print $1 }')
   if [ -n "$found" ]; then
-    die "the chat homeserver StatefulSet $NAMESPACE/$found runs here, and its rooms are not in a backup yet; turn chat.homeserver off or back it up by hand (docs/getting-started/operations.md, Backup and restore)"
+    die "the chat homeserver StatefulSet $NAMESPACE/$found runs here, and its rooms are not in a backup yet; turn chat.homeserver off or back it up by hand (docs/operate/backup.md)"
   fi
 }
 

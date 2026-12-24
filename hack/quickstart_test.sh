@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Tests for hack/quickstart.sh (#53), with docker, kind, kubectl, helm and
 # curl faked: it follows the guide's install step for step, on a kubeconfig of
-# its own and never the user's; it asks for the release's chart before it
+# its own and never the user's; it ends before it makes anything when the UI's
+# port is taken, and gives the UI's address only once the UI answers there; it
+# says on arm64 that the images are for amd64 (#685); it asks for the release's chart before it
 # makes anything, and says why when it can't pull it; it uses a cluster that
 # exists; with
 # GHCR_USER and GHCR_TOKEN it logs in to THOPUS_REGISTRY's host and names
@@ -12,7 +14,7 @@
 # the sample's Problem.
 # Run: hack/quickstart_test.sh
 T=$(mktemp -d)
-trap 'rm -rf "$T"' EXIT
+trap 'kill "$(cat "$T/home/ui-forward.pid" 2>/dev/null)" 2>/dev/null; rm -rf "$T"' EXIT
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 QUICK=$ROOT/hack/quickstart.sh
 fail=0
@@ -21,9 +23,23 @@ check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got [$2] 
 # The fakes log each call as "<tool> <args>" in $T/log; kubectl keeps what
 # apply -f - read in $T/applied, and kind lists the clusters in $T/clusters.
 mkdir -p "$T/fakes"
-for tool in docker curl; do
-  printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/log"\n' "$tool" "$T" >"$T/fakes/$tool"
-done
+printf '#!/usr/bin/env bash\necho "docker $*" >>"%s/log"\n' "$T" >"$T/fakes/docker"
+# curl to this machine answers with $T/port's exit code, when there: 0 for a page,
+# 7 for a port nothing listens on. Without it, it is 0 while a port-forward
+# runs and 7 otherwise, so no test depends on this machine's own ports.
+cat >"$T/fakes/curl" <<FAKE
+#!/usr/bin/env bash
+case " \$* " in
+  *" http://localhost:"*)
+    echo "\${*##* }" >>"$T/asked"
+    [ ! -e "$T/port" ] || exit "\$(cat "$T/port")"
+    [ -e "$T/forward" ] || exit 7
+    exit 0 ;;
+esac
+echo "curl \$*" >>"$T/log"
+FAKE
+printf '#!/usr/bin/env bash\n[ "$1" = -m ] && cat "%s/machine" || echo Linux\n' "$T" >"$T/fakes/uname"
+echo x86_64 >"$T/machine"
 # helm reads what it is piped, as helm registry login --password-stdin does.
 # A stand-in that exits without reading leaves the script's printf writing to
 # a closed pipe once in a thousand runs, more under load: printf dies of
@@ -58,6 +74,15 @@ cat >"$T/fakes/kubectl" <<FAKE
 #!/usr/bin/env bash
 echo "kubectl \$*" >>"$T/log"
 case " \$* " in
+  *" port-forward "*)
+    [ ! -e "$T/noforward" ] || { echo "error: unable to listen on any of the requested ports" >&2; exit 1; }
+    # Its file goes when it is killed: its number may outlive it as a zombie.
+    sleep 60 &
+    trap "kill \$!; rm -f '$T/forward'; exit" TERM
+    echo \$\$ >"$T/forward"
+    wait ;;
+  # It reads what it is piped, or the script's printf dies of SIGPIPE at times.
+  *"=/dev/stdin --dry-run=client "*) cat >/dev/null; echo "kind: Fake" ;;
   *" --dry-run=client "*) echo "kind: Fake" ;;
   *" apply -f - "*) cat >>"$T/applied" ;;
   *" get problem/"*" jsonpath={.status.phase} "*) cat "$T/phase" 2>/dev/null || printf Planned ;;
@@ -128,6 +153,41 @@ check "every kubectl and helm call names its own kubeconfig" \
 check "no login and no pull secret without GHCR_USER" "$(grep -c 'registry login\|docker-registry' "$T/log")" 0
 check "it says where the UI is" "$(grep -c 'http://localhost:8080/?area=work' "$T/out")" 1
 check "and how to remove it" "$(grep -c -- '--down' "$T/out")" 1
+
+# #685: what it prints to run again runs as printed: a downloaded script isn't executable.
+check "#685: each command it prints starts with bash" \
+  "$(grep -c "bash $QUICK --\(status\|key\|down\)" "$T/out") $(grep "$QUICK" "$T/out" | grep -vc "bash $QUICK")" "3 0"
+check "#685: on amd64 it says nothing of the machine" "$(grep -c 'amd64 only' "$T/out")" 0
+: >"$T/home/kubeconfig" # as kind writes it
+quick --status
+check "#685: --status gives the UI's address while it answers" "$(grep -c '^The UI is on http://localhost:8080$' "$T/out")" 1
+echo 52 >"$T/port"
+quick --status
+check "#685: and not when it doesn't answer" \
+  "$(grep -c '^The UI is on' "$T/out") $(grep -c "^The UI doesn't answer on http://localhost:8080; bash $QUICK starts" "$T/out")" "0 1"
+echo 0 >"$T/port"
+quick
+check "#685: its own port-forward from an earlier run doesn't stop it" "$?" 0
+quick --down
+echo 22 >"$T/port"
+quick
+check "#685: a port something else listens on ends the script" "$?" 1
+check "#685:   before anything is made or asked for" "$(grep -vc '^docker info$' "$T/log")" 0
+check "#685:   naming the port and the setting" \
+  "$(grep -c "^quickstart: port 8080 on this machine is taken.*nothing was made.*THOPUS_UI_PORT=8090 bash $QUICK$" "$T/out")" 1
+rm -f "$T/port"
+touch "$T/noforward"
+quick
+check "#685: a port-forward that ends doesn't stop the factory" "$?" 0
+check "#685:   and its address isn't given" "$(grep -c 'The UI on http\|Open  *http' "$T/out")" 0
+check "#685:   it says so, with kubectl's words and the command" \
+  "$(grep -c '^quickstart: the UI does not answer on http://localhost:8080\|^error: unable to listen\|port-forward svc/thopus-ui 8090:8080, then' "$T/out")" 6
+rm -f "$T/noforward"
+echo aarch64 >"$T/machine"
+quick
+check "#685: on arm64 it warns before it starts, and goes on" \
+  "$? $(sed -n 1p "$T/out")" "0 quickstart: thopus's images are for amd64 only. Nobody has shown that they run on this arm64 machine."
+echo x86_64 >"$T/machine"
 
 # The Problem it applies is the sample's, comments aside.
 sample=$(grep -v '^#' "$ROOT/config/samples/problem/stand-in.yaml")
@@ -236,8 +296,10 @@ check "saying it failed and why" \
 check "and it waited for no merge" "$(grep -c ' get tasks ' "$T/log")" 0
 rm -f "$T/phase"
 
+quick
 quick --down
 check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart"
+check "and ends the port-forward" "$([ -e "$T/forward" ] && echo runs)" ""
 check "and its kubeconfig" "$([ -e "$T/home/kubeconfig" ] && echo there)" ""
 
 quick --dry-run
@@ -254,12 +316,13 @@ check "an unknown argument is refused" "$?" 1
 # A download: no kind on PATH, and a curl that writes something else than
 # kind. PATH holds only the fakes and the few tools the script itself needs.
 mkdir -p "$T/bare" "$T/min"
-for tool in bash env cat mkdir rm mv chmod cut grep sed tar uname sha256sum shasum dirname nohup; do
+for tool in bash env cat mkdir rm mv chmod cut grep sed tar uname sha256sum shasum dirname nohup sleep; do
   p=$(command -v "$tool" 2>/dev/null) && ln -sf "$p" "$T/min/$tool"
 done
 cp "$T/fakes/docker" "$T/fakes/kubectl" "$T/fakes/helm" "$T/bare/"
 cat >"$T/bare/curl" <<FAKE
 #!/usr/bin/env bash
+case " \$* " in *" http://localhost:"*) exit 7 ;; esac
 echo "curl \$*" >>"$T/log"
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && { echo "not kind" >"\$2"; break; }; shift; done
 FAKE

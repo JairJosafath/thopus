@@ -64,8 +64,9 @@ tier_paths() {
   case $1 in
     # ui/ and the CRDs, which ui/src/demo/limits.test.ts reads (#127), and the
     # Benchmark the Unit page's form makes, which ui/src/model/benchmarkForm.test.ts
-    # holds its output to (#559).
-    ui-test) printf '%s\n' ui config/crd/bases test/e2e/testdata/ui-benchmark.yaml Makefile 'hack/*.mk' hack/check-cache.sh ;;
+    # holds its output to (#559), and the operator's Go code, whose reasons
+    # ui/src/demo/operatorReasons.test.ts looks for (#685).
+    ui-test) printf '%s\n' ui api/v1beta1 internal/controller internal/engine internal/model config/crd/bases test/e2e/testdata/ui-benchmark.yaml Makefile 'hack/*.mk' hack/check-cache.sh ;;
     # The shell tests read the Makefile, the chart, config/, .claude/ and more,
     # so everything but the Go, UI and docs trees, and the files there they
     # read. Three of them scan the whole repository, the trees left out here
@@ -129,7 +130,7 @@ version() {
 # tier_desc TIER: what TIER's key covers, in a word, for the cached line.
 tier_desc() {
   case $1 in
-    ui-test) echo "ui/ and the CRDs" ;;
+    ui-test) echo "ui/, the CRDs and the operator code" ;;
     test-hack) echo "hack/ and the rest outside the Go, UI and docs trees" ;;
     doc-links) echo "the Markdown" ;;
     license-headers) echo "the Go files" ;;
