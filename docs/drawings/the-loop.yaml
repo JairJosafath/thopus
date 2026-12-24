@@ -30,7 +30,7 @@ draw:
           - {box: Merge, role: operator, icon: merge, text: No agent can.}
           - {box: An issue, role: git, icon: gitea, text: With a checklist., grow: 1.2}
         gap: 40
-  - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab}]}
+  - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab, label: GitLab}]}
 links:
   - ada -> cluster
   - rules -> agents
@@ -57,7 +57,7 @@ phone:
           row: [{icon: claude, label: Plans, role: agent}, {icon: claude-code, label: Builds, role: agent}, {icon: review, label: Reviews, role: agent}]
         - row: [{box: Merge, role: operator, icon: merge}, {box: Issue, id: An issue, role: git, icon: gitea}]
         - {box: v0.2.0, role: operator, icon: release}
-    - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab}]}
+    - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab, label: GitLab}]}
   links:
     - ada -> cluster
     - The map -> agents

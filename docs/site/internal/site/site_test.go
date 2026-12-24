@@ -84,7 +84,7 @@ func newRepository(t *testing.T) repository {
 		t.Fatal(err)
 	}
 	list := "title: From the first page\npages:\n"
-	for _, l := range page.Cards {
+	for _, l := range append(slices.Clone(page.Cards), page.Proof) {
 		if !l.Planned && !strings.Contains(list, l.Source) {
 			r.write(l.Source, "# "+l.Title+"\n\nText.\n")
 			list += "  - source: " + l.Source + "\n"
@@ -590,6 +590,34 @@ func TestLandingDrawing(t *testing.T) {
 	html := file(t, out, "next/index.html")
 	if d, c := strings.Index(html, "landing/"+path.Base(page.Drawing.Source)), strings.Index(html, "quickstart.sh"); d < 0 || d > c {
 		t.Errorf("the drawing is at %d and the command at %d", d, c)
+	}
+}
+
+// A release from before the guides of the cards has cards all the same, to
+// guides that it has, and no link to the proof that it lacks.
+func TestLandingOlder(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	page, err := readLanding(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := page.Older[0]
+	first := nav.Dir + "/10-first.yaml"
+	now := file(t, r.dir, first)
+	r.write(old.Source, "# Old\n\nText.\n")
+	r.write(first, "title: First\npages:\n  - source: "+old.Source+"\n")
+	r.release("v0.33.0")
+	r.write(first, now+"  - source: "+old.Source+"\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	latest, next := file(t, out, "latest/index.html"), file(t, out, "next/index.html")
+	wantAll(t, "the older first page", latest, old.Text)
+	wantAll(t, "the newest first page", next, page.Proof.Title)
+	if strings.Contains(latest, page.Proof.Title) || strings.Contains(next, old.Text) {
+		t.Error("a first page has what belongs to the other")
 	}
 }
 

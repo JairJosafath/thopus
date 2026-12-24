@@ -35,10 +35,11 @@ type landing struct {
 	Title       string `yaml:"title"`
 	Lead        string `yaml:"lead"`
 	Drawing     shot   `yaml:"drawing"` // a source and its alt: what the lead says, drawn
-	Proof       string `yaml:"proof"`   // what isn't proven, below the drawing
+	Proof       lead   `yaml:"proof"`   // what isn't proven, and the guide that says it all
 	Command     string `yaml:"command"`
 	CommandNote string `yaml:"command_note"`
 	Cards       []lead `yaml:"cards"`
+	Older       []lead `yaml:"older"` // the cards of a version that has the guide of none above
 	Picture     shot   `yaml:"picture"`
 }
 
@@ -100,10 +101,13 @@ func (l landing) forVersion(set *content.Set, release string, drawn, shown *pict
 		}
 		return out
 	}
-	cards := leads(l.Cards)
+	cards, proof := leads(l.Cards), leads([]lead{l.Proof})
+	if len(cards) == 0 {
+		cards = leads(l.Older)
+	}
 	command := strings.ReplaceAll(l.Command, "RELEASE", release)
 	data = map[string]any{
-		"title": l.Title, "lead": l.Lead, "proof": l.Proof, "command": command, "note": l.CommandNote, "cards": cards,
+		"title": l.Title, "lead": l.Lead, "proof": l.Proof.Text, "proven": proof, "command": command, "note": l.CommandNote, "cards": cards,
 	}
 	// put is what the page shows of p, and says so when its file is missing.
 	put := func(key string, p shot, file *picture) bool {
@@ -122,7 +126,11 @@ func (l landing) forVersion(set *content.Set, release string, drawn, shown *pict
 	if put("drawing", l.Drawing, drawn) {
 		fmt.Fprintf(&md, "\n%s\n", l.Drawing.Alt)
 	}
-	fmt.Fprintf(&md, "\n%s\n\n```sh\n%s```\n\n%s\n", l.Proof, command, l.CommandNote)
+	fmt.Fprintf(&md, "\n%s", l.Proof.Text)
+	for _, p := range proof {
+		fmt.Fprintf(&md, " [%s](/%s).", p.Title, p.Key)
+	}
+	fmt.Fprintf(&md, "\n\n```sh\n%s```\n\n%s\n", command, l.CommandNote)
 	if len(cards) > 0 {
 		md.WriteString("\n## Start here\n\n")
 	}

@@ -6,18 +6,22 @@
   <main id="content" class="landing">
     {{ partial "custom/page-begin.html" . }}
     <section class="landing-hero">
+      <div>
       <h1>{{ $landing.title }}</h1>
       <p class="landing-lead">{{ $landing.lead }}</p>
+      </div>
       {{- with $landing.drawing }}
       {{ partial "picture.html" . }}
       {{- end }}
-      <p class="landing-proof">{{ $landing.proof | markdownify }}</p>
+      <div>
+      <p class="landing-proof">{{ $landing.proof }}{{ range $landing.proven }} <a href="{{ relURL .url }}">{{ .title }}</a>.{{ end }}</p>
       <div class="landing-try">
         <div class="hextra-code-block hx:relative hx:group/code">
           {{ partial "components/codeblock" (dict "lang" "sh" "content" (strings.TrimSpace $landing.command)) }}
           {{ partial "components/codeblock-copy-button" (dict "filename" "") }}
         </div>
         <p>{{ $landing.note | markdownify }}</p>
+      </div>
       </div>
     </section>
     <ul class="landing-cards">

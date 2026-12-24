@@ -11,3 +11,11 @@ draw:
 links:
   - {The textbook -> agent: gives way, style: dashed}
   - The issue -> agent: wins
+phone:
+  draw:
+    - {box: The issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
+    - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
+    - {box: The textbook, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
+  links:
+    - The issue -> agent: wins
+    - {The textbook -> agent: gives way, style: dashed}

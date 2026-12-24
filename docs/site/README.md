@@ -193,8 +193,9 @@ The clone needs its tags: `git fetch --tags`.
 | `oldest` | the first minor that may have a folder |
 | `unlisted` | guides under `docs/` that need no place in the navigation |
 
-`landing.yaml` holds the words and the picture of the first page. A card or a
-tile whose guide a version lacks is left out there.
+`landing.yaml` holds the words and the picture of the first page. A card
+whose guide a version lacks is left out there, and `older` has the cards of a
+version that lacks them all.
 
 ## Publish
 

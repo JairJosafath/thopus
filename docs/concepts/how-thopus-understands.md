@@ -4,12 +4,12 @@ Ada sells home goods and wants to sell them online. "Customers browse, order and
 pay," she types, "and reorder in two clicks, at today's prices." Before anyone
 writes code, thopus draws a map of what she means.
 
-![What thopus knows about the webshop. In the middle the fixed core: its four parts. Around it the open rest: nine linked notes of six kinds, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg "A dashed line goes to the parts whose agents get the note. Ada's shop is made up, and so are its notes.")
+![What thopus knows about the webshop. The fixed core is its four parts. Around them lies the open rest: nine linked notes of six kinds, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg "Purple is a part, orange a note. A dashed line goes to the parts whose agents get the note. The shop is made up.")
 
-In the middle stands what has to be built. thopus sets agents to work on it, so it's
-strict: every field is checked. In YAML the app is a `Problem`, each part a `Unit`.
+The parts are what has to be built. They are the fixed core. thopus sets agents to
+work on them, so it's strict: every field is checked. In YAML the app is a `Problem`, each part a `Unit`.
 
-Around it stands what is worth remembering, and there any word will do: a
+The notes are what is worth remembering, and there any word will do: a
 `Regulation`, a `Lesson`. The shop can't live without its payment provider, but nobody
 builds one here. So that's a note, not a part. All of it together is the shop's
 **ontology**.

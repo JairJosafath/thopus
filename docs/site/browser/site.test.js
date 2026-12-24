@@ -183,7 +183,7 @@ test('search puts the page a reader wants first', async (t) => {
   const page = await open(t, 'next/');
   const wrong = [];
   for (const [query, want] of Object.entries({
-    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'concepts/model/',
+    install: 'run-it/install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'concepts/model/',
     'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/models/', template: 'guides/template-authoring/',
     backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
     requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/faq/', 'helm values': 'reference/values/',
@@ -451,7 +451,7 @@ test('the menu beside a page shows where the reader is', async (t) => {
 });
 
 test('the menu covers no page, at any width', async (t) => {
-  const page = await open(t, 'next/guides/');
+  const page = await open(t, 'next/run-it/');
   for (const width of [390, 767, 768, 769, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(500); // the menu moves out of sight
@@ -508,9 +508,9 @@ test('the tabs fit beside the search, and lead to every section', async (t) => {
   await page.keyboard.press('Tab');
   const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, parseFloat(s.outlineOffset)]; });
   assert.ok(ring[0] === 'solid' && ring[1] < 0, `the ring of a tab: ${ring}`);
-  await page.click('.site-tabs a:has-text("Guides")');
-  await page.waitForURL(`${base}latest/guides/`);
-  assert.equal(await page.locator('.site-tabs [aria-current]').innerText(), 'Guides');
+  await page.click('.site-tabs a:has-text("Configure")');
+  await page.waitForURL(`${base}latest/configure/`);
+  assert.equal(await page.locator('.site-tabs [aria-current]').innerText(), 'Configure');
 });
 
 test('a phone has the headings of a page', async (t) => {
@@ -525,17 +525,17 @@ test('a phone has the headings of a page', async (t) => {
 test("a phone's menu leads to every section", async (t) => {
   const page = await open(t, 'next/', phone);
   await page.click('.hextra-hamburger-menu');
-  const section = page.locator('aside a:visible', { hasText: 'Guides' }).first();
+  const section = page.locator('aside a:visible', { hasText: 'Configure' }).first();
   await section.waitFor();
   await section.click();
-  await page.waitForURL(`${base}next/guides/`);
+  await page.waitForURL(`${base}next/configure/`);
 });
 
 test('axe finds nothing serious, in light and dark', async (t) => {
   // Each kind of page once: the first page, a section, the longest guides.
   const size = (p) => fs.statSync(path.join(site, 'next', p, 'index.html')).size;
   const guides = pagesOf('next').sort((a, b) => size(b) - size(a)).slice(0, 5);
-  const addresses = ['next/', 'latest/', 'next/guides/', '404.html', ...guides.map((p) => `next/${p}`)];
+  const addresses = ['next/', 'latest/', 'next/run-it/', '404.html', ...guides.map((p) => `next/${p}`)];
   const found = [];
   for (const colorScheme of ['light', 'dark']) {
     for (const [name, device] of Object.entries({ desktop, phone })) {

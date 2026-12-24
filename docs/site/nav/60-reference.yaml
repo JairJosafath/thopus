@@ -24,6 +24,7 @@ pages:
     description: Every kind and every word of ours, in a sentence or two.
     url: concepts/glossary
     type: reference
+    search: [glossary]
   - generated: limits
     search: [limit, maximum]
   - generated: values

@@ -28,7 +28,7 @@ draw:
               - row:
                   - {box: Parts, role: operator, icon: boxes}
                   - {box: Notes, role: agent, icon: map}
-              - {box: First issues, role: git, icon: gitea}
+              - {box: First issues, role: git, icon: gitea, text: Each with a checklist.}
           - group: Build
             number: 2
             role: git
@@ -37,9 +37,9 @@ draw:
               - {box: One issue and its checklist, id: issue, role: git, icon: issue}
               - row:
                   - {group: Sandbox, id: s1, icon: lock, role: fence, column: [{box: Writes, role: agent, icon: claude-code}]}
-                  - {box: Checks, id: checks, role: git, icon: ci}
+                  - {box: Checks, id: checks, role: git, icon: ci, text: "Tests, types, style."}
               - row:
-                  - {box: Merges, role: operator, icon: merge}
+                  - {box: Merges, role: operator, icon: merge, text: No agent can.}
                   - {group: Sandbox, id: s2, icon: lock, role: fence, column: [{box: Judges, role: agent, icon: review}]}
           - group: Ship
             number: 3
@@ -56,7 +56,7 @@ draw:
           - {box: Your limits, role: you, icon: money, text: "$20 an issue."}
   - row:
       - {group: Thinks with, role: plain, row: [{logo: claude}, {logo: openai}]}
-      - {group: Ships to, role: plain, grow: 1.9, row: [{logo: github}, {logo: gitlab}, {logo: argo-cd}, {logo: aws}]}
+      - {group: Ships to, role: plain, grow: 1.9, row: [{logo: github}, {logo: gitlab, label: GitLab}, {logo: argo-cd}, {logo: aws}]}
       - {group: Hears from, role: plain, grow: 1.1, row: [{logo: prometheus}, {logo: sentry}]}
 links:
   - ada -> cluster
@@ -101,7 +101,7 @@ phone:
         - row: [{pill: Your taste, icon: sparkles}, {pill: Your rules, icon: document}]
         - row: [{pill: Your yes, icon: yes}, {pill: Your limits, icon: money}]
     - {group: Thinks with, role: plain, row: [{logo: claude}, {logo: openai}]}
-    - {group: Ships to, role: plain, row: [{logo: github}, {logo: gitlab}, {logo: argo-cd}, {logo: aws}]}
+    - {group: Ships to, role: plain, row: [{logo: github}, {logo: gitlab, label: GitLab}, {logo: argo-cd}, {logo: aws}]}
     - {group: Hears from, role: plain, row: [{logo: prometheus}, {logo: sentry}]}
   links:
     - Understand -> Build

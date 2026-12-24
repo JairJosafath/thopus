@@ -70,7 +70,7 @@
 
 @media (min-width: 48rem) and (max-width: 57.99rem) {
   .version-menu-latest { display: none; }
-  .site-tabs a { padding-inline: .3rem; }
+  .site-tabs a { padding-inline: .2rem; font-size: .8rem; }
 }
 
 /* The menu beside a page: the current tab's pages, under their groups. It is
@@ -182,7 +182,7 @@ a:has(.logo-name) { text-underline-offset: .24em; }
 .landing section > p { max-width: 44rem; color: var(--site-text-secondary); line-height: 1.65; }
 .landing-hero { margin-top: 1rem !important; }
 .landing-lead { max-width: 46rem; margin-top: 1.25rem; color: var(--site-text-secondary); font-size: 1.125rem; line-height: 1.65; }
-.landing-proof { max-width: 46rem; margin-top: 1.5rem; }
+.landing-proof { max-width: 46rem; margin-top: 1.5rem; color: var(--site-text-secondary); line-height: 1.65; }
 .landing-proof a { color: var(--site-link); text-decoration: underline; text-underline-offset: .2em; }
 .landing-try { display: grid; gap: 1rem 2.5rem; align-items: center; margin-top: 2.25rem; }
 .landing-try > * { min-width: 0; }
@@ -220,9 +220,12 @@ a:has(.logo-name) { text-underline-offset: .24em; }
 @media (min-width: 64rem) {
   .landing-hero { margin-top: 2rem !important; }
 }
-/* Where the command fits beside its note, and four cards in a row. */
+/* Where the drawing fits beside the words, and four cards in a row. */
 @media (min-width: 80rem) {
-  .landing-try { grid-template-columns: 1.7fr 1fr; }
+  .landing-hero { display: grid; grid-template: auto 1fr / 2fr 3fr; column-gap: 3rem; }
+  .landing-hero > * { min-width: 0; }
+  .landing-hero > .picture { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+  .landing-hero h1 { font-size: 2.6rem; }
   .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 }
 

@@ -9,15 +9,15 @@ draw:
     gap: 40
   - row:
       - {box: Follows, role: git, icon: pr, text: "Rules, checks", grow: 1.5}
-      - {box: v1.16, id: f1, role: git}
-      - {box: v1.17, id: f2, role: git}
-      - {box: v1.18, id: f3, role: git}
+      - row: [{box: v1.16, id: f1, role: git}, {box: v1.17, id: f2, role: git}, {box: v1.18, id: f3, role: git}]
+        gap: 48
+        grow: 3.4
     gap: 40
   - row:
       - {box: A switch, role: you, icon: person, text: "Approval, models, pace, pause", grow: 1.5}
-      - {box: "on", id: s1, role: you}
-      - {box: "off", id: s2, role: plain}
-      - {box: "on", id: s3, role: you}
+      - row: [{box: "on", id: s1, role: you}, {box: "off", id: s2, role: plain}, {box: "on", id: s3, role: you}]
+        gap: 48
+        grow: 3.4
     gap: 40
 links:
   - {f1 -> f2: PR}
