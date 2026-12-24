@@ -164,4 +164,4 @@ The UI lists it under *Decisions*:
 ## Next steps
 
 - [Who approves](../concepts/change.md): where your approval stands in the round.
-- Approve from [Slack](../chat-slack.md) or [Matrix](../guides/matrix.md).
+- Approve from [Slack](../guides/matrix.md#approve-in-slack) or [Matrix](../guides/matrix.md).
