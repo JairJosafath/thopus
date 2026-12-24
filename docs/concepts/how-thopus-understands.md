@@ -20,7 +20,7 @@ nobody builds it here.
 ![What thopus knows about the webshop. Its four parts are what gets built. Nine linked notes of six kinds are what to remember, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg)
 
 The planner is told to start with the least that can work, and adds parts and notes as
-you ask for more. A tool that prints a greeting gets one part and hardly a note.
+you ask for more. A tool that prints a greeting gets one part and few notes, or none.
 
 ## A note is a file
 

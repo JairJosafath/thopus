@@ -10,7 +10,7 @@ draw:
       - {box: Command, role: operator, icon: terminal, logos: [go], text: "Go, Python, TypeScript"}
   - row:
       - {box: Worker, role: operator, icon: loop, text: "Python, or SQS on AWS"}
-      - {box: Job, role: operator, icon: time, text: "Python, or EventBridge on AWS"}
+      - {box: Job, role: operator, icon: play, text: "Python, or EventBridge on AWS"}
       - {box: Function, role: operator, icon: lambda, text: AWS Lambda}
   - row:
       - {box: Operator, role: operator, icon: kubernetes, logos: [go], text: "Go, for Kubernetes"}

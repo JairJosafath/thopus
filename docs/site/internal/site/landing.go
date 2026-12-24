@@ -126,11 +126,11 @@ func (l landing) forVersion(set *content.Set, release string, drawn, shown *pict
 	if put("drawing", l.Drawing, drawn) {
 		fmt.Fprintf(&md, "\n%s\n", l.Drawing.Alt)
 	}
-	fmt.Fprintf(&md, "\n%s", l.Proof.Text)
+	fmt.Fprintf(&md, "\n```sh\n%s```\n\n%s\n\n%s", command, l.CommandNote, l.Proof.Text)
 	for _, p := range proof {
 		fmt.Fprintf(&md, " [%s](/%s).", p.Title, p.Key)
 	}
-	fmt.Fprintf(&md, "\n\n```sh\n%s```\n\n%s\n", command, l.CommandNote)
+	md.WriteString("\n")
 	if len(cards) > 0 {
 		md.WriteString("\n## Start here\n\n")
 	}

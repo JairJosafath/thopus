@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"strictest-wins","source":"03757baa72b55b4fcb2bb8c7aeaa639e41a139cd978204db50f105db0a1d0ec0","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"85c1a43617087e1746abfc9730ff21f01af3871df1ed82757deebfd4701d0170","self":"e62716fc022c902b671466cccaec3a84226851154e7b056b6e60c87f3aae5ceb","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/file-text.svg","icons/git-pull-request.svg","icons/puzzle.svg","icons/user.svg","logos/python.svg"]},
+{"thopus": {"drawing":"strictest-wins","source":"25b09057b474304bcdfb81b67ca66538e02c38be33653d9abb2372208c39fdea","kit":"6ab1fbb52b2257123c577e5583c1e66b01509f60b6fe348dde4fb53dd11c4453","look":"85c1a43617087e1746abfc9730ff21f01af3871df1ed82757deebfd4701d0170","self":"131f095d6015235ae1af25d502ea9fe2a1e5d9bd2ebf5ed18d406aed5b92203f","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/file-text.svg","icons/git-pull-request.svg","icons/puzzle.svg","icons/user.svg","logos/python.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 908,
-   "height": 277
+   "height": 302
   },
   {
    "id": "k1",
@@ -470,7 +470,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k19",
+     "id": "k20",
      "type": "arrow"
     }
    ],
@@ -626,7 +626,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k19",
+     "id": "k20",
      "type": "arrow"
     }
    ],
@@ -637,7 +637,7 @@
    "x": 0,
    "y": 192.2,
    "width": 880,
-   "height": 56
+   "height": 81.22
   },
   {
    "id": "k17",
@@ -665,7 +665,7 @@
    "locked": false,
    "type": "image",
    "x": 16,
-   "y": 208.2,
+   "y": 208.69,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -702,12 +702,12 @@
    "locked": false,
    "type": "text",
    "x": 48,
-   "y": 209.06,
-   "width": 253.5,
-   "height": 22.28,
+   "y": 208.2,
+   "width": 284.23,
+   "height": 24.98,
    "text": "The whole change waits for you",
    "originalText": "The whole change waits for you",
-   "fontSize": 16.5,
+   "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
    "verticalAlign": "top",
@@ -721,6 +721,45 @@
   {
    "id": "k19",
    "angle": 0,
+   "strokeColor": "#454c54",
+   "backgroundColor": "transparent",
+   "fillStyle": "solid",
+   "strokeWidth": 1.25,
+   "strokeStyle": "solid",
+   "roughness": 0,
+   "opacity": 100,
+   "groupIds": [
+    "g6"
+   ],
+   "frameId": null,
+   "index": null,
+   "roundness": null,
+   "seed": 158380,
+   "version": 1,
+   "versionNonce": 158380,
+   "isDeleted": false,
+   "boundElements": [],
+   "updated": 1,
+   "link": null,
+   "locked": false,
+   "type": "text",
+   "x": 16,
+   "y": 237.18,
+   "width": 209,
+   "height": 20.25,
+   "text": "The strictest answer decides.",
+   "originalText": "The strictest answer decides.",
+   "fontSize": 15,
+   "fontFamily": 6,
+   "textAlign": "left",
+   "verticalAlign": "top",
+   "containerId": null,
+   "autoResize": true,
+   "lineHeight": 1.35
+  },
+  {
+   "id": "k20",
+   "angle": 0,
    "strokeColor": "#6b747e",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
@@ -732,9 +771,9 @@
    "frameId": null,
    "index": null,
    "roundness": null,
-   "seed": 158380,
+   "seed": 166299,
    "version": 1,
-   "versionNonce": 158380,
+   "versionNonce": 166299,
    "isDeleted": false,
    "boundElements": [],
    "updated": 1,
