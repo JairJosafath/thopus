@@ -119,5 +119,5 @@ script itself for each release it checks.
 
 ## Left for a person
 
-The run on a real Linux, macOS or WSL machine with 8 GiB
-free (#365), and a run of `--key` with a real key, which no CI here holds.
+The run on macOS and on Docker Desktop, as in WSL, with 8 GiB free (#365; the Quickstart
+workflow is the Linux run, from a file and from a pipe, to `--down`), and a run of `--key` with a real key, which no CI here holds.
