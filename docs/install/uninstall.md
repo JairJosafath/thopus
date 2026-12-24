@@ -1,91 +1,42 @@
 # Uninstall
 
-`helm uninstall` alone removes the operator and the UI, and keeps your repositories,
-your projects, their Secrets and the agents' running sandboxes. This page says what
-stays, and how to remove the rest.
-
-> **Status:** written from the chart and the operator's code and tests; nobody has run
-> an uninstall from start to end on a real cluster as a test.
-> [What the levels mean](../reference/status.md)
-
-There are two ways. Pick one before you start, because the order matters:
-
-- [Remove the factory and keep your data](#remove-the-factory-and-keep-your-data),
-  to stop it for now or to install it again later.
-- [Remove everything](#remove-everything), with your repositories and projects.
-
-> [!IMPORTANT]
-> To remove everything, delete the projects **first**, while the operator still
-> runs. Only the operator can finish some deletions. Without it, a project's
-> namespace stays in `Terminating`
-> ([how to free it](#a-namespace-stays-in-terminating)).
-
-## What you need
-
-- `kubectl` and `helm`, pointing at the cluster, with the rights that the install
-  needed.
-- To back up first: a clone of the repository, `jq`, and bash 4 or later.
+`helm uninstall` removes the operator and the UI, and keeps your repositories, projects and
+Secrets. To remove everything, delete the projects **first**, while the operator still runs.
+Feature status: [Not tested](../reference/status.md).
 
 ## What goes and what stays
 
-`helm uninstall` alone does this:
-
-| Part | What |
+| `helm uninstall` | What |
 | --- | --- |
-| **Goes** | The operator, the UI, the model proxy, Gitea's pod and the shared CI runners, with their Services, Ingresses, settings, roles and admission policies. Nobody can reach Gitea until you install again. |
-| **Stays: your data** | Gitea's volume (`gitea/gitea-data`), with every repository, issue and package. The projects' namespaces, with all their Problems, Units, Crews and Tasks. |
-| **Stays: definitions** | The CRDs of `factory.thopus.io`. Your objects exist only as long as these do. |
-| **Stays: Secrets** | `claude-credentials` and the others you made, Gitea's admin password, and the projects' Git tokens. |
-| **Stays: running pods** | Agents' sandboxes and the projects' CI runners. Nothing looks after them any more. |
-| **Stays: namespaces** | `thopus-system` and `gitea`. |
-| **Stays: installed apart** | Agent Sandbox. |
-| **Stays: what the factory shipped** | Your apps, wherever they were deployed, and their Argo CD Applications. |
-
-With the chart's own chat homeserver, its volume stays too
-(`data-thopus-matrix-0` in `thopus-system`). With `goCache.storageClass` set,
-the shared runner's cache goes.
+| Removes | operator, UI, model proxy, Gitea's pod, shared runners, their Services, roles and policies |
+| Keeps your data | the volume `gitea/gitea-data`, the projects' namespaces with their objects |
+| Keeps definitions and Secrets | the CRDs, `claude-credentials`, Gitea's admin password, the projects' tokens |
+| Keeps running | agents' sandboxes and projects' CI runners, which nothing looks after |
+| Keeps elsewhere | `thopus-system`, `gitea`, Agent Sandbox, your deployed apps, the chat homeserver's volume |
+| Removes, with `goCache.storageClass` set | the shared runner's Go cache volume |
 
 ## Remove the factory and keep your data
 
-1. [Back up](../operate/backup.md#back-up). The data stays, and a copy
-   elsewhere costs little.
-
-2. Pause the work, and wait until no Task runs
-   ([Pause the work first](upgrade.md#pause-the-work-first)). An agent that is
-   still working would go on without anyone to read its result.
-
-3. Save your settings and the version you have, to install the same again:
-
-   ```bash
-   helm -n thopus-system get values thopus -o yaml > values.yaml
-   helm -n thopus-system list --filter '^thopus$'
-   ```
-
-   The version stands under `CHART`, as in `thopus-0.33.2`.
-
-4. Uninstall:
-
-   ```bash
-   helm -n thopus-system uninstall thopus --wait --timeout 10m
-   ```
-
-**See that it worked.** Helm lists what it kept. The operator is gone and your
-data is there:
+[Back up](../operate/backup.md#back-up), [pause the work](upgrade.md#pause-the-work-first) and
+wait until no Task runs. Save your settings and version. This replaces `values.yaml`:
 
 ```bash
-kubectl -n thopus-system get deployments
-kubectl -n gitea get pvc gitea-data
-kubectl get problems,units -A
+helm -n thopus-system get values thopus -o yaml > values.new && mv values.new values.yaml
+helm -n thopus-system list --filter '^thopus$'
 ```
 
-**To undo it,** install again under the same release name, in the same
-namespace, with the same settings. Helm takes the kept objects back, and Gitea
-starts on its old volume. Under another name, Helm refuses, because the kept
-objects belong to `thopus`. Set `VERSION` to the release from step 3, and
-upgrade afterwards:
+Write down the version under `CHART`, such as `0.33.2`. Go on only when `values.yaml` holds your
+settings:
 
 ```bash
-helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+helm -n thopus-system uninstall thopus --wait --timeout 10m
+```
+
+To undo it, install the same version with the same settings, **under the same release name and
+namespace**. First set `VERSION` to the one you wrote down, such as `VERSION=0.33.2`:
+
+```bash
+helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${VERSION:?set it first}" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
 
@@ -94,119 +45,84 @@ Then resume what you paused.
 ## Remove everything
 
 > [!CAUTION]
-> This deletes every repository in the chart's Gitea, with its issues, pull
-> requests and packages, and every project. Only a backup brings them back.
-> Check that `kubectl config current-context` names the cluster you mean.
+> This deletes every repository, issue and package in the chart's Gitea, and every project. Only a backup brings them back. Check `kubectl config current-context`.
 
 ### 1. Back up
 
-[Back up](../operate/backup.md#back-up), or clone the repositories you want to
-keep.
+[Back up](../operate/backup.md#back-up), or clone what you want to keep.
 
 ### 2. Delete the projects, while the operator runs
 
-List them:
-
 ```bash
 kubectl get projects.factory.thopus.io -A
-```
-
-If Argo CD deployed apps for a project, list its Applications. The operator
-doesn't delete them:
-
-```bash
 kubectl get applications.argoproj.io -A -l factory.thopus.io/unit
 ```
 
-To keep an app running, leave its Application alone. Deleting one makes Argo CD
-**delete the app it deployed** too.
+The second lists apps that Argo CD deployed. thopus leaves them; deleting an Application deletes
+its app.
 
-For each project, delete its work first and then its namespace, here `webshop`.
-**Everything in that namespace goes,** also what you put there yourself:
+Do this for **each** project, here `webshop`:
+
+> [!CAUTION]
+> Everything in the project's namespace goes, what you put there too.
 
 ```bash
 kubectl -n webshop delete --all \
-  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io
-kubectl delete namespace webshop
+  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io &&
+  kubectl delete namespace webshop
 ```
 
-The first command lets the operator clean up outside the cluster: the accounts
-it made for the project's planners on the Git host, and the access it gave to
-outside agents. It also hands back rented test machines. That can take up to 15
-minutes, and up to a day for a rented Mac, which can't be returned sooner.
+The operator cleans up outside: planners' accounts, outside agents' access and rented machines.
+That takes up to 15 minutes, a day for a rented Mac. Go on only when
+`kubectl get projects.factory.thopus.io -A` lists nothing.
 
-Go on when no project is left:
-
-```bash
-kubectl get projects.factory.thopus.io -A
-```
-
-### 3. Uninstall the release
+### 3. Uninstall, then delete the data
 
 ```bash
 helm -n thopus-system uninstall thopus --wait --timeout 10m
 ```
 
-### 4. Delete Gitea's data
-
-**This is where the repositories go:**
+> [!CAUTION]
+> The repositories go with namespace `gitea`, and every thopus object in the cluster goes with the CRDs.
 
 ```bash
 kubectl delete namespace gitea
 ```
-
-With a database server of your own (`gitea.database`), drop its database too.
-
-### 5. Delete the Secrets and the definitions
-
-**Deleting the CRDs deletes every object of `factory.thopus.io`** in the whole
-cluster:
 
 ```bash
 kubectl delete namespace thopus-system
 kubectl get crd -o name | grep '\.factory\.thopus\.io$' | xargs kubectl delete
 ```
 
-### 6. Remove Agent Sandbox, if nothing else uses it
+With `gitea.database`, drop that database too.
 
-It may serve other software on the cluster. Look first:
+### 4. Remove Agent Sandbox
+
+> [!CAUTION]
+> Deleting it deletes every Sandbox in the cluster, whoever made it.
 
 ```bash
 kubectl get sandboxes.agents.x-k8s.io -A
 ```
 
-**Deleting it deletes every Sandbox in the cluster,** whoever made it. If the list is
-empty, delete it at the version that the
-[install](../getting-started.md#1-install-the-factory) used:
+Delete it **only if the list is empty**:
 
 ```bash
 kubectl delete -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.4/sandbox.yaml
 ```
 
-### 7. Clean up outside the cluster
+### 5. Clean up outside the cluster
 
-Only what you used:
-
-- the Claude token or API key: revoke it with Anthropic;
-- the clients for the UI and Gitea at your sign-in provider;
-- the DNS records of the UI and Gitea;
-- on GitHub, GitLab or a Gitea of your own: the repositories, the webhooks to
-  the operator, the operator's token, and the agents' GitHub App or project
-  access tokens;
-- the Slack app and its channels, the Linear key and the Jira token;
-- volumes whose StorageClass keeps them after a delete:
-  `kubectl get pv | grep Released`;
-- rented test machines that are still in your cloud account.
-
-And in the cluster, what you added by hand from these pages:
-
-- the right for Prometheus: `kubectl delete clusterrolebinding prometheus-reads-thopus`;
-- the policy `thopus-signed-images`, a `clusterpolicy` with Kyverno or a
-  `clusterimagepolicy` with the policy-controller.
+| Where | What |
+| --- | --- |
+| Anthropic, your sign-in provider, DNS | revoke the key, delete the clients and records |
+| GitHub, GitLab or your own Gitea | repositories, webhooks, tokens, the agents' app |
+| Slack, Linear, Jira, your cloud | apps, keys, rented machines, `Released` volumes |
+| The cluster | `clusterrolebinding prometheus-reads-thopus`, policy `thopus-signed-images` |
 
 ### See that it worked
 
-Each of these finds nothing:
+Each prints nothing:
 
 ```bash
 kubectl get crd | grep factory.thopus.io
@@ -218,39 +134,20 @@ kubectl get clusterroles,clusterrolebindings,validatingadmissionpolicies -o name
 
 ### A namespace stays in Terminating
 
-The operator went before the project did. Some objects wait for it to finish
-their deletion: the CI runners' pods, Problems, Units that an outside agent had
-access to, and rented test environments.
+The operator went before the project. If it is only stopped, start it.
 
-If the operator is still there but stopped, start it, and the namespace goes by
-itself. If you have uninstalled it, take the marks that wait for it off by hand.
-
-**Do this only for a namespace that you are deleting.** It skips the cleanup
-outside the cluster: look for rented test machines in your cloud account, and
-for accounts whose names you don't know on the Git host.
+> [!WARNING]
+> Removing the finalizers by hand skips the cleanup outside the cluster: check your cloud and Git host afterwards. Only for a namespace you are deleting.
 
 ```bash
 NS=webshop
-for object in $(kubectl -n "$NS" get pods,problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io -o name); do
-  kubectl -n "$NS" patch "$object" --type merge -p '{"metadata":{"finalizers":null}}'
+for kind in pods problems.factory.thopus.io units.factory.thopus.io testenvironments.factory.thopus.io; do
+  for object in $(kubectl -n "$NS" get "$kind" -o name); do
+    kubectl -n "$NS" patch "$object" --type merge -p '{"metadata":{"finalizers":null}}'
+  done
 done
 ```
 
-If `kubectl` says that the server doesn't have one of these kinds, leave it out
-and run it again.
-
-A CRD that stays in `Terminating` waits for the same objects. Run this for each
-namespace that still has some:
-
-```bash
-kubectl get problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io -A
-```
-
-If something else stays that this page doesn't name, please
-[report it](../help/support.md).
-
-## Next steps
-
-- [Install with Helm](../getting-started.md) to start again on an empty cluster.
-- [Back up and restore](../operate/backup.md#restore-onto-a-new-cluster) to bring a
-  backup back.
+An error that a kind doesn't exist is harmless. A CRD stuck in `Terminating` waits for its objects
+in another namespace: `kubectl get units.factory.thopus.io -A` shows where, and the same for
+`problems` and `testenvironments`. Run the loop for each.

@@ -1,0 +1,24 @@
+alt: >-
+  A node goes dark. The operator, the UI and the model proxy start again on another node.
+  Gitea and an agent's run follow only when their volumes can move. On node-local storage
+  Gitea waits for the same node and its data can be lost, and a run waits or starts again.
+width: 720
+draw:
+  - {box: A node goes dark, id: dark, role: fence, icon: server}
+  - row:
+      - group: Start again elsewhere
+        id: again
+        role: git
+        column:
+          - {box: Operator, role: operator, icon: operator}
+          - {box: UI and model proxy, id: ui, role: operator, icon: web}
+      - group: Gitea and agent runs depend on their volumes
+        id: gitea
+        icon: gitea
+        role: you
+        column:
+          - {box: Network storage, id: net, role: git, icon: cloud, text: They go on elsewhere.}
+          - {box: Node-local storage, id: local, role: fence, icon: database, text: Gitea waits and can lose data. A run restarts.}
+links:
+  - dark -> again
+  - dark -> gitea

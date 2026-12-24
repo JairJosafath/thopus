@@ -183,11 +183,11 @@ test('search puts the page a reader wants first', async (t) => {
   const page = await open(t, 'next/');
   const wrong = [];
   for (const [query, want] of Object.entries({
-    install: 'run-it/install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'concepts/model/',
+    install: 'run-it/install/', quickstart: 'get-started/quickstart/', 'api key': 'install/helm/', problem: 'concepts/model/',
     'github app': 'guides/github/', slack: 'guides/matrix/', codex: 'guides/models/', template: 'guides/template-authoring/',
     backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
     requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/support/', 'helm values': 'reference/values/',
-    approve: 'guides/approvals/', budget: 'operate/cost/', stuck: 'help/troubleshooting/', token: 'install/credentials/',
+    approve: 'guides/approvals/', budget: 'operate/cost/', stuck: 'help/troubleshooting/', token: 'install/helm/',
     login: 'operate/access/', 'getting started': 'get-started/quickstart/', 'release notes': 'help/release-notes/',
     changelog: 'help/release-notes/', roadmap: 'help/roadmap/', 'image runner': 'operate/gitea/', 'runs-on: image': 'operate/gitea/',
     'port 8080 in use': 'help/troubleshooting/', 'port 8080': 'help/troubleshooting/', 'docker not running': 'help/troubleshooting/',

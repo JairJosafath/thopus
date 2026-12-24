@@ -1,141 +1,88 @@
-# Day-to-day checks
+# Day to day
 
-The agents of a thopus factory work through the night, and they stop without a sound: at
-a token that expired, a red `main`, or a question that only you can answer. These five
-checks, once a week, find all three.
-The examples use the project `webshop`; put your own in its place.
+Once a week, check five things. Agents stop quietly: at an expired token, a red `main`, or a
+question only you can answer.
 
-## What you need
-
-- thopus installed, and `kubectl` on its cluster. For a factory that the
-  [quickstart](quickstart.md) made, first run `export KUBECONFIG=~/.thopus/kubeconfig`.
-- Or the UI: its page *Health* shows checks 1 and 3, *Decisions* shows check 2, and
-  *Cost & performance* helps with check 4.
-
-![The Health page: four things that are stuck with their fixes, and the agent slots, 2 of 2 in use](../guides/images/health.webp "What is stuck comes first, each with its fix. Below it, how many agents work. Demo data.")
+![The Health page: four things that are stuck with their fixes, and the agent slots, 2 of 2 in use](../guides/images/health.webp "Health in the UI. Demo data.")
 
 ## Each week
 
-### 1. Is the factory itself up?
-
-```bash
-kubectl -n thopus-system get deployments
-kubectl -n gitea get deployments
-```
-
-**Normal:** in each line, the two numbers under `READY` are the same.
-
-**If not:** `kubectl -n gitea get pods` names the pod, and `kubectl -n gitea describe pod
-NAME` says why. [Troubleshooting](troubleshooting.md#the-install) has the usual reasons.
-
-### 2. Does something wait for you?
-
-```console
-$ kubectl -n webshop get problems
-NAME               DISPLAY NAME    PHASE         ROUND   SUGGESTIONS   FAILED   NEEDS YOU   RELEASES   AGE
-gift-cards                         Planned       1                                                     3h
-loyalty-points                     NeedsInput    1                                                     50m
-product-feedback                   Planned       2                              2                      2d
-webshop            Webshop         Planned       3       2                      1           v0.2.0     3h
-```
-
-This is demo data, with some rows left out. A Problem is one app, in your words.
-
-**Normal:** `SUGGESTIONS`, `FAILED` and `NEEDS YOU` are empty. Suggestions can wait: they
-are ideas of the reviewers.
-
-**If not:** here, `loyalty-points` waits for an answer (`NeedsInput`), and
-`product-feedback` and `webshop` have decisions for you.
-[Steer an app](steer.md) says how to answer each.
-
-### 3. Do Tasks move?
+| Check | Run | Normal | In the UI |
+| --- | --- | --- | --- |
+| The factory is up | `kubectl -n thopus-system get deployments`, and `-n gitea` | `READY` numbers match | *Health* |
+| Nothing waits for you | `kubectl -n webshop get problems` | `FAILED`, `NEEDS YOU` empty | *Decisions* |
+| Tasks move | `kubectl -n webshop get tasks` | mostly `Merged`; no `NeedsInput` or `Failed` under `PHASE` | *Apps* |
+| Cost | the command below | close to last week | *Cost & performance* |
+| Last night's backup | its `backup.txt` | from last night, kept off the cluster | none |
 
 ```console
 $ kubectl -n webshop get tasks
 NAME                 UNIT         ISSUE   PHASE              ROUND   CHECKS    REVIEW    AGE
-orders-api-13        orders-api   13      Failed             3       failure   changes   84m
-orders-api-13-2      orders-api   13      Merged             1       success   approve   45m
 orders-api-14        orders-api   14      Implementing       2       success   changes   29m
-orders-api-15        orders-api   15      Checking           1       pending             25m
 orders-api-21-spec   orders-api   21      AwaitingApproval   1       success   approve   70m
 ```
 
-Demo data too, with some rows left out. A Task is one try at one issue; `-spec` marks one
-that writes a design first.
-
-**Normal:** most are `Merged`, and one now and then is `Failed`: a second try can still
-merge, as for issue 13 here.
-
-**If not:**
-
-- `AwaitingApproval` waits for a person. [Approve it or ask for
-  changes](approvals.md#answer-a-change-that-waits).
-- Several `Failed` in a row usually have one cause, such as a red `main` or a check that
-  needs a tool it doesn't have. Look at the reason of the last one:
-
-  ```bash
-  kubectl -n webshop describe task orders-api-13
-  ```
-
-  [Conditions and reasons](../reference/conditions.md#a-task-that-ended) says what each
-  one means.
-- One that stays in the same phase from one day to the next is stuck:
-  [A Task that doesn't move](troubleshooting.md#a-task-that-doesnt-move).
-
-### 4. What did it cost?
+Demo data, some columns and rows left out. [`AwaitingApproval`](approvals.md#answer-a-change-that-waits)
+waits for you. A Task stuck in one phase for a day is in
+[Troubleshooting](troubleshooting.md#a-task-that-doesnt-move).
 
 ```bash
 kubectl -n webshop get tasks \
   -o custom-columns='TASK:.metadata.name,ROUND:.status.round,MILLIUSD:.status.costMilliUSD'
 ```
 
-These are thousandths of a US dollar, as the agents reported them. There is no usual
-number that we could give you: compare with your own last week.
+| Trouble | First |
+| --- | --- |
+| Cost rose (the column is thousandths of a US dollar) | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
+| Agents do damage | [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
 
-**If it rose:** look for Tasks with three rounds first, and [set a
-limit](../operate/cost.md#the-switches).
+## Add or remove a project
 
-### 5. Is there a backup that you could use?
+To add one, add its name to `gitea.projects` and
+[apply it](../install/upgrade.md#change-a-setting).
 
-Look at your last one: `backup.txt` in it says when it was made, and of which release.
+> [!CAUTION]
+> To remove one, take it out of `gitea.projects` and apply **first**, or the next upgrade makes it again. [Delete its work](../install/uninstall.md#2-delete-the-projects-while-the-operator-runs) after. Its repositories stay in Gitea.
 
-**Normal:** it is from last night, and is kept away from the cluster.
+## When a node goes away
 
-**If not:** [make one now](../operate/backup.md#back-up). It runs while agents work.
+![A node goes dark. The operator, the UI and the model proxy start again on another node. Gitea and an agent's run follow only when their volumes can move. On node-local storage Gitea waits for the same node and its data can be lost, and a run waits or starts again.](../drawings/node-dark.svg)
 
-## Before an upgrade
+A node drained while an agent works is [Run with stand-ins](../reference/status.md); losing
+Gitea's node isn't on record.
 
-1. Read [the release notes](https://github.com/JairJosafath/thopus/releases) from your
-   release up to the new one, and see whether
-   [an API break](../install/upgrade.md#cross-an-api-break) lies between.
-2. Make a backup.
-3. Compare the version of Agent Sandbox that the new release
-   [needs](../reference/compatibility.md#what-it-runs-on) with yours.
-4. [Upgrade](../install/upgrade.md#upgrade). Running Tasks carry on. Then do checks 1
-   and 3.
+| To lose less | Set |
+| --- | --- |
+| Gitea moves with its data | `gitea.persistence.storageClassName`: a network class, **at the install** |
+| An agent's run resumes elsewhere | `checkpointStorageClass`: a network class |
+| The operator doesn't pause | `manager.replicas: 2`, spread with `manager.topologySpreadConstraints` |
+| The UI stays up | `ui.replicas: 2`, but not with sign-in on |
+| The chart's chat homeserver keeps its rooms | `chat.homeserver.persistence.storageClassName`: a network class, **when you turn it on**. No backup copies it |
+| The database outlives the node | `gitea.database`, chosen at the install: nothing moves an existing database |
 
-## When something breaks
+[A production install](dedicated.md) sets the first three. Don't scale `thopus-chat` up: two
+pods would answer each command twice. To drain a node:
 
-1. Find what you see in [Troubleshooting](troubleshooting.md).
-2. If agents do damage, or cost too much,
-   [stop everything](../help/faq.md#how-do-i-stop-everything-at-once) first and look
-   later.
-3. If you can't find it, [collect the facts](../help/support.md#collect-the-facts) and
-   ask.
+> [!WARNING]
+> With Gitea on node-local storage, it stays down until you `kubectl uncordon` that node. Back up before you replace it.
 
-To hear of trouble without looking, let [Prometheus warn you](../monitoring.md). It has
-four alerts, such as more Tasks failed than merged in a day.
+```bash
+kubectl drain NODE --ignore-daemonsets --delete-emptydir-data --force --timeout=5m
+```
+
+| After a drain or a lost node | Do |
+| --- | --- |
+| the drain times out on finished CI pods | nothing: harmless |
+| Gitea stays `Pending` | its volume is on the lost node: bring the node back, or [restore a backup](../operate/backup.md#restore-onto-a-new-cluster) |
+| `Multi-Attach error` for some minutes | wait; if the node is gone for good, `kubectl delete node NODE` |
 
 ## Where each job is described
 
-The other jobs of whoever runs the factory have a page each. Messages of thopus name
-some of these headings.
+Messages of thopus name these headings.
 
 ### Upgrading
 
-Back up, upgrade with your settings file, and check:
-[Upgrade and roll back](../install/upgrade.md#upgrade). The newest release when this
-page was published:
+[Upgrade](../install/upgrade.md#upgrade). The newest release when this page was published:
 
 ```bash
 VERSION=0.33.2
@@ -143,61 +90,45 @@ VERSION=0.33.2
 
 #### Going back
 
-Within a minor release, `helm rollback`. Across one, a new cluster and the backup
-you took before: [Roll back](../install/upgrade.md#roll-back).
+Within a minor release, `helm rollback`; across one, a new cluster and your backup:
+[Roll back](../install/upgrade.md#roll-back).
 
 #### Across an API break
 
-No install upgrades across a release that breaks the API. You move to a new
-cluster instead: [Cross an API break](../install/upgrade.md#cross-an-api-break).
+No install upgrades across one: [Cross an API break](../install/upgrade.md#cross-an-api-break).
 
 #### Across the v0.33.0 break
 
-v0.33.0 replaced the kinds that described software with Problem and Unit.
-Gitea's data comes over, and the objects are described again:
+Gitea's data comes over and you describe the apps again:
 [Notes for v0.33.0](../install/upgrade.md#notes-for-v0330).
 
 ### UI actions behind an Ingress
 
-People act in the UI under their own name, with sign-in at your OpenID Connect provider:
 [Let people act in the UI](../operate/access.md#let-people-act-in-the-ui).
 
 ### Model keys from the UI
 
-People you name can set the agents' model key without `kubectl`:
 [Set model keys from the UI](../operate/access.md#set-model-keys-from-the-ui).
 
 ### Single sign-on
 
-One account of yours for the UI and for Gitea:
-[Sign in to Gitea with the same account](../operate/access.md#sign-in-to-gitea-with-the-same-account),
-with the settings for [each provider](../operate/access.md#providers).
+[One account for the UI and Gitea](../operate/access.md#sign-in-to-gitea-with-the-same-account),
+with settings for [each provider](../operate/access.md#providers).
 
 ### Gitea outside the cluster
 
-`gitea.externalURL` gives the chart's Gitea an address that people, nodes and
-deploys can use: [Configure the built-in Gitea](../operate/gitea.md).
-
-### When a node goes away
-
-Losing the node that holds Gitea stops the factory, with the chart's defaults:
-[what each part's loss costs](../operate/node-loss.md), and what to set.
+[`gitea.externalURL`](../operate/gitea.md#set-the-address) gives Gitea an address.
 
 ### Backup and restore
 
-`deploy/dedicated/backup.sh` and `restore.sh` copy an install and bring it back on
-a new cluster: [Back up and restore](../operate/backup.md). They stop at an
-install that runs the chart's own chat homeserver, whose rooms they don't copy.
+[`backup.sh` and `restore.sh`](../operate/backup.md). They stop at an install with the chart's
+chat homeserver.
 
 ### What the install used, for its cost
 
-`thopus-session report --usage` reports what the factory used in a period, and
-estimates a month at your prices:
-[Make a report](../operate/cost.md#3-make-a-report).
+`thopus-session report --usage` ([See what you spent](../operate/cost.md#see-what-you-spent)).
 
 ## Next steps
 
-- [Monitor the factory](../monitoring.md): the alerts do half of this page for you.
-- [Control cost](../operate/cost.md): a limit, before the first large batch of issues.
-- [Get better results](../guides/better-results.md): when too many Tasks need three
-  rounds.
+- [Monitoring](../monitoring.md): alerts instead of looking.
+- [Troubleshooting](troubleshooting.md), then [collect the facts](../help/support.md#collect-the-facts).

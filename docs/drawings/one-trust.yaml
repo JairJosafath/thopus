@@ -1,0 +1,21 @@
+alt: >-
+  One cluster is one trust domain. You and your team create apps, so everyone who does can
+  run code there. Inside the cluster, thopus, the model key, the agents and CI share the
+  nodes. Production belongs in another cluster.
+width: 700
+draw:
+  - {box: You and your team, id: people, role: you, icon: people, text: Anyone who can create an app.}
+  - group: One cluster for thopus
+    id: cluster
+    icon: kubernetes
+    role: fence
+    column:
+      - {box: thopus, role: operator, icon: operator, text: Can read Secrets in every namespace.}
+      - row:
+          - {box: Model key, id: key, role: agent, icon: secret}
+          - {box: Agents and CI, id: agents, role: agent, icon: agent}
+          - {box: Gitea, role: git, icon: gitea}
+  - {box: Production, role: plain, icon: server, text: Another cluster.}
+links:
+  - people -> cluster: runs code
+  - {cluster -- Production: kept apart, style: dashed, role: fence}
