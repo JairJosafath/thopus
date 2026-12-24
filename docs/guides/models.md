@@ -143,6 +143,41 @@ manager:
     gpt-5.1-codex: {input: 1.25, output: 10, cacheRead: 0.125}
 ```
 
+## Give one project its own credential
+
+Run one project's agents on another account. Make a Secret in the project's namespace, under another name than
+`claude-credentials`:
+
+```sh
+printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo
+[ -n "$CLAUDE_TOKEN" ] && printf '%s' "$CLAUDE_TOKEN" | kubectl -n webshop create secret generic webshop-claude \
+  --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin
+unset CLAUDE_TOKEN
+```
+
+Then make an agent like `implementer-strong`, with the name `implementer-own` and this Secret:
+
+```yaml
+  credentialsSecretRef: {name: webshop-claude}
+```
+
+Name it in each crew. The other roles need an agent of their own too:
+
+```yaml {filename="own-credential.yaml"}
+spec:
+  implementer: {name: implementer-own}
+```
+
+```sh
+kubectl patch crew orders-api -n webshop --type merge --patch-file own-credential.yaml
+```
+
+> [!WARNING]
+> This is weaker than the shared Secret. The agent has the key in its sandbox, so the code that it runs can read it.
+
+**What overrules it:** the name `claude-credentials`. An agent that names it always uses the shared Secret in
+`thopus-system`, never one in the project.
+
 ## Have each change tried by a verifier
 
 A verifier is one more agent. It starts the changed program and tries each acceptance criterion:
