@@ -1,7 +1,10 @@
 # The factory's numbers, published with every release
 
-GitHub issue #66, a step of [open-source-launch.md](open-source-launch.md)
-(#46). Written 2026-11-10 in a session the owner ran.
+GitHub issue #66, a step of [open-source-launch.md](../open-source-launch.md)
+(#46). Written 2026-11-10 in a session the owner ran. Built 2026-12-24: the
+first report is the owner's one command, `hack/publish-results.sh <tag>`
+(#367), and all that comes after it is ["What follows the owner's
+command"](#what-follows-the-owners-command).
 
 ## Goal
 
@@ -164,10 +167,71 @@ cluster's UI, and `docs/results.md` holds screenshots from October.
    page when the file exists. `docs/design.md`, "Measuring the factory",
    gets its paragraph with the command. "What step 2 found", below, has
    what it settled.
-3. **The first report,** from the owner's cluster, run by a person.
-4. **README's first screen** carries three numbers with the date: Tasks
+3. **The first report,** from the owner's cluster, run by a person: #367,
+   with `hack/publish-results.sh`.
+4. **README's first screen** (done) carries three numbers with the date: Tasks
    merged, the share merged with no person's commit, and the median cost of
    a merged Task. They are `merged`, `noPersonCommit` and `cost` in the JSON.
+   A generator writes them; until the first report README shows nothing.
+
+## What follows the owner's command
+
+Written 2026-12-24. Step 4 waited for the first report. It didn't have to: all
+of it is built and tested on the fixture, so the command is what is left.
+
+```text
+the cluster ── hack/publish-results.sh vX.Y.Z ──> docs/results/vX.Y.Z.json
+ (read only)     refuses an empty or absurd one              │
+                                                    go run ./hack/results
+                                                             │
+                     README ── docs/site/numbers.yaml ── docs/results/vX.Y.Z.md
+```
+
+- **What leaves the cluster is a choice, and the default is no name.** The
+  page and the JSON held every merged Task with its namespace, Unit and
+  repository, the Agents, the Scorers with their criteria, and each model as
+  typed, which can be an address with an account number. The command now names
+  none of it (`model.PublicReport`) unless `--names` is given. Models by a
+  public name stay; any other counts as "another model". The names go before
+  the counting, so a row's median is over all its Tasks. The report says that
+  names were left out. This changes decision 15: the merged Tasks are named
+  only with `--names`. Why at the command and not only in the script: its
+  directory is the published one, and a person may run it by hand.
+  With `--names`, a repository's address is left out unless it is https at a
+  host outside the cluster (`model.ReportRepository`).
+- **The owner chooses the projects.** `--namespace` takes several, and the
+  page says how many were chosen. The script counts the only project there is;
+  with more, it lists them and stops. Counting all would mix a customer's or a
+  demo's Tasks into a claim about the factory, and a guess could too.
+- **Refused, with the reason** (`Report.CheckPublish`): fewer than five merged
+  changes, no commits read, no cost reported, numbers that don't add up, a
+  median cost under a cent or over $1000, a median merge under a minute, the
+  stand-in's Tasks, and a report with `--usage`. Nothing is written then.
+- **The generator is `hack/results`,** Go, since the rules for money, shares
+  and what may be quoted are `internal/model`'s. The newest report is the
+  release's whose period ends last. The site reads a file the generator writes
+  and not the JSON: it is a module of its own, and would need the rules again.
+  The numbers are on the first page of every version, as its words are.
+- **The check runs twice.** `TestRepositoryQuotesTheNewestReport` is in `make
+  check`. A pull request of documents alone starts no Go tests, so the docs
+  site's tests run the check too (`TestNumbersAreTheNewestReports`).
+- **The period** begins where the release before's report ended, or when that
+  release was published, and ends now, or when the release was published if it
+  is out. An empty first period is likely, so the refusal names `--from first`.
+- **A release without a report** goes out: `hack/release.sh` says so first and
+  last, and *Release* leaves a notice.
+- **Tests.** `hack/results/publish_test.go` runs the real script, the real
+  `thopus-session` and the real generator against an API server that holds the
+  fixture's Tasks and fails the test on anything but a read; `kubectl` and `gh`
+  are fakes. `internal/model`'s `TestPublicReport*` and
+  `TestReportCheckPublish`, `cmd/thopus-session`'s
+  `TestReportNamesNothingUnasked`, the site's `TestLandingNumbers` and the
+  #66 cases of `hack/release_test.sh` hold the rest. The fixture has
+  `public.json` and `public.md`, the report as it is published.
+- **Evidence,** on the fixture's numbers: the script's
+  [output](../../screenshots/66-publish-results.txt) and the docs site's
+  [first page](../../screenshots/66-site-numbers-fixture.png).
+- **Not tested:** the script against the owner's cluster (#367).
 
 ## What step 2 found
 
@@ -286,7 +350,7 @@ GitHub issue #142, from the review of step 2. Written 2026-11-13.
   whole operator, which the command doesn't link; and
   `internal/sessionclient` is the Session's logic, which the operator
   doesn't import. So the mapping is a layer between the API's types and
-  their clients ([architecture.md](../architecture.md), "Readings of the
+  their clients ([architecture.md](../../architecture.md), "Readings of the
   API's resources"): it imports `api/v1beta1`, apimachinery and
   `internal/model`, and nothing else of the module or of
   controller-runtime. Its own test holds that (`TestImports`); the

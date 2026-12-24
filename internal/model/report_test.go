@@ -164,27 +164,7 @@ func TestFactoryReportFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pagePath, documentPath, err := ReportPaths(reportFixture, r.Name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for path, got := range map[string][]byte{documentPath: document, pagePath: []byte(page)} {
-		name := filepath.Base(path)
-		if *update {
-			if err := os.WriteFile(path, got, 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		want, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(got) != string(want) {
-			t.Errorf("%s is not what the fixture's Tasks give; if the rule changed on purpose, run this test with "+
-				"-update and make ui-test, which holds the UI's rules to the same file.\n--- got ---\n%s", name, got)
-		}
-	}
+	checkReportFiles(t, r.Name, page, document)
 
 	// What the fixture is there to show, so a fixture written again by
 	// mistake doesn't pass for a report of nothing.
@@ -197,7 +177,7 @@ func TestFactoryReportFixture(t *testing.T) {
 	if got := r.NoPersonCommit; got.Tasks != 10 || got.Of != 12 {
 		t.Errorf("no person's commit = %d of %d, want 10 of 12", got.Tasks, got.Of)
 	}
-	// The rules the fixture pins on both sides (docs/plans/results-report.md,
+	// The rules the fixture pins on both sides (docs/plans/done/results-report.md,
 	// "What the fixture holds"): each needs its Task to still be there.
 	merged := map[string]bool{}
 	for _, m := range r.MergedTasks {
@@ -239,6 +219,33 @@ func TestFactoryReportFixture(t *testing.T) {
 	var back Report
 	if err := json.Unmarshal(document, &back); err != nil || !reflect.DeepEqual(back, r) {
 		t.Errorf("the JSON document doesn't read back as the report (%v)", err)
+	}
+}
+
+// checkReportFiles holds page and document to the fixture's files called name,
+// or writes those with -update.
+func checkReportFiles(t *testing.T, name, page string, document []byte) {
+	t.Helper()
+	pagePath, documentPath, err := ReportPaths(reportFixture, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, got := range map[string][]byte{documentPath: document, pagePath: []byte(page)} {
+		if *update {
+			if err := os.WriteFile(path, got, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		want, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != string(want) {
+			t.Errorf("%s is not what the fixture's Tasks give; if the rule changed on purpose, run this test with "+
+				"-update and make ui-test, which holds the UI's rules to the same file.\n--- got ---\n%s",
+				filepath.Base(path), got)
+		}
 	}
 }
 

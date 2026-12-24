@@ -354,6 +354,10 @@ jobs:
           echo "The notes list what merged since ${prev:-the start of history}."
           REPO=$GITHUB_REPOSITORY hack/release-notes.sh "$GITHUB_REF_NAME" "$prev" >notes.md
           cat notes.md
+          # A reminder, never a failure: only a person can make the report (#66).
+          if ! git cat-file -e "HEAD:docs/results/$GITHUB_REF_NAME.md" 2>/dev/null; then
+            echo "::notice::$GITHUB_REF_NAME has no report of the factory's numbers. hack/publish-results.sh $GITHUB_REF_NAME makes it, on a machine whose kubectl reaches the factory (docs/dev/releases.md, The numbers)."
+          fi
           gh release create "$GITHUB_REF_NAME" "thopus-$VERSION.tgz" thopus-session-linux-amd64 thopus-session-linux-arm64 \
             thopus-env-linux-amd64 thopus-env-linux-arm64 thopus-env-darwin-amd64 thopus-env-darwin-arm64 \
             thopus-linux-amd64 thopus-linux-arm64 thopus-darwin-amd64 thopus-darwin-arm64 \

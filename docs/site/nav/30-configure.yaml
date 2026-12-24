@@ -33,9 +33,9 @@ pages:
     type: how-to
   - source: docs/operate/cost.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 500
+    limit: 680
     menu: Cost
-    description: Limit what an attempt may cost, get an alert, and see what you spent.
+    description: Limit what an attempt or a day may cost, get an alert, and see what you spent.
     url: operate/cost
     type: how-to
     search: [budget, limit, spend, price]

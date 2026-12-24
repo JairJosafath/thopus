@@ -110,14 +110,15 @@ such a crew has none.
 | Preferences, `preferences` | App or project | The app's list replaces the project's | [Your first app](../getting-started/problems.md#2-say-how-you-like-things-built) |
 | Licence, `license` | Part or project | The part | [Your repositories](scaffolding.md#what-a-new-repository-contains) |
 | Issues at once, `parallel` | App, or a crew you wrote | The app, on crews it planned | [Limit the work](../operate/cost.md#change-how-much-runs-at-once) |
-| Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Release schedule](../getting-started/schedules.md#set-a-release-schedule) |
+| Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Schedule](../getting-started/schedules.md#set-a-release-schedule) |
 | Who writes and reviews, `routes` | Crew | The first route that matches, for each role | [Models](../guides/models.md#send-some-issues-to-another-agent) |
 | Approval, `approval` | App, in `crewDefaults`, or crew | The crew. Then the first rule that matches each file; then the strictest of all files | [Approvals](../getting-started/approvals.md#require-approval-for-risky-changes) |
 | Cost limit, `taskBudgetUSD` | App, in `crewDefaults`, or crew | The crew | [Cost](../operate/cost.md#limit-the-cost-of-an-attempt) |
+| Daily budget, `dailyBudgetUSD` | App | | [Cost](../operate/cost.md#limit-the-cost-of-a-day) |
 | Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
 | Machines for agents | Agent or chart | The Agent, field by field | [Requirements](../install/requirements.md#what-the-factory-trusts) |
 | Failed issues, `autopilot` | App | | [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues) |
-| Coding rules | Standard, or `AGENTS.md` | | [Your coding rules](../guides/better-results.md#tell-the-agents-how-you-work) |
+| Coding rules | Standard, or `AGENTS.md` | | [Rules](../guides/better-results.md#tell-the-agents-how-you-work) |
 
 ## Next steps
 

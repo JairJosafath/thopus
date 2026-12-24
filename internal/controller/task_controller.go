@@ -886,16 +886,20 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	})
 	// A Problem's pause of its runs starting or ending pauses or resumes its
-	// planner's.
+	// planner's, and its daily budget changing stops its app's Tasks or lets
+	// them go on (#755).
 	fromProblem := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var tasks factoryv1beta1.TaskList
-		if err := mgr.GetClient().List(ctx, &tasks, client.InNamespace(obj.GetNamespace()),
-			client.MatchingLabels{factoryv1beta1.LabelProblem: obj.GetName()}); err != nil {
+		problem, ok := obj.(*factoryv1beta1.Problem)
+		if !ok {
+			return nil
+		}
+		tasks, err := appTasks(ctx, mgr.GetClient(), problem)
+		if err != nil {
 			return nil
 		}
 		var reqs []reconcile.Request
-		for _, t := range tasks.Items {
-			if t.Spec.Kind == factoryv1beta1.TaskPlan && !isFinal(t.Status.Phase) {
+		for _, t := range tasks {
+			if !isFinal(t.Status.Phase) {
 				reqs = append(reqs, requestFor(t.Namespace, t.Name))
 			}
 		}
@@ -908,7 +912,7 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Unit{}, fromUnit, unitPhaseOrStandardRecorded()).
 		Watches(&factoryv1beta1.Task{}, fromTask, taskPhaseChanges()).
 		Watches(&factoryv1beta1.Crew{}, fromCrew, crewBudgetOrPauseChanges()).
-		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseChanges()).
+		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseOrBudgetChanges()).
 		Watches(&factoryv1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
 				var tasks factoryv1beta1.TaskList

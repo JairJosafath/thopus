@@ -258,6 +258,29 @@ describe('the Problem card with a Unit whose Standard files are behind', () => {
   })
 })
 
+// #755: a spent daily budget is raised on the Problem, which no prompt does.
+describe('the Problem card with a spent daily budget', () => {
+  it('says where it is raised, not to answer in a prompt', () => {
+    const question = "The app's agent runs cost $3.21 today, at its daily budget of $3.00; 1 Task waits."
+    const html = render(
+      [
+        {
+          metadata: { name: 'webshop', namespace: DEMO_NAMESPACE, creationTimestamp: '2026-10-12T10:00:00Z' },
+          spec: { idea: 'A shop', autopilot: 'Off', dailyBudgetUSD: 3 },
+          status: {
+            phase: 'Planned',
+            needsYou: [{ kind: 'Problem', name: 'webshop', question, since: '2026-10-12T16:00:00Z' }],
+            needsYouWaiting: 1,
+          },
+        },
+      ],
+      Date.parse('2026-10-12T17:00:00Z'),
+    )
+    expect(html).toContain('A spent budget is raised in the app’s settings on the cluster, not by a prompt.')
+    expect(html).not.toContain('Answer in a prompt')
+  })
+})
+
 describe('the Problem card paused or not', () => {
   const now = Date.parse('2026-10-07T12:00:00Z')
   const story = demoStory(now).problems

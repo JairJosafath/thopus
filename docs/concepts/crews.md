@@ -54,8 +54,8 @@ spec:
 kubectl apply -f crew.yaml
 ```
 
-**This replaces the crew's whole list of approval rules.** If you already set
-`require: Person`, put that rule in this file too, or changes merge without you. What you
+**This replaces the crew's whole list of approval rules.** Put a
+`require: Person` you already set in this file too, or changes merge without you. What you
 take out of the file later, `kubectl apply` removes. If the part has a repository of its
 own, write `pyproject.toml` without `orders-api/`.
 
@@ -75,6 +75,7 @@ limit in this file overrule the app's `crewDefaults`.
 | Attempts for one issue | 3, fixed | The crew leaves it alone |
 | Time of one run, `timeoutMinutes` on the Agent | 45 minutes; 90 for `implementer` | The run ends, and the round is lost |
 | Money, `taskBudgetUSD` | **None** | No further run starts. The one under way can [pass the limit](../operate/cost.md) |
+| [Daily budget](../operate/cost.md#limit-the-cost-of-a-day) | **None** | Nothing starts until tomorrow |
 | `paused: true` | Off | No new issue starts |
 
 Change the Agents that came with thopus [in the chart](../guides/models.md#set-the-charts-models):

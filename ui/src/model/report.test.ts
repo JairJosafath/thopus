@@ -1,4 +1,4 @@
-// The factory's numbers as a report (#66, docs/plans/results-report.md): a
+// The factory's numbers as a report (#66, docs/plans/done/results-report.md): a
 // command writes them from internal/model's rules, which are these rules
 // written again in Go. This test holds the two together. testdata/report has
 // Tasks as the API serves them and the report internal/model gives for them

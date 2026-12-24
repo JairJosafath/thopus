@@ -171,8 +171,25 @@ spec:
 kubectl patch unit receipts -n webshop --type merge --patch-file operations.yaml
 ```
 
-Leave `backups.copyToRegion` out: thopus ships only to the target's region, so the
-production deploy fails.
+### Copy the backups to a second region
+
+Add `copyToRegion: eu-central-1` to `backups`, after its owner prepares that region:
+
+1. Bootstrap it, as in [step 1](#1-prepare-the-account), with
+   `aws://123456789012/eu-central-1`. thopus never does this for a second region.
+2. Let the key work there: in the policy of [step 2](#2-make-the-key), make two lists.
+
+```json
+"Resource": ["arn:aws:iam::123456789012:role/cdk-hnb659fds-*-role-123456789012-eu-west-1",
+             "arn:aws:iam::123456789012:role/cdk-hnb659fds-*-role-123456789012-eu-central-1"]
+"Resource": ["arn:aws:ssm:eu-west-1:123456789012:parameter/cdk-bootstrap/*",
+             "arn:aws:ssm:eu-central-1:123456789012:parameter/cdk-bootstrap/*"]
+```
+
+**Then:** the next release to production first makes the stack `receipts-backup-copy` in
+`eu-central-1`, which holds the copies, then updates `receipts`. Your one approval covers both.
+Without the bootstrap neither starts, and the deploy says `PrerequisiteMissing`. If you take the
+setting out, the stack and its copies stay until you delete them.
 
 ## See that it worked
 
@@ -206,7 +223,7 @@ production stack needs its termination protection turned off first.
 | Reason | What to do |
 | --- | --- |
 | `Incompatible` | The part wasn't made for AWS. |
-| `PrerequisiteMissing` | The message names it: the bootstrap, or a parameter. thopus tries again. |
+| `PrerequisiteMissing` | The message names it: a region's bootstrap, a region the app doesn't name, or a parameter. thopus tries again. |
 | `CredentialRefused` | Check the key, its policy and the account. |
 | `ArtifactMissing` | The release has no file to deploy. Look at its tag's CI run. |
 | `RolledBack`, `RollbackFailed`, `StackFailed` | Repair and release again. A failed first stack must be deleted first. |
