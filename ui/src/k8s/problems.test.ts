@@ -84,6 +84,8 @@ describe('problemManifest and promptPatch', () => {
     const release = { unit: 'cli', github: { repository: 'me/cli', tokenSecretRef: { name: 'gh' } } }
     expect(settingsPatch({ autopilot: 'On' })).toEqual([{ op: 'add', path: '/spec/autopilot', value: 'On' }])
     expect(settingsPatch({ parallel: 'six' })).toEqual([{ op: 'add', path: '/spec/parallel', value: 'six' }])
+    // #755
+    expect(settingsPatch({ dailyBudgetUSD: 40 })).toEqual([{ op: 'add', path: '/spec/dailyBudgetUSD', value: 40 }])
     expect(settingsPatch({ releases: [release] })).toEqual([{ op: 'add', path: '/spec/releases', value: [release] }])
     expect(settingsPatch({ releases: [] })).toEqual([{ op: 'add', path: '/spec/releases', value: [] }])
   })

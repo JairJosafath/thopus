@@ -56,7 +56,8 @@ The app's agent runs cost $51.30 today, at its daily budget of $50.00; no run st
 ```
 
 The app's page shows the amount, and *Decisions* asks you once. The work goes on by itself the next day, which
-starts at 00:00 UTC. To go on now, raise the number with the same command.
+starts at 00:00 UTC. To go on now, raise the number with the same command, or under *Settings* on the
+app's page if the UI's [actions](access.md#let-people-act-in-the-ui) are on.
 
 The day can still cost more than the budget:
 

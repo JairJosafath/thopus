@@ -52,7 +52,9 @@ export function actionsOf(d: Decision): DecisionActions {
       ? { primary: d.risk === 'production' ? 'Release to production' : 'Approve deploy', secondary: 'Not yet' }
       : d.kind === 'trouble'
         ? { primary: d.verb }
-        : ACTIONS[d.kind]
+        : d.kind === 'problemItem' && d.done.inUI
+          ? { primary: d.done.inUI.label }
+          : ACTIONS[d.kind]
   return { ...names, target: targetOf(d), where: d.done.elsewhere }
 }
 

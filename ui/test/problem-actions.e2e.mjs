@@ -1,6 +1,6 @@
 // End-to-end check of the Problem page's actions against a fake Kubernetes API
 // serving the demo fixture, through the UI server's action table: each
-// setting (autopilot, parallel, releases) and each one-click answer (take or
+// setting (autopilot, parallel, daily budget, releases) and each one-click answer (take or
 // skip a suggestion; retry, close or wait on a failed issue) sends exactly its
 // JSON patch, a refused write shows the API server's message, and in OIDC mode
 // a signed-out page says to sign in instead of offering the buttons.
@@ -116,6 +116,17 @@ describe('the Problem page’s actions', () => {
     assert.deepEqual(ops, [{ op: 'add', path: '/spec/parallel', value: 4 }])
     await settings()
       .getByText(/works on at once: 4\./)
+      .waitFor({ timeout: 5000 })
+  })
+
+  it('raises the daily budget (#755)', async () => {
+    await settings()
+      .getByLabel(/^Budget per day/)
+      .fill('40')
+    const ops = await patchOf(() => settings().getByRole('button', { name: 'Set budget' }).click())
+    assert.deepEqual(ops, [{ op: 'add', path: '/spec/dailyBudgetUSD', value: 40 }])
+    await settings()
+      .getByText(/a higher budget: \$40; today \$13\.73 of \$40\.00\./)
       .waitFor({ timeout: 5000 })
   })
 

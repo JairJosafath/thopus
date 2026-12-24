@@ -276,7 +276,7 @@ describe('the Problem card with a spent daily budget', () => {
       ],
       Date.parse('2026-10-12T17:00:00Z'),
     )
-    expect(html).toContain('A spent budget is raised in the app’s settings on the cluster, not by a prompt.')
+    expect(html).toContain('A spent budget is raised in the app’s settings, not by a prompt.')
     expect(html).not.toContain('Answer in a prompt')
   })
 })

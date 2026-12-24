@@ -567,6 +567,7 @@ const PROBLEM_SETTINGS = {
   '/spec/pauseRuns': 'boolean',
   '/spec/autopilot': 'string',
   '/spec/parallel': 'integer',
+  '/spec/dailyBudgetUSD': 'integer',
   '/spec/releases': 'array',
 }
 const RELEASES_PATH = '/spec/releases'

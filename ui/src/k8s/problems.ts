@@ -82,6 +82,8 @@ export interface ProblemSettings {
   autopilot?: ProblemAutopilot
   /** Sent as given, so the API server judges it. */
   parallel?: number | string
+  /** What the app's agents may cost in a UTC day, in US dollars; sent as given too. */
+  dailyBudgetUSD?: number | string
   /** The whole list: an entry added or removed is the list without or with it. */
   releases?: ProblemRelease[]
   /**
@@ -105,6 +107,8 @@ export function settingsPatch(settings: ProblemSettings): SettingsOp[] {
     ops.push({ op: 'test', path: '/metadata/resourceVersion', value: settings.resourceVersion })
   if (settings.autopilot !== undefined) ops.push({ op: 'add', path: '/spec/autopilot', value: settings.autopilot })
   if (settings.parallel !== undefined) ops.push({ op: 'add', path: '/spec/parallel', value: settings.parallel })
+  if (settings.dailyBudgetUSD !== undefined)
+    ops.push({ op: 'add', path: '/spec/dailyBudgetUSD', value: settings.dailyBudgetUSD })
   if (settings.releases !== undefined) ops.push({ op: 'add', path: '/spec/releases', value: settings.releases })
   return ops
 }
@@ -192,7 +196,7 @@ export interface ProblemWriter {
   setPaused(namespace: string, name: string, paused: boolean, runsPaused?: boolean): Promise<void>
   /** Sets spec.pauseRuns (with spec.paused when true): true pauses running Tasks, false resumes them. */
   setPauseRuns(namespace: string, name: string, pauseRuns: boolean): Promise<void>
-  /** Sets spec.autopilot, spec.parallel or spec.releases; the UI server refuses it with actions off. */
+  /** Sets spec.autopilot, spec.parallel, spec.dailyBudgetUSD or spec.releases; the UI server refuses it with actions off. */
   setSettings(namespace: string, name: string, settings: ProblemSettings): Promise<void>
   /**
    * Accepts or declines an item of a request source: sets that entry's accepted

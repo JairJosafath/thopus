@@ -156,7 +156,7 @@ describe('Decisions: every kind opens with its evidence and one primary action (
     preference: { primary: 'Yes', secondary: 'Not yet', target: 'ui' },
     reshape: { primary: 'Yes', secondary: 'Not yet', target: 'ui' },
     request: { primary: 'Accept', secondary: 'Decline', target: 'ui' },
-    problemItem: { primary: 'Answer', target: 'ui' },
+    problemItem: { primary: 'Raise the budget', target: 'ui' },
     trouble: { primary: 'Fix', target: 'ui' },
   }
 
