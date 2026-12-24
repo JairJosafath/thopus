@@ -1,0 +1,11 @@
+alt: >-
+  One change on its way to main, with approval required. The implementer writes it, the
+  checks run, the reviewer judges it. Then it waits for you, and thopus merges it after
+  your yes.
+draw:
+  - steps:
+      - {box: Implementer, role: agent, icon: claude-code}
+      - {box: Checks, role: git, icon: ci}
+      - {box: Reviewer, role: agent, icon: review}
+      - {box: You, role: you, icon: person, text: The change waits for you.}
+      - {box: Merge, role: operator, icon: merge}

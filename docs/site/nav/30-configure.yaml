@@ -1,0 +1,79 @@
+title: Configure
+was: [guides/agents-and-models]
+description: >-
+  [Configuration](docs/concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other
+  pages take one subject each.
+pages:
+  - source: docs/concepts/configure-it.md
+    limit: 600
+    menu: Configuration
+    description: How to change a setting, by example, and a table of all of them.
+    slug: configuration
+    type: how-to
+    search: [settings, configuration, options, override]
+  - source: docs/getting-started/approvals.md
+    limit: 700
+    menu: Approvals
+    description: Hold changes for a person by path, label or size, and let the rest merge.
+    url: guides/approvals
+    type: how-to
+    search: [approve, approval]
+  - source: docs/guides/models.md
+    limit: 600
+    menu: Models
+    description: Change the model of a role, use Codex, or connect a model you host.
+    url: guides/models
+    type: how-to
+  - source: docs/getting-started/agents.md
+    menu: Choose agents
+    description: The Agents that come with the chart, and which harness, provider and machine each can use.
+    url: guides/agents
+    type: how-to
+  - source: docs/operate/cost.md
+    limit: 450
+    menu: Cost
+    description: What drives the bill, how to cap it, and how to report what was spent.
+    url: operate/cost
+    type: how-to
+    search: [budget, limit, spend, price]
+  - source: docs/getting-started/checks.md
+    menu: Choose when CI runs
+    description: Run the full check on every change, or a light one until a release.
+    url: guides/checks
+    type: how-to
+  - source: docs/guides/better-results.md
+    limit: 550
+    menu: Your coding rules
+    description: From what you see an agent do wrong to the one setting to change.
+    url: guides/better-results
+    type: how-to
+  - source: docs/getting-started/schedules.md
+    limit: 350
+    menu: Schedules
+    description: File an issue on a timer, such as dependency updates every Monday.
+    url: guides/schedules
+    type: how-to
+  - source: docs/guides/test-environments.md
+    limit: 600
+    menu: Test environments
+    description: Lease agents and CI a browser, a GPU, a Mac or a real phone.
+    url: guides/test-environments
+    type: how-to
+  - source: docs/guides/benchmarks.md
+    limit: 500
+    menu: Measure your crew
+    description: Run the same work on two Agents, and score finished work by your criteria.
+    url: guides/benchmarks
+    type: how-to
+  - source: docs/external-agents.md
+    limit: 500
+    menu: Your own Claude Code
+    description: Take a Task on your laptop with your own agent, and hand it back for review.
+    url: guides/external-agents
+    type: how-to
+  - source: docs/template-authoring.md
+    limit: 650
+    menu: Write a template
+    description: Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
+    url: guides/template-authoring
+    type: how-to

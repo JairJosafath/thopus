@@ -433,11 +433,15 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if v.Tag != "" && v.Folder != versions.Latest {
 		release = b.set.GitHub + "/releases/download/" + v.Tag
 	}
-	shown, err := b.landingPicture(v, work)
+	drawn, err := b.landingPicture(v, work, b.landing.Drawing.Source)
 	if err != nil {
 		return nil, err
 	}
-	landing, body := b.landing.forVersion(v.pages, release, shown)
+	shown, err := b.landingPicture(v, work, b.landing.Picture.Source)
+	if err != nil {
+		return nil, err
+	}
+	landing, body := b.landing.forVersion(v.pages, release, drawn, shown)
 	front := b.front(v, nil)
 	front["title"], front["description"] = b.landing.Title, b.landing.Lead
 	front["twin"] = b.twin(v, b.landing.Title, "", body)

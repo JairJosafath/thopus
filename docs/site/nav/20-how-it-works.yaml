@@ -1,0 +1,64 @@
+title: How it works
+slug: concepts
+was: [guides, guides/review-and-quality]
+description: >-
+  Begin with [the ontology](docs/concepts/how-thopus-understands.md), what thopus knows about your app. Then see
+  [how that guides an agent](docs/concepts/how-agents-are-guided.md) to one line of code.
+pages:
+  - source: docs/concepts/how-thopus-understands.md
+    limit: 600
+    menu: The ontology
+    description: What thopus knows about your app, and which notes each agent gets.
+    type: explanation
+    search: [knowledge, context, memory, domain model]
+  - source: docs/concepts/how-agents-are-guided.md
+    limit: 650
+    menu: How agents are guided
+    description: What an agent is told, who reviews it, and which instruction wins.
+    type: explanation
+    search: [prompt, instructions, AGENTS.md]
+  - source: docs/concepts/where-it-runs.md
+    limit: 450
+    menu: Why Kubernetes
+    description: The pods, namespaces and credentials of an install, and what leaves the cluster.
+    type: explanation
+  - source: docs/concepts/model.md
+    limit: 450
+    menu: Start small, then grow
+    description: The objects you write, the ones thopus makes, and which owns which.
+    type: explanation
+  - source: docs/concepts/change.md
+    limit: 550
+    menu: How a change gets built
+    description: One issue from label to merge, step by step, with who acts and where you can step in.
+    type: explanation
+  - source: docs/concepts/crews.md
+    limit: 450
+    menu: Who does the work
+    description: Who does each job, what needs your approval, and what stops a Crew.
+    type: explanation
+  - source: docs/guides/crew.md
+    menu: Configure a Crew
+    description: A whole Crew to copy, what each part does, and how to read its status.
+    url: guides/crew
+    type: how-to
+  - source: docs/concepts/scaffolding.md
+    limit: 400
+    menu: Your repositories
+    description: What is written into a Unit's repository once, and which files stay current.
+    type: explanation
+  - source: docs/concepts/releases.md
+    limit: 450
+    menu: From merge to production
+    description: How merged changes get a version and reach the place they run.
+    type: explanation
+  - source: docs/concepts/fence.md
+    limit: 700
+    menu: What an agent can't do
+    description: What an agent can reach, change and spend, and how to check it yourself.
+    type: explanation
+    search: [fence, sandbox, security]
+  - source: docs/concepts/risks.md
+    menu: Risks
+    description: What can go wrong with agents that merge code, what limits it, and what is left to you.
+    type: explanation

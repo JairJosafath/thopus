@@ -1,0 +1,37 @@
+alt: >-
+  Two pairs of instructions that can disagree, inside the fence. The issue wins over the
+  Domain. The repository's rules, AGENTS.md and the role guide, win over the project notes.
+  The fence is the sandbox, the branch rules and the bot's rights: no push to main, no merge.
+draw:
+  - group: "The fence: no push to main, no merge"
+    id: fence
+    icon: lock
+    role: fence
+    text: "Sandbox, branch rules and the bot's rights."
+    column:
+      - row:
+          - {box: Issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+          - {box: Domain, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+        gap: 90
+      - row:
+          - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+          - {box: Project notes, id: notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+        gap: 90
+links:
+  - Issue -> Domain: wins over
+  - rules -> notes: wins over
+phone:
+  draw:
+    - group: The fence
+      id: fence
+      icon: lock
+      role: fence
+      text: "No push to main, no merge."
+      column:
+        - {box: Issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+        - {box: Domain, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+        - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+        - {box: Project notes, id: notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+  links:
+    - Issue -> Domain: wins over
+    - rules -> notes: wins over

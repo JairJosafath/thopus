@@ -1,0 +1,28 @@
+alt: >-
+  The same map, with only what an agent on orders-api gets. Five notes name
+  orders-api. The customer and the stock come along, one link further. The warehouse
+  and the lesson about the storefront stay behind, faint.
+of: knows-map
+lit: [orders-api, gdpr, cart, todays-prices, past-order, payment-provider, customer, stock, agent, l1, l2, l3]
+below:
+  - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: "Gets seven of the nine notes. Faint: not given."}
+phone:
+  draw:
+    - group: orders-api
+      role: operator
+      icon: fastapi
+      column:
+        - {text: Five notes name it.}
+        - row: [{pill: cart, role: agent}, {pill: gdpr, role: agent}]
+        - row: [{pill: past-order, role: agent}, {pill: todays-prices, role: agent}]
+        - row: [{pill: payment-provider, role: agent}]
+    - group: One link further
+      id: further
+      role: agent
+      row: [{pill: customer, role: agent}, {pill: stock, role: agent}]
+    - group: Stays behind
+      id: behind
+      role: plain
+      row: [{pill: warehouse, role: plain}, {pill: cart-api-first, role: plain}]
+    - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Seven of the nine notes.}
+  links: []

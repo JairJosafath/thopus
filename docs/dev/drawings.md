@@ -351,9 +351,7 @@ one product. Nowhere else: not in text, headings, tables, lists or menus.
   beside Slack, because Gitea has teams too. A product that isn't in
   `logos.yaml` goes unnoticed: add it first.
 - **Give a logo its name** wherever a reader may not know the mark:
-  `logos: [linear: Linear, jira: Jira]`. `thopus-loop` still has bare logos. The
-  drawing of [#717](https://github.com/JairJosafath/thopus/pull/717) replaces it,
-  so don't start from it.
+  `logos: [linear: Linear, jira: Jira]`.
 - **On a card:** `card` in `logos.yaml` names the guide that is about the
   product, such as "Connect GitHub". Its card on its group's own page then has
   the logo in the corner. The page that lists all guides has none.

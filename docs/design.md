@@ -5,7 +5,7 @@ and reasons, is [design-history.md](design-history.md); the plans in
 [plans/done/](plans/done/) hold every decision's why. Where this says
 *decided, not built*, the issue named builds it.
 
-![How thopus works. You describe an app as custom resources, the operator scaffolds it once from pinned templates, and it lives in repositories on your Git host. There a Crew turns issues into merged changes: triage and a spec, an agent that implements it, the repository's CI, a review, the merge, the release and the monitoring, which files a new issue. You approve the spec, the merge and the deploy where your rules ask for you. All agents work inside a fence.](drawings/thopus-loop.svg)
+![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](drawings/the-loop.svg)
 
 ## Purpose
 

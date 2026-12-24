@@ -1,107 +1,93 @@
 # Writing style
 
-These rules are for the pages of the docs site and for the READMEs. They exist
-because our first docs were correct and generic: they said what thopus is in
-words that fit any product, and hardly ever showed it.
+People look for something in docs, and read little. So draw it, show it, and write only what is left. The
+four pages to copy: [What is thopus](../concepts/what-is-thopus.md), [the
+ontology](../concepts/how-thopus-understands.md), [how agents are
+guided](../concepts/how-agents-are-guided.md) and
+[Configuration](../concepts/configure-it.md).
 
-## Two tests for every page
+## The voice
 
-Before a page is done, ask:
+- The first sentence defines the thing, or names the task: "thopus is a Kubernetes operator that…".
+- The title is the menu's name. A heading has the words that people search for: *Require your approval*.
+- Write "you". Short sentences, one thought each. No sayings, jokes or apologies, no "simply".
+- Say app, part and crew, as the UI does. Name the kind once on the page, in code.
+- One word per thing, in drawings too: planner, implementer, reviewer, Domain. *thopus* merges.
+- Say where work waits for a person. Never write as automatic what isn't.
+- Name no product that does what thopus does.
 
-1. **Would the first paragraph still be true with another product's name in
-   it?** Then rewrite it with a name, a number, a condition or an example.
-2. **Does the page show something only thopus has?** Its output, its screen, a
-   real issue, a default, a limit. If not, add it.
-
-## Page shapes
-
-A page is one of four kinds ([Diátaxis](https://diataxis.fr)). `type` in
-`docs/site/nav/` says which, and `go run . check` in `docs/site` holds the
-headings in bold.
-
-| Kind | The reader wants | The page has, in this order |
-| --- | --- | --- |
-| Tutorial | to learn by doing it once | what they'll have at the end; **What you need**, with time and cost; numbered steps, each with its command, what comes back and one line on what it means; how to clean up; **Next steps** |
-| How-to | to get one job done | when you need it, in one or two sentences; **What you need**; steps; `See that it worked`, with output; how to undo it; `When it doesn't work`; **Next steps** |
-| Explanation | to understand and decide | the thing in one example first; how it behaves; a table or diagram; what it does not do; **Next steps** |
-| Reference | to look up a fact | the facts in a table, in an order that can be scanned; one short example that works |
-
-- **Next steps** is two to four links, each with the reason to go there.
-- Limits stand beside the thing they limit. A `## Limits` section is only for
-  hard numbers.
-- A page never has the title Overview, Introduction or How it works: name the
-  subject.
-
-## Words
-
-- Speak to the reader as "you", in the present tense. Start a step with a verb.
-- The first sentence says what the reader gets or when they need the page, not
-  what the page contains.
-- Name the object and the field: "the Crew's `parallel`", not "the setting".
-- A number in place of "fast", "large" or "a few". Take it from the code, the
-  chart or a record, never from memory.
-- Explain our own words at first use, in at most eight words: "a Unit, one app
-  or service". The [glossary](../concepts/glossary.md) has the rest.
-- Plain verbs: "Connect GitHub", not "Connecting GitHub".
-- Say a fact once, on the page that owns it, and link to it from the others.
-- No slogans. "Only the operator can merge, and only what the reviewer
-  approved" beats "safe by construction".
-
-Off the user pages: links to `docs/plans/`, issue numbers, names of Go files,
-functions and tests, and why we chose something. They belong in
-`docs/plans/`, `docs/design.md` or a commit message.
-
-## Show what comes back
-
-After the main command of a step, show its output in a `console` block, cut to
-the lines that matter, and say what to look at.
-
-```console
-$ kubectl -n webshop get tasks
-NAME            UNIT         ISSUE   PHASE          ROUND   CHECKS    REVIEW    AGE
-orders-api-14   orders-api   14      Implementing   2       success   changes   29m
-```
-
-Output and pictures are one of three things. The sentence or caption beside
-them always says which:
-
-| Say | It is |
+| Before | After |
 | --- | --- |
-| "demo data" or "example output" | the UI's built-in demo, or the same objects read with `kubectl` |
-| "a stand-in run" | a real install where a script played the agent |
-| "a real run, thopus 0.3.0" | real models did the work; name the version |
+| "An Agent is a worker that you can name: a program, a model, an image, and limits on its time and tries." | "Each part has a crew: an implementer writes the change, and a reviewer judges it." |
 
-Never let the first two pass for the third, and never invent output. When
-nothing real exists, describe the result in words.
+## One example
 
-## Examples
+The webshop: you sell home goods, and want to sell them online. Use these names and no others:
 
-- One example world: the project `webshop`. `orders-cli` is what a reader
-  types and builds; `orders-api` is the service, where a deploy or a second
-  app is needed.
-- A manifest in a `yaml` block is checked against the CRDs. Give it a file
-  name when the reader saves it: ` ```yaml {filename="crew.yaml"} `.
-- A reader must be able to run a command as it stands. Say which values to
-  replace, right above it.
+| Name | What |
+| --- | --- |
+| `webshop` | the app |
+| `storefront`, `catalog-api`, `orders-api`, `payments-worker` | its parts: React, twice FastAPI with PostgreSQL, Python |
+| `planner`, `implementer`, `reviewer`, `implementer-strong` | the Agents. The last one takes the hard issues; [Models](../guides/models.md) makes it |
+| *Reorder at today's prices*, on `orders-api` | the change to talk about |
+| `v0.2.0`, Gitea | the release, and the Git host unless the page is about another |
 
-## Pictures
+`orders-cli` is only for *Build an app by hand* and the one real run. Say once on a page that its example is
+made up.
 
-Take the UI's pictures with `ui/scripts/docs-shots.mjs`, so that anyone can
-take them again. Prefer a crop of one card to a whole window. Write the alt
-text for someone who can't see the picture, and use the title for the caption:
-`![What it shows](images/x.webp "What to notice. Demo data.")`.
+## Limits
 
-The script takes up to four files for one picture: `x.webp`, `x-dark.webp` for the
-dark theme, and `x-phone.webp` and `x-phone-dark.webp` for a window narrower than
-768 pixels. The Markdown names only the first, and the site finds the others. Write
-an alt text and a caption that are true of the phone's picture too, which often
-shows less.
+- At most 700 words for an explanation, 650 for a tutorial, 750 for a how-to. Headings, tables and captions
+  count; code and alt texts don't. `limit` in `docs/site/nav/` sets another number for a page.
+- An explanation's first drawing starts within 60 words.
+- At most 2 paragraphs and 80 words stand between two things to look at: a drawing, a screen, code or a
+  table.
+- A sentence that a drawing already says goes.
 
-## What isn't proven
+`go run . check` in `docs/site` warns about the first three.
 
-[Feature status](../reference/status.md) says for each feature how it was
-tested. A page of a feature that never ran against the real service has one
-line for it below its first paragraph, in this form, and nothing more:
+## Drawings
 
-> **Status:** tested against a fake GitHub, not yet against a real organization.
-> [What the levels mean](../reference/status.md)
+[Drawings and logos](drawings.md) says how to make one. It holds one idea, at most nine boxes, all connected,
+and 110 words; aim for 60. It fits one phone screen. Labels are nouns. Settings, comparisons and lists are
+tables, not drawings. A caption is a legend, or says where the data is from. In a drawing a product has its
+logo, with its name; in running text the name is enough. A role colours the edge of a box; a
+filled box is what the drawing is about. Colours mean the same everywhere:
+
+| Blue | Orange | Purple | Green | Red | Grey |
+| --- | --- | --- | --- | --- | --- |
+| a person | an agent, and what it reads | thopus, and what it acts on | the Git host | the fence, or something broke | the rest |
+
+## A recipe
+
+For anything the reader can set:
+
+1. A heading with the goal: *Require your approval*.
+2. Only the lines that change, in a small file, and the command: `kubectl patch … --type merge --patch-file …`.
+   What is new is a whole file with `kubectl apply -f`.
+3. What they then see.
+4. **What overrules it.**
+
+Every name in it exists, or is made on the page or in a linked guide. Two examples on one page don't undo each
+other. At most 80 words beside the code.
+
+## Facts
+
+- Open the code for each claim. It wins over an older page.
+- Take a number from the code, the chart or a record. Say a fact once, on the page that owns it.
+- Say what an example is: "demo data", "a stand-in run", or "a real run, thopus 0.3.0". Never let the
+  first two pass for the third, and never invent output.
+- Say how far a feature is tested once, in the words of [Feature status](../reference/status.md), with a link.
+- Plans, issue numbers and names of Go files stay off the user's pages.
+
+Show the UI where the reader acts in it. Take its pictures with `ui/scripts/docs-shots.mjs`, so that anyone can take them again.
+
+## Before it is done
+
+The reviewer looks at the page, wide, dark and on a phone, and asks:
+
+1. Does someone who only scrolls past the drawings get it?
+2. Does the first sentence say what this is?
+3. Is there one real thing on it: YAML, output, a pull request, a screen?
+4. Does the arrow in each drawing mean what the code does?
+5. What can still go?

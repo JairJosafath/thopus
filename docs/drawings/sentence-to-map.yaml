@@ -1,0 +1,54 @@
+alt: >-
+  A request, and what each phrase of it became. “Browse the products” became the parts storefront
+  and catalog-api, “order” the part orders-api and “pay” the part payments-worker. Those
+  are parts, which get built. “At today's prices” became the note todays-prices, which
+  agents have to remember.
+draw:
+  - row:
+      - group: "Parts: what gets built"
+        id: parts
+        role: operator
+        grow: 3
+        row:
+          - column: [{box: “Browse the products”, id: p1, role: you}, {box: "storefront, catalog-api", id: a, role: operator}]
+            gap: 36
+          - column: [{box: “order”, id: p2, role: you}, {box: orders-api, id: b, role: operator}]
+            gap: 36
+          - column: [{box: “pay”, id: p3, role: you}, {box: payments-worker, id: c, role: operator}]
+            gap: 36
+      - group: "Notes: what to remember"
+        id: notes
+        role: agent
+        grow: 1.25
+        column:
+          - {box: “at today's prices”, id: p4, role: you}
+          - {box: todays-prices, id: d, role: agent}
+        gap: 36
+links:
+  - p1 -> a
+  - p2 -> b
+  - p3 -> c
+  - p4 -> d
+phone:
+  draw:
+    - group: "Parts: what gets built"
+      id: parts
+      role: operator
+      column:
+        - row: [{box: “Browse”, id: p1, role: you}, {box: "storefront, catalog-api", id: a, role: operator, grow: 1.5}]
+          gap: 36
+        - row: [{box: “order”, id: p2, role: you}, {box: orders-api, id: b, role: operator, grow: 1.5}]
+          gap: 36
+        - row: [{box: “pay”, id: p3, role: you}, {box: payments-worker, id: c, role: operator, grow: 1.5}]
+          gap: 36
+    - group: "Notes: what to remember"
+      id: notes
+      role: agent
+      column:
+        - row: [{box: “at today's prices”, id: p4, role: you}, {box: todays-prices, id: d, role: agent, grow: 1.5}]
+          gap: 36
+  links:
+    - p1 -> a
+    - p2 -> b
+    - p3 -> c
+    - p4 -> d

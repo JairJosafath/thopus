@@ -1,0 +1,59 @@
+alt: >-
+  What thopus knows about the webshop. Its four parts are what
+  gets built. Nine linked notes of six kinds are what to remember, among them the
+  customer, a law, a decision and a lesson. A dashed line runs from a note to each
+  part whose agents need it.
+draw:
+  - map:
+      - {box: storefront, icon: react, role: operator}
+      - {box: orders-api, icon: fastapi, role: operator}
+      - {box: payments-worker, icon: python, role: operator}
+      - {box: catalog-api, icon: fastapi, role: operator}
+      - {box: gdpr, role: agent, text: Regulation}
+      - {box: customer, role: agent, text: Actor}
+      - {box: cart, role: agent, text: Concept}
+      - {box: stock, role: agent, text: Concept}
+      - {box: warehouse, role: agent, text: ExternalSystem}
+      - {box: cart-api-first, role: agent, text: Lesson}
+      - {box: todays-prices, role: agent, text: Decision}
+      - {box: past-order, role: agent, text: Concept}
+      - {box: payment-provider, role: agent, text: ExternalSystem}
+    links:
+      - {gdpr -> orders-api: '', style: dashed, role: operator}
+      - {cart -> orders-api: '', style: dashed, role: operator}
+      - {cart -> storefront: '', style: dashed, role: operator}
+      - {stock -> catalog-api: '', style: dashed, role: operator}
+      - {cart-api-first -> storefront: '', style: dashed, role: operator}
+      - {todays-prices -> storefront: '', style: dashed, role: operator}
+      - {todays-prices -> orders-api: '', style: dashed, role: operator}
+      - {past-order -> orders-api: '', style: dashed, role: operator}
+      - {payment-provider -> payments-worker: '', style: dashed, role: operator}
+      - {payment-provider -> orders-api: '', style: dashed, role: operator}
+      - gdpr -> customer: protects
+      - customer -> cart: fills
+      - cart -> stock: reserves
+      - stock -> warehouse: counted in
+      - cart-api-first -> todays-prices: learned from
+      - todays-prices -> past-order: about
+  - row: [{pill: "Part: what gets built", id: l1, role: operator}, {pill: "Note: what to remember", id: l2, role: agent}, {text: "Dashed: that part's agents get the note.", id: l3}]
+phone:
+  draw:
+    - row:
+        - column:
+            - {box: gdpr, role: agent, text: Regulation}
+            - {box: customer, role: agent, text: Actor}
+            - {box: cart, role: agent, text: Concept}
+          gap: 44
+        - column:
+            - {box: todays-prices, role: agent, text: Decision}
+            - {box: past-order, role: agent, text: Concept}
+          gap: 44
+      gap: 24
+    - {box: orders-api, role: operator, icon: fastapi, text: A part}
+    - {text: "Part of the map. Dashed: that part's agents get the note."}
+  links:
+    - "gdpr -> customer: protects"
+    - "customer -> cart: fills"
+    - "todays-prices -> past-order: about"
+    - {cart -> orders-api: '', style: dashed, role: operator}
+    - {past-order -> orders-api: '', style: dashed, role: operator}

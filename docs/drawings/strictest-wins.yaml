@@ -1,0 +1,15 @@
+alt: >-
+  One change touches three files, and the strictest rule decides for all of it. The usage page needs only
+  green checks. The Python file needs the reviewer. The file with the
+  dependencies needs you. So the whole change waits for you.
+draw:
+  - group: One change to orders-api
+    icon: pr
+    role: git
+    row:
+      - {box: usage.md, role: plain, icon: document, text: Green checks are enough.}
+      - {box: orders.py, role: plain, icon: python, text: The reviewer decides.}
+      - {box: pyproject.toml, role: you, icon: puzzle, text: You decide.}
+  - {box: The whole change waits for you, id: all, role: you, icon: person}
+links:
+  - pyproject.toml -> all

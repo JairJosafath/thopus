@@ -4,6 +4,7 @@ description: >-
   To work on thopus itself, begin with [From an issue to a merge](CONTRIBUTING.md).
 pages:
   - source: docs/getting-started/troubleshooting.md
+    limit: 2200
     menu: Troubleshooting
     description: Find what you see, why it happens, and what to do.
     type: reference
@@ -13,6 +14,7 @@ pages:
     description: Short answers to what people ask before and after they install.
     type: reference
   - source: docs/help/support.md
+    limit: 400
     menu: Get help
     description: Where to ask, what to send, and how to report a security problem.
     type: reference
@@ -20,10 +22,12 @@ pages:
   - generated: releases
     search: [changelog, "what's new", new version]
   - source: ROADMAP.md
+    hidden: true
     menu: Roadmap
     description: What comes next in thopus, and what has to be true before it is called 1.0.
     type: reference
   - source: docs/getting-started/agent-setup.md
+    hidden: true
     menu: Instructions for AI agents
     description: What the prompt of "Set up with an AI agent" makes an agent do. Written for the agent, not for you.
     url: get-started/agent-setup

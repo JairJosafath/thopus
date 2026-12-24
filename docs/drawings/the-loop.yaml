@@ -1,0 +1,68 @@
+alt: >-
+  How thopus works, from left to right. You ask for an online shop. In your Kubernetes
+  cluster the planner maps it and writes issues with checklists. An implementer builds an
+  issue, and a reviewer judges the change. thopus merges it and releases it. What breaks
+  comes back as a proposed issue, which waits until you or a triager accept it.
+draw:
+  - {box: You ask for an app, id: you, role: you, icon: person, text: "“An online shop for a small business that sells home goods.”"}
+  - group: Your Kubernetes cluster
+    id: cluster
+    icon: kubernetes
+    role: api
+    column:
+      - row:
+          - group: Understand
+            role: agent
+            column:
+              - {box: Planner, number: 1, role: agent, icon: claude, text: Maps the app.}
+              - {box: Issue, number: 2, role: git, icon: gitea, text: With a checklist.}
+            gap: 36
+          - group: Build
+            role: git
+            column:
+              - {box: Reviewer, number: 4, role: agent, icon: review, text: Judges the change.}
+              - {box: Implementer, number: 3, role: agent, icon: claude-code, text: Writes the change.}
+            gap: 36
+          - group: Ship
+            role: operator
+            column:
+              - {box: Merge, number: 5, id: merge, role: operator, icon: merge, text: By thopus. No agent can.}
+              - {box: Release, number: 6, role: operator, icon: release, text: Goes where you deploy.}
+            gap: 36
+        gap: 48
+      - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then agents build it.}
+    gap: 40
+links:
+  - you -> cluster
+  - Planner -> Issue
+  - Issue -> Implementer
+  - Implementer -> Reviewer
+  - Reviewer -> merge
+  - merge -> Release
+  - {Release -> proposed: something breaks, role: fence}
+  - {proposed -> Issue: '', role: fence, style: dashed}
+phone:
+  draw:
+    - {box: You ask, id: you, role: you, icon: person, text: "“An online shop for home goods.”"}
+    - group: Understand
+      id: understand
+      role: agent
+      row: [{box: Planner, role: agent, icon: claude}, {box: Issue, role: git, icon: gitea}]
+      gap: 36
+    - group: Build
+      role: git
+      row: [{box: Reviewer, role: agent, icon: review}, {box: Implementer, role: agent, icon: claude-code, grow: 1.25}]
+      gap: 28
+    - group: Ship
+      role: operator
+      row: [{box: Merge, id: merge, role: operator, icon: merge}, {box: Release, role: operator, icon: release}]
+      gap: 36
+    - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then agents build it.}
+  links:
+    - you -> understand
+    - Planner -> Issue
+    - Issue -> Implementer
+    - Implementer -> Reviewer
+    - Reviewer -> merge
+    - merge -> Release
+    - {Release -> proposed: breaks, role: fence}

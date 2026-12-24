@@ -1,30 +1,84 @@
-# docs/site/README.md says what the fields are.
+# docs/site/README.md says what the fields are. A page that was elsewhere before keeps its address with url.
 title: Get started
 description: >-
   New here? Run the [quickstart](docs/getting-started/quickstart.md) to watch one change go from a plan to a merge on
-  your own machine, then [build an app of your own](docs/getting-started/problems.md). To put thopus on a cluster for
-  real, begin with its [requirements](docs/install/requirements.md).
+  your own machine, then [build an app of your own](docs/getting-started/problems.md).
 pages:
   - source: docs/concepts/what-is-thopus.md
+    limit: 400
     menu: What is thopus
-    description: One real change from issue to merge, who thopus is for, and what it does not do.
+    description: All of thopus on one page, one true change, what it can build, and whether it's for you.
     type: explanation
+  - source: docs/comparison.md
+    menu: How thopus compares
+    description: When something else fits better than thopus.
+    url: concepts/comparison
+    type: reference
   - source: docs/getting-started/quickstart.md
+    limit: 650
     menu: Quickstart
     description: Run the whole loop on your own machine with one command, without an account or a model key.
     type: tutorial
     search: [getting started, try it, demo]
-  - source: docs/getting-started/problems.md
-    menu: Build your first app
-    description: Describe an app in a few sentences, let agents build it, run it, and ask for a change.
-    slug: first-problem
-    type: tutorial
-  - source: docs/guides/ui.md
-    menu: Tour of the UI
-    description: What each screen of the web UI is for, and where you approve, ask and pause.
-    url: guides/ui
-    type: how-to
   - source: docs/getting-started/ai-agent.md
     menu: Set up with an AI agent
     description: Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
     type: how-to
+  - source: docs/getting-started/problems.md
+    limit: 600
+    menu: Build your first app
+    description: Describe an app in a few sentences, let agents build it, run it, and ask for a change.
+    url: get-started/first-problem
+    type: tutorial
+  - source: docs/guides/ui.md
+    limit: 350
+    menu: Tour of the UI
+    description: What each screen of the web UI is for, and where you approve, ask and pause.
+    url: guides/ui
+    type: how-to
+  - group: Work with it
+    slug: work-with-it
+    was: [guides/recipes, guides/steer-the-work, guides/build]
+    description: >-
+      Agents start from an issue on your Git host, or from a sentence that you give an app. Start with
+      [Write a good issue](docs/guides/write-issues.md): it decides most of what you get back.
+    pages:
+      - source: docs/guides/write-issues.md
+        limit: 450
+        menu: Write a good issue
+        description: What a Crew needs in an issue, with weak and strong examples side by side.
+        url: guides/write-issues
+        type: how-to
+      - source: docs/getting-started/steer.md
+        limit: 500
+        menu: Change a running app
+        description: Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
+        url: guides/steer
+        type: how-to
+        search: [prompt, suggestions]
+      - source: docs/guides/autopilot.md
+        menu: Let an app fix itself
+        description: Choose what a Problem may decide without you, and what still reaches you.
+        url: guides/autopilot
+        type: how-to
+      - source: docs/adopt.md
+        limit: 600
+        menu: Bring your own repository
+        description: Put a Crew on a repository you already have, with its own CI.
+        url: guides/adopt
+        type: how-to
+        search: [adopt]
+      - source: docs/guides/recipe-first-month.md
+        menu: Your first month on your own code
+        description: Put agents on a repository you have, and loosen what waits for you step by step.
+        url: guides/recipe-first-month
+        type: how-to
+      - source: docs/getting-started/first-app.md
+        limit: 400
+        menu: Build an app by hand
+        description: Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
+        type: tutorial
+      - source: docs/getting-started/webshop.md
+        menu: "Example: the webshop"
+        description: Four Units that use each other, read through file by file.
+        type: tutorial

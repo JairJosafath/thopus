@@ -69,7 +69,7 @@ no way out at all hasn't been tested.
 
 ### How is it different from Warp's factory, or from Copilot?
 
-It runs on your cluster and it merges. [How thopus compares](../comparison.md)
+It runs on your cluster and it merges. [How thopus compares](../concepts/what-is-thopus.md#when-to-use-thopus)
 says when to choose which.
 
 ## Safety

@@ -181,7 +181,7 @@ test('a machine that fits letters to pixels draws the same', async () => {
   fs.writeFileSync(conf, `<?xml version="1.0"?><fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>${hint('pattern')}${hint('font')}</fontconfig>`);
   const hinted = await open({ FONTCONFIG_FILE: conf });
   try {
-    for (const name of ['kit-boxes', 'task-rounds', 'thopus-loop']) {
+    for (const name of ['kit-boxes', 'task-rounds', 'the-loop']) {
       const file = path.join(DRAWINGS, `${name}.yaml`);
       assert.deepEqual((await hinted.draw(file)).files, (await kit.draw(file)).files, name);
     }

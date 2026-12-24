@@ -70,7 +70,7 @@
 
 @media (min-width: 48rem) and (max-width: 57.99rem) {
   .version-menu-latest { display: none; }
-  .site-tabs a { padding-inline: .3rem; }
+  .site-tabs a { padding-inline: .2rem; font-size: .8rem; }
 }
 
 /* The menu beside a page: the current tab's pages, under their groups. It is
@@ -122,14 +122,15 @@
 .index-page ~ .content > ul > li > a::after { content: ''; position: absolute; inset: 0; border-radius: .6rem; }
 @media (min-width: 40rem) { .index-page ~ .content > ul { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); } }
 /* The logo of the product that a card is about, in the corner, so that the
-   titles of all cards still start at one line. A long list has none. */
+   titles of all cards still start at one line. */
 .index-page ~ .content > ul > li > a:has(.card-logo) { padding-right: 2.75rem; }
 .index-page ~ .content > ul .card-logo { position: absolute; top: .85rem; right: 1.1rem; width: 2.1rem; height: 1.5rem; margin: 0; object-fit: contain; object-position: right; border: 0; border-radius: 0; }
 .dark .card-logo.only-light, html:not(.dark) .card-logo.only-dark { display: none; }
 .dark .index-page ~ .content > ul .logo-tile { box-sizing: border-box; width: 1.5rem; padding: .15rem; border-radius: .3rem; background: #fff; object-position: center; }
-.index-page ~ .content > ul:has(> li:nth-child(10)) .card-logo { display: none; }
 .index-page ~ .content > ul:has(> li:nth-child(10)) { display: block; }
 .index-page ~ .content > ul:has(> li:nth-child(10)) > li { padding: .6rem 0; border-width: 1px 0 0; border-radius: 0; }
+.index-page ~ .content > ul:has(> li:nth-child(10)) .card-logo { right: .25rem; }
+.index-page ~ .content > ul:has(> li:nth-child(10)):has(.card-logo) > li { padding-right: 3rem; }
 
 .crumbs ol { display: flex; flex-wrap: wrap; margin-top: .375rem; color: var(--site-text-secondary); font-size: .875rem; }
 .crumbs li + li::before { content: '/'; margin-inline: .5rem; opacity: .6; }
@@ -141,7 +142,7 @@
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; }
 .pager a { padding: .8rem 1.1rem; border: 1px solid var(--site-line); border-radius: .6rem; color: var(--site-link); font-weight: 600; }
 .pager a:hover { border-color: var(--site-link); background: var(--site-surface); }
-.pager span { display: block; color: var(--site-text-secondary); font-size: .8125rem; font-weight: 400; }
+.pager a > span:first-child { display: block; color: var(--site-text-secondary); font-size: .8125rem; font-weight: 400; }
 .pager-next { grid-column: 2; text-align: end; }
 
 .page-contents { margin-bottom: 1.5rem; padding: .6rem .9rem; border: 1px solid var(--site-line); border-radius: .5rem; font-size: .925rem; }
@@ -184,11 +185,14 @@
 .landing section > p { max-width: 44rem; color: var(--site-text-secondary); line-height: 1.65; }
 .landing-hero { margin-top: 1rem !important; }
 .landing-lead { max-width: 46rem; margin-top: 1.25rem; color: var(--site-text-secondary); font-size: 1.125rem; line-height: 1.65; }
+.landing-proof { max-width: 46rem; margin-top: 1.5rem; color: var(--site-text-secondary); line-height: 1.65; }
+.landing-proof a { color: var(--site-link); text-decoration: underline; text-underline-offset: .2em; }
 .landing-try { display: grid; gap: 1rem 2.5rem; align-items: center; margin-top: 2.25rem; }
 .landing-try > * { min-width: 0; }
 .landing-try p { color: var(--site-text-secondary); font-size: .875rem; line-height: 1.6; }
 .landing-try p code { font-size: .92em; white-space: nowrap; }
-.landing-try pre { margin: 0; padding: 1rem; border: 1px solid var(--site-line); border-radius: .6rem; background: var(--site-surface); font-size: .8rem; overflow-x: auto; }
+.landing-try pre { margin: 0; padding: 1rem; border: 1px solid var(--site-line); border-radius: .6rem; background: var(--site-surface); font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.landing-try pre code, .landing-try pre code * { white-space: inherit; }
 .landing-cards, .landing-tiles { display: grid; gap: 1rem; }
 .landing-cards { margin-top: 2.5rem; }
 .landing-cards a { display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; height: 100%; padding: 1.15rem 1.25rem; border: 1px solid var(--site-line); border-radius: .6rem; transition: border-color .15s, background-color .15s; }
@@ -220,9 +224,12 @@
 @media (min-width: 64rem) {
   .landing-hero { margin-top: 2rem !important; }
 }
-/* Where the command fits beside its note, and four cards in a row. */
+/* Where the drawing fits beside the words, and four cards in a row. */
 @media (min-width: 80rem) {
-  .landing-try { grid-template-columns: 1.7fr 1fr; }
+  .landing-hero { display: grid; grid-template: auto 1fr / 2fr 3fr; column-gap: 3rem; }
+  .landing-hero > * { min-width: 0; }
+  .landing-hero > .picture { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+  .landing-hero h1 { font-size: 2.6rem; }
   .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 }
 

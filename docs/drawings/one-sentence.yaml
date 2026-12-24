@@ -1,0 +1,57 @@
+alt: >-
+  How one sentence becomes one line of code. On the left it gets smaller at each step:
+  your words, a decision, an issue with a checklist, one implementer in one folder, a second
+  round, one changed line. On the right stands what joins at each step:
+  your preferences, thopus's check, the rules with seven notes and the Domain, and
+  the reviewer's no.
+draw:
+  - {box: "“Customers reorder in two clicks, at today's prices.”", id: s1, role: you, icon: person, text: You}
+  - row:
+      - {box: Planner, id: s2, role: agent, icon: claude, text: Decides that a reorder charges today's price. That is work for orders-api., grow: 2.7}
+      - {box: Your preferences, id: j2, role: you, icon: person, text: Few dependencies.}
+  - row:
+      - {box: An issue, id: s3, role: git, icon: gitea, text: ☐ Each line has its current price., grow: 1.65}
+      - {box: thopus checks, id: j3, role: operator, icon: operator, text: "No checklist, no work."}
+  - row:
+      - {box: Implementer, id: s4, role: agent, icon: claude-code, text: "One issue, one folder."}
+      - {box: "Rules, notes, Domain", id: j4, role: operator, icon: book-open, text: "AGENTS.md, seven notes. The Domain says: an order freezes its prices.", grow: 1.02}
+  - row:
+      - {box: Round 2, id: s5, role: agent, icon: claude-code, text: Same issue again.}
+      - {box: Reviewer, id: j5, role: agent, icon: review, text: "“Line one, not met: the old price is copied.”", grow: 1.8}
+  - row:
+      - code: |
+          - price = line.unit_price
+          + price = price_of(line)
+        id: s6
+        diff: true
+      - {text: "The changed line does what you asked.", grow: 1.9}
+    gap: 46
+width: 850
+links:
+  - s1 -> s2
+  - s2 -> s3
+  - s3 -> s4
+  - s4 -> s5
+  - s5 -> s6
+  - {j2 -> s2: '', style: dashed}
+  - {j3 -> s3: '', style: dashed}
+  - {j4 -> s4: '', style: dashed}
+  - {j5 -> s5: '', style: dashed}
+phone:
+  draw:
+    - {box: "“Customers reorder in two clicks, at today's prices.”", id: s1, role: you, icon: person, text: You}
+    - {box: Planner, id: s2, role: agent, icon: claude, text: Decides that a reorder charges today's price.}
+    - {box: An issue, id: s3, role: git, icon: gitea, text: ☐ Each line has its current price.}
+    - {box: Implementer, id: s4, role: agent, icon: claude-code, text: "One issue, one folder."}
+    - {box: Round 2, id: s5, role: agent, icon: claude-code, text: Same issue again.}
+    - code: |
+        - price = line.unit_price
+        + price = price_of(line)
+      id: s6
+      diff: true
+  links:
+    - "s1 -> s2: with your preferences"
+    - "s2 -> s3: no checklist, no work"
+    - "s3 -> s4: rules, notes, Domain"
+    - "s4 -> s5: reviewer: not met"
+    - "s5 -> s6: one changed line"
