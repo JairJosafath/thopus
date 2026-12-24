@@ -76,7 +76,7 @@
 /* An upright tablet: the eight tabs fit only closer together. */
 @media (min-width: 48rem) and (max-width: 53.99rem) {
   .site-tabs { margin-inline: 0 auto; }
-  .site-tabs a { padding-inline: .25rem; font-size: .75rem; }
+  .site-tabs a { padding-inline: .22rem; font-size: .75rem; }
 }
 
 /* The menu beside a page: the current tab's pages, under their groups. It is
