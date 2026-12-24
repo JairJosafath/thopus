@@ -181,9 +181,11 @@ The column *Today* says where each port is now.
 A port is called swappable here once its fake and two real adapters pass its
 contract. ChatHost is (Matrix and Slack), and request intake is (GitHub,
 Linear and Jira), each against a fake of its product until a person runs it on
-a real one (#227, #254, #368); so are the Git host's ports, as
-[design.md](design.md#factory-components-ports-and-adapters) says. No other
-port is yet.
+a real one (#227, #254, #368); so are the Git host's ports, the Deployer
+(GitHub, GitLab, Argo CD and CloudFormation) and TestEnvironments (`local`,
+`aws` and `deviceFarm`), as
+[design.md](design.md#factory-components-ports-and-adapters) says.
+AgentRuntime isn't yet: Agent Sandbox is its one adapter.
 
 ## Flow of one scaffold
 

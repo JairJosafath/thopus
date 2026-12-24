@@ -2136,10 +2136,11 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Release to production*, *Approve deploy*, *Take*, *Retry*, *Yes*,
   *Accept*, *Answer*, or the trouble's verb), with at most one secondary
   (*Ask for changes*, *Not yet*, *Skip*, *Close*, *Decline*);
-  `ui/src/model/decisionView.ts`. The UI decides nothing there yet: the
-  action links where it is done, the Git host's pull request or the app's
-  page, and says so in words; approving a spec or a held change in place,
-  with OIDC, is a later step (#574). A production deploy looks different (an
+  `ui/src/model/decisionView.ts`. With actions on, a person signed in with
+  OIDC approves a spec or a held change, or asks for changes to it, in the
+  pane itself (#574; *UI actions*, below). Every other action links where it
+  is done, the Git host's pull request or the app's page, and says so in
+  words. A production deploy looks different (an
   error bar and a note that says who it affects). j/k move, Enter opens the
   decision's page, the selection is the address's `tab=`; on a phone the
   pane is a page of its own that Back leaves.
@@ -2371,24 +2372,28 @@ controllers call, not by one product's API;
 | Issues | issues, comments, labels, milestones, dependencies; request intake is a port of its own (`IssueTracker`: the open issues a Problem reads as requests, its answer on each, the close), with any tracker behind it | Gitea; GitLab; GitHub; GitHub, Linear and Jira Cloud for request intake |
 | CI | runs of a commit or tag, reruns, job logs, runners; the jobs that wait for a label's runner, and a runner registered for one job | Gitea Actions; GitLab CI, on GitLab's runners; GitHub Actions, on GitHub's hosted runners |
 | AgentAccess | a credential for one repository, and revoking it | Gitea bot users; GitLab project access tokens; a GitHub App's installation tokens, an hour each |
-| Registry | Go modules and the proxy; npm, PyPI and images to come | Gitea packages; GitLab's container and npm registries, Go modules from the project; GHCR and GitHub's npm registry, Go modules from the repository |
+| Registry | Go modules and the proxy; a release's npm and PyPI packages; its image, pushed and copied by digest | Gitea packages; GitLab's container and npm registries, Go modules from the project; GHCR and GitHub's npm registry, Go modules from the repository |
 | AgentRuntime | start a run, read its state and result, stop it | Agent Sandbox |
-| Deployer | ship a release to a target, read its state back | the GitHub release copy |
+| Deployer | ship a release to a target, read its state back | GitHub and GitLab releases; Argo CD; AWS CloudFormation |
 | ChatHost | a Space and its rooms (a host's rooms alone where it has no Spaces), invites, messages, thread replies, edits, reactions, sync, close | Matrix; Slack |
 | TestEnvironments | lease a place to run commands with tools the sandbox lacks, read it back, return it, list the leases held; a remote one may lease a machine that runs one CI job; run a test package where the environment runs those (`TestRuns`) | a pod per lease on the cluster (`local`); an EC2 machine per lease in the user's AWS account, a Mac's on a kept host (`aws`); AWS Device Farm's phones (`deviceFarm`) |
 
 - **A port is a narrow Go interface** with one fake and one contract suite,
   plain Go with no Kubernetes in `internal/ports`; each adapter is its own
   package under `internal/adapters`, and only `cmd/main.go` imports adapters
-  (`make lint` enforces it). The Deployer and the Git host's five ports are
-  there today, with Gitea in `internal/adapters/gitea`, GitLab in
+  (`make lint` enforces it). There today are the Git host's five ports,
+  with Gitea in `internal/adapters/gitea`, GitLab in
   `internal/adapters/gitlab` (#299, which `GitProvider.spec.provider:
   gitlab` picks) and GitHub in `internal/adapters/github` (#81, which
-  `provider: github` picks); ChatHost, with
+  `provider: github` picks); the Deployer, with GitHub and GitLab in those
+  same packages, Argo CD in `internal/adapters/argocd` and CloudFormation in
+  `internal/adapters/cloudformation`; ChatHost, with
   Matrix in `internal/adapters/matrix` and Slack in
-  `internal/adapters/slack`; and request intake (`IssueTracker`),
-  with GitHub in `internal/adapters/github` and Linear in
-  `internal/adapters/linear`, which nothing builds yet. Each has its fake in
+  `internal/adapters/slack`; request intake (`IssueTracker`),
+  with GitHub in `internal/adapters/github`, Linear in
+  `internal/adapters/linear` and Jira Cloud in `internal/adapters/jira`; and
+  TestEnvironments, with `local` in `internal/adapters/localenv`, and `aws`
+  and `deviceFarm` in `internal/adapters/awsenv`. Each has its fake in
   `internal/ports/fake`, which passes its suite: ChatHost's in two shapes,
   with Spaces and without, and request intake's in a shape with teams and
   one without.
@@ -2408,8 +2413,10 @@ controllers call, not by one product's API;
   at once. While the GitProvider's `Events` is True (`Receiving`), the
   polls that wait for the host (the Crew's issues, a Task's checks and
   Standard change, a Unit's checks) stretch to 10 minutes; error
-  retries and waits on the cluster keep their intervals. The chart's
-  install is still to come ([plans/done/git-events.md](plans/done/git-events.md)).
+  retries and waits on the cluster keep their intervals. The chart
+  sets up the receiver and the hook's address, on by default
+  (`gitEvents.enabled`; [plans/done/git-events.md](plans/done/git-events.md)).
+  Off, the operator only polls.
 - **Helm decides what is installed, custom resources what is used:**
   `GitProvider.spec.provider` names the host (`gitea`, `gitlab` or `github`), CI and registry
   default to the host's own (`spec.packages` names another npm registry or
@@ -2422,8 +2429,8 @@ controllers call, not by one product's API;
   `readToken`, which the user makes for installs alone: it reaches agent
   pods and CI as the agent bot's token does.
 - **A port is swappable only once its fake and two real adapters pass its
-  contract;** request intake is, with its fake, GitHub and Linear (#156);
-  ChatHost is: its fake, Matrix (`internal/adapters/matrix`) and Slack
+  contract;** request intake is, with its fake, GitHub, Linear (#156) and
+  Jira Cloud (#157); ChatHost is: its fake, Matrix (`internal/adapters/matrix`) and Slack
   (`internal/adapters/slack`, on its fake workspace `slacktest`, the Space
   and the rename skipped since a workspace has neither), which the operator
   and `thopus-chat` run for a Chat with `host: slack`
@@ -2432,7 +2439,10 @@ controllers call, not by one product's API;
   have their fake and three adapters, Gitea's, GitLab's (#299) and
   GitHub's (#81), passing their contracts, GitLab's and GitHub's against a
   fake of their host until a person runs them on a real one (#369, #362):
-  six ports are swappable. No other port is yet.
+  these six are swappable. The Deployer is: its fake, GitHub, GitLab, Argo CD and CloudFormation, each
+  against a fake of its tool. TestEnvironments is: its fake, `local` on
+  envtest, and `aws` and `deviceFarm` on a fake AWS. AgentRuntime isn't yet:
+  Agent Sandbox is its one adapter.
 
 ## Deploys: each release to its targets
 
@@ -2441,8 +2451,8 @@ release to the tool that owns the target. It never builds, runs repository
 code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 
 - **A place is a `DeployTarget`,** shared by any number of Units: one
-  member saying what it is (`github`, `argoCD` and
-  `cloudFormation` today, `gitlab` and `flux` later, each with its adapter), a
+  member saying what it is (`github`, `gitlab`, `argoCD`
+  and `cloudFormation` today, `flux` later, each with its adapter), a
   `credentialsSecretRef` (optional only for an in-cluster `argoCD` target), a
   `tier` (`development` by default, or `production`), an `approval`
   (`Required` or `None`; empty is `Required` in production) and non-secret
@@ -2593,8 +2603,8 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 - **Kubernetes targets** (#1072, [plans/k8s-deploy.md](plans/done/k8s-deploy.md)):
   an `argoCD` target names Argo CD's namespace and project and the
   destination; the operator writes one Argo CD `Application` per Unit
-  and version (the repository at the release tag, path `deploy/k8s`, the
-  image by digest in `kustomize.images`, automated sync) and reads sync and
+  in that namespace, which each new version updates (the repository at the
+  release tag, path `deploy/k8s`, the image by digest in `kustomize.images`, automated sync) and reads sync and
   health back into `status.deploys[]`. Nothing is written to the repository
   at deploy. It needs a `k8s-manifests` Deployment (`service`, `worker`,
   `static-site`, `job`); operators stay out. The factory never installs
