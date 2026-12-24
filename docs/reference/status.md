@@ -1,6 +1,8 @@
 # Feature status
 
-Feature status says how far each part of thopus has been tested, as of thopus 0.33.2.
+With real models there is one recorded change, made by thopus 0.3.0, and most
+connections to other services have only met an imitation. This page says how far each
+part has been tested, as of thopus 0.33.2.
 
 ## What the levels mean
 
@@ -41,9 +43,9 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | Claude Code | Run for real, 0.3.0 | The run above |
-| [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental | Written after its documentation, not recorded |
+| [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental | Its output was written after Codex's documentation, not recorded |
 | [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server |
-| [Agents outside the cluster](../external-agents.md) | Tested against fakes | No real agent has |
+| [Agents outside the cluster](../external-agents.md) | Tested against fakes | No real agent has done a Task this way |
 | OpenCode, Gemini CLI | Not built | |
 
 ## Git hosts
@@ -83,10 +85,10 @@ checks run. Nothing is deployed.
 | Install with Helm on Kind, one node and three | Run with stand-ins | Each minor release |
 | Install on a managed cluster, such as EKS or GKE | Not tested | No run is on record |
 | A node drained while an agent works | Run with stand-ins | Each minor release: the Task goes on |
-| [Upgrade](../install/upgrade.md) from the release before | Run with stand-ins | Not across an API break |
+| [Upgrade](../install/upgrade.md) from the release before | Run with stand-ins | Each minor release, except across an API break |
 | [Roll back](../install/upgrade.md#roll-back) | Not tested | |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
-| [Back up and restore](../operate/backup.md) | Tested in parts | Real Gitea. No whole restore is on record |
+| [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea and a test API server. No whole restore is on record |
 | [Uninstall](../install/uninstall.md) | Not tested | Written from the code |
 | Nodes with ARM processors | Not supported | The images are for `amd64` only |
 

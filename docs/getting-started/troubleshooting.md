@@ -57,7 +57,7 @@ It moves no part that exists.
 | No `status/` label | Label it `status/ready` |
 | `status/ready`, in a shared repository | Add `unit/orders-api` |
 | `status/needs-human`, no Task | Its comment says why. Repair the text, label `status/ready` |
-| `status/proposed` | It waits for a triager or you |
+| `status/proposed` | It waits for a triager or you. Label it `status/ready` to let the crew take it |
 | Comment: `This issue has no "Acceptance criteria" section with a checklist` | Add the checklist, then label it `status/ready` |
 | Crew `Waiting` | Its condition `Ready` says for what, such as its part |
 | Crew `Paused` | Set `spec.paused` to `false`, or resume the app |
@@ -70,11 +70,11 @@ It moves no part that exists.
 
 | You see | Why, and what to do |
 | --- | --- |
-| `WaitingForSlot` | All agent slots are taken. Add a node, or raise `agentSandboxes.perNode` and `.max` |
+| `WaitingForSlot` | All agent slots are taken. It goes on by itself. To run more at once, add a node or raise `agentSandboxes.perNode`; look at `agentSandboxes.max` too |
 | `BaseRed` | `main`'s checks failed. Repair them, or revert the change |
 | `WaitingForApproval` | [Approve, ask changes or close](approvals.md#answer-a-change-that-waits) the pull request |
 | `OverBudget` | Raise the crew's `taskBudgetUSD`, or delete the Task |
-| `AgentUnavailable` | The model refused: see [Agents and models](#agents-and-models) |
+| `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait, or raise `limits.budgetUSDPerDay`. Refused: repair its Secret |
 | `Running`, pod `Pending` | No node has room, or no checkpoint volume: `kubectl -n webshop describe pod NAME` |
 | Hours in one phase | `kubectl -n webshop logs POD`, or delete the Task and the crew restarts it |
@@ -134,7 +134,7 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | `http://localhost:8080` doesn't open | `kubectl -n thopus-system port-forward svc/thopus-ui 8080` again |
 | `Misdirected Request: this server does not answer for that host` | Add the name to `ui.ingress.host` or `ui.allowedHosts` |
 | "Sign in to act" | Sign in again: a UI restart signs all out |
-| Signed in, an action is refused | Your group is in `actionGroups`, and your [provider sends groups](../operate/access.md#providers) |
+| Signed in, an action is refused | Your account has no right to it. Check that your group is in `actionGroups`, and that your [provider sends the groups](../operate/access.md#providers) |
 | Gitea doesn't start after sign-in setup | `kubectl -n gitea logs deployment/gitea -c setup`. The [provider must answer](../operate/access.md#sign-in-to-gitea-with-the-same-account) |
 
 ## CI and the Git host
@@ -171,7 +171,7 @@ goes on. `bash quickstart.sh --status` lists what is done.
 | `can't pull the chart of thopus` | No way to `ghcr.io`, or a wrong `THOPUS_VERSION` |
 | Helm errors after 15 minutes | Still pulling, or no room: the commands below |
 | `Problem stand-in-demo is Failed` or `is NeedsInput` | The lines above say why. With `--key`, check [the credential](#agents-and-models) |
-| `not Planned, after 20 minutes` | Memory or an image. With `--key` set `THOPUS_WAIT_MINUTES=45` |
+| `not Planned, after 20 minutes` | A pod waits for memory or an image. With `--key` a plan takes 10 to 30 minutes: set `THOPUS_WAIT_MINUTES=45` |
 | `no change of Problem stand-in-demo merged` | The same. A Task stuck `Checking` may lack room for CI |
 | `Insufficient cpu` or `memory` | Give Docker 4 CPUs and 8 GiB |
 | `exec format error` | Not `amd64` |

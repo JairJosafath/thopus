@@ -14,11 +14,11 @@ A monitoring tool whose [alerts](../alerts.md) become issues.
 
 ### Benchmark
 
-The same goals given to several Agents, [to compare](../guides/benchmarks.md#compare-two-agents).
+The same goals given to several Agents, [to compare](../guides/benchmarks.md#compare-two-agents); nothing is merged.
 
 ### Bundle
 
-A [set of parts](../../config/crd/bases/factory.thopus.io_bundles.yaml) under one name.
+A [set of templates](../../config/crd/bases/factory.thopus.io_bundles.yaml) under one name.
 
 ### Chat
 
@@ -46,7 +46,7 @@ A place [releases go to](releases.md#where-it-goes).
 
 ### Domain
 
-Text that tells agents [what a field is about](../../config/crd/bases/factory.thopus.io_domains.yaml).
+Text that tells agents [about a subject](../../config/crd/bases/factory.thopus.io_domains.yaml), such as webshops.
 
 ### Framework
 
@@ -97,7 +97,7 @@ One application you [build, run and release](model.md) by itself.
 | Adopt | Work on an [existing repository](../adopt.md) |
 | App | The UI's word for a Problem |
 | Approval rule | Which changes need a person |
-| Autopilot | What a planned app decides alone: `Ask`, `On`, `Off` |
+| Autopilot | What a planned app decides alone when an issue fails: `Ask`, `On`, `Off` |
 | `c4`, `c4admin` | The old name; `c4admin` is thopus' Gitea account |
 | Catalog | The templates a Unit picks from |
 | Checkpoint | A run's saved work, to go on after a stop |

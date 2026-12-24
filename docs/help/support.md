@@ -8,22 +8,31 @@ in an issue.
 
 | Question | Answer |
 | --- | --- |
-| Do I need a Claude account to try it? | No: the [quickstart](../getting-started/quickstart.md) has a stand-in |
-| What does it cost? | The software is free. You pay for the cluster and the [model](../operate/cost.md) |
-| Can it use my cluster, or ARM? | [Requirements](../install/requirements.md): not beside production, `amd64` only |
+| Do I need a Claude account? | Not to try the [quickstart](../getting-started/quickstart.md): it has a stand-in. Real work needs a Claude token, an API key or [another model](../guides/models.md) |
+| What does it cost? | The software is free. You pay for the cluster and the [model](../operate/cost.md). Set `taskBudgetUSD` on the crew before you start |
+| Can I use my cluster? | Only if everyone who can use thopus [may run code on it](../install/requirements.md#what-the-factory-trusts). Keep it away from production |
+| Can I try it on my laptop? | Yes: Linux, macOS or Windows with WSL, with Docker. Recorded runs are on Linux only |
+| ARM? | No: the images are `amd64` only |
 | Does it merge by itself? | Yes, unless you [require your approval](../getting-started/approvals.md) |
 | Does my code leave the cluster? | [Yes, to the model's provider](../concepts/where-it-runs.md#what-leaves-the-cluster). Agents can reach public sites |
 | Can an agent read my model key? | Not the shared one. [A project's own](../install/credentials.md#give-one-project-its-own-credential), yes |
 | Does it report to its makers? | No. Nodes fetch images from `ghcr.io` |
 | GitHub, GitLab, or a repository I have? | [Yes](../github.md), tested against fakes. [Adopt](../adopt.md) a repository |
 | Does uninstalling delete repositories? | [No](../install/uninstall.md#what-goes-and-what-stays) |
-| Is it highly available? | No: [Gitea is one pod](../getting-started/operations.md) |
-| Without internet? | No: agents need their model, builds fetch packages |
-| Add or remove a project? | [Day to day](../getting-started/operations.md) |
+| Is it highly available? | No: [Gitea is one pod](../operate/node-loss.md) |
+| Without internet? | Not as it is: agents need their model, builds fetch packages. You can name [your own registry](../install/verify.md#use-your-own-registry) and [a model you host](../guides/models.md#a-model-you-host) |
 | Gitea's admin password? | [The built-in Gitea](../operate/gitea.md#the-admin-password) |
 | Why did an Agent's model go back? | The chart sets it: change `agents.<role>.model` in your settings |
 | Can agents use MCP servers? | Yes, from `.mcp.json`, which a person commits. Not with `lean` |
 | I deleted a repository | It isn't made again. Delete the part too |
+
+## Add or remove a project
+
+- **Add:** put the name in `gitea.projects`, then
+  [apply](../install/upgrade.md#change-a-setting).
+- **Remove:** take the name out and apply **first**, or the next upgrade makes it again.
+  Then [delete its work](../install/uninstall.md#2-delete-the-projects-while-the-operator-runs).
+  Its repositories stay in Gitea.
 
 ## How do I stop everything at once?
 
@@ -67,5 +76,6 @@ kubectl -n webshop describe task NAME
 | A template you want or that is wrong | [Template](https://github.com/JairJosafath/thopus/issues/new?template=template.yml) |
 
 Say the release, what you did, saw and expected. There is no promised answer time,
-except 3 business days for a security report. Only the newest release gets fixes.
+except 3 business days for a security report. Only the newest release gets fixes. There
+is no 1.0 yet, so a new version can change how things work.
 [Roadmap](../../ROADMAP.md) says what comes next.

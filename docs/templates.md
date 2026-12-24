@@ -61,44 +61,6 @@ A later Connector isn't written; only the Standard's files follow a new version
 ([what is written once](concepts/scaffolding.md)). A pair that doesn't fit is refused, and
 the part says why.
 
-## Every template and its version
-
-From [templates/versions.txt](../templates/versions.txt).
-`kubectl -n webshop get frameworks,standards,computes,deployments.factory.thopus.io,connectors,domains`
-lists your project's. The `hello` templates are for tests and aren't installed.
-
-| Template | Kind | Version |
-| --- | --- | --- |
-| python-fastapi | Framework | v1.8.0 |
-| python-cli | Framework | v1.4.0 |
-| react-vite | Framework | v1.3.0 |
-| node-cli | Framework | v1.4.0 |
-| go-cli | Framework | v1.4.0 |
-| go-kubebuilder | Framework | v1.7.0 |
-| vscode-extension | Framework | v1.4.0 |
-| aws-lambda-ts | Framework | v1.8.0 |
-| aws-lambda-go | Framework | v1.11.0 |
-| aws-lambda-py | Framework | v1.8.0 |
-| aws-fargate-ts | Framework | v2.6.0 |
-| aws-ec2-ts | Framework | v1.7.0 |
-| aws-queue-ts | Framework | v1.6.0 |
-| aws-event-ts | Framework | v1.6.0 |
-| aws-schedule-ts | Framework | v1.6.0 |
-| aws-static-site-ts | Framework | v1.3.0 |
-| python-standard | Standard | v1.17.0 |
-| ts-standard | Standard | v1.17.0 |
-| go-standard | Standard | v1.19.0 |
-| go-operator-standard | Standard | v1.15.0 |
-| aws-standard | Standard | v1.46.0 |
-| factory-self | Standard | v1.4.0 |
-| small | Compute | v1.3.0 |
-| k8s-manifests | Deployment | v1.14.0 |
-| gitea-release | Deployment | v1.16.0 |
-| postgres | Connector | v1.5.0 |
-| dynamodb | Connector | v1.6.0 |
-| rds | Connector | v1.2.0 |
-| webshop-domain | Domain | v1.2.0 |
-
 ## What you start with
 
 | Framework | You start with | A release gives |
@@ -123,7 +85,7 @@ lists your project's. The `hello` templates are for tests and aren't installed.
 
 ## Frameworks for AWS
 
-[`tested against a stand-in`](reference/status.md)
+[Tested against fakes](reference/status.md), no real AWS account yet.
 
 Each is an app plus AWS CDK infrastructure that deploys itself, without a Compute.
 [Deploy to AWS](guides/aws.md) has the steps.
@@ -137,7 +99,8 @@ Each is an app plus AWS CDK infrastructure that deploys itself, without a Comput
 | `aws-schedule-ts` | a scheduled function | no users |
 | `aws-static-site-ts` | S3 behind CloudFront and a web application firewall | everyone |
 
-Logs go to CloudWatch (access logs only for the static site). All read
+Logs go to CloudWatch as JSON. The static site has only access logs, in an S3 bucket.
+All read
 [`spec.operations`](guides/aws.md#say-what-the-app-promises).
 
 ## Standards
@@ -182,7 +145,7 @@ protected files.
 | Connector | Makes | You do |
 | --- | --- | --- |
 | `postgres` | PostgreSQL 17 as `<unit>-postgres`, one 1 GiB volume, also in the devcontainer; `DATABASE_URL` | the Secret below, in the app's namespace; backups |
-| `dynamodb` | an encrypted, per-request table, only the calls each function is given | nothing |
+| `dynamodb` | one encrypted table, paid per request; each function may make only the calls it is given | nothing |
 | `rds` | Aurora Serverless v2, PostgreSQL 16; password from Secrets Manager, or the Data API | nothing |
 
 ```bash
@@ -204,3 +167,42 @@ A Framework that can't use `dynamodb` or `rds` gives `NotWired`.
 Words and topics on catalog and search, cart, checkout and orders, stock, payments,
 pricing and money, accounts and personal data. Each has good practices, common mistakes,
 choices made and sources, written to `docs/agents/domain/webshop/`.
+
+## Every template and its version
+
+From [templates/versions.txt](../templates/versions.txt).
+`kubectl -n webshop get frameworks,standards,computes,deployments.factory.thopus.io,connectors,domains`
+lists your project's. The `hello` templates are for tests and aren't installed. The catalog names
+`webshop-domain` `webshop`.
+
+| Template | Kind | Version |
+| --- | --- | --- |
+| python-fastapi | Framework | v1.8.0 |
+| python-cli | Framework | v1.4.0 |
+| react-vite | Framework | v1.3.0 |
+| node-cli | Framework | v1.4.0 |
+| go-cli | Framework | v1.4.0 |
+| go-kubebuilder | Framework | v1.7.0 |
+| vscode-extension | Framework | v1.4.0 |
+| aws-lambda-ts | Framework | v1.8.0 |
+| aws-lambda-go | Framework | v1.11.0 |
+| aws-lambda-py | Framework | v1.8.0 |
+| aws-fargate-ts | Framework | v2.6.0 |
+| aws-ec2-ts | Framework | v1.7.0 |
+| aws-queue-ts | Framework | v1.6.0 |
+| aws-event-ts | Framework | v1.6.0 |
+| aws-schedule-ts | Framework | v1.6.0 |
+| aws-static-site-ts | Framework | v1.3.0 |
+| python-standard | Standard | v1.17.0 |
+| ts-standard | Standard | v1.17.0 |
+| go-standard | Standard | v1.19.0 |
+| go-operator-standard | Standard | v1.15.0 |
+| aws-standard | Standard | v1.46.0 |
+| factory-self | Standard | v1.4.0 |
+| small | Compute | v1.3.0 |
+| k8s-manifests | Deployment | v1.14.0 |
+| gitea-release | Deployment | v1.16.0 |
+| postgres | Connector | v1.5.0 |
+| dynamodb | Connector | v1.6.0 |
+| rds | Connector | v1.2.0 |
+| webshop-domain | Domain | v1.2.0 |

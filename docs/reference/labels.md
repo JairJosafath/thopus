@@ -9,14 +9,14 @@ and GitLab, and thopus makes them.
 
 One at a time. By hand on GitHub or GitLab, take the old one off.
 
-| Label | Set by | What happens |
+| Label | What happens | Set by |
 | --- | --- | --- |
-| `status/proposed` | You, an issue template, a reviewer's follow-up, an alert | Nobody builds it. A `triager` sorts it, unless its milestone is `Later` |
-| `status/ready` | You, a triager, the planner, thopus | The crew takes it, once a place is free and nothing blocks it. It needs a [checklist](../guides/write-issues.md) |
-| `status/in-progress` | thopus | A Task works on it |
-| `status/needs-human` | thopus | A comment says why. Repair, then set `status/ready` |
-| `status/needs-spec` | A triager, you | A `specWriter` proposes a plan as a pull request. Without one, you do |
-| `status/spec-review` | thopus | Waits for approval. Merged, it becomes `status/ready` |
+| `status/proposed` | Nobody builds it. A `triager` sorts it, unless its milestone is `Later` | You, an issue template, a reviewer's follow-up, an alert |
+| `status/ready` | The crew takes it, once a place is free and nothing blocks it. It needs a [checklist](../guides/write-issues.md) | You, a triager, the planner, thopus |
+| `status/in-progress` | A Task works on it | thopus |
+| `status/needs-human` | A comment says why. Repair, then set `status/ready` | thopus |
+| `status/needs-spec` | A `specWriter` proposes a plan as a pull request. Without one, you do | A triager, you |
+| `status/spec-review` | Waits for approval. Merged, it becomes `status/ready` | thopus |
 
 Without one, an issue is left alone. [Where issues come from](../concepts/crews.md#where-issues-come-from).
 
@@ -37,7 +37,7 @@ Your own labels work in `routes` and rules.
 
 | Label | The issue |
 | --- | --- |
-| `kind/standard-change` | Changes protected files for another issue. Only thopus files these |
+| `kind/standard-change` | Changes protected files for another issue. Only thopus files these: on an issue of yours it gives no right to such files |
 | `kind/release` | Sets the version and writes the changelog. You may file one |
 | `kind/schedule` | Came from a [schedule](../getting-started/schedules.md) |
 | `kind/bump` | Moves to a new release of a part that it bundles |
@@ -61,5 +61,8 @@ unit/orders-api
 
 Urgent ones, then changes to protected files that another issue waits for, then by the
 release that is due, then the lowest number. While a release is being prepared, only
-the first two start. After three failed Tasks the crew takes an issue no more. A failure of the CI runner
+the first two start.
+
+After **each** failed Task the issue gets `status/needs-human` and waits for you. After
+three, the crew takes it no more. A failure of the CI runner
 [doesn't count](conditions.md#a-task-that-ended).
