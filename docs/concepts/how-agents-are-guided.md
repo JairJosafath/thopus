@@ -80,8 +80,8 @@ An agent is told which instruction wins. [The fence](fence.md) doesn't depend on
 agent is told: the sandbox, the branch rules and the bot's rights stop a push to main
 and a merge.
 
-No agent's change to the rules can merge along with its feature, and the reviewer's guide
-is read from main. So a change can't alter the rules it is judged by.
+With thopus's own Standards, no agent can change `AGENTS.md` or the role guides. The
+reviewer's guide is read from main, so a change can't alter the guide it is judged by.
 
 ## What it learns
 
