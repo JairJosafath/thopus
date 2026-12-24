@@ -15,10 +15,11 @@ limitations under the License.
 */
 
 // Package matrixtest is a fake Matrix homeserver over httptest, serving the
-// client-server API calls the matrix adapter makes: whoami, joined rooms,
-// aliases, room and Space creation, state, invites, sends with transaction
-// IDs, and /sync with since tokens; and a rate limit on demand. The
-// adapter's tests and the controllers' envtest share it.
+// client-server API calls the matrix adapter makes: whoami, profiles, joined
+// rooms, aliases, room and Space creation, state, invites, sends with
+// transaction IDs, and /sync with since tokens; and a rate limit on demand.
+// Profiles and invites answer as a real Synapse does (#254, make
+// test-synapse). The adapter's tests and the controllers' envtest share it.
 package matrixtest
 
 import (
@@ -65,6 +66,7 @@ type Server struct {
 	limited  int             // how many next calls answer 429
 	limitFor int64           // the retry_after_ms they name
 	banned   map[string]bool // users Ban banned from every room
+	nameless map[string]bool // users ClearName left with an empty profile
 }
 
 type room struct {
@@ -127,6 +129,17 @@ func (s *Server) hasUser(userID string) bool {
 	return false
 }
 
+// ClearName empties user's profile, as a person who removes their display
+// name does: the account stays.
+func (s *Server) ClearName(user string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.nameless == nil {
+		s.nameless = map[string]bool{}
+	}
+	s.nameless[user] = true
+}
+
 // RateLimit makes the next n calls answer 429 with retry_after_ms ms.
 func (s *Server) RateLimit(n int, ms int64) {
 	s.mu.Lock()
@@ -135,8 +148,8 @@ func (s *Server) RateLimit(n int, ms int64) {
 }
 
 // Calls is how many calls of name were answered, 429s left out: createRoom,
-// invite, joined_rooms, whoami, directory, state.get, state.put, send.<type>,
-// sync.
+// invite (those that invited someone), profile, joined_rooms, whoami,
+// directory, state.get, state.put, send.<type>, sync.
 func (s *Server) Calls(name string) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -171,7 +184,7 @@ func (s *Server) Leave(roomID, user string) {
 
 // Ban bans user from every room on the server, those made later too, as a
 // moderator who bans them on sight: an invite of them is refused 403
-// M_FORBIDDEN, and the room's state says ban (#251).
+// M_BAD_STATE, and the room's state says ban (#251, #254).
 func (s *Server) Ban(user string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -384,9 +397,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch {
-	case r.Method == http.MethodGet && len(parts) == 2 && parts[0] == "account" && parts[1] == "whoami":
-		s.calls["whoami"]++
-		writeJSON(w, http.StatusOK, map[string]string{"user_id": user})
+	case r.Method == http.MethodGet && len(parts) == 2:
+		s.accountCall(w, user, parts[0], parts[1])
 	case r.Method == http.MethodGet && len(parts) == 1 && parts[0] == "joined_rooms":
 		s.calls["joined_rooms"]++
 		joined := []string{}
@@ -411,6 +423,36 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.roomCall(w, r.Method, user, parts[1], parts[2:], body)
 	default:
 		matrixError(w, http.StatusNotFound, "M_UNRECOGNIZED", "Unrecognized request")
+	}
+}
+
+// accountCall answers GET /account/whoami and GET /profile/{user}, of the
+// path what/which. The caller holds mu.
+func (s *Server) accountCall(w http.ResponseWriter, user, what, which string) {
+	switch {
+	case what == "account" && which == "whoami":
+		s.calls["whoami"]++
+		writeJSON(w, http.StatusOK, map[string]string{"user_id": user})
+	case what == "profile":
+		s.profile(w, which)
+	default:
+		matrixError(w, http.StatusNotFound, "M_UNRECOGNIZED", "Unrecognized request")
+	}
+}
+
+// profile answers GET /profile/{user}. Synapse tells a user it has no
+// account for (M_UNKNOWN) from one whose profile is empty (M_NOT_FOUND) by
+// the code alone (#254). The caller holds mu.
+func (s *Server) profile(w http.ResponseWriter, user string) {
+	s.calls["profile"]++
+	switch {
+	case !s.hasUser(user):
+		matrixError(w, http.StatusNotFound, "M_UNKNOWN", "No row found (profiles)")
+	case s.nameless[user]:
+		matrixError(w, http.StatusNotFound, "M_NOT_FOUND", "Profile was not found")
+	default:
+		name, _, _ := strings.Cut(strings.TrimPrefix(user, "@"), ":")
+		writeJSON(w, http.StatusOK, map[string]string{"displayname": name})
 	}
 }
 
@@ -489,18 +531,17 @@ func (s *Server) roomCall(w http.ResponseWriter, method, user, roomID string, re
 		return
 	case rest[0] == memberInvite && method == http.MethodPost:
 		target, _ := body["user_id"].(string)
-		if m := r.membership(target); m == memberJoin || m == memberInvite {
+		// As Synapse answers (#254): a member is refused, someone invited
+		// already is no error, and nobody checks that target has an account.
+		switch r.membership(target) {
+		case memberJoin:
 			matrixError(w, http.StatusForbidden, "M_FORBIDDEN", target+" is already in the room.")
 			return
-		}
-		if r.membership(target) == memberBan {
-			matrixError(w, http.StatusForbidden, "M_FORBIDDEN", target+" is banned from the room")
+		case memberBan:
+			matrixError(w, http.StatusForbidden, "M_BAD_STATE", "Cannot invite user who was banned")
 			return
-		}
-		// A user of this server it has no account for is not found, as a
-		// homeserver answers (#251); one of another server it can't know.
-		if strings.HasSuffix(target, ":"+ServerName) && !s.hasUser(target) {
-			matrixError(w, http.StatusNotFound, "M_NOT_FOUND", "Unknown user "+target)
+		case memberInvite:
+			writeJSON(w, http.StatusOK, map[string]any{})
 			return
 		}
 		s.calls[memberInvite]++

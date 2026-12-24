@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # title: The machine you sit at: the quickstart, and on a Mac the development setup
-# minutes: 65 to 150
+# minutes: 65 to 170
 # needs: Docker running with 4 CPUs and 8 GiB of memory, and 20 GB of disk (40 GB on a Mac)
-# needs: nobody at the keyboard after one question; about 65 minutes on WSL, 150 on a Mac
+# needs: nobody at the keyboard after one question; about 65 minutes on WSL, 150 to 170 on a Mac
 # needs: on a Mac also Homebrew; Docker Desktop and Colima, each for its own check
 # check: arm-images | #361 | The amd64 images run on this arm64 machine | thopus needs arm64 images there: say so in the quickstart's page, and take arm64 out of its script
 # check: port | #361 | With port 8080 taken, the quickstart says so and makes nothing | port_free in hack/quickstart.sh doesn't see a taken port here
@@ -49,7 +49,8 @@ which_machine() {
 }
 MACHINE=$(which_machine)
 # Each machine keeps evidence of its own: a pass on WSL is none on a Mac.
-MANUAL_EVIDENCE=${MANUAL_EVIDENCE:-docs/screenshots/manual}/$MACHINE
+# shellcheck disable=SC2034 # hack/manual.sh reads it
+EVIDENCE_PART=$MACHINE
 
 mac() { case $MACHINE in macos-*) return 0 ;; *) return 1 ;; esac; }
 arm() { case $MACHINE in *-arm64) return 0 ;; *) return 1 ;; esac; }
@@ -95,9 +96,10 @@ unfit() {
   esac
 }
 
-# minutes_of CHECK: about how long it takes.
+# minutes_of CHECK: about how long it takes. On an Intel Mac Homebrew has no
+# ready-made packages any more and compiles them.
 minutes_of() {
-  case $1 in port) echo 1 ;; arm-images) echo 8 ;; setup-lite) echo 5 ;; make-check) echo 60 ;; setup-*) echo 10 ;; *) echo 20 ;; esac
+  case $1 in port) echo 1 ;; arm-images) echo 8 ;; setup-lite) if arm; then echo 5; else echo 25; fi ;; make-check) echo 60 ;; setup-*) echo 10 ;; *) echo 20 ;; esac
 }
 
 # free_gb DIR
@@ -118,7 +120,7 @@ preflight() {
     fi
   done
   CHECKS=$kept
-  if [ -z "$CHECKS" ]; then have "nothing is left to check on this machine as it is now"; return 0; fi
+  [ -n "$CHECKS" ] || return 0
 
   tool git "install git"
   if [ -e "$WORK" ] && [ ! -f "$WORK/.$MANUAL_NAME" ]; then
@@ -203,7 +205,8 @@ wipe() {
 }
 
 # apart CMD...: CMD with an empty home and temporary folder, and without the
-# settings of yours that would lead it elsewhere: a model key above all.
+# settings of yours that would lead it elsewhere: a model key above all. Nor does
+# it get the kit's own pipes (5 to 8), which a port-forward would hold open.
 apart() (
   # shellcheck disable=SC2086 # names of variables
   unset ${!XDG_*} ${!THOPUS_*} ${!HELM_*} ${!GHCR_*} KUBECONFIG KUBECACHEDIR
@@ -212,7 +215,7 @@ apart() (
   [ -z "$MACHINE_DOCKER" ] || PATH=$WORK/bin:$PATH
   HOME=$WORK/home TMPDIR=$WORK/tmp
   export MACHINE_HOME MACHINE_DOCKER DOCKER_CONFIG HOME TMPDIR PATH
-  "$@"
+  "$@" 5>&- 6>&- 7>&- 8>&-
 )
 
 # clusters: every Kind cluster of this Docker, yours too.

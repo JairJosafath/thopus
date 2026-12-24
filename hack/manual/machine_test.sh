@@ -132,7 +132,7 @@ kit() {
   out=$("$SH" "$T/repo/hack/manual.sh" "$@" 2>&1)
   rc=$?
 }
-evidence() { cat "$S/evidence/$1/machine/$2.txt" 2>/dev/null; }
+evidence() { cat "$S/evidence/machine/$1/$2.txt" 2>/dev/null; }
 told() { evidence "$1" "$2" | sed -n 's/^result: //p'; }
 # forwarding: the port-forwards of this scenario's sitting.
 forwarding() { ps -A -ww -o command= | grep -F "$WORK/home/.thopus/kubeconfig" | grep -v grep; }
@@ -153,13 +153,13 @@ check "a no makes nothing" "$rc $(ls "$HOME") $(ls "$S/evidence" 2>/dev/null)" "
 kit 'y\n' run machine
 check "one yes runs the four checks" \
   "$(told wsl-amd64 port) $(told wsl-amd64 file) $(told wsl-amd64 pipe) $(told wsl-amd64 clone)" "pass pass pass pass"
-check "  and no other" "$(ls "$S/evidence/wsl-amd64/machine" | tr '\n' ' ')" "clone.txt file.txt pipe.txt port.txt "
+check "  and no other" "$(ls "$S/evidence/machine/wsl-amd64" | tr '\n' ' ')" "clone.txt file.txt pipe.txt port.txt "
 holds "  the time to the merged change is in the evidence" "$(evidence wsl-amd64 file)" "from the command to a merged change: 0m"
 holds "  and each step's" "$(evidence wsl-amd64 file)" "cluster 10 merged 90"
 holds "  and the machine" "$(evidence wsl-amd64 file)" "machine: wsl-amd64, uname -m says x86_64"
 holds "  the second run took the first's cluster" "$(evidence wsl-amd64 pipe)" "ok   the second run: It exists; using it."
 holds "  nothing is left" "$(evidence wsl-amd64 clone)" "ok   no file outside THOPUS_HOME is left"
-lacks "  your home's path is not in the evidence" "$(cat "$S"/evidence/wsl-amd64/machine/*)" "$HOME"
+lacks "  your home's path is not in the evidence" "$(cat "$S"/evidence/machine/wsl-amd64/*)" "$HOME"
 check "  the script ran from a file, a pipe and a clone" \
   "$(awk '{ print $1 }' "$S/quickstart.calls" | uniq | tr '\n' ' ')" "quickstart.sh pipe hack/quickstart.sh "
 check "  your clusters stay" "$(cat "$S/clusters")" yours
@@ -168,8 +168,8 @@ check "  docker keeps your home, for its login" "$(sort -u "$S/docker.homes")" "
 check "  no port-forward runs" "$(forwarding)" ""
 calls=$(grep -c . "$S/quickstart.calls")
 kit '' run machine
-holds "all passed: nothing is left for this machine" "$out" "nothing is left to check on this machine"
-check "  and nothing is asked or run" "$rc $(grep -c . "$S/quickstart.calls")" "0 $calls"
+holds "all passed: nothing is left for this machine" "$out" "No check is left to run"
+check "  and nothing is asked or run" "$rc $(grep -c . "$S/quickstart.calls")" "1 $calls"
 
 fresh
 FAKE_LEAK=1 kit 'y\n' run machine file

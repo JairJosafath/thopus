@@ -9,7 +9,7 @@ MANUAL_NAME=thopus-manual
 
 # manual_start: opens where answers come from (fd 3) and where questions go (fd 4).
 manual_start() {
-  SECRETS='' MISSING=0 CLEANING='' CHECKS=''
+  SECRETS='' HIDDEN='' MISSING=0 CLEANING='' CHECKS=''
   if [ -n "${MANUAL_TTY:-}" ]; then
     exec 3<"$MANUAL_TTY" 4>&2
   elif (: </dev/tty) 2>/dev/null; then
@@ -22,8 +22,17 @@ manual_start() {
 # --- secrets ---------------------------------------------------------------------
 
 # hide VALUE: VALUE, each line of it, is redacted from now on, also as base64
-# and percent-encoded. For what is private but no credential too.
+# and percent-encoded. For what is private but no credential too. Inside a
+# check the redactor already runs, in another process: hide tells it down the
+# pipe the output goes through (fd 5), on lines that start with $HIDDEN.
 hide() {
+  local line
+  hide_here "$1"
+  [ -n "${HIDDEN:-}" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do printf '%s%s\n' "$HIDDEN" "$line" >&5; done <<<"$1"
+}
+# hide_here VALUE: hide, for this process and those it starts.
+hide_here() {
   local line coded i c LC_ALL=C
   while IFS= read -r line || [ -n "$line" ]; do
     [ ${#line} -ge 6 ] || continue
@@ -46,10 +55,21 @@ MANUAL_CREDENTIAL='(gh[a-z]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl[a-z
 MANUAL_HEADER='([Aa]uthorization: *|[Bb]earer +|[Bb]asic +)([^][ "'\'',]{16,})'
 MANUAL_URL='(://[^/@: ]*:)([^][/@ ]+)@'
 
-# redact: stdin with every hidden value and everything that looks like a credential taken out.
+# redact: stdin with every hidden value and everything that looks like a
+# credential taken out. With LEARN=1 it ends by writing what hide told it to fd 6.
 redact() {
-  local line secret key=
+  local line secret key='' learned=''
   while IFS= read -r line || [ -n "$line" ]; do
+    if [ -n "${HIDDEN:-}" ]; then
+      case $line in
+        *"$HIDDEN"*)
+          secret=${line#*"$HIDDEN"} line=${line%%"$HIDDEN"*}
+          hide_here "$secret"
+          learned=$learned$secret$'\n'
+          [ -n "$line" ] || continue # else what was printed before it without a newline
+          ;;
+      esac
+    fi
     case $line in
       *"-----BEGIN "*"PRIVATE KEY-----"*) key=1; echo '[redacted private key]' ;;
     esac
@@ -66,6 +86,7 @@ redact() {
     done
     printf '%s\n' "$line"
   done
+  [ -z "${LEARN:-}" ] || printf '%s' "$learned" >&6
 }
 
 # --- questions -------------------------------------------------------------------
@@ -143,6 +164,17 @@ cleaning() { [ -n "$CLEANING" ]; }
 have() { echo "  ok       $1"; }
 missing() { MISSING=$((MISSING + 1)); echo "  MISSING  $1: $2"; }
 without() { echo "  without  $1: $2"; }
+# leave_out WHY CHECK...: the checks that can't run here don't stop the others.
+leave_out() {
+  local why=$1 id kept='' drop
+  shift
+  for id in $CHECKS; do
+    drop=
+    case " $* " in *" $id "*) drop=1; echo "  left out $id: $why" ;; esac
+    [ -n "$drop" ] || kept="$kept $id"
+  done
+  CHECKS=$kept
+}
 # tool NAME HOW: NAME is on PATH, or how to get it.
 tool() { if command -v "$1" >/dev/null 2>&1; then have "$1"; else missing "$1" "$2"; fi; }
 
@@ -191,21 +223,34 @@ until_true() {
 }
 
 # http SECRET_NAME METHOD URL [BODY]: one call with the secret as a bearer
-# token; $http_status (000: no answer) and $http_body are the answer. The token
-# and BODY go to curl on stdin, never on its command line. SECRET_NAME "" sends none, NAME=HEADER
-# sends it as "HEADER: value", such as LINEAR_KEY=Authorization.
+# token; $http_status (000: no answer), $http_headers and $http_body are the
+# answer. The token and BODY go to curl on stdin, never on its command line.
+# SECRET_NAME "" sends none, NAME=HEADER sends it as "HEADER: value", such as
+# LINEAR_KEY=Authorization.
 http() {
-  local name=${1%%=*} header='Authorization: Bearer ' config='' out=$STATE/http.body
+  call "$1" "$2" "$3" "${4:-}" "$STATE/http.body"
+  http_body=$(cat "$STATE/http.body" 2>/dev/null) || http_body='' # no answer, no file
+  rm -f "$STATE/http.body"
+}
+# download SECRET_NAME URL FILE: a file, such as a release's; $http_status is the answer.
+download() { MANUAL_ACCEPT=application/octet-stream call "$1" GET "$2" '' "$3"; }
+
+# call SECRET_NAME METHOD URL BODY FILE: what http and download share. A
+# redirect is followed only with an Authorization header: curl keeps that one
+# from another host, and would send any other along.
+call() {
+  local name=${1%%=*} header='Authorization: Bearer ' config='' follow=-L
   case $1 in *=*) header="${1#*=}: " ;; esac
+  case $header in Authorization:*) ;; *) follow=-sS ;; esac
   [ -z "$name" ] || config="header = $(curl_quote "$header${!name}")"
-  if [ -n "${4:-}" ]; then
+  if [ -n "$4" ]; then
     config="$config"$'\n'"header = \"Content-Type: application/json\""$'\n'"data-binary = $(curl_quote "$4")"
   fi
-  rm -f "$out"
-  http_status=$(printf '%s\n' "$config" |
-    curl -sSL -K - -o "$out" -w '%{http_code}' --max-time 120 -X "$2" "$3") || http_status=000
-  http_body=$(cat "$out" 2>/dev/null)
-  rm -f "$out"
+  rm -f "$5" "$STATE/http.headers"
+  http_status=$(printf '%s\n' "$config" | curl -sS $follow -K - -o "$5" -D "$STATE/http.headers" -w '%{http_code}' \
+    -H "Accept: ${MANUAL_ACCEPT:-application/json}" --connect-timeout 20 --max-time 900 -X "$2" "$3") || http_status=000
+  http_headers=$({ tr -d '\r' <"$STATE/http.headers"; } 2>/dev/null) || http_headers=''
+  rm -f "$STATE/http.headers"
 }
 # curl_quote VALUE: as a line of curl's config file takes it.
 curl_quote() {

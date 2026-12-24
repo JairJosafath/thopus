@@ -54,6 +54,8 @@ unmake() { http EXAMPLE_TOKEN DELETE "$EXAMPLE_URL/projects/$1"; [ "$http_status
 - `made`, `unmake` and `versions` are optional. `clean` runs `preflight` first, with `cleaning` true.
 - A secret goes through `secret`, and on to a program with `NAME=$NAME program`, `http` or `git_as`: never
   as an argument, in a URL or in a file. `hide` takes out of the evidence what is private but no secret.
+- When the result differs by machine, set `EVIDENCE_PART` at the top of the file, such as `EVIDENCE_PART=macos`
+  from `uname`: each part has its own evidence folder, results and branch.
 - Write for bash 3.2, macOS and Linux.
 - Test it as `hack/manual/<sitting>_test.sh`, against a fake `curl`, `git` or `kubectl`: `make test-hack` finds it.
 
@@ -62,9 +64,9 @@ unmake() { http EXAMPLE_TOKEN DELETE "$EXAMPLE_URL/projects/$1"; [ "$http_status
 | For | Helpers of [hack/lib/manual.sh](../lib/manual.sh) |
 | --- | --- |
 | Asking | `setting NAME QUESTION [DEFAULT]`, `secret NAME QUESTION [-]`, `confirm QUESTION`; a default of `-` lets it stay empty |
-| The preflight | `tool`, `have`, `missing`, `without`, `wanted CHECK...`, `cleaning` |
+| The preflight | `tool`, `have`, `missing`, `without`, `leave_out WHY CHECK...` (the others still run), `wanted CHECK...`, `cleaning` |
 | Asserting | `same WHAT GOT WANT`, `has WHAT TEXT PART`, `succeeds WHAT CMD...`, `until_true SECONDS WHAT CMD...`, `pass`, `fail`, `note` |
 | Ending a check | `stop WHY` (failed), `skip WHY` |
 | A person | `will_make THING...`, `eyes DO ADDRESS SEE` |
-| Calling | `http SECRET_NAME METHOD URL [BODY]`, then `$http_status` and `$http_body`; `git_as SECRET_NAME USER ARG...` |
+| Calling | `http SECRET_NAME METHOD URL [BODY]`, then `$http_status`, `$http_headers` and `$http_body`; `download SECRET_NAME URL FILE`; `git_as SECRET_NAME USER ARG...` |
 | Keeping | `remember NAME VALUE`, `recall NAME`, `hide VALUE`, `sha256_of FILE`, `$STATE` (a folder outside git) |

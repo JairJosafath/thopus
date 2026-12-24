@@ -78,8 +78,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/evidence"
           for id in $CHECKS; do
-            result=$(sed -n 's/^result: //p' */machine/"$id".txt)
-            echo "$id: ${result:-not run}$(sed -n 's/^ok   from the command to a merged change:/, merged in/p' */machine/"$id".txt)"
+            result=$(sed -n 's/^result: //p' machine/*/"$id".txt)
+            echo "$id: ${result:-not run}$(sed -n 's/^ok   from the command to a merged change:/, merged in/p' machine/*/"$id".txt)"
           done | tee -a "$GITHUB_STEP_SUMMARY" results
           [ "$(grep -c ': pass' results)" = "$(wc -w <<<"$CHECKS" | tr -d ' ')" ]
 

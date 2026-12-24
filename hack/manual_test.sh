@@ -28,6 +28,7 @@ preflight() {
   [ -z "${DEMO_NEEDS:-}" ] || tool "$DEMO_NEEDS" "install $DEMO_NEEDS"
   setting DEMO_NAME "Its name" world
   secret DEMO_TOKEN "Its token"
+  [ -z "${DEMO_ALONE:-}" ] || leave_out "no maker here" make-it look
   secret DEMO_OTHER "Another token" -
 }
 versions() { echo "demo: 1.0 for $DEMO_TOKEN"; }
@@ -58,9 +59,9 @@ kit() {
 told() { sed -n "s/^result: //p" "$T/evidence/demo/$1.txt" 2>/dev/null; }
 
 kit ''
-holds "list names the sitting" "$out" "demo: Demo (5 minutes)"
+holds "list names the sitting" "$out" "demo: Demo, 5 minutes"
 holds "  and what it needs" "$out" "needs  a folder"
-holds "  and an open check" "$out" "open               make-it    It makes a thing (#2)"
+holds "  and an open check" "$out" "open               make-it           It makes a thing (#2)"
 lacks "  and no file without a title" "$out" "demo_test"
 
 DEMO_NEEDS=no-such-tool DEMO_TOKEN='' kit '' run demo
@@ -97,6 +98,12 @@ check "  and does the rest" "$(told make-it) $(told look)" "pass pass"
 check "  with the name as answered before" "$(sed -n 's/^DEMO_NAME=//p' "$T/state/demo/kept")" moon
 kit '\n' run demo
 holds "all passed: nothing runs" "$out" "Every check of demo has passed"
+DEMO_ALONE=1 kit '\n' run demo hello look
+holds "a check that can't run here is left out" "$out" "left out look: no maker here"
+lacks "  and doesn't run" "$out" "== look"
+holds "  while the others do" "$out" "== hello: pass"
+DEMO_ALONE=1 kit '\n' run demo look
+check "  with no other, that is an error" "$rc" 1
 DEMO_FAIL=1 kit '\n' run demo hello
 check "a named check runs again" "$(told hello)" fail
 DEMO_BREAK=1 kit '\n' run demo hello
@@ -106,6 +113,49 @@ kit '' run demo nope
 check "an unknown check is refused" "$rc" 2
 kit '' run nope
 check "an unknown sitting is refused" "$rc" 2
+
+# What a check hides itself: the redactor runs already, in another process.
+cat >"$T/sittings/hides.sh" <<'HIDES'
+#!/usr/bin/env bash
+# title: Hides
+# minutes: 1
+# needs: nothing
+# check: makes | #1 | It makes a secret | wrong
+# check: after | #2 | The next one prints it | wrong
+EVIDENCE_PART=${HIDES_ON:-}
+preflight() { :; }
+versions() { echo "made with $(cat "$HOST/../made")"; }
+check_makes() {
+  local s
+  s=$(cat "$HOST/../made")
+  echo "early $s"
+  printf 'no newline'
+  hide "$s"
+  echo "late $s"
+  (echo "nested $s") | redact | cat
+}
+check_after() { echo "next $(cat "$HOST/../made")"; }
+HIDES
+made=$(head -c 24 /dev/urandom | base64 | tr -dc A-Za-z0-9)
+printf '%s' "$made" >"$T/made"
+kit '' run hides
+h=$T/evidence/hides/makes.txt
+holds "what a check hides is taken out of what follows" "$out" "late [redacted]"
+holds "  and of what it started" "$out" "nested [redacted]"
+holds "  and nothing else is lost" "$out" "no newline"
+lacks "  the word to the redactor stays unseen" "$out$(cat "$h")" "hide "
+check "  no evidence holds it, even of before" "$(grep -rlF "$made" "$T/evidence" "$T/state")" ""
+holds "  nor the next check's" "$(cat "$T/evidence/hides/after.txt")" "next [redacted]"
+holds "  nor the versions" "$(cat "$h")" "made with [redacted]"
+
+HIDES_ON=macos kit '' run hides after
+holds "a part has its own evidence" "$(cat "$T/evidence/hides/macos/after.txt")" "result: pass"
+holds "  its own results" "$out" "open     makes"
+holds "  and its own branch" "$out" "test/361-manual-hides-macos"
+HIDES_ON=macos kit ''
+holds "  in the list too" "$out" "hides on macos: Hides"
+check "  where the other's pass is none" "$(printf '%s\n' "$out" | grep -c 'open  *makes')" 1
+rm "$T/sittings/hides.sh"
 
 touch "$T/host/someone-elses"
 DEMO_DOWN=1 kit '\ny\n' clean demo
@@ -120,14 +170,22 @@ check "clean of nothing is fine" "$rc" 0
 
 # The library by itself, in the bash under test.
 lib() { "$SH" -c 'STATE=$1; . "$2/lib/manual.sh"; SECRETS=; eval "$3"' - "$T" "$HERE" "$1"; }
+made() { head -c 200 /dev/urandom | base64 | tr -dc a-z0-9 | head -c "$1"; }
+edge() { printf -- '-----%s RSA %s KEY-----\n' "$1" PRIVATE; }
 g=$(printf 'gh%s_%s' p "$(head -c 40 /dev/urandom | base64 | tr -dc a-z0-9)aaaaaaaaaaaaaaaaaaaa")
 check "a token nobody gave is taken out by its form" "$(echo "x $g y" | lib redact)" "x [redacted] y"
-check "  and a header's" "$(echo "Authorization: Bearer abcdefghijklmnopq" | lib redact)" "Authorization: Bearer [redacted]"
-check "  and a URL's password" "$(echo "https://me:abc@host/x" | lib redact)" "https://me:[redacted]@host/x"
-check "  and a private key" "$(printf 'a\n-----BEGIN RSA PRIVATE KEY-----\nMII\n-----END RSA PRIVATE KEY-----\nb\n' | lib redact)" \
+check "  and a header's" "$(echo "Authorization: Bearer $(made 24)" | lib redact)" "Authorization: Bearer [redacted]"
+check "  and a URL's password" "$(echo "https://me:$(made 5)@host/x" | lib redact)" "https://me:[redacted]@host/x"
+check "  and a private key" "$( (echo a; edge BEGIN; made 40; echo; edge END; echo b) | lib redact)" \
   "$(printf 'a\n[redacted private key]\nb')"
 check "a secret inside another leaves nothing of it" \
   "$(echo 'x abcdefgh-long' | lib 'hide abcdefgh; hide abcdefgh-long; redact')" "x [redacted]"
+
+# A host that gives no answer: curl fails and leaves no file.
+printf '#!/bin/sh\ncat >/dev/null; printf 000; exit 7\n' >"$T/bin/curl"
+chmod +x "$T/bin/curl"
+check "http goes on without an answer" \
+  "$(PATH="$T/bin:$PATH" lib 'set -e -o pipefail; http "" GET https://h/x; echo "$http_status [$http_headers] [$http_body]"' 2>&1)" "000 [] []"
 
 # curl gets the token and the body on stdin alone.
 cat >"$T/bin/curl" <<'CURL'
@@ -145,6 +203,7 @@ lacks "  nor the body" "$(cat "$T/argv")" s3cret
 holds "  both on stdin, quoted" "$(cat "$T/stdin")" 'data-binary = "{\"p\": \"s3cret\"}"'
 holds "  as a bearer token" "$(cat "$T/stdin")" 'Authorization: Bearer t&0k/en\"\\'
 TOK=$token PATH="$T/bin:$PATH" lib 'http TOK=PRIVATE-TOKEN GET https://h/x'
+lacks "  which no redirect takes elsewhere" " $(cat "$T/argv") " " -L "
 holds "  or in the header asked for" "$(cat "$T/stdin")" 'header = "PRIVATE-TOKEN: t&0k'
 check "git_as answers Git with the secret" \
   "$(TOK=$token lib 'printf "protocol=https\nhost=h\n\n" | git_as TOK me credential fill' | sed -n 's/^password=//p')" "$token"
