@@ -1,0 +1,64 @@
+alt: >-
+  The stations of an issue. A proposed issue waits until you or a triager let it in. A
+  ready one is taken by the crew and is in progress until thopus merges its change.
+  When agents can't go on, the issue needs a human, and is ready again once you have
+  repaired it. An issue that needs a spec gets one first, and is ready once the spec
+  is approved.
+width: 620
+draw:
+  - row:
+      - column:
+          - {text: " "}
+          - {text: " "}
+          - {box: needs-human, role: you, icon: person}
+          - {text: " "}
+        gap: 56
+      - column:
+          - {box: proposed, role: git, icon: issue}
+          - {box: ready, role: git, icon: issue}
+          - {box: in-progress, role: agent, icon: claude-code}
+          - {box: merged, role: operator, icon: merge}
+        gap: 56
+      - column:
+          - {box: needs-spec, role: git, icon: spec}
+          - {box: spec-review, role: you, icon: person}
+          - {text: " "}
+          - {text: " "}
+        gap: 56
+    gap: 64
+links:
+  - {proposed -> ready: accept, role: you}
+  - proposed -> needs-spec
+  - needs-spec -> spec-review
+  - {spec-review -> ready: approve, role: you}
+  - ready -> in-progress
+  - in-progress -> merged
+  - in-progress -> needs-human
+  - {needs-human -> ready: repair, role: you, style: dashed}
+phone:
+  draw:
+    - row:
+        - column:
+            - {box: proposed, role: git}
+            - {box: ready, role: git}
+            - {box: in-progress, role: agent}
+            - {box: merged, role: operator}
+          gap: 72
+          grow: 0.9
+        - column:
+            - {box: needs-spec, role: git}
+            - {box: spec-review, role: you}
+            - {box: needs-human, role: you}
+            - {text: " "}
+          gap: 72
+          grow: 1.15
+      gap: 40
+  links:
+    - {proposed -> ready: accept, role: you}
+    - proposed -> needs-spec
+    - needs-spec -> spec-review
+    - {spec-review -> ready: approve, role: you}
+    - ready -> in-progress
+    - in-progress -> merged
+    - in-progress -> needs-human
+    - {needs-human -> ready: repair, role: you, style: dashed}

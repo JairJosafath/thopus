@@ -15,10 +15,10 @@ pages:
     type: reference
   - source: docs/help/support.md
     limit: 400
-    menu: Get help
-    description: Where to ask, what to send, and how to report a security problem.
+    menu: Questions and support
+    description: Short answers, what to send with a report, and how to report a security problem.
     type: reference
-    search: [contact, report a bug]
+    search: [faq, contact, report a bug]
   - generated: releases
     search: [changelog, "what's new", new version]
   - source: ROADMAP.md
