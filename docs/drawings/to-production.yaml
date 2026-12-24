@@ -1,0 +1,44 @@
+alt: >-
+  From merged issues to production. Three merged issues go into release v0.2.0.
+  The release ships to staging. Then it waits
+  for you, and after your approval it ships to production.
+draw:
+  - group: Merged issues
+    id: merged
+    role: git
+    icon: gitea
+    row:
+      - {box: Reorder, role: git, icon: merge}
+      - {box: Order history, role: git, icon: merge}
+      - {box: Cancel an order, role: git, icon: merge}
+  - row:
+      - {box: v0.2.0, id: rel, role: operator, icon: tag, text: The release.}
+      - {box: Staging, id: st, role: plain, logos: [argo-cd: Argo CD]}
+      - {box: You, id: you, role: you, icon: person, text: Approve v0.2.0.}
+      - {box: Production, id: prod, role: plain, logos: [argo-cd: Argo CD]}
+    gap: 50
+links:
+  - merged -> rel
+  - rel -> st
+  - st -> you
+  - you -> prod
+phone:
+  draw:
+    - group: Merged issues
+      id: merged
+      role: git
+      icon: gitea
+      column:
+        - {box: Reorder, role: git, icon: merge}
+        - {box: Order history, role: git, icon: merge}
+        - {box: Cancel an order, role: git, icon: merge}
+      gap: 10
+    - {box: v0.2.0, id: rel, role: operator, icon: tag, text: The release.}
+    - {box: Staging, id: st, role: plain, logos: [argo-cd: Argo CD]}
+    - {box: You, id: you, role: you, icon: person, text: Approve v0.2.0.}
+    - {box: Production, id: prod, role: plain, logos: [argo-cd: Argo CD]}
+  links:
+    - merged -> rel
+    - rel -> st
+    - st -> you
+    - you -> prod

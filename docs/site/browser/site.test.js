@@ -407,7 +407,7 @@ test('a phone shows what a field is beside its name', async (t) => {
 });
 
 test('a phone scrolls a diagram that runs from side to side', async (t) => {
-  const page = await open(t, 'next/concepts/releases/', phone);
+  const page = await open(t, 'next/contribute/docs/', phone);
   await page.locator('.mermaid-wide svg').first().waitFor();
   const [box, inside] = await page.locator('.mermaid-wide').first().evaluate((pre) => [pre.clientWidth, pre.scrollWidth]);
   assert.ok(box < 390 && inside > 700, `${inside}px in a box of ${box}px`);
