@@ -314,6 +314,8 @@ test('a card about a product has its logo, and one about two has both', async (t
       }
       // A screen reader gets the name alone.
       assert.match(await card.ariaSnapshot(), /link "GitHub or GitLab"/);
+      const requests = page.locator('.content li', { has: page.locator('a[href$="/guides/requests/"]') });
+      assert.equal(await requests.locator('img:visible').count(), 3);
       // The card of a choice among many products has none.
       const choice = page.locator('.content li', { has: page.locator('a[href$="/guides/deploys/"]') });
       assert.equal(await choice.count(), 1);

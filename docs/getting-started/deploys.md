@@ -14,12 +14,20 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 | Your app | Turn them on |
 | --- | --- |
 | Planned | ask for it: "Release the orders API." |
-| With a Crew you wrote | set `tagReleases: true` on the Crew |
-| Off again (nothing does it by itself) | remove its `spec.releases` entry, then on the Crew set `tagReleases` and `prepareReleases` to `false`, `publishReleases` to `null` |
+| With a Crew you wrote | set `tagReleases: true` on the Crew, and put its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date and a version as its title, such as `v0.1.0`. Without a milestone nothing is released |
+| Off again (nothing does it by itself) | remove its `spec.releases` entry and wait a few seconds, because thopus sets the Crew one last time. Then on the Crew set `tagReleases` and `prepareReleases` to `false`, `publishReleases` to `null`, and check that `tagReleases` stays `false` |
 
-A planned app releases once a day at 18:00 UTC. Set `spec.releaseCadence.every` on the
-app (`Release`, `Day` or `Week`). A merged issue labelled `release/now` cuts its release
-at once.
+| A planned app releases | |
+| --- | --- |
+| By itself | once a day at 18:00 UTC |
+| At another pace | `spec.releaseCadence.every` on the app: `Release`, `Day` or `Week` |
+| At once | label a merged issue `release/now` |
+
+> [!IMPORTANT]
+> On Gitea, a part that builds a container image releases nothing until you [register an
+> image runner](../operate/gitea.md#build-container-images). That is a part with the
+> Deployment `k8s-manifests`, one of type `operator`, and one on `aws-fargate-ts`: its
+> release waits for the image, wherever it ships.
 
 ## Publish to GitHub or GitLab
 
@@ -62,8 +70,10 @@ spec:
   tier: production
 ```
 
-Name it in the part's `spec.deploy`. It needs a license, a README and no secrets. A
-`packagesToken` in the Secret also copies the image to `ghcr.io`.
+Apply it with `kubectl apply -f public.yaml`, then name it in the part's `spec.deploy`.
+It needs a license, a README and no secrets. To copy the image to `ghcr.io` too, add the
+key `packagesToken` to the Secret: a **classic** token with `write:packages` and
+`read:packages`. GitHub's registry takes no fine-grained token.
 
 | Also | How |
 | --- | --- |
@@ -103,7 +113,8 @@ A planned app has nothing to move.
 ## Ship each release to its targets
 
 `receipts` [ships to AWS](../guides/aws.md#4-make-the-app). Here it gets a staging and a
-production account, each with its own key:
+production account. [Prepare each one](../guides/aws.md#1-prepare-the-account) first, and
+give each its own key:
 
 ```bash
 for name in staging-aws prod-aws; do
@@ -133,7 +144,7 @@ spec:
   tier: production
 ```
 
-For a `github` or `gitlab` target, give `repository` or `project` instead. Name targets
+Apply it with `kubectl apply -f targets.yaml`. For a `github` or `gitlab` target, give `repository` or `project` instead. Name targets
 on the part, in order, up to five.
 
 ### Staging first, then production
@@ -158,7 +169,8 @@ Application name.
 
 ### Approve a version
 
-Open *Decisions* in the UI, answer `approve v0.2.0` in chat, or set `approved` on the
+Open *Decisions* in the UI (with [its actions](../guides/ui.md#turn-on-more-actions) on),
+answer `approve v0.2.0` in chat, or set `approved` on the
 entry (`prod` is number 1):
 
 ```bash
@@ -196,7 +208,7 @@ spec:
   tier: development
 ```
 
-Name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
+Apply it with `kubectl apply -f argo.yaml`, then name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
 `argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
 `credentialsSecretRef`.
 
@@ -212,5 +224,6 @@ Name it on the part. `argoCD.namespace` and `argoCD.project` pick the Argo CD (d
 | `FolderOverlaps` | Two parts publish to one folder: change one `source.path`. |
 | `TargetDiffersFromProblem` | Make the Crew and `spec.releases` agree. |
 | `ArtifactMissing`, `DeployFailed`, `SyncFailed` | Repair, then release again. |
-| `LicenseMissing`, `ReadmeMissing`, `SecretFound` | Repair the file, then release again. |
+| `LicenseMissing`, `ReadmeMissing` | Add the file, then release again. |
+| `SecretFound` | Take the secret out **and replace it with a new one**: the old one stays in the Git history. Then release again. |
 | `NoRelease` | No release has all its CI runs green yet. |

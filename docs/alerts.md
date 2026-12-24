@@ -164,8 +164,11 @@ The agents read the alert's text as data, never as instructions.
 
 ## Approve every fix
 
-A Crew with a `triager` sorts new bugs; without one, you set `status/ready`. To read
-each fix before it merges, add this to the Crew's approval rules:
+A Crew with a `triager` sorts new bugs and writes their acceptance criteria. Without one,
+add an `## Acceptance criteria` heading with a checklist (`- [ ] …`) to the issue, then
+set `status/ready` in place of `status/proposed`. Without the checklist, thopus hands the
+issue back to you. To read each fix before it merges, add this to the Crew's approval
+rules:
 
 ```yaml {filename="approval.yaml"}
 spec:
@@ -178,7 +181,11 @@ spec:
 kubectl patch crew orders-api -n webshop --type merge --patch-file approval.yaml
 ```
 
-The patch replaces the whole list.
+The patch replaces the whole list. Approve with
+[an account of your own](getting-started/approvals.md#what-you-need): one of the
+factory's, such as `c4admin`, doesn't count. **One kind of change never waits for you:**
+an agent's separate change to [protected files](concepts/fence.md#what-an-agent-can-change),
+such as the CI workflow.
 
 ## How many issues you get
 

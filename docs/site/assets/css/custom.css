@@ -125,6 +125,9 @@
    titles of all cards still start at one line. */
 .index-page ~ .content > ul > li > a:has(.card-logo) { padding-right: 2.75rem; }
 .index-page ~ .content > ul > li > a:has(.card-logos-2) { padding-right: 5.5rem; }
+.index-page ~ .content > ul > li > a:has(.card-logos-3) { padding-right: 6rem; }
+.index-page ~ .content > ul .card-logos-3 { gap: .4rem; }
+.index-page ~ .content > ul .card-logos-3 .card-logo { width: 1.5rem; }
 .index-page ~ .content > ul .card-logos { position: absolute; top: .85rem; right: 1.1rem; display: flex; justify-content: flex-end; gap: .6rem; }
 .index-page ~ .content > ul .card-logo { width: 2.1rem; height: 1.5rem; margin: 0; object-fit: contain; object-position: right; border: 0; border-radius: 0; }
 .dark .card-logo.only-light, html:not(.dark) .card-logo.only-dark { display: none; }
@@ -134,6 +137,7 @@
 .index-page ~ .content > ul:has(> li:nth-child(10)) .card-logos { right: .25rem; }
 .index-page ~ .content > ul:has(> li:nth-child(10)):has(.card-logo) > li { padding-right: 3rem; }
 .index-page ~ .content > ul:has(> li:nth-child(10)):has(.card-logos-2) > li { padding-right: 5.75rem; }
+.index-page ~ .content > ul:has(> li:nth-child(10)):has(.card-logos-3) > li { padding-right: 6.25rem; }
 
 .crumbs ol { display: flex; flex-wrap: wrap; margin-top: .375rem; color: var(--site-text-secondary); font-size: .875rem; }
 .crumbs li + li::before { content: '/'; margin-inline: .5rem; opacity: .6; }

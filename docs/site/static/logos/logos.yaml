@@ -10,6 +10,7 @@
 # beside   {name: other}: that name counts only in a text that has the other too
 # card     the guide that is about this product: its card shows the logo. Of a
 #          list, the first that the section has
+# also     guides whose cards show the logo as well
 # dark     the version for the dark theme, where the first can't be seen
 # tile     true: no such version, so the dark theme puts it on a light tile
 # from     its name in theSVG (https://github.com/JairJosafath/thesvg), and which
@@ -18,6 +19,7 @@
 - id: github
   names: [ GitHub ]
   card: docs/github.md
+  also: [ docs/getting-started/requests.md ]
   file: github.svg
   dark: github-dark.svg
   from: "github: light, dark"
@@ -347,7 +349,7 @@
 
 - id: linear
   names: [ Linear ]
-  card: docs/requests-linear.md
+  card: [ docs/requests-linear.md, docs/getting-started/requests.md ]
   file: linear.svg
   from: "linear: default"
   license: CC0-1.0
@@ -355,7 +357,7 @@
 
 - id: jira
   names: [ Jira ]
-  card: docs/requests-jira.md
+  card: [ docs/requests-jira.md, docs/getting-started/requests.md ]
   file: jira.svg
   from: "jira: default"
   license: CC0-1.0

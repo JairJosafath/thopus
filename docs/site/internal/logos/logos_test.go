@@ -75,7 +75,7 @@ func TestCards(t *testing.T) {
 	}
 	cards := 0
 	for _, l := range s.Logos {
-		for _, guide := range l.Card {
+		for _, guide := range append(slices.Clone(l.Also), l.Card...) {
 			cards++
 			if _, err := os.Stat(filepath.Join(module, "..", "..", guide)); err != nil || l.File == "" {
 				t.Errorf("%s: its card needs a guide, and a logo: %v", l.ID, err)
@@ -95,6 +95,8 @@ func TestCards(t *testing.T) {
 		{"docs/guides/gitlab.md", []string{"docs/github.md", "docs/guides/gitlab.md"}, []string{"gitlab"}},
 		{"docs/guides/matrix.md", []string{"docs/guides/matrix.md"}, []string{"slack", "matrix"}},
 		{"docs/guides/matrix.md", []string{"docs/guides/matrix.md", "docs/chat-slack.md"}, []string{"matrix"}},
+		{"docs/getting-started/requests.md", []string{"docs/github.md", "docs/getting-started/requests.md"},
+			[]string{"github", "linear", "jira"}},
 		{"", []string{"docs/github.md"}, nil},
 	} {
 		var got []string

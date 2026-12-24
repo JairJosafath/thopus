@@ -48,7 +48,9 @@ cdk bootstrap aws://123456789012/eu-west-1 \
 ```
 
 `YOUR-POLICY` allows what your stacks create. **Without it, stacks get administrator
-access.** A static site needs `us-east-1`.
+access.** Do this step before you give thopus a key: if the bootstrap is missing and the
+key may make it, thopus makes it with administrator access. A static site needs
+`us-east-1`.
 
 ## 2. Make the key
 
@@ -103,10 +105,16 @@ that the key is of another account.
 
 ```yaml {filename="receipts.yaml"}
 apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata: {name: receipts, namespace: webshop}
+spec:
+  description: Keeps the receipt of each order.
+---
+apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata: {name: receipts, namespace: webshop}
 spec:
-  problemRef: {name: webshop-core}
+  problemRef: {name: receipts}
   type: function
   gitProviderRef: {name: gitea}
   frameworkRef: {name: aws-lambda-ts}
@@ -129,8 +137,10 @@ spec:
 kubectl apply -f receipts.yaml
 ```
 
-**Then:** each release becomes stacks in that account. A key of another account is
-refused.
+**Then:** file its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone)
+named `v0.1.0` with a due date. Once they are done, the Crew tags the release, and it
+becomes stacks in that account. Without a milestone nothing ships. A key of another
+account is refused.
 
 ## 5. Add production
 

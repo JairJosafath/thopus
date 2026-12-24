@@ -49,6 +49,7 @@ type Logo struct {
 	Owner   string            `yaml:"owner"`
 	Beside  map[string]string `yaml:"beside"`
 	Card    Guides            `yaml:"card"`
+	Also    []string          `yaml:"also"`    // guides whose cards have it besides
 	Without string            `yaml:"without"` // why there is no logo; then only names is set
 }
 
@@ -113,7 +114,8 @@ func (g *Guides) UnmarshalYAML(n *yaml.Node) error {
 func (s *Set) Cards(source string, listed func(string) bool) []Logo {
 	var found []Logo
 	for _, l := range s.Logos {
-		if i := slices.IndexFunc(l.Card, listed); i >= 0 && l.Card[i] == source {
+		i := slices.IndexFunc(l.Card, listed)
+		if i >= 0 && l.Card[i] == source || listed(source) && slices.Contains(l.Also, source) {
 			found = append(found, l)
 		}
 	}

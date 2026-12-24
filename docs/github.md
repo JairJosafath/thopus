@@ -81,9 +81,14 @@ metadata:
   namespace: webshop
 spec:
   idea: Customers can buy a gift card and pay with one.
+  layout: multirepo
   gitProviderRef:
     name: github
 ```
+
+**Keep `layout: multirepo` on v0.33.0 to v0.33.2.** There a part in TypeScript, Python
+or on AWS [fails its first check](getting-started/problems.md#on-v0332-or-older) in a
+shared repository, and no part moves later.
 
 ```bash
 kubectl apply -f github.yaml
@@ -103,7 +108,7 @@ For GitHub Enterprise Server, add `url` under `spec`. A personal account works a
 | A group | one that holds nothing else, for a first try |
 | Project access tokens | Premium on gitlab.com, every tier on your own GitLab |
 | An account | one that may create projects there, and is their maintainer |
-| Runners | privileged Docker, for images |
+| Runners | ones that the group's projects can use: thopus brings none. Image jobs need privileged Docker |
 
 Make a personal access token with the scopes `api` and `write_registry`, and a Secret
 with `username` (that account's login) and `token`:
@@ -180,4 +185,7 @@ name its namespace too, and use an address it reaches.
 
 Delete the parts on that host, then the `GitProvider` and its Secret, and only then the
 webhook, App and tokens on the host: while the provider exists, thopus makes the
-webhook again. Delete any `THOPUS_` variables there too. The repositories stay.
+webhook again. Delete any `THOPUS_` variables there too. The repositories stay, and so do their rulesets
+on GitHub: delete those, or only administrators can merge to `main` and push release
+tags. If the chart made the provider, take it out of `gitProviders`, or the next upgrade
+makes it again.

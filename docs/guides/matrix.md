@@ -19,6 +19,10 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
   -n thopus-system --reuse-values --set chat.enabled=true
 ```
 
+If you keep a settings file, or installed with `install.sh`, put this setting in the file
+and [apply it](../install/upgrade.md#change-a-setting) instead, or your next upgrade drops
+it.
+
 ## Approve in Slack
 
 1. At [api.slack.com/apps](https://api.slack.com/apps), make an app with *Socket Mode*
@@ -79,6 +83,8 @@ Or let the chart run one:
 
 ```bash
 # With a settings file, put these settings in it too, or your next upgrade drops them.
+# The chart puts the bot's token in Secret matrix-bot of each project in gitea.projects.
+# For another project, also: --set 'chat.homeserver.bot.namespaces={webshop}'
 helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system --reuse-values \
   --set chat.enabled=true --set chat.homeserver.enabled=true \
@@ -89,8 +95,10 @@ kubectl -n thopus-system get secret thopus-matrix-account-you \
 kubectl -n thopus-system port-forward svc/thopus-matrix 8008
 ```
 
-Sign in at `http://localhost:8008` with that first password, and change it. A phone needs
-an Ingress of yours, with TLS, before the Service `thopus-matrix`.
+In a Matrix client such as [Element](https://element.io), choose `http://localhost:8008`
+as the homeserver, sign in as `you` with that first password, and change it. Then accept
+the invitation to the project's Space. A phone needs an Ingress of yours, with TLS, before
+the Service `thopus-matrix`.
 
 > [!CAUTION]
 > You can't change `serverName` later. And `backup.sh` and `restore.sh` refuse to run at
