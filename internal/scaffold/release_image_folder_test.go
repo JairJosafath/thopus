@@ -17,6 +17,7 @@ limitations under the License.
 package scaffold
 
 import (
+	"crypto/rand"
 	"maps"
 	"os"
 	"os/exec"
@@ -160,7 +161,7 @@ func newFolderRelease(t *testing.T, files Tree, tag string) *folderRelease {
 			"case $a in attachment=@*) sent=${a#attachment=@} ;; https://*) url=$a ;; esac\nprev=$a\ndone\n" +
 			"[ -z \"$sent\" ] || printf '%s %s\\n' \"$sent\" \"$url\" >> \"$LOGS/attached\"\n" +
 			"case $url in\n*/v2/*) printf '%s\\n' \"$url\" > \"$LOGS/registry\"; printf 404 ;;\n" +
-			"*/token\\?*) echo '{\"token\": \"b3arer\"}' ;;\n*/assets/links\\?*) echo '[]' ;;\n" +
+			"*/token\\?*) echo '{\"token\": \"" + rand.Text() + "\"}' ;;\n*/assets/links\\?*) echo '[]' ;;\n" +
 			"*/releases/tags/*) printf '%s\\n' \"$url\" >> \"$LOGS/release\"; exit 22 ;;\n" +
 			"*/releases/*/assets*|*/generic/*) ;;\n" +
 			"*/releases/*) printf '%s\\n' \"$url\" >> \"$LOGS/release\"; exit 22 ;;\n" +
@@ -235,7 +236,7 @@ func (r *folderRelease) actions(t *testing.T, data []byte, image bool) {
 		t.Fatalf("job %s has no step %q", job, name)
 		return ""
 	}
-	env := []string{"TAG=" + r.tag, "TOKEN=t0k3n", "API=https://host.test/api/repos/Webshop/Shop",
+	env := []string{"TAG=" + r.tag, "TOKEN=" + rand.Text(), "API=https://host.test/api/repos/Webshop/Shop",
 		"REPOSITORY=Webshop/Shop", "SERVER_URL=https://host.test", "SOURCE=https://host.test/Webshop/Shop"}
 	r.run(t, "plan", step("plan", "Does the release build an image"), env...)
 	planned := output(r.log("output"), "image")
@@ -259,10 +260,10 @@ func (r *folderRelease) gitlab(t *testing.T, data []byte) {
 		t.Fatal(err)
 	}
 	env := []string{"CI_COMMIT_TAG=" + r.tag, "CI_API_V4_URL=https://gitlab.test/api/v4", "CI_PROJECT_ID=7",
-		"CI_JOB_TOKEN=t0k3n", "CI_SERVER_HOST=gitlab.test", "CI_PROJECT_NAMESPACE=webshop",
+		"CI_JOB_TOKEN=" + rand.Text(), "CI_SERVER_HOST=gitlab.test", "CI_PROJECT_NAMESPACE=webshop",
 		"CI_PROJECT_ROOT_NAMESPACE=webshop", "CI_PROJECT_URL=https://gitlab.test/webshop/shop",
 		"CI_REGISTRY=registry.gitlab.test", "CI_REGISTRY_IMAGE=registry.gitlab.test/webshop/shop",
-		"CI_REGISTRY_USER=ci", "CI_REGISTRY_PASSWORD=t0k3n"}
+		"CI_REGISTRY_USER=ci", "CI_REGISTRY_PASSWORD=" + rand.Text()}
 	for _, name := range []string{"build-image", "release"} {
 		job, ok := doc[name]
 		if !ok {
