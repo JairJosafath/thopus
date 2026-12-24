@@ -73,6 +73,12 @@
   .site-tabs a { padding-inline: .2rem; font-size: .8rem; }
 }
 
+/* An upright tablet: the eight tabs fit only closer together. */
+@media (min-width: 48rem) and (max-width: 53.99rem) {
+  .site-tabs { margin-inline: 0 auto; }
+  .site-tabs a { padding-inline: .25rem; font-size: .75rem; }
+}
+
 /* The menu beside a page: the current tab's pages, under their groups. It is
    as high as the window and scrolls by itself. The theme's form for a phone
    counts 48rem in, where the button that opens the menu is gone already. */
