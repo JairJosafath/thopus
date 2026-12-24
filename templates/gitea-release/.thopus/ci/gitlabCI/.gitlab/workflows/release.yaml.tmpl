@@ -1,42 +1,38 @@
 {{- /*
-  GitLab CI's release, as the Gitea one does it: for a Unit whose
-  release builds an image (an operator, or an aws-fargate-ts service), the
-  build-image job builds it and pushes it to the project's own container registry,
-  as no operator does without a cluster. An operator's release job runs after
-  it, so make dist names the image by digest there; a Fargate stack takes it
-  as a deploy parameter instead. Any other Unit releases files only.
-  GitLab CI expands each $VARIABLE itself when the job runs.
+  GitLab CI's release, as the Gitea one does it: when the tagged Unit's
+  release builds an image (an operator's, or an aws-fargate-ts service's), the
+  build-image job builds it and pushes it to the project's own container
+  registry, as no operator does without a cluster; for any other it says so and
+  does nothing. The release job runs after it, so make dist can name the image
+  by digest. GitLab CI expands each $VARIABLE itself when the job runs.
 */ -}}
-{{- $image := buildsImage .Deployment .Framework .Type -}}
-{{- $operator := eq .Type "operator" -}}
 # Builds the release files with `make dist` when a version tag (v1.2.3) is
 # pushed, uploads every file in dist/ but dotfiles to the project's generic
 # package registry under release/<tag>, and links each from the GitLab
 # release of that tag, creating the release when it is missing. Running it
 # again replaces the files. .gitlab-ci.yml, which thopus writes, takes this
 # file in.
-{{- if $image }}
-#
-# The release builds its image first: BuildKit, in a builder of its own on a
-# Docker-in-Docker service, builds the Dockerfile at the root for linux/amd64
-# and linux/arm64 with an SBOM and provenance, labelled with the project, and
-# pushes it to the project's container registry as $CI_REGISTRY_IMAGE:<tag>.
-# Nothing emulates the other platform: the Dockerfile RUNs only in stages
-# FROM --platform=$BUILDPLATFORM.
-{{- end }}
-{{- if $operator }}
-# The release files name that image by the digest just pushed.
-{{- else if $image }}
-# The deployer copies the image, by digest, from there to the cloud.
-{{- end }}
-{{- if not $image }}
 #
 # In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
 # in that folder: make dist runs there with VERSION v1.2.3 and the Standard's
 # Makefile, the folder's own or, in a repository without one, the root's; the
 # files of <folder>/dist/ go on the release of <folder>/v1.2.3 (#666).
-{{- end }}
-{{- if $image }}
+#
+# One workflow serves every Unit of the repository, whichever came first
+# (#753): a release builds an image when the .thopus.yaml of the Unit it
+# releases says `image: true`, which thopus writes for an operator and for an
+# aws-fargate-ts service. The build-image job does nothing for any other.
+#
+# Such a release builds its image first: BuildKit, in a builder of its own on
+# a Docker-in-Docker service, builds the Unit's Dockerfile, at the root or in
+# its folder, for linux/amd64 and linux/arm64 with an SBOM and provenance,
+# labelled with the project, and pushes it to the project's container registry
+# as $CI_REGISTRY_IMAGE:<tag>, or $CI_REGISTRY_IMAGE/<folder>:v1.2.3 for a
+# folder. Nothing emulates the other platform: the Dockerfile RUNs only in
+# stages FROM --platform=$BUILDPLATFORM.
+# make dist gets that image by the digest just pushed: an operator's release
+# files name it, and a Fargate service's leave it to the deployer, which
+# copies it to the cloud.
 
 build-image:
   # The job runs on a runner the project has that runs privileged Docker
@@ -48,13 +44,22 @@ build-image:
     DOCKER_TLS_CERTDIR: /certs
   timeout: 60 minutes
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v/
+    - if: $CI_COMMIT_TAG =~ /(^|\/)v/
   script:
     # The builder is the job's own and goes with it; the SBOM scanner is
     # pinned by digest. The digest is the index's: the one the release files
     # name, handed to the release job in image.env.
     - |
-      test -f Dockerfile || { echo "No Dockerfile at the root: a release that builds an image needs one." >&2; exit 1; }
+      dir=. image=$CI_REGISTRY_IMAGE version=$CI_COMMIT_TAG
+      case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} ;; esac
+      # The Unit's own .thopus.yaml says whether its release builds an image.
+      test -f "$dir/.thopus.yaml" || { echo "No .thopus.yaml in $dir: it says whether the release builds an image." >&2; exit 1; }
+      if ! grep -qx 'image: true' "$dir/.thopus.yaml"; then
+        echo "The release of $CI_COMMIT_TAG builds no image: nothing pushed."
+        echo "IMAGE=false" > image.env
+        exit 0
+      fi
+      test -f "$dir/Dockerfile" || { echo "No Dockerfile in $dir: a release that builds an image needs one." >&2; exit 1; }
       printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
       builder=$(docker buildx create --driver docker-container)
       trap 'docker buildx rm "$builder"' EXIT
@@ -65,17 +70,17 @@ build-image:
         --attest type=provenance,mode=min \
         --label "org.opencontainers.image.source=$CI_PROJECT_URL" \
         --annotation "index:org.opencontainers.image.source=$CI_PROJECT_URL" \
-        --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" \
+        --tag "$image:$version" \
         --metadata-file metadata.json \
         --push \
-        .
+        "$dir"
       digest=$(sed -n 's/.*"containerimage.digest": *"\([^"]*\)".*/\1/p' metadata.json)
-      echo "Pushed $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG, index $digest"
-      echo "DIGEST=$digest" > image.env
+      echo "Pushed $image:$version, index $digest"
+      echo "IMAGE=true" > image.env
+      echo "DIGEST=$digest" >> image.env
   artifacts:
     reports:
       dotenv: image.env
-{{- end }}
 
 release:
   # The job runs in the factory's Go toolchain image (with Node, and uv for a
@@ -89,14 +94,8 @@ release:
     THOPUS_CI_IMAGE_GO: {{ .CIImages.Go }}
   timeout: 60 minutes
   rules:
-{{- if $image }}
-    - if: $CI_COMMIT_TAG =~ /^v/
-{{- else }}
     - if: $CI_COMMIT_TAG =~ /(^|\/)v/
-{{- end }}
-{{- if $image }}
   needs: [build-image]
-{{- end }}
   script:
     # make dist installs what the repository depends on, and some of it is
     # the owner's own: where its packages are, as the Standards' check says
@@ -127,24 +126,26 @@ release:
     # checkout and go with the job.
     - |
       export UV_CACHE_DIR="$PWD/.uv/cache" UV_PYTHON_INSTALL_DIR="$PWD/.uv/python"
-{{- if $operator }}
-      # The image as the build-image job pushed it, by digest. The digest is
-      # checked: without it the release files would name an image that is not
-      # there (#1581).
-      printf '%s\n' "${DIGEST:-}" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
-        { echo "The build-image job gave no digest (got '${DIGEST:-}'); the release files need one." >&2; exit 1; }
-      make dist VERSION="$CI_COMMIT_TAG" IMG="$CI_REGISTRY_IMAGE@$DIGEST"
-{{- else }}
-      case $CI_COMMIT_TAG in
-        */*)
-          # The Standard's Makefile is in the Unit's folder, or, in a
-          # repository thopus v0.33.2 or before scaffolded, at the root.
-          makefile=$PWD/${CI_COMMIT_TAG%/*}/Makefile
-          [ -f "$makefile" ] || makefile=$PWD/Makefile
-          make -C "${CI_COMMIT_TAG%/*}" -f "$makefile" dist VERSION="${CI_COMMIT_TAG##*/}" ;;
-        *) make dist VERSION="$CI_COMMIT_TAG" ;;
-      esac
-{{- end }}
+      # A tag <folder>/v1.2.3 releases the Unit in that folder.
+      dir=. version=$CI_COMMIT_TAG image=$CI_REGISTRY_IMAGE
+      case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} ;; esac
+      set -- dist VERSION="$version"
+      if [ "${IMAGE:-}" != false ]; then
+        # The image as the build-image job pushed it, by digest. The digest is
+        # checked: without it the release files would name an image that is not
+        # there (#1581).
+        printf '%s\n' "${DIGEST:-}" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
+          { echo "The build-image job gave no digest (got '${DIGEST:-}'); the release files need one." >&2; exit 1; }
+        set -- "$@" IMG="$image@$DIGEST"
+      fi
+      if [ "$dir" != . ]; then
+        # The Standard's Makefile is in the Unit's folder, or, in a
+        # repository thopus v0.33.2 or before scaffolded, at the root.
+        makefile=$PWD/$dir/Makefile
+        [ -f "$makefile" ] || makefile=$PWD/Makefile
+        set -- -C "$dir" -f "$makefile" "$@"
+      fi
+      make "$@"
     # Each file goes to the generic package registry, and the release links
     # it; a link of the same name from an earlier run is replaced. A package's
     # version holds no slash, so a folder's tag is written there as thopus

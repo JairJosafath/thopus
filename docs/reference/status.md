@@ -72,6 +72,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
 | [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../getting-started/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
+| A release that builds an image, of a part in a shared repository | Tested against fakes | Each host's release steps, with either part first |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../getting-started/deploys.md) | Tested against fakes | |
 | [Browser test environment](../guides/test-environments.md) | Tested against fakes | A test API server |

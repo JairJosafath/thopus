@@ -31,6 +31,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // What a cluster's operator asks of GitLab beyond a project without a
@@ -193,7 +195,9 @@ func (h *Host) AddRelease(full, tag, commit, description, asset, content string)
 			return err
 		}
 	}
-	version := strings.TrimPrefix(tag, "v")
+	// A package's version holds no slash: a folder's tag is written as the
+	// templates' release job writes it.
+	version := model.GitLabPackageVersion(strings.TrimPrefix(tag, "v"))
 	url := h.packageURL(p, "release", version, asset)
 	p.packages["release/"+version+"/"+asset] = []byte(content)
 	h.nextID++

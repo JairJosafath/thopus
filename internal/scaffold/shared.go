@@ -269,6 +269,7 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 		Checks:         scaffoldedChecks(in),
 		License:        in.License.ID,
 		Connectors:     in.Connectors,
+		Image:          model.BuildsImage(in.Deployment, in.Framework, in.Type, result.ScaffoldedFrom),
 	}.Marshal()
 	if err != nil {
 		return Result{}, err

@@ -1,14 +1,12 @@
 {{- /*
-  GitHub Actions' release, as the Gitea one does it: for a Unit whose
-  release builds an image (an operator, or an aws-fargate-ts service), the
-  image job builds it on the runner and attaches it to the release, and the
-  operator pushes it to the owner's container registry. An operator's release
-  job runs after it, so make dist names the image by digest there; a Fargate
-  stack takes it as a deploy parameter instead. Any other Unit releases
-  files only. {{`${{ … }}`}} writes a GitHub Actions expression as is.
+  GitHub Actions' release, as the Gitea one does it: the plan job reads
+  whether the tagged Unit's release builds an image (an operator's, or an
+  aws-fargate-ts service's). When it does, the image job builds it on the
+  runner and attaches it to the release, and the operator pushes it to the
+  owner's container registry; the release job runs after it, so make dist can
+  name the image by digest. Any other release skips the image job.
+  {{`${{ … }}`}} writes a GitHub Actions expression as is.
 */ -}}
-{{- $image := buildsImage .Deployment .Framework .Type -}}
-{{- $operator := eq .Type "operator" -}}
 {{- /* release: the shell that finds or creates the tag's release in $release
   and its upload address in $upload. */ -}}
 {{- define "release" }}
@@ -25,39 +23,36 @@
 # pushed, and attaches every file in dist/ but dotfiles to the GitHub release
 # of that tag, creating the release when it is missing. Running it again
 # replaces the files.
-{{- if $image }}
-#
-# The release builds its image first: BuildKit, in a builder of its own on
-# the runner's Docker, builds the Dockerfile at the root for linux/amd64 and
-# linux/arm64 with an SBOM and provenance, into an OCI image layout archive,
-# <repository>-<tag>.oci.tar, attached to the release and labelled with the
-# repository, which is how GitHub links a package to it; the operator pushes
-# it from there to the owner's container registry. Nothing emulates the other
-# platform: the Dockerfile RUNs only in stages FROM --platform=$BUILDPLATFORM.
-{{- end }}
-{{- if $operator }}
-# The release files name that image by digest, where the push puts it. The
-# operator pushes a tag once, so a rerun names the digest the registry
-# already holds for the tag, not the one it rebuilt.
-{{- else if $image }}
-# The deployer copies the image, by digest, from there to the cloud.
-{{- end }}
-{{- if not $image }}
 #
 # In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
 # in that folder: make dist runs there with VERSION v1.2.3 and the Standard's
 # Makefile, the folder's own or, in a repository without one, the root's; the
 # files of <folder>/dist/ go on the release of <folder>/v1.2.3 (#538).
-{{- end }}
+#
+# One workflow serves every Unit of the repository, whichever came first
+# (#753): a release builds an image when the .thopus.yaml of the Unit it
+# releases says `image: true`, which thopus writes for an operator and for an
+# aws-fargate-ts service. The image job is skipped for any other.
+#
+# Such a release builds its image first: BuildKit, in a builder of its own on
+# the runner's Docker, builds the Unit's Dockerfile, at the root or in its
+# folder, for linux/amd64 and linux/arm64 with an SBOM and provenance, into an
+# OCI image layout archive, <repository>-<tag>.oci.tar
+# (<repository>-<folder>-<tag> for a folder), attached to the release and
+# labelled with the repository, which is how GitHub links a package to it; the
+# operator pushes it from there to the owner's container registry. Nothing
+# emulates the other platform: the Dockerfile RUNs only in stages
+# FROM --platform=$BUILDPLATFORM.
+# make dist gets that image by digest, where the push puts it: an operator's
+# release files name it, and a Fargate service's leave it to the deployer,
+# which copies it to the cloud. The operator pushes a tag once, so a rerun
+# names the digest the registry already holds for the tag, not the one it
+# rebuilt.
 name: release
 
 on:
   push:
-{{- if $image }}
-    tags: ["v*"]
-{{- else }}
     tags: ["v*", "**/v*"]
-{{- end }}
 
 # The jobs create the tag's release and attach files to it, and read the
 # packages the repository may read.
@@ -66,9 +61,36 @@ permissions:
   packages: read
 
 jobs:
-{{- if $image }}
+  plan:
+    name: plan
+    # On the runners the other jobs take.
+    runs-on: {{`${{ vars.THOPUS_CI_RUNS_ON || 'ubuntu-latest' }}`}}
+    timeout-minutes: 10
+    outputs:
+      image: {{`${{ steps.plan.outputs.image }}`}}
+    env:
+      TAG: {{`${{ github.ref_name }}`}}
+    steps:
+      - name: Check out
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # The Unit's own .thopus.yaml says whether its release builds an image:
+      # the one at the root, or, for a tag <folder>/v1.2.3, the folder's.
+      - name: Does the release build an image
+        id: plan
+        run: |
+          dir=.
+          case $TAG in */*) dir=${TAG%/*} ;; esac
+          image=false
+          test -f "$dir/.thopus.yaml" || { echo "No .thopus.yaml in $dir: it says whether the release builds an image." >&2; exit 1; }
+          if grep -qx 'image: true' "$dir/.thopus.yaml"; then
+            image=true
+          fi
+          echo "The release of $TAG builds an image: $image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
   image:
     name: image
+    needs: plan
+    if: {{`${{ needs.plan.outputs.image == 'true' }}`}}
     # GitHub's own runners take the job unless the organization names others
     # in an Actions variable. It runs on the runner itself, not in a toolchain
     # image: BuildKit runs in the runner's Docker, which GitHub's runners have
@@ -92,8 +114,10 @@ jobs:
       - name: Build the image
         id: build
         run: |
-          test -f Dockerfile || { echo "No Dockerfile at the root: a release that builds an image needs one." >&2; exit 1; }
-          archive="$RUNNER_TEMP/${REPOSITORY##*/}-$TAG.oci.tar"
+          dir=.
+          case $TAG in */*) dir=${TAG%/*} ;; esac
+          test -f "$dir/Dockerfile" || { echo "No Dockerfile in $dir: a release that builds an image needs one." >&2; exit 1; }
+          archive="$RUNNER_TEMP/${REPOSITORY##*/}-$(printf '%s' "$TAG" | tr / -).oci.tar"
           builder=$(docker buildx create --driver docker-container)
           trap 'docker buildx rm "$builder"' EXIT
           docker buildx build \
@@ -105,7 +129,7 @@ jobs:
             --annotation "index:org.opencontainers.image.source=$SOURCE" \
             --output "type=oci,dest=$archive" \
             --metadata-file "$RUNNER_TEMP/metadata.json" \
-            .
+            "$dir"
           digest=$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/metadata.json")
           echo "Built $(basename "$archive"), index $digest"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
@@ -125,7 +149,6 @@ jobs:
           curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/octet-stream" \
             -T "$ARCHIVE" "$upload?name=$name" > /dev/null
           echo "Attached $name to release $TAG"
-{{- end }}
   release:
     name: release
     # GitHub's own runners take the job unless the organization names others,
@@ -138,18 +161,18 @@ jobs:
     runs-on: {{`${{ vars.THOPUS_CI_RUNS_ON || 'ubuntu-latest' }}`}}
     container: {{ printf "${{ vars.THOPUS_CI_IMAGE_GO || '%s' }}" .CIImages.Go }}
     timeout-minutes: 60
-{{- if $image }}
-    needs: image
-{{- end }}
+    needs: [plan, image]
+    # It runs after the image job, or without it when the plan says no image:
+    # a skipped need would skip it too without always().
+    if: {{`${{ always() && needs.plan.result == 'success' && (needs.image.result == 'success' || needs.image.result == 'skipped') }}`}}
     env:
       API: {{`${{ github.api_url }}`}}/repos/{{`${{ github.repository }}`}}
       TOKEN: {{`${{ github.token }}`}}
       TAG: {{`${{ github.ref_name }}`}}
-{{- if $operator }}
+      IMAGE: {{`${{ needs.plan.outputs.image }}`}}
       SERVER_URL: {{`${{ github.server_url }}`}}
       REPOSITORY: {{`${{ github.repository }}`}}
       DIGEST: {{`${{ needs.image.outputs.digest }}`}}
-{{- end }}
     steps:
       - name: Check out
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -209,62 +232,66 @@ jobs:
       - name: make dist
         run: |
           export UV_CACHE_DIR="$PWD/.uv/cache" UV_PYTHON_INSTALL_DIR="$PWD/.uv/python"
-{{- if $operator }}
-          # The image as the operator pushes it: <registry>/<owner>/<repository>,
-          # lowercase, by digest. The registry is ghcr.io for github.com and
-          # containers.<host> for an Enterprise Server. The digest is checked:
-          # without it the release files would name an image that is not
-          # there (#1581).
-          printf '%s\n' "$DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
-            { echo "The image job gave no digest (got '$DIGEST'); the release files need one." >&2; exit 1; }
-          host=${SERVER_URL#*://}
-          host=${host%%/*}
-          registry=ghcr.io
-          if [ "$host" != github.com ]; then
-            registry=containers.$host
+          # A tag <folder>/v1.2.3 releases the Unit in that folder.
+          dir=. version=$TAG
+          case $TAG in */*) dir=${TAG%/*} version=${TAG##*/} ;; esac
+          set -- dist VERSION="$version"
+          if [ "$IMAGE" != false ]; then
+            # The image as the operator pushes it: <registry>/<owner>/<repository>,
+            # and /<folder> after it for a Unit in one, lowercase, by digest. The
+            # registry is ghcr.io for github.com and containers.<host> for an
+            # Enterprise Server. The digest is checked: without it the release
+            # files would name an image that is not there (#1581).
+            printf '%s\n' "$DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
+              { echo "The image job gave no digest (got '$DIGEST'); the release files need one." >&2; exit 1; }
+            host=${SERVER_URL#*://}
+            host=${host%%/*}
+            registry=ghcr.io
+            if [ "$host" != github.com ]; then
+              registry=containers.$host
+            fi
+            repository=$(printf '%s' "$REPOSITORY" | tr A-Z a-z)
+            if [ "$dir" != . ]; then
+              repository=$repository/$(printf '%s' "$dir" | tr A-Z a-z)
+            fi
+            # The operator pushes a tag once and never replaces it, so when the
+            # registry already holds this tag (a rerun, or a tag moved after a
+            # failed run) the release files name that digest, not the one just
+            # built: a rebuild's digest differs and nothing would pull it (#1583).
+            # The registry hands the job's token a bearer token for the image
+            # first. It answers alike for an image that is not there and one this
+            # token may not read (one not linked to the repository yet), so 401,
+            # 403 and 404 all name the digest just built; were the tag another
+            # image's, the operator's push reports TagTaken. Any other answer
+            # fails the step.
+            bearer=$(curl -sS --fail-with-body -u "x:$TOKEN" \
+              "https://$registry/token?scope=repository:$repository:pull&service=$registry" | jq -r '.token // empty')
+            headers=$(mktemp)
+            code=$(curl -sS -I -o /dev/null -D "$headers" -w '%{http_code}' ${bearer:+-H "Authorization: Bearer $bearer"} \
+              -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json' \
+              "https://$registry/v2/$repository/manifests/$version")
+            case "$code" in
+              200)
+                held=$(tr -d '\r' < "$headers" | awk 'tolower($1) == "docker-content-digest:" { print $2 }')
+                printf '%s\n' "$held" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
+                  { echo "The registry holds $TAG but gave no digest for it (got '$held')." >&2; exit 1; }
+                if [ "$held" != "$DIGEST" ]; then
+                  echo "The registry holds $TAG as $held; the release files name it, not the $DIGEST just built, which is not pushed."
+                fi
+                DIGEST=$held ;;
+              401|403|404) echo "The registry shows this job no image under $TAG; the release files name the $DIGEST just built." ;;
+              *) echo "Asking the registry for $TAG failed with HTTP $code; the release files need the digest it holds." >&2; exit 1 ;;
+            esac
+            set -- "$@" IMG="$registry/$repository@$DIGEST"
           fi
-          repository=$(printf '%s' "$REPOSITORY" | tr A-Z a-z)
-          # The operator pushes a tag once and never replaces it, so when the
-          # registry already holds this tag (a rerun, or a tag moved after a
-          # failed run) the release files name that digest, not the one just
-          # built: a rebuild's digest differs and nothing would pull it (#1583).
-          # The registry hands the job's token a bearer token for the image
-          # first. It answers alike for an image that is not there and one this
-          # token may not read (one not linked to the repository yet), so 401,
-          # 403 and 404 all name the digest just built; were the tag another
-          # image's, the operator's push reports TagTaken. Any other answer
-          # fails the step.
-          bearer=$(curl -sS --fail-with-body -u "x:$TOKEN" \
-            "https://$registry/token?scope=repository:$repository:pull&service=$registry" | jq -r '.token // empty')
-          headers=$(mktemp)
-          code=$(curl -sS -I -o /dev/null -D "$headers" -w '%{http_code}' ${bearer:+-H "Authorization: Bearer $bearer"} \
-            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json' \
-            "https://$registry/v2/$repository/manifests/$TAG")
-          case "$code" in
-            200)
-              held=$(tr -d '\r' < "$headers" | awk 'tolower($1) == "docker-content-digest:" { print $2 }')
-              printf '%s\n' "$held" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
-                { echo "The registry holds $TAG but gave no digest for it (got '$held')." >&2; exit 1; }
-              if [ "$held" != "$DIGEST" ]; then
-                echo "The registry holds $TAG as $held; the release files name it, not the $DIGEST just built, which is not pushed."
-              fi
-              DIGEST=$held ;;
-            401|403|404) echo "The registry shows this job no image under $TAG; the release files name the $DIGEST just built." ;;
-            *) echo "Asking the registry for $TAG failed with HTTP $code; the release files need the digest it holds." >&2; exit 1 ;;
-          esac
-          image="$registry/$repository@$DIGEST"
-          make dist VERSION="$TAG" IMG="$image"
-{{- else }}
-          case $TAG in
-            */*)
-              # The Standard's Makefile is in the Unit's folder, or, in a
-              # repository thopus v0.33.2 or before scaffolded, at the root.
-              makefile=$PWD/${TAG%/*}/Makefile
-              [ -f "$makefile" ] || makefile=$PWD/Makefile
-              make -C "${TAG%/*}" -f "$makefile" dist VERSION="${TAG##*/}" ;;
-            *) make dist VERSION="$TAG" ;;
-          esac
-{{- end }}
+          if [ "$dir" != . ]; then
+            # The Standard's Makefile is in the Unit's folder, or, in a
+            # repository thopus v0.33.2 or before scaffolded, at the root.
+            makefile=$PWD/$dir/Makefile
+            [ -f "$makefile" ] || makefile=$PWD/Makefile
+            set -- -C "$dir" -f "$makefile" "$@"
+          fi
+          make "$@"
       # The release's upload address comes with it, so the same steps work on
       # github.com and on an Enterprise Server.
       - name: Attach dist/ to the release
