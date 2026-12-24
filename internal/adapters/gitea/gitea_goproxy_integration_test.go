@@ -107,6 +107,9 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 	// Go sends .netrc credentials over https only, so this Gitea is put behind
 	// TLS, as an external one is; the in-cluster one is plain http, and the
 	// go command fetches from it without credentials, which a public owner allows.
+	// Only the https subtest's go command passes this front, so its count is
+	// never reset: the subtests run in parallel, and the http one's reset wiped
+	// it (seen in #757's pull request).
 	var authorized atomic.Int32
 	upstream, err := url.Parse(base)
 	if err != nil {
@@ -151,7 +154,6 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 				out, err := cmd.CombinedOutput()
 				return string(out), err
 			}
-			authorized.Store(0)
 			if out, err := goCmd("mod", "download", "-json", module+"@v0.1.0"); err != nil {
 				t.Fatalf("go mod download %s@v0.1.0: %v\n%s", module, err, out)
 			}

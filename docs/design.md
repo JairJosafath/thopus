@@ -2710,7 +2710,15 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   bootstrapping the environment when the credential may (else *Needs you*
   says the command). State comes from the stack's status and its newest
   event, the URL from the `EntryPoint` output. The factory never deletes a
-  stack. Fargate's image comes by digest from the Registry (#1069),
+  stack. A production release of a Unit with `backups.copyToRegion` has a
+  second stack, the copies' vault, in that region (#757,
+  [plans/aws-copy-region.md](plans/done/aws-copy-region.md)): it ships
+  first, under the same approval, through that region's own bootstrap,
+  which the operator checks before it starts anything and never makes. The
+  Unit's setting names the region, so a release can't take the operator to
+  another. What runs is what the target's region runs: the other stack
+  speaks for the deploy only while it is in progress or failed, and a
+  version is deployed once both run it. Fargate's image comes by digest from the Registry (#1069),
   copied into the bootstrap's ECR repository as its image-publishing
   role, which reads tags as well as pushes (the copy resolves its tag
   first; a role without `ecr:BatchGetImage` refuses the credential, #1877).

@@ -33,12 +33,15 @@ import (
 // assembly's own: the app, namespace/name, the version shipped, the tier,
 // so one account can run an app's development and production stacks and
 // State tells them apart, and the number of stacks of the assembly, so
-// State knows a version runs only once all of them run it.
+// State knows a version runs only once all of them run it. An assembly whose
+// stacks are in several regions (#757) also gives each the regions, sorted
+// and separated by spaces, so State knows where to look for the others.
 const (
 	CloudFormationTagApp     = "thopus.io/app"
 	CloudFormationTagVersion = "thopus.io/version"
 	CloudFormationTagTier    = "thopus.io/tier"
 	CloudFormationTagStacks  = "thopus.io/stacks"
+	CloudFormationTagRegions = "thopus.io/regions"
 )
 
 // CDK artifact types of a manifest.json.
@@ -457,16 +460,51 @@ func CDKChangeSetParameters(params []CDKParameter, given map[string]string) (set
 }
 
 // CloudFormationStackTags are the tags a change set gives a stack: the
-// assembly's, with the app, tier and version the factory ships and the
-// number of stacks of the assembly.
-func CloudFormationStackTags(assembly map[string]string, app, tier, version string, stacks int) map[string]string {
-	out := make(map[string]string, len(assembly)+4)
+// assembly's, with the app, tier and version the factory ships, the number
+// of stacks of the assembly and, when they ship to more than one, regions.
+func CloudFormationStackTags(assembly map[string]string, app, tier, version string, stacks int,
+	regions []string) map[string]string {
+	out := make(map[string]string, len(assembly)+5)
 	maps.Copy(out, assembly)
 	out[CloudFormationTagApp] = app
 	out[CloudFormationTagTier] = tier
 	out[CloudFormationTagVersion] = version
 	out[CloudFormationTagStacks] = strconv.Itoa(stacks)
+	delete(out, CloudFormationTagRegions)
+	if len(regions) > 1 {
+		out[CloudFormationTagRegions] = strings.Join(regions, " ")
+	}
 	return out
+}
+
+// CloudFormationRegions are the AWS regions of list, a
+// CloudFormationTagRegions tag or a CloudFormationSettingCopyRegions
+// setting, each once and sorted; what isn't a region's name is left out.
+func CloudFormationRegions(list string) []string {
+	out := slices.DeleteFunc(strings.Fields(list), func(r string) bool {
+		return len(r) > MaxCopyToRegionLength || !regionPattern.MatchString(r)
+	})
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// CloudFormationCopyRegions is the CloudFormationSettingCopyRegions of a
+// target of tier for a Unit: the region its backups are copied to in each of
+// blocks, its operations as asked for and as its repository has them, which
+// differ while an update is on its way. Only production makes backups, and
+// none are copied when none are kept. A person sets it, so a release's own
+// code can't take the factory to another region (#757).
+func CloudFormationCopyRegions(tier string, blocks ...Operations) string {
+	if tier != DeployTierProduction {
+		return ""
+	}
+	var regions []string
+	for _, o := range blocks {
+		if o.Backups.RetentionDays > 0 {
+			regions = append(regions, o.Backups.CopyToRegion)
+		}
+	}
+	return strings.Join(CloudFormationRegions(strings.Join(regions, " ")), " ")
 }
 
 // CloudFormation's limits on a ClientRequestToken and a change set name.
@@ -592,17 +630,23 @@ const (
 	DeployReasonStackDeleted = "StackDeleted"
 )
 
+// cloudFormationReviewInProgress is the status of a stack that is only a
+// change set nobody executed yet.
+const cloudFormationReviewInProgress = "REVIEW_IN_PROGRESS"
+
 // CloudFormationStackFacts are what the cloudFormation member read of one
 // of an app's stacks.
 type CloudFormationStackFacts struct {
 	Name string
+	// Region is the stack's region when it isn't the target's, "" when it is.
+	Region string
 	// Status is the stack's StackStatus; StatusReason its reason.
 	Status, StatusReason string
 	// EventToken is the ClientRequestToken of the newest stack-level event.
 	EventToken string
 	// VersionTag is the stack's CloudFormationTagVersion tag, StacksTag its
-	// CloudFormationTagStacks tag.
-	VersionTag, StacksTag string
+	// CloudFormationTagStacks tag, RegionsTag its CloudFormationTagRegions tag.
+	VersionTag, StacksTag, RegionsTag string
 	// Outputs and Parameters are the stack's, by key.
 	Outputs, Parameters map[string]string
 }
@@ -611,7 +655,7 @@ type CloudFormationStackFacts struct {
 // status, so Ship starts nothing on it. REVIEW_IN_PROGRESS, a stack with
 // only a change set, isn't busy.
 func CloudFormationStackBusy(status string) bool {
-	return strings.HasSuffix(status, "_IN_PROGRESS") && status != "REVIEW_IN_PROGRESS"
+	return strings.HasSuffix(status, "_IN_PROGRESS") && status != cloudFormationReviewInProgress
 }
 
 // CloudFormationStackTaken says a stack's tags name another app than app,
@@ -623,8 +667,12 @@ func CloudFormationStackTaken(tags map[string]string, app string) bool {
 
 // cloudFormationStackRun is one stack's deploy by its status.
 func cloudFormationStackRun(s CloudFormationStackFacts) DeployRun {
+	name := s.Name
+	if s.Region != "" {
+		name += " in " + s.Region
+	}
 	failed := func(reason string) DeployRun {
-		msg := "stack " + s.Name + " is " + s.Status
+		msg := "stack " + name + " is " + s.Status
 		if s.StatusReason != "" {
 			msg += ": " + s.StatusReason
 		}
@@ -650,7 +698,21 @@ func cloudFormationStackRun(s CloudFormationStackFacts) DeployRun {
 		return DeployRun{Phase: DeployPhaseDeploying, Health: DeployHealthProgressing}
 	}
 	return DeployRun{Phase: DeployPhaseDeploying, Health: DeployHealthUnknown,
-		Message: "stack " + s.Name + " is " + st}
+		Message: "stack " + name + " is " + st}
+}
+
+// cloudFormationVersionRun is one stack's deploy with the version it is of,
+// when wanted is the version the factory wants.
+func cloudFormationVersionRun(s CloudFormationStackFacts, wanted string) DeployRun {
+	if wanted != "" && s.VersionTag == wanted && cloudFormationStackStable(s.Status) {
+		return DeployRun{Phase: DeployPhaseDeployed, Health: DeployHealthHealthy, Version: wanted}
+	}
+	r := cloudFormationStackRun(s)
+	r.Version = s.VersionTag
+	if v, ok := CDKTokenVersion(s.EventToken); ok {
+		r.Version = v
+	}
+	return r
 }
 
 // CloudFormationDeployState is what the cloudFormation member reports for an
@@ -671,24 +733,25 @@ func cloudFormationStackRun(s CloudFormationStackFacts) DeployRun {
 // count; none at all is the zero state. The URL is the EntryPoint output:
 // as is when it starts with http, else after https:// when the stack has a
 // CertificateArn parameter, else after http://.
+//
+// What runs is what the target's region runs. A stack of another region
+// (#757) ships before the one that needs it and serves nothing, so by itself
+// it never makes a version run: Deploying, or Failed at wanted or while the
+// target's stacks name its region, it speaks for the deploy; complete, it
+// only counts toward the stacks of the version the target's region runs. So
+// one a former release left holds nothing up, and one ahead of a release
+// that stopped halfway doesn't bring either version back unasked.
 func CloudFormationDeployState(stacks []CloudFormationStackFacts, wanted string) DeployRun {
-	var runs []DeployRun
-	url := ""
+	var runs, elsewhere, failed []DeployRun
+	url, regions := "", ""
 	need := 0
 	for _, s := range stacks {
-		if s.Status == "" || s.Status == "REVIEW_IN_PROGRESS" {
+		if s.Status == "" || s.Status == cloudFormationReviewInProgress || s.Region != "" {
 			continue
 		}
-		r := cloudFormationStackRun(s)
-		switch v, ok := CDKTokenVersion(s.EventToken); {
-		case wanted != "" && s.VersionTag == wanted && cloudFormationStackStable(s.Status):
-			r = DeployRun{Phase: DeployPhaseDeployed, Health: DeployHealthHealthy, Version: wanted}
-		case ok:
-			r.Version = v
-		default:
-			r.Version = s.VersionTag
-		}
+		r := cloudFormationVersionRun(s, wanted)
 		runs = append(runs, r)
+		regions += " " + s.RegionsTag
 		if n, err := strconv.Atoi(s.StacksTag); err == nil && s.VersionTag == r.Version && n > need {
 			need = n
 		}
@@ -696,32 +759,67 @@ func CloudFormationDeployState(stacks []CloudFormationStackFacts, wanted string)
 			url = cloudFormationURL(e, s.Parameters["CertificateArn"] != "")
 		}
 	}
-	if len(runs) == 0 {
-		return DeployRun{}
+	named := CloudFormationRegions(regions)
+	for _, s := range stacks {
+		if s.Status == "" || s.Status == cloudFormationReviewInProgress || s.Region == "" {
+			continue
+		}
+		r := cloudFormationVersionRun(s, wanted)
+		if r.Phase != DeployPhaseFailed || r.Version == wanted || slices.Contains(named, s.Region) {
+			elsewhere = append(elsewhere, r)
+		}
 	}
+	for _, r := range slices.Concat(runs, elsewhere) {
+		if r.Phase == DeployPhaseFailed {
+			failed = append(failed, r)
+		}
+	}
+	var out DeployRun
+	inFlight := slices.IndexFunc(elsewhere, func(r DeployRun) bool { return r.Phase == DeployPhaseDeploying })
+	switch {
+	case len(failed) > 0:
+		// The wanted version's failure first: another's would ship it again.
+		out = failed[max(0, slices.IndexFunc(failed, func(r DeployRun) bool { return r.Version == wanted }))]
+	case inFlight >= 0:
+		out = elsewhere[inFlight]
+	case len(runs) == 0:
+		return DeployRun{}
+	default:
+		out = cloudFormationRegionRun(runs)
+	}
+	if out.Phase == DeployPhaseDeployed {
+		n := len(runs)
+		for _, r := range elsewhere {
+			if r.Version == out.Version {
+				n++
+			}
+		}
+		// With stacks in other regions a version on its way out is not made
+		// whole first: wanted ships over it.
+		if n < need && (len(named) == 0 || wanted == "" || out.Version == wanted) {
+			out.Phase, out.Health = DeployPhaseDeploying, DeployHealthProgressing
+			out.Message = fmt.Sprintf("%d of the assembly's %d stacks run %s", n, need, out.Version)
+		}
+	}
+	out.URL = url
+	return out
+}
+
+// cloudFormationRegionRun is the deploy of runs, the stacks of one region,
+// none of them failed: the first deploying one's, else the first's, and
+// Deploying when they disagree on the version.
+func cloudFormationRegionRun(runs []DeployRun) DeployRun {
 	out := runs[0]
 	for _, r := range runs {
-		if r.Phase == DeployPhaseFailed {
-			out = r
-			break
-		}
 		if out.Phase == DeployPhaseDeployed && r.Phase == DeployPhaseDeploying {
 			out = r
 		}
 	}
-	if out.Phase == DeployPhaseDeployed {
-		for _, r := range runs {
-			if r.Version != out.Version {
-				out.Phase, out.Health = DeployPhaseDeploying, DeployHealthProgressing
-				break
-			}
-		}
-	}
-	if out.Phase == DeployPhaseDeployed && len(runs) < need {
+	if out.Phase == DeployPhaseDeployed && slices.ContainsFunc(runs, func(r DeployRun) bool {
+		return r.Version != out.Version
+	}) {
 		out.Phase, out.Health = DeployPhaseDeploying, DeployHealthProgressing
-		out.Message = fmt.Sprintf("%d of the assembly's %d stacks run %s", len(runs), need, out.Version)
 	}
-	out.URL = url
 	return out
 }
 
