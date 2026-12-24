@@ -21,7 +21,7 @@ label there yourself, take the old one off too.
 | `status/spec-review` | thopus | The spec waits for approval. When it merges, the issue becomes `status/ready`. |
 
 An issue without any of them is left alone.
-[Crews, Agents and Tasks](../concepts/crews.md#an-issues-life) has this as a picture.
+[Crews, Agents and Tasks](../concepts/crews.md#where-issues-come-from) shows where issues come from.
 
 ## Labels you can add
 

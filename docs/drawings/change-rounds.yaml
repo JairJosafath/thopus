@@ -1,0 +1,50 @@
+alt: >-
+  One change, from the issue to the merge. The implementer writes it, the
+  checks run, the reviewer judges it, you approve it if a rule asks for you, and thopus
+  merges it. Red checks, or a reviewer or a person who asks for changes, start the next
+  round, three by default. When none is left, the issue waits for you.
+play: [Implementer, Checks, Reviewer, You, Merge]
+draw:
+  - row:
+      - {box: Implementer, role: agent, icon: claude-code, text: Writes the change.}
+      - {box: Checks, role: git, icon: gitea, text: Run the tests.}
+      - {box: Reviewer, role: agent, icon: claude, text: Judges the change.}
+      - {box: You, role: you, icon: person, text: Only if a rule asks.}
+      - {box: Merge, role: operator, icon: merge, text: By thopus.}
+    gap: 34
+  - row:
+      - {box: Next round, role: operator, icon: loop, text: "The implementer gets the reason, word for word. Three rounds by default.", grow: 4.6}
+      - {box: Your turn, id: human, role: you, icon: issue, text: The issue waits., grow: 1}
+    gap: 78
+links:
+  - Implementer -> Checks
+  - Checks -> Reviewer
+  - Reviewer -> You
+  - You -> Merge
+  - {Checks -> Next round: red, style: dashed}
+  - {Reviewer -> Next round: changes asked, style: dashed}
+  - {You -> Next round: changes asked, style: dashed}
+  - {Next round -> Implementer: rounds left, style: dashed}
+  - {Next round -> human: none left, style: dashed}
+phone:
+  draw:
+    - row:
+        - column:
+            - {box: Implementer, role: agent, icon: claude-code}
+            - {box: Checks, role: git, icon: gitea}
+            - {box: Reviewer, role: agent, icon: claude}
+            - {box: You, role: you, icon: person, text: Only if a rule asks.}
+            - {box: Merge, role: operator, icon: merge, text: By thopus.}
+          grow: 1.2
+        - {box: Next round, role: operator, icon: loop, text: "With the reason. Three by default."}
+    - {box: Your turn, id: human, role: you, icon: issue, text: The issue waits for you.}
+  links:
+    - Implementer -> Checks
+    - Checks -> Reviewer
+    - Reviewer -> You
+    - You -> Merge
+    - {Checks -> Next round: red, style: dashed}
+    - {Reviewer -> Next round: changes, style: dashed}
+    - {You -> Next round: changes, style: dashed}
+    - {Next round -> Implementer: go on, style: dashed}
+    - {Next round -> human: none left, style: dashed}
