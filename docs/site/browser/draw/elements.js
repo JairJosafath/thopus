@@ -1,3 +1,5 @@
+import { boxed } from './pieces.js';
+
 // Turns the pieces into Excalidraw's elements, in the colours of a theme.
 export function elements(spec, theme, height, pad) {
   const out = [], files = {};
@@ -30,6 +32,7 @@ export function elements(spec, theme, height, pad) {
     files[id] ??= { id, mimeType: 'image/svg+xml', dataURL: `data:image/svg+xml;base64,${btoa(String.fromCharCode(...new TextEncoder().encode(svg)))}`, created: 1, lastRetrieved: 1 };
     base({ type: 'image', x: p.x, y: p.y, width: p.w, height: p.h, strokeColor: 'transparent', status: 'saved', fileId: id, scale: [1, 1], crop: null, groupIds });
   };
+  const behind = (node) => { for (let n = node.parent; n; n = n.parent) if (n.kind === 'box') return n.own || !boxed(n) ? theme[n.role][1] : theme.inner; return theme.page; };
   // The drawing's own size: Excalidraw cuts a picture to what is in it.
   base({ type: 'rectangle', x: -pad, y: -pad, width: spec.width + 2 * pad, height: height + 2 * pad, strokeColor: 'transparent', roughness: 0, locked: true });
   const drawn = new Map();
@@ -72,6 +75,8 @@ export function elements(spec, theme, height, pad) {
       e[key] = elbowed ? { elementId: s.id, focus: 0, gap: 5, fixedPoint } : { elementId: s.id, focus: 0, gap: 5 };
     }
     if (l.at) {
+      // In a map the words stand on the line, on a piece of what is behind it.
+      if (l.loose) base({ type: 'rectangle', x: l.at[0] - 3, y: l.at[1], width: l.block.w + 6, height: l.block.h, strokeColor: 'transparent', backgroundColor: behind(l.fromNode), roughness: 0 });
       let tx = l.at[0];
       const groupIds = l.icons.length ? [`l${e.id}`] : [];
       for (const a of l.icons) { const w = Math.min(18 * a.ratio, 32); image({ x: tx, y: l.at[1] + 1 + (18 - w / a.ratio) / 2, w, h: w / a.ratio, art: a, role: l.role ?? 'plain' }, groupIds); tx += w + 5; }

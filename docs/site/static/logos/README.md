@@ -11,7 +11,7 @@ gives for the file. A licence for a file is none for the mark: the owner's
 brand guidelines still count.
 
 - **Every file is as theSVG has it**, byte for byte. Don't recolour, crop or
-  redraw one. The AWS icons are under CC BY-ND 4.0, which forbids passing on a
+  redraw one. The AWS icons are under CC BY-ND 2.0, which forbids passing on a
   changed one, and most brand guidelines ask the same. What the dark theme
   needs is put behind a logo, never into it.
 - **To add one**, clone theSVG and name the product, as

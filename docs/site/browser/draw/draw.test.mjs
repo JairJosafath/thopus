@@ -39,6 +39,9 @@ const refused = {
   'a role that does not exist': [{ draw: [{ box: 'Box', role: 'boss' }] }, /no role "boss"/],
   'a link to nothing': [links(['A -> C'], 'A', 'B'), /names "c", and no shape is called that/],
   'a link to one of two': [links(['A -> B'], 'A', 'A', 'B'), /two shapes are called "a"/],
+  'a name written wrongly': [{ draw: [{ box: 'Github' }] }, /write GitHub, not Github/],
+  'two graphs in one': [{ draw: [{ graph: [...'ABCDEF'], links: ['A -> D', 'A -> E', 'A -> F', 'B -> D', 'B -> E', 'B -> F', 'C -> D', 'C -> E', 'C -> F'] }] }, /crosses \d others|run on one line|cross \d times/],
+  'a map that is a net': [{ draw: [{ map: [...'ABCDEFGH'], links: [...'ABCDEFGH'].flatMap((a, i, all) => all.slice(i + 1).map((b) => `${a} -> ${b}: to`)) }] }, /the map with .* has no room/],
   'a text cut off at a comma': [`alt: ${alt}\ndraw:\n  - {box: Box, text: One, two.}\n`, /cut off at a comma/],
 };
 for (const [what, [source, fault]] of Object.entries(refused)) {
@@ -54,6 +57,37 @@ test('a product that is named has its logo, in a box, a pill and a link', async 
   assert.deepEqual(faults, []);
   const { art } = JSON.parse(files['test.excalidraw']).thopus;
   assert.deepEqual(art, ['logos/gitea.svg', 'logos/gitlab.svg', 'logos/slack.svg']);
+});
+
+test('each source on the authors\' page draws', async () => {
+  const page = fs.readFileSync(path.join(DRAWINGS, '../dev/drawings.md'), 'utf8');
+  const sources = [...page.matchAll(/^( *)```yaml\n([^]*?)^ *```$/gm)].map((m) => m[2].replace(new RegExp(`^${m[1]}`, 'gm'), '')).filter((s) => /^draw:/m.test(s));
+  assert.ok(sources.length > 7, `${sources.length} sources`);
+  for (const source of sources) assert.deepEqual((await draw(source)).faults, [], source);
+});
+
+test('small letters in code are one fault for each card', async () => {
+  const { faults } = await draw({ draw: [{ code: `one: ${'x'.repeat(110)}\ntwo: 2\nthree: 3`, name: 'a.yaml' }] });
+  assert.equal(faults.filter((f) => /pixels high/.test(f)).length, 1, faults.join('\n'));
+  assert.match(faults.join('\n'), /shorten its longest line, "one: x/);
+});
+
+test('a code card keeps its height beside something taller', async () => {
+  const card = async (...more) => JSON.parse((await draw({ draw: [{ row: [{ code: 'a: 1' }, ...more] }] })).files['test.excalidraw']).elements.find((e) => e.type === 'rectangle' && e.strokeColor !== 'transparent');
+  assert.equal((await card({ layers: ['A', 'B', 'C', 'D'] })).height, (await card()).height);
+});
+
+test('a map has the same places each time, and none of them overlap', async () => {
+  const source = { draw: [{ map: ['cart', 'order', 'stock', 'customer'], links: ['customer -> cart: fills', 'cart -> order: becomes', 'order -- stock: takes from'] }] };
+  const [one, two] = [await draw(source), await draw(source)];
+  assert.deepEqual(one.faults, []);
+  assert.deepEqual(one.files, two.files);
+});
+
+test('a legend names the roles that are drawn', async () => {
+  const { files } = await draw({ legend: true, draw: [{ row: [{ box: 'A', role: 'agent' }, { box: 'B', role: 'fence' }, 'C'] }] });
+  const texts = JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => e.text);
+  assert.deepEqual(texts, ['A', 'B', 'C', 'Agents', 'The fence']);
 });
 
 test('an animation stands still for a reader who asks for less motion', async () => {

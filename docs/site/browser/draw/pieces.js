@@ -1,14 +1,15 @@
 // What stands in a shape, each piece with its place: letters, icons and the
 // shape itself. The checks look at these, and elements.js draws them.
-import { FONT, LINE, SIZE } from './theme.js';
+import { LOGO } from './layout.js';
+import { BARE, FONT, LINE, SIZE } from './theme.js';
 
 const isBox = (n) => ['box', 'group'].includes(n.kind);
-const boxed = (n) => { for (let p = n.parent; p; p = p.parent) if (p.kind === 'box') return p; return null; };
+export const boxed = (n) => { for (let p = n.parent; p; p = p.parent) if (p.kind === 'box') return p; return null; };
 
 export function pieces(spec, { iconWidth }, measure) {
   for (const n of spec.all) {
     n.pieces = [];
-    if (['row', 'column', 'space'].includes(n.kind)) { n.letters = []; continue; }
+    if (BARE.includes(n.kind)) { n.letters = []; continue; }
     const T = n.parts, add = (p) => n.pieces.push(p);
     const text = (b, x, y, look = {}) => add({ is: 'text', x, y, w: b.w, h: b.h, lines: b.lines, font: b.font, size: b.size, line: LINE, color: 'text', align: 'left', ...look });
     const icon = (a, x, y, h) => { const w = iconWidth(a, h), real = w / a.ratio; add({ is: 'icon', x, y: y + (h - real) / 2, w, h: real, art: a, role: n.role }); return x + w; };
@@ -53,13 +54,13 @@ export function pieces(spec, { iconWidth }, measure) {
       default: {
         const inner = isBox(n) && !n.own && boxed(n);
         shape({ dash: n.kind === 'group', fill: n.kind === 'group' ? 'none' : inner ? 'inner' : 'role', width: inner ? 1.25 : 2 });
-        const iconH = 28;
-        let y = n.y + 16;
-        if (T.centred) y = n.y + (n.h - T.headH) / 2 - (T.logosY ? 16 : 0);
+        const iconH = T.iconH, gap = iconH === 28 ? 10 : 8;
+        let y = n.y + T.pad;
+        if (T.centred) y = n.y + (n.h - T.headH - (T.logosY ? 10 + LOGO : 0)) / 2;
         const rowH = T.above ? iconH : T.headH;
         let x = n.x + 16;
         if (T.centred) {
-          const w = T.above ? T.icons - 10 : T.icons + T.title.w + (T.logosBeside ? T.logosW + 5 : 0);
+          const w = T.above ? T.icons - gap : T.icons + T.title.w + (T.logosBeside ? T.logosW + 3 : 0);
           x = n.x + (n.w - w) / 2;
         }
         if (n.number) {
@@ -69,13 +70,17 @@ export function pieces(spec, { iconWidth }, measure) {
           add({ is: 'text', x: x + 13 - w / 2, y: cy + 13 - 11, w, h: 22, lines: [n.number], font: FONT.title, size: 17, line: LINE, color: 'page', align: 'center', inBadge: true });
           x += 36;
         }
-        for (const a of n.icons) x = icon(a, x, y + (rowH > iconH && !T.above && !T.centred ? Math.max(0, (T.title.size * LINE - iconH) / 2) : (rowH - iconH) / 2), iconH) + 10;
+        for (const a of n.icons) x = icon(a, x, y + (rowH > iconH && !T.above && !T.centred ? Math.max(0, (T.title.size * LINE - iconH) / 2) : (rowH - iconH) / 2), iconH) + gap;
         const tx = T.above ? (T.centred ? n.x + (n.w - T.title.w) / 2 : n.x + 16) : x;
         text(T.title, tx, T.above ? y + iconH + 6 : y + (T.headH > T.title.h ? (T.headH - T.title.h) / 2 : 0), { color: 'ink', align: T.centred ? 'center' : 'left' });
         if (n.logos.length) {
-          let lx = T.logosBeside ? (T.centred ? tx + T.title.w + 12 : n.x + n.w - 16 - T.logosW + 7) : T.centred ? n.x + (n.w - T.logosW + 7) / 2 : n.x + 16;
-          const ly = T.logosBeside ? y + (Math.min(rowH, iconH) - 22) / 2 : T.centred ? y + T.headH + 10 : n.y + T.logosY;
-          for (const a of n.logos) lx = icon(a, lx, ly, 22) + 7;
+          let lx = T.logosBeside ? (T.centred ? tx + T.title.w + 12 : n.x + n.w - 16 - T.logosW + 9) : T.centred ? n.x + (n.w - T.logosW + 9) / 2 : n.x + 16;
+          const ly = T.logosBeside ? y + (rowH - LOGO) / 2 : T.centred ? y + T.headH + 10 : n.y + T.logosY;
+          for (const a of n.logos) {
+            lx = icon(a, lx, ly, LOGO);
+            if (a.label) { const w = measure(a.label, FONT.body, SIZE.small), h = SIZE.small * LINE; text({ lines: [a.label], font: FONT.body, size: SIZE.small, w, h }, lx + 6, ly + (LOGO - h) / 2); lx += w + 6; }
+            lx += 9;
+          }
         }
         if (T.text) text(T.text, n.x + 16, n.y + T.textY, { color: n.children.length ? 'quiet' : 'text' });
         if (T.you) {

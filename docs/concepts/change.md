@@ -67,7 +67,7 @@ orders-api-24        orders-api      24      Implementing       1               
 Steps 3 to 6 are one **round**. A round that isn't accepted starts the next
 one, up to three:
 
-![A Task's rounds. The implementer writes the change, CI checks it, and the reviewer judges it. A person approves if a rule asks for one, and the operator merges. Red checks or a request for changes start the next round, up to three. After the last one the issue waits for a person.](../drawings/task-rounds.svg)
+![A Task's rounds. The implementer writes the change, CI checks it, the reviewer and then the verifier, if there is one, judge it, and a person approves if a rule asks for one. Then the operator merges. Red checks, or a reviewer or a person who asks for changes, start the next round. When no round is left, the issue gets status/needs-human and waits for a person.](../drawings/task-rounds.svg)
 
 ## 1. The issue is made ready
 

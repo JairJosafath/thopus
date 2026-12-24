@@ -1,5 +1,10 @@
-alt: The box shapes. A box with a title, an icon and a text, a box where a person decides, and a dashed group that holds two small boxes.
+alt: >-
+  The box shapes. The box Operator has an icon and a text, the box Release has two
+  logos with their names and what a person decides, and a dashed group holds three
+  small boxes. A legend names the colours of the operator, of a person, and of
+  the repository and CI.
 width: 600
+legend: true
 draw:
   - row:
       - box: Operator
@@ -9,7 +14,7 @@ draw:
       - box: Release
         role: git
         icon: tag
-        logos: [github, gitlab]
+        logos: [github: GitHub, gitlab: GitLab]
         you: You approve the deploy.
   - group: Unit orders-api
     icon: box

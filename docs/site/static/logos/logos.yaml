@@ -1,9 +1,13 @@
 # The logos of the products the docs name. README.md beside this file says whose
 # they are and how one is added.
 #
+# A product with "without" has no logo here, and that says why. The docs check
+# counts how often the pages name it.
+#
 # id       what a drawing calls it (icon: github)
 # names    how the docs write it: a name in a text or a drawing gets its logo
 # text     false: the name is a common word, so only a drawing's icon shows it
+# beside   {name: other}: that name counts only in a text that has the other too
 # dark     the version for the dark theme, where the first can't be seen
 # tile     true: no such version, so the dark theme puts it on a light tile
 # from     its name in theSVG (https://github.com/JairJosafath/thesvg), and which
@@ -25,7 +29,7 @@
   owner: https://github.com/features/actions
 
 - id: gitlab
-  names: [ GitLab ]
+  names: [ GitLab.com, GitLab ]
   file: gitlab.svg
   from: "gitlab: default"
   license: CC0-1.0
@@ -273,7 +277,8 @@
 - id: nvidia
   names: [ NVIDIA ]
   file: nvidia.svg
-  from: "nvidia: default"
+  dark: nvidia-dark.svg
+  from: "nvidia: light, dark"
   license: CC0-1.0
   owner: https://www.nvidia.com
 
@@ -324,7 +329,8 @@
   owner: https://element.io
 
 - id: teams
-  names: [ Microsoft Teams ]
+  names: [ Microsoft Teams, Teams ]
+  beside: { Teams: Slack } # alone it is a team's page in Gitea
   file: teams.svg
   from: "microsoft-teams: default"
   license: MIT
@@ -485,3 +491,88 @@
   license: CC0-1.0
   owner: https://commons.wikimedia.org/wiki/File:Official_YAML_Logo.svg
   text: false
+
+- id: npm
+  names: [ npm ]
+  file: npm.svg
+  from: "npm: default"
+  license: CC0-1.0
+  owner: https://www.npmjs.com/
+
+- id: pypi
+  names: [ PyPI ]
+  file: pypi.svg
+  from: "pypi: default"
+  license: CC0-1.0
+  owner: https://pypi.org
+
+- id: keycloak
+  names: [ Keycloak ]
+  file: keycloak.svg
+  from: "keycloak: default"
+  license: Custom
+  owner: https://keycloak.org
+
+- id: copilot
+  names: [ GitHub Copilot, Copilot ]
+  file: copilot.svg
+  dark: copilot-dark.svg
+  from: "github-copilot: light, dark"
+  license: MIT
+  owner: https://github.com/features/copilot
+
+- id: playwright
+  names: [ Playwright ]
+  file: playwright.svg
+  from: "playwright: default"
+  license: MIT
+  owner: https://playwright.dev/
+
+- id: warp
+  names: [ Warp ]
+  file: warp.svg
+  from: "warp: default"
+  license: CC0-1.0
+  owner: https://www.warp.dev/
+
+- id: datadog
+  names: [ Datadog ]
+  file: datadog.svg
+  tile: true
+  from: "datadog: default"
+  license: CC0-1.0
+  owner: https://www.datadoghq.com/
+
+- id: kafka
+  names: [ Apache Kafka, Kafka ]
+  file: kafka.svg
+  dark: kafka-dark.svg
+  from: "apache-kafka: light, dark"
+  license: Apache-2.0
+  owner: https://kafka.apache.org/
+
+- id: stripe
+  names: [ Stripe ]
+  file: stripe.svg
+  from: "stripe: default"
+  license: CC0-1.0
+  owner: https://stripe.com/
+
+- id: flux
+  names: [ Flux ]
+  file: flux.svg
+  from: "flux: default"
+  license: Custom
+  owner: https://github.com/cncf/artwork/blob/c2e619cdf85e8bac090ceca7c0834c5cfedf9426/projects/flux/icon/black/flux-icon-black.svg
+
+- id: kind
+  names: [ Kind ]
+  without: theSVG has none
+
+- id: cert-manager
+  names: [ cert-manager ]
+  without: theSVG has none
+
+- id: hugo
+  names: [ Hugo ]
+  without: theSVG has only the name in letters, too wide for a line of text

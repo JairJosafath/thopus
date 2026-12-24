@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"kit-code","source":"45d7d82a9587590c7dc107a90b7ee2026805f7bf1f785a5af0d5011720f25f39","kit":"2516ed9e33032dcbdf78b359861d83276139b63473a5a22b9f11efc3fd65f4cf","look":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","self":"b62ffd222718946bcf395d15fe8c470720549670c6e353ac40ce57ff14dcb62c","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":[]},
+{"thopus": {"drawing":"kit-code","source":"7a4beddb6bebc902f7f6840d8bd7e8e8a00c8e0cd3465f0f732f9229f2fce8b9","kit":"34388d48917e16e8a8cad75258e02cc96e27c2672bb5e33a50d9bac9f7b0f867","look":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","self":"3ca6b38f925938ae1e9954f902cde4bc897eef06b778882ff03e9c63b4a8a13e","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":[]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -28,7 +28,7 @@
    "type": "rectangle",
    "x": -14,
    "y": -14,
-   "width": 728,
+   "width": 868,
    "height": 192
   },
   {
@@ -65,7 +65,7 @@
    "type": "rectangle",
    "x": 0,
    "y": 0,
-   "width": 313.49,
+   "width": 383.49,
    "height": 163.13
   },
   {
@@ -134,7 +134,7 @@
    "type": "line",
    "x": 1,
    "y": 34,
-   "width": 311.49,
+   "width": 381.49,
    "height": 0,
    "points": [
     [
@@ -142,7 +142,7 @@
      0
     ],
     [
-     311.48503662109374,
+     381.48503662109374,
      0
     ]
    ],
@@ -535,10 +535,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 386.51,
-   "y": 0,
-   "width": 313.49,
-   "height": 163.13
+   "x": 456.51,
+   "y": 21.03,
+   "width": 383.49,
+   "height": 121.07
   },
   {
    "id": "k14",
@@ -565,8 +565,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 402.51,
-   "y": 9,
+   "x": 472.51,
+   "y": 30.03,
    "width": 56.34,
    "height": 19.5,
    "text": "terminal",
@@ -604,9 +604,9 @@
    "link": null,
    "locked": false,
    "type": "line",
-   "x": 387.51,
-   "y": 34,
-   "width": 311.49,
+   "x": 457.51,
+   "y": 55.03,
+   "width": 381.49,
    "height": 0,
    "points": [
     [
@@ -614,7 +614,7 @@
      0
     ],
     [
-     311.48503662109374,
+     381.48503662109374,
      0
     ]
    ],
@@ -649,8 +649,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 402.51,
-   "y": 46,
+   "x": 472.51,
+   "y": 67.03,
    "width": 7.97,
    "height": 21.03,
    "text": "$",
@@ -688,8 +688,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 418.46,
-   "y": 46,
+   "x": 488.46,
+   "y": 67.03,
    "width": 135.57,
    "height": 21.03,
    "text": "kubectl get tasks",
@@ -727,8 +727,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 402.51,
-   "y": 67.03,
+   "x": 472.51,
+   "y": 88.05,
    "width": 191.4,
    "height": 21.03,
    "text": "orders-api-14  Reviewing",
@@ -766,8 +766,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 402.51,
-   "y": 88.05,
+   "x": 472.51,
+   "y": 109.08,
    "width": 215.32,
    "height": 21.03,
    "text": "orders-api-15  Implementing",
@@ -803,7 +803,7 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 318.49,
+   "x": 388.49,
    "y": 81.56,
    "width": 63.03,
    "height": 0,
@@ -855,7 +855,7 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 330.49,
+   "x": 400.49,
    "y": 54.06,
    "width": 39.03,
    "height": 19.5,
