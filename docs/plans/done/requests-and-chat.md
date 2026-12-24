@@ -8,7 +8,8 @@ request #131.
 **Done** on 2026-12-04: all thirteen steps are merged, the last (#164) the
 guide's pages ([Slack](../../chat-slack.md), [Linear](../../requests-linear.md),
 [Jira](../../requests-jira.md)) and the chart's three addresses. What only
-the real services show is a person's check: #227, #254, #368 and #370.
+the real services show is a person's check: #227, #254 (its Slack half; the
+Matrix half ran on a real Synapse, "#251 as built"), #368 and #370.
 
 ## Goal
 
@@ -1133,15 +1134,52 @@ What the step chose where the plan says nothing:
   `TestChatInvitedMessage`, `TestChatInviteNotCheckedMessage`,
   `TestChatHostDeactivate`, `TestChatHostRefuseIn` and the suite's
   subtest.
-- **Not tested.** The Matrix and Slack codes come from the published docs
-  (the Matrix spec's invite endpoint and Slack's `conversations.invite`
-  page), checked against the adapters' in-repo test servers, never a real
-  host: in particular whether Synapse answers 404 `M_NOT_FOUND` for an
-  unknown user, what it answers for a deactivated one, and whether Slack's
-  `no_permission` ever means a workspace-wide rule rather than one member.
-  Matrix's 400 `M_INVALID_PARAM` counts as the person's refusal although
-  the spec does not list it for invite (kept as harmless); it is one of
-  the items of issue #254.
+- **Checked on a real Synapse (#254, 2026-12-24).** `make test-synapse` runs
+  the ChatHost contract and a table of invites on Synapse 1.167.1, which
+  federates with a Synapse 1.134.0. What an invite is answered:
+
+  | Invitee | Synapse | The adapter |
+  | --- | --- | --- |
+  | an unknown user of the bot's server | **200, and the room holds the invite** | refused, `M_NOT_FOUND`, never asked for (changed) |
+  | an erased account | 200 | the same (changed) |
+  | a deactivated account | 200 | invited: only an admin can see that it is closed |
+  | an unknown user of another server | 200 | invited: see below |
+  | invited already | 200 | no error |
+  | in the room | 403 `M_FORBIDDEN` | no error, by the member state |
+  | banned | 403 **`M_BAD_STATE`** | refused, by the member state `ban` |
+  | anyone, the bot without the power or not in the room | 403 `M_FORBIDDEN` | loud, as before |
+  | blocks invites (`m.invite_permission_config`) | 403 `M_INVITE_BLOCKED` | refused |
+  | their server can't take the room's version | 400 `M_UNSUPPORTED_ROOM_VERSION` | refused |
+  | their server can't be reached | **502 `M_UNKNOWN`** | refused (changed: it held up everyone) |
+  | not a user ID | 400 `M_INVALID_PARAM` | refused |
+
+  So 404 `M_NOT_FOUND`, which the spec has for an unknown user, is an answer
+  Synapse never gives to an invite. The contract's "refuses to invite a person
+  it has no account for" failed on it, and a misspelt member of the bot's
+  server was reported as invited. The invite also waited in the room for whoever
+  registered that name. `Invite` now reads the profile of a user of the bot's
+  own server first: 404 `M_UNKNOWN` is no account. 404 `M_NOT_FOUND` is an
+  account with an empty profile, so that person is invited, and so is anyone
+  when the profile can't be read: nobody with an account is kept out. The
+  distinction is Synapse's, not the spec's; on a homeserver that answers
+  `M_NOT_FOUND` for both, a misspelt member is invited as before.
+  A user of another server is not looked up. Between two Synapses the profile
+  would tell (404 `M_NOT_FOUND` for no account, 200 for an empty one), but by
+  the spec another homeserver may answer 404 for the empty one too, and a real
+  person would be kept out.
+  The 502 counts only for an invitee of another server and with an errcode: a
+  proxy's 502 has none, and still says that the homeserver is unreachable.
+  Synapse takes about 5 s to give up on a refused connection and 27 s on a
+  name that doesn't resolve, for each room.
+  `matrixtest` answers as Synapse does now. `TestInvite`,
+  `TestInviteRefusedOrUnreachable` and `TestChatHostContract` failed with it
+  before the adapter changed, and `TestChatHostContractIntegration` and
+  `TestInviteCodesIntegration` on the real one.
+- **Not tested.** The Slack codes come from Slack's `conversations.invite`
+  page, checked against the adapter's in-repo test server, never a real
+  workspace: in particular whether `no_permission` ever means a
+  workspace-wide rule rather than one member (#254). Matrix on another
+  homeserver than Synapse, the chart's Tuwunel included.
   Out of scope, filed separately: the UI showing the refusal (the Chat
   panel reads `Ready` alone).
 

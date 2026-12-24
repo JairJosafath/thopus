@@ -2320,8 +2320,13 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
 - **One person the host refuses never holds up the rest.** A person the
   host answers it will not invite is that person's alone: no such account,
   a deactivated member, a guest Slack keeps out of a channel, a member of
-  another workspace or org, an invitee a Matrix room has banned or whose
-  homeserver blocks invites or can't take the room's version. Everyone
+  another workspace or org, an invitee a Matrix room has banned, who blocks
+  invites, or whose homeserver can't take the room's version or can't be
+  reached from the bot's. Synapse invites anyone it is asked to, so the
+  adapter asks for the profile of a user of the bot's own homeserver first,
+  and a user without an account there is refused; an unknown user of another
+  homeserver and a deactivated Matrix account are invited, since nothing
+  tells the bot for sure (#254). Everyone
   else is invited and recorded, `Ready` stays True, and the condition
   `Invited=False`, reason `InviteRefused`, names each refused person with
   the host's error code. An answer that says the bot itself lacks a power
@@ -2387,7 +2392,8 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   `-by` names the writer. The operator counts a word only with its `-by`.
 - **Matrix and Slack are behind the ChatHost port;** the Matrix adapter
   speaks the client-server API over `net/http`, with no SDK, and tests run on
-  a fake homeserver (`internal/adapters/matrix/matrixtest`); the Slack adapter
+  a fake homeserver (`internal/adapters/matrix/matrixtest`) and, with
+  `make test-synapse`, on a real Synapse (#254); the Slack adapter
   speaks the Web API over `net/http` and Socket Mode over
   `golang.org/x/net/websocket`, on a fake workspace
   (`internal/adapters/slack/slacktest`). No end-to-end encryption on Matrix
@@ -2911,6 +2917,7 @@ pulled by the node that runs it, and a node drained under a running Task
 | Offline YAML (`make validate-yaml`) | Samples, fixtures, kustomize builds and the chart against the CRDs and their create-time CEL rules; the CI fence. |
 | envtest (`make test`) | Reconcilers on a real API server under the generated RBAC role: status, ownerReferences, the admission policy, every CEL rule's failing case, the reaction to faked Sandbox and pod status. |
 | Components (`make test-gitea`, `make seed-local`) | The Gitea API, the seed and Actions, against the Gitea binary the cluster runs. |
+| A throwaway Synapse (`make test-synapse`) | The Matrix API: the ChatHost contract and what an invite is answered (#254). |
 | Kind (`make e2e`, a human only) | The whole loop on stand-in agents: a page scaffolded, planned from a Problem, a Task through two rounds to a merge, a Standard bump carried to main. |
 
 The Kind environment, the `config/samples/webshop/` story and the e2e fixture
