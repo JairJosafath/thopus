@@ -1,8 +1,10 @@
 # The ontology
 
 The ontology is what thopus knows about your app: its parts, which get built, and
-notes, which agents have to remember. The planner, an agent, makes both from your
-request.
+notes, which agents have to remember. The planner, an agent, makes both.
+
+You ask: *"An online shop. Customers browse the products, order and pay, and reorder at
+today's prices."* This is what the planner makes of it:
 
 ![A request, and what each phrase of it became. “Browse the products” became the parts storefront and catalog-api, “order” the part orders-api and “pay” the part payments-worker. Those are parts, which get built. “At today's prices” became the note todays-prices, which agents have to remember.](../drawings/sentence-to-map.svg "A webshop is the example on this page. Its notes are made up.")
 
