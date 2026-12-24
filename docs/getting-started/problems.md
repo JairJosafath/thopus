@@ -142,7 +142,7 @@ Each `README.md` says how to run it.
 
 Under *Ask for a change* on the app's page, write one wish and press *Ask*:
 
-![The page of an app: its story, and the box to ask for a change](../guides/images/ui-app.webp "Ask for a change here. Demo data.")
+![The box Ask for a change, with room for your own words and the button Ask](../guides/images/crop-ask.webp "Ask for a change here. Demo data.")
 
 When its task is `Merged`, pull and look again. [Change a running
 app](steer.md) has the rest.
