@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // Pull requests on GitLab are merge requests (#296), numbered by their iid,
@@ -204,10 +205,15 @@ func (h *host) mergeRequestTarget(ctx context.Context, repo ports.Repository, nu
 //
 // "Pipelines must succeed", which ProtectBranch turns on, holds every merge
 // of the project, a maintainer's and one without a pipeline too, and the
-// merge has no attribute that overrides it (#369). So a merge GitLab refuses
-// (405) while it is on is tried again with it lifted, and it goes back on
-// whatever became of the merge. Meanwhile only a maintainer could merge past
-// a pipeline, never an agent, whose token is a developer's.
+// merge has no attribute that overrides it (#369). Only a later Unit's
+// scaffold needs one, which lands before any check: when GitLab refuses that
+// merge (405), it is tried again with the setting lifted, which goes back on
+// whatever became of the merge. An operator killed in between leaves it off
+// until the Unit's next attempt, which protects the branch again before the
+// Unit is Ready. Meanwhile only a maintainer could merge past a pipeline, by
+// hand: an agent's token is a developer's, and MergePullRequest reads the
+// checks itself. The other forced merges wait for their checks, so one that
+// GitLab holds is held by another job, and stays held for a person.
 func (h *host) ForceMergePullRequest(ctx context.Context, repo ports.Repository, number int, headSHA, title,
 	message string) (err error) {
 	a, err := h.tryMerge(ctx, repo, number, headSHA, title, message)
@@ -215,7 +221,7 @@ func (h *host) ForceMergePullRequest(ctx context.Context, repo ports.Repository,
 		return err
 	}
 	pr, readErr := h.GetPullRequest(ctx, repo, number)
-	if readErr != nil || pr.State != stateOpen {
+	if readErr != nil || pr.State != stateOpen || !strings.HasPrefix(pr.Head, scaffold.ScaffoldBranch("")) {
 		return err
 	}
 	var project struct {
