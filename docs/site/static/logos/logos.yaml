@@ -636,3 +636,17 @@
   from: "aws-amazon-api-gateway: default"
   license: CC-BY-ND-2.0
   owner: https://aws.amazon.com/api-gateway/
+
+- id: cloudfront
+  names: [ Amazon CloudFront, CloudFront ]
+  file: cloudfront.svg
+  from: "aws-amazon-cloudfront: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/cloudfront/
+
+- id: ec2
+  names: [ Amazon EC2, EC2 ]
+  file: ec2.svg
+  from: "aws-amazon-ec2: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/ec2/

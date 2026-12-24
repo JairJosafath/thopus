@@ -4,6 +4,7 @@ import { scatter } from './map.js';
 import { FONT, LINE, SIZE } from './theme.js';
 
 const PAD = 16, ICON = 24, CHIP = 20;
+const BENT = 64; // between two shapes whose link turns there: a whole arrowhead fits after the bend
 export const GAP = 8, SMALL = 4; // beside an icon, and below one
 export const LOGO = 32, BETWEEN = 12; // in the row of a box's logos
 
@@ -35,6 +36,17 @@ export function layout(spec, measure) {
   });
   const iconWidth = (a, h) => Math.min(h * a.ratio, h * 1.8);
 
+  // Whether something in node's own columns stands between n and node's edge: a
+  // link that leaves there then has to go round it. In a row it has other ways.
+  function behind(node, n, last) {
+    for (let at = n; at !== node; at = at.parent) {
+      const { kind, children } = at.parent;
+      if (at.parent === node.parent || kind === 'row') return false;
+      if (kind === 'column' && children[last ? children.length - 1 : 0] !== at) return true;
+    }
+    return false;
+  }
+
   // Links between two children of a line: how much room the gap needs, and
   // which must go round the outside.
   function between(node) {
@@ -46,7 +58,11 @@ export function layout(spec, measure) {
       if (i < 0 || j < 0 || i === j) continue;
       const lo = Math.min(i, j);
       if (l.style === 'note') { if (Math.abs(i - j) === 1) gaps[lo] = Math.max(gaps[lo], node.kind === 'row' ? 58 : 40); continue; }
-      if (Math.abs(i - j) > 1) { lanes.push({ l, lo, hi: Math.max(i, j) }); continue; }
+      const [up, down] = i < j ? [l.fromNode, l.toNode] : [l.toNode, l.fromNode];
+      const round = node.kind === 'column' && (behind(kids[lo], up, true) || behind(kids[lo + 1], down, false));
+      const far = Math.abs(i - j) > 1 || round, alone = (n) => n.parent === node || (n.parent?.kind !== 'row' && alone(n.parent));
+      l.lane = far && alone(l.fromNode) && alone(l.toNode) ? node.kind : null;
+      if (far) { lanes.push({ l, lo, hi: Math.max(i, j) }); continue; }
       l.near = !used.has(lo); // a second one, back, finds its own way across
       used.add(lo);
       const horizontal = node.kind === 'row';
@@ -54,6 +70,7 @@ export function layout(spec, measure) {
         const b = label(l, horizontal ? 104 : 200);
         gaps[lo] = Math.max(gaps[lo], horizontal ? b.w + 34 : Math.max(46, b.h + 22));
       } else gaps[lo] = Math.max(gaps[lo], horizontal ? 46 : 38);
+      if (l.bent) gaps[lo] = Math.max(gaps[lo], BENT);
     }
     return { gaps, lanes };
   }
@@ -176,7 +193,7 @@ export function layout(spec, measure) {
     // Two that pass the same shape need room side by side.
     for (const lane of lanes) {
       const b = lane.l.label ? label(lane.l, row ? 240 : 84) : null;
-      lane.room = row ? 30 + (b ? b.h : 0) : 24 + (b ? b.w + 6 : 0);
+      lane.room = row ? 44 + (b ? b.h : 0) : 44 + (b ? b.w + 6 : 0);
     }
     node.lane = Math.max(0, ...kids.map((_, i) => lanes.reduce((a, l) => a + (l.lo <= i && i <= l.hi ? l.room : 0), 0)));
     if (row) {
@@ -186,7 +203,9 @@ export function layout(spec, measure) {
       node.widths = kids.map((k, i) => own[i] || Math.max(40, (free * k.grow) / parts));
       let heights = kids.map((k, i) => size(k, node.widths[i]));
       // One hand: where one box has its icon above its title, all have.
-      if (alike(kids)) heights = kids.map((k, i) => size(k, node.widths[i]));
+      // A title that then goes to the left has less room, and its icon may go
+      // above it, so look again.
+      for (let i = 0; i < 3 && alike(kids); i++) heights = kids.map((k, j) => size(k, node.widths[j]));
       return Math.max(...heights) + node.lane;
     }
     const each = w - node.lane;

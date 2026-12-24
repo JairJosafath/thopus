@@ -1,0 +1,88 @@
+alt: >-
+  Which section of this page helps, by what goes wrong. While you set thopus up: the
+  quickstart, the install, or upgrading and uninstalling. From the app to a change, in the
+  order of the work: nothing happens after you describe an app, a Unit, checks that fail on
+  v0.33.0 to v0.33.2, an issue that nobody takes, a Task that doesn't move, an issue that
+  failed. At any time: agents and models, CI and the Git host, the UI and signing in, and
+  kubectl apply that says "is invalid".
+draw:
+  - group: Setting up
+    role: operator
+    icon: settings
+    id: g1
+    column:
+      - row:
+          - {box: "The quickstart", id: b1, role: operator, icon: play, to: "#the-quickstart", text: "The script stops."}
+          - {box: "The install", id: b2, role: operator, icon: deploy, to: "#the-install", text: "A pod or the chart fails."}
+          - {box: "Upgrading and uninstalling", id: b3, role: operator, icon: loop, to: "#upgrading-and-uninstalling", text: "It is refused, or hangs."}
+        gap: 12
+    gap: 12
+  - group: From the app to a change
+    role: agent
+    icon: merge
+    id: g2
+    column:
+      - row:
+          - {box: "Nothing happens after you describe an app", id: b4, role: agent, icon: chat, to: "#nothing-happens-after-you-describe-an-app"}
+          - {box: "A Unit", id: b5, role: agent, icon: box, to: "#a-unit", text: "A part is Failed, or not Ready."}
+          - {box: "Parts fail their checks on v0.33.0 to v0.33.2", id: b6, role: agent, icon: ci, to: "#parts-fail-their-checks-on-v0330-to-v0332"}
+        gap: 40
+      - row:
+          - {box: "An issue that failed", id: b9, role: agent, icon: x, to: "#an-issue-that-failed"}
+          - {box: "A Task that doesn't move", id: b8, role: agent, icon: time, to: "#a-task-that-doesnt-move"}
+          - {box: "An issue that nobody takes", id: b7, role: agent, icon: issue, to: "#an-issue-that-nobody-takes"}
+        gap: 40
+    gap: 40
+  - group: At any time
+    role: you
+    icon: search
+    id: g3
+    column:
+      - row:
+          - {box: "Agents and models", id: b10, role: you, icon: claude, to: "#agents-and-models", text: "No credential, or a limit."}
+          - {box: "CI and the Git host", id: b11, role: you, icon: ci, to: "#ci-and-the-git-host", text: "A job waits, a pull fails."}
+          - {box: "The UI and signing in", id: b12, role: you, icon: laptop, to: "#the-ui-and-signing-in", text: "A page or an action is refused."}
+          - {box: 'kubectl apply says "is invalid"', id: b13, role: you, icon: terminal, to: "#kubectl-apply-says-is-invalid", text: "A rule is broken."}
+        gap: 12
+    gap: 12
+links:
+  - b4 -> b5
+  - b5 -> b6
+  - b6 -> b7
+  - b7 -> b8
+  - b8 -> b9
+phone:
+  draw:
+    - group: Setting up
+      role: operator
+      icon: settings
+      id: g1
+      column:
+        - {box: "The quickstart", id: b1, role: operator, icon: play, to: "#the-quickstart"}
+        - {box: "The install", id: b2, role: operator, icon: deploy, to: "#the-install"}
+        - {box: "Upgrading and uninstalling", id: b3, role: operator, icon: loop, to: "#upgrading-and-uninstalling"}
+      gap: 8
+    - group: From the app to a change
+      text: In the order of the work.
+      role: agent
+      icon: merge
+      id: g2
+      column:
+        - {box: "Nothing happens after you describe an app", id: b4, role: agent, icon: chat, to: "#nothing-happens-after-you-describe-an-app"}
+        - {box: "A Unit", id: b5, role: agent, icon: box, to: "#a-unit"}
+        - {box: "Parts fail their checks on v0.33.0 to v0.33.2", id: b6, role: agent, icon: ci, to: "#parts-fail-their-checks-on-v0330-to-v0332"}
+        - {box: "An issue that nobody takes", id: b7, role: agent, icon: issue, to: "#an-issue-that-nobody-takes"}
+        - {box: "A Task that doesn't move", id: b8, role: agent, icon: time, to: "#a-task-that-doesnt-move"}
+        - {box: "An issue that failed", id: b9, role: agent, icon: x, to: "#an-issue-that-failed"}
+      gap: 8
+    - group: At any time
+      role: you
+      icon: search
+      id: g3
+      column:
+        - {box: "Agents and models", id: b10, role: you, icon: claude, to: "#agents-and-models"}
+        - {box: "CI and the Git host", id: b11, role: you, icon: ci, to: "#ci-and-the-git-host"}
+        - {box: "The UI and signing in", id: b12, role: you, icon: laptop, to: "#the-ui-and-signing-in"}
+        - {box: 'kubectl apply says "is invalid"', id: b13, role: you, icon: terminal, to: "#kubectl-apply-says-is-invalid"}
+      gap: 8
+  links: []

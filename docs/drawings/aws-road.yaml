@@ -1,0 +1,61 @@
+alt: >-
+  The way to AWS. You prepare the account, make a key, add a development target and make the
+  app, once. From then on each release ships to development by itself. Once you have added
+  production, it waits there for your approval, and then ships to production.
+draw:
+  - group: You, once
+    id: once
+    role: you
+    icon: person
+    row:
+      - {box: Account, number: 1, id: account, role: you, logos: [aws], text: Prepare it.}
+      - {box: Key, number: 2, id: key, role: you, icon: secret, text: In a Secret.}
+      - {box: Target, number: 3, id: target, role: you, icon: cloud, text: Name region and account.}
+      - {box: App, number: 4, id: app, role: you, icon: box, text: Describe it.}
+    gap: 36
+  - group: Then, for each release
+    id: each
+    role: operator
+    icon: loop
+    row:
+      - {box: Release, id: release, role: git, icon: release, text: Tagged by thopus.}
+      - {box: Development, id: dev, role: operator, logos: [cloudformation: CloudFormation], text: Ships by itself.}
+      - {box: You, id: you, role: you, icon: person, text: Approve production.}
+      - {box: Production, number: 5, id: prod, role: operator, logos: [cloudformation: CloudFormation], text: Add it once. Ships after your yes.}
+    gap: 36
+links:
+  - account -> key
+  - key -> target
+  - target -> app
+  - once -> each
+  - release -> dev
+  - dev -> you
+  - you -> prod
+phone:
+  draw:
+    - group: You, once
+      id: once
+      role: you
+      icon: person
+      column:
+        - row: [{box: Account, number: 1, id: account, role: you}, {box: Key, number: 2, id: key, role: you}]
+          gap: 36
+        - row: [{box: App, number: 4, id: app, role: you}, {box: Target, number: 3, id: target, role: you}]
+          gap: 36
+      gap: 36
+    - group: Then, for each release
+      id: each
+      role: operator
+      icon: loop
+      column:
+        - {box: Development, id: dev, role: operator, logos: [cloudformation: CloudFormation], text: Ships by itself.}
+        - {box: You, id: you, role: you, icon: person, text: Approve production.}
+        - {box: Production, number: 5, id: prod, role: operator, logos: [cloudformation: CloudFormation], text: Add it once. Ships after your yes.}
+      gap: 34
+  links:
+    - account -> key
+    - key -> target
+    - target -> app
+    - once -> each
+    - dev -> you
+    - you -> prod

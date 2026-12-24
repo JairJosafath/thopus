@@ -4,35 +4,37 @@ alt: >-
   but those merge separately. Not open to it are merging to main, which only thopus does, and
   private addresses in four ranges, with the cluster's API if it is in them.
 draw:
+  - group: Sandbox, one for each run
+    id: sandbox
+    icon: kubernetes
+    role: api
+    row:
+      - {box: Agent, role: agent, icon: claude-code, text: Has no cluster credential.}
   - row:
-      - group: Sandbox, one for each run
-        id: sandbox
-        icon: kubernetes
-        role: api
+      - group: Open to it
+        id: open
+        role: git
         column:
-          - {box: Agent, role: agent, icon: claude-code, text: Has no cluster credential.}
-      - column:
-          - group: Open to it
-            id: open
-            role: git
-            row:
+          - row:
               - {box: Public web, id: web, role: plain, icon: web, text: Over HTTPS.}
               - {box: Branches, id: repo, role: git, icon: gitea, text: Of one repository.}
+            gap: 12
+          - row:
               - {box: Model proxy, id: proxy, role: operator, icon: secret, text: Holds the shared key.}
+              - {box: Protected files, id: files, role: operator, icon: lock, text: "Merge first, alone. Such as the CI workflow."}
             gap: 12
-          - {box: Protected files, id: files, role: operator, icon: lock, text: "Such as the CI workflow. They merge first, alone."}
-          - group: Not open to it
-            id: shut
-            role: fence
-            row:
-              - {box: Merging to main, id: main, role: operator, icon: merge, text: Only thopus merges.}
-              - {box: Private addresses, id: private, role: fence, icon: no, text: "In four ranges. The cluster's API too, if it is in them."}
-            gap: 12
-        grow: 2.6
-    gap: 100
+        gap: 12
+        grow: 1.9
+      - group: Not open to it
+        id: shut
+        role: fence
+        column:
+          - {box: Merging to main, id: main, role: operator, icon: merge, text: Only thopus merges.}
+          - {box: Private addresses, id: private, role: fence, icon: no, text: "In four ranges. The cluster's API too, if it is in them."}
+        gap: 12
+    gap: 28
 links:
   - sandbox -> open
-  - sandbox -> files
   - {sandbox -> shut: refused, style: dashed, role: fence}
 phone:
   draw:
@@ -49,8 +51,8 @@ phone:
         - {box: Public web, id: web, role: plain, icon: web}
         - {box: Branches of one repository, id: repo, role: git, icon: gitea}
         - {box: Model proxy with the key, id: proxy, role: operator, icon: secret}
+        - {box: Protected files, id: files, role: operator, icon: lock, text: Merge separately.}
       gap: 10
-    - {box: "Protected files: merge separately", id: files, role: operator, icon: lock}
     - group: Not open to it
       id: shut
       role: fence

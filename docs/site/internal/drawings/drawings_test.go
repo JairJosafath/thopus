@@ -96,6 +96,10 @@ func TestCheck(t *testing.T) {
 			write(t, dir, "docs/a.md", "# A\n\n![Layers](drawings/kit-layers.svg)\n")
 		}, "docs/a.md:3: the alt text is not the drawing's own: make it ![Layers. The files"},
 		"a picture without an alt": {func(t *testing.T, dir string) { write(t, dir, "docs/a.md", "# A\n\n![](images/x.png)\n") }, "docs/a.md:3: a picture without a text"},
+		// #741: a box is a link to a heading of the page.
+		"a box that leads to no heading": {func(t *testing.T, dir string) {
+			write(t, dir, "docs/a.md", "# A\n\n![x](drawings/find-your-trouble.svg)\n\n## A Unit\n")
+		}, `docs/a.md:3: the drawing's box "The install" leads to #the-install, and this page has no such heading`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

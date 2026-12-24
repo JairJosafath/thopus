@@ -6,18 +6,26 @@
     <h1>There is no page at this address</h1>
     <p>It may have moved, or belong to a version whose docs are no longer kept here.</p>
     <p id="moved" hidden>The latest docs have it: <a></a></p>
+    <p id="next" hidden><a>Go to the start of the docs of the main branch</a>, which has what no release has yet.</p>
     <p><a href="{{ $latest }}">Go to the start of the docs</a>, or search them.</p>
   </main>
 </div>
 <script>
   // This one page answers for every version, so what the reader looked for may
-  // well be in the latest docs, at the same address.
+  // well be in the latest docs, at the same address. An address may also lack
+  // the version, as links from before the versions do.
   (() => {
     const latest = {{ $latest }};
     const root = latest.replace(/[^/]+\/$/, '');
-    const rest = location.pathname.slice(root.length).replace(/^[^/]+\//, '');
+    if (!location.pathname.startsWith(root)) return;
+    const [, version, rest] = /^(?:(next|latest|v\d+(?:\.\d+)*)(?:\/|$))?(.*)$/.exec(location.pathname.slice(root.length));
+    if (version === 'next' && latest !== `${root}next/`) {
+      const next = document.getElementById('next');
+      next.querySelector('a').href = `${root}next/`;
+      next.hidden = false;
+    }
     const moved = document.getElementById('moved');
-    if (!rest || !location.pathname.startsWith(root)) return;
+    if (!rest) return;
     fetch(latest + rest, { method: 'HEAD' }).then((answer) => {
       if (!answer.ok) return;
       const link = moved.querySelector('a');

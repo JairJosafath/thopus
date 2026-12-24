@@ -60,8 +60,8 @@ phone:
         - {box: Model proxy, id: proxy, role: operator, icon: key, text: Holds the shared model key.}
       gap: 36
     - row:
-        - {box: Public web, id: web, role: plain, icon: web, grow: 1.3}
         - {box: Claude, id: model, role: plain, icon: claude}
+        - {box: Public web, id: web, role: plain, icon: web, grow: 1.3}
   links:
     - thopus -> nodes
     - "nodes -> proxy: agents only"

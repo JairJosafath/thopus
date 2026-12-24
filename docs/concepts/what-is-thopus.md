@@ -13,7 +13,7 @@ does: an agent that sorts issues.
 
 ## A real change
 
-![Pull request 2 of orders-cli in Gitea, "Total an order", merged, with the implementer's summary and its five acceptance criteria](../images/real-pull-request.webp "A real run, thopus 0.3.0, and the only one with real models that is published. c4admin is the account that thopus merges with.")
+![Pull request 2 of orders-cli in Gitea, "Total an order", merged](../images/merged-pull-request.webp "The top of the page in Gitea. A real run, thopus 0.3.0, and the only one with real models that is published. c4admin is the account that thopus merges with.")
 
 *Total an order* asked for a command that prints what an order costs. One agent wrote
 232 lines, and another checked them against its five points. About four minutes

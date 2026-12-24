@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"to-production","source":"5b1375c357c15d4be0287f9bf1e8ac2fe1f2a419c6e44d483a0a1510a792ad77","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"8beb21b608fe3e724dc71c623f8a2d16192a7dcc334bbab1214c85119962b55b","self":"73fe7a66b0fda65d069668bc82dfe9249ca2aa6922554fbd6f34a2ac35e7a2bd","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/git-merge.svg","icons/tag.svg","icons/user.svg","logos/argo-cd.svg","logos/gitea.svg"]},
+{"thopus": {"drawing":"to-production","source":"5b1375c357c15d4be0287f9bf1e8ac2fe1f2a419c6e44d483a0a1510a792ad77","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"8beb21b608fe3e724dc71c623f8a2d16192a7dcc334bbab1214c85119962b55b","self":"b315b2dbf30e380720561ae9ab4413b7dfcd408a2b6f1c2c290c536a3b4d980c","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/git-merge.svg","icons/tag.svg","icons/user.svg","logos/argo-cd.svg","logos/gitea.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",

@@ -19,6 +19,7 @@ package site
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image"
 	_ "image/gif" // the formats that size reads
 	_ "image/jpeg"
@@ -34,6 +35,7 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
+	"github.com/JairJosafath/thopus/docs/site/internal/drawings"
 )
 
 // imageFile is an image at its address. Its size keeps its place while it
@@ -42,6 +44,8 @@ type imageFile struct {
 	Src    string `json:"src"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
+	// The boxes of a drawing that lead to a heading of its page.
+	Doors []drawings.Door `json:"doors"`
 }
 
 // picture is an image of the pages, with those that stand beside it.
@@ -89,6 +93,11 @@ func (b *builder) picture(v *version, work string, files fs.FS, name, to string)
 		}
 		f := &imageFile{Src: (&url.URL{Path: b.url(v, nil) + to}).String()}
 		f.Width, f.Height = size(data)
+		if path.Ext(name) == ".svg" {
+			if f.Doors, err = drawings.Doors(data); err != nil {
+				return nil, fmt.Errorf("%s: %w", name, err)
+			}
+		}
 		return f, write(filepath.Join(work, "static", to), data)
 	}
 	// beside is put for an image that may be missing, which is nil then.

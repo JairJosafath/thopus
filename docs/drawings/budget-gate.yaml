@@ -21,8 +21,8 @@ phone:
     - {box: Cost so far, id: cost, role: plain, icon: money, text: All runs of one attempt.}
     - {decision: Below the limit?, id: q, role: operator}
     - row:
-        - {box: Next run, id: run, role: agent, icon: agent, text: Its cost is added.}
         - {box: You, role: you, icon: person, text: Raise the limit.}
+        - {box: Next run, id: run, role: agent, icon: agent, text: Its cost is added.}
       gap: 20
   links:
     - cost -> q

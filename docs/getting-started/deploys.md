@@ -39,6 +39,8 @@ Releases don't turn off by themselves. Do this:
 
 ## Publish to GitHub or GitLab
 
+![What a release puts on GitHub. The notes and files go there with either entry. The code goes only with source on a target, and without the agents' files. The image goes to GitHub's registry only from a DeployTarget whose Secret has a packagesToken. Issues, pull requests and the agents' files stay in your repository.](../drawings/goes-public.svg)
+
 ### Publish releases on GitHub
 
 Put a fine-grained token with *Contents: read and write* on that one repository in a
@@ -57,14 +59,13 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file releases.yaml
 ```
 
-**Then:** releases go on, and each appears on GitHub with its notes and files. Code and
-issues stay where they are. The patch replaces the whole list. If the Crew names another
-target, thopus publishes nothing until the two agree.
+**The patch replaces the whole list.** If the Crew names another target, thopus publishes
+nothing until the two agree.
 
 ### Publish a service on GitHub
 
-A `github` target with `source` also publishes the code, without the agents' files. Use
-it **instead of** the entry above: both publish the same part to the same repository.
+Use a `github` target with `source` **instead of** the entry above: both publish the same
+part to the same repository.
 
 ```yaml {filename="public.yaml"}
 apiVersion: factory.thopus.io/v1beta1
@@ -79,9 +80,9 @@ spec:
 ```
 
 Apply it with `kubectl apply -f public.yaml`, then name it in the part's `spec.deploy`.
-It needs a license, a README and no secrets. To copy the image to `ghcr.io` too, add the
-key `packagesToken` to the Secret: a **classic** token with `write:packages` and
-`read:packages`. GitHub's registry takes no fine-grained token.
+It needs a license, a README and no secrets. For the image, add the key `packagesToken`
+to the Secret: a **classic** token with `write:packages` and `read:packages`. GitHub's
+registry takes no fine-grained token.
 
 | Also | How |
 | --- | --- |
@@ -157,7 +158,7 @@ on the part, in order, up to five.
 
 ### Staging first, then production
 
-![Staging first. A release ships to staging by itself. Once it runs there, it waits for your approval, and then ships to production.](../drawings/staging-to-prod.svg)
+![The road of release v0.2.0. thopus ships it to staging by itself. Once staging runs it, the version waits until you approve it, and then thopus ships it to production. A deploy that fails, in either place, becomes a proposed issue. When you accept it and put it in the next release's milestone, agents repair it, and the repair ships with that version, by the same road.](../drawings/release-road.svg)
 
 ```yaml {filename="order.yaml"}
 spec:
@@ -191,8 +192,10 @@ kubectl -n webshop patch unit receipts --type json \
 
 ### Go back to an earlier version
 
-Set `version` on the entry, and `approved` too for production. **The pin stays, and no
-newer release ships there until you remove it:**
+![Going back in production from v0.3.0 to v0.2.0. You set the entry's version to v0.2.0 and approve it, and production runs v0.2.0. The newer release v0.4.0 waits for as long as that version is set. Once you remove it, v0.4.0 can ship again.](../drawings/go-back.svg)
+
+Set `version` on the entry, and `approved` too for production. **No newer release ships
+there until you remove `version`:**
 
 ```bash
 kubectl -n webshop patch unit receipts --type json \

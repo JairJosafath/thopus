@@ -10,7 +10,7 @@ const INNER = ['row', 'column', 'steps', 'layers', 'graph', 'map'];
 const SHAPES = ['box', 'group', 'decision', 'pill', 'note', 'text', 'code', 'terminal', 'logo', 'icon'];
 const COMMON = ['id', 'role', 'only', 'grow'];
 const TAKES = {
-  box: ['icon', 'logos', 'text', 'you', 'number', ...INNER], group: ['icon', 'logos', 'text', 'number', ...INNER],
+  box: ['icon', 'logos', 'text', 'you', 'number', 'to', ...INNER], group: ['icon', 'logos', 'text', 'number', ...INNER],
   decision: [], pill: ['icon'], note: ['about', 'icon'], text: ['size'], code: ['name', 'diff'], terminal: ['name'],
   logo: ['label'], icon: ['label'],
   row: ['gap'], column: ['gap'], layers: [], steps: ['across', 'from', 'gap'], graph: ['flow', 'links', 'gap'], map: ['links'],
@@ -107,6 +107,10 @@ export function read(source, view, art) {
     if (type !== 'text' && raw.text != null) node.text = (Array.isArray(raw.text) ? raw.text.map((t) => `• ${t}`).join('\n') : String(raw.text)).trim();
     if (raw.you) node.you = String(raw.you).trim();
     if (raw.number != null) node.number = String(raw.number);
+    if (raw.to != null) {
+      node.to = String(raw.to);
+      if (!/^#[^\s#]+$/.test(node.to)) fault(`"${title}" leads to "${node.to}": to is a heading of the page that shows the drawing, such as "#the-install"`);
+    }
     node.size = raw.size; node.gap = raw.gap; node.diff = raw.diff;
     // A product that is named gets its logo, unless an icon shows it already.
     const letters = [node.title, node.text, node.you, ...node.logos.map((l) => l.label)].filter(Boolean).join('\n');

@@ -20,8 +20,34 @@ import (
 	"bytes"
 	"image"
 	"image/png"
+	"strings"
 	"testing"
 )
+
+// #741: a box of a drawing that leads to a heading is a link on the picture,
+// once for the light and the dark one, and once for the phone's.
+func TestDoors(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	draw := func(left string) string {
+		return `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><metadata class="doors">[{"to":"#part-two","title":"Part &amp; two","x":` + left + `,"y":20,"w":30.25,"h":40}]</metadata></svg>`
+	}
+	for name, left := range map[string]string{"a": "10.5", "a-dark": "10.5", "a-phone": "5", "a-phone-dark": "5"} {
+		r.write("docs/images/"+name+".svg", draw(left))
+	}
+	r.write("docs/linked.md", "# Linked & more\n\n![A](images/a.svg)\n\n## Part two\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	page := file(t, out, "next/guides/linked/index.html")
+	wantAll(t, "the page", page, `<div class=picture-doors>`,
+		`<a class="door door-wide" href=#part-two aria-label="Part & two" style=left:10.5%;top:20%;width:30.25%;height:40%>`,
+		`<a class="door door-phone" href=#part-two aria-label="Part & two" style=left:5%;`)
+	if n := strings.Count(page, "door-wide"); n != 1 {
+		t.Errorf("%d links for one box", n)
+	}
+}
 
 // A picture for a phone stands beside the picture, and has one for the dark
 // theme too. The page names it with the size at which it is shown.

@@ -237,6 +237,53 @@ test('a lost address finds its page in the latest version', async (t) => {
   await page.waitForURL(`${base}latest/${shared}`);
 });
 
+// #741: the first part of such an address was dropped as if it were a version.
+test('a lost address without a version finds its page in the latest version', async (t) => {
+  const shared = pagesOf('latest').find((p) => p.split('/').length > 2);
+  const page = await open(t, shared, { ...desktop, lost: true });
+  await page.click('#moved a');
+  await page.waitForURL(`${base}latest/${shared}`);
+});
+
+// #741: it led to the start of latest only.
+test('a lost address under next offers the start of next too', async (t) => {
+  const page = await open(t, 'next/there-is-no-such-page/', { ...desktop, lost: true });
+  assert.ok(await page.locator(`.not-found a[href="${new URL(base).pathname}latest/"]`).isVisible());
+  await page.click('#next a');
+  await page.waitForURL(`${base}next/`);
+  const old = await open(t, 'v0.1/there-is-no-such-page/', { ...desktop, lost: true });
+  assert.ok(await old.locator('#next').isHidden());
+});
+
+// #741: a drawing's box is a link to the heading that has its words.
+test('a box of a drawing leads to its heading', async (t) => {
+  const address = withPicture(/picture-doors/);
+  if (address === undefined) return t.skip('no drawing of next has a box that is a link');
+  for (const [device, kind] of [[desktop, 'wide'], [phone, 'phone']]) {
+    const page = await open(t, `next/${address}`, device);
+    const doors = page.locator('.picture-doors .door:visible');
+    const count = await doors.count();
+    assert.ok(count > 0 && count === await page.locator(`.picture-doors .door-${kind}`).count());
+    const picture = await page.locator('.picture-doors img:visible').boundingBox();
+    for (let i = 0; i < count; i++) {
+      const door = doors.nth(i), box = await door.boundingBox();
+      assert.ok(box.height > 24 && box.x >= picture.x && box.y >= picture.y && box.x + box.width <= picture.x + picture.width && box.y + box.height <= picture.y + picture.height, `${await door.getAttribute('aria-label')} lies on the picture`);
+      const heading = await page.evaluate((id) => document.getElementById(id)?.closest('h1, h2, h3, h4')?.textContent.trim(), (await door.getAttribute('href')).slice(1));
+      assert.ok(heading?.startsWith(await door.getAttribute('aria-label')), `${heading} is not the box's heading`);
+    }
+    // Its heading is then clear of the bar, also one of two lines on a phone.
+    for (let i = 0; i < count; i++) {
+      const to = await doors.nth(i).getAttribute('href');
+      await doors.nth(i).click();
+      await page.waitForURL((url) => url.hash === to);
+      const under = () => page.evaluate((id) => document.querySelector('.hextra-nav-container').getBoundingClientRect().bottom - document.getElementById(id).closest('h1, h2, h3, h4').getBoundingClientRect().top, to.slice(1));
+      let hidden = await under();
+      for (let tries = 0; hidden > 0 && tries < 20; tries++) await page.waitForTimeout(50), hidden = await under();
+      assert.ok(hidden <= 0, `${to} is ${hidden} px under the bar on the ${kind} page`);
+    }
+  }
+});
+
 // withPicture is the first page of next whose picture has what a pattern finds.
 const withPicture = (what) => pagesOf('next').find((p) => what.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
 
@@ -249,10 +296,10 @@ const decoded = async (img) => {
 };
 
 test('a picture has its caption, and opens at full size', async (t) => {
-  const address = withPicture(/<figcaption>/);
+  const address = withPicture(/<\/a><figcaption>/);
   if (address === undefined) return t.skip('no page of next has a picture with a caption');
   const page = await open(t, `next/${address}`);
-  const picture = page.locator('.picture', { has: page.locator('figcaption') }).first();
+  const picture = page.locator('.picture', { has: page.locator('figcaption') }).filter({ hasNot: page.locator('.door') }).first();
   assert.ok(await picture.locator('figcaption').isVisible());
   const src = await picture.locator('img:visible').evaluate((img) => img.src);
   await picture.locator('a:visible').click();
