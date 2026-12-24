@@ -296,27 +296,35 @@ test('a phone gets the picture that was made for it', async (t) => {
   }
 });
 
-test("a product's logo stands before its name, in light and dark", async (t) => {
-  for (const [colorScheme, file] of [['light', 'github.svg'], ['dark', 'github-dark.svg']]) {
-    const page = await open(t, 'next/guides/github/', { ...phone, colorScheme });
-    const heading = page.locator('h1');
-    const logo = heading.locator('.logo-name img:visible');
-    assert.equal(await logo.count(), 1);
-    assert.equal(path.basename(await logo.evaluate(async (img) => { await img.decode(); return img.currentSrc; })), file);
-    const [mark, text] = [await logo.boundingBox(), await heading.locator('.logo-name').boundingBox()];
-    assert.ok(mark.x === text.x && mark.width < text.width / 2, 'the logo is before the name, on its line');
-    // A screen reader gets the name alone, once.
-    assert.match(await heading.ariaSnapshot(), /heading "Connect GitHub"/);
+test('a card about one product has its logo, in light and dark', async (t) => {
+  for (const device of [desktop, phone]) {
+    for (const [colorScheme, file] of [['light', 'github.svg'], ['dark', 'github-dark.svg']]) {
+      const page = await open(t, 'next/guides/connect/', { ...device, colorScheme });
+      const card = page.locator('.content li', { has: page.locator('a[href$="/guides/github/"]') });
+      const logo = card.locator('img:visible');
+      assert.equal(await logo.count(), 1);
+      assert.equal(path.basename(await logo.evaluate(async (img) => { await img.decode(); return img.currentSrc; })), file);
+      const [mark, box] = [await logo.boundingBox(), await card.boundingBox()];
+      assert.ok(mark.x > box.x + box.width / 2 && mark.x + mark.width < box.x + box.width && mark.y > box.y, 'the logo is in the corner');
+      // A screen reader gets the name alone.
+      assert.match(await card.ariaSnapshot(), /link "GitHub"/);
+      // The card of a choice between products has none.
+      assert.equal(await page.locator('.content li', { has: page.locator('a[href$="/guides/git-hosts/"]') }).locator('img').count(), 0);
+    }
   }
 });
 
-test('a logo stands in no code, contents or search', async (t) => {
-  const page = await open(t, 'next/guides/github/');
-  assert.equal(await page.locator(':is(pre, code, button, .hextra-toc, .crumbs) .logo-name').count(), 0);
-  assert.ok(await page.locator('.site-menu .logo-name').count() > 0, 'the menu has logos');
+test('no logo stands anywhere else than on a card', async () => {
+  let cards = 0;
   for (const file of fs.readdirSync(path.join(site, 'next'), { recursive: true })) {
-    if (/\.(md|json|txt)$/.test(file)) assert.ok(!fs.readFileSync(path.join(site, 'next', file), 'utf8').includes('logo-name'), file);
+    if (!/\.(html|md|json|txt)$/.test(file)) continue;
+    const text = fs.readFileSync(path.join(site, 'next', file), 'utf8');
+    const logos = text.match(/<img[^>]*\/logos\/[^>]*>/g) ?? [];
+    for (const logo of logos) assert.match(logo, /card-logo/, file);
+    if (file.endsWith('guides/index.html') || !file.endsWith('.html')) assert.equal(logos.length, 0, file);
+    cards += logos.length;
   }
+  assert.ok(cards > 0, 'there are cards with a logo');
 });
 
 test('a drawing shows its own version in each theme and on a phone', async (t) => {

@@ -1,13 +1,14 @@
 # The logos of the products the docs name. README.md beside this file says whose
 # they are and how one is added.
 #
-# A product with "without" has no logo here, and that says why. The docs check
-# counts how often the pages name it.
+# A product with "without" has no logo here, and that says why: a drawing shows
+# its name alone.
 #
 # id       what a drawing calls it (icon: github)
-# names    how the docs write it: a name in a text or a drawing gets its logo
+# names    how the docs write it: a drawing that names it shows its logo
 # text     false: the name is a common word, so only a drawing's icon shows it
 # beside   {name: other}: that name counts only in a text that has the other too
+# card     the guide that is about this product: its card shows the logo
 # dark     the version for the dark theme, where the first can't be seen
 # tile     true: no such version, so the dark theme puts it on a light tile
 # from     its name in theSVG (https://github.com/JairJosafath/thesvg), and which
@@ -15,6 +16,7 @@
 
 - id: github
   names: [ GitHub ]
+  card: docs/github.md
   file: github.svg
   dark: github-dark.svg
   from: "github: light, dark"
@@ -30,6 +32,7 @@
 
 - id: gitlab
   names: [ GitLab.com, GitLab ]
+  card: docs/guides/gitlab.md
   file: gitlab.svg
   from: "gitlab: default"
   license: CC0-1.0
@@ -37,6 +40,7 @@
 
 - id: gitea
   names: [ Gitea ]
+  card: docs/operate/gitea.md
   file: gitea.svg
   from: "gitea: default"
   license: CC0-1.0
@@ -59,6 +63,7 @@
 
 - id: aws
   names: [ AWS ]
+  card: docs/guides/aws.md
   file: aws.svg
   dark: aws-dark.svg
   from: "amazon-web-services: light, dark"
@@ -209,6 +214,7 @@
 
 - id: claude-code
   names: [ Claude Code ]
+  card: docs/external-agents.md
   file: claude-code.svg
   from: "claude-code: default"
   license: MIT
@@ -308,6 +314,7 @@
 
 - id: slack
   names: [ Slack ]
+  card: docs/chat-slack.md
   file: slack.svg
   from: "slack: default"
   license: MIT
@@ -315,6 +322,7 @@
 
 - id: matrix
   names: [ Matrix ]
+  card: docs/guides/matrix.md
   file: matrix.svg
   dark: matrix-dark.svg
   from: "matrix: light, dark"
@@ -338,6 +346,7 @@
 
 - id: linear
   names: [ Linear ]
+  card: docs/requests-linear.md
   file: linear.svg
   from: "linear: default"
   license: CC0-1.0
@@ -345,6 +354,7 @@
 
 - id: jira
   names: [ Jira ]
+  card: docs/requests-jira.md
   file: jira.svg
   from: "jira: default"
   license: CC0-1.0
@@ -603,7 +613,7 @@
 
 - id: hugo
   names: [ Hugo ]
-  without: theSVG has only the name in letters, too wide for a line of text
+  without: theSVG has only the name in letters
 
 - id: calico
   names: [ Calico ]

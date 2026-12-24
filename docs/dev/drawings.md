@@ -328,36 +328,29 @@ it other shapes, where a row stays a row, and `phone: wide` lets the wide one sc
 browser. It refuses a picture that is older than its source, the kit or a logo,
 one that was changed by hand, one without a source, and a page whose alt text
 isn't the drawing's. It also refuses a page that writes a product's name wrongly,
-such as "Github", and lists the products that have no logo. The browser test draws
-all of them again, and every source on this page. It compares all but the last
-digits of a coordinate, which differ between browsers.
+such as "Github". The browser test draws all of them again, and every source on
+this page. It compares all but the last digits of a coordinate, which differ
+between browsers.
 
 After a change to the kit, in `docs/site/browser/draw/`, or a new version of
 Excalidraw, run `go run . draw` without a name: it draws all.
 
-## Logos in the text
+## Where logos stand
 
-Write "GitHub" and the site puts the logo before it. Do nothing for it.
+In drawings, where every product has its logo and its name, and on a card about
+one product. Nowhere else: not in text, headings, tables, lists or menus.
 
-- **Where:** running text, headings, tables, lists, cards and the menu beside a
-  page.
-- **How often:** at every mention. `everyMention` in
-  [logos.go](../site/internal/logos/logos.go) is the one switch: false makes it
-  once per paragraph, table cell, list item or heading.
-- **Not in** code, links' addresses, buttons, the bar at the top, the footer, and
-  *On this page*, which repeats the headings.
-- **Not for** Go, Git, pods and YAML: they are common words, or in every line. A
-  drawing can still show them with `icon`. "Teams" alone gets one only beside
-  Slack, because Gitea has teams too.
-- A screen reader says the name once, and the search and a page's Markdown have
-  the name alone.
-
-A product that isn't in `logos.yaml` goes unnoticed, in a page and in a drawing:
-add it first.
+- **In a drawing** the kit puts the logo beside a name by itself. Go, Git, pods
+  and YAML are common words, so those need `icon`. "Teams" alone gets one only
+  beside Slack, because Gitea has teams too. A product that isn't in
+  `logos.yaml` goes unnoticed: add it first.
+- **On a card:** `card` in `logos.yaml` names the guide that is about the
+  product, such as "Connect GitHub". Its card on its group's own page then has
+  the logo in the corner. The page that lists all guides has none.
 
 The name must be written as in `names` of
-[logos.yaml](../site/static/logos/logos.yaml), capitals too. On GitHub the
-Markdown stays as you wrote it.
+[logos.yaml](../site/static/logos/logos.yaml), capitals too, in a page as in a
+drawing.
 
 ### Add a logo
 
@@ -385,5 +378,6 @@ owner drew it.
   every run gives the same picture and nobody has to place a note.
 - **Dark is a drawing of its own,** not the light one inverted: a logo keeps its
   colours.
-- **The site adds the logos, not the author,** so an old page and a released
-  version have them too, and the Markdown stays plain on GitHub.
+- **Logos stay out of the text.** The site first had one before every name, which
+  made the pages restless. A logo helps to find a thing in a picture, not to read
+  a sentence.

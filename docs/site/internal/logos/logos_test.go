@@ -19,49 +19,13 @@ package logos
 import (
 	"os"
 	"path/filepath"
-	"regexp"
-	"strings"
+	"reflect"
 	"testing"
 )
 
 const module = "../.." // docs/site
 
 var folder = filepath.Join(module, "static", "logos")
-
-func TestPage(t *testing.T) {
-	t.Parallel()
-	s, err := Read(folder)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, c := range map[string]struct{ in, out string }{
-		"a name in a text":        {`<p>On Gitea it runs.`, `<p>On [gitea]Gitea it runs.`},
-		"a name beside another":   {`<p>Slack, Teams</p><p>*Teams*</p>`, `<p>[slack]Slack, [teams]Teams</p><p>*Teams*</p>`},
-		"every mention":           {`<p>Gitea, <em>Gitea</em> Gitea</p>`, `<p>[gitea]Gitea, <em>[gitea]Gitea</em> [gitea]Gitea</p>`},
-		"the longest name":        {`<li>GitHub Actions, GitHub`, `<li>[github-actions]GitHub Actions, [github][github-dark]GitHub`},
-		"over a line's end":       {"<td>GitHub\nActions", "<td>[github-actions]GitHub\nActions"},
-		"next to each other":      {`<p>GitHub/GitLab GitLab Gitea`, `<p>GitHub/GitLab [gitlab]GitLab [gitea]Gitea`},
-		"at a sentence's end":     {`<p>On GitLab.</p><p>GitLab. Then</p>`, `<p>On [gitlab]GitLab.</p><p>[gitlab]GitLab. Then</p>`},
-		"before a possessive":     {`<p>Gitea&rsquo;s`, `<p>[gitea]Gitea&rsquo;s`},
-		"a part of a word":        {`<p>GiteaConnection my-Gitea Gitea-like gitea`, `<p>GiteaConnection my-Gitea Gitea-like gitea`},
-		"an address":              {`<p>https://x/Gitea/y Gitea.com @Gitea`, `<p>https://x/Gitea/y Gitea.com @Gitea`},
-		"code":                    {`<p><code>Gitea</code> <kbd>Gitea</kbd></p><pre><b>Gitea</b></pre>Gitea`, `<p><code>Gitea</code> <kbd>Gitea</kbd></p><pre><b>Gitea</b></pre>[gitea]Gitea`},
-		"an attribute":            {`<a href="/Gitea" title="on Gitea">Gitea</a>`, `<a href="/Gitea" title="on Gitea">[gitea]Gitea</a>`},
-		"the head and scripts":    {`<head><title>Gitea</title></head><script>"Gitea"</script>`, `<head><title>Gitea</title></head><script>"Gitea"</script>`},
-		"the page's own contents": {`<nav class="x hextra-toc"><nav>Gitea</nav>Gitea</nav><h2>Gitea</h2>`, `<nav class="x hextra-toc"><nav>Gitea</nav>Gitea</nav><h2>[gitea]Gitea</h2>`},
-		"a common word":           {`<p>Go to a pod, or use Git`, `<p>Go to a pod, or use Git`},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			got := string(s.Page([]byte(c.in), "/next/", nil))
-			got = regexp.MustCompile(`<span(?: class="logo-name"(?: style="--logo:[\d.]+em")?)?>`).ReplaceAllString(got, "")
-			got = regexp.MustCompile(`<img class="[^"]*" src="/next/logos/([\w-]+)\.svg" alt="">`).ReplaceAllString(got, "[$1]")
-			if plain := strings.ReplaceAll(got, "</span>", ""); plain != strings.ReplaceAll(c.out, "</span>", "") {
-				t.Errorf("got  %s\nwant %s", plain, c.out)
-			}
-		})
-	}
-}
 
 // Each logo says where it is from and what its licence is, and each file is
 // one of the list.
@@ -100,35 +64,61 @@ func TestLogos(t *testing.T) {
 	}
 }
 
-func TestNotes(t *testing.T) {
+// A card's guide exists, so that one that moves takes its logo along.
+func TestCards(t *testing.T) {
+	t.Parallel()
+	s, err := Read(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := map[string]string{}
+	for _, l := range s.Logos {
+		if l.Card == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(module, "..", "..", l.Card)); err != nil || l.File == "" || cards[l.Card] != "" {
+			t.Errorf("%s: its card needs a guide of its own, and a logo: %v", l.ID, err)
+		}
+		cards[l.Card] = l.ID
+	}
+	for source, want := range cards {
+		if got, ok := s.Card(source); !ok || got.ID != want {
+			t.Errorf("the card of %s has %q, want %q", source, got.ID, want)
+		}
+	}
+	if len(cards) == 0 {
+		t.Error("no card has a logo")
+	}
+	if l, ok := s.Card(""); ok {
+		t.Errorf("a list of pages has the logo %s", l.ID)
+	}
+}
+
+func TestMisspelt(t *testing.T) {
 	t.Parallel()
 	s, err := Read(folder)
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	page := "<p>Github and GitHub on Kind, with github, <code>Gitlab</code> and GITLAB. Github"
-	if err := os.WriteFile(filepath.Join(dir, "a.html"), []byte(page), 0o600); err != nil {
-		t.Fatal(err)
+	for file, page := range map[string]string{
+		"a.html": "<head><title>GitLab</title></head><p>Github and GitHub on Kind, with github, GITLAB and <code>Gitlab</code>. Github",
+		"b.html": "<p>Github\nactions, GitlabX, my-Gitlab, https://x/Gitlab/y <pre><b>Gitlab</b></pre> Github.",
+		"c.html": `<nav class="x hextra-toc"><nav>Gitlab</nav>Gitlab</nav><a href="/Gitlab">GitLab</a>`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(page), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	notes, err := s.Site(dir, "/next/")
+	got, err := s.Misspelt(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(notes.Wrong) != 1 || len(notes.Wrong["Github"]) != 1 || notes.Right["Github"] != "GitHub" {
-		t.Errorf("wrong names: %v, right: %v", notes.Wrong, notes.Right)
+	want := []Wrong{
+		{Name: "Github", Right: "GitHub", Pages: []string{"a.html", "b.html"}},
+		{Name: "Github actions", Right: "GitHub Actions", Pages: []string{"b.html"}},
 	}
-	if len(notes.Without) != 1 || notes.Without["Kind"] != 1 {
-		t.Errorf("names without a logo: %v", notes.Without)
-	}
-}
-
-// A logo keeps its own form: AWS is wider than high.
-func TestWidth(t *testing.T) {
-	t.Parallel()
-	for file, want := range map[string]string{"github.svg": "", "aws.svg": "1.67em", "sqlite.svg": "1.80em"} {
-		if got, err := width(filepath.Join(folder, file)); err != nil || got != want {
-			t.Errorf("%s is %q wide, want %q (%v)", file, got, want, err)
-		}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %v\nwant %v", got, want)
 	}
 }
