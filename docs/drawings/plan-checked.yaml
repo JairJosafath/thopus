@@ -1,0 +1,40 @@
+alt: >-
+  From an idea to work. You write the idea, and the planner makes a plan of parts and first issues.
+  thopus checks the plan. A plan that breaks a rule goes back to the planner with the reasons.
+  From one that passes, thopus makes the repositories, the crews and the first issues.
+draw:
+  - row:
+      - {box: You, role: you, icon: person, text: "“An online shop for home goods.”"}
+      - {box: Planner, role: agent, icon: claude, text: Plans the parts and the first issues.}
+      - {box: Check, id: check, role: operator, icon: operator, text: thopus holds the plan to its rules.}
+    gap: 80
+  - group: thopus makes
+    id: makes
+    role: operator
+    row:
+      - {box: Repositories, role: git, icon: gitea}
+      - {box: Crews, role: operator, icon: people}
+      - {box: First issues, role: git, icon: issue}
+links:
+  - You -> Planner
+  - Planner -> check
+  - {check -> Planner: refused, role: fence, style: dashed}
+  - check -> makes: passed
+phone:
+  draw:
+    - {box: You, role: you, icon: person, text: "“An online shop for home goods.”"}
+    - {box: Planner, role: agent, icon: claude, text: Plans the parts and the first issues.}
+    - {box: Check, id: check, role: operator, icon: operator, text: thopus holds the plan to its rules.}
+    - group: thopus makes
+      id: makes
+      role: operator
+      column:
+        - {box: Repositories, role: git, icon: gitea}
+        - {box: Crews, role: operator, icon: people}
+        - {box: First issues, role: git, icon: issue}
+      gap: 12
+  links:
+    - You -> Planner
+    - Planner -> check
+    - {check -> Planner: refused, role: fence, style: dashed}
+    - check -> makes: passed

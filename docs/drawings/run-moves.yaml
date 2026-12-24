@@ -1,0 +1,22 @@
+alt: >-
+  An agent's run outlives its node. The implementer works on node 2 and saves a checkpoint on a network
+  volume. Node 2 goes away. The same run goes on from the checkpoint on node 3.
+draw:
+  - row:
+      - group: Node 2 goes away
+        id: n2
+        icon: server
+        role: fence
+        column:
+          - {box: Implementer, id: a, role: agent, icon: claude-code, text: Half an issue done.}
+      - {box: Checkpoint, id: cp, role: operator, icon: database, text: On a network volume.}
+      - group: Node 3
+        id: n3
+        icon: server
+        role: git
+        column:
+          - {box: Implementer, id: b, role: agent, icon: claude-code, text: Goes on from there.}
+    gap: 90
+links:
+  - "a -> cp: saves"
+  - "cp -> b: resumes"
