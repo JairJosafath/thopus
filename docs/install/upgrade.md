@@ -22,7 +22,14 @@ echo "$INSTALLED -> $VERSION"
 Read the [release notes](https://github.com/JairJosafath/thopus/releases) between them.
 [breaks.txt](https://github.com/JairJosafath/thopus/blob/main/test/compat/breaks.txt) lists the
 releases that break the API. If one is newer than `INSTALLED` and is `VERSION` or older,
-**stop**: `helm upgrade` doesn't refuse it and your objects are lost. [Cross it](#cross-an-api-break).
+**stop**: your objects would be lost. [Cross it](#cross-an-api-break). `helm upgrade` refuses it:
+
+```text
+thopus 0.32.0 is installed, and 0.33.2 is across an API break: your objects would be lost.
+```
+
+> [!WARNING]
+> A tool that renders the chart outside the cluster can't see what is installed, so nothing stops it: Argo CD, or `helm template` with `kubectl apply`. There, look it up yourself. A `helm rollback` isn't checked either.
 
 ## Upgrade
 
@@ -34,8 +41,8 @@ git fetch --tags && git checkout "v${VERSION:?set it first}" &&
   deploy/dedicated/backup.sh --to "backups/before-${VERSION:?set it first}"
 ```
 
-Go on only when it ends with `Backed up ... Gitea: gitea-dump.tar.gz`. With the chart's Gitea,
-`Gitea: none` means that your repositories are **not** saved ([why](../operate/backup.md#back-up)).
+Go on only when it ends with `Backed up ... Gitea: gitea-dump.tar.gz`. `Gitea: none` is right
+only with a Git host outside the cluster ([more](../operate/backup.md#back-up)).
 
 Your settings belong in a file in Git. Only if you don't have one, save them: this overwrites
 `values.yaml`. It holds no Secret's data unless you put it there.
@@ -153,6 +160,15 @@ cluster until the new one works. With a Git host outside, stop the old operator 
 kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controller-manager --replicas=0
 ```
 
+The new cluster has no older thopus, so the chart lets the install through. If you brought
+an install over by hand on its **own** cluster, say which break you crossed. It doesn't cover
+a later one, and `install.sh` still refuses:
+
+```yaml
+upgrade:
+  crossedBreak: v0.33.0
+```
+
 ### Notes for v0.33.0
 
 v0.33.0 replaced the old kinds with [Problem](../getting-started/problems.md) and Unit. What
@@ -179,6 +195,7 @@ Tasks that were running don't come over. Their branches are in Gitea.
 | What you see | What to do |
 | --- | --- |
 | `helm upgrade` times out | `kubectl describe pod` in `thopus-system` and `gitea` |
+| `helm upgrade` says `is across an API break` | nothing was changed: [cross it](#cross-an-api-break) |
 | `install.sh` refuses | it names why and changed nothing |
 | Gitea doesn't start after a rollback | [restore the backup](../operate/backup.md#restore-onto-a-new-cluster) |
 

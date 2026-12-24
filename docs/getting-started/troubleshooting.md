@@ -186,7 +186,9 @@ goes on. `bash quickstart.sh --status` lists what is done.
 | `Docker is installed but not running` | Start it, or give your user [the right](https://docs.docker.com/engine/install/linux-postinstall/) |
 | `could not download` | No way to that address. Nothing was installed |
 | `has sha256 ..., not the pinned ...` | Something changed the file, such as a proxy. Don't work around it |
-| `can't pull the chart of thopus` | No way to `ghcr.io`, or a wrong `THOPUS_VERSION` |
+| `can't pull the chart of thopus` | No way to `ghcr.io`, or a wrong `THOPUS_VERSION`: the line above says which |
+| `docker-credential-desktop.exe ... doesn't run` | Harmless: it pulls without your Docker login. Your WSL can't start Windows programs |
+| On WSL, after Docker Desktop restarted: Docker isn't running, or `No such file or directory` | Its link to WSL broke. Run `export DOCKER_HOST=unix:///mnt/wsl/docker-desktop/shared-sockets/guest-services/docker.proxy.sock`, then the script. If `docker` itself is gone, `wsl --shutdown` in Windows, then open WSL again |
 | Helm errors after 15 minutes | Still pulling, or no room: the commands below |
 | `Problem stand-in-demo is Failed` or `is NeedsInput` | The lines above say why. With `--key`, check [the credential](#agents-and-models) |
 | `not Planned, after 20 minutes` | A pod waits for memory or an image. With `--key` a plan takes 10 to 30 minutes: set `THOPUS_WAIT_MINUTES=45` |

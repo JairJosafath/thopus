@@ -4,7 +4,9 @@
 # its own and never the user's; it ends before it makes anything when the UI's
 # port is taken, and gives the UI's address only once the UI answers there; it
 # says on arm64 that the images are for amd64 (#685); it asks for the release's chart before it
-# makes anything, and says why when it can't pull it; it uses a cluster that
+# makes anything, without the person's Docker login, and says why when it can't
+# pull it; piped from curl, each command it names works; what helm and kubectl
+# keep goes into THOPUS_HOME, and --down removes it (#365); it uses a cluster that
 # exists; with
 # GHCR_USER and GHCR_TOKEN it logs in to THOPUS_REGISTRY's host and names
 # the pull secret, and without them it does neither (#56); --down
@@ -23,7 +25,12 @@ check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got [$2] 
 # The fakes log each call as "<tool> <args>" in $T/log; kubectl keeps what
 # apply -f - read in $T/applied, and kind lists the clusters in $T/clusters.
 mkdir -p "$T/fakes"
-printf '#!/usr/bin/env bash\necho "docker $*" >>"%s/log"\n' "$T" >"$T/fakes/docker"
+# docker names its address as the current context has it.
+cat >"$T/fakes/docker" <<FAKE
+#!/usr/bin/env bash
+echo "docker \$*" >>"$T/log"
+[ "\$1 \$2" != "context inspect" ] || echo unix:///desktop.sock
+FAKE
 # curl to this machine answers with $T/port's exit code, when there: 0 for a page,
 # 7 for a port nothing listens on. Without it, it is 0 while a port-forward
 # runs and 7 otherwise, so no test depends on this machine's own ports.
@@ -37,6 +44,7 @@ case " \$* " in
     exit 0 ;;
 esac
 echo "curl \$*" >>"$T/log"
+case " \$* " in *"/quickstart.sh ") cat "$QUICK" ;; esac
 FAKE
 printf '#!/usr/bin/env bash\n[ "$1" = -m ] && cat "%s/machine" || echo Linux\n' "$T" >"$T/fakes/uname"
 echo x86_64 >"$T/machine"
@@ -45,14 +53,31 @@ echo x86_64 >"$T/machine"
 # a closed pipe once in a thousand runs, more under load: printf dies of
 # SIGPIPE, pipefail fails the pipeline, and the script stops after the login,
 # before the pull secrets and the release (seen once in a busy make check).
-# With $T/nochart there, it can't pull the chart, in GHCR's words.
+# With $T/nochart there, it can't pull the chart, in the words of that file, or
+# GHCR's. As the real one, it keeps a cache in HELM_CACHE_HOME or in the user's
+# home, a login in HELM_REGISTRY_CONFIG or there, and asks the credential
+# helper of its own config and of Docker's, one it looks for by itself when
+# the config names no login (#365).
 cat >"$T/fakes/helm" <<FAKE
 #!/usr/bin/env bash
 echo "helm \$*" >>"$T/log"
+cache=\${HELM_CACHE_HOME:-\$HOME/.cache/helm}
+own=\${HELM_REGISTRY_CONFIG:-\${HELM_CONFIG_HOME:-\$HOME/.config/helm}/registry/config.json}
+mkdir -p "\$cache" "\${own%/*}"
+touch "\$cache/chart"
 case " \$* " in
-  *" --password-stdin "*) cat >/dev/null ;;
+  *" --password-stdin "*) cat >"\$own.login" ;;
   *" show chart "*)
-    if [ -e "$T/nochart" ]; then
+    for config in "\$own" "\${DOCKER_CONFIG:-\$HOME/.docker}/config.json"; do
+      if ! grep -qs '"auths":{"' "\$config" && [ -e "$T/userhome/.docker/config.json" ]; then
+        echo "Error: fork/exec docker-credential-desktop.exe: exec format error" >&2
+        exit 1
+      fi
+    done
+    if [ -s "$T/nochart" ]; then
+      cat "$T/nochart" >&2
+      exit 1
+    elif [ -e "$T/nochart" ]; then
       echo "Error: GET https://ghcr.io/v2/: DENIED: requested access to the resource is denied" >&2
       exit 1
     fi
@@ -60,9 +85,13 @@ case " \$* " in
 esac
 exit 0
 FAKE
+# As the real one, it takes the cluster out of the kubeconfig it is given, or of the
+# user's own, whose folder it makes (#365).
 cat >"$T/fakes/kind" <<FAKE
 #!/usr/bin/env bash
 echo "kind \$*" >>"$T/log"
+case " \$* " in *" --kubeconfig "* | *" get clusters "*) ;; *) mkdir -p "\$HOME/.kube" ;; esac
+[ "\$1" != create ] || echo "\${DOCKER_CONFIG:-the login} \${DOCKER_HOST:-the context}" >"$T/kind-docker"
 [ "\$1 \$2" = "get clusters" ] && cat "$T/clusters" 2>/dev/null
 exit 0
 FAKE
@@ -73,6 +102,8 @@ FAKE
 cat >"$T/fakes/kubectl" <<FAKE
 #!/usr/bin/env bash
 echo "kubectl \$*" >>"$T/log"
+mkdir -p "\${KUBECACHEDIR:-\$HOME/.kube/cache}"
+touch "\${KUBECACHEDIR:-\$HOME/.kube/cache}/discovery"
 case " \$* " in
   *" port-forward "*)
     [ ! -e "$T/noforward" ] || { echo "error: unable to listen on any of the requested ports" >&2; exit 1; }
@@ -101,6 +132,12 @@ quick() {
   : >"$T/applied"
   env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" GHCR_USER="${GHCR_USER:-}" \
     GHCR_TOKEN="${GHCR_TOKEN:-}" "$QUICK" "$@" >"$T/out" 2>&1
+}
+# piped ARGS...: the same with the script on stdin, as curl ... | bash gives it.
+piped() {
+  : >"$T/log"
+  : >"$T/applied"
+  env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" bash -s -- "$@" <"$QUICK" >"$T/out" 2>&1
 }
 # forwarded PORT: waits until the UI's port-forward, which the script leaves
 # running in the background, has been logged; the script returns before it,
@@ -146,7 +183,7 @@ check "and names its own Crew's Implement Task, not the plan's or another Crew's
 check "it notes each step's time for the workflow (#610)" \
   "$(cut -d' ' -f1 "$T/home/timings" | tr '\n' ' ')" "cluster chart planned merged "
 check "without a key it stores none" "$(grep -c 'claude-credentials' "$T/log")" 0
-check "and says how to use real agents" "$(grep -c -- '--key: the same' "$T/out")" 1
+check "and says how to use real agents" "$(grep -A1 -- '--key$' "$T/out" | grep -c '^  *the same, with a Claude token')" 1
 check "it forwards the UI" "$(grep -c "^kubectl $kubeconfig -n thopus-system port-forward svc/thopus-ui 8080:8080$" "$T/log")" 1
 check "every kubectl and helm call names its own kubeconfig" \
   "$(grep '^\(kubectl\|helm\) ' "$T/log" | grep -vc -- "$kubeconfig")" 0
@@ -164,7 +201,7 @@ check "#685: --status gives the UI's address while it answers" "$(grep -c '^The 
 echo 52 >"$T/port"
 quick --status
 check "#685: and not when it doesn't answer" \
-  "$(grep -c '^The UI is on' "$T/out") $(grep -c "^The UI doesn't answer on http://localhost:8080; bash $QUICK starts" "$T/out")" "0 1"
+  "$(grep -c '^The UI is on' "$T/out") $(grep -c "^The UI doesn't answer on http://localhost:8080. To start its port-forward again: bash $QUICK$" "$T/out")" "0 1"
 echo 0 >"$T/port"
 quick
 check "#685: its own port-forward from an earlier run doesn't stop it" "$?" 0
@@ -222,6 +259,32 @@ check "and says the two reasons and what to do" \
   "$(grep -c "^quickstart: can't pull the chart of thopus $chart_version from ghcr.io/jairjosafath/thopus, and nothing was made. Either that release isn't published there (THOPUS_VERSION picks another), or the registry wants a login: then GHCR_USER and GHCR_TOKEN" "$T/out")" 1
 check "it doesn't say the published packages are private (#56)" "$(grep -c private "$T/out")" 0
 rm -f "$T/nochart"
+
+# #365: any other failure is helm's to name, not "isn't published".
+echo 'Error: Get "https://ghcr.io/v2/": dial tcp: lookup ghcr.io: no such host' >"$T/nochart"
+quick
+check "#365: without a way to the registry, it shows helm's words" "$? $(grep -c 'no such host' "$T/out")" "1 1"
+check "#365:   and doesn't say the release isn't published" \
+  "$(grep -c "isn't published" "$T/out") $(grep -c 'for the reason above, and nothing was made$' "$T/out")" "0 1"
+rm -f "$T/nochart"
+
+# #365: Docker Desktop's credential helper where WSL can't run it. The packages
+# are public: helm pulls without the login, and Kind's image too.
+quick --down
+mkdir -p "$T/userhome/.docker"
+printf '{\n\t"credsStore": "desktop.exe"\n}\n' >"$T/userhome/.docker/config.json"
+printf '\0\0not a program' >"$T/fakes/docker-credential-desktop.exe"
+chmod +x "$T/fakes/docker-credential-desktop.exe"
+quick
+check "#365: a credential helper that can't run doesn't stop it" "$?" 0
+forwarded 8080
+check "#365:   Kind pulls without it, from the same Docker" "$(cat "$T/kind-docker")" "$T/home/quickstart-cache/docker unix:///desktop.sock"
+check "#365:   and it says so" "$(grep -c "^quickstart: docker-credential-desktop.exe, which your Docker config names, doesn't run" "$T/out")" 1
+printf '#!/usr/bin/env bash\necho "credentials not found in native keychain"\nexit 1\n' >"$T/fakes/docker-credential-desktop.exe"
+quick
+forwarded 8080
+check "#365: a helper that runs leaves Kind your login" "$(cat "$T/kind-docker")" "the login the context"
+rm -rf "$T/fakes/docker-credential-desktop.exe" "$T/userhome/.docker"
 
 # #56: a registry of your own logs in to its host, not GHCR's.
 : >"$T/log"
@@ -298,9 +361,45 @@ rm -f "$T/phase"
 
 quick
 quick --down
-check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart"
+check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart $kubeconfig"
 check "and ends the port-forward" "$([ -e "$T/forward" ] && echo runs)" ""
 check "and its kubeconfig" "$([ -e "$T/home/kubeconfig" ] && echo there)" ""
+# Every run above, those with a login too, had the home $T/userhome.
+check "#365: nothing of kind's, helm's or kubectl's is in the user's home" "$(find "$T/userhome" -mindepth 1 2>/dev/null)" ""
+check "#365: --down leaves the timings alone in THOPUS_HOME" "$(ls -A "$T/home")" "timings"
+check "#365: and names what Docker keeps" "$(grep -c "^Docker keeps Kind's node image .* and the network kind" "$T/out")" 1
+
+# #365: piped from curl, $0 is "bash": each command it names is one that works.
+url=https://github.com/JairJosafath/thopus/releases/download/v$chart_version/quickstart.sh
+piped
+check "#365: piped, it exits 0" "$?" 0
+forwarded 8080
+check "#365:   and names the pipe for --status and --down" \
+  "$(grep -c "^  \(Watch\|Remove it\)  *curl -fsSL $url | bash -s -- --\(status\|down\)$" "$T/out")" 2
+check "#365:   and a file for --key, which asks on stdin" \
+  "$(grep -c "^  Real agents curl -fsSLO $url && bash quickstart.sh --key$" "$T/out")" 1
+echo 22 >"$T/port"
+piped --down
+piped
+check "#365:   and the setting where bash sees it" "$(grep -c "curl -fsSL $url | THOPUS_UI_PORT=8090 bash$" "$T/out")" 1
+rm -f "$T/port"
+piped --help
+check "#365: piped, --help prints the options" "$? $(grep -c '^  hack/quickstart.sh --' "$T/out")" "0 4"
+piped --nope
+check "#365: piped, an unknown argument names a --help that works" \
+  "$? $(grep -c "for the options: curl -fsSL $url | bash -s -- --help$" "$T/out")" "1 1"
+piped --key
+check "#365: piped, --key names the file to run" "$? $(grep -c "curl -fsSLO $url && bash quickstart.sh --key$" "$T/out")" "1 1"
+
+# #365: --status asks only for kinds of the release it installs, whose CRDs are
+# the baseline: kubectl refuses the whole command for one it doesn't know.
+: >"$T/home/kubeconfig"
+quick --status
+kinds=$(sed -n 's/^kubectl .* get \([a-z,]*\)$/\1/p' "$T/log" | tr ',' ' ')
+check "#365: --status asks for kinds" "$([ -n "$kinds" ] && echo some)" some
+for k in $kinds; do
+  check "#365:   $k is a kind of the release" "$([ -f "$ROOT/test/compat/baseline/factory.thopus.io_$k.yaml" ] && echo yes)" yes
+done
 
 quick --dry-run
 check "--dry-run exits 0" "$?" 0
@@ -316,9 +415,14 @@ check "an unknown argument is refused" "$?" 1
 # A download: no kind on PATH, and a curl that writes something else than
 # kind. PATH holds only the fakes and the few tools the script itself needs.
 mkdir -p "$T/bare" "$T/min"
-for tool in bash env cat mkdir rm mv chmod cut grep sed tar uname sha256sum shasum dirname nohup sleep; do
+for tool in bash env cat mkdir rm mv chmod cut grep sed tar uname sha256sum shasum dirname nohup sleep tr; do
   p=$(command -v "$tool" 2>/dev/null) && ln -sf "$p" "$T/min/$tool"
 done
+# Where the first rm on PATH is a wrapper, it runs the next one: give it that.
+# bash remembers the first one it ran, and would answer with that alone.
+mkdir -p "$T/min-rm"
+hash -r
+ln -sf "$(type -aP rm | tail -n 1)" "$T/min-rm/rm"
 cp "$T/fakes/docker" "$T/fakes/kubectl" "$T/fakes/helm" "$T/bare/"
 cat >"$T/bare/curl" <<FAKE
 #!/usr/bin/env bash
@@ -328,7 +432,7 @@ while [ \$# -gt 0 ]; do [ "\$1" = -o ] && { echo "not kind" >"\$2"; break; }; sh
 FAKE
 chmod +x "$T/bare/curl"
 : >"$T/log"
-env -i PATH="$T/bare:$T/min" HOME="$T/userhome" THOPUS_HOME="$T/dl" "$T/min/bash" "$QUICK" >"$T/out" 2>&1
+env -i PATH="$T/bare:$T/min:$T/min-rm" HOME="$T/userhome" THOPUS_HOME="$T/dl" "$T/min/bash" "$QUICK" >"$T/out" 2>&1
 check "a download with another sha256 fails" "$?" 1
 check "it says which sha256 it wanted, and stops at the first tool" \
   "$(grep -c 'kind-.* has sha256 [0-9a-f]\{64\}, not the pinned [0-9a-f]\{64\}; nothing was installed' "$T/out")" 1

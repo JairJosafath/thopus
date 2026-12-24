@@ -9,8 +9,8 @@
 # chart as docs/getting-started.md installs it), its Secrets made again. In
 # order, each step safe to run again:
 #   1. Refuse what it can't restore, before it changes anything: a kind it has
-#      no place for, a chat homeserver, an install that already holds Units
-#      (unless --force, for a run again after a failed one).
+#      no place for, a chat homeserver this install can't take, an install that
+#      already holds Units (unless --force, for a run again after a failed one).
 #   2. Scale the operator to zero, so it sees no object until its status is
 #      back: a Unit without its status would be scaffolded a second time. The
 #      replicas it had are kept in an annotation, factory.thopus.io/restore-replicas.
@@ -21,6 +21,10 @@
 #      database server (gitea.database), it stops after loading the files: load
 #      gitea-db.sql from the dump into the empty database, then run it again
 #      with --gitea-db-loaded.
+#      With a copy of the chat homeserver: stop the homeserver, load the copy
+#      onto its volume, which keeps what it had until the load is done, give the
+#      bot the password this install's Secret holds, start it, and run the
+#      accounts Job again, which makes the bot's tokens again.
 #   4. Make the namespaces the backup has and the cluster lacks.
 #   5. Apply the objects, parents first (Project; the catalog, Agents and
 #      GitProviders; Problems; Units; Crews, Sessions, Benchmarks and Scorers;
@@ -69,7 +73,20 @@ trap 'rm -rf "$work"' EXIT
 unknown=$(jq -r --argjson ranks "$KIND_RANKS" '[.items[].kind | select($ranks[.] == null)] | unique | join(", ")' "$FROM/objects.json")
 [ -z "$unknown" ] || die "the backup holds kinds restore.sh has no place for: $unknown; use the restore.sh of the release that made it"
 log "Restoring $FROM ($(sed -n 's/^date: //p' "$FROM/backup.txt"), $(sed -n 's/^release: //p' "$FROM/backup.txt")) onto context $(k config current-context)"
-refuse_homeserver
+[ ! -f "$FROM/matrix-data.tar.gz" ] || gzip -t "$FROM/matrix-data.tar.gz" || die "$FROM/matrix-data.tar.gz is damaged; nothing was changed"
+find_matrix
+accounts=""
+if [ -f "$FROM/matrix-data.tar.gz" ]; then
+  [ -n "$MATRIX" ] || die "the backup holds a chat homeserver and none runs in namespace $NAMESPACE; install with chat.homeserver.enabled; nothing was changed"
+  server=$(sed -n 's/^matrix-server: //p' "$FROM/backup.txt")
+  if [ "$(matrix_env TUWUNEL_SERVER_NAME)" != "$server" ]; then
+    die "the backup's chat homeserver is $server and this install's is $(matrix_env TUWUNEL_SERVER_NAME); install with chat.homeserver.serverName $server on an empty volume; nothing was changed"
+  fi
+  accounts=$(k -n "$NAMESPACE" get job "$MATRIX-accounts" -o json) ||
+    die "no Job $NAMESPACE/$MATRIX-accounts, which makes the bot's tokens; run helm upgrade with this release's chart; nothing was changed"
+elif [ -n "$MATRIX" ]; then
+  log "The backup holds no chat homeserver: $NAMESPACE/$MATRIX is left as it is"
+fi
 if [ -z "$FORCE" ] && [ -n "$(k get "units.$GROUP" --all-namespaces -o name)" ]; then
   die "this cluster already holds Units: a restore goes onto a new install; --force runs it again after a failed run"
 fi
@@ -77,15 +94,6 @@ fi
 # The operator's Deployment.
 manager=$(k -n "$NAMESPACE" get deployment -l control-plane=controller-manager -o name)
 [ -n "$manager" ] || die "no operator Deployment (label control-plane=controller-manager) in namespace $NAMESPACE; install the release first"
-
-# wait_gone NS SELECTOR: wait until no pod matches.
-wait_gone() {
-  local deadline=$((SECONDS + WAIT))
-  while [ -n "$(k -n "$1" get pods -l "$2" -o name)" ]; do
-    [ $SECONDS -lt "$deadline" ] || die "pods $2 in $1 still there after ${WAIT}s"
-    sleep 2
-  done
-}
 
 # 2. The operator down, its replicas kept on its Deployment for a run again.
 replicas=$(k -n "$NAMESPACE" get "$manager" -o jsonpath="{.metadata.annotations.factory\.thopus\.io/restore-replicas}")
@@ -95,7 +103,18 @@ if [ -z "$replicas" ]; then
 fi
 log "Scaling the operator ($manager) to zero; it comes back with ${replicas:-1} replicas"
 k -n "$NAMESPACE" scale "$manager" --replicas=0 >/dev/null
-wait_gone "$NAMESPACE" control-plane=controller-manager
+wait_gone "$NAMESPACE" -l control-plane=controller-manager
+
+# rerun_job NEW: the Job on stdin as a new one named NEW, without what its
+# controller set.
+rerun_job() {
+  jq --arg name "$1" '{apiVersion: "batch/v1", kind: "Job",
+      metadata: {name: $name, labels: (.metadata.labels // {}
+        | del(."controller-uid", ."batch.kubernetes.io/controller-uid", ."job-name", ."batch.kubernetes.io/job-name"))},
+      spec: (.spec | del(.selector, .manualSelector)
+        | .template.metadata.labels |= ((. // {}) | del(."controller-uid", ."batch.kubernetes.io/controller-uid",
+            ."job-name", ."batch.kubernetes.io/job-name")))}'
+}
 
 # 3. Gitea.
 restore_gitea() {
@@ -107,7 +126,7 @@ restore_gitea() {
   [ -n "$claim" ] && [ -n "$image" ] || die "Deployment $GITEA_NAMESPACE/gitea has no data volume or gitea container"
   log "Stopping Gitea to load the dump onto its volume $claim"
   k -n "$GITEA_NAMESPACE" scale deployment gitea --replicas=0 >/dev/null
-  wait_gone "$GITEA_NAMESPACE" app.kubernetes.io/name=gitea
+  wait_gone "$GITEA_NAMESPACE" -l app.kubernetes.io/name=gitea
   k -n "$GITEA_NAMESPACE" delete pod "$pod" --ignore-not-found --wait=true >/dev/null
   jq -n --arg name "$pod" --arg image "$image" --arg claim "$claim" --arg work "$GITEA_WORK" '{
     apiVersion: "v1", kind: "Pod",
@@ -145,12 +164,7 @@ restore_gitea() {
     return
   fi
   seed=seed-restore-$(date +%s)
-  jq --arg name "$seed" '{apiVersion: "batch/v1", kind: "Job",
-      metadata: {name: $name, labels: (.metadata.labels // {}
-        | del(."controller-uid", ."batch.kubernetes.io/controller-uid", ."job-name", ."batch.kubernetes.io/job-name"))},
-      spec: (.spec | del(.selector, .manualSelector)
-        | .template.metadata.labels |= ((. // {}) | del(."controller-uid", ."batch.kubernetes.io/controller-uid",
-            ."job-name", ."batch.kubernetes.io/job-name")))}' <<<"$job" |
+  rerun_job "$seed" <<<"$job" |
     k -n "$GITEA_NAMESPACE" create -f - >/dev/null
   log "Running the seed again as Job $GITEA_NAMESPACE/$seed"
   k -n "$GITEA_NAMESPACE" wait --for=condition=complete "job/$seed" --timeout="${WAIT}s" >/dev/null ||
@@ -186,6 +200,49 @@ if [ -f "$FROM/gitea-dump.tar.gz" ]; then
 else
   log "The backup holds no Gitea dump: the Git host is outside the cluster"
 fi
+
+# restore_matrix: the chat homeserver's volume, and its accounts' Secrets.
+restore_matrix() {
+  local pod=matrix-restore bot ns name job out
+  # account_env NAME: a setting of the accounts Job.
+  account_env() {
+    jq -r --arg n "$1" '[.spec.template.spec.containers[0].env[] | select(.name == $n) | .value // empty][0] // empty' <<<"$accounts"
+  }
+  bot=$(account_env BOT)
+  log "Stopping the chat homeserver $NAMESPACE/$MATRIX to load its copy"
+  matrix_down
+  matrix_pod "$pod" reset
+  out=$(k -n "$NAMESPACE" exec -i "$pod" -c files -- sh -c "$MATRIX_LOAD_SCRIPT" matrix-load "$MATRIX_DATA" \
+    <"$FROM/matrix-data.tar.gz")
+  printf '%s\n' "$out" | sed 's/^/  /'
+  # The restored accounts have the old install's passwords, and the bot's
+  # Secret this one's. The homeserver prints the password it sets, so its
+  # output goes nowhere. It fails for a bot the copy doesn't have, which the
+  # Job below makes; after any other failure the bot can't log in, and that Job
+  # fails and stops the restore.
+  k -n "$NAMESPACE" exec "$pod" -c files -- sh -c "$MATRIX_RESET_SCRIPT" matrix-reset "$bot" /work/reset.toml
+  k -n "$NAMESPACE" exec "$pod" -c homeserver -- tuwunel --config /work/reset.toml --maintenance >/dev/null 2>&1 ||
+    log "The chat homeserver did not set the password of its bot $bot; if the copy has no such account, it is made below"
+  k -n "$NAMESPACE" delete pod "$pod" --wait=true >/dev/null
+  log "Starting the chat homeserver on the restored data"
+  matrix_up
+  k -n "$NAMESPACE" rollout status statefulset "$MATRIX" --timeout="${WAIT}s" >/dev/null
+
+  # What this install's empty homeserver gave out is worth nothing now: the
+  # bot's tokens, which the Job makes again, and people's first passwords.
+  for ns in $(account_env NAMESPACES); do
+    k -n "$ns" delete secret "$(account_env TOKEN_SECRET)" --ignore-not-found >/dev/null
+  done
+  for name in $(account_env ACCOUNTS); do
+    k -n "$NAMESPACE" delete secret "$(account_env ACCOUNT_PREFIX)$name" --ignore-not-found >/dev/null
+  done
+  job=$MATRIX-restore-$(date +%s)
+  rerun_job "$job" <<<"$accounts" | k -n "$NAMESPACE" create -f - >/dev/null
+  log "Making the bot's tokens again, as Job $NAMESPACE/$job"
+  k -n "$NAMESPACE" wait --for=condition=complete "job/$job" --timeout="${WAIT}s" >/dev/null ||
+    die "Job $NAMESPACE/$job did not complete; see kubectl -n $NAMESPACE logs job/$job, then run restore.sh again with --force"
+}
+if [ -f "$FROM/matrix-data.tar.gz" ]; then restore_matrix; fi
 
 # 4. The namespaces the cluster lacks.
 jq -c '.items[]' "$FROM/namespaces.json" | while read -r ns; do

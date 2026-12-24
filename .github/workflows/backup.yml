@@ -1,0 +1,58 @@
+name: Backup
+
+# What deploy/dedicated/backup.sh saves comes back with restore.sh, on the real
+# servers the chart pins and no Kubernetes: a Gitea (make test-backup-gitea,
+# #615) and the chat homeserver (make test-backup-matrix, #754). It runs when
+# the scripts, the pins or the round trips change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/dedicated/**
+      - dist/chart/files/matrix-accounts.sh
+      - dist/chart/templates/chat/homeserver.yaml
+      - dist/chart/values.yaml
+      - hack/dedicated-gitea-roundtrip.sh
+      - hack/dedicated-matrix-roundtrip.sh
+      - hack/testenv.mk
+      - .github/workflows/backup.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - deploy/dedicated/**
+      - dist/chart/files/matrix-accounts.sh
+      - dist/chart/templates/chat/homeserver.yaml
+      - dist/chart/values.yaml
+      - hack/dedicated-gitea-roundtrip.sh
+      - hack/dedicated-matrix-roundtrip.sh
+      - hack/testenv.mk
+      - .github/workflows/backup.yml
+  workflow_dispatch:
+
+# One group per branch or pull request: on main a running one finishes; on a
+# pull request a new push cancels the run in progress (hack/check-workflows.sh).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  backup:
+    permissions:
+      contents: read
+    name: Backup round trips
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Gitea
+        run: make test-backup-gitea
+
+      - name: The chat homeserver
+        if: always()
+        run: make test-backup-matrix
