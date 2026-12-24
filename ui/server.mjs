@@ -571,6 +571,7 @@ const PROBLEM_SETTINGS = {
   '/spec/releases': 'array',
 }
 const RELEASES_PATH = '/spec/releases'
+const DAILY_BUDGET_PATH = '/spec/dailyBudgetUSD'
 const SCHEDULE_PATH = '/spec/schedules/-'
 const SCHEDULE_FIELDS = ['name', 'cron', 'timeZone', 'goal']
 const PUBLISH_PATH = '/spec/publishReleases'
@@ -779,11 +780,11 @@ const ACTIONS = [
     check: addsFields({ [PAUSED_PATH]: 'boolean', [PAUSE_RUNS_PATH]: 'boolean' }),
   },
   {
-    what: `set a Problem's ${Object.keys(PROBLEM_SETTINGS).join(', ')} (${RELEASES_PATH} after a test of ${RV_PATH})`,
+    what: `set a Problem's ${Object.keys(PROBLEM_SETTINGS).join(', ')} (${RELEASES_PATH} after a test of ${RV_PATH}), or remove its ${DAILY_BUDGET_PATH}`,
     method: 'PATCH',
     path: resourcePath('problems', true),
     type: JSON_PATCH,
-    check: testsVersion(addsFields(PROBLEM_SETTINGS), [RELEASES_PATH]),
+    check: testsVersion(addsFields(PROBLEM_SETTINGS, [DAILY_BUDGET_PATH]), [RELEASES_PATH]),
     write: writeTested('Problem'),
   },
   {

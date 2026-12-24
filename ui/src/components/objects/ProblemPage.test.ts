@@ -74,6 +74,7 @@ describe('the Problem page with actions on', () => {
     expect(html).not.toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>Off</)
     expect(html).toContain('Set parallel')
     expect(html).toContain('Set budget') // #755
+    expect(html).toContain('Remove budget')
     expect(html).toContain('Publish its releases')
     expect(html).not.toContain('ui.actions.enabled')
   })

@@ -203,6 +203,16 @@ function DailyBudget({ problem, act, busy, save }: SettingProps) {
           <Button variant="secondary" type="submit" disabled={busy || !typed.trim()}>
             Set budget
           </Button>
+          {current ? (
+            <Button
+              variant="secondary"
+              title="Its agents work with no limit per day, from now on"
+              disabled={busy}
+              onClick={() => save('dailyBudget', { dailyBudgetUSD: null })}
+            >
+              Remove budget
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </form>

@@ -82,8 +82,8 @@ export interface ProblemSettings {
   autopilot?: ProblemAutopilot
   /** Sent as given, so the API server judges it. */
   parallel?: number | string
-  /** What the app's agents may cost in a UTC day, in US dollars; sent as given too. */
-  dailyBudgetUSD?: number | string
+  /** What the app's agents may cost in a UTC day, in US dollars; sent as given too, and null takes the budget off. */
+  dailyBudgetUSD?: number | string | null
   /** The whole list: an entry added or removed is the list without or with it. */
   releases?: ProblemRelease[]
   /**
@@ -94,7 +94,7 @@ export interface ProblemSettings {
   resourceVersion?: string
 }
 
-type SettingsOp = { op: 'add' | 'test'; path: string; value: unknown }
+type SettingsOp = { op: 'add' | 'test'; path: string; value: unknown } | { op: 'remove'; path: string }
 
 /**
  * The JSON patch that sets each of the settings given; server.mjs passes on
@@ -107,7 +107,8 @@ export function settingsPatch(settings: ProblemSettings): SettingsOp[] {
     ops.push({ op: 'test', path: '/metadata/resourceVersion', value: settings.resourceVersion })
   if (settings.autopilot !== undefined) ops.push({ op: 'add', path: '/spec/autopilot', value: settings.autopilot })
   if (settings.parallel !== undefined) ops.push({ op: 'add', path: '/spec/parallel', value: settings.parallel })
-  if (settings.dailyBudgetUSD !== undefined)
+  if (settings.dailyBudgetUSD === null) ops.push({ op: 'remove', path: '/spec/dailyBudgetUSD' })
+  else if (settings.dailyBudgetUSD !== undefined)
     ops.push({ op: 'add', path: '/spec/dailyBudgetUSD', value: settings.dailyBudgetUSD })
   if (settings.releases !== undefined) ops.push({ op: 'add', path: '/spec/releases', value: settings.releases })
   return ops

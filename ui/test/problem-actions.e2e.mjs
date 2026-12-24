@@ -130,6 +130,15 @@ describe('the Problem page’s actions', () => {
       .waitFor({ timeout: 5000 })
   })
 
+  it('takes the daily budget off (#755)', async () => {
+    const ops = await patchOf(() => settings().getByRole('button', { name: 'Remove budget' }).click())
+    assert.deepEqual(ops, [{ op: 'remove', path: '/spec/dailyBudgetUSD' }])
+    await settings()
+      .getByText(/a higher budget: no limit yet\./)
+      .waitFor({ timeout: 5000 })
+    assert.equal(await settings().getByRole('button', { name: 'Remove budget' }).count(), 0)
+  })
+
   it('publishes an app’s releases, and stops, keeping the other apps’ entries', async () => {
     // The demo's Problem already publishes orders-api (it sets that Crew's
     // target, #989): adding storefront and removing it again leaves that entry.

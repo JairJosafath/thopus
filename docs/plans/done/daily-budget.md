@@ -29,8 +29,8 @@ chart could alert on a day's cost, and stopped nothing.
 | D11 | Going on | The Task looks again when the next day starts. A change of the budget wakes the app's Tasks. | No polling, and no wait after a raise. |
 | D12 | "Needs you" | One entry for the app, only while a Task waits, whatever the autopilot. | Ten waiting Tasks are one question. |
 | D13 | A Task reads its Problem | `taskTurn.dailyFacts` does, and is named in the guard that keeps work kinds from reading Problems, beside the pause. | The limit is the app's money, not what the Unit's work is. A copy on each Crew would come later than the run that spent it, and planner runs have no Crew. |
-| D14 | The UI | Shows the amount, when it goes on, and the decision. With actions on, the app's *Settings* set and raise it (a second pull request). | A decision a person is asked for should be theirs to make where they read it. It is one more number on the path that `parallel` takes, so no new permission. |
-| D15 | Taking it off in the UI | No button; `kubectl` does it. | A cleared field must never lift a money limit by accident. |
+| D14 | The UI | Shows the amount, when it goes on, and the decision. With actions on, the app's *Settings* set, raise and remove it (a second pull request). | A decision a person is asked for should be theirs to make where they read it. It is one more number on the path that `parallel` takes, so no new permission. |
+| D15 | Taking it off in the UI | A button of its own, *Remove budget*. An emptied field does nothing. | A money limit must not go by accident. |
 
 An upgrade changes nothing: without `dailyBudgetUSD` nothing is read or recorded.
 
