@@ -651,7 +651,7 @@ A reviewer opens each page on a wide screen, on a phone and in the dark, and ans
 1. Ten seconds: someone who hasn't read the page says what it means. Ask one agent that sees only the picture, and compare its sentence with the alt text.
 2. **Cover the words.** The arrangement alone still says something: it narrows, it splits, it goes back, one thing is lit. Boxes in a row with a sentence in each fail.
 3. At most **9** boxes, all connected, **110** words (aim for 60), **5** colours, **1** idea.
-4. In a drawing, **0** bare names and **0** bare logos: every product has its logo, and every logo its name.
+4. **0** bare names and **0** bare logos in a drawing: every product has its logo, and every logo its name. In text, headings, tables, lists and menus there are **0** logos; a card about one product has one.
 5. Every box is a real thing of thopus from the cast, or a file, a person, a place. **0** metaphors.
 6. On a phone, it fits one screen, nothing needs sideways scrolling, and no arrow crosses another box.
 7. **0** things that aren't true, or that the page corrects afterwards.

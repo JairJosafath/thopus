@@ -379,9 +379,10 @@ npm test
 It builds the site, then checks in a browser what the build can't: the version
 menu, the notice, search within one version, copying a page, the menu beside a
 page at each width, the mark in "On this page", the reference's closed boxes,
-pictures and their captions, wrapped output, badges and lit lines, phones, and accessibility with axe
-in light and dark. `SITE=DIR npm test` tests a site that is already built, and
-`CHROMIUM=PATH` uses a browser you have. It needs the clone's tags.
+pictures and their captions, logos on cards and nowhere else, wrapped output,
+badges and lit lines, phones, and accessibility with axe in light and dark.
+`SITE=DIR npm test` tests a site that is already built, and `CHROMIUM=PATH`
+uses a browser you have. It needs the clone's tags.
 
 ## Update what is vendored
 

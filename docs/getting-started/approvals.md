@@ -5,6 +5,9 @@ that passes its checks and its reviewer. Nobody asks you. With `approval` rules
 you say which changes wait for a person, by file, label or size, and which need
 no review at all.
 
+Approval rules are [tested against a fake Git host](../reference/status.md), not yet on a
+real one.
+
 ## What you need
 
 - A Crew, such as `orders-cli` of [Build an app by hand](first-app.md) in project

@@ -2,7 +2,7 @@
 
 thopus is a Kubernetes operator that plans, builds and releases apps with AI agents.
 You describe the app. Agents plan it, write the code and review each other's
-changes, all on your own cluster.
+changes, on your own cluster.
 
 ![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](../drawings/the-loop.svg)
 

@@ -636,17 +636,12 @@ func TestSourceLinks(t *testing.T) {
 	}
 	for page, want := range map[string]string{
 		"next/guides/guide":       "/edit/main/docs/guide.md>Edit this page<",
-		"next/reference/values":   "/blob/main/chart/values.yaml><span>View source on <span class=\"logo-name\"><img ",
-		"next/guides":             "/tree/main/docs/site/nav><span>View source on <span class=\"logo-name\"><img ",
-		"latest/guides/guide":     "/blob/v0.33.0/docs/guide.md><span>View source on <span class=\"logo-name\"><img ",
-		"latest/reference/values": "/blob/v0.33.0/chart/values.yaml><span>View source on <span class=\"logo-name\"><img ",
+		"next/reference/values":   "/blob/main/chart/values.yaml>View source on GitHub<",
+		"next/guides":             "/tree/main/docs/site/nav>View source on GitHub<",
+		"latest/guides/guide":     "/blob/v0.33.0/docs/guide.md>View source on GitHub<",
+		"latest/reference/values": "/blob/v0.33.0/chart/values.yaml>View source on GitHub<",
 	} {
 		wantAll(t, page, file(t, out, page+"/index.html"), "href="+github+want)
-	}
-	// The name has its logo, from the version's own folder, on a release too.
-	for _, folder := range []string{"next", "latest"} {
-		wantAll(t, folder, file(t, out, folder+"/reference/values/index.html"), `src="/thopus/`+folder+`/logos/github.svg" alt=""`)
-		file(t, out, folder+"/logos/github.svg")
 	}
 }
 

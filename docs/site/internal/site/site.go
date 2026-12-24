@@ -26,7 +26,6 @@ import (
 	"html"
 	"io"
 	"io/fs"
-	"maps"
 	"net/url"
 	"os"
 	"os/exec"
@@ -326,6 +325,7 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
 		front["sourceURL"], front["edit"] = b.source(v, p)
 		front["search"], front["folded"], front["guide"], front["here"] = p.Search, p.Folded, p.Guide, p.Here
+		front["cards"] = b.cards(v, p)
 	}
 	latest := b.latest()
 	if latest == nil {
@@ -349,6 +349,28 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 		front["latest"] = link{URL: b.url(latest, twin), Name: "Read this page for " + name}
 	}
 	return front
+}
+
+// logoCard is the logo on the card of a guide about one product, on the page of the
+// guide's section or group. dark is "" when the logo is the same there.
+type logoCard struct {
+	Link string `json:"link"` // as the list of the page's body has it
+	Logo string `json:"logo"`
+	Dark string `json:"dark"`
+	Tile bool   `json:"tile"`
+}
+
+func (b *builder) cards(v *version, p *content.Page) (cards []logoCard) {
+	for _, child := range p.Children {
+		if l, ok := b.logos.Card(child.Source); ok {
+			c := logoCard{Link: "/" + child.Key(), Logo: b.url(v, nil) + "logos/" + l.File, Tile: l.Tile}
+			if l.Dark != "" {
+				c.Dark = b.url(v, nil) + "logos/" + l.Dark
+			}
+			cards = append(cards, c)
+		}
+	}
+	return cards
 }
 
 // source is the address of page p's file, or of the navigation for a list of
@@ -483,41 +505,32 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if err != nil {
 		return nil, fmt.Errorf("hugo: %w\n%s", err, v.nameGuides(string(out), work))
 	}
-	notes, err := b.logos.Site(filepath.Join(b.Out, v.Folder), b.url(v, nil))
-	if err != nil {
-		return nil, err
-	}
-	if v.Tag == "" && len(notes.Without) > 0 {
-		var names []string
-		for _, name := range slices.Sorted(maps.Keys(notes.Without)) {
-			names = append(names, fmt.Sprintf("%s (%d times)", name, notes.Without[name]))
-		}
-		_, _ = fmt.Fprintf(b.Log, "%s: named without a logo, as static/logos/logos.yaml says why: %s\n", v.Folder, strings.Join(names, ", "))
-	}
 	if err := b.writeRedirects(v); err != nil {
 		return nil, err
 	}
-	return slices.Concat(v.pages.Problems, v.misspelt(notes), warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All)), nil
+	problems := slices.Concat(v.pages.Problems, warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All))
+	if v.Tag != "" {
+		return problems, nil // the names in a release stay as they are
+	}
+	wrong, err := b.logos.Misspelt(filepath.Join(b.Out, v.Folder))
+	return append(problems, v.misspelt(wrong)...), err
 }
 
 // misspelt reports the products whose name is not written as they write it.
-func (v *version) misspelt(notes logos.Notes) []content.Problem {
-	if v.Tag != "" {
-		return nil // a release stays as it is
-	}
-	var problems []content.Problem
-	for _, wrong := range slices.Sorted(maps.Keys(notes.Wrong)) {
-		where := notes.Wrong[wrong][0]
+func (v *version) misspelt(names []logos.Wrong) []content.Problem {
+	problems := make([]content.Problem, len(names))
+	for i, name := range names {
+		where := name.Pages[0]
 		for _, p := range v.pages.All {
 			if path.Join(p.URL, "index.html") == where {
 				where = p.Where
 			}
 		}
-		what := fmt.Sprintf("write %s, not %s: it then gets its logo", notes.Right[wrong], wrong)
-		if n := len(notes.Wrong[wrong]); n > 1 {
+		what := fmt.Sprintf("write %s, not %s", name.Right, name.Name)
+		if n := len(name.Pages); n > 1 {
 			what += fmt.Sprintf(" (on %d pages)", n)
 		}
-		problems = append(problems, content.Problem{Where: where, What: what})
+		problems[i] = content.Problem{Where: where, What: what}
 	}
 	return problems
 }
