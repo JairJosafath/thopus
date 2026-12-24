@@ -65,7 +65,6 @@ checks run. Nothing is deployed.
 | [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
 | [Matrix](../guides/matrix.md) | Tested against fakes | A fake homeserver |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
-| Microsoft Teams | Not built | |
 
 ## Releases, deploys and test environments
 
