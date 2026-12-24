@@ -123,7 +123,7 @@ Run it for people you would hand your model credential to. What projects still s
 | The operator's rights | it can read, make and delete Secrets and pods in every namespace, so can whoever runs commands in its pod |
 | The UI's rights, with sign-in on | its pod may [act as any user](../operate/access.md#what-the-ui-may-do) |
 
-More in [The fence](../concepts/fence.md) and [Risks](../concepts/risks.md).
+More in [The fence](../concepts/fence.md) and [Risks](../concepts/fence.md#risks-and-what-is-left-to-you).
 
 ## Next steps
 
