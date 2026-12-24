@@ -118,7 +118,6 @@ func TestLength(t *testing.T) {
 		"many words between":    {"how-to", 0, code + words(81) + code, []string{"docs/a.md:7: 81 words in 1 paragraphs before the next thing to look at: at most 80 in 2"}},
 		"many paragraphs":       {"how-to", 0, drawing + words(1) + words(1) + words(1) + "| a |\n| - |\n", []string{"docs/a.md:5: 3 words in 3 paragraphs before"}},
 		"a list between":        {"how-to", 0, code + "- " + words(41) + "- " + words(41) + code, []string{"docs/a.md:7: 82 words in 0 paragraphs before"}},
-		"Mermaid":               {"how-to", 0, "```mermaid\nflowchart LR\n```\n", []string{"docs/a.md:4: a Mermaid diagram"}},
 	} {
 		page := &content.Page{
 			Source: "docs/a.md", Menu: "A", Section: "guides", Type: c.kind, Limit: c.limit,

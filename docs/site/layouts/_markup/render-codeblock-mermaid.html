@@ -1,11 +1,4 @@
-{{- /* A diagram's accTitle is what a screen reader says for it. One that runs
-     from side to side is marked: in a narrow window custom.css lets it scroll,
-     by the keyboard too, where it would shrink to a line. */ -}}
-{{- if not (findRE `(?m)^\s*accTitle:\s*\S` .Inner) -}}
-  {{- warnf "%s:%d: a diagram without accTitle: add `accTitle: what it shows` as its second line" .Page.Params.where .Position.LineNumber -}}
-{{- end -}}
-{{- $wide := findRE `(?m)^\s*(?:flowchart|graph)\s+(?:LR|RL)\b` .Inner 1 -}}
-<pre class="mermaid{{ if $wide }} mermaid-wide{{ end }} hx:mt-6"{{ if $wide }} tabindex="0"{{ end }}>
-  {{ .Inner | htmlEscape | safeHTML }}
-</pre>
-{{- .Page.Store.Set "hasMermaid" true -}}
+{{- /* The site draws no Mermaid: a drawing is the kit's (docs/dev/drawings.md).
+     This takes the place of the theme's hook, which would load Mermaid. */ -}}
+{{- warnf "%s:%d: a Mermaid diagram: draw it with the kit (docs/dev/drawings.md)" .Page.Params.where .Position.LineNumber -}}
+<pre class="hx:mt-6"><code>{{ .Inner }}</code></pre>

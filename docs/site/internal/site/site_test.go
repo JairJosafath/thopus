@@ -237,7 +237,7 @@ flowchart LR
 		"docs/guide.md:14: bad anchor: chart/values.yaml has no heading #no-value",
 		"docs/guide.md:16: raw HTML",
 		"docs/guide.md:18: dead link: docs/nowhere3.md",
-		"docs/guide.md:20: a diagram without accTitle",
+		"docs/guide.md:20: a Mermaid diagram",
 		"docs/guide.md:27: bad link: a%zz.md is no address",
 		"docs/guide.md:27: dead image: docs/images is a folder",
 	)

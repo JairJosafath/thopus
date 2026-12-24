@@ -133,9 +133,6 @@ func length(p *content.Page, warn func(line int, format string, args ...any)) {
 	type run struct{ line, words, paragraphs int }
 	var since *run
 	for _, b := range blocks {
-		if b.Kind == markdown.CodeBlock && b.Language == "mermaid" {
-			warn(b.Line, "a Mermaid diagram: draw it with the kit (docs/dev/drawings.md)")
-		}
 		if b.Kind == markdown.PictureBlock && drawn < 0 && path.Ext(b.Dest) == ".svg" {
 			drawn = words
 		}

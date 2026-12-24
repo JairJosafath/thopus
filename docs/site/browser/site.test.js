@@ -89,7 +89,6 @@ const inMenu = (page) => page.locator('.version-menu ul a');
 // updates the packages, and this then asks for the files.
 test('the vendored files are those of the packages', () => {
   const files = {
-    'assets/js/mermaid.min.js': 'mermaid/dist/mermaid.min.js',
     'assets/js/flexsearch.bundle.min.js': 'flexsearch/dist/flexsearch.bundle.min.js',
     'static/fonts/inter-latin-wght-normal.woff2': '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
   };
@@ -236,14 +235,6 @@ test('a lost address finds its page in the latest version', async (t) => {
   const page = await open(t, `v0.1/${shared}`, { ...desktop, lost: true });
   await page.click('#moved a');
   await page.waitForURL(`${base}latest/${shared}`);
-});
-
-test('diagrams are drawn, in light and dark', async (t) => {
-  const drawn = pagesOf('next').find((p) => /class="?mermaid/.test(fs.readFileSync(path.join(site, 'next', p, 'index.html'), 'utf8')));
-  for (const colorScheme of ['light', 'dark']) {
-    const page = await open(t, `next/${drawn}`, { ...desktop, colorScheme });
-    await page.locator('.mermaid svg').first().waitFor();
-  }
 });
 
 // withPicture is the first page of next whose picture has what a pattern finds.
@@ -414,13 +405,6 @@ test('a phone shows what a field is beside its name', async (t) => {
     const name = page.locator('.table-fields td[data-more]').first();
     assert.notEqual(await name.evaluate((td) => getComputedStyle(td, '::after').content), 'none');
   }
-});
-
-test('a phone scrolls a diagram that runs from side to side', async (t) => {
-  const page = await open(t, 'next/contribute/docs/', phone);
-  await page.locator('.mermaid-wide svg').first().waitFor();
-  const [box, inside] = await page.locator('.mermaid-wide').first().evaluate((pre) => [pre.clientWidth, pre.scrollWidth]);
-  assert.ok(box < 390 && inside > 700, `${inside}px in a box of ${box}px`);
 });
 
 test('the end of a page leads back to its top', async (t) => {

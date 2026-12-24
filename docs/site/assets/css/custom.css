@@ -277,14 +277,14 @@ aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; tra
 .content td { vertical-align: top; }
 /* A shadow at the right edge says that a table goes on: at the end of what
    scrolls, the first gradient covers it. */
-.content :is(table, .mermaid-wide) {
+.content table {
   --page: #fff;
   --edge: rgb(0 0 0 / .22);
   background:
     linear-gradient(to left, var(--page) 1.25rem, transparent) right / 2.5rem 100% no-repeat local,
     linear-gradient(to left, var(--edge), transparent) right / .75rem 100% no-repeat scroll;
 }
-.dark .content :is(table, .mermaid-wide) { --page: #111; --edge: rgb(255 255 255 / .25); }
+.dark .content table { --page: #111; --edge: rgb(255 255 255 / .25); }
 /* In a narrow window the last column, which has the answer, keeps a width to
    read, and a table of fields has its other columns below the field's name. */
 .content wbr { display: none; }
@@ -295,11 +295,6 @@ aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; tra
   .table-fields :is(th, td):not(:first-child, :last-child) { display: none; }
   .table-fields td[data-more]::after { content: attr(data-more); display: block; margin-top: .25rem; color: var(--site-text-secondary); font-size: .8125rem; line-height: 1.45; }
 }
-
-/* A drawing from side to side keeps a size at which its words can be read, and
-   scrolls. Mermaid gives it its own width as the most. */
-.mermaid-wide { overflow-x: auto; }
-@media (max-width: 63.99rem) { .mermaid-wide svg { width: 60rem; } }
 
 /* The lines that hl_lines names, from edge to edge, however long the longest. */
 .hextra-code-block:not(.code-wraps) code:has(.hl) { display: block; width: max-content; min-width: 100%; }
