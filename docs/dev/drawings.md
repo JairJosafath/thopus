@@ -159,15 +159,15 @@ alt: >-
 draw:
   - row:
       - map:
-          - customer
+          - {box: customer, icon: person}
           - cart
           - order
           - stock
           - {box: payment provider, icon: stripe}
-          - {box: gdpr, role: fence, icon: lock}
-          - {box: refund, role: plain}
-          - {box: pay before packing, role: you, icon: idea}
-          - {box: count stock nightly, role: agent, icon: document}
+          - {box: gdpr, icon: lock}
+          - refund
+          - {box: pay before packing, icon: idea}
+          - {box: count stock nightly, icon: document}
         links:
           - customer -> cart: fills
           - cart -> order: becomes
@@ -191,6 +191,10 @@ line. The tool finds the places, the same ones each time.
 | a graph | the links say what comes first: a flow, a pipeline, who calls whom |
 | a map | the links say what one thing is to another, and nothing comes first: the words of a domain, what a decision is about |
 | steps | there is one way through |
+
+The colours are roles here too, so what belongs to the user's own app is `plain`: a
+customer isn't `you`, and a law isn't the `fence`. An icon tells kinds of notes
+apart.
 
 Keep a map to about ten shapes with names of one to three words. Take `--` for a
 link that has no direction. In a row, `grow` gives it more room than what stands
@@ -347,6 +351,9 @@ Write "GitHub" and the site puts the logo before it. Do nothing for it.
   Slack, because Gitea has teams too.
 - A screen reader says the name once, and the search and a page's Markdown have
   the name alone.
+
+A product that isn't in `logos.yaml` goes unnoticed, in a page and in a drawing:
+add it first.
 
 The name must be written as in `names` of
 [logos.yaml](../site/static/logos/logos.yaml), capitals too. On GitHub the

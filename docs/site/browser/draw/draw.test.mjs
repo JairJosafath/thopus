@@ -104,6 +104,22 @@ test('a map has the same places each time, and none of them overlap', async () =
   assert.deepEqual(one.files, two.files);
 });
 
+test('the words on a link of a map leave its arrowhead free', async () => {
+  const { files } = await kit.draw(path.join(DRAWINGS, 'kit-map.yaml'));
+  const { elements } = JSON.parse(files['kit-map.excalidraw']);
+  const texts = elements.filter((e) => e.type === 'text');
+  const arrows = elements.filter((e) => e.type === 'arrow' && e.endArrowhead);
+  assert.ok(arrows.length > 5);
+  for (const a of arrows) {
+    const [dx, dy] = a.points.at(-1), len = Math.hypot(dx, dy);
+    for (let d = 0; d <= 30; d += 2) {
+      const [x, y] = [a.x + dx * (1 - d / len), a.y + dy * (1 - d / len)];
+      const on = texts.find((t) => x > t.x && x < t.x + t.width && y > t.y && y < t.y + t.height);
+      assert.equal(on?.text, undefined, `${d} px before the head`);
+    }
+  }
+});
+
 test('a legend names the roles that are drawn', async () => {
   const { files } = await draw({ legend: true, draw: [{ row: [{ box: 'A', role: 'agent' }, { box: 'B', role: 'fence' }, 'C'] }] });
   const texts = JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => e.text);

@@ -85,7 +85,7 @@ export function layout(spec, measure) {
     for (const k of kids) { size(k, Math.min(w, Math.ceil(natural(k) || Math.min(w, 190)))); k.w = Math.ceil(k.w); k.h = Math.ceil(k.h); }
     const edges = own.map((l) => {
       const b = l.label ? label(l, 108) : null;
-      return { a: kids.indexOf(l.fromNode), b: kids.indexOf(l.toNode), label: b && { w: Math.ceil(b.w) + 6, h: Math.ceil(b.h) } };
+      return { a: kids.indexOf(l.fromNode), b: kids.indexOf(l.toNode), head: l.head, label: b && { w: Math.ceil(b.w) + 6, h: Math.ceil(b.h) } };
     });
     const got = scatter(kids.map((k) => ({ w: k.w, h: k.h })), edges, Math.floor(w));
     node.crowded = got.bad;

@@ -1,4 +1,4 @@
-import { crosses, ends, touches } from './map.js';
+import { crosses, ends, touches, words } from './map.js';
 import { BARE } from './theme.js';
 
 // Leads the links round the shapes, in straight pieces with few bends, and
@@ -36,7 +36,7 @@ export function route(spec) {
   for (const l of links.filter((o) => o.loose)) {
     l.points = ends(l.fromNode, l.toNode);
     done.push({ a: l.points[0], b: l.points[1], l, slanted: true });
-    if (l.label) l.at = [(l.points[0][0] + l.points[1][0] - l.block.w) / 2, (l.points[0][1] + l.points[1][1] - l.block.h) / 2];
+    if (l.label) { const { x, y } = words(...l.points, { w: l.block.w + 6, h: l.block.h }, l.head); l.at = [x + 3, y]; }
   }
   const order = links.filter((o) => !o.loose).sort((a, b) => (b.near ? 1 : 0) - (a.near ? 1 : 0) || far(a) - far(b));
   for (const l of order) {
