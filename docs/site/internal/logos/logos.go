@@ -130,7 +130,7 @@ func (s *Set) Misspelt(dir string) ([]Wrong, error) {
 		}
 		return nil
 	})
-	var all []Wrong
+	all := make([]Wrong, 0, len(found))
 	for _, name := range slices.Sorted(maps.Keys(found)) {
 		all = append(all, *found[name])
 	}
