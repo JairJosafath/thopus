@@ -54,7 +54,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | Gitea, installed by the chart | Run for real, 0.3.0 | Also against the real Gitea program |
 | [GitHub](../github.md) | Tested against fakes | No real organization yet |
-| [GitLab](../guides/gitlab.md) | Tested against fakes | No real group yet |
+| [GitLab](../github.md#use-gitlab-as-the-git-host) | Tested against fakes | No real group yet |
 | [Adopting a repository](../adopt.md) | Tested against fakes | Not on a real cluster |
 
 ## Requests, chat and alerts
@@ -62,7 +62,7 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | No real workspace yet |
-| [Slack](../chat-slack.md) | Tested against fakes | No real workspace yet |
+| [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
 | [Matrix](../guides/matrix.md) | Tested against fakes | A fake homeserver |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 | Microsoft Teams | Not built | |
@@ -72,7 +72,7 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
-| [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../guides/gitlab.md#publish-releases-to-gitlab) | Tested against fakes | |
+| [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../getting-started/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../getting-started/deploys.md) | Tested against fakes | |
 | [Browser test environment](../guides/test-environments.md) | Tested against fakes | A test API server |
@@ -87,6 +87,9 @@ checks run. Nothing is deployed.
 | A node drained while an agent works | Run with stand-ins | Each minor release: the Task goes on |
 | [Upgrade](../install/upgrade.md) from the release before | Run with stand-ins | Each minor release, except across an API break |
 | [Roll back](../install/upgrade.md#roll-back) | Not tested | |
+| Monitoring with Prometheus | Not tested | |
+| An image runner for the built-in Gitea | Not tested | |
+| An upgrade across an API break | Not tested | |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea and a test API server. No whole restore is on record |
 | [Uninstall](../install/uninstall.md) | Not tested | Written from the code |

@@ -4,7 +4,7 @@ thopus is a Kubernetes operator that plans, builds and releases apps with AI age
 You describe the app. Agents plan it, write the code and review each other's
 changes, on your own cluster.
 
-![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](../drawings/the-loop.svg)
+![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](../drawings/the-loop.svg "By default the agent is Claude Code and the Git host is Gitea.")
 
 Unless you say otherwise, thopus merges an agent's change only after another agent
 approved it. A deploy that fails, or an [alert](../alerts.md) from a tool that you connect,
@@ -13,11 +13,11 @@ does: an agent that sorts issues.
 
 ## A real change
 
+![Pull request 2 of orders-cli in Gitea, "Total an order", merged, with the implementer's summary and its five acceptance criteria](../images/real-pull-request.webp "A real run, thopus 0.3.0, and the only one with real models that is published. c4admin is the account that thopus merges with.")
+
 *Total an order* asked for a command that prints what an order costs. One agent wrote
 232 lines, and another checked them against its five points. About four minutes
 after the issue was ready, thopus merged them.
-
-![The merged pull request on Gitea](../images/real-pull-request.webp "A real run, thopus 0.3.0, and the only one with real models that is published. c4admin is the account that thopus merges with.")
 
 ## What it can build
 

@@ -97,8 +97,8 @@ func (p *Page) Key() string { return "@" + strings.TrimSuffix(p.URL, "/") }
 // Problem is something a reader would trip over.
 type Problem struct {
 	Where, What string
-	// Warning is one that the check prints and lets pass, until site.yaml is
-	// strict.
+	// Warning is one that the check prints and lets pass, unless site.yaml is
+	// strict: a page that is long, or has little to look at.
 	Warning bool
 }
 
@@ -207,10 +207,6 @@ func (s *Set) problem(where, format string, args ...any) {
 	s.Problems = append(s.Problems, Problem{Where: where, What: fmt.Sprintf(format, args...)})
 }
 
-func (s *Set) warning(where, format string, args ...any) {
-	s.Problems = append(s.Problems, Problem{Where: where, What: fmt.Sprintf(format, args...), Warning: true})
-}
-
 // before notes the addresses that a page had.
 func (s *Set) before(where string, p *Page, addresses []string) {
 	for _, a := range addresses {
@@ -232,7 +228,7 @@ func (s *Set) empty(where, title, section, own string, addresses []string) {
 }
 
 // redirect leads every old address to its page, once all pages are known. A
-// link to a pointer leads to the page too, and is a warning.
+// link to a pointer leads to the page too, and is a problem.
 func (s *Set) redirect() {
 	taken := map[string]string{}
 	add := func(where string, m Moved) {
@@ -279,12 +275,17 @@ func (s *Set) redirect() {
 		for _, link := range markdown.Links([]byte(body)) {
 			file, _, _ := strings.Cut(link.Dest, "#")
 			if m, ok := moved[Resolve(source, file)]; ok && file != "" {
-				s.warning(fmt.Sprintf("%s:%d", where, link.Line+above), "%s has moved: link to %s", m.Source, m.Target())
+				s.problem(fmt.Sprintf("%s:%d", where, link.Line+above), "%s has moved: link to %s", m.Source, m.Target())
 			}
 		}
 	}
 	for _, p := range s.All {
-		old(p.Source, p.Where, p.Body, 0)
+		// A generated page's text is its program's, as the comments of the
+		// chart's values are: nobody can change its link here, and the site
+		// leads it on (layouts/_partials/resolve.html).
+		if p.Guide {
+			old(p.Source, p.Where, p.Body, 0)
+		}
 	}
 	for _, p := range s.pointers {
 		if _, ok := moved[p.Source]; ok {
@@ -335,7 +336,7 @@ func (s *Set) checkPointer(p pointer, moved map[string]Moved) {
 			}
 		case err != nil || markdown.Anchors(b)[u.Fragment]:
 		case page != nil:
-			s.warning(where, "gone heading: %s has no #%s any more: link to the one that has its text", file, u.Fragment)
+			s.problem(where, "gone heading: %s has no #%s any more: link to the one that has its text", file, u.Fragment)
 		default:
 			s.problem(where, "bad anchor: %s has no heading #%s", file, u.Fragment)
 		}

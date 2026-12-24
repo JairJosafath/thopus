@@ -1,8 +1,9 @@
 title: Connect and ship
+tab: Connect
 was: [guides/connect, guides/ship]
 description: >-
   thopus works without any of these: the chart brings a Git host, Gitea. Choose
-  [another one](docs/guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
+  [another one](docs/github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
 pages:
   - source: docs/concepts/sockets.md
     limit: 400
@@ -58,7 +59,8 @@ pages:
     url: guides/releases
     type: how-to
   - source: docs/getting-started/deploys.md
-    limit: 750
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 950
     menu: Release and deploy an app
     description: Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
     url: guides/deploys
@@ -75,7 +77,8 @@ pages:
     url: guides/aws
     type: how-to
   - source: docs/alerts.md
-    limit: 500
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 600
     menu: Alerts
     description: Let Alertmanager or Sentry file a bug that waits for you or a triager.
     url: guides/alerts

@@ -73,6 +73,12 @@
   .site-tabs a { padding-inline: .2rem; font-size: .8rem; }
 }
 
+/* An upright tablet: the seven tabs fit only closer together. */
+@media (min-width: 48rem) and (max-width: 53.99rem) {
+  .site-tabs { margin-inline: 0 auto; }
+  .site-tabs a { padding-inline: .22rem; font-size: .75rem; }
+}
+
 /* The menu beside a page: the current tab's pages, under their groups. It is
    as high as the window and scrolls by itself. The theme's form for a phone
    counts 48rem in, where the button that opens the menu is gone already. */
@@ -233,6 +239,8 @@
 }
 @media (min-width: 80rem) {
   .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  /* Six cards in two rows of three. */
+  .landing-cards:has(> li:nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
 }
 /* Where the drawing fits beside the words, and the command's address on one line. */
 @media (min-width: 88rem) {
@@ -253,6 +261,11 @@
 .not-found { box-sizing: border-box; width: 100%; min-height: calc(100vh - var(--hextra-navbar-height) - 3.75rem); padding: 5rem 1.5rem; text-align: center; line-height: 1.7; }
 .not-found h1 { margin-bottom: 1rem; font-size: 1.75rem; font-weight: 650; }
 .not-found a { color: var(--site-link); text-decoration: underline; }
+
+/* A keyboard sees where it is: the copy button that shows on hover, and a
+   ring that shows on a light and a dark page. */
+.hextra-code-copy-btn-container:focus-within { opacity: 1; }
+:is(a, button, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--site-link); outline-offset: 2px; }
 
 /* The theme hides its menu on a phone by moving it, and leaves its links in
    the way of the keyboard. */
@@ -277,14 +290,14 @@ aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; tra
 .content td { vertical-align: top; }
 /* A shadow at the right edge says that a table goes on: at the end of what
    scrolls, the first gradient covers it. */
-.content :is(table, .mermaid-wide) {
+.content table {
   --page: #fff;
   --edge: rgb(0 0 0 / .22);
   background:
     linear-gradient(to left, var(--page) 1.25rem, transparent) right / 2.5rem 100% no-repeat local,
     linear-gradient(to left, var(--edge), transparent) right / .75rem 100% no-repeat scroll;
 }
-.dark .content :is(table, .mermaid-wide) { --page: #111; --edge: rgb(255 255 255 / .25); }
+.dark .content table { --page: #111; --edge: rgb(255 255 255 / .25); }
 /* In a narrow window the last column, which has the answer, keeps a width to
    read, and a table of fields has its other columns below the field's name. */
 .content wbr { display: none; }
@@ -295,11 +308,6 @@ aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; tra
   .table-fields :is(th, td):not(:first-child, :last-child) { display: none; }
   .table-fields td[data-more]::after { content: attr(data-more); display: block; margin-top: .25rem; color: var(--site-text-secondary); font-size: .8125rem; line-height: 1.45; }
 }
-
-/* A drawing from side to side keeps a size at which its words can be read, and
-   scrolls. Mermaid gives it its own width as the most. */
-.mermaid-wide { overflow-x: auto; }
-@media (max-width: 63.99rem) { .mermaid-wide svg { width: 60rem; } }
 
 /* The lines that hl_lines names, from edge to edge, however long the longest. */
 .hextra-code-block:not(.code-wraps) code:has(.hl) { display: block; width: max-content; min-width: 100%; }

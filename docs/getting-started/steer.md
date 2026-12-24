@@ -15,7 +15,7 @@ repository you brought, takes no prompts: [file an issue](../guides/write-issues
 
 On the app's page, write one wish under *Ask for a change* and press *Ask*:
 
-![The page of the app Webshop, with a box to ask for a change](../guides/images/ui-app.webp "What waits for you stands above it. Demo data.")
+![The box Ask for a change, with room for your own words and the button Ask](../guides/images/crop-ask.webp "The box on the app's page. Demo data.")
 
 With `kubectl`, a wish is a prompt on the app. The first one makes the list, later
 ones go at the end. A prompt can't be edited, only added:
@@ -42,8 +42,14 @@ suggestions about input safety, skip the rest."
 ## Answer a failed issue
 
 A task that used up its rounds, gave up or found the issue unclear leaves a failed
-issue. Say what to do: "Try it again, the checker is merged now." An issue with
-three failed tasks isn't tried again as it is.
+issue.
+
+| You want | Do |
+| --- | --- |
+| To know why | Read the last comment on the issue, or run `kubectl -n webshop describe task NAME`: [what each reason means](../reference/conditions.md#a-task-that-ended) |
+| It tried again | Say what to do: "Try it again, the checker is merged now." |
+
+An issue with three failed tasks isn't tried again as it is.
 
 ## Decide what happens to failed issues
 

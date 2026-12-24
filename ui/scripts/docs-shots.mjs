@@ -142,6 +142,14 @@ const SHOTS = [
     width: 1200,
     phone: true,
   },
+  {
+    name: 'crop-ask',
+    role: 'owner',
+    query: page('Problem', 'webshop'),
+    card: 'Ask for a change to Webshop',
+    width: 900,
+    phone: true,
+  },
   { name: 'crop-stuck', role: 'operator', query: 'area=health', card: 'What is stuck', width: 1200, phone: true },
 ]
 

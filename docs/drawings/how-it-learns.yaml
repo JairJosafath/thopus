@@ -1,0 +1,55 @@
+alt: >-
+  Three ways thopus learns. A reviewer's remark becomes a proposed issue, which counts after
+  your yes. A failed issue becomes a lesson, a note that the next plan can add. Something you
+  seem to like becomes a proposed preference, which counts after your yes.
+width: 760
+draw:
+  - row:
+      - {box: A remark, id: remark, role: agent, icon: review, text: From the reviewer.}
+      - {box: Proposed issue, id: issue, role: git, icon: gitea}
+      - {box: Your yes, id: yes1, role: you, icon: person}
+    gap: 60
+  - row:
+      - {box: A failed issue, id: failed, role: fence, icon: no}
+      - {box: A lesson, id: lesson, role: plain, icon: document, text: A note.}
+      - {box: The next plan, id: plan, role: agent, icon: claude}
+    gap: 60
+  - row:
+      - {box: Your taste, id: taste, role: you, icon: person, text: What you seem to like.}
+      - {box: A preference, id: pref, role: plain, icon: document, text: Proposed.}
+      - {box: Your yes, id: yes2, role: you, icon: person}
+    gap: 60
+links:
+  - remark -> issue
+  - issue -> yes1
+  - failed -> lesson
+  - lesson -> plan
+  - taste -> pref
+  - pref -> yes2
+phone:
+  draw:
+    - group: A reviewer's remark
+      icon: review
+      role: agent
+      row:
+        - {box: Proposed issue, id: issue, role: git}
+        - {box: Your yes, id: yes1, role: you}
+      gap: 36
+    - group: A failed issue
+      icon: no
+      role: fence
+      row:
+        - {box: A lesson, id: lesson, role: plain}
+        - {box: Next plan, id: plan, role: agent}
+      gap: 36
+    - group: What you seem to like
+      icon: person
+      role: you
+      row:
+        - {box: Proposed preference, id: pref, role: plain}
+        - {box: Your yes, id: yes2, role: you}
+      gap: 36
+  links:
+    - issue -> yes1
+    - lesson -> plan
+    - pref -> yes2

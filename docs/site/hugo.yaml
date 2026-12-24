@@ -33,9 +33,8 @@ params:
   page: {width: wide, contextMenu: {enable: true}}
   navbar: {width: wide}
   toc: {displayTags: false}
-  # Both scripts are committed: the theme's default fetches the newest from a
-  # CDN during the build.
-  mermaid: {js: js/mermaid.min.js}
+  # The script is committed: the theme's default fetches the newest from a CDN
+  # during the build.
   search:
     enable: true
     type: flexsearch

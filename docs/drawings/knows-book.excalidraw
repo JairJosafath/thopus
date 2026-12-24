@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"knows-book","source":"030a513744021b76f4c09f158f93991e9ccb582a1ace1f3b7dde51369f164ba6","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"0b72f99c7f84f12bfcdc77a29115ca430f96a841b6e8663d4400047589e032bc","self":"9147dfb191841178840ff799ca278b8529f732f549ca0d5cdf3e45504221ce49","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","logos/claude-code.svg","logos/gitea.svg"]},
+{"thopus": {"drawing":"knows-book","source":"9b6f6f6179e2758cf9ff4d4c317efc18b999b1154f0f00db8790e3263b296ac6","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"fa22ea1b31c762db8973fe3e4061ee234bfbf097f46c6307c342faf454d36a5f","self":"c43171f546671c02e17b0bae2139a7e0576545b74f696da94c11417d60435513","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/file-text.svg","logos/claude-code.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 908,
-   "height": 237
+   "height": 229
   },
   {
    "id": "k1",
@@ -212,7 +212,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k15",
+     "id": "k14",
      "type": "arrow"
     }
    ],
@@ -255,7 +255,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "logo-gitea",
+   "fileId": "icon-file-text-2b7a3f",
    "scale": [
     1,
     1
@@ -289,10 +289,10 @@
    "type": "text",
    "x": 533,
    "y": 16,
-   "width": 47.71,
+   "width": 52.76,
    "height": 24.98,
-   "text": "Issue",
-   "originalText": "Issue",
+   "text": "Notes",
+   "originalText": "Notes",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -331,10 +331,10 @@
    "type": "text",
    "x": 501,
    "y": 44.98,
-   "width": 250.79,
+   "width": 286.93,
    "height": 20.25,
-   "text": "☐ The card is charged at checkout.",
-   "originalText": "☐ The card is charged at checkout.",
+   "text": "Your shop: a reorder is at today's prices.",
+   "originalText": "Your shop: a reorder is at today's prices.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -372,7 +372,7 @@
      "type": "arrow"
     },
     {
-     "id": "k15",
+     "id": "k14",
      "type": "arrow"
     }
    ],
@@ -381,7 +381,7 @@
    "locked": false,
    "type": "rectangle",
    "x": 0,
-   "y": 127.23,
+   "y": 119.23,
    "width": 880,
    "height": 81.22
   },
@@ -411,7 +411,7 @@
    "locked": false,
    "type": "image",
    "x": 16,
-   "y": 143.71,
+   "y": 135.71,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -448,7 +448,7 @@
    "locked": false,
    "type": "text",
    "x": 48,
-   "y": 143.23,
+   "y": 135.23,
    "width": 238.37,
    "height": 24.98,
    "text": "Implementer on orders-api",
@@ -490,11 +490,11 @@
    "locked": false,
    "type": "text",
    "x": 16,
-   "y": 172.2,
-   "width": 213.7,
+   "y": 164.2,
+   "width": 84.35,
    "height": 20.25,
-   "text": "Charges the card at checkout.",
-   "originalText": "Charges the card at checkout.",
+   "text": "Reads both.",
+   "originalText": "Reads both.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -510,7 +510,7 @@
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.5,
-   "strokeStyle": "dashed",
+   "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
    "groupIds": [],
@@ -529,7 +529,7 @@
    "x": 197.5,
    "y": 86.23,
    "width": 0,
-   "height": 36,
+   "height": 28,
    "points": [
     [
      0,
@@ -537,7 +537,7 @@
     ],
     [
      0,
-     36
+     28
     ]
    ],
    "elbowed": false,
@@ -558,10 +558,10 @@
   {
    "id": "k14",
    "angle": 0,
-   "strokeColor": "#5c646d",
+   "strokeColor": "#6b747e",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
-   "strokeWidth": 1.25,
+   "strokeWidth": 1.5,
    "strokeStyle": "solid",
    "roughness": 0,
    "opacity": 100,
@@ -577,48 +577,11 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "type": "text",
-   "x": 208.5,
-   "y": 94.1,
-   "width": 70.76,
-   "height": 20.25,
-   "text": "gives way",
-   "originalText": "gives way",
-   "fontSize": 15,
-   "fontFamily": 6,
-   "textAlign": "left",
-   "verticalAlign": "top",
-   "containerId": null,
-   "autoResize": true,
-   "lineHeight": 1.35
-  },
-  {
-   "id": "k15",
-   "angle": 0,
-   "strokeColor": "#6b747e",
-   "backgroundColor": "transparent",
-   "fillStyle": "solid",
-   "strokeWidth": 1.5,
-   "strokeStyle": "solid",
-   "roughness": 0,
-   "opacity": 100,
-   "groupIds": [],
-   "frameId": null,
-   "index": null,
-   "roundness": null,
-   "seed": 126704,
-   "version": 1,
-   "versionNonce": 126704,
-   "isDeleted": false,
-   "boundElements": [],
-   "updated": 1,
-   "link": null,
-   "locked": false,
    "type": "arrow",
    "x": 682.5,
    "y": 86.23,
    "width": 0,
-   "height": 36,
+   "height": 28,
    "points": [
     [
      0,
@@ -626,7 +589,7 @@
     ],
     [
      0,
-     36
+     28
     ]
    ],
    "elbowed": false,
@@ -643,43 +606,6 @@
    },
    "startArrowhead": null,
    "endArrowhead": "triangle"
-  },
-  {
-   "id": "k16",
-   "angle": 0,
-   "strokeColor": "#5c646d",
-   "backgroundColor": "transparent",
-   "fillStyle": "solid",
-   "strokeWidth": 1.25,
-   "strokeStyle": "solid",
-   "roughness": 0,
-   "opacity": 100,
-   "groupIds": [],
-   "frameId": null,
-   "index": null,
-   "roundness": null,
-   "seed": 134623,
-   "version": 1,
-   "versionNonce": 134623,
-   "isDeleted": false,
-   "boundElements": [],
-   "updated": 1,
-   "link": null,
-   "locked": false,
-   "type": "text",
-   "x": 693.5,
-   "y": 94.1,
-   "width": 32.69,
-   "height": 20.25,
-   "text": "wins",
-   "originalText": "wins",
-   "fontSize": 15,
-   "fontFamily": 6,
-   "textAlign": "left",
-   "verticalAlign": "top",
-   "containerId": null,
-   "autoResize": true,
-   "lineHeight": 1.35
   }
  ],
  "appState": {
@@ -693,10 +619,10 @@
    "created": 1,
    "lastRetrieved": 1
   },
-  "logo-gitea": {
-   "id": "logo-gitea",
+  "icon-file-text-2b7a3f": {
+   "id": "icon-file-text-2b7a3f",
    "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNjA5OTI2IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0ZWE8L3RpdGxlPjxwYXRoIGQ9Ik00LjIwOSA0LjYwM2MtLjI0NyAwLS41MjUuMDItLjg0LjA4OC0uMzMzLjA3LTEuMjguMjgzLTIuMDU0IDEuMDI3Qy0uNDAzIDcuMjUuMDM1IDkuNjg1LjA4OSAxMC4wNTJjLjA2NS40NDYuMjYzIDEuNjg3IDEuMjEgMi43NjggMS43NDkgMi4xNDEgNS41MTMgMi4wOTIgNS41MTMgMi4wOTJzLjQ2MiAxLjEwMyAxLjE2OCAyLjExOWMuOTU1IDEuMjYzIDEuOTM2IDIuMjQ4IDIuODkgMi4zNjcgMi40MDYgMCA3LjIxMi0uMDA0IDcuMjEyLS4wMDRzLjQ1OC4wMDQgMS4wOC0uMzk0Yy41MzUtLjMyNCAxLjAxMy0uODkzIDEuMDEzLS44OTNzLjQ5Mi0uNTI3IDEuMTgtMS43M2MuMjEtLjM3LjM4NS0uNzI5LjUzOC0xLjA2OCAwIDAgMi4xMDctNC40NzEgMi4xMDctOC44MjMtLjA0Mi0xLjMxOC0uMzY3LTEuNTUtLjQ0My0xLjYyNy0uMTU2LS4xNTYtLjM2Ni0uMTUzLS4zNjYtLjE1M3MtNC40NzUuMjUyLTYuNzkyLjMwNmMtLjUwOC4wMTEtMS4wMTIuMDIzLTEuNTEyLjAyN3Y0LjQ3NGwtLjYzNC0uMzAxYzAtMS4zOS0uMDA0LTQuMTctLjAwNC00LjE3LTEuMTA3LjAxNi0zLjQwNS0uMDg0LTMuNDA1LS4wODRzLTUuMzk5LS4yNy01Ljk4Ny0uMzI0Yy0uMTg3LS4wMTEtLjQwMS0uMDMyLS42NDgtLjAzMnptLjM1NCAxLjgzMmguMTExcy4yNzEgMi4yNjkuNiAzLjU5N0M1LjU0OSAxMS4xNDcgNi4yMiAxMyA2LjIyIDEzcy0uOTk2LS4xMTktMS42NDEtLjM0OGMtLjk5LS4zMjQtMS40MDktLjcxNC0xLjQwOS0uNzE0cy0uNzMtLjUxMS0xLjA5Ni0xLjUyQzEuNDQ0IDguNzMgMi4wMjEgNy43IDIuMDIxIDcuN3MuMzItLjg1OSAxLjQ3LTEuMTQ1Yy4zOTUtLjEwNi44NjMtLjEyIDEuMDcyLS4xMnptOC4zMyAyLjU1NGMuMjYuMDAzLjUwOS4xMjcuNTA5LjEyN2wuODY4LjQyMi0uNTI5IDEuMDc1YS42ODYuNjg2IDAgMCAwLS42MTQuMzU5LjY4NS42ODUgMCAwIDAgLjA3Mi43NTZsLS45MzkgMS45MjRhLjY5LjY5IDAgMCAwLS42Ni41MjcuNjg3LjY4NyAwIDAgMCAuMzQ3Ljc2My42ODYuNjg2IDAgMCAwIC44NjctLjIwNi42ODguNjg4IDAgMCAwLS4wNjktLjg4MmwuOTE2LTEuODc0YS42NjcuNjY3IDAgMCAwIC4yMzctLjAyLjY1Ny42NTcgMCAwIDAgLjI3MS0uMTM3IDguODI2IDguODI2IDAgMCAxIDEuMDE2LjUxMi43NjEuNzYxIDAgMCAxIC4yODYuMjgyYy4wNzMuMjEtLjA3My41NjktLjA3My41NjktLjA4Ny4yOS0uNzAyIDEuNTUtLjcwMiAxLjU1YS42OTIuNjkyIDAgMCAwLS42NzYuNDc3LjY4MS42ODEgMCAxIDAgMS4xNTctLjI1MmMuMDczLS4xNDEuMTQxLS4yODIuMjE0LS40MzEuMTktLjM5Ny41MTUtMS4xNi41MTUtMS4xNi4wMzUtLjA2Ni4yMTgtLjM5NC4xMDMtLjgxNC0uMDk1LS40MzUtLjQ4LS42MzgtLjQ4LS42MzgtLjQ2Ny0uMzAxLTEuMTE2LS41OC0xLjExNi0uNThzMC0uMTU2LS4wNDItLjI3YS42ODguNjg4IDAgMCAwLS4xNDgtLjI0MWwuNTE2LTEuMDYyIDIuODkgMS40MDFzLjQ4LjIxOC41ODMuNjE5Yy4wNzMuMjgyLS4wMTkuNTM0LS4wNjkuNjU3LS4yNC41ODctMi4xIDQuMzE3LTIuMSA0LjMxN3MtLjIzMi41NTQtLjc0OC41ODhhMS4wNjUgMS4wNjUgMCAwIDEtLjM5My0uMDQ1bC0uMjAyLS4wOC00LjMxLTIuMXMtLjQxNy0uMjE4LS40OS0uNTk2Yy0uMDgzLS4zMS4xMDQtLjY5MS4xMDQtLjY5MWwyLjA3My00LjI3MnMuMTgzLS4zNy40NjYtLjQ5N2EuODU1Ljg1NSAwIDAgMSAuMzUtLjA3N3oiLz48L3N2Zz4=",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1maWxlLXRleHQiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzJiN2EzZiIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNiAyMmEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMmg4YTIuNCAyLjQgMCAwIDEgMS43MDQuNzA2bDMuNTg4IDMuNTg4QTIuNCAyLjQgMCAwIDEgMjAgOHYxMmEyIDIgMCAwIDEtMiAyeiIgLz4KICA8cGF0aCBkPSJNMTQgMnY1YTEgMSAwIDAgMCAxIDFoNSIgLz4KICA8cGF0aCBkPSJNMTAgOUg4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxM0g4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxN0g4IiAvPgo8L3N2Zz4K",
    "created": 1,
    "lastRetrieved": 1
   },

@@ -12,7 +12,7 @@ One at a time. By hand on GitHub or GitLab, take the old one off.
 
 | Label | What happens | Set by |
 | --- | --- | --- |
-| `status/proposed` | Nobody builds it. A `triager` sorts it, unless its milestone is `Later` | You, an issue template, a reviewer's follow-up, an alert |
+| `status/proposed` | Nobody builds it. A `triager` sorts it, unless its milestone is `Later`, where a reviewer's follow-ups go | You, an issue template, a reviewer's follow-up, an alert |
 | `status/ready` | The crew takes it, once a place is free and nothing blocks it. It needs a [checklist](../guides/write-issues.md) | You, a triager, the planner, thopus |
 | `status/in-progress` | A Task works on it | thopus |
 | `status/needs-human` | A comment says why. Repair, then set `status/ready` | thopus |
@@ -27,7 +27,7 @@ Without one, an issue is left alone. [Where issues come from](../concepts/crews.
 | --- | --- |
 | `unit/<name>` | **Needed where parts share a repository**, the default for a planned app. A crew takes only its own. Add it to your issues |
 | `priority/urgent` | Goes before all others. Still waits for a free place (`parallel`) |
-| `env/<name>` | Each run and check gets that [test environment](../guides/test-environments.md), such as `env/browser` |
+| `env/<name>` | The implementer and the verifier can use that [test environment](../guides/test-environments.md), such as `env/browser` |
 | `kind/bug`, `kind/test` | Marks a fix. It can raise a patch release |
 | `release/now` | With a daily or weekly `releaseCadence`, releases it once merged, if it is in a release's milestone |
 | `risk/high` | Does nothing by itself. Name it in an [approval rule](../getting-started/approvals.md#what-a-rule-says) |

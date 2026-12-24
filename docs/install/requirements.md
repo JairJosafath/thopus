@@ -45,7 +45,7 @@ What each connection was tested against is in [Feature status](../reference/stat
 | --- | --- |
 | ARM nodes? | No. The images are `amd64` only. |
 | Highly available? | No. Gitea is one pod; on network storage it starts on another node ([node loss](../getting-started/operations.md#when-a-node-goes-away)). |
-| Without internet? | Not as it is. Agents need a model and builds fetch packages. [Your registry](../getting-started/dedicated.md#use-your-own-registry) and [your model](../guides/models.md#a-model-you-host) help; no run with no way out has been tried. |
+| Without internet? | Not as it is. Agents need a model and builds fetch packages. [Your registry](../getting-started/dedicated.md#use-your-own-registry) and [your model](../guides/models.md#a-model-you-host) help; thopus was never tested without internet. |
 
 ### Check the network plugin
 
@@ -79,7 +79,24 @@ kubectl delete namespace fence-check
 | --- | --- |
 | `reached`, then `refused` | good |
 | `reached` twice | policies are ignored: don't run agents here |
-| `refused` twice | the test says nothing |
+| `refused` twice | this proves nothing: the web server didn't answer without a policy either. Run it again |
+
+#### Close another range
+
+To close another range, deny TCP port 443 **to that range** with a rule of your network
+plugin, for the pods with each label below. One more NetworkPolicy doesn't help: those only
+allow more.
+
+| Plugin | The rule |
+| --- | --- |
+| [Cilium](https://docs.cilium.io/en/stable/security/policy/deny/) | `egressDeny` |
+| [Calico](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy) | The action `Deny`, **with an `order` below 1000**. Otherwise thopus's own rule comes first, and yours does nothing |
+
+```text
+factory.thopus.io/agent-sandbox=true
+factory.thopus.io/ci-runner=true
+app.kubernetes.io/component=test-environment
+```
 
 ### A small or a strict cluster
 

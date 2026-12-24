@@ -80,12 +80,11 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file approve-risky
 You or a [triager](../concepts/crews.md#write-a-crew) put `risk/high` on an issue. Without
 a rule the label does nothing.
 
-**What overrules it:** the reviewer. On a crew with rules it can send you a change that no rule holds. It can't
-let one past you.
+**What overrules it:** the reviewer. On a crew with rules it can send you a change that no rule holds. It can't merge a change that a rule holds for you.
 
 ### What a rule says
 
-| `require` | Who lets the change in |
+| `require` | Who must approve |
 | --- | --- |
 | `Person` | You, after the checks and the reviewer |
 | `Reviewer` | The reviewer, as without rules |
@@ -141,6 +140,8 @@ kubectl patch problem webshop -n webshop --type merge --patch-file pause.yaml
 ![What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you resume, an agent takes the issue, and the saved run goes on.](../drawings/one-change-paused.svg)
 
 To resume, set both to `false`. A crew that you paused by hand stays paused.
+A crew that you wrote yourself, as for a repository you brought, isn't paused with the app. Pause it
+with the same file: `kubectl patch crew NAME -n webshop --type merge --patch-file pause.yaml`.
 
 ## Answer a change that waits
 

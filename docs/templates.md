@@ -106,8 +106,9 @@ All read
 ## Standards
 
 Each brings `make check`, its CI workflow for Gitea, GitHub and GitLab, `AGENTS.md`, style
-guides and helper agents (`factory-self` only the workflow). Agents can't change the
-protected files.
+guides and helper agents (`factory-self` only the workflow). An agent changes a protected
+file only [in a change of its own](concepts/fence.md#what-an-agent-can-change), and never `AGENTS.md`
+or the agents' guides.
 
 | Standard | `make check` runs |
 | --- | --- |

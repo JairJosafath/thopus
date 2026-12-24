@@ -703,3 +703,19 @@ These are for issues of their own. No page may promise them away.
 
 The counts of section 7 are in the pull request of part 9's last step, with pictures of the home page and the nine pages of *How it works*, before and after, in
 `docs/screenshots/`. The reader who said it was soulless reads it again.
+
+# 11. What was built, and what differs
+
+Built in ten parts (epic #702), finished 2026-12-24. Counted as in section 7, the menu has 51 hand-written pages (71 before) and 33,101
+words outside code blocks (83,447 before; the target was about 34,250, the ceiling 36,000).
+
+| The plan said | What was built |
+| --- | --- |
+| The last step turns all warnings into failures | A link to a guide that moved, or to a heading that is gone, fails. Length stays a warning: a word limit must not cost a condition or a cure |
+| A page over its limit gets shorter | Its menu entry has a higher `limit`, with the reason beside it |
+| At most 80 words between two things to look at | 35 places have more. Cutting or reshaping them risked dropping what a reader must know |
+| Pictures of the pages before and after | [After only](../../screenshots/): the nine pages of *How it works* weren't there before in this shape |
+| Mermaid goes | Gone, with its script. A Mermaid block fails the check |
+
+**Never tried:** nothing on a running cluster, and no real account of GitHub, GitLab, Slack, AWS or a model. The commands and YAML were
+checked against the code, the CRDs and the chart. The reader who said it was soulless hasn't read it again.

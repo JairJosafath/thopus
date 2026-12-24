@@ -86,7 +86,7 @@ Tools or a place a run [borrows to test in](../guides/test-environments.md).
 
 ### Unit
 
-One application you [build, run and release](model.md) by itself.
+One part of an app, which you [build, run and release](model.md) by itself.
 
 ## Words
 
@@ -97,6 +97,7 @@ One application you [build, run and release](model.md) by itself.
 | Adopt | Work on an [existing repository](../adopt.md) |
 | App | The UI's word for a Problem |
 | Approval rule | Which changes need a person |
+| Attempt | One Task for an issue. An issue gets at most three |
 | Autopilot | What a planned app decides alone when an issue fails: `Ask`, `On`, `Off` |
 | `c4`, `c4admin` | The old name; `c4admin` is thopus' Gitea account |
 | Catalog | The templates a Unit picks from |
@@ -125,7 +126,7 @@ One application you [build, run and release](model.md) by itself.
 | Protected path | A file an agent can't change with other work |
 | Release | A version of a Unit |
 | Reviewer | The Agent that judges a change in a run of its own |
-| Round | A try of a Task, or one planning of an app |
+| Round | One pass of write, check and review in a Task, or one planning of an app |
 | Run | One agent at work, once |
 | Sandbox | The pod of one run; gVisor or Kata can harden it |
 | Scaffold | Write a Unit's first files, once |

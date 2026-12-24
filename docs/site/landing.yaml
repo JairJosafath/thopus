@@ -12,6 +12,7 @@ lead: >-
 # alt is the drawing's own, word for word.
 drawing:
   source: docs/drawings/the-loop.svg
+  caption: "By default the agent is Claude Code and the Git host is Gitea."
   alt: >-
     How thopus works, from left to right. You ask for an online shop. In your
     Kubernetes cluster the planner maps it and writes issues with checklists. An
@@ -24,7 +25,7 @@ proof:
   text: >-
     Before 1.0. From idea to release it has run on the built-in Gitea, with a script
     in the agents' place. Real models: one published change. Deploys, alerts,
-    GitHub, GitLab and AWS: tested against imitations.
+    GitHub, GitLab and AWS: tested against fakes.
   title: See what is proven
   source: docs/reference/status.md
 
@@ -38,6 +39,12 @@ command_note: >-
   an amd64 machine, about 4 CPUs and 8 GiB of memory.
 
 cards:
+  - title: Quickstart
+    text: Watch one change go from an idea to a merge on your own machine. No key.
+    source: docs/getting-started/quickstart.md
+  - title: Build your first app
+    text: Describe an app in three sentences, and let agents build it.
+    source: docs/getting-started/problems.md
   - title: The ontology
     text: What thopus knows about your app, from the parts it builds to the notes agents need.
     source: docs/concepts/how-thopus-understands.md
@@ -51,7 +58,7 @@ cards:
     text: Push to main, for one, or merge. The fence around every agent, and its limits.
     source: docs/concepts/fence.md
 
-# The cards of a released version that has none of the guides above.
+# The cards of a released version that lacks the guide of one above.
 older:
   - title: Try it
     text: One command on your own machine. See a change go from a plan to a merge, without a key.

@@ -66,9 +66,7 @@ cluster. [More help](troubleshooting.md#the-quickstart).
 ## 3. Look at what it made
 
 Open <http://localhost:8080/>, choose *Idea owner*, and open `stand-in-demo`
-under *My apps*:
-
-![An app's page: what waits on you, the box to ask for a change, what is live and the story so far](../guides/images/ui-app.webp "A larger app than yours: a webshop with four parts. Demo data.")
+under *My apps*. Its story shows the plan, the issue and the merge.
 
 ## 4. Open the merged change
 
@@ -80,23 +78,23 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 
 Leave it running, and go to
 <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. The pull
-request adds one line to `stand-in-demo/STAND-IN.md`:
-
-The repository, CI, review and merge were real. The added line is:
+request adds this line to `stand-in-demo/STAND-IN.md`:
 
 ```console
 Round 1 of the stand-in agent.
 ```
 
+The repository, CI, review and merge were real. Only the agent is scripted.
+
 ## With a model key
 
 > **Status:** not tested. No run with `--key` is on record. [What the levels mean](../reference/status.md)
 
-Real agents spend from a Claude subscription or an Anthropic API key. Run the
-script without a key first, then repeat the two `export` lines of step 4 in a
+Real agents spend from a Claude subscription or API key. Run without a
+key first, then repeat the two `export` lines of step 4 in a
 new terminal. On v0.33.2 or older, [do this first](problems.md#on-v0332-or-older).
-[Store your key](../install/credentials.md#store-the-claude-token-or-api-key) and
-[build your first app](problems.md), or let the script ask for it:
+[Store your key](../getting-started.md#2-the-agents-token) and
+[build your first app](problems.md), or let the script ask:
 
 ```sh
 THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key

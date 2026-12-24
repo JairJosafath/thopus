@@ -345,7 +345,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
-| `NeedsProjectAccessTokens` | GitProvider `AgentAccess` False. The GitLab plan lacks [project access tokens](../guides/gitlab.md#what-you-need). No Task starts. |
+| `NeedsProjectAccessTokens` | GitProvider `AgentAccess` False. The GitLab plan lacks [project access tokens](../github.md#use-gitlab-as-the-git-host). No Task starts. |
 | `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
 | `Complete` | GitProvider `Capabilities` True. Nothing is missing. |
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
@@ -389,7 +389,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `NameMatches`, `NameMismatch` | Project `NameMatchesNamespace` True, False. A Project has the name of its namespace. |
 | `Shared` | Project `SecretsShared` True: it uses the install's model credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
-| `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../install/credentials.md). |
+| `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../getting-started.md#2-the-agents-token). |
 | `PoolKept` | Project `CIRunners` True. The runners are there. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |

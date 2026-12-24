@@ -12,13 +12,13 @@ draw:
     role: agent
     column:
       - row:
-          - {box: Triager, role: plain, icon: search, text: Sorts new issues.}
           - {box: Spec writer, role: plain, icon: spec, text: Designs a big change first.}
+          - {box: Triager, role: plain, icon: search, text: Sorts new issues.}
           - {text: "Grey: only if you name an agent.", id: note}
         gap: 44
       - row:
           - {box: Implementer, role: agent, icon: claude-code, text: Writes the change.}
-          - {box: Reviewer, role: agent, icon: claude, text: Judges the change.}
+          - {box: Reviewer, role: agent, icon: review, text: Judges the change.}
           - {box: Verifier, role: plain, icon: test, text: Starts it and tries it.}
         gap: 44
       - row:
@@ -46,7 +46,7 @@ phone:
             - {box: Spec writer, role: plain, icon: spec}
         - {box: Implementer, role: agent, icon: claude-code, text: Writes the change.}
         - {box: implementer-strong, id: strong, role: plain, icon: claude-code, text: Takes issues labelled hard.}
-        - {box: Reviewer, role: agent, icon: claude, text: Judges it.}
+        - {box: Reviewer, role: agent, icon: review, text: Judges it.}
         - {box: Verifier, role: plain, icon: test, text: Tries it out.}
     - {text: "Grey: only if you name an agent.", id: note}
   links:

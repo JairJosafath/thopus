@@ -15,12 +15,16 @@ Everything a crew builds is an issue in the part's repository:
 
 ![Where a crew's issues come from. An issue from the planner, from a schedule, or from a new release of a part is ready at once. Your own issue, an alert or a failed deploy, and a reviewer's remark start as a proposed issue, which waits until it is accepted. The crew builds only what is ready.](../drawings/into-one-list.svg)
 
-Your own issue needs the label `status/ready` and a checklist, and in a shared repository
-the part's label, such as `unit/orders-api`. The planner sets them. Without a
-`status/` label nothing happens. A triager accepts alerts, not a reviewer's remarks. One kind of
-remark is ready at once: a gap that `main` has too, found in the [last
-round](change.md#when-a-round-isnt-accepted). A part's release files an issue only in the
-parts that bundle it.
+| Issue from | The crew builds it |
+| --- | --- |
+| The planner | Yes: it sets the labels |
+| You | With the label `status/ready` and a checklist. In a shared repository also the part's label, such as `unit/orders-api` |
+| An alert | Once you or a triager accept it |
+| A reviewer's remark | Once you accept it: a triager doesn't. One kind is ready at once, a gap that `main` has too, found in the [last round](change.md#when-a-round-isnt-accepted) |
+| A part's release | It files an issue only in the parts that bundle it |
+
+Without a `status/` label, or in a shared repository without the part's label, nothing happens,
+and nothing tells you.
 
 ## Write a crew
 
@@ -40,7 +44,7 @@ spec:
   triager: {name: reviewer}        # sorts proposed issues
   specWriter: {name: planner}      # you approve what it writes
   verifier: {name: reviewer}       # starts the change and tries it
-  taskBudgetUSD: 20                # per issue and try
+  taskBudgetUSD: 20                # per issue and attempt
   approval:
     - paths: ["orders-api/pyproject.toml"]
       require: Person              # you approve new dependencies
@@ -67,7 +71,7 @@ the verifier are *tested against fakes*: [Feature status](../reference/status.md
 | --- | --- | --- |
 | Issues at once, `parallel` | 1, or 3 if the planner made the crew | The next issue waits |
 | Rounds, `maxRounds` on the Agent | 3 | The issue comes back to you |
-| Tries for one issue | 3, fixed | The crew leaves it alone |
+| Attempts for one issue | 3, fixed | The crew leaves it alone |
 | Time of one run, `timeoutMinutes` on the Agent | 45 minutes; 90 for `implementer` | The run ends, and the round is lost |
 | Money, `taskBudgetUSD` | **None** | No further run starts. The one under way can [pass the limit](../operate/cost.md) |
 | `paused: true` | Off | No new issue starts |

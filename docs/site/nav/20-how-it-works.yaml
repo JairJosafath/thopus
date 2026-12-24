@@ -14,14 +14,16 @@ pages:
   - source: docs/concepts/how-agents-are-guided.md
     limit: 650
     menu: How agents are guided
-    description: What an agent is told, who reviews it, and which instruction wins.
+    description: What an agent is told, who reviews it, which instruction wins, and what thopus learns.
     type: explanation
-    search: [prompt, instructions, AGENTS.md]
+    search: [prompt, instructions, AGENTS.md, how do agents know what to do]
   - source: docs/concepts/where-it-runs.md
-    limit: 450
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 500
     menu: Why Kubernetes
     description: Why agents run on a cluster, what runs where, and what leaves it.
     type: explanation
+    search: [privacy]
   - source: docs/concepts/model.md
     limit: 450
     menu: Start small, then grow
@@ -29,32 +31,38 @@ pages:
     type: explanation
     search: [problem, unit, monorepo]
   - source: docs/concepts/change.md
-    limit: 550
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 600
     menu: How a change gets built
     description: One issue from label to merge, step by step, with who acts and where you can step in.
     type: explanation
   - source: docs/concepts/crews.md
-    limit: 450
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 550
     menu: Who does the work
     description: Who does each job, what needs your approval, and what stops a Crew.
     type: explanation
+    search: [crew]
   - source: docs/guides/crew.md
     menu: Configure a Crew
     description: A whole Crew to copy, what each part does, and how to read its status.
     url: guides/crew
     type: how-to
   - source: docs/concepts/scaffolding.md
-    limit: 400
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 450
     menu: Your repositories
     description: What thopus writes into a repository once, and which files keep following.
     type: explanation
   - source: docs/concepts/releases.md
-    limit: 450
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 600
     menu: From merge to production
     description: When a change goes live, and how you approve production.
     type: explanation
   - source: docs/concepts/fence.md
-    limit: 700
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 800
     menu: What an agent can't do
     description: What an agent can reach, change and spend, and how to check it yourself.
     type: explanation

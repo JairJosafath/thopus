@@ -161,7 +161,7 @@ var (
 		atom.Svg, atom.Button, atom.Select, atom.Textarea, atom.Footer}
 	// And these are the bar at the top, and lists of the page's own headings.
 	skippedClasses = []string{"hextra-nav-container", "hextra-toc", "hextra-page-context-menu", "hextra-search",
-		"page-contents", "crumbs", "mermaid"}
+		"page-contents", "crumbs"}
 )
 
 // wrong is each misspelt name in the text of a page, and how it is written.

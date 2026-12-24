@@ -153,7 +153,7 @@ spec:
 
 ## Which part gets the alert
 
-| In this order | |
+| Order | thopus looks at |
 | --- | --- |
 | 1 | the label or tag `thopus_unit` |
 | 2 | the source's `routes` |

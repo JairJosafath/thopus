@@ -112,7 +112,7 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 
 ## 2. The agents' token
 
-The Agents `planner`, `designer`, `implementer` and `reviewer` do nothing until you store a
+The Agents `planner`, `implementer` and `reviewer` do nothing until you store a
 credential. Make a long-lived token, run on its own, and copy it:
 
 ```bash

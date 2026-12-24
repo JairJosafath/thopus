@@ -19,7 +19,7 @@ release](testenv.md#checking-a-release) has the command and what the workflows d
 | only `fix` changes | patch, `0.33.2` to `0.33.3` |
 
 This holds before 1.0. [What 1.0 means](../../ROADMAP.md#what-10-means) is in the roadmap, and a change to
-the API follows [its own rules](../reference/compatibility.md#api-versions).
+the API follows [its own rules](../design.md#compatibility).
 
 ## What waits
 

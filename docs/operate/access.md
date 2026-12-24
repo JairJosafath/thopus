@@ -11,7 +11,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 
 | Who | May do |
 | --- | --- |
-| Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, everything except approving |
+| Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change, and setting a model key, need sign-in |
 | With sign-in on, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
 | Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
 | `actionGroups` | every action, every project |
@@ -27,6 +27,16 @@ For yourself alone, set `ui.actions.enabled: true` and skip sign-in.
 
 > [!WARNING]
 > Your file may have each top-level key, such as `ui:` or `gitea:`, only once. Put new lines under the one you have. With two, Helm silently drops the first: your database, host name or sign-in goes with it.
+
+### Who can start an agent
+
+Whoever can label an issue `status/ready` can start an agent:
+
+| Git host | Who can label |
+| --- | --- |
+| Gitea | [Write access](https://docs.gitea.com/usage/access-control/permissions/) to issues |
+| GitHub | [Triage role](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization) and above |
+| GitLab | [Planner role](https://docs.gitlab.com/user/permissions/) and above, and a Guest while creating the issue |
 
 ## What the UI may do
 

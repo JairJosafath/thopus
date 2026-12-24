@@ -8,7 +8,7 @@ reviewed on 2026-12-24, at 0.33.2.
 The whole loop is built, from an idea to a deploy. Most of it has run only with stand-in agents, or
 against fakes of the services it talks to. [Feature status](docs/reference/status.md) says which.
 
-- **A real app, by real models.** The [webshop](docs/getting-started/webshop.md), four Units with a
+- **A real app, by real models.** The [webshop](docs/getting-started/first-app.md#choose-the-stack-for-the-shop), four Units with a
   Postgres database, built and deployed from a published release.
 - **The real services.** A run against a GitHub organization, GitLab's pipelines, Slack, Linear, Jira
   and an AWS account, and a recorded run with OpenAI's Codex.
@@ -45,11 +45,11 @@ A promise: what your install builds keeps working when you upgrade. It needs all
 
 | Needed | Today |
 | --- | --- |
-| A stable API, with [written rules](docs/reference/compatibility.md) for changing it | Met: every kind is served at `v1beta1` |
+| A stable API, with [written rules](docs/design.md#compatibility) for changing it | Met: every kind is served at `v1beta1` |
 | The shared model key never enters an agent's sandbox | Met |
 | Every release is checked by upgrading to it from the one before | Each minor release is, on a Kind cluster, unless it breaks the API as 0.33.0 did; a patch release only on request |
 | The [OpenSSF Best Practices](docs/openssf.md) passing criteria | What is left is for the owner to do |
-| An idea becomes a released app with nothing but the published release and [the guide](docs/getting-started.md) | Each minor release does it with stand-in agents; not yet recorded with real models on a current version |
+| An idea becomes a released app with nothing but the published release and [the guide](docs/getting-started.md) | Each minor release does it with stand-in agents; not yet recorded with real models |
 
 ## Releases
 

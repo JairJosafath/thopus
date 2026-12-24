@@ -52,7 +52,7 @@ checkpointStorageClass: network-block
 
 Kind and k3s keep a volume on one node by default. There, the run waits for that node or
 starts again. If the node held the built-in Gitea, thopus stops, and your repositories
-can be lost with it: [prepare for that](../operate/node-loss.md).
+can be lost with it: [prepare for that](../getting-started/operations.md#when-a-node-goes-away).
 
 A node drained while an agent works is [run with stand-ins](../reference/status.md) for
 each minor release. That test keeps its storage on one node. Going on from another one,
@@ -65,7 +65,7 @@ or after a sudden failure, isn't tested.
 | The model's provider | The issue, the code an agent reads, the output of its commands | [Host the model](../guides/models.md#a-model-you-host) |
 | Any public site | What an agent or a build fetches or sends | No setting |
 | `proxy.golang.org` | Path and version of a Go module you released publicly | `goProxy: "off"` |
-| Image registries | Requests for images | [Your own registry](../install/verify.md#use-your-own-registry) |
+| Image registries | Requests for images | [Your own registry](../getting-started/dedicated.md#use-your-own-registry) |
 | The Git host, chat, tracker and deploy targets you connect | The work, and messages about it | Connect none |
 
 thopus sends no usage data to its makers.

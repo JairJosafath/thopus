@@ -58,15 +58,15 @@ an agent may open them.
 
 ![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The tab What thopus knows, on the app's page. Demo data.")
 
-## When the issue and the Domain disagree
+## The Domain: what holds for any shop
 
 Notes are about *your* shop. What holds for any shop comes from a **Domain**: a set of
-practices that thopus copies into the repository. thopus has one for webshops. When it
-says something you don't want, the issue wins.
+practices that thopus copies into the repository. thopus has one for webshops.
 
-![The webshop Domain says to take the money when the order ships. The issue says to take it at checkout. The implementer on orders-api reads both, and does what the issue says.](../drawings/knows-book.svg)
+![The implementer on orders-api gets two kinds of knowledge. The webshop Domain says to take the money when the order ships, which holds for any shop. The notes are about your shop, such as that a reorder is at today's prices.](../drawings/knows-book.svg)
 
-So write what matters to you into the issue's checklist. The reviewer judges by it.
+When the Domain says something you don't want, the issue wins. So write what matters to you into
+the issue's checklist. The reviewer judges by it.
 
 > [!NOTE]
 > Only an app that starts from an idea has notes. One that you [describe part by

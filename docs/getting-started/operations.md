@@ -34,7 +34,7 @@ kubectl -n webshop get tasks \
 | Trouble | First |
 | --- | --- |
 | Cost rose (the column is thousandths of a US dollar) | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
-| Agents do damage | [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
+| Agents do damage | [pause the app and its runs](approvals.md#pause-an-app), or [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
 
 ## Add or remove a project
 

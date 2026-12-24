@@ -1,7 +1,7 @@
 {{- /* Leads a link or image, written as GitHub reads it, to where a reader of
      the site wants to be: the page that stands for the file, with its anchor
      checked, or the file on GitHub at this version. A warning here fails the
-     build of next, but for a heading that another guide no longer has. internal/site/twin.go is the same for the Markdown twins.
+     build of next. internal/site/twin.go is the same for the Markdown twins.
      Input: page, dest, line and image (true for one). Returns the address, and
      for an image src, dark, width and height, as picture.html takes them. */ -}}
 {{- $page := .page -}}
@@ -52,8 +52,7 @@
       {{- $found = in $anchors . -}}
     {{- end -}}
     {{- if and (not $found) $target (ne $target $page) $target.Params.guide -}}
-      {{- /* It leads to the page. The words are those that internal/site knows
-           as a warning. */ -}}
+      {{- /* It leads to the page. */ -}}
       {{- $out = $target.RelPermalink -}}
       {{- warnf "%s: gone heading: %s has no #%s any more: link to the one that has its text" $where $path . -}}
     {{- else if not $found -}}

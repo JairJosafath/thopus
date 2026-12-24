@@ -2,7 +2,7 @@ alt: >-
   What an agent can reach from its sandbox. Open to it are the public web, branches of one
   repository, and the model proxy, which holds the shared key. It can change protected files,
   but those merge separately. Not open to it are merging to main, which only thopus does, and
-  four private address ranges, with the cluster's API if its address is in them.
+  private addresses in four ranges, with the cluster's API if it is in them.
 draw:
   - row:
       - group: Sandbox, one for each run
@@ -20,13 +20,13 @@ draw:
               - {box: Branches, id: repo, role: git, icon: gitea, text: Of one repository.}
               - {box: Model proxy, id: proxy, role: operator, icon: secret, text: Holds the shared key.}
             gap: 12
-          - {box: Protected files, id: files, role: operator, icon: lock, text: Merge separately.}
+          - {box: Protected files, id: files, role: operator, icon: lock, text: "Such as the CI workflow. They merge first, alone."}
           - group: Not open to it
             id: shut
             role: fence
             row:
               - {box: Merging to main, id: main, role: operator, icon: merge, text: Only thopus merges.}
-              - {box: Four private ranges, id: private, role: fence, icon: no, text: "The cluster's API too, if its address is in them."}
+              - {box: Private addresses, id: private, role: fence, icon: no, text: "In four ranges. The cluster's API too, if it is in them."}
             gap: 12
         grow: 2.6
     gap: 100
@@ -56,7 +56,8 @@ phone:
       role: fence
       column:
         - {box: Merging to main, id: main, role: operator, icon: merge}
-        - {box: Four private ranges, id: private, role: fence, icon: no}
+        - {box: Private addresses, id: private, role: fence, icon: no}
       gap: 10
   links:
     - sandbox -> open
+    - {sandbox -> shut: refused, style: dashed, role: fence}

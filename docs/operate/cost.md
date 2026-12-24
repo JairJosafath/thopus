@@ -49,7 +49,7 @@ prometheus:
 Then apply the file and let Prometheus read the numbers, as in section 1 of [Monitoring](../monitoring.md). Until
 then there is no alert.
 
-A limit at your model provider is what really stops a day. By hand, [pause the
+Only a limit at your model provider stops spending for the day. By hand, [pause the
 app](../getting-started/approvals.md#pause-an-app).
 
 ## Change how much runs at once

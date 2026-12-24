@@ -14,17 +14,20 @@ pages:
     description: Each reason in the status of an object, what it means and what to do.
     type: reference
   - source: docs/reference/labels.md
-    limit: 400
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 450
     menu: Issue labels
     description: What each label on an issue starts, and who sets it.
     type: reference
   - source: docs/templates.md
-    limit: 1200
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 1250
     menu: Templates
     description: What each template gives an app, and which of them go together.
     type: reference
   - source: docs/concepts/glossary.md
-    limit: 700
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 750
     menu: Glossary
     description: Every kind and every word of ours, in a sentence or two.
     url: concepts/glossary

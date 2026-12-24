@@ -24,7 +24,8 @@ draw:
       - group: "layout: multirepo"
         id: multi
         column:
-          - {box: catalog-api, id: r1, role: git, icon: gitea, logos: [fastapi]}
-          - {box: orders-api, id: r2, role: git, icon: gitea, logos: [fastapi]}
-          - {box: payments-worker, id: r3, role: git, icon: gitea, logos: [python]}
-          - {box: storefront, id: r4, role: git, icon: gitea, logos: [react]}
+          - {group: catalog-api, id: r1, role: git, icon: gitea, column: [{box: catalog-api, id: s1, icon: fastapi}]}
+          - {group: orders-api, id: r2, role: git, icon: gitea, column: [{box: orders-api, id: s2, icon: fastapi}]}
+          - {group: payments-worker, id: r3, role: git, icon: gitea, column: [{box: payments-worker, id: s3, icon: python}]}
+          - {group: storefront, id: r4, role: git, icon: gitea, column: [{box: storefront, id: s4, icon: react}]}
+        gap: 8

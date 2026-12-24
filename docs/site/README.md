@@ -145,23 +145,22 @@ the pages of *Contribute*, and none for a released version.
 
 ## Warnings
 
+A link to a pointer, or to a heading that another guide no longer has, fails.
+The check says which page to link to.
+
 The check prints these and passes:
 
-- a link to a pointer, with the page to link to;
-- a link to a heading that another guide no longer has. It leads to the top of
-  that guide. One to a heading of its own page fails;
 - a page with more words than its type may have: an explanation 700, a tutorial
   650, a how-to 750. `limit` in `nav/` sets another number for one page;
 - more than two paragraphs or 80 words between two things to look at. Those are
   pictures, code and tables;
-- an explanation without a drawing, an SVG, in its first 60 words;
-- a Mermaid diagram.
+- an explanation without a drawing, an SVG, in its first 60 words.
 
 What a reader reads counts as words: text, headings, tables and captions. Code
 and alt texts don't. A reference may have any length unless it has a `limit`,
-and the pages of *Contribute* are held to none of the last four.
+and the pages of *Contribute* are held to none of these.
 
-`strict: true` in `site.yaml` makes them fail too.
+`strict: true` in `site.yaml` makes these fail too.
 
 ## Links, pictures and diagrams
 
@@ -173,10 +172,9 @@ to the page. A link to a file that isn't on the site, such as a sample or
 The check fails, with the file and the line, on:
 
 - a link or an image whose file doesn't exist;
-- an anchor that no heading has, on the same page, in a generated one or in a
-  Markdown file on GitHub. For one of another guide there is [a
-  warning](#warnings);
-- a diagram without an `accTitle`;
+- an anchor that no heading has, on the same page, in another guide, in a generated page or in a
+  Markdown file on GitHub;
+- a Mermaid diagram: the site draws none;
 - raw HTML, which the site leaves out. Put a placeholder such as `<name>` in
   backticks. A comment is fine.
 
@@ -209,19 +207,8 @@ says what it shows. The title is its caption, in plain text:
 The first page has its picture, with a `caption`, in `landing.yaml`. Like that
 page's words it is main's for every version.
 
-A diagram is a `mermaid` block with an `accTitle`, its alt text:
-
-```mermaid
-flowchart LR
-  accTitle: How a tag becomes a folder of the site
-  tag["A tag, or your checkout"] --> pages["Its guides, by its navigation"]
-  pages --> hugo["Hugo, with main's theme"]
-  hugo --> site["/v0.33/, /latest/, /next/"]
-```
-
-One that runs from side to side (`flowchart LR`) scrolls in a window narrower
-than 1024 pixels, so that its words can be read. Keep it to four boxes in a row,
-which fit beside the menu on a wide screen.
+A drawing is made with [the drawing kit](../dev/drawings.md), not as a Mermaid
+block.
 
 Notes use GitHub's own form, `> [!NOTE]`, with `TIP`, `IMPORTANT`, `WARNING`
 or `CAUTION`.
@@ -397,18 +384,17 @@ a browser you have. It needs the clone's tags.
 | --- | --- | --- |
 | Hugo | `go.mod`, which has its version | `go get -tool github.com/gohugoio/hugo@VERSION && go mod tidy` |
 | Hextra | `_vendor/`; its version is in `modules.txt` | `go tool hugo mod get github.com/imfing/hextra@VERSION && go tool hugo mod vendor && go mod tidy` |
-| Mermaid | `assets/js/mermaid.min.js` | see below |
 | FlexSearch | `assets/js/flexsearch.bundle.min.js` | see below |
 | Inter | `static/fonts/` | see below |
 
-`browser/package.json` has the versions of the last three. Raise one there,
+`browser/package.json` has the versions of the last two. Raise one there,
 run `npm install`, and the browser test names the file to copy from
 `node_modules`. That test compares them byte for byte, and `go test ./...`
 does the same for Hextra with the module Go downloads, so a changed copy
 doesn't pass.
 
 Dependabot proposes updates every week, of Hugo and the test's packages as
-well. Its pull request for one of the last three stays red until you copy the
+well. Its pull request for one of the last two stays red until you copy the
 file on its branch, and it doesn't see Hextra: look for a new version by hand.
 
 Their licences are in `static/licenses/` and go out with the site.
@@ -422,7 +408,7 @@ place, and an update of Hextra doesn't change it. This lists them:
 ```
 
 They are the page (`docs/single.html`), its menu, "On this page", breadcrumb,
-pager and version menu, the code block, diagram, image and link in
+pager and version menu, the code block, Mermaid block, image and link in
 `layouts/_markup/`, and the scripts `sidebar.js` and `toc-scroll.js`, with a few
 small ones. After an update, compare each with the new version in `_vendor/`,
 take over what changed there, and run the browser test. Look at the version menu

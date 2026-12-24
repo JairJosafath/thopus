@@ -180,7 +180,7 @@ spec:
 ```
 
 **Then** the organization's runners page lists it with label `image`. Update the version after
-each upgrade, If you reset the token,
+each upgrade. If you reset the token,
 run `kubectl -n gitea delete secret webshop-image-runner`, copy it again, then
 `kubectl -n gitea rollout restart deployment/webshop-image-runner`. To undo: `kubectl -n gitea delete deployment/webshop-image-runner
 secret/webshop-image-runner`.

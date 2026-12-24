@@ -10,14 +10,17 @@ AWS account.
 
 ## A release is a milestone
 
-A release is a milestone on the Git host with a version as its title, such as `v0.2.0`,
-and a due date. In a repository that parts share, the title starts with the part's
-folder: `orders-api/v0.2.0`. thopus makes the milestones of a planned app. For a crew
-you wrote, you make them and put the issues in.
+A release is a milestone on the Git host:
+
+| Its | Is |
+| --- | --- |
+| Title | a version, such as `v0.2.0`. In a repository that parts share, it starts with the part's folder: `orders-api/v0.2.0` |
+| Due date | needed |
+| Maker | thopus, for a planned app. For a crew you wrote, you make it and put the issues in |
 
 **An issue in no such milestone starts no release.** Its change goes out only with an issue
 of a release that is merged after it. So put each issue that you file yourself in the next
-release's milestone.
+release's milestone. On a planned app, a planning round also puts your ready issues into it.
 
 | `every` | A release goes out | Open issues |
 | --- | --- | --- |
@@ -29,7 +32,7 @@ thopus tags the merged code, and CI builds the files or the image. A tag never m
 repair a release, make the next one.
 
 A planned part has releases only if the plan says so: [turn them
-on](../getting-started/releases.md#turn-releases-on). To release each week instead:
+on](../getting-started/deploys.md#turn-releases-on). To release each week instead:
 
 ```yaml {filename="cadence.yaml"}
 spec:
