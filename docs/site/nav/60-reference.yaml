@@ -25,6 +25,7 @@ pages:
     menu: Templates
     description: What each template gives an app, and which of them go together.
     type: reference
+  - generated: templates
   - source: docs/concepts/glossary.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 750

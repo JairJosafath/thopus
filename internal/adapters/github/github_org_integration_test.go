@@ -56,7 +56,7 @@ import (
 // repository of the organization when it ends, and every hook it made.
 // Use an organization of its own for this, never one that holds real work.
 //
-// The environment, which docs/dev/testenv.md lists too:
+// The environment, which docs/dev/maintainer.md lists too:
 //
 //	THOPUS_GITHUB_ORG          the test organization (required)
 //	THOPUS_GITHUB_TOKEN        the operator's token: a classic token with repo,

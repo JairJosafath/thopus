@@ -5,7 +5,9 @@
 # Secret's data, and lists the Secrets by name; the restore applies the
 # objects parents first, each followed by its status through the status
 # subresource, with the operator scaled to zero meanwhile and back after; it
-# loads the Gitea dump with Gitea stopped and runs the seed again; it refuses,
+# loads the Gitea dump with Gitea stopped, runs the seed again and restarts the
+# shared CI runners; the load needs no second copy of the data, and one that
+# fails or is killed halfway loses nothing (#694); it refuses,
 # before it changes anything, a chat homeserver, a kind it has no place for and
 # an install that already holds Units; and every kind in PROJECT has a place.
 # Run: deploy/dedicated/backup_test.sh
@@ -76,6 +78,8 @@ case "$args" in
   *" get deployment.apps/thopus-controller-manager -o jsonpath="*restore-replicas*) cat "$C/kept" 2>/dev/null|| true ;;
   *" get deployment.apps/thopus-controller-manager -o jsonpath={.spec.replicas} ") echo 2 ;;
   *" get pods -l "*) ;;
+  " get deployments -o json ") cat "$C/deployments.json" 2>/dev/null || echo '{"items":[]}' ;;
+  " rollout restart deployment/"*) if [ -e "$C/norestart" ]; then echo "Error from server (Forbidden)" >&2; exit 1; fi ;;
   *" get jobs -l app.kubernetes.io/name=seed -o json ") cat "$C/jobs.json" 2>/dev/null || echo '{"items":[]}' ;;
   *" apply "*"-f - " | *" create -f - ") { echo "--- ${ns:+-n $ns }$*"; cat; echo; } >>"$C/../applied" ;;
   *" patch "*"--patch-file="*)
@@ -121,6 +125,12 @@ jq -n '{items: [
    spec: {selector: {matchLabels: {"controller-uid": "x"}}, manualSelector: false,
      template: {metadata: {labels: {"controller-uid": "x", "job-name": "seed-2", "app.kubernetes.io/name": "seed"}},
        spec: {containers: [{name: "seed", image: "seed:new"}]}}}}]}' >"$C/jobs.json"
+# The Deployments of Gitea's namespace, as the chart labels them: only the pod
+# template says that it is a shared CI runner.
+jq -n '{items: [("gitea", "gitea-runner-base", "gitea-runner-go", "other")
+  | {metadata: {name: ., labels: {"app.kubernetes.io/name": .}}, spec: {template: {metadata: {labels:
+      ({"app.kubernetes.io/name": .} + if startswith("gitea-runner-") then {"app.kubernetes.io/component": "ci-runner"} else {} end)}}}}]}' \
+  >"$C/deployments.json"
 
 run() {
   : >"$T/log"
@@ -195,6 +205,10 @@ check "without the old Job's selector and controller labels" \
   "$(jq -c '[.spec.selector, .spec.manualSelector, .metadata.labels."controller-uid", .spec.template.metadata.labels."job-name"]' <<<"$seed")" \
   "[null,null,null,null]"
 check "before the objects" "$([ "$(line 'wait --for=condition=complete job/seed-restore-')" -lt "$first_apply" ] && echo before)" before
+check "#694: it restarts the shared CI runners, and nothing else" \
+  "$(sed -n 's/^kubectl -n gitea rollout restart //p' "$T/log" | tr '\n' ' ')" "deployment/gitea-runner-base deployment/gitea-runner-go "
+check "#694: once the seed has stored their new token" \
+  "$([ "$(line 'rollout restart')" -gt "$(line 'wait --for=condition=complete job/seed-restore-')" ] && echo after)" after
 order=$(grep -o '^--- \(apply --server-side\|-n webshop patch [a-z]*\.factory\.thopus\.io [a-z-]*\)' "$T/applied" |
   sed 's/^--- -n webshop patch \([a-z]*\)\.factory\.thopus\.io \(.*\)/status \1\/\2/')
 applied=$(sed -n '/^--- apply --server-side/,/^$/p' "$T/applied" | grep -v '^---' | grep . | jq -r '.kind + "/" + .metadata.name' | tr '\n' ' ')
@@ -241,6 +255,18 @@ run "$RESTORE" --from "$B" --gitea-db-loaded
 check "--gitea-db-loaded goes on" "$?" 0
 rm -f "$C/dbserver"
 
+touch "$C/norestart"
+run "$RESTORE" --from "$B"
+check "#694: a runner that can't be restarted doesn't stop the restore" \
+  "$?/$(grep -c 'scale deployment.apps/thopus-controller-manager --replicas=2' "$T/log")" 0/1
+check "#694: and the restore says how to do it" \
+  "$(grep -c 'run: kubectl -n gitea rollout restart deployment/gitea-runner-go$' "$T/out")" 1
+rm -f "$C/norestart"
+mv "$C/deployments.json" "$C/no-deployments.json"
+run "$RESTORE" --from "$B"
+check "#694: an install without shared runners is restored too" "$?/$(grep -c 'rollout restart' "$T/log")" 0/0
+mv "$C/no-deployments.json" "$C/deployments.json"
+
 U=$T/unknown
 cp -r "$B" "$U"
 jq '.items += [{apiVersion: "factory.thopus.io/v1beta1", kind: "Widget", metadata: {name: "w", namespace: "webshop"}}]' \
@@ -265,6 +291,100 @@ echo "thopus-matrix thopus-matrix" >"$C/statefulsets"
 run "$RESTORE" --from "$B"
 check "the restore refuses a chat homeserver too" "$?/$(grep -c ' scale ' "$T/log")" 1/0
 : >"$C/statefulsets"
+
+# --- The load itself, on a volume that is a folder here (#694).
+# shellcheck disable=SC2016 # expanded by the bash that runs it
+load_script=$(bash -c '. "$1"; printf "%s" "$GITEA_LOAD_SCRIPT"' _ "$ROOT/deploy/dedicated/lib.sh")
+REAL_MV=$(command -v mv) REAL_CP=$(command -v cp)
+mkdir -p "$T/loadbin"
+# cp of a tree finds the volume full. mv fails at the call that $T/mv-fails
+# names, or kills the load there when $T/mv-kills is there.
+cat >"$T/loadbin/cp" <<FAKE
+#!/bin/sh
+case \$1 in -*) echo "cp: No space left on device" >&2; exit 1 ;; esac
+exec "$REAL_CP" "\$@"
+FAKE
+cat >"$T/loadbin/mv" <<FAKE
+#!/bin/sh
+echo x >>"$T/mv-calls"
+if [ "\$(wc -l <"$T/mv-calls" | tr -d ' ')" = "\$(cat "$T/mv-fails" 2>/dev/null)" ]; then
+  if [ -e "$T/mv-kills" ]; then kill -9 "\$PPID"; fi
+  echo "mv: Input/output error" >&2; exit 1
+fi
+exec "$REAL_MV" "\$@"
+FAKE
+chmod +x "$T/loadbin/cp" "$T/loadbin/mv"
+# The dump: a data file, a repository and an app.ini.
+mkdir -p "$T/dump/data/packages" "$T/dump/repos/acme/shop.git"
+echo new >"$T/dump/data/packages/a"
+echo new >"$T/dump/data/gitea.db"
+echo new >"$T/dump/repos/acme/shop.git/HEAD"
+echo sql >"$T/dump/gitea-db.sql"
+# volume REPOS: a new install's volume with its repositories in REPOS, and the
+# dump of an install laid out the same.
+volume() {
+  V=$T/volume
+  rm -rf "$V" "$T/mv-calls" "$T/mv-fails" "$T/mv-kills"
+  mkdir -p "$V/custom/conf" "$V/data" "$V/$1/acme/old.git"
+  echo old >"$V/data/gitea.db"
+  echo old >"$V/$1/acme/old.git/HEAD"
+  printf '; old\n[server]\nAPP_DATA_PATH = %s\n[repository]\nROOT = %s\n[database]\nDB_TYPE = sqlite3\n' \
+    "$V/data" "$V/$1" >"$V/custom/conf/app.ini"
+  sed 's/^; old/; new/' "$V/custom/conf/app.ini" >"$T/dump/app.ini"
+  tar -czf "$T/dump.tar.gz" -C "$T/dump" app.ini data gitea-db.sql repos
+}
+load() {
+  # In a shell of its own, so that a kill is the load's alone.
+  (PATH="$T/loadbin:$PATH" sh -c "$load_script" gitea-load "$V" "$V/custom/conf/app.ini" <"$1") >"$T/load.out" 2>&1
+}
+# held: every file of the volume with its first line.
+held() { (cd "$V" && find . -type f | LC_ALL=C sort | while read -r f; do echo "$f=$(head -1 "$f")"; done | tr '\n' ' '); }
+for repos in git/repositories data/gitea-repositories; do
+  volume "$repos"
+  before=$(held)
+  after=$( { echo "./custom/conf/app.ini=; new"; echo "./data/gitea.db=new"; echo "./data/packages/a=new"
+    echo "./$repos/acme/shop.git/HEAD=new"; } | LC_ALL=C sort | tr '\n' ' ')
+  load "$T/dump.tar.gz"
+  check "#694: with $repos, the load makes no second copy of the data" "$?" 0
+  check "#694: with $repos, the volume holds the dump's files and no others" "$(held)" "$after"
+  moves=$(wc -l <"$T/mv-calls" | tr -d ' ')
+  load "$T/dump.tar.gz"
+  check "#694: with $repos, a second load gives the same" "$?/$(held)" "0/$after"
+
+  bad_fail="" bad_kill="" bad_again=""
+  for n in $(seq "$moves"); do
+    volume "$repos"
+    echo "$n" >"$T/mv-fails"
+    load "$T/dump.tar.gz" && bad_fail="$bad_fail $n:passed"
+    rm -rf "$V/.thopus-restore" "$V/custom/conf/app.ini.thopus-new"
+    [ "$(held)" = "$before" ] || bad_fail="$bad_fail $n:$(held)"
+    volume "$repos"
+    echo "$n" >"$T/mv-fails"
+    touch "$T/mv-kills"
+    load "$T/dump.tar.gz" 2>/dev/null # bash's word that it was killed
+    rm -f "$T/mv-fails"
+    # The next run finds a broken dump: what was there is whole again, or, when
+    # the kill came at the last step, what the dump held.
+    echo broken >"$T/broken.tar.gz"
+    load "$T/broken.tar.gz" && bad_kill="$bad_kill $n:passed"
+    rm -rf "$V/.thopus-restore" "$V/custom/conf/app.ini.thopus-new"
+    case $(held) in
+      "$before" | "${after/app.ini=; new/app.ini=; old}") ;;
+      *) bad_kill="$bad_kill $n:$(held)" ;;
+    esac
+    load "$T/dump.tar.gz" && [ "$(held)" = "$after" ] || bad_again="$bad_again $n:$(held)"
+  done
+  check "#694: with $repos, a load that fails at any of its $moves moves leaves what was there" "$bad_fail" ""
+  check "#694: with $repos, one that is killed there does so at the next run" "$bad_kill" ""
+  check "#694: with $repos, and a run again after that loads the dump" "$bad_again" ""
+
+  volume "$repos"
+  head -c 100 "$T/dump.tar.gz" >"$T/cut.tar.gz"
+  load "$T/cut.tar.gz"
+  rc=$?
+  rm -rf "$V/.thopus-restore"
+  check "#694: with $repos, a dump that is cut short changes nothing" "$((rc > 0))/$(held)" "1/$before"
+done
 
 # Every kind the operator serves has a place in the restore's order.
 ranks=$(bash -c '. "$1"; printf "%s" "$KIND_RANKS"' _ "$ROOT/deploy/dedicated/lib.sh")

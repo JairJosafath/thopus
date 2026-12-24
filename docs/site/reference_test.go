@@ -17,6 +17,7 @@ limitations under the License.
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -40,6 +41,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/prose"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
+	"github.com/JairJosafath/thopus/docs/site/internal/templates"
 	"github.com/JairJosafath/thopus/docs/site/internal/values"
 )
 
@@ -631,29 +633,43 @@ func TestIndex(t *testing.T) {
 	}
 }
 
-// TestTemplatesPageHasEveryVersion holds the table a reader chooses from to
-// templates/versions.txt. A new version changes the chart's values too, for
-// which the Docs check runs (#693).
-func TestTemplatesPageHasEveryVersion(t *testing.T) {
+// The page of the templates has every one, and the chart installs each at its
+// version in templates/versions.txt (#693, #694).
+func TestTemplateVersions(t *testing.T) {
 	t.Parallel()
 	files := os.DirFS(filepath.Join("..", ".."))
-	const page = "docs/templates.md"
-	table := map[string]string{}
-	row := regexp.MustCompile(`(?m)^\| ([\w-]+) \| \w+ \| (v[0-9.]+) \|`)
-	for _, m := range row.FindAllStringSubmatch(text(t, files, page), -1) {
-		table[m[1]] = m[2]
+	pages, err := templates.Generator{}.Pages(generate.Version{Files: files})
+	if err != nil || len(pages) != 1 {
+		t.Fatalf("Pages = %v, %v", pages, err)
 	}
-	for line := range strings.Lines(text(t, files, "templates/versions.txt")) {
+	var chart struct {
+		Catalog struct {
+			Entries []struct{ Name, Template, Ref string }
+		}
+	}
+	if err := yaml.Unmarshal([]byte(text(t, files, templates.Catalog)), &chart); err != nil {
+		t.Fatal(err)
+	}
+	type entry struct{ name, ref string }
+	catalog := map[string]entry{}
+	for _, e := range chart.Catalog.Entries {
+		catalog[cmp.Or(e.Template, e.Name)] = entry{e.Name, e.Ref}
+	}
+	for line := range strings.Lines(text(t, files, templates.Versions)) {
 		f := strings.Fields(line)
-		if len(f) != 2 || strings.HasPrefix(f[0], "#") || strings.HasPrefix(f[0], "hello") {
+		if len(f) != 2 || strings.HasPrefix(f[0], "#") {
 			continue
 		}
-		if table[f[0]] != f[1] {
-			t.Errorf("%s has %s at %q; templates/versions.txt has %s", page, f[0], table[f[0]], f[1])
+		e, installed := catalog[f[0]]
+		want := fmt.Sprintf("| `%s` | %s |", e.name, f[1])
+		if !installed {
+			want = fmt.Sprintf("`%s` %s", f[0], f[1])
 		}
-		delete(table, f[0])
-	}
-	for name := range table {
-		t.Errorf("%s has %s, which templates/versions.txt doesn't", page, name)
+		if !strings.Contains(pages[0].Body, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+		if installed && e.ref != f[1] {
+			t.Errorf("%s installs %s at %s; %s has %s", templates.Catalog, f[0], e.ref, templates.Versions, f[1])
+		}
 	}
 }

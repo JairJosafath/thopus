@@ -30,8 +30,12 @@ pages:
     description: The evidence behind each template, and which check to run after a change.
     type: reference
   - source: docs/dev/releases.md
-    menu: Release policy
-    description: When a release is cut, which number it gets, and what may not go out.
+    menu: Releases
+    description: When a release is cut and which number it gets, how to cut and check one, and what to do when it fails.
+    type: reference
+  - source: docs/dev/maintainer.md
+    menu: What only a maintainer runs
+    description: The Kind cluster, a real GitHub organization, and the scripts for GitHub issues.
     type: reference
   - source: docs/dev/writing.md
     menu: Writing style

@@ -973,7 +973,6 @@ real GitLab, #369.
 ## Keeping it current
 
 A pull request that closes a gap fills its cell, with the evidence, in the
-same change. A new template adds its row to the scorecard here and to the table
-[Every template and its version](../templates.md#every-template-and-its-version).
-A new version in `templates/versions.txt` goes into that table, and
-`TestTemplatesPageHasEveryVersion` in `docs/site` fails until it does.
+same change. A new template adds its row to the scorecard here. The page [Template
+versions](../../templates/versions.txt) has it by itself: the docs site makes it from
+`templates/versions.txt` and the chart's catalog, whose `ref` must be the same version.

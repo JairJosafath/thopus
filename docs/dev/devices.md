@@ -4,7 +4,7 @@ What one device of the project holds and how it is tuned: the caches every
 checkout on it shares, the agents' Claude token, the Kind clusters of its
 pool, the relay watch as a service, the self-hosted GitHub runners, and the
 memory, disk and CPU numbers behind the relay's and the heavy jobs' limits.
-How to test, deploy and run the relay is in [testenv.md](testenv.md); how to
+How to test is in [testenv.md](testenv.md), the Kind cluster in [maintainer.md](maintainer.md); how to
 set a device up is in [DEVELOPMENT.md](../../DEVELOPMENT.md).
 
 The relay is retired (GOVERNANCE.md) and its scripts, `hack/relay.sh` and

@@ -171,39 +171,9 @@ choices made and sources, written to `docs/agents/domain/webshop/`.
 
 ## Every template and its version
 
-From [templates/versions.txt](../templates/versions.txt).
-`kubectl -n webshop get frameworks,standards,computes,deployments.factory.thopus.io,connectors,domains`
-lists your project's. The `hello` templates are for tests and aren't installed. The catalog names
-`webshop-domain` `webshop`.
+[Template versions](../templates/versions.txt) lists them, with what goes together. This lists those of
+your project:
 
-| Template | Kind | Version |
-| --- | --- | --- |
-| python-fastapi | Framework | v1.8.0 |
-| python-cli | Framework | v1.4.0 |
-| react-vite | Framework | v1.3.0 |
-| node-cli | Framework | v1.4.0 |
-| go-cli | Framework | v1.4.0 |
-| go-kubebuilder | Framework | v1.7.0 |
-| vscode-extension | Framework | v1.4.0 |
-| aws-lambda-ts | Framework | v1.8.0 |
-| aws-lambda-go | Framework | v1.11.0 |
-| aws-lambda-py | Framework | v1.8.0 |
-| aws-fargate-ts | Framework | v2.6.0 |
-| aws-ec2-ts | Framework | v1.7.0 |
-| aws-queue-ts | Framework | v1.6.0 |
-| aws-event-ts | Framework | v1.6.0 |
-| aws-schedule-ts | Framework | v1.6.0 |
-| aws-static-site-ts | Framework | v1.3.0 |
-| python-standard | Standard | v1.17.0 |
-| ts-standard | Standard | v1.17.0 |
-| go-standard | Standard | v1.19.0 |
-| go-operator-standard | Standard | v1.15.0 |
-| aws-standard | Standard | v1.46.0 |
-| factory-self | Standard | v1.4.0 |
-| small | Compute | v1.3.0 |
-| k8s-manifests | Deployment | v1.14.0 |
-| gitea-release | Deployment | v1.16.0 |
-| postgres | Connector | v1.5.0 |
-| dynamodb | Connector | v1.6.0 |
-| rds | Connector | v1.2.0 |
-| webshop-domain | Domain | v1.2.0 |
+```bash
+kubectl -n webshop get frameworks,standards,computes,deployments.factory.thopus.io,connectors,domains
+```

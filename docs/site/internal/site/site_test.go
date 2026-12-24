@@ -402,7 +402,7 @@ func TestVersions(t *testing.T) {
 	wantAll(t, "a page that moved", old,
 		"<title>A guide – thopus docs v0.33</title>",
 		"rel=canonical href="+baseURL+"latest/guides/moved/",
-		"These are the docs of v0.33", "Read this page for v0.34",
+		"These are the docs of v0.33, which gets no more fixes", "Read this page for v0.34",
 		"href=/thopus/next/guides/moved/", "href="+github+"/tree/v0.32.0/docs",
 		"href=/thopus/v0.33/guides/guide/ aria-current=true",
 		// Its links, each to where a reader of the site wants to be.
@@ -647,6 +647,15 @@ func TestSourceLinks(t *testing.T) {
 		"latest/reference/values": "/blob/v0.33.0/chart/values.yaml>View source on GitHub<",
 	} {
 		wantAll(t, page, file(t, out, page+"/index.html"), "href="+github+want)
+	}
+	// #694: the report has the page's title, and the version for the form's own field.
+	for page, version := range map[string]string{
+		"next/guides/guide":   "main+%28docs+of+next%29",
+		"latest/guides/guide": "v0.33.0",
+		"v0.33/guides/guide":  "v0.33.0",
+	} {
+		wantAll(t, page, html.UnescapeString(file(t, out, page+"/index.html")),
+			"/issues/new?template=bug.yml&title=docs%3A+Guide%3A+&version="+version+`"`, "Report a problem with this page")
 	}
 }
 
