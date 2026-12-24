@@ -123,10 +123,11 @@ type ChatHost interface {
 	EnsureRoom(ctx context.Context, spec ChatRoomSpec) (ChatRoom, error)
 	// Invite invites user to room; a user already invited or in the room is
 	// no error. A person the host answers it will not invite, one it has no
-	// account for or whose account it closed, is a ChatInviteRefusedError
-	// naming them and the host's error code: theirs alone, so the caller
-	// goes on with the others (#251). Any other error, a host it could not
-	// reach, a rate limit or a refused token, is not one.
+	// account for, whose account it says is closed or whose own server it
+	// can't reach, is a ChatInviteRefusedError naming them and the host's
+	// error code: theirs alone, so the caller goes on with the others
+	// (#251). Any other error, a host that could not be reached itself, a
+	// rate limit or a refused token, is not one.
 	Invite(ctx context.Context, room, user string) error
 	// Send posts msg in room and returns its event ID.
 	Send(ctx context.Context, room string, msg ChatMessage) (string, error)
