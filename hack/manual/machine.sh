@@ -166,7 +166,7 @@ plan() {
   printf '\nThis takes about %s minutes and up to %s GB, a part of it downloads:%s\n' "$1" "$2" "$CHECKS"
   [ "$MACHINE" != linux-amd64 ] || echo "The Quickstart workflow shows the same on Linux each week: no person has to."
   echo "This will be made:"
-  if wanted port file pipe clone; then echo "  Kind cluster $CLUSTER, once for each check, removed at its end"; fi
+  if wanted file pipe clone; then echo "  Kind cluster $CLUSTER, once for each check, removed at its end"; fi
   if wanted setup-desktop setup-colima; then echo "  Kind cluster $DEV_CLUSTER, removed at the end of its check"; fi
   echo "  folder $WORK, until: hack/manual.sh clean machine"
   if wanted setup-lite make-check setup-desktop setup-colima; then

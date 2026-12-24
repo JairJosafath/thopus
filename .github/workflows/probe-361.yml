@@ -1,131 +1,39 @@
 name: Probe 361
 
-# The checks of #365, #366 and #361 that need another machine than the Linux
-# amd64 one the other workflows run on, and that GitHub has a hosted runner for:
-#
-#   WSL          Windows' WSL 2 with Docker Engine in it: the quickstart from a
-#                file, a pipe and a clone, with port 8080 taken, and --down
-#   arm64        an arm64 Linux with QEMU: thopus's amd64 images run there, and
-#                the quickstart reaches a merged change on them
-#   make check   on an Apple silicon Mac: the steps that the last 8 days'
-#                changes select, since only a release runs every step (#127)
-#
-# The first two run the sitting a person runs (hack/manual/machine.sh), with
-# the yes to its one question in a file, so the sitting is tested too. Its
-# evidence is each run's artifact. It runs every Saturday, on demand, and on a
-# pull request that changes the sitting or this workflow. They are GitHub's
-# machines whatever vars.RUNS_ON says: no device is one of them
-# (hack/check-workflows.sh). Still a person's: Docker Desktop, on Windows and
-# on a Mac, and Apple silicon with Docker, whose hosted runner can't start a
-# virtual machine.
-# Throwaway (#361): the steps of machines.yml with the checks that make no cluster.
+# Throwaway (#361): make check on a Mac, timed.
 on:
   push:
     branches: [claude/361-sitting-machine]
     paths: [.github/workflows/probe-361.yml]
 
 concurrency:
-  group: ${{ github.workflow }}-2-${{ github.ref }}
+  group: ${{ github.workflow }}-3-${{ github.ref }}
 
 permissions: {}
 
 jobs:
-  wsl:
+  make-check:
     permissions:
       contents: read
-    name: Quickstart in WSL
-    runs-on: windows-2025
+    name: make check on a Mac
+    runs-on: macos-latest
     timeout-minutes: 90
-    env:
-      CHECKS: port
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      # In one go: WSL stops the distro, and Docker with it, when nothing runs
-      # in it. Cloned again inside, because Git for Windows writes CRLF.
-      - name: hack/manual.sh run machine
-        shell: pwsh
+      - name: ./dev setup --lite
+        run: /bin/bash ./dev setup --lite
+
+      # The token only raises GitHub's limit for the schemas' listing
+      # (hack/k8s-openapi.sh), which the hosted Macs share.
+      - name: make check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          $env:WSL_UTF8 = 1
-          $env:WSLENV = 'GITHUB_WORKSPACE/p:RUNNER_TEMP/p:CHECKS'
-          @'
-          set -euo pipefail
-          apt-get update -q >/dev/null
-          DEBIAN_FRONTEND=noninteractive apt-get install -yq docker.io git curl perl >/dev/null
-          systemctl start docker
-          git config --global --add safe.directory '*'
-          git clone -q "$GITHUB_WORKSPACE" ~/thopus
-          echo y >~/yes
-          MANUAL_TTY=~/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence ~/thopus/hack/manual.sh run machine $CHECKS
-          '@ -replace "`r" | Set-Content -NoNewline "$env:RUNNER_TEMP/sitting.sh"
-          wsl --install -d Ubuntu-24.04 --no-launch
-          wsl -d Ubuntu-24.04 -u root --exec bash -c 'bash $RUNNER_TEMP/sitting.sh'
-
-      - &verdict
-        name: Every check passed
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/evidence"
-          for id in $CHECKS; do
-            result=$(sed -n 's/^result: //p' */machine/"$id".txt)
-            echo "$id: ${result:-not run}$(sed -n 's/^ok   from the command to a merged change:/, merged in/p' */machine/"$id".txt)"
-          done | tee -a "$GITHUB_STEP_SUMMARY" results
-          [ "$(grep -c ': pass' results)" = "$(wc -w <<<"$CHECKS" | tr -d ' ')" ]
-
-      - &evidence
-        name: Upload the evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: machine-${{ github.job }}
-          path: ${{ runner.temp }}/evidence
-          if-no-files-found: ignore
-
-  arm64:
-    permissions:
-      contents: read
-    name: Quickstart on arm64
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
-    env:
-      CHECKS: arm-images port
-    steps:
-      - name: Clone the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # What Docker Desktop on a Mac brings along, and a Linux machine doesn't.
-      - name: QEMU for amd64 images
-        run: |
-          sudo apt-get update -q >/dev/null
-          sudo apt-get install -yq qemu-user-static >/dev/null
-
-      - name: hack/manual.sh run machine
-        run: |
-          echo y >"$RUNNER_TEMP/yes"
-          MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence hack/manual.sh run machine $CHECKS
-
-      - *verdict
-      - *evidence
-
-  mac-intel:
-    permissions:
-      contents: read
-    name: Mac setup
-    runs-on: macos-15-intel
-    timeout-minutes: 60
-    env:
-      CHECKS: setup-lite
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: |
-          echo y >"$RUNNER_TEMP/yes"
-          MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence hack/manual.sh run machine $CHECKS
-      - *verdict
-      - *evidence
+          TEST_BASE=$(git rev-list -1 --first-parent --before='8 days ago' origin/main)
+          export TEST_BASE
+          ./dev run make check

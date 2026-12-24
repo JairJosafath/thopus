@@ -79,8 +79,9 @@ own shell keeps macOS's tools.
 - **Doesn't run:** `make gitea-local`, and with it `make test-gitea` and `make seed-local`. The Gitea
   they download is Linux's.
 - **Needs Docker Desktop or Colima:** Kind, and whatever builds a Linux image.
-- **How it was tested:** a workflow runs `./dev setup --lite`, the shell tests and the business rules' Go
-  tests on GitHub's hosted Mac. Nobody has recorded `make check` or Kind on a Mac of their own.
+- **How it is tested:** each week GitHub's hosted Mac runs `./dev setup --lite` and `make check` for the
+  week's changes. It has no Docker, so nobody has recorded Kind on a Mac. Have one? `hack/manual.sh run
+  machine` [does it for you](docs/dev/manual-checks.md).
 
 ## What lives where
 

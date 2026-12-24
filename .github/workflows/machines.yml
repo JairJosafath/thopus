@@ -133,7 +133,11 @@ jobs:
       - name: ./dev setup --lite
         run: /bin/bash ./dev setup --lite
 
+      # The token only raises GitHub's limit for the schemas' listing
+      # (hack/k8s-openapi.sh), which the hosted Macs share.
       - name: make check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           TEST_BASE=$(git rev-list -1 --first-parent --before='8 days ago' origin/main)
           export TEST_BASE
