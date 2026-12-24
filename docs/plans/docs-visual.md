@@ -254,7 +254,7 @@ picture of the UI. Growth gets one sentence. Two labels hold everywhere: *Parts:
 
 ## Configuration (part 1)
 
-Section 5. Drawings: `settings-map` (the five objects, first on the page), `one-change`, `strictest-wins`. The rest is tables.
+Section 5. Drawings: `one-change`, `strictest-wins`. The rest is tables.
 
 ## Why Kubernetes (part 4)
 
