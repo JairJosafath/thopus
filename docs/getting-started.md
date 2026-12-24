@@ -166,5 +166,5 @@ one project on another account, see [Give one project its own credential](guides
 
 - [Build your first app](getting-started/problems.md). On v0.33.0 to v0.33.2, [change one
   setting](getting-started/problems.md#on-v0332-or-older) first.
-- [Choose a Git host](guides/git-hosts.md), if your code belongs on GitHub or GitLab.
+- [Choose a Git host](github.md#compare-the-three), if your code belongs on GitHub or GitLab.
 - [Uninstall](install/uninstall.md): `helm uninstall` alone keeps your data.

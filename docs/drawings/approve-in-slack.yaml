@@ -1,0 +1,37 @@
+alt: >-
+  Approving from your phone. A change or a release waits. You answer approve in Slack or
+  Matrix, in the signed-in browser, or with kubectl. All three go to the cluster, which
+  asks what your own user may do, and only then does thopus go on.
+width: 700
+draw:
+  - {box: thopus asks, id: asks, role: operator, icon: operator, text: A change waits for you.}
+  - row:
+      - {box: In chat, role: you, logos: [slack: Slack, matrix: Matrix], text: approve}
+      - {box: In the browser, role: you, icon: web, text: Signed in.}
+      - {box: In a terminal, role: you, icon: terminal, text: kubectl}
+  - {box: Your own rights, id: rights, role: api, logos: [kubernetes: Kubernetes]}
+  - {box: thopus goes on, id: go, role: operator, icon: merge}
+links:
+  - asks -> In chat
+  - asks -> In the browser
+  - asks -> In a terminal
+  - In chat -> rights
+  - In the browser -> rights
+  - In a terminal -> rights
+  - rights -> go
+phone:
+  draw:
+    - {box: thopus asks, id: asks, role: operator, icon: operator, text: A change waits for you.}
+    - group: You answer
+      id: answer
+      role: you
+      column:
+        - {box: In chat, logos: [slack: Slack, matrix: Matrix]}
+        - {box: In the browser, icon: web, text: Signed in.}
+        - {box: In a terminal, icon: terminal, text: kubectl}
+    - {box: Your own rights, id: rights, role: api, logos: [kubernetes: Kubernetes]}
+    - {box: thopus goes on, id: go, role: operator, icon: merge}
+  links:
+    - asks -> answer
+    - answer -> rights
+    - rights -> go

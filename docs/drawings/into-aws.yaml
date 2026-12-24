@@ -1,0 +1,28 @@
+alt: >-
+  What lands in your account. thopus makes a release, and you approve production. In your
+  AWS account, CloudFormation then makes the stacks. For a function app they hold an API
+  Gateway in front of a Lambda function and a DynamoDB table. thopus never deletes a stack.
+width: 700
+draw:
+  - row:
+      - {box: Release, id: release, role: git, icon: release, text: Tagged by thopus.}
+      - {box: You, id: you, role: you, icon: person, text: Approve production.}
+    gap: 70
+  - group: Your AWS account
+    id: account
+    logos: [aws]
+    icon: cloud
+    text: thopus never deletes a stack.
+    column:
+      - {box: CloudFormation, id: cfn, role: operator, logos: [cloudformation]}
+      - row:
+          - {box: API Gateway, id: api, logos: [aws-api-gateway]}
+          - {box: Lambda, id: fn, logos: [lambda]}
+          - {box: DynamoDB, id: db, logos: [dynamodb]}
+        gap: 40
+links:
+  - release -> you
+  - you -> account
+  - cfn -> api
+  - api -> fn
+  - fn -> db

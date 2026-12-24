@@ -8,7 +8,9 @@
 # names    how the docs write it: a drawing that names it shows its logo
 # text     false: the name is a common word, so only a drawing's icon shows it
 # beside   {name: other}: that name counts only in a text that has the other too
-# card     the guide that is about this product: its card shows the logo
+# card     the guide that is about this product: its card shows the logo. Of a
+#          list, the first that the section has
+# also     guides whose cards show the logo as well
 # dark     the version for the dark theme, where the first can't be seen
 # tile     true: no such version, so the dark theme puts it on a light tile
 # from     its name in theSVG (https://github.com/JairJosafath/thesvg), and which
@@ -17,6 +19,7 @@
 - id: github
   names: [ GitHub ]
   card: docs/github.md
+  also: [ docs/getting-started/requests.md ]
   file: github.svg
   dark: github-dark.svg
   from: "github: light, dark"
@@ -32,7 +35,7 @@
 
 - id: gitlab
   names: [ GitLab.com, GitLab ]
-  card: docs/guides/gitlab.md
+  card: [ docs/guides/gitlab.md, docs/github.md ]
   file: gitlab.svg
   from: "gitlab: default"
   license: CC0-1.0
@@ -314,7 +317,7 @@
 
 - id: slack
   names: [ Slack ]
-  card: docs/chat-slack.md
+  card: [ docs/chat-slack.md, docs/guides/matrix.md ]
   file: slack.svg
   from: "slack: default"
   license: MIT
@@ -346,7 +349,7 @@
 
 - id: linear
   names: [ Linear ]
-  card: docs/requests-linear.md
+  card: [ docs/requests-linear.md, docs/getting-started/requests.md ]
   file: linear.svg
   from: "linear: default"
   license: CC0-1.0
@@ -354,7 +357,7 @@
 
 - id: jira
   names: [ Jira ]
-  card: docs/requests-jira.md
+  card: [ docs/requests-jira.md, docs/getting-started/requests.md ]
   file: jira.svg
   from: "jira: default"
   license: CC0-1.0
@@ -626,3 +629,10 @@
   from: "apple: light, dark"
   license: CC0-1.0
   owner: https://www.apple.com
+
+- id: aws-api-gateway
+  names: [ Amazon API Gateway ]
+  file: aws-api-gateway.svg
+  from: "aws-amazon-api-gateway: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/api-gateway/

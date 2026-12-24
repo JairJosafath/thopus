@@ -1,0 +1,34 @@
+alt: >-
+  One release, v0.2.0, and the four places it can go: a GitHub repository, a GitLab
+  project, a cluster through Argo CD, or an AWS account. A production place waits for
+  your yes.
+width: 760
+draw:
+  - {box: Release v0.2.0, id: release, role: git, icon: release}
+  - group: The places you name
+    id: places
+    role: you
+    icon: person
+    text: A production place waits for your yes.
+    row:
+      - {box: Publish, id: gh, logos: [github: GitHub]}
+      - {box: Publish, id: gl, logos: [gitlab: GitLab]}
+      - {box: Cluster, logos: [argo-cd: Argo CD]}
+      - {box: Account, logos: [aws: AWS]}
+links:
+  - release -> places
+phone:
+  draw:
+    - {box: Release v0.2.0, id: release, role: git, icon: release}
+    - group: The places you name
+      id: places
+      role: you
+      icon: person
+      text: A production place waits for your yes.
+      column:
+        - {box: Publish, id: gh, logos: [github: GitHub]}
+        - {box: Publish, id: gl, logos: [gitlab: GitLab]}
+        - {box: Cluster, logos: [argo-cd: Argo CD]}
+        - {box: Account, logos: [aws: AWS]}
+  links:
+    - release -> places

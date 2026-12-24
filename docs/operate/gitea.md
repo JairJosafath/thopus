@@ -109,7 +109,7 @@ kubectl -n gitea rollout restart deployment/gitea-runner-base \
 
 No project runner takes `runs-on: image`, so a release that builds an image waits: parts with
 Deployment `k8s-manifests`, type `operator`, or on `aws-fargate-ts`. Instead, use [GitHub or
-GitLab](../guides/git-hosts.md), or register a runner, which is not tested.
+GitLab](../github.md#compare-the-three), or register a runner, which is not tested.
 
 Register one per project, on a node of its own if you can, and none for code you don't trust.
 

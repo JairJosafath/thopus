@@ -1,0 +1,56 @@
+alt: >-
+  The places where thopus takes what you already have. A solid line leads to what has
+  run for real: Gitea as the Git host, and Claude Code as the agent. A dashed line leads
+  to what is tested against fakes: GitHub and GitLab as the Git host, places to ship, chat,
+  requests, alerts, test tools, and other models and agents.
+width: 640
+draw:
+  - group: Run for real
+    id: real
+    role: git
+    row:
+      - {box: Git host, role: git, logos: [gitea: Gitea]}
+      - {box: Agent, role: agent, logos: [claude-code: Claude Code]}
+  - {box: thopus, id: thopus, role: operator, icon: operator, text: On your cluster.}
+  - group: Tested against fakes
+    id: fake
+    role: plain
+    column:
+      - row:
+          - {box: Git host, column: [{logo: github}, {logo: gitlab, label: GitLab}]}
+          - {box: Ship, column: [{logo: github}, {logo: gitlab, label: GitLab}, {logo: argo-cd}, {logo: aws}]}
+          - {box: Model or agent, column: [{logo: ollama}, {logo: codex}]}
+      - row:
+          - {box: Chat, column: [{logo: slack}, {logo: matrix}]}
+          - {box: Requests, column: [{logo: github}, {logo: linear}, {logo: jira}]}
+          - {box: Alerts, column: [{logo: prometheus, label: Alertmanager}, {logo: sentry}]}
+      - {box: Test tools, row: [{logo: playwright}, {logo: android}]}
+links:
+  - thopus -- real
+  - {thopus -- fake: '', style: dashed}
+phone:
+  draw:
+    - group: Run for real
+      id: real
+      role: git
+      row:
+        - {box: Git host, role: git, logos: [gitea: Gitea]}
+        - {box: Agent, role: agent, logos: [claude-code: Claude Code]}
+    - {box: thopus, id: thopus, role: operator, icon: operator}
+    - group: Tested against fakes
+      id: fake
+      role: plain
+      column:
+        - row:
+            - {box: Git host, column: [{logo: github}, {logo: gitlab, label: GitLab}]}
+            - {box: Ship, column: [{logo: github}, {logo: gitlab, label: GitLab}, {logo: argo-cd}, {logo: aws}]}
+        - row:
+            - {box: Chat, column: [{logo: slack}, {logo: matrix}]}
+            - {box: Requests, column: [{logo: github}, {logo: linear}, {logo: jira}]}
+        - row:
+            - {box: Alerts, column: [{logo: prometheus, label: Alertmanager}, {logo: sentry}]}
+            - {box: Model or agent, column: [{logo: ollama}, {logo: codex}]}
+        - {box: Test tools, row: [{logo: playwright}, {logo: android}]}
+  links:
+    - thopus -- real
+    - {thopus -- fake: '', style: dashed}

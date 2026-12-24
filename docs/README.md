@@ -56,20 +56,13 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 
 thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
 
-- [Choose a Git host](guides/git-hosts.md): Gitea, GitHub or GitLab: what each needs, and what differs.
-- [GitHub](github.md): Keep the repositories in your GitHub organization, with GitHub Actions as CI.
-- [GitLab](guides/gitlab.md): Keep the repositories in a GitLab group, or publish releases to a GitLab project.
-- [Requests](getting-started/requests.md): Choose GitHub issues, Linear or Jira, and see how a user's request becomes planned work.
-- [Requests from Linear](requests-linear.md): Turn labelled Linear issues into planned work, and report back on them.
-- [Requests from Jira](requests-jira.md): Turn labelled Jira work items into planned work, and report back on them.
-- [Chat on Matrix](guides/matrix.md): Follow and steer a project from Matrix rooms. Has the rooms and commands for Slack too.
-- [Chat on Slack](chat-slack.md): Set up the same rooms and commands in your Slack workspace.
-- [Release an app](getting-started/releases.md): Turn releases on, publish them to GitHub, and choose how often they go out.
-- [Deploy an app](getting-started/deploys.md): Send each release to staging and production, approve it, and go back.
-- [Publish releases, the older way](guides/publish-releases.md): What spec.publishReleases of a Crew does, for installs that still use it, and how to move to deploys.
+- [What you can plug in](concepts/sockets.md): The places where thopus takes what you already have, and what fits each.
+- [GitHub or GitLab](github.md): Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
+- [Requests from GitHub, Linear and Jira](getting-started/requests.md): Turn what your users ask for into planned work, and answer them once it ships.
+- [Slack and Matrix](guides/matrix.md): Read your project's news in chat, and approve from your phone.
+- [Release and deploy an app](getting-started/deploys.md): Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
-- [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that a Crew picks up.
-- [From an alert to a fix](guides/recipe-alert-to-fix.md): Let an alert become an issue, a pull request and, once you approve it, a fix.
+- [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
 
 ## Run it
 

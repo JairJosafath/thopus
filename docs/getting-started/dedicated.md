@@ -12,7 +12,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 | --- | --- | --- |
 | Which cluster | one for the factory alone ([why](../install/requirements.md#what-the-factory-trusts)) | No. You move by restoring a backup on another cluster |
 | Host names of the UI and Gitea | names of your own domain, which you can point at a new cluster | Yes, but every clone and both sign-in clients name them |
-| [Git host](../guides/git-hosts.md) | the chart's Gitea, unless your team reviews on GitHub or GitLab today | For new apps. A part stays on the host it was made on |
+| [Git host](../github.md#compare-the-three) | the chart's Gitea, unless your team reviews on GitHub or GitLab today | For new apps. A part stays on the host it was made on |
 | Size of Gitea's volume | 50 GiB, as the profile sets | Only if your StorageClass can grow a volume |
 | Class of Gitea's volume | a network class | Only with a backup and a new install |
 | Gitea's database | SQLite, or a server of yours ([example](#a-database-server)) | No. The chart doesn't move the data |
@@ -171,7 +171,7 @@ Your file goes over the [profile](../../deploy/dedicated/values.yaml):
 ### With GitHub or GitLab
 
 Set `gitea.enabled: false` and name your host in `gitProviders` ([GitHub](../github.md),
-[GitLab](../guides/gitlab.md), [your own Gitea](../guides/git-hosts.md)). thopus then makes no
+[GitLab](../github.md#use-gitlab-as-the-git-host), [your own Gitea](../github.md#compare-the-three)). thopus then makes no
 project, catalog or Agents for you, and you push the templates yourself. Leave out the rest of
 `gitea`, and give the required values without its entries:
 
