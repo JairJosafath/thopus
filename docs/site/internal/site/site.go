@@ -324,7 +324,7 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 		front["url"], front["weight"], front["tab"] = "/"+p.URL, p.Weight, p.Tab
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
 		front["sourceURL"], front["edit"] = b.source(v, p)
-		front["search"], front["folded"], front["guide"], front["here"] = p.Search, p.Folded, p.Guide, p.Here
+		front["search"], front["folded"], front["guide"] = p.Search, p.Folded, p.Guide
 		front["cards"] = b.cards(v, p)
 	}
 	latest := b.latest()
@@ -646,20 +646,28 @@ func (b *builder) writeRedirects(v *version) error {
 	return nil
 }
 
-// redirect is a page that leads on at once.
+// redirect is a page that leads on at once. A reader's own #heading goes along,
+// unless the page leads to a heading itself: a browser that finds none of that
+// name starts at the top.
 func (b *builder) redirect(title, to string) []byte {
-	page, _, _ := strings.Cut(to, "#")
+	page, _, anchored := strings.Cut(to, "#")
+	meta, script := fmt.Sprintf(`<meta http-equiv="refresh" content="0; url=%s">`, html.EscapeString(to)), ""
+	if !anchored {
+		// Not beside a refresh that runs too: which of them wins is a race.
+		meta = "<noscript>" + meta + "</noscript>"
+		script = "\n<script>location.replace(document.links[0].href + location.hash)</script>"
+	}
 	return fmt.Appendf(nil, `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>%[1]s</title>
-<meta http-equiv="refresh" content="0; url=%[2]s">
+%[5]s
 <link rel="canonical" href="%[3]s%[4]s">
 </head>
-<body><h1><a href="%[2]s">%[1]s</a></h1></body>
+<body><h1><a href="%[2]s">%[1]s</a></h1>%[6]s</body>
 </html>
-`, html.EscapeString(title), html.EscapeString(to), html.EscapeString(b.origin), html.EscapeString(page))
+`, html.EscapeString(title), html.EscapeString(to), html.EscapeString(b.origin), html.EscapeString(page), meta, script)
 }
 
 // findHugo builds the Hugo that go.mod pins, the first time, and returns its
