@@ -43,6 +43,9 @@
 #   test-gitea           only when CHECK_STEPS names it: internal/adapters/gitea
 #                        is among the packages make test tests, or the seed
 #                        or the local Gitea's script changed
+#   test-synapse         only when CHECK_STEPS names it: internal/adapters/matrix
+#                        is among the packages make test tests, or the
+#                        throwaway Synapse's script or pins changed (#254)
 #
 # Every check is partial, against main, on a device as in a workflow. Every
 # step runs only when someone asks for it (TEST_ALL or FORCE is set, which a
@@ -60,8 +63,8 @@
 #   TEST_BASE, TEST_ALL, FORCE   as in hack/lib/change.sh
 #   CHECK_STEPS       the steps to take, by name: generate fmt vet lint
 #                     validate-yaml test-hack doc-links license-headers
-#                     readers names ui-test test test-gitea. Empty: all but
-#                     test-gitea. A workflow's job takes its part of
+#                     readers names ui-test test test-gitea test-synapse.
+#                     Empty: all but the last two. A workflow's job takes its part of
 #                     the check with it; such a run records no pass of the
 #                     tree
 #   CHECK_MAKE        the make that runs the steps (default make)
@@ -90,9 +93,9 @@ steps=" ${steps//manifests/generate} "
 for s in $steps; do
   case $s in
     generate | fmt | vet | lint | validate-yaml | test-hack | doc-links | license-headers | readers | names | \
-      ui-test | test | test-gitea) ;;
+      ui-test | test | test-gitea | test-synapse) ;;
     *)
-      echo "make check: CHECK_STEPS names $s, which is no step of: $DEFAULT_STEPS test-gitea" >&2
+      echo "make check: CHECK_STEPS names $s, which is no step of: $DEFAULT_STEPS test-gitea test-synapse" >&2
       exit 2
       ;;
   esac
@@ -382,7 +385,7 @@ fi
 ! asked names || scan names
 ! asked ui-test || [ ! -f ui/package.json ] || tier ui-test
 
-if asked test || asked test-gitea; then
+if asked test || asked test-gitea || asked test-synapse; then
   # hack/test-packages.sh says on stderr which packages it chose and why. When
   # every step runs it tests every package, whatever it would choose.
   why= skip= cached= unselected=
@@ -417,6 +420,24 @@ if asked test || asked test-gitea; then
       skip="the change reaches neither $gitea, the seed nor the local Gitea's script"
     fi
     step test-gitea "$MAKE" --no-print-directory test-gitea
+  fi
+  if asked test-synapse; then
+    # The Matrix adapter's tests against a real Synapse (#254): when make test
+    # tests that package, or what pins and starts the Synapse changed.
+    matrix=internal/adapters/matrix
+    why= skip=
+    if [ -n "$all" ]; then
+      why=$all
+    elif [ -n "$unselected" ]; then
+      why=$unselected
+    elif f=$(first hack/synapse-local.sh 'hack/synapse/*'); then
+      why="$f changed"
+    elif grep -q "/$matrix\$" <<<"$pkgs"; then
+      why="make test tests $matrix"
+    else
+      skip="the change reaches neither $matrix nor the throwaway Synapse's script and pins"
+    fi
+    step test-synapse "$MAKE" --no-print-directory test-synapse
   fi
 fi
 

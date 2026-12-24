@@ -1,9 +1,9 @@
 # Backup and restore
 
-`backup.sh` copies the chart's Gitea and every thopus object while agents work. `restore.sh`
+`backup.sh` copies the chart's Gitea, its chat homeserver and every thopus object while agents work. `restore.sh`
 brings them back on a **new** cluster with the same release, never onto an install in use. Back up nightly and before each upgrade.
 
-![A backup's road. backup.sh copies Gitea and the thopus objects from the old cluster into a folder. restore.sh loads it onto a new cluster with the same release. Secrets are not in the folder: you make them again.](../drawings/backup-road.svg)
+![A backup's road. backup.sh copies Gitea, the chat homeserver and the thopus objects from the old cluster into a folder. restore.sh loads it onto a new cluster with the same release. Secrets are not in the folder: you make them again.](../drawings/backup-road.svg)
 
 ## Back up
 
@@ -11,21 +11,29 @@ Feature status: [Tested in parts](../reference/status.md). You need a clone at y
 tag, `kubectl` and `jq`.
 
 > [!WARNING]
-> Treat the folder as a secret: Gitea's dump holds its accounts, tokens and secret key.
+> Treat the folder as a secret: Gitea's dump holds its accounts, tokens and secret key, and the chat's copy every message.
 
 ```bash
 deploy/dedicated/backup.sh --to "backups/$(date +%F)"
 ```
 
-The folder must be new or empty. It ends with `Backed up N objects in M namespaces, Gitea: gitea-dump.tar.gz`. `Gitea: none`
-means it found no Gitea and saved none, though it exits 0: name the namespace with
-`--gitea-namespace`.
+The folder must be new or empty. It ends with:
+
+```text
+Backed up 41 objects in 2 namespaces, Gitea: gitea-dump.tar.gz, chat homeserver: none, to backups/2026-12-09
+```
+
+| | |
+| --- | --- |
+| `Gitea: none` | your Git host is outside the cluster: back it up there |
+| It fails with `its repositories would not be saved` | the chart's Gitea is in another namespace: name it with `--gitea-namespace`. If you back that Gitea up yourself: `--no-gitea` |
+| `chat homeserver: matrix-data.tar.gz` | the chart's homeserver stopped while it was copied, so chat was away for that long. Agents went on |
 
 | Not in it | Where it comes from |
 | --- | --- |
 | Secrets' data: only their names | your own copies |
 | A Git host outside the cluster | its own backup |
-| The chart's chat homeserver | the scripts stop at it |
+| A chat homeserver outside the cluster | its own backup |
 | Your apps' data, your settings file | you |
 
 A nightly `cron` line, with `\%` for `%`; copy folders off the machine, delete old ones
@@ -59,6 +67,8 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
    | Change before you install | So that |
    | --- | --- |
    | `gitea.persistence.size` | it holds the unpacked dump, and twice that to restore a second time |
+   | `chat.homeserver.persistence.size` | the same, for `matrix-data.tar.gz` |
+   | `chat.homeserver.serverName` | it is the old one: `matrix-server` in `backup.txt`. The restore refuses another |
    | `gitea.externalURL` | point its DNS name at the new cluster first, or CI goes to the old Gitea |
    | `gitea.database` | it names a **new, empty** database, or the old one is changed |
 
@@ -80,6 +90,7 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
    | --- | --- |
    | `claude-credentials` in `thopus-system` | add it, or set it in the UI after the restore |
    | each project's `gitea-credentials` | leave out: the restore makes new ones |
+   | each project's `matrix-bot`, with the chart's homeserver | leave out: the restore makes new ones |
    | each project's `claude-credentials` | leave out: only the one in `thopus-system` is used |
    | in a project namespace you made by hand | `kubectl create namespace` first |
 
@@ -111,7 +122,8 @@ It names missing Secrets and ends with `Restored.` Make them. Then look:
 kubectl get units,tasks -A
 ```
 
-A running Task reruns its round; no part is scaffolded again.
+A running Task reruns its round; no part is scaffolded again. In the chart's chat, people sign
+in with the password they had.
 
 ## Try it before you need it
 

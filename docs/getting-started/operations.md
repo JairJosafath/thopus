@@ -57,7 +57,7 @@ Gitea's node isn't on record.
 | An agent's run resumes elsewhere | `checkpointStorageClass`: a network class |
 | The operator doesn't pause | `manager.replicas: 2`, spread with `manager.topologySpreadConstraints` |
 | The UI stays up | `ui.replicas: 2`, but not with sign-in on |
-| The chart's chat homeserver keeps its rooms | `chat.homeserver.persistence.storageClassName`: a network class, **when you turn it on**. No backup copies it |
+| The chart's chat homeserver keeps its rooms | `chat.homeserver.persistence.storageClassName`: a network class, **when you turn it on** |
 | The database outlives the node | `gitea.database`, chosen at the install: nothing moves an existing database |
 
 [A production install](dedicated.md) sets the first three. Don't scale `thopus-chat` up: two
@@ -121,8 +121,7 @@ with settings for [each provider](../operate/access.md#providers).
 
 ### Backup and restore
 
-[`backup.sh` and `restore.sh`](../operate/backup.md). They stop at an install with the chart's
-chat homeserver.
+[`backup.sh` and `restore.sh`](../operate/backup.md), the chart's chat homeserver included.
 
 ### What the install used, for its cost
 
