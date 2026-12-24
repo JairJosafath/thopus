@@ -252,7 +252,8 @@ func TestPublish(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, said)
 	}
-	contains(t, said, "The report names these projects", "Merge it before hack/release.sh cuts v0.6.0")
+	contains(t, said, "The report names these projects",
+		"cuts v0.6.0: the release's notes link the report only when the tag has it")
 	contains(t, text(t, o.root, "docs/results/v0.6.0.json"), `"namespace": "shop"`)
 }
 
