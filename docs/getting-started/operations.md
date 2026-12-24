@@ -33,7 +33,7 @@ kubectl -n webshop get tasks \
 
 | Trouble | First |
 | --- | --- |
-| Cost rose (the column is thousandths of a US dollar) | [set a limit](../operate/cost.md#the-switches) |
+| Cost rose (the column is thousandths of a US dollar) | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
 | Agents do damage | [stop everything](../help/faq.md#how-do-i-stop-everything-at-once) |
 
 ## Add or remove a project
@@ -125,7 +125,7 @@ chat homeserver.
 
 ### What the install used, for its cost
 
-`thopus-session report --usage` ([Make a report](../operate/cost.md#3-make-a-report)).
+`thopus-session report --usage` ([See what you spent](../operate/cost.md#see-what-you-spent)).
 
 ## Next steps
 

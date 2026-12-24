@@ -150,7 +150,7 @@ unset CLAUDE_TOKEN
 ```
 
 To remove it, delete the Secret `claude-credentials` and revoke the token with Anthropic. For
-one project on another account, see [Choose models and providers](guides/models.md).
+one project on another account, see [Give one project its own credential](guides/models.md#give-one-project-its-own-credential).
 
 ## When it doesn't work
 
