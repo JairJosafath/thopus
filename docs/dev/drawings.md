@@ -40,6 +40,11 @@ To change a drawing, change its source and draw it again. The `.excalidraw` file
 is for trying things out: an edit there doesn't come back to the source, and the
 check refuses it.
 
+In Excalidraw's editor the drawing stands as in the picture. A box moves with what
+is in it, its arrows follow, and every text can be changed. Three things differ
+from the picture: the letters are Nunito and not Inter, titles are larger but not
+heavier, and nothing plays.
+
 ## The shapes
 
 Each source below is a whole drawing: copy it, and it draws.
@@ -345,6 +350,10 @@ one product. Nowhere else: not in text, headings, tables, lists or menus.
   and YAML are common words, so those need `icon`. "Teams" alone gets one only
   beside Slack, because Gitea has teams too. A product that isn't in
   `logos.yaml` goes unnoticed: add it first.
+- **Give a logo its name** wherever a reader may not know the mark:
+  `logos: [linear: Linear, jira: Jira]`. `thopus-loop` still has bare logos. The
+  drawing of [#717](https://github.com/JairJosafath/thopus/pull/717) replaces it,
+  so don't start from it.
 - **On a card:** `card` in `logos.yaml` names the guide that is about the
   product, such as "Connect GitHub". Its card on its group's own page then has
   the logo in the corner. The page that lists all guides has none.
@@ -380,8 +389,7 @@ owner drew it.
   about. Logos keep their colours, and stand out.
 - **The site's font needs a detour.** Excalidraw can't use a font of ours, so the
   kit gives it Inter in place of its Nunito, and it puts the letters in use in
-  each picture. In the editor the same file shows Nunito, without the heavier
-  titles.
+  each picture. The file names Nunito, which the editor has.
 - **The pictures are committed,** so building the site takes Go alone. Each file
   holds the hashes of its source, the kit and its logos, and the check compares
   them.
