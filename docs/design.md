@@ -661,6 +661,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `ApprovalRanOut` | CI outlived a Standard change's approval four times | fails |
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
+  | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
   a person cancelled costs the round.
@@ -1144,7 +1145,8 @@ default; `Blocked` ones don't count), with three tries per issue.
 summed from what its agents report; at the cap the Task starts no further
 run (`OverBudget`) until the cap is raised, and unset means no cap. A Problem
 may set the cap and the approval rules of all the Crews it made ([Crew
-defaults](#problems-an-idea-in-plain-words)).
+defaults](#problems-an-idea-in-plain-words)), and a [daily
+budget](#problems-an-idea-in-plain-words) for its whole app.
 
 - **Pausing runs.** `spec.pauseRuns`, which CEL allows only with `paused`,
   pauses the Crew's running Tasks at their next tool boundary. The operator
@@ -1557,12 +1559,12 @@ be judged by numbers the factory keeps itself.
   reports usage per `exec`, not per model call, so its runs have none; the
   stand-in reports a scripted one (18000 tokens of overhead, 12 tools,
   version `stand-in`) and a first turn that grows with its prompt.
-- **A release publishes the numbers** (#66, [plans/results-report.md](plans/results-report.md)).
+- **A release publishes the numbers** (#66, [plans/done/results-report.md](plans/done/results-report.md)).
   `thopus-session report --name <tag> [--from <time>] [--to <time>]` reads
   the Tasks and Units of the cluster its kubeconfig names, changes
   nothing there, and writes one page and one JSON document,
   `docs/results/<tag>.md` and `<tag>.json` (`--dir` for a repository that
-  keeps its pages elsewhere, `--namespace` for one project's Tasks): the
+  keeps its pages elsewhere, `--namespace` for the projects that count): the
   Tasks that finished after `--from`, up to and including `--to`, so the
   next report begins where this one ends and no Task is counted twice.
   Without `--from` it runs from the first Task, and without `--to` up to
@@ -1577,14 +1579,21 @@ be judged by numbers the factory keeps itself.
   (`FactoryReport`), the UI's written again in Go and held to them by one
   fixture both sides' tests read; the command only maps a Task to what the
   rules read, and the same fixture, decoded as the API's typed Tasks, holds
-  that mapping. The JSON names every merged Task with its pull request's
-  number and its Unit's repository, so a number can be checked against
-  the pull requests; the page and the JSON say what the numbers don't show
+  that mapping. The report is made to be published, so it names no project,
+  repository, Task, Agent or Scorer, and no model but the public ones, and
+  says so. `--names` adds them: the JSON then has every merged Task with its
+  pull request's number and its Unit's repository, so a number can be checked
+  against the pull requests. The page and the JSON say what the numbers don't show
   (what people decided, why a Task failed, what failures cost, what is no
   longer recorded, that it is one project). A name that is no name, a time
   that is none, or a directory that can't be one fails before the cluster is
   read and before a file is written. A person runs it before tagging the
-  release and commits both files; `hack/release-notes.sh` links the page
+  release, through `hack/publish-results.sh <tag>`, which refuses a report
+  with too little in it or numbers that can't be true, and prints the commands
+  that commit what it wrote: both files, and README's three numbers and the
+  docs site's, which `go run ./hack/results` writes from the newest report's
+  JSON and a check holds to it. A release without a report goes out with a reminder;
+  `hack/release-notes.sh` links the page
   from the release's notes when the tag's tree has it (`RESULTS` names the
   directory there). The median cost per merged Task, over all and by size,
   stands beside the period before's, each with how many Tasks it is over,
@@ -1918,6 +1927,20 @@ deleting it deletes them.
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
   number, else 3) and a Unit's `checks` change only when the person asks.
+- **Daily budget** (`spec.dailyBudgetUSD`,
+  [plans/done/daily-budget.md](plans/done/daily-budget.md)). The most the
+  app's agent runs may cost in a UTC day: those of every Task of its Units,
+  whoever made it (retries, specs, triage, Benchmarks and Scorers included),
+  and of its planner. A run counts on the day it ends. At the budget no run
+  starts or resumes (`OverDailyBudget`) until the next day or a higher
+  budget, which wakes what waits at once; a run under way isn't stopped, and
+  one whose cost isn't known is counted apart, as free. The day is added up
+  from the Tasks' own records, and `status.dailySpend` keeps each Task's
+  part, so neither a restart nor a deleted Task gives budget back. The
+  condition `WithinDailyBudget` says how it stands, and while a Task waits
+  the app is one entry under `status.needsYou` (kind `Problem`), whatever
+  the autopilot, also on a Problem written by hand. Unset, nothing is
+  recorded.
 - **Crew defaults** (`spec.crewDefaults`,
   [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
   `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by
@@ -2693,7 +2716,15 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   bootstrapping the environment when the credential may (else *Needs you*
   says the command). State comes from the stack's status and its newest
   event, the URL from the `EntryPoint` output. The factory never deletes a
-  stack. Fargate's image comes by digest from the Registry (#1069),
+  stack. A production release of a Unit with `backups.copyToRegion` has a
+  second stack, the copies' vault, in that region (#757,
+  [plans/aws-copy-region.md](plans/done/aws-copy-region.md)): it ships
+  first, under the same approval, through that region's own bootstrap,
+  which the operator checks before it starts anything and never makes. The
+  Unit's setting names the region, so a release can't take the operator to
+  another. What runs is what the target's region runs: the other stack
+  speaks for the deploy only while it is in progress or failed, and a
+  version is deployed once both run it. Fargate's image comes by digest from the Registry (#1069),
   copied into the bootstrap's ECR repository as its image-publishing
   role, which reads tags as well as pushes (the copy resolves its tag
   first; a role without `ecr:BatchGetImage` refuses the credential, #1877).

@@ -277,6 +277,10 @@ The clone needs its tags: `git fetch --tags`.
 whose guide a version lacks is left out there, and `older` has the cards of a
 version that lacks them all.
 
+`numbers.yaml` has the factory's numbers on that page. `go run ./hack/results`
+writes it from the newest report in `docs/results`; don't edit it. Without a
+report there is no such file, and the page has no numbers.
+
 ## Publish
 
 GitHub Pages serves the site, and *Docs* (`.github/workflows/docs.yml`) puts it

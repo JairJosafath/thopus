@@ -23,8 +23,9 @@ than code.
 ## Next
 
 - **Numbers with every release:** how many changes the project's own agents merged, how many without a
-  person's commit, and what they cost. The [command](docs/reference/commands/thopus-session.md) that
-  makes the report exists; the first report doesn't.
+  person's commit, and what they cost. All of it is built. The first report waits for one command that
+  the maintainer runs ([#367](https://github.com/JairJosafath/thopus/issues/367)); README shows the numbers
+  from then on.
 - **OpenCode and the Gemini CLI** as agents, beside Claude Code and Codex. Each waits for a recorded run
   to build against.
 

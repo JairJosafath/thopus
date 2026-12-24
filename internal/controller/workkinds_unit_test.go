@@ -53,6 +53,9 @@ var problemReaders = map[string]string{
 	// A Problem's spec.pauseRuns pauses the Tasks it labels.
 	"TaskReconciler.SetupWithManager": "watches a Problem's pause",
 	"problemPause":                    "a Problem's pause",
+	// A Problem's spec.dailyBudgetUSD stops the runs of its whole app (#755):
+	// money, not what a Unit's work is.
+	"taskTurn.dailyFacts": "a Problem's daily budget",
 }
 
 // contextAPI are the model's names for the open context: a work kind uses

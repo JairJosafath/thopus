@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react'
 import type { Problem } from '../../k8s/types'
 import type { ProblemView } from '../../model/problem'
+import { todaySpend } from '../../model/dailyBudget'
 import { PhaseBadge } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { pageHref } from '../objects/links'
@@ -39,6 +40,7 @@ export function ProblemAside({
   namespace: string
 }) {
   const planner = problem.spec.agents?.planner?.name
+  const today = todaySpend(problem)
   const [advanced] = useAdvanced()
   const say = usePlain()
   return (
@@ -110,6 +112,12 @@ export function ProblemAside({
               <dd>{view.usage?.cost ?? 'none yet'}</dd>
             </div>
           )}
+          {today ? (
+            <div>
+              <dt>Today</dt>
+              <dd>{today.amount}</dd>
+            </div>
+          ) : null}
           {view.usage?.tokens ? (
             <div>
               <dt>Tokens</dt>

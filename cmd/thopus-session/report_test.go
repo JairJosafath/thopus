@@ -40,7 +40,7 @@ import (
 )
 
 // reportFixture is the report's fixture, which internal/model's test and the
-// UI's read too (docs/plans/results-report.md): Tasks as the API serves
+// UI's read too (docs/plans/done/results-report.md): Tasks as the API serves
 // them, and the report and the page they give over the fixture's period.
 const (
 	reportFixture     = "../../ui/src/model/testdata/report"
@@ -136,7 +136,7 @@ func TestReportOfTheFixture(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "site", "numbers")
 	writeReportBefore(t, dir, "earlier", reportFixtureEarlier, reportFixtureFrom)
 	var stdout bytes.Buffer
-	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo}
+	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo, names: true}
 	if err := report(context.Background(), f, cluster.open, time.Now(), &stdout); err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestReportAddsEachUnitsRepository(t *testing.T) {
 
 	dir := t.TempDir()
 	writeReportBefore(t, dir, "earlier", reportFixtureEarlier, reportFixtureFrom)
-	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo}
+	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo, names: true}
 	cluster := newCluster(t, tasks, units...)
 	if err := report(context.Background(), f, cluster.open, time.Now(), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
@@ -250,7 +250,7 @@ func TestReportChecksBeforeItReadsOrWrites(t *testing.T) {
 		"a hidden name":      {reportFlags{name: ".hidden", dir: fresh}, `a report can't be called ".hidden"`},
 		"a from that's none": {reportFlags{name: "v1", dir: fresh, from: "yesterday"}, `--from "yesterday" is no time`},
 		"a date for a to":    {reportFlags{name: "v1", dir: fresh, to: "2026-11-05"}, `--to "2026-11-05" is no time`},
-		"ends as it begins": {reportFlags{name: "v1", dir: fresh, from: reportFixtureTo, to: reportFixtureTo},
+		"ends as it begins": {reportFlags{name: "v1", dir: fresh, from: reportFixtureTo, to: reportFixtureTo, names: true},
 			"which is not after its beginning"},
 		"ends before it begins": {reportFlags{name: "v1", dir: fresh, from: reportFixtureTo, to: reportFixtureFrom},
 			"the period ends at 2026-10-06T12:00:00Z, which is not after its beginning, 2026-11-05T12:00:00Z"},
@@ -342,7 +342,7 @@ func TestReportFindsTheReportBefore(t *testing.T) {
 			}
 		}
 		cluster := newCluster(t, fixtureTasks(t))
-		f := reportFlags{name: "report", dir: dir, from: c.from, to: reportFixtureTo}
+		f := reportFlags{name: "report", dir: dir, from: c.from, to: reportFixtureTo, names: true}
 		err := report(context.Background(), f, cluster.open, time.Now(), &bytes.Buffer{})
 		if c.err != "" {
 			if err == nil || !strings.Contains(err.Error(), c.err) || cluster.opened != 0 {
@@ -426,9 +426,10 @@ func TestReportDefaultsAndNamespace(t *testing.T) {
 	}{
 		"every namespace": {"", []string{"old", "other", "new"}},
 		"one project":     {"shop", []string{"old", "new"}},
+		"two projects":    {"shop, docs,shop", []string{"old", "other", "new"}},
 	} {
 		dir := t.TempDir()
-		f := reportFlags{name: "v0.5.0", dir: dir, namespace: c.namespace}
+		f := reportFlags{name: "v0.5.0", dir: dir, namespace: c.namespace, names: true}
 		cluster := newCluster(t, tasks, unit("shop", "api", "https://git.example.com/shop/api"))
 		if err := report(context.Background(), f, cluster.open, now, &bytes.Buffer{}); err != nil {
 			t.Fatal(err)
@@ -445,7 +446,9 @@ func TestReportDefaultsAndNamespace(t *testing.T) {
 		if strings.Join(got, " ") != strings.Join(c.want, " ") || r.From != "" || r.To != "2026-11-13T09:00:00Z" {
 			t.Errorf("%s: merged %v from %q to %q, want %v up to now", name, got, r.From, r.To, c.want)
 		}
-		if !strings.Contains(string(page), "The Tasks that finished up to 2026-11-13 09:00 UTC") ||
+		projects := map[string]string{"every namespace": "", "one project": " of 1 chosen project",
+			"two projects": " of 2 chosen projects"}[name]
+		if !strings.Contains(string(page), "The Tasks"+projects+" that finished up to 2026-11-13 09:00 UTC") ||
 			!strings.Contains(string(page), "[v0.5.0.json](v0.5.0.json)") {
 			t.Errorf("%s: the page doesn't say its period or link its document:\n%s", name, page)
 		}
@@ -461,7 +464,7 @@ func TestReportWritesOverTheReportBefore(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo}
+	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo, names: true}
 	cluster := newCluster(t, fixtureTasks(t))
 	if err := report(context.Background(), f, cluster.open, time.Now(), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
@@ -509,7 +512,7 @@ func TestReportLeavesNoHalfAReport(t *testing.T) {
 			inTheWay()
 		}
 		var stdout bytes.Buffer
-		f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo}
+		f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo, names: true}
 		err := report(context.Background(), f, open, time.Now(), &stdout)
 		if want := "can't write " + page + ": a directory has that name"; err == nil || err.Error() != want {
 			t.Errorf("%s: error %v, want %q", name, err, want)
@@ -572,7 +575,7 @@ func TestReportMain(t *testing.T) {
 }
 
 // What the fixture has no Task for, and the command's own reading decides
-// (docs/plans/results-report.md, "What step 2 found"): the name, the pull
+// (docs/plans/done/results-report.md, "What step 2 found"): the name, the pull
 // request and the repository, when it finished, a size that says nothing
 // was not read, and a Score with no verdicts yet. The metric facts are
 // taskfacts.Metric's (#142), whose own table holds them (internal/taskfacts).
@@ -677,5 +680,69 @@ func TestReportReadsATaskAsTheSeriesDo(t *testing.T) {
 		reasons["PlanAccepted"] != 1 || reasons["Triaged"] != 1 || reasons[model.ReasonDoneByStandardChange] != 1 {
 		t.Errorf("the fixture's merged Tasks ended done as %v, want 20 Merged, 10 Scored, 1 PlanAccepted, "+
 			"1 Triaged, 1 DoneByStandardChange and 1 NothingToDo (#204)", reasons)
+	}
+}
+
+// #66: the report is published, so by default no name of the cluster is in its
+// page, its document or what the command says; --names is the owner's choice.
+func TestReportNamesNothingUnasked(t *testing.T) {
+	t.Parallel()
+	tasks := fixtureTasks(t)
+	const secret = "acme-secret"
+	arn := "arn:aws:bedrock:eu-west-1:123456789012:" + secret
+	names := map[string]bool{secret: true, "git.example.com": true, "123456789012": true}
+	units := make([]client.Object, 0, len(tasks.Items))
+	seen := map[string]bool{}
+	for i := range tasks.Items {
+		task := &tasks.Items[i]
+		task.Namespace = secret + "-" + task.Namespace
+		names[task.Name], names[`"`+task.Spec.UnitRef.Name+`"`] = true, true
+		for j := range task.Status.Runs {
+			task.Status.Runs[j].Agent = secret + "-agent"
+			task.Status.Runs[j].Model = arn
+		}
+		if key := task.Namespace + "/" + task.Spec.UnitRef.Name; !seen[key] {
+			seen[key] = true
+			units = append(units, unit(task.Namespace, task.Spec.UnitRef.Name, "https://git.example.com/"+secret))
+		}
+	}
+	for _, named := range []bool{false, true} {
+		dir := t.TempDir()
+		var stdout bytes.Buffer
+		f := reportFlags{name: "v0.5.0", dir: dir, from: reportFixtureFrom, to: reportFixtureTo, names: named,
+			namespace: secret + "-shop," + secret + "-docs"}
+		if err := report(context.Background(), f, newCluster(t, tasks, units...).open, time.Now(), &stdout); err != nil {
+			t.Fatal(err)
+		}
+		page, document := written(t, dir, "v0.5.0")
+		if !strings.Contains(string(page), "| Merged a change | 14 |") {
+			t.Errorf("names %v: the page doesn't count the 14 merged Tasks:\n%s", named, page)
+		}
+		for where, text := range map[string]string{
+			"page": string(page), "document": string(document), "output": stdout.String(),
+		} {
+			if named {
+				if where == "document" && !strings.Contains(text, secret) {
+					t.Error("--names names nothing")
+				}
+				continue
+			}
+			for name := range names {
+				if strings.Contains(text, name) {
+					t.Errorf("the %s of a report without --names has %q in it:\n%s", where, name, text)
+				}
+			}
+		}
+	}
+}
+
+// A --namespace with an empty name in it would count the whole cluster.
+func TestReportRefusesAnEmptyProject(t *testing.T) {
+	t.Parallel()
+	cluster := newCluster(t, fixtureTasks(t))
+	err := report(context.Background(), reportFlags{name: "v0.5.0", dir: t.TempDir(), namespace: "shop,"},
+		cluster.open, time.Now(), &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "empty name") || cluster.opened != 0 {
+		t.Errorf("error %v with the cluster opened %d times, want a refusal before it", err, cluster.opened)
 	}
 }

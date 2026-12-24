@@ -192,6 +192,10 @@ func (b *builder) prepare() error {
 	if b.landing, err = readLanding(b.Dir); err != nil {
 		return err
 	}
+	if n := b.landing.numbers; n != nil {
+		// At the branch: a version from before the report doesn't have it.
+		n.URL = b.set.GitHub + "/blob/" + b.set.Branch + "/" + n.Source
+	}
 	if b.logos, err = logos.Read(filepath.Join(b.Dir, "static", "logos")); err != nil {
 		return err
 	}
