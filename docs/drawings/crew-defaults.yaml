@@ -1,0 +1,28 @@
+alt: >-
+  One rule and one cost limit on the app webshop, and what its crews have. The crew of orders-api has none of
+  its own and takes the app's. So does the crew of a part that comes later, from its first change. The crew of
+  storefront has its own, set by hand, and keeps them.
+draw:
+  - {box: App webshop, id: app, role: you, icon: spec, text: "Your approval, at most $20."}
+  - row:
+      - {box: orders-api, id: old, role: operator, icon: people, text: Takes the app's.}
+      - {box: A later part, id: new, role: operator, icon: people, text: Starts with the app's.}
+      - {box: storefront, id: own, role: plain, icon: person, text: Keeps what you set on its crew.}
+    gap: 40
+links:
+  - app -> old
+  - app -> new
+  - {app -> own: "", style: dashed}
+phone:
+  draw:
+    - {box: App webshop, id: app, role: you, icon: spec, text: "Your approval, at most $20."}
+    - group: Its crews
+      id: crews
+      icon: people
+      role: operator
+      column:
+        - {box: orders-api, id: old, text: Takes the app's.}
+        - {box: A later part, id: new, text: Starts with the app's.}
+        - {box: storefront, id: own, text: Keeps its own.}
+  links:
+    - app -> crews

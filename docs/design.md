@@ -1122,7 +1122,9 @@ default; `Blocked` ones don't count), with three tries per issue.
 `spec.pauseRuns` pauses them too.
 `spec.taskBudgetUSD` caps what one Task's agent runs may cost, in US dollars,
 summed from what its agents report; at the cap the Task starts no further
-run (`OverBudget`) until the cap is raised, and unset means no cap.
+run (`OverBudget`) until the cap is raised, and unset means no cap. A Problem
+may set the cap and the approval rules of all the Crews it made ([Crew
+defaults](#problems-an-idea-in-plain-words)).
 
 - **Pausing runs.** `spec.pauseRuns`, which CEL allows only with `paused`,
   pauses the Crew's running Tasks at their next tool boundary. The operator
@@ -1889,6 +1891,20 @@ deleting it deletes them.
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
   number, else 3) and a Unit's `checks` change only when the person asks.
+- **Crew defaults** (`spec.crewDefaults`,
+  [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
+  `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by
+  the same schema as on a Crew. A new Crew is created with them, so a part a
+  later round adds never starts with weaker rules than the app has. Every
+  reconcile judges each field of each Crew by itself: one that is unset, or
+  that still is what the Problem last wrote (recorded in the annotation
+  `factory.thopus.io/problem-crew-defaults`), gets the Problem's value; any other is
+  the Crew's own, stays whatever the Problem says, and is recorded no more.
+  Clearing a field on the Crew gives it the Problem's again; a Crew that wants
+  no rules under an app that has some says so with the one rule
+  `require: Reviewer`. Removing a default takes it off the Crews that follow
+  it. A Problem without defaults writes neither field, and a Crew the Problem
+  didn't make is never touched. The planner can't set them.
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
   naming a Unit with a GitHub repository and token Secret), on the
   cadence `spec.releaseCadence` says (default `every: Day`, `at: 18:00`,

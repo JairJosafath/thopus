@@ -1,0 +1,12 @@
+# expect: paths are relative to the repository's root: no leading /
+apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata:
+  name: webshop
+  namespace: webshop
+spec:
+  idea: A shop for home goods.
+  crewDefaults:
+    approval:
+    - paths: ["/migrations/"]
+      require: Person
