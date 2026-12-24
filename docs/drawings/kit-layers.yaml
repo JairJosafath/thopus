@@ -1,0 +1,7 @@
+alt: Layers. The files of a repository in the order they are written, the Framework at the bottom, then the Standard, the Compute, and the Connectors on top.
+width: 460
+draw:
+  - group: One repository
+    icon: repository
+    role: git
+    layers: [Connectors, Compute, {box: Standard, role: operator, text: The only one that is updated later.}, Framework]

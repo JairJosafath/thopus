@@ -1,0 +1,578 @@
+# The logos of the products the docs name. README.md beside this file says whose
+# they are and how one is added.
+#
+# A product with "without" has no logo here, and that says why. The docs check
+# counts how often the pages name it.
+#
+# id       what a drawing calls it (icon: github)
+# names    how the docs write it: a name in a text or a drawing gets its logo
+# text     false: the name is a common word, so only a drawing's icon shows it
+# beside   {name: other}: that name counts only in a text that has the other too
+# dark     the version for the dark theme, where the first can't be seen
+# tile     true: no such version, so the dark theme puts it on a light tile
+# from     its name in theSVG (https://github.com/JairJosafath/thesvg), and which
+# license  what theSVG gives for the file; the mark stays its owner's
+
+- id: github
+  names: [ GitHub ]
+  file: github.svg
+  dark: github-dark.svg
+  from: "github: light, dark"
+  license: CC0-1.0
+  owner: https://github.com/
+
+- id: github-actions
+  names: [ GitHub Actions ]
+  file: github-actions.svg
+  from: "github-actions: default"
+  license: CC0-1.0
+  owner: https://github.com/features/actions
+
+- id: gitlab
+  names: [ GitLab.com, GitLab ]
+  file: gitlab.svg
+  from: "gitlab: default"
+  license: CC0-1.0
+  owner: https://gitlab.com/
+
+- id: gitea
+  names: [ Gitea ]
+  file: gitea.svg
+  from: "gitea: default"
+  license: CC0-1.0
+  owner: https://github.com/go-gitea/gitea/blob/e0c753e770a64cda5e3900aa1da3d7e1f3263c9a/assets/logo.svg
+
+- id: forgejo
+  names: [ Forgejo ]
+  file: forgejo.svg
+  from: "forgejo: default"
+  license: CC-BY-SA-4.0
+  owner: https://codeberg.org/forgejo/meta/raw/branch/readme/branding/logo/forgejo-monochrome.svg
+
+- id: git
+  names: [ Git ]
+  file: git.svg
+  from: "git: default"
+  license: CC-BY-3.0
+  owner: https://git-scm.com/
+  text: false
+
+- id: aws
+  names: [ AWS ]
+  file: aws.svg
+  dark: aws-dark.svg
+  from: "amazon-web-services: light, dark"
+  license: MIT
+  owner: https://aws.amazon.com/
+
+- id: bedrock
+  names: [ Amazon Bedrock, AWS Bedrock, Bedrock ]
+  file: bedrock.svg
+  from: "aws-amazon-bedrock: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/bedrock/
+
+- id: lambda
+  names: [ AWS Lambda, Lambda ]
+  file: lambda.svg
+  from: "aws-aws-lambda: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/lambda/
+
+- id: fargate
+  names: [ AWS Fargate, Fargate ]
+  file: fargate.svg
+  from: "aws-aws-fargate: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/fargate/
+
+- id: cloudformation
+  names: [ AWS CloudFormation, CloudFormation ]
+  file: cloudformation.svg
+  from: "aws-aws-cloudformation: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/cloudformation/
+
+- id: dynamodb
+  names: [ Amazon DynamoDB, DynamoDB ]
+  file: dynamodb.svg
+  from: "aws-amazon-dynamodb: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/dynamodb/
+
+- id: rds
+  names: [ Amazon RDS, RDS ]
+  file: rds.svg
+  from: "aws-amazon-rds: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/rds/
+
+- id: eventbridge
+  names: [ Amazon EventBridge, EventBridge ]
+  file: eventbridge.svg
+  from: "aws-amazon-eventbridge: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/eventbridge/
+
+- id: cloudwatch
+  names: [ Amazon CloudWatch, CloudWatch ]
+  file: cloudwatch.svg
+  from: "aws-amazon-cloudwatch: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/cloudwatch/
+
+- id: sqs
+  names: [ Amazon SQS, SQS ]
+  file: sqs.svg
+  from: "aws-amazon-simple-queue-service: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/simple-queue-service/
+
+- id: s3
+  names: [ Amazon S3, S3 ]
+  file: s3.svg
+  from: "aws-amazon-simple-storage-service: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/simple-storage-service/
+
+- id: iam
+  names: [ AWS IAM, IAM ]
+  file: iam.svg
+  from: "aws-aws-identity-and-access-management: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/identity-and-access-management/
+
+- id: ecr
+  names: [ Amazon ECR, ECR ]
+  file: ecr.svg
+  from: "aws-amazon-elastic-container-registry: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/elastic-container-registry/
+
+- id: ecs
+  names: [ Amazon ECS, ECS ]
+  file: ecs.svg
+  from: "aws-amazon-elastic-container-service: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/elastic-container-service/
+
+- id: eks
+  names: [ Amazon EKS, EKS ]
+  file: eks.svg
+  from: "aws-amazon-elastic-kubernetes-service: default"
+  license: CC-BY-ND-2.0
+  owner: https://aws.amazon.com/elastic-kubernetes-service/
+
+- id: kubernetes
+  names: [ Kubernetes ]
+  file: kubernetes.svg
+  from: "kubernetes: default"
+  license: CC0-1.0
+  owner: https://kubernetes.io/
+
+- id: pod
+  names: [ Pod ]
+  file: pod.svg
+  from: "k8s-pod: default"
+  license: Apache-2.0
+  owner: https://kubernetes.io
+  text: false
+
+- id: helm
+  names: [ Helm ]
+  file: helm.svg
+  from: "helm: default"
+  license: CC0-1.0
+  owner: https://helm.sh
+  tile: true
+
+- id: docker
+  names: [ Docker ]
+  file: docker.svg
+  from: "docker: default"
+  license: CC0-1.0
+  owner: https://www.docker.com/
+
+- id: argo-cd
+  names: [ Argo CD ]
+  file: argo-cd.svg
+  from: "argocd: default"
+  license: MIT
+  owner: https://argoproj.github.io/cd/
+
+- id: claude
+  names: [ Claude ]
+  file: claude.svg
+  from: "claude: default"
+  license: CC0-1.0
+  owner: https://claude.ai
+
+- id: claude-code
+  names: [ Claude Code ]
+  file: claude-code.svg
+  from: "claude-code: default"
+  license: MIT
+  owner: https://code.claude.com
+
+- id: anthropic
+  names: [ Anthropic ]
+  file: anthropic.svg
+  dark: anthropic-dark.svg
+  from: "anthropic: light, dark"
+  license: CC0-1.0
+  owner: https://www.anthropic.com/
+
+- id: openai
+  names: [ OpenAI ]
+  file: openai.svg
+  dark: openai-dark.svg
+  from: "openai: light, dark"
+  license: MIT
+  owner: https://openai.com/
+
+- id: codex
+  names: [ Codex ]
+  file: codex.svg
+  dark: codex-dark.svg
+  from: "codex: light, dark"
+  license: brand-use
+  owner: https://openai.com/codex/
+
+- id: gemini
+  names: [ Gemini ]
+  file: gemini.svg
+  from: "google-gemini: default"
+  license: CC0-1.0
+  owner: https://gemini.google.com
+
+- id: vertex-ai
+  names: [ Vertex AI ]
+  file: vertex-ai.svg
+  from: "gcp-vertexai: default"
+  license: Apache-2.0
+  owner: https://cloud.google.com/
+
+- id: azure
+  names: [ Azure ]
+  file: azure.svg
+  from: "azure: default"
+  license: brand-use
+  owner: https://azure.microsoft.com
+
+- id: ollama
+  names: [ Ollama ]
+  file: ollama.svg
+  dark: ollama-dark.svg
+  from: "ollama: light, dark"
+  license: CC0-1.0
+  owner: https://www.ollama.com/
+
+- id: vllm
+  names: [ vLLM ]
+  file: vllm.svg
+  from: "vllm: default"
+  license: MIT
+  owner: https://github.com/vllm-project
+
+- id: nvidia
+  names: [ NVIDIA ]
+  file: nvidia.svg
+  dark: nvidia-dark.svg
+  from: "nvidia: light, dark"
+  license: CC0-1.0
+  owner: https://www.nvidia.com
+
+- id: cursor
+  names: [ Cursor ]
+  file: cursor.svg
+  dark: cursor-dark.svg
+  from: "cursor: light, dark"
+  license: CC0-1.0
+  owner: https://www.cursor.com
+
+- id: opencode
+  names: [ OpenCode ]
+  file: opencode.svg
+  from: "opencode: default"
+  license: MIT
+  owner: https://opencode.ai
+  tile: true
+
+- id: mcp
+  names: [ Model Context Protocol, MCP ]
+  file: mcp.svg
+  dark: mcp-dark.svg
+  from: "model-context-protocol: light, dark"
+  license: CC0-1.0
+  owner: https://modelcontextprotocol.io/
+
+- id: slack
+  names: [ Slack ]
+  file: slack.svg
+  from: "slack: default"
+  license: MIT
+  owner: https://www.slack.com
+
+- id: matrix
+  names: [ Matrix ]
+  file: matrix.svg
+  dark: matrix-dark.svg
+  from: "matrix: light, dark"
+  license: CC0-1.0
+  owner: https://matrix.org/
+
+- id: element
+  names: [ Element ]
+  file: element.svg
+  from: "element: default"
+  license: CC0-1.0
+  owner: https://element.io
+
+- id: teams
+  names: [ Microsoft Teams, Teams ]
+  beside: { Teams: Slack } # alone it is a team's page in Gitea
+  file: teams.svg
+  from: "microsoft-teams: default"
+  license: MIT
+  owner: https://www.microsoft.com/microsoft-teams/group-chat-software
+
+- id: linear
+  names: [ Linear ]
+  file: linear.svg
+  from: "linear: default"
+  license: CC0-1.0
+  owner: https://linear.app/
+
+- id: jira
+  names: [ Jira ]
+  file: jira.svg
+  from: "jira: default"
+  license: CC0-1.0
+  owner: https://atlassian.design/resources/logo-library
+  tile: true
+
+- id: prometheus
+  names: [ Prometheus, Alertmanager ]
+  file: prometheus.svg
+  from: "prometheus: default"
+  license: CC0-1.0
+  owner: https://prometheus.io
+
+- id: grafana
+  names: [ Grafana ]
+  file: grafana.svg
+  from: "grafana: default"
+  license: CC0-1.0
+  owner: https://grafana.com/
+
+- id: sentry
+  names: [ Sentry ]
+  file: sentry.svg
+  from: "sentry: default"
+  license: CC0-1.0
+  owner: https://sentry.io/
+  tile: true
+
+- id: opentelemetry
+  names: [ OpenTelemetry ]
+  file: opentelemetry.svg
+  from: "opentelemetry: default"
+  license: CC-BY-4.0
+  owner: https://cncf-branding.netlify.app/projects/opentelemetry/
+  tile: true
+
+- id: cilium
+  names: [ Cilium ]
+  file: cilium.svg
+  from: "cilium: default"
+  license: CC0-1.0
+  owner: https://github.com/cilium/cilium/blob/774a91f0e7497d9c9085234005ec81f1065c3783/Documentation/images/logo-solo.svg
+
+- id: kyverno
+  names: [ Kyverno ]
+  file: kyverno.svg
+  from: "kyverno: default"
+  license: Apache-2.0
+  owner: https://kyverno.io
+
+- id: sigstore
+  names: [ Sigstore ]
+  file: sigstore.svg
+  from: "sigstore: default"
+  license: brand-use
+  owner: https://www.sigstore.dev
+  tile: true
+
+- id: k3s
+  names: [ k3s ]
+  file: k3s.svg
+  from: "k3s: default"
+  license: CC0-1.0
+  owner: https://k3s.io
+
+- id: python
+  names: [ Python ]
+  file: python.svg
+  from: "python: default"
+  license: CC0-1.0
+  owner: https://www.python.org/
+
+- id: typescript
+  names: [ TypeScript ]
+  file: typescript.svg
+  from: "typescript: default"
+  license: CC0-1.0
+  owner: https://www.typescriptlang.org
+
+- id: react
+  names: [ React ]
+  file: react.svg
+  from: "react: default"
+  license: CC0-1.0
+  owner: https://react.dev/
+
+- id: nodejs
+  names: [ Node.js ]
+  file: nodejs.svg
+  from: "nodejs: default"
+  license: brand-use
+  owner: https://nodejs.org
+
+- id: go
+  names: [ Go ]
+  file: go.svg
+  dark: go-dark.svg
+  from: "go: light, dark"
+  license: CC0-1.0
+  owner: https://go.dev/
+  text: false
+
+- id: fastapi
+  names: [ FastAPI ]
+  file: fastapi.svg
+  from: "fastapi: default"
+  license: CC0-1.0
+  owner: https://fastapi.tiangolo.com/
+
+- id: postgresql
+  names: [ PostgreSQL, Postgres ]
+  file: postgresql.svg
+  from: "postgresql: default"
+  license: CC0-1.0
+  owner: https://www.postgresql.org/
+
+- id: sqlite
+  names: [ SQLite ]
+  file: sqlite.svg
+  from: "sqlite: default"
+  license: CC0-1.0
+  owner: https://www.sqlite.org/
+  tile: true
+
+- id: vs-code
+  names: [ VS Code, Visual Studio Code ]
+  file: vs-code.svg
+  from: "visual-studio-code: default"
+  license: MIT
+  owner: https://code.visualstudio.com/
+
+- id: dependabot
+  names: [ Dependabot ]
+  file: dependabot.svg
+  from: "dependabot: default"
+  license: CC0-1.0
+  owner: https://dependabot.com
+  tile: true
+
+- id: yaml
+  names: [ YAML ]
+  file: yaml.svg
+  from: "yaml: default"
+  license: CC0-1.0
+  owner: https://commons.wikimedia.org/wiki/File:Official_YAML_Logo.svg
+  text: false
+
+- id: npm
+  names: [ npm ]
+  file: npm.svg
+  from: "npm: default"
+  license: CC0-1.0
+  owner: https://www.npmjs.com/
+
+- id: pypi
+  names: [ PyPI ]
+  file: pypi.svg
+  from: "pypi: default"
+  license: CC0-1.0
+  owner: https://pypi.org
+
+- id: keycloak
+  names: [ Keycloak ]
+  file: keycloak.svg
+  from: "keycloak: default"
+  license: Custom
+  owner: https://keycloak.org
+
+- id: copilot
+  names: [ GitHub Copilot, Copilot ]
+  file: copilot.svg
+  dark: copilot-dark.svg
+  from: "github-copilot: light, dark"
+  license: MIT
+  owner: https://github.com/features/copilot
+
+- id: playwright
+  names: [ Playwright ]
+  file: playwright.svg
+  from: "playwright: default"
+  license: MIT
+  owner: https://playwright.dev/
+
+- id: warp
+  names: [ Warp ]
+  file: warp.svg
+  from: "warp: default"
+  license: CC0-1.0
+  owner: https://www.warp.dev/
+
+- id: datadog
+  names: [ Datadog ]
+  file: datadog.svg
+  tile: true
+  from: "datadog: default"
+  license: CC0-1.0
+  owner: https://www.datadoghq.com/
+
+- id: kafka
+  names: [ Apache Kafka, Kafka ]
+  file: kafka.svg
+  dark: kafka-dark.svg
+  from: "apache-kafka: light, dark"
+  license: Apache-2.0
+  owner: https://kafka.apache.org/
+
+- id: stripe
+  names: [ Stripe ]
+  file: stripe.svg
+  from: "stripe: default"
+  license: CC0-1.0
+  owner: https://stripe.com/
+
+- id: flux
+  names: [ Flux ]
+  file: flux.svg
+  from: "flux: default"
+  license: Custom
+  owner: https://github.com/cncf/artwork/blob/c2e619cdf85e8bac090ceca7c0834c5cfedf9426/projects/flux/icon/black/flux-icon-black.svg
+
+- id: kind
+  names: [ Kind ]
+  without: theSVG has none
+
+- id: cert-manager
+  names: [ cert-manager ]
+  without: theSVG has none
+
+- id: hugo
+  names: [ Hugo ]
+  without: theSVG has only the name in letters, too wide for a line of text

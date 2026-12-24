@@ -1,0 +1,18 @@
+alt: Two cards. One has the YAML of a Crew with its field parallel set to 2, and an arrow leads to a terminal that lists two Tasks.
+draw:
+  - row:
+      - code: |
+          kind: Crew
+          metadata:
+            name: orders-api
+          spec:
+            parallel: 2  # at once
+        name: crew.yaml
+        id: crew
+      - terminal: |
+          $ kubectl get tasks
+          orders-api-14  Reviewing
+          orders-api-15  Implementing
+        id: tasks
+links:
+  - crew -> tasks: starts

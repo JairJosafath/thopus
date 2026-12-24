@@ -67,19 +67,7 @@ orders-api-24        orders-api      24      Implementing       1               
 Steps 3 to 6 are one **round**. A round that isn't accepted starts the next
 one, up to three:
 
-```mermaid
-flowchart TD
-  accTitle: A Task's rounds. The implementer writes the change, CI checks it, the reviewer and then the verifier judge it, and a person approves if a rule asks for one. Then the operator merges. A failed check or a request for changes starts the next round. When no round is left, a person is asked.
-  implement["Implementer writes the change"] --> ci["CI runs the checks"]
-  ci -->|"pass"| review["Reviewer judges it, then a verifier if there is one"]
-  ci -->|"fail"| next["Next round, with what went wrong"]
-  review -->|"approve"| person["A person approves, if a rule asks"]
-  review -->|"changes"| next
-  person -->|"approve"| merge["The operator merges"]
-  person -->|"changes"| next
-  next -->|"rounds left"| implement
-  next -->|"none left"| human["Issue goes to status/needs-human"]
-```
+![A Task's rounds. The implementer writes the change, CI checks it, the reviewer and then the verifier, if there is one, judge it, and a person approves if a rule asks for one. Then the operator merges. Red checks, or a reviewer or a person who asks for changes, start the next round. When no round is left, the issue gets status/needs-human and waits for a person.](../drawings/task-rounds.svg)
 
 ## 1. The issue is made ready
 

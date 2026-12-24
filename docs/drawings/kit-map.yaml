@@ -1,0 +1,32 @@
+alt: >-
+  A map of a webshop's words beside the frame of the factory. The customer fills
+  a cart, which becomes an order. The order takes from the stock and is paid by
+  the payment provider, Stripe; a refund goes back by it. Gdpr protects the
+  customer. The decision to pay before packing is on the order, and the lesson
+  to count stock nightly on the stock. The frame, thopus, holds a Problem,
+  Units, a Crew and a Task.
+draw:
+  - row:
+      - map:
+          - customer
+          - cart
+          - order
+          - stock
+          - {box: payment provider, icon: stripe}
+          - {box: gdpr, role: fence, icon: lock}
+          - {box: refund, role: plain}
+          - {box: pay before packing, role: you, icon: idea}
+          - {box: count stock nightly, role: agent, icon: document}
+        links:
+          - customer -> cart: fills
+          - cart -> order: becomes
+          - order -> stock: takes from
+          - order -> payment-provider: is paid by
+          - refund -> payment-provider: goes back by
+          - gdpr -> customer: protects
+          - pay-before-packing -- order: decides
+          - count-stock-nightly -- stock: a lesson on
+        grow: 2.4
+      - box: thopus
+        role: operator
+        layers: [Problem, Units, Crew, Task]

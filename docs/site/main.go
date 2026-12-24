@@ -25,13 +25,16 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/commands"
+	"github.com/JairJosafath/thopus/docs/site/internal/content"
 	"github.com/JairJosafath/thopus/docs/site/internal/crds"
+	"github.com/JairJosafath/thopus/docs/site/internal/drawings"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
 	"github.com/JairJosafath/thopus/docs/site/internal/index"
 	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
@@ -56,8 +59,11 @@ const usage = `The docs site of thopus.
   go run . check    build this checkout's docs, and fail on a broken link,
                     a bad anchor, raw HTML, a diagram without a title, a
                     manifest that no schema takes, a guide without a place
-                    or a page without the parts that each one has
+                    a page without the parts that each one has or a drawing
+                    that is not what its source says
   go run . build    build every published version, next and the root's files
+  go run . draw     draw docs/drawings/NAME.yaml, or all of them, and fail on
+                    a bad drawing. It needs Node
   go run . commands write docs/reference/commands from what each command
                     prints for -h
   go run . index    write docs/README.md, the list of the guides, from nav/
@@ -82,7 +88,7 @@ func run(args []string) error {
 	}
 	dir := filepath.Dir(self)
 	o := site.Options{Repo: filepath.Join(dir, "..", ".."), Dir: dir,
-		Generators: generators, Checks: checks, Shape: shape.Check, Log: os.Stderr}
+		Generators: generators, Checks: checks, Shape: shapes(filepath.Join(dir, "..", "..")), Log: os.Stderr}
 
 	flags := flag.NewFlagSet(args[0], flag.ExitOnError)
 	switch args[0] {
@@ -93,6 +99,9 @@ func run(args []string) error {
 	case "check":
 		_ = flags.Parse(args[1:])
 		return check(o)
+	case "draw":
+		_ = flags.Parse(args[1:])
+		return draw(dir, o.Repo, flags.Args())
 	case "commands":
 		_ = flags.Parse(args[1:])
 		return commands.Write(o.Repo)
@@ -122,6 +131,49 @@ func run(args []string) error {
 		return nil
 	}
 	return fmt.Errorf("no command %q\n\n%s", args[0], usage)
+}
+
+// shapes looks at the pages, and at the drawings on them.
+func shapes(repository string) func([]*content.Page) []content.Problem {
+	return func(pages []*content.Page) []content.Problem {
+		problems, err := drawings.Check(repository)
+		if err != nil {
+			problems = append(problems, content.Problem{Where: drawings.Dir, What: err.Error()})
+		}
+		return append(shape.Check(pages), problems...)
+	}
+}
+
+// draw runs the drawing kit. The first time, and after a change of its
+// packages, it installs them and the browser that they draw with.
+func draw(dir, repository string, names []string) error {
+	run := func(name string, args ...string) error {
+		cmd := exec.Command(name, args...) //nolint:gosec // npm and node, with the author's own words
+		cmd.Dir, cmd.Stdout, cmd.Stderr = filepath.Join(dir, "browser"), os.Stdout, os.Stderr
+		err := cmd.Run()
+		if errors.Is(err, exec.ErrNotFound) {
+			return fmt.Errorf("drawing needs Node 22 or newer: %w", err)
+		}
+		return err
+	}
+	locked, err := os.Stat(filepath.Join(dir, "browser", "package-lock.json"))
+	if err != nil {
+		return err
+	}
+	// npm writes this file last.
+	installed, err := os.Stat(filepath.Join(dir, "browser", "node_modules", ".package-lock.json"))
+	if err != nil || installed.ModTime().Before(locked.ModTime()) {
+		if err := run("npm", "ci", "--no-audit", "--no-fund"); err != nil {
+			return err
+		}
+		// Either names a browser that is there already.
+		if os.Getenv("CHROMIUM") == "" && os.Getenv("PLAYWRIGHT_BROWSERS_PATH") == "" {
+			if err := run("npx", "playwright", "install", "chromium-headless-shell"); err != nil {
+				return err
+			}
+		}
+	}
+	return run("node", append([]string{drawings.Script(repository)}, names...)...)
 }
 
 // readReleases reads the tags of the published releases. A tag alone may be

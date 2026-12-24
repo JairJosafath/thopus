@@ -5,7 +5,8 @@
      for it, if there is one, and scrolls a wide one of another kind, such as a
      drawing. The UI's own pictures, which have a dark twin or are for a phone,
      are webp files with two pixels to a point (ui/scripts/docs-shots.mjs), and
-     are shown no larger than what they show. Input: src, dark, width, height,
+     are shown no larger than what they show. A drawing of docs/drawings has all
+     four, as SVG, with one pixel to a point. Input: src, dark, width, height,
      phone and phonedark (each a src, width and height), alt, caption, and
      inline for one within a line of text, which has neither link nor caption. */ -}}
 {{- $dark := .dark | default "" -}}
@@ -34,7 +35,7 @@
 {{- end -}}
 
 {{- define "picture-image" -}}
-{{- with .phone }}<picture><source media="(max-width: 47.99rem)" srcset="{{ .src | safeURL }}"{{ if .width }} width="{{ div .width 2 }}" height="{{ div .height 2 }}"{{ end }}>{{ end -}}
+{{- with .phone }}<picture><source media="(max-width: 47.99rem)" srcset="{{ .src | safeURL }}"{{ if .width }}{{ $dots := cond (hasSuffix .src ".svg") 1 2 }} width="{{ div .width $dots }}" height="{{ div .height $dots }}"{{ end }}>{{ end -}}
 <img src="{{ .src | safeURL }}" alt="{{ .alt }}"{{ with .class }} class="{{ . }}"{{ end }}{{ if and .inline .caption }} title="{{ .caption }}"{{ end }}{{ if .width }} width="{{ .width }}" height="{{ .height }}"{{ end }}{{ with .most }} style="max-width: min(100%, {{ . }}px)"{{ end }} loading="lazy">
 {{- if .phone }}</picture>{{ end -}}
 {{- end -}}
