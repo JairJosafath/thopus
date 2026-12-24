@@ -51,16 +51,15 @@ bash quickstart.sh
 ==> Waiting for the first change to merge: an issue implemented, checked by CI and reviewed
 ```
 
-A stand-in run of thopus 0.33.1, on a GitHub-hosted machine with 4 CPUs, ended
-like this:
+A stand-in run of thopus 0.33.1 on a GitHub runner ended like this:
 
 ```console
 An idea became a merged change in 3m53s, on the stand-in Agent, with no model and no key.
 Task stand-in-demo-1 is Merged; each step's time is in /home/you/.thopus/timings.
 ```
 
-If it stops, its last lines say why. Fix that and run it again: it goes on with
-the same cluster. [More help](troubleshooting.md#the-quickstart).
+`bash quickstart.sh --status` shows what goes on. If it stops, its last lines say why. Run it again: it goes on with the same
+cluster. [More help](troubleshooting.md#the-quickstart).
 
 ## 3. Look at what it made
 
@@ -79,19 +78,16 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 
 Leave it running, and go to
 <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. The pull
-request adds one line to `stand-in-demo/STAND-IN.md`:
+request adds one line to `stand-in-demo/STAND-IN.md`. Everything around it was
+real: a repository from templates, CI, a review and a merge by thopus:
 
 ```console
 Round 1 of the stand-in agent.
 ```
 
-Around that line everything was real: a repository made from templates, CI, a
-review, and a merge by thopus. `bash quickstart.sh --status` shows what goes on.
-
 ## With a model key
 
-> **Status:** not tested. No run with `--key` is on record.
-> [What the levels mean](../reference/status.md)
+> **Status:** not tested. No run with `--key` is on record. [What the levels mean](../reference/status.md)
 
 Real agents spend from a Claude subscription or an Anthropic API key. Run the
 script without a key first, then repeat the two `export` lines of step 4 in a
@@ -119,10 +115,8 @@ downloaded tools stay in `~/.thopus`.
 ## Without a token
 
 **You don't need this after the script.** It is for a factory that you
-[installed with Helm](../getting-started.md#1-install-the-factory). Run these from
-the clone that page makes.
-
-[stand-in.yaml](../../config/samples/problem/stand-in.yaml) names Agent
+[installed with Helm](../getting-started.md#1-install-the-factory), run from the
+clone that page makes. [stand-in.yaml](../../config/samples/problem/stand-in.yaml) names Agent
 `stand-in` for every role. It adds one Unit, `stand-in-demo`, on `go-cli` with
 `gitea-release`, and files one issue:
 
