@@ -186,7 +186,7 @@ test('search puts the page a reader wants first', async (t) => {
     install: 'run-it/install/', quickstart: 'get-started/quickstart/', 'api key': 'install/helm/', problem: 'concepts/model/',
     'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/models/', template: 'guides/template-authoring/',
     backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
-    requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/faq/', 'helm values': 'reference/values/',
+    requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/support/', 'helm values': 'reference/values/',
     approve: 'guides/approvals/', budget: 'operate/cost/', stuck: 'help/troubleshooting/', token: 'install/helm/',
     login: 'operate/access/', 'getting started': 'get-started/quickstart/', 'release notes': 'help/release-notes/',
     changelog: 'help/release-notes/', roadmap: 'help/roadmap/', 'image runner': 'operate/gitea/', 'runs-on: image': 'operate/gitea/',
