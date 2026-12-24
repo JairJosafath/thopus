@@ -27,7 +27,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The Linear checks of the sitting hack/manual/trackers.sh (#227, #370). A
+// The Linear checks of the manual sitting "trackers" (#227, #370). A
 // person's sitting runs each TestSitting test by name, against a workspace
 // of theirs; TestSittingOnTheFake runs the same checks in make test.
 

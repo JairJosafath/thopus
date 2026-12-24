@@ -27,7 +27,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The checks of the sitting hack/manual/slack.sh (#254, #368). A person's
+// The checks of the manual sitting "slack" (#254, #368). A person's
 // sitting runs each TestSitting test by name, against a workspace of theirs;
 // TestSittingOnTheFake runs the same checks in make test.
 
@@ -40,7 +40,7 @@ func sittingRoom(t *testing.T, address, token, alias string) (*Client, *sitting.
 		t.Fatal(err)
 	}
 	t.Cleanup(c.Close)
-	room, err := c.EnsureRoom(t.Context(), ports.ChatRoomSpec{Alias: alias, Topic: "Made by hack/manual.sh"})
+	room, err := c.EnsureRoom(t.Context(), ports.ChatRoomSpec{Alias: alias, Topic: "Made by a manual sitting of thopus"})
 	if err != nil {
 		t.Fatalf("EnsureRoom() = %v", err)
 	}
