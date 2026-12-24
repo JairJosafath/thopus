@@ -8,8 +8,8 @@ import { layout } from './layout.js';
 import { pieces } from './pieces.js';
 import { play } from './play.js';
 import { route } from './route.js';
-import { Faults, read } from './spec.js';
-import { SHOWN, SMALLEST, THEMES } from './theme.js';
+import { Faults, combine, read } from './spec.js';
+import { SHOWN, SMALLEST, THEMES, WIDTH } from './theme.js';
 
 const PAD = 14;
 const FAMILIES = { 5: ['Kit Title', 'Excalifont'], 6: ['Kit Body', 'Nunito'], 8: ['Kit Code', 'ComicShanns'] };
@@ -29,15 +29,21 @@ export async function prepare(fonts) {
   }
 }
 
-export async function draw(source, logos, icons) {
+export async function draw(source, base, logos, icons) {
   const art = gallery(logos, icons);
   const faults = [], out = {}, used = new Set();
   let alt, words;
+  if (source?.of !== undefined) {
+    try { source = combine(source, base); } catch (e) {
+      if (!(e instanceof Faults)) throw e;
+      return { faults: e.list, out };
+    }
+  }
   for (const view of ['wide', 'phone']) {
     // A small drawing is read on a phone as it is, and one that can't be
     // narrow scrolls there.
     if (view === 'phone' && source?.phone === 'wide') continue;
-    if (view === 'phone' && !source?.phone && (source?.width ?? 880) <= (14.5 * SHOWN.phone) / SMALLEST - 2 * PAD) continue;
+    if (view === 'phone' && !source?.phone && (source?.width ?? WIDTH.wide) <= (14.5 * SHOWN.phone) / SMALLEST - 2 * PAD) continue;
     try {
       const spec = read(source, view, art);
       ({ alt, words } = spec);

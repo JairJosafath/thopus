@@ -1,0 +1,7 @@
+alt: The six numbered steps again. Only Build and Check are in colour, and an arrow leads from Check to a box below that says what an agent sees when the checks are red.
+of: kit-steps
+lit: [Build, Check, red]
+below:
+  - {box: Checks are red, id: red, role: agent, icon: loop, text: The agent gets the log and tries again.}
+links:
+  - Check -> red
