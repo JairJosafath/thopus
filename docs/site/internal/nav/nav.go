@@ -75,7 +75,6 @@ type Entry struct {
 	Planned bool     `yaml:"planned"` // a guide that may not exist yet, and is left out until it does
 	Hidden  bool     `yaml:"hidden"`  // a guide that has its address, and no place in the menu
 	Limit   int      `yaml:"limit"`   // the most words of a guide; those of its type when not set
-	Here    string   `yaml:"here"`    // the drawing that stands small above a guide's title, by its name in docs/drawings
 }
 
 // IsPlanned reports whether the sections list the guide as a planned one.
@@ -182,8 +181,8 @@ func (s *Section) completeAll(entries []Entry) error {
 		if (e.Planned || e.Hidden) && e.Source.Value == "" {
 			fail("only a guide is planned or hidden")
 		}
-		if (e.Limit != 0 || e.Here != "") && e.Source.Value == "" {
-			fail("only a guide has a limit or a here")
+		if e.Limit != 0 && e.Source.Value == "" {
+			fail("only a guide has a limit")
 		}
 		if e.Limit < 0 {
 			fail("limit is %d, and must be a number of words", e.Limit)
