@@ -29,13 +29,20 @@ import (
 // path, with the contents of those it reads.
 type adoptRepo map[string]string
 
-func (r adoptRepo) detect() RepoFinding {
+// adoptOwnHost is the host the chart brings, whose checks have the workflow
+// in front.
+var adoptOwnHost = AdoptionHosts()[0]
+
+// detect is the repository read as one on that host.
+func (r adoptRepo) detect() RepoFinding { return r.detectOn(adoptOwnHost) }
+
+func (r adoptRepo) detectOn(host string) RepoFinding {
 	paths := slices.Sorted(maps.Keys(r))
 	read := map[string]string{}
 	for _, p := range AdoptionReads(paths) {
 		read[p] = r[p]
 	}
-	return DetectRepository(paths, read)
+	return DetectRepository(host, paths, read)
 }
 
 // adoptOwnWorkflows is where the host's own CI system looks first.
@@ -174,6 +181,100 @@ func TestDetectRepositoryEdges(t *testing.T) {
 			t.Errorf("DetectRepository() = %+v, want no check", got)
 		}
 	})
+}
+
+// A check has the name its host gives it (#700): GitHub's is the job alone,
+// the chart's own host's has the workflow in front, and a host nobody told is said.
+func TestDetectRepositoryNamesChecksAsTheHostDoes(t *testing.T) {
+	t.Parallel()
+	const github = ".github/workflows/"
+	fromGitHub := adoptRepo{github + "ci.yml": adoptCIWorkflow}
+	both := adoptRepo{adoptOwnWorkflows + "own.yml": "name: own\non: pull_request\njobs:\n  unit: {}\n",
+		github + "ci.yml": adoptCIWorkflow}
+	const cantTell = "can't tell which Git host"
+	tests := []struct {
+		name     string
+		repo     adoptRepo
+		host     string
+		contexts []string
+		notes    []string
+		noNotes  []string
+	}{
+		{name: "#700: GitHub names a check after its job", repo: fromGitHub, host: ProviderGitHub,
+			contexts: []string{"Lint*", "test*"}, noNotes: []string{cantTell}},
+		{name: "#700: the chart's host puts the workflow in front, in .github/workflows/ too", repo: fromGitHub, host: adoptOwnHost,
+			contexts: []string{"ci / Lint*", "ci / test*"}, noNotes: []string{cantTell}},
+		{name: "#700: a host nobody told gets the chart's host's names, and a note with both", repo: fromGitHub,
+			contexts: []string{"ci / Lint*", "ci / test*"},
+			notes:    []string{cantTell, `"ci / Lint*", "ci / test*"`, `"Lint*", "test*"`, "--host"}},
+		{name: "#700: GitHub reads no workflows but its own", repo: both, host: ProviderGitHub,
+			contexts: []string{"Lint*", "test*"}},
+		{name: "#700: a host nobody told, with workflows for each", repo: both, contexts: []string{"own / unit*"},
+			notes: []string{cantTell, `"own / unit*"`, `"Lint*", "test*"`}},
+		{name: "#700: only the chart's host reads its own folder", repo: adoptRepo{adoptOwnWorkflows + "ci.yml": adoptCIWorkflow},
+			contexts: []string{"ci / Lint*", "ci / test*"}, noNotes: []string{cantTell}},
+		{name: "#700: GitHub needs no workflow name", host: ProviderGitHub,
+			repo:     adoptRepo{github + "ci.yml": "on: pull_request\njobs:\n  test: {}\n"},
+			contexts: []string{"test*"}, noNotes: []string{"has no name"}},
+		{name: "#700: two workflows with one job name are one check on GitHub", host: ProviderGitHub,
+			repo:     adoptRepo{github + "a.yml": adoptCIWorkflow, github + "b.yml": adoptCIWorkflow},
+			contexts: []string{"Lint*", "test*"}},
+		{name: "#700: GitHub fills in a matrix job's name", host: ProviderGitHub,
+			repo: adoptRepo{github + "ci.yml": "on: pull_request\njobs:\n  a:\n    name: Build ${{ matrix.node }}\n" +
+				"  b:\n    name: ${{ matrix.os }}\n"},
+			contexts: []string{"Build *"}, notes: []string{"job b"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := tt.repo.detectOn(tt.host)
+			if !slices.Equal(got.CheckContexts, tt.contexts) {
+				t.Errorf("CheckContexts = %q, want %q", got.CheckContexts, tt.contexts)
+			}
+			manifests, _ := AdoptionProposal(AdoptionInput{Project: "p", Problem: "p", Unit: "u", GitProvider: "git"}, got)
+			var said strings.Builder
+			for line := range strings.Lines(manifests) {
+				if strings.HasPrefix(line, "# Look at this: ") {
+					said.WriteString(line)
+				}
+			}
+			for _, want := range tt.notes {
+				if !strings.Contains(said.String(), want) {
+					t.Errorf("the proposal says %q, want %q in it", said.String(), want)
+				}
+			}
+			for _, not := range tt.noNotes {
+				if strings.Contains(said.String(), not) {
+					t.Errorf("the proposal says %q, want no %q in it", said.String(), not)
+				}
+			}
+		})
+	}
+}
+
+func TestAdoptionHost(t *testing.T) {
+	t.Parallel()
+	tests := []struct{ name, provider, remote, want string }{
+		{"#700: the GitProvider's name", "github", "", ProviderGitHub},
+		{"#700: a repository on its way to the chart's host", adoptOwnHost, "https://github.com/acme/invoices.git",
+			adoptOwnHost},
+		{"#700: an https remote", "git", "https://github.com/acme/invoices.git", ProviderGitHub},
+		{"#700: an https remote with a user", "git", "https://me@GitHub.com/acme/invoices", ProviderGitHub},
+		{"#700: an ssh remote", "git", "ssh://git@github.com:22/acme/invoices.git", ProviderGitHub},
+		{"#700: an scp-like remote", "git", "git@github.com:acme/invoices.git", ProviderGitHub},
+		{"#700: an owner called github.com", "git", "https://git.example.com/github.com/invoices", ""},
+		{"#700: a host that ends like GitHub's", "git", "git@notgithub.com:acme/invoices.git", ""},
+		{"#700: a GitProvider of a host adopt doesn't know", "gitlab", "", ""},
+		{"#700: nothing says", "git", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := AdoptionHost(tt.provider, tt.remote); got != tt.want {
+				t.Errorf("AdoptionHost(%q, %q) = %q, want %q", tt.provider, tt.remote, got, tt.want)
+			}
+		})
+	}
 }
 
 // The proposals for the repositories above are the files under

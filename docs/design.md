@@ -474,6 +474,10 @@ build files at the root (`go.mod`, `Cargo.toml`, `package.json`,
 `pyproject.toml`, `Makefile`) and the workflows the host runs, and what it
 can't tell (the language, the kind of application, a check, a workflow
 that runs on a pull request) is a note in the proposal, never a guess. It
+names the checks as the repository's Git host does, `<job>*` on GitHub and
+`<workflow> / <job>*` on Gitea (#700): the host is `--host`, or the one the
+GitProvider is named after, or GitHub when the clone's origin is on
+github.com. When none tells, a note says so and names both forms. It
 also prints the `.thopus.yaml` to commit to main, which stays the person's
 to commit: that file is how a repository's owner says the project may work
 there.

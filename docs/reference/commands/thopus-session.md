@@ -89,6 +89,12 @@ string
 
 The project's GitProvider, as kubectl -n `<project>` get gitproviders names it (required)
 
+### `-host`
+
+string
+
+The Git host the factory finds the repository on, which names its CI checks: gitea or github (default: what the GitProvider's name or the clone's origin says)
+
 ### `-name`
 
 string

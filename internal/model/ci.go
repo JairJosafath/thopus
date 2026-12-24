@@ -35,6 +35,11 @@ type CI struct {
 	// requires, as glob patterns. A Standard's CI must report under a context
 	// that matches one of them.
 	CheckContexts []string
+	// WorkflowInContext says that a check's context has the workflow's name
+	// in front of the job's, "<workflow> / <job>"; a system without it
+	// reports the job's name alone. The adoption detector names a
+	// repository's own checks so (adopt.go, #700).
+	WorkflowInContext bool
 	// ProtectedPaths are the paths the CI system reads, which no agent may
 	// change. A path ending in "/" is a directory.
 	ProtectedPaths []string
@@ -181,7 +186,7 @@ var ciSystems = map[string]CI{
 	// It reads .github/workflows/ when a repository has no workflows where it
 	// looks first.
 	CIGiteaActions: {Name: CIGiteaActions, CheckContexts: []string{checkContexts}, ProtectedPaths: []string{".gitea/"},
-		FallbackPaths: []string{".github/workflows/"}},
+		FallbackPaths: []string{".github/workflows/"}, WorkflowInContext: true},
 	// GitHub Actions reports each job as a check run under the job's name,
 	// such as "check", whatever the event, and reads .github/workflows/ and
 	// nowhere else. All of .github/ is the platform's there: the issue and

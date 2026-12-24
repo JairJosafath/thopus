@@ -19,9 +19,12 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // clone writes files into a folder named name, as a repository's clone, and
@@ -79,6 +82,62 @@ func TestAdopt(t *testing.T) {
 	}
 }
 
+// #700: the checks have the names the repository's host gives them, which
+// --host, the GitProvider's name or the clone's origin tells.
+func TestAdoptNamesChecksAsTheHostDoes(t *testing.T) {
+	t.Parallel()
+	const github, own = "  checkContexts:\n  - \"test*\"\n", "  checkContexts:\n  - \"ci / test*\"\n"
+	ownHost := model.AdoptionHosts()[0]
+	const cantTell = "can't tell which Git host"
+	for name, tt := range map[string]struct {
+		remote, provider, host string
+		want, says             string
+	}{
+		"the origin": {remote: "git@github.com:acme/orders.git", provider: "git", want: github,
+			says: "as they are on github;"},
+		"the GitProvider's name": {provider: "github", want: github,
+			says: "as they are on github;"},
+		"on its way to the chart's": {remote: "https://github.com/acme/orders", provider: ownHost, want: own,
+			says: "as they are on " + ownHost + ";"},
+		"--host before the rest": {remote: "https://github.com/acme/orders", provider: "github", host: ownHost, want: own,
+			says: "as they are on " + ownHost + ";"},
+		"nothing tells": {provider: "git", want: own,
+			says: cantTell},
+		"a remote nobody can say": {remote: "https://git.example.com/acme/orders", provider: "git", want: own,
+			says: cantTell},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := clone(t, "orders", map[string]string{"go.mod": "",
+				".github/workflows/ci.yml": "name: ci\non: pull_request\njobs:\n  test: {}\n"})
+			gitArgs := [][]string{{"init", "-q"}, {"add", "."}}
+			if tt.remote != "" {
+				gitArgs = append(gitArgs, []string{"remote", "add", "origin", tt.remote})
+			}
+			for _, a := range gitArgs {
+				cmd := exec.Command("git", append([]string{"-C", dir}, a...)...) //nolint:gosec // the test's own clone
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("git %v: %v: %s", a, err, out)
+				}
+			}
+			args := []string{"--dir", dir, "--project", "shop", "--git-provider", tt.provider}
+			if tt.host != "" {
+				args = append(args, "--host", tt.host)
+			}
+			var stdout, stderr bytes.Buffer
+			if code := adoptMain(args, &stdout, &stderr); code != 0 {
+				t.Fatalf("adopt exited %d: %s", code, stderr.String())
+			}
+			if !strings.Contains(stdout.String(), tt.want) {
+				t.Errorf("the model lacks %q:\n%s", tt.want, stdout.String())
+			}
+			if !strings.Contains(stderr.String(), tt.says) {
+				t.Errorf("the steps lack %q:\n%s", tt.says, stderr.String())
+			}
+		})
+	}
+}
+
 func TestAdoptWritesTheIdentityWhenAsked(t *testing.T) {
 	t.Parallel()
 	dir := clone(t, "orders", map[string]string{"go.mod": "module example.com/orders\n", "main.go": "package main\n",
@@ -116,6 +175,9 @@ func TestAdoptRefusesWhatTheClusterWould(t *testing.T) {
 		"no GitProvider": {[]string{"--dir", dir, "--project", "shop"}, "--git-provider is required"},
 		"a name in caps": {[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--name", "Orders_API"},
 			`--name "Orders_API" is no name the cluster takes`},
+		"a host adopt doesn't know": {
+			[]string{"--dir", dir, "--project", "shop", "--git-provider", "git", "--host", "gitlab"},
+			`--host "gitlab" is none adopt knows: `},
 		"an empty folder": {[]string{"--dir", t.TempDir(), "--project", "shop", "--git-provider", "git", "--name", "x"},
 			"has no files"},
 	} {

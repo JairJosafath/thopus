@@ -108,9 +108,42 @@ func adoptWorkflow(p string) string {
 // makeCheckTarget matches a Makefile's check target.
 var makeCheckTarget = regexp.MustCompile(`(?m)^check\s*:`)
 
-// DetectRepository reads a repository: paths are all its files, and read the
+// AdoptionHosts are the Git hosts whose workflows and names for a check the
+// detector knows, sorted: those whose CI system reads each workflow file of a
+// folder. The first is the host the chart brings, whose names a proposal has
+// when nobody told the host.
+func AdoptionHosts() []string {
+	return slices.DeleteFunc(Hosts(), func(host string) bool {
+		ci, err := HostCI(host)
+		return err != nil || ci.Entry != ""
+	})
+}
+
+// githubRemote matches a Git remote on github.com: a URL of any scheme, or
+// Git's short form of ssh, git@github.com:owner/repository.
+var githubRemote = regexp.MustCompile(`(?i)^([a-z+]+://([^/@]*@)?github\.com(:\d+)?/|([^/@:]+@)?github\.com:)`)
+
+// AdoptionHost says which Git host the factory will find a repository on:
+// the one its GitProvider is named after, since a clone's origin may be where
+// the repository comes from, or else GitHub when remote, its origin, is
+// there. "" when neither tells, or the GitProvider is named after a host the
+// detector doesn't know.
+func AdoptionHost(provider, remote string) string {
+	switch {
+	case slices.Contains(AdoptionHosts(), provider):
+		return provider
+	case slices.Contains(Hosts(), provider):
+		return ""
+	case githubRemote.MatchString(remote):
+		return ProviderGitHub
+	}
+	return ""
+}
+
+// DetectRepository reads a repository: host is the Git host it is on, one of
+// AdoptionHosts or "" when nobody told, paths are all its files, and read the
 // contents of those AdoptionReads named.
-func DetectRepository(paths []string, read map[string]string) RepoFinding {
+func DetectRepository(host string, paths []string, read map[string]string) RepoFinding {
 	has := func(p string) bool { return slices.Contains(paths, p) }
 	under := func(dir string) bool {
 		return slices.ContainsFunc(paths, func(p string) bool { return strings.HasPrefix(p, dir) })
@@ -161,7 +194,7 @@ func DetectRepository(paths []string, read map[string]string) RepoFinding {
 		}
 	}
 
-	contexts, notes := adoptContexts(paths, read)
+	contexts, notes := adoptContexts(host, paths, read)
 	f.CheckContexts = contexts
 	f.Notes = append(f.Notes, notes...)
 	return f
@@ -236,13 +269,79 @@ func adoptCheck(language string, has func(string) bool, under func(string) bool,
 	return ""
 }
 
-// adoptContexts reads the workflows a host runs (those of the first workflow
-// directory that has any) and returns, as patterns, the checks the ones that
-// run on a pull request report: "<workflow> / <job>*", which is the job on
-// every event and for every matrix entry.
-func adoptContexts(paths []string, read map[string]string) (contexts, notes []string) {
+// adoptContexts returns, as patterns, the checks the repository's workflows
+// report on a pull request, named as host names them. For a host nobody told
+// they are the first of AdoptionHosts', and a note names every host's: a
+// Unit's checks must all report, so a proposal can't hold them all.
+func adoptContexts(host string, paths []string, read map[string]string) (contexts, notes []string) {
+	if ci, err := HostCI(host); err == nil {
+		return adoptHostContexts(ci, paths, read)
+	}
+	var forms, flags []string
+	others := false
+	for i, h := range AdoptionHosts() {
+		ci, err := HostCI(h)
+		if err != nil {
+			continue
+		}
+		found, said := adoptHostContexts(ci, paths, read)
+		form := fmt.Sprintf("on %s %s", h, quotedPatterns(found))
+		if len(found) == 0 {
+			form = fmt.Sprintf("on %s none is told", h)
+		}
+		if i == 0 {
+			contexts, notes = found, said
+			form += ", as the proposal says"
+		} else if len(found) > 0 {
+			others = true
+		}
+		forms, flags = append(forms, form), append(flags, "--host "+h)
+	}
+	if !others {
+		// Only the first host runs these workflows, or none does.
+		return contexts, notes
+	}
+	return contexts, append([]string{fmt.Sprintf("thopus can't tell which Git host the repository is on, and each "+
+		"names checks its own way: %s. Run this again with %s.", strings.Join(forms, "; "),
+		strings.Join(flags, " or "))}, notes...)
+}
+
+// quotedPatterns writes patterns as a Unit's checkContexts would list them.
+func quotedPatterns(patterns []string) string {
+	out := make([]string, len(patterns))
+	for i, p := range patterns {
+		out[i] = fmt.Sprintf("%q", p)
+	}
+	return strings.Join(out, ", ")
+}
+
+// adoptJobContext is the pattern of the check that ci reports for a job, on
+// every event and for every matrix entry: "<workflow> / <job>*", or "<job>*"
+// when its contexts have no workflow. "" when the job's name has nothing
+// fixed to match.
+func adoptJobContext(ci CI, workflow, id, name string) string {
+	fixed, _, filledIn := strings.Cut(name, "${{")
+	switch {
+	case ci.WorkflowInContext && (name == "" || filledIn):
+		return workflow + " / " + id + "*"
+	case ci.WorkflowInContext:
+		return workflow + " / " + name + "*"
+	case name == "":
+		return id + "*"
+	case fixed == "":
+		return ""
+	}
+	// The host fills the expression in, and the id is nowhere in the check.
+	return fixed + "*"
+}
+
+// adoptHostContexts reads the workflows ci runs, those of the first folder it
+// looks in that has any, and returns the checks the ones that run on a pull
+// request report.
+func adoptHostContexts(ci CI, paths []string, read map[string]string) (contexts, notes []string) {
+	dirs := append([]string{ci.Dir() + "workflows/"}, ci.FallbackPaths...)
 	var files []string
-	for _, dir := range WorkflowDirs() {
+	for _, dir := range dirs {
 		for _, p := range paths {
 			if adoptWorkflow(p) == dir {
 				files = append(files, p)
@@ -256,7 +355,7 @@ func adoptContexts(paths []string, read map[string]string) (contexts, notes []st
 	if len(files) == 0 {
 		return nil, []string{fmt.Sprintf("It has no workflow under %s: nothing checks a change, and no agent "+
 			"works on a repository whose main requires no check. Add one first.",
-			strings.Join(WorkflowDirs(), " or "))}
+			strings.Join(dirs, " or "))}
 	}
 	ran := false
 	for _, file := range files {
@@ -275,7 +374,7 @@ func adoptContexts(paths []string, read map[string]string) (contexts, notes []st
 			continue
 		}
 		ran = true
-		if wf.Name == "" {
+		if wf.Name == "" && ci.WorkflowInContext {
 			notes = append(notes, fmt.Sprintf("%s has no name, so its checks are called after its file as the Git "+
 				"host shows it: they are not in the proposal.", file))
 			continue
@@ -286,11 +385,14 @@ func adoptContexts(paths []string, read map[string]string) (contexts, notes []st
 		}
 		slices.Sort(ids)
 		for _, id := range ids {
-			job := wf.Jobs[id].Name
-			if job == "" || strings.Contains(job, "${{") {
-				job = id
+			context := adoptJobContext(ci, wf.Name, id, wf.Jobs[id].Name)
+			switch {
+			case context == "":
+				notes = append(notes, fmt.Sprintf("The name of %s's job %s is an expression only a run fills in: "+
+					"its checks are not in the proposal.", file, id))
+			case !slices.Contains(contexts, context):
+				contexts = append(contexts, context)
 			}
-			contexts = append(contexts, wf.Name+" / "+job+"*")
 		}
 	}
 	if !ran {

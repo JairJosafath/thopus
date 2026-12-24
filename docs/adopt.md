@@ -36,15 +36,17 @@ spec:
   gitProviderRef: {name: github}
   adopt: true
   checkCommand: cargo test
-  checkContexts: ["ci / test*"]
+  checkContexts: ["test*"]
 ```
 
 Correct it. The Unit's name must be the repository's name. If your clone's folder is
 called differently, run step 1 with `--name`: else thopus makes a new, empty
 repository.
 
-**On GitHub write `test*`:** GitHub names a check after its job, and the
-command writes Gitea's `workflow / job`. It leaves out `checkCommand` when your
+The command names the checks as your Git host does: `test*` on GitHub, `ci / test*`
+on Gitea. It tells the host by the GitProvider's name, `github` or `gitea`, or else by
+a clone's origin on github.com. When it can't tell, it says so under `# Look at this:`
+with both forms: run it again with `--host`. It leaves out `checkCommand` when your
 `Makefile` has `check`.
 **What overrules it:** `checkCommand` and `checkContexts` are only for a part
 without a Standard, which brings its own check.
@@ -147,7 +149,7 @@ The repository stays. On GitHub, delete the two rulesets whose names begin with
 
 ## On the Gitea that comes with thopus
 
-Use `--git-provider gitea` and keep `ci / test*`. Apply the model first: thopus
+Use `--git-provider gitea`. Apply the model first: thopus
 makes an empty repository and the Unit fails with `NothingToAdopt`. Push your
 history there as Gitea's admin, with
 [the port open](getting-started/first-app.md#3-the-model-and-the-crew), then retry:
