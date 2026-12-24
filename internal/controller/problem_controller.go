@@ -186,16 +186,37 @@ func (r *ProblemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	orig := problem.DeepCopy()
 	problem.Status.ObservedGeneration = problem.Generation
+	nextDay, err := r.syncDailyBudget(ctx, &problem)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("reading what the app's runs cost today: %w", err)
+	}
 	if !planned(&problem) {
 		// A Problem written by hand has no planner, no repository and no
-		// bot: it is its Units' home and owner, and nothing more.
+		// bot: it is its Units' home and owner, and keeps their daily budget.
 		problem.Status.Phase = factoryv1beta1.ProblemHandWritten
-		return ctrl.Result{}, r.writeStatus(ctx, &problem, orig)
+		r.listNeedsYou(ctx, &problem, model.WithNeedsYou(model.Attention{}, dailyBudgetNeedsYou(&problem)))
+		return r.finishHandWritten(ctx, &problem, orig, nextDay)
 	}
 	problem.Status.Autopilot = model.AutopilotMode(problem.Spec.Autopilot)
 
 	result, err := r.reconcileProblem(ctx, &problem, orig)
-	return r.finishReconcile(ctx, &problem, orig, result, err)
+	result, err = r.finishReconcile(ctx, &problem, orig, result, err)
+	return sooner(result, nextDay), err
+}
+
+// finishHandWritten writes the status of a Problem written by hand, and
+// returns next, when its next day starts.
+func (r *ProblemReconciler) finishHandWritten(ctx context.Context, problem, orig *factoryv1beta1.Problem,
+	next ctrl.Result) (ctrl.Result, error) {
+	if err := r.writeStatus(ctx, problem, orig); err != nil {
+		dropHeldEvents(ctx)
+		if errors.Is(err, errStaleProblem) {
+			return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
+		}
+		return ctrl.Result{}, err
+	}
+	r.emitHeldEvents(ctx, problem)
+	return next, nil
 }
 
 // planned reports whether the Problem has an idea, and so a planner.
@@ -376,6 +397,9 @@ func (r *ProblemReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A Task on a Unit the Problem made may file reviewers' suggestions.
 		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(problemOfTaskUnit(mgr.GetClient())),
 			taskPhaseOrPausedChanges()).
+		// What a Task's runs cost counts against its app's daily budget.
+		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(budgetedProblemOfTask(mgr.GetClient())),
+			taskSpendChanges()).
 		Watches(&factoryv1beta1.GitProvider{}, allInNamespace, createOrDelete()).
 		Watches(&factoryv1beta1.Agent{}, allInNamespace, createOrDelete()).
 		Watches(&factoryv1beta1.Unit{}, fromProblemLabel, unitPhaseOrBehindChanges()).

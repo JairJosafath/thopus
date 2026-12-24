@@ -7,6 +7,7 @@
 // so they agree.
 
 import type { Problem, Task, Unit } from '../k8s/types'
+import { todaySpend } from './dailyBudget'
 import { appDecisions, DECISION_KINDS, type Decision } from './decisions'
 import { plural, titleOf, type Tone } from './describe'
 import { describeProblem, formatCost, type ProblemRoundView } from './problem'
@@ -220,11 +221,14 @@ function storyRound(r: ProblemRoundView): StoryRound {
 /**
  * What the app cost so far, in one line: its planning and the agent runs of
  * its work (the work that names it, or one of its parts). One line per app,
- * as the design review settled for the idea owner.
+ * as the design review settled for the idea owner. With a daily budget it says
+ * today's too.
  */
 export function costLine(problem: Problem, units: Unit[], tasks: Task[]): string {
   const milli = appCostMilliUSD(problem, units, tasks)
-  return milli ? `${formatCost(milli)} so far` : 'Nothing spent yet'
+  const total = milli ? `${formatCost(milli)} so far` : 'Nothing spent yet'
+  const today = todaySpend(problem)
+  return today ? `${total} · ${today.line}` : total
 }
 
 /** What planning and the app's work cost, in thousandths of a US dollar. */

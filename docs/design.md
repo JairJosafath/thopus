@@ -658,6 +658,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `ApprovalRanOut` | CI outlived a Standard change's approval four times | fails |
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
+  | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
   a person cancelled costs the round.
@@ -1141,7 +1142,8 @@ default; `Blocked` ones don't count), with three tries per issue.
 summed from what its agents report; at the cap the Task starts no further
 run (`OverBudget`) until the cap is raised, and unset means no cap. A Problem
 may set the cap and the approval rules of all the Crews it made ([Crew
-defaults](#problems-an-idea-in-plain-words)).
+defaults](#problems-an-idea-in-plain-words)), and a [daily
+budget](#problems-an-idea-in-plain-words) for its whole app.
 
 - **Pausing runs.** `spec.pauseRuns`, which CEL allows only with `paused`,
   pauses the Crew's running Tasks at their next tool boundary. The operator
@@ -1915,6 +1917,20 @@ deleting it deletes them.
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
   number, else 3) and a Unit's `checks` change only when the person asks.
+- **Daily budget** (`spec.dailyBudgetUSD`,
+  [plans/done/daily-budget.md](plans/done/daily-budget.md)). The most the
+  app's agent runs may cost in a UTC day: those of every Task of its Units,
+  whoever made it (retries, specs, triage, Benchmarks and Scorers included),
+  and of its planner. A run counts on the day it ends. At the budget no run
+  starts or resumes (`OverDailyBudget`) until the next day or a higher
+  budget, which wakes what waits at once; a run under way isn't stopped, and
+  one whose cost isn't known is counted apart, as free. The day is added up
+  from the Tasks' own records, and `status.dailySpend` keeps each Task's
+  part, so neither a restart nor a deleted Task gives budget back. The
+  condition `WithinDailyBudget` says how it stands, and while a Task waits
+  the app is one entry under `status.needsYou` (kind `Problem`), whatever
+  the autopilot, also on a Problem written by hand. Unset, nothing is
+  recorded.
 - **Crew defaults** (`spec.crewDefaults`,
   [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
   `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by

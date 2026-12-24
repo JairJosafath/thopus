@@ -199,6 +199,11 @@ func (r *TaskReconciler) wait(ctx context.Context, task *factoryv1beta1.Task, st
 		reason = step.Reason
 	}
 	r.progress(task, status, metav1.ConditionTrue, reason, step.Message)
+	if step.Reason == model.ReasonOverDailyBudget {
+		// The next day starts what waits; the Problem watch does when its
+		// budget is raised.
+		return ctrl.Result{RequeueAfter: max(step.RetryAt.Sub(r.now()), time.Second)}
+	}
 	if status.Phase == factoryv1beta1.TaskChecking || step.Recheck {
 		return ctrl.Result{RequeueAfter: hostRecheck(ctx, r.checksRecheck())}
 	}

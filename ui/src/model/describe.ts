@@ -188,6 +188,11 @@ const WORDING: Record<string, Wording> = {
     no: 'Its Problem’s Domains changed since it was scaffolded',
     unknown: 'Not checked yet whether its Problem’s Domains are the ones it was scaffolded with',
   },
+  WithinDailyBudget: {
+    yes: 'Its agent runs cost less than its daily budget so far today',
+    no: 'Today’s budget is spent, so no agent run starts until tomorrow',
+    unknown: 'Not known yet what its agent runs cost today',
+  },
 }
 
 // Reasons that change the wording of a False condition, keyed by reason, or by
@@ -241,6 +246,8 @@ const WAITING_REASONS = new Set([
   'BundleChanged',
   // The pull request that brings a Standard into an adopted repository waits to be read (#172).
   'PullRequestOpen',
+  // A Problem's day is spent: the next one starts what waits (docs/plans/done/daily-budget.md).
+  'OverDailyBudget',
 ])
 
 // A Problem's conditions that flag something for a person: False is the calm state.
