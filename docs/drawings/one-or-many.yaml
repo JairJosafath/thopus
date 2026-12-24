@@ -1,0 +1,30 @@
+alt: >-
+  The webshop's four parts in two layouts. With monorepo, the repository webshop holds
+  catalog-api, orders-api and payments-worker, a folder each, and storefront, built from another
+  stack, is in the repository webshop-storefront. With multirepo, each part has
+  a repository of its own.
+draw:
+  - row:
+      - group: "layout: monorepo"
+        id: mono
+        column:
+          - group: webshop
+            icon: gitea
+            role: git
+            column:
+              - {box: catalog-api/, id: m1, icon: fastapi}
+              - {box: orders-api/, id: m2, icon: fastapi}
+              - {box: payments-worker/, id: m3, icon: python}
+            gap: 10
+          - group: webshop-storefront
+            icon: gitea
+            role: git
+            column:
+              - {box: storefront/, id: m4, icon: react}
+      - group: "layout: multirepo"
+        id: multi
+        column:
+          - {box: catalog-api, id: r1, role: git, icon: gitea, logos: [fastapi]}
+          - {box: orders-api, id: r2, role: git, icon: gitea, logos: [fastapi]}
+          - {box: payments-worker, id: r3, role: git, icon: gitea, logos: [python]}
+          - {box: storefront, id: r4, role: git, icon: gitea, logos: [react]}
