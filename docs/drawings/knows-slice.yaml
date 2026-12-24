@@ -1,39 +1,10 @@
 alt: >-
   The same map, with only what an agent on orders-api gets. Five notes name
   orders-api. The customer and the stock come along, one link further. The warehouse
-  and the lesson about the storefront stay behind, in grey.
-draw:
-  - map:
-      - {box: storefront, icon: react, role: plain}
-      - {box: orders-api, icon: fastapi, role: operator}
-      - {box: payments-worker, icon: python, role: plain}
-      - {box: catalog-api, icon: fastapi, role: plain}
-      - {box: gdpr, role: agent, text: Regulation}
-      - {box: customer, role: agent, text: Actor}
-      - {box: cart, role: agent, text: Concept}
-      - {box: stock, role: agent, text: Concept}
-      - {box: warehouse, role: plain, text: ExternalSystem}
-      - {box: cart-api-first, role: plain, text: Lesson}
-      - {box: todays-prices, role: agent, text: Decision}
-      - {box: past-order, role: agent, text: Concept}
-      - {box: payment-provider, role: agent, text: ExternalSystem}
-    links:
-      - {gdpr -> orders-api: '', style: dashed, role: operator}
-      - {cart -> orders-api: '', style: dashed, role: operator}
-      - {cart -> storefront: '', style: dashed, role: plain}
-      - {stock -> catalog-api: '', style: dashed, role: plain}
-      - {cart-api-first -> storefront: '', style: dashed, role: plain}
-      - {todays-prices -> storefront: '', style: dashed, role: plain}
-      - {todays-prices -> orders-api: '', style: dashed, role: operator}
-      - {past-order -> orders-api: '', style: dashed, role: operator}
-      - {payment-provider -> payments-worker: '', style: dashed, role: plain}
-      - {payment-provider -> orders-api: '', style: dashed, role: operator}
-      - gdpr -> customer
-      - customer -> cart: fills
-      - cart -> stock
-      - {stock -> warehouse: '', role: plain}
-      - {cart-api-first -> todays-prices: '', role: plain}
-      - todays-prices -> past-order: about
+  and the lesson about the storefront stay behind, faint.
+of: knows-map
+lit: [orders-api, gdpr, cart, todays-prices, past-order, payment-provider, customer, stock, agent]
+below:
   - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: "Seven of the nine notes, on one page."}
 phone:
   draw:

@@ -51,6 +51,7 @@ const redraw = "run `go run . draw %s` in docs/site, and commit what it writes"
 // stamp is what draw.mjs writes into each file.
 type stamp struct {
 	Drawing string   `json:"drawing"`
+	Of      string   `json:"of"` // the drawing it shows again
 	Source  string   `json:"source"`
 	Kit     string   `json:"kit"`
 	Look    string   `json:"look"` // of the logos and icons in it
@@ -105,7 +106,7 @@ func Check(root string) ([]content.Problem, error) {
 			made[name+end] = true
 			s, what := read(files, name+end)
 			if what == "" {
-				what = stale(files, s, name, sum(data), now)
+				what = stale(files, s, name, data, now)
 			}
 			if what != "" {
 				problem(source, "%s%s %s: "+redraw, name, end, what, name)
@@ -143,11 +144,23 @@ func read(files fs.FS, name string) (stamp, string) {
 	return s, ""
 }
 
-func stale(files fs.FS, s stamp, name, source, now string) string {
+func stale(files fs.FS, s stamp, name string, data []byte, now string) string {
+	source := sum(data)
+	if s.Of != "" {
+		// draw.mjs's rule: a hash of both sources' hashes.
+		under, err := fs.ReadFile(files, Dir+"/"+s.Of+".yaml")
+		if err != nil {
+			return "shows " + s.Of + ", which does not exist"
+		}
+		source = sum([]byte(source + sum(under)))
+	}
 	switch {
 	case s.Drawing != name:
 		return "is the picture of " + s.Drawing
 	case s.Source != source:
+		if s.Of != "" {
+			return "is older than its source, or than that of " + s.Of
+		}
 		return "is older than its source"
 	case s.Kit != now:
 		return "was drawn by an older kit (" + kit + ")"

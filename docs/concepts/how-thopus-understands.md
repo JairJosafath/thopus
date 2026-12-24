@@ -53,7 +53,7 @@ can rewrite it in the round that follows.
 An agent on `orders-api` starts with the notes that name `orders-api`, and with
 what those link to, one step further.
 
-![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind, in grey.](../drawings/knows-slice.svg "Seven of nine. An agent on payments-worker gets one: the payment provider.")
+![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind, faint.](../drawings/knows-slice.svg "Seven of nine. An agent on payments-worker gets one: the payment provider.")
 
 This is focus, not secrecy. The other notes lie in the same place, and an agent may
 open them. They just aren't handed over.

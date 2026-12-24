@@ -565,6 +565,34 @@
   license: Custom
   owner: https://github.com/cncf/artwork/blob/c2e619cdf85e8bac090ceca7c0834c5cfedf9426/projects/flux/icon/black/flux-icon-black.svg
 
+- id: android
+  names: [ Android ]
+  file: android.svg
+  from: "android: default"
+  license: CC-BY-3.0
+  owner: https://www.android.com/
+
+- id: vite
+  names: [ Vite ]
+  file: vite.svg
+  from: "vite: default"
+  license: CC0-1.0
+  owner: https://vitejs.dev
+
+- id: linux
+  names: [ Linux ]
+  file: linux.svg
+  from: "linux: default"
+  license: CC0-1.0
+  owner: https://www.linux.org/
+
+- id: windows
+  names: [ Windows ]
+  file: windows.svg
+  from: "windows: default"
+  license: MIT
+  owner: https://www.microsoft.com/windows
+
 - id: kind
   names: [ Kind ]
   without: theSVG has none
@@ -576,3 +604,15 @@
 - id: hugo
   names: [ Hugo ]
   without: theSVG has only the name in letters, too wide for a line of text
+
+- id: calico
+  names: [ Calico ]
+  without: theSVG has none
+
+- id: macos
+  names: [ macOS ]
+  file: macos.svg
+  dark: macos-dark.svg
+  from: "apple: light, dark"
+  license: CC0-1.0
+  owner: https://www.apple.com

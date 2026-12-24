@@ -1,15 +1,17 @@
 import { boxed } from './pieces.js';
 
+const FAINT = 28; // in percent, of what a drawing doesn't light
+
 // Turns the pieces into Excalidraw's elements, in the colours of a theme.
 export function elements(spec, theme, height, pad) {
   const out = [], files = {};
-  let n = 0;
+  let n = 0, faint = false;
   const colour = (c) => (c.includes('.') ? c.split('.').reduce((o, k) => o[k], theme) : theme[c]);
   const seed = () => ((n + 1) * 7919) % 2147483647;
   const base = (o) => {
     const e = {
       id: `k${n}`, angle: 0, strokeColor: theme.ink, backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2,
-      strokeStyle: 'solid', roughness: 1, opacity: 100, groupIds: [], frameId: null, index: null, roundness: null, seed: seed(),
+      strokeStyle: 'solid', roughness: 1, opacity: faint ? FAINT : 100, groupIds: [], frameId: null, index: null, roundness: null, seed: seed(),
       version: 1, versionNonce: seed(), isDeleted: false, boundElements: [], updated: 1, link: null, locked: false, ...o,
     };
     n++;
@@ -37,11 +39,13 @@ export function elements(spec, theme, height, pad) {
   base({ type: 'rectangle', x: -pad, y: -pad, width: spec.width + 2 * pad, height: height + 2 * pad, strokeColor: 'transparent', roughness: 0, locked: true });
   const drawn = new Map();
   for (const node of spec.all) {
+    faint = !!node.faint;
     const groupIds = node.pieces.length > 1 ? [`g${node.index}`] : [];
     for (const p of node.pieces) {
       if (p.is === 'text') text(p, groupIds);
       else if (p.is === 'icon') image(p, groupIds);
       else if (p.is === 'badge') base({ type: 'ellipse', x: p.x, y: p.y, width: p.w, height: p.h, strokeColor: theme[p.role][0], backgroundColor: theme.letters[p.role], strokeWidth: 1, groupIds });
+      else if (p.is === 'band') base({ type: 'rectangle', x: p.x, y: p.y, width: p.w, height: p.h, strokeColor: 'transparent', backgroundColor: theme[p.role][1], roughness: 0, groupIds });
       else if (p.is === 'rule') base({ type: 'line', x: p.x, y: p.y, width: p.w, height: 0, points: [[0, 0], [p.w, 0]], strokeColor: theme.code.line, strokeWidth: 1, lastCommittedPoint: null, startBinding: null, endBinding: null, startArrowhead: null, endArrowhead: null, groupIds });
       else {
         const [stroke, fill] = theme[p.role];
@@ -56,6 +60,7 @@ export function elements(spec, theme, height, pad) {
   }
   for (const l of spec.links) {
     if (!l.points) continue;
+    faint = !!l.faint;
     const [x, y] = l.points[0], note = l.style === 'note';
     const points = l.points.map((p) => [Math.round((p[0] - x) * 100) / 100, Math.round((p[1] - y) * 100) / 100]);
     const wide = (i) => Math.max(...points.map((p) => p[i])) - Math.min(...points.map((p) => p[i]));

@@ -23,6 +23,7 @@ draw:
           - price = line.unit_price
           + price = price_of(line)
         id: s6
+        diff: true
       - {text: "One changed line. It is her sentence.", grow: 2.3}
     gap: 46
 width: 850
@@ -47,6 +48,7 @@ phone:
         - price = line.unit_price
         + price = price_of(line)
       id: s6
+      diff: true
   links:
     - "s1 -> s2: with her taste"
     - "s2 -> s3: no checklist, no work"

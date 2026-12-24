@@ -44,6 +44,12 @@ export function pieces(spec, { iconWidth }, measure) {
         let y = n.y + 12;
         if (T.title) { text(T.title, n.x + 16, n.y + 9, { color: 'quiet' }); add({ is: 'rule', x: n.x + 1, y: n.y + 34, w: n.w - 2, h: 0 }); y += 34; }
         T.lines.forEach((l, i) => {
+          const role = n.diff && { '-': 'fence', '+': 'git' }[l[0]];
+          if (role) {
+            add({ is: 'band', x: n.x + 8, y: y + i * T.size * 1.45, w: n.w - 16, h: T.size * 1.45, role });
+            add({ is: 'text', x: n.x + 16, y: y + i * T.size * 1.45, w: measure(l, FONT.code, T.size), h: T.size * 1.45, lines: [l], font: FONT.code, size: T.size, line: 1.45, color: `letters.${role}`, align: 'left' });
+            return;
+          }
           for (const [from, part, color] of tokens(l, n.kind)) {
             if (!part.trim()) continue;
             add({ is: 'text', x: n.x + 16 + measure(l.slice(0, from), FONT.code, T.size), y: y + i * T.size * 1.45, w: measure(part, FONT.code, T.size), h: T.size * 1.45, lines: [part], font: FONT.code, size: T.size, line: 1.45, color: `code.${color}`, align: 'left' });
