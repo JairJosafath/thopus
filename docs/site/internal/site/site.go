@@ -441,9 +441,8 @@ func (b *builder) source(v *version, p *content.Page) (address string, edit bool
 // report is the address of the bug form with the page's title, and the version
 // that its field asks for: that of the docs, which on next is no release.
 func (b *builder) report(v *version, p *content.Page) string {
-	return b.set.GitHub + "/issues/new?" + url.Values{
-		"template": {"bug.yml"}, "title": {"docs: " + p.Menu + ": "}, "version": {cmp.Or(v.Tag, "main (docs of next)")},
-	}.Encode()
+	return fmt.Sprintf("%s/issues/new?template=bug.yml&title=%s&version=%s", b.set.GitHub,
+		url.QueryEscape("docs: "+p.Menu+": "), url.QueryEscape(cmp.Or(v.Tag, "main (docs of next)")))
 }
 
 // beside is the page before p and the one after it, in the order of the menu

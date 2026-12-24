@@ -39,6 +39,13 @@ const (
 	guide   = "docs/templates.md"
 )
 
+// The kinds that a table treats in a way of its own.
+const (
+	framework = "Framework"
+	standard  = "Standard"
+	domain    = "Domain"
+)
+
 // Generator is that page.
 type Generator struct{}
 
@@ -62,25 +69,25 @@ var kinds = []struct {
 	kind, title, with string
 	cell              func(e entry, all []entry) string
 }{
-	{"Framework", "Frameworks", "Standard", func(e entry, all []entry) string {
+	{framework, "Frameworks", standard, func(e entry, all []entry) string {
 		var standards []string
 		for _, s := range all {
-			if s.Kind == "Standard" && slices.Contains(s.Spec.Frameworks, e.Name) {
+			if s.Kind == standard && slices.Contains(s.Spec.Frameworks, e.Name) {
 				standards = append(standards, s.Name)
 			}
 		}
 		return code(standards)
 	}},
-	{"Standard", "Standards", "Framework", func(e entry, _ []entry) string { return code(e.Spec.Frameworks) }},
+	{standard, "Standards", framework, func(e entry, _ []entry) string { return code(e.Spec.Frameworks) }},
 	{"Compute", "Computes", "", nil},
 	{"Deployment", "Deployments", "", nil},
-	{"Connector", "Connectors", "Framework", func(e entry, _ []entry) string {
+	{"Connector", "Connectors", framework, func(e entry, _ []entry) string {
 		if len(e.Spec.WiredBy) == 0 {
 			return "any of these types"
 		}
 		return code(e.Spec.WiredBy)
 	}},
-	{"Domain", "Domains", "", nil},
+	{domain, "Domains", "", nil},
 }
 
 // Pages implements generate.Generator.
@@ -155,7 +162,7 @@ func write(versions []version, all []entry) (string, error) {
 			}
 			installed[template] = true
 			row := fmt.Sprintf("| `%s` | %s |", e.Name, tag)
-			if k.kind != "Domain" {
+			if k.kind != domain {
 				row += " " + code(e.Spec.Types) + " |"
 			}
 			if k.with != "" {
@@ -167,7 +174,7 @@ func write(versions []version, all []entry) (string, error) {
 			continue
 		}
 		head := []string{k.kind, "Version"}
-		if k.kind != "Domain" {
+		if k.kind != domain {
 			head = append(head, "`type`")
 		}
 		if k.with != "" {
@@ -200,7 +207,7 @@ func write(versions []version, all []entry) (string, error) {
 func deploysItself(kind string, all []entry) string {
 	var names []string
 	for _, e := range all {
-		if kind == "Framework" && e.Kind == kind && e.Spec.DeploysItself {
+		if kind == framework && e.Kind == kind && e.Spec.DeploysItself {
 			names = append(names, e.Name)
 		}
 	}

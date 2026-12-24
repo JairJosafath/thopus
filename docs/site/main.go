@@ -49,7 +49,9 @@ import (
 
 // generators make the pages that nobody writes by hand. A navigation file
 // gives each one its place.
-var generators = []generate.Generator{crds.Generator{}, crds.Limits{}, values.Generator{}, templates.Generator{}, notes.Generator{}}
+var generators = []generate.Generator{
+	crds.Generator{}, crds.Limits{}, values.Generator{}, templates.Generator{}, notes.Generator{},
+}
 
 // checks look at every page of next.
 var checks = []generate.Check{manifests.Check}
