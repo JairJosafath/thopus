@@ -385,6 +385,9 @@ a job, a Job instead of the Deployment).
   service and pushes the image to the project's own container registry as
   `$CI_REGISTRY_IMAGE:<tag>`
   (`TestGitLabUnitsTakeInEveryWorkflow296`).
+  Since v1.15.0 (#369) that job makes its builder from a Docker context:
+  `buildx` refuses one straight from the service's TLS address
+  (`TestGitLabImageBuildsOverTLS369`).
   Since v1.14.0 (#270), in a repository Units share, the one workflow, at
   the root, also builds on a `<folder>/v*` tag: the Dockerfile of that
   folder, into `<repository>-<folder>-<tag>.oci.tar` (GitLab:

@@ -85,7 +85,7 @@ var _ = Describe("Reading a project's other repositories on GitHub (#418)", func
 			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.15.0", service)},
 			newHandProblem(ns, "webshop-core"), orders)
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 
