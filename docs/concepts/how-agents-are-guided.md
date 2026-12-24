@@ -70,15 +70,17 @@ Line one, not met: the old price is copied.
 ```
 
 After three rounds without an approval, thopus stops and [asks for
-you](../getting-started/steer.md#answer-a-failed-issue).
+you](../getting-started/steer.md#answer-a-failed-issue), with [one
+exception](change.md#when-a-round-isnt-accepted).
 
 ## When instructions disagree
 
 ![Two pairs of instructions that can disagree, inside the fence. The issue wins over the Domain. The repository's rules, AGENTS.md and the role guide, win over the project notes. The fence is the sandbox, the branch rules and the bot's rights: no push to main, no merge.](../drawings/who-wins.svg)
 
-An agent is told which instruction wins. [The fence](fence.md) doesn't depend on what an
-agent is told: the sandbox, the branch rules and the bot's rights stop a push to main
-and a merge.
+An agent is told which instruction wins. *Project notes* are the file
+`docs/project-notes.md` in the repository, not the notes that the planner writes. [The
+fence](fence.md) doesn't depend on what an agent is told: the sandbox, the branch rules
+and the bot's rights stop a push to main and a merge.
 
 With thopus's own Standards, no agent can change `AGENTS.md` or the role guides. The
 reviewer's guide is read from main, so a change can't alter the guide it is judged by.
@@ -87,7 +89,7 @@ reviewer's guide is read from main, so a change can't alter the guide it is judg
 
 | What happened | What it becomes | When it counts |
 | --- | --- | --- |
-| The reviewer has a remark beside the point | A proposed issue | Once you accept it, or a triager does |
+| The reviewer has a remark beside the point | A proposed issue | Once you accept it. A triager leaves it alone |
 | An issue failed | A lesson: a note that the planner can add | When you next ask for something |
 | You seem to like something | A proposed preference | After your yes |
 

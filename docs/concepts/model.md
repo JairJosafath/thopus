@@ -78,7 +78,8 @@ A part that exists stays where it is. [Change
 ## Describe the parts yourself
 
 Leave out `idea`, and no planner runs: you [write each part and its
-crew](../getting-started/first-app.md).
+crew](../getting-started/first-app.md). This is for good: you can't add an idea to that app
+later, and it takes no requests.
 
 ## Next steps
 

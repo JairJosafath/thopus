@@ -13,7 +13,11 @@ AWS account.
 A release is a milestone on the Git host with a version as its title, such as `v0.2.0`,
 and a due date. In a repository that parts share, the title starts with the part's
 folder: `orders-api/v0.2.0`. thopus makes the milestones of a planned app. For a crew
-you wrote, you make them.
+you wrote, you make them and put the issues in.
+
+**An issue in no such milestone starts no release.** Its change goes out only with an issue
+of a release that is merged after it. So put each issue that you file yourself in the next
+release's milestone.
 
 | `every` | A release goes out | Open issues |
 | --- | --- | --- |
@@ -37,8 +41,9 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file cadence.yaml
 ```
 
-**What overrules it:** with `Day` or `Week`, the label `release/now` on an issue. Its
-release goes out as soon as that issue is merged.
+**What overrules it:** with `Day` or `Week`, the label `release/now` on an issue in a
+release's milestone. That release goes out as soon as the issue is merged. Without a
+milestone the label does nothing.
 
 ## Where it goes
 
@@ -56,8 +61,9 @@ images](../operate/gitea.md#build-container-images).
 
 ### Approve production
 
-A part lists its targets. One with `tier: production` waits for a person at every
-version:
+Make a second `DeployTarget`, here `prod`, with `tier: production`. **Without a `tier` it
+counts as `development`, and every version ships there unasked.** Then list both on the
+part. `prod` waits for a person at every version:
 
 ```yaml {filename="orders-api.yaml",hl_lines=[6]}
 spec:
@@ -79,13 +85,16 @@ With [its actions](../guides/ui.md#turn-on-more-actions) on, the UI asks the sam
 
 ![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "Under Decisions. Demo data.")
 
-Give staging and production an Argo CD or an AWS account each. On one Argo CD, both would
-use the same Application.
+Give staging and production an Argo CD or an AWS account each. On one Argo CD both write
+the same Application, so a deploy to staging can replace what runs in production, without
+your approval.
 
 ## When it breaks
 
 thopus files a bug in the part's repository. Agents start on it once you or a triager accept
-it. thopus doesn't roll back by itself: [pin the earlier
+it. The bug is in no milestone: put it in the next release's, or its fix starts no release.
+
+thopus doesn't roll back by itself: [pin the earlier
 version](../getting-started/deploys.md#go-back-to-an-earlier-version), and approve that too.
 
 ## What others get

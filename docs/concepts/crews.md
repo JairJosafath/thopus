@@ -17,8 +17,10 @@ Everything a crew builds is an issue in the part's repository:
 
 Your own issue needs the label `status/ready` and a checklist, and in a shared repository
 the part's label, such as `unit/orders-api`. The planner sets them. Without a
-`status/` label nothing happens. A triager accepts alerts, not a reviewer's remarks. A part's release
-files an issue only in the parts that bundle it.
+`status/` label nothing happens. A triager accepts alerts, not a reviewer's remarks. One kind of
+remark is ready at once: a gap that `main` has too, found in the [last
+round](change.md#when-a-round-isnt-accepted). A part's release files an issue only in the
+parts that bundle it.
 
 ## Write a crew
 
@@ -48,6 +50,11 @@ spec:
 kubectl apply -f crew.yaml
 ```
 
+**This replaces the crew's whole list of approval rules.** If you already set
+`require: Person`, put that rule in this file too, or changes merge without you. What you
+take out of the file later, `kubectl apply` removes. If the part has a repository of its
+own, write `pyproject.toml` without `orders-api/`.
+
 The crew takes the next ready issue with these agents. The triager, the spec writer and
 the verifier are *tested against fakes*: [Feature status](../reference/status.md).
 
@@ -70,7 +77,10 @@ an upgrade sets them back.
 
 ## Work beside them
 
-You can push to a crew's pull request: thopus then checks and reviews your commit as well.
+You can push to a crew's pull request while its checks run or while it waits for you:
+thopus then checks and reviews your commit as well. Don't push while the implementer works:
+its own push is then refused, and the round and its cost are lost.
+
 [Your own Claude Code](../external-agents.md) can take an issue too. It can write, but not
 review or merge.
 

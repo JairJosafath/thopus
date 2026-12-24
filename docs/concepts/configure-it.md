@@ -3,7 +3,7 @@
 You configure thopus by changing fields on its objects: the project, an app, a part, a
 crew or an Agent.
 
-![The five objects you configure, and what you set on each. A project holds apps, an app holds parts, each part has a crew, and the crew names its Agents. The project has defaults for its apps. The app has preferences, the number of issues at once and the release schedule. The part has its framework, Domains and licence. The crew has approval, routes and a cost limit. The Agent has its model and machines.](../drawings/settings-map.svg)
+![The five objects you configure, and what you set on each. A project holds apps, an app holds parts, each part has a crew, and the crew names its Agents. The project has defaults for its apps. The app has preferences, Domains, the number of issues at once and the release schedule. The part has its framework and licence. The crew has approval, routes and a cost limit. The Agent has its model and machines.](../drawings/settings-map.svg)
 
 The examples below work on an app called `webshop` with a part `orders-api`. Each
 file holds only the lines that change. A patch keeps the rest of the object, but it
@@ -59,8 +59,11 @@ spec:
 kubectl patch crew orders-api -n webshop --type merge --patch-file routes.yaml
 ```
 
-Put the label `hard` on an issue, and `implementer-strong` writes the change. The crew's
-reviewer still judges it. **What overrules it:** a route higher in the list that fits the same issue.
+Make the label `hard` in the part's repository (*Issues*, *Labels*), and put it on an issue
+before `status/ready`. Then `implementer-strong` writes the change, and the crew's reviewer
+still judges it. A label added once the work has started counts only for the next try.
+
+**What overrules it:** a route higher in the list that fits the same issue.
 
 ## Use fewer repositories
 
