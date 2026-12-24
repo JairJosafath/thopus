@@ -605,9 +605,9 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   within the week. `hack/check-workflows.sh` lets a job run on a `macos-`
   label and fails one that makes a Kind cluster there.
 - **Machines runs the quickstart where no device can.** *Machines*
-  (`machines.yml`) runs on GitHub's hosted Windows, in WSL, and on its arm64
-  Linux, off `vars.RUNS_ON` too: the [manual sitting](manual-checks.md)
-  `machine`, with its evidence as the run's artifact. A third job runs `make
+  (`machines.yml`) runs on GitHub's hosted Windows, in WSL, on its arm64
+  Linux and on its Intel Mac, off `vars.RUNS_ON` too: the [manual sitting](manual-checks.md)
+  `machine`, with its evidence as the run's artifact. A last job runs `make
   check` on a Mac for the last 8 days' changes. It runs every Saturday at 04:37
   UTC and on a pull request that changes the sitting or the workflow (#361).
 - Jobs use the device's Docker through its socket, on the host's network, so

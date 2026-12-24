@@ -80,7 +80,7 @@ own shell keeps macOS's tools.
   they download is Linux's.
 - **Needs Docker Desktop or Colima:** Kind, and whatever builds a Linux image.
 - **How it is tested:** each week GitHub's hosted Mac runs `./dev setup --lite` and `make check` for the
-  week's changes. It has no Docker, so nobody has recorded Kind on a Mac. Have one? `hack/manual.sh run
+  week's changes. Nobody has recorded Docker on Apple silicon. Have such a Mac? `hack/manual.sh run
   machine` [does it for you](docs/dev/manual-checks.md).
 
 ## What lives where

@@ -7,17 +7,20 @@ name: Machines
 #                file, a pipe and a clone, with port 8080 taken, and --down
 #   arm64        an arm64 Linux with QEMU: thopus's amd64 images run there, and
 #                the quickstart reaches a merged change on them
+#   macOS        on an Intel Mac with Colima: the quickstart from a file and a
+#                pipe, with port 8080 taken, and --down. Homebrew compiles
+#                Colima there, about 17 minutes. GitHub drops its Intel Macs in
+#                2027, and its Apple silicon ones can't start a virtual machine
 #   make check   on an Apple silicon Mac: the steps that the last 8 days'
 #                changes select, since only a release runs every step (#127)
 #
-# The first two run the sitting a person runs (hack/manual/machine.sh), with
+# The first three run the sitting a person runs (hack/manual/machine.sh), with
 # the yes to its one question in a file, so the sitting is tested too. Its
 # evidence is each run's artifact. It runs every Saturday, on demand, and on a
 # pull request that changes the sitting or this workflow. They are GitHub's
 # machines whatever vars.RUNS_ON says: no device is one of them
 # (hack/check-workflows.sh). Still a person's: Docker Desktop, on Windows and
-# on a Mac, and Apple silicon with Docker, whose hosted runner can't start a
-# virtual machine.
+# on a Mac, and Docker on Apple silicon.
 on:
   schedule:
     - cron: '37 4 * * 6'
@@ -113,6 +116,35 @@ jobs:
         run: |
           echo y >"$RUNNER_TEMP/yes"
           MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence hack/manual.sh run machine $CHECKS
+
+      - *verdict
+      - *evidence
+
+  macos:
+    permissions:
+      contents: read
+    name: Quickstart on macOS
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    env:
+      CHECKS: port file pipe
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker, with Colima
+        run: |
+          brew install colima docker
+          colima start --cpu 4 --memory 8 --disk 40
+
+      # Apple's bash 3.2, as on a Mac where nobody set anything up.
+      - name: hack/manual.sh run machine
+        run: |
+          echo y >"$RUNNER_TEMP/yes"
+          export MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence
+          /bin/bash hack/manual.sh run machine $CHECKS
 
       - *verdict
       - *evidence
