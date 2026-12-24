@@ -78,14 +78,13 @@ A guide under `docs/` that no file lists fails the check, so none is
 forgotten. One that isn't for readers of the site goes under `unlisted` in
 `site.yaml`.
 
-A guide has four more settings:
+A guide has three more settings:
 
 | Setting | What it does |
 | --- | --- |
 | `planned: true` | The guide may not exist yet. The menu, the index and the links in a `description` leave it out until it does. Take the line away then |
 | `hidden: true` | The guide has its address, and the search, `llms.txt` and the sitemap have it. No menu, list or index does |
 | `limit: 900` | How many words it may have, when its type's [limit](#warnings) doesn't fit it |
-| `here: one-page-build` | The drawing `docs/drawings/one-page-build.svg` is shown small above its title and leads to *What is thopus*, so that a reader sees what part this is. A phone leaves it out, and so does the page's Markdown |
 
 ## Move a page
 
