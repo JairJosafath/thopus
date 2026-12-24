@@ -11,7 +11,7 @@ and thopus scaffolds and rewrites nothing.
 
 | You need | Notes |
 | --- | --- |
-| A factory with a [model credential](install/credentials.md) | Project `webshop` here |
+| A factory with a [model credential](getting-started.md#2-the-agents-token) | Project `webshop` here |
 | The organization as [GitProvider `github`](github.md) | With the agents' GitHub App on this repository |
 | A default branch `main` | With CI on each pull request and push |
 | [`thopus-session`](reference/commands/thopus-session.md#thopus-session-adopt) | From your release, or `go run ./cmd/thopus-session` in a clone |

@@ -11,9 +11,9 @@ branch: main
 minors: 6
 oldest: v0.33
 
-# The check's warnings: a link to a guide that has moved or to a heading that is
-# gone, and what makes a page long or without a drawing. True makes them fail,
-# which is for when every page has its new shape (#715).
+# The check's warnings: what makes a page long, or gives it little to look at.
+# True makes them fail. A link to a guide that moved, or to a heading that is gone,
+# fails either way.
 strict: false
 
 # Guides under docs/ that no navigation file has to list: files, and folders

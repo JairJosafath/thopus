@@ -54,7 +54,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | Gitea, installed by the chart | Run for real, 0.3.0 | Also against the real Gitea program |
 | [GitHub](../github.md) | Tested against fakes | No real organization yet |
-| [GitLab](../guides/gitlab.md) | Tested against fakes | No real group yet |
+| [GitLab](../github.md#use-gitlab-as-the-git-host) | Tested against fakes | No real group yet |
 | [Adopting a repository](../adopt.md) | Tested against fakes | Not on a real cluster |
 
 ## Requests, chat and alerts
@@ -62,7 +62,7 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | No real workspace yet |
-| [Slack](../chat-slack.md) | Tested against fakes | No real workspace yet |
+| [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
 | [Matrix](../guides/matrix.md) | Tested against fakes | A fake homeserver |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 | Microsoft Teams | Not built | |
@@ -72,7 +72,7 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
-| [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../guides/gitlab.md#publish-releases-to-gitlab) | Tested against fakes | |
+| [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../getting-started/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../getting-started/deploys.md) | Tested against fakes | |
 | [Browser test environment](../guides/test-environments.md) | Tested against fakes | A test API server |

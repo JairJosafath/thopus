@@ -145,11 +145,11 @@ the pages of *Contribute*, and none for a released version.
 
 ## Warnings
 
+A link to a pointer, or to a heading that another guide no longer has, fails.
+The check says which page to link to.
+
 The check prints these and passes:
 
-- a link to a pointer, with the page to link to;
-- a link to a heading that another guide no longer has. It leads to the top of
-  that guide. One to a heading of its own page fails;
 - a page with more words than its type may have: an explanation 700, a tutorial
   650, a how-to 750. `limit` in `nav/` sets another number for one page;
 - more than two paragraphs or 80 words between two things to look at. Those are
@@ -161,7 +161,7 @@ What a reader reads counts as words: text, headings, tables and captions. Code
 and alt texts don't. A reference may have any length unless it has a `limit`,
 and the pages of *Contribute* are held to none of the last four.
 
-`strict: true` in `site.yaml` makes them fail too.
+`strict: true` in `site.yaml` makes these fail too.
 
 ## Links, pictures and diagrams
 

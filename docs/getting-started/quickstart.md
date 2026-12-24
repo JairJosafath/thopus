@@ -95,7 +95,7 @@ Round 1 of the stand-in agent.
 Real agents spend from a Claude subscription or an Anthropic API key. Run the
 script without a key first, then repeat the two `export` lines of step 4 in a
 new terminal. On v0.33.2 or older, [do this first](problems.md#on-v0332-or-older).
-[Store your key](../install/credentials.md#store-the-claude-token-or-api-key) and
+[Store your key](../getting-started.md#2-the-agents-token) and
 [build your first app](problems.md), or let the script ask for it:
 
 ```sh

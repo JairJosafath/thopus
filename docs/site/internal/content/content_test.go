@@ -401,8 +401,8 @@ func TestMovedPlannedHidden(t *testing.T) {
 		"docs/moved.md":             "<!-- moved: docs/adopt.md#the-part -->\n# Moved\n\nSee [the part](adopt.md#the-part).\n",
 	})
 	set := collect(t, true, []generate.Generator{kinds{}}, files)
-	if want := "docs/adopt.md:3: docs/moved.md has moved: link to docs/adopt.md#the-part"; problems(set) != want || !set.Problems[0].Warning {
-		t.Errorf("the problems are %+v, want the warning %q", set.Problems, want)
+	if want := "docs/adopt.md:3: docs/moved.md has moved: link to docs/adopt.md#the-part"; problems(set) != want || set.Problems[0].Warning {
+		t.Errorf("the problems are %+v, want the problem %q", set.Problems, want)
 	}
 	adopt := set.byURL["guides/adopt/"]
 	want := []Moved{

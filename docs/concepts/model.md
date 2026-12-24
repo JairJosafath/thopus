@@ -59,7 +59,7 @@ part, merge two or move one. The app's `autopilot` says whether that waits for y
 | `autopilot` | A split, merge or move |
 | --- | --- |
 | `Ask`, the default | Waits for your yes |
-| `On` | Goes ahead. It also retries and closes failed issues by itself: [Autopilot](../guides/autopilot.md) |
+| `On` | Goes ahead. It also retries and closes failed issues by itself: [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues) |
 | `Off` | Goes ahead only in a round that your own request started |
 
 ## Choose one repository or many

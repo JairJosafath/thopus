@@ -16,7 +16,7 @@ language needs an Agent with an image of your own. The examples use a made-up ap
 
 ## What you need
 
-- [A model credential](../install/credentials.md), in the Secret `claude-credentials` in `thopus-system`.
+- [A model credential](../getting-started.md#2-the-agents-token), in the Secret `claude-credentials` in `thopus-system`.
 - For chart settings, `helm`, `jq` and the installed version:
 
   ```sh
@@ -202,7 +202,7 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file verifier.yaml
 
 | The model proxy answers | What to do |
 | --- | --- |
-| `401`, `403` | [Replace the key](../install/credentials.md#replace-it) |
+| `401`, `403` | [Replace the key](../getting-started.md#replace-or-remove-it) |
 | `404` | Check the agent's `upstream` |
 | `502` | Check the server's `url`, and your network policies |
 | `503` | Add the key to the shared Secret |

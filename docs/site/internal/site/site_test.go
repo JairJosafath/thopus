@@ -226,9 +226,9 @@ flowchart LR
 	if !errors.Is(err, ErrProblems) {
 		t.Errorf("the build of next gives %v", err)
 	}
-	wantAll(t, "the log", log, "next: ", "12 problems, 1 warnings\n",
+	wantAll(t, "the log", log, "next: ", " 13 problems\n",
 		"docs/guide.md:3: dead link: docs/nowhere.md is not in the repository",
-		"  warning: docs/guide.md:4: gone heading: docs/linked.md has no #no-such any more",
+		"docs/guide.md:4: gone heading: docs/linked.md has no #no-such any more",
 		"docs/guide.md:4: bad anchor: this page has no heading #no-such-here",
 		"docs/guide.md:6: dead link: gone",
 		"docs/guide.md:10: dead link: docs/nowhere2.md",
@@ -773,13 +773,15 @@ func TestMovedPlannedHidden(t *testing.T) {
 	r.write("docs/old.md", "<!-- moved: docs/linked.md#part-two -->\n# Old\n\n[Part two](linked.md#part-two)\n")
 	r.write("docs/guide.md", "# A guide\n\nTo [the old one](old.md#gone), [old.md](old.md),\n[a part](linked.md#part-one) and [aside](side.md).\n")
 
+	// A link to the pointer, or to a heading that is gone, fails; the site is
+	// written all the same, and leads the reader on.
 	out, log, err := r.build()
-	if err != nil {
-		t.Fatalf("%v\n%s", err, log)
+	if !errors.Is(err, ErrProblems) {
+		t.Fatalf("the build gives %v\n%s", err, log)
 	}
-	wantAll(t, "the log", log, " 0 problems, 3 warnings\n",
-		"  warning: docs/guide.md:3: docs/old.md has moved: link to docs/linked.md#part-two\n",
-		"  warning: docs/guide.md:4: gone heading: docs/linked.md has no #part-one any more")
+	wantAll(t, "the log", log, " 3 problems\n",
+		"  docs/guide.md:3: docs/old.md has moved: link to docs/linked.md#part-two\n",
+		"  docs/guide.md:4: gone heading: docs/linked.md has no #part-one any more")
 	wantAll(t, "the old address", file(t, out, "next/guides/old/index.html"),
 		`content="0; url=/thopus/next/guides/linked/#part-two"`, `<link rel="canonical" href="https://docs.example.com/thopus/next/guides/linked/">`, "<h1><a href=")
 	wantAll(t, "its Markdown", file(t, out, "next/guides/old/index.md"), "# Old\n", "[Linked & more]("+baseURL+"next/guides/linked/index.md#part-two)")
@@ -832,11 +834,6 @@ func TestMovedPlannedHidden(t *testing.T) {
 		t.Error("the sitemap has the old address")
 	}
 	file(t, out, "latest/guides/old/index.html")
-
-	r.site = strict(t)
-	if _, log, err = r.build("next"); !errors.Is(err, ErrProblems) || !strings.Contains(log, " 3 problems\n") {
-		t.Errorf("with strict the build gives %v\n%s", err, log)
-	}
 }
 
 // An address that a release published leads somewhere in next: the next release

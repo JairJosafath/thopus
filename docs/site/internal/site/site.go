@@ -619,10 +619,6 @@ func hugoPath(p *content.Page) string {
 	return "/" + strings.TrimSuffix(strings.TrimSuffix(p.File, ".md"), "/_index")
 }
 
-// gone starts what the link hook says of a heading that another guide no longer
-// has: two people may be at work on the two guides.
-const gone = "gone heading: "
-
 var warningRE = regexp.MustCompile(`(?m)^(?:WARN|ERROR)\s+(.*)$`)
 
 // warnings reads Hugo's output. Most of it is the link hook's
@@ -634,7 +630,7 @@ func warnings(out string) []content.Problem {
 		if !ok {
 			where, what = "hugo", m[1]
 		}
-		if p := (content.Problem{Where: where, What: what, Warning: strings.HasPrefix(what, gone)}); !slices.Contains(problems, p) {
+		if p := (content.Problem{Where: where, What: what}); !slices.Contains(problems, p) {
 			problems = append(problems, p)
 		}
 	}

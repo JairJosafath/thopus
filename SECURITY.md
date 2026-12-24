@@ -34,7 +34,7 @@ you can.
 
 ## Check what you install
 
-Each release's images and chart are signed. [Verify a release](docs/install/verify.md) shows how to
+Each release's images and chart are signed. [Verify a release](docs/getting-started/dedicated.md#check-the-signatures) shows how to
 check them.
 
 ## Leaked credentials

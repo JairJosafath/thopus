@@ -54,7 +54,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 
 ## Connect and ship
 
-thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
+thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
 
 - [What you can plug in](concepts/sockets.md): The places where thopus takes what you already have, and what fits each.
 - [GitHub or GitLab](github.md): Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.

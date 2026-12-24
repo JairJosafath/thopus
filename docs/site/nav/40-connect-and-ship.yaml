@@ -2,7 +2,7 @@ title: Connect and ship
 was: [guides/connect, guides/ship]
 description: >-
   thopus works without any of these: the chart brings a Git host, Gitea. Choose
-  [another one](docs/guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
+  [another one](docs/github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
 pages:
   - source: docs/concepts/sockets.md
     limit: 400

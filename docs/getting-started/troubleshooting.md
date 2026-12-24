@@ -30,7 +30,7 @@ kubectl -n webshop get problem webshop \
 
 | You see | Why, and what to do |
 | --- | --- |
-| Secret `claude-credentials` is missing | [Give the agents a model credential](../install/credentials.md) |
+| Secret `claude-credentials` is missing | [Give the agents a model credential](../getting-started.md#2-the-agents-token) |
 | The namespace needs a label | `kubectl label namespace webshop factory.thopus.io/shared-secrets=true` |
 | A question | [Answer it](steer.md#answer-a-question) in a prompt |
 | Phase `Failed` | Planning ended without a plan: condition `Planned` says why. Repair, then add a prompt |
@@ -71,8 +71,10 @@ It moves no part that exists.
 | You see | Why, and what to do |
 | --- | --- |
 | `WaitingForSlot` | All agent slots are taken. It goes on by itself. To run more at once, add a node or raise `agentSandboxes.perNode`; look at `agentSandboxes.max` too |
+| `Interrupted` | Its sandbox went away, such as with its node. It goes on or starts again by itself |
 | `BaseRed` | `main`'s checks failed. Repair them, or revert the change |
 | `WaitingForApproval` | [Approve, ask changes or close](approvals.md#answer-a-change-that-waits) the pull request |
+| `Failed` | The issue has `status/needs-human` and a comment. Repair it, then label it `status/ready` |
 | `OverBudget` | Raise the crew's `taskBudgetUSD`, or delete the Task |
 | `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait, or raise `limits.budgetUSDPerDay`. Refused: repair its Secret |
@@ -86,6 +88,7 @@ The end of the answer is the rule the object breaks.
 | The answer says | What to do |
 | --- | --- |
 | `publishReleases needs tagReleases` | Set `tagReleases: true` |
+| `prompts are append-only` | A merge patch replaces the list: [add your prompt at its end](steer.md#ask-for-a-change) |
 | `requests need authors or teams unless mode is Off` | Set `authors` or `teams` in `releases[].requests` |
 | `image must be pinned: a tag other than latest, or a digest` | Name a version of the TestEnvironment's image |
 | `a Project must be named after its namespace` | Give the Project its namespace's name |
@@ -96,8 +99,8 @@ The end of the answer is the rule the object breaks.
 
 | You see | Why, and what to do |
 | --- | --- |
-| 503 `The model proxy has no credential yet.` | [Secret `claude-credentials`](../install/credentials.md#see-that-it-worked) in **`thopus-system`**, with key `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`. One in the project's namespace does nothing |
-| Not logged in, or token expired | [Replace the credential](../install/credentials.md#replace-it), or the Agent's `credentialsSecretRef` Secret |
+| 503 `The model proxy has no credential yet.` | [Secret `claude-credentials`](../getting-started.md#2-the-agents-token) in **`thopus-system`**, with key `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`. One in the project's namespace does nothing |
+| Not logged in, or token expired | [Replace the credential](../getting-started.md#replace-or-remove-it), or the Agent's `credentialsSecretRef` Secret |
 | Waiting for a usage limit | It resumes at the reset. Lower `parallel` to make the limit last |
 | Model unreachable with unusual DNS | Set `clusterDNS` to yours |
 
@@ -119,7 +122,7 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | --- | --- |
 | `namespaces "agent-sandbox-system" not found` | [Install Agent Sandbox first](../getting-started.md#1-install-the-factory) |
 | `helm install` or `upgrade` times out | Image pull, or the seed failed: `kubectl -n gitea get pods`, `kubectl -n gitea logs -l app.kubernetes.io/name=seed`. Fix, `helm upgrade` |
-| `ImagePullBackOff` | `kubectl describe pod`: no way to `ghcr.io`, a wrong `--version`, or a [pull secret](../install/verify.md#use-your-own-registry). Delete the pod |
+| `ImagePullBackOff` | `kubectl describe pod`: no way to `ghcr.io`, a wrong `--version`, or a [pull secret](dedicated.md#use-your-own-registry). Delete the pod |
 | `exec format error` | The node isn't `amd64` |
 | Operator restarts, naming kind `Sandbox` | Agent Sandbox is missing |
 | Agent Sandbox restarts: `leader election lost` | Re-run the `kubectl patch` of [step 1](../getting-started.md#1-install-the-factory); each `apply` undoes it |
@@ -134,6 +137,8 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | `http://localhost:8080` doesn't open | `kubectl -n thopus-system port-forward svc/thopus-ui 8080` again |
 | `Misdirected Request: this server does not answer for that host` | Add the name to `ui.ingress.host` or `ui.allowedHosts` |
 | "Sign in to act" | Sign in again: a UI restart signs all out |
+| A link to a repository doesn't open | Only the cluster knows the address: [give Gitea one](../operate/gitea.md#set-the-address), or read it through a port-forward |
+| A devcontainer doesn't show as a Session | It couldn't download `thopus-session`: a port-forward's `localhost` is out of its reach. Set [`sessionBinaryURL`](../../dist/chart/values.yaml#sessionbinaryurl) |
 | Signed in, an action is refused | Your account has no right to it. Check that your group is in `actionGroups`, and that your [provider sends the groups](../operate/access.md#providers) |
 | Gitea doesn't start after sign-in setup | `kubectl -n gitea logs deployment/gitea -c setup`. The [provider must answer](../operate/access.md#sign-in-to-gitea-with-the-same-account) |
 
@@ -145,8 +150,10 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | A `runs-on: image` job waits | Projects have none: [register one](../operate/gitea.md#build-container-images) |
 | Out of space or killed for memory | Free node disk, or raise `runners.<label>.resources` |
 | CI can't fetch after giving Gitea an address | It isn't public ([what you need](../operate/gitea.md#what-you-need)) |
+| An app's pod can't pull its image from Gitea | The DeployTarget lacks [`imageRegistry`](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry), or the node doesn't trust the address |
 | GitProvider `Events` stays `Registered` after a push | Messages don't arrive; polling still works. `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the operator's `--git-events-url`. Own Gitea: [`gitEvents.url` and `gitEvents.from`](../../dist/chart/README.md#git-events) |
-| Gitea's pod `Pending`, all stopped | [Its node or volume is gone](../operate/node-loss.md) |
+| Gitea's pod `Pending`, all stopped | [Its node or volume is gone](operations.md#when-a-node-goes-away) |
+| Gitea's pod `ContainerCreating`, `Multi-Attach error` | The volume still hangs on the old node. Wait some minutes; if the node is gone for good, `kubectl delete node NODE` |
 
 ## Upgrading and uninstalling
 
@@ -186,27 +193,13 @@ kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp
 
 ## More for one task
 
-These pages keep a table of their own, next to what they set up:
+These pages have a short table of their own, next to what they set up:
 
-- how agents work: [Crews](../concepts/crews.md#what-stops-a-crew),
-  [issues](../guides/write-issues.md#when-it-doesnt-work),
-  [cost](../operate/cost.md#when-it-doesnt-work),
-  [approvals](approvals.md#when-it-doesnt-work),
-  [schedules](schedules.md#when-it-doesnt-work) and
-  [better results](../guides/better-results.md#when-it-doesnt-work);
-- [models and providers](../guides/models.md#when-it-doesnt-work) and
-  [test environments](../guides/test-environments.md#when-it-doesnt-work);
-- Git hosts: [GitHub](../github.md#when-it-doesnt-work) and
-  [GitLab](../guides/gitlab.md#when-it-doesnt-work);
-- releases: [publish](../guides/publish-releases.md#when-it-doesnt-work),
-  [deploy](deploys.md#when-it-doesnt-work) and [AWS](../guides/aws.md#when-it-doesnt-work);
-- chat on [Matrix](../guides/matrix.md#when-it-doesnt-work) and
-  [Slack](../chat-slack.md#when-it-isnt-ready);
-- requests from [GitHub issues](requests.md#when-it-doesnt-work),
-  [Linear](../requests-linear.md#when-requests-cant-be-read) and
-  [Jira](../requests-jira.md#when-requests-cant-be-read);
-- [alerts from a running app](../alerts.md#when-it-doesnt-work) and
-  [the factory's own numbers](../monitoring.md#when-it-doesnt-work);
-- [a node that goes away](../operate/node-loss.md#when-it-doesnt-work).
+| About | Pages |
+| --- | --- |
+| Agents' work | [issues](../guides/write-issues.md#when-it-doesnt-work), [a running app](steer.md#when-it-doesnt-work), [an adopted repository](../adopt.md#when-it-doesnt-work), [approvals](approvals.md#when-it-doesnt-work), [schedules](schedules.md#when-it-doesnt-work) |
+| Configure | [coding rules](../guides/better-results.md#when-it-doesnt-work), [models](../guides/models.md#when-it-doesnt-work), [cost](../operate/cost.md#when-it-doesnt-work), [test environments](../guides/test-environments.md#when-it-doesnt-work), [benchmarks](../guides/benchmarks.md#when-it-doesnt-work), [your own Claude Code](../external-agents.md#when-it-doesnt-work), [templates](../template-authoring.md#when-it-doesnt-work) |
+| Connect and ship | [GitHub or GitLab](../github.md#when-it-doesnt-work), [requests](requests.md#when-it-doesnt-work), [Slack and Matrix](../guides/matrix.md#when-it-doesnt-work), [releases and deploys](deploys.md#when-it-doesnt-work), [AWS](../guides/aws.md#when-it-doesnt-work), [alerts](../alerts.md#when-it-doesnt-work) |
+| Run it | [install](../getting-started.md#when-it-doesnt-work), [upgrade](../install/upgrade.md#when-it-doesnt-work), [uninstall](../install/uninstall.md#when-it-doesnt-work), [sign-in](../operate/access.md#when-it-doesnt-work), [the built-in Gitea](../operate/gitea.md#when-it-doesnt-work), [monitoring](../monitoring.md#when-it-doesnt-work), [backups](../operate/backup.md#when-it-doesnt-work) |
 
-Not here? [Get help](../help/support.md): it says which output to collect first.
+Not here? [Questions and support](../help/support.md) says which output to collect first.
