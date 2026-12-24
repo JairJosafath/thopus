@@ -13,7 +13,7 @@ draw:
         role: operator
         column:
           - {box: .thopus.yaml, id: file, role: you, icon: document, text: You commit it.}
-          - {box: A rule on main, id: rule, role: operator, icon: lock, text: "Your checks, then a merge by thopus."}
+          - {box: A rule on main, id: rule, role: operator, icon: lock, text: "Your checks. thopus or an admin merges."}
       - group: Left as it is
         id: kept
         role: plain
