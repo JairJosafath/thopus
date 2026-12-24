@@ -25,7 +25,7 @@ thopus-session adopt --dir ~/src/invoices --project webshop --problem invoices \
 
 It talks to no cluster. It writes a Problem, a Unit and a Crew to `model.yaml`:
 
-```yaml {filename="model.yaml"}
+```yaml {filename="model.yaml",hl_lines=["9-11"]}
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata: {name: invoices, namespace: webshop}
@@ -42,6 +42,8 @@ spec:
 Correct it. **On GitHub write `test*`:** GitHub names a check after its job, and the
 command writes Gitea's `workflow / job`. It leaves out `checkCommand` when your
 `Makefile` has `check`.
+**What overrules it:** `checkCommand` and `checkContexts` are only for a part
+without a Standard, which brings its own check.
 
 ## 2. Say that thopus may work here
 
