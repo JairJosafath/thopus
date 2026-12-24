@@ -1,7 +1,8 @@
 # Issue labels
 
 A label on an issue says where it stands. The labels are the same on Gitea, GitHub
-and GitLab, and thopus makes them.
+and GitLab. thopus makes those about status, and most others when it first needs them. Your
+own labels, and `env/<name>`, you make yourself.
 
 ![The stations of an issue. A proposed issue waits until you or a triager let it in. A ready one is taken by the crew and is in progress until thopus merges its change. When agents can't go on, the issue needs a human, and is ready again once you have repaired it. An issue that needs a spec gets one first, and is ready once the spec is approved.](../drawings/issue-life.svg "Each box but merged is the label status/… of that name.")
 
@@ -28,7 +29,7 @@ Without one, an issue is left alone. [Where issues come from](../concepts/crews.
 | `priority/urgent` | Goes before all others. Still waits for a free place (`parallel`) |
 | `env/<name>` | Each run and check gets that [test environment](../guides/test-environments.md), such as `env/browser` |
 | `kind/bug`, `kind/test` | Marks a fix. It can raise a patch release |
-| `release/now` | With a daily or weekly `releaseCadence`, releases it once merged |
+| `release/now` | With a daily or weekly `releaseCadence`, releases it once merged, if it is in a release's milestone |
 | `risk/high` | Does nothing by itself. Name it in an [approval rule](../getting-started/approvals.md#what-a-rule-says) |
 
 Your own labels work in `routes` and rules.

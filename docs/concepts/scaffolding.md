@@ -48,9 +48,15 @@ effect](configure-it.md#when-a-change-takes-effect) lists what else is set once.
 
 ## Standards keep following
 
-A Standard is your coding rules: the checks, the CI and the guides for agents. Raise the
-version of [one you wrote](../template-authoring.md), here `shell-standard`, and every
-part that uses it gets a pull request:
+A Standard is your coding rules: the checks, the CI and the guides for agents. To change
+[one you wrote](../template-authoring.md), here `shell-standard`, commit the change in its
+repository and **push the new tag first**:
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+Then name that tag, and every part that uses the Standard gets a pull request:
 
 ```yaml {filename="standard.yaml"}
 spec:
@@ -61,6 +67,9 @@ spec:
 ```sh
 kubectl patch standard shell-standard -n webshop --type merge --patch-file standard.yaml
 ```
+
+If you patched before the tag was there, the part says `UnpinnedRef` and doesn't try again.
+Set `ref` back to the old version, wait until the part says `UpToDate`, then set the new one.
 
 | What happens | Then |
 | --- | --- |
@@ -73,8 +82,9 @@ To refuse an update, close its pull request. thopus's own Standards move when yo
 thopus.
 
 An agent may also change the checks or the CI in one repository, in a pull request of its
-own that merges once the reviewer approves it and the checks pass. The agents' own rules,
-such as `AGENTS.md`, change only by you or an update of the Standard.
+own that merges once the reviewer approves it and the checks pass. On GitHub it can't change
+the CI workflow. The agents' own rules, such as `AGENTS.md`, change only by you or an update
+of the Standard.
 
 On AWS, a second set of files follows: [the operations settings](../guides/aws.md).
 

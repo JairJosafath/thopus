@@ -1,8 +1,10 @@
 # How a change gets built
 
 A change gets built in rounds: an implementer writes it, the repository's checks run,
-a reviewer judges it, and thopus merges it. An issue that is labelled `status/ready`
-starts the first round.
+a reviewer judges it, and thopus merges it. An issue with a checklist and the label
+`status/ready` starts the first round. In a shared repository, the default, it also needs
+the part's label, such as `unit/orders-api`: without it nothing happens, and nothing tells
+you.
 
 ![One change, from the issue to the merge. The implementer writes it, the checks run, the reviewer judges it, you approve it if a rule asks for you, and thopus merges it. Red checks, or a reviewer or a person who asks for changes, start the next round, three by default. When none is left, the issue waits for you.](../drawings/change-rounds.svg)
 
@@ -20,6 +22,12 @@ but the reviewer finds that two orders can still take the last one:
 
 After the last round the issue comes back to you with the label `status/needs-human` and
 the reason. Make it clearer or smaller and label it `status/ready` again.
+
+**One exception:** if all that the reviewer still objects to is a gap that `main` has too,
+thopus merges the change. It files each gap, at most three, as a `status/ready` issue, and
+the crew builds those without asking you. If you [require your
+approval](configure-it.md#require-your-approval) for every change, that merge waits for you,
+and so do the changes for those issues.
 
 ## How a change can end
 

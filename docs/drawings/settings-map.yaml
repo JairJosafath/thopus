@@ -1,14 +1,14 @@
 alt: >-
   The five objects you configure, and what you set on each. A project holds apps, an app
   holds parts, each part has a crew, and the crew names its Agents. The project has
-  defaults for its apps. The app has preferences, the number of issues at once and the
-  release schedule. The part has its framework, Domains and licence. The crew has approval, routes and a cost limit. The Agent
-  has its model and machines.
+  defaults for its apps. The app has preferences, Domains, the number of issues at
+  once and the release schedule. The part has its framework and licence. The crew has
+  approval, routes and a cost limit. The Agent has its model and machines.
 draw:
   - row:
       - {box: Project, role: operator, icon: folder, text: "Defaults for its apps: repositories, preferences, licence."}
-      - {box: App, role: operator, icon: boxes, text: "Preferences, issues at once, release schedule."}
-      - {box: Part, role: operator, icon: box, text: "Framework, Domains, licence."}
+      - {box: App, role: operator, icon: boxes, text: "Preferences, Domains, issues at once, release schedule."}
+      - {box: Part, role: operator, icon: box, text: "Framework, licence."}
     gap: 90
   - row:
       - {box: Agent, role: agent, icon: agent, text: "Model, machines."}
@@ -22,8 +22,8 @@ links:
 phone:
   draw:
     - {box: Project, role: operator, icon: folder, text: "Defaults for its apps."}
-    - {box: App, role: operator, icon: boxes, text: "Preferences, issues at once, release schedule."}
-    - {box: Part, role: operator, icon: box, text: "Framework, Domains, licence."}
+    - {box: App, role: operator, icon: boxes, text: "Preferences, Domains, issues at once, release schedule."}
+    - {box: Part, role: operator, icon: box, text: "Framework, licence."}
     - {box: Crew, role: operator, icon: people, text: "Approval, routes, cost limit."}
     - {box: Agent, role: agent, icon: agent, text: "Model, machines."}
   links:

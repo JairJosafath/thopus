@@ -35,8 +35,8 @@ Only you raise the limit. It doesn't stop everything:
 
 ## Get an alert on daily spending
 
-No setting stops at a daily amount. The chart can alert you, with
-[Prometheus](../monitoring.md):
+No setting stops at a daily amount. The chart can alert you, if your cluster has Prometheus with
+prometheus-operator. Add this to your settings file:
 
 ```yaml {filename="values.yaml"}
 prometheus:
@@ -45,6 +45,9 @@ prometheus:
     enabled: true
     dailyBudgetUSD: 50
 ```
+
+Then apply the file and let Prometheus read the numbers, as in section 1 of [Monitoring](../monitoring.md). Until
+then there is no alert.
 
 A limit at your model provider is what really stops a day. By hand, [pause the
 app](../getting-started/approvals.md#pause-an-app).
@@ -64,11 +67,11 @@ kubectl patch problem webshop -n webshop --type merge --patch-file parallel.yaml
 
 | Setting | Where | Default |
 | --- | --- | --- |
-| `parallel`, issues at once for each crew | App | 3, at most 5 |
+| `parallel`, issues at once for each crew | App | 3, at most 5. On a crew you wrote, set it on the crew: 1 by default |
 | `agentSandboxes.perNode`, agents on one node | Chart | 2 |
 | `agentSandboxes.max`, agents in the cluster | Chart | 0: no limit |
 
-The smallest of the three counts.
+Each limit holds by itself. With `perNode` 2 and three nodes, at most six agents work at once.
 
 ## Run the full checks only before a release
 
@@ -85,7 +88,7 @@ kubectl patch unit storefront -n webshop --type merge --patch-file checks.yaml
 
 It starts once thopus's pull request with the new checks is merged. A failing test can then reach `main`, but not
 a release that thopus makes. If you tag a release yourself, run the full check first: nothing else does. Put in
-your commit and version, and tag when `check / full (push)` passes:
+your commit and version, and tag when `check / full (push)` passes (on GitHub and GitLab it is `check (full)`):
 
 ```sh
 git push origin COMMIT:refs/heads/release-check/vX.Y.Z
@@ -112,7 +115,7 @@ period.
 
 | What you see | What to do |
 | --- | --- |
-| `OverBudget` | Raise `taskBudgetUSD`, or delete the Task |
+| `OverBudget` | Raise `taskBudgetUSD`. Or delete the Task to stop: the issue then waits until you label it `status/ready`, and that attempt has a whole new budget |
 | `MILLIUSD` is `<none>` | No run has ended, or its model has no price |
 
 ## Next steps

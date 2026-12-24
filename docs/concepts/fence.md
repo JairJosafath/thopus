@@ -32,14 +32,19 @@ shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 > These rules need [a network plugin that enforces
 > them](../install/requirements.md#check-the-network-plugin), such as Calico or Cilium.
 
-To close another range, add a deny rule
-([Cilium](https://docs.cilium.io/en/stable/security/policy/deny/),
-[Calico](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy)) for
-TCP port 443, on the pods with these labels:
+To close another range, deny TCP port 443 **to that range** with a rule of your network
+plugin, for the pods with each label below. One more NetworkPolicy doesn't help: those only
+allow more.
+
+| Plugin | The rule |
+| --- | --- |
+| [Cilium](https://docs.cilium.io/en/stable/security/policy/deny/) | `egressDeny` |
+| [Calico](https://docs.tigera.io/calico/latest/reference/resources/globalnetworkpolicy) | The action `Deny`, **with an `order` below 1000**. Otherwise thopus's own rule comes first, and yours does nothing |
 
 ```text
 factory.thopus.io/agent-sandbox=true
 factory.thopus.io/ci-runner=true
+app.kubernetes.io/component=test-environment
 ```
 
 **The checks run the agent's code too.** On the Gitea that thopus installs, each job has
@@ -52,6 +57,9 @@ If a change touches a protected file, such as the CI workflow, thopus splits it:
 
 ![A change that touches the CI workflow is split in two. The workflow goes first, alone: its own checks and review, then thopus merges it, and no person is asked. The feature waits for that, and then has its checks, its review, and your approval if a rule asks for it.](../drawings/exam-split.svg)
 
+**Not on GitHub:** there GitHub refuses an agent's push that changes `.github/workflows/`,
+and the round is lost. Change those files yourself.
+
 | Files | If an agent changes them |
 | --- | --- |
 | Its part's code and tests | They merge after the usual round |
@@ -59,10 +67,11 @@ If a change touches a protected file, such as the CI workflow, thopus splits it:
 | `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/`, `.mcp.json` | thopus refuses it, with a Standard that comes with thopus |
 | Another part's folder in a shared repository, the default | The sandbox refuses it, the Git host doesn't: **this limit is soft** |
 
-A repository you [brought yourself](../adopt.md) without a
-[Standard](scaffolding.md#standards-keep-following) protects none of the five in the third
-row: use an approval rule there. These rules hold agents. A repository's administrator can
-pass them all.
+In a repository you [brought yourself](../adopt.md) without a
+[Standard](scaffolding.md#standards-keep-following), only `.thopus.yaml`, `.devcontainer/`
+and the CI files are protected. The `Makefile` and the five in the third row are not: hold
+them with an approval rule. These rules hold agents. A repository's administrator can pass
+them all.
 
 ## Instructions in an issue
 
@@ -89,7 +98,7 @@ and spend on your model key.
 | --- | --- |
 | Teams that must not see each other's work | One install each |
 | A cluster that runs production | Don't put thopus on it |
-| Agents that need a stronger wall | Set [`runtimeClassName`](../getting-started/agents.md#choose-the-nodes-that-agents-run-on) on the Agent, such as gVisor |
+| Agents that need a stronger wall | Set `agentSandboxes.placement.runtimeClassName` in the chart, such as gVisor's, for all agents, or `runtimeClassName` on one Agent. CI jobs don't get it |
 | [An agent outside the cluster](../external-agents.md) | No limit on network, time or money holds for it |
 
 ## Check it yourself
