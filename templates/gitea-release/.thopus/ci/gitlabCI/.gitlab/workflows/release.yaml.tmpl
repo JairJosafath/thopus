@@ -29,6 +29,13 @@
 {{- else if $image }}
 # The deployer copies the image, by digest, from there to the cloud.
 {{- end }}
+{{- if not $image }}
+#
+# In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
+# in that folder: make dist runs there with VERSION v1.2.3 and the Standard's
+# Makefile, the folder's own or, in a repository without one, the root's; the
+# files of <folder>/dist/ go on the release of <folder>/v1.2.3 (#666).
+{{- end }}
 {{- if $image }}
 
 build-image:
@@ -82,7 +89,11 @@ release:
     THOPUS_CI_IMAGE_GO: {{ .CIImages.Go }}
   timeout: 60 minutes
   rules:
+{{- if $image }}
     - if: $CI_COMMIT_TAG =~ /^v/
+{{- else }}
+    - if: $CI_COMMIT_TAG =~ /(^|\/)v/
+{{- end }}
 {{- if $image }}
   needs: [build-image]
 {{- end }}
@@ -124,33 +135,47 @@ release:
         { echo "The build-image job gave no digest (got '${DIGEST:-}'); the release files need one." >&2; exit 1; }
       make dist VERSION="$CI_COMMIT_TAG" IMG="$CI_REGISTRY_IMAGE@$DIGEST"
 {{- else }}
-      make dist VERSION="$CI_COMMIT_TAG"
+      case $CI_COMMIT_TAG in
+        */*)
+          # The Standard's Makefile is in the Unit's folder, or, in a
+          # repository thopus v0.33.2 or before scaffolded, at the root.
+          makefile=$PWD/${CI_COMMIT_TAG%/*}/Makefile
+          [ -f "$makefile" ] || makefile=$PWD/Makefile
+          make -C "${CI_COMMIT_TAG%/*}" -f "$makefile" dist VERSION="${CI_COMMIT_TAG##*/}" ;;
+        *) make dist VERSION="$CI_COMMIT_TAG" ;;
+      esac
 {{- end }}
     # Each file goes to the generic package registry, and the release links
-    # it; a link of the same name from an earlier run is replaced.
+    # it; a link of the same name from an earlier run is replaced. A package's
+    # version holds no slash, so a folder's tag is written there as thopus
+    # writes one elsewhere: orders/v1.2.3 is orders_2fv1.2.3, and _ is __.
     - |
       # A dotfile, such as the .gitignore that keeps dist/ out of git, is not
       # a release file.
-      files=$(find dist -maxdepth 1 -type f ! -name '.*' | sort)
-      test -n "$files" || { echo "make dist wrote no files into dist/" >&2; exit 1; }
+      dist=dist
+      case $CI_COMMIT_TAG in */*) dist=${CI_COMMIT_TAG%/*}/dist ;; esac
+      files=$(find "$dist" -maxdepth 1 -type f ! -name '.*' | sort)
+      test -n "$files" || { echo "make dist wrote no files into $dist/" >&2; exit 1; }
       api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
       auth="JOB-TOKEN: $CI_JOB_TOKEN"
-      if ! curl -sf -H "$auth" "$api/releases/$CI_COMMIT_TAG" > /dev/null; then
+      release="$api/releases/$(jq -rn --arg t "$CI_COMMIT_TAG" '$t | @uri')"
+      version=$(printf '%s' "$CI_COMMIT_TAG" | sed 's/_/__/g; s|/|_2f|g')
+      if ! curl -sf -H "$auth" "$release" > /dev/null; then
         curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
           -d "{\"tag_name\": \"$CI_COMMIT_TAG\", \"name\": \"$CI_COMMIT_TAG\"}" "$api/releases" > /dev/null
         echo "Created release $CI_COMMIT_TAG"
       fi
-      links=$(curl -sS --fail-with-body -H "$auth" "$api/releases/$CI_COMMIT_TAG/assets/links?per_page=100")
+      links=$(curl -sS --fail-with-body -H "$auth" "$release/assets/links?per_page=100")
       for file in $files; do
         name=$(basename "$file")
-        package="$api/packages/generic/release/$CI_COMMIT_TAG/$name"
+        package="$api/packages/generic/release/$version/$name"
         curl -sS --fail-with-body -H "$auth" --upload-file "$file" "$package" > /dev/null
         old=$(printf '%s' "$links" | jq -r --arg n "$name" '.[] | select(.name == $n) | .id')
         if [ -n "$old" ]; then
-          curl -sS --fail-with-body -X DELETE -H "$auth" "$api/releases/$CI_COMMIT_TAG/assets/links/$old" > /dev/null
+          curl -sS --fail-with-body -X DELETE -H "$auth" "$release/assets/links/$old" > /dev/null
         fi
         curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
           -d "{\"name\": \"$name\", \"url\": \"$package\", \"link_type\": \"package\"}" \
-          "$api/releases/$CI_COMMIT_TAG/assets/links" > /dev/null
+          "$release/assets/links" > /dev/null
         echo "Attached $name to release $CI_COMMIT_TAG"
       done

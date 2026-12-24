@@ -166,7 +166,7 @@ func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 				t.Errorf("the release job runs in %q with %v, want THOPUS_CI_IMAGE_GO, else the pinned Go image",
 					release.Image, release.Vars)
 			}
-			for _, says := range []string{"packages/generic/release/$CI_COMMIT_TAG/", "/assets/links",
+			for _, says := range []string{"packages/generic/release/$version/", "/assets/links",
 				"JOB-TOKEN: $CI_JOB_TOKEN", `export GOPRIVATE="$CI_SERVER_HOST/$CI_PROJECT_NAMESPACE"`} {
 				if !strings.Contains(script, says) {
 					t.Errorf("the release job doesn't say %q:\n%s", says, script)
