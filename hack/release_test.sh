@@ -145,6 +145,8 @@ run 1.2.0
 check "a version that isn't above the chart's is refused" $? 1
 run patch
 check "patch: bumps, merges and tags" $? 0
+check "  reminds that it has no report of the factory's numbers, first and last (#66)" \
+  "$(grep -c 'main has no docs/results/v1.2.1.md, .*hack/publish-results.sh v1.2.1' "$T/out")" 2
 check "  the tag is origin's main, the merge commit" "$(git -C "$T/origin.git" rev-parse v1.2.1^{commit})" "$(git -C "$T/origin.git" rev-parse main)"
 check "  main names the release" "$(git -C "$T/origin.git" show main:dist/chart/Chart.yaml | grep -c '^version: 1.2.1$')" 1
 check "  main's guide page names it too (#53)" "$(git -C "$T/origin.git" show main:docs/getting-started/operations.md | grep -c '^VERSION=1.2.1$')" 1
@@ -190,5 +192,17 @@ git -C "$T/origin.git" tag v1.3.0 main
 run minor
 check "a tag origin already has is refused" $? 1
 check "  and says so" "$(grep -c 'origin already has v1.3.0' "$T/out")" 1
+
+# With the release's report on main there is nothing to remind of (#66). Main
+# is 1.2.0's tree again, with the report.
+for tag in v1.2.1 v1.3.0; do git -C "$T/origin.git" tag -d "$tag" >/dev/null 2>&1; git -C "$T/clone" tag -d "$tag" >/dev/null 2>&1; done
+mkdir -p "$T/src/docs/results"
+echo numbers >"$T/src/docs/results/v1.2.1.md"
+git -C "$T/src" add -A
+git -C "$T/src" -c user.name=t -c user.email=t@t commit --quiet -m "the numbers of v1.2.1"
+git -C "$T/src" push --quiet --force "$T/origin.git" main
+run patch
+check "patch, with the release's report on main: tags" $? 0
+check "  and says nothing of it (#66)" "$(grep -c 'main has no' "$T/out")" 0
 
 exit $fail

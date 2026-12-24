@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-// The factory's numbers as a report (#66, docs/plans/results-report.md): the
+// The factory's numbers as a report (#66, docs/plans/done/results-report.md): the
 // Tasks that finished in a period, as one JSON document and one Markdown
 // page a release publishes. The rules are the UI's "How well it works"
 // (ui/src/model/metrics.ts, scores.ts and factory.ts), written again here
@@ -87,6 +87,9 @@ type ReportPeriod struct {
 	// Split, when set, compares at a named point instead of at the release
 	// before: a Standard's new version, say (#259, #290).
 	Split *ReportSplit
+	// Projects is how many projects a person chose to count; zero when the
+	// report is of every one. A choice is said on the report.
+	Projects int
 }
 
 // ReportBefore is the period before a report's: the Tasks that finished after
@@ -122,6 +125,12 @@ type Report struct {
 	// from the first Task.
 	From string `json:"from,omitempty"`
 	To   string `json:"to"`
+	// Projects is how many projects the person who made the report chose to
+	// count; absent when it counts every one of the cluster.
+	Projects int `json:"projects,omitempty"`
+	// Unnamed says that the report names nothing of the cluster (PublicReport):
+	// byAgent, scorers and mergedTasks are null, which is not none.
+	Unnamed bool `json:"unnamed,omitempty"`
 
 	// Merged counts the Tasks that merged a pull request, Failed the ones
 	// that failed, and NoChange the ones whose agent found the issue needs no
@@ -404,7 +413,7 @@ var reportNotShown = []string{
 	"What is no longer recorded. The numbers come from the Tasks the cluster held when the report was made: a " +
 		"Task deleted before that is not counted, and a Task keeps the newest 64 steps of its timeline, so the " +
 		"times of a longer one are cut short.",
-	"Other projects. This is one factory building one codebase, with its own Standards, Agents and issues. " +
+	"Other projects. This is one factory, with its own Standards, Agents and issues. " +
 		"It says how that went, not how another project would go.",
 }
 
@@ -413,6 +422,7 @@ func FactoryReport(period ReportPeriod, tasks []ReportTask) Report {
 	r := Report{
 		Name:           period.Name,
 		To:             period.To.UTC().Format(time.RFC3339),
+		Projects:       period.Projects,
 		FailedByReason: []ReportCount{},
 		NotShown:       reportNotShown,
 	}

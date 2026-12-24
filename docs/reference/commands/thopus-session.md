@@ -138,6 +138,12 @@ it, so give that report's "to" as --from and no Task is counted twice:
 
   thopus-session report --name v0.5.0 --from 2026-10-06T12:00:00Z --to 2026-11-05T12:00:00Z
 
+The report is made to be published, so it names nothing of the cluster: no
+project, repository, Task, Agent or Scorer, and no model but the public ones.
+--names adds the names, with each merged Task and its pull request, so that a
+reader can check the numbers. Give it when every project counted is public.
+--namespace chooses the projects that count.
+
 The cost per merged Task is set beside the period before's: the
 report in --dir whose "to" is this one's --from, which is the report before
 when each takes the one before's "to" as its --from. With no such report
@@ -196,11 +202,17 @@ string
 
 What the period is called: the release's tag (required)
 
+### `-names`
+
+boolean
+
+Name the projects, repositories, merged Tasks, Agents, Scorers and models (default: the report names none)
+
 ### `-namespace`
 
 string
 
-List the Tasks and Units of one project's namespace only (default: of the whole cluster, in one list of each, which needs the right to list both in every namespace)
+The projects to count, by namespace and comma-separated (default: the whole cluster, in one list of the Tasks and one of the Units, which needs the right to list both in every namespace)
 
 ### `-prices`
 
