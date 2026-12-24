@@ -1,0 +1,25 @@
+alt: >-
+  Staging first. A release ships to staging by itself. Once it runs there, it waits for
+  your approval, and then ships to production.
+width: 760
+draw:
+  - row:
+      - {box: Release, id: release, role: git, icon: release}
+      - {box: Staging, id: staging, role: operator, icon: cloud, text: By itself.}
+      - {box: You, id: you, role: you, icon: person, text: Approve.}
+      - {box: Production, id: prod, role: operator, icon: cloud}
+    gap: 50
+links:
+  - release -> staging
+  - staging -> you
+  - you -> prod
+phone:
+  draw:
+    - {box: Release, id: release, role: git, icon: release}
+    - {box: Staging, id: staging, role: operator, icon: cloud, text: By itself.}
+    - {box: You, id: you, role: you, icon: person, text: Approve.}
+    - {box: Production, id: prod, role: operator, icon: cloud}
+  links:
+    - release -> staging
+    - staging -> you
+    - you -> prod

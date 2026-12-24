@@ -67,7 +67,7 @@ On the condition `Requests`, for [requests from your users](../getting-started/r
 | `TrackerNotFound` | No such repository, team or project, or the credential can't see it. |
 | `IssuesDisabled` | Issues are turned off. |
 | `IssueNotFound` | A request's item is gone, or can't be seen any more. |
-| `CannotClose` | The workflow can't close it. Close it, or [name the state](../requests-jira.md#5-say-how-an-item-is-closed-if-your-workflow-differs). |
+| `CannotClose` | The workflow can't close it. Close it, or [name the state](../getting-started/requests.md#if-your-jira-workflow-differs). |
 | `TrackerUnavailable`, `TrackerError` | A limit, outage or unreadable answer. Waits. |
 
 ## Unit

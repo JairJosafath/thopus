@@ -1,0 +1,24 @@
+alt: >-
+  Two keys to one Git host. You give thopus a key that makes repositories, guards main
+  and merges. It never reaches an agent. thopus gives each agent a smaller key of its
+  own, for one repository only.
+width: 760
+draw:
+  - row:
+      - {box: thopus, role: operator, icon: operator, text: Makes repositories and merges.}
+      - {box: Agent, role: agent, icon: agent, text: A key for one repository.}
+    gap: 100
+  - {box: Your Git host, id: host, role: git, logos: [github: GitHub, gitlab: GitLab]}
+links:
+  - "thopus -> host: your key"
+  - "Agent -> host: its own key"
+phone:
+  draw:
+    - row:
+        - {box: thopus, role: operator, icon: operator, text: Makes and merges.}
+        - {box: Agent, role: agent, icon: agent, text: One repository.}
+      gap: 60
+    - {box: Your Git host, id: host, role: git, logos: [github: GitHub, gitlab: GitLab]}
+  links:
+    - "thopus -> host: your key"
+    - "Agent -> host: its own"

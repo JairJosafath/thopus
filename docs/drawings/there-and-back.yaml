@@ -1,0 +1,31 @@
+alt: >-
+  A request from a user goes there and back. It is an item in GitHub, Linear or Jira.
+  You accept it, the planner makes issues from it, agents build them, and thopus releases
+  them. Then the same item says which release has it.
+width: 760
+draw:
+  - {box: Request, id: ticket, role: git, row: [{logo: github}, {logo: linear}, {logo: jira}]}
+  - row:
+      - {box: You, role: you, icon: person, text: Accept it.}
+      - {box: Planner, role: agent, icon: agent, text: Makes issues.}
+      - {box: Agents, role: agent, icon: build, text: Build and review.}
+      - {box: Release, role: operator, icon: release, text: By thopus.}
+links:
+  - ticket -> You
+  - You -> Planner
+  - Planner -> Agents
+  - Agents -> Release
+  - {Release -> ticket: says which release, role: git, style: dashed}
+phone:
+  draw:
+    - {box: Request, id: ticket, role: git, row: [{logo: github}, {logo: linear}, {logo: jira}]}
+    - {box: You, role: you, icon: person, text: Accept it.}
+    - {box: Planner, role: agent, icon: agent, text: Makes issues.}
+    - {box: Agents, role: agent, icon: build, text: Build and review.}
+    - {box: Release, role: operator, icon: release, text: By thopus.}
+  links:
+    - ticket -> You
+    - You -> Planner
+    - Planner -> Agents
+    - Agents -> Release
+    - {Release -> ticket: says which release, role: git, style: dashed}
