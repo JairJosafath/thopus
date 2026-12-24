@@ -41,4 +41,5 @@ with no rules get the app's, and Crews with rules keep them; `approval: null` on
 
 ## Done when
 
-`TestNextCrewDefaults` and the specs of *Problem crew defaults* pass, and `make check` does.
+`TestNextCrewDefaults` and the specs of *Problem crew defaults* pass, and `make check` does. Their output:
+[736-crew-defaults.txt](../../screenshots/736-crew-defaults.txt).
