@@ -1,0 +1,51 @@
+alt: >-
+  Four places for a rule, and who follows it. The planner reads your preferences. Every agent in the repository
+  reads AGENTS.md. The checks run the linter's rules. The reviewer reads its own guide.
+draw:
+  - row:
+      - {box: Preferences, id: prefs, role: you, icon: person, text: "“Few dependencies.”"}
+      - {box: AGENTS.md, id: agents, role: you, icon: document, text: "“Money is in whole cents.”", grow: 3.4}
+    gap: 40
+  - row:
+      - {box: Planner, role: agent, icon: claude}
+      - group: Your repository
+        id: repo
+        icon: repository
+        role: git
+        row:
+          - {box: Implementer, role: agent, icon: claude-code}
+          - {box: Checks, role: git, icon: ci}
+          - {box: Reviewer, role: agent, icon: review}
+        gap: 36
+        grow: 3.4
+    gap: 40
+  - row:
+      - {box: Linter rule, id: lint, role: you, icon: code, text: "What a machine can check."}
+      - {box: reviewer.md, id: guide, role: you, icon: document, text: "What to judge."}
+links:
+  - prefs -> Planner
+  - agents -> repo
+  - Planner -> repo
+  - Implementer -> Checks
+  - Checks -> Reviewer
+  - lint -> Checks
+  - guide -> Reviewer
+phone:
+  draw:
+    - row: [{box: Your preferences, id: prefs, role: you, icon: person}, {box: Planner, role: agent, icon: claude}]
+      gap: 36
+    - row: [{box: AGENTS.md, id: agents, role: you, icon: document}, {box: Implementer, role: agent, icon: claude-code}]
+      gap: 36
+    - row: [{box: Linter rule, id: lint, role: you, icon: code}, {box: Checks, role: git, icon: ci}]
+      gap: 36
+    - row: [{box: reviewer.md, id: guide, role: you, icon: document}, {box: Reviewer, role: agent, icon: review}]
+      gap: 36
+  links:
+    - prefs -> Planner
+    - agents -> Implementer
+    - lint -> Checks
+    - guide -> Reviewer
+    - agents -> Reviewer
+    - Planner -> Implementer
+    - Implementer -> Checks
+    - Checks -> Reviewer
