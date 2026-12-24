@@ -40,11 +40,15 @@ pages:
   - source: CONTRIBUTING.md
   - {group: Made by a program, pages: [{generated: resources}]}
   - group: Hosts
-    description: Where it runs. See [A](docs/a.md) and [how](CONTRIBUTING.md#x).
-    pages: [{source: docs/a.md, menu: A}]
+    description: Where it runs. See [A](docs/a.md), [later](docs/later.md#x) and [how](CONTRIBUTING.md#x).
+    pages: [{source: docs/a.md, menu: A}, {source: docs/old.md}, {source: docs/later.md, planned: true}, {source: docs/b.md, hidden: true}]
+  - {group: Not yet, pages: [{source: docs/later.md, planned: true}, {source: docs/old.md}]}
 `)},
-		"CONTRIBUTING.md": {Data: []byte("# How to help\n\nAll are welcome.\n")},
-		"docs/a.md":       {Data: []byte("# A\n")},
+		nav.Dir + "/30-later.yaml": {Data: []byte("{title: Later, pages: [{source: docs/later.md, planned: true}]}")},
+		"docs/old.md":              {Data: []byte("<!-- moved: docs/a.md -->\n# Old\n\n[A](a.md)\n")},
+		"docs/b.md":                {Data: []byte("# B\n")},
+		"CONTRIBUTING.md":          {Data: []byte("# How to help\n\nAll are welcome.\n")},
+		"docs/a.md":                {Data: []byte("# A\n")},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -62,7 +66,7 @@ Begin at the \<top>.
 
 #### Hosts
 
-Where it runs. See [A](a.md) and [how](../CONTRIBUTING.md#x).
+Where it runs. See [A](a.md), later and [how](../CONTRIBUTING.md#x).
 
 - [A](a.md)
 `

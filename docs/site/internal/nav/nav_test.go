@@ -94,6 +94,9 @@ func TestReadErrors(t *testing.T) {
 		{"pages of a guide", "title: A\npages:\n  - {source: docs/a.md, pages: [{source: docs/b.md}]}", "x.yaml:3: only a group"},
 		{"after a group", "title: A\npages:\n  - {group: G, pages: [{source: docs/a.md}]}\n  - source: docs/b.md", `x.yaml:4: docs/b.md comes after the group "G"`},
 		{"search of a group", "title: A\npages:\n  - {group: G, search: [a], pages: [{source: docs/a.md}]}", "x.yaml:3: a group has no search"},
+		{"a planned group", "title: A\npages:\n  - {group: G, planned: true, pages: [{source: docs/a.md}]}", "x.yaml:3: only a guide is planned or hidden"},
+		{"hidden generated pages", "title: A\npages:\n  - {generated: g, hidden: true}", "x.yaml:3: only a guide is planned or hidden"},
+		{"an old address of generated pages", "title: A\npages:\n  - {generated: g, was: [a]}", "x.yaml:3: generated pages have no was"},
 		{"inside a group", "title: A\npages:\n  - group: G\n    pages:\n      - {source: docs/a.md, type: x}", "x.yaml:5: type"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -15,8 +15,8 @@ limitations under the License.
 */
 
 // Package shape checks what docs/dev/writing.md asks of a page and a program
-// can see: that a reader finds what a guide is about, what it needs, and where
-// to go next.
+// can see: that a reader finds what a guide is about, and what it needs before
+// its first step.
 package shape
 
 import (
@@ -30,10 +30,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 )
 
-const (
-	need = "What you need"
-	next = "Next steps"
-)
+const need = "What you need"
 
 // contribute is the section that is exempt from the rules of a guide's text:
 // its pages are the repository's own documents.
@@ -77,29 +74,17 @@ func Check(pages []*content.Page) []content.Problem {
 }
 
 func text(p *content.Page, problem func(line int, format string, args ...any)) {
-	last := markdown.Heading{Line: 1}
 	needs, steps := 0, 0 // the lines of the heading and of the first step
 	for _, h := range markdown.Headings([]byte(p.Body)) {
-		if h.Level == 2 {
-			last = h
-			if h.Text == need && needs == 0 {
-				needs = h.Line
-			}
+		if h.Level == 2 && h.Text == need && needs == 0 {
+			needs = h.Line
 		}
 		if step.MatchString(h.Text) && steps == 0 {
 			steps = h.Line
 		}
 	}
-	if slices.Contains([]string{"tutorial", "how-to"}, p.Type) {
-		switch {
-		case needs == 0:
-			problem(1, "a %s says what it takes before its first step: add a heading \"## %s\"", p.Type, need)
-		case steps != 0 && steps < needs:
-			problem(needs, "a %s says what it takes before its first step, which is on line %d: move \"## %s\" above it", p.Type, steps, need)
-		}
-	}
-	if last.Text != next && p.Type != "" && p.Type != "reference" {
-		problem(last.Line, "a page of type %s ends by saying where to go: make \"## %s\" its last ## heading", p.Type, next)
+	if slices.Contains([]string{"tutorial", "how-to"}, p.Type) && steps != 0 && steps < needs {
+		problem(needs, "a %s says what it takes before its first step, which is on line %d: move \"## %s\" above it", p.Type, steps, need)
 	}
 	for _, link := range markdown.Links([]byte(p.Body)) {
 		if plan.MatchString(link.Dest) || strings.HasPrefix(content.Resolve(p.Source, link.Dest)+"/", "docs/plans/") {

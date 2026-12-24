@@ -26,7 +26,7 @@ import (
 
 func TestCheck(t *testing.T) {
 	t.Parallel()
-	const good = "\n\nText.\n\n## What you need\n\n## Next steps\n"
+	const good = "\n\nText.\n\n## What you need\n"
 	// guide is a right one, for a case to change.
 	guide := func(change func(*content.Page)) *content.Page {
 		p := &content.Page{
@@ -50,20 +50,13 @@ func TestCheck(t *testing.T) {
 			[]*content.Page{guide(func(p *content.Page) { p.Described = false })},
 			[]string{"nav/a.yaml:3: docs/a.md has no description"},
 		},
-		"nothing about what it takes": {
-			[]*content.Page{body("how-to", "\n\n### What you need\n\n## Next steps\n")},
-			[]string{`docs/a.md:1: a how-to says what it takes before its first step: add a heading "## What you need"`},
-		},
-		"no way on": {
-			[]*content.Page{body("tutorial", "\n\n## What you need\n\n## Next steps\n\n## More\n\n### Deep\n")},
-			[]string{"docs/a.md:7: a page of type tutorial ends by saying where to go"},
-		},
+		"headings of its own": {[]*content.Page{body("how-to", "\n\n## 1. Do it\n\n### More\n")}, nil},
 		"what it takes after a step": {
-			[]*content.Page{body("how-to", "\n\n## Choose\n\n### 1. Do it\n\n## What you need\n\n## Next steps\n")},
+			[]*content.Page{body("how-to", "\n\n## Choose\n\n### 1. Do it\n\n## What you need\n")},
 			[]string{`docs/a.md:7: a how-to says what it takes before its first step, which is on line 5: move "## What you need" above it`},
 		},
-		"what it takes before a step": {[]*content.Page{body("how-to", "\n\n## Choose\n\n## What you need\n\n## 1. Do it\n\n## Next steps\n")}, nil},
-		"no headings":                 {[]*content.Page{body("explanation", "\n\nText.\n")}, []string{"docs/a.md:1: a page of type explanation ends"}},
+		"what it takes before a step": {[]*content.Page{body("how-to", "\n\n## Choose\n\n## What you need\n\n## 1. Do it\n")}, nil},
+		"no headings":                 {[]*content.Page{body("explanation", "\n\nText.\n")}, nil},
 		"a reference":                 {[]*content.Page{body("reference", "\n\nText.\n")}, nil},
 		"a page of no type": {
 			[]*content.Page{body("", "\n\nText.\n")},

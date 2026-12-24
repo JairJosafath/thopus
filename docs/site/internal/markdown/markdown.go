@@ -95,6 +95,20 @@ func Parse(src []byte) (Doc, error) {
 	return d, nil
 }
 
+var moved = regexp.MustCompile(`^<!--\s*moved:\s*(\S+?)\s*-->\s*$`)
+
+// Moved reads the first line of a pointer, a guide whose text is in another
+// one now: <!-- moved: docs/x.md#anchor -->. The rest is what GitHub shows. It
+// is false for any other guide.
+func Moved(src []byte) (to string, rest []byte, ok bool) {
+	first, rest, _ := bytes.Cut(src, []byte("\n"))
+	m := moved.FindSubmatch(first)
+	if m == nil {
+		return "", nil, false
+	}
+	return string(m[1]), bytes.TrimLeft(rest, "\r\n"), true
+}
+
 var comment = regexp.MustCompile(`(?s)<!--.*?-->`)
 
 // withoutComments is the first line of the segments that holds more than a

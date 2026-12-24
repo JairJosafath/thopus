@@ -56,7 +56,8 @@ const usage = `The docs site of thopus.
   go run . check    build this checkout's docs, and fail on a broken link,
                     a bad anchor, raw HTML, a diagram without a title, a
                     manifest that no schema takes, a guide without a place
-                    or a page without the parts that each one has
+                    or a page without the parts that each one has. It
+                    prints warnings too, and passes with them
   go run . build    build every published version, next and the root's files
   go run . commands write docs/reference/commands from what each command
                     prints for -h
@@ -155,6 +156,7 @@ func check(o site.Options) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(out) }()
+	o.Warnings = true
 	o.Out, o.BaseURL, o.Only = out, "http://localhost/thopus/", []string{versions.Next}
 	return site.Build(o)
 }

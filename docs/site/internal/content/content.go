@@ -67,6 +67,24 @@ type Page struct {
 	Guide       bool     // of a file that somebody writes, and no generated page or list
 	Search      []string // what finds it, besides its title
 	Folded      []string // see generate.Page
+	Hidden      bool     // it has no place in the menu
+}
+
+// Moved is a guide that is a pointer: its old address leads to another page.
+type Moved struct {
+	URL    string // the old address in the version: guides/crew/
+	Source string // the pointer
+	Title  string
+	To     *Page
+	Anchor string // the heading of To, or ""
+}
+
+// Target is what a link to the pointer should name.
+func (m Moved) Target() string {
+	if m.Anchor != "" {
+		return m.To.Source + "#" + m.Anchor
+	}
+	return m.To.Source
 }
 
 // Key is what a link to the page is made of, for a page that has no file of
@@ -74,7 +92,12 @@ type Page struct {
 func (p *Page) Key() string { return "@" + strings.TrimSuffix(p.URL, "/") }
 
 // Problem is something a reader would trip over.
-type Problem struct{ Where, What string }
+type Problem struct {
+	Where, What string
+	// Warning is one that the check prints and lets pass, until site.yaml is
+	// strict.
+	Warning bool
+}
 
 func (p Problem) String() string { return p.Where + ": " + p.What }
 
@@ -86,10 +109,27 @@ type Set struct {
 	Images   map[string]bool            // the images the pages show
 	Anchors  map[string]map[string]bool // the headings of files that pages link to on GitHub
 	Problems []Problem
+	Moved    []Moved // the old addresses, each with the page it leads to
 
 	in    Input
 	byURL map[string]*Page
 	files map[string]*Page
+
+	pointers []pointer
+	was      []was
+}
+
+// pointer is a Moved whose page isn't looked up yet.
+type pointer struct {
+	Moved
+	where, to string
+	rest      []byte // the guide below the marker
+}
+
+// was is an address that a page had before.
+type was struct {
+	where, url string
+	page       *Page
 }
 
 // Collect reads the version. What is wrong with the documents is in the
@@ -110,6 +150,7 @@ func Collect(in Input) (*Set, error) {
 			return nil, err
 		}
 		if p := s.list(sec.File, sec.Slug, sec.Slug, sec.Title, sec.Description, children); p != nil {
+			s.before(sec.File, p, sec.Was)
 			// The tab leads to its first section, which leads on to the others.
 			if i := slices.IndexFunc(s.Sections, func(o *Page) bool { return o.Tab == sec.Tab }); i >= 0 {
 				var b strings.Builder
@@ -125,6 +166,7 @@ func Collect(in Input) (*Set, error) {
 			p.Section, p.Tab = sec.Slug, sec.Tab
 		}
 	}
+	s.redirect()
 	if in.Complete {
 		for _, g := range in.Generators {
 			if !generated[g.Name()] {
@@ -154,7 +196,102 @@ func guides(section string, entries []nav.Entry) []generate.Guide {
 }
 
 func (s *Set) problem(where, format string, args ...any) {
-	s.Problems = append(s.Problems, Problem{where, fmt.Sprintf(format, args...)})
+	s.Problems = append(s.Problems, Problem{Where: where, What: fmt.Sprintf(format, args...)})
+}
+
+// before notes the addresses that a page had.
+func (s *Set) before(where string, p *Page, addresses []string) {
+	for _, a := range addresses {
+		s.was = append(s.was, was{where, strings.Trim(a, "/") + "/", p})
+	}
+}
+
+// redirect leads every old address to its page, once all pages are known. A
+// link to a pointer leads to the page too, and is a warning.
+func (s *Set) redirect() {
+	taken := map[string]string{}
+	add := func(where string, m Moved) {
+		if p := s.byURL[m.URL]; p != nil {
+			s.problem(where, "/%s is the address of %s, so nothing can lead on from it", m.URL, p.Where)
+			return
+		}
+		if other := taken[m.URL]; other != "" {
+			s.problem(where, "%s has the old address /%s too", other, m.URL)
+			return
+		}
+		taken[m.URL] = where
+		s.Moved = append(s.Moved, m)
+	}
+	moved := map[string]Moved{} // in Links at the end: no pointer leads to another
+	for _, p := range s.pointers {
+		file, anchor, _ := strings.Cut(p.to, "#")
+		p.To, p.Anchor = s.Links[file], anchor
+		if what := s.wrong(p, file); what != "" {
+			s.problem(p.Source+":1", "%s", what)
+			continue
+		}
+		moved[p.Source] = p.Moved
+		add(p.where, p.Moved)
+	}
+	for file, m := range moved {
+		s.Links[file] = m.To
+	}
+	for _, w := range s.was {
+		add(w.where, Moved{URL: w.url, Title: w.page.Title, To: w.page})
+	}
+	for _, p := range s.All {
+		for _, link := range markdown.Links([]byte(p.Body)) {
+			file, _, _ := strings.Cut(link.Dest, "#")
+			if m, ok := moved[Resolve(p.Source, file)]; ok && file != "" {
+				s.Problems = append(s.Problems, Problem{
+					Where: fmt.Sprintf("%s:%d", p.Where, link.Line), Warning: true,
+					What: fmt.Sprintf("%s has moved: link to %s", m.Source, m.Target()),
+				})
+			}
+		}
+	}
+}
+
+// wrong says why a pointer leads nowhere, for a reader of the site or of
+// GitHub.
+func (s *Set) wrong(p pointer, file string) string {
+	if p.To == nil {
+		if slices.ContainsFunc(s.pointers, func(o pointer) bool { return o.Source == file }) {
+			return fmt.Sprintf("moved to %s, which has moved itself: name the page that has the text now", file)
+		}
+		return fmt.Sprintf("moved to %s, which is no page of the site; name it from the repository's root", file)
+	}
+	// Those of a generated page are its program's. The built page shows them.
+	if p.Anchor != "" && p.To.Guide {
+		if b, err := fs.ReadFile(s.in.Files, file); err != nil || !markdown.Anchors(b)[p.Anchor] {
+			return fmt.Sprintf("moved to %s, which has no heading #%s", file, p.Anchor)
+		}
+	}
+	doc, err := markdown.Parse(p.rest)
+	if err != nil {
+		return "a pointer has its title (# ...) below the marker, for a reader on GitHub"
+	}
+	if !slices.ContainsFunc(doc.Links, func(link string) bool {
+		to, _, _ := strings.Cut(link, "#")
+		return Resolve(p.Source, to) == file
+	}) {
+		return fmt.Sprintf("a pointer has a link to %s, for a reader on GitHub", file)
+	}
+	return ""
+}
+
+// Has reports whether the address is that of a page, or leads on to one.
+func (s *Set) Has(url string) bool {
+	return s.byURL[url] != nil || slices.ContainsFunc(s.Moved, func(m Moved) bool { return m.URL == url })
+}
+
+// To is where a link to the file leads when that is a pointer.
+func (s *Set) To(file string) (Moved, bool) {
+	i := slices.IndexFunc(s.Moved, func(m Moved) bool { return m.Source == file && file != "" })
+	if i < 0 {
+		return Moved{}, false
+	}
+	return s.Moved[i], true
 }
 
 func (s *Set) check() error {
@@ -188,7 +325,11 @@ func (s *Set) collect(sec nav.Section, dir string, entries []nav.Entry, generate
 				return nil, err
 			}
 			where := fmt.Sprintf("%s:%d", sec.File, e.Group.Line)
-			add(s.list(where, dir+"/"+e.Slug, address(sec, e, e.Slug), e.Group.Value, e.Description, children))
+			p := s.list(where, dir+"/"+e.Slug, address(sec, e, e.Slug), e.Group.Value, e.Description, children)
+			if p != nil {
+				s.before(where, p, e.Was)
+			}
+			add(p)
 		case e.Generated.Value != "":
 			generated[e.Generated.Value] = true
 			more, err := s.generate(sec, dir, e)
@@ -203,7 +344,9 @@ func (s *Set) collect(sec nav.Section, dir string, entries []nav.Entry, generate
 			if err != nil {
 				return nil, err
 			}
-			add(p)
+			if p == nil || !p.Hidden {
+				add(p)
+			}
 		}
 	}
 	return pages, nil
@@ -218,13 +361,21 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 	where := fmt.Sprintf("%s:%d", sec.File, e.Source.Line)
 	b, err := fs.ReadFile(s.in.Files, source)
 	if errors.Is(err, fs.ErrNotExist) {
-		if s.in.Complete {
-			s.problem(where, "%s does not exist", source)
+		if s.in.Complete && !e.Planned {
+			s.problem(where, "%s does not exist; planned: true leaves it out until it does", source)
 		}
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	url := address(sec, e, e.Slug) + "/"
+	if to, rest, ok := markdown.Moved(b); ok {
+		doc, _ := markdown.Parse(rest) // wrong reports one without a title
+		s.pointers = append(s.pointers, pointer{
+			Moved: Moved{URL: url, Source: source, Title: doc.Title}, where: where, to: to, rest: rest,
+		})
+		return nil, nil
 	}
 	doc, err := markdown.Parse(b)
 	if err != nil {
@@ -232,18 +383,27 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 		return nil, nil
 	}
 	s.rawHTML(source, doc.RawHTML)
-	return s.add(where, &Page{
-		File: file(dir, e.Slug), URL: address(sec, e, e.Slug) + "/", Source: source, Where: source,
+	in := file(dir, e.Slug)
+	if e.Hidden { // in no section, so that no list of one has it
+		in = file("", sec.Slug+"/"+e.Slug)
+	}
+	p := s.add(where, &Page{
+		File: in, URL: url, Source: source, Where: source,
 		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(Plain(e.Description), doc.Description), Type: e.Type,
 		Described: e.Description != "", Body: "\n" + doc.Body, Guide: true, Search: e.Search,
-	}, doc, source), nil
+		Hidden: e.Hidden,
+	}, doc, source)
+	if p != nil {
+		s.before(where, p, e.Was)
+	}
+	return p, nil
 }
 
 // file is where Hugo reads a page. The prefix keeps a guide called index.md
 // from being the page of its whole folder, and the dots go because Hugo takes
 // what follows one for a language.
 func file(dir, slug string) string {
-	return dir + "/page-" + strings.NewReplacer("/", "-", ".", "-").Replace(slug) + ".md"
+	return strings.TrimPrefix(dir+"/", "/") + "page-" + strings.NewReplacer("/", "-", ".", "-").Replace(slug) + ".md"
 }
 
 func (s *Set) rawHTML(where string, found []markdown.HTML) {
@@ -310,15 +470,16 @@ func (s *Set) list(where, dir, url, title, description string, children []*Page)
 	}, markdown.Doc{})
 }
 
-// about writes the description of a section or a group. A tag may lack a guide
-// that the navigation of main links to, and then has its name alone.
+// about writes the description of a section or a group. A link to a guide that
+// is planned, or that a tag lacks when the navigation is main's, is its name
+// alone.
 func (s *Set) about(b *strings.Builder, description string) {
 	if description == "" {
 		return
 	}
 	b.WriteString("\n" + Linked(description, func(dest string) string {
 		file, _, _ := strings.Cut(dest, "#")
-		if _, err := fs.Stat(s.in.Files, file); err != nil && !s.in.Complete && !strings.Contains(dest, "://") {
+		if _, err := fs.Stat(s.in.Files, file); err != nil && (!s.in.Complete || nav.IsPlanned(s.in.Sections, file)) && !strings.Contains(dest, "://") {
 			return ""
 		}
 		return dest
@@ -488,11 +649,14 @@ func (s *Set) listed(guide string) bool {
 }
 
 // Twin is the same page in this version: the one at the same address or, when
-// the guide has moved, the one made from the same file. It is nil when the
-// version has no such page.
+// the guide has moved, the one that its old address leads to or that is made from
+// the same file. It is nil when the version has no such page.
 func (s *Set) Twin(p *Page) *Page {
 	if twin := s.byURL[p.URL]; twin != nil {
 		return twin
+	}
+	if i := slices.IndexFunc(s.Moved, func(m Moved) bool { return m.URL == p.URL }); i >= 0 {
+		return s.Moved[i].To
 	}
 	if twin := s.Links[p.Source]; p.Guide && twin != nil {
 		return twin

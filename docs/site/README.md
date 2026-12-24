@@ -68,7 +68,7 @@ The address is the section and the file's name: `/guides/adopt/`. A group adds
 nothing to it, and a section's groups come after its other pages. `slug` sets
 the last part, `url` the whole address, and a section can have a `slug` too. The
 site shows `description` wherever it lists the page. An address is a promise:
-once a release has published it, keep it.
+once a release has published it, [it leads somewhere](#move-a-page).
 
 A release raises the line `VERSION=X.Y.Z` in docs/getting-started.md and in the
 pages directly in docs/getting-started/, and nowhere else. On any other page
@@ -78,6 +78,47 @@ A guide under `docs/` that no file lists fails the check, so none is
 forgotten. One that isn't for readers of the site goes under `unlisted` in
 `site.yaml`.
 
+Two more settings are for a guide with a place of its own:
+
+| Setting | What it does |
+| --- | --- |
+| `planned: true` | The guide may not exist yet. The menu, the index and the links in a `description` leave it out until it does. Take the line away then |
+| `hidden: true` | The guide has its address, and the search, `llms.txt` and the sitemap have it. No menu, list or index does |
+
+## Move a page
+
+An old address always leads on to where the text is now. There are three cases:
+
+- **The page goes to another section.** Keep its address with `url`.
+- **Its text goes into another guide.** Leave the file, since code and old links
+  name it, and make it a pointer: the marker, the title and a link for a reader
+  on GitHub.
+
+  ```md
+  <!-- moved: docs/concepts/crews.md#more-hands -->
+  # Tune a Crew
+
+  This is now part of [Who does the work](../concepts/crews.md#more-hands).
+  ```
+
+  The marker names a guide of the navigation from the repository's root, and may
+  name a heading. Leave the pointer's entry in `nav/`: it says which address leads
+  on. The site has the pointer in no menu, index, search, `llms.txt` or sitemap. A
+  link to it leads to the new page, whatever heading the link names.
+- **A section or a group goes, or gets another name.** Its own page had an
+  address too. Give that to what took over, a section, a group or a guide:
+
+  ```yaml
+  title: How it works
+  was: [guides, guides/recipes]
+  ```
+
+A build of all versions fails when an address of the newest release leads
+nowhere in `next`. A version has the redirects of its own pointers and `was`.
+
+A test that reads a page by its name reads the page that its pointer leads to
+(`text` in [quickstart_test.go](quickstart_test.go)).
+
 ## The shape of a page
 
 [The writing style](../dev/writing.md) says what each type of page has. The
@@ -86,14 +127,21 @@ the file, the line and what to do, on:
 
 - a guide without a `description` or a `type` in `nav/`;
 - two pages with the same title in the menu, on any tab;
-- a tutorial or a how-to without a heading `## What you need`, or with one after
-  a numbered step;
-- a tutorial, a how-to or an explanation whose last `##` heading isn't
-  `## Next steps`;
+- a tutorial or a how-to with a heading `## What you need` after a numbered step;
 - a link to `docs/plans/`, its whole address on GitHub too.
 
-The last three don't hold for the pages of *Contribute*, and none for a
-released version.
+No heading is asked for. The last two don't hold for the pages of *Contribute*,
+and none for a released version.
+
+## Warnings
+
+The check prints these and passes:
+
+- a link to a pointer, with the page to link to;
+- a link to a heading that another guide no longer has. It leads to the top of
+  that guide. One to a heading of its own page fails.
+
+`strict: true` in `site.yaml` makes them fail too.
 
 ## Links, pictures and diagrams
 
@@ -105,8 +153,9 @@ to the page. A link to a file that isn't on the site, such as a sample or
 The check fails, with the file and the line, on:
 
 - a link or an image whose file doesn't exist;
-- an anchor that no heading has, on the site's pages and in Markdown files on
-  GitHub;
+- an anchor that no heading has, on the same page, in a generated one or in a
+  Markdown file on GitHub. For one of another guide there is [a
+  warning](#warnings);
 - a diagram without an `accTitle`;
 - raw HTML, which the site leaves out. Put a placeholder such as `<name>` in
   backticks. A comment is fine.
@@ -192,6 +241,7 @@ The clone needs its tags: `git fetch --tags`.
 | `minors` | how many minors keep a folder. An older one becomes a link to its docs on GitHub |
 | `oldest` | the first minor that may have a folder |
 | `unlisted` | guides under `docs/` that need no place in the navigation |
+| `strict` | whether the check's [warnings](#warnings) fail |
 
 `landing.yaml` holds the words and the picture of the first page. A card or a
 tile whose guide a version lacks is left out there.

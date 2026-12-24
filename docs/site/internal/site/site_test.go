@@ -18,6 +18,7 @@ package site
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -71,6 +72,7 @@ type repository struct {
 	t     *testing.T
 	dir   string
 	shape func([]*content.Page) []content.Problem
+	site  string // the folder of the theme and the settings, this module's when not set
 }
 
 func newRepository(t *testing.T) repository {
@@ -160,8 +162,8 @@ func (r repository) build(only ...string) (out, log string, err error) {
 	}
 	var b bytes.Buffer
 	err = Build(Options{
-		Repo: r.dir, Dir: module, Out: relative, BaseURL: baseURL, Releases: tags, Only: only,
-		Generators: []generate.Generator{values{}}, Shape: r.shape, Log: &b,
+		Repo: r.dir, Dir: cmp.Or(r.site, module), Out: relative, BaseURL: baseURL, Releases: tags, Only: only,
+		Generators: []generate.Generator{values{}}, Shape: r.shape, Warnings: true, Log: &b,
 	})
 	return out, b.String(), err
 }
@@ -220,9 +222,9 @@ flowchart LR
 	if !errors.Is(err, ErrProblems) {
 		t.Errorf("the build of next gives %v", err)
 	}
-	wantAll(t, "the log", log, "next: ", "13 problems",
+	wantAll(t, "the log", log, "next: ", "12 problems, 1 warnings\n",
 		"docs/guide.md:3: dead link: docs/nowhere.md is not in the repository",
-		"docs/guide.md:4: bad anchor: docs/linked.md has no heading #no-such\n",
+		"  warning: docs/guide.md:4: gone heading: docs/linked.md has no #no-such any more",
 		"docs/guide.md:4: bad anchor: this page has no heading #no-such-here",
 		"docs/guide.md:6: dead link: gone",
 		"docs/guide.md:10: dead link: docs/nowhere2.md",
@@ -660,4 +662,141 @@ func TestOutHoldsOtherFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// strict is the module's folder with the setting that makes warnings fail.
+func strict(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	entries, err := os.ReadDir(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	here, err := filepath.Abs(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Name() != "site.yaml" {
+			if err := os.Symlink(filepath.Join(here, e.Name()), filepath.Join(dir, e.Name())); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	set := file(t, module, "site.yaml")
+	if strings.Count(set, "\nstrict: false\n") != 1 {
+		t.Fatal("site.yaml has no strict: false")
+	}
+	if err := write(filepath.Join(dir, "site.yaml"), []byte(strings.Replace(set, "\nstrict: false\n", "\nstrict: true\n", 1))); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// A guide that moved leads on from its old address, in the version that has the
+// pointer. One that is planned isn't there yet, and a hidden one is in no menu.
+func TestMovedPlannedHidden(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.write("docs/old.md", "# Old\n\nWords that moved.\n")
+	r.write("docs/side.md", "# Aside\n\nText.\n")
+	const guides = nav.Dir + "/20-guides.yaml"
+	r.write(guides, "title: Guides\npages:\n  - {source: docs/guide.md, menu: Guide}\n  - source: docs/linked.md\n"+
+		"  - group: Some\n    pages: [{source: docs/old.md}, {source: docs/side.md}]\n")
+	r.release("v0.33.0")
+	r.write(guides, "title: Guides\nwas: [guides/some]\npages:\n  - {source: docs/guide.md, menu: Guide}\n  - source: docs/linked.md\n"+
+		"  - source: docs/old.md\n  - {source: docs/later.md, planned: true}\n  - {source: docs/side.md, hidden: true}\n")
+	r.write("docs/old.md", "<!-- moved: docs/linked.md#part-two -->\n# Old\n\n[Part two](linked.md#part-two)\n")
+	r.write("docs/guide.md", "# A guide\n\nTo [the old one](old.md#gone), [old.md](old.md),\n[a part](linked.md#part-one) and [aside](side.md).\n")
+
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	wantAll(t, "the log", log, " 0 problems, 3 warnings\n",
+		"  warning: docs/guide.md:3: docs/old.md has moved: link to docs/linked.md#part-two\n",
+		"  warning: docs/guide.md:4: gone heading: docs/linked.md has no #part-one any more")
+	wantAll(t, "the old address", file(t, out, "next/guides/old/index.html"),
+		`content="0; url=/thopus/next/guides/linked/#part-two"`, `<link rel="canonical" href="https://docs.example.com/thopus/next/guides/linked/">`, "<h1><a href=")
+	wantAll(t, "its Markdown", file(t, out, "next/guides/old/index.md"), "# Old\n", "[Linked & more]("+baseURL+"next/guides/linked/index.md#part-two)")
+	wantAll(t, "the old address of a group", file(t, out, "next/guides/some/index.html"), "url=/thopus/next/guides/")
+	wantAll(t, "the version before", file(t, out, "latest/guides/old/index.html"), "Words that moved.",
+		"href=/thopus/next/guides/linked/") // the version menu's
+	page := file(t, out, "next/guides/guide/index.html")
+	wantAll(t, "a page", page, "href=/thopus/next/guides/linked/#part-two>the old one", "href=/thopus/next/guides/linked/#part-two>Linked & more<",
+		"href=/thopus/next/guides/linked/>a part", "href=/thopus/next/guides/side/>aside")
+	wantAll(t, "its Markdown", file(t, out, "next/guides/guide/index.md"), "[the old one]("+baseURL+"next/guides/linked/index.md#part-two)")
+
+	_, menu, _ := strings.Cut(page, "aria-label=Guides>")
+	menu, _, _ = strings.Cut(menu, "</aside>")
+	section := file(t, out, "next/guides/index.html")
+	_, section, _ = strings.Cut(section, "<main")
+	search, err := filepath.Glob(filepath.Join(out, "next", "*search-data*.json"))
+	if err != nil || len(search) != 1 {
+		t.Fatalf("the search data is %q, %v", search, err)
+	}
+	for what, text := range map[string]string{
+		"the menu": menu, "the section's page": section, "the first page": file(t, out, "next/index.html"),
+		"llms.txt": file(t, out, "next/llms.txt"), "the search": file(t, out, filepath.Join("next", filepath.Base(search[0]))),
+	} {
+		if strings.Contains(text, "guides/old/") || strings.Contains(text, "later") {
+			t.Errorf("%s has a page that moved, or one that isn't there: %s", what, text)
+		}
+		if found := strings.Contains(text, "guides/side/"); found != (what == "llms.txt" || what == "the search") {
+			t.Errorf("%s has the hidden page: %v", what, found)
+		}
+	}
+	aside := file(t, out, "next/guides/side/index.html")
+	wantAll(t, "the hidden page", aside, "<h1", "aria-label=Guides>")
+	if strings.Contains(aside, "class=pager") {
+		t.Error("the hidden page has a page before or after it")
+	}
+
+	// Released, the old address stays out of the sitemap.
+	r.release("v0.34.0")
+	out, log, err = r.build("latest")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	sitemap := file(t, out, "sitemap.xml")
+	wantAll(t, "the sitemap", sitemap, "latest/guides/side/")
+	if strings.Contains(sitemap, "guides/old/") {
+		t.Error("the sitemap has the old address")
+	}
+	file(t, out, "latest/guides/old/index.html")
+
+	r.site = strict(t)
+	if _, log, err = r.build("next"); !errors.Is(err, ErrProblems) || !strings.Contains(log, " 3 problems\n") {
+		t.Errorf("with strict the build gives %v\n%s", err, log)
+	}
+}
+
+// An address that a release published leads somewhere in next: the next release
+// has it too.
+func TestAddressesStay(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.release("v0.33.0")
+	const guides = nav.Dir + "/20-guides.yaml"
+	r.write(guides, "title: How it works\npages: [{source: docs/guide.md, url: guides/guide}, {source: docs/linked.md}]\n")
+	_, log, err := r.build()
+	if !errors.Is(err, ErrProblems) {
+		t.Errorf("the build gives %v", err)
+	}
+	wantAll(t, "the log", log, " 3 problems\n",
+		"docs/site/nav: /guides/, an address of v0.33.0, leads nowhere: name it under was",
+		"docs/site/nav: /guides/some/, an address", "docs/site/nav: /guides/linked/, an address")
+
+	r.write(guides, "title: How it works\nwas: [guides, guides/some]\npages: [{source: docs/guide.md, url: guides/guide}, {source: docs/linked.md, was: [guides/linked]}]\n")
+	r.release("v0.34.0")
+	if _, log, err = r.build(); err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+
+	// Once it leads on in a release, it goes on doing so.
+	r.write(guides, "title: How it works\nwas: [guides]\npages: [{source: docs/guide.md, url: guides/guide}, {source: docs/linked.md, was: [guides/linked]}]\n")
+	if _, log, err = r.build(); !errors.Is(err, ErrProblems) {
+		t.Errorf("the build gives %v", err)
+	}
+	wantAll(t, "the log", log, "/guides/some/, an old address that v0.34.0 leads on from, leads nowhere")
 }

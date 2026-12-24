@@ -13,4 +13,9 @@ Each link is a page in Markdown. The same page for a reader is at the address wi
 {{ range site.Home.Sections.ByWeight }}
 ## {{ .LinkTitle }}
 {{ template "llms-pages" .Pages.ByWeight }}
+{{ end }}
+{{- /* Those that the menu lacks are in no section. */ -}}
+{{ with where site.RegularPages "Section" "" }}
+## More pages
+{{ template "llms-pages" .ByLinkTitle }}
 {{ end -}}
