@@ -14,6 +14,7 @@ const here = import.meta.dirname;
 const root = path.join(here, '../../../..');
 const statics = path.join(here, '../../static');
 export const DRAWINGS = path.join(root, 'docs/drawings');
+const INTER = path.join(statics, 'fonts/inter-latin-wght-normal.woff2');
 const PARTS = { wide: '.svg', 'wide-dark': '-dark.svg', phone: '-phone.svg', 'phone-dark': '-phone-dark.svg' };
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
@@ -70,15 +71,14 @@ export async function open() {
     const p = decodeURIComponent(new URL(r.request().url()).pathname);
     if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><script>window.EXCALIDRAW_ASSET_PATH = "http://kit.localhost/"</script>' });
     if (files.has(p)) return r.fulfill({ contentType: 'text/javascript', body: Buffer.from(files.get(p)) });
-    const font = path.join(lib, p.replace(/^\/fonts\//, ''));
+    // Excalidraw takes Inter for its Nunito, and puts the letters in use in a picture.
+    const font = p.startsWith('/fonts/Nunito/') ? INTER : path.join(lib, p.replace(/^\/fonts\//, ''));
     if (p.startsWith('/fonts/') && fs.existsSync(font)) return r.fulfill({ contentType: 'font/woff2', body: fs.readFileSync(font) });
     return r.fulfill({ status: 404 });
   });
   await page.goto('http://kit.localhost/');
   await page.evaluate(() => import('/kit/page.js'));
-  const fonts = {};
-  for (const [id, dir] of [[5, 'Excalifont'], [6, 'Nunito'], [8, 'ComicShanns']]) fonts[id] = fs.readdirSync(path.join(lib, dir)).map((f) => ({ url: `/fonts/${dir}/${f}` }));
-  await page.evaluate((f) => window.kit.prepare(f), fonts);
+  await page.evaluate((f) => window.kit.prepare(f), { 6: [{ url: '/fonts/Nunito/inter', weight: '100 900' }], 3: [{ url: '/fonts/Cascadia/CascadiaCode-Regular.woff2' }] });
   const [logos, icons] = art(), kit = kitHash();
   return {
     close: () => browser.close(),

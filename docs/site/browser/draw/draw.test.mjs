@@ -91,6 +91,29 @@ for (const [what, source, fault] of [
   ['a light on nothing', { of: 'kit-steps', lit: ['Fly'] }, /lit names "fly"/],
 ]) test(`refuses ${what}`, async () => assert.match((await draw(source)).faults.join('\n'), fault));
 
+test('nothing looks drawn by hand, and the letters are the site\'s', async () => {
+  const { files } = await draw({ draw: [{ row: [{ box: 'Title', icon: 'person', role: 'you', text: 'Some words.' }, { code: 'a: 1' }] }], links: [] });
+  const { elements } = JSON.parse(files['test.excalidraw']);
+  assert.ok(elements.every((e) => e.roughness === 0));
+  assert.deepEqual(new Set(elements.filter((e) => e.type === 'text').map((e) => e.fontFamily)), new Set([6, 3])); // Nunito and Cascadia
+  const svg = files['test.svg'];
+  assert.deepEqual([...svg.matchAll(/@font-face \{ font-family: ([^;]+);/g)].map((m) => m[1]).sort(), ['Cascadia', 'Inter']);
+  assert.match(svg, /<text [^>]*font-family="Inter,[^>]*font-weight="600"[^>]*>Title</);
+  assert.doesNotMatch(svg, /<text [^>]*font-weight[^>]*>Some words/);
+});
+
+test('only what is lit is filled with its colour', async () => {
+  const fills = async (more) => {
+    const { files } = await draw({ draw: [{ row: [{ box: 'One', role: 'git' }, { box: 'Two', role: 'git' }] }], ...more });
+    return JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'rectangle' && e.strokeColor !== 'transparent').map((e) => e.backgroundColor);
+  };
+  const [plain] = await fills({});
+  assert.deepEqual(await fills({}), [plain, plain]);
+  const [one, two] = await fills({ lit: 'Two' });
+  assert.equal(one, plain);
+  assert.notEqual(two, plain);
+});
+
 test('a diff colours the lines that change', async () => {
   const { files } = await draw({ draw: [{ code: '  a: 1\n- b: 2\n+ b: 3', diff: true }] });
   const color = Object.fromEntries(JSON.parse(files['test.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => [e.text, e.strokeColor]));

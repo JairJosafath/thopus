@@ -1,10 +1,13 @@
 // What stands in a shape, each piece with its place: letters, icons and the
 // shape itself. The checks look at these, and elements.js draws them.
-import { LOGO } from './layout.js';
+import { BETWEEN, GAP, LOGO, SMALL } from './layout.js';
 import { BARE, FONT, LINE, SIZE } from './theme.js';
 
-const isBox = (n) => ['box', 'group'].includes(n.kind);
-export const boxed = (n) => { for (let p = n.parent; p; p = p.parent) if (p.kind === 'box') return p; return null; };
+const holder = (n) => { for (let p = n.parent; p; p = p.parent) if (['box', 'group'].includes(p.kind)) return p; return null; };
+
+// What holds other shapes is a panel, and every other shape a surface on it.
+// Only what the drawing lights is filled with its role's colour.
+export const fillOf = (n) => (n.lit ? 'tint' : n.kind === 'group' || n.children.length ? 'panel' : 'surface');
 
 export function pieces(spec, { iconWidth }, measure) {
   for (const n of spec.all) {
@@ -13,7 +16,7 @@ export function pieces(spec, { iconWidth }, measure) {
     const T = n.parts, add = (p) => n.pieces.push(p);
     const text = (b, x, y, look = {}) => add({ is: 'text', x, y, w: b.w, h: b.h, lines: b.lines, font: b.font, size: b.size, line: LINE, color: 'text', align: 'left', ...look });
     const icon = (a, x, y, h) => { const w = iconWidth(a, h), real = w / a.ratio; add({ is: 'icon', x, y: y + (h - real) / 2, w, h: real, art: a, role: n.role }); return x + w; };
-    const shape = (look) => add({ is: 'shape', x: n.x, y: n.y, w: n.w, h: n.h, form: 'rectangle', role: n.role, fill: 'role', width: 2, dash: false, ...look });
+    const shape = (look = {}) => add({ is: 'shape', x: n.x, y: n.y, w: n.w, h: n.h, form: 'rectangle', role: n.role, fill: fillOf(n), ...look });
     switch (n.kind) {
       case 'logo': case 'icon': {
         const w = iconWidth(n.icons[0], 40);
@@ -22,10 +25,10 @@ export function pieces(spec, { iconWidth }, measure) {
         break;
       }
       case 'pill': {
-        shape({ round: 'pill', width: 1.5 });
-        const w = n.icons.reduce((a, i) => a + iconWidth(i, 18) + 6, 0) + T.title.w;
+        shape({ fill: n.own ? 'tint' : fillOf(n) });
+        const w = n.icons.reduce((a, i) => a + iconWidth(i, 18) + GAP, 0) + T.title.w;
         let x = n.x + (n.w - w) / 2;
-        for (const a of n.icons) x = icon(a, x, n.y + 7, 18) + 6;
+        for (const a of n.icons) x = icon(a, x, n.y + 7, 18) + GAP;
         text(T.title, x, n.y + (n.h - T.title.h) / 2);
         break;
       }
@@ -36,18 +39,18 @@ export function pieces(spec, { iconWidth }, measure) {
       case 'text': case 'note': {
         let x = n.x;
         for (const a of n.icons) x = icon(a, x, n.y + 1, 20) + 6;
-        text(T.title, x, n.y, n.kind === 'note' ? { color: `letters.${n.role}` } : { color: n.size === 'title' ? 'ink' : 'text' });
+        text(T.title, x, n.y, n.kind === 'note' ? { color: `accent.${n.role}` } : { color: n.size === 'title' ? 'ink' : 'text' });
         break;
       }
       case 'code': case 'terminal': {
-        shape({ code: true, width: 1.5 });
+        shape({ code: true });
         let y = n.y + 12;
         if (T.title) { text(T.title, n.x + 16, n.y + 9, { color: 'quiet' }); add({ is: 'rule', x: n.x + 1, y: n.y + 34, w: n.w - 2, h: 0 }); y += 34; }
         T.lines.forEach((l, i) => {
           const role = n.diff && { '-': 'fence', '+': 'git' }[l[0]];
           if (role) {
             add({ is: 'band', x: n.x + 8, y: y + i * T.size * 1.45, w: n.w - 16, h: T.size * 1.45, role });
-            add({ is: 'text', x: n.x + 16, y: y + i * T.size * 1.45, w: measure(l, FONT.code, T.size), h: T.size * 1.45, lines: [l], font: FONT.code, size: T.size, line: 1.45, color: `letters.${role}`, align: 'left' });
+            add({ is: 'text', x: n.x + 16, y: y + i * T.size * 1.45, w: measure(l, FONT.code, T.size), h: T.size * 1.45, lines: [l], font: FONT.code, size: T.size, line: 1.45, color: `accent.${role}`, align: 'left' });
             return;
           }
           for (const [from, part, color] of tokens(l, n.kind)) {
@@ -58,40 +61,42 @@ export function pieces(spec, { iconWidth }, measure) {
         break;
       }
       default: {
-        const inner = isBox(n) && !n.own && boxed(n);
-        shape({ dash: n.kind === 'group', fill: n.kind === 'group' ? 'none' : inner ? 'inner' : 'role', width: inner ? 1.25 : 2 });
-        const iconH = T.iconH, gap = iconH === 28 ? 10 : 8;
+        // In a box that has the colour, what has none of its own is plain.
+        shape({ edge: n.own || !holder(n) ? n.role : 'plain' });
+        const iconH = T.iconH, gap = GAP;
         let y = n.y + T.pad;
         if (T.centred) y = n.y + (n.h - T.headH - (T.logosY ? 10 + LOGO : 0)) / 2;
         const rowH = T.above ? iconH : T.headH;
         let x = n.x + 16;
         if (T.centred) {
-          const w = T.above ? T.icons - gap : T.icons + T.title.w + (T.logosBeside ? T.logosW + 3 : 0);
+          const w = T.above ? T.icons - gap : T.icons + T.title.w + (T.logosBeside ? T.logosW : 0);
           x = n.x + (n.w - w) / 2;
         }
+        // Icons stand on the middle of the title's first line.
+        const titleY = y + Math.max(0, T.headH - T.title.h) / 2, first = T.centred || T.above ? y + rowH / 2 : titleY + (T.title.size * LINE) / 2;
         if (n.number) {
-          const cy = y + (Math.min(rowH, T.above ? iconH : Math.max(iconH, T.title.size * LINE)) - 26) / 2;
-          add({ is: 'badge', x, y: cy, w: 26, h: 26, role: n.role });
-          const w = measure(n.number, FONT.title, 17);
-          add({ is: 'text', x: x + 13 - w / 2, y: cy + 13 - 11, w, h: 22, lines: [n.number], font: FONT.title, size: 17, line: LINE, color: 'page', align: 'center', inBadge: true });
-          x += 36;
+          const cy = first - 12;
+          add({ is: 'badge', x, y: cy, w: 24, h: 24, role: n.role });
+          const w = measure(n.number, FONT.title, SIZE.small);
+          add({ is: 'text', x: x + 12 - w / 2, y: cy + 12 - (SIZE.small * LINE) / 2, w, h: SIZE.small * LINE, lines: [n.number], font: FONT.title, size: SIZE.small, line: LINE, color: 'page', align: 'center', inBadge: true });
+          x += 24 + GAP;
         }
-        for (const a of n.icons) x = icon(a, x, y + (rowH > iconH && !T.above && !T.centred ? Math.max(0, (T.title.size * LINE - iconH) / 2) : (rowH - iconH) / 2), iconH) + gap;
+        for (const a of n.icons) x = icon(a, x, first - iconH / 2, iconH) + gap;
         const tx = T.above ? (T.centred ? n.x + (n.w - T.title.w) / 2 : n.x + 16) : x;
-        text(T.title, tx, T.above ? y + iconH + 6 : y + (T.headH > T.title.h ? (T.headH - T.title.h) / 2 : 0), { color: 'ink', align: T.centred ? 'center' : 'left' });
+        text(T.title, tx, T.above ? y + iconH + SMALL : titleY, { color: 'ink', align: T.centred ? 'center' : 'left' });
         if (n.logos.length) {
-          let lx = T.logosBeside ? (T.centred ? tx + T.title.w + 12 : n.x + n.w - 16 - T.logosW + 9) : T.centred ? n.x + (n.w - T.logosW + 9) / 2 : n.x + 16;
+          let lx = T.logosBeside ? (T.centred ? tx + T.title.w + 12 : n.x + n.w - 16 - T.logosW + BETWEEN) : T.centred ? n.x + (n.w - T.logosW + BETWEEN) / 2 : n.x + 16;
           const ly = T.logosBeside ? y + (rowH - LOGO) / 2 : T.centred ? y + T.headH + 10 : n.y + T.logosY;
           for (const a of n.logos) {
             lx = icon(a, lx, ly, LOGO);
             if (a.label) { const w = measure(a.label, FONT.body, SIZE.small), h = SIZE.small * LINE; text({ lines: [a.label], font: FONT.body, size: SIZE.small, w, h }, lx + 6, ly + (LOGO - h) / 2); lx += w + 6; }
-            lx += 9;
+            lx += BETWEEN;
           }
         }
         if (T.text) text(T.text, n.x + 16, n.y + T.textY, { color: n.children.length ? 'quiet' : 'text' });
         if (T.you) {
-          add({ is: 'icon', x: n.x + 15, y: n.y + T.youY + 2, w: 18, h: 18, art: spec.person, role: 'you' });
-          text(T.you, n.x + 40, n.y + T.youY, { color: 'letters.you' });
+          add({ is: 'icon', x: n.x + 16, y: n.y + T.youY + 1, w: 18, h: 18, art: spec.person, role: 'you' });
+          text(T.you, n.x + 40, n.y + T.youY, { color: 'accent.you' });
         }
       }
     }
