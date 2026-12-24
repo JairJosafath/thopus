@@ -103,12 +103,18 @@ func newGroupEnv(t *testing.T) groupEnv {
 	if e.login, err = e.ops.Login(ctx); err != nil {
 		t.Fatal(err)
 	}
+	e.id = e.groupID(t)
+	return e
+}
+
+// groupID is the test group's ID.
+func (e groupEnv) groupID(t *testing.T) int64 {
+	t.Helper()
 	var body struct {
 		ID int64 `json:"id"`
 	}
 	e.call(t, http.MethodGet, "/groups/"+url.PathEscape(e.group), nil, &body, http.StatusOK)
-	e.id = body.ID
-	return e
+	return body.ID
 }
 
 // hostOf is a Host of owner with the test group's credential.

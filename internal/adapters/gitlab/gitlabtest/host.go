@@ -147,6 +147,7 @@ const (
 	keyMessage           = "message"
 	keyTitle             = "title"
 	keyPath              = "path"
+	keyGroupPath         = "full_path"
 	keyType              = "type"
 	valueTrue            = "true"
 	segStatuses          = "statuses"
@@ -337,11 +338,11 @@ func (h *Host) findUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *Host) namespace(w http.ResponseWriter, path string) {
 	if id, ok := h.groups[path]; ok {
-		reply(w, http.StatusOK, map[string]any{"id": id, keyFullPath: path, "kind": "group"})
+		reply(w, http.StatusOK, map[string]any{"id": id, keyGroupPath: path, "kind": "group"})
 		return
 	}
 	if id, ok := h.users[path]; ok && path == h.acting {
-		reply(w, http.StatusOK, map[string]any{"id": id, keyFullPath: path, "kind": segUser})
+		reply(w, http.StatusOK, map[string]any{"id": id, keyGroupPath: path, "kind": segUser})
 		return
 	}
 	reply(w, http.StatusNotFound, msg("404 Namespace Not Found"))
