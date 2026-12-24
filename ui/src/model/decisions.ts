@@ -496,7 +496,10 @@ function needsYouDecision(
           ],
         },
         verb: 'Decide',
-        done: { elsewhere: `In the ${APP}’s settings on the cluster, by whoever runs your factory` },
+        done: {
+          inUI: { label: 'Raise the budget', needsActions: true },
+          elsewhere: `In the ${APP}’s settings, on its page`,
+        },
       }
     }
     default:

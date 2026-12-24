@@ -487,9 +487,7 @@ function NeedsYouBox({
         ? 'Answer with a button, which adds a prompt saying so, or in a prompt of your own, such as "do what you suggest".'
         : 'Answer in a prompt, such as "do what you suggest" or "close the CLI issue instead".'
       : '',
-    items.some((n) => n.kind === 'Problem')
-      ? 'A spent budget is raised in the app’s settings on the cluster, not by a prompt.'
-      : '',
+    items.some((n) => n.kind === 'Problem') ? 'A spent budget is raised in the app’s settings, not by a prompt.' : '',
     items.some((n) => n.unit) ? 'A Unit is settled on its page, which says what to do.' : '',
     items.some((n) => n.request)
       ? 'A request from GitHub or a tracker is answered by accepting or declining it, not by a prompt: its words reach the planner only once you said yes.'

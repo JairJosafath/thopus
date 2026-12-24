@@ -67,10 +67,13 @@ const (
 // recommends at most.
 const pageSize = 200
 
-// The limits of a section block's text and of a message's blocks.
+// The limits of a section block's text, of a message's blocks and of the
+// text chat.update takes: it refuses a longer one with msg_too_long, where
+// chat.postMessage cuts it.
 const (
 	maxSectionText = 3000
 	maxBlocks      = 50
+	maxUpdateText  = 4000
 )
 
 // The Web API's arguments the adapter gives more than once.
@@ -489,6 +492,8 @@ func (c *Client) setTopic(ctx context.Context, channel, topic string) error {
 //   - user_is_restricted, user_is_ultra_restricted: a guest kept out of
 //     the channel.
 //   - ura_max_channels: a single-channel guest already in their channel.
+//   - app_cannot_join_channel: the member ID is another app's bot, which
+//     cannot be in this channel.
 //   - no_permission: the bot "does not have permission to invite that
 //     specific user": a rule on that member, such as a guest an admin
 //     keeps from being invited, not a scope the token lacks.
@@ -499,6 +504,9 @@ func (c *Client) setTopic(ctx context.Context, channel, topic string) error {
 //   - invitee_cant_see_channel: an Enterprise Grid channel not shared with
 //     any workspace the member is in.
 //
+// user_is_ultra_restricted is no longer on the method's page (read on
+// 2026-12-24) and stays, harmless.
+//
 // Every other code says nothing of the person and stays loud: the bot or
 // its token lacks something for every member (missing_scope, not_in_channel,
 // access_denied, team_access_not_granted, not_allowed_token_type, a refused
@@ -506,7 +514,8 @@ func (c *Client) setTopic(ctx context.Context, channel, topic string) error {
 // could not answer (a rate limit, a 5xx).
 var refusedInviteCodes = map[string]bool{"user_not_found": true, "cant_invite": true, "user_is_restricted": true,
 	"user_is_ultra_restricted": true, "ura_max_channels": true, "no_permission": true,
-	"no_external_invite_permission": true, "org_user_not_in_team": true, "invitee_cant_see_channel": true}
+	"no_external_invite_permission": true, "org_user_not_in_team": true, "invitee_cant_see_channel": true,
+	"app_cannot_join_channel": true}
 
 // Invite adds user to room. Slack has no pending invite: the person is in
 // the channel at once, and someone already in it is no error. A code that
@@ -588,6 +597,20 @@ func sectionTexts(text string) []string {
 	return out
 }
 
+// cutText is text as chat.update takes it: at most maxUpdateText characters,
+// never cut inside an escaped one (&amp;).
+func cutText(text string) string {
+	r := []rune(text)
+	if len(r) <= maxUpdateText {
+		return text
+	}
+	cut := string(r[:maxUpdateText-1])
+	if i := strings.LastIndexByte(cut, '&'); i >= 0 && !strings.Contains(cut[i:], ";") {
+		cut = cut[:i]
+	}
+	return cut + "…"
+}
+
 // post posts args in room and returns the message's ts.
 func (c *Client) post(ctx context.Context, room string, args url.Values) (string, error) {
 	args.Set(argChannel, room)
@@ -616,11 +639,12 @@ func (c *Client) Reply(ctx context.Context, room, threadRoot string, msg ports.C
 // edit has no ID of its own on Slack.
 func (c *Client) Edit(ctx context.Context, room, event string, msg ports.ChatMessage) (string, error) {
 	args := message(msg)
+	args.Set(argText, cutText(args.Get(argText)))
 	if !args.Has("blocks") {
-		// Send blocks: [] with the text. Slack documents an empty array as
-		// clearing earlier blocks, so an edited message never keeps a stale
-		// block, whatever Slack does with omitted blocks. Not yet seen
-		// against a real Slack (#254).
+		// Slack's page on chat.update (read on 2026-12-24) says that both an
+		// empty array and a text without blocks remove the earlier blocks:
+		// the [] says it outright. Not yet seen against a real Slack: check
+		// update of hack/manual/slack.sh (#368).
 		args.Set("blocks", "[]")
 	}
 	args.Set(argChannel, room)

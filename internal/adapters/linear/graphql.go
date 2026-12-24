@@ -46,8 +46,10 @@ type graphqlResponse struct {
 	Errors []graphqlError  `json:"errors"`
 }
 
-// graphqlError is one error of Linear's answer. What its extensions hold is
-// from memory of Linear's answers: its reference lists no codes.
+// graphqlError is one error of Linear's answer. The types are those Linear's
+// SDK maps (packages/sdk/src/error.ts, read on 2026-12-24). The one code its
+// reference names is RATELIMITED: the others are from memory, and
+// hack/manual/trackers.sh checks them (#227).
 type graphqlError struct {
 	Message    string `json:"message"`
 	Extensions struct {
@@ -121,7 +123,9 @@ func failure(what string, status int, errs []graphqlError, notFound string) *por
 			r = ports.ReasonUnauthorized
 		case code == "FORBIDDEN" || kind == "forbidden":
 			r = ports.ReasonTokenLacksIssues
-		case code == "RATELIMITED" || kind == "ratelimited":
+		case code == "RATELIMITED" || kind == "ratelimited" || kind == "lock timeout" ||
+			kind == "internal error" || kind == "network error":
+			// All pass by themselves: the next read may well work.
 			r = ports.ReasonTrackerUnavailable
 		case strings.Contains(msg, "not found") || strings.Contains(msg, "could not find"):
 			r = notFound
