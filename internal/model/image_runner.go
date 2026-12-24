@@ -42,7 +42,7 @@ const (
 )
 
 // imageRunnerDocs is where a person reads how to register one.
-const imageRunnerDocs = `docs/operate/gitea.md, "Build container images"`
+const imageRunnerDocs = `the docs' "Build container images" says how`
 
 // RunnerTakes reports whether a runner registered with labels takes the jobs
 // of label; a label may carry its schema, as in image:host.

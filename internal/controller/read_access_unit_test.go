@@ -26,14 +26,14 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
-	"github.com/JairJosafath/thopus/internal/adapters/gitea"
 	"github.com/JairJosafath/thopus/internal/adapters/github"
 	"github.com/JairJosafath/thopus/internal/adapters/gitlab"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // #685: which hosts read a project's other repositories with a credential
-// of its own, so where the list of them matters: GitHub alone. A Unit in a
+// of its own, so where the list of them matters: GitHub alone (the chart's
+// host has its case in its adapter, TestNoReadAccess685). A Unit in a
 // folder of a shared repository gets what one at a root gets, and is told as
 // it is that a GitHub provider without an App gives agents no credential.
 func TestReadAccessOfEachHost685(t *testing.T) {
@@ -50,7 +50,6 @@ func TestReadAccessOfEachHost685(t *testing.T) {
 		provider     func(ports.Config) (ports.Provider, error)
 		reads, mints bool
 	}{
-		{"gitea", gitea.Client{}.Provider, false, true},
 		{"gitlab", gitlab.Client{}.Provider, false, true},
 		{"github", github.Client{}.Provider, true, false},
 	} {
