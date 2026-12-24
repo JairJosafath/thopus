@@ -28,7 +28,16 @@ decisions behind it in
   [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode),
   and obeys the commands of the people listed, each sent to the cluster as
   their own Kubernetes user and groups. Anyone else gets a one-line refusal.
-  The commands are the Matrix Chat's ([README](../README.md#chat)).
+  The commands are the Matrix Chat's
+  ([Chat on Matrix](guides/matrix.md#3-join-and-try-it)).
+
+## What you need
+
+- A factory that runs, with a project (`webshop` here).
+- Someone who may install an app in your Slack workspace.
+- Your Kubernetes user name: `kubectl auth whoami`. What you may do in chat is
+  what this user may do in the cluster. A name that starts with `system:` is
+  refused: give your own user a role instead.
 
 ## 1. Make the Slack app
 
@@ -86,11 +95,16 @@ unset BOT_TOKEN APP_TOKEN
 
 `thopus-chat`, which reads the channels and runs the commands, comes with
 `chat.enabled`; Slack's address is `chat.slack.apiURL`, by default
-`https://slack.com/api` (GovSlack names its own):
+`https://slack.com/api` (GovSlack names its own). With the version you run in `VERSION`:
 
 ```bash
-helm upgrade ... --set chat.enabled=true
+helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+  -n thopus-system --reuse-values --set chat.enabled=true
 ```
+
+If you keep a settings file, or installed with `install.sh`, put this setting
+in the file and [apply it](install/upgrade.md#change-a-setting) instead.
+Otherwise your next upgrade from the file drops it.
 
 Then the project's Chat, with `host: slack`
 ([config/samples/webshop/chat-slack.yaml](../config/samples/webshop/chat-slack.yaml)).
@@ -118,10 +132,17 @@ or `W…`). Each person adds their own entry: the admission policy takes one
 only with the writer's own user and groups, so nobody can map their Slack ID
 to someone else's user. A Slack Chat names no `homeserver`, no `space` and no
 Matrix `people`, and keeps each room's name; the API server refuses the rest.
+Every field is in the reference: [Chat](../config/crd/bases/factory.thopus.io_chats.yaml).
 
 ```bash
 kubectl -n webshop get chat webshop   # READY True once the six channels exist
 ```
+
+## See that it worked
+
+You are in the six channels. Type `status` in the project's `general` channel:
+the bot answers with what the project is doing. The commands of each channel
+are in [Chat on Matrix](guides/matrix.md#3-join-and-try-it); they are the same.
 
 ## The network
 

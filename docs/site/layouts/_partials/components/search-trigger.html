@@ -1,0 +1,8 @@
+{{- /* The theme's button, named by what it shows: an aria-label without the
+       keys would hide them from who speaks to the page. */ -}}
+{{- $placeholder := T "searchPlaceholder" -}}
+<button type="button" class="hextra-search-trigger" data-search-open aria-haspopup="dialog" aria-controls="hextra-search-dialog" title="{{ $placeholder }}">
+  {{- partial "utils/icon.html" (dict "name" "search" "attributes" `class="hextra-search-trigger-icon" focusable="false"`) -}}
+  <span class="hextra-search-trigger-label">{{ $placeholder }}</span>
+  <kbd class="hextra-search-trigger-kbd">CTRL K</kbd>
+</button>

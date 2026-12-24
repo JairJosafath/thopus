@@ -6,9 +6,9 @@ issues it becomes in the Git host, where agents, CI and review meet, and
 answers on the Linear item at each stage. This page says how to make the
 account and its key, what the factory writes on your items and who can put
 text before the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Problem's
-requests from GitHub issues are in
-[getting started](getting-started/problems.md#take-requests-from-its-github-issues).
+[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); for
+GitHub issues, see
+[Take requests from GitHub issues](getting-started/requests.md).
 
 ## What the factory does on Linear
 
@@ -38,6 +38,14 @@ the factory finds what it already said. Linear shows it as text. Whether
 Linear keeps it in the body it gives back has not been checked against a
 real workspace ([#227](https://github.com/JairJosafath/thopus/issues/227)):
 a workspace that strips it would see the Problem answer twice.
+
+## What you need
+
+- A factory that runs, and a [Problem](getting-started/problems.md) whose apps
+  release. The examples use the Problem `cel-lens` in namespace `cel-lens`.
+- Someone who may add a member to your Linear workspace, for the factory's
+  account.
+- A label that means "the factory may take this".
 
 ## 1. The account and its key
 
@@ -85,6 +93,10 @@ spec:
 at most ten sources, and one team in one source only, so an item is read
 once. The whole example, with a Jira source beside it, is
 [config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
+Every field is in the reference:
+[`requestSources`](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources). `mode`, `accepted` and
+`declined` work as in
+[Take requests from GitHub issues](getting-started/requests.md).
 
 With UI actions on, the Problem's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or
@@ -95,6 +107,12 @@ changes them; once an item is closed and done with, its number is listed in
 ```bash
 kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
 ```
+
+## See that it worked
+
+Put the label on an item. Within ten minutes the last command above lists it,
+and in `Ask` it waits under the Problem's *Needs you*. Accept it: once the
+factory has planned it, the item has a comment that links the issues it became.
 
 ## Who reaches the planner
 

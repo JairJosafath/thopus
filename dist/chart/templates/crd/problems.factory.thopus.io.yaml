@@ -533,7 +533,7 @@ spec:
                   requestSources are trackers the Problem takes requests from, besides the
                   GitHub issues of a releases repository (docs/plans/done/requests-and-chat.md,
                   decisions 12 to 15): a Linear team or a Jira project, where an open item
-                  with the entry's label is a request. Nothing reads them yet (step 10).
+                  with the entry's label is a request.
                 items:
                   description: |-
                     ProblemRequestSource is a tracker a Problem takes requests from: exactly one of
@@ -1481,8 +1481,9 @@ spec:
                 format: int32
                 type: integer
               phase:
-                description: phase is Pending, Planning, Applying, Planned, NeedsInput
-                  or Failed.
+                description: |-
+                  phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
+                  HandWritten for a Problem without an idea.
                 enum:
                 - Pending
                 - Planning

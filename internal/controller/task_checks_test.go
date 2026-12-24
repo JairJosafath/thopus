@@ -69,12 +69,16 @@ func setRunJobs(owner, name string, id int64, online []int64, jobs ...ports.Work
 func heldPoolPod(ns string) *corev1.Pod {
 	GinkgoHelper()
 	const held = "factory.thopus.io/test-held"
-	var provider factoryv1beta1.GitProvider
-	Expect(k8sClient.Get(ctx, key(ns, "forge"), &provider)).To(Succeed())
-	provider.Spec.CI = factoryv1beta1.RunnerPoolCI(factoryv1beta1.RunnerPoolSpec{Runners: []factoryv1beta1.CIRunnerSpec{
-		{Label: "go", Image: "thopus/runner-go:dev", Size: 1},
-	}})
-	Expect(k8sClient.Update(ctx, &provider)).To(Succeed())
+	// The GitProvider's reconciler may write it meanwhile: a conflict means
+	// trying again (#695).
+	Eventually(func(g Gomega) {
+		var provider factoryv1beta1.GitProvider
+		g.Expect(k8sClient.Get(ctx, key(ns, "forge"), &provider)).To(Succeed())
+		provider.Spec.CI = factoryv1beta1.RunnerPoolCI(factoryv1beta1.RunnerPoolSpec{Runners: []factoryv1beta1.CIRunnerSpec{
+			{Label: "go", Image: "thopus/runner-go:dev", Size: 1},
+		}})
+		g.Expect(k8sClient.Update(ctx, &provider)).To(Succeed())
+	}).Should(Succeed())
 	var pod corev1.Pod
 	Eventually(func(g Gomega) {
 		live := livePoolPods(ns)

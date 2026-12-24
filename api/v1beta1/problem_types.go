@@ -127,7 +127,7 @@ type ProblemSpec struct {
 	// requestSources are trackers the Problem takes requests from, besides the
 	// GitHub issues of a releases repository (docs/plans/done/requests-and-chat.md,
 	// decisions 12 to 15): a Linear team or a Jira project, where an open item
-	// with the entry's label is a request. Nothing reads them yet (step 10).
+	// with the entry's label is a request.
 	// +listType=map
 	// +listMapKey=name
 	// +kubebuilder:validation:MaxItems=10
@@ -1139,7 +1139,8 @@ type ProblemRound struct {
 
 // ProblemStatus is what the Problem planned and made so far.
 type ProblemStatus struct {
-	// phase is Pending, Planning, Applying, Planned, NeedsInput or Failed.
+	// phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
+	// HandWritten for a Problem without an idea.
 	// +optional
 	Phase ProblemPhase `json:"phase,omitempty"`
 

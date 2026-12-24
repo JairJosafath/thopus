@@ -87,7 +87,7 @@ the gate, so it verifies every issue:
 - `make check`: the table tests, every template rendered, the YAML validated
   offline against the CRDs and their CEL rules, envtest, and the UI's check
   (`make ui-test`: typecheck, eslint, Prettier and its tests).
-- `make test-gitea`, which tests `internal/gitprovider` against a Gitea of this
+- `make test-gitea`, which tests `internal/adapters/gitea` against a Gitea of this
   checkout's own (`make gitea-local`, no Kubernetes; see
   [docs/dev/testenv.md](docs/dev/testenv.md#local-gitea)), and `make
   seed-local`, which seeds that Gitea like Kind's.

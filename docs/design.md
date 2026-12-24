@@ -1899,7 +1899,7 @@ deleting it deletes them.
   fixes go into the next patch release, other work into the next minor:
   an empty one an earlier round made is joined, not passed over (#2025). A
   Crew whose target was edited away from the Problem's publishes nothing
-  until they agree (`ReleaseTarget=False`, `DiffersFromBrief`).
+  until they agree (`ReleaseTarget=False`, `DiffersFromProblem`).
   `status.apps[].nextRelease` copies the Crew's next cut.
 - **Requests.** Requests come from a releases repository's GitHub issues or
   from a source in `spec.requestSources`. A releases entry that takes
@@ -2482,7 +2482,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   monitors no app, it listens to the tools that do. An `AlertSource` in the
   Project's namespace names one sender (`alertmanager`, `sentry` or
   `generic`), the Secret that checks its deliveries, and how an alert finds
-  its Unit: the label `thopus_container`, else a route, the namespace an `argoCD`
+  its Unit: the label `thopus_unit`, else a route, the namespace an `argoCD`
   target deploys to, or the Sentry project. The receiver of the Git host's
   deliveries takes them on `/alerts/<namespace>/<alertsource>`; none is
   taken unauthenticated. The chart lets only the senders `alerts.from`
@@ -2499,7 +2499,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   Unit (`dailyLimit`) the rest are counted in one "and N more" on the
   last. The counts are the AlertSource's status, which also counts the
   alerts that named no known Unit; those file nothing.
-  (`model.ParseAlerts`, `model.AlertContainer`, `model.AlertStep`,
+  (`model.ParseAlerts`, `model.AlertUnit`, `model.AlertStep`,
   `model.AlertRecordOwed`, `model.AlertDayOwed`, `model.AlertIssue`.)
 - **Release images** (#1069): built by the `image` runner, pushed by digest,
   shipped by digest ([plans/images.md](plans/done/images.md)). When the

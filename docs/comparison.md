@@ -1,5 +1,9 @@
 # thopus next to Warp's software factory
 
+How thopus differs from Warp's hosted software factory, what each has and lacks,
+with a source for every claim. For what thopus is by itself, read
+[What thopus is](concepts/what-is-thopus.md).
+
 Last checked: 2026-12-09 (#609), both columns: thopus's against main at
 9b2ad09, each cell with the file or page on main it comes from, and Warp's
 from the pages under [Sources](#sources), read that day. What it says of
@@ -18,7 +22,8 @@ in the cloud on a timer, then a full loop".
 
 thopus runs that loop, and one stage before it: it builds the repositories
 themselves from a model of the software and pinned templates, and keeps them
-current. [README.md](../README.md#how-it-works) draws the loop,
+current. [What is thopus](concepts/what-is-thopus.md) explains it from the
+start, [README.md](../README.md#how-it-works) draws the loop, and
 [design.md](design.md) is the specification.
 
 ## The short answer
@@ -50,7 +55,7 @@ current. [README.md](../README.md#how-it-works) draws the loop,
 | Existing software | `spec.adopt` takes over a repository as it is, with no template: its own check command and CI, `thopus-session adopt` to propose the model, and a page that walks it ([adopt.md](adopt.md)), on GitHub in place or on the factory's own Git host | built for it, on GitHub in place |
 | Keeping repositories to a standard | Standards: a version bump arrives in every Unit as a pull request the operator opens and merges ([design.md](design.md#standards-and-the-catalog)) | skills shared across repositories |
 | Agent harness | Claude Code and OpenAI's Codex CLI, picked per Agent on one image, with an approach per role (`default`, or `lean`, which narrows Claude Code's tools and context to the role); a scripted stand-in for demos and tests; and `external`, an agent the factory doesn't run. A Benchmark compares harnesses, approaches and models on the same goals ([agent_types.go](../api/v1beta1/agent_types.go), [plans/done/harness-choice.md](plans/done/harness-choice.md)). **Codex is experimental until a real run is recorded; OpenCode and the Gemini CLI: not yet** | Warp Agent, Claude Code, Codex: "any agent or harness" |
-| Models | Claude's and OpenAI's, and a model you host (Ollama, vLLM, LiteLLM) as an upstream of the model proxy; no key enters a sandbox whatever the vendor, and a cost is worked out from tokens where you give a model a price ([agents.md](getting-started/agents.md), [plans/harnesses.md](plans/harnesses.md)) | any, per Warp, open-weight ones included; the Warp Agent routes tasks across models |
+| Models | Claude's and OpenAI's, and a model you host (Ollama, vLLM, LiteLLM) as an upstream of the model proxy; no key enters a sandbox whatever the vendor, and a cost is worked out from tokens where you give a model a price ([models](guides/models.md), [plans/harnesses.md](plans/harnesses.md)) | any, per Warp, open-weight ones included; the Warp Agent routes tasks across models |
 | The fence | no service account token and no model key in the sandbox, egress limited by NetworkPolicy, protected paths the agent's credential can't change, issue text handled as data ([design.md](design.md#the-fence)) | isolated cloud sandboxes |
 | Requests come from | Gitea issues, GitHub issues, Linear and Jira items for a Problem ([Linear](requests-linear.md), [Jira](requests-jira.md)), a Matrix room or a Slack channel. **Teams: decided against for now** (2026-12-23), for the reason under *Chat* ([plans/teams.md](plans/teams.md)); reopened when Teams' socket mode leaves preview | GitHub (labels, comments, `@warp-agent`), Slack and Linear, schedules, CI and webhooks; Warp's chief executive also names Jira and Teams |
 | Chat | Matrix or [Slack](chat-slack.md): a room per kind of work, a thread per decision (a Chat's host is `matrix` or `slack`, [chat_types.go](../api/v1beta1/chat_types.go)). **Teams: decided against for now** (2026-12-23): the way in Microsoft supports for production needs a public HTTPS endpoint, which would be the first path from the internet into `thopus-chat`, a process that acts as people. Reopened when Teams' socket mode, which needs no public address, leaves preview ([plans/teams.md](plans/teams.md)) | Slack; a Warp post of 2026-10-07 is titled as bringing Factories to Microsoft Teams |

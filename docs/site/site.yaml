@@ -1,0 +1,29 @@
+# What the site publishes. docs/site/README.md says what each setting does.
+
+# Where links that leave the published pages go: the repository, and the
+# branch that next is built from.
+github: https://github.com/JairJosafath/thopus
+branch: main
+
+# The newest minors that keep a folder of their own, and the oldest that may
+# have one. Every other release is a link to its docs on GitHub. v0.32
+# documents kinds that are gone.
+minors: 6
+oldest: v0.33
+
+# Guides under docs/ that no navigation file has to list: files, and folders
+# with a slash at the end. Any other fails the build until nav/ gives it a
+# place.
+unlisted:
+  - docs/design.md
+  - docs/architecture.md
+  - docs/design-history.md
+  - docs/openssf.md
+  - docs/results.md
+  - docs/results-v3.md
+  - docs/dev/devices.md
+  - docs/plans/
+  - docs/results/
+  - docs/screenshots/
+  - docs/site/
+  - docs/ux-research/

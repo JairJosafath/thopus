@@ -1,15 +1,19 @@
-# Bring a repository you already have
+# Adopt a repository you already have
 
 You have a repository that works. This page puts a Crew on it: agents take
 its issues, its own CI checks their changes, and you approve what merges.
 Nothing is scaffolded and nothing in the repository is rewritten.
 
-It follows [getting started](getting-started.md), steps 1 and 2: a factory
-that runs, a project (`webshop` there) with its GitProvider and Agents, and
-the agents' token. It takes a clone of the repository and Go, to run one
-command from a clone of thopus at the release's tag.
+## What you need
 
-What an adopted repository gets, and what it doesn't:
+- **A factory that runs,** with a project (`webshop` here), its GitProvider and
+  Agents, and the agents' token: steps 1 and 2 of
+  [Install with Helm](getting-started.md).
+- **A clone of the repository** you adopt. Its CI has to check a change; if it
+  has none, step 1 says so.
+- **Go, and a clone of thopus** at the release's tag, to run one command.
+
+## What an adopted repository gets, and what it doesn't
 
 - A Crew that works its issues like any other: a Task per issue, in a
   sandbox, checked by **your** command and **your** CI, reviewed by an Agent.
@@ -36,7 +40,8 @@ go run ./cmd/thopus-session adopt --dir ~/src/invoices \
   --project webshop --git-provider gitea --write-identity > model.yaml
 ```
 
-It talks to no cluster and applies nothing. It reads the build files at the
+[`thopus-session adopt`](reference/commands/thopus-session.md#thopus-session-adopt)
+talks to no cluster and applies nothing. It reads the build files at the
 repository's root and its CI workflows, and prints two things.
 
 **The model**, in `model.yaml`: a Problem, the Unit that adopts the
@@ -111,7 +116,7 @@ kubectl -n webshop get unit invoices \
 The Unit fails, `NothingToAdopt`: the operator made the repository
 `webshop/invoices` on the Git host and it is empty. Push your history to it,
 `main` first, as the Git host's admin (the port-forward and the admin's
-Secret are in [getting started](getting-started/first-app.md#3-the-model-and-the-crew)):
+Secret are in [Your first app](getting-started/first-app.md#3-the-model-and-the-crew)):
 
 ```bash
 ADMIN=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
@@ -165,7 +170,7 @@ kubectl -n webshop get unit invoices \
   one job that runs your check command.
 
 Meanwhile the Crew waits and says why (`Ready=False`,
-`ContainerNotProtected`); it starts nothing on an unprotected repository.
+`UnitNotProtected`); it starts nothing on an unprotected repository.
 
 ## 5. Start small
 
@@ -179,8 +184,7 @@ The Crew in `model.yaml` holds every change for you:
 An agent implements an issue, your CI and the reviewer Agent pass it, and
 then the pull request waits for your approval; it is under *Needs you* in
 the UI. Loosen it rule by rule as you gain trust, documentation first:
-[Start small](getting-started/first-app.md#start-small-let-the-factory-merge-only-what-you-are-sure-of)
-has the rules.
+[Choose what merges without you](getting-started/approvals.md) has the rules.
 
 The Crew's first issue is its own. Once `main` is protected it files
 "Write AGENTS.md for this repository, and say what you found" and builds
@@ -193,6 +197,13 @@ changes none of your code.
 Then [file an issue](getting-started/first-app.md#4-the-first-issue) of your own in
 `webshop/invoices`, labelled `status/ready`, with an *Acceptance criteria*
 checklist, and [watch it build](getting-started/first-app.md#5-watch-it-build).
+
+**It worked** when the Unit is `Ready`, its `Protected` condition is True, and
+the pull request for *Write AGENTS.md* waits for your approval:
+
+```bash
+kubectl -n webshop get unit,crew,tasks
+```
 
 ## 6. Name a Standard when you want one
 
@@ -241,7 +252,7 @@ and its description lists them, the ones the Standard protects marked
 
 **While the pull request is open, or closed without the files, no agent
 works on the repository.** The Crew starts no Task and a Task made by hand
-waits, `ContainerNotProtected`, with the condition's words: `main` doesn't
+waits, `UnitNotProtected`, with the condition's words: `main` doesn't
 require the Standard's checks yet. The pull request stays at the ref it
 was opened at; a newer ref of the Standard follows after the merge, as an
 ordinary update the operator merges once CI passes.
@@ -259,13 +270,13 @@ a stand-in Git host: the command and its proposals
 (`cmd/thopus-session/adopt_test.go`, `internal/model/adopt_test.go`, and
 `make validate-yaml` on the proposals); the empty repository, the push and
 the retry, and the adoption on the identity alone
-(`internal/controller/container_adopt_test.go`); the protection by your
+(`internal/controller/unit_adopt_test.go`); the protection by your
 checks, the waiting Crew and a Task that runs your check command to a merge
-(`internal/controller/container_adopt_checks_test.go`); the Crew's first
+(`internal/controller/unit_adopt_checks_test.go`); the Crew's first
 issue, filed once (`internal/controller/crew_onboarding_test.go`); the
 Standard's pull request, merged, closed, changed and renamed, and the Crew
 and the Tasks that wait for it
-(`internal/controller/container_adopt_standard_test.go`).
+(`internal/controller/unit_adopt_standard_test.go`).
 
 Not tested: an adoption on a real cluster against a real Gitea, whether
 a given workflow of yours runs on the factory's runner images, and merging

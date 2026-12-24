@@ -1,0 +1,31 @@
+title: Concepts
+description: What thopus is made of, and why it is made that way.
+pages:
+  - source: docs/concepts/model.md
+    menu: The model
+    description: Projects, Problems, Units and the catalog, and which object owns which.
+    type: explanation
+  - source: docs/concepts/scaffolding.md
+    menu: Scaffolding and Standards
+    description: How a Unit's repository is made once from templates, and what stays current.
+    type: explanation
+  - source: docs/concepts/crews.md
+    menu: Crews, Agents and Tasks
+    description: How an issue becomes a merged change, and who approves it.
+    type: explanation
+  - source: docs/concepts/fence.md
+    menu: The fence
+    description: What an agent can reach, change and spend, and where trust ends.
+    type: explanation
+  - source: docs/concepts/releases.md
+    menu: Releases and deploys
+    description: How merged changes get a version and reach the place they run.
+    type: explanation
+  - source: docs/comparison.md
+    menu: How thopus compares
+    description: What thopus has and lacks next to Warp's factory, each cell with its source.
+    type: explanation
+  - source: docs/concepts/glossary.md
+    menu: Glossary
+    description: Every kind and every word of ours, in a sentence or two.
+    type: reference

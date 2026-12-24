@@ -1,0 +1,150 @@
+name: Docs
+
+# Publishes the docs site (docs/site/README.md) to GitHub Pages: every version,
+# each from its tag, and next from main. One deployment replaces the whole
+# site. It runs when Release has succeeded, on a push to main that changes
+# what the site is made of, and by hand (#684).
+#
+# A release made with GITHUB_TOKEN starts no workflow of its own, so
+# `on: release` would never run; Release's completed run does start one,
+# whatever its result, hence the test of build's if. Nothing is taken from
+# that run: which versions there are is what the published releases say.
+#
+# Don't add pull_request: Deploy would become a required check. Docs check
+# (docs-check.yml) is the one for pull requests.
+#
+# The paths are what a build reads. The commands' code isn't among them: the
+# pages of their help are committed under docs/ (#679). go.mod is, for the
+# version of Kubernetes whose types the reference links to.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '**/*.md'
+      - config/crd/bases/**
+      - config/samples/**
+      - dist/chart/values.yaml
+      - go.mod
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+# One run at a time, build and deployment, in the order they came. Each builds
+# main as it is when its turn comes, so a later run never deploys an older
+# site; only starting an old run's Deploy again does, which is how a bad one is
+# undone. queue: max keeps every waiting run: with the default a failed release's
+# run, which does nothing, would push out the one that waits to publish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  queue: max
+
+permissions: {}
+
+jobs:
+  build:
+    # Release also completes when it failed. The event is a pushed tag's, and
+    # not that of a pull request that brings a workflow named Release. A fork
+    # has no release to publish.
+    if: >-
+      github.ref == 'refs/heads/main' && !github.event.repository.fork &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    permissions:
+      contents: read
+      pages: read
+    name: Build every version
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    outputs:
+      # Empty while Pages is off. It names the attempt, so that a run started
+      # again finds one artifact of that name.
+      artifact: ${{ steps.pages.outputs.url && format('github-pages-{0}', github.run_attempt) || '' }}
+    steps:
+      # main's newest commit, not the run's: an old run started again must not
+      # publish old docs. Never the triggering run's ref (Scorecard,
+      # Dangerous-Workflow).
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          # Every tag: a version is built from its own.
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: docs/site/go.mod
+          # As in Release: what is published comes from no cache of GitHub's.
+          cache: false
+
+      # Only a 404 means off. Any other failure stops the run, or a release's
+      # docs would be left out without a word.
+      - name: Ask whether Pages is on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >"$RUNNER_TEMP/pages.json" 2>"$RUNNER_TEMP/pages.err"; then
+            url=$(jq -r 'select(.build_type == "workflow") | .html_url' "$RUNNER_TEMP/pages.json")
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/pages.err"; then
+            url=
+          else
+            cat "$RUNNER_TEMP/pages.err" >&2
+            exit 1
+          fi
+          echo "url=$url" >>"$GITHUB_OUTPUT"
+          if [ -z "$url" ]; then
+            off="GitHub Pages is off, so nothing is deployed. To turn it on: Settings, Pages, Source: GitHub Actions."
+            echo "::notice::$off"
+            echo "$off" >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+      # A tag alone can be that of a release that failed.
+      - name: List the published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft or .prerelease | not) | .tag_name' >"$RUNNER_TEMP/releases"
+          cat "$RUNNER_TEMP/releases"
+
+      - name: Build the site
+        working-directory: docs/site
+        env:
+          BASE_URL: ${{ steps.pages.outputs.url || 'http://localhost/thopus/' }}
+        run: go run . build -releases "$RUNNER_TEMP/releases" -base-url "$BASE_URL" -out "$RUNNER_TEMP/site"
+
+      # Kept 30 days, as long as GitHub lets a run start again: that is how a
+      # bad deployment is undone (docs/site/README.md).
+      - name: Hand the site to Deploy
+        if: steps.pages.outputs.url
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
+          retention-days: 30
+
+  # Runs no code of the repository: it alone may write to Pages.
+  deploy:
+    needs: build
+    if: needs.build.outputs.artifact
+    permissions:
+      pages: write
+      # The OIDC token by which Pages knows the workflow that deploys.
+      id-token: write
+    name: Deploy
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

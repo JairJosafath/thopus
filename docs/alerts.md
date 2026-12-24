@@ -11,10 +11,16 @@ is counted on that issue, at most once a `commentInterval`; past
 closes nothing. Why each rule is as it is:
 [plans/done/alerts.md](plans/done/alerts.md).
 
-This page sets up one sender of each type. It assumes the chart is
-installed as release `thopus` in namespace `thopus-system`
-([getting-started.md](getting-started.md)), and a Project in namespace
-`webshop` with Unit `orders-api`.
+This page sets up one sender of each type.
+
+## What you need
+
+- A factory that runs, installed as release `thopus` in namespace
+  `thopus-system` ([Install with Helm](getting-started.md)).
+- A project in namespace `webshop` with a Unit, `orders-api` here.
+- A tool that raises alerts, and access to its settings.
+- For Sentry, or any sender outside the cluster: a public address for the
+  factory's receiver.
 
 ## Where alerts are delivered
 
@@ -351,3 +357,19 @@ block. That text comes from the tool, and through it from whatever the app
 logged, so agents read it as data. Closing the issue silences nothing: an
 alert that still fires on a later day files again. Silence it where it
 comes from.
+
+## See that it worked
+
+Raise a test alert in your tool. The AlertSource counts it, and the Unit's
+repository has an issue `Alert: <name>`:
+
+```bash
+kubectl -n webshop get alertsource alertmanager -o jsonpath='{.status}{"\n"}'
+```
+
+If `unmatched` grew instead, it says why the alert found no Unit.
+
+## What next
+
+- [Chat on Matrix](guides/matrix.md) or [Slack](chat-slack.md) tells you of
+  what fails, on your phone.

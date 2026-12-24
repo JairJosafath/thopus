@@ -1,24 +1,61 @@
 # Monitoring the factory
 
-The manager serves the factory's own numbers on its `/metrics` endpoint, next
-to controller-runtime's (#59). They are the numbers the UI's *How well it
-works* shows, for the tools a cluster already has: Prometheus scrapes them,
-Grafana draws them, Alertmanager wakes someone.
-[design.md](design.md#measuring-the-factory) has the design.
+The operator serves the factory's own numbers on its `/metrics` endpoint. They
+are the numbers the UI's *How well it works* shows, for the tools a cluster
+already has: Prometheus collects them, Grafana draws them, Alertmanager wakes
+someone.
+
+You need Prometheus in the cluster, best with
+[prometheus-operator](https://prometheus-operator.dev), and your thopus settings
+in a file ([Change a setting](install/upgrade.md#change-a-setting)).
 
 ## Turn it on
 
-The chart serves `/metrics` by default (`metrics.enabled`). With
-prometheus-operator in the cluster, `prometheus.enabled=true` adds the
-ServiceMonitor:
+The chart serves `/metrics` from the start (`metrics.enabled`). With
+prometheus-operator, let the chart add the ServiceMonitor:
 
-```bash
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --reuse-values --set prometheus.enabled=true
-```
+1. Add this to your settings file:
 
-Without the operator, point a scrape job at the `…-controller-manager-metrics-service`
-Service's port 8443 over HTTPS, with a ServiceAccount token that may `get`
-the non-resource URL `/metrics`.
+   ```yaml
+   prometheus:
+     enabled: true
+   ```
+
+2. Apply it, at the release you have:
+
+   ```bash
+   INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
+   helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
+     -n thopus-system -f values.yaml --wait --timeout 10m
+   ```
+
+3. Let Prometheus read the numbers. They are served over HTTPS to accounts that
+   may read `/metrics`. Give that right to Prometheus's ServiceAccount; this is
+   the name and namespace that prometheus-operator's own example uses:
+
+   ```bash
+   kubectl create clusterrolebinding prometheus-reads-thopus \
+     --clusterrole=thopus-metrics-reader --serviceaccount=monitoring:prometheus-k8s
+   ```
+
+   Prometheus must also be allowed to find the target: to `get`, `list` and `watch`
+   Services, Endpoints, EndpointSlices and pods in `thopus-system`. Many installs
+   of prometheus-operator allow that in a few namespaces only. If no target shows
+   up, give that ServiceAccount such a Role there.
+
+If your Prometheus picks only ServiceMonitors with a certain label, add it in
+`prometheus.labels`.
+
+Without prometheus-operator, point a scrape job at Service
+`thopus-controller-manager-metrics-service` in `thopus-system`, port 8443, over
+HTTPS, with the token of such an account.
+
+**See that it worked.** In Prometheus, the query `thopus_tasks` has a result as
+soon as the factory has had a Task, and the operator's target is up. A target
+that answers 403 lacks the right of step 3.
+
+**To undo it,** set `prometheus.enabled` to `false`, apply, and delete the
+binding.
 
 ## What is served
 
@@ -57,7 +94,7 @@ sum(thopus_tasks_merged{kind="Implement",code="factory"})
   / sum(thopus_tasks_merged{kind="Implement",code=~"factory|person"})
 ```
 
-And for a Crew that [starts small](getting-started/first-app.md#start-small-let-the-factory-merge-only-what-you-are-sure-of),
+And for a Crew that [starts small](getting-started/approvals.md),
 the share of merged changes a person still approves, which is what its
 `approval` rules could hand over next:
 
@@ -68,13 +105,19 @@ sum(thopus_tasks_merged{kind="Implement",approved="person"})
 
 ## A dashboard and alerts
 
-The chart installs both, each behind a value:
+The chart installs both. Turn on what you want in your settings file
+([every value](../dist/chart/values.yaml#prometheus)):
 
-```bash
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --reuse-values \
-  --set prometheus.dashboard.enabled=true \
-  --set prometheus.rules.enabled=true --set prometheus.rules.dailyBudgetUSD=50
+```yaml
+prometheus:
+  dashboard:
+    enabled: true
+  rules:
+    enabled: true
+    dailyBudgetUSD: 50     # US dollars a project's agents may cost in a day
 ```
+
+Then apply it with the `helm upgrade` line above.
 
 - **`prometheus.dashboard.enabled`** makes a ConfigMap with the Grafana
   dashboard *thopus: how well the factory works*, labelled
@@ -93,3 +136,20 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --reuse-valu
   an Agent report no cost. Without the operator,
   `helm template … -s templates/prometheus/factory-rules.yaml` prints the
   rules to copy into your Prometheus's own.
+
+**See that it worked.** Grafana lists the dashboard, and Prometheus lists the
+four alerts, which begin with `Thopus`, on its *Alerts* page. This shows that the
+objects are there:
+
+```bash
+kubectl -n thopus-system get configmap -l grafana_dashboard=1
+kubectl -n thopus-system get prometheusrule
+```
+
+**To undo it,** set the value to `false` and apply again.
+
+## Next
+
+- [See what the install costs](operate/cost.md)
+- [Alerts](alerts.md): turn the alerts of your own apps into issues that the
+  factory works on

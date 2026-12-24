@@ -5,11 +5,26 @@ Git repository can be a Framework, Standard, Compute, Deployment, Connector
 or Domain, and a project installs it with one catalog object in its
 namespace. This page says how to write one, test it on your machine before
 you tag it, and install it. [design.md](design.md#standards-and-the-catalog)
-holds the rules; [templates.md](templates.md) scores the seeded ones.
+holds the rules, [Scaffolding and Standards](concepts/scaffolding.md) explains
+them, and [templates.md](templates.md) scores the seeded ones.
+
+## What you need
+
+- A Git repository of your own, that the operator can reach.
+- Go, and a clone of thopus at your release's tag, to render the template on
+  your machine.
+- `kubectl` access to the project's namespace, to install it.
 
 ## What a template is
 
-A template is one Git repository at a pinned ref. A catalog object names it:
+A template is one Git repository at a pinned ref. A catalog object names it (the
+fields of
+[Framework](../config/crd/bases/factory.thopus.io_frameworks.yaml),
+[Standard](../config/crd/bases/factory.thopus.io_standards.yaml),
+[Compute](../config/crd/bases/factory.thopus.io_computes.yaml),
+[Deployment](../config/crd/bases/factory.thopus.io_deployments.yaml),
+[Connector](../config/crd/bases/factory.thopus.io_connectors.yaml)
+and [Domain](../config/crd/bases/factory.thopus.io_domains.yaml)):
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1
@@ -35,7 +50,7 @@ spec:
   to reach its host. A private template goes into a repository on the
   GitProvider's host, such as the in-cluster Gitea's `templates`
   organization, where the seeded ones live.
-- **The four sides besides Domain list `supportedTypes`,** the Unit types
+- **Every kind but Domain lists `supportedTypes`,** the Unit types
   they can scaffold (`service`, `cli`, `static-site`, ...). A Unit whose
   type an entry doesn't support doesn't scaffold. A Domain has none: what a
   Problem is about doesn't depend on a Unit's type.
@@ -59,8 +74,10 @@ operator opens.
 - `.thopus/README.md` documents the template for people and is not copied.
   `.thopus/devcontainer.json` is merged into the Unit's devcontainer,
   `.thopus/compose.yaml` adds services to it, and `.thopus/ci/<system>/`
-  renders at the repository's root for that CI system only (`giteaActions`
-  today).
+  renders at the repository's root for that CI system only: `giteaActions`,
+  `githubActions` or `gitlabCI`, by the host the Unit's GitProvider names. On
+  GitLab the scaffold writes `.gitlab-ci.yml` itself, and it includes every
+  `.gitlab/workflows/*.yaml`; a template writes only those.
 
 What a `.tmpl` file sees is `scaffold.Input` in
 [internal/scaffold/scaffold.go](../internal/scaffold/scaffold.go): `.Project`,
@@ -86,6 +103,11 @@ serve:
 | Deployment | what a release ships and how | `templates/k8s-manifests`, `templates/gitea-release` |
 | Connector | what a data store a Unit uses needs in the app: config, a dev service in `.thopus/compose.yaml`, maybe its manifests | `templates/postgres` |
 | Domain | what the Problem is about, in Markdown | `templates/webshop-domain` |
+
+A **Bundle** is no template: it names a Framework, a Standard, a Compute and a
+Deployment of the catalog, so that a Unit can choose all four with one
+`bundleRef`
+([bundle.yaml](../config/samples/webshop/bundle.yaml)).
 
 A few kinds carry more than the template:
 

@@ -1,0 +1,47 @@
+{{- /* Leads a link or image, written as GitHub reads it, to where a reader of
+     the site wants to be: the page that stands for the file, with its anchor
+     checked, or the file on GitHub at this version. A warning here fails the
+     build of next. internal/site/twin.go is the same for the Markdown twins.
+     Input: page, dest, line and image (true for one). Returns the address. */ -}}
+{{- $page := .page -}}
+{{- $image := .image -}}
+{{- $site := hugo.Data.site -}}
+{{- $out := .dest -}}
+{{- $where := printf "%s:%d" $page.Params.where .line -}}
+{{- $parsed := try (urls.Parse .dest) -}}
+{{- $u := $parsed.Value -}}
+{{- if $parsed.Err -}}
+  {{- warnf "%s: bad link: %s is no address" $where .dest -}}
+{{- else if not (or $u.Scheme $u.Host) -}}
+  {{- $target := $page -}}
+  {{- $anchors := false -}}
+  {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
+  {{- $path := "" -}}
+  {{- with $u.Path -}}
+    {{- $path = cond (hasPrefix . "/") (strings.TrimPrefix "/" (path.Clean .)) (path.Join (path.Dir $page.Params.source) .) -}}
+    {{- $target = false -}}
+    {{- /* A query, as in x.md?plain=1#L3, asks for GitHub's view of the file. */ -}}
+    {{- with and (not $u.RawQuery) (index $site.links $path) -}}
+      {{- $target = site.GetPage . -}}
+      {{- $out = printf "%s%s" $target.RelPermalink $frag -}}
+    {{- else with index $site.images $path -}}
+      {{- $out = relURL . -}}
+    {{- else with index $site.files $path -}}
+      {{- $out = printf "%s/%s/%s/%s%s%s" $site.github . $site.ref $path (cond (ne $u.RawQuery "") (printf "?%s" $u.RawQuery) "") $frag -}}
+      {{- if not $u.RawQuery }}{{ $anchors = index $site.anchors $path }}{{ end -}}
+      {{- if $image }}{{ warnf "%s: dead image: %s is a folder" $where $path }}{{ end -}}
+    {{- else -}}
+      {{- warnf "%s: dead link: %s is not in the repository" $where $path -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $u.Fragment -}}
+    {{- $found := true -}}
+    {{- if $target -}}
+      {{- $found = or ($target.Fragments.Identifiers.Contains .) (eq (anchorize $target.Title) .) -}}
+    {{- else if $anchors -}}
+      {{- $found = in $anchors . -}}
+    {{- end -}}
+    {{- if not $found }}{{ warnf "%s: bad anchor: %s has no heading #%s" $where (or $path "this page") . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

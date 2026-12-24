@@ -1,0 +1,15 @@
+title: Help
+description: When something does not work, or you have a question.
+pages:
+  - source: docs/getting-started/troubleshooting.md
+    menu: Troubleshooting
+    description: Find what you see, and what to do about it.
+    type: how-to
+  - source: docs/help/faq.md
+    menu: FAQ
+    description: Short answers to what people ask before and after they install.
+    type: reference
+  - source: docs/help/support.md
+    menu: Get help
+    description: Where to ask, what to send, and how to report a security problem.
+    type: how-to

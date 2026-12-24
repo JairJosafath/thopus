@@ -7,9 +7,9 @@ meet, and answers on the Jira item at each stage. This page says how to make
 the account and its scoped API token, how to find the site's cloud ID, how
 to name the way an item is closed on your site, and who can put text before
 the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Problem's
-requests from GitHub issues are in
-[getting started](getting-started/problems.md#take-requests-from-its-github-issues).
+[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); for
+GitHub issues, see
+[Take requests from GitHub issues](getting-started/requests.md).
 
 Jira Cloud only, by its REST API version 3. Jira Data Center has other auth
 and other search calls, and is not supported.
@@ -48,6 +48,14 @@ before it becomes a request, so a closed item a lagging list still shows is
 no new request. What remains: a person who reopens or relabels an item the
 Problem closed waits up to the Problem's next suggestions recheck before it is a
 request again.
+
+## What you need
+
+- A factory that runs, and a [Problem](getting-started/problems.md) whose apps
+  release. The examples use the Problem `cel-lens` in namespace `cel-lens`.
+- Someone who may add a user to your Jira Cloud site, for the factory's
+  account.
+- A label that means "the factory may take this".
 
 ## 1. The account and its token
 
@@ -125,6 +133,10 @@ A Problem takes at most ten sources, and one project of one site in one source
 only, so an item is read once. The whole example, with a Linear source
 beside it, is
 [config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
+Every field is in the reference:
+[`requestSources`](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources). `mode`, `accepted` and
+`declined` work as in
+[Take requests from GitHub issues](getting-started/requests.md).
 
 With UI actions on, the Problem's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or
@@ -166,6 +178,12 @@ field the factory can't fill, is `CannotClose` on the Problem's `Requests`
 condition, with the names the site does offer in the message. The comment is
 still posted; the factory tries the close again at the next suggestions
 recheck.
+
+## See that it worked
+
+Put the label on an item. Within ten minutes the last command above lists it,
+and in `Ask` it waits under the Problem's *Needs you*. Accept it: once the
+factory has planned it, the item has a comment that links the issues it became.
 
 ## Who reaches the planner
 

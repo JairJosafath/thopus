@@ -1,0 +1,68 @@
+# The words of the site's first page; layouts/docs/home.html is its form.
+#
+# source is the guide that a card or a tile leads to. It is left out of a
+# version that doesn't have the guide. On next a missing guide fails the
+# build, unless the entry is planned: then it shows as soon as the guide exists.
+title: The open software factory you run yourself
+lead: >-
+  Describe the problem your software solves: on your own Kubernetes cluster,
+  thopus scaffolds a repository for every part of it, and Crews of AI agents
+  build them from issues, with a person only where a person should decide.
+
+# RELEASE becomes the address of the version's own files.
+command: |
+  curl -fsSLO RELEASE/quickstart.sh
+  bash quickstart.sh
+command_note: >-
+  Starts a local cluster and takes one change through the whole loop, from a
+  plan to a merge, with a scripted stand-in for the agents. It needs Docker
+  on an amd64 machine, about 4 CPUs and 8 GiB of memory, and no account or model key.
+  `bash quickstart.sh --down` removes it all.
+
+cards:
+  - title: Quickstart
+    text: One command on your own machine. See the loop run, without a token.
+    source: docs/getting-started/quickstart.md
+  - title: Set up with an AI agent
+    text: Paste a prompt, and your own agent checks the machine, shows its plan and does the setup.
+    source: docs/getting-started/ai-agent.md
+  - title: Install
+    text: The Helm chart on a cluster of your own, the agents' credentials and your first app.
+    source: docs/getting-started.md
+
+picture:
+  title: How it works
+  text: >-
+    You write the model. The operator turns it into repositories, and a Crew
+    turns issues into merged changes. What an agent can reach, change and spend
+    is set by the cluster and the Git host, not by the agent.
+  source: docs/images/thopus-loop.svg
+  alt: >-
+    The loop. 1, you describe a Problem and its Units as custom resources.
+    2, the operator scaffolds each Unit once from pinned templates. 3, it pushes
+    them to repositories on Gitea, GitHub or GitLab. 4, a Crew builds from
+    issues: triage and spec, implement, CI, review and verify, merge, ship and
+    monitor, which files new issues. You approve specs and deploys. Around it is
+    the fence: agents hold no cluster credentials, and only the operator merges.
+
+tiles:
+  title: What it does
+  items:
+    - title: Start from an idea
+      text: Describe an app in plain words. A planner proposes its Units, a Crew for each and the first issues.
+      source: docs/getting-started/problems.md
+    - title: Bring what you have
+      text: Put a Crew on an existing repository, with its own checks and CI. Every change waits for you until you say otherwise.
+      source: docs/adopt.md
+    - title: Choose the agents and models
+      text: Claude Code, Codex or a teammate's own agent, on a hosted model or one you run.
+      source: docs/getting-started/agents.md
+    - title: Ship what is merged
+      text: Releases on a cadence, through GitHub, GitLab, Argo CD or CloudFormation, with your approval where you want it.
+      source: docs/getting-started/deploys.md
+    - title: Close the loop
+      text: A failed deploy or an alert from Alertmanager or Sentry files a bug, and a Crew picks it up.
+      source: docs/alerts.md
+    - title: Keep it running
+      text: Upgrades, access, backups, and what the loss of each part costs.
+      source: docs/getting-started/operations.md

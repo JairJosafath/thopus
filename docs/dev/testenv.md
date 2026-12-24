@@ -218,8 +218,8 @@ and `docs/getting-started.md` with its pages under `docs/getting-started/`
 (`test/chart`), every Dockerfile and
 `.dockerignore` (`cmd`), every Go file (`internal/ports`, whose
 `TestHostNeutral` reads them all), and the `hack/` files Go tests read
-(`hack/seed/`, `hack/boilerplate.go.txt`, `hack/setup.sh`, `hack/release.sh`,
-`hack/new.sh`, `hack/go-test.sh`). The table is what the tests really open:
+(`hack/seed/`, `hack/boilerplate.go.txt`, `hack/release.sh`,
+`hack/go-test.sh`). The table is what the tests really open:
 it was checked against Go's own test log of every package (#127; the
 [plan](../plans/done/selective-check.md) says how). A change to a file no Go
 test reads tests no package: `docs/`, `.claude/`, `.vscode/`, `ui/`, the rest
@@ -458,6 +458,15 @@ kubectl --context kind-thopus logs -n thopus-system deployment/thopus-controller
 make gitea-forward     # then open http://localhost:3000
 ```
 
+The webshop's Units deploy to the Argo CD of `make argocd`, in the same
+cluster. The nodes pull their images from the Gitea in the cluster, which a node
+can't resolve by its Service name, so `make cluster` maps it for containerd
+(`hack/kind.sh registry-hosts`) to the Service's fixed ClusterIP, over plain
+HTTP. The organization is public, so the pull and the clone need no credential.
+That is the test cluster's shortcut: elsewhere the nodes pull from Gitea's
+address ([Deploy to this cluster from Gitea's
+registry](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry)).
+
 The Kind test environment installs with kustomize. Devices install the Helm
 chart in `dist/chart/` instead ([its README](../../dist/chart/README.md)).
 After a change under `config/` or `api/`, `make chart` regenerates it from the kustomize
@@ -506,7 +515,8 @@ check`).
 
 Lint, Tests, UI and Vulnerabilities run on pull requests to main and after a
 merge to main, each only when its paths change, or on demand; the jobs a pull
-request waits for are listed in `.github/required-checks`. No
+request waits for are listed in `.github/required-checks`. A change to the docs
+runs *Docs site* ([docs/site/README.md](../site/README.md)). No
 workflow starts a Kind cluster on its own: *Test Chart* and *E2E Tests* run
 only when a human dispatches them, and *Verify Release* when a human does or
 *Release* has published a minor. A pushed tag runs *Release*, which runs
@@ -659,7 +669,7 @@ having none) the same way, with its own `orders-api` sample and its
 is there,
 and `helm upgrade`s to the new release with the same values. Then it checks
 that the CRDs are the new chart's (`kubectl diff` against the CRDs it
-renders), that every earlier `c4` and `c4catalog` object is still
+renders), that every earlier `thopus` and `c4catalog` object is still
 there with its phase and its `Ready` condition, that the new manager logs no
 `Reconciler error` in its first two minutes (optimistic-lock conflicts
 aside), that Secrets `gitea-admin` and `gitea-runner` are unchanged (one

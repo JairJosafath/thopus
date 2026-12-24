@@ -4,8 +4,8 @@ The factory can keep its repositories in a GitHub organization instead of the
 Gitea it installs: a `GitProvider` with `provider: github` scaffolds each
 Unit as a repository of your organization on github.com (or a GitHub
 Enterprise Server), a Crew takes a labelled issue there to a merged pull
-request, and CI is GitHub Actions. This page sets it up and builds the first
-app of [getting started](getting-started.md) on it. The decisions behind it
+request, and CI is GitHub Actions. This page sets it up and builds
+[Your first app](getting-started/first-app.md) on it. The decisions behind it
 are in [the plan](plans/done/github-host.md).
 
 Two identities act on your organization, each for its own reason:
@@ -22,7 +22,7 @@ Two identities act on your organization, each for its own reason:
 ## What you need
 
 - **The factory installed**, steps 1 and 2 of
-  [getting started](getting-started.md#1-install-the-factory): the release,
+  [Install with Helm](getting-started.md#1-install-the-factory): the release,
   the catalog and Agents in project `webshop`, and Secret
   `claude-credentials`. With `gitea.enabled=false` the release runs with no
   Gitea at all; the GitProvider below is then the project's only one.
@@ -102,10 +102,12 @@ In the project's namespace, a Secret only the operator reads, made by you;
 the chart renders none:
 
 ```bash
+read -rsp 'GitHub token (step 2): ' GH_TOKEN; echo
 kubectl -n webshop create secret generic github-credentials \
-  --from-literal=token="$GITHUB_TOKEN" \
+  --from-literal=token="$GH_TOKEN" \
   --from-literal=appId=123456 \
   --from-file=privateKey=./thopus-agents-your-org.2026-12-05.private-key.pem
+unset GH_TOKEN
 ```
 
 `token` is step 2's, `appId` and `privateKey` step 1's. An `installationId`
@@ -126,7 +128,9 @@ spec:
   credentialsSecretRef:
     name: github-credentials
 EOF
-kubectl -n webshop get gitprovider github
+kubectl -n webshop get gitprovider github -o jsonpath='{.status.operatorLogin}{"\n"}'
+kubectl -n webshop get gitprovider github \
+  -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
 ```
 
 A GitHub Enterprise Server adds `url: https://github.example.com`; its API
@@ -134,10 +138,11 @@ is under `/api/v3`. The chart makes the same GitProvider from
 `gitProviders` (`provider: github`, `owner`, `existingSecret:
 github-credentials`), which a release with `gitea.enabled=false` uses
 ([the chart's README](../dist/chart/README.md#git-providers)).
+Every field is in the reference: [GitProvider](../config/crd/bases/factory.thopus.io_gitproviders.yaml).
 
-Its conditions say what it has:
+The first command prints the login of the operator's account, once GitHub
+took its token. The conditions say what the provider has:
 
-- `Ready`: the token reaches the organization.
 - `AgentAccess`: `Available` with the App. Without `appId` and
   `privateKey` it is False, `NeedsGitHubApp`: the provider scaffolds and
   reads issues, and no Task starts.
@@ -149,9 +154,10 @@ Its conditions say what it has:
 
 ## 5. The first app
 
-The model and the Crew of [getting started](getting-started/first-app.md#3-the-model-and-the-crew)
-are unchanged but for one field: Unit `orders-cli` names GitProvider
-`github`. [config/samples/first-app-github/](../config/samples/first-app-github/)
+The model and the Crew of
+[Your first app](getting-started/first-app.md#3-the-model-and-the-crew) are
+unchanged but for one field: Unit `orders-cli` names GitProvider `github`.
+[config/samples/first-app-github/](../config/samples/first-app-github/)
 is the first app with that patch:
 
 ```bash
@@ -165,7 +171,7 @@ module whose path is `github.com/YOUR-ORG/orders-cli`, the Standard's
 `Makefile` and guides, `.github/workflows/` with the check and the release
 run, and `main` fenced by the ruleset `thopus: main (rule …)`, which only
 the operator's account bypasses. File the first issue with the same title,
-body and label as [getting started's](getting-started/first-app.md#4-the-first-issue),
+body and label as [Your first app's](getting-started/first-app.md#4-the-first-issue),
 here with `gh` as any member of the organization:
 
 ```bash
@@ -189,6 +195,14 @@ Then [watch it build](getting-started/first-app.md#5-watch-it-build) as on Gitea
 implementer's branch and the pull request the operator opens appear on
 GitHub, the `check` job runs on GitHub's runners, and the operator merges
 once it passes and the reviewer approves.
+
+## See that it worked
+
+- The organization has the private repository `orders-cli`, and its `main` has
+  the ruleset.
+- `kubectl -n webshop get gitprovider github` says `Available` under
+  `AGENTS`.
+- The first issue ends in a pull request that the operator merged.
 
 ## What differs from Gitea
 
@@ -233,3 +247,11 @@ and this page's path, the first app to a merged pull request, in
 [#362](https://github.com/JairJosafath/thopus/issues/362). Until that run,
 what the fake encodes of GitHub is GitHub's documentation, with the links in
 [the plan](plans/done/github-host.md), and not GitHub's own answers.
+
+## What next
+
+- [Ship releases](getting-started/deploys.md) to a GitHub repository, a
+  cluster or AWS.
+- [Adopt a repository](adopt.md) that your organization already has.
+- Take requests from
+  [GitHub issues](getting-started/requests.md).

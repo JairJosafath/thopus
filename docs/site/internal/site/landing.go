@@ -1,0 +1,128 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package site
+
+import (
+	"bytes"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/JairJosafath/thopus/docs/site/internal/content"
+)
+
+const landingFile = "landing.yaml"
+
+// landing is landing.yaml.
+type landing struct {
+	Title       string `yaml:"title"`
+	Lead        string `yaml:"lead"`
+	Command     string `yaml:"command"`
+	CommandNote string `yaml:"command_note"`
+	Cards       []lead `yaml:"cards"`
+	Picture     struct {
+		Title  string `yaml:"title"`
+		Text   string `yaml:"text"`
+		Source string `yaml:"source"`
+		Alt    string `yaml:"alt"`
+	} `yaml:"picture"`
+	Tiles struct {
+		Title string `yaml:"title"`
+		Items []lead `yaml:"items"`
+	} `yaml:"tiles"`
+}
+
+// lead is a card or a tile.
+type lead struct {
+	Title   string `yaml:"title"`
+	Text    string `yaml:"text"`
+	Source  string `yaml:"source"`
+	Planned bool   `yaml:"planned"`
+}
+
+// card is a lead whose page the version has, or the picture.
+type card struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
+	URL   string `json:"url"`
+	Alt   string `json:"alt,omitempty"` // the picture's
+	Key   string `json:"-"`             // how the Markdown of the page links to it
+}
+
+func readLanding(siteDir string) (landing, error) {
+	var l landing
+	b, err := os.ReadFile(filepath.Join(siteDir, landingFile)) //nolint:gosec // this module's own file
+	if err != nil {
+		return l, err
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&l); err != nil {
+		return l, fmt.Errorf("%s: %w", landingFile, err)
+	}
+	return l, nil
+}
+
+// forVersion is the landing page's data for the version whose pages are set,
+// and the same as Markdown. Release is the address of the version's files.
+// What it wants and the version lacks is a problem of the set.
+func (l landing) forVersion(set *content.Set, files fs.FS, release string) (data map[string]any, body string) {
+	where := "docs/site/" + landingFile
+	leads := func(items []lead) (out []card) {
+		for _, item := range items {
+			page := set.Links[item.Source]
+			if page == nil {
+				if !item.Planned {
+					set.Problems = append(set.Problems, content.Problem{Where: where, What: item.Source + " is not published"})
+				}
+				continue
+			}
+			out = append(out, card{Title: item.Title, Text: item.Text, URL: page.URL, Key: page.Key()})
+		}
+		return out
+	}
+	cards, tiles := leads(l.Cards), leads(l.Tiles.Items)
+	command := strings.ReplaceAll(l.Command, "RELEASE", release)
+	data = map[string]any{
+		"title": l.Title, "lead": l.Lead, "command": command, "note": l.CommandNote,
+		"cards": cards, "tiles": tiles, "tiles_title": l.Tiles.Title,
+	}
+	var md strings.Builder
+	fmt.Fprintf(&md, "\n\n%s\n\n```sh\n%s```\n\n%s\n", l.Lead, command, l.CommandNote)
+	list := func(title string, items []card) {
+		if len(items) > 0 {
+			fmt.Fprintf(&md, "\n## %s\n\n", title)
+		}
+		for _, item := range items {
+			fmt.Fprintf(&md, "- [%s](/%s): %s\n", item.Title, item.Key, item.Text)
+		}
+	}
+	list("Start here", cards)
+	if _, err := fs.Stat(files, l.Picture.Source); err == nil {
+		set.Images[l.Picture.Source] = true
+		data["picture"] = card{Title: l.Picture.Title, Text: l.Picture.Text, URL: imageURL(l.Picture.Source), Alt: l.Picture.Alt}
+		fmt.Fprintf(&md, "\n## %s\n\n%s\n\n%s\n", l.Picture.Title, l.Picture.Text, l.Picture.Alt)
+	} else {
+		set.Problems = append(set.Problems, content.Problem{Where: where, What: l.Picture.Source + " does not exist"})
+	}
+	list(l.Tiles.Title, tiles)
+	return data, md.String()
+}

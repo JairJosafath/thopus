@@ -1,0 +1,155 @@
+/* The look of thopus on top of Hextra: the font and the blues of the UI
+   (ui/src/theme.css), the landing page, and fixes the theme needs. */
+
+@font-face {
+  font-family: 'Inter Variable';
+  /* From css/compiled/main.css, where the build puts this file. */
+  src: url('../../fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* primary-600, the colour of links, is the brand's #1459a6. */
+  --primary-hue: 212deg;
+  --primary-saturation: 78%;
+  --primary-lightness: 40.6%;
+  --site-text: #15181d;
+  --site-text-secondary: #555e6c;
+  --site-link: #1459a6;
+  --site-line: #dde1e7;
+  --site-surface: #f6f7f9;
+}
+.dark {
+  --primary-hue: 214deg;
+  --primary-saturation: 95%;
+  --primary-lightness: 79%;
+  --site-text: #edeff3;
+  --site-text-secondary: #a9b1bd;
+  --site-link: #7db0ff;
+  --site-line: #2c313a;
+  --site-surface: #181b20;
+}
+:root,
+:host {
+  --hx-default-font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* The theme's headings are a size larger than long guides want. */
+.content :where(h1) { font-size: 2rem; line-height: 1.25; }
+.content :where(h2) { font-size: 1.5rem; line-height: 1.35; }
+.content :where(h3) { font-size: 1.2rem; line-height: 1.4; }
+.content :where(h4) { font-size: 1.05rem; line-height: 1.5; }
+.dark .content :where(a) { color: var(--site-link); }
+
+.site-title { margin-inline-end: auto; gap: .55rem; color: var(--site-text); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+.site-title svg { color: var(--site-link); }
+.site-title-docs { font-weight: 400; color: var(--site-text-secondary); }
+
+@media (min-width: 48rem) { .hextra-search-trigger { min-width: 15.5rem; } }
+.hextra-search-trigger-label, .hextra-search-trigger-kbd { white-space: nowrap; }
+
+/* The version menu: as high as the page lets it be, and the releases without
+   a folder here below a line. */
+.version-menu button { white-space: nowrap; }
+.version-menu ul { max-height: min(28rem, calc(100vh - 6rem)); }
+.version-menu [aria-current] { font-weight: 600; color: var(--site-link) !important; }
+.version-menu-older { margin-top: .25rem; padding-top: .25rem; border-top: 1px solid var(--site-line); }
+
+.version-notice {
+  margin: .25rem 0 1.25rem;
+  padding: .6rem .9rem;
+  border: 1px solid #e3c98b;
+  border-radius: .5rem;
+  background: #fef5dc;
+  color: #5c3a05;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.version-notice a { font-weight: 600; text-decoration: underline; }
+.dark .version-notice { border-color: #5a4316; background: #2a2010; color: #fbdf9d; }
+
+/* A section's own page: its guides, each with a line on what it is about. */
+.index-page ~ .content > h2 { border-bottom: 0; }
+.index-page ~ .content > ul { margin-top: .75rem; margin-inline-start: 0; list-style: none; }
+.index-page ~ .content > ul > li { margin: 0; padding: .8rem 0; border-top: 1px solid var(--site-line); color: var(--site-text-secondary); line-height: 1.55; }
+.index-page ~ .content > ul > li:last-child { border-bottom: 1px solid var(--site-line); }
+.index-page ~ .content > ul > li > a { font-weight: 600; text-decoration: none; }
+.index-page ~ .content > ul > li > a:hover { text-decoration: underline; }
+
+.landing { box-sizing: border-box; width: 100%; min-width: 0; padding: 2.5rem 1.5rem 5rem; color: var(--site-text); }
+.landing :is(h1, h2, h3) { color: var(--site-text); letter-spacing: -.02em; }
+.landing h1 { max-width: 20ch; font-size: clamp(2rem, 1.2rem + 2.6vw, 3rem); font-weight: 680; line-height: 1.12; }
+.landing h2 { margin-bottom: .5rem; font-size: 1.5rem; font-weight: 650; line-height: 1.3; }
+.landing section { margin-top: 4rem; }
+.landing section > p { max-width: 44rem; color: var(--site-text-secondary); line-height: 1.65; }
+.landing-hero { margin-top: 1rem !important; }
+.landing-lead { max-width: 46rem; margin-top: 1.25rem; color: var(--site-text-secondary); font-size: 1.125rem; line-height: 1.65; }
+.landing-try { display: grid; gap: 1rem 2.5rem; align-items: center; margin-top: 2.25rem; }
+.landing-try > * { min-width: 0; }
+.landing-try p { color: var(--site-text-secondary); font-size: .875rem; line-height: 1.6; }
+.landing-try p code { font-size: .92em; white-space: nowrap; }
+.landing-try pre { margin: 0; padding: 1rem; border: 1px solid var(--site-line); border-radius: .6rem; background: var(--site-surface); font-size: .8rem; overflow-x: auto; }
+.landing-cards, .landing-tiles, .landing-index { display: grid; gap: 1rem; }
+.landing-cards { margin-top: 2.5rem; }
+.landing-cards a { display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; height: 100%; padding: 1.15rem 1.25rem; border: 1px solid var(--site-line); border-radius: .6rem; transition: border-color .15s, background-color .15s; }
+.landing-cards a:hover { border-color: var(--site-link); background: var(--site-surface); }
+.landing-cards strong { color: var(--site-link); font-weight: 650; }
+.landing-cards span { color: var(--site-text-secondary); font-size: .925rem; line-height: 1.55; }
+.landing-picture { display: block; margin-top: 1.5rem; padding: .75rem; border: 1px solid var(--site-line); border-radius: .6rem; background: #fff; }
+.landing-picture img { width: 100%; height: auto; }
+/* Black on white turned light on dark, with each hue kept. */
+.dark .landing-picture { background: transparent; }
+.dark .landing-picture img { filter: invert(.93) hue-rotate(180deg); }
+.landing-tiles { gap: 1.75rem 2.5rem; margin-top: 1.5rem; }
+.landing-tiles h3, .landing-index h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.005em; }
+.landing-tiles p { margin-top: .3rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.6; }
+.landing :is(h3, li) > a { text-underline-offset: .2em; }
+.landing :is(h3, li) > a:hover { text-decoration: underline; }
+.landing-tiles a { color: var(--site-link); }
+.landing-index { gap: 1.75rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); margin-top: 1.5rem; }
+.landing-index li { margin-top: .4rem; color: var(--site-text-secondary); font-size: .925rem; line-height: 1.5; }
+@media (max-width: 30rem) {
+  .version-menu-latest { display: none; }
+}
+@media (min-width: 48rem) {
+  .landing { padding-inline: 3rem; }
+  .landing-cards { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .landing-tiles { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .landing-hero { margin-top: 2rem !important; }
+  .landing-try { grid-template-columns: 1.7fr 1fr; }
+}
+
+.hextra-footer > div { padding-block: 1.25rem; }
+.hextra-footer .hextra-custom-footer { padding: 0; }
+.hextra-footer > div > div > div { margin-top: 0; }
+
+/* As high as the window without the bar and the footer. */
+.not-found { box-sizing: border-box; width: 100%; min-height: calc(100vh - var(--hextra-navbar-height) - 3.75rem); padding: 5rem 1.5rem; text-align: center; line-height: 1.7; }
+.not-found h1 { margin-bottom: 1rem; font-size: 1.75rem; font-weight: 650; }
+.not-found a { color: var(--site-link); text-decoration: underline; }
+
+/* The theme hides its menu on a phone by moving it, and leaves its links in
+   the way of the keyboard. */
+aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; transition: none; }
+
+/* It gives a closed section no height, and leaves its links to the keyboard. */
+.hextra-sidebar-container li:not(.open) > .hextra-sidebar-children { visibility: hidden; }
+
+/* It shows the copy button on hover, which a touch screen doesn't have. */
+@media (hover: none) {
+  .hextra-code-copy-btn-container { opacity: 1; }
+  .hextra-code-copy-btn { background: var(--site-surface); opacity: 1; }
+}
+
+/* Code in colours with enough contrast on the block's grey (WCAG AA). */
+.highlight .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf, .gh, .go, .gu, .bp) { color: #5f6368; }
+.highlight .chroma :is(.nb, .na, .no, .nv, .vc, .vg, .vi) { color: #05636f; }
+.highlight .chroma :is(.m, .mb, .mf, .mh, .mi, .il, .mo) { color: #0a6262; }
+.highlight .chroma :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .s1) { color: #b3123a; }
+.highlight .chroma .sr { color: #00701c; }
+.dark .highlight .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf, .go) { color: #9ba3ad; }
+.dark .highlight .chroma :is(.nb, .na, .no, .nv, .vc, .vg, .vi, .m, .mb, .mf, .mh, .mi, .il, .mo, .gh, .gu, .bp) { color: #79c0ff; }
+.dark .highlight .chroma :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .s1, .sr) { color: #a5d6ff; }

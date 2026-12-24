@@ -1,0 +1,152 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+// The docs site of thopus: every published version's guides, as a website.
+// README.md beside this file says how to use it.
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+
+	"github.com/JairJosafath/thopus/docs/site/internal/commands"
+	"github.com/JairJosafath/thopus/docs/site/internal/crds"
+	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
+	"github.com/JairJosafath/thopus/docs/site/internal/repo"
+	"github.com/JairJosafath/thopus/docs/site/internal/site"
+	"github.com/JairJosafath/thopus/docs/site/internal/values"
+	"github.com/JairJosafath/thopus/docs/site/internal/versions"
+)
+
+// generators make the pages that nobody writes by hand. A navigation file
+// gives each one its place.
+var generators = []generate.Generator{crds.Generator{}, values.Generator{}}
+
+// checks look at every page of next.
+var checks = []generate.Check{manifests.Check}
+
+const usage = `The docs site of thopus.
+
+  go run . serve    preview this checkout's docs, built again after an edit
+  go run . check    build this checkout's docs, and fail on a broken link,
+                    a bad anchor, raw HTML, a diagram without a title, a
+                    manifest that no schema takes or a guide without a place
+  go run . build    build every published version, next and the root's files
+  go run . commands write docs/reference/commands from what each command
+                    prints for -h
+
+go run . COMMAND -h lists a command's flags.
+`
+
+func main() {
+	log.SetFlags(0)
+	if err := run(os.Args[1:]); err != nil {
+		log.Fatal("docs/site: ", err)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("no command given\n\n%s", usage)
+	}
+	_, self, _, ok := runtime.Caller(0)
+	if !ok {
+		return errors.New("built without file names; run it with go run")
+	}
+	dir := filepath.Dir(self)
+	o := site.Options{Repo: filepath.Join(dir, "..", ".."), Dir: dir,
+		Generators: generators, Checks: checks, Log: os.Stderr}
+
+	flags := flag.NewFlagSet(args[0], flag.ExitOnError)
+	switch args[0] {
+	case "serve":
+		addr := flags.String("addr", "localhost:1313", "the address to listen on")
+		_ = flags.Parse(args[1:])
+		return serve(o, *addr)
+	case "check":
+		_ = flags.Parse(args[1:])
+		return check(o)
+	case "commands":
+		_ = flags.Parse(args[1:])
+		return commands.Write(o.Repo)
+	case "build":
+		flags.StringVar(&o.Out, "out", "public", "the folder to write; an earlier build in it is replaced")
+		flags.StringVar(&o.BaseURL, "base-url", "http://localhost:1313/thopus/", "the address of the site's root")
+		only := flags.String("only", "",
+			"the versions to build, by folder and with commas: next, latest, v0.33 (default: all)")
+		releases := flags.String("releases", "",
+			"a file with the tags of the published releases, one a line and at least one;\n"+
+				"- reads them from standard input\n"+
+				"(default: every tag vX.Y.Z of the clone)")
+		_ = flags.Parse(args[1:])
+		if *only != "" {
+			o.Only = strings.Split(*only, ",")
+		}
+		var err error
+		if o.Releases, err = readReleases(*releases, o.Repo); err != nil {
+			return err
+		}
+		return site.Build(o)
+	case "help", "-h", "-help", "--help":
+		fmt.Print(usage)
+		return nil
+	}
+	return fmt.Errorf("no command %q\n\n%s", args[0], usage)
+}
+
+// readReleases reads the tags of the published releases. A tag alone may be
+// that of a release that failed, so the publishing workflow says which count.
+// A list without any is that of a command that failed, and would take every
+// version off the site.
+func readReleases(file, repository string) ([]string, error) {
+	var b []byte
+	var err error
+	switch file {
+	case "":
+		return repo.Tags(repository)
+	case "-":
+		b, err = io.ReadAll(os.Stdin)
+	default:
+		b, err = os.ReadFile(file) //nolint:gosec // the file the caller names
+	}
+	if err != nil {
+		return nil, err
+	}
+	tags := strings.Fields(string(b))
+	if !slices.ContainsFunc(tags, versions.IsRelease) {
+		return nil, errors.New("-releases names no release (vX.Y.Z)")
+	}
+	return tags, nil
+}
+
+func check(o site.Options) error {
+	out, err := os.MkdirTemp("", "docs-check-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(out) }()
+	o.Out, o.BaseURL, o.Only = out, "http://localhost/thopus/", []string{versions.Next}
+	return site.Build(o)
+}

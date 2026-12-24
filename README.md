@@ -51,16 +51,16 @@ bash quickstart.sh   # a local Kind cluster where a token-free stand-in runs the
 | Area | What thopus does | Read more |
 | --- | --- | --- |
 | **Model** | The software is custom resources (`factory.thopus.io/v1beta1`): Project, Problem and Unit, plus the catalog and the work. kubectl, GitOps, the UI, chat and agents all write the same objects; CEL rules and admission policies guard them. | [design.md](docs/design.md) |
-| **Plan from an idea** | A Problem takes an app idea in plain words; a planner Agent proposes its Units, a Crew per Unit and the first issues, and follow-up prompts or tracker items move it on. | [design.md](docs/design.md) |
+| **Plan from an idea** | A Problem takes an app idea in plain words; a planner Agent proposes its Units, a Crew per Unit and the first issues, and follow-up prompts or tracker items move it on. | [problems.md](docs/getting-started/problems.md) |
 | **Scaffold once** | Each Unit gets a folder of its Problem's repository, or a repository of its own (`spec.layout`), rendered once from pinned template layers (Framework, Standard, Compute, Deployment, Connectors, Domains) into one commit with CI, a devcontainer and agent guides. Two layers writing one path fail the Unit. | [templates.md](docs/templates.md) |
-| **Keep current** | Bumping a Standard's pinned ref opens an update pull request in every Unit on it, which merges once CI passes. | [design.md](docs/design.md) |
+| **Keep current** | Bumping a Standard's pinned ref opens an update pull request in every Unit on it, which merges once CI passes. | [scaffolding.md](docs/concepts/scaffolding.md#standards-keep-following) |
 | **Adopt** | A repository you already have takes a Crew as it is, with its own check command and CI; every change waits for your approval until you say otherwise. | [adopt.md](docs/adopt.md) |
 | **Build from issues** | A Crew names its Agents per role (triager, spec writer, implementer, reviewer, verifier). Ready issues become Tasks; each runs in a sandbox pod, rounds repeat until CI and the reviewer pass, and the operator merges. Approval rules say which changes wait for a person, by path, label and size. | [first-app.md](docs/getting-started/first-app.md) |
 | **Release and deploy** | A Crew cuts releases on a cadence and publishes packages; DeployTargets ship them through GitHub or GitLab releases, Argo CD or AWS CloudFormation, with tiers and your approval. | [deploys.md](docs/getting-started/deploys.md) |
 | **Monitor** | A degraded or failed deploy files a bug, and so does an alert from Alertmanager, Sentry or any tool that posts JSON. | [alerts.md](docs/alerts.md) |
-| **Measure** | The UI's numbers (merged, time per stage, cost per Task), Prometheus metrics with a Grafana dashboard, Benchmarks that compare Agent setups with confidence intervals, and Scorers that judge finished work against your criteria. | [monitoring.md](docs/monitoring.md) |
-| **Test environments** | Runs and CI lease named environments: a pod in the cluster, an EC2 Linux, GPU or Mac host, or AWS Device Farm phones. | [design.md](docs/design.md) |
-| **See and steer** | A web UI (needs-you list, the loop, Problems and their Units, the work board, factory health), and a Matrix or Slack room per kind of work where each decision is a thread you answer. | [ui/README.md](ui/README.md), [chat-slack.md](docs/chat-slack.md) |
+| **Measure** | The UI's numbers (merged, time per stage, cost per Task), Prometheus metrics with a Grafana dashboard, Benchmarks that compare Agent setups with confidence intervals, and Scorers that judge finished work against your criteria. | [monitoring.md](docs/monitoring.md), [benchmarks.md](docs/guides/benchmarks.md) |
+| **Test environments** | Runs and CI lease named environments: a pod in the cluster, an EC2 Linux, GPU or Mac host, or AWS Device Farm phones. | [test-environments.md](docs/guides/test-environments.md) |
+| **See and steer** | A web UI (needs-you list, the loop, Problems and their Units, the work board, factory health), and a Matrix or Slack room per kind of work where each decision is a thread you answer. | [ui.md](docs/guides/ui.md), [matrix.md](docs/guides/matrix.md), [chat-slack.md](docs/chat-slack.md) |
 
 ## How it works
 
@@ -111,7 +111,7 @@ places on any node with room; capacity is slots per node
 by a drain resumes from its checkpoint; NetworkPolicies keep agents in. It
 installs on Kubernetes 1.30 or later. One install is one cluster and one
 trust domain; the chart's Gitea is a single pod on one volume
-([what each part's loss costs](docs/getting-started/operations.md#when-a-node-goes-away)).
+([what each part's loss costs](docs/operate/node-loss.md)).
 
 ## Quickstart
 
@@ -149,7 +149,7 @@ Next:
   of your own and the agents' token, then
   [your first app](docs/getting-started/first-app.md),
   [Problems](docs/getting-started/problems.md),
-  [agents and models](docs/getting-started/agents.md) and
+  [agents and models](docs/guides/models.md) and
   [releases and deploys](docs/getting-started/deploys.md). [dist/chart/README.md](dist/chart/README.md) has every value.
 - [docs/github.md](docs/github.md): the factory on your GitHub organization.
 - [docs/adopt.md](docs/adopt.md): a Crew on a repository you already have.
@@ -178,23 +178,23 @@ thopus develops itself under.
 
 | Kind | Supported | Notes |
 | --- | --- | --- |
-| Git host | Gitea or Forgejo (in the chart, or your own), GitHub (github.com and Enterprise Server, token or GitHub App), GitLab (gitlab.com and self-managed) | [github.md](docs/github.md) |
+| Git host | Gitea or Forgejo (in the chart, or your own), GitHub (github.com and Enterprise Server, token or GitHub App), GitLab (gitlab.com and self-managed) | [github.md](docs/github.md), [gitlab.md](docs/guides/gitlab.md) |
 | CI | Gitea Actions (runners in the chart), GitHub Actions, GitLab CI | written by each template |
 | Agent harness | Claude Code; OpenAI Codex CLI (experimental); a scripted stand-in for demos and tests; an external agent such as a teammate's own Claude Code | [external-agents.md](docs/external-agents.md) |
-| Models | Anthropic by default; OpenAI, Gemini or a model you host (Ollama, vLLM, LiteLLM) as named upstreams of the model proxy | [dist/chart/README.md](dist/chart/README.md) |
-| Deploy targets | GitHub releases, GitLab releases, Argo CD, AWS CloudFormation (CDK) | [deploys.md](docs/getting-started/deploys.md) |
+| Models | Anthropic by default; OpenAI, Gemini or a model you host (Ollama, vLLM, LiteLLM) as named upstreams of the model proxy | [models.md](docs/guides/models.md) |
+| Deploy targets | GitHub releases, GitLab releases, Argo CD, AWS CloudFormation (CDK) | [deploys.md](docs/getting-started/deploys.md), [aws.md](docs/guides/aws.md) |
 | Requests | issues on the Git host, Linear, Jira Cloud | [requests-linear.md](docs/requests-linear.md), [requests-jira.md](docs/requests-jira.md) |
 | Alerts | Alertmanager, Sentry, any JSON webhook | [alerts.md](docs/alerts.md) |
-| Chat | Matrix (an in-cluster homeserver or yours), Slack | [chat-slack.md](docs/chat-slack.md) |
-| Test environments | a pod in the cluster; AWS EC2 Linux, GPU or Mac hosts; AWS Device Farm | [design.md](docs/design.md) |
+| Chat | Matrix (an in-cluster homeserver or yours), Slack | [matrix.md](docs/guides/matrix.md), [chat-slack.md](docs/chat-slack.md) |
+| Test environments | a pod in the cluster; AWS EC2 Linux, GPU or Mac hosts; AWS Device Farm | [test-environments.md](docs/guides/test-environments.md) |
 | Observability | Prometheus metrics, a Grafana dashboard and alert rules from the chart | [monitoring.md](docs/monitoring.md) |
 
 ## Chat
 
 A `Chat` gives a project a Matrix Space or private Slack channels, a room
 per kind of work, where each item that needs a decision is a thread the bot
-edits as it moves ([docs/chat-slack.md](docs/chat-slack.md),
-[dist/chart/README.md](dist/chart/README.md#chat)):
+edits as it moves ([on Matrix](docs/guides/matrix.md),
+[on Slack](docs/chat-slack.md)):
 
 | Room | Posts | You can |
 | --- | --- | --- |
@@ -211,7 +211,7 @@ as you, so the cluster's RBAC decides.
 ## Security model: the fence
 
 Quality and safety come from what the platform enforces, not from trusting
-the agent ([design.md](docs/design.md#the-fence)):
+the agent ([The fence](docs/concepts/fence.md)):
 
 - **No cluster credentials in a sandbox.** Agent pods hold no
   ServiceAccount token; a run's result leaves through the pod's
@@ -224,8 +224,9 @@ the agent ([design.md](docs/design.md#the-fence)):
 - **The Git host decides what lands.** An agent's credential writes to its
   Unit's repository alone (a bot user on Gitea, a GitHub App token on
   GitHub); main takes no pushes; only the operator merges, and only the
-  reviewed commit. CI files, agent guides and the Standard's protected paths
-  change only with a person's approval. Every run has a deadline.
+  reviewed commit. CI files and the Standard's other protected paths change
+  only through a Standard change, which an agent reviews; agent guides only by
+  a person or an update of the Standard. Every run has a deadline.
 - **The CRDs are the truth.** The UI and chat enforce nothing: rules live in
   CEL, four admission policies and the operator, and chat commands run as
   you, under your RBAC.
@@ -255,17 +256,25 @@ Agent on a cluster (#371). Tests run against fakes of each, and
 
 ## Documentation
 
-| Read | For |
+**<https://jairjosafath.github.io/thopus/>** has the docs of the release you
+run, with a version menu and search. Its sections are made of the guides
+below, which you can read here too; the site opens with the first release that
+publishes it.
+
+| Section | Read |
 | --- | --- |
-| [docs/getting-started.md](docs/getting-started.md) and [its pages](docs/getting-started/) | installing the release, your first app, Problems, agents, deploys, operations, troubleshooting |
-| [docs/design.md](docs/design.md) | the spec: what the factory does and why |
-| [docs/architecture.md](docs/architecture.md) | the code layers, the ports and where state lives |
-| [docs/templates.md](docs/templates.md), [docs/template-authoring.md](docs/template-authoring.md) | the catalog, and writing your own template |
-| [docs/github.md](docs/github.md), [docs/adopt.md](docs/adopt.md), [docs/external-agents.md](docs/external-agents.md) | GitHub, existing repositories, agents outside the cluster |
-| [docs/alerts.md](docs/alerts.md), [docs/monitoring.md](docs/monitoring.md) | alerts from your apps, and watching the factory |
-| [docs/chat-slack.md](docs/chat-slack.md), [docs/requests-linear.md](docs/requests-linear.md), [docs/requests-jira.md](docs/requests-jira.md) | Slack, Linear and Jira |
-| [dist/chart/README.md](dist/chart/README.md), [ui/README.md](ui/README.md) | the Helm chart's values, and the UI |
-| [docs/results.md](docs/results.md), [docs/results-v3.md](docs/results-v3.md), [docs/design-history.md](docs/design-history.md) | earlier results and the design as it grew |
+| Get started | the [quickstart](docs/getting-started/quickstart.md), [set up with an AI agent](docs/getting-started/ai-agent.md), [your first Problem](docs/getting-started/problems.md), [your first app](docs/getting-started/first-app.md) |
+| Install | [what you need](docs/install/requirements.md), [with Helm](docs/getting-started.md), [the model credential](docs/install/credentials.md), [for production](docs/getting-started/dedicated.md), [verify](docs/install/verify.md), [upgrade](docs/install/upgrade.md), [uninstall](docs/install/uninstall.md) |
+| Concepts | [what thopus is](docs/concepts/what-is-thopus.md), [the model](docs/concepts/model.md), [scaffolding](docs/concepts/scaffolding.md), [Crews](docs/concepts/crews.md), [the fence](docs/concepts/fence.md), [releases](docs/concepts/releases.md), [glossary](docs/concepts/glossary.md), [how thopus compares](docs/comparison.md), and in the repository [the design](docs/design.md), the spec of what the factory does and why |
+| Guides | [the UI](docs/guides/ui.md), [adopt a repository](docs/adopt.md), [releases](docs/getting-started/releases.md) and [deploys](docs/getting-started/deploys.md), [AWS](docs/guides/aws.md), [models](docs/guides/models.md), [test environments](docs/guides/test-environments.md), [benchmarks](docs/guides/benchmarks.md), [agents outside the cluster](docs/external-agents.md), [GitHub](docs/github.md), [GitLab](docs/guides/gitlab.md), [Linear](docs/requests-linear.md), [Jira](docs/requests-jira.md), [Matrix](docs/guides/matrix.md), [Slack](docs/chat-slack.md), [alerts](docs/alerts.md), [write a template](docs/template-authoring.md) |
+| Operate | [sign-in](docs/operate/access.md), [Gitea's address](docs/operate/gitea.md), [backups](docs/operate/backup.md), [node loss](docs/operate/node-loss.md), [costs](docs/operate/cost.md), [monitoring](docs/monitoring.md) |
+| Reference | [compatibility](docs/reference/compatibility.md), [the templates](docs/templates.md), [the chart's values](dist/chart/README.md), the commands [`thopus`](docs/reference/commands/thopus.md) and [`thopus-session`](docs/reference/commands/thopus-session.md), [the UI](ui/README.md) |
+| Help | [troubleshooting](docs/getting-started/troubleshooting.md), [questions](docs/help/faq.md), [support](docs/help/support.md) |
+| Contribute | [from an issue to a merge](CONTRIBUTING.md), [development environment](DEVELOPMENT.md), [architecture](docs/architecture.md), [write the docs](docs/site/README.md) |
+
+Earlier results and the design as it grew: [docs/results.md](docs/results.md),
+[docs/results-v3.md](docs/results-v3.md),
+[docs/design-history.md](docs/design-history.md).
 
 ## Contributing
 

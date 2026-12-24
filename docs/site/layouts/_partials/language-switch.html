@@ -1,0 +1,20 @@
+{{- /* The version menu. It takes the place of the theme's language menu, so
+     its slot in the bar, its styles and its keyboard handling are the theme's.
+     The build gives each page its address in every version. */ -}}
+{{- $site := hugo.Data.site -}}
+{{- $item := "hx:text-gray-700 hx:dark:text-gray-300 hx:hover:bg-gray-100 hx:hover:text-gray-900 hx:dark:hover:bg-neutral-800 hx:dark:hover:text-gray-100 hx:whitespace-nowrap hx:rounded-sm hx:py-1.5 hx:px-3" -}}
+{{- if eq .location "top" -}}
+<div class="version-menu hx:flex">
+  <button class="hextra-language-switcher hx:cursor-pointer hx:rounded-md hx:font-medium hx:text-sm {{ .class }}" type="button" data-state="closed" data-location="top" aria-label="{{ $site.name }}, change version" aria-expanded="false" aria-haspopup="menu">
+    <span class="hx:flex hx:items-center hx:gap-1">{{ strings.TrimSuffix " (latest)" $site.name }}{{ if in $site.name "(latest)" }}<span class="version-menu-latest"> (latest)</span>{{ end }}{{ partial "utils/icon.html" (dict "name" "chevron-down" "attributes" "height=12") }}</span>
+  </button>
+  <ul class="hextra-language-options hx:hidden hx:z-20 hx:overflow-auto hx:rounded-lg hx:border hx:border-gray-200 hx:bg-white hx:p-1 hx:text-sm hx:shadow-lg hx:dark:border-neutral-700 hx:dark:bg-neutral-900" style="position:fixed;inset:auto auto 0 0;margin:0" role="menu">
+    {{- range .context.Params.versions | default $site.versions }}
+    <li role="none" class="hx:flex hx:flex-col"><a role="menuitem" href="{{ .url }}"{{ if .current }} aria-current="true"{{ end }} class="{{ $item }}">{{ .name }}</a></li>
+    {{- end }}
+    {{- range $i, $old := $site.older }}
+    <li role="none" class="hx:flex hx:flex-col{{ if eq $i 0 }} version-menu-older{{ end }}"><a role="menuitem" href="{{ $old.url }}" class="{{ $item }}">{{ $old.name }} on GitHub</a></li>
+    {{- end }}
+  </ul>
+</div>
+{{- end -}}
