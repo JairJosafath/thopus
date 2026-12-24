@@ -113,6 +113,25 @@ func TestProjectPodsPassPodSecurityBaseline(t *testing.T) {
 	}
 }
 
+// Why a project gets no pool of image runners (#685): what the chart gives
+// its own, seccomp and AppArmor Unconfined, baseline refuses in a project's
+// namespace, where the pool's pods run the agents' code.
+func TestPodSecurityBaselineRefusesAnImagePool685(t *testing.T) {
+	t.Parallel()
+	pod := buildRunnerPod(runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
+		runner: factoryv1beta1.CIRunnerSpec{Label: "image", Image: "thopus/runner-image:dev"}})
+	c := &pod.Spec.Containers[0]
+	if c.SecurityContext != nil {
+		t.Errorf("a pool pod loosens its container: %+v", c.SecurityContext)
+	}
+	c.SecurityContext = &corev1.SecurityContext{RunAsUser: new(int64(1000)), RunAsNonRoot: new(true),
+		SeccompProfile:  &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeUnconfined},
+		AppArmorProfile: &corev1.AppArmorProfile{Type: corev1.AppArmorProfileTypeUnconfined}}
+	if refused := podSecurityRefusals(t, psaapi.LevelBaseline, &pod.Spec); len(refused) != 2 {
+		t.Errorf("baseline refuses %v, want seccomp and AppArmor both", refused)
+	}
+}
+
 // The check above sees what #120 was about: the sandbox cache as it was, a
 // directory on the node, is refused at baseline.
 func TestPodSecurityBaselineRefusesTheOldNodeCache(t *testing.T) {

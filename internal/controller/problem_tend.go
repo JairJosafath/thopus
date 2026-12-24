@@ -79,6 +79,10 @@ func (r *ProblemReconciler) attentionFacts(ctx context.Context, problem *factory
 			cond.Status == metav1.ConditionFalse {
 			watched.Environments, watched.EnvironmentsSince = cond.Message, cond.LastTransitionTime.Time
 		}
+		if cond := meta.FindStatusCondition(c.Status.Conditions, factoryv1beta1.ConditionImageRunner); cond != nil &&
+			cond.Status == metav1.ConditionFalse {
+			watched.ImageRunner, watched.ImageRunnerSince = cond.Message, cond.LastTransitionTime.Time
+		}
 		for _, cond := range c.Status.Conditions {
 			if cond.Status == metav1.ConditionFalse {
 				watched.Message, watched.Since = cond.Message, cond.LastTransitionTime.Time

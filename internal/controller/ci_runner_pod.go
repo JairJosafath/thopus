@@ -101,11 +101,17 @@ type runnerPodInput struct {
 // ciRunnerTokenSecret names the Secret with a GitProvider's runner registration token.
 func ciRunnerTokenSecret(provider string) string { return "c4-ci-runner-" + provider }
 
+// runnerPodPrefix is what the names of the pods of provider's pool for label
+// start with, and so the names their runners register under.
+func runnerPodPrefix(provider, label string) string { return "ci-" + provider + "-" + label + "-" }
+
 // buildRunnerPod is the pod of one single-job runner, a pure function of its
 // input. The init container registers it, ephemeral, named after the pod, and
 // alone holds the registration token; the runner container, where the job runs,
 // has no ServiceAccount token and never restarts: it exits when its job ends and
-// the pool replaces the pod. Checkouts and /tmp are in memory; the Go cache,
+// the pool replaces the pod. It keeps the runtime's seccomp and AppArmor
+// profiles, as Pod Security baseline wants of it, so it can't build a
+// container image: a pool for that label is refused (#685). Checkouts and /tmp are in memory; the Go cache,
 // when the label has one, is the project's own claim CIGoCacheClaim, or,
 // with freshGoCache, the pod's own emptyDir seeded from the image, so a
 // release links nothing an earlier job wrote (#1141).
@@ -184,7 +190,7 @@ func buildRunnerPod(in runnerPodInput) *corev1.Pod {
 	labels[LabelCILabel] = in.runner.Label
 	return &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: "ci-" + in.provider + "-" + in.runner.Label + "-",
+			GenerateName: runnerPodPrefix(in.provider, in.runner.Label),
 			Namespace:    in.namespace,
 			Labels:       labels,
 			Finalizers:   []string{CIRunnerRecordFinalizer},

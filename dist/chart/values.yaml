@@ -904,10 +904,12 @@ gitea:
 ## label's image and resources, so a project's checks have a runner on a
 ## fresh install (#1698). The `check` workflows of the Standards run on `go`
 ## and `base`, gitea-release's release job on `go-release`, a pool label
-## only (enabled: false: no shared runner); `image` builds release images,
-## which have no pool yet. Going by the code, a pool of `image` can't build one
-## either: its pods get neither the Unconfined profiles that buildkit, below,
-## asks for, nor its work directory on disk.
+## only (enabled: false: no shared runner); `image` builds release images
+## and has no pool: its container needs the Unconfined profiles that buildkit,
+## below, asks for, which no pod in a project's namespace gets. The operator
+## refuses a pool of it (the Project's CIRunners, reason ImagePoolRefused), and
+## a Unit whose release needs one says so (ImageRunner, reason NoImageRunner)
+## until you register a runner: docs/operate/gitea.md, "Build container images".
 ##
 ## Each label takes: replicas, the shared runner's pods (1 when left out), one
 ## job at a time each; workSize, a job's checkout and build, and tmpSize, its

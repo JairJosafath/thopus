@@ -45,8 +45,9 @@ import (
 
 // ConditionCIRunners reports the project's CI runner pool: True while every
 // GitProvider with a ci block has its pool; False, reason UnsupportedCI, when
-// one's host cannot register runners, or reason ProviderUnavailable when its
-// credentials cannot be read or its host gives no registration token.
+// one's host cannot register runners, reason ProviderUnavailable when its
+// credentials cannot be read or its host gives no registration token, or
+// reason ImagePoolRefused when one asks for a pool that builds images.
 const ConditionCIRunners = "CIRunners"
 
 // DefaultRunnerRecordKept is how long an ended pool pod stays readable, with
@@ -157,6 +158,7 @@ func (r *ProjectReconciler) runnerBackoffBase() time.Duration {
 // another spec than the block now says, and the pool fills back up with
 // pods of the new spec; a pod running a job stays until it ends. A pod that
 // failed on its own is replaced only after the pool's backoff (#1699). A
+// label that builds images gets no pool (model.ImageRunnerLabel). A
 // provider whose host gives no registration token keeps its pods but gets
 // none added, and the returned retry says so. A provider whose ci block went
 // loses its token Secret, and the ConfigMap and NetworkPolicy go with the
@@ -177,7 +179,7 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 	}
 	pools := map[poolKey]*ciPool{}
 	busy := map[string]bool{}
-	var failures, clashes []string
+	var failures, refused, clashes []string
 	var retry error
 	failedReason := "ProviderUnavailable"
 	for _, p := range providers.Items {
@@ -208,6 +210,11 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 		}
 		runners := pool.Runners
 		for _, runner := range runners {
+			if runner.Label == model.ImageRunnerLabel {
+				// Its pods would take the image jobs and fail them (#685).
+				refused = append(refused, model.ImagePoolRefusedMessage(p.Name))
+				continue
+			}
 			in := runnerPodInput{
 				namespace: project.Namespace, provider: p.Name, gitURL: p.Spec.URL,
 				tokenSecret: ciRunnerTokenSecret(p.Name), runner: runner, goCache: r.GoCache.Enabled(),
@@ -252,7 +259,10 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 	switch {
 	case len(failures) > 0:
 		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionFalse,
-			failedReason, strings.Join(slices.Concat(failures, clashes), "; "))
+			failedReason, strings.Join(slices.Concat(failures, refused, clashes), "; "))
+	case len(refused) > 0:
+		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionFalse,
+			model.ReasonImagePoolRefused, strings.Join(slices.Concat(refused, clashes), "; "))
 	case len(clashes) > 0:
 		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionFalse,
 			model.ReasonLabelClash, strings.Join(clashes, "; "))
