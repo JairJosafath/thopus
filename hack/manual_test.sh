@@ -114,6 +114,49 @@ check "an unknown check is refused" "$rc" 2
 kit '' run nope
 check "an unknown sitting is refused" "$rc" 2
 
+# What a check hides itself: the redactor runs already, in another process.
+cat >"$T/sittings/hides.sh" <<'HIDES'
+#!/usr/bin/env bash
+# title: Hides
+# minutes: 1
+# needs: nothing
+# check: makes | #1 | It makes a secret | wrong
+# check: after | #2 | The next one prints it | wrong
+EVIDENCE_PART=${HIDES_ON:-}
+preflight() { :; }
+versions() { echo "made with $(cat "$HOST/../made")"; }
+check_makes() {
+  local s
+  s=$(cat "$HOST/../made")
+  echo "early $s"
+  printf 'no newline'
+  hide "$s"
+  echo "late $s"
+  (echo "nested $s") | redact | cat
+}
+check_after() { echo "next $(cat "$HOST/../made")"; }
+HIDES
+made=$(head -c 24 /dev/urandom | base64 | tr -dc A-Za-z0-9)
+printf '%s' "$made" >"$T/made"
+kit '' run hides
+h=$T/evidence/hides/makes.txt
+holds "what a check hides is taken out of what follows" "$out" "late [redacted]"
+holds "  and of what it started" "$out" "nested [redacted]"
+holds "  and nothing else is lost" "$out" "no newline"
+lacks "  the word to the redactor stays unseen" "$out$(cat "$h")" "hide "
+check "  no evidence holds it, even of before" "$(grep -rlF "$made" "$T/evidence" "$T/state")" ""
+holds "  nor the next check's" "$(cat "$T/evidence/hides/after.txt")" "next [redacted]"
+holds "  nor the versions" "$(cat "$h")" "made with [redacted]"
+
+HIDES_ON=macos kit '' run hides after
+holds "a part has its own evidence" "$(cat "$T/evidence/hides/macos/after.txt")" "result: pass"
+holds "  its own results" "$out" "open     makes"
+holds "  and its own branch" "$out" "test/361-manual-hides-macos"
+HIDES_ON=macos kit ''
+holds "  in the list too" "$out" "hides on macos: Hides"
+check "  where the other's pass is none" "$(printf '%s\n' "$out" | grep -c 'open  *makes')" 1
+rm "$T/sittings/hides.sh"
+
 touch "$T/host/someone-elses"
 DEMO_DOWN=1 kit '\ny\n' clean demo
 check "a host that can't list is no clean host" "$rc" 1
@@ -137,6 +180,12 @@ check "  and a private key" "$( (echo a; edge BEGIN; made 40; echo; edge END; ec
   "$(printf 'a\n[redacted private key]\nb')"
 check "a secret inside another leaves nothing of it" \
   "$(echo 'x abcdefgh-long' | lib 'hide abcdefgh; hide abcdefgh-long; redact')" "x [redacted]"
+
+# A host that gives no answer: curl fails and leaves no file.
+printf '#!/bin/sh\ncat >/dev/null; printf 000; exit 7\n' >"$T/bin/curl"
+chmod +x "$T/bin/curl"
+check "http goes on without an answer" \
+  "$(PATH="$T/bin:$PATH" lib 'set -e -o pipefail; http "" GET https://h/x; echo "$http_status [$http_headers] [$http_body]"' 2>&1)" "000 [] []"
 
 # curl gets the token and the body on stdin alone.
 cat >"$T/bin/curl" <<'CURL'
