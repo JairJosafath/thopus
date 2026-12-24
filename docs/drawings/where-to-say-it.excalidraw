@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"where-to-say-it","source":"a9a09d761bab8f240203f05959f6c9a0d52db1be6369e236d4b316f75e708013","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"5f7b3ec2d914f2855a3459a2aaf501e6099cbda161e2ee6f496b869ca2dbcd32","self":"f8999310fa6fecdbba1894776dfae8435fbacdbc5ac8dee85310297de2c21843","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/file-code.svg","icons/file-text.svg","icons/folder-git-2.svg","icons/list-checks.svg","icons/user.svg","logos/claude-code.svg","logos/claude.svg"]},
+{"thopus": {"drawing":"where-to-say-it","source":"a9a09d761bab8f240203f05959f6c9a0d52db1be6369e236d4b316f75e708013","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"5f7b3ec2d914f2855a3459a2aaf501e6099cbda161e2ee6f496b869ca2dbcd32","self":"cc6ecf3e760ea144501fae4c2b143562f310742b2242f4846b19ead9fcdd71c0","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/file-code.svg","icons/file-text.svg","icons/folder-git-2.svg","icons/list-checks.svg","icons/user.svg","logos/claude-code.svg","logos/claude.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -1554,11 +1554,11 @@
     ],
     [
      0,
-     -23
+     -16
     ],
     [
      191.9,
-     -23
+     -16
     ],
     [
      191.9,

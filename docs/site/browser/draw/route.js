@@ -4,6 +4,7 @@ import { BARE } from './theme.js';
 // Leads the links round the shapes, in straight pieces with few bends, and
 // finds their labels a free place beside them.
 const CLEAR = 9, STUB = 17, TIP = 5;
+export const HEAD = 28; // Excalidraw draws a smaller head on a last piece shorter than this
 const SIDES = { right: [1, 0], left: [-1, 0], bottom: [0, 1], top: [0, -1] };
 
 export const hits = (a, b, by = 0) => a.x < b.x + b.w + by && b.x < a.x + a.w + by && a.y < b.y + b.h + by && b.y < a.y + a.h + by;
@@ -88,14 +89,15 @@ export function route(spec, relabel) {
       if (hi - lo < 24) continue;
       const mids = [A[j] + a[h] / 2, B[j] + b[h] / 2, (lo + hi) / 2, lo + (hi - lo) * 0.28, lo + (hi - lo) * 0.72].filter((m) => m >= lo + 10 && m <= hi - 10);
       const sa = forward ? side : other, sb = forward ? other : side;
-      for (const m of mids) {
+      // Well clear of a panel's title, where that can be.
+      for (const [m, clear] of [24, 14, 4].flatMap((c) => mids.map((v) => [v, c]))) {
         if (busy(a, sa, m, true) > 300 || busy(b, sb, m, false) > 300) continue;
         const p = [], q = [];
         p[j] = q[j] = m;
         p[i] = forward ? A[i] + a[w] + TIP : A[i] - TIP;
         q[i] = forward ? B[i] - TIP : B[i] + b[w] + TIP;
         const seg = box(p, q);
-        if (rects.some((r) => r !== a && r !== b && hits(seg, r, 4)) || done.some((d) => (d.slanted ? crosses(p, q, d.a, d.b) : hits(box(d.a, d.b), seg, 5)))) continue;
+        if (rects.some((r) => r !== a && r !== b && hits(seg, r, r.kind ? 4 : clear)) || done.some((d) => (d.slanted ? crosses(p, q, d.a, d.b) : hits(box(d.a, d.b), seg, 5)))) continue;
         take(a, sa, m, true); take(b, sb, m, false);
         return [p, q];
       }
@@ -105,16 +107,18 @@ export function route(spec, relabel) {
 
   function search(l, rects) {
     const a = l.fromNode, b = l.toNode;
-    const starts = gates(a, true), ends = gates(b, false);
+    const starts = gates(a, true, l.lane);
+    // The last turn leaves room for a whole head, or costs as much as a way round.
+    const ends = gates(b, false, l.lane).flatMap((g) => [{ ...g, out: [g.tip[0] + g.d[0] * HEAD, g.tip[1] + g.d[1] * HEAD] }, { ...g, cost: g.cost + 150 }]);
     const fat = rects.map((r) => ({ x: r.x - CLEAR + 1, y: r.y - CLEAR + 1, w: r.w + 2 * CLEAR - 2, h: r.h + 2 * CLEAR - 2 }));
     const common = frames.filter((f) => within(f, a) && within(f, b) && f !== a && f !== b);
-    const xs = new Set([-14, width + 14]), ys = new Set([-14, root.h + 14]);
+    const xs = new Set([-7, width + 7]), ys = new Set([-7, root.h + 14]);
     for (const r of rects) {
       for (const d of [STUB, CLEAR + 1]) { xs.add(r.x - d); xs.add(r.x + r.w + d); ys.add(r.y - d); ys.add(r.y + r.h + d); }
     }
     for (const f of frames) { xs.add(f.x + 10); xs.add(f.x + f.w - 10); ys.add(f.y + f.h - 10); }
     const lanes = all.filter((n) => n.lane);
-    for (const n of lanes) if (n.kind === 'row') for (let y = 18; y < n.lane; y += 14) ys.add(n.y + n.h - n.lane + y); else for (let x = 16; x < n.lane; x += 14) xs.add(n.x + n.w - n.lane + x);
+    for (const n of lanes) if (n.kind === 'row') for (let y = STUB; y < n.lane; y += 17) ys.add(n.y + n.h - n.lane + y); else for (let x = STUB; x < n.lane; x += 17) xs.add(n.x + n.w - n.lane + x);
     for (const g of [...starts, ...ends]) { xs.add(g.out[0]); ys.add(g.out[1]); }
     const X = [...xs].sort((p, q) => p - q), Y = [...ys].sort((p, q) => p - q);
     const nx = X.length, ny = Y.length;
@@ -123,7 +127,7 @@ export function route(spec, relabel) {
       const s = box(p, q), len = s.w + s.h;
       let c = len;
       for (const f of common) if (s.x < f.x + 9 || s.y < f.y + 9 || s.x + s.w > f.x + f.w - 9 || s.y + s.h > f.y + f.h - 9) c += 600 + len;
-      if (s.x < 0 || s.x + s.w > width) c += 60 + len;
+      if (s.x < 0 || s.x + s.w > width) c += 200 + len;
       if (s.y < 0) c += 40 + len;
       for (const t of edges) if ((s.w > s.h) === (t.w > t.h) && hits(s, t, 8)) c += 150 + 2 * len;
       for (const d of done) {
@@ -148,7 +152,7 @@ export function route(spec, relabel) {
       if (g.cost < (best.get(k) ?? 1e9)) { best.set(k, g.cost); from.set(k, { gate: g }); push(k, g.cost); }
     }
     const goal = new Map();
-    for (const g of ends) if (!blocked(g.out, g.out)) goal.set(key(X.indexOf(g.out[0]), Y.indexOf(g.out[1]), dirs.findIndex((d) => d[0] === -g.d[0] && d[1] === -g.d[1])), g);
+    for (const g of ends) if (!blocked(g.out, [g.tip[0] + g.d[0] * (STUB - TIP), g.tip[1] + g.d[1] * (STUB - TIP)])) goal.set(key(X.indexOf(g.out[0]), Y.indexOf(g.out[1]), dirs.findIndex((d) => d[0] === -g.d[0] && d[1] === -g.d[1])), g);
     let found = null, foundCost = 1e9;
     while (heap.length) {
       const [c, k] = pop();
@@ -180,15 +184,16 @@ export function route(spec, relabel) {
     return tidy(pts.reverse());
   }
 
-  function gates(n, out) {
-    const list = [];
+  function gates(n, out, kind) {
+    // Where the layout has kept room for it.
+    const list = [], lane = { row: 'bottom', column: 'right' }[kind];
     for (const [side, d] of Object.entries(SIDES)) {
       const flat = d[0] === 0, len = flat ? n.w : n.h;
       for (const f of n.kind === 'decision' || len < 70 ? [0.5] : [0.5, 0.25, 0.75]) {
         const at = (flat ? n.x : n.y) + len * f;
         const edge = side === 'right' ? n.x + n.w : side === 'left' ? n.x : side === 'bottom' ? n.y + n.h : n.y;
         const p = (by) => (flat ? [at, edge + d[1] * by] : [edge + d[0] * by, at]);
-        list.push({ side, d, at, tip: p(TIP), out: p(STUB), cost: (f === 0.5 ? 0 : 26) + busy(n, side, at, out) });
+        list.push({ side, d, at, tip: p(TIP), out: p(STUB), cost: (f === 0.5 ? 0 : 26) + busy(n, side, at, out) + (lane && lane !== side ? 150 : 0) });
       }
     }
     return list;

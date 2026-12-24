@@ -13,12 +13,12 @@ the planner made has only an implementer and a reviewer.
 
 Everything a crew builds is an issue in the part's repository:
 
-![Where a crew's issues come from. An issue from the planner, from a schedule, or from a new release of a part is ready at once. Your own issue, an alert or a failed deploy, and a reviewer's remark start as a proposed issue, which waits until it is accepted. The crew builds only what is ready.](../drawings/into-one-list.svg)
+![Where a crew's issues come from. An issue from the planner, from a schedule, or from a new release of a part is ready at once. So is your own, once you give it the label status/ready and a checklist. An issue from the repository's form, an alert or a failed deploy, and a reviewer's remark start as proposed, and wait until someone accepts them. The crew builds only what is ready.](../drawings/into-one-list.svg)
 
 | Issue from | The crew builds it |
 | --- | --- |
 | The planner | Yes: it sets the labels |
-| You | With the label `status/ready` and a checklist. In a shared repository also the part's label, such as `unit/orders-api` |
+| You | With the label `status/ready` and a checklist. In a shared repository also the part's label, such as `unit/orders-api`. One from the repository's form starts as `status/proposed` |
 | An alert | Once you or a triager accept it |
 | A reviewer's remark | Once you accept it: a triager doesn't. One kind is ready at once, a gap that `main` has too, found in the [last round](change.md#when-a-round-isnt-accepted) |
 | A part's release | It files an issue only in the parts that bundle it |

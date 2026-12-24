@@ -1,0 +1,24 @@
+alt: >-
+  Going back in production from v0.3.0 to v0.2.0. You set the entry's version to v0.2.0 and
+  approve it, and production runs v0.2.0. The newer release v0.4.0 waits for as long as that
+  version is set. Once you remove it, v0.4.0 can ship again.
+width: 700
+draw:
+  - row:
+      - group: Releases
+        id: releases
+        role: git
+        icon: release
+        column:
+          - {box: v0.4.0, id: v4, role: fence, icon: pause, text: Waits until you remove the version.}
+          - {box: v0.3.0, id: v3, icon: x, text: The one you go back from.}
+          - {box: v0.2.0, id: v2, role: git, icon: check, text: The one that ran well.}
+        gap: 12
+      - column:
+          - {box: You, id: you, role: you, icon: person, text: ["Set version to v0.2.0.", Approve it.]}
+          - {box: Production, id: prod, role: operator, icon: cloud, text: Runs v0.2.0 for as long as the version is set.}
+        gap: 44
+    gap: 64
+links:
+  - releases -> you
+  - you -> prod

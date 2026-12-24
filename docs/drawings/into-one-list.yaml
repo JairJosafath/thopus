@@ -1,38 +1,32 @@
 alt: >-
   Where a crew's issues come from. An issue from the planner, from a schedule, or from a new
-  release of a part is ready at once. Your own issue, an alert or a failed deploy, and a
-  reviewer's remark start as a proposed issue, which waits until it is accepted. The crew
-  builds only what is ready.
+  release of a part is ready at once. So is your own, once you give it the label status/ready
+  and a checklist. An issue from the repository's form, an alert or a failed deploy, and a
+  reviewer's remark start as proposed, and wait until someone accepts them. The crew builds
+  only what is ready.
 draw:
   - row:
-      - column:
-          - {box: The planner, id: planner, role: agent, icon: claude}
-          - {box: A schedule, id: clock, role: operator, icon: time}
-          - {box: A part's release, id: release, role: git, icon: tag}
-        gap: 14
-        grow: 1.4
-      - {box: status/ready, id: ready, role: git, icon: gitea, text: Agents may start.}
-      - {box: Crew, role: agent, icon: claude-code, text: Builds it.}
-    gap: 60
+      - {box: The planner, id: planner, role: agent, icon: claude}
+      - {box: A schedule, id: clock, role: operator, icon: time}
+      - {box: A part's release, id: release, role: git, icon: tag, grow: 1.2}
+      - {box: You, id: you, role: you, icon: person}
+    gap: 24
+  - {box: status/ready, id: ready, role: git, icon: gitea, text: The crew builds it.}
+  - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Nobody builds it until it is accepted.}
   - row:
-      - column:
-          - {box: Your own issue, id: you, role: you, icon: person}
-          - {box: An alert or failed deploy, id: alert, role: fence, icon: alert}
-          - {box: A reviewer's remark, id: remark, role: agent, icon: review}
-        gap: 14
-        grow: 1.4
-      - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Waits until it is accepted.}
-      - {text: "", id: none}
-    gap: 60
+      - {box: An alert or a failed deploy, id: alert, role: fence, icon: alert, grow: 1.3}
+      - {box: A reviewer's remark, id: remark, role: agent, icon: review}
+      - {box: You, id: form, role: you, icon: person}
+    gap: 24
 links:
   - planner -> ready
   - clock -> ready
   - release -> ready
-  - ready -> Crew
-  - you -> proposed
+  - {"you -> ready": "label and checklist", role: you}
+  - {proposed -> ready: accepted, role: you}
   - alert -> proposed
   - remark -> proposed
-  - {proposed -> ready: accepted, role: you}
+  - {"form -> proposed": "with the form", role: you}
 phone:
   draw:
     - group: From
@@ -42,16 +36,17 @@ phone:
         - {box: The planner, id: planner, role: agent, icon: claude}
         - {box: A schedule, id: clock, role: operator, icon: time}
         - {box: A part's release, id: release, role: git, icon: tag}
+        - {box: "You, with a checklist", id: you, role: you, icon: person}
       gap: 8
-    - {box: status/ready, id: ready, role: git, icon: gitea, text: Agents may start.}
-    - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Waits until it is accepted.}
+    - {box: status/ready, id: ready, role: git, icon: gitea, text: The crew builds it.}
+    - {box: status/proposed, id: proposed, role: you, icon: gitea, text: Nobody builds it until it is accepted.}
     - group: From
       id: shut
       role: you
       column:
-        - {box: Your own issue, id: you, role: you, icon: person}
         - {box: An alert or failed deploy, id: alert, role: fence, icon: alert}
         - {box: A reviewer's remark, id: remark, role: agent, icon: review}
+        - {box: "You, with the form", id: form, role: you, icon: person}
       gap: 8
   links:
     - open -> ready

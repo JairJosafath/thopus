@@ -1,0 +1,41 @@
+alt: >-
+  The road of release v0.2.0. thopus ships it to staging by itself. Once staging runs it, the
+  version waits until you approve it, and then thopus ships it to production. A deploy that
+  fails, in either place, becomes a proposed issue. When you accept that, agents repair
+  it, and the repair ships as the next version, by the same road.
+draw:
+  - row:
+      - {box: Release v0.2.0, number: 1, id: release, role: git, icon: release, text: Its CI runs are green., grow: 1.15}
+      - {box: Staging, number: 2, id: staging, role: operator, icon: cloud, text: thopus ships it by itself.}
+      - {box: You approve, number: 3, id: you, role: you, icon: person, text: "In the UI, in chat or with kubectl."}
+      - {box: Production, number: 4, id: prod, role: operator, icon: cloud, text: thopus ships it after your yes.}
+    gap: 60
+  - row:
+      - {box: Next version, id: next, role: git, icon: tag, text: Takes the same road., grow: 1.15}
+      - {box: Agents repair it, id: agents, role: agent, icon: agent}
+      - {box: You accept it, id: accept, role: you, icon: person}
+      - {box: Proposed issue, id: issue, role: fence, icon: issue, text: The deploy failed.}
+    gap: 60
+links:
+  - release -> staging
+  - {staging -> you: runs}
+  - you -> prod
+  - {staging -> issue: fails, role: fence}
+  - {prod -> issue: fails, role: fence}
+  - issue -> accept
+  - accept -> agents
+  - agents -> next
+  - {next -> release: '', style: dashed}
+phone:
+  draw:
+    - {box: Release v0.2.0, number: 1, id: release, role: git, icon: release, text: Its CI runs are green.}
+    - {box: Staging, number: 2, id: staging, role: operator, icon: cloud, text: By itself.}
+    - {box: You approve, number: 3, id: you, role: you, icon: person, text: "In the UI, in chat or with kubectl."}
+    - {box: Production, number: 4, id: prod, role: operator, icon: cloud, text: After your yes.}
+    - {box: Proposed issue, id: issue, role: fence, icon: issue, text: "Accept it, and agents repair it. The repair is the next version."}
+  links:
+    - release -> staging
+    - {staging -> you: runs}
+    - you -> prod
+    - {staging -> issue: fails, role: fence}
+    - {prod -> issue: fails, role: fence}

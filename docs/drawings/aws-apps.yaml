@@ -1,0 +1,86 @@
+alt: >-
+  What each kind of app becomes in AWS. A function is an API Gateway, Lambda and
+  DynamoDB. A site is CloudFront and S3. A service is a load balancer, Fargate or EC2, and
+  DynamoDB. A queue worker is SQS, Lambda and DynamoDB, and an event worker or a scheduled
+  job is EventBridge, Lambda and DynamoDB.
+draw:
+  - row:
+      - group: Function
+        id: g0
+        text: aws-lambda-ts, -go, -py
+        row:
+          - {logo: aws-api-gateway, label: API Gateway, id: a00}
+          - {logo: lambda, label: Lambda, id: a01}
+          - {logo: dynamodb, label: DynamoDB, id: a02}
+        gap: 48
+      - group: Site
+        id: g1
+        text: aws-static-site-ts
+        row:
+          - {logo: cloudfront, label: CloudFront, id: a10}
+          - {logo: s3, label: S3, id: a11}
+        gap: 48
+    gap: 20
+  - row:
+      - group: Service
+        id: g2
+        text: aws-fargate-ts
+        row:
+          - {icon: network, label: Load balancer, id: a20}
+          - {logo: fargate, label: Fargate, id: a21}
+          - {logo: dynamodb, label: DynamoDB, id: a22}
+        gap: 48
+      - group: Service on virtual machines
+        id: g3
+        text: aws-ec2-ts
+        row:
+          - {icon: network, label: Load balancer, id: a30}
+          - {logo: ec2, label: EC2, id: a31}
+          - {logo: dynamodb, label: DynamoDB, id: a32}
+        gap: 48
+    gap: 20
+  - row:
+      - group: Queue worker
+        id: g4
+        text: aws-queue-ts
+        row:
+          - {logo: sqs, label: SQS, id: a40}
+          - {logo: lambda, label: Lambda, id: a41}
+          - {logo: dynamodb, label: DynamoDB, id: a42}
+        gap: 48
+      - group: Event worker or scheduled job
+        id: g5
+        text: aws-event-ts, aws-schedule-ts
+        row:
+          - {logo: eventbridge, label: EventBridge, id: a50}
+          - {logo: lambda, label: Lambda, id: a51}
+          - {logo: dynamodb, label: DynamoDB, id: a52}
+        gap: 48
+    gap: 20
+links:
+  - a00 -> a01
+  - a01 -> a02
+  - a10 -> a11
+  - a20 -> a21
+  - a21 -> a22
+  - a30 -> a31
+  - a31 -> a32
+  - a40 -> a41
+  - a41 -> a42
+  - a50 -> a51
+  - a51 -> a52
+phone:
+  draw:
+    - group: Your app
+      id: all
+      column:
+        - {box: Function, text: "aws-lambda-ts, -go, -py", logos: [aws-api-gateway: API Gateway, lambda: Lambda]}
+        - {box: Site, text: "aws-static-site-ts", logos: [cloudfront: CloudFront, s3: S3]}
+        - {box: Service, text: "aws-fargate-ts", logos: [fargate: Fargate]}
+        - {box: Service on machines, text: "aws-ec2-ts", logos: [ec2: EC2]}
+        - {box: Queue worker, text: "aws-queue-ts", logos: [sqs: SQS, lambda: Lambda]}
+        - {box: Event worker or job, text: "aws-event-ts, aws-schedule-ts", logos: [eventbridge: EventBridge, lambda: Lambda]}
+      gap: 8
+    - {box: Data of all but the site, id: data, icon: database, logos: [dynamodb: DynamoDB]}
+  links:
+    - all -> data

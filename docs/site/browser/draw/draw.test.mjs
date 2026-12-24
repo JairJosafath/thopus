@@ -42,6 +42,7 @@ const refused = {
   'a name written wrongly': [{ draw: [{ box: 'Github' }] }, /write GitHub, not Github/],
   'two graphs in one': [{ draw: [{ graph: [...'ABCDEF'], links: ['A -> D', 'A -> E', 'A -> F', 'B -> D', 'B -> E', 'B -> F', 'C -> D', 'C -> E', 'C -> F'] }] }, /crosses \d others|run on one line|cross \d times/],
   'a map that is a net': [{ draw: [{ map: [...'ABCDEFGH'], links: [...'ABCDEFGH'].flatMap((a, i, all) => all.slice(i + 1).map((b) => `${a} -> ${b}: to`)) }] }, /the map with .* has no room/],
+  'a box that leads to no heading': [{ draw: [{ box: 'Box', to: 'install.md' }] }, /to is a heading of the page/],
   'a text cut off at a comma': [`alt: ${alt}\ndraw:\n  - {box: Box, text: One, two.}\n`, /cut off at a comma/],
 };
 for (const [what, [source, fault]] of Object.entries(refused)) {
@@ -140,6 +141,58 @@ test('the words on a link of a map leave its arrowhead free', async () => {
       const on = texts.find((t) => x > t.x && x < t.x + t.width && y > t.y && y < t.y + t.height);
       assert.equal(on?.text, undefined, `${d} px before the head`);
     }
+  }
+});
+
+const drawn = async (source) => {
+  const { faults, files } = await draw(source);
+  assert.deepEqual(faults, []);
+  return { files, elements: JSON.parse(files['test.excalidraw']).elements };
+};
+
+test('every arrow has a whole head, round a corner and round a shape too (#741)', async () => {
+  for (const source of [
+    { width: 760, draw: [{ row: ['One', 'Two', 'Three', 'Four'] }, { row: ['Below', { box: 'Beside', grow: 3 }] }], links: ['Four -> Below'] },
+    { width: 340, draw: ['One', 'Two', 'Three'], links: ['One -> Two', 'One -> Three'] },
+    { draw: [{ row: ['One', 'Two', 'Three'] }], links: ['One -> Three: past'] },
+  ]) {
+    const { elements } = await drawn(source);
+    const arrows = elements.filter((e) => e.type === 'arrow');
+    assert.ok(arrows.some((e) => e.points.length > 2), 'one goes round');
+    for (const { points } of arrows) {
+      const [a, b] = points.slice(-2), last = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      assert.ok(last >= 27, `the last piece is ${last} long: ${JSON.stringify(points)}`);
+    }
+  }
+});
+
+test('a link round what is below its start runs in the picture, not on its edge (#741)', async () => {
+  const { elements } = await drawn({ width: 340, draw: [{ column: ['One', 'Two', 'Three'] }, 'Four'], links: ['One -> Four: read by'] });
+  const box = elements.find((e) => e.type === 'rectangle' && e.strokeColor === 'transparent'), arrow = elements.find((e) => e.type === 'arrow');
+  const xs = arrow.points.map((p) => arrow.x + p[0]);
+  assert.ok(Math.min(...xs) >= box.x + 14 && Math.max(...xs) <= box.x + box.width - 14, `${xs} in ${box.x} to ${box.x + box.width}`);
+});
+
+test('all icons of a row stand above their titles, or none (#741)', async () => {
+  const box = (name, text) => ({ box: name, icon: 'cloud', ...(text ? { text } : {}) });
+  const { elements } = await drawn({ width: 760, draw: [{ row: [box('Release'), box('Staging', 'By itself.'), box('You', 'Approve.'), box('Production')], gap: 50 }], links: ['Release -> Staging', 'Staging -> You', 'You -> Production'] });
+  const titles = elements.filter((e) => e.type === 'text' && /^(Release|Staging|You|Production)$/.test(e.text));
+  assert.equal(titles.length, 4);
+  assert.equal(new Set(titles.map((t) => Math.round(t.y))).size, 1, JSON.stringify(titles.map((t) => [t.text, t.y])));
+});
+
+test('an arrow into a group stays clear of its title (#741)', async () => {
+  const { elements } = await drawn({ width: 340, draw: [{ row: ['Reviewer', 'Other'] }, { group: 'Shipping', row: ['Merge', 'Release'] }], links: ['Reviewer -> Merge'] });
+  const title = elements.find((e) => e.text === 'Shipping'), arrow = elements.find((e) => e.type === 'arrow');
+  assert.ok(arrow.x - (title.x + title.width) >= 13, `${arrow.x} beside ${title.x + title.width}`);
+});
+
+test('a box that leads to a heading says where it stands in the picture (#741)', async () => {
+  const { files } = await drawn({ draw: [{ box: 'The install', to: '#the-install' }, 'Other'] });
+  for (const name of ['test.svg', 'test-dark.svg', 'test-phone.svg']) {
+    const [door, ...more] = JSON.parse(files[name].match(/<metadata class="doors">(.*?)<\/metadata>/)[1]);
+    assert.deepEqual([door.to, door.title, more.length], ['#the-install', 'The install', 0]);
+    for (const k of ['x', 'y', 'w', 'h']) assert.ok(door[k] > 0 && door[k] < 100, `${k} ${door[k]}`);
   }
 });
 

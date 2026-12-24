@@ -7,7 +7,7 @@ import { elements } from './elements.js';
 import { layout } from './layout.js';
 import { pieces } from './pieces.js';
 import { play } from './play.js';
-import { route } from './route.js';
+import { HEAD, route } from './route.js';
 import { Faults, combine, read } from './spec.js';
 import { FONT, SHOWN, SMALLEST, THEMES, WEIGHT, WIDTH } from './theme.js';
 
@@ -52,6 +52,20 @@ function inter(svg, elements) {
   }
 }
 
+const squeezed = (l) => {
+  if (!l.points || l.points.length < 3 || l.head === '--' || l.style === 'note') return false;
+  const [a, b] = l.points.slice(-2);
+  return Math.hypot(a[0] - b[0], a[1] - b[1]) < HEAD - 1;
+};
+
+// The boxes that lead to a heading, each with its place in percent of the
+// picture. The site lays a link on each: a picture on a page has none itself.
+function doors(spec, height) {
+  const part = (v, all) => Math.round((v / all) * 1e4) / 100;
+  const w = spec.width + 2 * PAD, h = height + 2 * PAD;
+  return spec.all.filter((n) => n.to).map((n) => ({ to: n.to, title: n.title, x: part(n.x + PAD, w), y: part(n.y + PAD, h), w: part(n.w, w), h: part(n.h, h) }));
+}
+
 export async function prepare(fonts) {
   for (const [font, files] of Object.entries(fonts)) {
     for (const f of files) document.fonts.add(await new FontFace(FAMILIES[font], `url(${f.url})`, f.weight ? { weight: f.weight } : {}).load());
@@ -74,12 +88,20 @@ export async function draw(source, base, logos, icons) {
     if (view === 'phone' && source?.phone === 'wide') continue;
     if (view === 'phone' && !source?.phone && (source?.width ?? WIDTH.wide) <= (14.5 * SHOWN.phone) / SMALLEST - 2 * PAD) continue;
     try {
-      const spec = read(source, view, art);
+      const bent = new Set();
+      let spec;
+      // Again with more room, where a link turns too near to its arrowhead.
+      for (let more = true, tries = 0; more && tries < 3; tries++) {
+        spec = read(source, view, art);
+        spec.person = icons.user;
+        spec.links.forEach((l, i) => { l.bent = bent.has(i); });
+        const tools = layout(spec, measure);
+        pieces(spec, tools, measure);
+        route(spec, tools.label);
+        more = false;
+        spec.links.forEach((l, i) => { if (!bent.has(i) && squeezed(l)) { bent.add(i); more = true; } });
+      }
       ({ alt, words } = spec);
-      spec.person = icons.user;
-      const tools = layout(spec, measure);
-      pieces(spec, tools, measure);
-      route(spec, tools.label);
       faults.push(...check(spec, view, art).map((f) => (view === 'phone' ? `on a phone: ${f}` : f)));
       const bottom = Math.max(...spec.all.flatMap((n) => n.pieces.map((p) => p.y + p.h)), ...spec.links.flatMap((l) => [...(l.points ?? []).map((p) => p[1] + 3), l.at ? l.at[1] + l.block.h : 0]));
       const top = Math.min(0, ...spec.links.flatMap((l) => [...(l.points ?? []).map((p) => p[1] - 3), l.at ? l.at[1] : 0]));
@@ -97,6 +119,8 @@ export async function draw(source, base, logos, icons) {
         title.textContent = alt;
         svg.prepend(title);
         svg.setAttribute('role', 'img');
+        const to = doors(spec, height);
+        if (to.length) title.insertAdjacentHTML('afterend', '<metadata class="doors"></metadata>'), title.nextSibling.textContent = JSON.stringify(to);
         if (moves.style) svg.querySelector('.style-fonts').insertAdjacentHTML('afterend', `<style>${moves.style}</style>`);
         const text = new XMLSerializer().serializeToString(svg);
         out[view + (name === 'dark' ? '-dark' : '')] = moves.shapes ? text.replace(/<\/svg>$/, `${moves.shapes}</svg>`) : text;

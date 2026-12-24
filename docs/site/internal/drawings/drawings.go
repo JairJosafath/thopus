@@ -66,6 +66,32 @@ var stampRE = regexp.MustCompile(`\{"drawing":"[^{}]*"art":\[[^\]{}]*\]\}`)
 
 var titleRE = regexp.MustCompile(`<title[^>]*>([^<]*)</title>`)
 
+// A Door is a box of a drawing that leads to a heading of the page: where the
+// box is, in percent of the picture.
+type Door struct {
+	To    string  `json:"to"` // #anchor
+	Title string  `json:"title"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	W     float64 `json:"w"`
+	H     float64 `json:"h"`
+}
+
+var doorsRE = regexp.MustCompile(`<metadata[^>]*\bclass="doors"[^>]*>([^<]*)</metadata>`)
+
+// Doors lists the doors of a picture, none for most.
+func Doors(svg []byte) ([]Door, error) {
+	m := doorsRE.FindSubmatch(svg)
+	if m == nil {
+		return nil, nil
+	}
+	var doors []Door
+	if err := json.Unmarshal([]byte(html.UnescapeString(string(m[1]))), &doors); err != nil {
+		return nil, fmt.Errorf("the doors of a drawing: %w", err)
+	}
+	return doors, nil
+}
+
 // Check looks at every drawing, and at each place in the docs that shows one.
 func Check(root string) ([]content.Problem, error) {
 	var problems []content.Problem
@@ -84,7 +110,7 @@ func Check(root string) ([]content.Problem, error) {
 	if err != nil {
 		return nil, err
 	}
-	alts, made := map[string]string{}, map[string]bool{}
+	alts, doors, made := map[string]string{}, map[string][]Door{}, map[string]bool{}
 	for _, e := range entries {
 		name, ok := strings.CutSuffix(e.Name(), ".yaml")
 		if !ok {
@@ -104,6 +130,17 @@ func Check(root string) ([]content.Problem, error) {
 		alts[Dir+"/"+name+".svg"] = first.alt
 		for _, end := range first.Files {
 			made[name+end] = true
+			if path.Ext(end) == ".svg" {
+				picture, err := fs.ReadFile(files, Dir+"/"+name+end)
+				if err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return nil, err
+				}
+				found, err := Doors(picture)
+				if err != nil {
+					return nil, fmt.Errorf("%s%s: %w", name, end, err)
+				}
+				doors[Dir+"/"+name+".svg"] = append(doors[Dir+"/"+name+".svg"], found...)
+			}
 			s, what := read(files, name+end)
 			if what == "" {
 				what = stale(files, s, name, data, now)
@@ -118,7 +155,7 @@ func Check(root string) ([]content.Problem, error) {
 			problem(Dir+"/"+e.Name(), "no drawing has this file: remove it, or write its source, NAME.yaml")
 		}
 	}
-	shown, err := places(files, alts)
+	shown, err := places(files, alts, doors)
 	return append(problems, shown...), err
 }
 
@@ -201,8 +238,9 @@ func sumOf(files fs.FS, dir string, names []string) (string, error) {
 }
 
 // places looks at the images of every Markdown file of the docs. A drawing's
-// alt text is its source's, so that it is written once and is true.
-func places(files fs.FS, alts map[string]string) ([]content.Problem, error) {
+// alt text is its source's, so that it is written once and is true. Each
+// of its doors leads to the heading of the page that has the door's words.
+func places(files fs.FS, alts map[string]string, doors map[string][]Door) ([]content.Problem, error) {
 	var problems []content.Problem
 	err := fs.WalkDir(files, "docs", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -226,6 +264,20 @@ func places(files fs.FS, alts map[string]string) ([]content.Problem, error) {
 				problems = append(problems, content.Problem{Where: where, What: "a picture without a text for who can't see it: ![what it shows](" + picture.Dest + ")"})
 			case drawn && words(picture.Alt) != alt:
 				problems = append(problems, content.Problem{Where: where, What: "the alt text is not the drawing's own: make it ![" + alt + "](" + picture.Dest + ")"})
+			}
+			said := map[string]bool{}
+			for _, door := range doors[content.Resolve(name, picture.Dest)] {
+				id, what := strings.TrimPrefix(door.To, "#"), ""
+				switch {
+				case !markdown.Anchors(data)[id]:
+					what = fmt.Sprintf("the drawing's box %q leads to %s, and this page has no such heading", door.Title, door.To)
+				case !markdown.Anchors([]byte("# " + door.Title))[id]:
+					what = fmt.Sprintf("the drawing's box %q leads to %s: give it the words of that heading", door.Title, door.To)
+				}
+				if what != "" && !said[what] {
+					said[what] = true
+					problems = append(problems, content.Problem{Where: where, What: what})
+				}
 			}
 		}
 		return nil

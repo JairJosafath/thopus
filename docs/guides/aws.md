@@ -1,9 +1,8 @@
 # Deploy to AWS
 
-thopus ships each release of an AWS app to your account as CloudFormation stacks, in
-the account and region you name.
+thopus ships each release of an AWS app to your account as CloudFormation stacks.
 
-![What lands in your account. thopus makes a release, and you approve production. In your AWS account, CloudFormation then makes the stacks. For a function app they hold an API Gateway in front of a Lambda function and a DynamoDB table. thopus never deletes a stack.](../drawings/into-aws.svg)
+![The way to AWS. You prepare the account, make a key, add a development target and make the app, once. From then on each release ships to development by itself. Once you have added production, it waits there for your approval, and then ships to production.](../drawings/aws-road.svg)
 
 Deploys to AWS are [Tested against fakes](../reference/status.md): start with a
 development account. **thopus never deletes a stack**, so it costs money until you do.
@@ -21,13 +20,12 @@ development account. **thopus never deletes a stack**, so it costs money until y
 A part ships to AWS only when it was made on one of these Frameworks, with the Standard
 `aws-standard` and the Deployment `gitea-release`. It can't move there later.
 
-| Framework | What it builds |
+![What each kind of app becomes in AWS. A function is an API Gateway, Lambda and DynamoDB. A site is CloudFront and S3. A service is a load balancer, Fargate or EC2, and DynamoDB. A queue worker is SQS, Lambda and DynamoDB, and an event worker or a scheduled job is EventBridge, Lambda and DynamoDB.](../drawings/aws-apps.svg)
+
+| Framework | Who reaches it |
 | --- | --- |
-| `aws-lambda-ts`, `-go`, `-py` | an HTTP API with a DynamoDB table |
-| `aws-fargate-ts` | a service behind an HTTPS load balancer on the internet, with Cognito sign-in |
-| `aws-ec2-ts` | the same on EC2, behind a load balancer only its own network reaches |
-| `aws-static-site-ts` | a site on S3 behind CloudFront |
-| `aws-queue-ts`, `aws-event-ts`, `aws-schedule-ts` | workers and jobs |
+| `aws-fargate-ts` | the internet, over HTTPS, with Cognito sign-in |
+| `aws-ec2-ts` | the same, but only from its own network |
 
 On Gitea, `aws-fargate-ts` waits until you [register an image
 runner](../operate/gitea.md#build-container-images).
@@ -42,6 +40,8 @@ Some need values in the target's `spec.parameters`, which aren't secret:
 
 ## 1. Prepare the account
 
+![Who may do what in your account. thopus reads the key from a Secret. The key may only take the roles of the bootstrap and read the stacks. With those roles thopus hands the release to CloudFormation, which makes the stacks with your policy. If the bootstrap has no policy of yours, CloudFormation works with administrator access.](../drawings/aws-keys.svg)
+
 ```bash
 cdk bootstrap aws://123456789012/eu-west-1 \
   --cloudformation-execution-policies arn:aws:iam::123456789012:policy/YOUR-POLICY
@@ -54,7 +54,7 @@ key may make it, thopus makes it with administrator access. A static site needs
 
 ## 2. Make the key
 
-An IAM user for thopus may only take the bootstrap's roles and read the stacks:
+Give an IAM user for thopus this policy, and no more:
 
 ```json
 {"Version": "2012-10-17", "Statement": [
@@ -138,9 +138,8 @@ kubectl apply -f receipts.yaml
 ```
 
 **Then:** file its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone)
-named `v0.1.0` with a due date. Once they are done, the Crew tags the release, and it
-becomes stacks in that account. Without a milestone nothing ships. A key of another
-account is refused.
+named `v0.1.0` with a due date. Once they are done, the Crew tags the release. Without a
+milestone nothing ships.
 
 ## 5. Add production
 
@@ -152,8 +151,7 @@ kubectl -n webshop patch unit receipts --type json \
   -p '[{"op":"add","path":"/spec/deploy/-","value":{"target":"aws-prod","after":"aws-dev"}}]'
 ```
 
-**Then:** each version waits for your yes. **What overrules it:** `approval: None` on the
-target. thopus looks after the stacks and nothing else: turn on CloudTrail, GuardDuty,
+**What overrules your yes:** `approval: None` on the target. thopus looks after the stacks and nothing else: turn on CloudTrail, GuardDuty,
 Security Hub, AWS Config and a budget yourself.
 
 ## Say what the app promises

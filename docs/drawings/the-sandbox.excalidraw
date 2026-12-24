@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"the-sandbox","source":"61955165f0a585db37ade81d13524568c0dfcc08bacdbb9265f9c885eb6ec7d2","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"da4d45aabf946aba1a259016c604473cac5e2f2b8a36ddabd610c9904c64b7eb","self":"30439f5d2732e422ecde6c12694817829e2887fa3197f1e95e6fa75f6379f659","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/circle-x.svg","icons/git-merge.svg","icons/globe.svg","icons/key.svg","icons/lock.svg","logos/claude-code.svg","logos/gitea.svg","logos/kubernetes.svg"]},
+{"thopus": {"drawing":"the-sandbox","source":"80dc5551f255ac6346eddc7c4ec07fdd19885d9469bc33f458ed8a4e8f04a541","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"da4d45aabf946aba1a259016c604473cac5e2f2b8a36ddabd610c9904c64b7eb","self":"ae2dcd74a39f8719151f848df08fa3ac002204d551fcfb92a2ba8f094142b228","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/circle-x.svg","icons/git-merge.svg","icons/globe.svg","icons/key.svg","icons/lock.svg","logos/claude-code.svg","logos/gitea.svg","logos/kubernetes.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 908,
-   "height": 524
+   "height": 496
   },
   {
    "id": "k1",
@@ -42,7 +42,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -62,10 +62,6 @@
     {
      "id": "k37",
      "type": "arrow"
-    },
-    {
-     "id": "k38",
-     "type": "arrow"
     }
    ],
    "updated": 1,
@@ -74,8 +70,8 @@
    "type": "rectangle",
    "x": 0,
    "y": 0,
-   "width": 216.67,
-   "height": 495.1
+   "width": 880,
+   "height": 154.2
   },
   {
    "id": "k2",
@@ -88,7 +84,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -125,7 +121,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -141,10 +137,10 @@
    "type": "text",
    "x": 48.71,
    "y": 16,
-   "width": 122.54,
-   "height": 49.95,
-   "text": "Sandbox, one\nfor each run",
-   "originalText": "Sandbox, one\nfor each run",
+   "width": 235.72,
+   "height": 24.98,
+   "text": "Sandbox, one for each run",
+   "originalText": "Sandbox, one for each run",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -167,7 +163,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g4"
+    "g3"
    ],
    "frameId": null,
    "index": null,
@@ -185,9 +181,9 @@
    "locked": false,
    "type": "rectangle",
    "x": 16,
-   "y": 81.95,
-   "width": 184.67,
-   "height": 397.15
+   "y": 56.98,
+   "width": 848,
+   "height": 81.22
   },
   {
    "id": "k5",
@@ -200,7 +196,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g4"
+    "g3"
    ],
    "frameId": null,
    "index": null,
@@ -215,7 +211,7 @@
    "locked": false,
    "type": "image",
    "x": 32,
-   "y": 98.44,
+   "y": 73.46,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -237,7 +233,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g4"
+    "g3"
    ],
    "frameId": null,
    "index": null,
@@ -252,7 +248,7 @@
    "locked": false,
    "type": "text",
    "x": 64,
-   "y": 97.95,
+   "y": 72.97,
    "width": 53.54,
    "height": 24.98,
    "text": "Agent",
@@ -279,7 +275,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g4"
+    "g3"
    ],
    "frameId": null,
    "index": null,
@@ -294,11 +290,11 @@
    "locked": false,
    "type": "text",
    "x": 32,
-   "y": 126.93,
-   "width": 101.92,
-   "height": 40.5,
-   "text": "Has no cluster\ncredential.",
-   "originalText": "Has no cluster\ncredential.",
+   "y": 101.95,
+   "width": 180.56,
+   "height": 20.25,
+   "text": "Has no cluster credential.",
+   "originalText": "Has no cluster credential.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -318,7 +314,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g6"
+    "g5"
    ],
    "frameId": null,
    "index": null,
@@ -340,10 +336,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 316.67,
-   "y": 0,
-   "width": 563.33,
-   "height": 199.43
+   "x": 0,
+   "y": 200.2,
+   "width": 558.21,
+   "height": 267.67
   },
   {
    "id": "k9",
@@ -356,7 +352,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g6"
+    "g5"
    ],
    "frameId": null,
    "index": null,
@@ -370,8 +366,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 332.67,
-   "y": 16,
+   "x": 16,
+   "y": 216.2,
    "width": 86.33,
    "height": 24.98,
    "text": "Open to it",
@@ -415,10 +411,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 332.67,
-   "y": 56.98,
-   "width": 169.11,
-   "height": 126.45
+   "x": 16,
+   "y": 257.18,
+   "width": 257.1,
+   "height": 81.22
   },
   {
    "id": "k11",
@@ -445,8 +441,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 348.67,
-   "y": 73.46,
+   "x": 32,
+   "y": 273.66,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -482,8 +478,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 380.67,
-   "y": 72.97,
+   "x": 64,
+   "y": 273.18,
    "width": 97.66,
    "height": 24.98,
    "text": "Public web",
@@ -524,8 +520,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 348.67,
-   "y": 101.95,
+   "x": 32,
+   "y": 302.15,
    "width": 92.26,
    "height": 20.25,
    "text": "Over HTTPS.",
@@ -566,10 +562,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 513.78,
-   "y": 56.98,
-   "width": 169.11,
-   "height": 126.45
+   "x": 285.1,
+   "y": 257.18,
+   "width": 257.1,
+   "height": 81.22
   },
   {
    "id": "k15",
@@ -596,8 +592,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 529.78,
-   "y": 73.46,
+   "x": 301.1,
+   "y": 273.66,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -633,8 +629,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 561.78,
-   "y": 72.97,
+   "x": 333.1,
+   "y": 273.18,
    "width": 84.51,
    "height": 24.98,
    "text": "Branches",
@@ -675,8 +671,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 529.78,
-   "y": 101.95,
+   "x": 301.1,
+   "y": 302.15,
    "width": 127.66,
    "height": 20.25,
    "text": "Of one repository.",
@@ -700,7 +696,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g10"
+    "g11"
    ],
    "frameId": null,
    "index": null,
@@ -717,10 +713,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 694.89,
-   "y": 56.98,
-   "width": 169.11,
-   "height": 126.45
+   "x": 16,
+   "y": 350.4,
+   "width": 257.1,
+   "height": 101.48
   },
   {
    "id": "k19",
@@ -733,7 +729,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g10"
+    "g11"
    ],
    "frameId": null,
    "index": null,
@@ -747,8 +743,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 710.89,
-   "y": 73.46,
+   "x": 32,
+   "y": 366.89,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -770,7 +766,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g10"
+    "g11"
    ],
    "frameId": null,
    "index": null,
@@ -784,12 +780,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 742.89,
-   "y": 72.97,
-   "width": 55.65,
-   "height": 49.95,
-   "text": "Model\nproxy",
-   "originalText": "Model\nproxy",
+   "x": 64,
+   "y": 366.4,
+   "width": 111.08,
+   "height": 24.98,
+   "text": "Model proxy",
+   "originalText": "Model proxy",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -812,7 +808,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g10"
+    "g11"
    ],
    "frameId": null,
    "index": null,
@@ -826,12 +822,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 710.89,
-   "y": 126.93,
-   "width": 120.37,
-   "height": 40.5,
-   "text": "Holds the shared\nkey.",
-   "originalText": "Holds the shared\nkey.",
+   "x": 32,
+   "y": 395.38,
+   "width": 153.03,
+   "height": 20.25,
+   "text": "Holds the shared key.",
+   "originalText": "Holds the shared key.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -851,7 +847,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g11"
+    "g12"
    ],
    "frameId": null,
    "index": null,
@@ -863,20 +859,15 @@
    "version": 1,
    "versionNonce": 182137,
    "isDeleted": false,
-   "boundElements": [
-    {
-     "id": "k37",
-     "type": "arrow"
-    }
-   ],
+   "boundElements": [],
    "updated": 1,
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 316.67,
-   "y": 219.43,
-   "width": 563.33,
-   "height": 81.22
+   "x": 285.1,
+   "y": 350.4,
+   "width": 257.1,
+   "height": 101.48
   },
   {
    "id": "k23",
@@ -889,7 +880,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g11"
+    "g12"
    ],
    "frameId": null,
    "index": null,
@@ -903,8 +894,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 332.67,
-   "y": 235.91,
+   "x": 301.1,
+   "y": 366.89,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -926,7 +917,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g11"
+    "g12"
    ],
    "frameId": null,
    "index": null,
@@ -940,8 +931,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 364.67,
-   "y": 235.43,
+   "x": 333.1,
+   "y": 366.4,
    "width": 129.78,
    "height": 24.98,
    "text": "Protected files",
@@ -968,7 +959,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g11"
+    "g12"
    ],
    "frameId": null,
    "index": null,
@@ -982,12 +973,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 332.67,
-   "y": 264.4,
-   "width": 347.66,
-   "height": 20.25,
-   "text": "Such as the CI workflow. They merge first, alone.",
-   "originalText": "Such as the CI workflow. They merge first, alone.",
+   "x": 301.1,
+   "y": 395.38,
+   "width": 216.48,
+   "height": 40.5,
+   "text": "Merge first, alone. Such as the\nCI workflow.",
+   "originalText": "Merge first, alone. Such as the\nCI workflow.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -1007,7 +998,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g12"
+    "g13"
    ],
    "frameId": null,
    "index": null,
@@ -1021,7 +1012,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k38",
+     "id": "k37",
      "type": "arrow"
     }
    ],
@@ -1029,10 +1020,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 316.67,
-   "y": 320.65,
-   "width": 563.33,
-   "height": 174.45
+   "x": 586.21,
+   "y": 200.2,
+   "width": 293.79,
+   "height": 267.67
   },
   {
    "id": "k27",
@@ -1045,7 +1036,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g12"
+    "g13"
    ],
    "frameId": null,
    "index": null,
@@ -1059,8 +1050,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 332.67,
-   "y": 336.65,
+   "x": 602.21,
+   "y": 216.2,
    "width": 119.88,
    "height": 24.98,
    "text": "Not open to it",
@@ -1087,7 +1078,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g14"
+    "g15"
    ],
    "frameId": null,
    "index": null,
@@ -1104,10 +1095,10 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 332.67,
-   "y": 377.63,
-   "width": 259.67,
-   "height": 101.48
+   "x": 602.21,
+   "y": 257.18,
+   "width": 261.79,
+   "height": 81.22
   },
   {
    "id": "k29",
@@ -1120,7 +1111,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g14"
+    "g15"
    ],
    "frameId": null,
    "index": null,
@@ -1134,8 +1125,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 348.67,
-   "y": 394.11,
+   "x": 618.21,
+   "y": 273.66,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -1157,7 +1148,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g14"
+    "g15"
    ],
    "frameId": null,
    "index": null,
@@ -1171,8 +1162,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 380.67,
-   "y": 393.63,
+   "x": 650.21,
+   "y": 273.18,
    "width": 144.62,
    "height": 24.98,
    "text": "Merging to main",
@@ -1199,7 +1190,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g14"
+    "g15"
    ],
    "frameId": null,
    "index": null,
@@ -1213,8 +1204,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 348.67,
-   "y": 422.6,
+   "x": 618.21,
+   "y": 302.15,
    "width": 147.11,
    "height": 20.25,
    "text": "Only thopus merges.",
@@ -1238,7 +1229,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g15"
+    "g16"
    ],
    "frameId": null,
    "index": null,
@@ -1255,9 +1246,9 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 604.33,
-   "y": 377.63,
-   "width": 259.67,
+   "x": 602.21,
+   "y": 350.4,
+   "width": 261.79,
    "height": 101.48
   },
   {
@@ -1271,7 +1262,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g15"
+    "g16"
    ],
    "frameId": null,
    "index": null,
@@ -1285,8 +1276,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 620.33,
-   "y": 394.11,
+   "x": 618.21,
+   "y": 366.89,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -1308,7 +1299,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g15"
+    "g16"
    ],
    "frameId": null,
    "index": null,
@@ -1322,8 +1313,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 652.33,
-   "y": 393.63,
+   "x": 650.21,
+   "y": 366.4,
    "width": 160.53,
    "height": 24.98,
    "text": "Private addresses",
@@ -1350,7 +1341,7 @@
    "roughness": 0,
    "opacity": 100,
    "groupIds": [
-    "g15"
+    "g16"
    ],
    "frameId": null,
    "index": null,
@@ -1364,8 +1355,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 620.33,
-   "y": 422.6,
+   "x": 618.21,
+   "y": 395.38,
    "width": 227.53,
    "height": 40.5,
    "text": "In four ranges. The cluster's API\ntoo, if it is in them.",
@@ -1401,18 +1392,18 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 221.67,
-   "y": 99.71,
-   "width": 90,
-   "height": 0,
+   "x": 440,
+   "y": 159.2,
+   "width": 0,
+   "height": 36,
    "points": [
     [
      0,
      0
     ],
     [
-     90,
-     0
+     0,
+     36
     ]
    ],
    "elbowed": false,
@@ -1433,11 +1424,11 @@
   {
    "id": "k37",
    "angle": 0,
-   "strokeColor": "#6b747e",
+   "strokeColor": "#c22f2f",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 1.5,
-   "strokeStyle": "solid",
+   "strokeStyle": "dashed",
    "roughness": 0,
    "opacity": 100,
    "groupIds": [],
@@ -1453,70 +1444,18 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 221.67,
-   "y": 247.55,
-   "width": 90,
-   "height": 0,
+   "x": 733.1,
+   "y": 159.2,
+   "width": 0,
+   "height": 36,
    "points": [
     [
      0,
      0
     ],
     [
-     90,
-     0
-    ]
-   ],
-   "elbowed": false,
-   "lastCommittedPoint": null,
-   "startBinding": {
-    "elementId": "k1",
-    "focus": 0,
-    "gap": 5
-   },
-   "endBinding": {
-    "elementId": "k22",
-    "focus": 0,
-    "gap": 5
-   },
-   "startArrowhead": null,
-   "endArrowhead": "triangle"
-  },
-  {
-   "id": "k38",
-   "angle": 0,
-   "strokeColor": "#c22f2f",
-   "backgroundColor": "transparent",
-   "fillStyle": "solid",
-   "strokeWidth": 1.5,
-   "strokeStyle": "dashed",
-   "roughness": 0,
-   "opacity": 100,
-   "groupIds": [],
-   "frameId": null,
-   "index": null,
-   "roundness": null,
-   "seed": 308841,
-   "version": 1,
-   "versionNonce": 308841,
-   "isDeleted": false,
-   "boundElements": [],
-   "updated": 1,
-   "link": null,
-   "locked": false,
-   "type": "arrow",
-   "x": 221.67,
-   "y": 407.88,
-   "width": 90,
-   "height": 0,
-   "points": [
-    [
      0,
-     0
-    ],
-    [
-     90,
-     0
+     36
     ]
    ],
    "elbowed": false,
@@ -1535,7 +1474,7 @@
    "endArrowhead": "triangle"
   },
   {
-   "id": "k39",
+   "id": "k38",
    "angle": 0,
    "strokeColor": "#c22f2f",
    "backgroundColor": "transparent",
@@ -1548,17 +1487,17 @@
    "frameId": null,
    "index": null,
    "roundness": null,
-   "seed": 316760,
+   "seed": 308841,
    "version": 1,
-   "versionNonce": 316760,
+   "versionNonce": 308841,
    "isDeleted": false,
    "boundElements": [],
    "updated": 1,
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 239.46,
-   "y": 379.63,
+   "x": 744.1,
+   "y": 167.08,
    "width": 54.41,
    "height": 20.25,
    "text": "refused",

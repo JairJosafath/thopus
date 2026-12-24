@@ -308,6 +308,11 @@ shapes: `gap: 60` makes place for the words on a link. Every shape takes:
 - `grow`, how much of a row it takes beside the others, 1 when not set;
 - `only: wide` or `only: phone`, to leave it out of the other one.
 
+A box also takes `to: "#heading"`. On the site it is then a link to that heading of
+the page, wherever in the picture it stands: [Troubleshooting](../getting-started/troubleshooting.md)
+opens with such a drawing. Its name is the heading's own words, and the check
+compares the two. On GitHub it is only a picture, so the headings must do without it.
+
 A code or terminal card keeps its own height beside something taller. The titles of
 a row or a stack are all on the left as soon as one box in it has a text.
 

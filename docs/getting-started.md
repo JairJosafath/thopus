@@ -4,7 +4,7 @@ This page installs thopus on a cluster of your own: the operator, the web UI, a 
 runners, and one project, `webshop`. A scripted agent then merges a change, and after that you
 give the agents a model.
 
-![The install in four steps. First Agent Sandbox, then the Helm chart, then a first change by a scripted agent with no key, then your Claude token. The token goes into a Kubernetes Secret, which only the model proxy reads before it calls Claude. No agent gets it.](drawings/install-steps.svg)
+![The install in four steps. First Agent Sandbox, then the Helm chart, then a first change by a scripted agent with no key, then your Claude token. The token goes into a Kubernetes Secret, which only the model proxy reads before it calls Claude. The agents ask the proxy, and none gets the token.](drawings/install-steps.svg)
 
 Just looking? The [quickstart](getting-started/quickstart.md) makes a throw-away cluster with one
 command. For a team, use [a production install](getting-started/dedicated.md).

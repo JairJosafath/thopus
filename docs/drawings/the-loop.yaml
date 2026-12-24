@@ -51,17 +51,17 @@ phone:
       column:
         - group: Understand
           role: agent
-          row: [{box: Planner, role: agent}, {box: Issue, role: git}]
+          row: [{box: Planner, number: 1, role: agent, icon: claude}, {box: Issue, number: 2, role: git, icon: gitea}]
           gap: 36
         - group: Build
           role: git
-          row: [{box: Reviewer, role: agent}, {box: Implementer, role: agent, grow: 1.15}]
+          row: [{box: Reviewer, number: 4, role: agent, icon: review}, {box: Implementer, number: 3, role: agent, icon: claude-code, grow: 1.15}]
           gap: 28
         - group: Ship
           role: operator
-          row: [{box: Merge, id: merge, role: operator, grow: 1.25}, {box: Release, role: operator}]
+          row: [{box: Merge, number: 5, id: merge, role: operator, icon: merge}, {box: Release, number: 6, role: operator, icon: release}]
           gap: 36
-        - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then it goes back to Issue.}
+        - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then it goes back to 2.}
   links:
     - you -> cluster
     - Planner -> Issue

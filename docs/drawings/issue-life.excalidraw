@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"issue-life","source":"7078860add6f973ae190f2ac88bcd381cb90eb78d88e6afa526294f62d2f11f6","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"0c1783b1fccbc056440f8c8460fd56a0bb834b2e90ed5a030aabb4e968dc4078","self":"0b3e9ef1b608417769e990a152021470dc75ac8085992f77b0125bf33a8f0d26","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/circle-dot.svg","icons/file-text.svg","icons/git-merge.svg","icons/user.svg","logos/claude-code.svg"]},
+{"thopus": {"drawing":"issue-life","source":"7078860add6f973ae190f2ac88bcd381cb90eb78d88e6afa526294f62d2f11f6","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"0c1783b1fccbc056440f8c8460fd56a0bb834b2e90ed5a030aabb4e968dc4078","self":"2343a56e56ebec613fd81d6ec306984ea1e4cbefff80ba0684cd3b968a83630e","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/circle-dot.svg","icons/file-text.svg","icons/git-merge.svg","icons/user.svg","logos/claude-code.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -1549,20 +1549,24 @@
    "type": "arrow",
    "x": 156.02,
    "y": 201.29,
-   "width": 107.93,
-   "height": 26.34,
+   "width": 65.18,
+   "height": 59.82,
    "points": [
     [
      0,
      0
     ],
     [
-     107.93,
+     37.18,
      0
     ],
     [
-     107.93,
-     -26.34
+     37.18,
+     -59.82
+    ],
+    [
+     65.18,
+     -59.82
     ]
    ],
    "elbowed": true,
@@ -1581,8 +1585,8 @@
     "focus": 0,
     "gap": 5,
     "fixedPoint": [
-     0.25,
-     1.0878
+     -0.0331,
+     0.5
     ]
    },
    "startArrowhead": null,
@@ -1614,8 +1618,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 189.39,
-   "y": 173.04,
+   "x": 204.19,
+   "y": 179.2,
    "width": 41.18,
    "height": 20.25,
    "text": "repair",

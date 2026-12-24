@@ -6,9 +6,12 @@
      drawing. The UI's own pictures, which have a dark twin or are for a phone,
      are webp files with two pixels to a point (ui/scripts/docs-shots.mjs), and
      are shown no larger than what they show. A drawing of docs/drawings has all
-     four, as SVG, with one pixel to a point. Input: src, dark, width, height,
-     phone and phonedark (each a src, width and height), alt, caption, and
-     inline for one within a line of text, which has neither link nor caption. */ -}}
+     four, as SVG, with one pixel to a point. A box of one can be a door, a link
+     to a heading that lies on the picture: the light and the dark one share
+     them, and a phone's picture has its own. Input: src, dark, width, height,
+     doors, phone and phonedark (each a src, width, height and doors), alt,
+     caption, and inline for one within a line of text, which has neither link
+     nor caption. */ -}}
 {{- $dark := .dark | default "" -}}
 {{- $drawing := hasSuffix .src ".svg" -}}
 {{- $ui := and (ne $dark "") (hasSuffix .src ".webp") -}}
@@ -21,17 +24,31 @@
 {{- if .inline -}}
   {{- range $shown }}{{ template "picture-image" . }}{{ end -}}
 {{- else -}}
+{{- $doors := or .doors (and .phone .phone.doors) -}}
 <figure class="picture">
+  {{- if $doors }}<div class="picture-doors">{{ end -}}
   {{- range $shown -}}
   {{- $classes := slice -}}
   {{- if $dark }}{{ $classes = $classes | append .class }}{{ end -}}
   {{- if $wide }}{{ $classes = $classes | append "picture-wide" }}{{ end -}}
   <a href="{{ .src | safeURL }}"{{ with $classes }} class="{{ delimit . " " }}"{{ end }}>{{ template "picture-image" . }}</a>
   {{- end -}}
+  {{- if $doors -}}
+  {{- template "picture-doors" dict "doors" .doors "class" (cond (ne .phone nil) "door door-wide" "door") -}}
+  {{- with .phone }}{{ template "picture-doors" dict "doors" .doors "class" "door door-phone" }}{{ end -}}
+  </div>
+  {{- end -}}
   {{- with .caption -}}
   <figcaption>{{ . }}</figcaption>
   {{- end -}}
 </figure>
+{{- end -}}
+
+{{- define "picture-doors" -}}
+{{- $class := .class -}}
+{{- range .doors -}}
+<a class="{{ $class }}" href="{{ .to | safeURL }}" aria-label="{{ .title }}" style="{{ printf "left: %v%%; top: %v%%; width: %v%%; height: %v%%" .x .y .w .h | safeCSS }}"></a>
+{{- end -}}
 {{- end -}}
 
 {{- define "picture-image" -}}

@@ -1,0 +1,57 @@
+alt: >-
+  Who may do what in your account. thopus reads the key from a Secret. The key may only take
+  the roles of the bootstrap and read the stacks. With those roles thopus hands the release to
+  CloudFormation, which makes the stacks with your policy. If the bootstrap has no policy
+  of yours, CloudFormation works with administrator access.
+draw:
+  - row:
+      - group: Your cluster
+        id: cluster
+        icon: kubernetes
+        role: api
+        column:
+          - {box: thopus, role: operator, icon: operator, text: Takes the roles.}
+          - {box: Secret dev-aws, id: secret, role: you, icon: secret, text: Holds the key.}
+        gap: 40
+      - group: Your AWS account
+        id: account
+        logos: [aws]
+        grow: 3.2
+        column:
+          - row:
+              - {box: Roles, id: roles, role: operator, icon: iam, text: "From the bootstrap. The key can take only these."}
+              - {box: CloudFormation, id: cfn, role: operator, text: Works with your policy., grow: 1.15}
+              - {box: Stacks, id: stacks, icon: layers, text: Only what your policy allows.}
+            gap: 40
+          - {box: A bootstrap without your policy, id: none, role: fence, icon: warning, text: The stacks then get administrator access to the account.}
+        gap: 20
+    gap: 60
+links:
+  - secret -> thopus
+  - thopus -> roles
+  - roles -> cfn
+  - cfn -> stacks
+phone:
+  draw:
+    - group: Your cluster
+      id: cluster
+      icon: kubernetes
+      role: api
+      row:
+        - {box: Secret, id: secret, role: you, icon: secret, text: The key.}
+        - {box: thopus, role: operator, icon: operator, text: Takes roles.}
+      gap: 36
+    - group: Your AWS account
+      id: account
+      logos: [aws]
+      column:
+        - {box: Roles, id: roles, role: operator, icon: iam, text: From the bootstrap. The key can take only these.}
+        - {box: CloudFormation, id: cfn, role: operator, text: Works with your policy.}
+        - {box: Stacks, id: stacks, icon: layers, text: Only what your policy allows.}
+        - {box: Without your policy, id: none, role: fence, icon: warning, text: The stacks then get administrator access to the account.}
+      gap: 32
+  links:
+    - secret -> thopus
+    - thopus -> roles
+    - roles -> cfn
+    - cfn -> stacks

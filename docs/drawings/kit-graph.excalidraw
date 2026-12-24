@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"kit-graph","source":"e884fe35f0c016274143fa9ad1c528185fcec44444053bd89a1da51af246c968","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"4f389a6478ce6513298709322304dd48a1a07bb91b4bed48f6d70d5382b7301d","self":"da6279e239a389cef020d9330c07f64f7174e0ee826a088978a18cf14dee2698","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/git-branch.svg"]},
+{"thopus": {"drawing":"kit-graph","source":"e884fe35f0c016274143fa9ad1c528185fcec44444053bd89a1da51af246c968","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"4f389a6478ce6513298709322304dd48a1a07bb91b4bed48f6d70d5382b7301d","self":"2f38d22fa91e63918e406878a972884e1dc3fb55cdc8c13f02556673a2c1ba15","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/eye.svg","icons/git-branch.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 788,
-   "height": 285
+   "height": 275
   },
   {
    "id": "k1",
@@ -916,7 +916,7 @@
    "x": 605.21,
    "y": 215.93,
    "width": 450.43,
-   "height": 12,
+   "height": 28,
    "points": [
     [
      0,
@@ -924,11 +924,11 @@
     ],
     [
      0,
-     12
+     28
     ],
     [
      -450.43,
-     12
+     28
     ],
     [
      -450.43,
@@ -985,7 +985,7 @@
    "locked": false,
    "type": "text",
    "x": 326.51,
-   "y": 235.93,
+   "y": 215.68,
    "width": 106.97,
    "height": 20.25,
    "text": "changes asked",

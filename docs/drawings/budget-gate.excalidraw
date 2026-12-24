@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"budget-gate","source":"8ea83b3418729b5bb2c3dd430573bc6201e001b19112afc2d3d21a38ffd3dca0","kit":"4247dbdc98af578d63d2229f3ac740108b562fd2727b0733b45b102bf0304998","look":"798b364c044c31974db58f9167e438933aec931d7848c6bb9caf3b2cee78a925","self":"28825df171aa595224cd72d886e6afe439a49b0091283e2b24d53a91280d3d07","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/bot.svg","icons/coins.svg","icons/user.svg"]},
+{"thopus": {"drawing":"budget-gate","source":"b95896785080b355394b5f232db984c8a1857da2f955cfc42d524e120f035107","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"798b364c044c31974db58f9167e438933aec931d7848c6bb9caf3b2cee78a925","self":"11c795db8a4fa7b53c97baec30febfd4d1cdd3433bbddbf41cb63f70e7814c8a","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/bot.svg","icons/coins.svg","icons/user.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -671,20 +671,24 @@
    "type": "arrow",
    "x": 554.58,
    "y": 111.35,
-   "width": 145.11,
-   "height": 25.12,
+   "width": 80,
+   "height": 70.74,
    "points": [
     [
      0,
      0
     ],
     [
-     145.11,
+     52,
      0
     ],
     [
-     145.11,
-     -25.12
+     52,
+     -70.74
+    ],
+    [
+     80,
+     -70.74
     ]
    ],
    "elbowed": true,
@@ -703,8 +707,8 @@
     "focus": 0,
     "gap": 5,
     "fixedPoint": [
-     0.25,
-     1.0616
+     -0.0208,
+     0.5
     ]
    },
    "startArrowhead": null,
@@ -736,7 +740,7 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 592.97,
+   "x": 568.18,
    "y": 83.1,
    "width": 24.8,
    "height": 20.25,
@@ -863,7 +867,7 @@
    "locked": false,
    "type": "arrow",
    "x": 634.58,
-   "y": 40.61,
+   "y": 22.74,
    "width": 389.16,
    "height": 0,
    "points": [

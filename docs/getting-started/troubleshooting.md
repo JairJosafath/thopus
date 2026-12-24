@@ -1,9 +1,12 @@
 # Troubleshooting
 
-Find what you see here, with why it happens and what to do. When an agent stops, thopus
-writes a reason and a sentence on the object: read them first. [Conditions and
-reasons](../reference/conditions.md) has every reason. The examples use project `webshop`
-and part `orders-api`.
+Find what went wrong, then go to the section of that name.
+
+![Which section of this page helps, by what goes wrong. While you set thopus up: the quickstart, the install, or upgrading and uninstalling. From the app to a change, in the order of the work: nothing happens after you describe an app, a Unit, checks that fail on v0.33.0 to v0.33.2, an issue that nobody takes, a Task that doesn't move, an issue that failed. At any time: agents and models, CI and the Git host, the UI and signing in, and kubectl apply that says "is invalid".](../drawings/find-your-trouble.svg "On the site, each box leads to its section.")
+
+When an agent stops, thopus writes a reason and a sentence on the object: read them
+first. [Conditions and reasons](../reference/conditions.md) has every reason. The examples
+use project `webshop` and part `orders-api`.
 
 ## Look here first
 
