@@ -5,10 +5,13 @@ sandbox and round. Going back depends on how far you go.
 
 ![Three ways off a release. Back within a minor release is a helm rollback. Back across a minor release is a new cluster restored from your backup. Forward across a release that breaks the API is a new cluster too.](../drawings/which-way-back.svg)
 
-Feature status: upgrading is [Run with stand-ins](../reference/status.md), rolling back
-[Not tested](../reference/status.md). Try it on a copy first if much depends on it.
+Feature status: upgrading is [Run with stand-ins](../reference/status.md), rolling back and
+crossing an API break [Not tested](../reference/status.md). Try it on a copy first if much depends on it.
 
 ## Know your two versions
+
+You need `kubectl`, `helm`, `jq`, `curl`, a clone, and bash 4 for `backup.sh`. Use one terminal
+for the whole page.
 
 ```bash
 INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
@@ -18,7 +21,8 @@ echo "$INSTALLED -> $VERSION"
 
 Read the [release notes](https://github.com/JairJosafath/thopus/releases) between them.
 [breaks.txt](https://github.com/JairJosafath/thopus/blob/main/test/compat/breaks.txt) lists the
-releases that break the API; if one lies between, [cross it](#cross-an-api-break).
+releases that break the API. If one is newer than `INSTALLED` and is `VERSION` or older,
+**stop**: `helm upgrade` doesn't refuse it and your objects are lost. [Cross it](#cross-an-api-break).
 
 ## Upgrade
 
@@ -26,15 +30,18 @@ releases that break the API; if one lies between, [cross it](#cross-an-api-break
 > Back up first, from the new release's tag: going back over a minor release needs this backup.
 
 ```bash
-git fetch --tags && git checkout "v$VERSION"
-deploy/dedicated/backup.sh --to "backups/before-$VERSION"
+git fetch --tags && git checkout "v${VERSION:?set it first}" &&
+  deploy/dedicated/backup.sh --to "backups/before-${VERSION:?set it first}"
 ```
+
+Go on only when it ends with `Backed up ... Gitea: gitea-dump.tar.gz`. With the chart's Gitea,
+`Gitea: none` means that your repositories are **not** saved ([why](../operate/backup.md#back-up)).
 
 Your settings belong in a file in Git. Only if you don't have one, save them: this overwrites
 `values.yaml`. It holds no Secret's data unless you put it there.
 
 ```bash
-helm -n thopus-system get values thopus -o yaml > values.yaml
+helm -n thopus-system get values thopus -o yaml > values.new && mv values.new values.yaml
 ```
 
 If the new release names another [Agent Sandbox
@@ -45,7 +52,7 @@ version](requirements.md#versions), apply it first
 > Don't use `--reuse-values`: you would miss the new release's defaults, such as Gitea's version and the Agents' models.
 
 ```bash
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${VERSION:?set it first}" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
 
@@ -53,7 +60,7 @@ An install made with `install.sh` upgrades with it, and it refuses an API break 
 release:
 
 ```bash
-deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+deploy/dedicated/install.sh -f customer.yaml --version "${VERSION:?set it first}"
 ```
 
 ## See that it worked
@@ -82,11 +89,14 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 
 Edit your file ([all values](../../dist/chart/values.yaml)). It must hold **all** your
 settings: with no file yet, save them first with `helm get values`, as above. Apply it at the
-version you have. An empty `INSTALLED` would take the newest release.
+version you have.
+
+> [!WARNING]
+> Your file may have each top-level key, such as `ui:` or `gitea:`, only once. Put new lines under the one you have. With two, Helm silently drops the first: your database, host name or sign-in goes with it.
 
 ```bash
 INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
+helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${INSTALLED:?set it first}" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
 
@@ -96,10 +106,9 @@ release's tag. A new project is a setting: add its name to `gitea.projects`.
 ## Pause the work first
 
 You don't have to. To run nothing during an upgrade, pause each app, then wait until no Task
-runs:
+runs. `false` in place of `true` resumes. Pause a crew you made yourself the same way:
 
 ```bash
-# false resumes; pause a crew you made yourself the same way
 kubectl -n webshop patch problem webshop --type merge -p '{"spec":{"paused":true}}'
 kubectl -n webshop get tasks
 ```
@@ -118,19 +127,24 @@ Only within a minor release (`X.Y.2` to `X.Y.1`), look at the revisions first:
 helm -n thopus-system history thopus
 ```
 
-Then go back one, or add a revision number to go further:
+Set `REVISION` to the last revision with the old version in `CHART` and a `STATUS` other than
+`failed`, such as `REVISION=3`. Always give the number: without it, a second run goes forward
+again.
 
 ```bash
-helm -n thopus-system rollback thopus --wait --timeout 10m
+helm -n thopus-system rollback thopus "${REVISION:?set it first}" --wait --timeout 10m
 ```
 
 An install made with `install.sh` also runs the old release's `install.sh`, from its tag.
 
 ## Cross an API break
 
-[Back up](../operate/backup.md#back-up) with `backup.sh` from the **new** release's tag, install
-that release on a new cluster with your settings, and follow the notes. Keep the old cluster
-until the new one works. With a Git host outside, stop the old operator first:
+[Back up](../operate/backup.md#back-up) with `backup.sh` from the **new** release's tag. Copy
+your settings and make the changes in
+[step 1 of the restore](../operate/backup.md#restore-onto-a-new-cluster) first: with
+`gitea.database`, name a **new, empty** database, or the new Gitea changes the old one. Then
+install the new release on a new cluster with that copy, and follow the notes. Keep the old
+cluster until the new one works. With a Git host outside, stop the old operator first:
 
 ```bash
 kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controller-manager --replicas=0
@@ -139,7 +153,7 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
 ### Notes for v0.33.0
 
 v0.33.0 replaced the old kinds with [Problem](../getting-started/problems.md) and Unit. What
-you keep is everything in Gitea; point DNS at the new cluster once it works. Name the backup `backups/before-0.33`, then:
+you keep is everything in Gitea; point DNS at the new cluster **before step 3**, or its CI fetches from the old Gitea. Name the backup `backups/before-0.33`, then:
 
 1. Drop the objects from a copy of it:
 
@@ -149,7 +163,7 @@ you keep is everything in Gitea; point DNS at the new cluster once it works. Nam
    ```
 
 2. Run `deploy/dedicated/restore.sh --from backups/gitea-only`, following
-   [steps 3 to 5](../operate/backup.md#restore-onto-a-new-cluster) and their warnings.
+   [steps 3 to 5](../operate/backup.md#restore-onto-a-new-cluster) and both cautions above step 1.
 3. Describe each app again, with a Unit that [adopts](../adopt.md) each repository, and a Crew
    per Unit. Open issues are taken up again.
 4. Apply Agents and GitProviders you made by hand from `objects.json`, each once

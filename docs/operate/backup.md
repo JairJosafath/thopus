@@ -51,7 +51,7 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
 
    ```bash
    VERSION=$(sed -n 's/^release: thopus-//p' backups/2026-12-09/backup.txt)
-   git checkout "v$VERSION"
+   git checkout "v${VERSION:?set it first}"
    ```
 
    In your settings:
@@ -62,8 +62,10 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
    | `gitea.externalURL` | point its DNS name at the new cluster first, or CI goes to the old Gitea |
    | `gitea.database` | it names a **new, empty** database, or the old one is changed |
 
+   This prints the unpacked size in bytes:
+
    ```bash
-   gzip -dc backups/2026-12-09/gitea-dump.tar.gz | wc -c   # the unpacked size
+   gzip -dc backups/2026-12-09/gitea-dump.tar.gz | wc -c
    ```
 
 2. Make the Secrets your settings name, then install that release on the new cluster.
@@ -119,10 +121,12 @@ A running Task reruns its round; no part is scaffolded again.
 > [!WARNING]
 > Only with the chart's Gitea as Git host. With GitHub or another host outside, the trial merges into your real repositories.
 
-1. Make a new cluster and install the same release, with a **copy** of your settings.
-2. In the copy, give it its own host names or none: change or remove `gitea.externalURL`,
-   `gitea.ingress`, `ui.ingress` and `ui.auth.oidc`. Without `gitea.externalURL`, take
-   `gitea.auth.oidc` out too. `install.sh`'s profile requires these, so change them there.
+1. Copy your settings file. **Before you install**, change the copy: give it its own host names
+   or none (`gitea.externalURL`, `gitea.ingress`, `ui.ingress`, `ui.auth.oidc`), and with
+   `gitea.database` a **new, empty** database, or the trial changes your live one. Without
+   `gitea.externalURL`, take `gitea.auth.oidc` out too. `install.sh`'s profile requires the host
+   names and sign-in, so change them there.
+2. Make a new cluster and install the same release on it with that copy.
 3. Leave out the Secrets of everything outside the cluster, such as deploy targets, Linear,
    Jira and cloud accounts.
 4. Restore, and see a Crew take an issue to a merged change.

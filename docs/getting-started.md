@@ -119,7 +119,8 @@ credential. Make a long-lived token, run on its own, and copy it:
 claude setup-token
 ```
 
-Paste it at this prompt, which hides it. For an API key, write `ANTHROPIC_API_KEY` in place of
+The agents' work is billed to that account, with [no limit in money](operate/cost.md) until you
+set one. Paste it at this prompt, which hides it. For an API key, write `ANTHROPIC_API_KEY` in place of
 `CLAUDE_CODE_OAUTH_TOKEN`.
 
 ```bash
@@ -129,8 +130,8 @@ printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo
 unset CLAUDE_TOKEN
 ```
 
-The agents' work is billed to that account, with [no limit in money](operate/cost.md) until you
-set one. This prints the stored length, never the credential. `NotFound` means the paste didn't arrive:
+This prints the stored length, never the credential. `NotFound` or no output means that nothing
+is stored. If the command above said `already exists`, use [Replace it](#replace-or-remove-it):
 
 ```bash
 kubectl -n thopus-system get secret claude-credentials \
@@ -141,6 +142,8 @@ kubectl -n thopus-system get secret claude-credentials \
 
 > [!WARNING]
 > Replacing writes the whole Secret: a key you added for [another model](guides/models.md) is lost unless you give it again.
+
+For an API key, write `ANTHROPIC_API_KEY` here too.
 
 ```bash
 printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo

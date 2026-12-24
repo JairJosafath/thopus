@@ -85,7 +85,7 @@ kubectl delete namespace fence-check
 
 | Case | What to do |
 | --- | --- |
-| 4 CPUs or fewer | lower the runners' requests, as below; on 2 CPUs turn a runner off too |
+| 4 CPUs or fewer | lower the runners' requests: save the file below and add `-f values.yaml` to the `helm install` command; on 2 CPUs turn a runner off too |
 | Pod Security `baseline` or stricter on `gitea` | set `runners.image.enabled=false`; it only builds images for the templates' checks |
 | A release builds a container image | [register an image runner](../operate/gitea.md#build-container-images) |
 
@@ -119,7 +119,7 @@ Run it for people you would hand your model credential to. What projects still s
 
 | Shared | Detail |
 | --- | --- |
-| The node's kernel | sandboxes and CI pods of projects can share it; `agentSandboxes.placement` keeps agents apart |
+| The node's kernel | sandboxes and CI pods of different projects can share it. `agentSandboxes.placement` keeps agents on nodes of their own, away from Gitea, but not one project from another |
 | The operator's rights | it can read, make and delete Secrets and pods in every namespace, so can whoever runs commands in its pod |
 | The UI's rights, with sign-in on | its pod may [act as any user](../operate/access.md#what-the-ui-may-do) |
 

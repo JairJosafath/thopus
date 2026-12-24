@@ -40,7 +40,8 @@ gitea:
 
 [Apply it](../install/upgrade.md#change-a-setting) and point DNS at your Ingress controller. The
 last line lifts the size limit for image pushes. Without an Ingress, set `gitea.service.type` to
-`LoadBalancer` or `NodePort` and put your own TLS proxy in front. **Then** clone addresses begin
+`LoadBalancer` or `NodePort`. That serves Gitea on port 3000 **without TLS**, passwords included:
+let only your own TLS proxy reach that port, and use the proxy's address as `externalURL`. **Then** clone addresses begin
 with your host, and a CI job passes. To undo it, take `externalURL` and `ingress` out, and
 `gitea.auth.oidc` too, which needs the address.
 
@@ -77,13 +78,29 @@ With `gitea.admin.existingSecret`, change your Secret and restart Gitea.
 
 ## The runners' token
 
-Reset the registration token on the runners page of organization `templates`, then:
+Reset the registration token on the runners page of organization `templates`. `values.yaml` must
+hold **all** your settings ([save them](../install/upgrade.md#change-a-setting)), or this resets
+the rest, sign-in included:
 
 ```bash
-kubectl -n gitea delete secret gitea-runner
 INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
-  -n thopus-system -f values.yaml --wait --timeout 10m
+test -s values.yaml && [ -n "$INSTALLED" ] &&
+  kubectl -n gitea delete secret gitea-runner &&
+  helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${INSTALLED:?set it first}" \
+    -n thopus-system -f values.yaml --wait --timeout 10m
+```
+
+With `install.sh`, run this instead, from a clone at the installed release's tag, with `VERSION`
+set to it:
+
+```bash
+[ -n "$VERSION" ] && kubectl -n gitea delete secret gitea-runner &&
+  deploy/dedicated/install.sh -f customer.yaml --version "${VERSION:?set it first}"
+```
+
+When the upgrade has succeeded:
+
+```bash
 kubectl -n gitea rollout restart deployment/gitea-runner-base \
   deployment/gitea-runner-go deployment/gitea-runner-image
 ```
@@ -104,7 +121,7 @@ Copy the organization's token into `gitea`:
 ```bash
 TOKEN=$(kubectl -n webshop get secret c4-ci-runner-gitea \
   -o jsonpath='{.data.token}' | base64 -d)
-kubectl -n gitea create secret generic webshop-image-runner --from-literal=token="$TOKEN"
+[ -n "$TOKEN" ] && kubectl -n gitea create secret generic webshop-image-runner --from-literal=token="$TOKEN"
 unset TOKEN
 ```
 
@@ -163,7 +180,9 @@ spec:
 ```
 
 **Then** the organization's runners page lists it with label `image`. Update the version after
-each upgrade, and copy the token again if you reset it. To undo: `kubectl -n gitea delete deployment/webshop-image-runner
+each upgrade, If you reset the token,
+run `kubectl -n gitea delete secret webshop-image-runner`, copy it again, then
+`kubectl -n gitea rollout restart deployment/webshop-image-runner`. To undo: `kubectl -n gitea delete deployment/webshop-image-runner
 secret/webshop-image-runner`.
 
 ## When it doesn't work

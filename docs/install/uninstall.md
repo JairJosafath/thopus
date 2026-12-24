@@ -18,20 +18,25 @@ Feature status: [Not tested](../reference/status.md).
 ## Remove the factory and keep your data
 
 [Back up](../operate/backup.md#back-up), [pause the work](upgrade.md#pause-the-work-first) and
-wait until no Task runs. Save your settings and version:
+wait until no Task runs. Save your settings and version. This replaces `values.yaml`:
 
 ```bash
-helm -n thopus-system get values thopus -o yaml > values.yaml   # overwrites that file
-VERSION=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
-echo "$VERSION"   # write it down
+helm -n thopus-system get values thopus -o yaml > values.new && mv values.new values.yaml
+helm -n thopus-system list --filter '^thopus$'
+```
+
+Write down the version under `CHART`, such as `0.33.2`. Go on only when `values.yaml` holds your
+settings:
+
+```bash
 helm -n thopus-system uninstall thopus --wait --timeout 10m
 ```
 
 To undo it, install the same version with the same settings, **under the same release name and
-namespace**, with `VERSION` set to the one you wrote down:
+namespace**. First set `VERSION` to the one you wrote down, such as `VERSION=0.33.2`:
 
 ```bash
-helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${VERSION:?set it first}" \
   -n thopus-system -f values.yaml --wait --timeout 10m
 ```
 
@@ -63,8 +68,8 @@ Do this for **each** project, here `webshop`:
 
 ```bash
 kubectl -n webshop delete --all \
-  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io
-kubectl delete namespace webshop
+  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io &&
+  kubectl delete namespace webshop
 ```
 
 The operator cleans up outside: planners' accounts, outside agents' access and rented machines.
@@ -136,9 +141,13 @@ The operator went before the project. If it is only stopped, start it.
 
 ```bash
 NS=webshop
-for object in $(kubectl -n "$NS" get pods,problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io -o name); do
-  kubectl -n "$NS" patch "$object" --type merge -p '{"metadata":{"finalizers":null}}'
+for kind in pods problems.factory.thopus.io units.factory.thopus.io testenvironments.factory.thopus.io; do
+  for object in $(kubectl -n "$NS" get "$kind" -o name); do
+    kubectl -n "$NS" patch "$object" --type merge -p '{"metadata":{"finalizers":null}}'
+  done
 done
 ```
 
-A CRD stuck in `Terminating` waits for the same objects in another namespace.
+An error that a kind doesn't exist is harmless. A CRD stuck in `Terminating` waits for its objects
+in another namespace: `kubectl get units.factory.thopus.io -A` shows where, and the same for
+`problems` and `testenvironments`. Run the loop for each.

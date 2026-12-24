@@ -34,7 +34,7 @@ this, with `INSTALLED` your release's version:
 
 ```bash
 INSTALLED=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
-helm template thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$INSTALLED" \
+helm template thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${INSTALLED:?set it first}" \
   -n thopus-system -f values.yaml --set prometheus.rules.enabled=true \
   -s templates/prometheus/factory-rules.yaml
 ```

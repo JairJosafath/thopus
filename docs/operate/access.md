@@ -13,6 +13,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 | --- | --- |
 | Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, everything except approving |
 | With sign-in on, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
+| Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
 | `actionGroups` | every action, every project |
 | `credentialGroups` | set a model key; nobody reads one |
 | `groupTeamMap` | file issues, review and approve in that Gitea organization |
@@ -23,6 +24,9 @@ For yourself alone, set `ui.actions.enabled: true` and skip sign-in.
 
 > [!IMPORTANT]
 > Turn sign-in on **before** you give the UI a host name, and keep it on while it has one.
+
+> [!WARNING]
+> Your file may have each top-level key, such as `ui:` or `gitea:`, only once. Put new lines under the one you have. With two, Helm silently drops the first: your database, host name or sign-in goes with it.
 
 ## What the UI may do
 
@@ -135,7 +139,7 @@ admin deletes it in Gitea. Someone who leaves a group leaves its teams at their 
 
 | Provider | To get groups |
 | --- | --- |
-| Keycloak | a client scope `groups` with a *Group Membership* mapper, *Full group path* off |
+| Keycloak | a client scope `groups` with a *Group Membership* mapper: token claim name `groups`, *Full group path* off. Add it to **both** clients as an optional scope |
 | Okta | a `groups` claim in the ID token |
 | Microsoft Entra ID | optional `email` and groups claims; they hold IDs, so write IDs, or use roles with `groupsClaim: roles` |
 | Google Workspace | it sends none: bind roles by hand, or put Dex in front |

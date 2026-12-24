@@ -33,7 +33,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 VERSION=0.33.2
 git clone --branch "v$VERSION" https://github.com/JairJosafath/thopus
 cd thopus
-cp deploy/dedicated/customer.example.yaml customer.yaml
+[ -e customer.yaml ] || cp deploy/dedicated/customer.example.yaml customer.yaml
 ```
 
 ### 1. Register two clients
@@ -45,7 +45,14 @@ cp deploy/dedicated/customer.example.yaml customer.yaml
 
 [Providers](../operate/access.md#providers) says where each provider wants them.
 
+> [!WARNING]
+> Sign-in guards changes, not reading. Whoever reaches the UI's host reads all it shows, and whoever reaches Gitea's host reads every repository, without signing in.
+> Limit who reaches both. Gitea's address must still be public, or CI can't fetch: [read this first](../operate/gitea.md#what-you-need).
+
 ### 2. Fill in your file
+
+> [!WARNING]
+> Your file may have each top-level key, such as `gitea:`, only once. Put the lines of the later examples under the one you have. With two, Helm silently drops the first.
 
 `customer.yaml` holds names of Secrets and no Secret's data, so keep it in Git. Change hosts,
 provider, groups, classes and projects. [Every value](../../dist/chart/values.yaml) can go here.
@@ -108,7 +115,7 @@ Without cert-manager, make the TLS Secrets too.
 ### 4. Install
 
 ```bash
-deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+deploy/dedicated/install.sh -f customer.yaml --version "${VERSION:?set it first}"
 ```
 
 It checks values and versions before it changes anything, and your Secrets before it installs.
@@ -136,9 +143,15 @@ Set `VERSION` to the **new** release first
 ([your two versions](../install/upgrade.md#know-your-two-versions)):
 
 ```bash
-git fetch --tags && git checkout "v$VERSION"
-deploy/dedicated/backup.sh --to "backups/before-$VERSION"
-deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+git fetch --tags && git checkout "v${VERSION:?set it first}" &&
+  deploy/dedicated/backup.sh --to "backups/before-${VERSION:?set it first}"
+```
+
+Go on only when it ends with `Backed up N objects`, and not with `Gitea: none`. If it failed,
+delete that folder and run it again.
+
+```bash
+deploy/dedicated/install.sh -f customer.yaml --version "${VERSION:?set it first}"
 ```
 
 [Upgrade](../install/upgrade.md) says how to go back.
@@ -222,7 +235,7 @@ agentSandboxes:
 ```
 
 ```bash
-deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+deploy/dedicated/install.sh -f customer.yaml --version "${VERSION:?set it first}"
 ```
 
 **Then** every agent's sandbox lands on that pool, away from Gitea. **What overrules it:** the
@@ -235,7 +248,7 @@ same field on an Agent, which replaces the chart's.
 Optional. With `cosign`, `jq`, `curl` and bash 4, in a clone at the release's tag:
 
 ```bash
-hack/verify-signatures.sh "v$VERSION"
+hack/verify-signatures.sh "v${VERSION:?set it first}"
 ```
 
 Success ends with `every image and the chart are signed by ...`. Don't install a release that
@@ -273,8 +286,9 @@ spec:
                       url: https://rekor.sigstore.dev
 ```
 
-Or with the sigstore policy-controller, on namespaces labelled
-`policy.sigstore.dev/include=true`:
+Or with the sigstore policy-controller. It checks **only** namespaces with the label
+`policy.sigstore.dev/include=true`: label `thopus-system`, `gitea` and each project's namespace,
+or nothing is checked.
 
 ```yaml
 apiVersion: policy.sigstore.dev/v1beta1
@@ -292,7 +306,9 @@ spec:
             subjectRegExp: '^https://github\.com/JairJosafath/thopus/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
 ```
 
-A refused image stops a rollout; delete the policy to undo it.
+To test either policy, run `kubectl -n thopus-system rollout restart deployment/thopus-ui`, then
+`kubectl -n thopus-system rollout status deployment/thopus-ui`. A refused image stops the rollout,
+and `kubectl -n thopus-system get events` says why. To undo it, delete the policy.
 
 ### Use your own registry
 
@@ -303,7 +319,7 @@ Copy the images that this lists to your registry, at the release's tag, with Git
 Sandbox's if the nodes can't reach theirs:
 
 ```bash
-helm show values oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" |
+helm show values oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "${VERSION:?set it first}" |
   grep -o 'ghcr.io/jairjosafath/thopus/[a-z-]*' | sort -u
 ```
 
