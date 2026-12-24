@@ -19,8 +19,7 @@ One at a time. By hand on GitHub or GitLab, take the old one off.
 | `status/needs-spec` | A `specWriter` proposes a plan as a pull request. Without one, you do | A triager, you |
 | `status/spec-review` | Waits for approval. Merged, it becomes `status/ready` | thopus |
 
-Without one, or with another `status/…` such as `status/design`, an issue is left alone. For a
-design first, use `status/needs-spec`. [Where issues come from](../concepts/crews.md#where-issues-come-from).
+Without one of these, it is left alone. [Where issues come from](../concepts/crews.md#where-issues-come-from).
 
 ## Labels you can add
 

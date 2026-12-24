@@ -86,21 +86,7 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 | New Standard versions | a pull request per part, which thopus merges |
 | Your own objects | keep working |
 | The chart's Agents and catalog | fields the chart sets go back: change them in your settings |
-| One the chart no longer makes, such as Agent `designer` | stays as it is, on its old image. [Delete it](#an-agent-designer-left-behind) if no crew names it |
-
-### An Agent `designer` left behind
-
-Older charts made it, and nothing used it. A crew works with an `implementer` and a `reviewer`; a
-[`specWriter`](../guides/write-issues.md) is the one that writes a design first. See that no crew of yours names it, then
-delete it in each project:
-
-```bash
-kubectl get crews -A -o yaml | grep 'name: designer'   # nothing: no crew names it
-kubectl -n webshop delete agent designer
-```
-
-`agents.designer` in your settings and `spec.agents.designer` on a Problem do nothing. You may
-leave them or take them out.
+| Agent `designer`, which older charts made | stays, on its old image. Nothing uses it: `kubectl -n webshop delete agent designer`, unless a crew of yours names it |
 
 ## Change a setting
 
