@@ -22,6 +22,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -159,9 +160,7 @@ func (s synapse) client(t *testing.T, token string) *Client {
 func (s synapse) post(t *testing.T, token, room, text string, more map[string]any) string {
 	t.Helper()
 	content := map[string]any{"msgtype": "m.text", "body": text}
-	for k, v := range more {
-		content[k] = v
-	}
+	maps.Copy(content, more)
 	var sent struct {
 		ID string `json:"event_id"`
 	}

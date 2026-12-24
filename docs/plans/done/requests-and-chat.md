@@ -1143,7 +1143,7 @@ What the step chose where the plan says nothing:
   | an unknown user of the bot's server | **200, and the room holds the invite** | refused, `M_NOT_FOUND`, never asked for (changed) |
   | an erased account | 200 | the same (changed) |
   | a deactivated account | 200 | invited: only an admin can see that it is closed |
-  | an unknown user of another server | 200 | invited: the server doesn't say |
+  | an unknown user of another server | 200 | invited: see below |
   | invited already | 200 | no error |
   | in the room | 403 `M_FORBIDDEN` | no error, by the member state |
   | banned | 403 **`M_BAD_STATE`** | refused, by the member state `ban` |
@@ -1163,6 +1163,10 @@ What the step chose where the plan says nothing:
   when the profile can't be read: nobody with an account is kept out. The
   distinction is Synapse's, not the spec's; on a homeserver that answers
   `M_NOT_FOUND` for both, a misspelt member is invited as before.
+  A user of another server is not looked up. Between two Synapses the profile
+  would tell (404 `M_NOT_FOUND` for no account, 200 for an empty one), but by
+  the spec another homeserver may answer 404 for the empty one too, and a real
+  person would be kept out.
   The 502 counts only for an invitee of another server and with an errcode: a
   proxy's 502 has none, and still says that the homeserver is unreachable.
   Synapse takes about 5 s to give up on a refused connection and 27 s on a

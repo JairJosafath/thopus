@@ -2326,7 +2326,7 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   adapter asks for the profile of a user of the bot's own homeserver first,
   and a user without an account there is refused; an unknown user of another
   homeserver and a deactivated Matrix account are invited, since nothing
-  tells the bot (#254). Everyone
+  tells the bot for sure (#254). Everyone
   else is invited and recorded, `Ready` stays True, and the condition
   `Invited=False`, reason `InviteRefused`, names each refused person with
   the host's error code. An answer that says the bot itself lacks a power

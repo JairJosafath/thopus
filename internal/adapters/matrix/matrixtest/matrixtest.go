@@ -401,18 +401,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.calls["whoami"]++
 		writeJSON(w, http.StatusOK, map[string]string{"user_id": user})
 	case r.Method == http.MethodGet && len(parts) == 2 && parts[0] == "profile":
-		s.calls["profile"]++
-		// Synapse tells a user it has no account for (M_UNKNOWN) from one
-		// whose profile is empty (M_NOT_FOUND) by the code alone (#254).
-		switch {
-		case !s.hasUser(parts[1]):
-			matrixError(w, http.StatusNotFound, "M_UNKNOWN", "No row found (profiles)")
-		case s.nameless[parts[1]]:
-			matrixError(w, http.StatusNotFound, "M_NOT_FOUND", "Profile was not found")
-		default:
-			name, _, _ := strings.Cut(strings.TrimPrefix(parts[1], "@"), ":")
-			writeJSON(w, http.StatusOK, map[string]string{"displayname": name})
-		}
+		s.profile(w, parts[1])
 	case r.Method == http.MethodGet && len(parts) == 1 && parts[0] == "joined_rooms":
 		s.calls["joined_rooms"]++
 		joined := []string{}
@@ -437,6 +426,22 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.roomCall(w, r.Method, user, parts[1], parts[2:], body)
 	default:
 		matrixError(w, http.StatusNotFound, "M_UNRECOGNIZED", "Unrecognized request")
+	}
+}
+
+// profile answers GET /profile/{user}. Synapse tells a user it has no
+// account for (M_UNKNOWN) from one whose profile is empty (M_NOT_FOUND) by
+// the code alone (#254). The caller holds mu.
+func (s *Server) profile(w http.ResponseWriter, user string) {
+	s.calls["profile"]++
+	switch {
+	case !s.hasUser(user):
+		matrixError(w, http.StatusNotFound, "M_UNKNOWN", "No row found (profiles)")
+	case s.nameless[user]:
+		matrixError(w, http.StatusNotFound, "M_NOT_FOUND", "Profile was not found")
+	default:
+		name, _, _ := strings.Cut(strings.TrimPrefix(user, "@"), ":")
+		writeJSON(w, http.StatusOK, map[string]string{"displayname": name})
 	}
 }
 
