@@ -382,6 +382,13 @@ const AnnotationPause = "factory.thopus.io/pause"
 // two agree. A Crew without it publishes where its own spec says.
 const AnnotationProblemPublishReleases = "factory.thopus.io/problem-publish-releases"
 
+// AnnotationProblemCrewDefaults on a Crew a Problem made records, as JSON, what
+// its Problem last wrote there from spec.crewDefaults: a key of the approval
+// rules, and the task budget. A field that still is what it records follows
+// the Problem; one that a person set is no longer recorded, and is the Crew's
+// own (docs/plans/done/crew-defaults.md).
+const AnnotationProblemCrewDefaults = "factory.thopus.io/problem-crew-defaults"
+
 // ConditionReleaseTarget on a Crew with AnnotationProblemPublishReleases says
 // that its Problem sets where it publishes: True, reason
 // ReasonReleaseTargetSetByProblem, while the two agree; False, reason

@@ -180,6 +180,35 @@ type ProblemSpec struct {
 	// +kubebuilder:default={every: Day}
 	// +optional
 	ReleaseCadence *ReleaseCadence `json:"releaseCadence,omitempty"`
+
+	// crewDefaults are the approval rules and the task budget of the Crews the
+	// Problem made (docs/design.md, "Crew defaults"): each new Crew starts with
+	// them, and a change here reaches every Crew that has none of its own. A
+	// Crew whose field a person set keeps it; clearing it there gives the Crew
+	// these again. Unset, a Crew has the rules and the budget set on it alone.
+	// +optional
+	CrewDefaults ProblemCrewDefaults `json:"crewDefaults,omitzero"`
+}
+
+// ProblemCrewDefaults is what a Crew the Problem made has where the Crew
+// itself says nothing.
+type ProblemCrewDefaults struct {
+	// approval is the Crews' spec.approval: which changes wait for a person,
+	// and which merge on CI alone. Paths start at the repository's root, so
+	// where Units share a repository a pattern such as *migrations/* matches
+	// the folder in every Unit, and migrations/ in none. For a Crew with no
+	// rules under an app that has some, give the Crew the one rule
+	// require: Reviewer.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=16
+	// +optional
+	Approval []ApprovalRule `json:"approval,omitempty"`
+
+	// taskBudgetUSD is the Crews' spec.taskBudgetUSD: the most one Task's
+	// agent runs may cost, in US dollars. Unset means no cap.
+	// +kubebuilder:validation:Minimum=1
+	// +optional
+	TaskBudgetUSD int32 `json:"taskBudgetUSD,omitempty"`
 }
 
 // ProblemRelease is where a Unit's releases are published: the fields of a

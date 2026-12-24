@@ -410,10 +410,11 @@ func (r *ProblemReconciler) applyObject(ctx context.Context, run *roundApply, o 
 
 // ensureCrew makes the Crew of a Unit the round created (B9): named
 // after it, with the Problem's implementer and reviewer, as many Tasks at a time
-// as the Problem says (problemParallel), and releases on only when the round
+// as the Problem says (problemParallel), its approval rules and task budget
+// (setCrewDefaults, #736), and releases on only when the round
 // releases the Unit (R4, R5). An existing Crew of that name is left
-// alone here; syncParallel keeps the parallel of one the Problem made, and
-// syncPaused its pause.
+// alone here; syncParallel keeps the parallel and the defaults of one the
+// Problem made, and syncPaused its pause.
 func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *factoryv1beta1.Unit) error {
 	problem := run.problem
 	crew := &factoryv1beta1.Crew{
@@ -429,6 +430,7 @@ func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *
 			ReleaseCadence: problemCadence(problem),
 		},
 	}
+	setCrewDefaults(crew, problem)
 	if run.released[c.Name] {
 		releaseSpec(&crew.Spec)
 		problemTarget(crew, problemRelease(problem, c.Name))

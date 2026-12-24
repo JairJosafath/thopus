@@ -48,8 +48,14 @@ func approvalApplies(task *factoryv1beta1.Task) bool {
 
 // approvalRules are a Crew's approval rules as the model reads them.
 func approvalRules(crew *factoryv1beta1.Crew) []model.ApprovalRule {
-	rules := make([]model.ApprovalRule, 0, len(crew.Spec.Approval))
-	for _, r := range crew.Spec.Approval {
+	return modelApprovalRules(crew.Spec.Approval)
+}
+
+// modelApprovalRules are the approval rules of a Crew, or of a Problem for the
+// Crews it makes, as the model reads them.
+func modelApprovalRules(in []factoryv1beta1.ApprovalRule) []model.ApprovalRule {
+	rules := make([]model.ApprovalRule, 0, len(in))
+	for _, r := range in {
 		rules = append(rules, model.ApprovalRule{Paths: r.Paths, Labels: r.Labels,
 			ChangedLinesOver: int(r.ChangedLinesOver), Require: string(r.Require)})
 	}
