@@ -29,7 +29,7 @@ the feature up.
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
-| Issue to merge on the built-in Gitea, with Claude Code | Run for real, 0.3.0 | [One pull request](../concepts/change.md#3-an-agent-writes-the-change): written, reviewed and merged, in about four minutes. No run of a later version is published |
+| Issue to merge on the built-in Gitea, with Claude Code | Run for real, 0.3.0 | [One pull request](../concepts/what-is-thopus.md#a-real-change): written, reviewed and merged, in about four minutes. No run of a later version is published |
 | Idea to release `v0.1.0`: plan, scaffold, build, review, merge, release on Gitea | Run with stand-ins | The published chart on a new Kind cluster, for each minor release |
 | The [quickstart](../getting-started/quickstart.md) without a key | Run with stand-ins | On GitHub's hosted Linux runner, every week and for each release that is checked |
 | The quickstart with `--key` | Not tested | No run is on record |
