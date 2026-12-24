@@ -175,6 +175,30 @@ test('a redrawn picture may differ in the last digits alone', () => {
   assert.notEqual(difference('<g/>', '<g/><g/>'), '');
 });
 
+test('a text is as wide after another drawing as before it (#729)', async () => {
+  const text = ['$0, no key', '$1, no key', '20, 30 or 0'], fresh = await open();
+  const width = async (box, words) => {
+    const file = path.join(dir, 'width.yaml');
+    fs.writeFileSync(file, stringify({ alt, width: 400, draw: [{ box, text: words }] }));
+    const { faults, files } = await fresh.draw(file);
+    assert.deepEqual(faults, []);
+    return JSON.parse(files['width.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => [e.text, e.width]);
+  };
+  try {
+    // Every letter of the texts in a title, first or after them.
+    const all = [...new Set(text.join(''))].join('');
+    const titles = await width(all, 'Words.');
+    const after = await width('Title', text);
+    const other = await open();
+    try {
+      const file = path.join(dir, 'width.yaml');
+      const first = JSON.parse((await other.draw(file)).files['width.excalidraw']).elements.filter((e) => e.type === 'text').map((e) => [e.text, e.width]);
+      assert.deepEqual(after, first);
+    } finally { await other.close(); }
+    for (let i = 0; i < 3; i++) assert.deepEqual([await width('Title', text), await width(all, 'Words.')], [after, titles]);
+  } finally { await fresh.close(); }
+});
+
 test('a machine that fits letters to pixels draws the same', async () => {
   const hint = (to) => `<match target="${to}"><edit name="hinting" mode="assign"><bool>true</bool></edit><edit name="hintstyle" mode="assign"><const>hintfull</const></edit></match>`;
   const conf = path.join(dir, 'fonts.conf');
