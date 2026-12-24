@@ -30,6 +30,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -922,6 +923,34 @@ func TestPostIsMrkdwn(t *testing.T) {
 	}
 }
 
+// TestEditCutsLongText covers #368: chat.update refuses a text over 4,000
+// characters (msg_too_long), which chat.postMessage takes, so an edit cuts it,
+// never inside an escaped character, and keeps the blocks whole.
+func TestEditCutsLongText(t *testing.T) {
+	t.Parallel()
+	x := newRooms(t)
+	id, err := x.c.Send(t.Context(), x.specs, ports.ChatMessage{Text: "short"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := "a" + strings.Repeat("&", 5000)
+	for _, formatted := range []string{"", "*whole*"} {
+		if _, err := x.c.Edit(t.Context(), x.specs, id, ports.ChatMessage{Text: long, Formatted: formatted}); err != nil {
+			t.Fatalf("Edit() with 5001 characters and the mrkdwn %q = %v", formatted, err)
+		}
+		ch, _ := x.ws.Channel(x.specs)
+		m := ch.Messages[0]
+		if n := utf8.RuneCountInString(m.Text); n > 4000 || n < 3990 ||
+			strings.Trim(strings.ReplaceAll(m.Text, "&amp;", ""), "a…") != "" {
+			t.Errorf("the text after the edit is %d characters ending in %q, want at most 4000 whole ones", n,
+				m.Text[len(m.Text)-12:])
+		}
+		if strings.Contains(m.Blocks, "whole") != (formatted != "") {
+			t.Errorf("the blocks after the edit = %q, want the mrkdwn %q", m.Blocks, formatted)
+		}
+	}
+}
+
 // TestPostMentionsNobody covers #155: `@channel`, `@here`, `@everyone` and
 // `#name` in a request's title are sent as typed, in section blocks whose
 // mrkdwn is verbatim, so that Slack reads no mention and no channel in them
@@ -1021,6 +1050,9 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 		{status: http.StatusOK, code: "no_external_invite_permission", refused: true},
 		{status: http.StatusOK, code: "org_user_not_in_team", refused: true},
 		{status: http.StatusOK, code: "invitee_cant_see_channel", refused: true},
+		// #254: "This app cannot be invited to this channel": the invitee is
+		// another app's bot.
+		{status: http.StatusOK, code: "app_cannot_join_channel", refused: true},
 		{status: http.StatusOK, code: "access_denied"},
 		{status: http.StatusOK, code: "team_access_not_granted"},
 		{status: http.StatusOK, code: "not_allowed_token_type", tokenRefused: true},

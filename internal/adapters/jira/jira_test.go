@@ -435,6 +435,21 @@ func TestMovedItem(t *testing.T) {
 	}
 }
 
+// TestRenamedProject covers #227: a project whose key was changed still
+// answers a search by its old key, with items of the new one, and a call for
+// an item by its old key, which is IssueNotFound. The list says so too,
+// instead of requests no call could then answer.
+func TestRenamedProject(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	n := s.file(titleDarkMode, "")
+	s.Rename(testProject, "STORE")
+	_, err := s.tr.ListOpenIssues(context.Background(), "")
+	wantReason(t, err, ports.ReasonTrackerNotFound, "STORE", testProject)
+	_, err = s.tr.Comment(context.Background(), n, answer)
+	wantReason(t, err, ports.ReasonIssueNotFound)
+}
+
 // TestNoAuthor covers #157 (decision 15): the author is the display name Jira
 // gives for who made the item, and nothing when it gives none: an item that
 // came in by e-mail or a service desk, or that an automation made, may have
