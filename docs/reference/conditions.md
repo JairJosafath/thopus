@@ -80,16 +80,16 @@ On the condition `Requests`, for [requests from your users](../getting-started/r
 | `UnsupportedFramework` | `ChoicesValid`, `StandardUpdated` False. A part doesn't support the Framework. Choose another. |
 | `DeploysItself` | `ChoicesValid` False. This Framework deploys itself: use Deployment `gitea-release`. |
 | `NotWired` | `ChoicesValid` False. The Framework lacks code for a named Connector. |
-| `Created` | `RepositoryCreated` True. |
+| `Created` | `RepositoryCreated` True. The repository exists. |
 | `Settling` | `Scaffolded` False. Waits a moment for what's applied with it. |
 | `Scaffolding`, `Moving` | `Scaffolded` False. Files are being written, or moved. |
 | `WaitingForRepository` | `Scaffolded` False. Another Unit makes the shared repository first. |
-| `Scaffolded` | `Scaffolded` True. |
+| `Scaffolded` | `Scaffolded` True. The first commit is in place. |
 | `GitError` | Several, False. The Git host failed; retried. If it stays, check the GitProvider. |
 | `WaitingForScaffold` | `Applied` Unknown. Connectors go with the first commit. |
 | `AppliedAtScaffold` | `Applied`, `DomainsApplied`, `OperationsApplied` True. In the first commit. |
 | `AddedAfterScaffold` | `Applied`, `DomainsApplied`, `ChecksApplied`, `StandardUpdated` False. Added after the first commit, which [is written once](../concepts/scaffolding.md#once). File an issue for it. |
-| `Present` | `TestEnvironments` True. |
+| `Present` | `TestEnvironments` True. The project has what the parts ask for. |
 | `NotInProject` | `TestEnvironments` False. One is lacking; runs go on. [Add it](../guides/test-environments.md#add-an-environment-of-your-own). |
 
 These leave the Unit `Failed` until you repair the cause and retry:
@@ -122,7 +122,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | --- | --- |
 | `UpToDate` | `StandardUpdated`, `BundleCurrent`, `OperationsApplied` True. |
 | `SharedRepository` | `StandardUpdated` True. Another Unit updates this shared repository. |
-| `UpdateMerged` | `OperationsApplied` True. |
+| `UpdateMerged` | `OperationsApplied` True. The change is in the repository. |
 | `EveryChange`, `BeforeRelease` | `ChecksApplied` True. [When the full check runs](../getting-started/checks.md). |
 | `Updating` | `StandardUpdated`, `OperationsApplied` False. A pull request merges when green. |
 | `PullRequestOpen` | `StandardUpdated` False. Adopted repository: you merge or close it. |
@@ -196,9 +196,9 @@ A release's image has the condition `ImagePublished`:
 | `ExternalNotAllowed` | `Ready` False. An [outside agent](../external-agents.md) can't have this job. |
 | `InvalidTimeZone` | `Ready` False. `releaseCadence.timeZone` needs an IANA name, such as `Europe/Amsterdam`. |
 | `GitProviderUnavailable`, `GitHostUnavailable` | `Ready` False. The Git host fails; retried. |
-| `Paused`, `Resumed` | `Paused` True, False. |
+| `Paused`, `Resumed` | `Paused` True, False. Its runs are paused, or go on again. |
 | `OutsideAgents` | `OutsideAgents` True: [less of a fence](../external-agents.md#what-this-agent-does-not-get). |
-| `Scheduled` | `Scheduled` True. |
+| `Scheduled` | `Scheduled` True. Every schedule waits for its time. |
 | `InvalidSchedule` | `Scheduled` False. Bad cron or time zone. |
 | `ScheduleNotFiled` | `Scheduled` False. The issue wasn't taken. Waits. |
 | `UnknownSchedule` | `Scheduled` False. No schedule of that name. |
@@ -233,7 +233,7 @@ A release's image has the condition `ImagePublished`:
 
 | Reason | Meaning and fix |
 | --- | --- |
-| `Published` | Published. |
+| `Published` | The release is there. |
 | `Publishing`, `Waiting` | Under way, or waiting for the tag's CI. |
 | `SecretMissing`, `SecretUnreadable` | Make the named Secret. |
 | `Unauthorized` | The token can't write releases there. |
@@ -336,7 +336,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 
 | Reason | Meaning and fix |
 | --- | --- |
-| `Receiving` | GitProvider `Events`, AlertSource `Ready` True. |
+| `Receiving` | GitProvider `Events` True, AlertSource `Ready` True. Messages arrive. |
 | `Registered` | GitProvider `Events` False. Webhook made, nothing yet: normal before a push. |
 | `Disabled` | GitProvider `Events` False. No webhook address: the operator polls, slower. |
 | `Unsupported` | GitProvider `Events` False. This host sends none usable. |
@@ -345,7 +345,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Available` | GitProvider `AgentAccess` True. Agents get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
 | `NeedsProjectAccessTokens` | GitProvider `AgentAccess` False. The GitLab plan lacks [project access tokens](../guides/gitlab.md#what-you-need). No Task starts. |
-| `CheckFailed` | GitProvider `AgentAccess` False. Unknown. Waits. |
+| `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
 | `Complete` | GitProvider `Capabilities` True. Nothing is missing. |
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
 | `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../alerts.md#where-alerts-are-delivered). |
@@ -385,18 +385,18 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 
 | Reason | Meaning and fix |
 | --- | --- |
-| `NameMatches`, `NameMismatch` | Project `NameMatchesNamespace`: name it as the namespace. |
+| `NameMatches`, `NameMismatch` | Project `NameMatchesNamespace` True, False. A Project has the name of its namespace. |
 | `Shared` | Project `SecretsShared` True: the install's credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
 | `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../install/credentials.md). |
-| `PoolKept` | Project `CIRunners` True. |
+| `PoolKept` | Project `CIRunners` True. The runners are there. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |
 | `LabelClash` | Project `CIRunners` False: rename a clashing label. |
-| `Running`, `Finished` | Benchmark `Done` False, True. |
+| `Running`, `Finished` | Benchmark `Done` False, True. It is under way, or has its result. |
 | `OverBudget` | Benchmark `Done` False: raise the budget. |
 | `UnitNotFound`, `IssueUnreadable` | Benchmark `Done` False: the message names what. |
-| `Judging` | Scorer `Ready` True. |
+| `Judging` | Scorer `Ready` True. It judges what finishes. |
 | `JudgeNotFound` | Scorer `Ready` False: make `judgeRef`'s Agent. |
 | `Paused` | Scorer `Ready` False: `samplePercent` 0, judges only Benchmarks. |
 | `DailyCapReached`, `BudgetReached` | Scorer `Ready` False until the next UTC day, or a higher limit. |
