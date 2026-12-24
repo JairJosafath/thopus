@@ -1227,6 +1227,13 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   person who closes the pull request unmerged declines the spec: the Task
   fails (`SpecDeclined`) and the issue goes back `status/needs-human`.
   Without `spec.specWriter`, people write specs.
+  A spec is the design step; there is no designer (#737). The design team of
+  v5 ([plans/done/design-team.md](plans/done/design-team.md)) was planned
+  before specs and never built: no Crew ever had a designer. So the chart
+  makes no `designer` Agent, a Problem's `spec.agents.designer` is read by
+  nothing and stays only as `v1beta1` loses no field, and `status/design` is
+  no label of thopus's: a plan's issue that has it is held to the same rules
+  as any other and filed `status/ready`, and one a person files is left alone.
 - **Verify** (`spec.verifier`). With a verifier, the Crew's Implement Tasks
   name it in `spec.verifierRef` (a route's `verifier` takes its label's
   issues, even in a Crew without one). Once the reviewer approves, the

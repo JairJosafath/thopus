@@ -73,7 +73,8 @@ var _ = Describe("Problem", func() {
 			Planner:     factoryv1beta1.LocalRef{Name: "planner"},
 			Implementer: factoryv1beta1.LocalRef{Name: "implementer"},
 			Reviewer:    factoryv1beta1.LocalRef{Name: "reviewer"},
-			Designer:    factoryv1beta1.LocalRef{Name: "designer"},
+			// Unused, and kept as v1beta1 loses no default (#737).
+			Designer: factoryv1beta1.LocalRef{Name: "designer"},
 		}))
 		Expect(problem.Spec.GitProviderRef.Name).To(Equal(string(factoryv1beta1.GitProviderDefault)))
 		Eventually(func(g Gomega) {

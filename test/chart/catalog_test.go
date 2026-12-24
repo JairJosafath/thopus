@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,8 +108,29 @@ func TestSeedAppliesTheCatalogInPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// An older chart made an Agent designer, which nothing ran (#737): the
+	// chart makes it no more, and the upgrade leaves the one there is, which a
+	// person may have named in a Crew.
+	designer := objectRef("Agent", "designer")
+	designer.SetAPIVersion("factory.thopus.io/v1beta1")
+	designer.Object["spec"] = getObject(ctx, t, dyn, objectRef("Agent", "planner")).Object["spec"]
+	if _, err := dyn.Resource(gvr("agents")).Namespace(project).Create(ctx, designer, metav1.CreateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
 	second := renderCatalog(ctx, t, helm, "second")
 	apply(t, second.objects)
+	getObject(ctx, t, dyn, designer)
+	var agents []string
+	for _, o := range decodeObjects(t, second.objects) {
+		if o.GetKind() == "Agent" {
+			agents = append(agents, o.GetName())
+		}
+	}
+	slices.Sort(agents)
+	if want := []string{"implementer", "planner", "reviewer", "stand-in"}; !slices.Equal(agents, want) {
+		t.Errorf("the chart makes Agents %q, want %q: one for each spot that something fills", agents, want)
+	}
 	for _, o := range decodeObjects(t, second.objects) {
 		got := getObject(ctx, t, dyn, o)
 		if want, ok := uids[key(o)]; !ok {

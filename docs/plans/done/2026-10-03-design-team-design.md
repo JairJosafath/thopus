@@ -1,5 +1,9 @@
 # theos v5: a design team per Container
 
+> [!NOTE]
+> Never built. Specs (`status/needs-spec`, a Crew's `specWriter`) became the design step, and #737
+> took out what promised a designer ([design.md](../../design.md#crews-and-releases), *Spec*).
+
 Oct 3, 2026 · asked for by @Jeremy Jo., designed together with Claude in one
 session. Every decision is in the table below so it can be overruled.
 
