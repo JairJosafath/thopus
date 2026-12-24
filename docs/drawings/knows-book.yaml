@@ -1,21 +1,21 @@
 alt: >-
-  The textbook for webshops says to take the money when the order ships. The issue says to
-  take it at checkout. The agent on orders-api reads both, and does what the
+  The webshop Domain says to take the money when the order ships. The issue says to
+  take it at checkout. The implementer on orders-api reads both, and does what the
   issue says.
 draw:
   - row:
-      - {box: The textbook, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
-      - {box: The issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
+      - {box: Domain, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
+      - {box: Issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
     gap: 90
-  - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
+  - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
 links:
-  - {The textbook -> agent: gives way, style: dashed}
-  - The issue -> agent: wins
+  - {Domain -> agent: gives way, style: dashed}
+  - Issue -> agent: wins
 phone:
   draw:
-    - {box: The issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
-    - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
-    - {box: The textbook, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
+    - {box: Issue, role: git, icon: gitea, text: "☐ The card is charged at checkout."}
+    - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Charges the card at checkout.}
+    - {box: Domain, role: plain, icon: book-open, text: "Any webshop: take the money when it ships."}
   links:
-    - The issue -> agent: wins
-    - {The textbook -> agent: gives way, style: dashed}
+    - Issue -> agent: wins
+    - {Domain -> agent: gives way, style: dashed}

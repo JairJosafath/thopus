@@ -8,13 +8,13 @@ pages:
   - source: docs/concepts/how-thopus-understands.md
     limit: 600
     menu: The ontology
-    description: How a sentence becomes a map of your app, and which corner of it each agent gets.
+    description: What thopus knows about your app, and which notes each agent gets.
     type: explanation
     search: [knowledge, context, memory, domain model]
   - source: docs/concepts/how-agents-are-guided.md
     limit: 650
     menu: How agents are guided
-    description: From one sentence to one changed line, and who has a say at each step.
+    description: What an agent is told, who reviews it, and which instruction wins.
     type: explanation
     search: [prompt, instructions, AGENTS.md]
   - source: docs/concepts/where-it-runs.md

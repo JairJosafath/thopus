@@ -1,106 +1,125 @@
-# Make it yours
+# Configuration
 
-Ada wants one repository, though her company likes many. She says so on her app,
-and that settles it: thopus asks the closest one first, and stops at the first
-answer.
+You configure thopus by changing fields on its objects: the project, an app, a part, a
+crew or an Agent. This page shows how to change one, when a change takes effect, and
+where each setting is.
 
-![Three questions fall down five levels, from the issue, which is closest to the work, to the project. Each stops at the first level that answers. Which agent writes this stops at the issue's label. One repository or many falls to the app, so what the project says about it no longer counts. Which licence falls to the project.](../drawings/levels.svg "Green is the answer. Grey was asked and had none, or came too late.")
+The three examples below work on an app called `webshop` with a part `orders-api`. Each
+file holds only the lines that change. A patch keeps the rest of the object, but it
+replaces a whole list: name every route or rule you want to keep.
 
-## "One repository for everything"
+## Use fewer repositories
 
-The company's Project says `multirepo`. Ada's app says otherwise:
+If your project gives every part a repository of its own (`multirepo`), one app can
+choose otherwise:
 
-```yaml {filename="webshop.yaml",hl_lines=[6]}
-apiVersion: factory.thopus.io/v1beta1
-kind: Problem
-metadata: {name: webshop, namespace: webshop}
+```yaml {filename="layout.yaml"}
 spec:
-  idea: An online shop for a small business that sells home goods.
   layout: monorepo
 ```
 
-**Then** new parts of one stack share a repository, each in its own folder.
-**What overrules it:** nothing. But a part that exists stays where it is, and
-versions up to v0.33.2 [need `multirepo`](../getting-started/problems.md#on-v0332-or-older).
-
-## "The hard ones go to the best model"
-
-```yaml {filename="orders-api.yaml",hl_lines=["8-10"]}
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata: {name: orders-api, namespace: webshop}
-spec:
-  unitRef: {name: orders-api}
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
-  routes:
-    - label: hard
-      implementer: {name: senior}
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file layout.yaml
 ```
 
-**Then** put the label `hard` on an issue, and `senior` writes it: [an Agent you
-add](../guides/models.md#send-some-issues-to-another-agent), with a stronger model.
-The reviewer stays. **What overrules it:** a route higher
-in the list that fits the issue too.
+New parts with the same Git host, Standard and Deployment now share a repository. The
+webshop gets two: one for its three Python parts, one for the storefront in TypeScript.
 
-## "No feature merges without me"
+**What overrules it:** nothing, but a part that exists stays where it is. On v0.33.0 to
+v0.33.2, TypeScript, Python and AWS parts [need
+`multirepo`](../getting-started/problems.md#on-v0332-or-older).
 
-By default no merge waits for you:
+## Send hard issues to a stronger model
 
-![One change on its way to main: an agent writes, the checks run, the reviewer judges, and the operator merges. You stand between the last two, in grey, because no rule asks for you.](../drawings/one-change.svg)
+[Create the Agent `implementer-strong`](../guides/models.md#send-some-issues-to-another-agent)
+first: a crew that names a missing Agent starts no issues. Then add a route to the crew:
 
-Two more lines on the same Crew:
-
-```yaml {filename="orders-api.yaml",hl_lines=["8-9"]}
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata: {name: orders-api, namespace: webshop}
+```yaml {filename="routes.yaml"}
 spec:
-  unitRef: {name: orders-api}
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
+  routes:
+    - label: hard
+      implementer: {name: implementer-strong}
+```
+
+```sh
+kubectl patch crew orders-api -n webshop --type merge --patch-file routes.yaml
+```
+
+Put the label `hard` on an issue, and `implementer-strong` writes the change. The crew's
+reviewer still judges it. **What overrules it:** a route higher in the list that fits the same issue.
+
+## Require your approval
+
+By default, no merge waits for you. With this rule, every change of the crew does:
+
+```yaml {filename="approval.yaml"}
+spec:
   approval:
     - require: Person
 ```
 
-![The same strip, with you lit up. Between the reviewer and the merge the change now waits until you say yes.](../drawings/one-change-you.svg)
+```sh
+kubectl patch crew orders-api -n webshop --type merge --patch-file approval.yaml
+```
 
-**Then** you're asked last, so you only see what the others passed. **What
-overrules it:** nothing makes it looser for a feature. Updates of the shared rules
-and checks still merge without you. (Tested against a fake Git host:
-[Feature status](../reference/status.md#the-loop).)
+![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
 
-Every change is a lot. Name [only the risky files](../getting-started/approvals.md)
-instead, and here it's not the closest that wins, but the strictest:
+Approve the pull request [with an account of your
+own](../getting-started/approvals.md#make-yourself-an-account-in-gitea): the approval of
+`c4admin` doesn't count. The changes that prepare a release wait for you too.
 
-![One change touches three files, and the strictest rule decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs Ada. So the whole change waits for Ada.](../drawings/strictest-wins.svg)
+**What overrules it:** nothing lets a feature through. But an agent's change to a
+protected file, such as the CI workflow, goes separately and merges once the reviewer
+approves it.
 
-## When does it count?
+### Only for some files
 
-![When a setting counts, over the life of a part. Its stack, licence and Git host are poured once, on day one, and stay. Its rules and checks follow you: a new version arrives as a pull request, again and again. Approval, models, pace and pause are switches, which you flip on any day.](../drawings/concrete-or-switch.svg "Choose the first row with care. The last one you can flip while agents work.")
+A rule can [name the files that matter](../getting-started/approvals.md#what-a-rule-says).
+The strictest rule then decides for the whole change:
 
-## Why did my change disappear?
+![One change touches three files, and the strictest rule decides for all of it. The usage page needs only green checks. The Python file needs the reviewer. The file with the dependencies needs you. So the whole change waits for you.](../drawings/strictest-wins.svg)
 
-Ada set `parallel: 1` on a crew. Soon after it said 3 again.
+## When a change takes effect
 
-![Two hands on one crew. The app webshop holds the pace and the release rhythm of every crew it planned. Change them on the crew, and the app sets them back. Who writes, what needs a yes and what a try may cost are yours, on the crew itself.](../drawings/two-hands.svg "For a crew that the planner made. One you wrote yourself is all yours.")
+| Set once, when the part is made | Follows by pull request | At any time |
+| --- | --- | --- |
+| Framework, Compute, Deployment | The Standard's files, when you choose a new version | Approval, routes, reviewer |
+| Connectors and Domains | The part's `checks` | Cost limit |
+| Licence | | `parallel`, release schedule, pause |
+| Git host, repository and folder | | Where a part deploys |
 
-Set those two on the app, and every crew follows.
+## Settings the app controls
 
-## What else can I wish for?
+On a crew that the planner made, the app writes `parallel` and `releaseCadence` back. Set
+those two on the app, and all its crews follow:
 
-| You care about | You can say |
-| --- | --- |
-| **Stay in charge** | [No merge without me](#no-feature-merges-without-me) · [Only ask about what's risky](../getting-started/approvals.md#what-a-rule-says) · [Show me the plan first](../guides/write-issues.md#3-ask-for-a-spec-when-the-shape-is-open) · [Stop everything](../guides/crew.md#pause-it) · [Fix your own failures](../guides/autopilot.md) · [Sort my inbox](../guides/crew.md#let-agents-sort-and-prepare-the-issues) |
-| **The right model** | [The best for hard issues](#the-hard-ones-go-to-the-best-model) · [Strong review, cheaper code](../guides/models.md#set-the-charts-models) · [One we host](../guides/models.md#a-model-you-host) · [OpenAI's Codex](../guides/models.md#codex-instead-of-claude-code-experimental) · [My own Claude Code](../external-agents.md) · [Which is better for us?](../guides/benchmarks.md) |
-| **Money and pace** | [Stop at $20](../operate/cost.md#1-set-a-limit) · [Report the spending](../operate/cost.md#3-make-a-report) · [Tell me when a day costs $50](../monitoring.md#3-know-the-four-alerts) · [Faster, or slower](../guides/crew.md#limit-the-work-and-its-cost) · [Long tests before a release only](../getting-started/checks.md) · [Every Friday at six](../getting-started/releases.md#choose-how-often) · [This bug now](../reference/labels.md#example-a-bug-that-cant-wait) · [Updates on Mondays](../getting-started/schedules.md) |
-| **Our way** | [One repository](#one-repository-for-everything) · [Our coding rules](../guides/better-results.md#tell-the-agents-how-you-work) · [What a refund is](../guides/better-results.md#tell-the-agents-how-you-work) · [Few dependencies](../getting-started/problems.md#2-say-how-you-like-things-built) · [Our own template](../template-authoring.md) · [Our own stack](../getting-started/first-app.md) · [Everything MIT](scaffolding.md#what-a-new-repository-contains) |
-| **Better proof** | [Start it and try it](../guides/better-results.md#have-the-change-tried) · [Give them a browser](../guides/test-environments.md#use-the-browser) · [Give them a database](../guides/test-environments.md#add-an-environment-of-your-own) · [Tell me when it gets worse](../guides/benchmarks.md) · [Only on these machines](../getting-started/agents.md) |
-| **In the places we use** | [GitHub or GitLab](../guides/git-hosts.md) · [The repository I have](../adopt.md) · [Requests from Linear or Jira](../getting-started/requests.md) · [Approve in Slack](../chat-slack.md) · [Staging, then production](../getting-started/deploys.md#staging-first-then-production) · [Deploy to AWS](../guides/aws.md) · [Alerts become issues](../alerts.md) · [Show the world the releases](../getting-started/releases.md#publish-them-on-github-too) |
+```yaml {filename="parallel.yaml"}
+spec:
+  parallel: 1
+```
+
+```sh
+kubectl patch problem webshop -n webshop --type merge --patch-file parallel.yaml
+```
+
+## All settings
+
+| Setting | Where you set it | If two disagree | Guide |
+| --- | --- | --- | --- |
+| Repositories, `layout` | App or project | The app | [Your first app](../getting-started/problems.md) |
+| Preferences, `preferences` | App or project | The app's list replaces the project's | [Your first app](../getting-started/problems.md#2-say-how-you-like-things-built) |
+| Licence, `license` | Part or project | The part | [Your repositories](scaffolding.md#what-a-new-repository-contains) |
+| Issues at once, `parallel` | App, or a crew you wrote | The app, on crews it planned | [Crew settings](../guides/crew.md#limit-the-work-and-its-cost) |
+| Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Releases](../getting-started/releases.md#choose-how-often) |
+| Who writes and reviews, `routes` | Crew | The first route that matches, for each role | [Models](../guides/models.md#send-some-issues-to-another-agent) |
+| Approval, `approval` | Crew | The strictest rule that matches | [Approvals](../getting-started/approvals.md) |
+| Cost limit, `taskBudgetUSD` | Crew | | [Cost](../operate/cost.md#1-set-a-limit) |
+| Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
+| Machines for agents | Agent or chart | The Agent, field by field | [Choose agents](../getting-started/agents.md) |
+| Failed issues, `autopilot` | App | | [Autopilot](../guides/autopilot.md) |
+| Coding rules | Standard, or `AGENTS.md` | | [Your coding rules](../guides/better-results.md#tell-the-agents-how-you-work) |
 
 ## Next steps
 
-- [Require your approval](../getting-started/approvals.md): from every change to
-  only the risky ones.
-- [Change a running app](../getting-started/steer.md): most wishes aren't settings.
-  You just say them.
+- [Require your approval](../getting-started/approvals.md): the rules in full.
+- [Change a running app](../getting-started/steer.md): most changes need no setting.

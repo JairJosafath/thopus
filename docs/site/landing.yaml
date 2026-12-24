@@ -3,26 +3,28 @@
 # source is the guide that a card leads to. It is left out of a version that
 # doesn't have the guide. On next a missing guide fails the build, unless the
 # entry is planned: then it shows as soon as the guide exists.
-title: Say what your app should do. Agents build it, on your own cluster.
+title: Describe an app. Agents build it, on your own cluster.
 lead: >-
-  thopus turns what you say into apps: AI agents plan, build and review them in
-  your Kubernetes cluster, and you decide what waits for your yes.
+  thopus is a Kubernetes operator that plans, builds and releases apps with AI agents.
+  Unless you say otherwise, it merges an agent's change only after another agent
+  approved it.
 
 # alt is the drawing's own, word for word.
 drawing:
   source: docs/drawings/the-loop.svg
   alt: >-
-    How thopus works. Ada asks for an online shop. Inside her own Kubernetes cluster
-    her sentence becomes a map of the shop. The map and her rules go to the agents: one
-    plans, one builds, one reviews, each in a sandbox of its own. The operator merges,
-    no agent can, and ships the release where she chooses. What breaks there comes
-    back as an issue, and the agents go round again.
+    How thopus works, from left to right. You ask for an online shop. In your
+    Kubernetes cluster the planner maps it and writes issues with checklists. An
+    implementer builds an issue, and a reviewer judges the change. thopus merges it
+    and releases it. What breaks comes back as a proposed issue, which waits until
+    you or a triager accept it.
 
 # What isn't proven, with a link to the rest of it.
 proof:
   text: >-
-    Before 1.0. The whole loop has run only on Gitea, the Git host that comes with it;
-    GitHub, GitLab, AWS and the others were tested against imitations.
+    Before 1.0. From idea to release it has run on the built-in Gitea, with a script
+    in the agents' place. Real models: one published change. Deploys, alerts,
+    GitHub, GitLab and AWS: tested against imitations.
   title: See what is proven
   source: docs/reference/status.md
 
@@ -31,22 +33,21 @@ command: |
   curl -fsSLO RELEASE/quickstart.sh
   bash quickstart.sh
 command_note: >-
-  See it go round on your own machine, with a script in the agents' place: no account, no
-  model key. It takes Docker on an amd64 machine, about 4 CPUs and 8 GiB of memory.
-  `bash quickstart.sh --down` removes it all.
+  A script plays the agents, so you need no account and no model key. It takes Docker on
+  an amd64 machine, about 4 CPUs and 8 GiB of memory.
 
 cards:
-  - title: How it understands you
-    text: One sentence becomes a map of your app, and it grows with you. That map is the ontology.
+  - title: The ontology
+    text: What thopus knows about your app, from the parts it builds to the notes agents need.
     source: docs/concepts/how-thopus-understands.md
-  - title: How it guides agents
-    text: Follow one sentence down to one changed line of code, and see who said no on the way.
+  - title: How agents are guided
+    text: Follow one request through the plan, the issue and the review, down to a line of code.
     source: docs/concepts/how-agents-are-guided.md
-  - title: Make it yours
-    text: Who writes, who judges, what waits for you. Say it in a line or two of YAML.
+  - title: Configuration
+    text: Choose the models, the repositories and what waits for you. Each with its YAML.
     source: docs/concepts/configure-it.md
   - title: What an agent can't do
-    text: Merge, for one. Every agent works behind a wall, and here is where the wall stands.
+    text: Push to main, for one, or merge. The fence around every agent, and its limits.
     source: docs/concepts/fence.md
 
 # The cards of a released version that has none of the guides above.

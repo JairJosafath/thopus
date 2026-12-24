@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"who-wins","source":"56c54faa478887c9d7b17ede13339b4d22f871fd1be5c7047853483cd95f87fa","kit":"f63c0e53eb1b3ebd431564a1cd50fccabebd72a0acddc5e99f887bb0cb7ed7fa","look":"fca3e4952761d8437688f0794759f68c830f0fc06abe6d34eb8ab3319f98e860","self":"c4e5c491e2868bcfe6ba0df2875654234661051ee77505752c1bf7da19afba95","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/file-text.svg","icons/lock.svg","logos/gitea.svg"]},
+{"thopus": {"drawing":"who-wins","source":"255795fe20c2c8cc7e83d1e82bdd1ea5d2ec34dd7450fa5b8607f8522a9844e1","kit":"f63c0e53eb1b3ebd431564a1cd50fccabebd72a0acddc5e99f887bb0cb7ed7fa","look":"fca3e4952761d8437688f0794759f68c830f0fc06abe6d34eb8ab3319f98e860","self":"69c0ecb033a442b55f1c618ed4c4d74263c6c725af92e186f069e978a0b42067","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/book-open.svg","icons/file-text.svg","icons/lock.svg","logos/gitea.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,20 +29,20 @@
    "x": -14,
    "y": -14,
    "width": 908,
-   "height": 353
+   "height": 323
   },
   {
    "id": "k1",
    "angle": 0,
-   "strokeColor": "#2f9e44",
-   "backgroundColor": "#ebfbee",
+   "strokeColor": "#e03131",
+   "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 2,
-   "strokeStyle": "solid",
+   "strokeStyle": "dashed",
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -53,20 +53,15 @@
    "version": 1,
    "versionNonce": 15838,
    "isDeleted": false,
-   "boundElements": [
-    {
-     "id": "k21",
-     "type": "arrow"
-    }
-   ],
+   "boundElements": [],
    "updated": 1,
    "link": null,
    "locked": false,
    "type": "rectangle",
    "x": 0,
    "y": 0,
-   "width": 410,
-   "height": 86.8
+   "width": 880,
+   "height": 294.3
   },
   {
    "id": "k2",
@@ -79,7 +74,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -94,11 +89,11 @@
    "locked": false,
    "type": "image",
    "x": 16,
-   "y": 16,
+   "y": 16.95,
    "width": 28,
    "height": 28,
    "status": "saved",
-   "fileId": "logo-gitea",
+   "fileId": "icon-lock-c92a2a",
    "scale": [
     1,
     1
@@ -116,7 +111,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -131,12 +126,12 @@
    "locked": false,
    "type": "text",
    "x": 54,
-   "y": 16.35,
-   "width": 100.3,
-   "height": 27.3,
-   "text": "The issue",
-   "originalText": "The issue",
-   "fontSize": 21,
+   "y": 16,
+   "width": 417.59,
+   "height": 29.9,
+   "text": "The fence: no push to main, no merge",
+   "originalText": "The fence: no push to main, no merge",
+   "fontSize": 23,
    "fontFamily": 5,
    "textAlign": "left",
    "verticalAlign": "top",
@@ -147,7 +142,7 @@
   {
    "id": "k4",
    "angle": 0,
-   "strokeColor": "#343a40",
+   "strokeColor": "#5c636a",
    "backgroundColor": "transparent",
    "fillStyle": "solid",
    "strokeWidth": 2,
@@ -155,7 +150,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g2"
+    "g1"
    ],
    "frameId": null,
    "index": null,
@@ -170,11 +165,11 @@
    "locked": false,
    "type": "text",
    "x": 16,
-   "y": 50,
-   "width": 217.95,
+   "y": 51.9,
+   "width": 309.2,
    "height": 20.8,
-   "text": "“Charge the card at checkout.”",
-   "originalText": "“Charge the card at checkout.”",
+   "text": "Sandbox, branch rules and the bot's rights.",
+   "originalText": "Sandbox, branch rules and the bot's rights.",
    "fontSize": 16,
    "fontFamily": 6,
    "textAlign": "left",
@@ -194,7 +189,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g3"
+    "g4"
    ],
    "frameId": null,
    "index": null,
@@ -207,7 +202,7 @@
    "isDeleted": false,
    "boundElements": [
     {
-     "id": "k23",
+     "id": "k21",
      "type": "arrow"
     }
    ],
@@ -215,9 +210,9 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 470,
-   "y": 0,
-   "width": 410,
+   "x": 16,
+   "y": 86.7,
+   "width": 374.32,
    "height": 86.8
   },
   {
@@ -231,7 +226,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g3"
+    "g4"
    ],
    "frameId": null,
    "index": null,
@@ -245,12 +240,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 486,
-   "y": 16,
+   "x": 32,
+   "y": 102.7,
    "width": 28,
    "height": 28,
    "status": "saved",
-   "fileId": "icon-file-text-2b8a3e",
+   "fileId": "logo-gitea",
    "scale": [
     1,
     1
@@ -268,7 +263,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g3"
+    "g4"
    ],
    "frameId": null,
    "index": null,
@@ -282,12 +277,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 524,
-   "y": 16.35,
-   "width": 233.86,
+   "x": 70,
+   "y": 103.05,
+   "width": 57.04,
    "height": 27.3,
-   "text": "AGENTS.md, role guide",
-   "originalText": "AGENTS.md, role guide",
+   "text": "Issue",
+   "originalText": "Issue",
    "fontSize": 21,
    "fontFamily": 5,
    "textAlign": "left",
@@ -307,7 +302,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g3"
+    "g4"
    ],
    "frameId": null,
    "index": null,
@@ -321,12 +316,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 486,
-   "y": 50,
-   "width": 272.18,
+   "x": 32,
+   "y": 136.7,
+   "width": 217.95,
    "height": 20.8,
-   "text": "“Run every check before you commit.”",
-   "originalText": "“Run every check before you commit.”",
+   "text": "“Charge the card at checkout.”",
+   "originalText": "“Charge the card at checkout.”",
    "fontSize": 16,
    "fontFamily": 6,
    "textAlign": "left",
@@ -367,9 +362,9 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 0,
-   "y": 132.8,
-   "width": 410,
+   "x": 489.68,
+   "y": 86.7,
+   "width": 374.32,
    "height": 86.8
   },
   {
@@ -397,8 +392,8 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 16,
-   "y": 148.8,
+   "x": 505.68,
+   "y": 102.7,
    "width": 28,
    "height": 28,
    "status": "saved",
@@ -434,12 +429,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 54,
-   "y": 149.15,
-   "width": 144.54,
+   "x": 543.68,
+   "y": 103.05,
+   "width": 71.17,
    "height": 27.3,
-   "text": "The textbook",
-   "originalText": "The textbook",
+   "text": "Domain",
+   "originalText": "Domain",
    "fontSize": 21,
    "fontFamily": 5,
    "textAlign": "left",
@@ -473,8 +468,8 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 16,
-   "y": 182.8,
+   "x": 505.68,
+   "y": 136.7,
    "width": 238.42,
    "height": 20.8,
    "text": "“Charge it when the order ships.”",
@@ -490,15 +485,15 @@
   {
    "id": "k13",
    "angle": 0,
-   "strokeColor": "#868e96",
-   "backgroundColor": "#f8f9fa",
+   "strokeColor": "#2f9e44",
+   "backgroundColor": "#ebfbee",
    "fillStyle": "solid",
    "strokeWidth": 2,
    "strokeStyle": "solid",
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g6"
+    "g7"
    ],
    "frameId": null,
    "index": null,
@@ -519,9 +514,9 @@
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 470,
-   "y": 132.8,
-   "width": 410,
+   "x": 16,
+   "y": 191.5,
+   "width": 374.32,
    "height": 86.8
   },
   {
@@ -535,7 +530,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g6"
+    "g7"
    ],
    "frameId": null,
    "index": null,
@@ -549,12 +544,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 486,
-   "y": 148.8,
+   "x": 32,
+   "y": 207.5,
    "width": 28,
    "height": 28,
    "status": "saved",
-   "fileId": "icon-file-text-495057",
+   "fileId": "icon-file-text-2b8a3e",
    "scale": [
     1,
     1
@@ -572,7 +567,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g6"
+    "g7"
    ],
    "frameId": null,
    "index": null,
@@ -586,12 +581,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 524,
-   "y": 149.15,
-   "width": 141.77,
+   "x": 70,
+   "y": 207.85,
+   "width": 233.86,
    "height": 27.3,
-   "text": "Project notes",
-   "originalText": "Project notes",
+   "text": "AGENTS.md, role guide",
+   "originalText": "AGENTS.md, role guide",
    "fontSize": 21,
    "fontFamily": 5,
    "textAlign": "left",
@@ -611,7 +606,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g6"
+    "g7"
    ],
    "frameId": null,
    "index": null,
@@ -625,12 +620,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 486,
-   "y": 182.8,
-   "width": 210.88,
+   "x": 32,
+   "y": 241.5,
+   "width": 272.18,
    "height": 20.8,
-   "text": "“You can skip the slow tests.”",
-   "originalText": "“You can skip the slow tests.”",
+   "text": "“Run every check before you commit.”",
+   "originalText": "“Run every check before you commit.”",
    "fontSize": 16,
    "fontFamily": 6,
    "textAlign": "left",
@@ -642,15 +637,15 @@
   {
    "id": "k17",
    "angle": 0,
-   "strokeColor": "#e03131",
-   "backgroundColor": "#fff5f5",
+   "strokeColor": "#868e96",
+   "backgroundColor": "#f8f9fa",
    "fillStyle": "solid",
    "strokeWidth": 2,
    "strokeStyle": "solid",
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g7"
+    "g8"
    ],
    "frameId": null,
    "index": null,
@@ -661,14 +656,19 @@
    "version": 1,
    "versionNonce": 142542,
    "isDeleted": false,
-   "boundElements": [],
+   "boundElements": [
+    {
+     "id": "k23",
+     "type": "arrow"
+    }
+   ],
    "updated": 1,
    "link": null,
    "locked": false,
    "type": "rectangle",
-   "x": 0,
-   "y": 237.6,
-   "width": 880,
+   "x": 489.68,
+   "y": 191.5,
+   "width": 374.32,
    "height": 86.8
   },
   {
@@ -682,7 +682,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g7"
+    "g8"
    ],
    "frameId": null,
    "index": null,
@@ -696,12 +696,12 @@
    "link": null,
    "locked": false,
    "type": "image",
-   "x": 16,
-   "y": 253.6,
+   "x": 505.68,
+   "y": 207.5,
    "width": 28,
    "height": 28,
    "status": "saved",
-   "fileId": "icon-lock-c92a2a",
+   "fileId": "icon-file-text-495057",
    "scale": [
     1,
     1
@@ -719,7 +719,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g7"
+    "g8"
    ],
    "frameId": null,
    "index": null,
@@ -733,12 +733,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 54,
-   "y": 253.95,
-   "width": 133.08,
+   "x": 543.68,
+   "y": 207.85,
+   "width": 141.77,
    "height": 27.3,
-   "text": "The sandbox",
-   "originalText": "The sandbox",
+   "text": "Project notes",
+   "originalText": "Project notes",
    "fontSize": 21,
    "fontFamily": 5,
    "textAlign": "left",
@@ -758,7 +758,7 @@
    "roughness": 1,
    "opacity": 100,
    "groupIds": [
-    "g7"
+    "g8"
    ],
    "frameId": null,
    "index": null,
@@ -772,12 +772,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 16,
-   "y": 287.6,
-   "width": 402.35,
+   "x": 505.68,
+   "y": 241.5,
+   "width": 210.88,
    "height": 20.8,
-   "text": "Whatever any of them says: no push to main, no merge.",
-   "originalText": "Whatever any of them says: no push to main, no merge.",
+   "text": "“You can skip the slow tests.”",
+   "originalText": "“You can skip the slow tests.”",
    "fontSize": 16,
    "fontFamily": 6,
    "textAlign": "left",
@@ -809,24 +809,24 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 205,
-   "y": 91.8,
-   "width": 0,
-   "height": 36,
+   "x": 395.32,
+   "y": 130.1,
+   "width": 89.37,
+   "height": 0,
    "points": [
     [
      0,
      0
     ],
     [
-     0,
-     36
+     89.37,
+     0
     ]
    ],
    "elbowed": false,
    "lastCommittedPoint": null,
    "startBinding": {
-    "elementId": "k1",
+    "elementId": "k5",
     "focus": 0,
     "gap": 5
    },
@@ -861,12 +861,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 216,
-   "y": 100.05,
-   "width": 37.42,
+   "x": 407.32,
+   "y": 102.6,
+   "width": 65.37,
    "height": 19.5,
-   "text": "beats",
-   "originalText": "beats",
+   "text": "wins over",
+   "originalText": "wins over",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -898,29 +898,29 @@
    "link": null,
    "locked": false,
    "type": "arrow",
-   "x": 675,
-   "y": 91.8,
-   "width": 0,
-   "height": 36,
+   "x": 395.32,
+   "y": 234.9,
+   "width": 89.37,
+   "height": 0,
    "points": [
     [
      0,
      0
     ],
     [
-     0,
-     36
+     89.37,
+     0
     ]
    ],
    "elbowed": false,
    "lastCommittedPoint": null,
    "startBinding": {
-    "elementId": "k5",
+    "elementId": "k13",
     "focus": 0,
     "gap": 5
    },
    "endBinding": {
-    "elementId": "k13",
+    "elementId": "k17",
     "focus": 0,
     "gap": 5
    },
@@ -950,12 +950,12 @@
    "link": null,
    "locked": false,
    "type": "text",
-   "x": 686,
-   "y": 100.05,
-   "width": 37.42,
+   "x": 407.32,
+   "y": 207.4,
+   "width": 65.37,
    "height": 19.5,
-   "text": "beats",
-   "originalText": "beats",
+   "text": "wins over",
+   "originalText": "wins over",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -969,17 +969,17 @@
   "viewBackgroundColor": "#ffffff"
  },
  "files": {
+  "icon-lock-c92a2a": {
+   "id": "icon-lock-c92a2a",
+   "mimeType": "image/svg+xml",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1sb2NrIgogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9IiNjOTJhMmEiCiAgc3Ryb2tlLXdpZHRoPSIyIgogIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICBzdHJva2UtbGluZWpvaW49InJvdW5kIgo+CiAgPHJlY3Qgd2lkdGg9IjE4IiBoZWlnaHQ9IjExIiB4PSIzIiB5PSIxMSIgcng9IjIiIHJ5PSIyIiAvPgogIDxwYXRoIGQ9Ik03IDExVjdhNSA1IDAgMCAxIDEwIDB2NCIgLz4KPC9zdmc+Cg==",
+   "created": 1,
+   "lastRetrieved": 1
+  },
   "logo-gitea": {
    "id": "logo-gitea",
    "mimeType": "image/svg+xml",
    "dataURL": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNjA5OTI2IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0ZWE8L3RpdGxlPjxwYXRoIGQ9Ik00LjIwOSA0LjYwM2MtLjI0NyAwLS41MjUuMDItLjg0LjA4OC0uMzMzLjA3LTEuMjguMjgzLTIuMDU0IDEuMDI3Qy0uNDAzIDcuMjUuMDM1IDkuNjg1LjA4OSAxMC4wNTJjLjA2NS40NDYuMjYzIDEuNjg3IDEuMjEgMi43NjggMS43NDkgMi4xNDEgNS41MTMgMi4wOTIgNS41MTMgMi4wOTJzLjQ2MiAxLjEwMyAxLjE2OCAyLjExOWMuOTU1IDEuMjYzIDEuOTM2IDIuMjQ4IDIuODkgMi4zNjcgMi40MDYgMCA3LjIxMi0uMDA0IDcuMjEyLS4wMDRzLjQ1OC4wMDQgMS4wOC0uMzk0Yy41MzUtLjMyNCAxLjAxMy0uODkzIDEuMDEzLS44OTNzLjQ5Mi0uNTI3IDEuMTgtMS43M2MuMjEtLjM3LjM4NS0uNzI5LjUzOC0xLjA2OCAwIDAgMi4xMDctNC40NzEgMi4xMDctOC44MjMtLjA0Mi0xLjMxOC0uMzY3LTEuNTUtLjQ0My0xLjYyNy0uMTU2LS4xNTYtLjM2Ni0uMTUzLS4zNjYtLjE1M3MtNC40NzUuMjUyLTYuNzkyLjMwNmMtLjUwOC4wMTEtMS4wMTIuMDIzLTEuNTEyLjAyN3Y0LjQ3NGwtLjYzNC0uMzAxYzAtMS4zOS0uMDA0LTQuMTctLjAwNC00LjE3LTEuMTA3LjAxNi0zLjQwNS0uMDg0LTMuNDA1LS4wODRzLTUuMzk5LS4yNy01Ljk4Ny0uMzI0Yy0uMTg3LS4wMTEtLjQwMS0uMDMyLS42NDgtLjAzMnptLjM1NCAxLjgzMmguMTExcy4yNzEgMi4yNjkuNiAzLjU5N0M1LjU0OSAxMS4xNDcgNi4yMiAxMyA2LjIyIDEzcy0uOTk2LS4xMTktMS42NDEtLjM0OGMtLjk5LS4zMjQtMS40MDktLjcxNC0xLjQwOS0uNzE0cy0uNzMtLjUxMS0xLjA5Ni0xLjUyQzEuNDQ0IDguNzMgMi4wMjEgNy43IDIuMDIxIDcuN3MuMzItLjg1OSAxLjQ3LTEuMTQ1Yy4zOTUtLjEwNi44NjMtLjEyIDEuMDcyLS4xMnptOC4zMyAyLjU1NGMuMjYuMDAzLjUwOS4xMjcuNTA5LjEyN2wuODY4LjQyMi0uNTI5IDEuMDc1YS42ODYuNjg2IDAgMCAwLS42MTQuMzU5LjY4NS42ODUgMCAwIDAgLjA3Mi43NTZsLS45MzkgMS45MjRhLjY5LjY5IDAgMCAwLS42Ni41MjcuNjg3LjY4NyAwIDAgMCAuMzQ3Ljc2My42ODYuNjg2IDAgMCAwIC44NjctLjIwNi42ODguNjg4IDAgMCAwLS4wNjktLjg4MmwuOTE2LTEuODc0YS42NjcuNjY3IDAgMCAwIC4yMzctLjAyLjY1Ny42NTcgMCAwIDAgLjI3MS0uMTM3IDguODI2IDguODI2IDAgMCAxIDEuMDE2LjUxMi43NjEuNzYxIDAgMCAxIC4yODYuMjgyYy4wNzMuMjEtLjA3My41NjktLjA3My41NjktLjA4Ny4yOS0uNzAyIDEuNTUtLjcwMiAxLjU1YS42OTIuNjkyIDAgMCAwLS42NzYuNDc3LjY4MS42ODEgMCAxIDAgMS4xNTctLjI1MmMuMDczLS4xNDEuMTQxLS4yODIuMjE0LS40MzEuMTktLjM5Ny41MTUtMS4xNi41MTUtMS4xNi4wMzUtLjA2Ni4yMTgtLjM5NC4xMDMtLjgxNC0uMDk1LS40MzUtLjQ4LS42MzgtLjQ4LS42MzgtLjQ2Ny0uMzAxLTEuMTE2LS41OC0xLjExNi0uNThzMC0uMTU2LS4wNDItLjI3YS42ODguNjg4IDAgMCAwLS4xNDgtLjI0MWwuNTE2LTEuMDYyIDIuODkgMS40MDFzLjQ4LjIxOC41ODMuNjE5Yy4wNzMuMjgyLS4wMTkuNTM0LS4wNjkuNjU3LS4yNC41ODctMi4xIDQuMzE3LTIuMSA0LjMxN3MtLjIzMi41NTQtLjc0OC41ODhhMS4wNjUgMS4wNjUgMCAwIDEtLjM5My0uMDQ1bC0uMjAyLS4wOC00LjMxLTIuMXMtLjQxNy0uMjE4LS40OS0uNTk2Yy0uMDgzLS4zMS4xMDQtLjY5MS4xMDQtLjY5MWwyLjA3My00LjI3MnMuMTgzLS4zNy40NjYtLjQ5N2EuODU1Ljg1NSAwIDAgMSAuMzUtLjA3N3oiLz48L3N2Zz4=",
-   "created": 1,
-   "lastRetrieved": 1
-  },
-  "icon-file-text-2b8a3e": {
-   "id": "icon-file-text-2b8a3e",
-   "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1maWxlLXRleHQiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzJiOGEzZSIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNiAyMmEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMmg4YTIuNCAyLjQgMCAwIDEgMS43MDQuNzA2bDMuNTg4IDMuNTg4QTIuNCAyLjQgMCAwIDEgMjAgOHYxMmEyIDIgMCAwIDEtMiAyeiIgLz4KICA8cGF0aCBkPSJNMTQgMnY1YTEgMSAwIDAgMCAxIDFoNSIgLz4KICA8cGF0aCBkPSJNMTAgOUg4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxM0g4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxN0g4IiAvPgo8L3N2Zz4K",
    "created": 1,
    "lastRetrieved": 1
   },
@@ -990,17 +990,17 @@
    "created": 1,
    "lastRetrieved": 1
   },
+  "icon-file-text-2b8a3e": {
+   "id": "icon-file-text-2b8a3e",
+   "mimeType": "image/svg+xml",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1maWxlLXRleHQiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzJiOGEzZSIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNiAyMmEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMmg4YTIuNCAyLjQgMCAwIDEgMS43MDQuNzA2bDMuNTg4IDMuNTg4QTIuNCAyLjQgMCAwIDEgMjAgOHYxMmEyIDIgMCAwIDEtMiAyeiIgLz4KICA8cGF0aCBkPSJNMTQgMnY1YTEgMSAwIDAgMCAxIDFoNSIgLz4KICA8cGF0aCBkPSJNMTAgOUg4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxM0g4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxN0g4IiAvPgo8L3N2Zz4K",
+   "created": 1,
+   "lastRetrieved": 1
+  },
   "icon-file-text-495057": {
    "id": "icon-file-text-495057",
    "mimeType": "image/svg+xml",
    "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1maWxlLXRleHQiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzQ5NTA1NyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNNiAyMmEyIDIgMCAwIDEtMi0yVjRhMiAyIDAgMCAxIDItMmg4YTIuNCAyLjQgMCAwIDEgMS43MDQuNzA2bDMuNTg4IDMuNTg4QTIuNCAyLjQgMCAwIDEgMjAgOHYxMmEyIDIgMCAwIDEtMiAyeiIgLz4KICA8cGF0aCBkPSJNMTQgMnY1YTEgMSAwIDAgMCAxIDFoNSIgLz4KICA8cGF0aCBkPSJNMTAgOUg4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxM0g4IiAvPgogIDxwYXRoIGQ9Ik0xNiAxN0g4IiAvPgo8L3N2Zz4K",
-   "created": 1,
-   "lastRetrieved": 1
-  },
-  "icon-lock-c92a2a": {
-   "id": "icon-lock-c92a2a",
-   "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1sb2NrIgogIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKICB3aWR0aD0iMjQiCiAgaGVpZ2h0PSIyNCIKICB2aWV3Qm94PSIwIDAgMjQgMjQiCiAgZmlsbD0ibm9uZSIKICBzdHJva2U9IiNjOTJhMmEiCiAgc3Ryb2tlLXdpZHRoPSIyIgogIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICBzdHJva2UtbGluZWpvaW49InJvdW5kIgo+CiAgPHJlY3Qgd2lkdGg9IjE4IiBoZWlnaHQ9IjExIiB4PSIzIiB5PSIxMSIgcng9IjIiIHJ5PSIyIiAvPgogIDxwYXRoIGQ9Ik03IDExVjdhNSA1IDAgMCAxIDEwIDB2NCIgLz4KPC9zdmc+Cg==",
    "created": 1,
    "lastRetrieved": 1
   }

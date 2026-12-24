@@ -1,68 +1,67 @@
 alt: >-
-  How thopus works. Ada asks for an online shop. Inside her own Kubernetes cluster
-  her sentence becomes a map of the shop. The map and her rules go to the agents: one
-  plans, one builds, one reviews, each in a sandbox of its own. The operator merges,
-  no agent can, and ships the release where she chooses. What breaks there comes
-  back as an issue, and the agents go round again.
-play: [An issue, agents, Merge, v0.2.0, shop, An issue]
+  How thopus works, from left to right. You ask for an online shop. In your Kubernetes
+  cluster the planner maps it and writes issues with checklists. An implementer builds an
+  issue, and a reviewer judges the change. thopus merges it and releases it. What breaks
+  comes back as a proposed issue, which waits until you or a triager accept it.
 draw:
-  - row:
-      - {box: “An online shop for my home goods.”, id: ada, role: you, icon: person, text: "Ada, who owns the shop.", grow: 1.25}
-      - {box: Her rules, id: rules, role: you, icon: document, text: Ask me about new dependencies.}
-  - group: Her own Kubernetes cluster
+  - {box: You ask for an app, id: you, role: you, icon: person, text: "“An online shop for a small business that sells home goods.”"}
+  - group: Your Kubernetes cluster
     id: cluster
     icon: kubernetes
     role: api
     column:
       - row:
-          - {box: The map, role: agent, icon: map, text: What thopus knows about her shop.}
-          - group: Each agent in its own sandbox
-            id: agents
-            icon: lock
-            role: fence
-            grow: 2.3
-            row:
-              - {box: Plans, role: agent, icon: claude}
-              - {box: Builds, role: agent, icon: claude-code}
-              - {box: Reviews, role: agent, icon: review}
-      - row:
-          - {box: v0.2.0, role: operator, icon: release, text: Every day at six.}
-          - {box: Merge, role: operator, icon: merge, text: No agent can.}
-          - {box: An issue, role: git, icon: gitea, text: With a checklist., grow: 1.2}
-        gap: 40
-  - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab, label: GitLab}]}
+          - group: Understand
+            role: agent
+            column:
+              - {box: Planner, number: 1, role: agent, icon: claude, text: Maps the app.}
+              - {box: Issue, number: 2, role: git, icon: gitea, text: With a checklist.}
+            gap: 36
+          - group: Build
+            role: git
+            column:
+              - {box: Reviewer, number: 4, role: agent, icon: review, text: Judges the change.}
+              - {box: Implementer, number: 3, role: agent, icon: claude-code, text: Writes the change.}
+            gap: 36
+          - group: Ship
+            role: operator
+            column:
+              - {box: Merge, number: 5, id: merge, role: operator, icon: merge, text: By thopus. No agent can.}
+              - {box: Release, number: 6, role: operator, icon: release, text: Goes where you deploy.}
+            gap: 36
+        gap: 48
+      - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then agents build it.}
+    gap: 40
 links:
-  - ada -> cluster
-  - rules -> agents
-  - The map -> agents
-  - agents -> Merge
-  - Merge -> v0.2.0
-  - v0.2.0 -> shop
-  - An issue -> agents
-  - {shop -> An issue: something broke, role: fence}
+  - you -> cluster
+  - Planner -> Issue
+  - Issue -> Implementer
+  - Implementer -> Reviewer
+  - Reviewer -> merge
+  - merge -> Release
+  - {Release -> proposed: something breaks, role: fence}
+  - {proposed -> Issue: '', role: fence, style: dashed}
 phone:
-  play: [An issue, agents, Merge, v0.2.0, shop, An issue]
   draw:
-    - {box: “An online shop for my home goods.”, id: ada, role: you, icon: person, text: "Ada, who owns the shop."}
-    - group: Her own cluster
-      id: cluster
-      icon: kubernetes
-      role: api
-      column:
-        - {box: The map, role: agent, icon: map, text: What thopus knows about her shop.}
-        - group: In sandboxes
-          id: agents
-          icon: lock
-          role: fence
-          row: [{icon: claude, label: Plans, role: agent}, {icon: claude-code, label: Builds, role: agent}, {icon: review, label: Reviews, role: agent}]
-        - row: [{box: Merge, role: operator, icon: merge}, {box: Issue, id: An issue, role: git, icon: gitea}]
-        - {box: v0.2.0, role: operator, icon: release}
-    - {box: Ships where she chooses, id: shop, role: plain, icon: deploy, row: [{logo: aws}, {logo: argo-cd}, {logo: github}, {logo: gitlab, label: GitLab}]}
+    - {box: You ask, id: you, role: you, icon: person, text: "“An online shop for home goods.”"}
+    - group: Understand
+      role: agent
+      row: [{box: Planner, role: agent, icon: claude}, {box: Issue, role: git, icon: gitea}]
+      gap: 36
+    - group: Build
+      role: git
+      row: [{box: Review, id: Reviewer, role: agent, icon: review}, {box: Build, id: Implementer, role: agent, icon: claude-code}]
+      gap: 36
+    - group: Ship
+      role: operator
+      row: [{box: Merge, id: merge, role: operator, icon: merge}, {box: Release, role: operator, icon: release}]
+      gap: 36
+    - {box: Proposed issue, id: proposed, role: you, icon: issue, text: Waits until you or a triager accept it. Then agents build it.}
   links:
-    - ada -> cluster
-    - The map -> agents
-    - agents -> Merge
-    - Merge -> v0.2.0
-    - v0.2.0 -> shop
-    - An issue -> agents
-    - {shop -> An issue: broke, role: fence}
+    - you -> Planner
+    - Planner -> Issue
+    - Issue -> Implementer
+    - Implementer -> Reviewer
+    - Reviewer -> merge
+    - merge -> Release
+    - {Release -> proposed: breaks, role: fence}

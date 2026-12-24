@@ -31,8 +31,8 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 
 Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows about your app. Then see [how that guides an agent](concepts/how-agents-are-guided.md) to one line of code.
 
-- [The ontology](concepts/how-thopus-understands.md): How a sentence becomes a map of your app, and which corner of it each agent gets.
-- [How agents are guided](concepts/how-agents-are-guided.md): From one sentence to one changed line, and who has a say at each step.
+- [The ontology](concepts/how-thopus-understands.md): What thopus knows about your app, and which notes each agent gets.
+- [How agents are guided](concepts/how-agents-are-guided.md): What an agent is told, who reviews it, and which instruction wins.
 - [Why Kubernetes](concepts/where-it-runs.md): The pods, namespaces and credentials of an install, and what leaves the cluster.
 - [Start small, then grow](concepts/model.md): The objects you write, the ones thopus makes, and which owns which.
 - [How a change gets built](concepts/change.md): One issue from label to merge, step by step, with who acts and where you can step in.
@@ -45,9 +45,9 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 
 ## Configure
 
-[Make it yours](concepts/configure-it.md) shows what you can set, where, and who wins when two of them disagree. The other pages take one wish each.
+[Configuration](concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other pages take one subject each.
 
-- [Make it yours](concepts/configure-it.md): What you can set, by example, and which setting wins.
+- [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
 - [Approvals](getting-started/approvals.md): Hold changes for a person by path, label or size, and let the rest merge.
 - [Models](guides/models.md): Change the model of a role, use Codex, or connect a model you host.
 - [Choose agents](getting-started/agents.md): The Agents that come with the chart, and which harness, provider and machine each can use.

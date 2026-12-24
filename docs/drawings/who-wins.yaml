@@ -1,27 +1,37 @@
 alt: >-
-  Who wins when an agent reads two things that disagree. The issue beats the textbook.
-  The rules of the repository, AGENTS.md and the role guide, beat the project's own notes. And
-  whatever any of them says, the sandbox has the last word.
+  Two pairs of instructions that can disagree, inside the fence. The issue wins over the
+  Domain. The repository's rules, AGENTS.md and the role guide, win over the project notes.
+  The fence is the sandbox, the branch rules and the bot's rights: no push to main, no merge.
 draw:
-  - row:
-      - {box: The issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
-      - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
-    gap: 60
-  - row:
-      - {box: The textbook, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
-      - {box: Project notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
-    gap: 60
-  - {box: The sandbox, role: fence, icon: lock, text: "Whatever any of them says: no push to main, no merge."}
+  - group: "The fence: no push to main, no merge"
+    id: fence
+    icon: lock
+    role: fence
+    text: "Sandbox, branch rules and the bot's rights."
+    column:
+      - row:
+          - {box: Issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+          - {box: Domain, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+        gap: 90
+      - row:
+          - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+          - {box: Project notes, id: notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
+        gap: 90
 links:
-  - The issue -> The textbook: beats
-  - rules -> Project notes: beats
+  - Issue -> Domain: wins over
+  - rules -> notes: wins over
 phone:
   draw:
-    - {box: The issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
-    - {box: The textbook, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
-    - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
-    - {box: Project notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
-    - {box: The sandbox, role: fence, icon: lock, text: "Whatever any of them says: no push to main, no merge."}
+    - group: The fence
+      id: fence
+      icon: lock
+      role: fence
+      text: "No push to main, no merge."
+      column:
+        - {box: Issue, role: git, icon: gitea, text: "“Charge the card at checkout.”"}
+        - {box: Domain, role: plain, icon: book-open, text: "“Charge it when the order ships.”"}
+        - {box: "AGENTS.md, role guide", id: rules, role: git, icon: document, text: "“Run every check before you commit.”"}
+        - {box: Project notes, id: notes, role: plain, icon: document, text: "“You can skip the slow tests.”"}
   links:
-    - The issue -> The textbook: beats
-    - rules -> Project notes: beats
+    - Issue -> Domain: wins over
+    - rules -> notes: wins over

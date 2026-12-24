@@ -1,30 +1,29 @@
-# The ontology: what thopus knows about your app
+# The ontology
 
-Ada sells home goods and wants to sell them online. "Customers browse, order and
-pay," she types, "and reorder in two clicks, at today's prices." Before anyone
-writes code, thopus draws a map of what she means.
+The ontology is what thopus knows about your app: its parts, which get built, and
+notes, which agents have to remember. The planner, an agent, makes both from your
+request.
 
-![What thopus knows about the webshop. The fixed core is its four parts. Around them lies the open rest: nine linked notes of six kinds, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg "Purple is a part, orange a note. A dashed line goes to the parts whose agents get the note. The shop is made up.")
+![A request, and what each phrase of it became. “Browse the products” became the parts storefront and catalog-api, “order” the part orders-api and “pay” the part payments-worker. Those are parts, which get built. “At today's prices” became the note todays-prices, which agents have to remember.](../drawings/sentence-to-map.svg "A webshop is the example on this page. Its notes are made up.")
 
-The parts have to be built, so they are strict: every field is checked. In YAML
-the app is a `Problem`, each part a `Unit`.
+A part is strict, because thopus acts on it: every field is checked. In YAML the app is
+a `Problem`, and each part a `Unit`.
 
-The notes are what is worth remembering, and there any word will do: a
-`Regulation`, a `Lesson`. The shop can't live without its payment provider, but nobody
-builds one here. So that's a note, not a part. Together they are the shop's **ontology**.
+A note is open: its kind can be any word that fits, such as `Decision` or `Regulation`.
+The payment provider is a note too. Your shop needs it, but another company runs it, so
+nobody builds it here.
 
-## Small idea, small map
+## The map
 
-![The same kind of map, three times, and each time it is larger. A greeting is one part and no notes. A webshop is four parts and eight notes. When Ada asks for returns, a fifth part and a ninth note, a lesson, join the others, in green.](../drawings/map-grows.svg "It grows because the shop does. Purple is a part, orange a note, green is new.")
+![What thopus knows about the webshop. Its four parts are what gets built. Nine linked notes of six kinds are what to remember, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg)
 
-The planner, the agent that turns an idea into a plan, is told to start with the
-least that can work. Most of the map comes later, like that last note. It's a
-lesson: the cart's button was built before the service behind it was ready. The next
-agent on the storefront reads that before it starts.
+The planner is told to start with the least that can work, and adds parts and notes as
+you ask for more. A tool that prints a greeting gets one part and hardly a note.
 
-## A note is a small file
+## A note is a file
 
-You don't write these. The planner does. Ada's "at today's prices" became this:
+The planner writes the notes, as Markdown in the app's own repository. "At today's
+prices" became this one:
 
 ```markdown {filename="context/todays-prices.md",hl_lines=["4-7"]}
 ---
@@ -39,43 +38,40 @@ A reorder is a new order at today's prices. What is out of stock is left out,
 and the page says so. The old order never changes.
 ```
 
-`links` ties it to the rest of the map. `units` names the parts whose agents need
-it. thopus checks that both lead somewhere, and leaves the meaning alone. Is a note
-wrong? [Say so in a sentence](../getting-started/steer.md). The planner can rewrite
-it in the round that follows.
+`links` connects it to other notes and parts. `units` names the parts whose agents get
+it. thopus checks that both lead somewhere, and doesn't judge the meaning. To correct a
+note, [ask for the change in a sentence](../getting-started/steer.md): the planner can
+rewrite it in the next round.
 
-## Each agent gets its own corner
+## Context per agent
 
-An agent on `orders-api` starts with the notes that name `orders-api`, and with
-what those link to, one step further.
+An agent gets the notes that name its part, and the notes those link to.
 
-![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind, faint.](../drawings/knows-slice.svg "Seven of nine. An agent on payments-worker gets one: the payment provider.")
+![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind, faint.](../drawings/knows-slice.svg)
 
-This is focus, not secrecy. The other notes lie in the same place, and an agent may
-open them. They just aren't handed over.
+This keeps an agent on its subject. It isn't a wall: the other notes aren't secret, and
+an agent may open them.
 
 ## See it in the UI
 
-![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The same map, on your app's page. Demo data.")
+![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The tab What thopus knows, on the app's page. Demo data.")
 
-## The issue beats the textbook
+## When the issue and the Domain disagree
 
-Notes are about Ada's shop. What holds for *any* shop comes from a **Domain**: a
-textbook that travels with the code. thopus brings one for webshops. Sometimes it
-isn't what you want.
+Notes are about *your* shop. What holds for any shop comes from a **Domain**: a set of
+practices that thopus copies into the repository. thopus has one for webshops. When it
+says something you don't want, the issue wins.
 
-![The textbook for webshops says to take the money when the order ships. The issue says to take it at checkout. The agent on orders-api reads both, and does what the issue says.](../drawings/knows-book.svg "The textbook says so itself: make these choices, unless the issue says otherwise.")
+![The webshop Domain says to take the money when the order ships. The issue says to take it at checkout. The implementer on orders-api reads both, and does what the issue says.](../drawings/knows-book.svg)
 
-So when something has to be your way, get it into the issue's checklist. That's
-what the reviewer judges by.
+So write what matters to you into the issue's checklist. The reviewer judges by it.
 
 > [!NOTE]
 > Only an app that starts from an idea has notes. One that you [describe part by
-> part](../getting-started/first-app.md) has the core alone.
+> part](../getting-started/first-app.md) has parts alone.
 
 ## Next steps
 
-- [From your sentence to one line of code](how-agents-are-guided.md): watch "at
-  today's prices" travel through all of this.
-- [Change a running app](../getting-started/steer.md): say one sentence, and see
-  the map move.
+- [How agents are guided](how-agents-are-guided.md): follow "at today's prices" from the
+  request to one line of code.
+- [Change a running app](../getting-started/steer.md): add to the map.

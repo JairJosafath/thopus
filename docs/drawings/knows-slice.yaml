@@ -3,9 +3,9 @@ alt: >-
   orders-api. The customer and the stock come along, one link further. The warehouse
   and the lesson about the storefront stay behind, faint.
 of: knows-map
-lit: [orders-api, gdpr, cart, todays-prices, past-order, payment-provider, customer, stock, agent]
+lit: [orders-api, gdpr, cart, todays-prices, past-order, payment-provider, customer, stock, agent, l1, l2, l3]
 below:
-  - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: "Seven of the nine notes, on one page."}
+  - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: "Gets seven of the nine notes. Faint: not given."}
 phone:
   draw:
     - group: orders-api
@@ -24,5 +24,5 @@ phone:
       id: behind
       role: plain
       row: [{pill: warehouse, role: plain}, {pill: cart-api-first, role: plain}]
-    - {box: An agent on orders-api, id: agent, role: agent, icon: claude-code, text: Seven of the nine notes.}
+    - {box: Implementer on orders-api, id: agent, role: agent, icon: claude-code, text: Seven of the nine notes.}
   links: []

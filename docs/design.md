@@ -5,7 +5,7 @@ and reasons, is [design-history.md](design-history.md); the plans in
 [plans/done/](plans/done/) hold every decision's why. Where this says
 *decided, not built*, the issue named builds it.
 
-![How thopus works. Ada asks for an online shop. Inside her own Kubernetes cluster her sentence becomes a map of the shop. The map and her rules go to the agents: one plans, one builds, one reviews, each in a sandbox of its own. The operator merges, no agent can, and ships the release where she chooses. What breaks there comes back as an issue, and the agents go round again.](drawings/the-loop.svg)
+![How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.](drawings/the-loop.svg)
 
 ## Purpose
 

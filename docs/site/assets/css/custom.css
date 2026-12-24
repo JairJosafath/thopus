@@ -198,7 +198,8 @@ a:has(.logo-name) { text-underline-offset: .24em; }
 .landing-try > * { min-width: 0; }
 .landing-try p { color: var(--site-text-secondary); font-size: .875rem; line-height: 1.6; }
 .landing-try p code { font-size: .92em; white-space: nowrap; }
-.landing-try pre { margin: 0; padding: 1rem; border: 1px solid var(--site-line); border-radius: .6rem; background: var(--site-surface); font-size: .8rem; overflow-x: auto; }
+.landing-try pre { margin: 0; padding: 1rem; border: 1px solid var(--site-line); border-radius: .6rem; background: var(--site-surface); font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.landing-try pre code, .landing-try pre code * { white-space: inherit; }
 .landing-cards, .landing-tiles { display: grid; gap: 1rem; }
 .landing-cards { margin-top: 2.5rem; }
 .landing-cards a { display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; height: 100%; padding: 1.15rem 1.25rem; border: 1px solid var(--site-line); border-radius: .6rem; transition: border-color .15s, background-color .15s; }

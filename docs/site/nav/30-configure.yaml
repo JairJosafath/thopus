@@ -1,15 +1,15 @@
 title: Configure
 was: [guides/agents-and-models]
 description: >-
-  [Make it yours](docs/concepts/configure-it.md) shows what you can set, where, and who wins when two of them disagree. The
-  other pages take one wish each.
+  [Configuration](docs/concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other
+  pages take one subject each.
 pages:
   - source: docs/concepts/configure-it.md
     limit: 600
-    menu: Make it yours
-    description: What you can set, by example, and which setting wins.
-    slug: make-it-yours
-    type: explanation
+    menu: Configuration
+    description: How to change a setting, by example, and a table of all of them.
+    slug: configuration
+    type: how-to
     search: [settings, configuration, options, override]
   - source: docs/getting-started/approvals.md
     limit: 700

@@ -1,6 +1,6 @@
 alt: >-
-  What thopus knows about the webshop. The fixed core is its four
-  parts. Around them lies the open rest: nine linked notes of six kinds, among them the
+  What thopus knows about the webshop. Its four parts are what
+  gets built. Nine linked notes of six kinds are what to remember, among them the
   customer, a law, a decision and a lesson. A dashed line runs from a note to each
   part whose agents need it.
 draw:
@@ -29,15 +29,16 @@ draw:
       - {past-order -> orders-api: '', style: dashed, role: operator}
       - {payment-provider -> payments-worker: '', style: dashed, role: operator}
       - {payment-provider -> orders-api: '', style: dashed, role: operator}
-      - gdpr -> customer
+      - gdpr -> customer: protects
       - customer -> cart: fills
-      - cart -> stock
-      - stock -> warehouse
-      - cart-api-first -> todays-prices
+      - cart -> stock: reserves
+      - stock -> warehouse: counted in
+      - cart-api-first -> todays-prices: learned from
       - todays-prices -> past-order: about
+  - row: [{pill: "Part: what gets built", id: l1, role: operator}, {pill: "Note: what to remember", id: l2, role: agent}, {text: "Dashed: that part's agents get the note.", id: l3}]
 phone:
   draw:
-    - {text: "The fixed core is four parts. Below each stand the notes its agents need."}
+    - {text: "Each part, with the notes its agents get."}
     - group: storefront
       role: operator
       logos: [react]
@@ -61,7 +62,7 @@ phone:
       logos: [fastapi, postgresql]
       column:
         - row: [{pill: stock, id: p3-stock, role: agent}]
-    - group: No part of their own
+    - group: Linked from other notes
       role: plain
       row: [{pill: customer, id: c, role: agent}, {pill: warehouse, id: w, role: agent}]
   links: []
