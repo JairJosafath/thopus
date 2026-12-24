@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: ${{ vars.RUNS_ON && 1 || 4 }}
+      max-parallel: ${{ vars.RUNS_ON && 1 || 5 }}
       matrix:
         include:
           - cluster: use
@@ -62,6 +62,9 @@ jobs:
           - cluster: versions
             name: Upgrade and roll back
             checks: upgrade rollback
+          - cluster: break
+            name: An upgrade across an API break is refused
+            checks: across-break
     env:
       CLUSTER: ${{ matrix.cluster }}
       CHECKS: ${{ matrix.checks }}
@@ -102,6 +105,18 @@ jobs:
             echo "EVIDENCE=$RUNNER_TEMP/evidence"
           } >>"$GITHUB_ENV"
           echo "$home/bin" >>"$GITHUB_PATH"
+          if [ "$CLUSTER" = break ]; then
+            # The newest break at or below the release, and the release under it.
+            brk=$(grep -oE '^v[0-9]+\.[0-9]+\.[0-9]+' test/compat/breaks.txt | sort -V |
+              while read -r b; do [ "$(printf '%s\n' "$b" "$TAG" | sort -V | tail -1)" != "$TAG" ] || echo "$b"; done | tail -1)
+            if [ -n "$brk" ]; then
+              from=$(hack/previous-release.sh "$brk")
+              echo "FROM=${from#v}" >>"$GITHUB_ENV"
+            else
+              echo "::notice::no API break up to $TAG"
+              echo "CHECKS=" >>"$GITHUB_ENV"
+            fi
+          fi
           if [ "$CLUSTER" = versions ]; then
             from=$(hack/previous-release.sh "$TAG")
             if [ -z "$from" ]; then
@@ -166,7 +181,7 @@ jobs:
           hack/cluster-checks.sh install --set gitea.persistence.storageClassName=shared --set goCache.storageClass=shared
 
       - name: Make an empty cluster
-        if: matrix.cluster == 'versions' && env.CHECKS != ''
+        if: (matrix.cluster == 'versions' || matrix.cluster == 'break') && env.CHECKS != ''
         run: |
           kind delete cluster --name "$KIND_CLUSTER_NAME"
           kind create cluster --name "$KIND_CLUSTER_NAME" --wait 120s

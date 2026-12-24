@@ -52,19 +52,24 @@ check_ids() { header "$FILE" check | awk -F'|' '{ gsub(/ /, "", $1); print $1 }'
 check_line() { header "$FILE" check | awk -F'|' -v id="$1" '{ i = $1; gsub(/ /, "", i) } i == id'; }
 # said FILE KEY: the value of "KEY: value" at the top of an evidence file.
 said() { [ ! -f "$1" ] || awk -v k="$2: " '/^$/ { exit } index($0, k) == 1 { print substr($0, length(k) + 1) }' "$1"; }
-result_of() { said "$MANUAL_EVIDENCE/$SITTING/$1.txt" result; }
+# evidence: this sitting's folder; a sitting whose result differs by machine
+# sets EVIDENCE_PART, such as macos, and has a folder for each.
+evidence() { echo "$MANUAL_EVIDENCE/$SITTING${EVIDENCE_PART:+/$EVIDENCE_PART}"; }
+result_of() { said "$(evidence)/$1.txt" result; }
 
 list() {
   local f id line got
   while IFS= read -r f; do
     [ -n "$f" ] || { echo "no sitting in $MANUAL_DIR"; return; }
     FILE=$f SITTING=$(basename "$f" .sh)
-    printf '\n%s: %s, %s minutes\n' "$SITTING" "$(header "$f" title)" "$(header "$f" minutes)"
+    # shellcheck source=/dev/null # a sitting does nothing by itself
+    EVIDENCE_PART=$(EVIDENCE_PART=''; . "$f" >/dev/null 2>&1 </dev/null; echo "$EVIDENCE_PART")
+    printf '\n%s%s: %s, %s minutes\n' "$SITTING" "${EVIDENCE_PART:+ on $EVIDENCE_PART}" "$(header "$f" title)" "$(header "$f" minutes)"
     header "$f" needs | sed 's/^/  needs  /'
     for id in $(check_ids); do
       line=$(check_line "$id")
       got=$(result_of "$id")
-      [ -z "$got" ] || got="$got $(said "$MANUAL_EVIDENCE/$SITTING/$id.txt" date | cut -c1-10)"
+      [ -z "$got" ] || got="$got $(said "$(evidence)/$id.txt" date | cut -c1-10)"
       printf '  %-18s %-17s %s (%s)\n' "${got:-open}" "$id" "$(field 3 "$line")" "$(field 2 "$line")"
     done
   done <<<"$(sittings)"
@@ -82,6 +87,7 @@ load() {
   STATE=$MANUAL_STATE/$SITTING
   (umask 077 && mkdir -p "$STATE") || exit 1
   manual_start
+  EVIDENCE_PART=
   # shellcheck source=/dev/null
   . "$FILE"
 }
@@ -110,21 +116,35 @@ checked_preflight() {
   printf '\nNothing is missing. To run:%s\n' "$CHECKS"
 }
 
-# run_check ID: the check in a subshell, its output redacted, on the screen and in its evidence file.
+# in_check ID: the check itself, in the subshell it is called in.
+in_check() {
+  FAILED=0 STEP=0 ENDED=
+  trap 'rc=$?; [ -n "$ENDED" ] || { echo "FAIL the check stopped before its end (exit $rc)"; exit 1; }' EXIT
+  trap 'ENDED=1; echo "stopped by hand"; exit 130' INT TERM
+  set -e
+  "check_$(echo "$1" | tr - _)"
+  end_check
+}
+# piped ID LOG: the check, its output redacted, to the screen (fd 7) and LOG;
+# prints what the check hid, and exits as the check did.
+piped() {
+  { (in_check "$1") 2>&1 5>&1 8>&- | LEARN=1 redact 6>&8 8>&- | tee "$2" >&7; exit "${PIPESTATUS[0]}"; } 8>&1
+}
+
+# run_check ID: runs the check and writes its evidence file.
 run_check() {
-  local id=$1 line log rc result dir=$MANUAL_EVIDENCE/$SITTING
+  local id=$1 line log rc result learned dir
+  dir=$(evidence)
   line=$(check_line "$id") log=$STATE/$id.log
   trap 'exit 130' INT TERM # after the pipeline: a check stopped by hand has no result
   printf '\n== %s: %s (%s)\n' "$id" "$(field 3 "$line")" "$(field 2 "$line")"
-  (
-    FAILED=0 STEP=0 ENDED=
-    trap 'rc=$?; [ -n "$ENDED" ] || { echo "FAIL the check stopped before its end (exit $rc)"; exit 1; }' EXIT
-    trap 'ENDED=1; echo "stopped by hand"; exit 130' INT TERM
-    set -e
-    "check_$(echo "$id" | tr - _)"
-    end_check
-  ) 2>&1 | redact | tee "$log"
-  rc=${PIPESTATUS[0]}
+  HIDDEN=$'\001'"hide $RANDOM$RANDOM$RANDOM "
+  exec 7>&1
+  learned=$(piped "$id" "$log") # no || after it: that would switch off the check's set -e
+  rc=$?
+  exec 7>&-
+  HIDDEN=
+  [ -z "$learned" ] || hide_here "$learned"
   case $rc in
     0) result=pass ;;
     3) result=skipped ;;
@@ -142,7 +162,7 @@ run_check() {
     echo "system: $(uname -srm)"
     if [ "$(type -t versions)" = function ]; then versions </dev/null 2>/dev/null | redact; fi
     echo
-    cat "$log"
+    redact <"$log" # again: it may hold what a later line hid
   } >"$dir/$id.txt"
   rm -f "$log"
   echo "== $id: $result"
@@ -150,14 +170,16 @@ run_check() {
 
 # result: each check's result, what a failure means, and the command for the pull request.
 result() {
-  local id line got open='' body=$STATE/pull-request.md dir=${MANUAL_EVIDENCE#"$ROOT"/}/$SITTING
-  if ! ls "$MANUAL_EVIDENCE/$SITTING"/*.txt >/dev/null 2>&1; then
+  local id line got open='' body=$STATE/pull-request.md dir name=$SITTING${EVIDENCE_PART:+-$EVIDENCE_PART}
+  dir=$(evidence)
+  dir=${dir#"$ROOT"/}
+  if ! ls "$(evidence)"/*.txt >/dev/null 2>&1; then
     echo "$SITTING has no evidence yet: hack/manual.sh run $SITTING"
     return
   fi
   # shellcheck disable=SC2016 # Markdown's backquotes
   printf '%s\n\n## What changed\n\nThe evidence of the manual sitting `%s`, by `hack/manual.sh`.\n\n' \
-    'Part of #361' "$SITTING" >"$body"
+    'Part of #361' "$name" >"$body"
   printf '| Check | Issues | Result |\n| --- | --- | --- |\n' >>"$body"
   echo
   for id in $(check_ids); do
@@ -178,9 +200,9 @@ result() {
 A check that failed: say so in the issue beside it, with its file from $dir/.
 Read the files first, then open the pull request:
 
-  git switch -c test/361-manual-$SITTING && git add $dir &&
-    git commit -m "test(#361): evidence of the manual sitting $SITTING" && git push -u origin HEAD &&
-    gh pr create --base main --title "test(#361): evidence of the manual sitting $SITTING" --body-file $body
+  git switch -c test/361-manual-$name && git add $dir &&
+    git commit -m "test(#361): evidence of the manual sitting $name" && git push -u origin HEAD &&
+    gh pr create --base main --title "test(#361): evidence of the manual sitting $name" --body-file $body
 END
   if [ "$(type -t made)" = function ]; then
     printf '\nWhat the sitting made is still there: hack/manual.sh clean %s\n' "$SITTING"

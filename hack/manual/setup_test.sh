@@ -3,6 +3,7 @@
 # agent. Run: hack/manual/setup_test.sh
 . "$(dirname "$0")/fake_test_lib.sh"
 fakes setup
+PART=$(uname -sm | tr '[:upper:] ' '[:lower:]-') # each machine's own evidence
 cat >"$T/kubectl.sh" <<'SH'
 case $words in
   *" get tasks "*) echo '{"items":[{"spec":{"kind":"Plan"},"status":{"phase":"Merged"}},{"spec":{},"status":{"phase":"Merged"}}]}'; exit ;;
@@ -32,7 +33,7 @@ check "a pod that isn't ready fails it" "$(evidence second)" fail
 kit 'y\n' run setup key
 check "a refused key passes" "$(evidence key)" pass
 holds "the made-up key is on the screen" "$out" "use it: sk-ant-"
-lacks "and not in the evidence" "$(cat "$T/evidence/setup/key.txt")" "sk-ant-"
+lacks "and not in the evidence" "$(cat "$T/evidence/setup/$PART/key.txt")" "sk-ant-"
 
 echo thopus-quickstart >"$T/clusters"
 kit 'y\n' run setup removed

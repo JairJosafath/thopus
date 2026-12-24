@@ -101,8 +101,8 @@ the invitation to the project's Space. A phone needs an Ingress of yours, with T
 the Service `thopus-matrix`.
 
 > [!CAUTION]
-> You can't change `serverName` later. And `backup.sh` and `restore.sh` refuse to run at
-> all on an install with the chart's homeserver.
+> You can't change `serverName` later. Chat stops for a moment while
+> [`backup.sh`](../operate/backup.md) copies the homeserver.
 
 ```yaml {filename="chat-matrix.yaml"}
 apiVersion: factory.thopus.io/v1beta1

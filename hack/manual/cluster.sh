@@ -53,7 +53,7 @@ check_outside() {
   account "$account" "$password"
   token=$(access_token "$account" "$password" "$MANUAL_NAME")
   [ -n "$token" ] && [ "$token" != null ] || stop "Gitea gave $account no token"
-  hide "$token" # for the redact below: the kit's own started before this check
+  hide "$token"
   external_agent "$account" "$account" stand-in-demo "$MANUAL_NAME"
   # shellcheck disable=SC2317,SC2329
   admitted() { case $(value "unit.$G/stand-in-demo" .status.outsideAccounts) in *"$account"*) return 0 ;; *) return 1 ;; esac; }
@@ -80,7 +80,7 @@ check_outside() {
 $MANUAL_NAME-1, do its work order in the clone the claim names, commit there, push the branch the claim names to origin, \
 then report it done with a one-line summary. Work nowhere else." \
       --mcp-config "$dir/mcp.json" --strict-mcp-config --permission-mode acceptEdits \
-      --allowedTools 'mcp__thopus,Bash(git:*),Bash(make:*),Bash(go:*)' </dev/null) 2>&1 | redact
+      --allowedTools 'mcp__thopus,Bash(git:*),Bash(make:*),Bash(go:*)' </dev/null)
   }
   succeeds "Claude Code did the Task over MCP" claude_works
   until_true 1800 "Task $task is merged" issue_is stand-in-demo "$n" Merged || tasks_said
@@ -97,7 +97,8 @@ check_matrix() {
     stop "the bot did not make its rooms"
   forward thopus-system svc/thopus-matrix 8008 8008 /_matrix/client/versions || stop "the homeserver does not answer on port 8008"
   password=$(k -n thopus-system get secret thopus-matrix-account-you -o jsonpath='{.data.password}' | base64 -d)
-  # To the terminal alone: the evidence is public.
+  hide "$password"
+  # To the terminal alone, where nothing is redacted.
   printf '\n   Your first password on this homeserver: %s\n' "$password" >&4
   eyes "In Element choose Sign in, Edit the homeserver, http://localhost:8008, then user you and the password above" \
     "https://app.element.io" "you are signed in"

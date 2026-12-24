@@ -275,7 +275,7 @@ test-e2e: e2e ## Same as e2e.
 # selects every step and FORCE=1 runs every step, past every cache.
 # CHECK_STEPS takes a part of the check, by the steps' names (generate fmt vet
 # lint validate-yaml test-hack doc-links license-headers readers names ui-test test,
-# and test-gitea, which only runs when named): a workflow's job runs its part,
+# and test-gitea and test-synapse, which only run when named): a workflow's job runs its part,
 # selected the same way.
 # The UI's own check (make ui-test: typecheck, eslint, prettier, its tests) is
 # part of it: the UI workflow runs only after a merge to main, so nothing else

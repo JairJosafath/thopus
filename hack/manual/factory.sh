@@ -14,7 +14,7 @@ preflight() {
   tool jq "install jq"
   setting FACTORY_CONTEXT "The kubeconfig context of your factory ($(kubectl config get-contexts -o name 2>/dev/null | tr '\n' ' '))"
   [ -n "$FACTORY_CONTEXT" ] || return 0
-  # Both stay out of the evidence, which is public; before a check, or its redact has them not.
+  # Your cluster's and projects' names stay out of the evidence, which is public.
   hide "$FACTORY_CONTEXT"
   if [ "$(read_only auth can-i list tasks.factory.thopus.io --all-namespaces 2>/dev/null)" = yes ]; then
     have "context $FACTORY_CONTEXT, which may list the Tasks"
@@ -62,7 +62,9 @@ check_public_host() {
     "^https?://(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|[^/.:]+[:/]|[^/]*\\.(svc|local|internal)([.:/]|$))") | not)][0] // empty' "$STATE/units.json")
   [ -n "$url" ] || skip "no Unit's repository is on a public host: set gitea.externalURL (docs/operate/gitea.md), or use an outside Git host"
   host=$(printf '%s' "$url" | sed 's|^[a-z]*://||; s|[/:].*||')
-  # To the terminal alone: the evidence is public.
+  hide "$url"
+  hide "$host"
+  # To the terminal alone, where nothing is redacted.
   printf '\n   The address: %s\n' "$url" >&4
   eyes "On another machine, such as a phone on mobile data, open the repository's link from the Unit's page in the UI" \
     "the address above" "the repository, or its sign-in page, with no certificate warning"

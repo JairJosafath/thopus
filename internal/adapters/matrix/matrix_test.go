@@ -176,12 +176,23 @@ func TestInvite(t *testing.T) {
 		t.Errorf("Invite into a room the bot is not in = %v, want an error that is not the person's", err)
 	}
 	// #251: a user of the server it has no account for is refused, theirs
-	// alone, with the homeserver's code.
+	// alone. Synapse would invite them (#254), so nobody asks it to: a room
+	// never holds an invite for whoever registers the name later.
 	ghost := "@ghost:" + matrixtest.ServerName
 	err := c.Invite(ctx, sp.ID, ghost)
 	if refused, ok := errors.AsType[*ports.ChatInviteRefusedError](err); !ok || refused.User != ghost ||
 		refused.Code != "M_NOT_FOUND" {
 		t.Errorf("Invite of %s = %v, want a ChatInviteRefusedError naming them and M_NOT_FOUND", ghost, err)
+	}
+	if r, _ := hs.Room(sp.ID); r.Members[ghost] != "" {
+		t.Errorf("%s is %q in the room, want no invite", ghost, r.Members[ghost])
+	}
+	// #254: someone with an account and an empty profile is a 404 too, and is
+	// invited.
+	nameless, _ := hs.NewUser("nameless")
+	hs.ClearName(nameless)
+	if err := c.Invite(ctx, sp.ID, nameless); err != nil {
+		t.Errorf("Invite of %s, whose profile is empty = %v", nameless, err)
 	}
 	// A user the room has banned is refused alone too, with the 403's code:
 	// the room's state says ban (#251).
@@ -189,8 +200,8 @@ func TestInvite(t *testing.T) {
 	hs.Ban(banned)
 	err = c.Invite(ctx, sp.ID, banned)
 	if refused, ok := errors.AsType[*ports.ChatInviteRefusedError](err); !ok || refused.User != banned ||
-		refused.Code != "M_FORBIDDEN" {
-		t.Errorf("Invite of banned %s = %v, want a ChatInviteRefusedError naming them and M_FORBIDDEN", banned, err)
+		refused.Code != "M_BAD_STATE" {
+		t.Errorf("Invite of banned %s = %v, want a ChatInviteRefusedError naming them and M_BAD_STATE", banned, err)
 	}
 }
 
@@ -203,6 +214,7 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 		status       int
 		code         string
 		membership   string // the invitee's in the room's state, "" for none
+		remote       bool   // the invitee is on another homeserver
 		refused      bool
 		tokenRefused bool
 	}{
@@ -215,6 +227,7 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 		// 403 for an invitee who left, or one the room has no state for, is
 		// the bot's (no power to invite) and stays loud.
 		{status: http.StatusForbidden, code: "M_FORBIDDEN", membership: "ban", refused: true},
+		{status: http.StatusForbidden, code: "M_BAD_STATE", membership: "ban", refused: true}, // Synapse's (#254)
 		{status: http.StatusForbidden, code: "M_FORBIDDEN", membership: "leave"},
 		{status: http.StatusForbidden, code: "M_INVITE_BLOCKED", refused: true},
 		{status: http.StatusBadRequest, code: "M_UNSUPPORTED_ROOM_VERSION", refused: true},
@@ -222,12 +235,26 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 		{status: http.StatusTooManyRequests, code: "M_LIMIT_EXCEEDED"},
 		{status: http.StatusInternalServerError, code: "M_UNKNOWN"},
 		{status: http.StatusBadGateway},
+		// #254: Synapse's 502 for an invitee whose own homeserver it can't
+		// reach is theirs alone. One without an errcode is a proxy's, and one
+		// for the homeserver's own user is not about another server.
+		{status: http.StatusBadGateway, code: "M_UNKNOWN", remote: true, refused: true},
+		{status: http.StatusBadGateway, remote: true},
+		{status: http.StatusBadGateway, code: "M_UNKNOWN"},
 		{status: http.StatusUnauthorized, code: "M_UNKNOWN_TOKEN", tokenRefused: true},
 	} {
-		t.Run(fmt.Sprintf("%d %s %s", tt.status, tt.code, tt.membership), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d %s %s remote=%v", tt.status, tt.code, tt.membership, tt.remote), func(t *testing.T) {
 			t.Parallel()
+			ghost := "@ghost:" + matrixtest.ServerName
+			if tt.remote {
+				ghost = "@ghost:elsewhere.test"
+			}
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
+				if !tt.tokenRefused && strings.HasSuffix(r.URL.Path, "/account/whoami") {
+					_ = json.NewEncoder(w).Encode(map[string]string{"user_id": "@thopus:" + matrixtest.ServerName})
+					return
+				}
 				if tt.membership != "" && strings.Contains(r.URL.Path, "/state/m.room.member/") {
 					_ = json.NewEncoder(w).Encode(map[string]string{"membership": tt.membership})
 					return
@@ -240,14 +267,14 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			err = c.Invite(t.Context(), "!room:"+matrixtest.ServerName, "@ghost:"+matrixtest.ServerName)
+			err = c.Invite(t.Context(), "!room:"+matrixtest.ServerName, ghost)
 			refused, ok := errors.AsType[*ports.ChatInviteRefusedError](err)
 			switch {
 			case err == nil:
 				t.Fatal("Invite = nil, want an error")
 			case ok != tt.refused:
 				t.Errorf("Invite = %v, refused the person %v, want %v", err, ok, tt.refused)
-			case ok && (refused.Code != tt.code || refused.User != "@ghost:"+matrixtest.ServerName):
+			case ok && (refused.Code != tt.code || refused.User != ghost):
 				t.Errorf("Invite = %+v, want the person and %s", refused, tt.code)
 			case errors.Is(err, ports.ErrChatCredentialRefused) != tt.tokenRefused:
 				t.Errorf("Invite = %v, token refused %v, want %v", err, !tt.tokenRefused, tt.tokenRefused)

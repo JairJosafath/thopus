@@ -32,7 +32,9 @@ cat >"$T/bin/helm" <<'SH'
 #!/usr/bin/env bash
 echo "helm $*" >>"$T/calls"
 case " $* " in
-  *" list "*) echo '[{"chart":"thopus-0.40.1"}]' ;;
+  *" list "*) echo '[{"chart":"thopus-'"${HELM_NOW:-0.40.1}"'"}]' ;;
+  *crossedBreak*) ;;
+  *" upgrade "*) [ ! -f "$T/refuse" ] || { echo "Error: thopus 0.32.0 is installed, and 0.40.1 is across an API break: your objects" >&2; exit 1; } ;;
   *" history "*) cat "$T/history" ;;
 esac
 SH
@@ -68,7 +70,7 @@ known=" $(sed -n '/^case \$check in/,/;;/p' "$HERE/cluster-checks.sh" | tr '|)' 
 for c in $(sed -n 's/^            checks: //p' "$workflow") $(sed -n 's/.*cluster-checks\.sh \([a-z-]*\).*/\1/p' "$workflow"); do
   [ "$c" = s ] || holds "the workflow's check $c is one of the script's" "$known" " $c "
 done
-for c in requests outside approval matrix uninstall image-runner backup gitea-moves go-cache project-gone upgrade rollback; do
+for c in across-break requests outside approval matrix uninstall image-runner backup gitea-moves go-cache project-gone upgrade rollback; do
   holds "the workflow runs $c" "$(sed -n 's/^            checks: \(.*\)/ \1 /p' "$workflow")" " $c "
 done
 
@@ -158,6 +160,48 @@ answers "$secret_arms" "*3300/api/v1/orgs/*) echo '[]' ;; *3300/api*) ;; *) exit
 TREE=$T/tree run backup; check "a backup with Gitea passes" "$code" 0
 sed -i.bak 's/gitea-dump.tar.gz/none/' "$T/tree/deploy/dedicated/backup.sh"
 TREE=$T/tree run backup; check "one without fails" "$code" 1
+
+# --- the chat homeserver goes with it, where the release's script takes it (#754)
+new
+printf '#!/bin/sh\necho "Backed up 9 objects in 1 namespaces, Gitea: gitea-dump.tar.gz, chat homeserver: %s, to x"\n' \
+  matrix-data.tar.gz >"$T/tree/deploy/dedicated/backup.sh"
+mkdir -p "$T/tree/dist/chart/templates/chat"; : >"$T/tree/dist/chart/templates/chat/homeserver.yaml"
+chat='{"status":{"conditions":[{"type":"Ready","status":"True"}],"rooms":[{"purpose":"general","id":"!a:b"}]}}'
+matrix_arms="*8408*/login*) echo '{\"access_token\":\"t\"}' ;; *8408*limit=1*) echo '{\"chunk\":[{\"origin_server_ts\":5}]}' ;;
+  *8408*limit=20*) echo '{\"chunk\":[{\"sender\":\"@bot:x\",\"origin_server_ts\":AT,\"content\":{\"body\":\"0 Tasks at work\"}}]}' ;; *8408/_matrix*) ;;"
+whoami_arm="*'auth whoami -o json'*) echo '{\"status\":{\"userInfo\":{\"username\":\"kubernetes-admin\",\"groups\":[\"system:authenticated\"]}}}'; exit 0 ;;"
+matrix_curl="${matrix_arms//limit=1\*/limit=1} *3300/api/v1/orgs/*) echo '[]' ;; *3300/api*) ;; *) exit 7 ;;"
+answers "$secret_arms $whoami_arm *'get chat.'*) echo '$chat' ;;" "${matrix_curl//AT/9}"
+CHAT_WAIT=0 TREE=$T/tree run backup
+check "a backup with the chat homeserver passes" "$code" 0
+holds "its room answered before" "$out" "ok   the room answers status"
+holds "it is in the backup" "$out" "ok   and the chat homeserver"
+check "your password is for the runner's user alone" "$(find "$T/work/you" -perm 600)" "$T/work/you"
+answers "$secret_arms $whoami_arm *'get chat.'*) echo '$chat' ;;" "${matrix_curl//AT/3}"
+CHAT_WAIT=0 TREE=$T/tree run matrix
+check "an answer from before the question does not count" "$code" 1
+: >"$T/calls"; mkdir -p "$T/work/backup"; : >"$T/work/backup/matrix-data.tar.gz"
+run install
+holds "the new cluster gets a homeserver of the same name" "$(cat "$T/calls")" "chat.homeserver.serverName=thopus.internal"
+
+# --- an API break is refused (#754)
+mkdir -p "$T/tree/dist/chart/files"; cp "$REPO/dist/chart/files/breaks.txt" "$T/tree/dist/chart/files/"
+new; : >"$T/refuse"
+TREE=$T/tree FROM=0.32.0 HELM_NOW=0.32.0 run across-break
+check "a refused upgrade passes" "$code" 0
+holds "the refusal is the chart's" "$out" "ok   helm refuses 0.32.0 to 0.40.1, across v0.33.0"
+rm "$T/refuse"; new
+TREE=$T/tree FROM=0.32.0 HELM_NOW=0.40.1 run across-break
+check "one that goes through fails" "$code" 1
+: >"$T/refuse"; new
+TREE=$T/tree FROM=0.32.0 HELM_NOW=0.32.0 run across-break
+holds "a break crossed by hand is let through" "$out" "ok   upgrade.crossedBreak=v0.33.0"
+sed -i.bak 's/is across an API break/has no such value/' "$T/bin/helm"
+TREE=$T/tree FROM=0.32.0 HELM_NOW=0.32.0 run across-break
+check "a refusal for another reason fails" "$code" 1
+mv "$T/bin/helm.bak" "$T/bin/helm"; rm "$T/refuse"
+holds "the words are the chart's" "$(cat "$REPO/dist/chart/templates/profile/check/api-break.yaml")" \
+  'thopus %s is installed, and %s is across an API break'
 
 # --- requests: the fake Linear is real, and the answer is the page's
 problem='{"spec":{"requestSources":[{"name":"product","linear":{"team":"ENG","label":"R&D"},"credentialsSecretRef":{"name":"linear-check"},"mode":"Ask"}]},"status":{"requests":[{"source":"product","number":412,"stage":"S412"},{"source":"product","number":413,"stage":"Waiting"}]}}'

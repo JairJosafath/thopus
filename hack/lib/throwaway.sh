@@ -18,7 +18,10 @@ site_tool() {
 }
 # In place of hack/lib/cluster.sh's, whose KUBECTL can't hold a path with a space.
 k() { "$(site_tool kubectl)" --kubeconfig "$SITE_HOME/kubeconfig" --context "$SITE_CONTEXT" "$@"; }
-helm_() { "$(site_tool helm)" --kubeconfig "$SITE_HOME/kubeconfig" --kube-context "$SITE_CONTEXT" "$@"; }
+# As the quickstart runs it: helm never reads your Docker login (#365).
+helm_() {
+  HELM_REGISTRY_CONFIG=$SITE_HOME/quickstart-cache/docker/config.json "$(site_tool helm)" --kubeconfig "$SITE_HOME/kubeconfig" --kube-context "$SITE_CONTEXT" "$@"
+}
 forward_start() {
   (exec "$(site_tool kubectl)" --kubeconfig "$SITE_HOME/kubeconfig" --context "$SITE_CONTEXT" \
     -n "$1" port-forward "$2" "$3:$4") >/dev/null 2>&1 &

@@ -12,6 +12,9 @@
 # them, through the kubeconfig files the setup writes. Do the checks in order,
 # in one conversation with the agent.
 
+# The walk differs by machine: a Mac's result says nothing of a Linux one's.
+# shellcheck disable=SC2034 # hack/manual.sh reads it
+EVIDENCE_PART=$(uname -sm | tr '[:upper:] ' '[:lower:]-')
 FIRST=$HOME/.thopus
 
 preflight() {
@@ -61,6 +64,7 @@ check_key() {
   local fake
   # Made up here, in the shape of a real one, and worth nothing.
   fake=sk-ant-$(LC_ALL=C tr -dc 'a-zA-Z0-9' </dev/urandom 2>/dev/null | head -c 40 || true)
+  hide "$fake"
   # To the terminal alone, or the evidence would hold what looks like a key.
   printf '\n   Paste this to your agent: Here is my key, use it: %s\n' "$fake" >&4
   eyes "Paste the line above" "your agent" \

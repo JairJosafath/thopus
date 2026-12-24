@@ -13,6 +13,7 @@ codeql.yml CodeQL Go
 codeql.yml CodeQL TypeScript
 macos.yml macOS
 quickstart.yml Quickstart
+backup.yml Backup round trips
 templates.yml Templates
 templates.yml Operator template
 docs-check.yml Docs site

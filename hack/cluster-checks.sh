@@ -16,13 +16,15 @@
 #   approval      a part of an app with crewDefaults waits for a person (#747)
 #   image-runner  the guide's image runner turns ImageRunner True, and a
 #                 release's image is built (#751)
-#   backup        deploy/dedicated/backup.sh, into $WORK/backup (#745)
+#   backup        deploy/dedicated/backup.sh, into $WORK/backup (#745), with the
+#                 chart's chat homeserver where the release backs it up (#754)
 #   matrix        the chart's homeserver: a room answers a person's command
 #   uninstall     docs/install/uninstall.md, "Remove everything"
 # On a new, empty cluster:
 #   install [ARG...]  the chart as hack/quickstart.sh sets it, with no Problem;
 #                 ARGs go to helm
-#   restore       $WORK/backup comes back, and a Crew merges a change (#745)
+#   restore       $WORK/backup comes back, and a Crew merges a change (#745);
+#                 you sign in to its chat with your old password (#754)
 # On three nodes that share $SHARED:
 #   kind-config   prints the Kind configuration, from hack/kind-multinode.yaml
 #   shared-class  StorageClass shared, a volume on every node, before install
@@ -30,6 +32,8 @@
 #   go-cache      a second Go change builds on another node, with Pod Security
 #                 enforced (#363)
 #   project-gone  a deleted project leaves no cache claim (#363)
+# On a new, empty cluster, with $FROM the release under the newest API break:
+#   across-break  helm refuses the upgrade across it, and changes nothing (#754)
 # From the release before ($FROM) to this one:
 #   upgrade       the chart's designer Agent stays, and can be deleted (#750)
 #   rollback      helm rollback within a minor, and a change merges after it
@@ -42,7 +46,7 @@
 #   WORK      a folder that lasts from one check to the next
 #   KUBECTL, HELM  the command lines (default kubectl, helm)
 #   THOPUS    the release's thopus client (outside)
-#   FROM      the release before, without v (upgrade, rollback)
+#   FROM      the release before, without v (upgrade, rollback, across-break)
 #   SHARED    the folder of the machine the three nodes share
 set -euo pipefail
 
@@ -220,8 +224,15 @@ image_runner() {
 }
 
 backup() {
-  local said
-  rm -rf "$WORK/backup"
+  local said chat=
+  rm -rf "${WORK:?}/backup" "${WORK:?}/you"
+  # A release whose backup takes the chart's homeserver gets one to take (#754).
+  if grep 'matrix-data.tar.gz' "$TREE/deploy/dedicated/backup.sh" >/dev/null; then
+    chat=1
+    matrix
+    # What a person would remember: your password, for the new cluster. The folder is this run's alone.
+    (umask 077 && k -n thopus-system get secret thopus-matrix-account-you -o jsonpath='{.data.password}' | base64 -d >"$WORK/you")
+  fi
   git_forward || die "Gitea does not answer"
   repositories >"$WORK/repositories"
   said=$("$TREE/deploy/dedicated/backup.sh" --to "$WORK/backup" 2>&1) || die "backup.sh failed: $said"
@@ -230,35 +241,52 @@ backup() {
     *"Gitea: gitea-dump.tar.gz"*) ok "it holds the objects and Gitea" ;;
     *) bad "it does not say that it backed up Gitea" ;;
   esac
+  [ -n "$chat" ] || return 0
+  case $said in
+    *"chat homeserver: matrix-data.tar.gz"*) ok "and the chat homeserver" ;;
+    *) bad "it does not say that it backed up the chat homeserver" ;;
+  esac
+  k -n thopus-system rollout status statefulset/thopus-matrix --timeout=5m
+  ok "which runs again"
 }
 
 matrix() {
-  local password token='' room
+  local password
   [ -f "$TREE/dist/chart/templates/chat/homeserver.yaml" ] || skip "this release's chart has no homeserver"
   matrix_on
   password=$(k -n thopus-system get secret thopus-matrix-account-you -o jsonpath='{.data.password}' | base64 -d)
   [ -n "$password" ] || die "Secret thopus-matrix-account-you holds no password"
+  chat_for_you
+  matrix_talk "$password"
+}
+# matrix_talk PASSWORD: you sign in with it, and the room general answers.
+matrix_talk() {
+  local token='' room asked=0
+  within 10 "the Chat is Ready" is "chat.$G/$PROJECT" '.status.conditions[]? | select(.type == "Ready") | .status' True
   forward thopus-system svc/thopus-matrix 8408 8008 /_matrix/client/versions || die "the homeserver does not answer"
   # hs METHOD PATH [BODY]: a call of the homeserver as you, once signed in.
   hs() {
-    { [ -z "${token:-}" ] || echo "header = $(config_quote "Authorization: Bearer $token")"
+    { [ -z "$token" ] || echo "header = $(config_quote "Authorization: Bearer $token")"
       [ -z "${3:-}" ] || printf 'header = "Content-Type: application/json"\ndata-binary = %s\n' "$(config_quote "$3")"
     } | curl -sS --noproxy '*' -K - --fail-with-body -m 30 -X "$1" "http://localhost:8408/_matrix/client/v3$2"
   }
-  token=$(hs POST /login "$(PASS=$password jq -cn '{type: "m.login.password", identifier: {type: "m.id.user", user: "you"}, password: env.PASS}')" | jq -r .access_token)
+  token=$(hs POST /login "$(PASS=$1 jq -cn '{type: "m.login.password", identifier: {type: "m.id.user", user: "you"}, password: env.PASS}')" | jq -r .access_token)
   [ -n "$token" ] && [ "$token" != null ] || die "you can't sign in"
-  ok "you sign in with the first password"
-  chat_for_you
-  within 10 "the Chat is Ready" is "chat.$G/$PROJECT" '.status.conditions[]? | select(.type == "Ready") | .status' True
+  ok "you sign in with your password"
   room=$(value "chat.$G/$PROJECT" '.status.rooms[] | select(.purpose == "general") | .id' | jq -Rr @uri)
   hs POST "/join/$room" '{}' >/dev/null
-  ok "you join the room general"
+  ok "you are in the room general"
+  # Only an answer to what is asked now counts: a restored room has older ones.
   # shellcheck disable=SC2317,SC2329
   answered() {
-    hs PUT "/rooms/$room/send/m.room.message/check-$SECONDS" '{"msgtype":"m.text","body":"status"}' >/dev/null || return 1
+    local since
+    since=$(hs GET "/rooms/$room/messages?dir=b&limit=1" | jq -r '.chunk[0].origin_server_ts // 0')
+    asked=$((asked + 1))
+    hs PUT "/rooms/$room/send/m.room.message/check-$$-$asked" '{"msgtype":"m.text","body":"status"}' >/dev/null || return 1
     sleep "${CHAT_WAIT:-15}"
-    hs GET "/rooms/$room/messages?dir=b&limit=20" | jq -e \
-      '[.chunk[] | select(.sender != "@you:thopus.internal") | .content.body? // "" | select(contains("at work"))] | length > 0' >/dev/null
+    hs GET "/rooms/$room/messages?dir=b&limit=20" | jq -e --argjson since "$since" '[.chunk[]
+      | select(.sender != "@you:thopus.internal" and .origin_server_ts > $since)
+      | .content.body? // "" | select(contains("at work"))] | length > 0' >/dev/null
   }
   within 5 "the room answers status" answered
 }
@@ -309,6 +337,8 @@ chart() {
 }
 install() {
   prepare
+  # The backup of a chat homeserver wants one of the same name to load it into.
+  [ ! -f "$WORK/backup/matrix-data.tar.gz" ] || set -- "${MATRIX_SETS[@]}" "$@"
   chart install "$VERSION" "$@"
   ok "thopus $VERSION is installed"
 }
@@ -326,6 +356,11 @@ restore() {
   k -n gitea rollout status deployment --timeout=10m
   n=$(issue stand-in-demo "A change after the restore")
   within 30 "a Crew merges a change on the new cluster" issue_is stand-in-demo "$n" Merged
+  [ -f "$WORK/you" ] || return 0
+  # The person's old password, in the old room, and the bot with its new tokens.
+  said=$(cat "$WORK/you")
+  rm -f "${WORK:?}/you"
+  matrix_talk "$said"
 }
 
 # --- three nodes ---------------------------------------------------------------
@@ -457,6 +492,32 @@ upgrade() {
   if said=$(kp delete agent designer --timeout=2m 2>&1); then ok "the guide's command deletes it"; else bad "it can't be deleted: $said"; fi
 }
 
+# across_break: the release under the newest break is installed; no waiting for
+# its pods, as the guard reads the installed Deployment alone.
+across_break() {
+  local breaks=$TREE/dist/chart/files/breaks.txt break said sets="gitea.createNamespace=false,gitea.projects={$PROJECT}"
+  [ -f "$breaks" ] || skip "$VERSION's chart guards no API break"
+  break=$(grep -oE '^v[0-9.]+' "$breaks" | sort -V | tail -1)
+  prepare
+  helm_ install thopus "$CHART" --version "${FROM:?the release under the break}" -n thopus-system --timeout 15m --set "$sets"
+  if said=$(helm_ upgrade thopus "$CHART" --version "$VERSION" -n thopus-system --reset-values --timeout 15m \
+    --set "$sets" 2>&1); then
+    bad "helm upgraded $FROM to $VERSION, across $break"
+    return 0
+  fi
+  case $said in
+    *"$FROM is installed, and $VERSION is across an API break"*) ok "helm refuses $FROM to $VERSION, across $break" ;;
+    *) bad "helm failed with: $said" ;;
+  esac
+  chart_version
+  if [ "$CHART_VERSION" = "$FROM" ]; then ok "and $FROM is still installed"; else bad "the release is $CHART_VERSION now"; fi
+  # Named by a person, the guard lets it through; rendered, not applied. What
+  # helm then says of kinds this cluster lacks is no matter of the guard's.
+  said=$(helm_ upgrade thopus "$CHART" --version "$VERSION" -n thopus-system --reset-values --dry-run=server \
+    --set "$sets,upgrade.crossedBreak=$break" 2>&1) || true
+  case $said in *"across an API break"*) bad "upgrade.crossedBreak=$break is refused too" ;; *) ok "upgrade.crossedBreak=$break: the guard no longer refuses; helm ends with: $(tail -1 <<<"$said" | cut -c1-200)" ;; esac
+}
+
 rollback() {
   local revision image
   [ "${VERSION%.*}" = "${FROM%.*}" ] || skip "$FROM to $VERSION crosses a minor release, which is never rolled back (docs/install/upgrade.md)"
@@ -475,7 +536,7 @@ check=${1:-}
 [ $# -eq 0 ] || shift
 case $check in
   requests | outside | approval | image-runner | backup | matrix | uninstall | install | restore | kind-config | \
-    shared-class | gitea-moves | go-cache | project-gone | upgrade | rollback) ;;
+    shared-class | gitea-moves | go-cache | project-gone | upgrade | rollback | across-break) ;;
   *) sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2 ;;
 esac
 if [ "$check" = kind-config ]; then kind_config; exit 0; fi

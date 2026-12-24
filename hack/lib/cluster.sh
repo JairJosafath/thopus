@@ -225,10 +225,9 @@ as_outside() {
     GIT_CONFIG_VALUE_2='!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f' "$@"
 }
 # matrix_on: the chart's own homeserver, with an account "you" (docs/guides/matrix.md).
-matrix_on() {
-  set_values --set chat.enabled=true --set chat.homeserver.enabled=true --set chat.homeserver.serverName=thopus.internal \
-    --set 'chat.homeserver.accounts={you}'
-}
+MATRIX_SETS=(--set chat.enabled=true --set chat.homeserver.enabled=true --set chat.homeserver.serverName=thopus.internal
+  --set 'chat.homeserver.accounts={you}')
+matrix_on() { set_values "${MATRIX_SETS[@]}"; }
 # chat_for_you: the project's Chat, with whoever runs this as @you. Their groups
 # go in too: on Kind the right comes from one, kubeadm:cluster-admins.
 chat_for_you() {

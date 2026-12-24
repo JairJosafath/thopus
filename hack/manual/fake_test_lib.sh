@@ -13,7 +13,7 @@ check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got [$2],
 holds() { case $2 in *"$3"*) echo "ok   $1" ;; *) echo "FAIL $1: no [$3] in [$2]"; fail=1 ;; esac; }
 lacks() { case $2 in *"$3"*) echo "FAIL $1: [$3] in [$2]"; fail=1 ;; *) echo "ok   $1" ;; esac; }
 calls() { cat "$T/calls"; }
-evidence() { sed -n 's/^result: //p' "$T/evidence/$SIT/$1.txt" 2>/dev/null; }
+evidence() { sed -n 's/^result: //p' "$T/evidence/$SIT${PART:+/$PART}/$1.txt" 2>/dev/null; }
 
 # kit ANSWERS ARG...: hack/manual.sh with the fakes, its output in $out.
 kit() {

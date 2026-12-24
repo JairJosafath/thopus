@@ -167,9 +167,10 @@ older) has no `first-app` of its own that works on it, so either check takes
 the newest samples that made their own catalog and Agents, from history.
 
 *Cluster Checks* (`.github/workflows/cluster-checks.yml`) runs beside them: what a person would else check
-by hand on a throwaway cluster (#361). Its four jobs run `hack/cluster-checks.sh` on Kind clusters of their
+by hand on a throwaway cluster (#361). Its five jobs run `hack/cluster-checks.sh` on Kind clusters of their
 own: requests from a fake Linear, an agent outside the cluster, approval, chat and uninstall; an image
-runner, and a backup restored on a new cluster; shared storage on three nodes; upgrade and rollback. A
+runner, and a backup restored on a new cluster; shared storage on three nodes; upgrade and rollback; an upgrade
+across an API break, which the chart must refuse. A
 failure reddens the run and files no issue. To run it alone: `gh workflow run cluster-checks.yml -f
 tag=vX.Y.Z`. What needs a real account, model or screen is a [sitting](manual-checks.md).
 
