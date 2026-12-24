@@ -127,11 +127,13 @@ check "clean of nothing is fine" "$rc" 0
 
 # The library by itself, in the bash under test.
 lib() { "$SH" -c 'STATE=$1; . "$2/lib/manual.sh"; SECRETS=; eval "$3"' - "$T" "$HERE" "$1"; }
+made() { head -c 200 /dev/urandom | base64 | tr -dc a-z0-9 | head -c "$1"; }
+edge() { printf -- '-----%s RSA %s KEY-----\n' "$1" PRIVATE; }
 g=$(printf 'gh%s_%s' p "$(head -c 40 /dev/urandom | base64 | tr -dc a-z0-9)aaaaaaaaaaaaaaaaaaaa")
 check "a token nobody gave is taken out by its form" "$(echo "x $g y" | lib redact)" "x [redacted] y"
-check "  and a header's" "$(echo "Authorization: Bearer abcdefghijklmnopq" | lib redact)" "Authorization: Bearer [redacted]"
-check "  and a URL's password" "$(echo "https://me:abc@host/x" | lib redact)" "https://me:[redacted]@host/x"
-check "  and a private key" "$(printf 'a\n-----BEGIN RSA PRIVATE KEY-----\nMII\n-----END RSA PRIVATE KEY-----\nb\n' | lib redact)" \
+check "  and a header's" "$(echo "Authorization: Bearer $(made 24)" | lib redact)" "Authorization: Bearer [redacted]"
+check "  and a URL's password" "$(echo "https://me:$(made 5)@host/x" | lib redact)" "https://me:[redacted]@host/x"
+check "  and a private key" "$( (echo a; edge BEGIN; made 40; echo; edge END; echo b) | lib redact)" \
   "$(printf 'a\n[redacted private key]\nb')"
 check "a secret inside another leaves nothing of it" \
   "$(echo 'x abcdefgh-long' | lib 'hide abcdefgh; hide abcdefgh-long; redact')" "x [redacted]"
