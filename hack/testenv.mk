@@ -123,6 +123,16 @@ test-gitea: ## Run the Gitea adapter's integration tests and Gitea's sign-in tes
 	fi && \
 	go test -count=1 -v ./internal/adapters/gitea/ ./test/gitea/ -run Integration
 
+# Two throwaway Synapses in virtual environments, pinned and checked by hash
+# (hack/synapse-local.sh, #254). A failed run keeps their logs in
+# .synapse-local/; a passed one leaves nothing.
+.PHONY: test-synapse
+test-synapse: ## Run the Matrix adapter's integration tests, the ChatHost contract among them, against a throwaway Synapse (needs uv; no Kubernetes).
+	@trap 'hack/synapse-local.sh stop' EXIT; trap 'exit 130' INT TERM; \
+	hack/synapse-local.sh start && set -a && . .synapse-local/credentials.env && set +a && \
+	go test -count=1 -v -timeout 10m ./internal/adapters/matrix/ -run Integration && \
+	hack/synapse-local.sh remove
+
 # The six contract suites against a real GitHub organization (#82,
 # docs/dev/testenv.md "A real GitHub organization"): a person runs it with a
 # test organization of their own, as test-gitea needs a Gitea. Agents never

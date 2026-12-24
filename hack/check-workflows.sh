@@ -121,7 +121,7 @@ scorecard_hosted() {
 # too, so it never runs on a device.
 quickstart_hosted() {
   [ "${1##*/}" = quickstart.yml ] && [ "$2" = ubuntu-latest ] &&
-    grep -q '^          PATH=$path hack/quickstart.sh$' "$1"
+    grep -q '^          PATH=$path hack/quickstart.sh 2>&1 | tee ' "$1"
 }
 
 DIR=${1:-$(cd "$(dirname "$0")/.." && pwd)/.github/workflows}

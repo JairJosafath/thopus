@@ -485,17 +485,18 @@ func (c *Client) keepLinks(ctx context.Context, space, room, server string) erro
 }
 
 // refusedInvite says a homeserver's answer to an invite refuses the person
-// alone (#251), by the spec's invite endpoint: no such user (404
-// M_NOT_FOUND), a user ID it does not take (400 M_INVALID_PARAM), an
-// invitee whose homeserver does not support the room's version (400
-// M_UNSUPPORTED_ROOM_VERSION: theirs alone, the rest are on other servers
-// or on the room's own) and an invitee whose homeserver blocks invites at
-// their wish (403 M_INVITE_BLOCKED, spec v1.18). A banned invitee is a 403
-// M_FORBIDDEN too, told apart by the room's state in Invite. Every other
-// answer, a 5xx, a 429 past the retries or another 403 (the bot not in the
-// room, or without the power to invite), says nothing of the person and
-// stays loud.
-func refusedInvite(e *Error) bool {
+// alone (#251). Seen on Synapse (#254, make test-synapse): a user ID it does
+// not take (400 M_INVALID_PARAM), an invitee whose homeserver does not
+// support the room's version (400 M_UNSUPPORTED_ROOM_VERSION: theirs alone,
+// the rest are on other servers or on the room's own), an invitee who blocks
+// invites (403 M_INVITE_BLOCKED, spec v1.18) and, for an invitee of another
+// homeserver (remote), one the bot's can't reach (502 with an errcode; a
+// proxy's own 502 has none). By the spec alone, since Synapse invites them:
+// no such user (404 M_NOT_FOUND). A banned invitee is a 403 too, told apart
+// by the room's state in Invite. Every other answer, any other 5xx, a 429
+// past the retries or another 403 (the bot not in the room, or without the
+// power to invite), says nothing of the person and stays loud.
+func refusedInvite(e *Error, remote bool) bool {
 	switch e.Status {
 	case http.StatusNotFound:
 		return e.Code == codeNotFound
@@ -503,19 +504,47 @@ func refusedInvite(e *Error) bool {
 		return e.Code == "M_INVALID_PARAM" || e.Code == "M_UNSUPPORTED_ROOM_VERSION"
 	case http.StatusForbidden:
 		return e.Code == "M_INVITE_BLOCKED"
+	case http.StatusBadGateway:
+		return remote && e.Code != ""
 	}
 	return false
 }
 
-// Invite invites user to room. A homeserver refuses to invite a user
-// already invited or in the room; that is no error. One that refuses the
-// person (refusedInvite), or a 403 for a user the room has banned, is a
-// ports.ChatInviteRefusedError: a ban is the room's word on that person
-// alone, while a 403 for anyone else is the bot's own and stays loud.
+// noAccount says the bot's homeserver has no account for user, one of its
+// own. Synapse invites such a user without a word (#254), so a misspelt ID
+// would never be named, and whoever registered it later would hold the
+// invite. Its answer for their profile tells: 404 M_UNKNOWN for no account
+// (or one erased), where an account with an empty profile is 404 M_NOT_FOUND.
+// The spec gives both the latter, so M_NOT_FOUND proves nothing, and neither
+// does a call that failed: the invite then decides, and nobody with an
+// account is kept out.
+func (c *Client) noAccount(ctx context.Context, user string) bool {
+	e, ok := errors.AsType[*Error](c.call(ctx, http.MethodGet, pathOf("profile", user), nil, nil, nil))
+	return ok && e.Status == http.StatusNotFound && e.Code == "M_UNKNOWN"
+}
+
+// Invite invites user to room. A homeserver may refuse to invite a user
+// already invited or in the room; that is no error. A person it has no
+// account for (noAccount), one it refuses (refusedInvite), or a 403 for a
+// user the room has banned, is a ports.ChatInviteRefusedError: a ban is the
+// room's word on that person alone, while a 403 for anyone else is the bot's
+// own and stays loud. A deactivated account is invited: Synapse says nothing
+// of it to anyone but an admin (#254).
 func (c *Client) Invite(ctx context.Context, room, user string) error {
-	err := c.call(ctx, http.MethodPost, pathOf("rooms", room, "invite"), nil, map[string]string{"user_id": user}, nil)
+	server, err := c.serverName(ctx)
+	if err != nil {
+		return err
+	}
+	_, theirs, _ := strings.Cut(user, ":")
+	remote := theirs != server
+	if !remote && c.noAccount(ctx, user) {
+		// The spec's code for it: Synapse's M_UNKNOWN would tell a reader
+		// nothing.
+		return &ports.ChatInviteRefusedError{User: user, Code: codeNotFound}
+	}
+	err = c.call(ctx, http.MethodPost, pathOf("rooms", room, "invite"), nil, map[string]string{"user_id": user}, nil)
 	e, ok := errors.AsType[*Error](err)
-	if ok && refusedInvite(e) {
+	if ok && refusedInvite(e, remote) {
 		return &ports.ChatInviteRefusedError{User: user, Code: e.Code}
 	}
 	if !ok || e.Status != http.StatusForbidden {
