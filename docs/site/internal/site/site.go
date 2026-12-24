@@ -26,9 +26,11 @@ import (
 	"html"
 	"io"
 	"io/fs"
+	"maps"
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -37,6 +39,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
 	"github.com/JairJosafath/thopus/docs/site/internal/crawl"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/logos"
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/settings"
@@ -88,6 +91,7 @@ type builder struct {
 	landing  landing
 	checkout *repo.Tree // next's files, which the landing page's picture is one of
 	hugo     string
+	logos    *logos.Set
 	origin   string // https://host
 	base     string // /thopus/
 	versions []*version
@@ -187,6 +191,9 @@ func (b *builder) prepare() error {
 		return err
 	}
 	if b.landing, err = readLanding(b.Dir); err != nil {
+		return err
+	}
+	if b.logos, err = logos.Read(filepath.Join(b.Dir, "static", "logos")); err != nil {
 		return err
 	}
 	if b.hugo, err = findHugo(b.Dir); err != nil {
@@ -472,10 +479,43 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if err != nil {
 		return nil, fmt.Errorf("hugo: %w\n%s", err, v.nameGuides(string(out), work))
 	}
+	notes, err := b.logos.Site(filepath.Join(b.Out, v.Folder), b.url(v, nil))
+	if err != nil {
+		return nil, err
+	}
+	if v.Tag == "" && len(notes.Without) > 0 {
+		var names []string
+		for _, name := range slices.Sorted(maps.Keys(notes.Without)) {
+			names = append(names, fmt.Sprintf("%s (%d times)", name, notes.Without[name]))
+		}
+		_, _ = fmt.Fprintf(b.Log, "%s: named without a logo, as static/logos/logos.yaml says why: %s\n", v.Folder, strings.Join(names, ", "))
+	}
 	if err := b.writeRedirects(v); err != nil {
 		return nil, err
 	}
-	return slices.Concat(v.pages.Problems, warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All)), nil
+	return slices.Concat(v.pages.Problems, v.misspelt(notes), warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All)), nil
+}
+
+// misspelt reports the products whose name is not written as they write it.
+func (v *version) misspelt(notes logos.Notes) []content.Problem {
+	if v.Tag != "" {
+		return nil // a release stays as it is
+	}
+	var problems []content.Problem
+	for _, wrong := range slices.Sorted(maps.Keys(notes.Wrong)) {
+		where := notes.Wrong[wrong][0]
+		for _, p := range v.pages.All {
+			if path.Join(p.URL, "index.html") == where {
+				where = p.Where
+			}
+		}
+		what := fmt.Sprintf("write %s, not %s: it then gets its logo", notes.Right[wrong], wrong)
+		if n := len(notes.Wrong[wrong]); n > 1 {
+			what += fmt.Sprintf(" (on %d pages)", n)
+		}
+		problems = append(problems, content.Problem{Where: where, What: what})
+	}
+	return problems
 }
 
 // missing reports the pages that Hugo left out without a word.

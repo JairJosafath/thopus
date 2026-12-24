@@ -161,6 +161,7 @@
 /* A drawing is black on nothing. Without a twin it turns light on dark in the
    dark theme, with each hue kept. */
 .picture img[src$='.svg'] { padding: .75rem; }
+.picture img:is(.only-light, .only-dark)[src$='.svg'] { padding: 0; } /* the kit's have their own edge */
 /* A wide picture keeps a size at which its words can be read, and scrolls. */
 @media (max-width: 47.99rem) {
   .picture-wide { overflow-x: auto; }
@@ -168,6 +169,16 @@
 }
 .dark .drawing { border-color: #dde1e7 !important; filter: invert(.93) hue-rotate(180deg); }
 .dark .only-light, html:not(.dark) .only-dark { display: none; }
+
+/* A product's logo before its name (internal/logos). Its place is a space as
+   wide as the logo, so that a link's underline runs on below it, and it changes
+   no line's height. --logo is its width when it isn't square. */
+.logo-name { position: relative; white-space: nowrap; }
+.logo-name::before { content: '\2003'; content: '\2003' / ''; letter-spacing: calc(var(--logo, 1em) - .7em); }
+.logo-name > .logo { position: absolute; bottom: .1em; left: 0; box-sizing: content-box; width: var(--logo, 1em); max-width: none; height: 1em; margin: 0; object-fit: contain; border: 0; border-radius: 0; }
+.dark .logo-name > .only-light, html:not(.dark) .logo-name > .only-dark { display: none; }
+.dark .logo-name > .logo-tile { bottom: .02em; left: -.08em; padding: .08em; border-radius: .2em; background: #fff; }
+a:has(.logo-name) { text-underline-offset: .24em; }
 
 .page-end { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.5rem; font-size: .875rem; }
 .page-end a { color: var(--site-text-secondary); text-decoration: underline; text-underline-offset: .2em; }

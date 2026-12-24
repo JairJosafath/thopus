@@ -200,6 +200,31 @@ func Links(src []byte) []Link {
 	return found
 }
 
+// Picture is an image as it is written, and its line.
+type Picture struct {
+	Line      int
+	Dest, Alt string
+}
+
+// Pictures lists the images of a text.
+func Pictures(src []byte) []Picture {
+	var found []Picture
+	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
+		if image, ok := n.(*ast.Image); ok {
+			dest, ok := local(image.Destination)
+			if !ok {
+				dest = string(image.Destination)
+			}
+			var alt strings.Builder
+			for c := image.FirstChild(); c != nil; c = c.NextSibling() {
+				alt.WriteString(plain(c, src) + " ")
+			}
+			found = append(found, Picture{lineOf(src, image.Pos()), dest, strings.TrimSpace(alt.String())})
+		}
+	})
+	return found
+}
+
 func lineOf(src []byte, offset int) int { return 1 + bytes.Count(src[:offset], []byte("\n")) }
 
 // Anchors lists the ids that GitHub gives the headings of a Markdown file.

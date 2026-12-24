@@ -296,6 +296,43 @@ test('a phone gets the picture that was made for it', async (t) => {
   }
 });
 
+test("a product's logo stands before its name, in light and dark", async (t) => {
+  for (const [colorScheme, file] of [['light', 'github.svg'], ['dark', 'github-dark.svg']]) {
+    const page = await open(t, 'next/guides/github/', { ...phone, colorScheme });
+    const heading = page.locator('h1');
+    const logo = heading.locator('.logo-name img:visible');
+    assert.equal(await logo.count(), 1);
+    assert.equal(path.basename(await logo.evaluate(async (img) => { await img.decode(); return img.currentSrc; })), file);
+    const [mark, text] = [await logo.boundingBox(), await heading.locator('.logo-name').boundingBox()];
+    assert.ok(mark.x === text.x && mark.width < text.width / 2, 'the logo is before the name, on its line');
+    // A screen reader gets the name alone, once.
+    assert.match(await heading.ariaSnapshot(), /heading "Connect GitHub"/);
+  }
+});
+
+test('a logo stands in no code, contents or search', async (t) => {
+  const page = await open(t, 'next/guides/github/');
+  assert.equal(await page.locator(':is(pre, code, button, .hextra-toc, .crumbs) .logo-name').count(), 0);
+  assert.ok(await page.locator('.site-menu .logo-name').count() > 0, 'the menu has logos');
+  for (const file of fs.readdirSync(path.join(site, 'next'), { recursive: true })) {
+    if (/\.(md|json|txt)$/.test(file)) assert.ok(!fs.readFileSync(path.join(site, 'next', file), 'utf8').includes('logo-name'), file);
+  }
+});
+
+test('a drawing shows its own version in each theme and on a phone', async (t) => {
+  for (const [device, end] of [[desktop, ''], [phone, '-phone']]) {
+    for (const [colorScheme, dark] of [['light', ''], ['dark', '-dark']]) {
+      const page = await open(t, 'next/concepts/change/', { ...device, colorScheme });
+      const shown = page.locator('.picture img[src*="task-rounds"]:visible');
+      assert.equal(await shown.count(), 1);
+      await shown.scrollIntoViewIfNeeded();
+      const [name, scale] = await shown.evaluate(async (img) => { await img.decode(); return [img.currentSrc, img.clientWidth / img.naturalWidth]; });
+      assert.equal(path.basename(name), `task-rounds${end}${dark}.svg`);
+      assert.ok(scale > 0.7 && scale < 1.05, `shown at ${scale} of its size`);
+    }
+  }
+});
+
 test('a card of the UI is no larger than in the UI', async (t) => {
   const address = withPicture(/crop-decision-/);
   if (address === undefined) return t.skip('no page of next has a small picture');

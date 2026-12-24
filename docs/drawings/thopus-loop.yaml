@@ -1,0 +1,32 @@
+alt: >-
+  How thopus works. You describe an app as custom resources, the operator
+  scaffolds it once from pinned templates, and it lives in repositories on your Git
+  host. There a Crew turns issues into merged changes: triage and a spec, an agent
+  that implements it, the repository's CI, a review, the merge, the release and
+  the monitoring, which files a new issue. You approve the spec, the merge and the deploy
+  where your rules ask for you. All agents work inside a fence.
+play: [Issue, spec, Implement, CI, Review, Merge, Ship, Monitor, Issue]
+draw:
+  - steps:
+      - {box: Describe, role: you, icon: person, text: Your app as custom resources.}
+      - {box: Scaffold once, role: operator, icon: operator, text: Pinned templates become one commit.}
+      - {box: Repositories, role: git, icon: repository, logos: [github, gitlab, gitea], text: On the Git host you use.}
+  - group: A Crew builds from issues
+    id: crew
+    icon: people
+    steps:
+      - {box: Issue, role: git, icon: issue, logos: [linear, jira], text: "An idea, a request or a bug."}
+      - {box: Triage and spec, id: spec, role: agent, icon: spec, you: You approve the spec.}
+      - {box: Implement, role: agent, icon: claude-code, logos: [codex], text: An agent in a sandbox.}
+      - {box: CI, role: git, icon: ci, text: The repository's own checks.}
+      - {box: Review, role: agent, icon: review, text: Another agent judges it.}
+      - {box: Merge, role: operator, icon: merge, you: Your rules decide.}
+      - {box: Ship, role: operator, icon: deploy, logos: [argo-cd], you: You approve deploys.}
+      - {box: Monitor, role: plain, icon: alert, logos: [prometheus, sentry], text: An alert files a bug.}
+    across: 4
+    from: 4
+  - {box: The fence, role: fence, icon: fence, text: "No cluster credentials, no push to main. Only the operator merges, and only a reviewed commit."}
+links:
+  - Repositories -> crew
+  - Monitor -> Issue
+  - {Review -> Implement: another round, style: dashed, role: agent}
