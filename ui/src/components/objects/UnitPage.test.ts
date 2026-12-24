@@ -165,7 +165,7 @@ describe('a Unit’s context (#505)', () => {
     }
     const markup = unitMarkup('storefront', data)
     const t = unitPage('storefront', data)
-    expect(t).toMatch(/The context that names it Concept cart Decision one-click-reorder Lesson cart-api-first/)
+    expect(t).toMatch(/The context that names it Concept cart Decision todays-prices Lesson cart-api-first/)
     expect(t).toContain('its agents read slices/storefront.md in problem-webshop')
     expect(hrefs(markup)).toEqual(
       expect.arrayContaining([

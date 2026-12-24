@@ -24,7 +24,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"unicode/utf8"
+
+	"github.com/JairJosafath/thopus/docs/site/internal/markdown"
 )
 
 const (
@@ -47,13 +50,32 @@ func quickstart(t *testing.T, repo fs.FS) string {
 	return text(t, repo, found[0])
 }
 
+// text is a file, or for a pointer the page that has its text now: what a test
+// asks of a page holds for the page that took it over.
 func text(t *testing.T, repo fs.FS, name string) string {
 	t.Helper()
 	b, err := fs.ReadFile(repo, name)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if to, _, ok := markdown.Moved(b); ok {
+		file, _, _ := strings.Cut(to, "#")
+		return text(t, repo, file)
+	}
 	return string(b)
+}
+
+func TestTextFollowsAPointer(t *testing.T) {
+	t.Parallel()
+	repo := fstest.MapFS{
+		"docs/old.md": {Data: []byte("<!-- moved: docs/new.md#part -->\n# Old\n\n[New](new.md#part)\n")},
+		"docs/new.md": {Data: []byte("# New\n\n## Part\n")},
+	}
+	for _, name := range []string{"docs/old.md", "docs/new.md"} {
+		if got := text(t, repo, name); !strings.HasPrefix(got, "# New\n") {
+			t.Errorf("%s reads %q", name, got)
+		}
+	}
 }
 
 // one is the only group of the pattern's first match.

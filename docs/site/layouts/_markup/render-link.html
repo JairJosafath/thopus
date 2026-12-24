@@ -1,5 +1,11 @@
 {{- /* A picture in a link of its own leads there, and not to its file. */ -}}
 {{- $text := .Text -}}
+{{- /* How far a feature is tested (internal/shape, Badges). */ -}}
+{{- $badge := false -}}
+{{- if and (hasSuffix (index (split .Destination "#") 0) "status.md") (findRE `^<code>(?:experimental|tested against a stand-in)</code>$` $text) -}}
+  {{- $badge = true -}}
+  {{- $text = plainify $text -}}
+{{- end -}}
 {{- if in $text "<figure" }}{{ $text = delimit (findRE `<img[^>]*>` $text) "" | safeHTML }}{{ end -}}
 {{- /* On a section's page, the card of a guide about one product has its logo. */ -}}
 {{- $dest := .Destination -}}
@@ -9,5 +15,5 @@
   {{- with .dark }}{{ $text = printf `%s<img class="%s only-dark" src="%s" alt="">` $text $class . }}{{ end -}}
   {{- $text = $text | safeHTML -}}
 {{- end -}}
-<a href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ $text }}</a>
+<a{{ if $badge }} class="status-badge"{{ end }} href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ $text }}</a>
 {{- /* Without the line's end, which would show as a space. */ -}}

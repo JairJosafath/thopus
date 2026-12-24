@@ -1,7 +1,7 @@
 {{- /* Leads a link or image, written as GitHub reads it, to where a reader of
      the site wants to be: the page that stands for the file, with its anchor
      checked, or the file on GitHub at this version. A warning here fails the
-     build of next. internal/site/twin.go is the same for the Markdown twins.
+     build of next, but for a heading that another guide no longer has. internal/site/twin.go is the same for the Markdown twins.
      Input: page, dest, line and image (true for one). Returns the address, and
      for an image src, dark, width and height, as picture.html takes them. */ -}}
 {{- $page := .page -}}
@@ -18,6 +18,7 @@
   {{- $target := $page -}}
   {{- $anchors := false -}}
   {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
+  {{- $fragment := $u.Fragment -}}
   {{- $path := "" -}}
   {{- with $u.Path -}}
     {{- $path = cond (hasPrefix . "/") (strings.TrimPrefix "/" (path.Clean .)) (path.Join (path.Dir $page.Params.source) .) -}}
@@ -25,6 +26,12 @@
     {{- /* A query, as in x.md?plain=1#L3, asks for GitHub's view of the file. */ -}}
     {{- with and (not $u.RawQuery) (index $site.links $path) -}}
       {{- $target = site.GetPage . -}}
+      {{- /* A pointer leads to a heading of its own choice; internal/content
+           says that the link is an old one, and has looked for the heading. */ -}}
+      {{- if isset $site.moved $path -}}
+        {{- $fragment = "" -}}
+        {{- $frag = cond (ne (index $site.moved $path) "") (printf "#%s" (index $site.moved $path)) "" -}}
+      {{- end -}}
       {{- $out = printf "%s%s" $target.RelPermalink $frag -}}
     {{- else with index $site.images $path -}}
       {{- $out = .src -}}
@@ -37,14 +44,21 @@
       {{- warnf "%s: dead link: %s is not in the repository" $where $path -}}
     {{- end -}}
   {{- end -}}
-  {{- with $u.Fragment -}}
+  {{- with $fragment -}}
     {{- $found := true -}}
     {{- if $target -}}
       {{- $found = or ($target.Fragments.Identifiers.Contains .) (eq (anchorize $target.Title) .) -}}
     {{- else if $anchors -}}
       {{- $found = in $anchors . -}}
     {{- end -}}
-    {{- if not $found }}{{ warnf "%s: bad anchor: %s has no heading #%s" $where (or $path "this page") . }}{{ end -}}
+    {{- if and (not $found) $target (ne $target $page) $target.Params.guide -}}
+      {{- /* It leads to the page. The words are those that internal/site knows
+           as a warning. */ -}}
+      {{- $out = $target.RelPermalink -}}
+      {{- warnf "%s: gone heading: %s has no #%s any more: link to the one that has its text" $where $path . -}}
+    {{- else if not $found -}}
+      {{- warnf "%s: bad anchor: %s has no heading #%s" $where (or $path "this page") . -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 {{- if $image }}{{ $out = merge $picture (dict "src" $out) }}{{ end -}}

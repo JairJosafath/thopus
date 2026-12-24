@@ -77,6 +77,7 @@ func TestCheck(t *testing.T) {
 		"no such version":         {yaml("apiVersion: factory.thopus.io/v1\nkind: Unit\n"), []string{"4: there is no kind Unit at factory.thopus.io/v1"}},
 		"no YAML":                 {yaml(head + "spec: [\n"), []string{"4: yaml: "}},
 		"no manifest":             {yaml("spec: {any: thing}\n"), nil},
+		"a block with lit lines":  {"```yaml {filename=\"a.yaml\",hl_lines=[\"3-4\"]}\n" + head + "spec:\n  size: 1\n```\n", []string{"4: spec: ", "5: spec.size is no field"}},
 		"another language":        {"```text\n" + head + "spec: {}\n```\n", nil},
 		"what a command reads": {
 			"```sh\necho\nkubectl apply -f - <<'EOF'\n" + head + "spec: {language: go, size: 1}\nEOF\necho\n```\n",

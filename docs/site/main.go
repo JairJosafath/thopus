@@ -60,7 +60,8 @@ const usage = `The docs site of thopus.
                     a bad anchor, raw HTML, a diagram without a title, a
                     manifest that no schema takes, a guide without a place
                     a page without the parts that each one has or a drawing
-                    that is not what its source says
+                    that is not what its source says. It prints warnings too,
+                    and passes with them
   go run . build    build every published version, next and the root's files
   go run . draw     draw docs/drawings/NAME.yaml, or all of them, and fail on
                     a bad drawing. It needs Node
@@ -207,6 +208,7 @@ func check(o site.Options) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(out) }()
+	o.Warnings = true
 	o.Out, o.BaseURL, o.Only = out, "http://localhost/thopus/", []string{versions.Next}
 	return site.Build(o)
 }

@@ -64,6 +64,9 @@ func (b *builder) twin(v *version, title, source, body string) string {
 		switch kind := v.kinds[file]; {
 		case v.pages.Links[file] != nil && u.RawQuery == "":
 			address = home + v.pages.Links[file].URL + "index.md"
+			if m, moved := v.pages.To(file); moved {
+				u.Fragment = m.Anchor
+			}
 		case v.pages.Images[file]:
 			address = home + imageURL(file)
 		case kind != "":
