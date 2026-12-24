@@ -39,6 +39,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/settings"
+	"github.com/JairJosafath/thopus/docs/site/internal/shape"
 	"github.com/JairJosafath/thopus/docs/site/internal/versions"
 )
 
@@ -799,4 +800,56 @@ func TestAddressesStay(t *testing.T) {
 		t.Errorf("the build gives %v", err)
 	}
 	wantAll(t, "the log", log, "/guides/some/, an old address that v0.34.0 leads on from, leads nowhere")
+}
+
+// What a guide's Markdown becomes: a badge beside its heading, whose anchor it
+// leaves alone, the small drawing above the title, and lit lines.
+func TestBadgeBoardAndLitLines(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>`
+	r.write("docs/drawings/whole.svg", svg)
+	r.write("docs/drawings/whole-dark.svg", svg)
+	r.write("docs/reference/status.md", "# Feature status\n\nText.\n")
+	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages: [{source: docs/guide.md, here: whole}, {source: docs/linked.md}]\n")
+	var body strings.Builder
+	body.WriteString("# A guide\n\n")
+	for i, badge := range shape.Badges {
+		fmt.Fprintf(&body, "## Part %d\n\n[`%s`](reference/status.md)\n\nText.\n\n", i, badge)
+	}
+	body.WriteString("In a [`experimental`](reference/status.md) line, [`other`](reference/status.md), [to](#part-1).\n\n" +
+		"```yaml {filename=\"a.yaml\",hl_lines=[1,\"3-4\"]}\na: 1\nb: 2\nc: 3\nd: 4\n```\n")
+	r.write("docs/guide.md", body.String())
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	page := file(t, out, "next/guides/guide/index.html")
+	for i, badge := range shape.Badges {
+		start := strings.Index(page, fmt.Sprintf("<h2 data-hextra-search-id=part-%d>", i))
+		if start < 0 {
+			t.Fatalf("no heading #part-%d", i)
+		}
+		heading, _, _ := strings.Cut(page[start:], "</h2>")
+		wantAll(t, "a heading", heading, "<a class=status-badge href=/thopus/next/", ">"+badge+"</a>")
+	}
+	if n := strings.Count(page, "class=status-badge"); n != len(shape.Badges)+1 {
+		t.Errorf("the page has %d badges", n)
+	}
+	wantAll(t, "the page", page, "<code>other</code>", "In a <a class=status-badge ", "a.yaml</div>")
+	if n := strings.Count(page, `class="line hl"`); n != 3 {
+		t.Errorf("%d lines are lit", n)
+	}
+	_, above, _ := strings.Cut(page, "class=small-board")
+	above, _, _ = strings.Cut(above, "<h1")
+	wantAll(t, "the drawing above the title", above, "files/docs/drawings/whole.svg", "files/docs/drawings/whole-dark.svg", "aria-label=",
+		"class=only-light width=80 height=60", "class=only-dark width=80 height=60")
+	markdown := file(t, out, "next/guides/guide/index.md")
+	wantAll(t, "the Markdown", markdown, "## Part 0\n\n[`experimental`]("+baseURL+"next/")
+	if strings.Contains(markdown, "drawings") {
+		t.Error("the Markdown has the small drawing")
+	}
+	if strings.Contains(file(t, out, "next/guides/linked/index.html"), "small-board") {
+		t.Error("a page without here has a small drawing")
+	}
 }

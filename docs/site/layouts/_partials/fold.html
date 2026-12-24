@@ -3,7 +3,9 @@
      a one wait in a closed box: a status has as many fields as a spec, and few
      readers want them. The page's search data and its Markdown have them as
      before, and fold.js opens the box for a link to one. */ -}}
-{{- $content := .Content -}}
+{{- /* A badge in the paragraph below a heading stands beside it. There, the
+     heading's anchor doesn't change when the badge goes. */ -}}
+{{- $content := .Content | replaceRE `</h([2-6])>\s*<p>(<a class="status-badge"[^>]*>[^<]*</a>)</p>` " $2</h$1>" | safeHTML -}}
 {{- with .Params.folded -}}
   {{- $folded := . -}}
   {{- $parts := slice -}}

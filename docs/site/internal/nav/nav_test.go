@@ -97,6 +97,8 @@ func TestReadErrors(t *testing.T) {
 		{"a planned group", "title: A\npages:\n  - {group: G, planned: true, pages: [{source: docs/a.md}]}", "x.yaml:3: only a guide is planned or hidden"},
 		{"hidden generated pages", "title: A\npages:\n  - {generated: g, hidden: true}", "x.yaml:3: only a guide is planned or hidden"},
 		{"an old address of generated pages", "title: A\npages:\n  - {generated: g, was: [a]}", "x.yaml:3: generated pages have no was"},
+		{"a group's limit", "title: A\npages:\n  - {group: G, limit: 9, pages: [{source: docs/a.md}]}", "x.yaml:3: only a guide has a limit"},
+		{"a limit below nothing", "title: A\npages:\n  - {source: docs/a.md, limit: -1}", "x.yaml:3: limit is -1"},
 		{"inside a group", "title: A\npages:\n  - group: G\n    pages:\n      - {source: docs/a.md, type: x}", "x.yaml:5: type"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

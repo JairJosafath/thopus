@@ -78,12 +78,14 @@ A guide under `docs/` that no file lists fails the check, so none is
 forgotten. One that isn't for readers of the site goes under `unlisted` in
 `site.yaml`.
 
-Two more settings are for a guide with a place of its own:
+A guide has four more settings:
 
 | Setting | What it does |
 | --- | --- |
 | `planned: true` | The guide may not exist yet. The menu, the index and the links in a `description` leave it out until it does. Take the line away then |
 | `hidden: true` | The guide has its address, and the search, `llms.txt` and the sitemap have it. No menu, list or index does |
+| `limit: 900` | How many words it may have, when its type's [limit](#warnings) doesn't fit it |
+| `here: one-page-build` | The drawing `docs/drawings/one-page-build.svg` is shown small above its title and leads to *What is thopus*, so that a reader sees what part this is. A phone leaves it out, and so does the page's Markdown |
 
 ## Move a page
 
@@ -128,10 +130,11 @@ the file, the line and what to do, on:
 - a guide without a `description` or a `type` in `nav/`;
 - two pages with the same title in the menu, on any tab;
 - a tutorial or a how-to with a heading `## What you need` after a numbered step;
-- a link to `docs/plans/`, its whole address on GitHub too.
+- a link to `docs/plans/`, its whole address on GitHub too;
+- [a badge](#badges) with other words than the two there are.
 
-No heading is asked for. The last two don't hold for the pages of *Contribute*,
-and none for a released version.
+No heading is asked for. The first two hold for every guide, the others not for
+the pages of *Contribute*, and none for a released version.
 
 ## Warnings
 
@@ -139,7 +142,17 @@ The check prints these and passes:
 
 - a link to a pointer, with the page to link to;
 - a link to a heading that another guide no longer has. It leads to the top of
-  that guide. One to a heading of its own page fails.
+  that guide. One to a heading of its own page fails;
+- a page with more words than its type may have: an explanation 700, a tutorial
+  650, a how-to 750. `limit` in `nav/` sets another number for one page;
+- more than two paragraphs or 80 words between two things to look at. Those are
+  pictures, code and tables;
+- an explanation without a drawing, an SVG, in its first 60 words;
+- a Mermaid diagram.
+
+What a reader reads counts as words: text, headings, tables and captions. Code
+and alt texts don't. A reference may have any length unless it has a `limit`,
+and the pages of *Contribute* are held to none of the last four.
 
 `strict: true` in `site.yaml` makes them fail too.
 
@@ -210,6 +223,29 @@ Put what a command prints in a `console` block, and a message or a text to copy
 in a `text` block. Their long lines wrap, unless a line has three spaces or more
 between words, as the columns of `kubectl get` have: then the block scrolls. So
 does one in any other language.
+
+In a block of YAML, light the lines that the text is about. `filename` puts a
+name above it. GitHub shows the block without either, and the manifest is
+checked all the same:
+
+````md
+```yaml {filename="unit.yaml",hl_lines=[3,"5-7"]}
+````
+
+## Badges
+
+A badge says how far a feature is tested. It is a link in code to *Feature
+status*, in a paragraph of its own right below a heading:
+
+```md
+## Runners on another machine
+
+[`experimental`](../reference/status.md)
+```
+
+The site puts it beside the heading, whose anchor stays as it was. GitHub shows
+the link. It says `experimental` or `tested against a stand-in`, and can stand in
+a line of text or a table too.
 
 ## Versions
 
@@ -342,7 +378,7 @@ npm test
 It builds the site, then checks in a browser what the build can't: the version
 menu, the notice, search within one version, copying a page, the menu beside a
 page at each width, the mark in "On this page", the reference's closed boxes,
-pictures and their captions, wrapped output, phones, and accessibility with axe
+pictures and their captions, wrapped output, badges and lit lines, phones, and accessibility with axe
 in light and dark. `SITE=DIR npm test` tests a site that is already built, and
 `CHROMIUM=PATH` uses a browser you have. It needs the clone's tags.
 

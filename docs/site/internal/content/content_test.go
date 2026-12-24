@@ -468,3 +468,25 @@ func TestWrongPointers(t *testing.T) {
 		})
 	}
 }
+
+func TestHere(t *testing.T) {
+	t.Parallel()
+	files := with(map[string]string{
+		nav.Dir + "/10-guides.yaml":    "title: Guides\npages:\n  - {source: docs/adopt.md, here: whole}\n",
+		"docs/adopt.md":                "# Adopt\n",
+		"docs/design.md":               "gone",
+		"docs/github.md":               "gone",
+		"docs/moved.md":                "gone",
+		"docs/drawings/whole.svg":      "",
+		"docs/drawings/whole-dark.svg": "",
+	})
+	set := collect(t, true, []generate.Generator{kinds{}}, files)
+	if p := set.Links["docs/adopt.md"]; len(set.Problems) > 0 || p.Here != "docs/drawings/whole.svg" || !set.Images[Dark(p.Here)] {
+		t.Errorf("here = %q, with the problems %s", p.Here, problems(set))
+	}
+	delete(files, "docs/drawings/whole.svg")
+	set = collect(t, true, []generate.Generator{kinds{}}, files)
+	if want := nav.Dir + "/10-guides.yaml:3: docs/drawings/whole.svg does not exist: here is the name of a drawing"; problems(set) != want {
+		t.Errorf("the problems are %q, want %q", problems(set), want)
+	}
+}
