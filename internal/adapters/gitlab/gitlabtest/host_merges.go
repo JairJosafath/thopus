@@ -407,7 +407,12 @@ func (h *Host) diffs(w http.ResponseWriter, r *http.Request, p *hostProject, m *
 }
 
 func (h *Host) compare(w http.ResponseWriter, r *http.Request, p *hostProject) {
-	out, err := h.difference(p, r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+	from, to := h.resolve(p, r.URL.Query().Get("from")), h.resolve(p, r.URL.Query().Get("to"))
+	if from == "" || to == "" {
+		reply(w, http.StatusNotFound, msg("404 Not Found"))
+		return
+	}
+	out, err := h.difference(p, from, to)
 	if err != nil {
 		reply(w, http.StatusNotFound, msg("404 Not Found"))
 		return
