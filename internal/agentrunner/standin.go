@@ -100,10 +100,16 @@ func (a FakeAgent) RunReportingUsage(ctx context.Context, dir, prompt string) (s
 	return answer, Usage{Context: StandInContext(len(prompt))}, err
 }
 
+// holdsTools is true: the stand-in has no tools.
+func (a FakeAgent) holdsTools() bool { return true }
+
 // Run does the scripted work.
 func (a FakeAgent) Run(_ context.Context, dir, _ string) (string, error) {
 	if a.Role == RolePlan {
 		return a.plan(dir)
+	}
+	if a.Role == RoleExpert {
+		return `{"unknown": "the stand-in looks nothing up"}`, nil
 	}
 	if a.Role == RoleScore {
 		return "Read the change.\n" + model.StandInScore(a.Criteria), nil

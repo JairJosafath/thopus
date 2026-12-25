@@ -40,7 +40,8 @@ import (
 // round: it plans a Problem in the Problem's repository. Triage is a Triage
 // Task's run: it reads the issue and the repository, and pushes nothing.
 // Score is a Score Task's run: it judges a finished change against a
-// Scorer's criteria, and pushes nothing.
+// Scorer's criteria, and pushes nothing. Expert looks one question up on the
+// web: it clones nothing and pushes nothing (expert.go).
 const (
 	RoleImplement = "implement"
 	RoleReview    = "review"
@@ -48,6 +49,7 @@ const (
 	RolePlan      = "plan"
 	RoleTriage    = "triage"
 	RoleScore     = model.RoleScorer
+	RoleExpert    = model.RoleExpert
 )
 
 // triageBranch is the local branch a triage run reads the base on; it is
@@ -184,6 +186,9 @@ const (
 	// model.ChecksBeforeRelease when CI runs only the light check on a
 	// change; unset when CI runs the full check on every change (#555).
 	EnvChecks = "THOPUS_CHECKS"
+	// EnvQuestion is the question an expert run looks up, a JSON object
+	// (model.ExpertQuestion).
+	EnvQuestion = "THOPUS_QUESTION"
 )
 
 // TestEnvironment is a test environment a run leased, as the prompt names it.
@@ -298,6 +303,8 @@ type Job struct {
 	// Issues are a triage run's view of the repository's other issues,
 	// open and recently closed; empty for any other role.
 	Issues []model.TriageOther
+	// Question is what an expert run looks up; nil for any other role.
+	Question *model.ExpertQuestion
 
 	// tuning is the run's waits, clock and Claude Code config directory;
 	// the zero value is the defaults (tuning.go).
@@ -369,6 +376,14 @@ func parseLists(getenv func(string) string, job *Job) error {
 		if err := json.Unmarshal([]byte(issues), &job.Issues); err != nil {
 			return fmt.Errorf("%s is not a JSON array of issues: %w", EnvIssues, err)
 		}
+	}
+	if question := getenv(EnvQuestion); question != "" {
+		if err := json.Unmarshal([]byte(question), &job.Question); err != nil {
+			return fmt.Errorf("%s is not a question: %w", EnvQuestion, err)
+		}
+	}
+	if (job.Role == RoleExpert) != (job.Question != nil) {
+		return fmt.Errorf("the role %s and %s go together", RoleExpert, EnvQuestion)
 	}
 	return nil
 }
@@ -496,6 +511,12 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 
 // check refuses a job that misses what its role needs, and sets a plan's branch.
 func (job *Job) check() error {
+	if job.Role == RoleExpert {
+		// It reads the web and no repository: whatever credential its pod
+		// carries is written nowhere.
+		job.Username, job.Token, job.CredentialsDir, job.ReadDir, job.NpmToken, job.PyPIToken = "", "", "", "", "", ""
+		return nil
+	}
 	if job.Role == RolePlan {
 		// A round's plan always goes to its own branch.
 		if job.Branch == "" {
@@ -538,8 +559,8 @@ func (job *Job) check() error {
 		return fmt.Errorf("missing %s", strings.Join(sortedCopy(missing), ", "))
 	}
 	if !slices.Contains([]string{RoleImplement, RoleReview, RoleVerify, RolePlan, RoleTriage, RoleScore}, job.Role) {
-		return fmt.Errorf("%s=%q: want %s, %s, %s, %s, %s or %s", EnvRole, job.Role, RoleImplement, RoleReview,
-			RoleVerify, RolePlan, RoleTriage, RoleScore)
+		return fmt.Errorf("%s=%q: want %s, %s, %s, %s, %s, %s or %s", EnvRole, job.Role, RoleImplement, RoleReview,
+			RoleVerify, RolePlan, RoleTriage, RoleScore, RoleExpert)
 	}
 	if job.Branch == job.Base {
 		return errors.New("the work branch must not be the base branch")

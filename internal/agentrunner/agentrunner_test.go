@@ -103,6 +103,9 @@ func TestJobFromEnv(t *testing.T) {
 		{"bad session limit", map[string]string{EnvSessionTokenLimit: "lots"}, "not a number of tokens"},
 		{"bad test environments", map[string]string{EnvEnvironments: "browser"}, "THOPUS_ENVIRONMENTS"},
 		{"bad issues", map[string]string{EnvIssues: "#3 Add search"}, "THOPUS_ISSUES"},
+		{"an expert without a question", map[string]string{EnvRole: RoleExpert}, "the role expert and THOPUS_QUESTION go together"},
+		{"a question for no expert", map[string]string{EnvQuestion: `{"name": "q"}`}, "the role expert and THOPUS_QUESTION go together"},
+		{"bad question", map[string]string{EnvRole: RoleExpert, EnvQuestion: "how long?"}, "THOPUS_QUESTION is not a question"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

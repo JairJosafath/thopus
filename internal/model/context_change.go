@@ -109,6 +109,7 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 	units := PlanContextUnits(plan, current)
 	outcome := ontology.Plan(contextTexts(current.Context), units, contextAsk(plan.Context, plan.ContextChanges))
 	refuseAll(contextRefusals(outcome.Broken, plan.Context))
+	checkVouched(outcome, after, current.Confirmed, refuse)
 	if !current.NewPrompt {
 		for _, name := range outcome.Stated {
 			refuse(PlanChangesFile, "changes %s, which the person said themselves (standing: stated); only a round with "+

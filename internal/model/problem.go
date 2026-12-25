@@ -695,6 +695,11 @@ type CurrentModel struct {
 	// Context is the Problem's open context on main, context/: a round's
 	// files are checked over it.
 	Context []ContextFile
+	// Confirmed are the facts of this round that an expert found and another
+	// agent confirmed, as ExpertAsk writes them: the only files a plan may
+	// newly have as checked. The operator takes them from the lookup's result,
+	// never from the plan.
+	Confirmed []ContextFile
 	// Autopilot is the Problem's mode, which gates a reshape.
 	Autopilot string
 	// Round is the number of the round the plan is for.

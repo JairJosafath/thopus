@@ -189,23 +189,17 @@ func (o Outcome) Differs(newer Outcome) string {
 // that a rewired link starts as one nobody has seen; something unplanned
 // stays until somebody plans it.
 func (o Outcome) Carry(seen []Sighting) []Sighting {
-	follow := func(ref string) string {
-		for _, m := range o.moves {
-			ref = renamedRef(ref, m[0], m[1])
-		}
-		return ref
-	}
 	var out []Sighting
 	for _, s := range seen {
 		if s.About != "" {
-			s.About = follow(s.About)
+			s.About = o.follow(s.About)
 			if _, ok := o.after.Get(s.About); !ok {
 				continue
 			}
 		}
 		s.Near = slices.Clone(s.Near)
 		for i, ref := range s.Near {
-			s.Near[i] = follow(ref)
+			s.Near[i] = o.follow(ref)
 		}
 		out = append(out, s)
 	}

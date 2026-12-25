@@ -139,6 +139,8 @@ type checkpoint struct {
 
 // runProgress is where a run is, for its checkpoint.
 type runProgress struct {
+	// held says that the agent can be held to some tools (expert.go).
+	held    bool
 	repo    *repo
 	step    string
 	summary string

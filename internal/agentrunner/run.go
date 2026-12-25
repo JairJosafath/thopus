@@ -86,6 +86,8 @@ type Result struct {
 	Triage *model.Triage `json:"triage,omitempty"`
 	// Score is a judge run's verdicts, one per criterion.
 	Score []model.ScoreCriterion `json:"score,omitempty"`
+	// Answer is what came of an expert run's question.
+	Answer *model.ExpertAnswer `json:"answer,omitempty"`
 	// Unavailable means the agent's service couldn't work (a limit, an overload,
 	// bad credentials); RetryAt is when it said it is back.
 	Unavailable bool       `json:"unavailable,omitempty"`
@@ -189,6 +191,18 @@ func (r Result) Encode() []byte {
 			return data
 		}
 		switch {
+		case r.Answer != nil && r.Summary != "":
+			// What was found goes before the account of it.
+			r.Summary = ""
+		case r.Answer != nil && len(r.Answer.Facts) > 0:
+			// Escaped characters can make even short facts too long. Part of an
+			// answer isn't one, so it says so.
+			a := *r.Answer
+			a.Facts = a.Facts[:len(a.Facts)-1]
+			if a.State == model.ExpertKnown {
+				a.State, a.Reason = model.ExpertUnknown, model.ReasonPartly
+			}
+			r.Answer = &a
 		case (len(r.FollowUps) > 0 || len(r.Open) > 0) && r.Verdict != VerdictApprove:
 			// Follow-ups and open criteria are filed only on merge; a summary asking
 			// for changes matters more.
@@ -318,7 +332,7 @@ func Run(ctx context.Context, job Job, agent Agent, dir string) Result {
 	pause := newPauseWatch(job)
 	runCtx, checks, stopWatch := pause.start(ctx)
 	defer stopWatch()
-	prog := &runProgress{resumable: resumable(agent), checks: checks, sessions: sessions}
+	prog := &runProgress{resumable: resumable(agent), held: holdsTools(agent), checks: checks, sessions: sessions}
 	meter := &usageMeter{}
 	meter.agent = withSessionLog(agent, sessions, pause, newPeriodicCheckpoints(job, prog, sessions, meter))
 	result := run(runCtx, job, pausingAgent{agent: meter, pause: pause}, dir, prog)
@@ -399,6 +413,9 @@ func stoppedWithin(ctx context.Context, d time.Duration) bool {
 
 func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgress) Result {
 	result := Result{Role: job.Role}
+	if job.Role == RoleExpert {
+		return expert(ctx, job, agent, dir, prog.held, result)
+	}
 	r, err := clone(ctx, job, dir)
 	if err != nil {
 		result.Error = err.Error()
