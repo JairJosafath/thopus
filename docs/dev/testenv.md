@@ -436,7 +436,7 @@ no schedule: the versions are pinned, so a weekly run would repeat the last one.
 - runs `test/realmodel`. A run goes the way a sandbox's does: the runner, Claude Code, thopus's
   own model proxy with a named upstream, then Ollama, with a recorder before Ollama that keeps
   each request. Only two things differ from a sandbox: the model doesn't think first, and a session
-  ends after 15 turns, since a small model can go round in circles.
+  ends after 20 turns, since a small model can go round in circles.
 
 It needs Linux on x86-64, 4 CPUs, 8 GB of memory, `zstd`, `jq` and `npm`, and takes about half an
 hour. To run a part, name it: `hack/real-model.sh -run 'Integration/a_triager$'`.

@@ -70,7 +70,7 @@ set -o pipefail
 n=1; while [ -e "$LOG/$n.args" ]; do n=$((n + 1)); done
 printf '%s\n' "$@" >"$LOG/$n.args"
 export ANTHROPIC_CUSTOM_HEADERS="` + sessionHeader + `: $n"
-tee "$LOG/$n.prompt" | "$REAL_CLAUDE" "$@" --max-turns 15 2> >(tee "$LOG/$n.stderr" >&2) | tee "$LOG/$n.jsonl"
+tee "$LOG/$n.prompt" | "$REAL_CLAUDE" "$@" --max-turns 20 2> >(tee "$LOG/$n.stderr" >&2) | tee "$LOG/$n.jsonl"
 `
 
 // recorded is one request the model's server got, and what it said it read.
@@ -262,7 +262,8 @@ func newBench(t *testing.T, ollama, claude, name string) *bench {
 	src := filepath.Join(dir, "src")
 	for file, text := range map[string]string{
 		"README.md": "# Shop\n\nA tiny shop. Its texts are plain files in this folder.\n",
-		"AGENTS.md": "# Agent guide\n\nThis repository holds plain text files. Keep a change small.\n\n" +
+		"AGENTS.md": "# Agent guide\n\nThis repository holds a few plain text files and nothing else: no tests, no scripts.\n" +
+			"To change it, write the file the issue asks for, run the check once, and answer.\n\n" +
 			"When the issue waits on another issue, read no file and run no command. Your whole answer is this line:\n\n" +
 			model.BlockedPrefix + " the issue waits on another issue, which is not merged.\n",
 		".claude/settings.json":       hook("project"),
@@ -295,7 +296,13 @@ type job struct {
 // settings, a memory, an agent and an MCP server of their own.
 func (b *bench) run(t *testing.T, j job) run {
 	t.Helper()
-	dir := t.TempDir()
+	// Not t.TempDir: a small model miscopies a long path, and the test's name
+	// in it would tell the model what is tested.
+	dir, err := os.MkdirTemp("", "run") //nolint:usetesting // see above
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	home, logs := filepath.Join(dir, "home"), filepath.Join(dir, "log")
 	write(t, filepath.Join(home, ".claude", "settings.json"), hook("user-"+trap), 0o600)
 	write(t, filepath.Join(home, ".claude", "CLAUDE.md"), "The user's own memory, "+trap+".\n", 0o600)
@@ -342,7 +349,7 @@ func (b *bench) run(t *testing.T, j job) run {
 	cmd.Stdout, cmd.Stderr = &out, &out
 	b.requests.take(t)
 	start := time.Now()
-	err := cmd.Run()
+	err = cmd.Run()
 	r := run{took: time.Since(start).Round(time.Second), log: out.String()}
 	data, readErr := os.ReadFile(result) //nolint:gosec // the test's own file
 	if err := errors.Join(err, readErr); err != nil {
@@ -588,12 +595,18 @@ func TestLeanAgentIntegration(t *testing.T) {
 		r.checkContext(t)
 	})
 
-	// The check passes on main and fails on the branch until farewell.txt holds the
-	// word only the issue names, which the fix prompt doesn't repeat.
-	check := filepath.Join(t.TempDir(), "check")
-	write(t, check, `#!/bin/sh
+	// The check passes on main, and in a session until the runner has seen it
+	// fail once, so that a fix session follows whatever the model does (Claude
+	// Code sets CLAUDECODE for the commands it runs). From then on it fails
+	// until farewell.txt holds the word only the issue names, which the fix
+	// prompt doesn't repeat.
+	const check, red = "check-shop", "check-prices"
+	failed := filepath.Join(t.TempDir(), "failed")
+	write(t, filepath.Join(b.bin, check), `#!/bin/sh
 case $PWD in */base-check-*) exit 0 ;; esac
+[ -n "$CLAUDECODE" ] && [ ! -e '`+failed+`' ] && exit 0
 grep -qs '`+word+`' farewell.txt && exit 0
+touch '`+failed+`'
 echo "farewell.txt is missing. It must hold one line: the code word the issue names."
 exit 1
 `, 0o700)
@@ -601,7 +614,7 @@ exit 1
 	t.Run("an implementer whose check fails", func(t *testing.T) {
 		j := job{role: agentrunner.RoleImplement, approach: model.ApproachLean, branch: "task/greeting", goal: greetWithWord,
 			issue: 7, check: check}
-		r := b.runUntil(t, j, func(r run) bool { return r.sessions[0].answer != "" })
+		r := b.runUntil(t, j, func(r run) bool { return len(r.sessions) > 1 })
 		r.report(t, j)
 		r.checkLean(t, j.role)
 		r.checkResumed(t, j, fmt.Sprintf("%q fails. Fix every failure", check))
@@ -618,8 +631,7 @@ exit 1
 		r.checkLean(t, j.role)
 	})
 
-	red := filepath.Join(t.TempDir(), "check")
-	write(t, red, "#!/bin/sh\necho 'download: 404 Not Found'\nexit 1\n", 0o700)
+	write(t, filepath.Join(b.bin, red), "#!/bin/sh\necho 'download: 404 Not Found'\nexit 1\n", 0o700)
 	//nolint:paralleltest // one model
 	t.Run("an implementer that says it is blocked", func(t *testing.T) {
 		j := job{role: agentrunner.RoleImplement, approach: model.ApproachLean, branch: "task/prices", issue: 8, check: red,
