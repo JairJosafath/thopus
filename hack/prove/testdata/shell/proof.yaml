@@ -1,0 +1,21 @@
+# What go run ./hack/prove does with this draft (docs/template-authoring.md).
+unit: {name: greeter, displayName: Greeter, type: cli}
+layers:
+  - {side: Framework, template: shell-cli}
+  - {side: Standard, template: shell-standard}
+prepare: prepare.sh
+build: make dist
+produces: [dist/main.sh]
+mistakes:
+  - name: a wrong greeting
+    file: main.sh
+    replace: "hello,"
+    with: "goodbye,"
+    expect: "FAIL greets the name"
+  - name: a script that doesn't parse
+    file: main.sh
+    replace: "echo "
+    with: "if echo "
+    expect: "yntax error"
+forAPerson:
+  - {needs: device, what: The greeting reads well on a small screen.}
