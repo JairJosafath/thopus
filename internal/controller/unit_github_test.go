@@ -128,7 +128,7 @@ func githubOrdersAPI(ns string, provider *factoryv1beta1.GitProvider) {
 		&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.15.0", service)},
 		newHandProblem(ns, "webshop-core"), unit)
 }
 
@@ -265,7 +265,7 @@ var _ = Describe("A GitProvider of provider github (#81)", func() {
 		compute := &factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)}
 		deployment := &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)}
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.15.0", service)}
 		standard := newStandard(ns, "python-strict", "python-fastapi")
 		h := githubHostOf(ns)
 		pushRendered(h, unit, problem, modelfacts.Objects{Project: project,

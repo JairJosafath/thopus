@@ -106,6 +106,13 @@ func (h *Host) mergeRequestJSON(p *hostProject, m *hostMergeRequest) map[string]
 			diverged, _ = strconv.Atoi(out)
 		}
 	}
+	detailed := "mergeable"
+	switch {
+	case conflicts:
+		detailed = "conflict"
+	case p.onlyIfPipelinePass && !h.pipelinePassed(p, m.sha):
+		detailed = "ci_must_pass"
+	}
 	var mergeCommit, squash any
 	if m.state == "merged" {
 		mergeCommit, squash = m.mergeCommit, m.squash
@@ -117,7 +124,8 @@ func (h *Host) mergeRequestJSON(p *hostProject, m *hostMergeRequest) map[string]
 	full := p.namespace + "/" + p.name
 	return map[string]any{keyIID: m.iid, keyTitle: m.title, keyDescription: m.description, "state": m.state,
 		"source_branch": m.source, "target_branch": m.target, keySHA: m.sha, "merge_status": status,
-		"has_conflicts": conflicts, "merge_commit_sha": mergeCommit, "squash_commit_sha": squash,
+		"detailed_merge_status": detailed,
+		"has_conflicts":         conflicts, "merge_commit_sha": mergeCommit, "squash_commit_sha": squash,
 		"changes_count": strconv.Itoa(changes), "diverged_commits_count": diverged,
 		"author":  map[string]string{keyUsername: m.author},
 		keyWebURL: h.URL() + "/" + full + "/-/merge_requests/" + strconv.Itoa(m.iid)}

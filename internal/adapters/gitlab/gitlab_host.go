@@ -64,6 +64,7 @@ const (
 	keyName        = "name"
 	keyTitle       = "title"
 	keyStateEvent  = "state_event"
+	stateOpen      = "open"
 	stateClosed    = "closed"
 	eventClose     = "close"
 	keyAccessLevel = "access_level"

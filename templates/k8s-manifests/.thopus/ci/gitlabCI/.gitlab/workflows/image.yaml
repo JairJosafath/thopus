@@ -24,7 +24,9 @@ build-image:
     - if: $CI_COMMIT_TAG =~ /(^|\/)v/
   script:
     # The builder is the job's own and goes with it; the SBOM scanner is
-    # pinned by digest.
+    # pinned by digest. The service is reached over TLS, which the image puts
+    # into the job's environment, and buildx takes TLS only from a context:
+    # the job makes one of that environment (#369).
     - |
       dir=. image=$CI_REGISTRY_IMAGE version=$CI_COMMIT_TAG
       case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} ;; esac
@@ -33,8 +35,11 @@ build-image:
         exit 0
       fi
       printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-      builder=$(docker buildx create --driver docker-container)
-      trap 'docker buildx rm "$builder"' EXIT
+      context=thopus-$CI_JOB_ID
+      docker context create "$context" > /dev/null
+      trap 'docker context rm -f "$context" > /dev/null' EXIT
+      builder=$(docker buildx create --driver docker-container "$context")
+      trap 'docker buildx rm "$builder"; docker context rm -f "$context" > /dev/null' EXIT
       docker buildx build \
         --builder "$builder" \
         --platform linux/amd64,linux/arm64 \
