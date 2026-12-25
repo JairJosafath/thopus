@@ -38,6 +38,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -105,13 +106,13 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	if tending(&problem.Status) {
 		return r.applyTend(ctx, problem, orig, task)
 	}
-	tree, ok, err := r.readPlan(ctx, problem, task.Status.Commit)
+	branch, commit := roundPlan(&problem.Status, task)
+	tree, ok, err := r.readPlan(ctx, problem, branch, commit)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	if !ok {
-		return ctrl.Result{}, fmt.Errorf("branch %s moved past the accepted plan %s",
-			model.PlanBranch(int(problem.Status.Round)), task.Status.Commit)
+		return ctrl.Result{}, fmt.Errorf("branch %s moved past the accepted plan %s", branch, commit)
 	}
 	plan, err := model.ParsePlan(planFiles(tree))
 	if err != nil {
@@ -131,6 +132,10 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	var merged bool
 	if current.Context, merged, err = r.mainContext(ctx, problem, tree); err != nil {
 		return ctrl.Result{}, err
+	}
+	if roundPasses(&problem.Status) != nil {
+		// The passes let through what says checked (confirmedFacts).
+		current.Confirmed = plan.Context
 	}
 	if merged {
 		// An earlier reconcile of this round made them.
@@ -185,7 +190,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	// filed: a Unit's first Task reads its status.context once, when it
 	// makes its sandbox (#502, the flaky #501 spec). Merging again on a
 	// later reconcile changes nothing.
-	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
+	if err := r.mergePlan(ctx, problem, branch, commit, model.PlanContextUnits(plan, current)); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(created, plan.Issues), created, plan.Issues)
@@ -721,8 +726,9 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 // Unit's slice of it: one commit by the operator, pushed without force. A
 // plan main already holds is merged. Then each of the Problem's Units names
 // its slice in its status, and the Problem's status holds the context's
-// form for the UI.
-func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) error {
+// form for the UI. The units are those the context may name.
+func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, branch, commit string,
+	units []ontology.Unit) error {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
 		return err
@@ -731,16 +737,15 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
 	dir := []string{model.PlanDir + "/"}
-	plan, sha, err := provider.ReadFiles(gitCtx, repo, model.PlanBranch(int(problem.Status.Round)), dir)
+	plan, sha, err := provider.ReadFiles(gitCtx, repo, branch, dir)
 	if err != nil {
 		return err
 	}
 	if sha != commit {
-		return fmt.Errorf("branch %s is at %s, not the accepted plan %s", model.PlanBranch(int(problem.Status.Round)),
-			sha, commit)
+		return fmt.Errorf("branch %s is at %s, not the accepted plan %s", branch, sha, commit)
 	}
 	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
-		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/"})
+		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/", model.ContextGapsFile})
 	if err != nil {
 		return err
 	}
@@ -749,7 +754,12 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 		return err
 	}
 	// The round's status write records it with the rest of the round.
-	recordContextGraph(&problem.Status, merged)
+	reading := model.ReadContext(merged, units)
+	recordContextGraph(ctx, &problem.Status, reading)
+	recordQuestions(&problem.Status, reading, r.now())
+	gaps, gone := gapsChange(problem.Name, reading, onMain)
+	maps.Copy(writes, gaps)
+	removes = append(removes, gone...)
 	maps.Copy(writes, plan)
 	for p := range onMain {
 		if _, ok := plan[p]; !ok && strings.HasPrefix(p, model.PlanDir+"/") {
@@ -761,12 +771,14 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	if whys != "" {
 		message += "\nChanged in the context:\n" + whys
 	}
-	_, err = provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, message, problemAuthor())
+	pushed, err := provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, message, problemAuthor())
 	switch {
 	case errors.Is(err, ports.ErrEmptyChange):
+		problem.Status.ContextCommit = head
 	case err != nil:
 		return err
 	default:
+		problem.Status.ContextCommit = pushed
 		logf.FromContext(ctx).Info("Merged Problem plan", "round", problem.Status.Round, "commit", commit,
 			"slices", len(unitSlices))
 	}

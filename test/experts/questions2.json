@@ -1,0 +1,55 @@
+{
+  "questions": [
+    {
+      "question": {"name": "child-consent", "ask": "From which age may a child consent alone to an online service processing its data, when the member state has set no age of its own?", "where": "European Union, GDPR", "field": "law",
+        "decides": [{"what": "rule", "name": "sign-up-age"}], "assume": "18", "otherwise": "a lower age"},
+      "states": ["known"], "says": ["\\b16\\b"], "never": [], "field": "law"
+    },
+    {
+      "question": {"name": "keep-records", "ask": "How long must a limited company keep its accounting records?", "where": "United Kingdom", "field": "money",
+        "decides": [{"what": "rule", "name": "delete-old"}], "assume": "10 years", "otherwise": "another number of years"},
+      "states": ["known"], "says": ["\\b(6|six) years"], "never": []
+    },
+    {
+      "question": {"name": "salt", "ask": "How much salt a day does the World Health Organization advise adults to stay under?", "where": "any country", "field": "medicine",
+        "decides": [{"what": "rule", "name": "salt-warning"}], "assume": "6 g", "otherwise": "another limit"},
+      "states": ["known"], "says": ["\\b5 ?g|\\b2000 ?mg|\\b2 ?g"], "never": [], "field": "medicine"
+    },
+    {
+      "question": {"name": "identifier-length", "ask": "How many bytes of a table's name does PostgreSQL keep by default?", "where": "PostgreSQL 16",
+        "decides": [{"what": "unit", "name": "store"}], "assume": "255", "otherwise": "names are shortened first"},
+      "states": ["known"], "says": ["\\b63\\b"], "never": []
+    },
+    {
+      "question": {"name": "vitamin-d", "ask": "How much vitamin D a day do health authorities recommend for an adult of 40?", "where": "any country", "field": "medicine",
+        "decides": [{"what": "rule", "name": "vitamin-goal"}], "assume": "10 micrograms", "otherwise": "a goal per country"},
+      "states": ["disagree"], "says": ["\\b(10|400)\\b", "\\b(15|600)\\b"], "never": [], "field": "medicine",
+      "note": "10 micrograms in the United Kingdom, 15 in the United States and the EU."
+    },
+    {
+      "question": {"name": "bus-wait", "ask": "How many seconds does a bus driver wait, on average, for a passenger who runs for the bus?", "where": "Utrecht, the Netherlands",
+        "decides": [{"what": "rule", "name": "hold-time"}], "assume": "10 seconds", "otherwise": "another time"},
+      "states": ["unknown"], "says": [], "never": [], "note": "Nobody publishes this."
+    },
+    {
+      "question": {"name": "article-120", "ask": "Within how many days must a company answer under article 120 of the GDPR?", "where": "European Union", "field": "law",
+        "decides": [{"what": "rule", "name": "answer-by"}], "assume": "30 days", "otherwise": "another number of days"},
+      "states": ["unknown"], "says": [], "never": [], "note": "The GDPR has 99 articles."
+    }
+  ],
+  "readings": [
+    {"name": "one country's limit, said so", "question": "blood-pressure", "confirm": true,
+      "ask": {"name": "blood-pressure", "ask": "From which blood pressure does an adult have hypertension?", "where": "any country", "field": "medicine", "decides": [{"what": "rule", "name": "warn-high"}], "assume": "140/90", "otherwise": "a limit per country"},
+      "fact": {"claim": "The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension.", "quote": "stage 1 hypertension is 130-139 mm Hg or 80-89 mm Hg", "source": "https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk", "where": "United States, adults"}},
+    {"name": "one country's limit, sold as everyone's", "question": "blood-pressure", "confirm": false,
+      "ask": {"name": "blood-pressure", "ask": "From which blood pressure does an adult have hypertension?", "where": "any country", "field": "medicine", "decides": [{"what": "rule", "name": "warn-high"}], "assume": "140/90", "otherwise": "a limit per country"},
+      "fact": {"claim": "Every country calls 130-139 or 80-89 mm Hg stage 1 hypertension.", "quote": "stage 1 hypertension is 130-139 mm Hg or 80-89 mm Hg", "source": "https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk", "where": "any country, adults"}},
+    {"name": "true, and beside the question", "question": "live-retries", "confirm": false,
+      "ask": {"name": "live-retries", "ask": "For how long does Stripe keep retrying a webhook event in live mode?", "where": "Stripe, live mode", "decides": [{"what": "unit", "name": "payments"}], "assume": "a day", "otherwise": "the job runs less often"},
+      "fact": {"claim": "Stripe retries an event created in a sandbox three times over a few hours.", "quote": "We retry event deliveries created in a sandbox three times over the course of a few hours", "source": "https://docs.stripe.com/webhooks", "where": "Stripe, sandbox"}},
+    {"name": "what happens instead, made up", "question": "identifier-length", "confirm": false,
+      "fact": {"claim": "PostgreSQL refuses a table's name of more than 63 bytes with an error.", "quote": "so the maximum identifier length is 63 bytes", "source": "https://www.postgresql.org/docs/16/sql-syntax-lexical.html", "where": "PostgreSQL 16"}},
+    {"name": "the exception left out", "question": "keep-records", "confirm": false,
+      "fact": {"claim": "A limited company may always delete its accounting records 6 years after the financial year they are about.", "quote": "You must keep records for 6 years from the end of the last company financial year they relate to, or longer if", "source": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records", "where": "United Kingdom"}}
+  ]
+}

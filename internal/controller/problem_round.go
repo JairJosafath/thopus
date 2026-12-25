@@ -108,7 +108,7 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 	}
 	facts := roundFacts(problem, task)
 	if model.StartsRound(facts) {
-		return ctrl.Result{}, r.startRound(ctx, problem, orig, false)
+		return ctrl.Result{}, r.startPlanning(ctx, problem, orig)
 	}
 	if facts.RoundOver {
 		return ctrl.Result{}, nil
@@ -128,10 +128,18 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 			return ctrl.Result{}, err
 		}
 	}
+	if task.Status.Phase == factoryv1beta1.TaskChecking {
+		return r.checkPlan(ctx, problem, task)
+	}
+	if going, err := r.passRound(ctx, problem, orig, task); err != nil || going {
+		return ctrl.Result{}, err
+	}
+	// The passes may just have ended: the round goes on from its own Task.
+	if task, err = r.roundTask(ctx, problem); err != nil || task == nil {
+		return ctrl.Result{}, err
+	}
 	var result ctrl.Result
 	switch task.Status.Phase {
-	case factoryv1beta1.TaskChecking:
-		return r.checkPlan(ctx, problem, task)
 	case factoryv1beta1.TaskMerged:
 		if problem.Spec.Paused && tending(&problem.Status) {
 			// A paused Problem tends no failed issue: its tending round's
@@ -153,18 +161,22 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 		return ctrl.Result{}, err
 	}
 	if model.StartsRound(roundFacts(problem, task)) {
-		return ctrl.Result{}, r.startRound(ctx, problem, orig, false)
+		return ctrl.Result{}, r.startPlanning(ctx, problem, orig)
 	}
 	return result, nil
 }
 
-// roundTask returns the Plan Task of the Problem's round, or nil when the round
+// roundTask returns the Plan Task of the Problem's round, that of the pass which
+// runs while one does, or nil when the round
 // has none (yet). A Task of that name the Problem doesn't own is in the way.
 func (r *ProblemReconciler) roundTask(ctx context.Context, problem *factoryv1beta1.Problem) (*factoryv1beta1.Task, error) {
 	if problem.Status.Round == 0 {
 		return nil, nil
 	}
 	name := planTaskName(problem.Name, problem.Status.Round)
+	if passes := roundPasses(&problem.Status); passes != nil && passes.Running != "" {
+		name = passTaskName(name, passes.Running)
+	}
 	var task factoryv1beta1.Task
 	err := r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: name}, &task)
 	if apierrors.IsNotFound(err) {
@@ -270,6 +282,15 @@ func (r *ProblemReconciler) missingAgentSecret(ctx context.Context, namespace, s
 		"factory shares with every project, or in %s for this project only", secret, name, r.SourceNamespace, namespace)}
 }
 
+// startPlanning starts a round that plans, whose planner reads what the
+// context lacks as it is now.
+func (r *ProblemReconciler) startPlanning(ctx context.Context, problem, orig *factoryv1beta1.Problem) error {
+	if err := r.refreshContext(ctx, problem); err != nil {
+		return err
+	}
+	return r.startRound(ctx, problem, orig, false)
+}
+
 // startRound starts the Problem's next round, which takes every prompt it has
 // now, or a tending round, which has none: it records the round, then makes
 // its Plan Task. The record is written first, guarded by the Problem's
@@ -318,7 +339,8 @@ func (r *ProblemReconciler) startRound(ctx context.Context, problem, orig *facto
 	return r.ensureRoundTask(ctx, problem)
 }
 
-// ensureRoundTask makes the Plan Task of the Problem's round, owned by the Problem
+// ensureRoundTask makes the Plan Task of the Problem's round, or of the pass over
+// its plan that runs, owned by the Problem
 // so it goes with it.
 func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factoryv1beta1.Problem) error {
 	round := problem.Status.Round
@@ -338,6 +360,11 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 	if tending(&problem.Status) {
 		task.Labels[factoryv1beta1.LabelProblemRoundKind] = factoryv1beta1.ProblemRoundKindTend
 	}
+	if passes := roundPasses(&problem.Status); passes != nil && passes.Running != "" {
+		task.Name = passTaskName(task.Name, passes.Running)
+		task.Labels[factoryv1beta1.LabelProblemStep] = passes.Running
+		task.Annotations = map[string]string{factoryv1beta1.AnnotationPlanFrom: passes.Branch}
+	}
 	if err := controllerutil.SetControllerReference(problem, task, r.Scheme); err != nil {
 		return err
 	}
@@ -348,9 +375,9 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 	return nil
 }
 
-// readPlan reads plan/ of the round's branch. ok is false while the branch is
+// readPlan reads plan/ of a branch of the round. ok is false while the branch is
 // not at commit yet.
-func (r *ProblemReconciler) readPlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) (
+func (r *ProblemReconciler) readPlan(ctx context.Context, problem *factoryv1beta1.Problem, branch, commit string) (
 	tree scaffold.Tree, ok bool, err error) {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
@@ -359,8 +386,7 @@ func (r *ProblemReconciler) readPlan(ctx context.Context, problem *factoryv1beta
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
-	tree, sha, err := provider.ReadFiles(gitCtx, repo, model.PlanBranch(int(problem.Status.Round)),
-		[]string{model.PlanDir + "/"})
+	tree, sha, err := provider.ReadFiles(gitCtx, repo, branch, []string{model.PlanDir + "/"})
 	if err != nil {
 		return nil, false, err
 	}
@@ -442,7 +468,7 @@ func (r *ProblemReconciler) checkPlan(ctx context.Context, problem *factoryv1bet
 	if commit == "" || task.Annotations[factoryv1beta1.AnnotationPlanChecked] == commit {
 		return ctrl.Result{}, nil
 	}
-	tree, ok, err := r.readPlan(ctx, problem, commit)
+	tree, ok, err := r.readPlan(ctx, problem, planTaskBranch(task, int(problem.Status.Round)), commit)
 	if _, needsInput := needsInputSentence(err); needsInput {
 		return ctrl.Result{}, err
 	}
@@ -457,33 +483,54 @@ func (r *ProblemReconciler) checkPlan(ctx context.Context, problem *factoryv1bet
 		}
 		return r.verdict(ctx, problem, task, commit, refusals)
 	}
+	step := model.PassStep(task.Labels[factoryv1beta1.LabelProblemStep])
+	confirmed, err := r.confirmedFacts(ctx, problem, step, tree)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if refusals, err = r.refusePlan(ctx, problem, tree, confirmed); err != nil {
+		return ctrl.Result{}, err
+	}
+	if step != "" && refusals == "" {
+		if refusals, err = r.refusePass(ctx, problem, step, tree); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	return r.verdict(ctx, problem, task, commit, refusals)
+}
+
+// refusePlan says why a planning round's plan can't be applied, "" when it can.
+// confirmed are its files that may say checked.
+func (r *ProblemReconciler) refusePlan(ctx context.Context, problem *factoryv1beta1.Problem, tree scaffold.Tree,
+	confirmed []model.ContextFile) (string, error) {
 	plan, err := model.ParsePlan(planFiles(tree))
 	switch {
 	case err != nil:
-		refusals = err.Error()
+		return err.Error(), nil
 	case plan.NeedsInput == "":
 		current, err := r.currentModel(ctx, problem)
 		if err != nil {
-			return ctrl.Result{}, err
+			return "", err
 		}
 		if current.Context, _, err = r.mainContext(ctx, problem, tree); err != nil {
-			return ctrl.Result{}, err
+			return "", err
 		}
+		current.Confirmed = confirmed
 		failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
 		if err != nil {
-			return ctrl.Result{}, err
+			return "", err
 		}
 		suggestions, err := r.suggestionsToCheck(ctx, problem, plan.Answers)
 		if err != nil {
-			return ctrl.Result{}, err
+			return "", err
 		}
 		took, open := roundRequests(&problem.Status)
-		refusals = model.RefusalText(slices.Concat(model.CheckPlan(plan, current),
+		return model.RefusalText(slices.Concat(model.CheckPlan(plan, current),
 			model.CheckAnswers(plan.Answers, suggestions),
 			model.CheckFailedAnswers(plan.FailedAnswers, failed),
-			model.CheckRequestAnswers(plan.Requests, took, open, plan.Issues)))
+			model.CheckRequestAnswers(plan.Requests, took, open, plan.Issues))), nil
 	}
-	return r.verdict(ctx, problem, task, commit, refusals)
+	return "", nil
 }
 
 // checkTendPlan checks a tending round's plan: only answers to the failed
@@ -532,7 +579,7 @@ func (r *ProblemReconciler) verdict(ctx context.Context, problem *factoryv1beta1
 func (r *ProblemReconciler) awaitPlan(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task,
 	readErr error) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
-	commit, branch := task.Status.Commit, model.PlanBranch(int(problem.Status.Round))
+	commit, branch := task.Status.Commit, planTaskBranch(task, int(problem.Status.Round))
 	var waited time.Duration
 	if task.Status.PhaseChangedAt != nil {
 		waited = time.Since(task.Status.PhaseChangedAt.Time)
@@ -620,16 +667,19 @@ func (r *ProblemReconciler) plannerNeedsInput(ctx context.Context, problem *fact
 }
 
 // recordRound adds the running round to the history as entry says it ended,
-// with what its Plan Task cost and used, once; the newest 20 are kept.
+// with what its Plan Task and its passes cost and used, once; the newest 20 are kept.
 func recordRound(status *factoryv1beta1.ProblemStatus, task *factoryv1beta1.Task, entry factoryv1beta1.ProblemRound) {
 	if roundOver(status) {
 		return
 	}
 	entry.CostMilliUSD, entry.RunsWithoutCost = task.Status.CostMilliUSD, task.Status.RunsWithoutCost
+	entry.Tokens = task.Status.Tokens.DeepCopy()
+	if passes := roundPasses(status); passes != nil {
+		addPasses(&entry, passes)
+	}
 	status.CostMilliUSD += entry.CostMilliUSD
 	status.RunsWithoutCost += entry.RunsWithoutCost
-	if task.Status.Tokens != nil {
-		entry.Tokens = task.Status.Tokens.DeepCopy()
+	if entry.Tokens != nil {
 		status.Tokens = addTokens(status.Tokens, model.TokenUsage(*entry.Tokens))
 	}
 	entry.Round = status.Round

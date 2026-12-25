@@ -41,6 +41,8 @@ type tuning struct {
 	// claudeConfig is Claude Code's config directory; "": CLAUDE_CONFIG_DIR,
 	// else ~/.claude.
 	claudeConfig string
+	// pages opens an expert's sources; nil: the web (WebPages).
+	pages Pages
 }
 
 func (t tuning) retries() []time.Duration {

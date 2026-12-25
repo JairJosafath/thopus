@@ -370,31 +370,68 @@ func ReadFiles(ctx context.Context, repoURL string, creds *ports.Credentials, br
 	if err != nil {
 		return nil, "", err
 	}
-	commit, err := repo.CommitObject(head.Hash())
+	files, err := filesAt(repo, head.Hash(), paths)
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("%s in %s: %w", branch, repoURL, err)
+	}
+	return files, head.Hash().String(), nil
+}
+
+// ReadMainAt reads paths as ReadFiles does, from a commit in the default
+// branch's history. It clones that history rather than ask the host for the
+// commit: not every host serves a commit by its hash, and one that does also
+// serves those of other branches.
+func ReadMainAt(ctx context.Context, repoURL string, creds *ports.Credentials, commit string,
+	paths []string) (scaffold.Tree, error) {
+	repo, err := git.CloneContext(ctx, memory.NewStorage(), nil, &git.CloneOptions{
+		URL:           repoURL,
+		Auth:          auth(creds),
+		ReferenceName: plumbing.NewBranchReferenceName(ports.DefaultBranch),
+		SingleBranch:  true,
+		NoCheckout:    true,
+		Tags:          git.NoTags,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("clone %s: %w", repoURL, err)
+	}
+	hash := plumbing.NewHash(commit)
+	if _, err := repo.CommitObject(hash); errors.Is(err, plumbing.ErrObjectNotFound) {
+		return nil, fmt.Errorf("read %s in %s: %w", commit, repoURL, ports.ErrCommitNotFound)
+	}
+	files, err := filesAt(repo, hash, paths)
+	if err != nil {
+		return nil, fmt.Errorf("%s in %s: %w", commit, repoURL, err)
+	}
+	return files, nil
+}
+
+// filesAt reads those of paths a commit has.
+func filesAt(repo *git.Repository, hash plumbing.Hash, paths []string) (scaffold.Tree, error) {
+	commit, err := repo.CommitObject(hash)
+	if err != nil {
+		return nil, err
 	}
 	root, err := commit.Tree()
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	files := scaffold.Tree{}
 	for _, p := range paths {
 		if dir, ok := strings.CutSuffix(p, "/"); ok {
 			if err := treeDir(repo, root, dir, files); err != nil {
-				return nil, "", fmt.Errorf("read %s at %s in %s: %w", p, branch, repoURL, err)
+				return nil, fmt.Errorf("read %s: %w", p, err)
 			}
 			continue
 		}
 		f, ok, err := treeFile(repo, root, p)
 		if err != nil {
-			return nil, "", fmt.Errorf("read %s at %s in %s: %w", p, branch, repoURL, err)
+			return nil, fmt.Errorf("read %s: %w", p, err)
 		}
 		if ok {
 			files[p] = f
 		}
 	}
-	return files, head.Hash().String(), nil
+	return files, nil
 }
 
 // treeDir adds every regular file below directory dir of tree to files, by its

@@ -145,6 +145,11 @@ const (
 	EnvContextPath       = "THOPUS_CONTEXT_PATH"
 	// EnvProblem is the Problem a plan run plans.
 	EnvProblem = "THOPUS_PROBLEM"
+	// EnvPlanStep is the step of a round's passes a plan run does
+	// (model.PassStep), unset for the round's plan itself; EnvPlanFrom is the
+	// branch that holds the plan it starts from (#809).
+	EnvPlanStep = "THOPUS_PLAN_STEP"
+	EnvPlanFrom = "THOPUS_PLAN_FROM"
 	// EnvGoRegistry is the owner's Go package registry, where GoProxy sends
 	// the factory's module paths.
 	EnvGoRegistry = "THOPUS_GO_REGISTRY"
@@ -273,6 +278,9 @@ type Job struct {
 	ContextPath       string
 	// Problem is the Problem a plan run plans; its repository is RepoURL.
 	Problem string
+	// PlanStep and PlanFrom are EnvPlanStep's and EnvPlanFrom's.
+	PlanStep model.PassStep
+	PlanFrom string
 	// GoRegistry is the owner's Go package registry; empty: no GoProxy.
 	GoRegistry string
 	// NpmScope and NpmRegistry are the owner's npm scope and the registry
@@ -395,6 +403,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		Model:          getenv(EnvModel),
 		Approach:       getenv(EnvApproach),
 		Problem:        getenv(EnvProblem),
+		PlanStep:       model.PassStep(getenv(EnvPlanStep)),
+		PlanFrom:       getenv(EnvPlanFrom),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
 		NpmRegistry:    getenv(EnvNpmRegistry),
@@ -499,11 +509,17 @@ func (job *Job) check() error {
 	if job.Role == RolePlan {
 		// A round's plan always goes to its own branch.
 		if job.Branch == "" {
-			job.Branch = model.PlanBranch(job.Round)
+			job.Branch = model.PassBranch(job.Round, job.PlanStep)
 		}
-		if job.Branch != model.PlanBranch(job.Round) {
+		if job.Branch != model.PassBranch(job.Round, job.PlanStep) {
 			return fmt.Errorf("%s=%q: a plan of round %d goes to %s", EnvBranch, job.Branch, job.Round,
-				model.PlanBranch(job.Round))
+				model.PassBranch(job.Round, job.PlanStep))
+		}
+		if job.PlanStep != "" && !job.PlanStep.ByAgent() {
+			return fmt.Errorf("%s=%q is no step an agent does", EnvPlanStep, job.PlanStep)
+		}
+		if (job.PlanStep == "") != (job.PlanFrom == "") {
+			return fmt.Errorf("%s and %s go together", EnvPlanStep, EnvPlanFrom)
 		}
 	}
 	if job.Role == RoleTriage {

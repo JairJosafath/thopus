@@ -19,6 +19,7 @@ package model
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -42,24 +43,21 @@ func contextAsk(round []ContextFile, changes []ontology.Proposal) ontology.Ask {
 func contextTexts(context []ContextFile) ontology.Files {
 	files := ontology.Files{}
 	for _, f := range context {
-		files[ContextFilePath(f.Name)] = f.Text
+		// By the file's own path: main may hold one whose name is wrong.
+		files[ContextDir+"/"+path.Base(f.Path)] = f.Text
 	}
 	return files
 }
 
 // ContextAfter is main's context as a round leaves it, sorted by name: its
 // changes made, then its files over it. It says why the round can't be made
-// so; its meaning is checkPlanContext's to judge.
+// so; what is wrong in the files that come out is checkPlanContext's to judge.
 func ContextAfter(main, round []ContextFile, changes []ontology.Proposal) ([]ContextFile, []Refusal) {
 	files, errs := ontology.Rewrite(contextTexts(main), contextAsk(round, changes))
 	if len(errs) > 0 {
 		return nil, contextRefusals(errs, round)
 	}
-	out, err := ParseContextDir(files, ContextDir)
-	if err != nil {
-		subject, reason, _ := strings.Cut(err.Error(), ": ")
-		return nil, []Refusal{{planContextPath(subject, round), reason}}
-	}
+	out := ReadContextDir(files, ContextDir)
 	for i, f := range out {
 		out[i].Path = planContextPath(f.Path, round)
 	}
@@ -90,78 +88,65 @@ func contextRefusals(errs ontology.Errors, round []ContextFile) []Refusal {
 }
 
 // checkPlanContext checks the context a plan leaves, against the plan's
-// Units: what the round changes and writes over main's.
+// Units: what the round changes and writes over main's. A round answers for
+// the files it writes, and for what it makes wrong in others. What was wrong
+// on main already refuses nothing, also in a file the round changes in place.
 func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, string, ...any)) {
 	if n := len(plan.Context); n > MaxPlanContextFiles {
 		refuse(PlanContextDir+"/", "has %d files; a round writes at most %d, so keep the rest for a later round",
 			n, MaxPlanContextFiles)
 	}
-	refuseAll := func(refusals []Refusal) {
+	after, refusals := ContextAfter(current.Context, plan.Context, plan.ContextChanges)
+	if len(refusals) > 0 {
 		for _, r := range refusals {
 			refuse(r.Subject, "%s", r.Reason)
 		}
-	}
-	after, refusals := ContextAfter(current.Context, plan.Context, plan.ContextChanges)
-	if len(refusals) > 0 {
-		refuseAll(refusals)
 		return
 	}
 	units := PlanContextUnits(plan, current)
 	outcome := ontology.Plan(contextTexts(current.Context), units, contextAsk(plan.Context, plan.ContextChanges))
+	checkVouched(outcome, after, current.Confirmed, refuse)
 	if !current.NewPrompt {
 		for _, name := range outcome.Stated {
 			refuse(PlanChangesFile, "changes %s, which the person said themselves (standing: stated); only a round with "+
 				"a new prompt may, so leave it as it is", name)
 		}
 	}
-	names := make([]string, len(units))
-	for i, u := range units {
-		names[i] = u.Name
+	was := ReadContext(current.Context, contextUnits(current.Objects, formerUnits(current)))
+	for _, r := range mistakesOf(was, ReadContext(after, units), plan.Context, plan.ContextChanges) {
+		refuse(r.Subject, "%s", r.Reason)
 	}
-	// Both find a wrong link. The engine tells it of a typed file, with the
-	// line, and CheckContext of a note, whose words it knows.
-	typed := map[string]bool{}
-	for _, f := range after {
-		typed[f.Path] = f.Typed
-	}
-	own := CheckContext(after, names)
-	broken := slices.DeleteFunc(slices.Clone(outcome.Broken), func(e ontology.Error) bool {
-		p := planContextPath(e.Place.File, plan.Context)
-		return !typed[p] && slices.ContainsFunc(own, func(r Refusal) bool { return r.Subject == p })
-	})
-	refuseAll(contextRefusals(broken, plan.Context))
-	refuseAll(slices.DeleteFunc(own, func(r Refusal) bool {
-		return typed[r.Subject] && slices.ContainsFunc(broken, func(e ontology.Error) bool {
-			return planContextPath(e.Place.File, plan.Context) == r.Subject
-		})
-	}))
 }
 
-// PlanContextUnits are the Units the context of a plan may name: the plan's,
-// and those a merge took or takes away, whose code lives on in the one it went
-// into.
-func PlanContextUnits(plan Plan, current CurrentModel) []ontology.Unit {
-	return contextUnits(plan.Objects, append(mergingAway(plan, current), formerUnits(current)...))
+// mistakesOf are the mistakes that changes and files written whole answer for:
+// all of those in the files, and in others the ones that weren't there before.
+func mistakesOf(was, is ContextReading, files []ContextFile, changes []ontology.Proposal) []Refusal {
+	known := map[string]bool{}
+	for _, m := range was.wrong {
+		known[renamed(m.same, changes)] = true
+	}
+	written := map[string]bool{}
+	for _, f := range files {
+		written[f.Name] = true
+	}
+	var out []Refusal
+	for _, m := range is.wrong {
+		if written[m.name] || !known[m.same] {
+			out = append(out, m.Refusal)
+		}
+	}
+	return out
 }
 
-func contextUnits(objects []PlanObject, former []string) []ontology.Unit {
-	var units []ontology.Unit
-	for _, o := range objects {
-		if o.Kind != KindUnit {
-			continue
-		}
-		u := ontology.Unit{Name: o.Name}
-		for _, used := range o.Uses {
-			u.Uses = append(u.Uses, used.Unit)
-		}
-		units = append(units, u)
-	}
-	for _, name := range former {
-		if !slices.ContainsFunc(units, func(u ontology.Unit) bool { return u.Name == name }) {
-			units = append(units, ontology.Unit{Name: name})
+// renamed is a mistake of main's as it reads after a round's renames.
+func renamed(mistake string, changes []ontology.Proposal) string {
+	for _, p := range changes {
+		if p.Verb == ontology.Rename {
+			name := regexp.MustCompile(`(^|[^a-z0-9-])` + regexp.QuoteMeta(p.On) + `($|[^a-z0-9-])`)
+			mistake = name.ReplaceAllString(mistake, "${1}"+p.To+"${2}")
 		}
 	}
-	return units
+	return mistake
 }
 
 // ContextWhys are the changes a round says, one line each with its why, for
@@ -169,7 +154,7 @@ func contextUnits(objects []PlanObject, former []string) []ontology.Unit {
 func ContextWhys(changes []ontology.Proposal) string {
 	var b strings.Builder
 	for _, p := range changes {
-		fmt.Fprintf(&b, "- %s: %s\n", p, p.Why)
+		fmt.Fprintf(&b, "- %s: %s\n", oneLine(p.String()), p.Why)
 	}
 	return b.String()
 }

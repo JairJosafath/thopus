@@ -83,6 +83,15 @@ const (
 // PlanBranch is the branch a round's plan is pushed to (B5).
 func PlanBranch(round int) string { return "plan/" + strconv.Itoa(round) }
 
+// PassBranch is the branch a step of a round's passes pushes its plan to: the
+// whole plan as the step leaves it, so the one before it stays as it was (#809).
+func PassBranch(round int, step PassStep) string {
+	if step == "" {
+		return PlanBranch(round)
+	}
+	return PlanBranch(round) + "-" + string(step)
+}
+
 // planKinds are the kinds a plan may write (B6): Units only. The Problem is
 // the object the plan is for, and the rest is the person's.
 var planKinds = []string{KindUnit}
@@ -695,6 +704,11 @@ type CurrentModel struct {
 	// Context is the Problem's open context on main, context/: a round's
 	// files are checked over it.
 	Context []ContextFile
+	// Confirmed are the facts of this round that an expert found and another
+	// agent confirmed, as AnswerLookup writes them: the only files a plan may
+	// newly have as checked. The operator takes them from the lookup's result,
+	// never from the plan.
+	Confirmed []ContextFile
 	// Autopilot is the Problem's mode, which gates a reshape.
 	Autopilot string
 	// Round is the number of the round the plan is for.

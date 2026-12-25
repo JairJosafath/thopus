@@ -101,7 +101,7 @@ func (t *taskTurn) kindInput(ctx context.Context) (engine.TaskInput, error) {
 	}
 	switch task.Spec.Kind {
 	case factoryv1beta1.TaskPlan:
-		in.Plan, in.Branch = true, model.PlanBranch(t.problemRound)
+		in.Plan, in.Branch = true, planTaskBranch(task, t.problemRound)
 	case factoryv1beta1.TaskTriage:
 		in.Triage = true
 		envs, err := projectEnvironments(ctx, t.r.Client, task.Namespace)
@@ -165,7 +165,7 @@ func (t *taskTurn) prepareKind(ctx context.Context, role string, offer bool) (bo
 			return false, err
 		}
 		if offer {
-			status.Branch = model.PlanBranch(t.problemRound)
+			status.Branch = planTaskBranch(task, t.problemRound)
 		}
 		t.planReady = true
 		return true, nil
@@ -238,7 +238,7 @@ func (t *taskTurn) buildKind(ctx context.Context, role, name string) (sandboxRun
 	}
 	repo := provider.Repository(model.ProblemRepository(t.problem.Name))
 	run := status.DeepCopy()
-	run.Branch = model.PlanBranch(t.problemRound)
+	run.Branch = planTaskBranch(task, t.problemRound)
 	return sandboxRun{
 		task: task, status: run, agent: agent, name: name, role: model.RolePlanner,
 		repoURL: repo.CloneURL, gitSecret: problemGitSecret(t.problem.Name), goal: task.Spec.Goal,

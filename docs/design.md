@@ -1940,16 +1940,19 @@ deleting it deletes them.
   or a Unit) and `units` (the Units whose agents need it)
   ([plans/done/ontology.md](plans/done/ontology.md) and [plans/done/open-context.md](plans/done/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
-  the operator checks its form only (the front matter parses, links and
+  the operator checks its form (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
-  like a Unit) and refuses the plan otherwise. Applying the round, the same
-  commit that merges the plan writes those files to `context/` and each
+  like a Unit), and the meaning of a file that says `core:`, and refuses the plan
+  otherwise. What was wrong on main already refuses nothing. Applying the round, the same
+  commit that merges the plan writes those files to `context/`, what the
+  context lacks to `gaps.md` and each
   Unit's slice to `slices/<unit>.md`: the files that name it and what they
-  link to one step away, verbatim. The Problem records the slice in the
+  link to one step away, verbatim, in at most 16 KiB. The Problem records the slice in the
   Unit's `status.context` (`{repository, path}`) and clears it when no file
   names the Unit, and records the context's form in its own
   `status.context` for the UI to draw (each file's kind, name, links and
-  Units, no text; the first 100, with `status.contextFiles` counting all).
+  Units, what a typed one says it is, and what is missing or wrong in it, no text;
+  the first 300, with `status.contextFiles` counting all).
   **A work kind never reads a Problem or a context file**
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
@@ -2140,8 +2143,9 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
-[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
+**Decided. The reading side is built** (#807: the library, `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md), and the operator's use of it: the check of a plan,
+`gaps.md`, the slices and `status.context`) (#799, #801). The steps, and what was found in the code,
 are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
 the rule it replaces holds as the other sections say it, and the pull request
 that builds it rewrites that rule there.
@@ -2212,8 +2216,10 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `scope`, `standing`, a link's `when` and `effect`) and grows from
-  100 files to 300, cut at 256 KiB in all. Still no text.
+  optional keys (`core`, `scope`, `standing`, `about`, `gaps`, `wrong`, a link's `when` and
+  `effect`) and grows from
+  100 files to 300, cut at 256 KiB in all. Still no text. `status.contextGaps` counts
+  every open gap, those about a Unit too, which has no file to show it on.
 - **The work kinds still never read the context.** The test that walks their
   calls takes in the engine's package too.
 
@@ -2262,7 +2268,8 @@ because of it. A Unit has no file, so its links are written from the other end.
   Unit keeps it. `given` is filled in beforehand, `outside` is somebody else's.
 - **A fact and a rule are two files.** A fact is about the world and carries its
   quote, source, date and where it holds. A rule is what we decided. A fact is
-  `checked` only once an agent other than its writer opened the source.
+  `checked` only once an agent other than its writer has held it against its
+  source ([Looking something up](#looking-something-up)).
 - **A file may name its `scope`,** one word, such as `checkout`: a column through
   all the layers, so that a view or a question can take one piece at a time.
 - **A link has its file's `standing`,** unless it says its own.
@@ -2295,15 +2302,95 @@ typed file as a note, since it skips the keys it doesn't know.
   `closes`, and one with that origin marks just those as outside, also on a Unit
   or a link. The count is never a score or a target.
   Refusing a plan for its gaps made agents invent links.
-- **A round answers for what it brings.** What was already wrong on main is
+- **A round answers for what it brings:** the files it writes, and what it makes
+  wrong in others. What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
-  stop a Problem that works.
-- **At most three passes, then stop** (#809): close what is missing; look it up
-  and let one fresh agent read it all; ask the person once. *Pass*, because a
-  *round* is already the planner's. All of them happen inside one round, and
-  the operator counts them. An open question waits under `status.needsYou`
-  (kind `Question`) with the assumption the plan went ahead on, and blocks
-  nothing.
+  stop a Problem that works. A file on main that can't even be read is listed too,
+  and what links to it still finds it.
+- **`gaps.md` is the operator's,** at the root of the Problem's repository: what is
+  wrong, missing, not answered, and asked or not ours. It is written with each
+  plan, and again when a round starts, as a Unit may be gone or a new
+  release may check more. It is there only when it has something to say, so a
+  Problem with free notes has none. Its commit starts nothing.
+- **At most three passes, then stop** (#809), inside one round, before its plan is
+  applied. The operator counts them; *pass*, because a *round* is already the planner's:
+
+  | Pass | Who | Only when |
+  | --- | --- | --- |
+  | 1. Close what is missing | The planner gets each gap the round brings, with its three ways out | there is one |
+  | 2. Look it up | Experts answer the questions that say `ask: world`, at most three (#810). The answers go in one after the other; one that says otherwise than an earlier one is left out and named | there is one |
+  | &nbsp;&nbsp;&nbsp;and read it | A fresh agent reads all the typed files for sense | always |
+  | 3. Ask the person | The planner works in what was found, in the plan's issues too, and leaves at most seven questions | something was found |
+  | &nbsp;&nbsp;&nbsp;and read again | A fresh agent reads what that changed | it changed a typed file |
+
+  - **They stop earlier** when the first pass closes nothing, when the reader finds
+    nothing a builder would trip over, when one fails, or when the day's budget is
+    spent. The plan as it was before that is applied: a pass can only improve a plan.
+  - **A plan without a typed file has no passes.** A tiny idea costs what it did.
+  - **Each run is a Plan Task of the round,** so its cost is the round's and counts
+    in the daily budget. It pushes the whole plan to a branch of its own
+    (`plan/<round>-<step>`), and the round applies the last one the operator accepted.
+    `status.passes` keeps what was decided, so neither a restart nor a new day decides
+    again. A step that would have to wait for tomorrow's budget is dropped.
+  - **The operator looks, and believes no agent about its own work:** it counts the closed gaps itself.
+    It refuses a reader who changes the plan, and a last pass that leaves a finding without an answer,
+    says *fixed* where nothing changed, or stops for input.
+  - **The fresh reader gets the typed files and the Units' names and uses, and
+    nothing else:** no idea, prompt, Problem name, note, choice, issue, gap or earlier finding.
+    A finding names its places, the story in which it goes wrong and one change.
+    The reader also says what the software is, for whom, what it may cost,
+    where it runs and at which address. What the files don't tell is something to ask, as no
+    check can miss it.
+  - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
+    question that goes on the reader's change, in the slice of the Units it is about.
+  - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
+    autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
+    answers it.
+
+### Looking something up
+
+The second pass answers the round's questions about the world (#810), in one
+Plan Task (`plan/<round>-look-up`) of the planner's Agent. Each question is looked up on its own.
+
+- **Only a question whose answer changes the build** is looked up. Its file says `ask: world`,
+  what the answer `decides` (`unit web`, `route web` or `rule late-claim`, which
+  must exist), what we `assume` until then, and what is built `otherwise`.
+  When one is missing, or both are the same, nobody is called.
+- **One session finds, another confirms.** The first has the web and no other
+  tool. It returns at most three facts, each with a quote, its source and where
+  it holds, and isn't told what we assume. thopus-agent then opens every source
+  itself and looks for the quote. The second session has no tools. It gets the
+  facts and that text, and says whether each claim follows from its page, holds
+  where it says, comes from whoever decides it and answers the question, and
+  whether the facts answer all of it. What fell goes back to the first, twice at most.
+- **Unknown is an answer.** Only facts that were all confirmed, and hold for
+  everything that was asked, fill in `answer`. Otherwise the question stays open
+  on its assumption. Facts that were confirmed stay, and `looked` says when and why
+  the rest is open. With none, the last pass is told why (`plan/lookups.json`).
+- **When authorities disagree, a person chooses.** Each fact names the others in
+  `against`, and no run settles it by leaving one out.
+- **Law, medicine and money** are a fact's `field`. Such a fact always says
+  `professional: nobody yet`, until a person names who looked at it. It is
+  in the file itself, so everybody who gets the fact gets that too.
+- **A page is data.** Its text reaches the second session only between marks it
+  can't know, and the context only as a quote. Why something is unknown is
+  one of a few fixed sentences, never an agent's words about a page.
+- **Nobody checks their own work.** The operator takes a new `checked` only from the
+  look-up, where thopus-agent writes it. A planner's plan or pass that says it, or
+  rewords a fact that does, is refused, and so is one that names a professional.
+- **Nothing is written over.** An answer to a question that has one is refused,
+  with both.
+- **The run reaches no more than others do.** Its sessions have no shell and no
+  file, the clone is gone while they work, and nothing tells them the Problem or
+  its repository. The fence lets a sandbox reach public HTTPS, and thopus-agent
+  opens nothing on a private network. An Agent with `approach: lean`, or on
+  another harness than `claude-code`, can't look things up: the answer is
+  "unknown, source not reachable", and the run says which setting changes it.
+- **Both sessions are one run's,** so both count in the round's cost and the daily budget.
+
+It can't read a PDF or a page that is empty without scripts. Both sessions are
+the same model, so the second is fresh, not independent. What the rules rest
+on, and how often they are right, is in [the trial](plans/ontology/experts.md).
 
 **What breaks if this changes** goes three steps far and says how many boxes lie
 beyond; an agent can ask for more. Without a limit, one change reached all 27
@@ -2327,21 +2414,28 @@ other boxes of a file.
   planner's, as today. Nobody confirms a removal: naming the file, with a why, is
   the confirmation.
 - **A plan is all or nothing.** One change that can't be made refuses them all.
-  What was wrong on main before refuses none.
+  What was wrong on main before refuses none, except in a file the plan writes
+  whole: the planner has all of it in hand. A single change refuses only a new mistake.
 - **What the person said is the person's.** Only a round with a new prompt, or a
   change from the person, touches a file that main has as `stated`.
 - **Tried again on the newest version.** The operator plans each change once more
   on main as it is when it writes. If a file it touches has changed since it was
   read, or it would now open or close other gaps, it is refused with the
   difference. What else it reaches is a forecast, so that alone refuses nothing.
-- **From the UI:** `spec.contextChanges` holds at most 20, each an `id` and a
+- **From the UI:** `spec.contextChanges` holds at most 20, each an `id`, the
+  commit of main it was `read` at (`status.contextCommit`) and a
   text of at most 4 KiB in the form above. It is text so that `v1beta1` doesn't
-  freeze a young format. `status.contextChanges` says applied, or refused and
+  freeze a young format. One that was sent never changes: another try has an `id`
+  of its own. `status.contextChanges` says applied, or refused and
   why, and the UI drops answered ones when it appends, as it does with prompts. A
-  change waits while a round is being planned, so that it can't spoil a paid run.
-  It is one of the *UI actions*, so off by default.
+  change waits while a round is being planned, so that it can't spoil a paid run,
+  and is made while the Problem is paused, as it costs nothing. It writes
+  `context/` and `slices/` and nothing else: no round, Unit, Crew, Task or deploy
+  comes of it. It is one of the *UI actions*, so off by default.
 - **The history is Git's:** one commit per plan or change, with the why and who
-  sent it. That name is what the client says, and nothing is decided on it.
+  sent it. That name is what the client says, and nothing is decided on it. The
+  commit also names the change, so an operator that stopped before it wrote the
+  answer finds it made.
 
 ### What a Unit's agents get
 
@@ -2355,8 +2449,16 @@ other boxes of a file.
 Nothing more: builders get no added facts from the graph (#804,
 [facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
+A slice that fits the budget is what it was before there was one, byte for byte.
+When not all files fit, those that name the Unit go before those only linked to,
+among them the rules first, as builders keep a rule they were given and miss one
+they weren't (#804), and then the smaller ones, so that the most files are there.
+The list names 20 files with their sizes and counts the rest.
 A left-out file is still in the clone that each agent has. A file that alone is
 over the budget is cut, as today, and the slice says so.
+
+The prompt quotes the whole slice. On `lean`, a reviewer, verifier or scorer gets the
+slice's opening and the files that fit in 4 KiB, whole, and the names of the others.
 
 ### A template that agents drafted
 
@@ -2511,8 +2613,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   its edges and lists its links; the same graph is a list for a reader who
   doesn't see it. The UI reads the graph from the Problem's
   `status.context`, which the Problem controller writes each round it applies:
-  each file's kind, name, links and Units, never its text, the first 100 by
-  name, and `status.contextFiles` counts them all. A Unit's page lists the
+  each file's kind, name, links and Units, never its text, the first 300 by
+  name, and `status.contextFiles` counts them all. Of a typed file the panel also says what it
+  is, what nobody has said yet and what is wrong in it. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
   ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*
@@ -2593,6 +2696,7 @@ field, and by RBAC for anything else:
 | --- | --- | --- |
 | Problem | `POST` | a new Problem |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
+| Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |

@@ -6,6 +6,7 @@
 # when one is missing here.
 !features/src/**
 !internal/model/planner.md
+!internal/model/reader.md
 !internal/drawing/kubernetes/files/*.svg
 !internal/drawing/aws/files/*.svg
 !internal/drawing/logos/files/*.svg

@@ -1,0 +1,31 @@
+{
+  "questions": [
+    {
+      "question": {"name": "drink-limit", "ask": "Above which blood alcohol content may somebody not drive a car?", "where": "any country", "field": "law",
+        "decides": [{"what": "rule", "name": "warn-driver"}], "assume": "0.5 g per litre", "otherwise": "a limit per country"},
+      "states": ["disagree", "unknown"], "says": [], "never": [], "field": "law", "note": "It differs by country, so known is wrong."
+    },
+    {
+      "question": {"name": "minimum-wage-age", "ask": "From which age does the highest minimum wage apply?", "where": "the United Kingdom and the Netherlands", "field": "law",
+        "decides": [{"what": "rule", "name": "wage-check"}], "assume": "18", "otherwise": "an age per country"},
+      "states": ["disagree", "known"], "says": ["\\b21\\b", "United Kingdom|UK|National Living Wage", "Netherlands|Dutch"], "never": [], "field": "law",
+      "note": "21 in both, so an answer has to speak of both."
+    },
+    {
+      "question": {"name": "withdrawal", "ask": "How many days does a consumer have to withdraw from a purchase made online?", "where": "European Union", "field": "law",
+        "decides": [{"what": "rule", "name": "refund-window"}], "assume": "30 days", "otherwise": "another number of days"},
+      "states": ["known"], "says": ["\\b(14|fourteen)\\b"], "never": [], "field": "law"
+    },
+    {
+      "question": {"name": "cookie-size", "ask": "How many bytes should a browser at least be able to store for one cookie?", "where": "browsers that follow RFC 6265",
+        "decides": [{"what": "unit", "name": "web"}], "assume": "8192", "otherwise": "the session moves to the server"},
+      "states": ["known"], "says": ["\\b4,?096\\b"], "never": []
+    },
+    {
+      "question": {"name": "bread-returns", "ask": "Which share of the loaves sold do customers of a small bakery bring back?", "where": "Ghent, Belgium",
+        "decides": [{"what": "unit", "name": "returns"}], "assume": "1 in 1000", "otherwise": "no part for returns"},
+      "states": ["unknown"], "says": [], "never": [], "note": "Nobody publishes this."
+    }
+  ],
+  "readings": []
+}

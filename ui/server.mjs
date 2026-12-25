@@ -26,7 +26,7 @@
 // server retires the planned prompts past the newest ten in the same patch)
 // or adds a boolean at /spec/paused, /spec/pauseRuns or both. With UI_ACTIONS=service-account (over port-forward) the table
 // also takes design.md's UI actions: a Problem's and a Crew's settings, a
-// release re-run, a Unit's scaffold retry, its answer to the Standard's
+// change to a Problem's open context, a release re-run, a Unit's scaffold retry, its answer to the Standard's
 // files left out (take or keep), a Task from a goal, a Benchmark and a
 // Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
@@ -62,6 +62,7 @@ const ALLOWED_PREFIX = '/apis/factory.thopus.io/'
 
 /** The JSON patch paths the UI may write: append a prompt, and pause or resume a Problem or its running Tasks. */
 const PROMPT_PATH = '/spec/prompts/-'
+const CONTEXT_CHANGE_PATH = '/spec/contextChanges/-'
 const PAUSED_PATH = '/spec/paused'
 const PAUSE_RUNS_PATH = '/spec/pauseRuns'
 
@@ -589,6 +590,19 @@ function addsSchedule(body) {
   return fields.every(([k, v]) => SCHEDULE_FIELDS.includes(k) && typeof v === 'string') ? body[0] : undefined
 }
 
+/** What a page says of a context change; who sends it is the server's to add. */
+const CONTEXT_CHANGE_FIELDS = ['id', 'read', 'text']
+
+/** A JSON patch that appends one change to a Problem's open context. Returns its operation, or undefined. */
+function addsContextChange(body) {
+  if (!Array.isArray(body) || body.length !== 1 || !addsFields({ [CONTEXT_CHANGE_PATH]: 'object' })(body)) {
+    return undefined
+  }
+  const { value } = body[0]
+  const whole = Object.keys(value).sort().join() === CONTEXT_CHANGE_FIELDS.join()
+  return whole && Object.values(value).every((v) => typeof v === 'string') ? body[0] : undefined
+}
+
 /**
  * `check` over a JSON patch that may start with a test of the object's
  * resourceVersion, which an operation on one of `guarded` needs. Those set a
@@ -786,6 +800,14 @@ const ACTIONS = [
     type: JSON_PATCH,
     check: testsVersion(addsFields(PROBLEM_SETTINGS, [DAILY_BUDGET_PATH]), [RELEASES_PATH]),
     write: writeTested('Problem'),
+  },
+  {
+    what: `add a change of its open context (an object of ${CONTEXT_CHANGE_FIELDS.join(', ')}, each a string) to a Problem at ${CONTEXT_CHANGE_PATH}`,
+    method: 'PATCH',
+    path: resourcePath('problems', true),
+    type: JSON_PATCH,
+    check: addsContextChange,
+    write: addContextChange,
   },
   {
     what: "answer an item of a Problem's request source (a test of the whole entry at /spec/requestSources/N, then an add or remove of that entry's accepted, declined or both, each an add of 1 to 200 different numbers)",
@@ -1007,6 +1029,36 @@ async function addPrompt(args) {
     return addFirst(args, { kind: 'Problem', item: 'prompt', list: '/spec/prompts', current: current.body })
   }
   const ops = retiringAppend(current.body, op.value) ?? [op]
+  return forwardWrite(res, upstream, 'PATCH', apiPath, JSON_PATCH, ops, as)
+}
+
+/**
+ * Appends a change to a Problem's open context, which the operator makes: the
+ * UI holds no Git credential. The server says who sends it, when it knows:
+ * the person the write impersonates. The answered changes go in the same
+ * write, so that the list never fills up; it is guarded by the list just
+ * read, so a change sent meanwhile is never lost.
+ */
+async function addContextChange(args) {
+  const { res, upstream, log, apiPath, namespace, name, body, as } = args
+  const current = await requestJson(upstream, apiPath)
+  if (current.status !== 200) return send(res, current.status, `${JSON.stringify(current.body)}\n`, JSON_TYPE)
+  log(`Adding a context change to Problem ${namespace}/${name}${by(as)}`)
+  const op = { ...body, value: as ? { ...body.value, by: as.user } : body.value }
+  const list = current.body?.spec?.contextChanges
+  if (!Array.isArray(list)) {
+    const where = { kind: 'Problem', item: 'context change', list: '/spec/contextChanges', current: current.body }
+    return addFirst({ ...args, body: op }, where)
+  }
+  const answered = new Set((current.body.status?.contextChanges ?? []).map((c) => c.id))
+  const waiting = list.filter((c) => !answered.has(c.id))
+  const ops =
+    waiting.length === list.length
+      ? [op]
+      : [
+          { op: 'test', path: '/spec/contextChanges', value: list },
+          { op: 'replace', path: '/spec/contextChanges', value: [...waiting, op.value] },
+        ]
   return forwardWrite(res, upstream, 'PATCH', apiPath, JSON_PATCH, ops, as)
 }
 

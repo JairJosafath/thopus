@@ -41,7 +41,9 @@ and the page says so. The old order never changes.
 ```
 
 `links` connects it to other notes and parts. `units` names the parts whose agents get
-it. thopus checks that both lead somewhere, and doesn't judge the meaning. To correct a
+it. thopus checks that both lead somewhere, and doesn't judge the meaning. A note that says
+`core:`, such as `core: rule`, has fixed words, which thopus does check, and it lists what
+such notes don't say yet in `gaps.md`. To correct a
 note, [ask for the change in a sentence](../getting-started/steer.md): the planner can
 rewrite it in the next round.
 
@@ -51,7 +53,8 @@ An agent gets the notes that name its part, and the notes those link to.
 
 ![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind, faint.](../drawings/knows-slice.svg)
 
-This keeps an agent on its subject. It isn't a wall: the other notes aren't secret, and
+When those are more than 16 KiB, the agent gets as many as fit, rules first, and a list of
+the others. This keeps an agent on its subject. It isn't a wall: the other notes aren't secret, and
 an agent may open them.
 
 ## See it in the UI

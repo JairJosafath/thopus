@@ -198,6 +198,11 @@ func (g *gitea) ReadFiles(ctx context.Context, repo ports.Repository, branch str
 	return git.ReadFiles(ctx, repo.CloneURL, &g.creds, branch, paths)
 }
 
+// ReadMainAt reads paths over Git from a commit of the default branch.
+func (g *gitea) ReadMainAt(ctx context.Context, repo ports.Repository, commit string, paths []string) (scaffold.Tree, error) {
+	return git.ReadMainAt(ctx, repo.CloneURL, &g.creds, commit, paths)
+}
+
 // PushDefaultBranch builds one commit on base over Git and pushes it to the
 // default branch without force.
 func (g *gitea) PushDefaultBranch(ctx context.Context, repo ports.Repository, base string, files scaffold.Tree,

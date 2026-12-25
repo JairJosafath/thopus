@@ -104,7 +104,7 @@ type ContextSlice struct {
 
 // maxSliceInPrompt is the most of a slice a prompt quotes; the agent reads
 // the rest in the file.
-const maxSliceInPrompt = 16 << 10
+const maxSliceInPrompt = model.MaxSliceBytes
 
 // RelatedRepo is a related Unit's repository: where it was cloned, or why
 // it could not be.
@@ -494,6 +494,12 @@ plain sentences.
 `, model.WorkspaceFailedFile, model.PlanFailedFile, model.PlanSummaryFile, model.PlanDir, job.Branch)
 		return b.String()
 	}
+	if job.PlanStep != "" {
+		// What to do comes after this (model.PassPrompt).
+		fmt.Fprintf(&b, "\nDo not commit or push: thopus-agent pushes %s/ to %s. End your reply with a short summary of what "+
+			"you changed, in a few plain sentences.\n", model.PlanDir, job.Branch)
+		return b.String()
+	}
 	fmt.Fprintf(&b, `
 Write the whole plan in %[1]s/, as the guide says: %[2]s, one file per issue in
 %[1]s/issues/, %[3]s and %[6]s. Only when you cannot go on without the person, write
@@ -763,15 +769,30 @@ func writeSlice(b *strings.Builder, ws Workspace) {
 		fmt.Fprintf(b, "\nThis application's slice of its problem's context could not be read: %s\n", ws.Slice.Error)
 		return
 	}
-	text := strings.TrimSpace(ws.Slice.Text)
 	limit := maxSliceInPrompt
 	if ws.SliceLimit > 0 && ws.SliceLimit < limit {
 		limit = ws.SliceLimit
 	}
+	text, others := model.QuoteSlice(strings.TrimSpace(ws.Slice.Text), limit)
 	clipped := ""
-	if len(text) > limit {
-		text, clipped = strings.ToValidUTF8(text[:limit], ""), " It is longer than this prompt holds: read the rest there."
+	if len(text) < len(strings.TrimSpace(ws.Slice.Text)) {
+		clipped = " It is longer than this prompt holds: read the rest there." + notQuoted(others)
 	}
 	fmt.Fprintf(b, "\nThe context of this application, read-only, in %s: what the planner knows that names it, "+
 		"and what that links to.%s\n%s\n", ws.Slice.File, clipped, text)
+}
+
+// maxNotQuoted is how many files a prompt names that it doesn't quote.
+const maxNotQuoted = 10
+
+// notQuoted names the files of a slice that the prompt has no room for.
+func notQuoted(paths []string) string {
+	if len(paths) == 0 {
+		return ""
+	}
+	more := ""
+	if n := len(paths) - maxNotQuoted; n > 0 {
+		paths, more = paths[:maxNotQuoted], fmt.Sprintf(" and %d more", n)
+	}
+	return " Not whole below: " + strings.Join(paths, ", ") + more + "."
 }

@@ -55,7 +55,7 @@ func clone(ctx context.Context, job Job, dir string) (*repo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("repository URL %q: %w", job.RepoURL, err)
 	}
-	if remote.Scheme == "http" || remote.Scheme == "https" {
+	if remote.Scheme == "http" || remote.Scheme == schemeHTTPS {
 		remote.User = url.UserPassword(job.Username, job.Token)
 	}
 	r := &repo{dir: dir, secret: job.Token, retries: job.tuning.retries(), env: job.tuning.gitEnv}

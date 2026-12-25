@@ -399,6 +399,26 @@ func (g *Git) ReadFiles(_ context.Context, repo ports.Repository, branch string,
 		}
 		tree, sha = withEdits(r.files, s.edits[key+"@"+branch]), head
 	}
+	return filesOf(tree, paths), sha, nil
+}
+
+// ReadMainAt reads the tree main had at one of its commits.
+func (g *Git) ReadMainAt(_ context.Context, repo ports.Repository, commit string, paths []string) (scaffold.Tree,
+	error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	key := repo.Owner + "/" + repo.Name
+	r := g.s.repos[key]
+	if r == nil || r.branch != "" ||
+		!slices.ContainsFunc(r.commits, func(c ports.Commit) bool { return c.Hash == commit }) {
+		return nil, fmt.Errorf("read %s in %s: %w", commit, repo.CloneURL, ports.ErrCommitNotFound)
+	}
+	return filesOf(g.s.commitTrees[key+"@"+commit], paths), nil
+}
+
+// filesOf are those of paths a tree has; one ending in "/" is every file
+// below that directory.
+func filesOf(tree scaffold.Tree, paths []string) scaffold.Tree {
 	files := scaffold.Tree{}
 	for _, filePath := range paths {
 		if dir, ok := strings.CutSuffix(filePath, "/"); ok {
@@ -413,7 +433,7 @@ func (g *Git) ReadFiles(_ context.Context, repo ports.Repository, branch string,
 			files[filePath] = f
 		}
 	}
-	return files, sha, nil
+	return files
 }
 
 // withEdits is files with edits applied: a path's new file, or nil to remove it.
@@ -640,6 +660,12 @@ func (g *Git) PushBranchHead(owner, name, branch, sha string) {
 // would: branch plan/<round> is main without its plan/ and with files instead.
 // It returns the branch's head.
 func (g *Git) PushPlan(owner, name string, round int, files scaffold.Tree) string {
+	return g.PushPlanTo(owner, name, model.PlanBranch(round), files)
+}
+
+// PushPlanTo is PushPlan to another branch: a step of the round's passes has
+// its own (model.PassBranch).
+func (g *Git) PushPlanTo(owner, name, branch string, files scaffold.Tree) string {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	key := owner + "/" + name
@@ -656,7 +682,6 @@ func (g *Git) PushPlan(owner, name string, round int, files scaffold.Tree) strin
 	}
 	sha := g.s.newSHA()
 	s := g.s.agentState()
-	branch := model.PlanBranch(round)
 	s.branches[key+"@"+branch] = sha
 	s.edits[key+"@"+branch] = edits
 	return sha

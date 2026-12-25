@@ -312,6 +312,10 @@ type ReleaseAsset struct {
 // makes the branch appear.
 var ErrBranchNotFound = errors.New("branch not found")
 
+// ErrCommitNotFound means ReadMainAt asked for a commit the default branch's
+// history doesn't have.
+var ErrCommitNotFound = errors.New("commit not found on the default branch")
+
 // ErrTooManyFiles means a pull request changes more files than the host can
 // list in full; no retry reads them all.
 var ErrTooManyFiles = errors.New("too many changed files to list in full")
@@ -371,6 +375,10 @@ type GitHost interface {
 	// full path; a missing directory gives nothing. A branch the repository
 	// doesn't have is ErrBranchNotFound.
 	ReadFiles(ctx context.Context, repo Repository, branch string, paths []string) (scaffold.Tree, string, error)
+	// ReadMainAt reads paths as ReadFiles does, from a commit the default
+	// branch has or had as its head. A commit its history doesn't have is
+	// ErrCommitNotFound, one only another branch has included.
+	ReadMainAt(ctx context.Context, repo Repository, commit string, paths []string) (scaffold.Tree, error)
 	// PushBranch commits files, and the removal of removes, on top of commit base
 	// of the default branch, and force-pushes the commit as branch, creating or
 	// replacing it. author is the commit's author and committer. It returns the

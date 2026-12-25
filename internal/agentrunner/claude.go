@@ -22,7 +22,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -124,6 +123,21 @@ func claudeApproachFlags(job Job) []string {
 	return flags
 }
 
+// claudeHeldFlags hold a session to some classes of tools, or to none, whatever
+// the job's approach: --tools is an allow list, and no setting of the user's
+// and no MCP server adds one.
+func claudeHeldFlags(classes []model.ToolClass) []string {
+	var tools []string
+	for _, class := range classes {
+		tools = append(tools, claudeTools[class]...)
+	}
+	return []string{"--tools", strings.Join(tools, ","), "--setting-sources", "project", "--strict-mcp-config"}
+}
+
+// holdsTools reports whether a session can be held to some tools: Claude
+// Code's own command can, a command in its place may not know the flags.
+func (a ClaudeAgent) holdsTools() bool { return a.SessionIDs }
+
 // Run runs the agent in dir and returns its final answer.
 func (a ClaudeAgent) Run(ctx context.Context, dir, prompt string) (string, error) {
 	answer, _, err := a.RunReportingUsage(ctx, dir, prompt)
@@ -134,7 +148,9 @@ func (a ClaudeAgent) Run(ctx context.Context, dir, prompt string) (string, error
 // what the call cost and used, from the CLI's stream-json output, or the one
 // JSON object a custom command prints.
 func (a ClaudeAgent) RunReportingUsage(ctx context.Context, dir, prompt string) (string, Usage, error) {
-	if a.Guard != "" && (a.SessionTokenLimit > 0 || a.pause.annotations() != "" || a.checkpoints != nil) {
+	// A held session is short, and has no shell for a guard's note.
+	_, held := onlyTools(ctx)
+	if !held && a.Guard != "" && (a.SessionTokenLimit > 0 || a.pause.annotations() != "" || a.checkpoints != nil) {
 		return a.runSessions(ctx, dir, prompt)
 	}
 	resume, _ := resumeFrom(ctx)
@@ -156,8 +172,12 @@ func (a ClaudeAgent) runSession(ctx context.Context, dir, prompt string, guard *
 	if a.Model != "" {
 		command = append(slices.Clone(command), "--model", a.Model)
 	}
-	if len(a.Flags) > 0 {
-		command = append(slices.Clone(command), a.Flags...)
+	flags := a.Flags
+	if classes, held := onlyTools(ctx); held {
+		flags = claudeHeldFlags(classes)
+	}
+	if len(flags) > 0 {
+		command = append(slices.Clone(command), flags...)
 	}
 	switch {
 	case resume != "":
@@ -188,7 +208,7 @@ func (a ClaudeAgent) runSession(ctx context.Context, dir, prompt string, guard *
 	cmd := exec.CommandContext(sessionCtx, command[0], command[1:]...) //nolint:gosec // the Agent's command; running it is the runner's job
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(prompt)
-	cmd.Env = append(os.Environ(), a.Env...)
+	cmd.Env = append(agentEnviron(ctx), a.Env...)
 	cmd.WaitDelay = stopWait
 	// Ending the session ends what its tools started, such as a check that
 	// would go on changing the working tree under the next session.

@@ -318,7 +318,7 @@ func Run(ctx context.Context, job Job, agent Agent, dir string) Result {
 	pause := newPauseWatch(job)
 	runCtx, checks, stopWatch := pause.start(ctx)
 	defer stopWatch()
-	prog := &runProgress{resumable: resumable(agent), checks: checks, sessions: sessions}
+	prog := &runProgress{resumable: resumable(agent), held: holdsTools(agent), checks: checks, sessions: sessions}
 	meter := &usageMeter{}
 	meter.agent = withSessionLog(agent, sessions, pause, newPeriodicCheckpoints(job, prog, sessions, meter))
 	result := run(runCtx, job, pausingAgent{agent: meter, pause: pause}, dir, prog)

@@ -16,6 +16,8 @@ limitations under the License.
 
 package ontology
 
+import "fmt"
+
 // layerDef is one of the questions an ontology answers. A box belongs to
 // exactly one; a link stays in one or joins two.
 type layerDef struct {
@@ -58,6 +60,7 @@ type linkDef struct {
 type pinDef struct {
 	Name   string
 	Fields []fieldDef
+	Needs  []needDef
 	Checks []checkDef
 	// OnPins are the kinds of pin it may be about, besides boxes and links.
 	OnPins []string
@@ -120,7 +123,12 @@ type fieldDef struct {
 	OneOf []string
 	// Refs, when given, is the kind of pin the values are ids of.
 	Refs string
+	// Vouches, when given, tells which values say that somebody looked at it.
+	Vouches *vouch
 }
+
+// vouch is a value that says somebody else looked: Is, or any but Not.
+type vouch struct{ Is, Not string }
 
 // checkDef finds one kind of gap. Exactly one of Any, One, Reach, Cross and
 // Leak says how.
@@ -179,7 +187,7 @@ type leak struct{ Hides, Reads, Does, Tells string }
 
 // Fields every file and every link may have.
 var (
-	standing   = fieldDef{Name: "standing", OneOf: []string{assumed, "stated", "checked"}}
+	standing   = fieldDef{Name: "standing", OneOf: []string{assumed, "stated", checked}, Vouches: &vouch{Is: checked}}
 	fileFields = []fieldDef{
 		// kind is the planner's own word; units are the Units it concerns.
 		{Name: kindField}, {Name: nameField}, {Name: scopeField}, standing, {Name: unitsField, Type: listType},
@@ -193,6 +201,29 @@ var (
 // assumed is the standing of an item that doesn't say: nobody stated or
 // checked it.
 const assumed = "assumed"
+
+// checked is the standing of what somebody other than its writer held against
+// its source.
+const checked = "checked"
+
+// nobodyYet is what a fact of a profession says until one of its people has
+// looked at it.
+const nobodyYet = "nobody yet"
+
+// professionNeeds has a fact about law, medicine or money say who of that
+// profession looked at it.
+var professionNeeds = func() []needDef {
+	out := make([]needDef, 0, len(professions))
+	for _, one := range professions {
+		out = append(out, needDef{If: is{fieldField, one}, Field: professionalField,
+			Say: fmt.Sprintf("is about %s, so it says who of that profession checked it: professional: %s, until a person names one",
+				one, nobodyYet)})
+	}
+	return out
+}()
+
+// professions are the fields in which a source alone isn't enough.
+var professions = []string{"law", "medicine", "money"}
 
 // harmful leaves out the links that say they harm a goal.
 var harmful = is{"sign", "hurts"}
@@ -222,6 +253,13 @@ var computedNeeds = []needDef{
 	{If: isComputed, Never: []string{changes, keptBy}, Say: "is computed, so nothing changes or keeps it"},
 }
 
+// The kinds a caller tells apart: a note is a file without a core, and a
+// question one nobody else's question may be about.
+const (
+	NoteKind     = "note"
+	QuestionKind = "question"
+)
+
 // The words the tables below use more than once.
 const (
 	goal   = "goal"
@@ -231,7 +269,7 @@ const (
 	unit   = "unit"
 	// note is a file without core: a box on no layer. Its links are free
 	// words, which prove nothing and carry no change.
-	note = "note"
+	note = NoteKind
 
 	wants        = "wants"
 	does         = "does"
@@ -249,7 +287,7 @@ const (
 
 	rule     = "rule"
 	fact     = "fact"
-	question = "question"
+	question = QuestionKind
 	exampled = "example"
 
 	kindField    = "kind"
@@ -265,6 +303,10 @@ const (
 	statesField  = "states"
 	effectField  = "effect"
 	becauseField = "because"
+
+	fieldField        = "field"
+	professionalField = "professional"
+	againstField      = "against"
 
 	computed = "computed"
 	world    = "world"
@@ -390,8 +432,12 @@ var pins = []pinDef{
 		Closes: StateRuled, Only: unplanned,
 	},
 	{
-		// Something true of the world, with where it holds.
-		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: "date"}, {Name: "where"}, ours},
+		// Something true of the world, with where it holds. against are the facts
+		// of other authorities that say otherwise.
+		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: "date"}, {Name: "where"},
+			{Name: againstField, Type: listType, Refs: fact}, {Name: fieldField, OneOf: professions},
+			{Name: professionalField, Vouches: &vouch{Not: nobodyYet}}, ours},
+		Needs: professionNeeds,
 		Checks: []checkDef{{
 			Key: sourceField, Say: "Fact without a quote, its source and the date it was read",
 			Any: []proof{{Fields: []string{"quote", sourceField, "date"}}},
@@ -399,9 +445,16 @@ var pins = []pinDef{
 		OnPins: []string{rule, question}, Loose: true,
 	},
 	{
-		// assume is what we go on until there is an answer. One whose origin is
-		// outside says that the gaps it names aren't ours to fill.
-		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: "assume"}, {Name: closesField, Type: listType}, ours},
+		// assume is what we go on until there is an answer, and ask who can give
+		// it: the person, or the world, where it can be looked up. One whose origin is
+		// outside says that the gaps it names aren't ours to fill. looked says when
+		// it was looked up and what came of it. One worth looking up says where the
+		// answer has to hold, what of the build it decides, such as unit web, route
+		// web or rule late-claim, and what is built when assume is wrong.
+		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: assumeField},
+			{Name: askWorld.Field, OneOf: []string{"person", askWorld.Value}}, {Name: "looked"},
+			{Name: "where"}, {Name: fieldField, OneOf: professions}, {Name: "decides", Type: listType}, {Name: "otherwise"},
+			{Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{Key: answerField, Sort: SortQuestion, Any: []proof{{Fields: []string{answerField}}}}},
 		OnPins: []string{rule, fact, exampled}, Closes: StateAsked,
 	},
@@ -416,7 +469,11 @@ const (
 	noField     = "no"
 	sourceField = "source"
 	answerField = "answer"
+	assumeField = "assume"
 )
+
+// askWorld marks a question that can be looked up.
+var askWorld = is{"ask", world}
 
 // unplanned is something seen that has no box or link of its own.
 const unplanned = "unplanned"

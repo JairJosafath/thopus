@@ -38,12 +38,12 @@ internal/modelfacts/               What the scaffold works out of the objects a 
 internal/templatelist/              The list of shared templates: its format, the entries an install makes, what a person accepts of them, and what a project uses (#816)
 internal/outside/                  The thopus binary's client on ports: the Crews, Units and GitProviders read from what kubectl get -o yaml printed, the one host the credential goes to, and the operator's offers to the account listed and answered (#310, #311); no controller-runtime, no client-go, no adapter
 internal/engine/                   The operator's Crew and Task loops, on the ports (#332): the Crew tick on ports.TaskStore, the operator's adapter in internal/controller/crew_tasks.go (#332), and the Task tick on ports.Workers too, the operator's Sandboxes in internal/controller/task_workers.go and the Task reconcile on the tick in internal/controller/task_tick.go, a turn's offer, end and restart, a run suspended, resumed or paused in place, and the round's pull request, its checks run again, a failure, an approved change's branch updated with main and its merge, through the operator's host in internal/controller/task_host.go, the merge's operator-only parts in internal/controller/task_merge.go (engine.Merger), a Task's own ends, the Standard change and a pull request put up for a person, the filing of a proposal in internal/controller/task_change.go (engine.Proposer), and a wait, every step the engine's, what each says in the status the reconciler's after the tick, and the Plan, Triage and Score Tasks' reconciles on the same tick in internal/controller/task_kinds.go, what their runs decide kept through TaskInput.Outcome (#336); no Kubernetes, no API types, no net/http
-internal/ontology/                 The ontology engine: a library on its own that reads a Problem's context as one graph and answers questions about it; every layer, kind, field and check is in schema.go (ontology.md, #807); plan.go and proposal.go work out a change, page.go edits a file's text (#808)
+internal/ontology/                 The ontology engine: a library on its own that reads a Problem's context as one graph and answers questions about it; every layer, kind, field and check is in schema.go (ontology.md, #807); internal/model/context_reading.go is the operator's use of it, context_slice.go what a Unit's agents get; plan.go and proposal.go work out a change, page.go edits a file's text (#808)
 internal/method/                   The operator's work order to an external Agent (#308): its text, rendered from the model
 internal/drawing/                  Strict diagrams (#811, docs/notations): the page, its checks, SVG and the seal; layout/, table/ and icons/ are shared, c4/, erd/, bpmn/, uml/, dmn/, register/, kubernetes/ and aws/ are one notation each, easy/ is the plain view, logos/ the products' logos, view/ goes from an ontology to every diagram, example/ is the deposit example
 internal/sessionclient/            The Session client's logic: register, heartbeat, delete
 internal/chatbot/                  thopus-chat's logic: news to threads, posts and the updates digest; commands sent impersonating the person; its state ConfigMap
-internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report
+internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report; expert.go looks a question up with two sessions, and pages.go opens its sources (#810)
 internal/modelproxy/               The model proxy's handler: drop the client's credential, add the Secret's, forward unbuffered
 internal/oci/                      Images in OCI registries: push a layout archive as a stream, resolve a tag, copy by digest
 internal/oci/ocitest/              Test archives: the OCI layout tar of a two-platform index with an attestation
@@ -83,6 +83,7 @@ hack/prove/                        Proves a draft template: it renders, builds, 
 shared-templates/                  The public list of shared templates (list.yaml), and the command that proves its entries (#816)
 hack/parts/                        Says for each part of a plan what is installed, missing and to be made (#814)
 hack/baseline/                     Runs the planner on the same eleven ideas and scores the plans, to compare one step with the next (#820); its README.md, ideas and saved results
+hack/reader/                       Has the planning round's fresh reader read examples with known mistakes and counts what it finds (#809); its README.md, examples and saved results
 hack/on-github.sh                  What the jobs of the On GitHub workflow do between a rendered workflow's own steps (docs/dev/testenv.md)
 hack/job-action/                   Makes a job of a rendered GitHub workflow an action, so GitHub's runner runs the file's own steps
 hack/github-standin/               The fake GitHub of the adapter's tests as an Enterprise Server for one job, so a release run makes no release
@@ -93,6 +94,7 @@ hack/check.sh                      make check's steps, each run only when the ch
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
 test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
 test/realmodel/                    thopus-agent with the real, pinned Claude Code on a real model that Ollama serves (make test-real-model, #601), and the tests of what it judges a run by (make test)
+test/experts/                      A trial of the experts on a real model and the real web, for a person (its README.md, #810); make test holds its questions and its judging
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)
 test/invalid/                      YAML that validation must refuse

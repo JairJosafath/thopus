@@ -166,6 +166,20 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       fields: ['Spent today', 'Work that waits', 'Goes on by itself'],
     },
     {
+      name: 'a question the plan went ahead on an assumption for (#809)',
+      data: () =>
+        demo((d) => {
+          problem(d, 'webshop').status!.needsYou!.push({
+            kind: 'Question',
+            name: 'who-pays',
+            question: 'Who pays for the return?',
+            recommend: 'We go on with: The customer.',
+          })
+        }),
+      subject: ['Problem', 'webshop'],
+      want: { kind: 'problemItem', title: 'Who pays for the return?' },
+    },
+    {
       name: 'another item the autopilot leaves to the person',
       data: () =>
         demo((d) => {

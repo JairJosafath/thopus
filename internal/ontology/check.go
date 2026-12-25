@@ -280,15 +280,22 @@ func checkRefs(errs *Errors, it *Item, d fieldDef, byID map[string]*Item) {
 	}
 }
 
+func needsOf(it *Item) []needDef {
+	if l := layer(it.Kind); it.Class == Box && l != nil {
+		return l.Needs
+	}
+	if k := pinKind(it.Kind); it.Class == Pin && k != nil {
+		return k.Needs
+	}
+	return nil
+}
+
 // checkNeeds finds what contradicts itself: a computed thing that says not how,
 // or one that something changes.
 func checkNeeds(errs *Errors, all []Item, bad map[int]bool) {
 	for i := range all {
 		it := &all[i]
-		if it.Class != Box || layer(it.Kind) == nil {
-			continue
-		}
-		for _, n := range layer(it.Kind).Needs {
+		for _, n := range needsOf(it) {
 			if !it.is(n.If) {
 				continue
 			}
