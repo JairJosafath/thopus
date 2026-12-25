@@ -178,6 +178,20 @@ func (r *Result) shortenAnswer() bool {
 	return true
 }
 
+// shortTriage is a triage whose texts are no longer than their bounds.
+func shortTriage(triage *model.Triage) *model.Triage {
+	if triage == nil {
+		return nil
+	}
+	t := *triage
+	t.Reason, t.Question = shortenWords(t.Reason, maxTriageText), shortenWords(t.Question, maxTriageText)
+	t.Criteria = slices.Clone(t.Criteria)
+	for i, c := range t.Criteria {
+		t.Criteria[i] = shortenWords(c, maxFollowUpCriterion)
+	}
+	return &t
+}
+
 // Encode returns the Result as JSON of at most MaxResultBytes, shortening the
 // follow-ups, the proposal's reason, the summary and the error when needed.
 func (r Result) Encode() []byte {
@@ -200,15 +214,7 @@ func (r Result) Encode() []byte {
 		p := *r.Proposal
 		r.Proposal = &p
 	}
-	if r.Triage != nil {
-		t := *r.Triage
-		t.Reason, t.Question = shortenWords(t.Reason, maxTriageText), shortenWords(t.Question, maxTriageText)
-		t.Criteria = slices.Clone(t.Criteria)
-		for i, c := range t.Criteria {
-			t.Criteria[i] = shortenWords(c, maxFollowUpCriterion)
-		}
-		r.Triage = &t
-	}
+	r.Triage = shortTriage(r.Triage)
 	for stage := 0; ; {
 		data, _ := json.Marshal(r)
 		if len(data) <= MaxResultBytes {

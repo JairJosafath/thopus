@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -48,7 +49,7 @@ const (
 	maxExpertClaim  = 300
 	minExpertQuote  = 20
 	maxExpertQuote  = 300
-	maxExpertWhere  = 120
+	maxExpertWhere  = 160
 	maxExpertSource = 250
 	maxExpertWhy    = 200
 	// maxExpertName leaves room for the "-fact-99" of the files it brings.
@@ -467,13 +468,14 @@ func (q ExpertQuestion) Unknown(date string, reason ExpertReason) ExpertAnswer {
 
 // SettleExpert weighs what an expert found against the checks of its facts,
 // one for each in order. The question is known only when every fact was
-// confirmed: one that fell may have been the exception to the others.
+// confirmed: one that fell may have been the exception to the others. A true
+// fact that is merely beside the question is left out, and spoils nothing.
 func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading, date string) ExpertAnswer {
 	if len(found.Facts) == 0 {
 		return q.Unknown(date, ReasonNoSource)
 	}
 	out := ExpertAnswer{Question: q.Name, State: ExpertKnown, Date: date}
-	var first ExpertReason
+	var first, beside ExpertReason
 	for i, f := range found.Facts {
 		reason := ReasonNotBacked
 		if i < len(reading.Checks) {
@@ -488,13 +490,15 @@ func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading,
 			}
 			f.Date = date
 			out.Facts = append(out.Facts, f)
+		} else if reason == ReasonNoAnswer {
+			beside = reason
 		} else if first == "" {
 			first = reason
 		}
 	}
 	switch {
 	case len(out.Facts) == 0:
-		return q.Unknown(date, first)
+		return q.Unknown(date, cmp.Or(first, beside))
 	case found.Disagree || reading.Disagree:
 		out.State, out.Reason = ExpertDisagree, ReasonDisagree
 	case first != "":

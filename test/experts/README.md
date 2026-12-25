@@ -13,7 +13,9 @@ It uses the Claude Code login the machine has and reads no credential itself.
 It is no sandbox, so Claude Code keeps its permission checks (`--permission-mode
 auto`). It starts nothing more once `-max-usd` (3) is spent.
 
-[questions.json](questions.json) was committed before a model ran on it:
+Each set was committed before a model ran on it. [questions.json](questions.json)
+(`-set 1`) showed what the rules got wrong. [questions2.json](questions2.json)
+(`-set 2`) was written after that was put right, so it is the one to believe:
 
 - **Questions** go through both sessions. `states` and `says` are what a right
   answer has. Two of them have no good source, and one has authorities that differ.
@@ -23,7 +25,7 @@ auto`). It starts nothing more once `-max-usd` (3) is spent.
 
 | Result | Is |
 | --- | --- |
-| right | As `questions.json` says |
+| right | As the set says |
 | missed | "Unknown" where there was an answer, or a right fact refused. It costs a person a question |
 | wrong | A wrong answer, a guess, or a wrong fact confirmed. It would be built |
 

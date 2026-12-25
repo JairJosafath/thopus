@@ -40,9 +40,9 @@ import (
 // second session has no tools at all: it gets the claim, and the page as
 // thopus-agent opened it, and says whether the one follows from the other.
 
-// expertTries is how often an expert may answer: once more, with what was
-// wrong, when a fact fell.
-const expertTries = 2
+// expertTries is how often an expert may answer: again, with what was wrong,
+// when a fact fell.
+const expertTries = 3
 
 // maxPageShown is how much of a page an agent is shown around a quote, in bytes.
 const maxPageShown = 24 << 10
@@ -122,6 +122,9 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 	best := q.Unknown(today, model.ReasonNoSource)
 	opened := map[string]openedPage{}
 	again := ""
+	// Once somebody saw authorities disagree, leaving one of them out doesn't
+	// settle it.
+	disagree := false
 	for try := 1; try <= expertTries; try++ {
 		output, err := agent.Run(withOnlyTools(ctx, model.ToolsWeb), dir, ExpertPrompt(q, today)+again)
 		if err != nil {
@@ -130,7 +133,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		found, err := model.ParseExpert(output)
 		if err != nil {
 			fmt.Fprintf(&log, "Try %d: %v.\n", try, err)
-			if len(best.Facts) == 0 {
+			if try == 1 {
 				best = q.Unknown(today, model.ReasonForm)
 			}
 			again = againPrompt(output, []string{err.Error()}, "")
@@ -138,9 +141,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		}
 		if len(found.Facts) == 0 {
 			fmt.Fprintf(&log, "Try %d: unknown: %s\n", try, shorten(found.Unknown, 300))
-			if len(best.Facts) == 0 {
-				best = q.Unknown(today, model.ReasonNoSource)
-			}
+			// Why an earlier try fell says more than that nothing is left.
 			break
 		}
 		reading := model.SourceReading{Checks: make([]model.SourceCheck, len(found.Facts))}
@@ -160,6 +161,8 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 				reading.Checks[i].Why = "not looked at yet"
 			}
 		}
+		disagree = disagree || found.Disagree || reading.Disagree
+		found.Disagree = disagree
 		settled := model.SettleExpert(q, found, reading, today)
 		var wrong []string
 		var shown strings.Builder
@@ -167,7 +170,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 			c := reading.Checks[i]
 			reason := orDefault(string(c.Reason()), "confirmed")
 			fmt.Fprintf(&log, "Try %d, fact %d: %s. %s (%s) %s\n", try, i+1, reason, f.Claim, f.Source, c.Why)
-			if c.Reason() == "" {
+			if c.Reason() == "" || c.Reason() == model.ReasonNoAnswer && len(settled.Facts) > 0 {
 				continue
 			}
 			wrong = append(wrong, fmt.Sprintf("Fact %d: %s. %s", i+1, reason, c.Why))
@@ -287,7 +290,7 @@ pages you go by.
 - **Read around the line you quote.** An exception, a condition or a later
   change often stands beside it. When it matters, it is a fact too.
 - **When authorities contradict each other,** give one fact for each and set
-  "disagree". Don't choose.
+  "disagree". Don't choose, and don't leave one out because it is harder to quote.
 - **When you find no such source, or none that answers this,** say unknown and
   why. That is a good answer. A guess, or a source that only comes near, is
   the one thing that does harm: people build what you say.
@@ -303,16 +306,16 @@ or
 {"unknown": "why no good source answers it"}
 
 - At most %d facts, only those the answer needs. Each says one thing.
-- claim: what the source says, as one plain sentence of at most 300 characters
-  that is clear without the question. It says no more than the quote does
+- claim: what the source says, as one plain sentence of at most 200 characters
+  that is clear without the question. No history, no second rule. It says no more than the quote does
   where it stands: the same who, how much, how long and under which condition.
   What should be built is not yours to say.
-- quote: 20 to 300 characters of the page, letter for letter and in one piece,
+- quote: 20 to 200 characters of the page, letter for letter and in one piece,
   without "..." and without joining two places. It carries the whole claim,
   numbers included.
 - source: the https address of the very page the quote is on. It has to be a
   web page: a PDF, or a page that is empty without scripts, can't be checked.
-- where: where and for what it holds, such as "England, assured shorthold
+- where: where and for what it holds, in at most 100 characters, such as "England, assured shorthold
   tenancies" or "PostgreSQL 16 and later".
 - field: "law", "medicine" or "money" when the fact is about one, else "".
 `, pagesAreData, model.MaxExpertFacts)
@@ -376,14 +379,18 @@ when you are sure, else "no":
   of the claim. It is "no" when the claim adds or drops a number, a who, a
   condition or an exception, makes "may" into "must", or mixes in a conclusion
   of its own. That the quote is on the page is not enough.
-- holds: the page shows that it holds for what "where" says, and that is what
-  the question is about. It is "no" when the page is about another country,
-  version or kind of case, or says it was replaced.
+- holds: the page shows that it holds for what the fact's own "where" says, and
+  the question is about that too. When the question is about every country, a
+  fact of one of them holds, as long as its "where" names that one. It is "no" when the
+  page is about another country, version or kind of case than "where" says, or
+  says it was replaced.
 - good: the page is by whoever decides this or answers for it: the law or the
   regulator, the standard, the maker, a professional body, the study itself.
-- answers: it answers the question, or a part that the answer needs.
+- answers: it answers the question, or it is an exception or a condition that
+  changes the answer. It is "no" for a fact that is only near it.
 
-"disagree" is true when two of the facts can't both be right.
+"disagree" is true when authorities answer the question differently, whether
+two of the facts say so or a page does.
 "field" is "law", "medicine" or "money" when the question is about one, else "".
 
 Answer with one JSON object and nothing after it:

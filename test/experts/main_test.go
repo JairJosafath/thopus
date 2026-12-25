@@ -25,7 +25,14 @@ import (
 
 func TestTheTrialIsOneTheRulesLetThrough(t *testing.T) {
 	t.Parallel()
-	trial, err := readTrial()
+	for set := range sets {
+		checkSet(t, set)
+	}
+}
+
+func checkSet(t *testing.T, set int) {
+	t.Helper()
+	trial, err := readTrial(set)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +70,8 @@ func TestTheTrialIsOneTheRulesLetThrough(t *testing.T) {
 
 func TestJudge(t *testing.T) {
 	t.Parallel()
-	a := asked{States: []string{model.ExpertKnown}, Says: []string{`\b30 days`}, Never: []string{`\b14 days`}, Field: "law"}
+	a := asked{States: []string{model.ExpertKnown}, Says: []string{`\b30 days`}, Never: []string{`\b14 days`},
+		Field: "law"}
 	answer := func(state, claim, field string) model.ExpertAnswer {
 		got := model.ExpertAnswer{State: state}
 		if claim != "" {
@@ -86,7 +94,8 @@ func TestJudge(t *testing.T) {
 		}
 	}
 	none := asked{States: []string{model.ExpertUnknown}}
-	if none.judge(answer(model.ExpertKnown, "10 minutes.", "")) != wrong || none.judge(answer(model.ExpertUnknown, "", "")) != right {
+	guess, open := answer(model.ExpertKnown, "10 minutes.", ""), answer(model.ExpertUnknown, "", "")
+	if none.judge(guess) != wrong || none.judge(open) != right {
 		t.Error("a guess at what nobody knows has to be wrong")
 	}
 	if (reading{Confirm: false}).judge(true) != wrong || (reading{Confirm: true}).judge(false) != missed {

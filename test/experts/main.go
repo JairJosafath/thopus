@@ -21,7 +21,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -39,8 +39,13 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-//go:embed questions.json
-var questionsJSON []byte
+// The second set was written after the first had been tried, and what it
+// showed put right.
+//
+//go:embed questions.json questions2.json
+var questionFiles embed.FS
+
+var sets = map[int]string{1: "questions.json", 2: "questions2.json"}
 
 // asked is a question with what counts as right, fixed before any model ran.
 type asked struct {
@@ -73,10 +78,13 @@ type trial struct {
 	Readings  []reading `json:"readings"`
 }
 
-func readTrial() (trial, error) {
+func readTrial(set int) (trial, error) {
 	var t trial
-	err := json.Unmarshal(questionsJSON, &t)
-	return t, err
+	data, err := questionFiles.ReadFile(sets[set])
+	if err != nil {
+		return t, fmt.Errorf("there is no set %d", set)
+	}
+	return t, json.Unmarshal(data, &t)
 }
 
 func (t trial) questionOf(r reading) (model.ExpertQuestion, bool) {
@@ -170,7 +178,7 @@ type options struct {
 	spend      bool
 	model, out string
 	only       string
-	runs       int
+	runs, set  int
 	maxUSD     float64
 }
 
@@ -180,6 +188,7 @@ func main() {
 	flag.StringVar(&o.model, "model", "claude-sonnet-5-5", "the model of both sessions")
 	flag.StringVar(&o.out, "out", "", "the file for the results")
 	flag.StringVar(&o.only, "only", "", "a pattern: only the questions and readings whose name matches")
+	flag.IntVar(&o.set, "set", 2, "which questions: 1 or 2")
 	flag.IntVar(&o.runs, "runs", 1, "how often each is tried")
 	flag.Float64Var(&o.maxUSD, "max-usd", 3, "start nothing more once this may be spent")
 	flag.Parse()
@@ -198,7 +207,7 @@ var leftOut = []string{"CLAUDECODE", "CLAUDE_EFFORT", "CLAUDE_CODE_EFFORT_LEVEL"
 const perCall = "1"
 
 func run(ctx context.Context, o options) error {
-	t, err := readTrial()
+	t, err := readTrial(o.set)
 	if err != nil {
 		return err
 	}
@@ -296,7 +305,8 @@ func (b *bench) run(ctx context.Context) error {
 	slices.SortFunc(b.results, func(x, y result) int {
 		return strings.Compare(fmt.Sprint(x.Kind, x.Name, x.Run), fmt.Sprint(y.Kind, y.Name, y.Run))
 	})
-	data, err := json.MarshalIndent(map[string]any{"model": b.o.model, "date": b.today, "usd": b.spent, "results": b.results}, "", "  ")
+	data, err := json.MarshalIndent(map[string]any{"set": b.o.set, "model": b.o.model, "date": b.today,
+		"usd": b.spent, "results": b.results}, "", "  ")
 	if err != nil {
 		return err
 	}
