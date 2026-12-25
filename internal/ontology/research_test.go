@@ -173,6 +173,29 @@ func exampleNames(t testing.TB) []string {
 	return researchNames(t, examplesDir, 10)
 }
 
+// asThePrototype leaves out the one check the prototype didn't have, what two
+// parts send each other (#812), after holding it to the links of the graph:
+// each use without a rule about it is one gap.
+func asThePrototype(t *testing.T, g *Graph, gaps []Gap) []Gap {
+	t.Helper()
+	var want, got []string
+	for _, it := range g.o.Items {
+		if it.Class == Link && it.Kind == uses && !slices.ContainsFunc(g.Pins(it.ID), func(p Item) bool { return p.Kind == rule }) {
+			want = append(want, it.ID)
+		}
+	}
+	left := slices.DeleteFunc(slices.Clone(gaps), func(one Gap) bool {
+		if one.Key == "messages" {
+			got = append(got, one.About)
+		}
+		return one.Key == "messages"
+	})
+	slices.Sort(want)
+	slices.Sort(got)
+	same(t, "uses nothing is said about", got, want)
+	return left
+}
+
 // TestGapsAreThePrototypes holds the examples to the gaps the prototype found
 // in them, in its order (testdata/README.md).
 func TestGapsAreThePrototypes(t *testing.T) {
@@ -199,7 +222,7 @@ func TestGapsAreThePrototypes(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			for _, one := range g.OpenGaps(v) {
+			for _, one := range asThePrototype(t, g, g.OpenGaps(v)) {
 				got = append(got, string(one.Sort)+" "+one.About+" "+one.Text)
 			}
 			same(t, "gaps", got, want)
@@ -232,7 +255,7 @@ func TestFiveDomains(t *testing.T) {
 				t.Fatal(err)
 			}
 			var got []string
-			for _, one := range g.OpenGaps(v) {
+			for _, one := range asThePrototype(t, g, g.OpenGaps(v)) {
 				switch one.Sort {
 				case SortQuestion:
 					got = append(got, "question "+one.About)

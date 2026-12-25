@@ -2270,6 +2270,9 @@ because of it. A Unit has no file, so its links are written from the other end.
   quote, source, date and where it holds. A rule is what we decided. A fact is
   `checked` only once an agent other than its writer has held it against its
   source ([Looking something up](#looking-something-up)).
+- **A choice is a rule that says `decides`** ([How it is built](#how-it-is-built)).
+- **What two parts send each other** is a rule about the link between them, such as
+  `about: [game/uses/scores]`, with an `ok` and a `no` message. A use without one is a gap.
 - **A file may name its `scope`,** one word, such as `checkout`: a column through
   all the layers, so that a view or a question can take one piece at a time.
 - **A link has its file's `standing`,** unless it says its own.
@@ -2346,6 +2349,34 @@ typed file as a note, since it skips the keys it doesn't know.
   - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
     autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
     answers it.
+
+### How it is built
+
+A choice (#812) is a `rule` file that says what it `decides`: which parts there are,
+where each runs, where it keeps its data, what it is written in.
+
+```markdown
+---
+kind: Choice
+core: rule
+name: scores-route
+decides: [route scores]        # unit, route, data or language, and the Unit
+picks: kubernetes              # a route is kubernetes, aws or device
+over: ["aws: nobody said there is an account"]
+because: [ten-best, scores-unit]    # the files it follows from, other choices too
+assumes: [how-many-players]    # the open questions it goes on an assumption for
+units: [scores]                # whose builders get it
+---
+The scores run in the cluster, as one process beside the page.
+```
+
+- **It rests on something:** `because`, `assumes`, or `said`, the person's own words.
+  Without one, or without what it was chosen `over`, the plan is refused. So are two
+  choices that decide the same.
+- **One that rests on an assumption says so** and blocks nothing. An open question can't
+  stand in `because`. Once it has an answer, the choice has the gap `look-again`, until
+  somebody chose again and moved the question to `because`.
+- **It has no example** and isn't asked for one. It is `about` the Units it decides something of.
 
 ### Looking something up
 
