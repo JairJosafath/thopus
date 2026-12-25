@@ -2292,10 +2292,10 @@ other boxes of a file.
 1. what was left out, by path, first, so that an approach that quotes less
    still shows it (`lean` gives a reviewer 4 KiB);
 2. the files that name the Unit in `units`, typed or not, then what those link
-   to: today's rule;
-3. with #804's yes, what the graph finds besides, **as short sentences** and not
-   as YAML: what the Unit does and keeps, with their rules, facts and examples.
-   Never the whole graph.
+   to: today's rule.
+
+Nothing more: builders get no added facts from the graph (#804,
+[facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 A left-out file is still in the clone that each agent has. A file that alone is
 over the budget is cut, as today, and the slice says so.
@@ -2315,14 +2315,12 @@ yes is for one commit, so guides that change ask again.
 
 ### What can still change this
 
-| Waits for | Lines that wait | If it says | Then |
-| --- | --- | --- | --- |
-| #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
-| | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
-
-The first sign from #804: today's planner already wrote 8 of 10 tested domain
-rules into its plan, for each of three ideas. So the room for extra facts looks
-small. The builds decide.
+Nothing waits any more. #804 was the last: a sheet of true facts gained builders
+13.3 points on hidden domain tests, under the 15 set beforehand. So **builders
+get no more facts than today**, and the engine serves scope (which Units, issues,
+criteria and questions) and steering (seeing and correcting). The gain was only
+on rules that the plan didn't hold fully
+([facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 The words and the format are settled (#802, #803). After the first release that
 reads typed files, words are only added.
