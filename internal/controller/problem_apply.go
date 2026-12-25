@@ -38,6 +38,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -180,7 +181,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	// filed: a Unit's first Task reads its status.context once, when it
 	// makes its sandbox (#502, the flaky #501 spec). Merging again on a
 	// later reconcile changes nothing.
-	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
+	if err := r.mergePlan(ctx, problem, task.Status.Commit, model.PlanContextUnits(plan, current)); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(created, plan.Issues), created, plan.Issues)
@@ -716,8 +717,9 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 // Unit's slice of it: one commit by the operator, pushed without force. A
 // plan main already holds is merged. Then each of the Problem's Units names
 // its slice in its status, and the Problem's status holds the context's
-// form for the UI.
-func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) error {
+// form for the UI. The units are those the context may name.
+func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string,
+	units []ontology.Unit) error {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
 		return err
@@ -735,7 +737,7 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 			sha, commit)
 	}
 	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
-		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/"})
+		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/", model.ContextGapsFile})
 	if err != nil {
 		return err
 	}
@@ -744,7 +746,11 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 		return err
 	}
 	// The round's status write records it with the rest of the round.
-	recordContextGraph(&problem.Status, merged)
+	reading := model.ReadContext(merged, units)
+	recordContextGraph(ctx, &problem.Status, reading)
+	gaps, gone := gapsChange(problem.Name, reading, onMain)
+	maps.Copy(writes, gaps)
+	removes = append(removes, gone...)
 	maps.Copy(writes, plan)
 	for p := range onMain {
 		if _, ok := plan[p]; !ok && strings.HasPrefix(p, model.PlanDir+"/") {

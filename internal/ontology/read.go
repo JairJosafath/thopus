@@ -71,6 +71,11 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	g, wrong := r.open(units)
+	return g, wrong, nil
+}
+
+func (r *reader) open(units []Unit) (*Graph, Errors) {
 	// The Units go first, so that a file with the name of one is the wrong one.
 	var o Ontology
 	for _, u := range units {
@@ -102,7 +107,7 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 		o.Items = left
 		found, bad = check(o)
 	}
-	return build(o), wrong, nil
+	return build(o), wrong
 }
 
 // lessOf is what is left of a wrong item: of a typed file a note, of a note one

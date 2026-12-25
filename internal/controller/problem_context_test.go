@@ -21,6 +21,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -45,6 +46,27 @@ kind: Concept
 name: rules
 ---
 A rule is one CEL expression with a message.
+`
+
+// lintAction and findingThing are typed files: an action nothing starts, and
+// the thing it changes.
+const lintAction = `---
+kind: Step
+core: action
+name: lint
+units: [linter]
+links:
+  - {to: linter, as: performed by}
+  - {to: finding, as: changes, effect: "open > fixed", when: "the rule is valid"}
+---
+`
+
+const findingThing = `---
+kind: Thing
+core: thing
+name: finding
+links: [{to: linter, as: kept by}]
+---
 `
 
 // The open context (docs/plans/done/ontology.md; #501).
@@ -133,5 +155,102 @@ var _ = Describe("Problem context", func() {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
 		Expect(gitFake.MainFiles(ns, problemRepo)).To(HaveKey(model.SlicePath("linter")))
+	})
+
+	It("refuses a mistake in a typed file, takes a plan with gaps and shows them, and starts nothing for it (#807)", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), newProblem(ns, "cel-lens"))
+		plan := func(as string) scaffold.Tree {
+			files := linterPlan(1)
+			files["plan/context/lint.md"] = scaffold.File{Data: []byte(strings.Replace(lintAction, "as: changes", "as: "+as, 1))}
+			files["plan/context/finding.md"] = scaffold.File{Data: []byte(findingThing)}
+			return files
+		}
+		planRound(ns, 1, 1, plan("chnges"))
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, "cel-lens-plan-1")
+			g.Expect(task.Status.Round).To(Equal(int32(2)))
+			g.Expect(task.Status.Feedback).To(And(ContainSubstring("plan/context/lint.md:8: "),
+				ContainSubstring(`"chnges" is no word for a link (did you mean "changes"?)`)))
+		}).Should(Succeed())
+		Expect(gitFake.MainFiles(ns, problemRepo)).NotTo(HaveKey("context/lint.md"))
+
+		By("taking the plan once the word is right, though things are missing")
+		planRound(ns, 1, 2, plan("changes"))
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+		}).Should(Succeed())
+		Expect(string(gitFake.MainFiles(ns, problemRepo)[model.ContextGapsFile].Data)).To(And(
+			ContainSubstring("## Missing"), ContainSubstring("- gap: lint: "), ContainSubstring("[trigger]"),
+			Not(ContainSubstring("## Wrong"))))
+		status := getProblem(Default, ns).Status
+		Expect(status.ContextGaps).To(BeNumerically(">", 0))
+		Expect(status.Context).To(HaveLen(2))
+		lint := status.Context[1]
+		Expect(lint.Gaps).To(ContainElement(HaveField("Key", "trigger")))
+		lint.Gaps = nil
+		Expect(lint).To(Equal(factoryv1beta1.ProblemContextItem{Kind: "Step", Name: "lint", Core: "action", Standing: "assumed",
+			Units: []string{"linter"}, Links: []factoryv1beta1.ProblemContextLink{{To: "linter", As: "performed by"},
+				{To: "finding", As: "changes", Effect: "open > fixed", When: "the rule is valid"}}}))
+
+		By("making what the plan says and nothing for the context")
+		Consistently(func(g Gomega) {
+			var units factoryv1beta1.UnitList
+			g.Expect(k8sClient.List(ctx, &units, client.InNamespace(ns))).To(Succeed())
+			g.Expect(units.Items).To(HaveLen(1))
+			var crews factoryv1beta1.CrewList
+			g.Expect(k8sClient.List(ctx, &crews, client.InNamespace(ns))).To(Succeed())
+			g.Expect(crews.Items).To(HaveLen(1))
+			var tasks factoryv1beta1.TaskList
+			g.Expect(k8sClient.List(ctx, &tasks, client.InNamespace(ns))).To(Succeed())
+			for _, task := range tasks.Items {
+				g.Expect(task.Name).To(BeElementOf("cel-lens-plan-1", "linter-1"))
+			}
+			g.Expect(getProblem(g, ns).Status.Round).To(Equal(int32(1)))
+		}, "2s").Should(Succeed())
+	})
+
+	It("reports a file that was wrong on main already, and lets it stop nothing (#807)", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
+		planRoundOf(ns, 1, "", linterPlan(1))
+		Expect(gitFake.MainFiles(ns, problemRepo)).NotTo(HaveKey(model.ContextGapsFile))
+		gitFake.CommitToMain(ns, problemRepo, scaffold.Tree{
+			"context/broken.md":  {Data: []byte("no front matter\n")},
+			"context/lint.md":    {Data: []byte(strings.Replace(lintAction, "as: changes", "as: chnges", 1))},
+			"context/finding.md": {Data: []byte(findingThing)},
+		})
+
+		By("starting and applying the next round, with a file that links to a wrong one")
+		second := linterPlan(1)
+		second["plan/context/note.md"] = scaffold.File{Data: []byte("---\nkind: Note\nname: note\nlinks: [{to: broken}]\n" +
+			"units: [linter]\n---\nA new note.\n")}
+		planRoundOf(ns, 2, "Lint faster", second)
+		main := gitFake.MainFiles(ns, problemRepo)
+		Expect(string(main["slices/linter.md"].Data)).To(And(ContainSubstring("A new note."), ContainSubstring("no front matter"),
+			ContainSubstring("## context/lint.md")))
+		Expect(string(main[model.ContextGapsFile].Data)).To(And(ContainSubstring("## Wrong"),
+			ContainSubstring("- context/broken.md: "), ContainSubstring("- context/lint.md:8: ")))
+		status := getProblem(Default, ns).Status
+		Expect(status.ContextFiles).To(Equal(int32(4)))
+		Expect(status.Context[0]).To(And(HaveField("Name", "broken"), HaveField("Wrong", Not(BeEmpty()))))
+
+		By("saying it at the next round's start too, and no more once nothing is wrong or missing")
+		gitFake.CommitToMain(ns, problemRepo, scaffold.Tree{
+			"context/broken.md":  {Data: []byte("---\nkind: Note\nname: broken\n---\nMended.\n")},
+			"context/lint.md":    {Data: []byte("---\nkind: Note\nname: lint\n---\nMended.\n")},
+			"context/finding.md": {Data: []byte("---\nkind: Note\nname: finding\n---\nMended.\n")},
+		})
+		problem := getProblem(Default, ns)
+		Expect(patch(problem, func() { problem.Spec.Prompts = append(problem.Spec.Prompts, "Lint better") })).To(Succeed())
+		Eventually(func(g Gomega) {
+			status := getProblem(g, ns).Status
+			g.Expect(status.Round).To(Equal(int32(3)))
+			g.Expect(status.ContextGaps).To(BeZero())
+			g.Expect(status.Context[0].Wrong).To(BeEmpty())
+			g.Expect(gitFake.MainFiles(ns, problemRepo)).NotTo(HaveKey(model.ContextGapsFile))
+		}).Should(Succeed())
 	})
 })

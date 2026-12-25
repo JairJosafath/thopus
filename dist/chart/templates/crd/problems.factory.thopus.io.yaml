@@ -1144,17 +1144,62 @@ spec:
               context:
                 description: |-
                   context is the open context on the Problem repository's main as the
-                  last applied round left it: each file's kind, name, links and Units,
-                  by name, the first 100. The UI draws it as a graph; agents read the
-                  files themselves.
+                  last round found or left it: each file's kind, name, links and Units,
+                  what a typed file says it is, and what is missing or wrong; by name, the
+                  first 300, and fewer when they hold more than 256 KiB. The UI draws it
+                  as a graph; agents read the files themselves.
                 items:
                   description: |-
                     ProblemContextItem is one file of a Problem's open context as the UI
                     draws it: its kind, name, links and the Units it names, never its text
                     (docs/plans/done/ontology.md, "The UI").
                   properties:
+                    about:
+                      description: |-
+                        about are the files and links a rule, fact, question or example is on;
+                        the first 20. A link is named as from/word/to.
+                      items:
+                        maxLength: 200
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    core:
+                      description: |-
+                        core is what a typed file is, such as goal, actor, action, thing, rule,
+                        fact, question or example; empty for a free note. A later release may
+                        know more.
+                      maxLength: 63
+                      type: string
+                    gaps:
+                      description: |-
+                        gaps are what nobody has said yet about it or a link it starts; the
+                        first 20. A gap stops nothing.
+                      items:
+                        description: ProblemContextGap is one thing a Problem's context
+                          doesn't say yet.
+                        properties:
+                          key:
+                            description: key is the word that closes it in a question's
+                              closes.
+                            maxLength: 200
+                            minLength: 1
+                            type: string
+                          text:
+                            description: text says it in a sentence.
+                            maxLength: 200
+                            type: string
+                        required:
+                        - key
+                        - text
+                        type: object
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
                     kind:
-                      description: kind is the file's kind, any one word.
+                      description: |-
+                        kind is the file's kind, any one word; Unreadable for a file whose form
+                        is wrong.
                       maxLength: 63
                       minLength: 1
                       type: string
@@ -1169,10 +1214,20 @@ spec:
                               the file says nothing.
                             maxLength: 63
                             type: string
+                          effect:
+                            description: effect is what a typed file's link changes,
+                              such as "free > reserved".
+                            maxLength: 200
+                            type: string
                           to:
                             description: to is the context file or Unit it links to.
                             maxLength: 63
                             minLength: 1
+                            type: string
+                          when:
+                            description: when is the condition under which a typed
+                              file's link holds.
+                            maxLength: 200
                             type: string
                         required:
                         - to
@@ -1185,6 +1240,17 @@ spec:
                       maxLength: 63
                       minLength: 1
                       type: string
+                    scope:
+                      description: scope is the part of the Problem a typed file is
+                        at home in, one word.
+                      maxLength: 63
+                      type: string
+                    standing:
+                      description: |-
+                        standing says how sure a typed file is: stated by the person, assumed
+                        or checked.
+                      maxLength: 63
+                      type: string
                     units:
                       description: units are the Units of the Problem it names; the
                         first 20.
@@ -1194,17 +1260,29 @@ spec:
                       maxItems: 20
                       type: array
                       x-kubernetes-list-type: atomic
+                    wrong:
+                      description: |-
+                        wrong says what is wrong in the file. What is wrong isn't used, and
+                        stops nothing else.
+                      maxLength: 500
+                      type: string
                   required:
                   - kind
                   - name
                   type: object
-                maxItems: 100
+                maxItems: 300
                 type: array
                 x-kubernetes-list-type: atomic
               contextFiles:
+                description: contextFiles is how many files the context holds, those
+                  not listed too.
+                format: int32
+                type: integer
+              contextGaps:
                 description: |-
-                  contextFiles is how many files the context holds, those past the 100
-                  listed too.
+                  contextGaps is how many things the context doesn't say yet, those about
+                  a Unit too. gaps.md in the Problem's repository lists them. It is no
+                  score: nothing waits for it.
                 format: int32
                 type: integer
               costMilliUSD:

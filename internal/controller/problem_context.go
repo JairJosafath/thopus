@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/api/equality"
@@ -26,6 +27,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -34,9 +36,11 @@ import (
 // Problem is the only controller that reads it. It checks a round's
 // context/ files over main's, writes them and each Unit's slice to main
 // with the round's plan, and names the slice in the Unit's status, which
-// is all a Task reads of it.
+// is all a Task reads of it. What is wrong or missing in it goes in gaps.md
+// and the Problem's status, and starts or stops nothing.
 
-// mainContext reads the open context on the Problem repository's main.
+// mainContext reads the open context on the Problem repository's main, files
+// that are wrong too.
 func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1beta1.Problem) ([]model.ContextFile, error) {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
@@ -49,7 +53,7 @@ func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1b
 	if err != nil {
 		return nil, err
 	}
-	return model.ParseContextDir(planFiles(tree), model.ContextDir)
+	return model.ReadContextDir(planFiles(tree), model.ContextDir), nil
 }
 
 // contextChanges are what a round's merge writes and removes of the open
@@ -62,10 +66,7 @@ func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.T
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
-	onMain, err := model.ParseContextDir(planFiles(main), model.ContextDir)
-	if err != nil {
-		return nil, nil, nil, nil, err
-	}
+	onMain := model.ReadContextDir(planFiles(main), model.ContextDir)
 	writes = scaffold.Tree{}
 	for _, f := range round {
 		writes[model.ContextFilePath(f.Name)] = scaffold.File{Data: []byte(f.Text)}
@@ -85,19 +86,83 @@ func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.T
 	return writes, removes, unitSlices, merged, nil
 }
 
+// gapsChange is what makes main's gaps.md say what a context lacks: a write,
+// a removal once it lacks nothing, or neither.
+func gapsChange(problem string, context model.ContextReading, main scaffold.Tree) (writes scaffold.Tree, removes []string) {
+	was, there := main[model.ContextGapsFile]
+	text := context.GapsFile(problem)
+	switch {
+	case text == "" && there:
+		return nil, []string{model.ContextGapsFile}
+	case text != string(was.Data):
+		return scaffold.Tree{model.ContextGapsFile: {Data: []byte(text)}}, nil
+	}
+	return nil, nil
+}
+
+// refreshContext brings gaps.md and the Problem's status up to date with main's
+// context and the Problem's Units, for the round that starts: a Unit may be
+// gone since the last one, and a new release may check more. The caller
+// writes the status.
+func (r *ProblemReconciler) refreshContext(ctx context.Context, problem *factoryv1beta1.Problem) error {
+	units, err := r.contextUnits(ctx, problem)
+	if err != nil {
+		return err
+	}
+	provider, err := r.problemGit(ctx, problem)
+	if err != nil {
+		return err
+	}
+	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
+	defer cancel()
+	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	main, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
+		[]string{model.ContextDir + "/", model.ContextGapsFile})
+	if err != nil {
+		return err
+	}
+	reading := model.ReadContext(model.ReadContextDir(planFiles(main), model.ContextDir), units)
+	recordContextGraph(ctx, &problem.Status, reading)
+	writes, removes := gapsChange(problem.Name, reading, main)
+	if len(writes)+len(removes) == 0 {
+		return nil
+	}
+	_, err = provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, "Say what the context lacks\n", problemAuthor())
+	if errors.Is(err, ports.ErrEmptyChange) {
+		return nil
+	}
+	return err
+}
+
+// contextUnits are the Units a Problem's context may name between two plans.
+func (r *ProblemReconciler) contextUnits(ctx context.Context, problem *factoryv1beta1.Problem) ([]ontology.Unit, error) {
+	objects, _, err := problemUnits(ctx, r.Client, problem)
+	if err != nil {
+		return nil, err
+	}
+	return model.CurrentContextUnits(objects, modelReshapes(&problem.Status)), nil
+}
+
 // recordContextGraph puts the context's form in the Problem's status, for
-// the UI to draw (#505): each file's kind, name, links and Units, no text.
-func recordContextGraph(status *factoryv1beta1.ProblemStatus, files []model.ContextFile) {
-	graph, total := model.ContextGraph(files)
+// the UI to draw (#505), with what is missing or wrong (#807): no text.
+func recordContextGraph(ctx context.Context, status *factoryv1beta1.ProblemStatus, reading model.ContextReading) {
+	graph := reading.Status()
 	status.Context = nil
-	for _, f := range graph {
-		item := factoryv1beta1.ProblemContextItem{Kind: f.Kind, Name: f.Name, Units: f.Units}
+	for _, f := range graph.Items {
+		item := factoryv1beta1.ProblemContextItem{Kind: f.Kind, Name: f.Name, Units: f.Units, Core: f.Core,
+			Scope: f.Scope, Standing: f.Standing, About: f.About, Wrong: f.Wrong}
 		for _, l := range f.Links {
-			item.Links = append(item.Links, factoryv1beta1.ProblemContextLink{To: l.To, As: l.As})
+			item.Links = append(item.Links, factoryv1beta1.ProblemContextLink(l))
+		}
+		for _, g := range f.Gaps {
+			item.Gaps = append(item.Gaps, factoryv1beta1.ProblemContextGap(g))
 		}
 		status.Context = append(status.Context, item)
 	}
-	status.ContextFiles = int32(total)
+	status.ContextFiles, status.ContextGaps = int32(graph.Files), int32(graph.Gaps)
+	if graph.Wrong > 0 {
+		logf.FromContext(ctx).Info("Found wrong files in Problem's context", "files", graph.Wrong)
+	}
 }
 
 // recordContexts names each of the Problem's Units' slice in its status,
