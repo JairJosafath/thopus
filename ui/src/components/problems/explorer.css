@@ -1,12 +1,24 @@
 /* The explorer (Explorer.tsx, #818): a bar with a search box and three buttons,
-   the drawing, and the panel beside it or over its foot. How sure something is
-   shows in its line (dashed is assumed) and its mark, never in colour alone. */
+   the drawing, and the panel over its side or its foot. How sure something is
+   shows in its line (dashed is assumed) and its mark, never in colour alone.
+   .exp-space and below is the scene; .exp-plainly is without WebGL. */
 
 .exp {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-12);
+  gap: var(--space-8);
   min-width: 0;
+  /* The page's bar and the tabs stay over it. */
+  scroll-margin-top: calc(var(--topbar-h, 0px) + 48px);
+  /* What a line means (model/explorerSpace.ts). */
+  --exp-aim: var(--actor-agent-fg);
+  --exp-act: var(--actor-human-fg);
+  --exp-read: var(--accent-fg);
+  --exp-change: var(--status-error-fg);
+  --exp-tie: var(--text-secondary);
+  --exp-plate-even: color-mix(in srgb, var(--text-primary) 5%, var(--canvas));
+  --exp-plate-odd: color-mix(in srgb, var(--text-primary) 10%, var(--canvas));
+  --exp-plate-edge: color-mix(in srgb, var(--text-primary) 32%, var(--canvas));
 }
 
 .exp-bar {
@@ -33,6 +45,7 @@
 
 .exp-search {
   position: relative;
+  min-width: 0;
   flex: 1 1 180px;
   max-width: 360px;
 }
@@ -123,7 +136,7 @@
   align-items: start;
 }
 
-.exp-wide .exp-body {
+.exp-wide.exp-plainly .exp-body {
   grid-template-columns: minmax(0, 1fr) 300px;
 }
 
@@ -414,7 +427,7 @@
   font: var(--type-body-s);
 }
 
-.exp-wide .exp-side {
+.exp-wide.exp-plainly .exp-side {
   position: sticky;
   /* Under the page's bar and the tabs. */
   top: 104px;
@@ -422,7 +435,7 @@
   overflow: auto;
 }
 
-.exp:not(.exp-wide) .exp-side-open {
+.exp-plainly:not(.exp-wide) .exp-side-open {
   position: sticky;
   z-index: 4;
   bottom: 0;
@@ -433,7 +446,7 @@
   box-shadow: var(--shadow-lg);
 }
 
-.exp:not(.exp-wide) .exp-box {
+.exp-plainly:not(.exp-wide) .exp-box {
   scroll-margin: 90px 0 48vh;
 }
 
@@ -632,6 +645,283 @@
   margin: var(--space-4) 0;
 }
 
+/* The scene, and the names over it. The drawing is the largest thing on the tab:
+   it takes what the window has under the page's bar and the explorer's. */
+.exp-frame {
+  position: relative;
+  height: clamp(420px, calc(100dvh - var(--topbar-h, 48px) - 108px), 1100px);
+  scroll-margin: calc(var(--topbar-h, 0px) + 44px) 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+}
+
+.exp-space,
+.exp-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.exp-scene {
+  overflow: hidden;
+  /* Up and down scrolls the page; to the side turns the stack. */
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-scene[data-over] {
+  cursor: pointer;
+}
+
+.exp-scene[data-turning],
+.exp-scene[data-turning] * {
+  cursor: grabbing;
+}
+
+.exp-gl {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A name or a word: the scene says where, and hides those that have no room. */
+.exp-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  touch-action: pan-y;
+}
+
+.exp-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: 230px;
+  min-height: 24px;
+  padding: 2px var(--space-8);
+  border: 1.5px solid var(--text-primary);
+  border-radius: var(--radius-xs);
+  background: var(--canvas);
+  color: var(--text-primary);
+  font: var(--type-body-s-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exp-name-actor,
+.exp-name-thing {
+  border-radius: var(--radius-full);
+}
+
+.exp-name-assumed {
+  border-style: dashed;
+}
+
+.exp-name[data-dim] {
+  opacity: 0.45;
+}
+
+/* A finger leaves its hover behind. */
+@media (hover: hover) {
+  .exp-name:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.exp-name-added {
+  border-color: var(--status-ok-fg);
+}
+
+.exp-name-changed {
+  border-color: var(--accent-fg);
+}
+
+.exp-name-removed {
+  text-decoration: line-through;
+}
+
+.exp-name-picked,
+.exp-name-picked:hover {
+  border-color: var(--action-primary-bg);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+}
+
+.exp-name:focus-visible,
+.exp-layer:focus-visible,
+.exp-lens button:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.exp-layer {
+  min-height: 24px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font: var(--type-title-m);
+  cursor: pointer;
+}
+
+.exp-layer:hover,
+.exp-layer[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.exp .exp-layer[aria-pressed='true'] {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.exp-scope-name {
+  color: var(--text-muted);
+  font: var(--type-body-s-strong);
+  pointer-events: none;
+}
+
+.exp-scope-name::first-letter,
+.exp-scope option::first-letter {
+  text-transform: uppercase;
+}
+
+.exp-verb {
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--canvas);
+  color: var(--exp-tie);
+  font: var(--type-caption);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.exp-verb-aim {
+  color: var(--exp-aim);
+}
+
+.exp-verb-act {
+  color: var(--exp-act);
+}
+
+.exp-verb-read {
+  color: var(--exp-read);
+}
+
+.exp-verb-change,
+.exp-verb-removed {
+  color: var(--exp-change);
+}
+
+.exp-verb-removed {
+  text-decoration: line-through;
+}
+
+.exp-verb-added {
+  color: var(--status-ok-fg);
+}
+
+/* Nearer and further away, for who has no wheel and no second finger. */
+.exp-lens {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.exp-lens button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--text-secondary);
+  font: var(--type-body-s-strong);
+  cursor: pointer;
+}
+
+.exp-frame > .exp-side {
+  position: absolute;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--shadow-md);
+}
+
+.exp-wide > .exp-frame > .exp-side {
+  top: 12px;
+  right: 12px;
+  width: 292px;
+  max-height: calc(100% - 24px);
+}
+
+.exp-tight > .exp-frame > .exp-side {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 60%;
+  padding: var(--space-12) var(--space-16);
+  border-width: 1px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.exp-key-line {
+  width: 18px;
+  height: 0;
+  border-top: 3px solid var(--exp-tie);
+}
+
+.exp-key-line-aim {
+  border-color: var(--exp-aim);
+}
+
+.exp-key-line-act {
+  border-color: var(--exp-act);
+}
+
+.exp-key-line-read {
+  border-color: var(--exp-read);
+}
+
+.exp-key-line-change {
+  border-color: var(--exp-change);
+}
+
+/* On a phone the bar is one line, and the tabs over it are higher. */
+.exp-tight {
+  scroll-margin-top: calc(var(--topbar-h, 0px) + 58px);
+}
+
+.exp-tight .exp-frame {
+  height: clamp(420px, calc(100dvh - var(--topbar-h, 48px) - 122px), 1100px);
+  scroll-margin-top: calc(var(--topbar-h, 0px) + 54px);
+}
+
+.exp-tight .exp-bar {
+  gap: var(--space-6);
+}
+
+.exp-tight .exp-search {
+  flex: 1 1 88px;
+}
+
+.exp-tight .exp-found {
+  right: auto;
+  width: min(300px, 86vw);
+}
+
+.exp-tight .exp-bar .button {
+  padding-inline: var(--space-8);
+}
+
 /* A finger needs more room than a pointer. */
 @media (pointer: coarse) {
   .exp-bar .button,
@@ -653,5 +943,10 @@
 
   .exp-close {
     min-width: 44px;
+  }
+
+  .exp-lens button {
+    min-width: 36px;
+    height: 36px;
   }
 }

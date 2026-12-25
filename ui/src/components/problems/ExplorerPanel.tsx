@@ -264,6 +264,9 @@ export interface ExplorerPanelProps {
   onPick: (id: string) => void
   onClose: () => void
   unitHref: (name: string) => string | undefined
+  /** Only what it is and what to follow, with a button for the rest. */
+  brief?: boolean
+  onMore?: () => void
 }
 
 export function ExplorerPanel(props: ExplorerPanelProps) {
@@ -326,6 +329,8 @@ function Picked({
   onChanges,
   onShowChanges,
   unitHref,
+  brief,
+  onMore,
 }: ExplorerPanelProps) {
   const box = answer.boxes.find((b) => b.id === pick)
   const link = answer.links.find((l) => l.id === pick)
@@ -367,61 +372,8 @@ function Picked({
     n ? <p className="muted small">And {n} further away, past what one change usually reaches.</p> : null
   const isFile = box ? box.layer !== 'unit' : Boolean(pin)
   const href = box?.layer === 'unit' ? unitHref(box.id) : undefined
-  return (
+  const rest = (
     <>
-      <p className="muted small">
-        {link
-          ? 'A link.'
-          : box?.layer === 'unit'
-            ? 'A part of this app.'
-            : `${(box?.kind || pin?.kind) ?? 'A note'}${box?.scope ? `, in ${box.scope.replaceAll('-', ' ')}` : ''}.`}{' '}
-        {it.standing ? SURE[it.standing] : ''} {link?.when ? `Only when ${link.when}.` : ''}
-      </p>
-      {it.how ? <Badge tone="progress">{it.how} by your changes</Badge> : null}
-      {box?.wrong || pin?.wrong ? (
-        <p className="exp-note">
-          <span className="exp-mark exp-mark-wrong" aria-hidden="true">
-            !
-          </span>{' '}
-          {box?.wrong ?? pin?.wrong}
-        </p>
-      ) : null}
-      {(box?.gaps ?? pin?.gaps ?? []).map((g) => (
-        <p key={g.key} className="exp-note">
-          <span className="exp-mark exp-mark-gap" aria-hidden="true">
-            ?
-          </span>{' '}
-          {g.text}
-        </p>
-      ))}
-      {link && traced?.means?.length ? (
-        <ul className="exp-means">
-          {traced.means.map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
-      ) : null}
-      {href ? (
-        <p>
-          <a href={href}>Open its page</a>
-        </p>
-      ) : null}
-      {pin ? null : (
-        <div className="exp-traces" role="group" aria-label="What to follow">
-          {(['breaks', 'rests'] as const).map((t) => (
-            <Button
-              key={t}
-              variant="secondary"
-              size="s"
-              aria-pressed={trace === t}
-              onClick={() => onTrace(trace === t ? 'links' : t)}
-            >
-              {t === 'breaks' ? 'What breaks' : 'What it rests on'}
-              {traced ? ` ${traced[t].length}` : ''}
-            </Button>
-          ))}
-        </div>
-      )}
       {trace !== 'links' ? (
         traced ? (
           <>
@@ -489,6 +441,69 @@ function Picked({
           />
         </details>
       ) : null}
+    </>
+  )
+  return (
+    <>
+      <p className="muted small">
+        {link
+          ? 'A link.'
+          : box?.layer === 'unit'
+            ? 'A part of this app.'
+            : `${(box?.kind || pin?.kind) ?? 'A note'}${box?.scope ? `, in ${box.scope.replaceAll('-', ' ')}` : ''}.`}{' '}
+        {it.standing ? SURE[it.standing] : ''} {link?.when ? `Only when ${link.when}.` : ''}
+      </p>
+      {it.how ? <Badge tone="progress">{it.how} by your changes</Badge> : null}
+      {box?.wrong || pin?.wrong ? (
+        <p className="exp-note">
+          <span className="exp-mark exp-mark-wrong" aria-hidden="true">
+            !
+          </span>{' '}
+          {box?.wrong ?? pin?.wrong}
+        </p>
+      ) : null}
+      {(box?.gaps ?? pin?.gaps ?? []).map((g) => (
+        <p key={g.key} className="exp-note">
+          <span className="exp-mark exp-mark-gap" aria-hidden="true">
+            ?
+          </span>{' '}
+          {g.text}
+        </p>
+      ))}
+      {link && traced?.means?.length ? (
+        <ul className="exp-means">
+          {traced.means.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      ) : null}
+      {href ? (
+        <p>
+          <a href={href}>Open its page</a>
+        </p>
+      ) : null}
+      {pin ? null : (
+        <div className="exp-traces" role="group" aria-label="What to follow">
+          {(['breaks', 'rests'] as const).map((t) => (
+            <Button
+              key={t}
+              variant="secondary"
+              size="s"
+              aria-pressed={trace === t}
+              onClick={() => onTrace(trace === t ? 'links' : t)}
+            >
+              {t === 'breaks' ? 'What breaks' : 'What it rests on'}
+              {traced ? ` ${traced[t].length}` : ''}
+            </Button>
+          ))}
+          {brief ? (
+            <Button variant="ghost" size="s" onClick={onMore}>
+              More
+            </Button>
+          ) : null}
+        </div>
+      )}
+      {brief && !pin ? null : rest}
     </>
   )
 }
