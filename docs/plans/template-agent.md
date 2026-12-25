@@ -111,6 +111,9 @@ Decisions, and why:
 15. **On by default.** Off would leave the round where it stopped before, and the
     cost is bounded by three tries and the daily budget.
 
+The whole flow, with the runs played, is in
+[814-template-draft.txt](../screenshots/814-template-draft.txt).
+
 ## What is left
 
 - #816: the agent looks at the list of shared templates before it drafts.

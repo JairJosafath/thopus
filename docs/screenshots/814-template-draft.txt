@@ -1,0 +1,27 @@
+$ go test ./internal/controller -run TestControllers -v -ginkgo.v -ginkgo.focus "Problem template drafts"   (titles and steps; the runs are played, on envtest)
+
+Problem template drafts drafts and proves what a round lacks, installs it after a person's yes, and goes on (#814)
+  STEP: having it drafted from the accepted plan, for the host's CI system
+  STEP: refusing a proof the drafter wrote itself, and telling the next try why
+  STEP: proving the draft the operator accepted, and asking a person
+  STEP: taking no yes from a machine, the operator included
+  STEP: taking a yes to other files for nothing
+  STEP: installing it after a person's yes to these
+  STEP: planning again, with it installed
+• [7.969 seconds]
+Problem template drafts stops after the third try with the question and why, and installs nothing (#814)
+  STEP: refusing a proof of files that changed since
+  STEP: refusing a proof in which a mistake went unseen
+  STEP: giving up after a run that failed
+• [4.134 seconds]
+Problem template drafts installs nothing after a no, and after a later yes to the same files does (#814)
+  STEP: leaving a Framework of that name that somebody else added since as it is
+• [3.107 seconds]
+Problem template drafts installs nothing from a repository of that name that holds something else (#814)
+• [3.858 seconds]
+Problem template drafts asks as before in a project that turned drafting off (#814)
+• [2.315 seconds]
+Problem template drafts refuses a value of templateDrafts, and an answer without an idea, to another thing than a digest or that is no answer
+• [0.103 seconds]
+Ran 6 of 1043 Specs in 30.550 seconds
+SUCCESS! -- 6 Passed | 0 Failed | 0 Pending | 1037 Skipped
