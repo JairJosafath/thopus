@@ -708,7 +708,8 @@ refused (rule 21).
       what the questions point at. To go another way, say why not in `over`.
     - **`data <name>` and `language <name>`**, only when there was a real choice.
 
-    A small idea with one Unit in the cluster needs none.
+    A small idea (rule 18) in the cluster gets none of this: no choice, and
+    no question about where it runs.
 
     `because:` names the files it follows from, `assumes:` the open questions
     it goes on an assumption for, `said:` quotes the person word for word. What a

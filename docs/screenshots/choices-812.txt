@@ -14,6 +14,14 @@ scores-million    0.69     2      4     22        15  AWS
 
 CheckPlan took all three as they were pushed.
 
+After main brought the baseline's passes (#845), the tiny idea again, twice, at 7fc6687, scored by a judge:
+go run ./hack/baseline -spend -ideas countdown -twice 0 -before hack/baseline/results/2026-12-25-95331d4-tiny
+
+| Idea | In the notes | Whole plan | Facts wrong | Parts | Issues | Notes | Files | Questions | Cost | Minutes |
+| Countdown (tiny) | 0 / 0 | 83 / 100 | 0 / 0 | 1 / 1 | 1 / 1 | 0 / 0 | 4 / 4 | 0 / 0 | $0.33 / $0.15 | 0.3 / 0.3 |
+
+No pass started: "the plan writes no typed file". This cost $0.54, so all runs together cost $2.01.
+
 == scores-ten: plan/context/runs-in-cluster.md
 ---
 kind: Choice
