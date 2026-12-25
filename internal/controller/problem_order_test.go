@@ -48,10 +48,30 @@ spec:
 `, name, displayName)
 }
 
+// apart is plan with the reason why each of units is a part of its own: every
+// Unit but one needs one (#812).
+func apart(plan scaffold.Tree, units ...string) scaffold.Tree {
+	for _, unit := range units {
+		plan["plan/context/"+unit+"-part.md"] = scaffold.File{Data: fmt.Appendf(nil, `---
+kind: Choice
+core: rule
+name: %[1]s-part
+decides: [unit %[1]s]
+picks: a part of its own
+over: ["no part more: it changes and ships on its own"]
+said: A linter for CEL rules in CRDs.
+units: [%[1]s]
+---
+%[1]s is a part of its own.
+`, unit)}
+	}
+	return plan
+}
+
 // orderedPlan is the cel-lens plan of a core and a CLI on it: the CLI's issue
 // 2 is after the core's issue 1.
 func orderedPlan() scaffold.Tree {
-	return scaffold.Tree{
+	return apart(scaffold.Tree{
 		model.PlanModelFile:   {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI"))},
 		model.PlanChoicesFile: {Data: []byte("- The CLI runs the core's checker\n")},
 		"plan/issues/01-core.md": {Data: []byte(`---
@@ -79,7 +99,7 @@ The CLI checks a file with the core's checker.
 
 - [ ] The CLI reports a broken rule in a file
 `)},
-	}
+	}, "cli")
 }
 
 // orderWait bounds each wait for a round's issues in these specs. One spans the

@@ -185,7 +185,7 @@ var _ = Describe("Problem reshape", func() {
 		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), problem)
 		two := webshopPlan("A shop and its payments")
 		two[model.PlanModelFile] = scaffold.File{Data: []byte(webshopUnit("shop") + webshopUnit("payments"))}
-		planRoundOf(ns, 1, "", two)
+		planRoundOf(ns, 1, "", apart(two, "payments"))
 		eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
 
 		By("a round merging payments into the shop, which goes ahead at once")

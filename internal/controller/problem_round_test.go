@@ -709,7 +709,7 @@ spec:
   gitProviderRef: {name: forge}
   frameworkRef: {name: broken}
 `)...)}
-		planRound(ns, 1, 1, plan)
+		planRound(ns, 1, 1, apart(plan, "checker"))
 
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
