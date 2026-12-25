@@ -427,6 +427,10 @@ func TestPlannerGuideKeepsASmallIdeaWithoutFiles820(t *testing.T) {
 		t.Errorf("the guide says a small idea has no file at %d, and asks for a file for each rule at %d: want the first before the second",
 			small, rules)
 	}
+	// #812: nor does choosing how it is built give it one.
+	if !strings.Contains(guide, "A small idea (rule 18) in the cluster gets none of this: no choice, and no question about where it runs.") {
+		t.Error("the guide doesn't keep a small idea without a choice")
+	}
 }
 
 // The first plans after #809 (#820) said less about the world than those

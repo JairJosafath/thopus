@@ -466,6 +466,44 @@ func TestARoundOnAStaleProblemFilesNoIssue(t *testing.T) {
 	}
 }
 
+// #813: a round applied again from a stale copy of its Problem leaves the
+// Units alone: the round may be over, and a person may have set a Unit's
+// checks since, which the old plan would write over.
+func TestARoundOnAStaleProblemLeavesItsUnits813(t *testing.T) {
+	t.Parallel()
+	c, r, _, key, ready, _ := issueRound(t, interceptor.Funcs{})
+	ctx := context.Background()
+	unit := &factoryv1beta1.Unit{}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(ready["linter"]), unit); err != nil {
+		t.Fatal(err)
+	}
+	unit.Spec.Checks = factoryv1beta1.ChecksEveryChange
+	if err := c.Update(ctx, unit); err != nil {
+		t.Fatal(err)
+	}
+	plan := model.Plan{Objects: []model.PlanObject{{Kind: model.KindUnit, Name: "linter",
+		Checks: string(factoryv1beta1.ChecksBeforeRelease)}}}
+	apply := func(problem *factoryv1beta1.Problem) (factoryv1beta1.ChecksMode, error) {
+		_, err := r.applyUnits(ctx, &roundApply{problem: problem, orig: problem.DeepCopy(), round: "1"},
+			plan, model.CurrentModel{})
+		if getErr := c.Get(ctx, client.ObjectKeyFromObject(unit), unit); getErr != nil {
+			t.Fatal(getErr)
+		}
+		return unit.Spec.Checks, err
+	}
+	stale, newer := readProblem(t, c, key), readProblem(t, c, key)
+	newer.Status.Phase = factoryv1beta1.ProblemPlanned
+	if err := c.Status().Update(ctx, newer); err != nil {
+		t.Fatal(err)
+	}
+	if checks, err := apply(stale); !errors.Is(err, errStaleProblem) || checks != factoryv1beta1.ChecksEveryChange {
+		t.Errorf("a stale Problem's round: checks = %s, err = %v; want EveryChange kept and errStaleProblem", checks, err)
+	}
+	if checks, err := apply(readProblem(t, c, key)); err != nil || checks != factoryv1beta1.ChecksBeforeRelease {
+		t.Errorf("a current Problem's round: checks = %s, err = %v; want BeforeRelease", checks, err)
+	}
+}
+
 // #199: a record refused because the Problem changed after the round checked
 // it does not file the issue twice: the next reconcile finds the filed issue
 // by its marker and records it.
