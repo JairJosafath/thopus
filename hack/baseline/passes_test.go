@@ -57,7 +57,8 @@ func fakePlanner() error {
 	case strings.HasPrefix(prompt, model.ReaderGuide()):
 		step = "read"
 		write[model.FindingsFile] = `{"told": {"what": "w", "people": "p", "cost": "c", "place": "p", "address": "a"},
-"findings": [{"places": ["water"], "kind": "missing", "story": "Ann's plants drown.", "change": "Stop at ten litres."}]}`
+"findings": [{"places": ["water"], "kind": "missing",
+"story": "Ann's plants drown.", "change": "Stop at ten litres."}]}`
 		if entries, err := os.ReadDir("."); err != nil || len(entries) > 0 {
 			return fmt.Errorf("the reader has files to look at: %v, %w", entries, err)
 		}
@@ -67,16 +68,16 @@ func fakePlanner() error {
 		about, rest, _ := strings.Cut(gaps, ": ")
 		_, rest, _ = strings.Cut(rest, "[")
 		key, _, _ := strings.Cut(rest, "]")
-		write["plan/context/dry.md"] = typed("dry", fmt.Sprintf("core: question\nabout: [%q]\ncloses: [%q]\nassume: Yes.", about, key),
-			"Is that so?")
+		write["plan/context/dry.md"] = typed("dry",
+			fmt.Sprintf("core: question\nabout: [%q]\ncloses: [%q]\nassume: Yes.", about, key), "Is that so?")
 	case strings.Contains(prompt, "# Pass 3 of"):
 		step = "ask"
 		write["plan/context/water.md"] = typed("water", "core: action", "Water the plants, at most ten litres.")
 		write[model.PlanAnswersFile] = "[]\n"
 		if strings.Contains(prompt, "The Problem refused the plan") {
 			step = "ask again"
-			write[model.PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/water.md], why: no issue is about it}\n" +
-				"- {to: lookup how-dry, did: no, why: we measure it}\n"
+			write[model.PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/water.md], " +
+				"why: no issue is about it}\n- {to: lookup how-dry, did: no, why: we measure it}\n"
 		}
 	default:
 		workspace := map[string]string{}
@@ -92,8 +93,9 @@ func fakePlanner() error {
 		}
 		if strings.Contains(prompt, "greenhouse") {
 			write["plan/context/water.md"] = typed("water", "core: action", "Water the plants.")
-			write["plan/context/how-dry.md"] = typed("how-dry", "core: question\nask: world\nabout: [water]\nassume: 20 percent\n"+
-				"decides: [unit greenhouse]\notherwise: another limit", "How dry may the soil get?")
+			write["plan/context/how-dry.md"] = typed("how-dry",
+				"core: question\nask: world\nabout: [water]\nassume: 20 percent\n"+
+					"decides: [unit greenhouse]\notherwise: another limit", "How dry may the soil get?")
 		}
 	}
 	_, _ = fmt.Fprintf(f, "%s: %s\n", step, args)
@@ -115,11 +117,11 @@ func typed(name, front, text string) string {
 	return "---\nkind: Note\nname: " + name + "\nunits: [greenhouse]\n" + front + "\n---\n" + text + "\n"
 }
 
-// TestPasses820 takes an idea whose plan has typed files through every step of
-// a round, on the real thopus-agent, and the tiny one through none.
-func TestPasses820(t *testing.T) {
+// passWorker plans the greenhouse idea and the tiny one, returned in that
+// order, with the stand-in planner on the real thopus-agent.
+func passWorker(t *testing.T, log string) (w *worker, big, tiny idea) {
+	t.Helper()
 	dir := t.TempDir()
-	log := filepath.Join(dir, "planner.log")
 	t.Setenv(envFakePlanner, "true")
 	t.Setenv(envPlannerLog, log)
 	o := options{root: testRoot(), out: filepath.Join(dir, "results"), runs: 1, parallel: 2, maxUSD: 15,
@@ -132,22 +134,47 @@ func TestPasses820(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := &worker{o: o, setup: testSetup(t), res: res, price: measured, log: io.Discard, judgeCommand: []string{"false"}}
+	w = &worker{o: o, setup: testSetup(t), res: res, price: measured, log: io.Discard, judgeCommand: []string{"false"}}
 	w.dir = dir
 	if w.agent, err = buildAgent(t.Context(), o.root, dir); err != nil {
 		t.Fatal(err)
 	}
-	tiny := w.plan(t.Context(), ideas[slices.IndexFunc(ideas, func(i idea) bool { return i.Tiny })], 1)
+	return w, ideas[slices.IndexFunc(ideas, func(i idea) bool { return !i.Tiny })],
+		ideas[slices.IndexFunc(ideas, func(i idea) bool { return i.Tiny })]
+}
+
+// TestPasses820 takes an idea whose plan has typed files through every step of
+// a round, and the tiny one through none.
+func TestPasses820(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "planner.log")
+	w, big, small := passWorker(t, log)
+	tiny := w.plan(t.Context(), small, 1)
 	if tiny.Failed != "" || len(tiny.Calls) != 1 || tiny.First != nil || tiny.Over != "the plan writes no typed file" {
 		t.Errorf("the tiny idea took a pass: %+v", tiny)
 	}
 	if err := os.Remove(log); err != nil {
 		t.Fatal(err)
 	}
-	p := w.plan(t.Context(), ideas[slices.IndexFunc(ideas, func(i idea) bool { return !i.Tiny })], 1)
+	p := w.plan(t.Context(), big, 1)
 	if p.Failed != "" || len(p.Refused) > 0 {
 		t.Fatalf("failed %q, refused %q", p.Failed, p.Refused)
 	}
+	ranEveryStep(t, log)
+	checkPasses(t, p)
+	w.res.Runs = []*planned{tiny, p}
+	checkScoring(t, w, []idea{big, small})
+
+	// One planning call stays what it was: no pass, and nothing sent back.
+	w.o.oneCall = true
+	if one := w.plan(t.Context(), big, 1); one.Failed != "" || len(one.Calls) != 1 || one.Over != "" {
+		t.Errorf("one call: %+v", one)
+	}
+}
+
+// ranEveryStep reads the stand-in's log: each step once, in order, the refused
+// one again.
+func ranEveryStep(t *testing.T, log string) {
+	t.Helper()
 	ran, err := os.ReadFile(log) //nolint:gosec // our own log
 	if err != nil {
 		t.Fatal(err)
@@ -162,8 +189,13 @@ func TestPasses820(t *testing.T) {
 		}
 	}
 	if want := []string{"plan", "close", "look-up", "read", "ask", "ask again", "read"}; !slices.Equal(steps, want) {
-		t.Fatalf("the runs are %q, want %q\n%+v", steps, want, p.Calls)
+		t.Fatalf("the runs are %q, want %q", steps, want)
 	}
+}
+
+// checkPasses is what the passes leave in the greenhouse plan.
+func checkPasses(t *testing.T, p *planned) {
+	t.Helper()
 	if p.Over != "three passes are the most" || len(p.Calls) != 6 || p.USD < 0.69 || p.USD > 0.71 {
 		t.Errorf("over because %q after %d steps for $%.2f", p.Over, len(p.Calls), p.USD)
 	}
@@ -182,30 +214,27 @@ func TestPasses820(t *testing.T) {
 	if p.Files[model.PlanAnswersFile] == "" || p.size().Files != len(p.Files)-len(ownFiles) {
 		t.Errorf("%d files count of %d", p.size().Files, len(p.Files))
 	}
-	res.Runs = []*planned{tiny, p}
-	table := res.markdown()
+}
+
+// checkScoring writes the runs and scores them again.
+func checkScoring(t *testing.T, w *worker, ideas []idea) {
+	t.Helper()
+	table := w.res.markdown()
 	if want := "| Greenhouse control, 1 | 1 of "; !strings.Contains(table, want) ||
 		!strings.Contains(table, "| 1 | 1, 1 | 1 | $0.10 | $0.60 | three passes are the most |") {
 		t.Errorf("the table lacks what the passes did:\n%s", table)
 	}
 
 	// With -one-call the same plans are scored as they were before the passes.
-	if err := res.write(o.out); err != nil {
+	if err := w.res.write(w.o.out); err != nil {
 		t.Fatal(err)
 	}
-	before, err := start(t.Context(), options{root: o.root, plans: o.out, oneCall: true}, ideas)
+	before, err := start(t.Context(), options{root: w.o.root, plans: w.o.out, oneCall: true}, ideas)
 	if err != nil {
 		t.Fatal(err)
 	}
 	b := before.find("greenhouse", 1)
 	if before.Passes || b.USD != 0.1 || b.Files["plan/context/dry.md"] != "" || len(b.Files) == 0 || b.First != nil {
 		t.Errorf("before the passes: %+v", b)
-	}
-
-	// One planning call stays what it was: no pass, and nothing sent back.
-	w.o.oneCall = true
-	if one := w.plan(t.Context(), ideas[slices.IndexFunc(ideas, func(i idea) bool { return !i.Tiny })], 1); one.Failed != "" ||
-		len(one.Calls) != 1 || one.Over != "" {
-		t.Errorf("one call: %+v", one)
 	}
 }

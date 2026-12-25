@@ -141,7 +141,8 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 
 // leaveQuestions adds what the last reading found, and no pass worked in, as
 // questions with an assumption, unless the plan would then be refused.
-func (w *worker) leaveQuestions(i idea, files map[string]string, state model.PassState, left model.Reading) map[string]string {
+func (w *worker) leaveQuestions(i idea, files map[string]string, state model.PassState,
+	left model.Reading) map[string]string {
 	out := maps.Clone(files)
 	for _, f := range model.LeftoverQuestions(state.After, state.Units, left.Findings, 1) {
 		out[model.PlanContextDir+"/"+f.Name+".md"] = f.Text
@@ -204,7 +205,8 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	ctx, cancel := context.WithTimeout(ctx, w.o.timeout)
 	defer cancel()
 	result := filepath.Join(dir, "result.json")
-	cmd := exec.CommandContext(ctx, w.agent, "-result", result, "-workdir", filepath.Join(dir, "repo")) //nolint:gosec // our own program
+	repo := filepath.Join(dir, "repo")
+	cmd := exec.CommandContext(ctx, w.agent, "-result", result, "-workdir", repo) //nolint:gosec // our own program
 	cmd.Dir = dir
 	// The planner's guide has it call thopus-agent, which is on the PATH of a sandbox.
 	path := w.dir + string(os.PathListSeparator) + os.Getenv("PATH")
@@ -273,7 +275,8 @@ func (w *worker) heldClaude(dir string) (string, error) {
 	if err := os.MkdirAll(bin, 0o750); err != nil {
 		return "", err
 	}
-	script := "#!/bin/sh\nfor a do\n  shift\n  [ \"$a\" = --dangerously-skip-permissions ] || set -- \"$@\" \"$a\"\ndone\nexec " +
+	script := "#!/bin/sh\nfor a do\n  shift\n" +
+		"  [ \"$a\" = --dangerously-skip-permissions ] || set -- \"$@\" \"$a\"\ndone\nexec " +
 		strings.Join(words, " ") + " \"$@\"\n"
 	return bin, os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0o700) //nolint:gosec // a program to run
 }

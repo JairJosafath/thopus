@@ -144,7 +144,8 @@ func average(rows []row, of func(row) float64) float64 {
 func (r *results) markdown() string {
 	rows := r.rows()
 	var b strings.Builder
-	fmt.Fprintf(&b, "thopus %s, %s. Planned by %s %s, scored and read by %s.\n\n", r.Commit, r.Date, r.Planner, r.way(), r.Judge)
+	fmt.Fprintf(&b, "thopus %s, %s. Planned by %s %s, scored and read by %s.\n\n",
+		r.Commit, r.Date, r.Planner, r.way(), r.Judge)
 	b.WriteString("Each cell has one value per run. Coverage is the percentage of the idea's checklist.\n\n")
 	b.WriteString("| Idea | In the notes | Whole plan | Facts wrong | Parts | Issues | " +
 		"Notes | Files | Questions | Cost | Minutes |\n")
@@ -362,7 +363,8 @@ func passTable(rows []row) string {
 			}
 			if b.Len() == 0 {
 				b.WriteString("\nWhat the passes did. *Found* counts the reader's findings and what the files don't tell.\n\n" +
-					"| Idea, run | Gaps closed | Looked up | Found, then found again | Sent back | First plan | Passes | Over because |\n" +
+					"| Idea, run | Gaps closed | Looked up | Found, then found again | Sent back | " +
+					"First plan | Passes | Over because |\n" +
 					"| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 			}
 			closed, looked, found, back, passes := "-", "-", []string{}, 0, 0.0
