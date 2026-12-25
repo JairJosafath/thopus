@@ -41,8 +41,8 @@ takes, 401 with one it refuses, and 401 to Git without one (#372).
 
 1. [x] The fake GitHub makes releases, takes and deletes files, and has the registry's token endpoint.
 2. [x] `hack/job-action`, `hack/github-standin`, `hack/on-github.sh`, `on-github.yml`.
-3. [ ] A green run, and what it found fixed.
-4. [ ] The evidence in `docs/screenshots/manual/github/`.
+3. [x] A green run, and what it found fixed.
+4. [x] The evidence in `docs/screenshots/manual/github/`.
 
 ## What stays a person's
 
