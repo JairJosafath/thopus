@@ -56,6 +56,9 @@ const (
 	// seenRerunWait is how long a run again may take to show, before the first
 	// failure counts.
 	seenRerunWait = 2 * time.Hour
+	// maxCounted is how many of a Unit's merged issues, the newest, a look
+	// remembers that it counted.
+	maxCounted = 100
 )
 
 // seenOnMain is what main's seen/ holds. What can't be read there counts as
@@ -143,6 +146,8 @@ func (r *ProblemReconciler) lookAtUnits(ctx context.Context, problem *factoryv1b
 			look.known, look.check = true, status.ContextChecks[at]
 		}
 		look.check.Unit = unit.Name
+		// Before the Unit's first merged issue nothing is held as read, so that
+		// one is looked for whenever its merge shows.
 		if len(look.done) > 0 {
 			var err error
 			if checksBeforeRelease(unit) {
@@ -213,6 +218,27 @@ func (l *unitLook) found(look model.CommitLook, state string) {
 	l.check.Commit, l.check.State, l.check.Run = look.Commit, state, look.Run
 }
 
+// merged are the numbers of the newest issues merged on the Unit's main.
+func (l *unitLook) merged() []int32 {
+	newest := l.done[max(0, len(l.done)-maxCounted):]
+	out := make([]int32, 0, len(newest))
+	for _, t := range newest {
+		out = append(out, t.Spec.Issue)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// late are the merged issues that no look counted yet. The Git host has a merge
+// and its run before the operator records it, so a commit may have been looked
+// at without its issue. A record from before looks counted says nothing of it.
+func (l *unitLook) late() []int32 {
+	if len(l.check.Counted) == 0 {
+		return nil
+	}
+	return slices.DeleteFunc(l.merged(), func(n int32) bool { return slices.Contains(l.check.Counted, n) })
+}
+
 // lookAtMain reads the CI of the newest commits of a Unit's main, until one
 // passed. A check that fails runs its failed jobs again once before it counts.
 func (r *ProblemReconciler) lookAtMain(ctx context.Context, problem *factoryv1beta1.Problem, l *unitLook) error {
@@ -228,7 +254,7 @@ func (r *ProblemReconciler) lookAtMain(ctx context.Context, problem *factoryv1be
 	defer cancel()
 	repo := provider.Repository(l.unit.Repository())
 	head, err := provider.BranchCommit(gitCtx, repo, ports.DefaultBranch)
-	if err != nil || head == "" || head == l.check.Head {
+	if err != nil || head == "" || head == l.check.Head && len(l.late()) == 0 {
 		return err
 	}
 	history, err := provider.History(gitCtx, repo, model.SeenHistory)
@@ -261,6 +287,9 @@ func (r *ProblemReconciler) lookAtMain(ctx context.Context, problem *factoryv1be
 				return err
 			}
 			l.news.Passed, l.news.Done = look, works
+			if all {
+				l.check.Counted = l.merged()
+			}
 			waits = waits || !all
 			if !concluded && !waits {
 				l.found(look, seenPassing)
@@ -276,7 +305,7 @@ func (r *ProblemReconciler) lookAtMain(ctx context.Context, problem *factoryv1be
 	}
 	// A person may run a failed check again, so main that fails is read again.
 	if !waits && !concluded {
-		l.check.Head = head
+		l.check.Head, l.check.Counted = head, l.merged()
 	}
 	return nil
 }
@@ -378,6 +407,7 @@ func (l *unitLook) works(ctx context.Context, problem *factoryv1beta1.Problem, p
 		return at
 	}
 	all = true
+	late := l.late()
 	for _, t := range l.done {
 		at := place(t.Status.MergeCommit)
 		if at < i {
@@ -397,9 +427,11 @@ func (l *unitLook) works(ctx context.Context, problem *factoryv1beta1.Problem, p
 			}
 			continue
 		}
-		// Nobody planned it. What landed before the first look is no news.
+		// Nobody planned it. What landed before the first look is no news, nor is
+		// what a look counted, or what is older than the commits read here.
 		before := place(l.check.Passed)
-		if !l.known || l.check.Passed != "" && before >= 0 && at >= before {
+		told := l.check.Passed != "" && before >= 0 && at >= before
+		if !l.known || told && (at == len(history) || !slices.Contains(late, t.Spec.Issue)) {
 			continue
 		}
 		issue, err := provider.GetIssue(ctx, repo, int(t.Spec.Issue))
@@ -431,7 +463,7 @@ func (r *ProblemReconciler) lookAtFullCheck(ctx context.Context, problem *factor
 	look := model.CommitLook{Commit: full.Commit, Run: full.RunURL, At: full.Time.Time}
 	switch {
 	case full.Run == model.RunSucceeded:
-		if l.check.Commit == full.Commit && l.check.State == seenPassing {
+		if l.check.Commit == full.Commit && l.check.State == seenPassing && len(l.late()) == 0 {
 			return nil
 		}
 	case full.Run == model.RunFailed && full.Issue != 0:
@@ -465,7 +497,7 @@ func (r *ProblemReconciler) lookAtFullCheck(ctx context.Context, problem *factor
 	l.news.Passed, l.news.Done = look, works
 	if all {
 		l.found(look, seenPassing)
-		l.check.Issue, l.check.Passed = 0, full.Commit
+		l.check.Issue, l.check.Passed, l.check.Counted = 0, full.Commit, l.merged()
 	}
 	return nil
 }
@@ -500,6 +532,11 @@ func (r *ProblemReconciler) writeSeen(ctx context.Context, problem *factoryv1bet
 		return err
 	}
 	if len(writes)+len(removes) > 0 {
+		// The status of a stale copy would be dropped, and the newer one may
+		// hold main as read already: Git would say what the status never does.
+		if err := r.checkProblemCurrent(ctx, &roundApply{problem: problem}); err != nil {
+			return err
+		}
 		gaps, gone := gapsChange(problem.Name, reading, main)
 		maps.Copy(writes, gaps)
 		removes = append(removes, gone...)

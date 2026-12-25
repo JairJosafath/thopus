@@ -318,7 +318,9 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 	}
 	if err == nil {
 		// An issue may have landed, or a Unit's main have a new result.
-		if seenErr := r.lookAtUnits(ctx, problem); seenErr != nil {
+		if seenErr := r.lookAtUnits(ctx, problem); errors.Is(seenErr, errStaleProblem) {
+			return ctrl.Result{}, seenErr
+		} else if seenErr != nil {
 			logf.FromContext(ctx).Info("Could not record what the Units' checks saw", "error", seenErr.Error())
 			syncErr = errors.Join(syncErr, seenErr)
 		}

@@ -2638,6 +2638,11 @@ no agent gets a right for it.
 does one with another end or word, as that is another link. A new name keeps it, and so does a new
 source, date or standing, which say nothing else about how it works.
 
+**A merge may show after its check,** as the Git host has both before the operator records the merge.
+So each look keeps which merged issues it counted (`contextChecks[].counted`, the 100 newest), and
+one it didn't count yet has that commit looked at again. A look at a stale copy of the
+Problem writes no `seen/`, so Git and the status say the same.
+
 **What worked and fails now:**
 
 - The first failure runs the failed jobs again, once. One flaky run asks nobody anything.
