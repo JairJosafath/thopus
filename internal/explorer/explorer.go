@@ -516,8 +516,9 @@ func (a *answerer) pick(id string) *Pick {
 		g = a.now
 	}
 	steps := func(d ontology.Direction) []Step {
-		out := []Step{}
-		for _, s := range g.Trace(id, d, ontology.DefaultDepth) {
+		trace := g.Trace(id, d, ontology.DefaultDepth)
+		out := make([]Step, 0, len(trace))
+		for _, s := range trace {
 			out = append(out, Step{ID: s.ID, Via: s.Via, Far: s.Far, Again: s.How == ontology.LookAgain, When: s.When})
 		}
 		return out

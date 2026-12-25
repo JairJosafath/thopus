@@ -334,8 +334,8 @@ func ids(trace string) string {
 	for i, l := range lines {
 		how, rest, _ := strings.Cut(l, ": ")
 		id := rest
-		if at := strings.Index(rest, " ("); at >= 0 {
-			id, _, _ = strings.Cut(rest[at+2:], ")")
+		if _, inside, ok := strings.Cut(rest, " ("); ok {
+			id, _, _ = strings.Cut(inside, ")")
 		}
 		id, _, _ = strings.Cut(id, ",")
 		_, when, _ := strings.Cut(l, "; this way only when ")
