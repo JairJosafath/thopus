@@ -113,6 +113,30 @@ on the same work.
     `hack/record-harness.sh codex` runs the contract's prompts with the real
     CLI and a key and writes the transcripts the tests read. OpenCode and
     the Gemini CLI wait for such a recording before any parser is written.
+12. **A person records by a sitting, not by reading a script** (#787).
+    `hack/manual.sh run harnesses` asks for a CLI, a key or a server for each of
+    the three; what isn't there is named and left out, and the rest runs.
+    `hack/record-harness.sh` does the recording and stands on its own. A
+    recording is kept whole or not at all: three scenes from one run, with
+    `run.txt` beside them (the CLI's version, the model, the command). The
+    recorder judges only that the CLI ended well, printed JSON and made the
+    file it was asked for; what the events mean is the parser's to say.
+13. **The CLI gets a home, a temporary folder and an environment of its own**,
+    under `/tmp`: no setting, login, MCP server or variable of the person's
+    changes a recording or ends up in it. It isn't a fence, as the CLI runs as the
+    person, so the flags that let it act without asking are shown before the
+    yes. A login with a subscription is not used: a harness runs on a key.
+14. **A recording that names the person is thrown away, not cleaned.** The check
+    is for the key (plain, percent-encoded and base64), anything that looks like a credential,
+    the home folder's path, the user name, the e-mail address of Git, the
+    machine's name and the address of the person's server. An edited recording would no longer be what the CLI
+    printed. A user name that is an everyday word is let through with
+    `NAME_IS_A_WORD=1`.
+15. **OpenCode is OpenCode 2**, `@opencode/cli`. `opencode-ai` is version 1,
+    with other settings, and its own documentation points to 2; the recorder refuses it.
+    A model the person hosts costs nothing: Ollama for Codex (Responses API)
+    and OpenCode (Chat Completions). The Gemini CLI speaks Gemini's API alone,
+    which Ollama lacks and LiteLLM serves.
 
 ## Steps
 
@@ -149,8 +173,8 @@ Each is an issue under #58.
 | 3. The price table | built: `model.Prices`, `ParsePrice` and `RunState.Priced` (`internal/model/prices.go`), the manager's `--model-price`, the chart's `manager.modelPrices` (none by default), `costEstimated` on a Task's run, and the Task page's "estimated from tokens"; tests: `TestParsePrice`, `TestPricesEstimate`, `TestRunStatePriced`, the envtest "works out a run's cost from its tokens…", `TestModelPrices` in `test/chart`, and `describeCost` in the UI |
 | 4. The `codex` harness | built, experimental: `CodexAgent` and its parser in `internal/agentrunner/codex.go`, transcripts in `testdata/harness/codex/` written from the documentation, `codex` in the API's enum, `THOPUS_MODEL_BASE_URL` set by the operator for a sandbox on the shared key and turned into `OPENAI_BASE_URL` with a placeholder `CODEX_API_KEY`, `@openai/codex` 0.173.0 in `hack/agent/Dockerfile`, `hack/record-harness.sh` (and its shell test) and `TestRecordedRuns`, the guide's "Codex instead of Claude Code" |
 | 5. `Agent.spec.upstream` | built: the field (a DNS label; refused with `stand-in` and `external` by CEL), `THOPUS_MODEL_UPSTREAM` on a sandbox on the shared key, Codex's and Claude Code's base URL on that upstream, the guide's "A model you host"; tests: `TestCodexProxyEnv`, `TestClaudeProxyEnv`, the envtests of the shared-key sandbox and of the field's rules |
-| 6. The `opencode` harness | waits for a person's recorded run (decision 11): `hack/record-harness.sh` gets an `opencode` recipe with the parser, from that recording. Nothing of it is built |
-| 7. The `gemini-cli` harness | waits for a recorded run, as step 6 |
+| 6. The `opencode` harness | waits for a person's recorded run (decision 11). The recipe and the sitting that make it are built (#787, decisions 12 to 15); no parser and no enum value are |
+| 7. The `gemini-cli` harness | waits for a recorded run, as step 6; its recipe is built too |
 | 8. A Benchmark of two harnesses | built: `config/samples/webshop/benchmark-harnesses.yaml` (Agent `implementer-codex` and Benchmark `implementer-harnesses`, `claude-code` against `codex` with the same reviewer), the comparison's harness and model rows, and the design's "Agents and Tasks" and "The fence" (steps 2, 4 and 5) |
 
 Found on the way:
@@ -188,6 +212,22 @@ Found on the way:
   upstream, for an Anthropic-compatible server such as LiteLLM.
 - This session was refused the installing of the Codex and OpenCode CLIs,
   which is what decision 11 is written from.
+- The session of #787 could install them, and ran the three recipes with Codex
+  0.179.0, OpenCode 2.6.7 and the Gemini CLI 0.74.1 on a stand-in for the
+  model's server, without a key: each CLI took its flags, made the file, and
+  was recorded. That shows the recipes work, not what a real model's run
+  prints, so nothing of it was kept.
+- **Codex 0.179.0 ignores `OPENAI_BASE_URL`**, which `codexProxyEnv` sets to
+  reach the model proxy: it called `api.openai.com` with the placeholder key.
+  The setting `openai_base_url` (`-c openai_base_url="..."`) reached the
+  stand-in, which is also what Codex's documentation names. So a Codex Agent on the shared key, or on
+  `upstream`, can't work as built. Not fixed here: it is the harness's, not the recording's.
+- With `GOOGLE_GEMINI_BASE_URL` set, the Gemini CLI 0.74.1 picks a login that
+  it then refuses (exit 41), unless its settings name
+  `security.auth.selectedType: gemini-api-key`. Step 7 needs that for the proxy.
+- The Gemini CLI's documentation says that Antigravity CLI replaced it on
+  2026-06-18 for the unpaid tier and Google One. It still documents API keys.
+  Whether step 7 is worth building is a question for when its recording is there.
 
 ## Done when
 
@@ -212,17 +252,15 @@ the CLI, and the guide marks Codex experimental until a person records it.
 ## Not tested, and who can
 
 Nothing here runs a real model: no agent has a key, and agents touch no
-cluster. Until a person runs `hack/record-harness.sh` and one Task on a
+cluster. Until a person runs `hack/manual.sh run harnesses` and one Task on a
 cluster, the `codex` harness is held by its documentation's examples alone.
 
-- A person with an OpenAI key and the Codex CLI: `hack/record-harness.sh
-  codex`, then commit `internal/agentrunner/testdata/harness/codex/recorded/`;
-  `TestRecordedRuns` then holds the parser to it. If it fails, the parser
-  follows the recording, not the documentation.
-- A person with an OpenCode or Gemini CLI key: `hack/record-harness.sh`
-  has no recipe for them yet; a recording made by hand with the scenes'
-  prompts (`opencode run --format json`, `gemini -p --output-format
-  stream-json`) is what steps 6 and 7 start from.
+- A person with a key for any of the three CLIs, or a model they host:
+  `hack/manual.sh run harnesses` ([Checks by
+  hand](../dev/manual-checks.md#record-what-the-agent-clis-print)), then the
+  pull request it prints. `TestRecordedRuns` holds Codex's parser to its
+  recording: if it fails, the parser follows the recording, not the
+  documentation. Steps 6 and 7 start from the other two.
 - A person with a cluster: `config/samples/webshop/benchmark-harnesses.yaml`
   runs the comparison, on a real key, at a cost.
 - A person with a cluster: one Task on a `harness: codex` Agent on the

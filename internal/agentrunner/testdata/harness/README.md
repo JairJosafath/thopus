@@ -8,3 +8,6 @@ of a scene and holds the harness's agent to the same answers.
 - `claude-code/`: written by hand, line by line in the form of
   `../claude-stream.jsonl`, which is a recorded run of Claude Code. They
   hold only the lines the parser reads.
+- `<harness>/recorded/`: a real run, which a person recorded with
+  `hack/manual.sh run harnesses`; `run.txt` says of which version and model.
+  Never edit one: `TestRecordedRuns` holds the parser to what the CLI printed.

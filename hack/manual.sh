@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The manual checks of issue #361: what only a person's own account, cluster or
+# The manual checks of issue #361, and of others: what only a person's own account, cluster or
 # machine can show, each group a sitting (hack/manual/*.sh). A sitting asks for
 # what it needs, says what is missing before it makes anything, goes on where it
 # stopped, and writes its evidence to docs/screenshots/manual/<sitting>/.
@@ -170,16 +170,19 @@ run_check() {
 
 # result: each check's result, what a failure means, and the command for the pull request.
 result() {
-  local id line got open='' body=$STATE/pull-request.md dir name=$SITTING${EVIDENCE_PART:+-$EVIDENCE_PART}
+  local id line got open='' body=$STATE/pull-request.md dir name=$SITTING${EVIDENCE_PART:+-$EVIDENCE_PART} issue files
+  issue=$(header "$FILE" issue)
+  issue=${issue:-361}
   dir=$(evidence)
-  dir=${dir#"$ROOT"/}
+  dir=${dir#"$ROOT"/} files=$dir
+  if [ "$(type -t commits)" = function ]; then files="$dir$(commits | sed 's/^/ /' | tr -d '\n')"; fi
   if ! ls "$(evidence)"/*.txt >/dev/null 2>&1; then
     echo "$SITTING has no evidence yet: hack/manual.sh run $SITTING"
     return
   fi
   # shellcheck disable=SC2016 # Markdown's backquotes
   printf '%s\n\n## What changed\n\nThe evidence of the manual sitting `%s`, by `hack/manual.sh`.\n\n' \
-    'Part of #361' "$name" >"$body"
+    "Part of #$issue" "$name" >"$body"
   printf '| Check | Issues | Result |\n| --- | --- | --- |\n' >>"$body"
   echo
   for id in $(check_ids); do
@@ -193,16 +196,16 @@ result() {
     esac
   done
   # shellcheck disable=SC2016 # Markdown's backquotes
-  printf '\n## Evidence\n\nThe files under `%s/`.\n\n## Not tested\n\n%s\n' "$dir" \
+  printf '\n## Evidence\n\nThe files under `%s/`.\n\n## Not tested\n\n%s\n' "${files// //\`, \`}" \
     "${open:+The checks without a result or skipped:$open.}" >>"$body"
   cat <<END
 
 A check that failed: say so in the issue beside it, with its file from $dir/.
 Read the files first, then open the pull request:
 
-  git switch -c test/361-manual-$name && git add $dir &&
-    git commit -m "test(#361): evidence of the manual sitting $name" && git push -u origin HEAD &&
-    gh pr create --base main --title "test(#361): evidence of the manual sitting $name" --body-file $body
+  git switch -c test/$issue-manual-$name && git add $files &&
+    git commit -m "test(#$issue): evidence of the manual sitting $name" && git push -u origin HEAD &&
+    gh pr create --base main --title "test(#$issue): evidence of the manual sitting $name" --body-file $body
 END
   if [ "$(type -t made)" = function ]; then
     printf '\nWhat the sitting made is still there: hack/manual.sh clean %s\n' "$SITTING"

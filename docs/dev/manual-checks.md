@@ -47,6 +47,50 @@ hack/manual.sh clean github       # delete what the sitting made
 The evidence becomes public, with the names of your test organization and repositories. Read it before you
 commit it.
 
+## Record what the agent CLIs print
+
+`hack/manual.sh run harnesses` records real runs of Codex, OpenCode and the Gemini CLI
+([#787](https://github.com/JairJosafath/thopus/issues/787)), which thopus's parsers are written and tested
+from. One of the three is enough: what you don't have is named and left out.
+
+1. **Install what you want to record.** Node.js 20 or later, then:
+
+   ```bash
+   npm install -g @openai/codex@0.179.0       # the version in the agent image
+   npm install -g @opencode/cli@2.6.7         # OpenCode 2; opencode-ai is the old one
+   npm install -g @google/gemini-cli@0.74.1
+   ```
+
+2. **Have a key, or a model you host.**
+
+   | CLI | A key | Or a server of yours |
+   | --- | --- | --- |
+   | Codex | [OpenAI](https://platform.openai.com/api-keys) | Ollama 0.13.3 or later: `http://localhost:11434/v1` |
+   | OpenCode | of the provider in the model's name, such as `anthropic/claude-sonnet-5-5` | the same |
+   | Gemini CLI | [Gemini](https://aistudio.google.com/apikey) | LiteLLM: `http://localhost:4000`. Ollama doesn't speak Gemini's API |
+
+   On a server of yours, take a model that can call tools, such as `qwen3-coder`: a weak one doesn't make the
+   file it is asked for, and then nothing is kept.
+
+3. **Run it**, and answer yes to each CLI:
+
+   ```bash
+   hack/manual.sh run harnesses
+   ```
+
+4. **Commit** the evidence and `internal/agentrunner/testdata/harness/<CLI>/recorded/`, with the command it prints
+   at the end. When `codex-parser` failed, commit all the same: the parser then follows your recording.
+
+- **Time:** an estimated 15 minutes with the installs. A model on your own machine can take longer: `LIMIT=3600`
+  gives each scene an hour in place of 15 minutes.
+- **Cost:** an estimate, as nobody has measured it: well under $1 for each CLI, for three short runs. Set a spending limit
+  on the key. A model you host costs nothing.
+- **What the CLI may do:** the flags let it act without asking you, and they are shown before you say yes. It works
+  in an empty repository under `/tmp`, with a home of its own, and gets none of your settings or variables. It
+  still runs as your user, and nothing stops it from leaving that folder.
+- **What is checked:** a recording that holds your key, home folder, user name, e-mail address, machine name or server's address
+  is thrown away. If your user name is an everyday word, `NAME_IS_A_WORD=1` keeps it.
+
 ## Add a sitting
 
 One file in [hack/manual/](../../hack/manual/README.md), which says how.
