@@ -73,6 +73,10 @@
 # that runner's; it runs no code a device would (#610). So do GitLab's jobs
 # (gitlab.yml): they give a GitLab Runner the machine's Docker and privileged
 # jobs, which no device may give, and one makes a Kind cluster there (#369).
+# And On GitHub's jobs (on-github.yml), which show what GitHub's hosted runner
+# makes of a rendered workflow, may do nothing but read (#369). A workflow whose jobs come from a
+# matrix lists one job in .github/required-checks that needs every other,
+# runs if: always() and reads each one's result, in place of them all.
 # Prints each job or workflow that doesn't and exits 1.
 # hack/check-workflows_test.sh runs it in make check.
 #
@@ -140,6 +144,33 @@ gitlab_hosted() {
     grep -q '^          hack/gitlab-local.sh start$' "$1"
 }
 
+# on_github_hosted FILE RUNS_ON: whether the job is one of On GitHub's
+# exception to vars.RUNS_ON (#369): on-github.yml runs the rendered workflows
+# on the literal ubuntu-latest, as a scaffolded repository's own run on it, and
+# no job of it is granted a write.
+on_github_hosted() {
+  [ "${1##*/}" = on-github.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^        uses: \./\.git/thopus/job$' "$1" && ! grep -Eq '^[^#]*(:[[:space:]]*write|write-all)' "$1"
+}
+
+# gated FILE JOB: whether a required check of the workflow FILE stands in for
+# JOB: a listed job that needs it, runs whatever the others did, and reads
+# every result. The rows of a matrix have names of their own, which no list
+# can keep.
+gated() {
+  local gate
+  gate=$(awk -v job="$2" '
+    function flush() { if (needs && always && reads) print name; name = ""; needs = always = reads = 0 }
+    /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { flush() }
+    /^    name:/ { name = $0; sub(/^    name:[[:space:]]*/, "", name) }
+    /^    needs: \[/ { list = $0; gsub(/^    needs: \[|\].*$|,/, " ", list); needs = index(" " list " ", " " job " ") }
+    /^    if: \$\{\{ always\(\) \}\}$/ { always = 1 }
+    /^          RESULTS: \$\{\{ join\(needs\.\*\.result, \x27 \x27\) \}\}$/ { reads = 1 }
+    END { flush() }
+  ' "$1")
+  [ -n "$gate" ] && grep -qxF "${1##*/}"$'\t'"$gate" <<<"$required"
+}
+
 # release_images FILE JOB RUNS_ON: whether the job is Release's Images (#780):
 # release.yml's images, on GitHub's hosted arm64 runner for the matrix's arm64
 # and on vars.RUNS_ON for the rest, granted contents: read and nothing else.
@@ -179,7 +210,7 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       if [ "$name" = - ]; then
         echo "$f: job $job runs on pull requests without a name:" >&2
         fail=1
-      elif ! grep -qxF "${f##*/}"$'\t'"$name" <<<"$required"; then
+      elif ! grep -qxF "${f##*/}"$'\t'"$name" <<<"$required" && ! gated "$f" "$job"; then
         echo "$f: job $job ($name) runs on pull requests but isn't in $LIST" >&2
         fail=1
       fi
@@ -195,7 +226,8 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         echo "$f: job $job makes a Kind cluster on $runs_on, which has no Docker" >&2
         fail=1
       fi
-    elif quickstart_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on"; then
+    elif quickstart_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on" ||
+      on_github_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2
