@@ -1461,6 +1461,8 @@ export interface Problem extends K8sObject {
     prompts?: string[]
     /** How many of the oldest prompts were taken out of prompts once planned; only grows. */
     promptsRetired?: number
+    /** Changes a person asks of the open context, which the operator makes; oldest first, at most 20. */
+    contextChanges?: ProblemContextChange[]
     agents?: { planner?: LocalRef; implementer?: LocalRef; reviewer?: LocalRef }
     gitProviderRef?: LocalRef
     /** Whether it tends its handed-back work by itself; unset is the operator's default. */
@@ -1569,6 +1571,10 @@ export interface Problem extends K8sObject {
     context?: ProblemContextItem[]
     /** How many files the context holds, those past the 100 listed too. */
     contextFiles?: number
+    /** The commit of main the context was read at: what a change of it names as read. */
+    contextCommit?: string
+    /** What came of each spec.contextChanges, oldest first. */
+    contextChanges?: ProblemContextChangeStatus[]
     /** The Problem's own repository, where every round's plan is kept. */
     repositoryURL?: string
     /** What planning cost over all rounds, in thousandths of a US dollar. */
@@ -1581,6 +1587,27 @@ export interface Problem extends K8sObject {
     /** Planned, and NeedsInput: while True, its message says what the Problem waits for; Requests: whether the issues of the repositories that take requests can be read. */
     conditions?: Condition[]
   }
+}
+
+/** A change a person asks of the open context; only the operator makes it. */
+export interface ProblemContextChange {
+  id: string
+  /** The commit of main the person saw the context at. */
+  read: string
+  /** The changes, in YAML, as plan/changes.yaml says them. */
+  text: string
+  /** Who sent it, as the client says. */
+  by?: string
+}
+
+/** The operator's answer to a change of the open context. */
+export interface ProblemContextChangeStatus {
+  id: string
+  state: 'Applied' | 'Refused'
+  message?: string
+  /** The commit on main that made it. */
+  commit?: string
+  time: string
 }
 
 /** One file of a Problem's open context: its kind (any word), name, links and the Units it names. */

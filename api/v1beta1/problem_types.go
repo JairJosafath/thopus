@@ -26,7 +26,7 @@ import (
 // Agents that plan and build it. Without one it is written by hand, with its
 // Units, and has no planner and no repository.
 // +kubebuilder:validation:XValidation:rule="has(self.idea) == has(oldSelf.idea)",message="idea is set at creation or never: a Problem is planned or written by hand for good"
-// +kubebuilder:validation:XValidation:rule="has(self.idea) || !(has(self.prompts) || has(self.releases) || has(self.requestSources))",message="prompts, releases and requestSources need an idea: a Problem written by hand has no planner"
+// +kubebuilder:validation:XValidation:rule="has(self.idea) || !(has(self.prompts) || has(self.releases) || has(self.requestSources) || has(self.contextChanges))",message="prompts, releases, requestSources and contextChanges need an idea: a Problem written by hand has no planner"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)",message="prompts are append-only: an earlier prompt can't change or go"
 // +kubebuilder:validation:XValidation:rule="(has(self.promptsRetired) ? self.promptsRetired : 0) >= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)",message="promptsRetired only grows"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) ? (has(self.promptsRetired) ? self.promptsRetired : 0) <= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0) : (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) < 0 || (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) <= size(oldSelf.prompts) && (has(self.prompts) ? size(self.prompts) : 0) >= size(oldSelf.prompts) - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) && oldSelf.prompts.all(i, p, i < ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) || self.prompts[i - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0))] == p)))",message="prompts are append-only: only the oldest can go, each counted in promptsRetired, and an earlier prompt can't change"
@@ -100,6 +100,18 @@ type ProblemSpec struct {
 	// +kubebuilder:validation:Minimum=0
 	// +optional
 	PromptsRetired int32 `json:"promptsRetired,omitempty"`
+
+	// contextChanges are changes a person makes to the open context without a
+	// round, oldest first; at most 20 are listed. The operator makes each once,
+	// as a commit of its own on the Problem repository's main, and
+	// status.contextChanges says what came of it. One waits while a round is
+	// being planned. An answered one may be dropped, and another appended; the
+	// UI does both in one write.
+	// +listType=map
+	// +listMapKey=id
+	// +kubebuilder:validation:MaxItems=20
+	// +optional
+	ContextChanges []ProblemContextChange `json:"contextChanges,omitempty"`
 
 	// agents names the Agents the Problem works with.
 	// +kubebuilder:default={}
@@ -1244,6 +1256,69 @@ type ProblemTaskSpend struct {
 	RunsWithoutCost int32 `json:"runsWithoutCost,omitempty"`
 }
 
+// ProblemContextChange is a change a person makes to the open context.
+// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="a context change can't change: send another one with an id of its own"
+type ProblemContextChange struct {
+	// id tells the change from the others the Problem ever had; the one who
+	// sends it picks it.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
+	ID string `json:"id"`
+
+	// read is the commit of main the person saw the context at, in full, such
+	// as status.contextCommit. When a file the change touches has changed
+	// since, the change is refused with the difference.
+	// +kubebuilder:validation:MaxLength=64
+	// +kubebuilder:validation:Pattern=`^([0-9a-f]{40}|[0-9a-f]{64})$`
+	Read string `json:"read"`
+
+	// text is what changes, as plan/changes.yaml says it: a YAML list of
+	// set, link, unlink, remove and rename, each with its why.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=4096
+	Text string `json:"text"`
+
+	// by is who sent it, as the client says. The history shows it; nothing is
+	// decided on it.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	By string `json:"by,omitempty"`
+}
+
+// ContextChangeState is what came of a context change.
+// +kubebuilder:validation:Enum=Applied;Refused
+type ContextChangeState string
+
+// The states of a context change. One with neither waits.
+const (
+	ContextChangeApplied ContextChangeState = "Applied"
+	ContextChangeRefused ContextChangeState = "Refused"
+)
+
+// ProblemContextChangeStatus is the answer to a context change.
+type ProblemContextChangeStatus struct {
+	// id is the change's id in spec.contextChanges.
+	// +kubebuilder:validation:MaxLength=63
+	ID string `json:"id"`
+
+	// state is Applied, or Refused and nothing of it was made.
+	State ContextChangeState `json:"state"`
+
+	// message says what an applied change did, or why one was refused.
+	// +kubebuilder:validation:MaxLength=4096
+	// +optional
+	Message string `json:"message,omitempty"`
+
+	// commit is the commit on main that made it.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Commit string `json:"commit,omitempty"`
+
+	// time is when it was answered.
+	Time metav1.Time `json:"time"`
+}
+
 // ProblemStatus is what the Problem planned and made so far.
 type ProblemStatus struct {
 	// phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
@@ -1412,6 +1487,21 @@ type ProblemStatus struct {
 	// listed too.
 	// +optional
 	ContextFiles int32 `json:"contextFiles,omitempty"`
+
+	// contextCommit is the commit of main that context was read at, for a
+	// change to name as read.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	ContextCommit string `json:"contextCommit,omitempty"`
+
+	// contextChanges are the answers to spec.contextChanges, oldest first:
+	// one for each the spec still lists and the newest of those it dropped,
+	// at most 40.
+	// +listType=map
+	// +listMapKey=id
+	// +kubebuilder:validation:MaxItems=40
+	// +optional
+	ContextChanges []ProblemContextChangeStatus `json:"contextChanges,omitempty"`
 
 	// requests are the GitHub issues of spec.releases repositories and the
 	// items of spec.requestSources taken as requests and still open, oldest

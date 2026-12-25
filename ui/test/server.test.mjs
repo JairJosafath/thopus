@@ -85,6 +85,13 @@ const odd = { entry: {} }
 /** The commit the fake API's waiting Task is at (#574). */
 const WAITING_AT = '0123456789abcdef0123456789abcdef01234567'
 
+/** What the Problem steered lists in spec.contextChanges (#808). */
+const CONTEXT_CHANGES = ['ch-1', 'ch-2'].map((id) => ({
+  id,
+  read: '0123456789abcdef0123456789abcdef01234567',
+  text: '- {remove: gift-wrap, why: "no longer offered"}',
+}))
+
 describe('server.mjs', () => {
   /** Requests the fake API server has seen. */
   const seen = []
@@ -154,6 +161,15 @@ describe('server.mjs', () => {
           metadata: { name: 'full', resourceVersion: '9' },
           spec: { prompts },
           status: { promptsPlanned: 49 },
+        })
+      }
+      if (url.pathname === `${problems}steered`) {
+        // Two changes of its context sent: the operator answered the first (#808).
+        return json(200, {
+          kind: 'Problem',
+          metadata: { name: 'steered', resourceVersion: '15' },
+          spec: { idea: 'x', contextChanges: CONTEXT_CHANGES },
+          status: { contextChanges: [{ id: CONTEXT_CHANGES[0].id, state: 'Applied' }] },
         })
       }
       if (url.pathname === `${problems}sourced`) {
@@ -543,6 +559,13 @@ describe('server.mjs', () => {
         405,
       ],
       [
+        'a context change, which takes actions on (#808)',
+        'PATCH',
+        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/steered',
+        [{ op: 'add', path: '/spec/contextChanges/-', value: { ...CONTEXT_CHANGES[0], id: 'ch-3' } }],
+        403,
+      ],
+      [
         'a schedule added to a Crew, which takes actions on (#72)',
         'PATCH',
         '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/crews/orders-api',
@@ -767,7 +790,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 16)
+      assert.equal(answer.writes.length, 17)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -1215,6 +1238,34 @@ describe('server.mjs', () => {
       )
     })
 
+    // #808: a person changes the open context by asking the operator, the only writer it has.
+    const change = { ...CONTEXT_CHANGES[0], id: 'ch-3' }
+
+    it("adds a Problem's first context change, guarded by the resourceVersion it read (#808)", async () => {
+      seen.length = 0
+      const res = await write('PATCH', '/problems/fresh', [add('/spec/contextChanges/-', change)], JP)
+      assert.equal(res.status, 200)
+      assert.deepEqual(
+        seen.map((r) => [r.method, r.url]),
+        [
+          ['GET', `${api}/problems/fresh`],
+          ['PATCH', `${api}/problems/fresh?fieldManager=thopus-ui`],
+        ],
+        'the Problem alone is written, and no Git host',
+      )
+      assert.deepEqual(seen[1].body, [tested('8'), add('/spec/contextChanges', [change])])
+    })
+
+    it('drops the answered context changes when it appends one, and keeps those that wait (#808)', async () => {
+      seen.length = 0
+      const res = await write('PATCH', '/problems/steered', [add('/spec/contextChanges/-', change)], JP)
+      assert.equal(res.status, 200)
+      assert.deepEqual(seen[1].body, [
+        { op: 'test', path: '/spec/contextChanges', value: CONTEXT_CHANGES },
+        { op: 'replace', path: '/spec/contextChanges', value: [CONTEXT_CHANGES[1], change] },
+      ])
+    })
+
     // #72, step 6: a Standard's proposal, taken, is one schedule appended to the Crew.
     const schedule = { name: 'dependencies', cron: '0 6 * * 1', timeZone: 'Europe/Amsterdam', goal: 'Update them.' }
 
@@ -1382,6 +1433,24 @@ describe('server.mjs', () => {
         [add('/spec/paused', true), add('/spec/prompts/-', 'x')],
         403,
       ],
+      [
+        'a context change that names its sender',
+        'PATCH',
+        '/problems/lens',
+        JP,
+        [add('/spec/contextChanges/-', { ...change, by: 'someone else' })],
+        403,
+      ],
+      [
+        'a context change with no commit it was read at',
+        'PATCH',
+        '/problems/lens',
+        JP,
+        [add('/spec/contextChanges/-', { id: change.id, text: change.text })],
+        403,
+      ],
+      ["a Problem's context changes set whole", 'PATCH', '/problems/lens', JP, [add('/spec/contextChanges', [])], 403],
+      ["a Problem's context itself", 'PATCH', '/problems/lens', JP, [add('/status/context', [])], 403],
       ["a Crew's implementer", 'PATCH', '/crews/orders-api', JP, [add('/spec/implementer', { name: 'x' })], 403],
       // #72: the UI adds one schedule to a Crew; it sets, changes and removes none.
       ["a Crew's schedules set whole", 'PATCH', '/crews/timed', JP, [add('/spec/schedules', [taken])], 403],
@@ -2227,6 +2296,19 @@ describe('server.mjs', () => {
       assert.equal(seen[0].headers['impersonate-user'], 'oidc:alice@example.com')
       assert.deepEqual(seen[0].groups, ['oidc:factory-actors', 'oidc:system:masters'])
       assert.equal(seen[0].headers.cookie, undefined)
+    })
+
+    it('names the person who sends a context change (#808)', async () => {
+      const { cookie } = await signIn()
+      seen.length = 0
+      const change = { ...CONTEXT_CHANGES[0], id: 'ch-3' }
+      const res = await fetch(`${oidcBase}${api}/problems/steered`, {
+        method: 'PATCH',
+        headers: { cookie, 'content-type': 'application/json-patch+json' },
+        body: JSON.stringify([{ op: 'add', path: '/spec/contextChanges/-', value: change }]),
+      })
+      assert.equal(res.status, 200)
+      assert.deepEqual(seen.at(-1).body[1].value.at(-1), { ...change, by: 'oidc:alice@example.com' })
     })
 
     it('reads as the UI itself, even for a write that reads first', async () => {

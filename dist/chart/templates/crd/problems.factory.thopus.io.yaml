@@ -151,6 +151,61 @@ spec:
                 - Ask
                 - "On"
                 type: string
+              contextChanges:
+                description: |-
+                  contextChanges are changes a person makes to the open context without a
+                  round, oldest first; at most 20 are listed. The operator makes each once,
+                  as a commit of its own on the Problem repository's main, and
+                  status.contextChanges says what came of it. One waits while a round is
+                  being planned. An answered one may be dropped, and another appended; the
+                  UI does both in one write.
+                items:
+                  description: ProblemContextChange is a change a person makes to
+                    the open context.
+                  properties:
+                    by:
+                      description: |-
+                        by is who sent it, as the client says. The history shows it; nothing is
+                        decided on it.
+                      maxLength: 253
+                      type: string
+                    id:
+                      description: |-
+                        id tells the change from the others the Problem ever had; the one who
+                        sends it picks it.
+                      maxLength: 63
+                      minLength: 1
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    read:
+                      description: |-
+                        read is the commit of main the person saw the context at, in full, such
+                        as status.contextCommit. When a file the change touches has changed
+                        since, the change is refused with the difference.
+                      maxLength: 64
+                      pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+                      type: string
+                    text:
+                      description: |-
+                        text is what changes, as plan/changes.yaml says it: a YAML list of
+                        set, link, unlink, remove and rename, each with its why.
+                      maxLength: 4096
+                      minLength: 1
+                      type: string
+                  required:
+                  - id
+                  - read
+                  - text
+                  type: object
+                  x-kubernetes-validations:
+                  - message: 'a context change can''t change: send another one with
+                      an id of its own'
+                    rule: self == oldSelf
+                maxItems: 20
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
               crewDefaults:
                 description: |-
                   crewDefaults are the approval rules and the task budget of the Crews the
@@ -847,10 +902,10 @@ spec:
             - message: 'idea is set at creation or never: a Problem is planned or
                 written by hand for good'
               rule: has(self.idea) == has(oldSelf.idea)
-            - message: 'prompts, releases and requestSources need an idea: a Problem
-                written by hand has no planner'
+            - message: 'prompts, releases, requestSources and contextChanges need
+                an idea: a Problem written by hand has no planner'
               rule: has(self.idea) || !(has(self.prompts) || has(self.releases) ||
-                has(self.requestSources))
+                has(self.requestSources) || has(self.contextChanges))
             - message: 'prompts are append-only: an earlier prompt can''t change or
                 go'
               rule: '!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)'
@@ -1201,6 +1256,55 @@ spec:
                 maxItems: 100
                 type: array
                 x-kubernetes-list-type: atomic
+              contextChanges:
+                description: |-
+                  contextChanges are the answers to spec.contextChanges, oldest first:
+                  one for each the spec still lists and the newest of those it dropped,
+                  at most 40.
+                items:
+                  description: ProblemContextChangeStatus is the answer to a context
+                    change.
+                  properties:
+                    commit:
+                      description: commit is the commit on main that made it.
+                      maxLength: 64
+                      type: string
+                    id:
+                      description: id is the change's id in spec.contextChanges.
+                      maxLength: 63
+                      type: string
+                    message:
+                      description: message says what an applied change did, or why
+                        one was refused.
+                      maxLength: 4096
+                      type: string
+                    state:
+                      description: state is Applied, or Refused and nothing of it
+                        was made.
+                      enum:
+                      - Applied
+                      - Refused
+                      type: string
+                    time:
+                      description: time is when it was answered.
+                      format: date-time
+                      type: string
+                  required:
+                  - id
+                  - state
+                  - time
+                  type: object
+                maxItems: 40
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
+              contextCommit:
+                description: |-
+                  contextCommit is the commit of main that context was read at, for a
+                  change to name as read.
+                maxLength: 64
+                type: string
               contextFiles:
                 description: |-
                   contextFiles is how many files the context holds, those past the 100
