@@ -57,6 +57,8 @@ export type DecisionKind =
   | 'preference'
   /** A split, merge or move of a part waits for a yes. */
   | 'reshape'
+  /** A template an agent drafted waits for a yes: other agents would follow it. */
+  | 'template'
   /** A request from a tracker waits to be accepted or declined. */
   | 'request'
   /** Something else the Problem's autopilot leaves to the person. */
@@ -74,6 +76,7 @@ export const DECISION_KINDS: DecisionKind[] = [
   'failedIssue',
   'preference',
   'reshape',
+  'template',
   'request',
   'problemItem',
   'trouble',
@@ -499,6 +502,36 @@ function needsYouDecision(
         phrase: `proposes to reshape ${entry.name}`,
         verb: 'Decide',
         done: IN_A_PROMPT('Say yes in a prompt'),
+      }
+    }
+    case 'Template': {
+      const draft = problem.status?.draft
+      const branch = draft?.branch ? ` on the branch ${draft.branch}` : ''
+      return {
+        ...common,
+        kind: 'template',
+        title: `Read a drafted template: ${entry.name}`,
+        evidence: {
+          links: [],
+          fields: [
+            ...field('What it is', entry.question),
+            ...field('Why it waits', entry.why),
+            ...field('Not installed yet', draft?.why),
+          ],
+          lists: [
+            { label: 'What other agents would follow', items: draft?.guides ?? [] },
+            { label: 'For you to check', items: (draft?.forAPerson ?? []).map((c) => `${c.needs}: ${c.what}`) },
+          ].filter((l) => l.items.length > 0),
+        },
+        phrase: `has a drafted template waiting, ${entry.name}`,
+        verb: 'Read it',
+        done: { elsewhere: `Read it in the app's repository${branch}, then answer with the command Advanced shows` },
+        advanced: {
+          ...common.advanced,
+          command: draft?.digest
+            ? `kubectl -n ${ns} patch problem ${problem.metadata.name} --type merge -p '{"spec":{"templateAnswer":{"digest":"${draft.digest}","answer":"Yes"}}}'`
+            : undefined,
+        },
       }
     }
     case 'Request': {

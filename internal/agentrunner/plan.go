@@ -35,6 +35,12 @@ func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress,
 	if job.PlanStep.ReadsFresh() {
 		return readFresh(ctx, job, agent, r, prog, result)
 	}
+	switch {
+	case job.PlanStep.Drafts():
+		return draftTemplate(ctx, job, agent, r, prog, result)
+	case job.PlanStep.Proves():
+		return proveDraft(ctx, job, r, prog, result)
+	}
 	if job.PlanStep == model.StepLookUp {
 		return lookUpPass(ctx, job, agent, r, prog, result)
 	}
@@ -75,7 +81,10 @@ func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress,
 // pushes it to the job's branch.
 func pushPlan(ctx context.Context, job Job, r *repo, result Result) Result {
 	message := fmt.Sprintf("Plan round %d of problem %s\n\nTask %s.", job.Round, job.Problem, job.Task)
-	if job.PlanStep != "" {
+	switch {
+	case job.PlanStep.Drafts(), job.PlanStep.Proves():
+		message = fmt.Sprintf("Template for round %d of problem %s: %s\n\nTask %s.", job.Round, job.Problem, job.PlanStep, job.Task)
+	case job.PlanStep != "":
 		message = fmt.Sprintf("Pass %d over the plan of round %d of problem %s: %s\n\nTask %s.", model.PassOf(job.PlanStep),
 			job.Round, job.Problem, job.PlanStep, job.Task)
 	}

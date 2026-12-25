@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package main
+package prover
 
 import (
 	"context"
@@ -44,19 +44,29 @@ const (
 	maxLog    = 64 << 10
 )
 
-// runner runs a draft's commands in a container, or on the host.
-type runner struct {
-	tool, image string
-	onHost      bool
-	timeout     time.Duration
-	// passed are the names of the caller's variables the commands get.
-	passed []string
+// Runner runs a draft's commands in a container, or on the host.
+type Runner struct {
+	// Tool is the command that runs the container, such as docker.
+	Tool string
+	// OnHost runs the commands here, without a container.
+	OnHost bool
+	// User, with OnHost, is the user id the commands run as, so that they reach
+	// nothing of the prover's own, which has to be root for it; 0 is the
+	// prover's own user.
+	User uint32
+	// Timeout is how long each command may take.
+	Timeout time.Duration
+	// Passed are the names of the caller's variables the commands get
+	// (EnvProblem).
+	Passed []string
+
+	image string
 }
 
 // run runs command in dir/app with dir/home as its home. The error is one of
 // starting it, never of the command itself.
-func (r runner) run(ctx context.Context, dir, command string) (scaffold.ProofRun, error) {
-	ctx, cancel := context.WithTimeout(ctx, r.timeout)
+func (r Runner) run(ctx context.Context, dir, command string) (scaffold.ProofRun, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.Timeout)
 	defer cancel()
 	cmd := r.command(ctx, dir, command)
 	out := &ending{}
@@ -73,22 +83,25 @@ func (r runner) run(ctx context.Context, dir, command string) (scaffold.ProofRun
 	case ctx.Err() != nil:
 		return result, ctx.Err()
 	case errors.As(err, &exited), errors.Is(err, exec.ErrWaitDelay):
-		if !r.onHost && result.ExitCode == 125 {
-			return result, fmt.Errorf("%s run: %s", r.tool, strings.TrimSpace(result.Output))
+		if !r.OnHost && result.ExitCode == 125 {
+			return result, fmt.Errorf("%s run: %s", r.Tool, strings.TrimSpace(result.Output))
 		}
 		return result, nil
 	}
 	return result, err
 }
 
-func (r runner) command(ctx context.Context, dir, command string) *exec.Cmd {
-	if r.onHost {
+func (r Runner) command(ctx context.Context, dir, command string) *exec.Cmd {
+	if r.OnHost {
 		cmd := exec.CommandContext(ctx, "sh", "-c", command) //nolint:gosec // the draft's command, by -on-host
 		cmd.Dir = filepath.Join(dir, "app")
 		cmd.Env = r.env(filepath.Join(dir, "home"))
 		cmd.Env = append(cmd.Env, "PATH="+os.Getenv("PATH"))
 		// Its own group, so that what it started ends with it.
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		if r.User != 0 {
+			cmd.SysProcAttr.Credential = &syscall.Credential{Uid: r.User, Gid: r.User}
+		}
 		cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 		return cmd
 	}
@@ -100,19 +113,19 @@ func (r runner) command(ctx context.Context, dir, command string) *exec.Cmd {
 		args = append(args, "--env", e)
 	}
 	args = append(args, r.image, "-c", command)
-	cmd := exec.CommandContext(ctx, r.tool, args...) //nolint:gosec // the caller's tool, on a pinned image
+	cmd := exec.CommandContext(ctx, r.Tool, args...) //nolint:gosec // the caller's tool, on a pinned image
 	cmd.Cancel = func() error {
 		// Killing the client leaves the container running.
-		return exec.Command(r.tool, "rm", "--force", name).Run() //nolint:gosec // the container started above
+		return exec.Command(r.Tool, "rm", "--force", name).Run() //nolint:gosec // the container started above
 	}
 	return cmd
 }
 
 // env is every variable a command gets, but the host's PATH.
-func (r runner) env(home string) []string {
-	env := make([]string, 0, 2+len(r.passed))
+func (r Runner) env(home string) []string {
+	env := make([]string, 0, 2+len(r.Passed))
 	env = append(env, "HOME="+home, "LANG=C.UTF-8")
-	for _, name := range r.passed {
+	for _, name := range r.Passed {
 		env = append(env, name+"="+os.Getenv(name))
 	}
 	return env
@@ -121,8 +134,8 @@ func (r runner) env(home string) []string {
 // credentialName is a variable whose name says it holds a credential.
 var credentialName = regexp.MustCompile(`(?i)token|secret|passw|credential|key|auth|cookie`)
 
-// envProblem says why the variable may not reach a draft's commands, or "".
-func envProblem(name, value string) string {
+// EnvProblem says why the variable may not reach a draft's commands, or "".
+func EnvProblem(name, value string) string {
 	switch {
 	case name == "" || strings.ContainsAny(name, "= "):
 		return "name a variable, without its value"

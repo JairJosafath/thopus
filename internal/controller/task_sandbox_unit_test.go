@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -956,6 +957,51 @@ func TestBuildSandboxPlanEnv(t *testing.T) {
 				t.Errorf("labels %v, want %v", got, want)
 			}
 		})
+	}
+}
+
+// TestBuildSandboxDraftSteps814: a drafter runs as a planner does. The run that
+// proves its draft has no way to a model, and only root there can read its
+// Git token.
+func TestBuildSandboxDraftSteps814(t *testing.T) {
+	t.Parallel()
+	scheme := runtime.NewScheme()
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []model.PassStep{model.DraftStep(1), model.ProveStep(1)} {
+		task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "cel-lens-plan-4-"+string(step))}
+		task.Labels = map[string]string{factoryv1beta1.LabelProblemStep: string(step)}
+		task.Annotations = map[string]string{factoryv1beta1.AnnotationPlanFrom: "plan/4"}
+		for _, agent := range []factoryv1beta1.AgentSpec{
+			{CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "model-key"}}, {},
+		} {
+			sandbox, err := buildSandbox(sandboxRun{
+				task: task, status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "plan/4-" + string(step)},
+				agent: &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner"), Spec: agent},
+				name:  task.Name + "-r1-plan", role: model.RolePlanner, ci: model.CIGitHubActions,
+				repoURL: "http://forge/apps/problem-cel-lens.git", gitSecret: "problem-cel-lens-git",
+				maxRounds: 1, problem: "cel-lens", problemRound: 4, modelProxyURL: testModelProxyURL,
+			}, scheme, time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			pod := podOf(t, sandbox)
+			text := fmt.Sprint(pod.Containers[0].Env, pod.Containers[0].EnvFrom, pod.Volumes)
+			reaches := strings.Contains(text, "model-key") || strings.Contains(text, testModelProxyURL)
+			if reaches == step.Proves() {
+				t.Errorf("%s of %+v reaches a model: %t", step, agent, reaches)
+			}
+			if !strings.Contains(text, "{"+agentrunner.EnvCI+" "+model.CIGitHubActions) {
+				t.Errorf("%s isn't told the CI system: %s", step, text)
+			}
+			for _, v := range pod.Volumes {
+				if v.Secret != nil && v.Secret.SecretName == "problem-cel-lens-git" &&
+					(v.Secret.DefaultMode != nil && *v.Secret.DefaultMode == 0o400) != step.Proves() {
+					t.Errorf("%s mounts its Git token with mode %v", step, v.Secret.DefaultMode)
+				}
+			}
+		}
 	}
 }
 

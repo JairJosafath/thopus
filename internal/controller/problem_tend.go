@@ -266,6 +266,8 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 	att = model.WithNeedsYou(att, waitingPreferences(problem))
 	// A question a plan went ahead on an answer to waits too, and stops nothing.
 	att = model.WithNeedsYou(att, openQuestions(problem))
+	// A drafted template waits whatever the mode: its guides are read by agents.
+	att = model.WithNeedsYou(att, waitingTemplate(problem))
 	held, err := r.heldTargets(ctx, problem)
 	if err != nil {
 		return att, time.Time{}, err

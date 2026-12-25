@@ -68,6 +68,8 @@ type ProblemWorkspace struct {
 	// IdeaPlanned says an earlier round planned the idea; when it hasn't, the
 	// round plans the idea too.
 	IdeaPlanned bool
+	// TemplateDrafts says the project has a missing Framework drafted (#814).
+	TemplateDrafts bool
 	// Namespace is the Problem's.
 	Namespace string
 	// Domains are the Problem's Domains, from its spec or an earlier round;
@@ -298,6 +300,9 @@ func renderProblem(ws ProblemWorkspace) string {
 		b.WriteString("AWS only when the person says yes to an account: the project has no DeployTarget there (rule 21).\n")
 	}
 	fmt.Fprintf(&b, "What the questions point at: `thopus-agent context route%s -people %d TYPE`.\n", aws, people)
+	if ws.TemplateDrafts {
+		b.WriteString(needsTemplateText)
+	}
 	b.WriteString(renderParallel(ws))
 	b.WriteString(renderReshapes(ws))
 	b.WriteString(renderCadence(ws))

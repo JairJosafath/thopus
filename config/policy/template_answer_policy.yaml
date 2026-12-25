@@ -1,0 +1,48 @@
+# A person accepts a template that agents drafted (docs/design.md, "A template
+# that agents drafted"). It brings text that other agents follow, so a write
+# that sets or changes a Problem's spec.templateAnswer must not come from a
+# ServiceAccount or a node (system:serviceaccount:, system:node:): not the
+# operator, the UI acting as itself, the Session client, an agent or a GitOps
+# controller. Not every system: name: k3s's administrator is system:admin, a
+# person. Taking the answer away, or a write that leaves it as it was, is
+# anyone's whom RBAC lets. The chart's copy,
+# dist/chart/templates/extras/template-answers-by-a-person.yaml, is kept by
+# hand: change both (test/chart's TestAdmissionPoliciesAreConfigs compares
+# them).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: template-answers-by-a-person
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["factory.thopus.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["problems"]
+  variables:
+    - name: hasNew
+      expression: "has(object.spec) && has(object.spec.templateAnswer)"
+    - name: hasOld
+      expression: "oldObject != null && has(oldObject.spec) && has(oldObject.spec.templateAnswer)"
+    - name: machine
+      expression: >-
+        request.userInfo.username.startsWith('system:serviceaccount:') ||
+        request.userInfo.username.startsWith('system:node:')
+  validations:
+    - expression: >-
+        !variables.hasNew || !variables.machine ||
+        (variables.hasOld && object.spec.templateAnswer == oldObject.spec.templateAnswer)
+      messageExpression: >-
+        request.userInfo.username + ' may not set or change spec.templateAnswer: ' +
+        'only a person accepts a template that agents drafted'
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: template-answers-by-a-person-binding
+spec:
+  policyName: template-answers-by-a-person
+  validationActions: [Deny]

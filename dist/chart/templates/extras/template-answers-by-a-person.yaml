@@ -1,0 +1,32 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "template-answers-by-a-person" "context" $) }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - factory.thopus.io
+      apiVersions:
+      - '*'
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - problems
+  validations:
+  - expression: '!variables.hasNew || !variables.machine || (variables.hasOld && object.spec.templateAnswer
+      == oldObject.spec.templateAnswer)'
+    messageExpression: 'request.userInfo.username + '' may not set or change spec.templateAnswer:
+      '' + ''only a person accepts a template that agents drafted'''
+    reason: Forbidden
+  variables:
+  - expression: has(object.spec) && has(object.spec.templateAnswer)
+    name: hasNew
+  - expression: oldObject != null && has(oldObject.spec) && has(oldObject.spec.templateAnswer)
+    name: hasOld
+  - expression: request.userInfo.username.startsWith('system:serviceaccount:') ||
+      request.userInfo.username.startsWith('system:node:')
+    name: machine

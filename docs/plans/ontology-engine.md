@@ -90,7 +90,7 @@ The notes were held against main at d863c74.
 | One strict YAML file for each item | `ParseContextDir` refuses any file in `context/` that isn't `.md`, and skips folders in it. Markdown with front matter stays |
 | There should be one writer | There is: main of `problem-<name>` is protected and only the operator pushes. The planner's bot pushes plan branches |
 | The status carries the graph | The first 100 files, and 20 links of each. 300 boxes would be cut |
-| A tool installs an entry | The chart's Jobs do. The operator can't: its role has no `create` on a catalog kind, so #814 adds it |
+| A tool installs an entry | The chart's Jobs do. The operator couldn't: #814 gave its role `create` on Frameworks and Standards, for a drafted template a person said yes to |
 
 Tried: `ParseContextFile` of main reads the typed file in `design.md` as a note,
 and skips `core`, `standing`, `trigger`, `effect` and `when`.
