@@ -168,7 +168,7 @@ func TestReadContextDirKeepsWhatItCantRead(t *testing.T) {
 	t.Parallel()
 	got := ReadContextDir(map[string]string{"context/cart.md": cartContext, "context/a.md": "x", "context/B.md": "x",
 		"context/c.txt": "x", "context/d": "x", "context/.keep": "", "slices/e.md": "x"}, ContextDir)
-	var names []string
+	names := make([]string, 0, len(got))
 	for _, f := range got {
 		names = append(names, f.Name)
 		if (f.Wrong == "") != (f.Name == "cart") {
@@ -257,7 +257,7 @@ func TestContextStatus(t *testing.T) {
 func TestContextStatusKeepsWithinItsLimits(t *testing.T) {
 	t.Parallel()
 	many := func(n, links int) []ContextFile {
-		out := []ContextFile{{Path: "context/big.md", Kind: strings.Repeat("K", 80), Name: "big"}}
+		out := append(make([]ContextFile, 0, n+1), ContextFile{Path: "context/big.md", Kind: strings.Repeat("K", 80), Name: "big"})
 		for i := range 30 {
 			out[0].Units = append(out[0].Units, fmt.Sprintf("u%d", i))
 		}

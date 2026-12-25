@@ -123,7 +123,7 @@ func TestSliceBudget(t *testing.T) {
 		return contextFile(t, ContextFilePath(name), text+strings.Repeat("One line.\n", max(0, size-len(text))/10))
 	}
 	own := "units: [shop]\n"
-	var many []ContextFile
+	many := make([]ContextFile, 0, 60)
 	for i := range 60 {
 		many = append(many, file(fmt.Sprintf("m%02d", i), own, 1000))
 	}

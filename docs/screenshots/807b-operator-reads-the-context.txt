@@ -1,0 +1,107 @@
+#807b: the operator uses the reading side of the ontology engine
+
+$ go test ./internal/model -run 'TestSlicesOfNotesAreWhatTheyWere|TestSliceOverTheBudget|TestSliceBudget|TestQuoteSlice|TestCheckPlan|TestGapsFile|TestContextStatus|TestPlannerGuideShowsATypedRule' -v
+--- PASS: TestSlicesOfNotesAreWhatTheyWere (0.00s)
+--- PASS: TestSliceOverTheBudgetHoldsWholeFilesAndNamesTheRest (0.00s)
+--- PASS: TestContextStatus (0.00s)
+--- PASS: TestCheckPlanChecksTheContextOverMain (0.00s)
+--- PASS: TestCheckPlanRefusesWhatItBreaksInAnotherFile (0.00s)
+--- PASS: TestPlannerGuideShowsATypedRule (0.01s)
+--- PASS: TestQuoteSlice (0.00s)
+    --- PASS: TestQuoteSlice/one_that_fits (0.00s)
+    --- PASS: TestQuoteSlice/not_one_file_that_fits (0.00s)
+    --- PASS: TestQuoteSlice/no_heading_above_nothing (0.00s)
+    --- PASS: TestQuoteSlice/no_files_in_it (0.00s)
+    --- PASS: TestQuoteSlice/whole_files,_and_what_they_leave_out (0.00s)
+--- PASS: TestCheckPlanRefusesPlacesThatBreakTheLayout504 (0.00s)
+    --- PASS: TestCheckPlanRefusesPlacesThatBreakTheLayout504/monorepo_folder (0.00s)
+    --- PASS: TestCheckPlanRefusesPlacesThatBreakTheLayout504/monorepo_root (0.00s)
+    --- PASS: TestCheckPlanRefusesPlacesThatBreakTheLayout504/multirepo_own_root (0.00s)
+    --- PASS: TestCheckPlanRefusesPlacesThatBreakTheLayout504/monorepo_other_repository_of_the_stack (0.00s)
+    --- PASS: TestCheckPlanRefusesPlacesThatBreakTheLayout504/multirepo_folder (0.00s)
+--- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/nothing_wrong (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/a_link_that_can't_be (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/a_gap_is_no_mistake (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/a_Unit_that_isn't_there (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/a_link_to_nothing (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/an_unknown_kind_of_link (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/an_unknown_key (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/a_note_says_what_it_likes (0.00s)
+    --- PASS: TestCheckPlanRefusesWhatIsWrongInATypedFile/an_unknown_core (0.00s)
+--- PASS: TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem (0.00s)
+    --- PASS: TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem/an_empty_block (0.00s)
+    --- PASS: TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem/a_block (0.00s)
+--- PASS: TestCheckPlanChecks (0.00s)
+    --- PASS: TestCheckPlanChecks/left_out (0.00s)
+    --- PASS: TestCheckPlanChecks/lowercase_is_invalid (0.00s)
+    --- PASS: TestCheckPlanChecks/an_invalid_value (0.00s)
+    --- PASS: TestCheckPlanChecks/a_new_Unit's,_no_new_prompt (0.00s)
+    --- PASS: TestCheckPlanChecks/not_the_Problem's (0.00s)
+    --- PASS: TestCheckPlanChecks/no_new_prompt (0.00s)
+    --- PASS: TestCheckPlanChecks/a_new_Unit's (0.00s)
+    --- PASS: TestCheckPlanChecks/EveryChange_is_the_unset_default (0.00s)
+    --- PASS: TestCheckPlanChecks/a_new_Unit's_default_needs_no_prompt (0.00s)
+    --- PASS: TestCheckPlanChecks/unchanged_needs_no_prompt (0.00s)
+    --- PASS: TestCheckPlanChecks/a_new_prompt_sets_an_existing_one (0.00s)
+    --- PASS: TestCheckPlanChecks/a_new_prompt_sets_it_back (0.00s)
+    --- PASS: TestCheckPlanChecks/left_out_on_a_Unit_the_Problem_didn't_make (0.00s)
+    --- PASS: TestCheckPlanChecks/left_out_keeps_a_hand-set_value (0.00s)
+--- PASS: TestGapsFile (0.02s)
+--- PASS: TestCheckPlanAnswersForWhatItBrings (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/a_round_that_writes_nothing (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/a_Unit_named_like_a_file_of_main (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/a_file_put_right (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/the_same_mistake_in_another_file (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/the_mistake_written_anew (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/a_link_to_a_file_that_can't_be_read (0.00s)
+    --- PASS: TestCheckPlanAnswersForWhatItBrings/a_round_that_adds_a_name_near_the_unknown_one (0.00s)
+--- PASS: TestContextStatusKeepsWithinItsLimits (0.00s)
+    --- PASS: TestContextStatusKeepsWithinItsLimits/many_files (0.01s)
+    --- PASS: TestContextStatusKeepsWithinItsLimits/files_with_much_in_them (0.02s)
+--- PASS: TestSliceBudget (0.01s)
+    --- PASS: TestSliceBudget/only_one_such_file_is_cut (0.00s)
+    --- PASS: TestSliceBudget/a_file_over_the_budget_by_itself_is_cut_and_says_so (0.00s)
+    --- PASS: TestSliceBudget/a_file_that_can't_be_read_is_there_when_a_file_links_to_it (0.00s)
+    --- PASS: TestSliceBudget/a_rule_before_other_files (0.00s)
+    --- PASS: TestSliceBudget/what_names_the_Unit_before_what_is_linked,_and_small_before_large (0.00s)
+    --- PASS: TestSliceBudget/a_long_list_is_counted (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.067s
+
+$ # controller specs "Problem context", in envtest
+Ran 4 of 1009 Specs: 4 Passed, 0 Failed
+
+What an agent and a planner read, from the tests' own contexts:
+
+== slice head
+# The context of Unit shop
+
+Left out, because this file holds at most 16 KiB; read what your work touches in this repository:
+- context/n0.md (9 KiB)
+
+Problem webshop's context files that name this Unit, then what they link to one step away. The operator writes this file from the Problem's context/ each round; don't edit it.
+
+(13420 bytes)
+== lean quotes 4094 bytes: [context/n1.md context/n3.md context/n4.md context/far.md] not whole: [context/n2.md context/n5.md]
+== refusal
+plan/context/reserve.md:8: link "reserve/performd by/orders-api": "performd by" is no word for a link (did you mean "performed by"?); use one of: changes, reads, tells, leads to, serves, performed by
+== gaps.md, the same file on main
+# What Problem webshop's context lacks
+
+The operator writes this file from context/ and the Problem's Units; don't edit it. Nothing here refuses a plan, and the number of gaps is no score. Close a gap only with what you know: fill it in, ask with a question file whose `closes` has the word in brackets, or mark it `origin: outside` with a `why`. Never make up a link to close one.
+
+## Wrong
+
+These were on main already. What is wrong in a file isn't used, and the rest is. Write the file anew to put it right.
+
+- context/reserve.md:8: link "reserve/performd by/orders-api": "performd by" is no word for a link (did you mean "performed by"?); use one of: changes, reads, tells, leads to, serves, performed by
+
+## Missing
+
+Nobody has said these yet.
+
+- gap: orders-api: This part performs nothing [work]
+- gap: storefront: This part performs nothing [work]
+- gap: reserve: Nobody does this, and no part performs it [doer]
+- gap: reserve: Nothing starts this [trigger]
+- gap: reserve: Serves no goal, and leads to nothing that does [purpose]

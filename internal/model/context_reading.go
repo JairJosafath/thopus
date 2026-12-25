@@ -175,7 +175,8 @@ const (
 // GapsFile is gaps.md, or "" when nothing is wrong and nothing is missing: a
 // Problem with free notes only has no gaps.
 func (r ContextReading) GapsFile(problem string) string {
-	var wrong, missing, questions, settled []string
+	wrong := make([]string, 0, len(r.wrong))
+	var missing, questions, settled []string
 	for _, m := range r.wrong {
 		wrong = append(wrong, m.String())
 	}

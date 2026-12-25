@@ -88,9 +88,9 @@ func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.T
 
 // gapsChange is what makes main's gaps.md say what a context lacks: a write,
 // a removal once it lacks nothing, or neither.
-func gapsChange(problem string, context model.ContextReading, main scaffold.Tree) (writes scaffold.Tree, removes []string) {
+func gapsChange(problem string, reading model.ContextReading, main scaffold.Tree) (writes scaffold.Tree, removes []string) {
 	was, there := main[model.ContextGapsFile]
-	text := context.GapsFile(problem)
+	text := reading.GapsFile(problem)
 	switch {
 	case text == "" && there:
 		return nil, []string{model.ContextGapsFile}
