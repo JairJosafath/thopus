@@ -132,13 +132,20 @@ type Sighting struct {
 	// about, and ID its name, so that a rule or question can close it.
 	ID, Say string
 	Near    []string
-	Place   Place
+	// Commit is the version of the code it was seen on, and Run where to look:
+	// both are the caller's, and say nothing to the engine.
+	Commit string `json:",omitempty"`
+	Run    string `json:",omitempty"`
+	Place  Place
 }
 
 // Ontology is the plain content of one version, as files hold it.
 type Ontology struct {
 	Items []Item
 	Seen  []Sighting
+	// Unlooked says that the caller didn't say what was seen, so that a pin
+	// closing something unplanned can't be held against it.
+	Unlooked bool `json:"-"`
 }
 
 // Graph is one version of an ontology that passed every rule of its form. It

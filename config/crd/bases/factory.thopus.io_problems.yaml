@@ -1403,6 +1403,62 @@ spec:
                 x-kubernetes-list-map-keys:
                 - id
                 x-kubernetes-list-type: map
+              contextChecks:
+                description: |-
+                  contextChecks is how each Unit's main was last found, for contextSeen;
+                  only with a context that says what the Units do.
+                items:
+                  description: ProblemContextCheck is how a Unit's main was last found.
+                  properties:
+                    commit:
+                      description: commit is the newest commit with a result; none
+                        before the first one.
+                      maxLength: 64
+                      type: string
+                    head:
+                      description: |-
+                        head is the main it was read at when nothing there failed or still ran:
+                        until main moves there is nothing more to read.
+                      maxLength: 64
+                      type: string
+                    issue:
+                      description: issue is the issue a Crew filed to fix it, when
+                        it did.
+                      format: int32
+                      type: integer
+                    passed:
+                      description: passed is the newest commit that passed.
+                      maxLength: 64
+                      type: string
+                    run:
+                      description: run is the address of the CI run that says it.
+                      maxLength: 2048
+                      type: string
+                    since:
+                      description: since is when it got this state.
+                      format: date-time
+                      type: string
+                    state:
+                      description: |-
+                        state is Passing, Failing, or Rerunning while a check that failed once
+                        runs again.
+                      enum:
+                      - Passing
+                      - Failing
+                      - Rerunning
+                      type: string
+                    unit:
+                      description: unit is the Unit's name.
+                      maxLength: 253
+                      type: string
+                  required:
+                  - unit
+                  type: object
+                maxItems: 200
+                type: array
+                x-kubernetes-list-map-keys:
+                - unit
+                x-kubernetes-list-type: map
               contextCommit:
                 description: |-
                   contextCommit is the commit of main that context was read at, for a
@@ -1419,6 +1475,78 @@ spec:
                   contextGaps is how many things the context doesn't say yet, those about
                   a Unit too. gaps.md in the Problem's repository lists them. It is no
                   score: nothing waits for it.
+                format: int32
+                type: integer
+              contextSeen:
+                description: |-
+                  contextSeen is what the checks on the Units' main saw of the context
+                  (seen/ in the Problem's repository): links that fail now and worked
+                  before, each with when it worked, then what was built and nobody
+                  planned, then links seen working; at most 300. The operator writes it
+                  from the Git host's CI runs, never from what an agent says.
+                items:
+                  description: ProblemContextSighting is one thing seen of a Problem's
+                    context.
+                  properties:
+                    about:
+                      description: |-
+                        about is the link it was seen of, by id; none for something nobody
+                        planned.
+                      maxLength: 500
+                      type: string
+                    at:
+                      description: at is when, as a date and time.
+                      maxLength: 63
+                      type: string
+                    commit:
+                      description: commit is the commit of the Unit's main it was
+                        seen on.
+                      maxLength: 64
+                      type: string
+                    id:
+                      description: id names something unplanned, for a rule or question
+                        to close.
+                      maxLength: 320
+                      type: string
+                    near:
+                      description: near lists the files, links and Units something
+                        unplanned is about.
+                      items:
+                        maxLength: 500
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    run:
+                      description: run is the address of the CI run that saw it.
+                      maxLength: 2048
+                      type: string
+                    say:
+                      description: say is what was seen, for something unplanned.
+                      maxLength: 500
+                      type: string
+                    seen:
+                      description: |-
+                        seen is confirmed for a link that worked, missing for one that fails
+                        now, and unplanned for something in no plan.
+                      maxLength: 63
+                      type: string
+                    where:
+                      description: where is the place it was seen in, such as ci/
+                        and the Unit.
+                      maxLength: 300
+                      type: string
+                  required:
+                  - at
+                  - seen
+                  - where
+                  type: object
+                maxItems: 300
+                type: array
+                x-kubernetes-list-type: atomic
+              contextSeenTotal:
+                description: contextSeenTotal is how many there are, those not listed
+                  too.
                 format: int32
                 type: integer
               costMilliUSD:

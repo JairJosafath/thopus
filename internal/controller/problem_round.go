@@ -409,6 +409,11 @@ func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1
 		SpecParallel: problem.Spec.Parallel, Domains: modelfacts.DomainNames(problem),
 		Autopilot: model.AutopilotMode(problem.Spec.Autopilot), Round: int(problem.Status.Round),
 		Reshapes: modelReshapes(&problem.Status)}
+	for _, s := range problem.Status.ContextSeen {
+		if s.ID != "" {
+			current.Unplanned = append(current.Unplanned, s.ID)
+		}
+	}
 	var err error
 	if current.PersonPaths, err = r.problemPersonPaths(ctx, problem); err != nil {
 		return current, err

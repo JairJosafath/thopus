@@ -27,6 +27,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -98,7 +99,7 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
-	dirs := []string{model.ContextDir + "/", model.SlicesDir + "/", model.ContextGapsFile}
+	dirs := []string{model.ContextDir + "/", model.SlicesDir + "/", model.SeenDir + "/", model.ContextGapsFile}
 	tree, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, dirs)
 	if err != nil {
 		return none, err
@@ -115,7 +116,8 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	for _, c := range commits {
 		if change.MadeBy(c.Message) {
 			return factoryv1beta1.ProblemContextChangeStatus{State: factoryv1beta1.ContextChangeApplied,
-				Message: "Made before the operator restarted.", Commit: c.Hash}, r.recordContext(ctx, problem, model.ReadContext(main, units), model.UnitSlices(problem.Name, main), head)
+				Message: "Made before the operator restarted.", Commit: c.Hash}, r.recordContext(ctx, problem,
+				model.ReadContext(main, units).WithSeen(seenOnMain(ctx, tree)), model.UnitSlices(problem.Name, main), head)
 		}
 	}
 	then, err := provider.ReadMainAt(gitCtx, repo, sent.Read, dirs[:1])
@@ -131,7 +133,17 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	}
 	made := factoryv1beta1.ProblemContextChangeStatus{State: factoryv1beta1.ContextChangeApplied, Message: did}
 	reading := model.ReadContext(after, units)
+	changes, err := ontology.ParseProposals("change", sent.Text)
+	if err != nil {
+		return none, err
+	}
+	reading, seen, unseen, err := carrySeen(ctx, reading, tree, units, nil, changes)
+	if err != nil {
+		return none, err
+	}
 	writes, removes, unitSlices := contextWrites(problem.Name, after, tree)
+	maps.Copy(writes, seen)
+	removes = append(removes, unseen...)
 	gaps, gone := gapsChange(problem.Name, reading, tree)
 	maps.Copy(writes, gaps)
 	removes = append(removes, gone...)

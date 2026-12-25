@@ -727,6 +727,9 @@ type CurrentModel struct {
 	// newly have as checked. The operator takes them from the lookup's result,
 	// never from the plan.
 	Confirmed []ContextFile
+	// Unplanned are the ids of what was seen and is in no plan (#819), which a
+	// plan's rule or question may close.
+	Unplanned []string
 	// Autopilot is the Problem's mode, which gates a reshape.
 	Autopilot string
 	// Round is the number of the round the plan is for.

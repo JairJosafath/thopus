@@ -188,14 +188,17 @@ func (o Outcome) Differs(newer Outcome) string {
 
 // Carry is what was seen before, as it stands after the changes. It follows a
 // rename. What was seen of a file or a link that is gone goes with it, so
-// that a rewired link starts as one nobody has seen; something unplanned
-// stays until somebody plans it.
+// that a rewired link starts as one nobody has seen, and so does one that now
+// says something else, such as another condition; something unplanned stays
+// until somebody plans it.
 func (o Outcome) Carry(seen []Sighting) []Sighting {
 	var out []Sighting
 	for _, s := range seen {
 		if s.About != "" {
+			was, had := o.before.byID[s.About]
 			s.About = o.follow(s.About)
-			if _, ok := o.after.Get(s.About); !ok {
+			is, ok := o.after.byID[s.About]
+			if !ok || had && is.Class == Link && saysElse(was, is) {
 				continue
 			}
 		}
@@ -206,6 +209,14 @@ func (o Outcome) Carry(seen []Sighting) []Sighting {
 		out = append(out, s)
 	}
 	return out
+}
+
+// saysElse reports whether a link says something else than it did, its ends and
+// how sure we are aside.
+func saysElse(was, is *Item) bool {
+	return slices.ContainsFunc(edits(was, is), func(e Edit) bool {
+		return e.Field != "from" && e.Field != "to" && !slices.Contains(cutting.Untold, e.Field)
+	})
 }
 
 func (o Outcome) gapKeys(gaps []Gap) []string {
