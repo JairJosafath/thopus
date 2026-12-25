@@ -67,6 +67,9 @@ Dockerfile.cross
 !/.claude/skills/
 !/.claude/settings.json
 
+# What go run ./hack/prove templates keeps (templates/proof.yaml, #816)
+/templates/proof/
+
 # This checkout's local Gitea (make gitea-local): data and credentials
 /.gitea-local/
 # The throwaway Synapses of make test-synapse: data, logs and credentials

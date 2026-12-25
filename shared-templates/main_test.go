@@ -110,7 +110,7 @@ func TestTheBrowserGame816(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var layers []scaffold.Layer
+	layers := make([]scaffold.Layer, 0, len(spec.Layers))
 	for _, l := range spec.Layers {
 		files, ok := tree.Sub(l.Template)
 		if !ok {

@@ -60,6 +60,18 @@ they ran on and what it tells agents; and hears when it is withdrawn.
 11. **What a template prints is quoted.** Control characters are escaped and
     each line gets a prefix, so it can neither hide text in a terminal nor
     give CI a command.
+12. **The browser game's two files are in `templates/`,** beside the folders
+    they name, since an entry is one folder that holds all it brings. They
+    name `godot-web` and `godot-standard` alone. A second template of this
+    repository on the list needs a folder of its own.
+13. **A commit is fetched without the rest of its repository.** Every entry is
+    installed at a commit, and fetching one cloned the whole history: 2.1 GB
+    of memory for this repository, where the operator may use 256 MiB. Now the
+    host sends the commits, then the commit's folders, then the files of the
+    template's folder: 30 MB. The commits come first because GitHub hands out
+    a commit of somebody's fork under the original's address too; one that no
+    branch or tag reaches is still refused. A host that can't send a part is
+    cloned, as before.
 
 ## The CI job
 

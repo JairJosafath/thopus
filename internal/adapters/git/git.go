@@ -87,6 +87,12 @@ func (c Client) FetchTemplate(ctx context.Context, repoURL, ref, dir string,
 		opts.SingleBranch = true
 		opts.Depth = 1
 	case commitSHA.MatchString(ref):
+		tree, err := fetchFolder(ctx, repoURL, refs, plumbing.NewHash(ref), dir, creds)
+		if err == nil || ctx.Err() != nil || errors.Is(err, ports.ErrUnpinnedRef) ||
+			errors.Is(err, ports.ErrTemplatePathNotFound) {
+			return tree, err
+		}
+		// The host doesn't do that, so all of the repository.
 		// The commit may be reachable only from a tag.
 		opts.Tags = git.AllTags
 		opts.NoCheckout = true
