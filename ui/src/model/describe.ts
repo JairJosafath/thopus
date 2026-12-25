@@ -240,6 +240,8 @@ const REASON_WORDING: Record<string, string> = {
     'Main reports none of the checks this unit names, so main isn’t protected and no agent works on the repository',
   // No CI runner builds the image of its release (#685).
   NoImageRunner: 'No CI runner builds its container image, so its release waits until you register one',
+  // Its Deployment knows no Dockerfile for its Framework, which brought none (#806).
+  NoDockerfile: 'No container image is built, because its repository has no Dockerfile',
   ImagePoolRefused: 'A project gets no pool of runners that build container images; register a runner of your own',
   NeedsProjectAccessTokens: 'GitLab refused the project access token its agents work with',
   UnitNotProtected: 'Its unit’s main isn’t protected yet, and agents work only on protected repositories',

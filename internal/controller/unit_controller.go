@@ -283,6 +283,7 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		reportConnectorsApplied(&unit, status)
 		r.reportTestEnvironments(ctx, &unit, status)
 		result = sooner(result, ctrl.Result{RequeueAfter: r.reportImageRunner(ctx, &unit, status)})
+		result = sooner(result, ctrl.Result{RequeueAfter: r.reportImageBuildable(ctx, &unit, status)})
 		functions, failed, err := r.connectAWSFunctions(ctx, &unit, status, live)
 		if err != nil {
 			return result, err
