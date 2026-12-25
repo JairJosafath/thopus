@@ -29,13 +29,14 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// reportImageBuildable sets ImageBuildable on a Ready Unit whose Deployment
-// leaves the Dockerfile to a Framework it doesn't know (model.DockerfileOwed):
-// False, NoDockerfile, while main has none, since the release's image job then
-// builds nothing and still passes (#806). It reads main, not what the scaffold
-// rendered, so the condition clears when a change adds the file, and says the
-// same of a Unit scaffolded before it or adopted. Reading main is a clone, so
-// it reads only when it doesn't know: a file it found stays found, and one
+// reportImageBuildable sets ImageBuildable, at the scaffold and at each
+// pass after it, on a Unit whose Deployment leaves the Dockerfile to a
+// Framework it doesn't know (model.DockerfileOwed): False, NoDockerfile,
+// while main has none, since the release's image job then builds nothing
+// and still passes (#806). It reads main, not what the scaffold rendered,
+// so the condition clears when a change adds the file, and says the same of
+// a Unit scaffolded before it or adopted. Reading main is a clone, so it
+// reads only when it doesn't know: a file it found stays found, and one
 // that was missing is looked for again once main has another commit. It
 // returns how soon to look again, zero for no need.
 func (r *UnitReconciler) reportImageBuildable(ctx context.Context, unit *factoryv1beta1.Unit,

@@ -75,12 +75,10 @@ var _ = Describe("The Dockerfile a Unit's image is built from (#806)", func() {
 		}, "shop", "apps/game/Dockerfile"),
 	)
 
-	It("is found when the Framework brings its own", func() {
+	It("is found when the Framework brings its own, as soon as the Unit is Ready", func() {
 		ns := scaffoldGame(scaffold.Tree{"project.godot": project, "Dockerfile": dockerfile},
 			func(*factoryv1beta1.Unit) {})
-		Eventually(func(g Gomega) {
-			g.Expect(buildable(g, ns)).To(HaveField("Status", metav1.ConditionTrue))
-		}).Should(Succeed())
+		Expect(buildable(Default, ns)).To(HaveField("Status", metav1.ConditionTrue))
 	})
 
 	It("is not asked of a Unit with another Deployment", func() {

@@ -37,7 +37,7 @@ func TestDockerfileOwed806(t *testing.T) {
 			says: []string{"there is no services/game/Dockerfile,", "services/game/deploy/k8s/deployment.yaml"}},
 		{name: "a job serves nothing", deployment: "k8s-manifests", typ: TypeJob, want: "Dockerfile",
 			says: []string{"runs once and exits"}, never: []string{"8000", "deployment.yaml"}},
-		{name: "another Deployment", deployment: "gitea-release", typ: TypeOperator},
+		{name: "another Deployment", deployment: DeploymentHostRelease, typ: TypeOperator},
 		{name: "no Deployment", typ: TypeCLI},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
