@@ -18,6 +18,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -137,6 +138,7 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 			issues = append(issues, standInIssue{unit: unitName, title: "start " + problemName,
 				goal: fmt.Sprintf("Start %s as Problem %s's idea says.", unitName, problemName)})
 		}
+		maps.Copy(files, standInMore(objects, unit, ideaText))
 		add(unit, kind, framework, standard, deployment)
 		// #502: the setup starts lean. A part the idea names that needs a
 		// deployable of its own gets a Unit; anything else is the first Unit's.
@@ -155,6 +157,7 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 			name := standInName(objects, base+"-"+part.suffix)
 			choices = append(choices, fmt.Sprintf("The stand-in planner gives %s a Unit of its own, %s: "+
 				"the idea names %q.", part.what, name, part.word))
+			files[choiceFile(name+standInWhy)] = standInReason(name, "it is "+part.what+", a "+part.kind+", and "+unit+" is a "+kind, part.word)
 			add(name, part.kind, framework, standard, deployment)
 		}
 		if len(started) > 1 {
@@ -222,6 +225,31 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 	}
 	files[PlanSummaryFile] = summary + "\n"
 	return files, nil
+}
+
+// standInWhy ends the name of the file that says why the stand-in makes a part more.
+const standInWhy = "-part"
+
+// standInReason is that file: a choice, as a second part needs a reason (#812).
+func standInReason(unit, why, said string) string {
+	return fmt.Sprintf("---\nkind: Choice\ncore: rule\nname: %s%s\ndecides: [unit %s]\npicks: a part of its own\n"+
+		"over: [%q]\nsaid: %q\nunits: [%s]\n---\n%s is a part of its own: %s.\n",
+		unit, standInWhy, unit, "no part more: "+why, said, unit, unit, why)
+}
+
+// standInMore is the reason for the idea's Unit when there are others already.
+func standInMore(objects []PlanObject, unit, idea string) map[string]string {
+	if len(objects) == 0 {
+		return nil
+	}
+	return map[string]string{choiceFile(unit + standInWhy): standInReason(unit,
+		"the idea is new, and what is there was made for something else", firstWords(idea, 8))}
+}
+
+// firstWords are the first n words of a text.
+func firstWords(s string, n int) string {
+	words := strings.Fields(s)
+	return strings.Join(words[:min(n, len(words))], " ")
 }
 
 // standInProblem reads the Problem: the idea's text and whether it is new, and
@@ -315,7 +343,8 @@ func standInCatalog(catalog catalogOut) (framework, kind, standard, deployment s
 		}
 	}
 	for _, f := range catalog.Frameworks {
-		if len(f.SupportedTypes) > 0 {
+		// One that deploys itself takes an account, which the person has to say yes to.
+		if len(f.SupportedTypes) > 0 && !f.DeploysItself {
 			kind = f.SupportedTypes[0]
 			return f.Name, kind, standInStandard(catalog, f.Name, kind), ""
 		}

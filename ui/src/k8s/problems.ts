@@ -12,6 +12,7 @@ import {
   type Layout,
   type Problem,
   type ProblemAutopilot,
+  type ProblemContextChange,
   type ProblemRelease,
 } from './types'
 import type { SourceAnswer } from '../model/requests'
@@ -46,6 +47,13 @@ export function problemManifest(namespace: string, name: string, idea: string, o
 /** The JSON patch that appends one prompt; server.mjs passes on only this, pausedPatch and pauseRunsPatch. */
 export function promptPatch(prompt: string): [{ op: 'add'; path: '/spec/prompts/-'; value: string }] {
   return [{ op: 'add', path: '/spec/prompts/-', value: prompt }]
+}
+
+/** The JSON patch that asks for a change of the open context, which the operator makes (#808). */
+export function contextChangePatch(
+  change: ProblemContextChange,
+): [{ op: 'add'; path: '/spec/contextChanges/-'; value: ProblemContextChange }] {
+  return [{ op: 'add', path: '/spec/contextChanges/-', value: change }]
 }
 
 type PauseOp = { op: 'add'; path: '/spec/paused' | '/spec/pauseRuns'; value: boolean }
@@ -205,6 +213,8 @@ export interface ProblemWriter {
    * server refuses it with actions off.
    */
   answerSourceRequest(namespace: string, name: string, answer: SourceAnswer): Promise<void>
+  /** Asks for a change of the open context (spec.contextChanges); the UI server refuses it with actions off. */
+  addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void>
 }
 
 /** Writes through the /k8s proxy, relative to the page like the watches. */
@@ -250,6 +260,10 @@ export class LiveProblemWriter implements ProblemWriter {
       }
       throw err
     }
+  }
+
+  async addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void> {
+    await this.patch(namespace, name, contextChangePatch(change))
   }
 
   private async patch(namespace: string, name: string, ops: unknown[]): Promise<void> {

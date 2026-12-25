@@ -2216,8 +2216,8 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `scope`, `standing`, `about`, `gaps`, `wrong`, a link's `when` and
-  `effect`) and grows from
+  optional keys (`core`, `scope`, `standing`, `origin`, `about`, `because`, `gaps`, `wrong`, a link's
+  `when`, `effect`, `verb`, `affects` and `standing` where it isn't its file's) and grows from
   100 files to 300, cut at 256 KiB in all. Still no text. `status.contextGaps` counts
   every open gap, those about a Unit too, which has no file to show it on.
 - **The work kinds still never read the context.** The test that walks their
@@ -2273,6 +2273,9 @@ because of it. A Unit has no file, so its links are written from the other end.
   quote, source, date and where it holds. A rule is what we decided. A fact is
   `checked` only once an agent other than its writer has held it against its
   source ([Looking something up](#looking-something-up)).
+- **A choice is a rule that says `decides`** ([How it is built](#how-it-is-built)).
+- **What two parts send each other** is a rule about the link between them, such as
+  `about: [game/uses/scores]`, with an `ok` and a `no` message. A use without one is a gap.
 - **A file may name its `scope`,** one word, such as `checkout`: a column through
   all the layers, so that a view or a question can take one piece at a time.
 - **A link has its file's `standing`,** unless it says its own.
@@ -2349,6 +2352,71 @@ typed file as a note, since it skips the keys it doesn't know.
   - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
     autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
     answers it.
+
+### How it is built
+
+A choice (#812) is a `rule` file that says what it `decides`: which parts there are,
+where each runs, where it keeps its data, what it is written in.
+
+```markdown
+---
+kind: Choice
+core: rule
+name: scores-route
+decides: [route scores]        # unit, route, data or language, and the Unit
+picks: kubernetes              # a route is kubernetes, aws or device
+over: ["aws: nobody said there is an account"]
+because: [ten-best, scores-unit]    # the files it follows from, other choices too
+assumes: [how-many-players]    # the open questions it goes on an assumption for
+units: [scores]                # whose builders get it
+---
+The scores run in the cluster, as one process beside the page.
+```
+
+- **It rests on something:** `because`, `assumes`, or `said`, the person's own words.
+  Without one, or without what it was chosen `over`, the plan is refused. So are two
+  choices that decide the same.
+- **One that rests on an assumption says so** and blocks nothing. An open question can't
+  stand in `because`. Once it has an answer, the choice has the gap `look-again`, until
+  somebody chose again and moved the question to `because`.
+- **It has no example** and isn't asked for one. It is `about` the Units it decides something of.
+
+The planner chooses and goes on; `CheckPlan` holds the plan to it, as builders follow a
+plan to the letter and don't tell when it contradicts itself (#804):
+
+- **Fewest parts first.** Every Unit but one needs a choice that decides `unit <name>`,
+  the new half of a split excepted, whose reshape says why. A small idea with one Unit in
+  the cluster needs no choice at all, and choices alone start no pass, so a small plan stays
+  as small as it was (#820).
+- **The choice and the plan say the same.** A route has to fit the Unit's Framework, and a
+  Connector it picks for the data has to be on the Unit.
+- **Money and an account are the person's.** A Unit on AWS, or a choice that `needs: money`
+  or `needs: account`, is refused without their yes: `said` quoting the idea or a prompt (the
+  operator looks the words up; a request from somebody else is not the person's), an
+  answer to the question that main has already, or a `DeployTarget` in an AWS account. Without one
+  the planner builds what needs neither, on an assumption, and asks. It asks nothing else first.
+- **The route follows from what is known.** A question that `tells` one of `people` (at the
+  same moment), `account`, `cluster`, `inside` (it may not leave the person's own cluster),
+  `cost` or `address` feeds a small table (`model.AdviseRoute`, `thopus-agent context route TYPE`):
+  a command, an extension or a phone app runs on the device; what may not leave stays in the
+  cluster; with an account and more than 10,000 people at once, or no cluster, it is AWS;
+  otherwise the cluster, which needs no account. What the person's own answer rules out is
+  refused. Another route than the table's needs that one named in `over`, with why not, and the
+  choice names the questions it rests on. The table is ours to be wrong about, so it can be
+  gone against; it is a table so that one other fact leads to another route without asking a model.
+- **What the parts send each other** is a rule about the link, `about: [web/uses/api]`. Until
+  there is one, that is the gap `messages` (#805).
+- **A choice stands until something under it changes.** A round may choose otherwise only when
+  something it rests on changed, when it is marked for another look, or with the person's own
+  words in `said`. A choice left as it is, on something the round changes, has to say in
+  `looked` why it still holds. That goes one step at a time: while what a choice picks stays,
+  what rests on that choice does too. So overruling one plans again only what rests on it.
+- **A person overrules one** in a prompt, or with a change of their own (`set` its `picks`). In the
+  same commit the operator then writes `again: [<what changed>]` in the choices that rest on it,
+  which is a gap for the next round, and leaves all others alone. A built Unit keeps its
+  Framework, so another route for one is a new Unit that the old one is merged into.
+- **The drawings follow.** A choice of route decides on which side a Unit is drawn, and a
+  table that says otherwise is a gap.
 
 ### Looking something up
 
@@ -2462,6 +2530,52 @@ over the budget is cut, as today, and the slice says so.
 
 The prompt quotes the whole slice. On `lean`, a reviewer, verifier or scorer gets the
 slice's opening and the files that fit in 4 KiB, whole, and the names of the others.
+
+### Small tasks
+
+A round's plan is cut into issues, each one sitting's work with only what its
+builder needs (#813). The planner writes them, as before. Two more lines in an issue's
+front matter tie it to the context:
+
+```markdown
+---
+title: Take an order
+about: [take-order]          # the context files, links or Units it is about: at most 10
+check: make check passes with a test that orders something that is gone
+---
+```
+
+The operator refuses an `about` that names nothing and one of the two without the
+other, and adds the rest itself when it files the issue:
+
+| In the issue | From |
+| --- | --- |
+| `Proof:`, and a line for each rule, among the acceptance criteria | `check`, and the rules on what the issue is about |
+| The rules as short text, each with a right and a wrong example | the `rule` files; at most 8 KiB, the others by name |
+| A choice (#812) the same way, with what was chosen and what wasn't and why | a `rule` file that `decides`, in the issue that is `about` its Unit |
+| What was asked and answered, and what to assume where nobody has answered | the `question` files |
+| That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
+| Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
+| The commit of `problem-<name>` it was cut from | the round |
+
+- **No facts are added** (#804), so a question that was looked up in the world
+  isn't in the issue either. The rule that rests on it is.
+- **What two parts send each other is a `rule`** `about` their link, such as
+  `web/uses/orders-api`. Both sides' issues get it. There is no second format.
+- **An issue without the two lines is what it was,** to the byte, so a small idea
+  with no typed file gets nothing more (#820).
+- **`thopus-agent context tasks`** proposes a cut: the actions and things of each Unit,
+  what comes first before what needs it, and what no issue is about yet. The planner
+  joins, splits and names. What no issue is about is listed and refuses nothing, as a gap.
+
+**When the context changes,** by a round or by a person, the operator compares it with
+what each issue was cut from. An issue that is touched, **open or done**, gets the
+label `ontology/changed`, the changes in its text and in `status.issues[].cut.changed`.
+A change of a rule, of a fact a rule rests on, of what is linked or of what goes
+between two parts touches it. A new name, a source, a date or how sure we are doesn't.
+The mark starts nothing and stops nothing: the next round's planner sees
+those issues under `changedIssues` in `model/units.yaml` and decides, until a later
+round files an issue about the same.
 
 ### A template that agents drafted
 
@@ -2618,7 +2732,8 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   `status.context`, which the Problem controller writes each round it applies:
   each file's kind, name, links and Units, never its text, the first 300 by
   name, and `status.contextFiles` counts them all. Of a typed file the panel also says what it
-  is, what nobody has said yet and what is wrong in it. A Unit's page lists the
+  is, what nobody has said yet and what is wrong in it. As soon as one file says what it
+  is (`core`), the tab shows [the explorer](#the-explorer) in the graph's place. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
   ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*
@@ -2685,6 +2800,36 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   only: its homeserver, each room by name with a `https://matrix.to/#/` link
   to its alias (else its ID), and `Ready` with its message; nothing when the
   namespace has no Chat.
+
+### The explorer
+
+The *Context* tab of a Problem whose files say what they are (#818). A plate for
+each layer of the ontology, from *Why* to *What we build*, with a box for each
+file and Unit and a line for each link.
+
+- **The engine says it.** What a link means, what breaks when something changes,
+  what it rests on and what a change would do come from `internal/ontology`. The UI
+  server runs it as a program beside itself (`cmd/thopus-explorer`) for each
+  `POST ui/explorer`, on the `status.context` and the Units that the page sends. The program
+  opens no file and no connection, so nobody can read anything through it. Without it
+  the tab shows the plain graph and says why.
+- **Every box has a cell.** The stack and the flat view are one grid of columns and
+  rows, seen from two sides, and a name is never wider than its cell. So no name
+  covers another box, at six or at three hundred. What has nothing to do with
+  the picked thing folds to dots when the drawing is higher than the screen.
+- **A plate hides what is under it:** a line is faint where it is behind one.
+- **At rest it has a search box and three buttons:** what is missing, your
+  changes, and flat or stack; with more than one `scope`, also which to show. The rest
+  comes with a pick, in a panel beside the drawing, on a phone a sheet over
+  its foot.
+- **How sure something is shows without colour:** a dashed line is assumed, ✓ is
+  checked, ? misses something and ! has a mistake.
+- **Not only for a mouse:** a finger picks a box or a line, a drag to the side turns the stack
+  and up and down scrolls the page. The arrow keys go from box to box, and
+  everything is also a list.
+- **A change is a proposal.** It is tried first: the engine says what it reaches,
+  closes and opens, or why it can't be made. Sending it appends to `spec.contextChanges`
+  ([Changing it](#changing-it)), with actions on.
 
 ### UI actions
 

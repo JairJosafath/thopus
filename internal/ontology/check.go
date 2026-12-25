@@ -88,6 +88,7 @@ func check(o Ontology) (Errors, map[int]bool) {
 		bad[i] = bad[i] || len(errs) > before
 	}
 	checkNeeds(&errs, o.Items, bad)
+	checkChoices(&errs, o.Items, bad, byID)
 	checkCircles(&errs, o.Items, bad)
 	checkSeen(&errs, o.Seen)
 	return errs, bad
@@ -215,7 +216,7 @@ func checkFields(errs *Errors, it *Item, byID map[string]*Item) {
 			continue
 		}
 		checkValue(errs, it, defs[i])
-		if defs[i].Refs != "" {
+		if len(defs[i].Refs) > 0 {
 			checkRefs(errs, it, defs[i], byID)
 		}
 	}
@@ -266,16 +267,20 @@ func unitNames(byID map[string]*Item) []string {
 }
 
 func checkRefs(errs *Errors, it *Item, d fieldDef, byID map[string]*Item) {
+	kinds := d.Refs
+	if len(d.ChoiceRefs) > 0 && it.is(isChoice) {
+		kinds = d.ChoiceRefs
+	}
 	var may []string
 	for _, id := range sortedKeys(byID) {
-		if p := byID[id]; p.Class == Pin && p.Kind == d.Refs {
+		if p := byID[id]; p.Class != Link && slices.Contains(kinds, p.Kind) {
 			may = append(may, id)
 		}
 	}
 	for _, id := range it.List(d.Name) {
 		// A fact whose file is wrong is told there, and not here too.
 		if to := byID[id]; !slices.Contains(may, id) && (to == nil || !to.broken) {
-			errs.add(it.at(d.Name), "%s: %s names %q, which is no %s%s; there are: %s", it.label(), d.Name, id, d.Refs, didYouMean(id, may), some(may))
+			errs.add(it.at(d.Name), "%s: %s names %q, which is no %s%s; there are: %s", it.label(), d.Name, id, strings.Join(kinds, " or "), didYouMean(id, may), some(may))
 		}
 	}
 }
@@ -454,7 +459,7 @@ func checkAbout(errs *Errors, it *Item, byID map[string]*Item, seen []Sighting) 
 		return
 	}
 	k := pinKind(it.Kind)
-	if len(it.About) == 0 && !k.Loose {
+	if len(it.About) == 0 && !k.Loose && !it.is(isChoice) {
 		errs.add(it.Place, "%s needs an about: the files or links it is about", it.label())
 	}
 	may := "files on a layer, Units and links"

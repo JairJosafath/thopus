@@ -91,7 +91,8 @@ func contextRefusals(errs ontology.Errors, round []ContextFile) []Refusal {
 // Units: what the round changes and writes over main's. A round answers for
 // the files it writes, and for what it makes wrong in others. What was wrong
 // on main already refuses nothing, also in a file the round changes in place.
-func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, string, ...any)) {
+// It gives the context the plan leaves, or false when that is refused.
+func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, string, ...any)) ([]ContextFile, bool) {
 	if n := len(plan.Context); n > MaxPlanContextFiles {
 		refuse(PlanContextDir+"/", "has %d files; a round writes at most %d, so keep the rest for a later round",
 			n, MaxPlanContextFiles)
@@ -101,7 +102,7 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 		for _, r := range refusals {
 			refuse(r.Subject, "%s", r.Reason)
 		}
-		return
+		return nil, false
 	}
 	units := PlanContextUnits(plan, current)
 	outcome := ontology.Plan(contextTexts(current.Context), units, contextAsk(plan.Context, plan.ContextChanges))
@@ -112,10 +113,13 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 				"a new prompt may, so leave it as it is", name)
 		}
 	}
-	was := ReadContext(current.Context, contextUnits(current.Objects, formerUnits(current)))
-	for _, r := range mistakesOf(was, ReadContext(after, units), plan.Context, plan.ContextChanges) {
+	was, is := ReadContext(current.Context, contextUnits(current.Objects, formerUnits(current))), ReadContext(after, units)
+	mistakes := mistakesOf(was, is, plan.Context, plan.ContextChanges)
+	for _, r := range mistakes {
 		refuse(r.Subject, "%s", r.Reason)
 	}
+	checkCuts(plan, is, refuse)
+	return after, len(mistakes) == 0
 }
 
 // mistakesOf are the mistakes that changes and files written whole answer for:

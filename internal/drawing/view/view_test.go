@@ -257,3 +257,51 @@ func TestBothAtOnce(t *testing.T) {
 		t.Errorf("%+v", p)
 	}
 }
+
+// #812: the drawings follow the choices. #805 found one that stayed as it was
+// when the choice of where a part runs was another.
+func TestAnotherRouteAnotherDrawing(t *testing.T) {
+	t.Parallel()
+	const cluster = "\n\n| Kind | Name | Namespace |\n| --- | --- | --- |\n| Deployment | scores | game |\n"
+	const cloud = "\n\n| AWS service | ID | Name | In |\n| --- | --- | --- | --- |\n| AWS Lambda | scores | Scores | region |\n"
+	open := func(picks, table string) []view.View {
+		g, errs := ontology.OpenTexts(map[string]string{"scores-route.md": "---\nkind: Choice\ncore: rule\nname: scores-route\n" +
+			"decides: [route scores]\npicks: " + picks + "\nover: [\"the other: it fits less\"]\nsaid: they said so\nunits: [scores]\n---\n" +
+			"The scores run there." + table}, ontology.Unit{Name: "scores"})
+		if len(errs) > 0 {
+			t.Fatal(errs)
+		}
+		return view.All(g, nil)
+	}
+	drawn := func(all []view.View, id string) (view.View, bool) {
+		i := slices.IndexFunc(all, func(v view.View) bool { return v.ID == id })
+		if i < 0 {
+			return view.View{}, false
+		}
+		return all[i], true
+	}
+	for _, tc := range []struct{ picks, table, there, away string }{
+		{ontology.RouteKubernetes, cluster, "kubernetes", "aws"},
+		{ontology.RouteAWS, cloud, "aws", "kubernetes"},
+	} {
+		all := open(tc.picks, tc.table)
+		if _, ok := drawn(all, tc.away); ok {
+			t.Errorf("a part chosen for %s is drawn as %s too", tc.picks, tc.away)
+		}
+		v, ok := drawn(all, tc.there)
+		if !ok || !strings.Contains(v.Text(), "scores") {
+			t.Errorf("a part chosen for %s isn't in the drawing %s", tc.picks, tc.there)
+		}
+		if slices.ContainsFunc(v.Gaps, func(g view.Gap) bool { return g.Rule == "route" || g.Rule == "symbols" }) {
+			t.Errorf("%s: %v", tc.there, v.Gaps)
+		}
+	}
+	// The choice changed and the table didn't: the drawing says so.
+	v, _ := drawn(open(ontology.RouteAWS, cluster), "kubernetes")
+	if !strings.Contains(v.Text(), "route: Scores") {
+		t.Errorf("a table that differs from the choice is no gap: %v", v.Gaps)
+	}
+	if v, ok := drawn(open(ontology.RouteAWS, cluster), "aws"); !ok || !strings.Contains(v.Text(), "symbols: Scores") {
+		t.Errorf("the drawing of where it was chosen to run doesn't ask for a table: %v", v.Gaps)
+	}
+}

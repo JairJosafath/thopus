@@ -62,7 +62,7 @@ func twoUnitsPlan(issues int, answers string) scaffold.Tree {
 	if answers != "" {
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(answers)}
 	}
-	return plan
+	return apart(plan, "linter-vscode")
 }
 
 // fileSuggestions fills Unit name's repository up to the highest of

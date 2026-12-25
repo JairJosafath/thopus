@@ -1,0 +1,228 @@
+// What the explorer (#818) asks of the ontology engine and gets back. The
+// engine is Go, beside the UI server (POST ui/explorer, explorer.mjs): it says
+// what the boxes and links are, what a picked one breaks and rests on, and what
+// a change would do. This file holds the shapes (internal/explorer) and the
+// names the page's address gives them; it works nothing out about the context.
+
+import { errorFromResponse } from '../k8s/watch'
+import type { Problem, ProblemContextItem, Unit } from '../k8s/types'
+
+export interface ExplorerGap {
+  key: string
+  text: string
+  /** The one key that closes it when it is filled in; unset when no one key does. */
+  fill?: string
+}
+
+/** What the proposals do to a box, link or pin. */
+export type How = 'added' | 'removed' | 'changed'
+
+export interface ExplorerBox {
+  id: string
+  name: string
+  layer: string
+  /** The planner's own word for it. */
+  kind: string
+  scope?: string
+  standing?: string
+  gaps?: ExplorerGap[]
+  wrong?: string
+  how?: How
+}
+
+export interface ExplorerLink {
+  id: string
+  from: string
+  to: string
+  as: string
+  word: string
+  /** The link as a sentence. */
+  say: string
+  when?: string
+  standing?: string
+  /** What tells it from another between the same two. */
+  tell?: Record<string, string>
+  how?: How
+}
+
+export interface ExplorerPin {
+  id: string
+  name: string
+  kind: string
+  about?: string[]
+  standing?: string
+  gaps?: ExplorerGap[]
+  wrong?: string
+  how?: How
+}
+
+export interface ExplorerWord {
+  from: string
+  to: string
+  as: string
+  needs?: { key: string; oneOf?: string[] }[]
+}
+
+export interface ExplorerStep {
+  id: string
+  via?: string
+  far: number
+  /** It won't break, and has to be looked at again. */
+  again?: boolean
+  when?: string[]
+}
+
+export interface ExplorerPick {
+  id: string
+  means?: string[]
+  breaks: ExplorerStep[]
+  rests: ExplorerStep[]
+  breaksBeyond?: number
+  restsBeyond?: number
+}
+
+export interface ExplorerPlan {
+  /** The proposals as spec.contextChanges takes them. */
+  text: string
+  says: string[]
+  broken?: string[]
+  reaches?: string[]
+  opens?: string[]
+  closes?: string[]
+}
+
+/** One proposal, as plan/changes.yaml has it. */
+export interface ExplorerChange {
+  verb: 'set' | 'link' | 'unlink' | 'remove' | 'rename'
+  on: string
+  to?: string
+  as?: string
+  key?: string
+  value?: string
+  more?: Record<string, string>
+  why?: string
+}
+
+export interface ExplorerAnswer {
+  layers: { id: string; name: string }[]
+  boxes: ExplorerBox[]
+  links: ExplorerLink[]
+  pins: ExplorerPin[]
+  words: ExplorerWord[]
+  pick?: ExplorerPick
+  plan?: ExplorerPlan
+}
+
+export interface ExplorerRequest {
+  items: ProblemContextItem[]
+  units: { name: string; uses: string[] }[]
+  pick?: string
+  changes?: ExplorerChange[]
+}
+
+/** Whether a Problem's context has what the explorer draws: a file that says what it is. */
+export function hasTyped(problem: Problem): boolean {
+  return (problem.status?.context ?? []).some((c) => c.core)
+}
+
+/** The question about a Problem and its own Units, before anything is picked. */
+export function explorerRequest(problem: Problem, units: Unit[]): ExplorerRequest {
+  return {
+    items: problem.status?.context ?? [],
+    units: units.map((u) => ({ name: u.metadata.name, uses: (u.spec.uses ?? []).map((use) => use.unit) })),
+  }
+}
+
+/** The engine's answer; rejects with the server's message when there is none. */
+export async function askExplorer(
+  request: ExplorerRequest,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch.bind(globalThis),
+): Promise<ExplorerAnswer> {
+  const res = await fetchImpl('ui/explorer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(request),
+    signal,
+  })
+  if (!res.ok) throw await errorFromResponse(res)
+  const answer = (await res.json()) as ExplorerAnswer
+  // Go writes an empty list it never filled as null.
+  return {
+    ...answer,
+    boxes: answer.boxes ?? [],
+    links: answer.links ?? [],
+    pins: answer.pins ?? [],
+    words: answer.words ?? [],
+    pick: answer.pick && {
+      ...answer.pick,
+      breaks: answer.pick.breaks ?? [],
+      rests: answer.pick.rests ?? [],
+    },
+  }
+}
+
+// The address says node=unit:<name>, file:<name> or link:<from/word/to>, as the
+// plain graph's does (contextGraph.ts), so a link to one opens in either.
+
+/** The engine's id of the node the address names. */
+export function pickOf(node: string | undefined): string | undefined {
+  return node?.replace(/^(unit|file|link):/, '')
+}
+
+/** The address's name of something picked. */
+export function nodeOf(answer: ExplorerAnswer, id: string | undefined): string | undefined {
+  if (id === undefined) return undefined
+  if (answer.links.some((l) => l.id === id)) return `link:${id}`
+  return answer.boxes.some((b) => b.id === id && b.layer === 'unit') ? `unit:${id}` : `file:${id}`
+}
+
+/** What to light and keep named: the picked, what it is linked to or what the trace reached, and the links between. */
+export interface Lit {
+  boxes: Set<string>
+  links: Set<string>
+}
+
+export type Trace = 'links' | 'breaks' | 'rests'
+
+/** What a pick lights; undefined when nothing the drawing has is picked. */
+export function lit(answer: ExplorerAnswer, id: string | undefined, trace: Trace): Lit | undefined {
+  if (id === undefined) return undefined
+  const boxes = new Set<string>()
+  const links = new Set<string>()
+  const byId = new Map(answer.links.map((l) => [l.id, l]))
+  const addLink = (l: ExplorerLink) => {
+    links.add(l.id)
+    boxes.add(l.from)
+    boxes.add(l.to)
+  }
+  const link = byId.get(id)
+  const pin = answer.pins.find((p) => p.id === id)
+  if (link) addLink(link)
+  else if (pin) {
+    for (const about of pin.about ?? []) {
+      const on = byId.get(about)
+      if (on) addLink(on)
+      else boxes.add(about)
+    }
+  } else if (answer.boxes.some((b) => b.id === id)) boxes.add(id)
+  else return undefined
+  if (trace === 'links') {
+    if (!link && !pin) for (const l of answer.links) if (l.from === id || l.to === id) addLink(l)
+  } else if (answer.pick?.id === id) {
+    for (const step of answer.pick[trace]) {
+      const via = step.via ? byId.get(step.via) : undefined
+      if (via) addLink(via)
+      if (answer.boxes.some((b) => b.id === step.id)) boxes.add(step.id)
+    }
+  }
+  return { boxes, links }
+}
+
+/** The boxes and links with a gap or a mistake, or a pin that has one, in the order drawn. */
+export function openGaps(answer: ExplorerAnswer): { id: string; name: string; text: string; wrong: boolean }[] {
+  return [...answer.boxes, ...answer.pins].flatMap((b) => [
+    ...(b.wrong ? [{ id: b.id, name: b.name, text: b.wrong, wrong: true }] : []),
+    ...(b.gaps ?? []).map((g) => ({ id: b.id, name: b.name, text: g.text, wrong: false })),
+  ])
+}

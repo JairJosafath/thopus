@@ -10,6 +10,8 @@ round's changes with it, and a person's, and says what a context lacks
 ```sh
 go run ./cmd/thopus-agent context -in FOLDER gaps
 go run ./cmd/thopus-agent context plan     # what plan/changes.yaml and plan/context/ would do
+go run ./cmd/thopus-agent context tasks    # a way to cut the work, and what no issue is about
+go run ./cmd/thopus-agent context task UNIT NAME...  # what an issue about those would be told
 go run ./cmd/thopus-agent context -h       # every command
 go run ./cmd/thopus-agent context words    # every core, link, key and gap a file may name
 ```
@@ -36,6 +38,11 @@ Holds the items for 15 minutes, then lets them go.
   files, Units or links it is on, and a rule's `because:` the facts it rests on.
 - **A fact** about law, medicine or money (`field`) has to say who of that
   profession looked at it: `professional: nobody yet`, until a person names one.
+- **A rule that `decides`** is a choice ([../design.md](../design.md#how-it-is-built)).
+  `Choices`, `Chosen` and `RestOn` in `choice.go` read them, and `Told` what the questions with
+  `tells` say of the things a route rests on. `Says` is what a thing says to a choice that
+  rests on it: when that stays, the choice does. What a plan may choose is
+  `internal/model/choice.go`'s, and where a Unit best runs `internal/model/route.go`'s.
 - **A Unit has no file.** The caller gives the Units, and `performed by` and
   `kept by` go to them.
 - **A link is named by its ends and its word,** as in `reserve-stock/changes/stock`.
@@ -66,6 +73,15 @@ is left out and a wrong file counts as a note, so one bad file stops nothing.
   rules on them always stay; when those don't fit, the first line says so.
 - **Compare** lists what differs between two versions, by name. A version is a
   hash of the content.
+
+- **Cut** gives what one piece of work has to be told: a `Task` is a Unit and what it is
+  `About`, and its `Cut` has the rules with their examples, the questions, and the parts
+  whose exchange with it is written nowhere (`Unsaid`).
+- **Tasks** proposes a cut of the whole graph, in an order that works, and **Uncut** lists
+  what none of some tasks is about.
+- **Touched** compares two versions for a list of tasks: which are touched, by what, and
+  the names their files have now. What doesn't count, such as a source or a date, is in
+  the table `cutting` of `schema.go`.
 
 What was seen running is a `Sighting`, which the caller gives to `New`. The files
 in `seen/` that will hold them come with #819.
@@ -112,6 +128,11 @@ what they use of each other. What its answer means:
 `person_change.go` holds a person's change (`spec.contextChanges`) to the same: it is
 refused for a mistake it makes and not for one main had.
 
+`issue_cut.go` turns a `Cut` into the text of an issue, and a `Touched` into its mark
+([design.md](../design.md#small-tasks), #813). `internal/controller/problem_issue_cut.go`
+writes the mark: each issue's `status.issues[].cut.compared` is the commit it was last
+held against, so a restart or a Git host that is away loses none.
+
 `OpenTexts` is `OpenPartly` for files in memory. The slices the operator writes
 (`context_slice.go`) are still by today's rule, whole files and not the engine's
 **Slice**, as builders get no added facts (#804). No work kind may reach any of
@@ -136,6 +157,16 @@ folder, without the clone, and its program gets no `THOPUS_` variable.
 
 After a change to `reader.md`, measure it again:
 [hack/reader/README.md](../../hack/reader/README.md) says how, and what it costs.
+
+## What the UI asks
+
+`internal/explorer` turns a Problem's `status.context` back into files and asks the
+engine (#818). The status has no text, so a placeholder stands where a file says something
+the status leaves out. `TestTheStatusLosesNothing` holds that every trace is the one the files
+themselves give: a key that a new check or trace reads has to go into the
+status too (`ContextItem` in `internal/model/context_reading.go` and `ProblemContextItem`).
+`vocabulary.go` gives the layers and link words of `schema.go` to a program that shows
+them, so the UI has no list of its own.
 
 ## Changing the vocabulary
 

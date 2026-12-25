@@ -111,7 +111,7 @@ func (g *Graph) Beyond(id string, d Direction, depth int) int {
 func refs(it *Item) []string {
 	var out []string
 	for _, d := range fieldsOf(it.Class, it.Kind) {
-		if d.Refs != "" {
+		if len(d.Refs) > 0 {
 			out = append(out, it.List(d.Name)...)
 		}
 	}

@@ -36,13 +36,15 @@ kubeconfig. With a Kind cluster, from the root of the repository:
 out and CI runs it, so run it yourself after a change to a page, the demo data or `server.mjs`. It needs
 Chromium once: `npx playwright install chromium-headless-shell`. On a Linux that lacks its libraries,
 `sudo npx playwright install-deps chromium` adds them; without root, the scripts fetch them where `apt-get`
-exists. `THOPUS_UI_SHOTS=<folder>` saves the pictures that these tests take.
+exists. It builds the ontology engine first (`npm run engine`), so it needs Go too; `npm run dev` does without:
+the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictures that these tests take.
 
 ## Where code goes
 
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
   it, `oidc.mjs` signs people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back.
+  `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
 - `src/model/` works out what the page says from the resources. No React here, nor in `src/k8s/`.
 - `src/components/` draws it: `objects/` has a page for each kind, `ui/` the dialogs, menus and tabs.

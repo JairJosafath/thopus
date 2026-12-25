@@ -343,6 +343,9 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 	if ws.Environments, err = projectEnvironments(ctx, r.Client, problem.Namespace); err != nil {
 		return ws, err
 	}
+	if ws.AWSAccount, err = r.shipsToAWS(ctx, problem.Namespace); err != nil {
+		return ws, err
+	}
 	if ws.Preferences, err = r.problemPreferences(ctx, problem); err != nil {
 		return ws, err
 	}
@@ -383,13 +386,14 @@ func (r *ProblemReconciler) unitIssues(ctx context.Context, problem *factoryv1be
 	var out []model.WorkspaceUnit
 	var suggestions []model.Suggestion
 	var failed []model.FailedIssue
+	changed := changedIssues(problem)
 	for _, c := range units.Items {
 		if c.Status.RepositoryURL == "" {
 			continue
 		}
 		mine := c.Labels[factoryv1beta1.LabelProblem] == problem.Name
 		entry := model.WorkspaceUnit{Name: c.Name, Repository: c.Status.RepositoryURL,
-			Released: released[c.Name], Checks: string(c.Spec.Checks)}
+			Released: released[c.Name], Checks: string(c.Spec.Checks), Changed: changed[c.Name]}
 		issues, err := r.openIssues(ctx, providers, &c)
 		if err != nil {
 			logf.FromContext(ctx).Info("Could not read a Unit's issues", "unit", c.Name, "error", err.Error())

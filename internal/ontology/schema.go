@@ -121,8 +121,10 @@ type fieldDef struct {
 	Must bool
 	// OneOf, when given, are the only values allowed.
 	OneOf []string
-	// Refs, when given, is the kind of pin the values are ids of.
-	Refs string
+	// Refs, when given, are the kinds the values are ids of.
+	Refs []string
+	// ChoiceRefs, when given, are those kinds in a rule that is a choice.
+	ChoiceRefs []string
 	// Vouches, when given, tells which values say that somebody looked at it.
 	Vouches *vouch
 }
@@ -130,8 +132,8 @@ type fieldDef struct {
 // vouch is a value that says somebody else looked: Is, or any but Not.
 type vouch struct{ Is, Not string }
 
-// checkDef finds one kind of gap. Exactly one of Any, One, Reach, Cross and
-// Leak says how.
+// checkDef finds one kind of gap. Exactly one of Any, One, Reach, Cross, Leak,
+// Silent, Answered and Named says how.
 type checkDef struct {
 	// Key names the check. A pin that closes a gap says it.
 	Key string
@@ -152,10 +154,20 @@ type checkDef struct {
 	// Leak wants a rule or question about each way an actor gets at what they
 	// must not see.
 	Leak *leak
+	// Silent wants a rule about each link of this kind that leaves the box.
+	Silent string
+	// Answered wants no question in this field to have an answer.
+	Answered string
+	// Named wants this field to name nothing.
+	Named string
 }
 
-// is holds for an item whose field has the value; a flag's is "true".
+// is holds for an item whose field has the value; a flag's is "true", and
+// anything is whatever it says.
 type is struct{ Field, Value string }
+
+// anything is the value of an is that holds as soon as the field says something.
+const anything = "*"
 
 // proof is one way to satisfy a check: the item has all of Fields, or a link
 // of kind In points at it, or one of kind Out leaves it, or a pin of kind Pin is
@@ -251,6 +263,25 @@ var computedNeeds = []needDef{
 	{If: isComputed, Field: howField, Say: "is computed, so it needs a how: one sentence that says how it is worked out"},
 	{If: isComputed, Link: computedFrom, Say: `is computed, so it needs a link "computed from" to what it is worked out of`},
 	{If: isComputed, Never: []string{changes, keptBy}, Say: "is computed, so nothing changes or keeps it"},
+}
+
+// cutting names what a task is cut by: the work a part does and the data it
+// keeps, what has to be there first, and what doesn't change what is built.
+var cutting = struct {
+	Does, Keeps, Knows string
+	// Makes and Needs say that one action's work rests on another's: it reads
+	// what the other changes. Next says that the other leads to it.
+	Makes, Needs, Next string
+	// Rule, Asks and Example are the pins a builder is told of. A fact isn't
+	// (#804), though a fact that changes touches the tasks of its rules.
+	Rule, Asks, Example string
+	// Untold are the fields whose change touches no task.
+	Untold []string
+}{
+	Does: performedBy, Keeps: keptBy, Knows: uses, Makes: changes, Needs: reads, Next: leadsTo,
+	Rule: rule, Asks: question, Example: exampled,
+	Untold: []string{kindField, nameField, scopeField, standing.Name, professionalField, lookedField, sourceField, dateField, closesField,
+		becauseField, assumesField, overField, saidField, needsField, againField},
 }
 
 // The kinds a caller tells apart: a note is a file without a core, and a
@@ -367,6 +398,7 @@ var layers = []layerDef{
 		ID: unit, Name: "What we build", Given: true,
 		Checks: []checkDef{
 			{Key: "work", Say: "This part performs nothing", Any: []proof{{In: performedBy}}},
+			{Key: "messages", Say: "%s uses %s, and no rule says what they send each other", Silent: uses},
 			{
 				Key: "crossing", Say: "%s changes data kept by %s, with no link between them",
 				Cross: &cross{Does: performedBy, Writes: changes, Keeps: keptBy, Knows: uses},
@@ -421,26 +453,37 @@ const closesField = "closes"
 var pins = []pinDef{
 	{
 		// ok is an example that passes, no one that fails; because are the facts it
-		// rests on.
+		// rests on. One that decides something is a choice, which may rest on more.
 		Name: rule,
-		Fields: []fieldDef{{Name: okField}, {Name: noField}, {Name: becauseField, Type: listType, Refs: fact},
+		Fields: []fieldDef{{Name: okField}, {Name: noField}, {Name: becauseField, Type: listType, Refs: []string{fact}, ChoiceRefs: reasons},
+			{Name: decidesField, Type: listType}, {Name: picksField}, {Name: overField, Type: listType},
+			{Name: assumesField, Type: listType, Refs: []string{question}}, {Name: saidField},
+			{Name: needsField, OneOf: []string{NeedsMoney, NeedsAccount}}, {Name: lookedField}, {Name: againField, Type: listType},
 			{Name: closesField, Type: listType}, ours},
+		Needs: []needDef{
+			{If: isChoice, Field: picksField, Say: "decides something, so it says what it picks"},
+			{If: isChoice, Field: overField, Say: `decides something, so it names what it was chosen over, each with why not, such as "aws: nobody has an account"`},
+		},
 		Checks: []checkDef{{
-			Key: "example", Say: "Rule without an example that passes and one that fails",
+			Key: "example", Say: "Rule without an example that passes and one that fails", Unless: []is{isChoice},
 			Any: []proof{{Fields: []string{okField, noField}, With: exampled}},
+		}, {
+			Key: "look-again", Say: "It went on an assumption, and %s now has an answer: %q. Look at it again", Answered: assumesField,
+		}, {
+			Key: "look-again", Say: "Somebody changed %s, which it rests on. Look at it again", Named: againField,
 		}},
 		Closes: StateRuled, Only: unplanned,
 	},
 	{
 		// Something true of the world, with where it holds. against are the facts
 		// of other authorities that say otherwise.
-		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: "date"}, {Name: "where"},
-			{Name: againstField, Type: listType, Refs: fact}, {Name: fieldField, OneOf: professions},
+		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: dateField}, {Name: "where"},
+			{Name: againstField, Type: listType, Refs: []string{fact}}, {Name: fieldField, OneOf: professions},
 			{Name: professionalField, Vouches: &vouch{Not: nobodyYet}}, ours},
 		Needs: professionNeeds,
 		Checks: []checkDef{{
 			Key: sourceField, Say: "Fact without a quote, its source and the date it was read",
-			Any: []proof{{Fields: []string{"quote", sourceField, "date"}}},
+			Any: []proof{{Fields: []string{"quote", sourceField, dateField}}},
 		}},
 		OnPins: []string{rule, question}, Loose: true,
 	},
@@ -450,10 +493,12 @@ var pins = []pinDef{
 		// outside says that the gaps it names aren't ours to fill. looked says when
 		// it was looked up and what came of it. One worth looking up says where the
 		// answer has to hold, what of the build it decides, such as unit web, route
-		// web or rule late-claim, and what is built when assume is wrong.
+		// web or rule late-claim, and what is built when assume is wrong. tells says
+		// which of the things a route rests on its answer is.
 		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: assumeField},
-			{Name: askWorld.Field, OneOf: []string{"person", askWorld.Value}}, {Name: "looked"},
-			{Name: "where"}, {Name: fieldField, OneOf: professions}, {Name: "decides", Type: listType}, {Name: "otherwise"},
+			{Name: askWorld.Field, OneOf: []string{"person", askWorld.Value}}, {Name: lookedField},
+			{Name: "where"}, {Name: fieldField, OneOf: professions}, {Name: decidesField, Type: listType}, {Name: "otherwise"},
+			{Name: tellsField, OneOf: RouteFacts},
 			{Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{Key: answerField, Sort: SortQuestion, Any: []proof{{Fields: []string{answerField}}}}},
 		OnPins: []string{rule, fact, exampled}, Closes: StateAsked,
@@ -470,7 +515,82 @@ const (
 	sourceField = "source"
 	answerField = "answer"
 	assumeField = "assume"
+	dateField   = "date"
+	lookedField = "looked"
 )
+
+// What a choice says: what it decides, such as route web, what it picks and
+// over what, and what it rests on. because are files, assumes questions
+// nobody answered yet, and said the person's own words. needs says that it costs
+// money or asks for an account, and looked that somebody weighed it again.
+const (
+	decidesField = "decides"
+	picksField   = "picks"
+	overField    = "over"
+	assumesField = "assumes"
+	saidField    = "said"
+	needsField   = "needs"
+	tellsField   = "tells"
+	// againField names what a person changed under a choice that nobody has
+	// weighed again since. The operator writes it.
+	againField = "again"
+)
+
+// What a choice may need of the person: only they can say yes to it.
+const (
+	NeedsMoney   = "money"
+	NeedsAccount = "account"
+)
+
+// isChoice marks the rule that is a choice.
+var isChoice = is{decidesField, anything}
+
+// reasons are the kinds a rule may rest on.
+var reasons = []string{fact, rule, question, goal, actor, action, thing, note}
+
+// What a choice may decide of a Unit.
+const (
+	// DecidesUnit is that the Unit is there at all, and what for.
+	DecidesUnit = "unit"
+	// DecidesRoute is where it runs, one of Routes.
+	DecidesRoute = "route"
+	// DecidesData is where it keeps its data, and DecidesLanguage what it is
+	// written in.
+	DecidesData     = "data"
+	DecidesLanguage = "language"
+)
+
+// Decidable is all that a choice may decide.
+var Decidable = []string{DecidesUnit, DecidesRoute, DecidesData, DecidesLanguage}
+
+// Where a Unit runs.
+const (
+	RouteKubernetes = "kubernetes"
+	RouteAWS        = "aws"
+	// RouteDevice is with whoever uses it: a command, an extension, an app.
+	RouteDevice = "device"
+)
+
+// Routes is what a choice about a route may pick.
+var Routes = []string{RouteKubernetes, RouteAWS, RouteDevice}
+
+// What a route rests on, as a question's tells says it.
+const (
+	// TellsPeople is how many use it at the same moment: a number.
+	TellsPeople = "people"
+	// TellsCluster and TellsAccount are whether there is a cluster, and an AWS
+	// account, to run it on; TellsInside is whether something may never leave the
+	// person's own cluster. Each is yes or no.
+	TellsCluster = "cluster"
+	TellsAccount = "account"
+	TellsInside  = "inside"
+	// TellsCost is what it may cost, and TellsAddress how people get to it.
+	TellsCost    = "cost"
+	TellsAddress = "address"
+)
+
+// RouteFacts are all of them.
+var RouteFacts = []string{TellsPeople, TellsCluster, TellsAccount, TellsInside, TellsCost, TellsAddress}
 
 // askWorld marks a question that can be looked up.
 var askWorld = is{"ask", world}

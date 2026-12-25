@@ -6,7 +6,7 @@
 import { problemManifest, type ProblemOptions, type ProblemSettings, type ProblemWriter } from '../k8s/problems'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
-import type { Condition, Project } from '../k8s/types'
+import type { Condition, ProblemContextChange, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { demoStory } from './fixture'
@@ -144,6 +144,15 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
   }
 
   /** Sets the entry's accepted and declined, as the API would take the patch; the demo has no operator to act on them. */
+  async addContextChange(_namespace: string, name: string, change: ProblemContextChange): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const contextChanges = [...(problem.spec.contextChanges ?? []), change]
+    const changed = { ...problem, spec: { ...problem.spec, contextChanges } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
   async answerSourceRequest(_namespace: string, name: string, answer: SourceAnswer): Promise<void> {
     const data = this.snapshot.data
     const problem = data.problems.find((b) => b.metadata.name === name)

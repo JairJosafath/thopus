@@ -571,6 +571,46 @@ type ProblemIssue struct {
 	// n is the issue's number in its round's plan, as in its marker.
 	// +optional
 	N int32 `json:"n,omitempty"`
+
+	// cut says what of the context the issue was cut from, when the plan said
+	// what it is about.
+	// +optional
+	Cut *ProblemIssueCut `json:"cut,omitempty"`
+}
+
+// ProblemIssueCut is what an issue was cut from (docs/design.md, "Small tasks").
+type ProblemIssueCut struct {
+	// unit is the Unit the issue is for.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// about lists the context files, links and Units the issue is about, by
+	// the names they have now.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=10
+	// +kubebuilder:validation:items:MaxLength=500
+	// +optional
+	About []string `json:"about,omitempty"`
+
+	// context is the commit of the Problem repository's main it was cut from.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Context string `json:"context,omitempty"`
+
+	// compared is the last commit of main the issue was held against, to see
+	// whether what it rests on changed.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Compared string `json:"compared,omitempty"`
+
+	// changed lists the first changes since to what it rests on, open or
+	// done; the issue itself has them all.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=3
+	// +kubebuilder:validation:items:MaxLength=500
+	// +optional
+	Changed []string `json:"changed,omitempty"`
 }
 
 // ProblemReshape is a split, merge or move a round proposed (docs/design.md,
@@ -802,6 +842,19 @@ type ProblemContextItem struct {
 	// +optional
 	Standing string `json:"standing,omitempty"`
 
+	// origin says where a typed thing or actor comes from: made, computed, world,
+	// given or outside; empty when the file doesn't say.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Origin string `json:"origin,omitempty"`
+
+	// because are the facts a rule rests on; the first 20.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=63
+	// +listType=atomic
+	// +optional
+	Because []string `json:"because,omitempty"`
+
 	// about are the files and links a rule, fact, question or example is on;
 	// the first 20. A link is named as from/word/to.
 	// +kubebuilder:validation:MaxItems=20
@@ -860,6 +913,28 @@ type ProblemContextLink struct {
 	// +kubebuilder:validation:MaxLength=200
 	// +optional
 	Effect string `json:"effect,omitempty"`
+
+	// verb is the file's own word for a link that relates two things.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Verb string `json:"verb,omitempty"`
+
+	// affects is the end, from or to, that a change of the other touches; only on
+	// a link that relates two things.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Affects string `json:"affects,omitempty"`
+
+	// sign says whether a link to a goal helps or hurts it; empty when the file
+	// doesn't say.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Sign string `json:"sign,omitempty"`
+
+	// standing is the link's own, when it says another than its file.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Standing string `json:"standing,omitempty"`
 }
 
 // ProblemNeedsYou is an item only the person can decide: the question, what the

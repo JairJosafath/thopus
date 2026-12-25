@@ -172,6 +172,10 @@ type PlanIssue struct {
 	// Uses are the Units whose released Go module this one builds on:
 	// it is readied once each has published one (docs/plans/done/app-modules.md).
 	Uses []string
+	// About are the context files, links and Units it is cut from, and Check the
+	// one check that proves it is done (issue_cut.go, #813).
+	About []string
+	Check string
 	// ReleaseNow says the front matter's release: now marks it bigger: once
 	// merged, its release goes out at once (docs/plans/done/release-cadence.md, C9).
 	ReleaseNow bool
@@ -632,6 +636,8 @@ func parsePlanIssue(path, s string) (PlanIssue, error) {
 		Labels  []string `yaml:"labels"`
 		After   []string `yaml:"after"`
 		Uses    []string `yaml:"uses"`
+		About   []string `yaml:"about"`
+		Check   string   `yaml:"check"`
 		Release string   `yaml:"release"`
 	}
 	dec := yaml.NewDecoder(strings.NewReader(front))
@@ -652,6 +658,12 @@ func parsePlanIssue(path, s string) (PlanIssue, error) {
 	for _, u := range meta.Uses {
 		issue.Uses = append(issue.Uses, strings.TrimSpace(u))
 	}
+	for _, a := range meta.About {
+		if a = strings.TrimSpace(a); !slices.Contains(issue.About, a) {
+			issue.About = append(issue.About, a)
+		}
+	}
+	issue.Check = strings.TrimSpace(meta.Check)
 	switch strings.TrimSpace(meta.Release) {
 	case "":
 	case ReleaseNowValue:
@@ -690,6 +702,12 @@ type CurrentModel struct {
 	// PersonPaths are the paths its Git host takes from no agent
 	// (CI.PersonPaths): only a by-hand issue asks for a change to them.
 	PersonPaths []string
+	// Said is what the person wrote: the idea and every prompt still kept. A
+	// choice may quote it; what somebody else asked for isn't in it.
+	Said []string
+	// AWSAccount says a DeployTarget of the project ships to an AWS account, so
+	// that the person said yes to one.
+	AWSAccount bool
 	// Released are the existing Units whose Crew has made a release.
 	Released []string
 	// NewPrompt says the round takes a new prompt, or the idea no round
@@ -832,7 +850,9 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 	checkChecks(plan, current, refuse)
 	checkOperations(plan, current, refuse)
 	checkDomains(plan, current, refuse)
-	checkPlanContext(plan, current, refuse)
+	if after, ok := checkPlanContext(plan, current, refuse); ok {
+		checkChoices(plan, current, after, refuse)
+	}
 	checkLayout(plan, current, refuse)
 	checkPreferences(plan, current, refuse)
 	checkReshapes(plan, current, refuse)
@@ -1135,11 +1155,11 @@ func checkNeverPaths(issue PlanIssue, refuse func(string, string, ...any)) {
 	}
 }
 
-// askedIn is what an issue asks for: its title and its acceptance criteria,
-// each after its name.
+// askedIn is what an issue asks for: its title, its acceptance criteria and
+// the check that proves it, each after its name.
 func askedIn(issue PlanIssue) [][2]string {
 	criteria, _ := criteriaSection(issue.Body)
-	return [][2]string{{"title", issue.Title}, {"acceptance criteria", criteria}}
+	return [][2]string{{"title", issue.Title}, {"acceptance criteria", criteria}, {"check", issue.Check}}
 }
 
 // checkPersonPaths refuses an agents' issue whose title or acceptance

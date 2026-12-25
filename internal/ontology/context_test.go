@@ -110,7 +110,7 @@ func context(t *testing.T, text string, units ...Unit) *Graph {
 func TestOpenAContext(t *testing.T) {
 	t.Parallel()
 	g := context(t, mdShop, Unit{Name: "till", Uses: []string{"bank"}}, Unit{Name: "bank"})
-	same(t, "gaps", keys(g.OpenGaps(View{})), []string{"bank: work"})
+	same(t, "gaps", keys(g.OpenGaps(View{})), []string{"till/uses/bank: messages", "bank: work"})
 	for id, want := range map[string]string{
 		"sell":              "sell [action, selling, stated]; kind: Step; text: Hands over a loaf.; trigger: someone pays",
 		"sell/changes/loaf": "sell/changes/loaf sell changes loaf [stated]; only when: the till is open; effect: baked > paid",

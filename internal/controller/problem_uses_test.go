@@ -43,7 +43,7 @@ var (
 // released module: the CLI's issue 2 says uses: [core], and the round
 // releases the core.
 func usesPlan() scaffold.Tree {
-	return scaffold.Tree{
+	return apart(scaffold.Tree{
 		model.PlanModelFile:    {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI") + "  uses:\n  - unit: core\n")},
 		model.PlanChoicesFile:  {Data: []byte("- The CLI uses the core's released module\n")},
 		model.PlanReleasesFile: {Data: []byte("units: [core]\n")},
@@ -72,7 +72,7 @@ The CLI checks a file with the core's checker.
 
 - [ ] The CLI reports a broken rule in a file
 `)},
-	}
+	}, "cli")
 }
 
 // coreModule is the core's module path in namespace ns.

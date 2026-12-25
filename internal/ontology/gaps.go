@@ -69,10 +69,10 @@ type Gap struct {
 // ontology is right or complete.
 func (g *Graph) Gaps(v View) []Gap {
 	var out []Gap
-	typed := slices.ContainsFunc(g.o.Items, func(it Item) bool { return it.Class != Link && it.Kind != note && !isUnit(&it) })
+	typed := slices.ContainsFunc(g.o.Items, func(it Item) bool { return it.Class != Link && it.Kind != note && !isUnit(&it) && !it.is(isChoice) })
 	for _, class := range []Class{Box, Pin} {
 		for i := range g.o.Items {
-			// Units alone say nothing yet: a Problem that wrote no typed file has no gaps.
+			// Units and choices alone say nothing yet: a Problem that wrote no other typed file has no gaps.
 			if it := &g.o.Items[i]; it.Class == class && (typed || !isUnit(it)) {
 				out = append(out, g.gapsOf(it)...)
 			}
@@ -167,6 +167,16 @@ func (g *Graph) run(c checkDef, it *Item) []Gap {
 		return g.crossings(c, it)
 	case c.Leak != nil:
 		return g.leaks(c, it)
+	case c.Silent != "":
+		return g.silent(c, it)
+	case c.Answered != "":
+		return g.answered(c, it)
+	case c.Named != "":
+		var out []Gap
+		for _, id := range it.List(c.Named) {
+			out = append(out, Gap{About: it.ID, Key: detail(c.Key, id), Text: fmt.Sprintf(c.Say, id)})
+		}
+		return out
 	default:
 		if !slices.ContainsFunc(c.Any, func(p proof) bool { return g.proven(p, it) }) {
 			return []Gap{{About: it.ID, Key: c.Key, Text: cmp.Or(c.Say, it.Text("text"))}}
@@ -241,6 +251,30 @@ func (g *Graph) leaks(c checkDef, who *Item) []Gap {
 					Text: fmt.Sprintf(c.Say, who.Name(), g.Name(hides.To), g.Name(read.From)),
 				})
 			}
+		}
+	}
+	return out
+}
+
+// silent finds the links over which two parts send each other something, and no
+// rule says what.
+func (g *Graph) silent(c checkDef, part *Item) []Gap {
+	var out []Gap
+	for _, l := range g.outOf(part.ID, c.Silent) {
+		if !slices.ContainsFunc(g.pinned[l.ID], func(p *Item) bool { return p.Kind == rule }) {
+			out = append(out, Gap{About: l.ID, Key: c.Key, Text: fmt.Sprintf(c.Say, part.Name(), g.Name(l.To))})
+		}
+	}
+	return out
+}
+
+// answered finds the questions a choice went on assuming about and that have an
+// answer now.
+func (g *Graph) answered(c checkDef, it *Item) []Gap {
+	var out []Gap
+	for _, id := range it.List(c.Answered) {
+		if q := g.byID[id]; q != nil && !blank(q.Text(answerField)) {
+			out = append(out, Gap{About: it.ID, Key: detail(c.Key, id), Text: fmt.Sprintf(c.Say, id, oneLine(q.Text(answerField)))})
 		}
 	}
 	return out
@@ -333,7 +367,7 @@ func gapKeys(it *Item, byID map[string]*Item, seen []Sighting) []string {
 	}
 	for _, c := range checksOf(it) {
 		switch {
-		case c.Sort == SortQuestion, c.Cross != nil, c.Leak != nil:
+		case c.Sort == SortQuestion, c.Cross != nil, c.Leak != nil, c.Silent != "", c.Answered != "", c.Named != "":
 		case c.Reach != nil:
 			for _, s := range laterStates(it, c.Reach) {
 				keys = append(keys, detail(c.Key, s))
@@ -349,6 +383,9 @@ func gapKeys(it *Item, byID map[string]*Item, seen []Sighting) []string {
 	// leak in the actor, and is about the link that hides it from them.
 	for _, l := range layers {
 		for _, c := range l.Checks {
+			if c.Silent != "" && it.Class == Link && it.Kind == c.Silent {
+				keys = append(keys, c.Key)
+			}
 			if c.Leak != nil && it.Class == Link && it.Kind == c.Leak.Hides {
 				for _, id := range sortedKeys(byID) {
 					if b := byID[id]; b.Class == Link && b.Kind == c.Leak.Reads && b.To == it.To {

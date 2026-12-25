@@ -75,7 +75,7 @@ func TestPlannerGuideStatesTheFunctionCue(t *testing.T) {
 
 func TestFunctionPlansOnTheAWSLambdas(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanModelFile:   functionPlan,
 		PlanChoicesFile: "- notes-api runs on AWS Lambda, so it is a function on aws-lambda-ts\n",

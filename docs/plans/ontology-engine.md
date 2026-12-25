@@ -72,7 +72,7 @@ route or a question. What still waits:
 
 | Result | The steps |
 | --- | --- |
-| #805 breaks somewhere | what broke goes to the step that owns it, most likely #812 or #814 |
+| #805 breaks somewhere | what broke goes to the step that owns it. Done in #812: what parts send each other, drawings that follow a choice, asking about an account before it costs something. The rest is #814's |
 
 #806, #815 and the first run of #820 wait for none of these.
 
@@ -143,6 +143,35 @@ them. The steps are cut so that none has to, except where the table says so.
 | The planner is told to write each deciding rule as a `core: rule` with an example that passes and one that fails | the whole vocabulary in its guide | the same finding. The other words are one command away, `thopus-agent context words` |
 | The planner is told to read its issues against the rules before it finishes | a check by the operator | #804's builders picked a side when two files differed and said nothing. The operator refuses what a typed file says against itself; two sentences it can't judge |
 | `gaps` and `wrong` on each file of `status.context`, and one count | a second list | the UI shows them where the file is, and `gaps.md` has them all |
+
+## What #813 chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| The planner writes the issues and the engine proposes the cut | the operator files what the graph gives | the graph knows what belongs together and in which order, and not how much is one sitting. In #804 a plan's own words were what builders followed |
+| The operator adds the rules to an issue | the planner copies them | a copy is where a rule gets lost or changed, and 72 of 72 rules in the text were kept (#804) |
+| No facts, and no answer that was looked up | everything around the task | #804 |
+| `about` and `check` go together, and are optional | required | a small idea has no context to be about (#820) |
+| What two parts send each other is a `rule` on their link | a file kind of its own | it has a right and a wrong example like any rule, and #812's choices are rules too |
+| Unwritten, it is named in the issue as an assumption | refuse the plan | gaps never refuse; agents invented links to pass |
+| An issue says which text wins, and that the builder chooses the rest and says so | leave it out | in [the trial](ontology/small-tasks.md) it took the last blocked issues away |
+| The mark is a label, a text and a status | reopen the issue, or stop its Task | whether a change matters to work that is done is a judgement. The next planner makes it |
+| Each issue keeps the commit it was last compared with | one for the Problem | an issue on a Git host that is away is caught up later, and the others aren't held up |
+| A source, a date, `standing` and a new name touch nothing | any difference | a mark that is mostly noise gets ignored |
+
+## What #818 chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| The engine as a small Go program that the UI's server runs for each question | the engine as WebAssembly in the browser | the page's content security policy would have to allow `wasm-unsafe-eval`, and a phone would download megabytes |
+| | the operator writing every trace in the status | a trace per box is far more than the status holds, and a change can't be tried |
+| | a second engine in TypeScript | the issue rules it out: the two would differ one day |
+| The page sends the context it already has | the server reading the Problem itself | the program needs no right, and what it says is about what is on the screen |
+| `verb`, `affects`, `origin`, `because` and a link's own `standing` in the status | leaving them out | without them what breaks is wrong. They are optional: an older status still draws, and its links claim nothing they can't |
+| Plain SVG and buttons, with a projection of our own | three.js, as in the prototype | no dependency, 11 KB for the whole explorer, names stay sharp, and a button works with a finger, a key and a screen reader |
+| Each box in a cell of a grid | names moved apart after drawing | nothing to move: a name can't cover another box at any size or angle |
+| The page scrolls, and rows without anything related fold to dots | zooming and panning | on a phone a drawing that takes the finger can't be scrolled past, and small names can't be read |
+| The plain graph stays for a context of free notes | the explorer for all | notes have no layers, and nothing breaks |
 
 ## Not in this plan
 

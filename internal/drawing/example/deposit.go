@@ -59,6 +59,24 @@ const (
 //go:embed deposit/*.md prices/*.md
 var files embed.FS
 
+// Files are the deposit example's files by path, for a test that reads them
+// another way.
+func Files() map[string]string {
+	out := map[string]string{}
+	entries, err := files.ReadDir("deposit")
+	if err != nil {
+		panic(err) // the files are in the binary, and a test reads them
+	}
+	for _, e := range entries {
+		text, err := files.ReadFile("deposit/" + e.Name())
+		if err != nil {
+			panic(err)
+		}
+		out["context/"+e.Name()] = string(text)
+	}
+	return out
+}
+
 // Graph is the ontology of the deposit example. Its Units stand here, as they
 // are custom resources and not files.
 var Graph = sync.OnceValue(func() *ontology.Graph {

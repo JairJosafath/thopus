@@ -443,7 +443,18 @@ func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1
 		return current, err
 	}
 	current.Layout = current.Preferences.Layout
-	return current, nil
+	current.Said = append([]string{problem.Spec.Idea}, problemPrompts(problem)...)
+	current.AWSAccount, err = r.shipsToAWS(ctx, problem.Namespace)
+	return current, err
+}
+
+// shipsToAWS reports whether the namespace has a DeployTarget in an AWS account.
+func (r *ProblemReconciler) shipsToAWS(ctx context.Context, namespace string) (bool, error) {
+	var targets factoryv1beta1.DeployTargetList
+	if err := r.List(ctx, &targets, client.InNamespace(namespace)); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(targets.Items, func(t factoryv1beta1.DeployTarget) bool { return t.Spec.CloudFormation != nil }), nil
 }
 
 // newPrompt reports whether the round takes a new prompt, or the idea no
@@ -543,6 +554,9 @@ func (r *ProblemReconciler) checkTendPlan(ctx context.Context, problem *factoryv
 	}
 	current, err := r.currentModel(ctx, problem)
 	if err != nil {
+		return "", err
+	}
+	if current.Context, err = r.tendContext(ctx, problem, plan, tree); err != nil {
 		return "", err
 	}
 	failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)

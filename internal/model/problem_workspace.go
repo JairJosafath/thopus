@@ -114,6 +114,8 @@ type ProblemWorkspace struct {
 	// Environments are the namespace's TestEnvironments, which an issue asks
 	// for with env/<name> (docs/plans/done/test-environments.md, T13).
 	Environments []WorkspaceEnvironment
+	// AWSAccount says a DeployTarget of the namespace ships to an AWS account.
+	AWSAccount bool
 	// Autopilot is the Problem's mode, which gates a reshape; Reshapes are
 	// the reshapes rounds proposed (reshape.go).
 	Autopilot string
@@ -143,12 +145,21 @@ type WorkspaceUnit struct {
 	Released bool
 	// Checks is the Unit's spec.checks: when its CI runs the full check.
 	Checks string
+	// Changed are its issues, open or done, that rest on something the
+	// ontology says otherwise now (UnplannedChanges).
+	Changed []WorkspaceIssueChange
 }
 
 // WorkspaceIssue is one open issue of a Unit.
 type WorkspaceIssue struct {
 	Number int
 	Title  string
+}
+
+// WorkspaceIssueChange is an issue whose part of the ontology has changed.
+type WorkspaceIssueChange struct {
+	WorkspaceIssue
+	Says []string
 }
 
 // ProblemWorkspaceFiles renders the files of a Problem's main branch, by path. The
@@ -284,6 +295,12 @@ func renderProblem(ws ProblemWorkspace) string {
 	}
 	b.WriteString(renderPreferences(ws.Preferences))
 	fmt.Fprintf(&b, "\n## Git provider\n\nEvery new Unit names `gitProviderRef: {name: %s}`.\n", ws.GitProvider)
+	b.WriteString("\n## Where it can run\n\nThe cluster the factory runs in. ")
+	if ws.AWSAccount {
+		b.WriteString("AWS too: the project ships to an account there, so it needs no yes for one.\n")
+	} else {
+		b.WriteString("AWS only when the person says yes to an account: the project has no DeployTarget there (rule 21).\n")
+	}
 	b.WriteString(renderParallel(ws))
 	b.WriteString(renderReshapes(ws))
 	b.WriteString(renderCadence(ws))
@@ -588,6 +605,15 @@ type unitFileOut struct {
 	MoreIssues int `yaml:"moreIssues,omitempty"`
 	// Unread says the issues couldn't be read this time.
 	Unread bool `yaml:"issuesUnread,omitempty"`
+	// Changed are the issues whose part of the ontology has changed.
+	Changed []changedIssueOut `yaml:"changedIssues,omitempty"`
+}
+
+type changedIssueOut struct {
+	Issue string `yaml:"issue"`
+	// State is open or closed, left out when the issues couldn't be read.
+	State string   `yaml:"state,omitempty"`
+	Says  []string `yaml:"changes"`
 }
 
 // workspaceUnits lists each Unit's repository and its open issues,
@@ -601,6 +627,16 @@ func workspaceUnits(units []WorkspaceUnit) []unitFileOut {
 		slices.SortFunc(issues, func(a, b WorkspaceIssue) int { return a.Number - b.Number })
 		entry := unitFileOut{Name: c.Name, Repository: c.Repository, OpenIssues: []string{}, Unread: c.IssuesUnread,
 			Released: c.Released, Checks: checksOrDefault(c.Checks)}
+		for _, i := range c.Changed {
+			state := "closed"
+			if slices.ContainsFunc(issues, func(o WorkspaceIssue) bool { return o.Number == i.Number }) {
+				state = "open"
+			} else if c.IssuesUnread {
+				state = ""
+			}
+			entry.Changed = append(entry.Changed, changedIssueOut{fmt.Sprintf("#%d %s", i.Number, oneParagraph(i.Title)),
+				state, i.Says})
+		}
 		if len(issues) > MaxWorkspaceIssues {
 			entry.MoreIssues = len(issues) - MaxWorkspaceIssues
 			issues = issues[:MaxWorkspaceIssues]
