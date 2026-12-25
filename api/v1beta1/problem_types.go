@@ -1354,12 +1354,12 @@ type ProblemPasses struct {
 	Round int32 `json:"round"`
 
 	// running is the step running now.
-	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again
+	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again;correct
 	// +optional
 	Running string `json:"running,omitempty"`
 
 	// steps are the steps that are over, in order.
-	// +kubebuilder:validation:MaxItems=5
+	// +kubebuilder:validation:MaxItems=6
 	// +listType=atomic
 	// +optional
 	Steps []ProblemPassStep `json:"steps,omitempty"`
@@ -1384,8 +1384,9 @@ type ProblemPasses struct {
 // ProblemPassStep is one step of a round's passes.
 type ProblemPassStep struct {
 	// step is what was done: close what is missing, look-up what a source can
-	// answer, read all of it afresh, ask the person, or read-again what that changed.
-	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again
+	// answer, read all of it afresh, ask the person, read-again what that changed,
+	// or correct the sentences that reading found wrong.
+	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again;correct
 	// +required
 	Step string `json:"step"`
 

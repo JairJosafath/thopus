@@ -1,0 +1,183 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package model
+
+import (
+	"maps"
+	"strings"
+	"testing"
+)
+
+// correctionPlan is a plan whose last reading found a sentence wrong (1), one
+// missing (2) and another wrong (3).
+func correctionPlan(t *testing.T) map[string]string {
+	t.Helper()
+	workspace, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "bakery", Idea: "A bakery", GitProvider: "forge",
+		Catalog: []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := StandInPlan(workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := ParsePlan(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unit := PlanContextUnits(plan, CurrentModel{})[0].Name
+	typed := func(name, front, text string) {
+		files[PlanContextDir+"/"+name+".md"] = "---\nname: " + name + "\nunits: [" + unit + "]\n" + front + "\n---\n" + text + "\n"
+	}
+	typed("loaf", "kind: Record\ncore: thing", "A loaf. It is kept for a year.\nIt is kept for a day.")
+	typed("oven", "kind: Record\ncore: thing", "An oven that never gets warm.")
+	files[PlanFindingsFile] = `{"told": {"what": "w", "people": "p", "cost": "c", "place": "p", "address": "a"}, "findings": [
+{"places": ["loaf"], "kind": "wrong", "story": "A loaf is kept for a day and a year.", "change": "Keep it for a day."},
+{"places": ["loaf"], "kind": "missing", "story": "Nobody bakes it.", "change": "Name the baker."},
+{"places": ["oven"], "kind": "wrong", "story": "It never gets warm.", "change": "It gets warm."}]}`
+	files[PlanAnswersFile] = "[]\n"
+	return files
+}
+
+// The run after the last reading corrects or removes what was found wrong, and
+// nothing else: nobody reads its work again (#820).
+func TestCorrectionTouchesOnlyWhatIsWrong820(t *testing.T) {
+	t.Parallel()
+	before := correctionPlan(t)
+	const loaf, oven = PlanContextDir + "/loaf.md", PlanContextDir + "/oven.md"
+	issue := ""
+	for name := range before {
+		if strings.HasPrefix(name, planIssuesDir) {
+			issue = name
+		}
+	}
+	remove := strings.Replace(before[loaf], " It is kept for a year.", "", 1)
+	const both = "- {to: \"1\", did: fixed, in: [plan/context/loaf.md]}\n- {to: \"3\", did: no, why: it needs a new rule}\n"
+	for _, tc := range []struct {
+		name, answers string
+		files         map[string]string // "" takes one away
+		want          string
+	}{
+		{"one sentence goes", both, map[string]string{loaf: remove}, ""},
+		{"nothing is right to change", "- {to: \"1\", did: no, why: w}\n- {to: \"3\", did: no, why: w}\n", nil, ""},
+		{"the issue says the same", strings.Replace(both, "loaf.md]", "loaf.md, "+issue+"]", 1),
+			map[string]string{loaf: remove, issue: strings.TrimSpace(before[issue]) + " Keep it for a day.\n"}, ""},
+		{"a finding is left out", "- {to: \"1\", did: fixed, in: [plan/context/loaf.md]}\n", map[string]string{loaf: remove}, "3: has no answer"},
+		{"what is missing isn't its work", both + "- {to: \"2\", did: no, why: w}\n", map[string]string{loaf: remove}, "2: nothing wrong was found"},
+		{"no other way to answer", strings.Replace(both, "did: no", "did: outside", 1), map[string]string{loaf: remove}, `"outside" is none of`},
+		{"no change", both, nil, "which is as it was before"},
+		{"a file no finding names", strings.Replace(both, "loaf.md]", "oven.md]", 1), map[string]string{oven: strings.Replace(before[oven], "never ", "", 1)},
+			"corrects plan/context/oven.md, which it isn't about"},
+		{"a change nobody answers for", both, map[string]string{loaf: remove, oven: strings.Replace(before[oven], "never ", "", 1)},
+			"no answer says for which finding"},
+		{"a new file", both, map[string]string{loaf: remove, PlanContextDir + "/baker.md": strings.ReplaceAll(before[oven], "oven", "baker")}, "adds no file"},
+		{"a file less", both, map[string]string{loaf: remove, oven: ""}, "takes none away"},
+		{"one more line", both, map[string]string{loaf: remove + "Bread.\n"}, "got longer"},
+		{"a long thought of its own", both, map[string]string{loaf: strings.Replace(before[loaf], "a year.", "a year, or two when it is cold and dry.", 1)},
+			"got longer"},
+	} {
+		after := maps.Clone(before)
+		after[PlanAnswersFile] = tc.answers
+		for name, text := range tc.files {
+			if after[name] = text; text == "" {
+				delete(after, name)
+			}
+		}
+		got, err := RefusePass(StepCorrect, before, after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" && got != "" || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: refused %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// What was corrected is no question any more; the rest stays one.
+func TestLeftAfterCorrection820(t *testing.T) {
+	t.Parallel()
+	files := correctionPlan(t)
+	files[PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/loaf.md]}\n- {to: \"3\", did: no, why: w}\n"
+	state, err := ReadPassState(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, err := state.LeftAfterCorrection(files)
+	if err != nil || len(left.Findings) != 2 || left.Findings[0].Kind != "missing" || left.Findings[1].Places[0] != "oven" {
+		t.Errorf("left are %+v, %v; want what is missing, and the oven", left.Findings, err)
+	}
+}
+
+// Only what is wrong starts the run, so a plan without it, or a tiny one, pays nothing.
+func TestCorrectOnlyWhatIsWrong820(t *testing.T) {
+	t.Parallel()
+	read := []PassStepDone{{Step: StepAsk, Changed: true}, {Step: StepReadAgain}}
+	for _, tc := range []struct {
+		name string
+		f    PassFacts
+		want PassStep
+	}{
+		{"something is wrong", PassFacts{Typed: true, Items: 5, Wrong: 1, Done: read}, StepCorrect},
+		{"nothing is wrong", PassFacts{Typed: true, Items: 5, Done: read}, ""},
+		{"no money left today", PassFacts{Typed: true, Wrong: 1, NoMoney: true, Done: read}, ""},
+		{"it was corrected", PassFacts{Typed: true, Wrong: 1, Done: append(read[:2:2], PassStepDone{Step: StepCorrect, Changed: true})}, ""},
+		{"the first reading's is the last pass's work", PassFacts{Typed: true, Items: 1, Wrong: 1, Done: []PassStepDone{{Step: StepRead}}}, StepAsk},
+		{"a tiny idea", PassFacts{Wrong: 1}, ""},
+	} {
+		if step, _ := NextPassStep(tc.f); step != tc.want {
+			t.Errorf("%s: the next step is %q, want %q", tc.name, step, tc.want)
+		}
+	}
+	items := WrongItems(Reading{Findings: []Finding{{Kind: "missing"}, {Kind: "wrong", Story: "s"}}})
+	if len(items) != 1 || items[0].ID != "2" {
+		t.Errorf("to correct are %+v, want only the second finding, by its number", items)
+	}
+	if prompt := PassPrompt(StepCorrect, nil, items); !strings.Contains(prompt, "# Pass 3 of at most 3") || !strings.Contains(prompt, "- **2**: wrong") {
+		t.Errorf("the prompt lacks the finding:\n%s", prompt)
+	}
+}
+
+// A question for the world the last pass writes comes after the look-ups: it
+// says so, and isn't put to the person (#820).
+func TestQuestionNobodyLookedUp820(t *testing.T) {
+	t.Parallel()
+	files := correctionPlan(t)
+	question := func(name, more string) {
+		files[PlanContextDir+"/"+name+".md"] = "---\nkind: Question\ncore: question\nname: " + name + "\nabout: [loaf]\nassume: a day\n" + more + "\n---\nHow long?\n"
+	}
+	question("law", "ask: world")
+	question("tried", "ask: world\nlooked: no good source found")
+	question("known", "ask: world\nanswer: a day")
+	question("taste", "ask: person")
+	state, err := ReadPassState(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marked := state.NotLookedUp()
+	if len(marked) != 1 || marked[0].Name != "law" || !strings.Contains(marked[0].Text, notLookedUp) ||
+		!strings.Contains(marked[0].Text, "How long?") || marked[0].Path != PlanContextDir+"/law.md" {
+		t.Fatalf("marked are %+v, want only law, with its text", marked)
+	}
+	files[marked[0].Path] = marked[0].Text
+	if state, err = ReadPassState(files); err != nil || len(state.NotLookedUp()) != 0 {
+		t.Errorf("the marked question reads as %v, and is marked again: %v", err, state.NotLookedUp())
+	}
+	asked, all := QuestionsForPerson(state.After, state.Units)
+	if all != 1 || len(asked) != 1 || asked[0].Name != "taste" {
+		t.Errorf("the person is asked %+v, want only taste", asked)
+	}
+}

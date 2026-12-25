@@ -248,17 +248,17 @@ func (r *ProblemReconciler) passStepOver(ctx context.Context, problem *factoryv1
 	return out, nil
 }
 
-// passFacts is what the next step depends on, and the last reading while no
-// pass has worked it in.
+// passFacts is what the next step depends on, and what is left of the last
+// reading while no pass has worked it in.
 func (r *ProblemReconciler) passFacts(ctx context.Context, problem *factoryv1beta1.Problem, passes *factoryv1beta1.ProblemPasses,
 	state model.PassState, now *passTree) (facts model.PassFacts, reading model.Reading, err error) {
 	facts = model.PassFacts{Typed: true, Gaps: len(state.Gaps()), Lookups: len(state.Lookups())}
-	unread := false
+	unread, corrected := false, false
 	for _, s := range passes.Steps {
 		step := model.PassStep(s.Step)
 		facts.Done = append(facts.Done, model.PassStepDone{Step: step, Failed: s.Failed, Closed: int(s.Closed), Changed: s.Changed})
 		if !s.Failed {
-			unread = step.ReadsFresh()
+			unread, corrected = step.ReadsFresh(), step == model.StepCorrect
 		}
 	}
 	if unread {
@@ -266,7 +266,12 @@ func (r *ProblemReconciler) passFacts(ctx context.Context, problem *factoryv1bet
 		if items, reading, err = state.Items(now.files()); err != nil {
 			return facts, reading, err
 		}
-		facts.Items = len(items)
+		facts.Items, facts.Wrong = len(items), len(model.WrongItems(reading))
+	}
+	if corrected {
+		if reading, err = state.LeftAfterCorrection(now.files()); err != nil {
+			return facts, reading, err
+		}
 	}
 	tasks, err := appTasks(ctx, r.Client, problem)
 	if err != nil {
@@ -278,10 +283,11 @@ func (r *ProblemReconciler) passFacts(ctx context.Context, problem *factoryv1bet
 }
 
 // leaveQuestions puts what the last reading found, and no pass worked in, in the
-// plan as questions with an assumption, on a branch of their own.
+// plan as questions with an assumption, and marks the questions about the world
+// that nobody looked up, on a branch of their own.
 func (r *ProblemReconciler) leaveQuestions(ctx context.Context, problem *factoryv1beta1.Problem, passes *factoryv1beta1.ProblemPasses,
 	state model.PassState, reading model.Reading, now *passTree) error {
-	left := model.LeftoverQuestions(state.After, state.Units, reading.Findings, int(problem.Status.Round))
+	left := state.Leftovers(reading, int(problem.Status.Round))
 	if len(left) == 0 {
 		return nil
 	}

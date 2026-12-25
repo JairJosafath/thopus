@@ -29,10 +29,11 @@ import (
 type price struct{ plan, judge float64 }
 
 // measured is what one planning call and its scoring cost on average at list
-// prices, rounded up (results/), and measuredPasses the same with the passes. An
+// prices, rounded up (results/), and measuredPasses the same with the passes, with
+// $0.30 for the correction (#820), which no real model has run yet. An
 // earlier results file named with -before or -plans, or gone on with at -out,
 // gives its own averages instead, when its plans were made the same way.
-var measured, measuredPasses = price{plan: 0.40, judge: 0.03}, price{plan: 2.50, judge: 0.06}
+var measured, measuredPasses = price{plan: 0.40, judge: 0.03}, price{plan: 2.80, judge: 0.06}
 
 func prices(o options) (price, error) {
 	out := measured

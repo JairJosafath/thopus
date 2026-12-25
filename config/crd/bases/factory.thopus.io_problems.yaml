@@ -1956,6 +1956,7 @@ spec:
                     - read
                     - ask
                     - read-again
+                    - correct
                     type: string
                   steps:
                     description: steps are the steps that are over, in order.
@@ -1997,13 +1998,15 @@ spec:
                         step:
                           description: |-
                             step is what was done: close what is missing, look-up what a source can
-                            answer, read all of it afresh, ask the person, or read-again what that changed.
+                            answer, read all of it afresh, ask the person, read-again what that changed,
+                            or correct the sentences that reading found wrong.
                           enum:
                           - close
                           - look-up
                           - read
                           - ask
                           - read-again
+                          - correct
                           type: string
                         tokens:
                           description: tokens is what its runs used.
@@ -2051,7 +2054,7 @@ spec:
                       - pass
                       - step
                       type: object
-                    maxItems: 5
+                    maxItems: 6
                     type: array
                     x-kubernetes-list-type: atomic
                 required:

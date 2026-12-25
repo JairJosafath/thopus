@@ -31,7 +31,7 @@ import (
 // step leaves gaps, questions and findings and changes files.
 func TestNextPassStepStopsAfterThree809(t *testing.T) {
 	t.Parallel()
-	f := PassFacts{Typed: true, Gaps: 9, Lookups: 9, Items: 9}
+	f := PassFacts{Typed: true, Gaps: 9, Lookups: 9, Items: 9, Wrong: 9}
 	var steps []PassStep
 	for range 100 {
 		step, over := NextPassStep(f)
@@ -44,7 +44,7 @@ func TestNextPassStepStopsAfterThree809(t *testing.T) {
 		steps = append(steps, step)
 		f.Done = append(f.Done, PassStepDone{Step: step, Closed: 1, Changed: true})
 	}
-	if want := []PassStep{StepClose, StepLookUp, StepRead, StepAsk, StepReadAgain}; !slices.Equal(steps, want) {
+	if want := []PassStep{StepClose, StepLookUp, StepRead, StepAsk, StepReadAgain, StepCorrect}; !slices.Equal(steps, want) {
 		t.Errorf("the steps are %v, want %v and then nothing", steps, want)
 	}
 	if last := PassOf(steps[len(steps)-1]); last != MaxPasses || MaxPasses != 3 {

@@ -33,6 +33,8 @@ import (
 const (
 	envFakePlanner = "BASELINE_TEST_PLANNER"
 	envPlannerLog  = "BASELINE_TEST_PLANNER_LOG"
+	// envFindsWrong has the stand-in's last reading find something wrong.
+	envFindsWrong = "BASELINE_TEST_FINDS_WRONG"
 )
 
 // fakePlanner stands in for Claude Code as the planner, the reader and the
@@ -59,6 +61,9 @@ func fakePlanner() error {
 		write[model.FindingsFile] = `{"told": {"what": "w", "people": "p", "cost": "c", "place": "p", "address": "a"},
 "findings": [{"places": ["water"], "kind": "missing",
 "story": "Ann's plants drown.", "change": "Stop at ten litres."}]}`
+		if os.Getenv(envFindsWrong) != "" && strings.Contains(prompt, "These files were just changed") {
+			write[model.FindingsFile] = strings.Replace(write[model.FindingsFile], `"missing"`, `"wrong"`, 1)
+		}
 		if entries, err := os.ReadDir("."); err != nil || len(entries) > 0 {
 			return fmt.Errorf("the reader has files to look at: %v, %w", entries, err)
 		}
@@ -70,6 +75,10 @@ func fakePlanner() error {
 		key, _, _ := strings.Cut(rest, "]")
 		write["plan/context/dry.md"] = typed("dry",
 			fmt.Sprintf("core: question\nabout: [%q]\ncloses: [%q]\nassume: Yes.", about, key), "Is that so?")
+	case strings.Contains(prompt, "What was found wrong:"):
+		step = "correct"
+		write["plan/context/water.md"] = typed("water", "core: action", "Water the plants.")
+		write[model.PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/water.md]}\n"
 	case strings.Contains(prompt, "# Pass 3 of"):
 		step = "ask"
 		write["plan/context/water.md"] = typed("water", "core: action", "Water the plants, at most ten litres.")
@@ -168,6 +177,31 @@ func TestPasses820(t *testing.T) {
 	w.o.oneCall = true
 	if one := w.plan(t.Context(), big, 1); one.Failed != "" || len(one.Calls) != 1 || one.Over != "" {
 		t.Errorf("one call: %+v", one)
+	}
+}
+
+// TestPassesCorrectWhatIsWrong820 has the last reading find something wrong:
+// one more run, which corrects it, and no question about it. TestPasses820's
+// reading finds something missing only, and has no such run.
+func TestPassesCorrectWhatIsWrong820(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "planner.log")
+	t.Setenv(envFakePlanner, "true")
+	t.Setenv(envPlannerLog, log)
+	t.Setenv(envFindsWrong, "true")
+	w, big, _ := passWorker(t)
+	p := w.plan(t.Context(), big, 1)
+	if p.Failed != "" || len(p.Calls) != 7 {
+		t.Fatalf("failed %q after %d calls: %+v", p.Failed, len(p.Calls), p.Calls)
+	}
+	last := p.Calls[6]
+	if last.Step != model.StepCorrect || last.Items != 1 || last.Failed != "" || len(last.Refused) > 0 {
+		t.Errorf("the last run: %+v", last)
+	}
+	if text := p.Files["plan/context/water.md"]; strings.Contains(text, "ten litres") {
+		t.Errorf("the wrong sentence is still there: %q", text)
+	}
+	if text, there := p.Files["plan/context/read-1-1.md"]; there {
+		t.Errorf("what was corrected is still a question: %q", text)
 	}
 }
 

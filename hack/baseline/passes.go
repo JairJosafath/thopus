@@ -101,6 +101,8 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 			c.LookedUp = facts.Lookups
 		case model.StepAsk:
 			c.Items = facts.Items
+		case model.StepCorrect:
+			c.Items = facts.Wrong
 		}
 		after, err := w.step(ctx, i, origin, from, &c, func(after map[string]string) (string, error) {
 			confirmed := files
@@ -123,13 +125,18 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 			}
 			done = model.PassDone(step, state, is)
 			state, files, from = is, after, model.PassBranch(1, step)
-			facts.Items, left = 0, model.Reading{}
+			facts.Items, facts.Wrong, left = 0, 0, model.Reading{}
+			if step == model.StepCorrect {
+				if left, err = state.LeftAfterCorrection(files); err != nil {
+					return err
+				}
+			}
 			if step.ReadsFresh() {
 				items, reading, err := state.Items(files)
 				if err != nil {
 					return err
 				}
-				facts.Items, left = len(items), reading
+				facts.Items, facts.Wrong, left = len(items), len(model.WrongItems(reading)), reading
 				c.Findings = reading.Findings
 				c.Found = len(reading.Findings) + len(reading.Unsaid())
 			}
@@ -143,11 +150,12 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 }
 
 // leaveQuestions adds what the last reading found, and no pass worked in, as
-// questions with an assumption, unless the plan would then be refused.
+// questions with an assumption, and marks the questions about the world nobody
+// looked up, unless the plan would then be refused.
 func (w *worker) leaveQuestions(i idea, files map[string]string, state model.PassState,
 	left model.Reading) map[string]string {
 	out := maps.Clone(files)
-	for _, f := range model.LeftoverQuestions(state.After, state.Units, left.Findings, 1) {
+	for _, f := range state.Leftovers(left, 1) {
 		out[model.PlanContextDir+"/"+f.Name+".md"] = f.Text
 	}
 	if len(w.setup.refusals(i, out, files)) > 0 {

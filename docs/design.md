@@ -2328,6 +2328,7 @@ typed file as a note, since it skips the keys it doesn't know.
   | &nbsp;&nbsp;&nbsp;and read it | A fresh agent reads all the typed files for sense | always |
   | 3. Ask the person | The planner works in what was found, in the plan's issues too, and leaves at most seven questions | something was found |
   | &nbsp;&nbsp;&nbsp;and read again | A fresh agent reads what that changed | it changed a typed file |
+  | &nbsp;&nbsp;&nbsp;and correct | The planner corrects or removes the sentences found *wrong*, and nothing else (#820) | one is wrong |
 
   - **They stop earlier** when the first pass closes nothing, when the reader finds
     nothing a builder would trip over, when one fails, or when the day's budget is
@@ -2348,9 +2349,15 @@ typed file as a note, since it skips the keys it doesn't know.
     where it runs and at which address. What the files don't tell is something to ask, as no
     check can miss it.
   - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
-    question that goes on the reader's change, in the slice of the Units it is about. When it
-    found something *wrong*, that sentence is still in its file, so the question says that it
-    holds and the file doesn't (#820).
+    question that goes on the reader's change, in the slice of the Units it is about.
+  - **What is wrong is corrected first** (#820), in one short run that nobody reads again. So
+    the operator refuses it when it adds a file or a line, touches a file no finding
+    names other than an issue, or adds more words to a file than the change proposed for it has. It can't see
+    whether the new sentence is right. A finding it answers with *no*, or one the run
+    fails on, goes along as a question, which says that it holds and the file doesn't.
+  - **A question about the world is never put to the person.** The last pass writes some
+    after the look-ups, and an answer would then reach no issue. So one that nobody looked up says
+    so in `looked:`, and the plan goes on with its assumption.
   - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
     autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
     answers it.

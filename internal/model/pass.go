@@ -50,8 +50,12 @@ const (
 	StepAsk PassStep = "ask"
 	// StepReadAgain has a fresh agent read what the last pass changed, since
 	// #805's last pass made a new contradiction that nobody read. What it finds
-	// goes along as questions with an assumption, and to no further pass.
+	// goes along as questions with an assumption, and to no further pass; only
+	// what is wrong is corrected first.
 	StepReadAgain PassStep = "read-again"
+	// StepCorrect has the planner correct or remove the sentences that reading
+	// found wrong, and nothing else (#820). Without one it doesn't run.
+	StepCorrect PassStep = "correct"
 )
 
 type passStep struct {
@@ -61,7 +65,8 @@ type passStep struct {
 
 // passSteps are the steps with the pass each is part of. NextPassStep only
 // ever goes down this list, so nothing an agent says makes a round longer.
-var passSteps = []passStep{{StepClose, 1}, {StepLookUp, 2}, {StepRead, 2}, {StepAsk, MaxPasses}, {StepReadAgain, MaxPasses}}
+var passSteps = []passStep{{StepClose, 1}, {StepLookUp, 2}, {StepRead, 2}, {StepAsk, MaxPasses},
+	{StepReadAgain, MaxPasses}, {StepCorrect, MaxPasses}}
 
 // PassOf is the pass a step is part of, from 1.
 func PassOf(step PassStep) int {
@@ -102,6 +107,8 @@ type PassFacts struct {
 	Lookups int
 	// Items is how much the last pass has to work in (PassItems).
 	Items int
+	// Wrong is how much the last reading found wrong (WrongItems).
+	Wrong int
 	// NoMoney says the day's budget is spent. A pass doesn't wait for the next
 	// day, as the plan it would make better is good enough to apply.
 	NoMoney bool
@@ -137,6 +144,8 @@ func NextPassStep(f PassFacts) (step PassStep, over string) {
 			wants = f.Items > 0
 		case StepReadAgain:
 			wants = len(f.Done) > 0 && f.Done[len(f.Done)-1].Step == StepAsk && f.Done[len(f.Done)-1].Changed
+		case StepCorrect:
+			wants = len(f.Done) > 0 && f.Done[len(f.Done)-1].Step == StepReadAgain && f.Wrong > 0
 		}
 		switch {
 		case wants && f.NoMoney:
@@ -205,7 +214,8 @@ const leftoverPrefix = "read-"
 // QuestionsForPerson are the open questions of a context as Needs you
 // entries, the planner's own before those left of a reading, at most
 // MaxQuestions, and how many there are in all. None blocks anything: each says
-// what the plan goes on.
+// what the plan goes on. A question about the world is none of them: a source
+// answers it, not the person (#820).
 func QuestionsForPerson(context []ContextFile, units []ontology.Unit) ([]NeedsYou, int) {
 	graph := contextGraph(context, units)
 	if graph == nil {
@@ -221,7 +231,7 @@ func (r ContextReading) Questions() []NeedsYou {
 }
 
 func questionsForPerson(graph *ontology.Graph) ([]NeedsYou, int) {
-	all := graph.Questions()
+	all := slices.DeleteFunc(graph.Questions(), func(q ontology.Question) bool { return q.World })
 	slices.SortStableFunc(all, func(a, b ontology.Question) int {
 		left := func(q ontology.Question) int {
 			if strings.HasPrefix(q.ID, leftoverPrefix) {

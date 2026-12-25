@@ -12,7 +12,7 @@ go run ./hack/baseline -table hack/baseline/results/2026-12-25-d863c74   # a sav
 ```
 
 Each plan gets its passes, as the operator does it (#809). A plan then costs
-about $2.50 at list prices and takes 6 minutes, so all eleven ideas twice would
+about $2.80 at list prices, a correction included, and takes 6 minutes, so all eleven ideas twice would
 cost about $55. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
 is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
@@ -152,7 +152,7 @@ have their tests, but no real model has run with them yet.**
 | --- | --- | --- |
 | The passes don't settle | The last pass answered all 54 numbered findings with *fixed*, none with *no* or *outside*. The typed files grew from 135–720 words to 654–2697, and the second reading reads that new text | The last pass is told to add the least that settles a finding, and to play through what it adds |
 | Little is looked up | The look-ups come before the last pass, and 21 of the 24 questions the final plans ask (without the `read-1-*` ones) weren't in the first plan. What a source answers, such as how long blood keeps, was asked of the person | The guide asks for such questions in the first plan, as `ask: world` |
-| Wrong facts | See the next table | The last pass holds each example against the rules; a question from a `wrong` finding says that it holds, not the file; the reader puts no weekday next to a date |
+| Wrong facts | See the next table | The last pass holds each example against the rules; what the second reading finds wrong is corrected, or else its question says that it holds, not the file; the reader puts no weekday next to a date |
 | Greenhouse got worse | The first plan had lost it: the older ones had a note on the tomato's climate with humidity and mould, this one says nothing of it (point 6, a yes and a partly, now a no). The later steps see only the plan's files, so none could miss it. Point 3 went from yes to partly, though both plans switch off at the middle of the range: that may be the judge | The guide asks what somebody from the field would miss, before the issues are cut |
 
 | Wrong | Let in by | Found by the second reading |
@@ -164,10 +164,13 @@ have their tests, but no real model has run with them yet.**
 
 What stays:
 
-- **Nothing corrects a sentence after the last pass.** Three passes are the most, so
-  a wrong one is overruled by a question, not taken out. A short fourth step for `wrong`
-  findings only (6 of 54) would do it.
-- **A question the last pass writes is never looked up,** in this round or the next.
+- **A wrong sentence is corrected now,** in a short run after the second reading, only
+  when that found something `wrong`: 6 of its 54 findings, in 4 of the 5 plans, and none in the
+  countdown's. Nobody reads the correction again. No real model has done it yet either.
+  Closing the gaps, the run most like it, cost $0.28 to $0.32, so expect about $0.30 more
+  a plan, and about $1 at most, when it takes all three tries.
+- **A question the last pass writes isn't looked up,** as its answer would reach no issue. It
+  now says so, and isn't put to the person.
 - **The first reading wasn't kept,** so nobody can say how much of the second one is new.
   The results keep it from now on.
 

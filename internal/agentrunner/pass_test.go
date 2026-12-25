@@ -211,6 +211,25 @@ func TestRunPassReadAgain809(t *testing.T) {
 	}
 }
 
+// The correction is told what was found wrong, and nothing else of the reading (#820).
+func TestRunPassCorrect820(t *testing.T) {
+	t.Parallel()
+	url := passFixture(t, map[string]map[string]string{"plan/1-read-again": {
+		"plan/context/loaf.md": "---\nname: loaf\nunits: [bakery]\nkind: Record\ncore: thing\n---\nKept until noon.\n",
+		model.PlanFindingsFile: `{"told": {"what": "a bakery"}, "findings": [
+{"places": ["loaf"], "kind": "missing", "story": "Nobody bakes it.", "change": "Name the baker."},
+{"places": ["loaf"], "kind": "wrong", "story": "Noon is too early.", "change": "Keep it until six."}]}`}})
+	agent := &recordingAgent{next: filesAgent{files: map[string]string{model.PlanAnswersFile: "- {to: \"2\", did: no, why: w}\n"}}}
+	result := Run(context.Background(), passJob(t, url, model.StepCorrect, "plan/1-read-again"), agent, t.TempDir())
+	if result.Error != "" || result.Commit == "" {
+		t.Fatalf("Run(correct) = %+v", result)
+	}
+	if !strings.Contains(agent.prompt, "- **2**: wrong, in loaf. Noon is too early.") || strings.Contains(agent.prompt, "Nobody bakes it.") ||
+		strings.Contains(agent.prompt, "- **cost**: ") {
+		t.Errorf("the correction isn't told just what is wrong:\n%s", agent.prompt)
+	}
+}
+
 func TestRunPassReadFailures809(t *testing.T) {
 	t.Parallel()
 	url := passFixture(t, map[string]map[string]string{"plan/1": nil})
