@@ -163,7 +163,7 @@ for name in $IMAGES; do
     refuse "$name"
     continue
   fi
-  want=$(for arch in amd64 arm64; do images "$arch" | grep -qx "$name" && echo "linux/$arch"; done | paste -sd' ' -)
+  want=$(for arch in amd64 arm64; do images "$arch" | grep -x "$name" >/dev/null && echo "linux/$arch"; done | paste -sd' ' -)
   if ! docker buildx imagetools inspect --raw "$image" >"$log"; then
     echo "::error::can't read $image back after its push"
     failed+=("$name")
