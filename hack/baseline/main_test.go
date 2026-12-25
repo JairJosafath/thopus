@@ -73,7 +73,7 @@ func testRoot() string { return filepath.Join("..", "..") }
 
 func testSetup(t *testing.T) setup {
 	t.Helper()
-	s, err := readChart(filepath.Join(testRoot(), "dist", "chart", "values.yaml"))
+	s, err := readSetup(testRoot())
 	if err != nil {
 		t.Fatal(err)
 	}

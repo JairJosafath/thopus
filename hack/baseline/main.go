@@ -33,7 +33,6 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -136,7 +135,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	setup, err := readChart(filepath.Join(o.root, "dist", "chart", "values.yaml"))
+	setup, err := readSetup(o.root)
 	if err != nil {
 		return err
 	}

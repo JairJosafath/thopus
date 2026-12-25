@@ -34,16 +34,59 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-const (
-	project     = "baseline"
-	gitProvider = "gitea"
-)
+const project = "baseline"
 
 // setup is what a fresh install of the chart gives a planner.
 type setup struct {
+	// gitProvider is the one a Problem that names none gets.
+	gitProvider  string
 	plannerModel string
 	catalog      []model.CatalogEntry
 	environments []model.WorkspaceEnvironment
+}
+
+// readSetup reads the setup from the chart and the Problem's CRD of the repository at root.
+func readSetup(root string) (setup, error) {
+	s, err := readChart(filepath.Join(root, "dist", "chart", "values.yaml"))
+	if err != nil {
+		return setup{}, err
+	}
+	crd := filepath.Join(root, "config", "crd", "bases", "factory.thopus.io_problems.yaml")
+	s.gitProvider, err = defaultGitProvider(crd)
+	return s, err
+}
+
+// defaultGitProvider is the default of a Problem's spec.gitProviderRef.
+func defaultGitProvider(path string) (string, error) {
+	type schema struct {
+		Properties map[string]yaml.Node
+	}
+	var crd struct {
+		Spec struct {
+			Versions []struct {
+				Schema struct {
+					OpenAPI struct {
+						Properties struct{ Spec schema }
+					} `yaml:"openAPIV3Schema"`
+				}
+			}
+		}
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // the repository's own CRD
+	if err != nil {
+		return "", err
+	}
+	if err := yaml.Unmarshal(data, &crd); err != nil {
+		return "", fmt.Errorf("%s: %w", path, err)
+	}
+	for _, v := range crd.Spec.Versions {
+		var ref struct{ Default struct{ Name string } }
+		node := v.Schema.OpenAPI.Properties.Spec.Properties["gitProviderRef"]
+		if err := node.Decode(&ref); err == nil && ref.Default.Name != "" {
+			return ref.Default.Name, nil
+		}
+	}
+	return "", fmt.Errorf("%s gives gitProviderRef no default", path)
 }
 
 func readChart(path string) (setup, error) {
@@ -97,7 +140,7 @@ func readChart(path string) (setup, error) {
 
 func (s setup) workspace(i idea) (map[string]string, error) {
 	return model.ProblemWorkspaceFiles(model.ProblemWorkspace{Problem: i.ID, Idea: i.Idea, Namespace: project,
-		GitProvider: gitProvider, Catalog: s.catalog, Environments: s.environments,
+		GitProvider: s.gitProvider, Catalog: s.catalog, Environments: s.environments,
 		Autopilot: model.AutopilotMode(""), Preferences: model.Preferences{Layout: model.Layout("", "")}})
 }
 
@@ -112,7 +155,7 @@ func (s setup) refusals(i idea, files map[string]string) []string {
 	}
 	var out []string
 	for _, r := range model.CheckPlan(plan, model.CurrentModel{Namespace: project, Problem: i.ID, Catalog: s.catalog,
-		GitProvider: gitProvider, NewPrompt: true, Round: 1, Autopilot: model.AutopilotMode(""),
+		GitProvider: s.gitProvider, NewPrompt: true, Round: 1, Autopilot: model.AutopilotMode(""),
 		Layout: model.Layout("", "")}) {
 		out = append(out, r.String())
 	}
