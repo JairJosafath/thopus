@@ -58,7 +58,7 @@ An issue with the label `env/postgres` gets it. Make that label too.
 There are samples for [an Android
 emulator](../../config/samples/webshop/testenvironment-android.yaml) and [the Godot
 engine](../../config/samples/webshop/testenvironment-godot.yaml). Apply them with `kubectl apply -n webshop -f`.
-The first needs a node with KVM and its device plugin, the second an NVIDIA GPU and the RuntimeClass `nvidia`.
+The first needs an `amd64` node with KVM and its device plugin, the second an NVIDIA GPU and the RuntimeClass `nvidia`.
 
 A label must be met: without the
 environment, the issue waits. What a Standard or Framework lists in `testEnvironments` is skipped when it is missing.

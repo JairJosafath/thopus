@@ -79,7 +79,7 @@ var _ = Describe("Fence check", func() {
 	BeforeEach(func() {
 		ns = newProjectNamespace()
 		checker = &FenceChecker{Client: managerClient, APIReader: managerAPIReader, Namespace: ns,
-			PodName: "operator", Poll: 50 * time.Millisecond}
+			PodName: "operator", ClosedRanges: []string{"100.64.0.0/10"}, Poll: 50 * time.Millisecond}
 	})
 
 	type answer struct {
@@ -155,7 +155,7 @@ var _ = Describe("Fence check", func() {
 				g.Expect(k8sClient.List(ctx, &policies, client.InNamespace(ns), client.HasLabels{LabelFenceCheck})).To(Succeed())
 				g.Expect(policies.Items).To(HaveLen(1))
 				g.Expect(policies.Items[0].Spec).To(Equal(
-					fencePolicySpec(map[string]string{LabelFenceCheck: fenceFenced}, fenceEgress(nil, nil))))
+					fencePolicySpec(map[string]string{LabelFenceCheck: fenceFenced}, fenceEgress(nil, []string{"100.64.0.0/10"}, nil))))
 				g.Expect(part(g, fenceControl).Labels).NotTo(HaveKeyWithValue(LabelFenceCheck, fenceFenced))
 			}).Should(Succeed())
 			finish(fenceControl, control)

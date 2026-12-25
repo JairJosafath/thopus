@@ -43,6 +43,10 @@ type CI struct {
 	// ProtectedPaths are the paths the CI system reads, which no agent may
 	// change. A path ending in "/" is a directory.
 	ProtectedPaths []string
+	// PersonPaths are the ProtectedPaths no agent can push a change to at
+	// all, not even as a Standard change, since the system's host refuses the
+	// push: only a person changes them (#756).
+	PersonPaths []string
 	// FallbackPaths are the paths the CI system reads workflows from when a
 	// repository has none under ProtectedPaths. A repository the factory
 	// scaffolded has its workflows where the system looks first; one it
@@ -191,7 +195,8 @@ var ciSystems = map[string]CI{
 	// such as "check", whatever the event, and reads .github/workflows/ and
 	// nowhere else. All of .github/ is the platform's there: the issue and
 	// pull request templates and the code owners beside the workflows.
-	CIGitHubActions: {Name: CIGitHubActions, CheckContexts: []string{checkContexts}, ProtectedPaths: []string{".github/"}},
+	CIGitHubActions: {Name: CIGitHubActions, CheckContexts: []string{checkContexts}, ProtectedPaths: []string{".github/"},
+		PersonPaths: []string{".github/workflows/"}},
 	// GitLab CI reports each job as a commit status under the job's name,
 	// such as "check", and reads .gitlab-ci.yml at the root and nothing
 	// else; .gitlab/ holds the workflows that file takes in, and the issue

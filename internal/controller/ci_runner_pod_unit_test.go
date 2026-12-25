@@ -324,7 +324,7 @@ func TestCIPoolBackoff(t *testing.T) {
 // Both fences share one egress: DNS, the Git hosts' namespaces, public HTTPS.
 func TestFenceEgress(t *testing.T) {
 	t.Parallel()
-	egress := fenceEgress(nil, []string{"forge", "gitlab"})
+	egress := fenceEgress(nil, nil, []string{"forge", "gitlab"})
 	if len(egress) != 4 {
 		t.Fatalf("%d rules, want DNS, public HTTPS and one per Git namespace", len(egress))
 	}
@@ -332,7 +332,7 @@ func TestFenceEgress(t *testing.T) {
 		egress[3].To[0].NamespaceSelector.MatchLabels[corev1.LabelMetadataName] != "gitlab" {
 		t.Errorf("Git rules %+v, want forge then gitlab", egress[2:])
 	}
-	if spec := fencePolicySpec(map[string]string{LabelCIRunner: ciRunnerValue}, fenceEgress(nil, nil)); len(spec.PolicyTypes) != 2 ||
+	if spec := fencePolicySpec(map[string]string{LabelCIRunner: ciRunnerValue}, fenceEgress(nil, nil, nil)); len(spec.PolicyTypes) != 2 ||
 		len(spec.Egress) != 2 || spec.PodSelector.MatchLabels[LabelCIRunner] != ciRunnerValue {
 		t.Errorf("fencePolicySpec() = %+v, want ingress and egress types, two rules, the CI selector", spec)
 	}
@@ -345,12 +345,12 @@ func TestFenceEgressDNSPeers(t *testing.T) {
 	t.Parallel()
 	want, _ := ClusterDNSPeers(nil)
 	for _, dns := range [][]networkingv1.NetworkPolicyPeer{nil, {}} {
-		if got := fenceEgress(dns, nil)[0].To; !reflect.DeepEqual(got, want) {
+		if got := fenceEgress(dns, nil, nil)[0].To; !reflect.DeepEqual(got, want) {
 			t.Errorf("fenceEgress(%v).To = %+v, want the default %+v", dns, got, want)
 		}
 	}
 	peers, _ := ClusterDNSPeers([]string{"dns/app=coredns"})
-	fenceEgress(peers, nil)[0].To[0].PodSelector.MatchLabels["app"] = "changed"
+	fenceEgress(peers, nil, nil)[0].To[0].PodSelector.MatchLabels["app"] = "changed"
 	if peers[0].PodSelector.MatchLabels["app"] != "coredns" {
 		t.Errorf("fenceEgress() shares the peers with its caller: %+v", peers[0].PodSelector.MatchLabels)
 	}

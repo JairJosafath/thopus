@@ -199,6 +199,9 @@ How to work:
 	case job.Issue > 0:
 		b.WriteString("\n" + model.ImplementProtectedRule(protectedList(job), job.Base, neverList(job)))
 	}
+	if len(job.PersonPaths) > 0 {
+		b.WriteString("\n" + model.ImplementPersonPathsRule(job.PersonPaths, model.BlockedPrefix))
+	}
 	fmt.Fprintf(&b, `
 If the work can't be done yet (it waits on other work that is not merged or
 released) or can't be done in this sandbox, stop on purpose: change nothing, and

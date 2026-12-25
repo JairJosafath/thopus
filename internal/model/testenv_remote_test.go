@@ -65,7 +65,14 @@ func TestLeaseCostMilliUSD(t *testing.T) {
 // once, in as few blocks as a security group's rules can name (T5).
 func TestPublicRanges(t *testing.T) {
 	t.Parallel()
-	ranges := PublicRanges()
+	for _, closed := range [][]string{nil, {"100.64.0.0/10"}} { // the chart's default (#756)
+		testPublicRanges(t, closed)
+	}
+}
+
+func testPublicRanges(t *testing.T, closed []string) {
+	t.Helper()
+	ranges := PublicRanges(closed...)
 	if len(ranges) > 50 {
 		t.Errorf("PublicRanges has %d blocks, more than a security group's 60 rules leave room for", len(ranges))
 	}
@@ -85,7 +92,7 @@ func TestPublicRanges(t *testing.T) {
 		size += 1 << (32 - p.Bits())
 	}
 	var private uint64
-	for _, r := range PrivateRanges() {
+	for _, r := range PrivateRanges(closed...) {
 		p := netip.MustParsePrefix(r)
 		private += 1 << (32 - p.Bits())
 		for _, b := range blocks {

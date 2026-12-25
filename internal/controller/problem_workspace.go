@@ -281,6 +281,19 @@ func writeWorkspace(ctx context.Context, provider ports.GitHost, repo ports.Repo
 	return err
 }
 
+// problemPersonPaths are the paths the Problem's Git host takes from no agent
+// (model.CI's PersonPaths, #756); none while its GitProvider is missing,
+// which problemGit reports.
+func (r *ProblemReconciler) problemPersonPaths(ctx context.Context, problem *factoryv1beta1.Problem) ([]string, error) {
+	var provider factoryv1beta1.GitProvider
+	key := client.ObjectKey{Namespace: problem.Namespace, Name: problem.Spec.GitProviderRef.Name}
+	if err := r.Get(ctx, key, &provider); err != nil {
+		return nil, client.IgnoreNotFound(err)
+	}
+	ci, err := modelfacts.CI(&provider)
+	return ci.PersonPaths, err
+}
+
 // gatherWorkspace reads what the planner needs: the Problem, the namespace's
 // story, its catalog and its Units' open issues.
 func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factoryv1beta1.Problem) (model.ProblemWorkspace, error) {
@@ -315,6 +328,9 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 			Repository: entry.GitHub.Repository, TagPrefix: entry.TagPrefix})
 	}
 	var err error
+	if ws.PersonPaths, err = r.problemPersonPaths(ctx, problem); err != nil {
+		return ws, err
+	}
 	if ws.Objects, _, err = problemUnits(ctx, r.Client, problem); err != nil {
 		return ws, err
 	}

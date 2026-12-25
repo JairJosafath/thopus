@@ -140,6 +140,11 @@ spec:
         - --fence-check={{ ne (toString $fence.enabled) "false" }}
         - --fence-check-interval={{ $fence.interval | default "1h" }}
         - --unfenced-agents={{ $fence.unfencedAgents | default "run" }}
+        {{- /* Checked here too: without the chart's Gitea no runner's policy renders. */}}
+        {{- $_ := include "thopus.closedRanges" . }}
+        {{- range .Values.closedRanges }}
+        - --closed-range={{ . }}
+        {{- end }}
         {{- with .Values.sessionBinaryURL }}
         - --session-binary-url={{ tpl . $ }}
         {{- end }}

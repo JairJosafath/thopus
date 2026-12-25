@@ -135,7 +135,7 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | `namespaces "agent-sandbox-system" not found` | [Install Agent Sandbox first](../getting-started.md#1-install-the-factory) |
 | `helm install` or `upgrade` times out | Image pull, or the seed failed: `kubectl -n gitea get pods`, `kubectl -n gitea logs -l app.kubernetes.io/name=seed`. Fix, `helm upgrade` |
 | `ImagePullBackOff` | `kubectl describe pod`: no way to `ghcr.io`, a wrong `--version`, or a [pull secret](dedicated.md#use-your-own-registry). Delete the pod |
-| `exec format error` | The node isn't `amd64` |
+| `exec format error` | A release before 0.34.0 on an `arm64` node: its images are for `amd64` only |
 | Operator restarts, naming kind `Sandbox` | Agent Sandbox is missing |
 | Agent Sandbox restarts: `leader election lost` | Re-run the `kubectl patch` of [step 1](../getting-started.md#1-install-the-factory); each `apply` undoes it |
 | Volume `Pending` | Set `gitea.persistence.storageClassName` and `checkpointStorageClass` |
@@ -195,7 +195,7 @@ goes on. `bash quickstart.sh --status` lists what is done.
 | `not Planned, after 20 minutes` | A pod waits for memory or an image. With `--key` a plan takes 10 to 30 minutes: set `THOPUS_WAIT_MINUTES=45` |
 | `no change of Problem stand-in-demo merged` | The same. A Task stuck `Checking` may lack room for CI |
 | `Insufficient cpu` or `memory` | Give Docker 4 CPUs and 8 GiB |
-| `exec format error` | Not `amd64` |
+| `exec format error` | A release before 0.34.0 on an ARM machine: take a later one |
 | Page doesn't open, or another program answers | `THOPUS_UI_PORT=8090 bash quickstart.sh`; see `~/.thopus/ui-forward.log`. A restart of the UI's pod ends it too: run `kubectl -n thopus-system port-forward svc/thopus-ui 8080` (the script would also reset settings that you changed with Helm) |
 
 ```bash

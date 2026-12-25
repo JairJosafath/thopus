@@ -70,6 +70,7 @@ hack/session/                      The Session client image and the test Session
 hack/toolchain-base/               The minimal toolchain (Node, uv, bash, git, make) for the e2e hello-world Unit and Python
 hack/toolchain-go/                 The Go, Node and uv toolchain, with a warm Go build cache and the kubebuilder operator tools, for Go, TypeScript and Python Units
 hack/runner/, hack/agent/          The CI runner and agent images, built on the toolchain
+hack/check-images.sh               Release's check of the images it built, on each platform, before it publishes them
 hack/env-browser/                  The browser test environment's image: Playwright's, with a virtual display
 hack/env-android/                  The android test environment's image: the Android SDK, an emulator and its AVD, JDK 17, and android-emulator, which boots it
 hack/env-godot/                    The godot test environment's image: the Godot engine, its renderers' libraries and a virtual display

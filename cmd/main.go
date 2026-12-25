@@ -114,10 +114,10 @@ func main() {
 	var retiredSandboxGoCache, retiredCIGoCache string
 	var goCacheClass, goCacheSize, goCacheAccessMode string
 	var goProxy string
-	var clusterDNS stringList
 	var fenceCheck bool
 	var fenceCheckInterval time.Duration
 	var unfencedAgents string
+	var clusterDNS, closedRanges stringList
 	var sessionFeature, sessionBinaryURL string
 	var sharedSecrets, sharedPullSecrets stringList
 	var uiServiceAccount string
@@ -213,6 +213,10 @@ func main() {
 		"What agents do in a cluster that --fence-check hasn't found to enforce NetworkPolicies: run, and each "+
 			"Task that ran in one that ignores them says so, or hold, and none starts until a check finds them "+
 			"enforced. A run outside the cluster never waits for it.")
+	flag.Var(&closedRanges, "closed-range",
+		"An IPv4 address block to close to agents, CI jobs and test environments over HTTPS, besides "+
+			strings.Join(model.PrivateRanges(), ", ")+", which are always closed: such as 100.64.0.0/10. "+
+			"A block with public addresses is refused. Repeatable. Default none; the chart passes its closedRanges.")
 	flag.StringVar(&goProxy, "go-proxy", controller.DefaultGoProxy,
 		"The Go proxy asked whether go get finds a released Go module whose path is outside thopus.local/; "+
 			"off asks none, and the Crew's own GitHub source tag is the answer.")
@@ -305,6 +309,11 @@ func main() {
 	clusterDNSPeers, err := controller.ClusterDNSPeers(clusterDNS)
 	if err != nil {
 		setupLog.Error(err, "Invalid --cluster-dns")
+		os.Exit(1)
+	}
+	closed, err := model.ClosedRanges(closedRanges)
+	if err != nil {
+		setupLog.Error(err, "Invalid --closed-range")
 		os.Exit(1)
 	}
 
@@ -557,6 +566,7 @@ func main() {
 		Namespace:    podNamespace,
 		PodName:      os.Getenv("POD_NAME"),
 		ClusterDNS:   clusterDNSPeers,
+		ClosedRanges: closed,
 		Placement:    placement,
 		Off:          !fenceCheck,
 		Interval:     fenceCheckInterval,
@@ -582,6 +592,7 @@ func main() {
 		GoCache:           goCache,
 		ClusterDNS:        clusterDNSPeers,
 		Fence:             fence,
+		ClosedRanges:      closed,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "project")
 		os.Exit(1)
@@ -606,8 +617,9 @@ func main() {
 		model.DeployMemberCloudFormation: cloudformation.New(nil)}
 	// Each TestEnvironment member's provider, by the member's name.
 	testEnvProviders := ports.TestEnvironmentProviders{
-		model.TestEnvMemberLocal:      localenv.New(mgr.GetClient(), testEnvToolsImage),
-		model.TestEnvMemberAWS:        awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL),
+		model.TestEnvMemberLocal: localenv.New(mgr.GetClient(), testEnvToolsImage),
+		model.TestEnvMemberAWS: awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL).
+			WithClosedRanges(closed),
 		model.TestEnvMemberDeviceFarm: awsenv.NewDeviceFarm(nil)}
 	if err := (&controller.UnitReconciler{
 		Client:          mgr.GetClient(),

@@ -536,6 +536,12 @@ func implement(ctx context.Context, job Job, agent Agent, r *repo, ws Workspace,
 		result.Empty = true
 		return result
 	}
+	if touched := model.PersonPathsTouched(changed, job.PersonPaths); len(touched) > 0 {
+		// The Git host would refuse the push, and every later round's: the
+		// Task ends as a request to a person that names the files (#756).
+		result.Blocked = model.PersonPathsNote(touched, model.ProposalReason(summary))
+		return result
+	}
 	if refusal := specScope(job, changed); refusal != "" {
 		// A spec changes its spec file alone: nothing else is pushed.
 		result.Error = refusal

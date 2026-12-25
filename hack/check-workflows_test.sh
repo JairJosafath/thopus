@@ -526,6 +526,31 @@ out=$("$CHECK" "$T/wf" 2>&1)
 check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
 rm -f "$T/required-checks"
 
+# #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a
+# job that may only read; no other job or workflow names one beside
+# vars.RUNS_ON.
+imageswf() {
+  relwf "      actions: write" "$minor"
+  printf '  %s:\n    permissions:\n%s\n    runs-on: %s\n    timeout-minutes: 10\n    steps:\n      - run: true\n' "$1" "$2" "$3" >>"$T/wf/release.yml"
+}
+arm="\${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || vars.RUNS_ON || 'ubuntu-latest' }}"
+imageswf images "      contents: read" "$arm"
+"$CHECK" "$T/wf" 2>/dev/null
+check "#780 release's images job on the arm64 runner passes" "$?" 0
+imageswf other "      contents: read" "$arm"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "#780 another job of release.yml on it fails" "$(grep -c 'job other runs on .* only release.yml.s images job' <<<"$out")" 1
+imageswf images "      contents: read
+      packages: write" "$arm"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "#780 the images job with a permission to publish fails" "$(grep -c 'job images runs on' <<<"$out")" 1
+imageswf images "      contents: read" "\${{ vars.RUNS_ON || 'ubuntu-22.04-arm' }}"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "#780 the images job on another arm64 runner fails" "$(grep -c 'job images runs on' <<<"$out")" 1
+imageswf images "      contents: read" "$arm" && mv "$T/wf/release.yml" "$T/wf/other.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "#780 another workflow's images job on it fails" "$(grep -c 'other.yml: job images runs on' <<<"$out")" 1
+
 # Scorecard Pinned-Dependencies (alerts 34, 35, 46): an action by tag, or a
 # download piped into a shell, fails; an action by SHA and a local one pass.
 sha=3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -384,6 +384,9 @@ func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1
 		Autopilot: model.AutopilotMode(problem.Spec.Autopilot), Round: int(problem.Status.Round),
 		Reshapes: modelReshapes(&problem.Status)}
 	var err error
+	if current.PersonPaths, err = r.problemPersonPaths(ctx, problem); err != nil {
+		return current, err
+	}
 	if current.Objects, current.OtherUnits, err = problemUnits(ctx, r.Client, problem); err != nil {
 		return current, err
 	}

@@ -18,7 +18,7 @@ service of the cluster.
 | # | Topic | Decision | Why |
 | --- | --- | --- | --- |
 | D1 | How to know | Ask the cluster: one pod listens, one dials it under no policy (the control), one dials it under the agents' own (the fenced one). | Plugins don't say what they enforce, and a list of plugins by name would be wrong the day one gets a setting. |
-| D2 | The policy | Built by the functions that build the agents' (`fencePolicySpec`, `fenceEgress`), without the Git host's namespaces. The listener is on port 8080, which that policy opens to nobody. | A policy of its own could be enforced where the agents' isn't. |
+| D2 | The policy | Built by the functions that build the agents' (`fencePolicySpec`, `fenceEgress`), the install's `closedRanges` included, without the Git host's namespaces. The listener is on port 8080, which that policy opens to nobody. | A policy of its own could be enforced where the agents' isn't. |
 | D3 | What proves what | The fenced pod got through: open. It didn't and the control did: enforced. All else: thopus can't tell, and says why. | A refusal alone also comes from a broken network, a slow image or a full node. |
 | D4 | Got through | The listener's one-off word came back. | A service mesh's proxy accepts every connection in the pod itself. |
 | D5 | A plugin that is late | The pods dial for half a minute and only the last three tries count. | Some apply a policy seconds after a pod starts. Those do enforce it. |

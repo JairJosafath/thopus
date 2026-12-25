@@ -90,10 +90,11 @@ type FenceChecker struct {
 	// Namespace and PodName are the operator's own pod, whose image, pull
 	// policy and pull Secrets the check's pods take.
 	Namespace, PodName string
-	// ClusterDNS is the agents' policy's (ProjectReconciler.ClusterDNS), and
-	// Placement where agents run, so the check asks about those nodes.
-	ClusterDNS []networkingv1.NetworkPolicyPeer
-	Placement  SandboxPlacement
+	// ClusterDNS and ClosedRanges are the agents' policy's (ProjectReconciler),
+	// and Placement where agents run, so the check asks about those nodes.
+	ClusterDNS   []networkingv1.NetworkPolicyPeer
+	ClosedRanges []string
+	Placement    SandboxPlacement
 	// Off turns the check off (--fence-check=false).
 	Off bool
 	// Interval is how long an answer is good for (--fence-check-interval);
@@ -331,7 +332,7 @@ func (f *FenceChecker) dial(ctx context.Context) (control, fenced model.DialResu
 	// The policy before its pod, as an agent's is.
 	run := rand.String(5)
 	policy := &networkingv1.NetworkPolicy{ObjectMeta: f.fenceMeta(run, fenceFenced),
-		Spec: fencePolicySpec(map[string]string{LabelFenceCheck: fenceFenced}, fenceEgress(f.ClusterDNS, nil))}
+		Spec: fencePolicySpec(map[string]string{LabelFenceCheck: fenceFenced}, fenceEgress(f.ClusterDNS, f.ClosedRanges, nil))}
 	if err := f.create(ctx, &self, policy); err != nil {
 		return "", "", err
 	}

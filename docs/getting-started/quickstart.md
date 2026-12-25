@@ -16,7 +16,7 @@ The stand-in proves that the machinery works, not that agents write good code.
 | --- | --- |
 | Docker, running | `docker info` answers without an error |
 | Linux, macOS or Windows with WSL | Runs on record are on Linux and WSL |
-| Intel or AMD (`amd64`), not a Mac with an M chip | thopus's images are for it only. See [the demo data](../guides/ui.md#look-around-without-a-factory) |
+| Intel, AMD or ARM, such as a Mac with an M chip | ARM needs release 0.34.0 or later; no run on it is on record yet |
 | About 4 CPUs and 8 GiB free | With Docker Desktop, set this in Docker's settings |
 | Port 8080 free | Or choose another |
 | 4 minutes or more | The first run downloads about 2.5 GB |

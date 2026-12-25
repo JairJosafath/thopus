@@ -435,6 +435,20 @@ fenceCheck:
   interval: 1h
   unfencedAgents: run
 
+## More private address blocks to close to agents, CI jobs and test
+## environments over HTTPS (the operator's --closed-range, and the CI runners'
+## NetworkPolicy). 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and
+## 169.254.0.0/16 are always closed; this list only adds to them. The default
+## is the range some clusters give their pods and services. It doesn't cut off
+## cluster DNS, the model proxy or a Git host in the cluster, which have rules
+## of their own. If your Git host or a registry is outside the cluster at an
+## address in it (Tailscale's are), agents and jobs can't reach it: set
+## closedRanges: [] to open the range again. An entry is an IPv4 block from its
+## first address; one with public addresses is refused.
+##
+closedRanges:
+  - 100.64.0.0/10
+
 ## Where a scaffolded devcontainer's thopus-session feature downloads the Session
 ## client (the operator's --session-binary-url); ${arch} becomes amd64 or
 ## arm64. The default is the UI, whose image carries the client and serves it

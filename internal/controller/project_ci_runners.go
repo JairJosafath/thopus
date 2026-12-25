@@ -609,7 +609,7 @@ func (r *ProjectReconciler) ensureCINetwork(ctx context.Context, project *factor
 		Name: CINetworkPolicyName, Namespace: project.Namespace}}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, policy, func() error {
 		policy.Labels = projectLabels(project.Namespace)
-		policy.Spec = fencePolicySpec(map[string]string{LabelCIRunner: ciRunnerValue}, fenceEgress(r.ClusterDNS, gitNamespaces))
+		policy.Spec = fencePolicySpec(map[string]string{LabelCIRunner: ciRunnerValue}, fenceEgress(r.ClusterDNS, r.ClosedRanges, gitNamespaces))
 		return controllerutil.SetControllerReference(project, policy, r.Scheme)
 	})
 	return err

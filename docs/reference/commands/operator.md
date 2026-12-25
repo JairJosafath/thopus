@@ -60,6 +60,12 @@ string
 
 The toolchain image a scaffolded GitHub check on the go toolchain runs in when the repository's `THOPUS_CI_IMAGE_GO` Actions variable is empty, pinned to a tag or digest, such as the release's go image. None: the go image of the operator's own release on ghcr.io/jairjosafath/thopus.
 
+### `-closed-range`
+
+value
+
+An IPv4 address block to close to agents, CI jobs and test environments over HTTPS, besides 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, which are always closed: such as 100.64.0.0/10. A block with public addresses is refused. Repeatable. Default none; the chart passes its closedRanges.
+
 ### `-cluster-dns`
 
 value

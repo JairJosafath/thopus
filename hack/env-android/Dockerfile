@@ -10,7 +10,9 @@
 # operator runs thopus-env serve in it, copied in from the thopus-agent image by
 # the lease pod's init container, so this image holds nothing of the
 # factory's; a CI pool's pods run their jobs on it with its bash and git.
-# Published as thopus/env-android with each release.
+# Published as thopus/env-android with each release, for linux/amd64 alone
+# (#780): Google publishes the emulator and the build tools for Linux on x86_64
+# only (repository2-3.xml lists no Linux arm64 archive of either).
 # Build: docker build -t thopus/env-android:dev hack/env-android
 FROM ubuntu:noble-20261120.1@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 

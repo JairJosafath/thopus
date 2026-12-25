@@ -88,6 +88,10 @@ type ProjectReconciler struct {
 	// Fence says whether the cluster enforces the agents' policy, which each
 	// Project reports; nil reports nothing (#778).
 	Fence *FenceChecker
+	// ClosedRanges are the address blocks the agent, CI and test environment
+	// fences keep HTTPS from besides model.PrivateRanges (--closed-range,
+	// model.ClosedRanges); nil adds none (#756).
+	ClosedRanges []string
 	// RunnerRecordKept is how long an ended pool pod stays readable;
 	// DefaultRunnerRecordKept when zero.
 	RunnerRecordKept time.Duration
