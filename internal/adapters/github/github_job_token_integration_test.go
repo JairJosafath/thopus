@@ -82,7 +82,7 @@ const (
 )
 
 // TestJobTokenReadsIntegration362 runs on GitHub what the contract suites read.
-func TestJobTokenReadsIntegration362(t *testing.T) { //nolint:paralleltest // each method calls t.Parallel
+func TestJobTokenReadsIntegration362(t *testing.T) {
 	t.Parallel()
 	h, repo := jobHost(t)
 	commit, err := h.GetTag(t.Context(), repo, releaseTag)
@@ -90,18 +90,24 @@ func TestJobTokenReadsIntegration362(t *testing.T) { //nolint:paralleltest // ea
 		t.Fatalf("GetTag(%s) = %q, %v; want its commit", releaseTag, commit, err)
 	}
 	j := jobReads{h, repo, commit}
-	t.Run("branches and tags", j.branches)
-	t.Run("files, directories and missing paths", j.files)
-	t.Run("a release and its asset", j.release)
-	t.Run("the source at a tag", j.source)
-	t.Run("a merged pull request", j.pullRequest)
-	t.Run("issues", j.issues)
-	t.Run("workflow runs", j.runs)
-	t.Run("images", j.images)
+	for name, reads := range map[string]func(*testing.T){
+		"branches and tags":                    j.branches,
+		"files, directories and missing paths": j.files,
+		"a release and its asset":              j.release,
+		"the source at a tag":                  j.source,
+		"a merged pull request":                j.pullRequest,
+		"issues":                               j.issues,
+		"workflow runs":                        j.runs,
+		"images":                               j.images,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			reads(t)
+		})
+	}
 }
 
 func (j jobReads) branches(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	if has, err := j.h.HasBranch(ctx, j.repo, ports.DefaultBranch); err != nil || !has {
 		t.Errorf("HasBranch(main) = %v, %v", has, err)
@@ -121,7 +127,6 @@ func (j jobReads) branches(t *testing.T) {
 }
 
 func (j jobReads) files(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	files, at, err := j.h.ReadFiles(ctx, j.repo, ports.DefaultBranch, []string{"go.mod", "hack/render/", missingRef, missingRef + "/"})
 	if err != nil || len(at) != 40 {
@@ -137,7 +142,6 @@ func (j jobReads) files(t *testing.T) {
 }
 
 func (j jobReads) release(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	rel, err := j.h.GetRelease(ctx, j.repo, releaseTag)
 	if err != nil || rel == nil {
@@ -162,7 +166,6 @@ func (j jobReads) release(t *testing.T) {
 }
 
 func (j jobReads) source(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	var paths []string
 	if err := j.h.ReadSource(ctx, j.repo, releaseTag, func(f ports.SourceFile, _ io.Reader) error {
@@ -178,7 +181,6 @@ func (j jobReads) source(t *testing.T) {
 }
 
 func (j jobReads) pullRequest(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	const merged = 790 // "update minimatch and semver past their advisories"
 	pr, err := j.h.GetPullRequest(ctx, j.repo, merged)
@@ -205,7 +207,6 @@ func (j jobReads) pullRequest(t *testing.T) {
 }
 
 func (j jobReads) issues(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	if issue, err := j.h.GetIssue(ctx, j.repo, 372); err != nil || !strings.Contains(issue.Title, "GitHub answers") {
 		t.Errorf("GetIssue(372) = %+v, %v", issue, err)
@@ -219,7 +220,6 @@ func (j jobReads) issues(t *testing.T) {
 }
 
 func (j jobReads) runs(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	runs, err := j.h.TagRuns(ctx, j.repo, releaseTag, j.commit)
 	if err != nil || len(runs) == 0 {
@@ -231,7 +231,6 @@ func (j jobReads) runs(t *testing.T) {
 }
 
 func (j jobReads) images(t *testing.T) {
-	t.Parallel()
 	ctx := t.Context()
 	// The release's images are <owner>/<repository>/<name>, as the images
 	// of a Unit in a folder are.
