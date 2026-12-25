@@ -24,6 +24,10 @@
 #                opencode: one with Chat Completions, the same address; gemini-cli:
 #                one with Gemini's own API, such as LiteLLM (Ollama has none).
 #   LIMIT        seconds a scene may take (default 900)
+#   TRIES        how often each of the three scenes is tried (default 1). Above 1, a scene
+#                whose answer isn't the one asked for is tried again too, as a small
+#                model often strays: the recording shows how the CLI prints an answer,
+#                not how often the model gives it. It needs jq
 #   REFUSALS=1   record two scenes more, failed and unavailable: the same CLI on a
 #                server of this script's that refuses every call (400, then 503). They call
 #                no model; it needs Node.js, and the CLI retries for some minutes
@@ -95,6 +99,9 @@ fi
 [ -n "$key$server" ] || refuse "$harness needs $keys, or SERVER for a model you host"
 [ -z "$key" ] || [ ${#key} -ge 8 ] || refuse "a key of 8 characters or more: a shorter one can't be told from other text in a recording"
 command -v "${command[0]}" >/dev/null || refuse "${command[0]} is not installed"
+tries=${TRIES:-1}
+case $tries in '' | *[!0-9]* | 0) refuse "TRIES is no number of tries: $tries" ;; esac
+[ "$tries" = 1 ] || command -v jq >/dev/null || refuse "TRIES above 1 needs jq"
 
 # The place all of it runs in: under /tmp and not $TMPDIR, whose path may name a person.
 box=$(mktemp -d /tmp/thopus-record.XXXXXX)
@@ -210,6 +217,27 @@ refuse_calls() {
 	[ "$harness" = gemini-cli ] || server=$server/v1
 }
 
+# answer FILE: what the model said in FILE, read from the CLI's own events and not
+# through thopus's parser, which the recording is there to test.
+answer() {
+	local said
+	case $harness in
+	codex) said='select(.item.type? == "agent_message") | .item.text + "\n"' ;;
+	opencode) said='select(.type? == "text") | .part.text + "\n"' ;;
+	gemini-cli) said='select(.role? == "assistant") | .content' ;;
+	esac
+	jq -Rrj "fromjson? | objects | $said" "$1"
+}
+
+# as_asked SCENE FILE: the model's answer in FILE is the one the scene's prompt asks for.
+as_asked() {
+	case $1 in
+	review) answer "$2" | grep -Eq '\{"verdict": ?"approve"' ;;
+	blocked) answer "$2" | grep -q '^Blocked: .' ;;
+	*) answer "$2" | grep -q '[^[:space:]]' ;;
+	esac
+}
+
 own_home "$box/home"
 version=$( (in_box "$box/home" "$box" "${command[0]}" --version) 2>/dev/null </dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.-]*' | head -n 1) || version=''
 [ -n "$version" ] || refuse "${command[0]} --version says none in a home of its own. If it comes from a version manager (asdf, mise, Volta), name the program itself: $(basename "${command[0]}" | tr '[:lower:]' '[:upper:]')=path"
@@ -219,12 +247,11 @@ echo "$harness $version runs without asking, as: ${command[*]}"
 vendor=$([ -n "$server" ] && echo "one the person hosts" || echo "the vendor's")
 scenes=(change review blocked)
 [ -z "${REFUSALS:-}" ] || scenes+=(failed unavailable)
-for scene in "${scenes[@]}"; do
-	case $scene in
-	failed) refuse_calls 400 "The request is invalid." ;;
-	unavailable) refuse_calls 503 "The model is overloaded. Please try again later." ;;
-	esac
-	work=$box/$scene own=$box/home-$scene
+# run_scene: runs the CLI on $scene, from nothing, and sets rc, and why when its
+# recording is no use.
+run_scene() {
+	local work=$box/$scene own=$box/home-$scene end
+	rm -rf "$work" "$own"
 	own_home "$own"
 	mkdir "$work"
 	(
@@ -243,20 +270,33 @@ for scene in "${scenes[@]}"; do
 	wait "$pid" 2>/dev/null || rc=$?
 	kill -KILL -- "-$pid" 2>/dev/null || true
 	pid=
-	if [ -z "$why" ]; then
-		if [ -n "$refusing" ]; then
-			[ "$rc" != 0 ] || why="ended well, though every call was refused"
-		elif [ "$rc" != 0 ]; then
-			why="failed (exit $rc)"
-		fi
-		if [ -n "$why" ]; then
-			:
-		elif ! grep -q '^{' "$box/recorded/$scene.jsonl"; then
-			why="printed no JSON"
-		elif [ "$scene" = change ] && ! grep -qi hello "$work/hello.txt" 2>/dev/null; then
-			why="made no hello.txt: the model didn't do what it was asked; try a stronger one"
-		fi
+	if [ -n "$why" ]; then
+		:
+	elif [ -n "$refusing" ] && [ "$rc" = 0 ]; then
+		why="ended well, though every call was refused"
+	elif [ -z "$refusing" ] && [ "$rc" != 0 ]; then
+		why="failed (exit $rc)"
+	elif ! grep -q '^{' "$box/recorded/$scene.jsonl"; then
+		why="printed no JSON"
+	elif [ "$scene" = change ] && ! grep -qi hello "$work/hello.txt" 2>/dev/null; then
+		why="made no hello.txt: the model didn't do what it was asked; try a stronger one"
+	elif [ "$tries" -gt 1 ] && [ -z "$refusing" ] && ! as_asked "$scene" "$box/recorded/$scene.jsonl"; then
+		why="has another answer than the one asked for"
 	fi
+}
+
+for scene in "${scenes[@]}"; do
+	case $scene in
+	failed) refuse_calls 400 "The request is invalid." ;;
+	unavailable) refuse_calls 503 "The model is overloaded. Please try again later." ;;
+	esac
+	try=1
+	run_scene
+	while [ -n "$why" ] && [ -z "$refusing" ] && [ "$try" -lt "$tries" ]; do
+		echo "the $scene scene, try $try of $tries: $why"
+		try=$((try + 1))
+		run_scene
+	done
 	if [ -n "$why" ]; then
 		echo "record-harness: the $scene scene $why. Nothing was kept. ${command[0]} said:" >&2
 		tail -n 20 "$box/stderr" | cut -c1-1500 | redact >&2

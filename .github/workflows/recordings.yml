@@ -57,7 +57,7 @@ jobs:
       - name: Record the CLIs
         run: hack/recording/record.sh
         env:
-          LIMIT: 900
+          LIMIT: 420
           WORK: ${{ runner.temp }}/recording
 
       - name: The parsers read them

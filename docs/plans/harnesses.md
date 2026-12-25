@@ -161,9 +161,12 @@ on the same work.
     answer**, so it replaces decision 11's condition for writing a parser and
     ends "experimental", which meant a parser nobody had held to the CLI; the
     status page keeps all three at "tested against fakes", as no run has
-    met a vendor. A run in which
-    the model ends without a word is recorded again: the first of the Gemini
-    CLI's was one. The recordings are committed as they came. The workflow
+    met a vendor. The model strays often: with the
+    Gemini CLI it once ended without a word and once said "Got it" in place of
+    the verdict. So a scene whose answer isn't the one its prompt asks for is run
+    again, five times at most: the recordings show how a CLI prints an answer,
+    and nothing about how often such a model gives it. They are committed as they
+    came. The workflow
     runs when a CLI's pin or the recorder changes.
 18. **OpenCode gets the proxy as a provider in its configuration**,
     `OPENCODE_CONFIG_CONTENT`: provider `thopus`, OpenAI-compatible, with the

@@ -150,6 +150,29 @@ if command -v node >/dev/null; then
   check "  a CLI that ends well when refused: no recording" "$rc $(kept)" "1 "
 fi
 
+# TRIES: a scene is tried again until its answer, as each CLI prints it, is the one asked for.
+says='[ -z "$prompt" ] || { n=$(cat "$at/n" 2>/dev/null || echo 0); echo $((n+1)) >"$at/n"; }
+said=$(printf "%s" "$prompt" | sed "s/.*nothing \(after it\|else\): //; s/ [^ ]*$//"); [ "$n" != 1 ] || said="Got it."
+case $(basename "$0") in
+codex) jq -nc --arg t "$said" "{type: \"item.completed\", item: {type: \"agent_message\", text: \$t}}" ;;
+opencode) jq -nc --arg t "$said" "{type: \"text\", part: {text: \$t}}" ;;
+gemini) for part in "${said:0:5}" "${said:5}"; do jq -nc --arg t "$part" "{role: \"assistant\", content: \$t, delta: true}"; done ;;
+esac'
+for h in codex:CODEX_API_KEY opencode:OPENCODE_API_KEY gemini-cli:GEMINI_API_KEY; do
+  rm -f "$T/n"
+  does="$DOES; $says" record TRIES=2 MODEL=a/b "${h#*:}=$key" "${h%%:*}"
+  check "${h%%:*} with TRIES: the scene with another answer is tried again" "$rc $(wc -l <"$T/args" | tr -d ' ') $(cat "$T/n")" "0 4 4"
+  holds "  and it says so" "$log" "the review scene, try 1 of 2: has another answer than the one asked for"
+  check "  and only the last try is kept" "$(cat "$T/out/review.jsonl" | grep -c "Got it")" 0
+done
+rm -f "$T/n"
+does="$DOES; $says" record CODEX_API_KEY="$key" codex
+check "without TRIES any answer is kept" "$rc $(grep -c "Got it" "$T/out/review.jsonl")" "0 1"
+does="$DOES" record TRIES=3 CODEX_API_KEY="$key" codex
+check "a model that never answers: no recording" "$rc $(kept)$(wc -l <"$T/args" | tr -d ' ')" "1 3"
+record TRIES=x CODEX_API_KEY="$key" codex
+check "TRIES that is no number: refused" "$rc" 2
+
 does=: record CODEX_API_KEY="$key" codex
 check "a model that changed nothing: no recording" "$rc $(kept)" "1 "
 holds "  and it says so" "$log" "made no hello.txt"
