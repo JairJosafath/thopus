@@ -107,11 +107,16 @@ type DeployRun struct {
 	Image string
 	// Reason and Message say why a deploy failed.
 	Reason, Message string
+	// CallerRoles are the roles the running stack has for its callers.
+	CallerRoles CallerRoles
+	// ConfigHash names the configuration the deploy was shipped with.
+	ConfigHash string
 }
 
 // DeployReport is one entry of a Unit's status.deploys.
 type DeployReport struct {
 	Target, Version, WantedVersion, Phase, Health, URL, Image, Reason, Message string
+	CallerRoles                                                                CallerRoles
 }
 
 // DeployShipFailure is how shipping a version failed.
@@ -173,6 +178,9 @@ type DeployFacts struct {
 	// Previous is this pass's report of the entry After names, nil when After
 	// is empty.
 	Previous *DeployReport
+	// ConfigHash names the configuration the operator ships with a version,
+	// "" for none: a version that runs with another is shipped again with it.
+	ConfigHash string
 	// Failure is how shipping failed in this pass.
 	Failure *DeployShipFailure
 }
@@ -214,7 +222,7 @@ func NextDeploy(f DeployFacts) DeployStep {
 	wanted := DeployWanted(f.Version, f.Newest)
 	r := DeployReport{Target: f.Target, WantedVersion: wanted, Phase: DeployPhaseWaiting}
 	if p := f.Prev; p != nil {
-		r.Version, r.Health, r.URL, r.Image = p.Version, p.Health, p.URL, p.Image
+		r.Version, r.Health, r.URL, r.Image, r.CallerRoles = p.Version, p.Health, p.URL, p.Image, p.CallerRoles
 	}
 	if step, held := deployHeldBefore(f, r, wanted); held {
 		return step
@@ -227,13 +235,19 @@ func NextDeploy(f DeployFacts) DeployStep {
 	run := *f.Run
 	switch run.Phase {
 	case DeployPhaseDeployed:
-		r.Version, r.URL, r.Image = run.Version, run.URL, run.Image
+		r.Version, r.URL, r.Image, r.CallerRoles = run.Version, run.URL, run.Image, run.CallerRoles
 	case "":
 		// The tool has no deploy of the app: nothing runs there.
-		r.Version, r.URL, r.Image = "", "", ""
+		r.Version, r.URL, r.Image, r.CallerRoles = "", "", "", ""
 	}
 	if run.Health != "" {
 		r.Health = run.Health
+	}
+	if run.Version == wanted && run.Phase != "" && f.ConfigHash != "" && run.ConfigHash != f.ConfigHash {
+		// The same version, already let in there, with the configuration it
+		// lacks: the address of a function that runs now, say (#817).
+		return deployShip(f, r, wanted, fmt.Sprintf("Deploying %s to %s again with its changed configuration",
+			wanted, f.Target))
 	}
 	if run.Version == wanted {
 		switch run.Phase {

@@ -249,7 +249,7 @@ func (d *Deployer) State(ctx context.Context, t ports.Target, app, version strin
 	}
 	run := model.CloudFormationDeployState(facts, version)
 	return ports.DeployState{Version: run.Version, Phase: run.Phase, Health: run.Health, URL: run.URL,
-		Reason: run.Reason, Message: run.Message}, nil
+		Reason: run.Reason, Message: run.Message, CallerRoles: run.CallerRoles}, nil
 }
 
 // regionFacts are the facts of the stacks tagged for app at tier that c, the

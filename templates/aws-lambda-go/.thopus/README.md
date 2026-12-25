@@ -157,3 +157,9 @@ them, and hold no template actions.
 Each path belongs to exactly one layer; `.devcontainer/**` and `.thopus.yaml`
 belong to the operator. Release a change by tagging a new version and bumping it in
 `templates/versions.txt` of thopus; a tag is never moved.
+
+**Callers in a cluster** (since v1.12.0, #817). `infra/operations.ts` lists the
+Units in a cluster that may call this one, and `infra/callers.ts` makes a role
+for each of its tier: it trusts one ServiceAccount of one token issuer and may
+only invoke this API. The account needs an IAM identity provider for the
+issuer. thopus renders the list; the file is the same in the three Lambda APIs.

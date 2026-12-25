@@ -1062,7 +1062,7 @@ catalog:
         supportedTypes: [cli]
     - kind: Framework
       name: python-fastapi
-      ref: v1.8.0
+      ref: v1.9.0
       spec:
         displayName: Python, FastAPI (uv)
         description: A uv project with FastAPI, ruff, mypy and pytest, and its lock file.
@@ -1097,7 +1097,7 @@ catalog:
         supportedTypes: [static-site]
     - kind: Framework
       name: aws-lambda-ts
-      ref: v1.8.0
+      ref: v1.9.0
       spec:
         displayName: Serverless API on AWS (Lambda, TypeScript)
         description: "A serverless HTTP API on AWS: a TypeScript Lambda behind an API Gateway HTTP API with IAM auth, items in DynamoDB through the AWS SDK v3, Powertools' logs, metrics and idempotency, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
@@ -1106,6 +1106,8 @@ catalog:
         deploysItself: true
         # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
+        # Its stack makes a role for each Unit in a cluster that uses it (#817).
+        signedCalls: true
     - kind: Framework
       name: aws-ec2-ts
       ref: v1.7.0
@@ -1130,7 +1132,7 @@ catalog:
         readsOperations: true
     - kind: Framework
       name: aws-lambda-go
-      ref: v1.11.0
+      ref: v1.12.0
       spec:
         displayName: Serverless API on AWS (Lambda, Go)
         description: "A serverless HTTP API on AWS: a Go Lambda on provided.al2023, built with go build, behind an API Gateway HTTP API with IAM auth, items in DynamoDB through the AWS SDK for Go v2, slog's JSON logs, alarms and a dashboard, and its CDK stack in TypeScript in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
@@ -1139,9 +1141,11 @@ catalog:
         deploysItself: true
         # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
+        # Its stack makes a role for each Unit in a cluster that uses it (#817).
+        signedCalls: true
     - kind: Framework
       name: aws-lambda-py
-      ref: v1.8.0
+      ref: v1.9.0
       spec:
         displayName: Serverless API on AWS (Lambda, Python)
         description: "A serverless HTTP API on AWS: a Python Lambda using boto3 behind an API Gateway HTTP API with IAM auth, items in DynamoDB, managed with uv, Powertools' logs, metrics and idempotency, alarms and a dashboard, and its TypeScript CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
@@ -1150,6 +1154,8 @@ catalog:
         deploysItself: true
         # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
+        # Its stack makes a role for each Unit in a cluster that uses it (#817).
+        signedCalls: true
     - kind: Framework
       name: aws-static-site-ts
       ref: v1.3.0
@@ -1196,7 +1202,7 @@ catalog:
         readsOperations: true
     - kind: Framework
       name: python-cli
-      ref: v1.4.0
+      ref: v1.5.0
       spec:
         displayName: Command-line program (Python, uv)
         description: A command-line program in Python managed with uv, with flags parsed by argparse, a version flag, unit tests and a wheel and sdist for releases; or, as a worker, a long-running process that stops cleanly on SIGTERM; or, as a job, a run that does its work once and exits.
@@ -1329,7 +1335,7 @@ catalog:
         supportedTypes: [service, worker, job, static-site, operator]
     - kind: Deployment
       name: k8s-manifests
-      ref: v1.16.0
+      ref: v1.17.0
       spec:
         displayName: Kubernetes manifests
         description: A Dockerfile for the Framework (python-fastapi, python-cli or react-vite) and plain Kubernetes manifests, built with kustomize; a Job for a job.

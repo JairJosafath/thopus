@@ -89,6 +89,14 @@ spec:
                   block set reports it False, NotReadByFramework; a Problem's planner
                   refuses operations on such a Unit.
                 type: boolean
+              signedCalls:
+                description: |-
+                  signedCalls says a Unit of this Framework runs on AWS and takes only
+                  requests signed with AWS credentials, and that the template renders the
+                  Units in a cluster that use it into infra/operations.ts, from which its
+                  stack makes each an IAM role that may call it and nothing else. It needs
+                  readsOperations.
+                type: boolean
               supportedTypes:
                 description: supportedTypes lists the Unit types this entry can scaffold.
                 items:

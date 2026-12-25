@@ -78,6 +78,7 @@ checks run. Nothing is deployed.
 | A release that builds an image, of a part in a shared repository | Tested against fakes | Each host's release steps, with either part first |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../getting-started/deploys.md) | Tested against fakes | |
+| [A part in a cluster calls a function on AWS](../guides/aws-from-cluster.md) | Tested against fakes | No real account yet |
 | [Browser test environment](../guides/test-environments.md) | Tested against fakes | A test API server |
 | GPU machine, Mac and phones on AWS | Tested against fakes | No real account yet |
 

@@ -371,6 +371,9 @@ a job, a Job instead of the Deployment).
   a deleted Job and rerun it), and small's `compute.yaml` patches the Job
   (`TestK8sManifestsRunsAJob`); `make validate-yaml` builds the nightly-sync
   job render and finds the patch's `cpu: 50m` and the annotation on the Job.
+  A Unit that uses functions on AWS (since v1.17.0, #817) gets its login:
+  `TestCallerManifests817`, and `make validate-yaml` builds price-watcher and
+  finds no Secret.
 - Lint: those builds are validated with kubectl-validate.
 - README: `deploy/k8s/README.md.tmpl` (#1470): build the image, set it with
   `kustomize edit set image`, preview, `kubectl apply -k deploy/k8s`, what
@@ -776,7 +779,11 @@ of the first one's (#274); a stack test builds two and compares them.
   `infra/api_stack.ts`). aws-ec2-ts (since v1.2.0) and aws-fargate-ts
   (since v1.3.0) verify a Cognito access token of the stack's own user pool
   and app client on every route but `/health` (`src/auth.ts`, `aws-jwt-verify`;
-  `infra/user_pool.ts`, #1479). n/a for the queue, schedule and event consumers (no users) and the
+  `infra/user_pool.ts`, #1479). A caller in a cluster has a role of its own
+  in the Lambda APIs' stack (since aws-lambda-ts and -py v1.9.0 and
+  aws-lambda-go v1.12.0, #817): `infra/callers.test.ts` holds its trust and
+  its one permission, and its other side, `tests/test_aws_functions.py` of
+  python-fastapi and python-cli, calls a stand-in that checks the signature. n/a for the queue, schedule and event consumers (no users) and the
   static site (public by design).
 
 ### aws-standard

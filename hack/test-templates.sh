@@ -32,26 +32,28 @@ JOBS=${JOBS:-1}
 [[ $JOBS =~ ^[1-9][0-9]*$ ]] || { echo "JOBS=$JOBS: want a number from 1" >&2; exit 2; }
 runs=()
 
-# name|type|container|display name|layers, the layers as hack/render takes them.
+# name|type|container|display name|layers, the layers as hack/render takes them,
+# after its flags: the functions on AWS a Unit in a cluster calls, and the
+# callers a function on AWS lets in (#817).
 combos=(
-	"fastapi service with postgres|service|orders|Orders|Framework=python-fastapi Standard=python-standard Compute=small Deployment=k8s-manifests Connector=postgres Domain=webshop-domain"
+	"fastapi service with postgres|service|orders|Orders|-aws-function price-fn -aws-function stock-fn Framework=python-fastapi Standard=python-standard Compute=small Deployment=k8s-manifests Connector=postgres Domain=webshop-domain"
 	"python cli|cli|shop-admin|Shop Admin|Framework=python-cli Standard=python-standard Deployment=gitea-release"
-	"python job on kubernetes|job|nightly-report|Nightly Report|Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests"
+	"python job on kubernetes|job|nightly-report|Nightly Report|-aws-function price-fn Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests"
 	"react web app on kubernetes|static-site|storefront|Storefront|Framework=react-vite Standard=ts-standard Compute=small Deployment=k8s-manifests"
 	"node cli|cli|shop-tool|Shop Tool|Framework=node-cli Standard=ts-standard Deployment=gitea-release"
 	"go cli|cli|shop-ctl|Shop Ctl|Framework=go-cli Standard=go-standard Deployment=gitea-release"
 	"vscode extension|extension|shop-helper|Shop Helper|Framework=vscode-extension Standard=ts-standard Deployment=gitea-release"
 	"godot game on kubernetes|static-site|star-dodger|Star Dodger|Framework=godot-web Standard=godot-standard Compute=small Deployment=k8s-manifests"
 	"godot game|static-site|star-catcher|Star Catcher|Framework=godot-web Standard=godot-standard Deployment=gitea-release"
-	"aws lambda function|function|price-fn|Price Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release"
+	"aws lambda function|function|price-fn|Price Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release"
 	"aws lambda function with dynamodb|function|cart-fn|Cart Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws lambda function with rds|function|ledger-fn|Ledger Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=rds"
 	"aws lambda function with dynamodb and rds|function|refund-fn|Refund Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=dynamodb Connector=rds"
-	"aws lambda function in go|function|stock-fn|Stock Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release"
+	"aws lambda function in go|function|stock-fn|Stock Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release"
 	"aws lambda function in go with dynamodb|function|orders-fn|Orders Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws lambda function in go with rds|function|payout-fn|Payout Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release Connector=rds"
 	"aws lambda function in go with dynamodb and rds|function|billing-fn|Billing Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release Connector=dynamodb Connector=rds"
-	"aws python lambda function|function|tax-fn|Tax Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release"
+	"aws python lambda function|function|tax-fn|Tax Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release"
 	"aws python lambda function with dynamodb|function|invoice-fn|Invoice Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws python lambda function with rds|function|receipt-fn|Receipt Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release Connector=rds"
 	"aws python lambda function with dynamodb and rds|function|quote-fn|Quote Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release Connector=dynamodb Connector=rds"
@@ -103,7 +105,7 @@ combo() {
 if [ "${ROWS:-}" = frameworks ]; then
 	seen=" "
 	for c in "${combos[@]}"; do
-		f=${c#*|Framework=}
+		f=${c#*Framework=}
 		f=${f%% *}
 		case $seen in *" $f "*) continue ;; esac
 		seen="$seen$f "
@@ -217,7 +219,7 @@ run_shared() {
 	[ -e AGENTS.md ] && [ ! -e docs/agents ] && [ ! -e docs/style ] || return 1
 	for row in "${rows[@]}"; do
 		IFS='|' read -r name type container display layers <<<"$row"
-		framework=${layers#Framework=}
+		framework=${layers#*Framework=}
 		framework=${framework%% *}
 		cd "$repo"
 		failed="guides of $name in its folder"
@@ -275,7 +277,7 @@ run_row() {
 	dir=$T/combos/$n
 	mkdir -p "$dir" "$T/tmp/$n"
 	export TMPDIR=$T/tmp/$n
-	framework=${layers#Framework=}
+	framework=${layers#*Framework=}
 	framework=${framework%% *}
 	echo
 	echo "=== $name ($layers)"
