@@ -1,0 +1,77 @@
+$ go test ./internal/model ./internal/fenceprobe -run "778|Fence" -v
+--- PASS: TestFenceMessage778 (0.00s)
+--- PASS: TestFenceCheckDue778 (0.00s)
+    --- PASS: TestFenceCheckDue778/never_checked (0.00s)
+    --- PASS: TestFenceCheckDue778/couldn't_tell_three_times,_five_minutes_ago (0.00s)
+    --- PASS: TestFenceCheckDue778/couldn't_tell_three_times (0.00s)
+    --- PASS: TestFenceCheckDue778/enforced,_couldn't_tell_since (0.00s)
+    --- PASS: TestFenceCheckDue778/couldn't_tell_once (0.00s)
+    --- PASS: TestFenceCheckDue778/open_for_five_minutes (0.00s)
+    --- PASS: TestFenceCheckDue778/open (0.00s)
+    --- PASS: TestFenceCheckDue778/a_node_joined_right_after_a_check (0.00s)
+    --- PASS: TestFenceCheckDue778/a_node_joined (0.00s)
+    --- PASS: TestFenceCheckDue778/enforced,_no_node_for_an_agent (0.00s)
+    --- PASS: TestFenceCheckDue778/enforced_an_hour_ago (0.00s)
+    --- PASS: TestFenceCheckDue778/enforced_a_while_ago (0.00s)
+    --- PASS: TestFenceCheckDue778/never_checked,_and_no_node_yet:_an_autoscaler_may_need_the_pods_to_add_one (0.00s)
+--- PASS: TestNextTaskStepHeldForFence778 (0.00s)
+    --- PASS: TestNextTaskStepHeldForFence778/starts_without_a_hold (0.00s)
+    --- PASS: TestNextTaskStepHeldForFence778/goes_on (0.00s)
+    --- PASS: TestNextTaskStepHeldForFence778/offers_a_run_outside_the_cluster (0.00s)
+    --- PASS: TestNextTaskStepHeldForFence778/waits (0.00s)
+--- PASS: TestJudgeFence778 (0.00s)
+    --- PASS: TestJudgeFence778/the_policy_stops_it (0.00s)
+    --- PASS: TestJudgeFence778/the_fenced_pod_told_nothing (0.00s)
+    --- PASS: TestJudgeFence778/a_fenced_pod_that_got_through_is_proof_without_a_control (0.00s)
+    --- PASS: TestJudgeFence778/the_control_told_nothing (0.00s)
+    --- PASS: TestJudgeFence778/the_policy_is_ignored (0.00s)
+    --- PASS: TestJudgeFence778/the_fenced_pod's_came_and_went (0.00s)
+    --- PASS: TestJudgeFence778/the_control's_came_and_went (0.00s)
+    --- PASS: TestJudgeFence778/another_word_is_no_answer (0.00s)
+    --- PASS: TestJudgeFence778/nothing_reaches_the_listener (0.00s)
+--- PASS: TestFactorySelfProtectedPathsAreTheFence (0.01s)
+--- PASS: TestFenceCheckAfter778 (0.00s)
+    --- PASS: TestFenceCheckAfter778/enforced_at_once (0.00s)
+    --- PASS: TestFenceCheckAfter778/open_stands_until_it_is_closed (0.00s)
+    --- PASS: TestFenceCheckAfter778/enforced_stands_for_two_failures (0.00s)
+    --- PASS: TestFenceCheckAfter778/open_at_once,_then_repaired (0.00s)
+    --- PASS: TestFenceCheckAfter778/never_an_answer (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.032s
+--- PASS: TestJudge778 (0.00s)
+--- PASS: TestRunArguments778 (0.00s)
+--- PASS: TestDial778 (0.00s)
+    --- PASS: TestDial778/nothing_listens (0.60s)
+    --- PASS: TestDial778/the_listening_pod_answers (0.60s)
+    --- PASS: TestDial778/a_proxy_accepts (0.60s)
+    --- PASS: TestDial778/another_check's_pod_answers (0.60s)
+ok  	github.com/JairJosafath/thopus/internal/fenceprobe	0.616s
+
+$ go test ./internal/controller -run 'TestControllers|778' -ginkgo.focus Fence -ginkgo.v
+--- PASS: TestControllers (16.96s)
+--- PASS: TestFenceCheckPods778 (0.00s)
+Fence answer holds agents until a check finds the fence, when the install says so
+Fence answer records a run that was under way when the fence was found open, and none on an enforced one
+Fence answer reports each change on the Project, and reads the last one back after a restart
+Fence answer runs an agent on an open fence by default, and says so on its Task
+Fence check believes no refusal once the listening pod is gone
+Fence check can't tell without its own pod
+Fence check reads the cluster's answer and leaves nothing behind a network that carries nothing
+Fence check reads the cluster's answer and leaves nothing behind a pod that told nothing
+Fence check reads the cluster's answer and leaves nothing behind enforced
+Fence check reads the cluster's answer and leaves nothing behind ignored
+Fence check says what held a pod that never ran
+Ran 11 of 1001 Specs in 16.939 seconds
+SUCCESS! -- 11 Passed | 0 Failed | 0 Pending | 990 Skipped
+ok  	github.com/JairJosafath/thopus/internal/controller	17.005s
+
+$ vitest run src/model/decisions.test.ts src/model/decisionView.test.ts --reporter=verbose | grep -i "fence\|cluster\|Tests "
+ ✓ src/model/decisionView.test.ts > the queue: by app, filtered by kind of decision (#569) > puts the cluster’s trouble in a group of its own, under no project’s name (#778) 0ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > enforced 1ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > being checked for the first time 0ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > the check is off 4ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > an operator from before the check 1ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > open 1ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > a check that couldn’t run, told apart from an open fence 2ms
+ ✓ src/model/decisions.test.ts > the cluster’s fence: one item for the install, whatever the number of projects (#778) > comes first, says why and links to what to do 2ms
+      Tests  60 passed (60)
+   Duration  363ms (import 36%, tests 31%, transform 29%, worker 3%)
