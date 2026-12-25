@@ -296,7 +296,8 @@ func TestARoundTakesTheBrowserGame816(t *testing.T) {
 	}
 	need := model.TemplateNeed{Template: model.TemplateWanted{Name: framework, For: "fox"},
 		Parts: []model.Part{{Name: "fox", Type: model.TypeStaticSite, Framework: framework}}}
-	src := factoryv1beta1.TemplateSource{URL: looks[0].Template.Repository, Ref: looks[0].Version.Proof.Commit, Path: looks[0].Template.Path}
+	src := factoryv1beta1.TemplateSource{URL: looks[0].Template.Repository,
+		Ref: looks[0].Version.Proof.Commit, Path: looks[0].Template.Path}
 	if _, _, err := templatelist.DraftEntries(draft, need, src, "webshop"); err != nil {
 		t.Error(err)
 	}
