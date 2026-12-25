@@ -192,7 +192,7 @@ func (c choiceCheck) route(o PlanObject) {
 			"core: question with tells: account", o.Name)
 		return
 	}
-	advice := AdviseRoute(o.Type, c.is.Told(), c.current.AWSAccount)
+	advice := AdviseRoute(o.Type, c.is.Told(), c.current.AWSAccount, c.current.ClusterPeople)
 	if advice.Never == runs {
 		c.refuse(subject, "runs on %s, and the person's answer rules that out: %s", runs, advice.Not)
 		return

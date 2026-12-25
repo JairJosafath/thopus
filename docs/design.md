@@ -2399,11 +2399,15 @@ plan to the letter and don't tell when it contradicts itself (#804):
   same moment), `account`, `cluster`, `inside` (it may not leave the person's own cluster),
   `cost` or `address` feeds a small table (`model.AdviseRoute`, `thopus-agent context route TYPE`):
   a command, an extension or a phone app runs on the device; what may not leave stays in the
-  cluster; with an account and more than 10,000 people at once, or no cluster, it is AWS;
+  cluster; with an account and more people at once than the cluster is good for, or no cluster, it is AWS;
   otherwise the cluster, which needs no account. What the person's own answer rules out is
   refused. Another route than the table's needs that one named in `over`, with why not, and the
   choice names the questions it rests on. The table is ours to be wrong about, so it can be
   gone against; it is a table so that one other fact leads to another route without asking a model.
+- **How many people the cluster is good for is a setting,** the chart's `clusterPeople` (the operator's
+  `--cluster-people`), as it depends on the user's cluster. Its default, 10,000, is an estimate for
+  one machine. The plan check and the planner's `problem.md` get the same number. A change of it counts
+  for Units planned after it.
 - **What the parts send each other** is a rule about the link, `about: [web/uses/api]`. Until
   there is one, that is the gap `messages` (#805).
 - **A choice stands until something under it changes.** A round may choose otherwise only when

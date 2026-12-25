@@ -444,6 +444,7 @@ func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1
 	}
 	current.Layout = current.Preferences.Layout
 	current.Said = append([]string{problem.Spec.Idea}, problemPrompts(problem)...)
+	current.ClusterPeople = r.ClusterPeople
 	current.AWSAccount, err = r.shipsToAWS(ctx, problem.Namespace)
 	return current, err
 }
