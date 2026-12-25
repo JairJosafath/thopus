@@ -68,7 +68,7 @@ func standInCLI(t *testing.T, h Harness, scene string, code int) (agent Agent, a
 	args, stdin = filepath.Join(dir, "args"), filepath.Join(dir, "stdin")
 	script := filepath.Join(dir, "cli")
 	body := fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$@\" >'%s'\ncat >'%s'\ncat '%s'\nexit %d\n", args, stdin, transcript, code)
-	if err := os.WriteFile(script, []byte(body), 0o700); err != nil { //nolint:gosec // a test's own script
+	if err := writeScript(script, body); err != nil {
 		t.Fatal(err)
 	}
 	env := func(name string) string {
