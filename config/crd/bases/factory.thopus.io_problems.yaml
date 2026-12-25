@@ -919,7 +919,7 @@ spec:
             - message: 'idea is set at creation or never: a Problem is planned or
                 written by hand for good'
               rule: has(self.idea) == has(oldSelf.idea)
-            - message: 'prompts, releases, requestSources, contextChanges and templateAnswer
+            - message: 'prompts, releases, requestSources, templateAnswer and contextChanges
                 need an idea: a Problem written by hand has no planner'
               rule: has(self.idea) || !(has(self.prompts) || has(self.releases) ||
                 has(self.requestSources) || has(self.contextChanges) || has(self.templateAnswer))

@@ -96,8 +96,12 @@ func (r *ProblemReconciler) draftsTemplates(ctx context.Context, namespace strin
 
 // problemCI is the CI system of the Problem's Git host.
 func problemCI(ctx context.Context, c client.Reader, problem *factoryv1beta1.Problem) (model.CI, error) {
+	return providerCI(ctx, c, client.ObjectKey{Namespace: problem.Namespace, Name: problem.Spec.GitProviderRef.Name})
+}
+
+// providerCI is the CI system of the GitProvider key names.
+func providerCI(ctx context.Context, c client.Reader, key client.ObjectKey) (model.CI, error) {
 	var provider factoryv1beta1.GitProvider
-	key := client.ObjectKey{Namespace: problem.Namespace, Name: problem.Spec.GitProviderRef.Name}
 	if err := c.Get(ctx, key, &provider); err != nil {
 		return model.CI{}, err
 	}
