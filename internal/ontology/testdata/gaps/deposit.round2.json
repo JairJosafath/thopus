@@ -1,0 +1,32 @@
+[
+ {
+  "sort": "gap",
+  "about": "court",
+  "text": "Connected to nothing"
+ },
+ {
+  "sort": "gap",
+  "about": "R1",
+  "text": "Rule without an example that passes and one that fails"
+ },
+ {
+  "sort": "gap",
+  "about": "R2",
+  "text": "Rule without an example that passes and one that fails"
+ },
+ {
+  "sort": "gap",
+  "about": "R3",
+  "text": "Rule without an example that passes and one that fails"
+ },
+ {
+  "sort": "gap",
+  "about": "R4",
+  "text": "Rule without an example that passes and one that fails"
+ },
+ {
+  "sort": "gap",
+  "about": "R5",
+  "text": "Rule without an example that passes and one that fails"
+ }
+]

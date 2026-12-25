@@ -123,6 +123,7 @@ Work on thopus itself: from an issue to a merged pull request, and how the code,
 - [Development environment](../DEVELOPMENT.md): Set up Linux, WSL or macOS, with every download in one folder of the checkout.
 - [Project structure](dev/structure.md): What each folder of the repository holds.
 - [API types and controllers](dev/api-and-controllers.md): Add or change a kind, a reconciler or a log line.
+- [The ontology engine](dev/ontology.md): The typed files of a Problem's context, and the questions the engine answers about them.
 - [Tests](dev/testenv.md): What each tier of the tests covers, and how to run it.
 - [Template tests](dev/templates-tested.md): The evidence behind each template, and which check to run after a change.
 - [Releases](dev/releases.md): When a release is cut and which number it gets, how to cut and check one, and what to do when it fails.

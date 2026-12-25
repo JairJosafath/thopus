@@ -296,11 +296,11 @@ func TestStandInPlanProblemNamedProblem(t *testing.T) {
 	t.Parallel()
 	catalog := []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}
 	objects := []PlanObject{
-		{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI, GitProvider: "gitea", Framework: "go-cli"},
+		{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI, GitProvider: "forge", Framework: "go-cli"},
 	}
 	round := func(ws ProblemWorkspace) Plan {
 		t.Helper()
-		ws.Problem, ws.GitProvider, ws.Catalog = ProblemRepository("x"), "gitea", catalog
+		ws.Problem, ws.GitProvider, ws.Catalog = ProblemRepository("x"), "forge", catalog
 		workspace, err := ProblemWorkspaceFiles(ws)
 		if err != nil {
 			t.Fatal(err)
@@ -381,6 +381,15 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 		return PlanObject{Kind: KindUnit, Name: name, Problem: "shop", Type: kind, GitProvider: "forge",
 			Framework: framework, Standard: standard, Deployment: "k8s-manifests"}
 	}
+	// #820: the chart's release Deployment, sorted before k8s-manifests, says it
+	// supports these types, but ships only a cli for a Framework that doesn't
+	// deploy itself.
+	release := CatalogEntry{Side: SideDeployment, Name: DeploymentGiteaRelease,
+		SupportedTypes: []string{TypeCLI, TypeService, TypeStaticSite, TypeWorker, TypeJob}}
+	released := func(u PlanObject) PlanObject {
+		u.Deployment = DeploymentGiteaRelease
+		return u
+	}
 	const firstApp = "A command-line tool for the shop's staff to work with orders."
 	const webshop = "Webshop is an online shop for a small business that sells home goods. A customer " +
 		"browses the products by category or by searching, and sees each one's price and whether it is in " +
@@ -406,6 +415,20 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 			// Unit: lean, not refused.
 			name: "the webshop idea, a catalog with no screen and no worker: one Unit", idea: webshop,
 			catalog: []CatalogEntry{catalog[0], catalog[3], catalog[5], catalog[6]},
+			units:   []PlanObject{unit("shop", TypeService, "python-fastapi", "python-standard")},
+		},
+		{
+			name: "the webshop idea, two Deployments: each part on a Deployment that ships it (#820)",
+			idea: webshop, catalog: append(slices.Clone(catalog), release),
+			units: []PlanObject{
+				released(unit("shop", TypeCLI, "python-cli", "python-standard")),
+				unit("shop-web", TypeStaticSite, "react-vite", "ts-standard"),
+				unit("shop-worker", TypeWorker, "python-cli", "python-standard"),
+			},
+		},
+		{
+			name: "two Deployments: the first Unit on a Deployment that ships it (#820)", idea: firstApp,
+			catalog: []CatalogEntry{catalog[0], catalog[5], catalog[6], release},
 			units:   []PlanObject{unit("shop", TypeService, "python-fastapi", "python-standard")},
 		},
 	}

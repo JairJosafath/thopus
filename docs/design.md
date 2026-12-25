@@ -1846,6 +1846,30 @@ tools and envtest) run every check without a cluster.
   alarms and the steps particular to them, which a change to the stack
   updates in the same pull request (#276).
 
+## Proving a draft template
+
+A template is proven when it renders, builds, passes its own check, and fails
+that check for at least two mistakes planted on purpose, each with the words
+its failure prints. `hack/prove` shows it, from what the draft's `proof.yaml`
+says (`scaffold.ProofSpec`), and keeps the record and the output in the
+draft's `proof/`, with a digest of each layer. A mistake in the Standard's own
+files is refused: a broken check fails for anything.
+
+A draft is code and instructions from an agent. So:
+
+- its commands run in a container that gets no credential, no variable and no
+  file of whoever runs the proof;
+- its agent guides (`agentGuides` in the record) reach no other agent before a
+  person says yes to them;
+- what needs a cluster, an account, a device or a person's eye is listed for a
+  person, never counted as proven.
+
+`hack/parts` says for each part of a plan what is installed, what is missing
+and what would have to be made (`model.CheckParts`). Neither command changes
+what a round does: one whose idea no Framework fits still ends in
+`needs-input.md`. The agent that drafts the missing template is a later step
+([plans/template-agent.md](plans/template-agent.md), #814).
+
 ## Problems: an idea in plain words
 
 A Problem is what the Units solve. With `spec.idea` it lets a person give
@@ -2092,7 +2116,8 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided, not built** (#799, #801). The steps, and what was found in the code,
+**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
 are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
 the rule it replaces holds as the other sections say it, and the pull request
 that builds it rewrites that rule there.
@@ -2219,7 +2244,10 @@ because of it. A Unit has no file, so its links are written from the other end.
 - **A link has its file's `standing`,** unless it says its own.
 - **A link is known by where it starts, its word and where it ends,** as in
   `reserve-stock/changes/stock`. So a rewired link is a new one, and what was
-  seen of the old one doesn't carry over. A rename does carry it over.
+  seen of the old one doesn't carry over. A rename does carry it over. When a
+  file has two with the same ends and word, as when firing brings a pot from dry
+  to bisque and from glazed to finished, each also carries its `effect` or `verb`:
+  `fire/changes/pot: dry > bisque`.
 - **What was seen is kept apart.** Test results (#819) go in `seen/`, which only
   the operator writes; a plan that touches it is refused. So no agent can mark
   its own work as seen. What was seen and never planned is there too, as a
@@ -2239,7 +2267,9 @@ typed file as a note, since it skips the keys it doesn't know.
 | **Missing** (a gap) | nothing serves this goal and no rule is about it, nothing starts this action | Nothing is refused. It is listed in `gaps.md` for the planner |
 
 - **A gap closes in three ways:** filled, asked (a `question`), or marked
-  `origin: outside` with a `why`. The count is never a score or a target.
+  `origin: outside` with a `why`. A question closes the gaps it names in
+  `closes`, and one with that origin marks just those as outside, also on a Unit
+  or a link. The count is never a score or a target.
   Refusing a plan for its gaps made agents invent links.
 - **A round answers for what it brings.** What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
@@ -2292,10 +2322,10 @@ other boxes of a file.
 1. what was left out, by path, first, so that an approach that quotes less
    still shows it (`lean` gives a reviewer 4 KiB);
 2. the files that name the Unit in `units`, typed or not, then what those link
-   to: today's rule;
-3. with #804's yes, what the graph finds besides, **as short sentences** and not
-   as YAML: what the Unit does and keeps, with their rules, facts and examples.
-   Never the whole graph.
+   to: today's rule.
+
+Nothing more: builders get no added facts from the graph (#804,
+[facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 A left-out file is still in the clone that each agent has. A file that alone is
 over the budget is cut, as today, and the slice says so.
@@ -2315,14 +2345,12 @@ yes is for one commit, so guides that change ask again.
 
 ### What can still change this
 
-| Waits for | Lines that wait | If it says | Then |
-| --- | --- | --- | --- |
-| #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
-| | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
-
-The first sign from #804: today's planner already wrote 8 of 10 tested domain
-rules into its plan, for each of three ideas. So the room for extra facts looks
-small. The builds decide.
+Nothing waits any more. #804 was the last: a sheet of true facts gained builders
+13.3 points on hidden domain tests, under the 15 set beforehand. So **builders
+get no more facts than today**, and the engine serves scope (which Units, issues,
+criteria and questions) and steering (seeing and correcting). The gain was only
+on rules that the plan didn't hold fully
+([facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 The words and the format are settled (#802, #803). After the first release that
 reads typed files, words are only added.

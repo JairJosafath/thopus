@@ -1,0 +1,72 @@
+[
+ {
+  "sort": "gap",
+  "about": "g4",
+  "text": "Nothing we do serves this goal"
+ },
+ {
+  "sort": "gap",
+  "about": "h1",
+  "text": "Serves no goal, and leads to nothing that does"
+ },
+ {
+  "sort": "gap",
+  "about": "t8",
+  "text": "Nothing brings it to \"submitted\""
+ },
+ {
+  "sort": "gap",
+  "about": "t8",
+  "text": "Nothing brings it to \"accepted\""
+ },
+ {
+  "sort": "question",
+  "about": "q1",
+  "text": "Who submits tax filings: the owner, their accountant, or us directly?"
+ },
+ {
+  "sort": "question",
+  "about": "q2",
+  "text": "Are tips paid through payroll or handed out in cash nightly?"
+ },
+ {
+  "sort": "question",
+  "about": "q3",
+  "text": "Which countries come first, and who keeps their rules current?"
+ },
+ {
+  "sort": "question",
+  "about": "q4",
+  "text": "Do staff clock in on the restaurant's POS or on our app?"
+ },
+ {
+  "sort": "reality",
+  "about": "l11",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l28",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l29",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l32",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l45",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l46",
+  "text": "Behaves differently from the plan"
+ }
+]
