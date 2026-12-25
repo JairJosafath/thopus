@@ -95,6 +95,8 @@ On the condition `Requests`, for [requests from your users](../getting-started/r
 | `Present` | `TestEnvironments` True. The project has what the parts ask for. |
 | `RunnerRegistered` | `ImageRunner` True. A runner takes the jobs that build the release's image. |
 | `NoImageRunner` | `ImageRunner` False. No CI runner builds the release's image, so the release waits. [Register one](../operate/gitea.md#build-container-images). |
+| `DockerfileFound` | `ImageBuildable` True. The repository has the `Dockerfile` its release builds the image from. |
+| `NoDockerfile` | `ImageBuildable` False. The Deployment `k8s-manifests` has no `Dockerfile` for this Framework, and the Framework brought none, so no image is built. File an issue that adds one; the message says where, and which port and probes it must serve. |
 | `NotInProject` | `TestEnvironments` False. One is lacking; runs go on. [Add it](../guides/test-environments.md#add-an-environment-of-your-own). |
 
 These leave the Unit `Failed` until you repair the cause and retry:

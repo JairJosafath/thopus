@@ -202,6 +202,12 @@ const (
 	// NoImageRunner while none does, so the release would wait. Absent for
 	// any other Unit.
 	ConditionImageRunner = "ImageRunner"
+	// ConditionImageBuildable is, on a Unit whose Deployment is
+	// k8s-manifests, True once main has the Dockerfile its release builds the
+	// image from; False with reason NoDockerfile while it has none, as when
+	// the template knows no Dockerfile for the Framework and the Framework
+	// brought none. Absent for any other Unit.
+	ConditionImageBuildable = "ImageBuildable"
 )
 
 // Condition reasons.
