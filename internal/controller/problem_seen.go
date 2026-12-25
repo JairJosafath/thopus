@@ -146,6 +146,8 @@ func (r *ProblemReconciler) lookAtUnits(ctx context.Context, problem *factoryv1b
 			look.known, look.check = true, status.ContextChecks[at]
 		}
 		look.check.Unit = unit.Name
+		// Before the Unit's first merged issue nothing is held as read, so that
+		// one is looked for whenever its merge shows.
 		if len(look.done) > 0 {
 			var err error
 			if checksBeforeRelease(unit) {

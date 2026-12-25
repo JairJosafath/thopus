@@ -161,9 +161,6 @@ func TestWhatWasSeenIsInGitAndTheStatus(t *testing.T) {
 			task := &factoryv1beta1.Task{ObjectMeta: objectMeta(key.Namespace, "linter-1")}
 			task.Spec.UnitRef.Name, task.Spec.Issue = "linter", int32(number)
 			task.Status.Phase, task.Status.MergeCommit = factoryv1beta1.TaskMerged, commit
-			if err := c.Create(ctx, task); err != nil {
-				t.Fatal(err)
-			}
 			problem := readProblem(t, c, key)
 			problem.Spec.GitProviderRef.Name = "git"
 			if err := c.Update(ctx, problem); err != nil {
@@ -178,6 +175,18 @@ func TestWhatWasSeenIsInGitAndTheStatus(t *testing.T) {
 					Title: "Lint", Cut: &factoryv1beta1.ProblemIssueCut{Unit: "linter", About: tc.about, Compared: "c1"}}}
 			}
 			if err := c.Status().Update(ctx, problem); err != nil {
+				t.Fatal(err)
+			}
+			// Main passes, or fails, before the operator has any merge of the Unit:
+			// that look, read back as stored, must not keep the first one unseen.
+			early := readProblem(t, c, key)
+			if err := r.lookAtUnits(ctx, early); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Status().Update(ctx, early); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Create(ctx, task); err != nil {
 				t.Fatal(err)
 			}
 			stale := readProblem(t, c, key)

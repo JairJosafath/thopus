@@ -289,6 +289,24 @@ var _ = Describe("What was seen working", func() {
 		Consistently(func() int { return gitFake.HistoryCount(ns, "linter") }, "2500ms").Should(BeNumerically("<=", reads+1))
 	})
 
+	It("counts a Unit's very first issue when its merge shows late (#819)", func() {
+		ns := newProjectNamespace()
+		first := seenProblem(ns, true)
+		merged := landed(ns, "lint.py")
+		linterChecks(ns, merged, "success", ciRun(1, "success", time.Now()))
+		// Without a merged issue there is nothing to look for, so main isn't held
+		// as read.
+		Consistently(func(g Gomega) {
+			for _, c := range getProblem(g, ns).Status.ContextChecks {
+				g.Expect(c).To(Equal(factoryv1beta1.ProblemContextCheck{Unit: "linter"}))
+			}
+		}, "2500ms").Should(Succeed())
+		linterMerged(ns, first, merged, "")
+		Eventually(func(g Gomega) {
+			g.Expect(seenOf(getProblem(g, ns).Status, lintChanges, ontology.Confirmed)).NotTo(BeNil())
+		}).Should(Succeed())
+	})
+
 	It("costs a Problem with free notes nothing (#819)", func() {
 		ns := newProjectNamespace()
 		first := seenProblem(ns, false)
