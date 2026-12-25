@@ -66,7 +66,7 @@ func scoresCurrent(main map[string]string) CurrentModel {
 	for name, text := range main {
 		files[ContextDir+"/"+name+".md"] = text
 	}
-	return CurrentModel{Namespace: "game", Problem: "shop", GitProvider: "gitea", NewPrompt: true, Said: []string{scoresIdea},
+	return CurrentModel{Namespace: "game", Problem: "shop", GitProvider: shopGit, NewPrompt: true, Said: []string{scoresIdea},
 		Context: ReadContextDir(files, ContextDir), Catalog: []CatalogEntry{
 			{Side: SideFramework, Name: "go-service", SupportedTypes: []string{TypeService}},
 			{Side: SideFramework, Name: "aws-fargate-ts", SupportedTypes: []string{TypeService}, DeploysItself: true},
