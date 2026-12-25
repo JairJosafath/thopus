@@ -171,3 +171,13 @@ func TestExample816(t *testing.T) {
 		t.Errorf("%d entries, %v", len(entries), err)
 	}
 }
+
+// A template's words can't reach the CI system as a command.
+func TestQuote816(t *testing.T) {
+	t.Parallel()
+	var out bytes.Buffer
+	quote(&out, "::add-mask::x\nsay ##[error]y\r::set-env::z")
+	if got, want := out.String(), "| ::add-mask::x\n| say ## [error]y<U+000D>::set-env::z\n"; got != want {
+		t.Errorf("quote = %q, want %q", got, want)
+	}
+}

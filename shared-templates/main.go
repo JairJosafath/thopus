@@ -170,6 +170,7 @@ type record struct {
 	Steps   []struct {
 		Name string `json:"name"`
 		OK   bool   `json:"ok"`
+		Log  string `json:"log"`
 	} `json:"steps"`
 }
 
@@ -274,14 +275,40 @@ func prove(ctx context.Context, dir string, flags []string, out io.Writer) ([]by
 	var said bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &said, &said
 	runErr := cmd.Run()
-	// Its words are partly the template's: no line of them may start as a
-	// command to the CI system does.
-	for line := range strings.Lines(templatelist.Printable(said.String())) {
-		_, _ = fmt.Fprintf(out, "| %s\n", strings.ReplaceAll(strings.TrimSuffix(line, "\n"), "##[", "## ["))
-	}
-	data, err := os.ReadFile(filepath.Join(dir, scaffold.ProofDir, "proof.json")) //nolint:gosec // written above
+	quote(out, said.String())
+	kept, err := os.OpenRoot(filepath.Join(dir, scaffold.ProofDir))
 	if err != nil {
 		return nil, fmt.Errorf("hack/prove kept no result: %w", errors.Join(runErr, err))
 	}
+	defer func() { _ = kept.Close() }()
+	data, err := kept.ReadFile("proof.json")
+	if err != nil {
+		return nil, fmt.Errorf("hack/prove kept no result: %w", errors.Join(runErr, err))
+	}
+	var r record
+	if err := json.Unmarshal(data, &r); err != nil {
+		return nil, fmt.Errorf("proof.json: %w", err)
+	}
+	for _, s := range r.Steps {
+		if s.OK || s.Log == "" {
+			continue
+		}
+		if log, err := kept.ReadFile(s.Log); err == nil {
+			_, _ = fmt.Fprintf(out, "The end of what it printed at %q:\n", s.Name)
+			lines := slices.Collect(strings.Lines(string(log)))
+			quote(out, strings.Join(lines[max(0, len(lines)-logLines):], ""))
+		}
+	}
 	return data, nil
+}
+
+// logLines is how much of a failed step's output a run shows.
+const logLines = 30
+
+// quote prints text that is partly the template's: no line of it may start as
+// a command to the CI system does, or hide in a terminal.
+func quote(out io.Writer, text string) {
+	for line := range strings.Lines(templatelist.Printable(text)) {
+		_, _ = fmt.Fprintf(out, "| %s\n", strings.ReplaceAll(strings.TrimSuffix(line, "\n"), "##[", "## ["))
+	}
 }
