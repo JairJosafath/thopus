@@ -367,3 +367,22 @@ func TestTheOperatorOpensWhatAgentsMayNot369(t *testing.T) {
 		t.Errorf("pull request author = %q, want the operator", got)
 	}
 }
+
+// #369: on GitLab the operator opens and approves the merge request with
+// one account, which never counts for the person a Crew's rules want, a
+// Secret that names another username included.
+func TestTheOperatorIsNoPerson369(t *testing.T) {
+	t.Parallel()
+	unit := &factoryv1beta1.Unit{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "orders-api"}}
+	access := gitAccess{creds: ports.Credentials{Username: "oauth2"}, gitProvider: &factoryv1beta1.GitProvider{
+		Status: factoryv1beta1.GitProviderStatus{OperatorLogin: "thopus"}}}
+	for user, factory := range map[string]bool{"Thopus": true, "oauth2": true, "apps-orders-api-agent": true, "ada": false} {
+		if got := access.factoryAccount(user, unit); got != factory {
+			t.Errorf("factoryAccount(%q) = %v, want %v", user, got, factory)
+		}
+	}
+	access.gitProvider.Status.OperatorLogin = ""
+	if access.factoryAccount("ada", unit) || access.factoryAccount("", unit) {
+		t.Error("a login not read yet makes a person the factory")
+	}
+}
