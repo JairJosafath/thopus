@@ -20,10 +20,10 @@ limitations under the License.
 // Kubernetes; `make lint` holds it to that.
 //
 // The graph has boxes, each on one layer (why, who, what happens, what exists,
-// what we build), links between them, and pins stuck on either: rules and
-// questions. Which layers, links, fields and checks there are is data, all of
-// it in schema.go. Reading files (read.go) is apart from the model they fill.
-// docs/dev/ontology.md describes the file format.
+// what we build), links between them, and pins stuck on either: rules, facts,
+// questions and examples. Which layers, links, fields and checks there are is
+// data, all of it in schema.go. Reading files (read.go) is apart from the model
+// they fill. docs/dev/ontology.md describes both.
 package ontology
 
 import (
@@ -51,9 +51,11 @@ const (
 type Item struct {
 	Class Class
 	ID    string
-	// Kind is a box's layer, a link's kind or a pin's kind.
+	// Kind is what a file says in core (goal, actor, action, thing, rule, fact,
+	// question, example), or unit, or note for a file without core; and for a link its word.
 	Kind string
-	// From and To are the boxes a link joins.
+	// From and To are the boxes a link joins, or a pin when a note is at the
+	// other end.
 	From, To string
 	// About is what a pin is stuck on.
 	About []string
@@ -61,6 +63,8 @@ type Item struct {
 	Fields map[string]any
 	// Place is where a file says it.
 	Place Place
+	// lines are the lines of its fields in that file.
+	lines map[string]int
 }
 
 // A Place is a line in a file; the zero Place is nowhere.
@@ -95,10 +99,10 @@ func (i Item) List(field string) []string {
 	return v
 }
 
-// Name is what a person calls a box; links and pins have none.
-func (i Item) Name() string { return i.Text(nameField) }
+// Name is what a person calls it: its own name, or else its id.
+func (i Item) Name() string { return cmp.Or(i.Text(nameField), i.ID) }
 
-// Scope is the scope a box is at home in, "" for none.
+// Scope is the scope it is at home in, "" for none.
 func (i Item) Scope() string { return i.Text(scopeField) }
 
 // Standing says how sure we are: assumed, unless the item says otherwise.
@@ -106,31 +110,30 @@ func (i Item) Standing() string { return cmp.Or(i.Text("standing"), assumed) }
 
 func (i Item) is(c is) bool { return c.Field != "" && i.Text(c.Field) == c.Value }
 
-// A Scope is a column through all layers.
-type Scope struct {
-	ID, Name string
-	Place    Place
-}
-
-// A Fact is what was seen of a box or a link at one place and moment.
-type Fact struct {
+// A Sighting is what was seen at one place and moment: of a planned box or
+// link, or of something nobody planned. One about what is no longer there
+// says nothing, so a rewired link starts unseen.
+type Sighting struct {
+	// About is the box or link, "" for something unplanned.
 	About string
 	// Where is the place it was seen in, such as test or live.
 	Where string
 	// At is when: a step (3) or a date (2026-12-25, or with a time, RFC 3339).
 	At string
-	// Seen is confirmed, missing or unexpected.
+	// Seen is confirmed, missing, unexpected or unplanned.
 	Seen           string
 	Value, Because string
-	Place          Place
+	// Say is what was seen that nobody planned, Near the boxes and links it is
+	// about, and ID its name, so that a rule or question can close it.
+	ID, Say string
+	Near    []string
+	Place   Place
 }
 
 // Ontology is the plain content of one version, as files hold it.
 type Ontology struct {
-	Title, Idea string
-	Scopes      []Scope
-	Items       []Item
-	Facts       []Fact
+	Items []Item
+	Seen  []Sighting
 }
 
 // Graph is one version of an ontology that passed every rule of its form. It
@@ -141,6 +144,7 @@ type Graph struct {
 	byID     map[string]*Item
 	touching map[string][]*Item // a box's links
 	pinned   map[string][]*Item // what is stuck on an item
+	loose    map[string]bool    // the links that touch a note
 	version  string
 }
 
@@ -150,7 +154,7 @@ func New(o Ontology) (*Graph, error) {
 	if errs := check(o); len(errs) > 0 {
 		return nil, errs
 	}
-	g := &Graph{o: clone(o), byID: map[string]*Item{}, touching: map[string][]*Item{}, pinned: map[string][]*Item{}}
+	g := &Graph{o: clone(o), byID: map[string]*Item{}, touching: map[string][]*Item{}, pinned: map[string][]*Item{}, loose: map[string]bool{}}
 	for i := range g.o.Items {
 		it := &g.o.Items[i]
 		g.byID[it.ID] = it
@@ -166,12 +170,20 @@ func New(o Ontology) (*Graph, error) {
 			}
 		}
 	}
+	for _, it := range g.o.Items {
+		if it.Class == Link && (g.byID[it.From].Kind == note || g.byID[it.To].Kind == note) {
+			g.loose[it.ID] = true
+		}
+	}
 	g.version = version(g.o)
 	return g, nil
 }
 
 func clone(o Ontology) Ontology {
-	o.Scopes, o.Items, o.Facts = slices.Clone(o.Scopes), slices.Clone(o.Items), slices.Clone(o.Facts)
+	o.Items, o.Seen = slices.Clone(o.Items), slices.Clone(o.Seen)
+	for i := range o.Seen {
+		o.Seen[i].Near = slices.Clone(o.Seen[i].Near)
+	}
 	for i := range o.Items {
 		it := &o.Items[i]
 		it.About, it.Fields = slices.Clone(it.About), maps.Clone(it.Fields)
@@ -196,15 +208,11 @@ func version(o Ontology) string {
 	for i := range o.Items {
 		o.Items[i].Place = Place{}
 	}
-	for i := range o.Scopes {
-		o.Scopes[i].Place = Place{}
-	}
-	for i := range o.Facts {
-		o.Facts[i].Place = Place{}
+	for i := range o.Seen {
+		o.Seen[i].Place = Place{}
 	}
 	slices.SortFunc(o.Items, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
-	slices.SortFunc(o.Scopes, func(a, b Scope) int { return strings.Compare(a.ID, b.ID) })
-	slices.SortStableFunc(o.Facts, func(a, b Fact) int {
+	slices.SortStableFunc(o.Seen, func(a, b Sighting) int {
 		return cmp.Or(strings.Compare(a.About, b.About), strings.Compare(a.Where, b.Where), strings.Compare(a.At, b.At))
 	})
 	raw, err := json.Marshal(o)
@@ -224,10 +232,22 @@ func (g *Graph) Get(id string) (Item, bool) {
 	return *it, true
 }
 
+// Scopes are the scopes its files name, in order.
+func (g *Graph) Scopes() []string {
+	var out []string
+	for _, it := range g.o.Items {
+		if s := it.Scope(); s != "" {
+			out = append(out, s)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 // Links are the links that touch a box.
 func (g *Graph) Links(id string) []Item { return values(g.touching[id]) }
 
-// Pins are the rules and questions stuck on an item.
+// Pins are the rules, facts, questions and examples stuck on an item.
 func (g *Graph) Pins(id string) []Item { return values(g.pinned[id]) }
 
 func values(ps []*Item) []Item {
@@ -241,7 +261,7 @@ func values(ps []*Item) []Item {
 // Query asks for items; an empty field asks for nothing in particular.
 type Query struct {
 	Class Class
-	// Kind is a layer, a kind of link or a kind of pin.
+	// Kind is as an Item's.
 	Kind     string
 	Scope    string
 	Standing string
@@ -279,14 +299,10 @@ func (g *Graph) known(q Query) error {
 			every = append(every, names...)
 		}
 	}
-	scopes := make([]string, len(g.o.Scopes))
-	for i, s := range g.o.Scopes {
-		scopes[i] = s.ID
-	}
 	for _, one := range []struct {
 		what, name string
 		may        []string
-	}{{"class", string(q.Class), classes}, {"kind", q.Kind, every}, {scopeField, q.Scope, scopes}, {"standing", q.Standing, standing.OneOf}} {
+	}{{"class", string(q.Class), classes}, {"kind", q.Kind, every}, {scopeField, q.Scope, g.Scopes()}, {"standing", q.Standing, standing.OneOf}} {
 		if one.name != "" && !slices.Contains(one.may, one.name) {
 			return fmt.Errorf("%q is no %s%s; use one of: %s", one.name, one.what, didYouMean(one.name, one.may), orNone(one.may))
 		}
@@ -345,7 +361,7 @@ type View struct {
 // View makes the view of one place up to a moment; "" is up to now.
 func (g *Graph) View(where, until string) (View, error) {
 	var places []string
-	for _, f := range g.o.Facts {
+	for _, f := range g.o.Seen {
 		if !slices.Contains(places, f.Where) {
 			places = append(places, f.Where)
 		}
@@ -359,12 +375,18 @@ func (g *Graph) View(where, until string) (View, error) {
 		if err != nil {
 			return View{}, err
 		}
-		if first, err := parseMoment(g.o.Facts[0].At); err == nil && first.dated != m.dated {
-			return View{}, fmt.Errorf("%q can't be compared with the moments in the facts, such as %q", until, g.o.Facts[0].At)
+		if first, err := parseMoment(g.o.Seen[0].At); err == nil && first.dated != m.dated {
+			return View{}, fmt.Errorf("%q can't be compared with the moments it was looked at, such as %q", until, g.o.Seen[0].At)
 		}
 		v.until = &m
 	}
 	return v, nil
+}
+
+// has says whether a sighting is in the view, and when it was.
+func (v View) has(s Sighting) (moment, bool) {
+	m, err := parseMoment(s.At)
+	return m, err == nil && s.Where == v.where && (v.until == nil || m.compare(*v.until) <= 0)
 }
 
 // Planned is what Look says of something nobody has seen yet.
@@ -372,11 +394,11 @@ const Planned = "planned"
 
 // Look is the last thing seen of an item in a view; Seen is Planned when that
 // is nothing. It is worked out, never stored.
-func (g *Graph) Look(id string, v View) Fact {
-	last, at := Fact{About: id, Where: v.where, Seen: Planned}, moment{}
-	for _, f := range g.o.Facts {
-		m, err := parseMoment(f.At)
-		if err != nil || f.About != id || f.Where != v.where || v.until != nil && m.compare(*v.until) > 0 {
+func (g *Graph) Look(id string, v View) Sighting {
+	last, at := Sighting{About: id, Where: v.where, Seen: Planned}, moment{}
+	for _, f := range g.o.Seen {
+		m, in := v.has(f)
+		if !in || f.About != id {
 			continue
 		}
 		if last.Seen == Planned || m.compare(at) >= 0 {

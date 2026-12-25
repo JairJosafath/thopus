@@ -57,7 +57,7 @@ links:
   - {id: pb, kind: performs, from: part, to: b}
   - {id: bg, kind: serves, from: b, to: goal}
   - {id: dg, kind: serves, from: d, to: goal, when: on Sundays}
-  - {id: xy, kind: relates, from: x, to: y, verb: feeds, hits: to}
+  - {id: xy, kind: relates, from: x, to: y, verb: feeds, affects: to}
   - {id: rx, kind: reads, from: a, to: x}
 pins:
   - {id: r, kind: rule, about: [bg], text: Always}
@@ -164,13 +164,13 @@ func TestSliceOfEveryBox(t *testing.T) {
 	}
 }
 
-// own is what the issue says a slice never drops: a part's work and data, and
+// own is what the issue says a slice never drops: a Unit's work and data, and
 // the rules on them and on their links.
 func own(g *Graph, id string) []string {
 	mine := []string{id}
 	for _, l := range g.Links(id) {
-		if l.From == id && (l.Kind == "performs" || l.Kind == "owns") {
-			mine = append(mine, l.To, l.ID)
+		if l.To == id && (l.Kind == performedBy || l.Kind == keptBy) {
+			mine = append(mine, l.From, l.ID)
 		}
 	}
 	for _, m := range slices.Clone(mine) {
@@ -193,8 +193,9 @@ func TestSliceSaysWhatItLeftOut(t *testing.T) {
 	if err != nil || s.Over || len(s.LeftOut) == 0 {
 		t.Fatalf("got %v, %v", s, err)
 	}
-	if want := fmt.Sprintf("Left out for size, nearest first (%d): ", len(s.LeftOut)); !strings.Contains(s.Text, want+s.LeftOut[0]+" ") {
-		t.Errorf("got:\n%s\nwant in it:\n%s", s.Text, want)
+	want := fmt.Sprintf("\nLeft out for size, nearest first (%d): ", len(s.LeftOut))
+	if at := strings.Index(s.Text, want+s.LeftOut[0]+" "); at < 0 || at > strings.Index(s.Text, "\nBoxes:") {
+		t.Errorf("got:\n%s\nwant before the boxes:\n%s", s.Text, want)
 	}
 	if !strings.Contains(s.Text, "Not connected to it: 2 boxes") {
 		t.Errorf("it says nothing of the boxes apart:\n%s", s.Text)
@@ -216,6 +217,7 @@ func TestEveryGapClosesInThreeWays(t *testing.T) {
 nodes:
   - {id: g, plane: why, name: Goal}
   - {id: w, plane: who, name: Someone}
+  - {id: v, plane: who, name: Visitor}
   - {id: h, plane: happens, name: Work}
   - {id: h2, plane: happens, name: Other work, trigger: a bell}
   - {id: x, plane: exists, name: Thing, states: [new, old]}
@@ -230,10 +232,13 @@ links:
   - {id: d2, kind: performs, from: p2, to: h2}
   - {id: e1, kind: changes, from: h2, to: y}
   - {id: q1, kind: performs, from: p3, to: h2}
-facts: [{about: d1, where: live, at: 1, seen: missing}, {about: d2, where: live, at: 1, seen: unexpected}]
+  - {id: s1, kind: must not see, from: v, to: y}
+  - {id: s2, kind: reads, from: h2, to: y}
+  - {id: s3, kind: tells, from: h2, to: v}
+facts: [{where: live, at: 1, seen: unplanned, say: A stranger looks, near: [y, h2]}, {about: d1, where: live, at: 1, seen: missing}, {about: d2, where: live, at: 1, seen: unexpected}]
 `
 	text := strings.Replace(holes, "links:", "  - {id: p3, plane: build, name: Third}\nlinks:", 1)
-	pin := "pins:\n  - {id: r, kind: rule, about: [h2], text: Be nice}\n"
+	pin := "pins:\n  - {id: r, kind: rule, about: [h2], text: Be nice}\n  - {id: k, kind: fact, about: [h2], text: People are nice}\n"
 	// How to fill each: more nodes, links or fields.
 	fill := map[string]func(string) string{
 		"g: served":     add("links", "{id: f, kind: serves, from: h2, to: g}"),
@@ -253,9 +258,12 @@ facts: [{about: d1, where: live, at: 1, seen: missing}, {about: d2, where: live,
 		"y: crossing p3": func(s string) string {
 			return add("links", "{id: f, kind: uses, from: p3, to: p1}")(s)
 		},
-		"r: example":     set("text: Be nice", "text: Be nice, ok: please, no: now"),
-		"d1: missing":    add("facts", "{about: d1, where: live, at: 2, seen: confirmed}"),
-		"d2: unexpected": add("facts", "{about: d2, where: live, at: 2, seen: confirmed}"),
+		"k: source":       set("text: People are nice", "text: People are nice, quote: '\"Nice\"', source: a book, date: 2026-12-25"),
+		"s1: leak h2":     add("pins", "{id: f, kind: rule, about: [s1, h2], text: Show no names, ok: a, no: b}"),
+		"y: unplanned u1": set("{where: live, at: 1, seen: unplanned, say: A stranger looks, near: [y, h2]}, ", ""),
+		"r: example":      set("text: Be nice", "text: Be nice, ok: please, no: now"),
+		"d1: missing":     add("facts", "{about: d1, where: live, at: 2, seen: confirmed}"),
+		"d2: unexpected":  add("facts", "{about: d2, where: live, at: 2, seen: confirmed}"),
 	}
 	live := func(g *Graph) View {
 		v, err := g.View("live", "")
@@ -278,8 +286,11 @@ facts: [{about: d1, where: live, at: 1, seen: missing}, {about: d2, where: live,
 			if slices.Contains(keys(g.Gaps(live(g))), name) {
 				t.Error("it is filled and still there")
 			}
-			for kind, state := range map[string]State{"question": StateAsked, "outside": StateOutside} {
-				closer := fmt.Sprintf("  - {id: c, kind: %s, about: [%s], text: Who knows, closes: [%q]", kind, one.About, one.Key)
+			for kind, state := range map[string]State{"asked": StateAsked, "origin: outside, why: the bank does": StateOutside} {
+				closer := fmt.Sprintf("  - {id: c, kind: question, about: [%s], text: Who knows, closes: [%q]", one.About, one.Key)
+				if state == StateOutside {
+					closer += ", " + kind
+				}
 				g := parse(t, text+pin+closer+"}\n")
 				i := slices.Index(keys(g.Gaps(live(g))), name)
 				if i < 0 {
@@ -318,28 +329,24 @@ func set(old, new string) func(string) string {
 
 func TestCompare(t *testing.T) {
 	t.Parallel()
-	facts := "facts: [{about: l2, where: live, at: 1, seen: confirmed}, {about: l3, where: live, at: 1, seen: confirmed}]\n"
-	older := parse(t, shop+facts)
+	seen := "facts: [{about: l2, where: live, at: 1, seen: confirmed}, {about: l3, where: live, at: 1, seen: confirmed}]\n"
+	older := parse(t, shop+seen)
 	newer := parse(t, strings.NewReplacer(
-		"title: Shop", "title: Bakery",
-		"name: Selling", "name: Sales",
-		"name: Baker}", "name: Baker, outside: true}",
+		"name: Baker}", "name: Baker, scope: s}",
 		"  - {id: l1, kind: wants, from: baker, to: sold}\n", "  - {id: l6, kind: does, from: baker, to: sell}\n",
 		"at: 1, seen: confirmed}]", "at: 2, seen: missing, because: \"closed\"}]",
-	).Replace(shop+facts))
+	).Replace(shop+seen))
 	diff := newer.Compare(older)
 	got := make([]string, 0, len(diff))
 	for _, c := range diff {
 		got = append(got, c.String())
 	}
 	same(t, "changes", got, []string{
-		`changed title: text "Shop" > "Bakery"`,
-		`changed scope s Sales: name "Selling" > "Sales"`,
-		`changed box baker Baker: outside "" > "true"`,
+		`changed box baker Baker: scope "" > "s"`,
 		`added link l6 Baker does Sell a loaf`,
 		`removed link l1 Baker wants Sell bread`,
-		`added fact about l3: missing in live at 2, closed`,
-		`removed fact about l3: confirmed in live at 1`,
+		`added sighting of l3: missing in live at 2, closed`,
+		`removed sighting of l3: confirmed in live at 1`,
 	})
 	if c := older.Compare(older); len(c) != 0 {
 		t.Errorf("it differs from itself: %v", c)
@@ -387,8 +394,8 @@ func TestCasesThatFooledThePrototype(t *testing.T) {
 				switch {
 				case it.Class == Pin && len(hit) == 0:
 					t.Errorf("%s: changing %s reaches nothing", name, it.ID)
-				case it.Kind == "performs" && reached(g, it.To)[it.From] == "":
-					t.Errorf("%s: changing %s misses %s, which performs it", name, it.To, it.From)
+				case it.Kind == performedBy && reached(g, it.From)[it.To] == "":
+					t.Errorf("%s: changing %s misses %s, which performs it", name, it.From, it.To)
 				case it.Kind == "serves" && reached(g, it.To)[it.From] == "":
 					t.Errorf("%s: changing the goal %s misses %s", name, it.To, it.From)
 				}
@@ -407,19 +414,30 @@ func TestCasesThatFooledThePrototype(t *testing.T) {
 		g := parse(t, strings.Replace(shop, "to: sold}\n  - {id: l4", "to: sold, when: it is fresh}\n  - {id: l4", 1))
 		same(t, "steps", steps(g, "sell", Breaks, 1), []string{"1 may break loaf", "1 may break sold when it is fresh", "1 look at it again till"})
 	})
-	t.Run("seen running doesn't survive rewiring unnoticed", func(t *testing.T) {
+	t.Run("seen running doesn't survive rewiring", func(t *testing.T) {
 		t.Parallel()
-		facts := "facts: [{about: l3, where: live, at: 1, seen: confirmed}]\n"
-		more := strings.Replace(shop, "links:", "  - {id: fun, plane: why, name: Fun}\nlinks:", 1) + facts
-		older := parse(t, more)
-		c := parse(t, strings.Replace(more, "from: sell, to: sold", "from: sell, to: fun", 1)).Compare(older)
-		if len(c) != 1 || c[0].Note != "what was seen of it was seen of the old one" {
-			t.Errorf("got %v", c)
+		seen := func(files string) string {
+			g := context(t, files, Unit{Name: "till"})
+			o := g.Ontology()
+			o.Seen = []Sighting{{About: "sell/serves/sold", Where: "live", At: "1", Seen: "confirmed"}}
+			g, err := New(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v, err := g.View("live", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, l := range g.Links("sell") {
+				if l.Kind == serves {
+					return l.ID + " " + g.Look(l.ID, v).Seen
+				}
+			}
+			return ""
 		}
-		c = parse(t, strings.Replace(more, "from: sell, to: sold", "from: sell, to: sold, standing: checked", 1)).Compare(older)
-		if len(c) != 1 || c[0].Note != "" {
-			t.Errorf("a link that only says more: %v", c)
-		}
+		fun := mdShop + "== fun.md\n---\n{kind: Goal, core: goal, name: fun}\n---\n"
+		same(t, "seen", []string{seen(fun), seen(strings.Replace(fun, "to: sold, as: serves", "to: fun, as: serves", 1))},
+			[]string{"sell/serves/sold confirmed", "sell/serves/fun planned"})
 	})
 	t.Run("a mistyped id is refused, and so is another ontology's", func(t *testing.T) {
 		t.Parallel()

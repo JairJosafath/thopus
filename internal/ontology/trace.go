@@ -68,7 +68,7 @@ func (g *Graph) Trace(id string, d Direction, depth int) []Step {
 	if !ok {
 		return nil
 	}
-	t := tracer{g: g, dir: d, depth: depth, done: map[string]int{}}
+	t := tracer{g: g, dir: d, depth: depth, done: map[string]int{}, asked: map[string]bool{}}
 	switch start.Class {
 	case Box:
 		t.done[id] = 0
@@ -87,6 +87,37 @@ func (g *Graph) Trace(id string, d Direction, depth int) []Step {
 	return out
 }
 
+// DefaultDepth is how far a trace goes when nobody says: past it #802 found
+// only people who are told, and without it one change reached a whole file.
+const DefaultDepth = 3
+
+// Beyond counts the boxes a trace doesn't reach within depth links, and would
+// without that limit.
+func (g *Graph) Beyond(id string, d Direction, depth int) int {
+	if depth == 0 {
+		return 0
+	}
+	boxes := func(depth int) int {
+		found := map[string]bool{}
+		for _, s := range g.Trace(id, d, depth) {
+			found[s.ID] = true
+		}
+		return len(found)
+	}
+	return boxes(0) - boxes(depth)
+}
+
+// refs are the pins an item names in its own fields, as a rule does its facts.
+func refs(it *Item) []string {
+	var out []string
+	for _, d := range fieldsOf(it.Class, it.Kind) {
+		if d.Refs != "" {
+			out = append(out, it.List(d.Name)...)
+		}
+	}
+	return out
+}
+
 type tracer struct {
 	g     *Graph
 	dir   Direction
@@ -94,6 +125,8 @@ type tracer struct {
 	// done is how far each box is, by the way it was reached first.
 	done  map[string]int
 	steps []Step
+	// asked are the pins it started from, as a rule and a fact may name each other.
+	asked map[string]bool
 }
 
 func (t *tracer) add(s Step) {
@@ -108,12 +141,20 @@ func (t *tracer) add(s Step) {
 }
 
 // hits says whether a change travels over a link from one of its ends.
-func hits(l *Item, from string) bool {
-	way := linkKind(l.Kind).Hits
-	if own := l.Text(hitsField); own != "" {
+func (g *Graph) hits(l *Item, from string) bool {
+	way := g.def(l).Hits
+	if own := l.Text(affectsField); own != "" {
 		way = own
 	}
-	return (way == hitsTo || way == hitsBoth) && l.From == from || (way == hitsFrom || way == hitsBoth) && l.To == from
+	return way == hitsTo && l.From == from || way == hitsFrom && l.To == from
+}
+
+// def is what the engine knows of a link: nothing when it touches a note.
+func (g *Graph) def(l *Item) *linkDef {
+	if g.loose[l.ID] {
+		return &free
+	}
+	return linkKind(l.Kind)
 }
 
 func other(l *Item, end string) string {
@@ -154,7 +195,7 @@ func (t *tracer) spread() {
 					if t.dir == Rests {
 						from = to
 					}
-					if to == s.ID || !hits(l, from) || certain && l.Text(whenField) != "" {
+					if to == s.ID || !t.g.hits(l, from) || certain && l.Text(whenField) != "" {
 						continue
 					}
 					t.add(Step{ID: to, From: s.ID, Via: l.ID, Far: far + 1, How: how, When: when(s.When, l)})
@@ -174,9 +215,9 @@ func (t *tracer) again(start string) {
 		s := t.steps[i]
 		changed := s.ID == start || s.How == LookAgain
 		for _, l := range t.g.touching[s.ID] {
-			a := linkKind(l.Kind).Again
-			if l.To == s.ID && (a == againWhenHit || a == againWhenChanged && changed) {
-				t.add(Step{ID: l.From, From: s.ID, Via: l.ID, Far: s.Far + 1, How: LookAgain, When: when(s.When, l)})
+			a, from := t.g.def(l).Again, other(l, s.ID)
+			if t.g.hits(l, from) && (a == againWhenHit || a == againWhenChanged && changed) {
+				t.add(Step{ID: from, From: s.ID, Via: l.ID, Far: s.Far + 1, How: LookAgain, When: when(s.When, l)})
 			}
 		}
 	}
@@ -190,7 +231,7 @@ func (t *tracer) link(l *Item) {
 		switch {
 		case t.dir == Rests:
 			t.add(Step{ID: end, From: l.ID, Via: l.ID, Far: 1, How: RestsOn, When: when(nil, l)})
-		case hits(l, from):
+		case t.g.hits(l, from):
 			t.add(Step{ID: end, From: l.ID, Via: l.ID, Far: 1, How: MayBreak, When: when(nil, l)})
 		}
 	}
@@ -201,11 +242,17 @@ func (t *tracer) link(l *Item) {
 	}
 }
 
-// pin starts from a changed rule or question: what it is about has to be
-// looked at again.
+// pin starts from a changed rule, fact, question or example: what it is about
+// has to be looked at again, and so has what the rules that rest on it are about.
 func (t *tracer) pin(p *Item) {
-	if t.dir == Rests {
+	if t.dir == Rests || t.asked[p.ID] {
 		return
+	}
+	t.asked[p.ID] = true
+	for i := range t.g.o.Items {
+		if r := &t.g.o.Items[i]; r.Class == Pin && slices.Contains(refs(r), p.ID) {
+			t.pin(r)
+		}
 	}
 	for _, id := range p.About {
 		switch on := t.g.byID[id]; on.Class {

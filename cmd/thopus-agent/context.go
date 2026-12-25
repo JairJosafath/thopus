@@ -14,9 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Command onto asks an ontology a question, in text: the calls of
-// internal/ontology for an agent with a shell. It reads files and prints; it
-// writes nothing (docs/dev/ontology.md).
 package main
 
 import (
@@ -25,49 +22,51 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
-const usage = `onto asks an ontology a question.
+// contextCommand asks a Problem's context a question, in text: the calls of
+// internal/ontology for an agent with a shell. It reads files and prints; it
+// writes nothing (docs/dev/ontology.md).
+const contextCommand = "context"
 
-  onto [-in PATH] COMMAND
+const contextUsage = `thopus-agent context asks a Problem's context a question.
 
-PATH is a file, or a folder whose .yaml, .yml and .json files are one ontology
-(default: the current folder). A NAME is an id, a box's name, or part of it.
+  thopus-agent context [-in FOLDER] [-units UNIT,...] COMMAND
+
+FOLDER holds the context's .md files (default: context). -units are the Units
+of the Problem; without it, whatever the files name as a Unit is one. A NAME is
+a file's name without .md, a Unit, a link such as sell/changes/loaf, or part of
+a name.
 
   check                          say what is wrong with the files, or that nothing is
-  about                          the title, the idea, the scopes and the version
-  words                          every plane, kind, field and gap a file may name
+  about                          how much there is, the scopes and the version
+  words                          every core, link, key and gap a file may name
   list [-class C] [-kind K] [-scope S] [-standing S] [WORD...]
-                                 the items that match; C is box, link or pin, K a plane or a kind
+                                 what matches; C is box, link or pin, K a core or a link's word
   find WORD...                   the same as list WORD...
-  get NAME                       one item, its links, rules and questions
+  get NAME                       one item, its links, rules, facts and questions
   breaks [-depth N] NAME         what a change to it may break, and what to look at again
-  rests [-depth N] NAME          what it depends on
-  slice [-budget BYTES] NAME     what the builder of one part needs, and what was left out
-  gaps [-all] [-where PLACE [-until WHEN]]
-                                 what is missing; -all also what is asked or from outside;
-                                 with a place, also what was seen to differ from the plan there
-  compare OLDER                  what is different from the ontology at another path
+  rests [-depth N] NAME          what it depends on; both go 3 links far, and 0 is any distance
+  slice [-budget BYTES] NAME     what the builder of one Unit needs, and what was left out
+  gaps [-all]                    what is missing; -all also what is asked or from outside
+  compare OLDER                  what is different from the context in another folder
 
-It exits 0 with an answer, 1 when the ontology is wrong, 2 when the question is.
+It exits 0 with an answer, 1 when the context is wrong, 2 when the question is.
 `
 
-// errQuestion is a question onto can't answer; any other error is the ontology's.
+// errQuestion is a question that has no answer; any other error is the context's.
 type errQuestion struct{ error }
 
 func ask(format string, args ...any) error { return errQuestion{fmt.Errorf(format, args...)} }
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
-
-func run(args []string, out, errOut io.Writer) int {
+func contextMain(args []string, out, errOut io.Writer) int {
 	text, err := answer(args)
 	if errors.Is(err, flag.ErrHelp) {
-		text, err = usage, nil
+		text, err = contextUsage, nil
 	}
 	if err != nil {
 		_, _ = fmt.Fprintln(errOut, err)
@@ -95,7 +94,7 @@ func flags(name string, args []string, define func(*flag.FlagSet)) ([]string, er
 			if errors.Is(err, flag.ErrHelp) {
 				return nil, err
 			}
-			return nil, ask("%s: %v; onto -h shows its flags", name, err)
+			return nil, ask("%s: %v; thopus-agent context -h shows its flags", name, err)
 		}
 		if fs.NArg() == 0 {
 			return words, nil
@@ -105,22 +104,38 @@ func flags(name string, args []string, define func(*flag.FlagSet)) ([]string, er
 }
 
 func answer(args []string) (string, error) {
-	in := "."
-	if len(args) > 1 && (args[0] == "-in" || args[0] == "--in") {
-		in, args = args[1], args[2:]
+	in, named := "context", ""
+	top := flag.NewFlagSet(contextCommand, flag.ContinueOnError)
+	top.SetOutput(io.Discard)
+	top.StringVar(&in, "in", in, "")
+	top.StringVar(&named, "units", "", "")
+	if err := top.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return "", err
+		}
+		return "", ask("%v; thopus-agent context -h shows its flags", err)
 	}
-	if len(args) == 0 || slices.Contains([]string{"-h", "-help", "--help", "help"}, args[0]) {
+	if args = top.Args(); len(args) == 0 || args[0] == "help" {
 		return "", flag.ErrHelp
+	}
+	var units []ontology.Unit
+	for name := range strings.SplitSeq(named, ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			units = append(units, ontology.Unit{Name: name})
+		}
 	}
 	command, args := args[0], args[1:]
 	if command == "words" {
 		return ontology.Vocabulary(), nil
 	}
+	if command == "compare" {
+		return compare(in, units, args)
+	}
 	do, ok := commands[command]
 	if !ok {
 		return "", ask("%q is no command; use one of: %s", command, strings.Join(commandNames(), ", "))
 	}
-	g, err := open(in)
+	g, err := open(in, units)
 	if err != nil {
 		return "", err
 	}
@@ -129,15 +144,13 @@ func answer(args []string) (string, error) {
 
 var commands = map[string]func(*ontology.Graph, []string) (string, error){
 	"check": check, "about": about, "list": list, "find": list, "get": get,
-	"breaks":  func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Breaks, a) },
-	"rests":   func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Rests, a) },
-	"slice":   slice,
-	"gaps":    gaps,
-	"compare": compare,
+	"breaks": func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Breaks, a) },
+	"rests":  func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Rests, a) },
+	"slice":  slice, "gaps": gaps,
 }
 
 func commandNames() []string {
-	names := append(make([]string, 0, 1+len(commands)), "words")
+	names := append(make([]string, 0, 2+len(commands)), "words", "compare")
 	for name := range commands {
 		names = append(names, name)
 	}
@@ -145,19 +158,21 @@ func commandNames() []string {
 	return names
 }
 
-func open(path string) (*ontology.Graph, error) {
-	info, err := os.Stat(path) //nolint:gosec // G703: reading the path the person or agent gives is the command's job
+func open(folder string, units []ontology.Unit) (*ontology.Graph, error) {
+	// Stat, as a folder that isn't there is a wrong question.
+	_, err := os.Stat(folder) //nolint:gosec // G703: reading the folder the agent names is the command's job
 	if err != nil {
 		return nil, errQuestion{err}
 	}
-	var g *ontology.Graph
-	if info.IsDir() {
-		g, err = ontology.Open(os.DirFS(path))
-	} else {
-		g, err = ontology.OpenFiles(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+	files := os.DirFS(folder)
+	if len(units) == 0 {
+		if units, err = ontology.UnitsNamed(files); err != nil {
+			return nil, errQuestion{err}
+		}
 	}
+	g, err := ontology.Open(files, units...)
 	if err != nil {
-		return nil, fmt.Errorf("%s:\n%w", path, err)
+		return nil, fmt.Errorf("%s:\n%w", folder, err)
 	}
 	return g, nil
 }
@@ -170,23 +185,17 @@ func none(name string, args []string) error {
 }
 
 func check(g *ontology.Graph, args []string) (string, error) {
-	return "Nothing is wrong with its form. What is missing: onto gaps\n", none("check", args)
+	return "Nothing is wrong with its form. What is missing: thopus-agent context gaps\n", none("check", args)
 }
 
 func about(g *ontology.Graph, args []string) (string, error) {
-	o := g.Ontology()
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s\n%s\nversion %s\n", o.Title, o.Idea, g.Version())
-	for _, s := range o.Scopes {
-		fmt.Fprintf(&b, "scope %s %s\n", s.ID, s.Name)
-	}
 	count := map[ontology.Class]int{}
-	for _, it := range o.Items {
+	for _, it := range g.Ontology().Items {
 		count[it.Class]++
 	}
-	fmt.Fprintf(&b, "%d boxes, %d links, %d rules and questions, %d facts\n",
-		count[ontology.Box], count[ontology.Link], count[ontology.Pin], len(o.Facts))
-	return b.String(), none("about", args)
+	text := fmt.Sprintf("%d boxes, %d links, %d rules, facts, questions and examples\nscopes: %s\nversion %s\n",
+		count[ontology.Box], count[ontology.Link], count[ontology.Pin], strings.Join(g.Scopes(), ", "), g.Version())
+	return text, none("about", args)
 }
 
 func list(g *ontology.Graph, args []string) (string, error) {
@@ -237,18 +246,12 @@ func get(g *ontology.Graph, args []string) (string, error) {
 		return "", err
 	}
 	it, _ := g.Get(id)
-	var facts strings.Builder
-	for _, f := range g.Ontology().Facts {
-		if f.About == id {
-			facts.WriteString("seen " + f.String() + "\n")
-		}
-	}
-	return lines(g, slices.Concat([]ontology.Item{it}, g.Links(id), g.Pins(id))) + facts.String(), nil
+	return lines(g, slices.Concat([]ontology.Item{it}, g.Links(id), g.Pins(id))), nil
 }
 
 func trace(g *ontology.Graph, d ontology.Direction, args []string) (string, error) {
-	depth := 0
-	words, err := flags(string(d), args, func(fs *flag.FlagSet) { fs.IntVar(&depth, "depth", 0, "") })
+	depth := ontology.DefaultDepth
+	words, err := flags(string(d), args, func(fs *flag.FlagSet) { fs.IntVar(&depth, "depth", depth, "") })
 	if err != nil {
 		return "", err
 	}
@@ -260,10 +263,14 @@ func trace(g *ontology.Graph, d ontology.Direction, args []string) (string, erro
 		return "", err
 	}
 	steps := g.Trace(id, d, depth)
+	beyond := ""
+	if n := g.Beyond(id, d, depth); n > 0 {
+		beyond = fmt.Sprintf("%d more beyond %d links: -depth 0 shows all\n", n, depth)
+	}
 	if len(steps) == 0 {
 		return fmt.Sprintf("Nothing: no link carries it on from %s.\n", g.Name(id)), nil
 	}
-	return g.TraceText(steps), nil
+	return g.TraceText(steps) + beyond, nil
 }
 
 func slice(g *ontology.Graph, args []string) (string, error) {
@@ -285,31 +292,17 @@ func slice(g *ontology.Graph, args []string) (string, error) {
 
 func gaps(g *ontology.Graph, args []string) (string, error) {
 	var all bool
-	var where, until string
-	words, err := flags("gaps", args, func(fs *flag.FlagSet) {
-		fs.BoolVar(&all, "all", false, "")
-		fs.StringVar(&where, "where", "", "")
-		fs.StringVar(&until, "until", "", "")
-	})
+	words, err := flags("gaps", args, func(fs *flag.FlagSet) { fs.BoolVar(&all, "all", false, "") })
 	if err != nil {
 		return "", err
 	}
 	if err := none("gaps", words); err != nil {
 		return "", err
 	}
-	if until != "" && where == "" {
-		return "", ask("-until needs a -where: the place it was seen in")
-	}
-	var v ontology.View
-	if where != "" {
-		if v, err = g.View(where, until); err != nil {
-			return "", errQuestion{err}
-		}
-	}
-	found := g.Gaps(v)
+	found := g.Gaps(ontology.View{})
 	closed := len(found)
 	if !all {
-		found = g.OpenGaps(v)
+		found = g.OpenGaps(ontology.View{})
 	}
 	closed -= len(found)
 	var b strings.Builder
@@ -320,21 +313,25 @@ func gaps(g *ontology.Graph, args []string) (string, error) {
 		b.WriteString("Nothing is open. That says the shape is whole, not that it is right.\n")
 	}
 	if closed > 0 {
-		fmt.Fprintf(&b, "%d more asked or from outside: onto gaps -all\n", closed)
+		fmt.Fprintf(&b, "%d more asked or from outside: gaps -all\n", closed)
 	}
 	return b.String(), nil
 }
 
-func compare(g *ontology.Graph, args []string) (string, error) {
+func compare(in string, units []ontology.Unit, args []string) (string, error) {
 	if len(args) != 1 {
-		return "", ask("compare needs one path: that of the older ontology")
+		return "", ask("compare needs one folder: that of the older context")
 	}
-	older, err := open(args[0])
+	older, err := open(args[0], units)
+	if err != nil {
+		return "", err
+	}
+	newer, err := open(in, units)
 	if err != nil {
 		return "", err
 	}
 	var b strings.Builder
-	for _, c := range g.Compare(older) {
+	for _, c := range newer.Compare(older) {
 		b.WriteString(c.String() + "\n")
 	}
 	if b.Len() == 0 {

@@ -24,11 +24,19 @@ import (
 // FuzzOpen feeds the reader files nobody would write: it refuses them, and
 // whatever it opens can be asked everything.
 func FuzzOpen(f *testing.F) {
-	for _, seed := range []string{shop, "", "# nothing\n", "null", "nodes: [a, null, [b], {? [c] : d}]", "nodes: {a: b}", "pins: [{id: p, kind: rule, about: {a: b}, text: x}]"} {
-		f.Add(seed)
+	for _, file := range mdFiles(mdShop) {
+		f.Add(string(file.Data))
+	}
+	for _, front := range []string{"", "# nothing", "null", "core: rule\nabout: {a: b}", "core: goal\nlinks: [a, null, [b], {? [c] : d}]", "links: {a: b}"} {
+		f.Add("---\nkind: A\nname: a\n" + front + "\n---\ntext")
 	}
 	f.Fuzz(func(t *testing.T, text string) {
-		g, err := Open(fstest.MapFS{"f.yaml": {Data: []byte(text)}})
+		files := fstest.MapFS{"a.md": {Data: []byte(text)}, "b.md": {Data: []byte("---\n{kind: B, name: b}\n---\n")}}
+		units, err := UnitsNamed(files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := Open(files, units...)
 		if err != nil {
 			return
 		}

@@ -47,6 +47,8 @@ const (
 	StateAsked State = "asked"
 	// StateOutside is a gap that isn't ours to fill.
 	StateOutside State = "outside"
+	// StateRuled is something seen that nobody planned, and a rule is about.
+	StateRuled State = "ruled"
 )
 
 // A Gap is one thing that is missing.
@@ -67,9 +69,11 @@ type Gap struct {
 // ontology is right or complete.
 func (g *Graph) Gaps(v View) []Gap {
 	var out []Gap
+	typed := slices.ContainsFunc(g.o.Items, func(it Item) bool { return it.Class != Link && it.Kind != note && !isUnit(&it) })
 	for _, class := range []Class{Box, Pin} {
 		for i := range g.o.Items {
-			if it := &g.o.Items[i]; it.Class == class {
+			// Units alone say nothing yet: a Problem that wrote no typed file has no gaps.
+			if it := &g.o.Items[i]; it.Class == class && (typed || !isUnit(it)) {
 				out = append(out, g.gapsOf(it)...)
 			}
 		}
@@ -88,11 +92,22 @@ func (g *Graph) Gaps(v View) []Gap {
 				}
 			}
 		}
+		for _, s := range g.o.Seen {
+			if _, in := v.has(s); in && s.Seen == unplanned {
+				out = append(out, g.settle(Gap{About: s.Near[0], Key: detail(unplanned, s.ID), Text: s.Say, Sort: SortReality}, s.Near[1:]...))
+			}
+		}
 	}
 	return out
 }
 
-// OpenGaps are the gaps nobody has filled, asked or marked as from outside.
+func isUnit(it *Item) bool {
+	l := layer(it.Kind)
+	return it.Class == Box && l != nil && l.Given
+}
+
+// OpenGaps are the gaps nobody has filled, asked, ruled on or marked as from
+// outside.
 func (g *Graph) OpenGaps(v View) []Gap {
 	return slices.DeleteFunc(g.Gaps(v), func(one Gap) bool { return one.State != StateOpen })
 }
@@ -131,7 +146,7 @@ func (g *Graph) gapsOf(it *Item) []Gap {
 func (g *Graph) run(c checkDef, it *Item) []Gap {
 	switch {
 	case c.One != "":
-		if len(g.into(it.ID, c.One)) > 1 {
+		if len(g.outOf(it.ID, c.One)) > 1 {
 			return []Gap{{About: it.ID, Key: c.Key, Text: c.Say}}
 		}
 	case c.Reach != nil:
@@ -150,6 +165,8 @@ func (g *Graph) run(c checkDef, it *Item) []Gap {
 		return out
 	case c.Cross != nil:
 		return g.crossings(c, it)
+	case c.Leak != nil:
+		return g.leaks(c, it)
 	default:
 		if !slices.ContainsFunc(c.Any, func(p proof) bool { return g.proven(p, it) }) {
 			return []Gap{{About: it.ID, Key: c.Key, Text: cmp.Or(c.Say, it.Text("text"))}}
@@ -189,13 +206,13 @@ func outcomes(effect string) []string {
 
 func (g *Graph) crossings(c checkDef, part *Item) []Gap {
 	var out []Gap
-	for _, does := range g.outOf(part.ID, c.Cross.Does) {
-		for _, writes := range g.outOf(does.To, c.Cross.Writes) {
-			keeps := g.into(writes.To, c.Cross.Keeps)
-			if len(keeps) == 0 || slices.ContainsFunc(keeps, func(l *Item) bool { return l.From == part.ID }) {
+	for _, does := range g.into(part.ID, c.Cross.Does) {
+		for _, writes := range g.outOf(does.From, c.Cross.Writes) {
+			keeps := g.outOf(writes.To, c.Cross.Keeps)
+			if len(keeps) == 0 || slices.ContainsFunc(keeps, func(l *Item) bool { return l.To == part.ID }) {
 				continue
 			}
-			keeper := keeps[0].From
+			keeper := keeps[0].To
 			if !slices.ContainsFunc(g.touching[part.ID], func(l *Item) bool {
 				return l.Kind == c.Cross.Knows && (l.From == keeper || l.To == keeper)
 			}) {
@@ -209,12 +226,40 @@ func (g *Graph) crossings(c checkDef, part *Item) []Gap {
 	return out
 }
 
-func (g *Graph) proven(p proof, it *Item) bool {
-	if p.Linked {
-		return len(g.touching[it.ID]) > 0
+// leaks finds the actions that show an actor what they must not see. It looks
+// one action deep: a computed thing may still give away what it is made of.
+func (g *Graph) leaks(c checkDef, who *Item) []Gap {
+	var out []Gap
+	for _, hides := range g.outOf(who.ID, c.Leak.Hides) {
+		for _, read := range g.into(hides.To, c.Leak.Reads) {
+			shows := slices.ContainsFunc(g.into(read.From, c.Leak.Does), func(l *Item) bool { return l.From == who.ID }) ||
+				slices.ContainsFunc(g.outOf(read.From, c.Leak.Tells), func(l *Item) bool { return l.To == who.ID })
+			thought := slices.ContainsFunc(g.pinned[hides.ID], func(p *Item) bool { return slices.Contains(p.About, read.From) })
+			if shows && !thought {
+				out = append(out, Gap{
+					About: hides.ID, Key: detail(c.Key, read.From),
+					Text: fmt.Sprintf(c.Say, who.Name(), g.Name(hides.To), g.Name(read.From)),
+				})
+			}
+		}
 	}
-	if len(p.Fields) > 0 {
-		return !slices.ContainsFunc(p.Fields, func(f string) bool { return it.Text(f) == "" })
+	return out
+}
+
+func (g *Graph) proven(p proof, it *Item) bool {
+	stuck := func(kind string, want func(*Item) bool) bool {
+		return kind != "" && slices.ContainsFunc(g.pinned[it.ID], func(pin *Item) bool { return pin.Kind == kind && want(pin) })
+	}
+	switch {
+	case p.Linked:
+		return len(g.touching[it.ID]) > 0
+	case p.Pin != "":
+		return stuck(p.Pin, func(*Item) bool { return true })
+	case len(p.Fields) > 0:
+		return !slices.ContainsFunc(p.Fields, func(f string) bool {
+			says := func(i *Item) bool { return i.Text(f) != "" }
+			return !says(it) && !stuck(p.With, says)
+		})
 	}
 	from := []string{it.ID}
 	for i := 0; p.Through != "" && i < len(from); i++ {
@@ -244,27 +289,34 @@ func (g *Graph) outOf(id, kind string) []*Item {
 	return g.touch(id, func(l *Item) bool { return l.Kind == kind && l.From == id })
 }
 
+// touch are the typed links of a box; a note's word proves nothing.
 func (g *Graph) touch(id string, want func(*Item) bool) []*Item {
 	var out []*Item
 	for _, l := range g.touching[id] {
-		if want(l) {
+		if !g.loose[l.ID] && want(l) {
 			out = append(out, l)
 		}
 	}
 	return out
 }
 
-// settle looks for a pin that closes the gap by name. A question about the
-// item alone doesn't: it may ask something else.
-func (g *Graph) settle(one Gap) Gap {
+// settle looks for a pin that closes the gap by name, on what it is about or
+// also on others. A question about the item alone doesn't: it may ask something
+// else.
+func (g *Graph) settle(one Gap, others ...string) Gap {
 	one.State = StateOpen
-	for _, p := range g.pinned[one.About] {
-		k := pinKind(p.Kind)
-		if k.Closes == "" || !slices.Contains(p.List(closesField), one.Key) || k.Closes == StateAsked && p.Text(answerField) != "" {
-			continue
-		}
-		if one.State != StateOutside {
-			one.State, one.By = k.Closes, p.ID
+	for _, id := range append([]string{one.About}, others...) {
+		for _, p := range g.pinned[id] {
+			closes := pinKind(p.Kind).Closes
+			if p.is(fromElsewhere) {
+				closes = StateOutside
+			}
+			if closes == "" || !slices.Contains(p.List(closesField), one.Key) || closes == StateAsked && p.Text(answerField) != "" {
+				continue
+			}
+			if one.State != StateOutside {
+				one.State, one.By = closes, p.ID
+			}
 		}
 	}
 	return one
@@ -272,11 +324,16 @@ func (g *Graph) settle(one Gap) Gap {
 
 // gapKeys are the keys of every gap an item could have, which a pin about it
 // may close.
-func gapKeys(it *Item, byID map[string]*Item) []string {
+func gapKeys(it *Item, byID map[string]*Item, seen []Sighting) []string {
 	var keys []string
+	for _, s := range seen {
+		if slices.Contains(s.Near, it.ID) {
+			keys = append(keys, detail(unplanned, s.ID))
+		}
+	}
 	for _, c := range checksOf(it) {
 		switch {
-		case c.Sort == SortQuestion, c.Cross != nil:
+		case c.Sort == SortQuestion, c.Cross != nil, c.Leak != nil:
 		case c.Reach != nil:
 			for _, s := range laterStates(it, c.Reach) {
 				keys = append(keys, detail(c.Key, s))
@@ -288,9 +345,17 @@ func gapKeys(it *Item, byID map[string]*Item) []string {
 	if it.Class == Pin {
 		return keys
 	}
-	// A crossing is found in the part that writes, and is about what it writes.
+	// A crossing is found in the part that writes, and is about what it writes; a
+	// leak in the actor, and is about the link that hides it from them.
 	for _, l := range layers {
 		for _, c := range l.Checks {
+			if c.Leak != nil && it.Class == Link && it.Kind == c.Leak.Hides {
+				for _, id := range sortedKeys(byID) {
+					if b := byID[id]; b.Class == Link && b.Kind == c.Leak.Reads && b.To == it.To {
+						keys = append(keys, detail(c.Key, b.From))
+					}
+				}
+			}
 			if c.Cross == nil || it.Class != Box || !slices.ContainsFunc(linkKind(c.Cross.Writes).Ends,
 				func(e [2]string) bool { return e[1] == it.Kind }) {
 				continue
