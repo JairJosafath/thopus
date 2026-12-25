@@ -302,6 +302,31 @@ func checkTriggers(t *testing.T, github model.CI, path string, w releaseWorkflow
 	}
 }
 
+const gitReadsCheckout = `git config --global --add safe.directory "$GITHUB_WORKSPACE"`
+
+// TestGitReadsTheCheckout369 checks that every job of a template's GitHub
+// workflow that runs in a container names its checkout to git first. On
+// GitHub's runner a change to docs/ alone ran the whole check without it, and
+// an operator's make check, which asks git what changed, failed.
+func TestGitReadsTheCheckout369(t *testing.T) {
+	t.Parallel()
+	files, err := filepath.Glob(filepath.Join(templatesDir, "*", ".thopus", "ci", model.CIGitHubActions, ".github", "workflows", "*"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no GitHub workflow in templates/: %v", err)
+	}
+	checkout := regexp.MustCompile(`\n    container: [^\n]*\n(?:    [^\n]*\n)*?      - name: Check out\n        uses: [^\n]*\n` +
+		`(?:      #[^\n]*\n)*      - name: Let git read the checkout\n        run: ` + regexp.QuoteMeta(gitReadsCheckout) + `\n`)
+	for _, file := range files {
+		data, err := os.ReadFile(file) //nolint:gosec // a template of this repository
+		if err != nil {
+			t.Fatal(err)
+		}
+		if in, named := strings.Count(string(data), "\n    container: "), len(checkout.FindAllIndex(data, -1)); in != named {
+			t.Errorf("%s has %d jobs in a container, of which %d name the checkout to git", file, in, named)
+		}
+	}
+}
+
 // checkGitHubJob checks one job of a GitHub workflow: its name, its runner,
 // the image it runs in ("" for the runner itself), that it checks out first
 // and uses only actions pinned to a commit, and what its scripts say.
@@ -329,6 +354,12 @@ func checkGitHubJob(t *testing.T, path string, w releaseWorkflow, id, image stri
 	if len(job.Steps) == 0 || !pinnedAction.MatchString(job.Steps[0].Uses) ||
 		!strings.HasPrefix(job.Steps[0].Uses, "actions/checkout@") {
 		t.Errorf("job %s doesn't start by checking out with actions/checkout pinned to a commit", id)
+	}
+	// #369: the checkout is the runner's user's, and a job in a container is
+	// root there, so git takes the folder for another's until it is named.
+	if image != "" && (len(job.Steps) < 2 || job.Steps[1].Run != gitReadsCheckout) {
+		t.Errorf("job %s, in a container, doesn't run %q right after the checkout, so git refuses the repository",
+			id, gitReadsCheckout)
 	}
 	for _, s := range job.Steps {
 		if s.Uses != "" && !pinnedAction.MatchString(s.Uses) {

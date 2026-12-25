@@ -73,7 +73,7 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.15.0", service)},
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.16.0", service)},
 			newHandProblem(ns, "webshop-core"), unit)
 
 		ready := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
@@ -105,7 +105,7 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 		compute := &factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)}
 		deployment := &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.15.0", service)}
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.16.0", service)}
 		standard := newStandard(ns, "python-strict", "python-fastapi")
 		h := gitlabHostOf(ns)
 		pushRendered(h, unit, problem, modelfacts.Objects{Project: project,
@@ -149,7 +149,7 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.15.0", service)},
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.16.0", service)},
 			newHandProblem(ns, "webshop-core"), unit)
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))

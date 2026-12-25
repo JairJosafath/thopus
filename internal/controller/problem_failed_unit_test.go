@@ -17,37 +17,59 @@ limitations under the License.
 package controller
 
 import (
+	"context"
 	"testing"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	recordevents "k8s.io/client-go/tools/events"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// A Task that failed Blocked lists its issue as kind blocked (#492).
-func TestIssueTasksMarksBlocked(t *testing.T) {
+// TestIssueFailedEventOnce checks that a failed issue gets one Event when the
+// first reconcile to see it finds its Problem stale: the status that lists the
+// issue isn't written, so the next one finds it new again, and only that one
+// may tell the person (#532's rule, for IssueFailed).
+func TestIssueFailedEventOnce(t *testing.T) {
 	t.Parallel()
-	task := func(name string, phase factoryv1beta1.TaskPhase, reason string) factoryv1beta1.Task {
-		tk := factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Name: name}}
-		tk.Spec.Issue, tk.Spec.UnitRef.Name = 1, "cli"
-		tk.Status.Phase = phase
-		tk.Status.Conditions = []metav1.Condition{{Type: ConditionSucceeded, Status: metav1.ConditionFalse,
-			Reason: reason, Message: "msg"}}
-		return tk
-	}
-	got := issueTasks([]factoryv1beta1.Task{
-		task("blocked", factoryv1beta1.TaskFailed, model.ReasonBlocked),
-		task("failed", factoryv1beta1.TaskFailed, "Failed"),
-		task("waiting", factoryv1beta1.TaskImplementing, model.ReasonBlocked),
-	})["cli"]
-	want := map[string]bool{"blocked": true, "failed": false, "waiting": false}
-	if len(got) != len(want) {
-		t.Fatalf("issueTasks() = %+v", got)
-	}
-	for _, it := range got {
-		if it.Blocked != want[it.Name] {
-			t.Errorf("Task %s: Blocked = %v, want %v", it.Name, it.Blocked, want[it.Name])
+	scheme := problemScheme(t)
+	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(problem).WithObjects(problem).Build()
+	recorder := recordevents.NewFakeRecorder(10)
+	r := &ProblemReconciler{Client: c, Scheme: scheme, Recorder: recorder}
+	read := func() *factoryv1beta1.Problem {
+		t.Helper()
+		var p factoryv1beta1.Problem
+		if err := c.Get(context.Background(), client.ObjectKeyFromObject(problem), &p); err != nil {
+			t.Fatal(err)
 		}
+		return &p
+	}
+	reconcile := func(p *factoryv1beta1.Problem) {
+		t.Helper()
+		ctx, orig := withProblemEvents(context.Background()), p.DeepCopy()
+		r.recordFailed(ctx, p, []model.FailedIssue{{Unit: "linter", Number: 1, Title: "Lint rule 1",
+			Kind: model.FailedTask, Reason: "Task `linter-1` failed", Tries: 1}}, false)
+		if _, err := r.finishReconcile(ctx, p, orig, ctrl.Result{}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	stale, current := read(), read()
+	current.Status.Round = 1
+	if err := c.Status().Update(context.Background(), current); err != nil {
+		t.Fatal(err)
+	}
+	reconcile(stale)
+	if n := len(recorder.Events); n != 0 {
+		t.Errorf("%d Events after a refused status write, want none", n)
+	}
+	reconcile(read())
+	reconcile(read())
+	if n := len(recorder.Events); n != 1 {
+		t.Errorf("%d Events once the status lists the issue, want one", n)
 	}
 }

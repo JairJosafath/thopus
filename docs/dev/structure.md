@@ -76,6 +76,9 @@ hack/env-android/                  The android test environment's image: the And
 hack/env-godot/                    The godot test environment's image: the Godot engine, its renderers' libraries and a virtual display
 hack/gh-runner/                    Self-hosted GitHub Actions runners for this repository (make gh-runner RUNNERS=N)
 hack/render/                       Renders templates locally, the way the operator scaffolds
+hack/on-github.sh                  What the jobs of the On GitHub workflow do between a rendered workflow's own steps (docs/dev/testenv.md)
+hack/job-action/                   Makes a job of a rendered GitHub workflow an action, so GitHub's runner runs the file's own steps
+hack/github-standin/               The fake GitHub of the adapter's tests as an Enterprise Server for one job, so a release run makes no release
 hack/gta/                          The Go packages a change affects, selected by digitalocean/gta: what make test and make check test, vet and lint
 hack/synapse-local.sh, hack/synapse/  The throwaway Synapses of make test-synapse, and the pins of their Python packages
 hack/real-model.sh                 The pinned Ollama, model and Claude Code of make test-real-model

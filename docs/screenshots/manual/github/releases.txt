@@ -1,0 +1,148 @@
+The release workflows' jobs, each run twice, against a stand-in GitHub in the job (#375)
+On GitHub, https://github.com/JairJosafath/thopus/actions/runs/51710847650
+commit fb5e5a8, 2026-12-25, each job with its own token and contents: read
+
+== Image python
+Built thopus-manual-python-v0.1.0.oci.tar, index sha256:c2a4cbb55c0676a4f0e6a6b1c402fd226321af800ba126ab156ea8e274aa01af
+Attached thopus-manual-python-v0.1.0.oci.tar to release v0.1.0
+the release has: thopus-manual-python-v0.1.0.oci.tar
+ok   the release's files: thopus-manual-python-v0.1.0.oci.tar
+ok   the image index's org.opencontainers.image.source: https://github.thopus.test/acme/thopus-manual-python
+ok   the image's platforms: linux/amd64 linux/arm64
+ok   thopus-manual-python-v0.1.0.oci.tar holds sha256:c2a4cbb55c0676a4f0e6a6b1c402fd226321af800ba126ab156ea8e274aa01af
+Built thopus-manual-python-v0.1.0.oci.tar, index sha256:dd5aa1d3caf114d9784300717a8bcd15d4f7be3d11689eab777aeb83d6d36643
+Attached thopus-manual-python-v0.1.0.oci.tar to release v0.1.0
+the release has: thopus-manual-python-v0.1.0.oci.tar
+ok   the files after the rerun: thopus-manual-python-v0.1.0.oci.tar
+ok   files of the run before that stayed: 0
+the release has: thopus-manual-python-v0.1.0.oci.tar
+ok   the release's files: thopus-manual-python-v0.1.0.oci.tar
+ok   the image index's org.opencontainers.image.source: https://github.thopus.test/acme/thopus-manual-python
+ok   the image's platforms: linux/amd64 linux/arm64
+ok   thopus-manual-python-v0.1.0.oci.tar holds sha256:dd5aa1d3caf114d9784300717a8bcd15d4f7be3d11689eab777aeb83d6d36643
+    github_manual_integration_test.go:342: pushed containers.github.thopus.test/acme/thopus-manual-python:v0.1.0@sha256:dd5aa1d3caf114d9784300717a8bcd15d4f7be3d11689eab777aeb83d6d36643 for linux/amd64, linux/arm64
+--- PASS: TestManualPublishIntegration (0.44s)
+ok   the platform of the pulled image: linux/arm64
+ok   the platform of the pulled image: linux/amd64
+
+== Image operator
+ok   whether the release builds an image: true
+Built thopus-manual-operator-v0.1.0.oci.tar, index sha256:e322c9b584c7440e35b7fb317815d6289a25a55d58eb6b7bc12fc89b73309c55
+Attached thopus-manual-operator-v0.1.0.oci.tar to release v0.1.0
+the release has: thopus-manual-operator-v0.1.0.oci.tar
+ok   the release's files: thopus-manual-operator-v0.1.0.oci.tar
+ok   the image index's org.opencontainers.image.source: https://github.thopus.test/acme/thopus-manual-operator
+ok   the image's platforms: linux/amd64 linux/arm64
+ok   thopus-manual-operator-v0.1.0.oci.tar holds sha256:e322c9b584c7440e35b7fb317815d6289a25a55d58eb6b7bc12fc89b73309c55
+Built thopus-manual-operator-v0.1.0.oci.tar, index sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea
+Attached thopus-manual-operator-v0.1.0.oci.tar to release v0.1.0
+the release has: thopus-manual-operator-v0.1.0.oci.tar
+ok   the files after the rerun: thopus-manual-operator-v0.1.0.oci.tar
+ok   files of the run before that stayed: 0
+the release has: thopus-manual-operator-v0.1.0.oci.tar
+ok   the release's files: thopus-manual-operator-v0.1.0.oci.tar
+ok   the image index's org.opencontainers.image.source: https://github.thopus.test/acme/thopus-manual-operator
+ok   the image's platforms: linux/amd64 linux/arm64
+ok   thopus-manual-operator-v0.1.0.oci.tar holds sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea
+ok   the first run's digest: sha256:e322c9b584c7440e35b7fb317815d6289a25a55d58eb6b7bc12fc89b73309c55
+ok   the second run's digest: sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea
+    github_manual_integration_test.go:342: pushed containers.github.thopus.test/acme/thopus-manual-operator:v0.1.0@sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea for linux/amd64, linux/arm64
+--- PASS: TestManualPublishIntegration (0.68s)
+ok   the platform of the pulled image: linux/arm64
+ok   the platform of the pulled image: linux/amd64
+
+== Release go
+Attached SHA256SUMS to release v0.1.0
+Attached thopus-manual-go_darwin_amd64 to release v0.1.0
+Attached thopus-manual-go_darwin_arm64 to release v0.1.0
+Attached thopus-manual-go_linux_amd64 to release v0.1.0
+Attached thopus-manual-go_linux_arm64 to release v0.1.0
+Attached thopus-manual-go_windows_amd64.exe to release v0.1.0
+Attached thopus-manual-go_windows_arm64.exe to release v0.1.0
+ok   whether the release builds an image: false
+the release has: SHA256SUMS thopus-manual-go_darwin_amd64 thopus-manual-go_darwin_arm64 thopus-manual-go_linux_amd64 thopus-manual-go_linux_arm64 thopus-manual-go_windows_amd64.exe thopus-manual-go_windows_arm64.exe
+ok   the files SHA256SUMS lists, and itself: SHA256SUMS thopus-manual-go_darwin_amd64 thopus-manual-go_darwin_arm64 thopus-manual-go_linux_amd64 thopus-manual-go_linux_arm64 thopus-manual-go_windows_amd64.exe thopus-manual-go_windows_arm64.exe
+ok   the SHA-256 of thopus-manual-go_darwin_amd64: 78a67716a4e8734347f3d40d0df9b03abc23efe9895087345e27c776a5c320f2
+ok   the SHA-256 of thopus-manual-go_darwin_arm64: 22e83432115f44218c5ed946d8a361fc45559859a7abe3b91c3beaef701ed50d
+ok   the SHA-256 of thopus-manual-go_linux_amd64: 05f5dabd4e2bf27ee85b116118b1f3abad90783d50f434c3150d092a5378b6ba
+ok   the SHA-256 of thopus-manual-go_linux_arm64: 8bf1f46ee3d7cc1d9927c821e8cf1929629f5adc609eea6292738ba15d644155
+ok   the SHA-256 of thopus-manual-go_windows_amd64.exe: 9bd588ca494a4d7e498918b4032bfc296681883b55d18b752642e4a00574889b
+ok   the SHA-256 of thopus-manual-go_windows_arm64.exe: 808bb13fa9aa78078cb0cbef6ee41268bffd51c9147768dfcf9df70deca6bca8
+Attached SHA256SUMS to release v0.1.0
+Attached thopus-manual-go_darwin_amd64 to release v0.1.0
+Attached thopus-manual-go_darwin_arm64 to release v0.1.0
+Attached thopus-manual-go_linux_amd64 to release v0.1.0
+Attached thopus-manual-go_linux_arm64 to release v0.1.0
+Attached thopus-manual-go_windows_amd64.exe to release v0.1.0
+Attached thopus-manual-go_windows_arm64.exe to release v0.1.0
+the release has: SHA256SUMS thopus-manual-go_darwin_amd64 thopus-manual-go_darwin_arm64 thopus-manual-go_linux_amd64 thopus-manual-go_linux_arm64 thopus-manual-go_windows_amd64.exe thopus-manual-go_windows_arm64.exe
+ok   the files after the rerun: SHA256SUMS
+ok   files of the run before that stayed: 0
+the release has: SHA256SUMS thopus-manual-go_darwin_amd64 thopus-manual-go_darwin_arm64 thopus-manual-go_linux_amd64 thopus-manual-go_linux_arm64 thopus-manual-go_windows_amd64.exe thopus-manual-go_windows_arm64.exe
+ok   the files SHA256SUMS lists, and itself: SHA256SUMS thopus-manual-go_darwin_amd64 thopus-manual-go_darwin_arm64 thopus-manual-go_linux_amd64 thopus-manual-go_linux_arm64 thopus-manual-go_windows_amd64.exe thopus-manual-go_windows_arm64.exe
+ok   the SHA-256 of thopus-manual-go_darwin_amd64: 78a67716a4e8734347f3d40d0df9b03abc23efe9895087345e27c776a5c320f2
+ok   the SHA-256 of thopus-manual-go_darwin_arm64: 22e83432115f44218c5ed946d8a361fc45559859a7abe3b91c3beaef701ed50d
+ok   the SHA-256 of thopus-manual-go_linux_amd64: 05f5dabd4e2bf27ee85b116118b1f3abad90783d50f434c3150d092a5378b6ba
+ok   the SHA-256 of thopus-manual-go_linux_arm64: 8bf1f46ee3d7cc1d9927c821e8cf1929629f5adc609eea6292738ba15d644155
+ok   the SHA-256 of thopus-manual-go_windows_amd64.exe: 9bd588ca494a4d7e498918b4032bfc296681883b55d18b752642e4a00574889b
+ok   the SHA-256 of thopus-manual-go_windows_arm64.exe: 808bb13fa9aa78078cb0cbef6ee41268bffd51c9147768dfcf9df70deca6bca8
+
+== Release operator
+ghcr.io answers 404 for ghcr.io/jairjosafath/thopus-manual-operator:v0.1.0, with a bearer token: yes
+Attached SHA256SUMS to release v0.1.0
+Attached install.yaml to release v0.1.0
+Attached thopus-manual-operator_darwin_amd64 to release v0.1.0
+Attached thopus-manual-operator_darwin_arm64 to release v0.1.0
+Attached thopus-manual-operator_linux_amd64 to release v0.1.0
+Attached thopus-manual-operator_linux_arm64 to release v0.1.0
+Attached thopus-manual-operator_windows_amd64.exe to release v0.1.0
+Attached thopus-manual-operator_windows_arm64.exe to release v0.1.0
+the release has: SHA256SUMS install.yaml thopus-manual-operator_darwin_amd64 thopus-manual-operator_darwin_arm64 thopus-manual-operator_linux_amd64 thopus-manual-operator_linux_arm64 thopus-manual-operator_windows_amd64.exe thopus-manual-operator_windows_arm64.exe
+ok   the files SHA256SUMS lists, and itself: SHA256SUMS install.yaml thopus-manual-operator_darwin_amd64 thopus-manual-operator_darwin_arm64 thopus-manual-operator_linux_amd64 thopus-manual-operator_linux_arm64 thopus-manual-operator_windows_amd64.exe thopus-manual-operator_windows_arm64.exe
+ok   the SHA-256 of thopus-manual-operator_darwin_amd64: 17d13dc2d770d4a96d5ec5284c72803845939bb469e3edc742658d4917c37888
+ok   the SHA-256 of thopus-manual-operator_darwin_arm64: e67958bb553c24223bd88ab9e44201592f0da4c992323ef8667e86cf442347fe
+ok   the SHA-256 of thopus-manual-operator_linux_amd64: 79fc351ec0e877275be4e9f02559153deda6a9aede51c844908f6ec71e64c6c0
+ok   the SHA-256 of thopus-manual-operator_linux_arm64: 1e94d311dfd84221bb88f36d42cc9a3cfc89fad6289e0c16ba2504d0126d3ff5
+ok   the SHA-256 of thopus-manual-operator_windows_amd64.exe: 81be70bbfb1d14e7ae06943b030a55d4c669d4181e7483c2c5197f756a6431b7
+ok   the SHA-256 of thopus-manual-operator_windows_arm64.exe: 01e5f56b97c0e282b1b17a51d37de03b5f32f5bbc024fa5a3ca969d50b9b741f
+ok   the SHA-256 of install.yaml: 17b3c45b9bd9e099a197897400148e6de12be309b296ebe58dd258e57f6ed105
+ok   the images install.yaml names by digest: ghcr.io/jairjosafath/thopus-manual-operator@sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea
+Attached SHA256SUMS to release v0.1.0
+Attached install.yaml to release v0.1.0
+Attached thopus-manual-operator_darwin_amd64 to release v0.1.0
+Attached thopus-manual-operator_darwin_arm64 to release v0.1.0
+Attached thopus-manual-operator_linux_amd64 to release v0.1.0
+Attached thopus-manual-operator_linux_arm64 to release v0.1.0
+Attached thopus-manual-operator_windows_amd64.exe to release v0.1.0
+Attached thopus-manual-operator_windows_arm64.exe to release v0.1.0
+the release has: SHA256SUMS install.yaml thopus-manual-operator_darwin_amd64 thopus-manual-operator_darwin_arm64 thopus-manual-operator_linux_amd64 thopus-manual-operator_linux_arm64 thopus-manual-operator_windows_amd64.exe thopus-manual-operator_windows_arm64.exe
+ok   the files SHA256SUMS lists, and itself: SHA256SUMS install.yaml thopus-manual-operator_darwin_amd64 thopus-manual-operator_darwin_arm64 thopus-manual-operator_linux_amd64 thopus-manual-operator_linux_arm64 thopus-manual-operator_windows_amd64.exe thopus-manual-operator_windows_arm64.exe
+ok   the SHA-256 of thopus-manual-operator_darwin_amd64: 17d13dc2d770d4a96d5ec5284c72803845939bb469e3edc742658d4917c37888
+ok   the SHA-256 of thopus-manual-operator_darwin_arm64: e67958bb553c24223bd88ab9e44201592f0da4c992323ef8667e86cf442347fe
+ok   the SHA-256 of thopus-manual-operator_linux_amd64: 79fc351ec0e877275be4e9f02559153deda6a9aede51c844908f6ec71e64c6c0
+ok   the SHA-256 of thopus-manual-operator_linux_arm64: 1e94d311dfd84221bb88f36d42cc9a3cfc89fad6289e0c16ba2504d0126d3ff5
+ok   the SHA-256 of thopus-manual-operator_windows_amd64.exe: 81be70bbfb1d14e7ae06943b030a55d4c669d4181e7483c2c5197f756a6431b7
+ok   the SHA-256 of thopus-manual-operator_windows_arm64.exe: 01e5f56b97c0e282b1b17a51d37de03b5f32f5bbc024fa5a3ca969d50b9b741f
+ok   the SHA-256 of install.yaml: 5781f45c1bf3045dab198556a03346dbe23c75a21762174fa6e207cafc06e8b6
+ok   the images install.yaml names by digest: containers.github.thopus.test/acme/thopus-manual-operator@sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea
+Attached thopus-manual-operator-v0.1.0.oci.tar
+    github_manual_integration_test.go:342: pushed containers.github.thopus.test/acme/thopus-manual-operator:v0.1.0@sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea for linux/amd64, linux/arm64
+--- PASS: TestManualPublishIntegration (1.03s)
+Attached SHA256SUMS to release v0.1.0
+Attached install.yaml to release v0.1.0
+Attached thopus-manual-operator_darwin_amd64 to release v0.1.0
+Attached thopus-manual-operator_darwin_arm64 to release v0.1.0
+Attached thopus-manual-operator_linux_amd64 to release v0.1.0
+Attached thopus-manual-operator_linux_arm64 to release v0.1.0
+Attached thopus-manual-operator_windows_amd64.exe to release v0.1.0
+Attached thopus-manual-operator_windows_arm64.exe to release v0.1.0
+the release has: SHA256SUMS install.yaml thopus-manual-operator-v0.1.0.oci.tar thopus-manual-operator_darwin_amd64 thopus-manual-operator_darwin_arm64 thopus-manual-operator_linux_amd64 thopus-manual-operator_linux_arm64 thopus-manual-operator_windows_amd64.exe thopus-manual-operator_windows_arm64.exe
+ok   the files SHA256SUMS lists, and itself: SHA256SUMS install.yaml thopus-manual-operator_darwin_amd64 thopus-manual-operator_darwin_arm64 thopus-manual-operator_linux_amd64 thopus-manual-operator_linux_arm64 thopus-manual-operator_windows_amd64.exe thopus-manual-operator_windows_arm64.exe
+ok   the SHA-256 of thopus-manual-operator_darwin_amd64: 17d13dc2d770d4a96d5ec5284c72803845939bb469e3edc742658d4917c37888
+ok   the SHA-256 of thopus-manual-operator_darwin_arm64: e67958bb553c24223bd88ab9e44201592f0da4c992323ef8667e86cf442347fe
+ok   the SHA-256 of thopus-manual-operator_linux_amd64: 79fc351ec0e877275be4e9f02559153deda6a9aede51c844908f6ec71e64c6c0
+ok   the SHA-256 of thopus-manual-operator_linux_arm64: 1e94d311dfd84221bb88f36d42cc9a3cfc89fad6289e0c16ba2504d0126d3ff5
+ok   the SHA-256 of thopus-manual-operator_windows_amd64.exe: 81be70bbfb1d14e7ae06943b030a55d4c669d4181e7483c2c5197f756a6431b7
+ok   the SHA-256 of thopus-manual-operator_windows_arm64.exe: 01e5f56b97c0e282b1b17a51d37de03b5f32f5bbc024fa5a3ca969d50b9b741f
+ok   the SHA-256 of install.yaml: 5781f45c1bf3045dab198556a03346dbe23c75a21762174fa6e207cafc06e8b6
+ok   the images install.yaml names by digest: containers.github.thopus.test/acme/thopus-manual-operator@sha256:f1ad4666edacd8f2d51903fec2055bfa841480966fd2beda9b60693ebd8d53ea

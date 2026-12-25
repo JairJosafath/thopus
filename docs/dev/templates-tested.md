@@ -242,6 +242,10 @@ of a sibling private repository among them, with the repository's own Actions
 secret `THOPUS_READ_TOKEN`, which the operator keeps where the GitProvider has
 a GitHub App (#418).
 
+Since v1.18.0 a GitHub job names its checkout to git, which refused it in the job's
+container: a change to `docs/` alone ran every step, and a check that asks git
+what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
+
 - CI: its `make check` in `make test-templates`' combos "fastapi service
   with postgres" and "python cli".
 - Tests: `Makefile.tmpl`, target `test` (pytest, strict markers and config),
@@ -281,6 +285,10 @@ Since v1.14.0 a GitHub job reads the project's other repositories, a Go module
 of a sibling private repository among them, with the repository's own Actions
 secret `THOPUS_READ_TOKEN`, which the operator keeps where the GitProvider has
 a GitHub App (#418).
+
+Since v1.18.0 a GitHub job names its checkout to git, which refused it in the job's
+container: a change to `docs/` alone ran every step, and a check that asks git
+what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
 
 - CI: its `make check` in `make test-templates`' combos "react web app on
   kubernetes", "node cli" and "vscode extension".
@@ -388,6 +396,9 @@ a job, a Job instead of the Deployment).
   Since v1.15.0 (#369) that job makes its builder from a Docker context:
   `buildx` refuses one straight from the service's TLS address
   (`TestGitLabImageBuildsOverTLS369`).
+  Since v1.16.0 (#375) the Python Dockerfile takes uv for the builder's
+  platform: it copied the target's, so the arm64 half of a release failed with
+  "Exec format error" (`TestDockerfilesRunOnlyOnTheBuildPlatform`).
   Since v1.14.0 (#270), in a repository Units share, the one workflow, at
   the root, also builds on a `<folder>/v*` tag: the Dockerfile of that
   folder, into `<repository>-<folder>-<tag>.oci.tar` (GitLab:
@@ -473,6 +484,9 @@ Since v1.13.0 a GitHub job reads the project's other repositories, a Go module
 of a sibling private repository among them, with the repository's own Actions
 secret `THOPUS_READ_TOKEN`, which the operator keeps where the GitProvider has
 a GitHub App (#418).
+
+Since v1.19.0 the GitHub release job names its checkout to git, which refused it in the job's
+container (#369). The workflow's jobs run on GitHub's own runner in *On GitHub* (#375).
 
 - CI: `make test-templates` runs `make dist` in the combos "python cli",
   "node cli", "go cli", "vscode extension" and the AWS combos and checks
@@ -636,6 +650,10 @@ the project's other repositories, a Go module of a sibling private repository
 among them, with the repository's own Actions secret `THOPUS_READ_TOKEN`,
 which the operator keeps where the GitProvider has a GitHub App (#418).
 
+Since v1.20.0 and v1.16.0 a GitHub job names its checkout to git, which refused it in the job's
+container: a change to `docs/` alone ran every step, and a check that asks git
+what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
+
 - CI: go-operator-standard: `make test-templates-operator`, as for
   go-kubebuilder. go-standard: its `make check` in `make test-templates`'
   combo "go cli".
@@ -660,6 +678,10 @@ Unit that picks it on GitHub does not end in `UnsupportedCIError`; the
 factory's own home on GitHub still adopts its repository and names its own
 workflows' checks. Since v1.2.0 (#296) it keeps `.gitlab/workflows/check.yaml`
 for GitLab CI as well.
+
+Since v1.5.0 a GitHub job names its checkout to git, which refused it in the job's
+container: a change to `docs/` alone ran every step, and a check that asks git
+what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
 
 - CI: its job `check` runs `make check` on runner `go`;
   `TestFactorySelfWritesItsCheckAsIs` checks the file and its bytes, and
@@ -838,6 +860,10 @@ job passes at once. `AGENTS.md` says how to declare both, and the reviewer
 guide that the root job alone covers the root tests
 (`TestAWSStandardRunsDeclaredAndRootTestSets303`, part of #303).
 
+Since v1.48.0 a GitHub job names its checkout to git, which refused it in the job's
+container: a change to `docs/` alone ran every step, and a check that asks git
+what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
+
 - CI: its `make check` in every AWS combo of `make test-templates`.
 - Tests: `Makefile.tmpl`, target `test` (vitest; pytest or `go test` by
   language), and its own `infra/standard.test.ts` (every log group has a
@@ -962,7 +988,7 @@ promise but a README is n/a for them; `hello-standard`'s `make check` runs
 hello-standard v1.3.0's GitHub check runs in the release's pinned `base`
 toolchain image when `THOPUS_CI_IMAGE_BASE` is empty (#263); hello-html
 v1.2.0 has the same GitHub check, running its `make check` (#300). hello-standard v1.4.0 and hello-html v1.3.0 have the
-same check for GitLab CI (#296).
+same check for GitLab CI (#296). hello-standard v1.7.0 and hello-html v1.6.0 name the checkout to git (#369).
 
 ## GitLab CI (#296)
 

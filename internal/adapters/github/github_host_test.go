@@ -354,6 +354,38 @@ func TestIssuesOnGitHub(t *testing.T) {
 		}
 	})
 
+	t.Run("a page of long issues is read whole (#362)", func(t *testing.T) {
+		t.Parallel()
+		_, h, repo, _ := shop(t)
+		body := strings.Repeat("x", 60<<10)
+		for n := range 20 {
+			if _, err := h.CreateIssue(ctx, repo, fmt.Sprintf("Issue %d", n), body, nil, 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if listed, err := h.ListIssues(ctx, repo, ""); err != nil || len(listed) != 20 {
+			t.Errorf("ListIssues() lists %d issues, %v; want the 20", len(listed), err)
+		}
+	})
+
+	t.Run("closed issues are found behind newer closed pull requests (#362)", func(t *testing.T) {
+		t.Parallel()
+		gh, h, repo, _ := shop(t)
+		issue, err := h.CreateIssue(ctx, repo, "An issue", "", nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, number := range []int{issue.Number, gh.AddPullRequest("acme", "shop", "A pull request"),
+			gh.AddPullRequest("acme", "shop", "Another pull request")} {
+			if err := h.CloseIssue(ctx, repo, number); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got, err := h.ListClosedIssues(ctx, repo, 2); err != nil || len(got) != 1 || got[0].Number != issue.Number {
+			t.Errorf("ListClosedIssues(2) = %+v, %v; want the one issue", got, err)
+		}
+	})
+
 	t.Run("an exclusive label replaces its scope's others and keeps the rest; a plain one adds", func(t *testing.T) {
 		t.Parallel()
 		_, h, repo, _ := shop(t)
