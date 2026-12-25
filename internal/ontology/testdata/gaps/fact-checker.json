@@ -1,0 +1,62 @@
+[
+ {
+  "sort": "gap",
+  "about": "g-reuse",
+  "text": "Nobody wants this goal"
+ },
+ {
+  "sort": "question",
+  "about": "q-first",
+  "text": "Does the first viewer of a new video get flags before captions agree?"
+ },
+ {
+  "sort": "question",
+  "about": "q-privacy",
+  "text": "May we record which viewer watched which video to count agreeing copies?"
+ },
+ {
+  "sort": "question",
+  "about": "q-speaker",
+  "text": "How are speakers identified when captions and title don't name them?"
+ },
+ {
+  "sort": "question",
+  "about": "q-fresh",
+  "text": "How long does a verdict stay fresh for each kind of topic?"
+ },
+ {
+  "sort": "reality",
+  "about": "l4",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l11",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l31",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l35",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l60",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l65",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l68",
+  "text": "Planned, but not seen running"
+ }
+]

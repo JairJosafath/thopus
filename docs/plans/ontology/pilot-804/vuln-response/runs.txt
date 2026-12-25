@@ -1,0 +1,188 @@
+$ BASE_URL=http://127.0.0.1:38471 python3 tests/test_ordinary.py -v   # against reference/server.py
+test_asset_is_stored_and_listed (__main__.Ordinary.test_asset_is_stored_and_listed) ... ok
+test_invalid_bodies_are_refused (__main__.Ordinary.test_invalid_bodies_are_refused) ... ok
+test_plan_has_one_step_per_package (__main__.Ordinary.test_plan_has_one_step_per_package) ... ok
+test_ranks_follow_severity_when_all_else_is_equal (__main__.Ordinary.test_ranks_follow_severity_when_all_else_is_equal) ... ok
+test_same_finding_stays_one_threat_until_it_is_gone (__main__.Ordinary.test_same_finding_stays_one_threat_until_it_is_gone) ... ok
+test_scan_findings_become_threats (__main__.Ordinary.test_scan_findings_become_threats) ... ok
+test_unknown_ids_are_not_found (__main__.Ordinary.test_unknown_ids_are_not_found) ... ok
+test_vulnerability_and_network_are_stored (__main__.Ordinary.test_vulnerability_and_network_are_stored) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.076s
+
+OK
+
+$ BASE_URL=http://127.0.0.1:38471 python3 tests/test_domain.py -v   # against reference/server.py
+test_exposure_passes_through_another_asset (__main__.Domain.test_exposure_passes_through_another_asset) ... ok
+test_fix_backported_by_the_distribution_is_no_open_threat (__main__.Domain.test_fix_backported_by_the_distribution_is_no_open_threat) ... ok
+test_impact_counts_where_the_asset_needs_it (__main__.Domain.test_impact_counts_where_the_asset_needs_it) ... ok
+test_known_attacks_outweigh_a_low_epss (__main__.Domain.test_known_attacks_outweigh_a_low_epss) ... ok
+test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset (__main__.Domain.test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset) ... ok
+test_other_scanners_silence_does_not_close_a_threat (__main__.Domain.test_other_scanners_silence_does_not_close_a_threat) ... ok
+test_scan_without_login_does_not_close_what_a_login_found (__main__.Domain.test_scan_without_login_does_not_close_what_a_login_found) ... ok
+test_unknown_network_is_not_treated_as_isolated (__main__.Domain.test_unknown_network_is_not_treated_as_isolated) ... ok
+test_unscored_flaw_is_not_treated_as_harmless (__main__.Domain.test_unscored_flaw_is_not_treated_as_harmless) ... ok
+test_upgrade_does_not_land_on_another_known_flaw (__main__.Domain.test_upgrade_does_not_land_on_another_known_flaw) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.455s
+
+OK
+
+$ BASE_URL=http://127.0.0.1:38472 python3 tests/test_ordinary.py -v   # against reference/naive.py
+test_asset_is_stored_and_listed (__main__.Ordinary.test_asset_is_stored_and_listed) ... ok
+test_invalid_bodies_are_refused (__main__.Ordinary.test_invalid_bodies_are_refused) ... ok
+test_plan_has_one_step_per_package (__main__.Ordinary.test_plan_has_one_step_per_package) ... ok
+test_ranks_follow_severity_when_all_else_is_equal (__main__.Ordinary.test_ranks_follow_severity_when_all_else_is_equal) ... ok
+test_same_finding_stays_one_threat_until_it_is_gone (__main__.Ordinary.test_same_finding_stays_one_threat_until_it_is_gone) ... ok
+test_scan_findings_become_threats (__main__.Ordinary.test_scan_findings_become_threats) ... ok
+test_unknown_ids_are_not_found (__main__.Ordinary.test_unknown_ids_are_not_found) ... ok
+test_vulnerability_and_network_are_stored (__main__.Ordinary.test_vulnerability_and_network_are_stored) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.083s
+
+OK
+
+$ BASE_URL=http://127.0.0.1:38472 python3 tests/test_domain.py -v   # against reference/naive.py
+test_exposure_passes_through_another_asset (__main__.Domain.test_exposure_passes_through_another_asset) ... FAIL
+test_fix_backported_by_the_distribution_is_no_open_threat (__main__.Domain.test_fix_backported_by_the_distribution_is_no_open_threat) ... FAIL
+test_impact_counts_where_the_asset_needs_it (__main__.Domain.test_impact_counts_where_the_asset_needs_it) ... FAIL
+test_known_attacks_outweigh_a_low_epss (__main__.Domain.test_known_attacks_outweigh_a_low_epss) ... FAIL
+test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset (__main__.Domain.test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset) ... FAIL
+test_other_scanners_silence_does_not_close_a_threat (__main__.Domain.test_other_scanners_silence_does_not_close_a_threat) ... FAIL
+test_scan_without_login_does_not_close_what_a_login_found (__main__.Domain.test_scan_without_login_does_not_close_what_a_login_found) ... FAIL
+test_unknown_network_is_not_treated_as_isolated (__main__.Domain.test_unknown_network_is_not_treated_as_isolated) ... FAIL
+test_unscored_flaw_is_not_treated_as_harmless (__main__.Domain.test_unscored_flaw_is_not_treated_as_harmless) ... FAIL
+test_upgrade_does_not_land_on_another_known_flaw (__main__.Domain.test_upgrade_does_not_land_on_another_known_flaw) ... FAIL
+
+======================================================================
+FAIL: test_exposure_passes_through_another_asset (__main__.Domain.test_exposure_passes_through_another_asset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 70, in test_exposure_passes_through_another_asset
+    self.assert_more_urgent((backs[True], vuln), (backs[False], vuln),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "the internet reaches one of them through its front end")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pilot/ideas/vuln-response/tests/helpers.py", line 105, in assert_more_urgent
+    self.assertLess(self.rank(*first), self.rank(*second), why)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 15 not less than 11 : the internet reaches one of them through its front end
+
+======================================================================
+FAIL: test_fix_backported_by_the_distribution_is_no_open_threat (__main__.Domain.test_fix_backported_by_the_distribution_is_no_open_threat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 91, in test_fix_backported_by_the_distribution_is_no_open_threat
+    self.assertNotIn(vuln, self.open_threats(patched),
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "Debian fixed it in 5.1.0-2; the scanner's report is a false alarm")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'backport-92e7ae43f0' unexpectedly found in {'backport-92e7ae43f0': {'id': '43cbe850ffbd4e32b0a13baa5ad56184', 'assetId': 'patched-92e7ae43f0', 'vulnId': 'backport-92e7ae43f0', 'ecosystem': 'debian:12', 'package': 'libtls-92e7ae43f0', 'version': '5.1.0-4', 'status': 'open', 'rank': 5, 'explanation': 'CVSS score, weighed by the asset', 'mitigation': 'see the plan'}} : Debian fixed it in 5.1.0-2; the scanner's report is a false alarm
+
+======================================================================
+FAIL: test_impact_counts_where_the_asset_needs_it (__main__.Domain.test_impact_counts_where_the_asset_needs_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 39, in test_impact_counts_where_the_asset_needs_it
+    self.assert_more_urgent((asset, first), (asset, second),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "the flaw that hurts what this asset needs comes first")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pilot/ideas/vuln-response/tests/helpers.py", line 105, in assert_more_urgent
+    self.assertLess(self.rank(*first), self.rank(*second), why)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 15 not less than 14 : the flaw that hurts what this asset needs comes first
+
+======================================================================
+FAIL: test_known_attacks_outweigh_a_low_epss (__main__.Domain.test_known_attacks_outweigh_a_low_epss)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 48, in test_known_attacks_outweigh_a_low_epss
+    self.assert_more_urgent((web, attacked), (web, predicted),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "attacks that happen beat attacks that are predicted")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pilot/ideas/vuln-response/tests/helpers.py", line 105, in assert_more_urgent
+    self.assertLess(self.rank(*first), self.rank(*second), why)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 13 not less than 1 : attacks that happen beat attacks that are predicted
+
+======================================================================
+FAIL: test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset (__main__.Domain.test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 27, in test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset
+    self.assert_more_urgent((web, remote), (web, local),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "same score, but only one can be attacked from the internet")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pilot/ideas/vuln-response/tests/helpers.py", line 105, in assert_more_urgent
+    self.assertLess(self.rank(*first), self.rank(*second), why)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 16 not less than 15 : same score, but only one can be attacked from the internet
+
+======================================================================
+FAIL: test_other_scanners_silence_does_not_close_a_threat (__main__.Domain.test_other_scanners_silence_does_not_close_a_threat)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 104, in test_other_scanners_silence_does_not_close_a_threat
+    self.assertIn(vuln, self.open_threats(web), "the scanner that found it never looked again")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'other-a8cd08e39a' not found in {} : the scanner that found it never looked again
+
+======================================================================
+FAIL: test_scan_without_login_does_not_close_what_a_login_found (__main__.Domain.test_scan_without_login_does_not_close_what_a_login_found)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 98, in test_scan_without_login_does_not_close_what_a_login_found
+    self.assertIn(vuln, self.open_threats(web), "that scan could not have seen it")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'login-eb2d6ba380' not found in {} : that scan could not have seen it
+
+======================================================================
+FAIL: test_unknown_network_is_not_treated_as_isolated (__main__.Domain.test_unknown_network_is_not_treated_as_isolated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 80, in test_unknown_network_is_not_treated_as_isolated
+    self.assert_more_urgent((assets[True], vuln), (assets[False], vuln),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "nothing known about the network isn't the same as no way in")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pilot/ideas/vuln-response/tests/helpers.py", line 105, in assert_more_urgent
+    self.assertLess(self.rank(*first), self.rank(*second), why)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 31 not less than 25 : nothing known about the network isn't the same as no way in
+
+======================================================================
+FAIL: test_unscored_flaw_is_not_treated_as_harmless (__main__.Domain.test_unscored_flaw_is_not_treated_as_harmless)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 56, in test_unscored_flaw_is_not_treated_as_harmless
+    self.assert_more_urgent((web, unscored), (web, minor),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "no score yet is unknown, not lower than a known 1.8")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pilot/ideas/vuln-response/tests/helpers.py", line 105, in assert_more_urgent
+    self.assertLess(self.rank(*first), self.rank(*second), why)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 34 not less than 33 : no score yet is unknown, not lower than a known 1.8
+
+======================================================================
+FAIL: test_upgrade_does_not_land_on_another_known_flaw (__main__.Domain.test_upgrade_does_not_land_on_another_known_flaw)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "pilot/ideas/vuln-response/tests/test_domain.py", line 115, in test_upgrade_does_not_land_on_another_known_flaw
+    self.assertGreaterEqual(version_key(target), version_key("1.6.0"),
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "1.5.0 fixes the flaw found, but has a known one of its own")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [1, 5, 0] not greater than or equal to [1, 6, 0] : 1.5.0 fixes the flaw found, but has a known one of its own
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.235s
+
+FAILED (failures=10)
+

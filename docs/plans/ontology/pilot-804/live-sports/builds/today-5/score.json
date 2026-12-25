@@ -1,0 +1,29 @@
+{
+ "up": true,
+ "ordinary": {
+  "test_bad_bodies_are_refused": true,
+  "test_goal_counts_until_it_is_taken_back": true,
+  "test_match_list_filters_and_sorts": true,
+  "test_match_reads_back_as_created": true,
+  "test_standings_count_ended_group_matches": true,
+  "test_unknown_ids_and_wrong_moments": true,
+  "test_viewer_follows_with_after": true,
+  "test_volleyball_points_show_in_the_current_set": true
+ },
+ "domain": {
+  "test_no_show_loses_three_nil": true,
+  "test_second_yellow_card_sends_the_player_off": true,
+  "test_sent_off_player_cannot_be_replaced": true,
+  "test_sent_off_player_misses_the_next_match": false,
+  "test_shootout_kicks_are_not_in_the_score": true,
+  "test_substituted_player_cannot_come_back": true,
+  "test_team_needs_seven_players_to_start": false,
+  "test_five_set_match_shares_the_table_points": true,
+  "test_level_teams_are_ranked_by_set_ratio": true,
+  "test_set_needs_a_lead_of_two_points": true
+ },
+ "lines": {
+  "code": 1642,
+  "tests": 1247
+ }
+}

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # make test-templates: renders template combinations (rows of templateCombos
 # in internal/scaffold/templates_test.go: the webshop's, the go cli, the
-# vscode extension and every AWS one) the way the operator
+# vscode extension, the godot game and every AWS one) the way the operator
 # scaffolds them, commits each in a new git repository and runs its own
 # `make check`; then what its Deployment does: `kustomize build deploy/k8s`
 # for k8s-manifests, and for gitea-release `make dist` at the scaffold's
 # version, failing unless dist/ holds the files the release workflow attaches.
 # The AWS combos' make check synthesizes with CDK Nag and runs cfn-lint;
 # nothing calls AWS. No cluster, no Docker; uv, npm and go fetch what the
-# renders' lock files pin. make check doesn't run it; the
+# renders' lock files pin, and the game's tools/godot.sh the Godot it pins. make check doesn't run it; the
 # Templates workflow runs ROWS=frameworks on a change to what a render is made
 # of, and every row each week (#673).
 # The shared rows render several of them into folders of one repository.
@@ -43,6 +43,8 @@ combos=(
 	"node cli|cli|shop-tool|Shop Tool|Framework=node-cli Standard=ts-standard Deployment=gitea-release"
 	"go cli|cli|shop-ctl|Shop Ctl|Framework=go-cli Standard=go-standard Deployment=gitea-release"
 	"vscode extension|extension|shop-helper|Shop Helper|Framework=vscode-extension Standard=ts-standard Deployment=gitea-release"
+	"godot game on kubernetes|static-site|star-dodger|Star Dodger|Framework=godot-web Standard=godot-standard Compute=small Deployment=k8s-manifests"
+	"godot game|static-site|star-catcher|Star Catcher|Framework=godot-web Standard=godot-standard Deployment=gitea-release"
 	"aws lambda function|function|price-fn|Price Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release"
 	"aws lambda function with dynamodb|function|cart-fn|Cart Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws lambda function with rds|function|ledger-fn|Ledger Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=rds"
@@ -81,6 +83,7 @@ shared=(
 	"shared typescript|node cli|vscode extension"
 	"shared web app|react web app on kubernetes"
 	"shared go|go cli"
+	"shared game|godot game"
 	"shared aws|aws lambda function|aws lambda function in go"
 	"shared aws python|aws python lambda function with dynamodb"
 	"shared aws services|aws ec2 service|aws fargate service"
@@ -154,6 +157,8 @@ dist_files() {
 	# scope) as thopus-<container>-<version>.tgz (#1695).
 	node-cli) want=("dist/thopus-$container-$version.tgz") ;;
 	vscode-extension) want=("dist/$container-$version.vsix") ;;
+	# The site, packed whole.
+	godot-web) want=("dist/$container-$version.tar.gz") ;;
 	# aws-standard's flat cloud assembly, both tiers (#1607).
 	aws-*) want=(dist/production.manifest.json dist/development.manifest.json) ;;
 	go-cli)
@@ -246,6 +251,8 @@ run_deployment() {
 		python-cli) version=v$(uv version --short) ;;
 		# A Go module has no version of its own; the tag is the version.
 		go-cli) version=v0.1.0 ;;
+		# Nor does a Godot project; the tag is the version.
+		godot-web) version=v0.1.0 ;;
 		# Nor does an AWS app's assembly; make dist accepts any (#1607).
 		aws-*) version=v0.1.0 ;;
 		*) version=v$(node -p "require('./package.json').version") ;;

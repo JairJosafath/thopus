@@ -26,6 +26,7 @@ One row per template, one column per promise.
 | python-fastapi | Framework | W | yes | yes | yes | yes | yes | yes | yes |
 | python-cli | Framework | W | yes | yes | yes | yes | yes | yes | n/a |
 | react-vite | Framework | W | yes | yes | yes | yes | yes | n/a | n/a |
+| godot-web | Framework | | yes | yes | yes | yes | yes | n/a | n/a |
 | node-cli | Framework | W | yes | yes | yes | yes | yes | yes | n/a |
 | python-standard | Standard | W | yes | yes | yes | n/a | n/a | yes | n/a |
 | ts-standard | Standard | W | yes | yes | yes | n/a | n/a | yes | n/a |
@@ -38,6 +39,7 @@ One row per template, one column per promise.
 | go-kubebuilder | Framework | | yes | yes | yes | yes | yes | yes | yes |
 | vscode-extension | Framework | | yes | yes | yes | yes | yes | yes | n/a |
 | go-standard | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
+| godot-standard | Standard | | yes | yes | yes | n/a | n/a | n/a | n/a |
 | go-operator-standard | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
 | factory-self | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
 | aws-lambda-ts | Framework | | yes | yes | yes | yes | yes | yes | yes |
@@ -95,7 +97,7 @@ older tracker and can't be opened here.
 Every template with a CI cell is built and checked as a scaffolded
 repository: the operator pair by `make test-templates-operator`, the rest by
 `make test-templates` (the webshop's combinations, the go cli, the vscode
-extension and every AWS combination, and rows that put several in folders of
+extension, the godot game and every AWS combination, and rows that put several in folders of
 one repository). The *Templates* workflow runs both when a template or the
 scaffold changes, there with one combination per Framework at a root and
 every Framework but the operator's in a folder, and with every combination
@@ -492,7 +494,7 @@ Since v1.19.0 the GitHub release job names its checkout to git, which refused it
 container (#369). The workflow's jobs run on GitHub's own runner in *On GitHub* (#375).
 
 - CI: `make test-templates` runs `make dist` in the combos "python cli",
-  "node cli", "go cli", "vscode extension" and the AWS combos and checks
+  "node cli", "go cli", "vscode extension", "godot game" and the AWS combos and checks
   the files it attaches.
 - Tests: `TestTemplatesRenderTheirCIFilesForGiteaActions`
   (`internal/scaffold/ci_test.go`) renders the workflow;
@@ -607,6 +609,44 @@ run in Node.
 - Logging: a `LogOutputChannel` named after the extension (`src/extension.ts.tmpl`);
   the command logs at `info` when it runs and at `error` when it fails.
 - Auth: n/a: it runs in the user's editor.
+
+### godot-web
+
+A small game in Godot 4.7 for the browser (#815). It is a `static-site`: it builds,
+ships and runs as one, so a type of its own would change the API and nothing else.
+
+- CI: `make test-templates`, combos "godot game on kubernetes" (its `make check`,
+  then `kustomize build deploy/k8s`) and "godot game" (its `make check`, then
+  `make dist`, checking `dist/<unit>-<version>.tar.gz`), and "shared game" in a
+  folder.
+- Tests: `tests/test_game.gd` plays the rules of `src/game.gd` without a scene.
+- Lint: Godot's warnings: `project.godot.tmpl` makes a declaration without a type
+  and an unused variable errors.
+- README: `README.md.tmpl`: play, check, build, where things are.
+- Deploy: with k8s-manifests it brings its own `Dockerfile`, `.dockerignore` and
+  `deploy/nginx.conf`, on the port 8000 and `GET /healthz` those manifests ask of a
+  Framework they don't know (`TestK8sManifestsFollowsTheFramework`,
+  `TestGodotWebWritesAnImageOnlyForKubernetes`,
+  `TestDockerfilesRunOnlyOnTheBuildPlatform`). CI doesn't build the image; it was
+  built for both platforms, run and played by hand
+  ([godot-game.txt](../screenshots/godot-game.txt)). gitea-release attaches the
+  archive. Not on AWS: a Unit has one Framework, and `aws-static-site-ts` holds the
+  CDK app.
+- Logging, Auth: n/a: a static site.
+
+### godot-standard
+
+The GDScript rulebook, and Godot itself: `tools/godot.sh` fetches the engine and the
+10 MB of the 1.3 GB export pack that a web build needs, each checked by its SHA-256.
+
+- CI: its `make check` in godot-web's combos.
+- Tests: `Makefile.tmpl`, target `test` (`tools/run_tests.gd`), part of `check`.
+  `TestGodotIsTheTestEnvironments815` holds its Godot to the one of `env-godot`;
+  `TestGodotScriptFailsOnAnyErrorGodotPrints` runs `tools/godot.sh` with a stand-in.
+- Lint: target `load` (`tools/load_all.gd`): every script, scene and resource
+  loads. Godot's import and export both pass a script that doesn't compile when no
+  scene names it.
+- README, Deploy, Logging, Auth: n/a: a Standard writes rules, not the app.
 
 ### go-standard and go-operator-standard
 

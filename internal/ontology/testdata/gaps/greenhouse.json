@@ -1,0 +1,87 @@
+[
+ {
+  "sort": "gap",
+  "about": "g1",
+  "text": "Nothing we do serves this goal"
+ },
+ {
+  "sort": "gap",
+  "about": "g2",
+  "text": "Nobody wants this goal"
+ },
+ {
+  "sort": "gap",
+  "about": "g3",
+  "text": "Nobody wants this goal"
+ },
+ {
+  "sort": "gap",
+  "about": "h8",
+  "text": "Changes nothing and tells nobody"
+ },
+ {
+  "sort": "gap",
+  "about": "h9",
+  "text": "Serves no goal, and leads to nothing that does"
+ },
+ {
+  "sort": "gap",
+  "about": "t4",
+  "text": "Nothing brings it to \"running\""
+ },
+ {
+  "sort": "gap",
+  "about": "t4",
+  "text": "Nothing brings it to \"done\""
+ },
+ {
+  "sort": "gap",
+  "about": "t5",
+  "text": "Nothing brings it to \"sent\""
+ },
+ {
+  "sort": "gap",
+  "about": "t5",
+  "text": "Nothing brings it to \"confirmed\""
+ },
+ {
+  "sort": "gap",
+  "about": "t6",
+  "text": "Nothing brings it to \"resolved\""
+ },
+ {
+  "sort": "question",
+  "about": "q1",
+  "text": "Do we switch heaters and valves directly, or advise your existing climate computer?"
+ },
+ {
+  "sort": "question",
+  "about": "q2",
+  "text": "Who writes and changes the risk rules: you, an advisor, or us?"
+ },
+ {
+  "sort": "question",
+  "about": "q3",
+  "text": "When is a warning resolved, and who decides that?"
+ },
+ {
+  "sort": "question",
+  "about": "q4",
+  "text": "Which weather service do you trust, and will you pay for it?"
+ },
+ {
+  "sort": "reality",
+  "about": "l9",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l12",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l52",
+  "text": "Behaves differently from the plan"
+ }
+]

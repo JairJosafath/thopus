@@ -1,0 +1,187 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "9509c8ac800e35a9a4649c95d038b5966b4266d9",
+   "summary": "The service is built and committed on `task/issue-1`; `make check` passes with 145 tests. I started it with `python -m app` and `GET /healthz` answered. I did not run the other endpoints against a live server, only through the test client.\n\n**What was built**\n- **Code layout:**\n  - `app/models.py` holds the strict request and record models.\n  - `app/store.py` keeps the records in `$DATA_DIR/data.json`, written atomically.\n  - `app/advice.py` holds all the advice rules as pure functions.\n  - `app/main.py` has the thin routes. It turns 422 into 400 with `{\"error\": \u2026}` and answers 404 for unknown ids.\n  - `app/__main__.py` binds `127.0.0.1:$PORT`.\n- **Scaffold removed:** I deleted `app/auth.py` and `pyjwt` (`uv remove`), because the interface says there is no login or network. I also deleted the scaffold's `/` and `/me` routes. `deploy/k8s/auth.yaml` and the Dockerfile `CMD` still point at the old layout, which is a follow-up.\n- **Tests and README:** the tests are in `tests/test_records.py`, `tests/test_advice.py` and `tests/test_logs.py`. The old `tests/test_main.py` is replaced. The README covers running with `PORT` and `DATA_DIR`, and the advice rules in plain words.\n\n**Criteria**\n- **Records, inspections and treatments:**\n  - The 201 answers, `signs`/`miteCount`/`endDate` defaults, ordering, 400 cases, 404 cases and the restart test are in `test_records.py`.\n  - `PATCH /treatments/{id}` is tested there too.\n- **Status, options and attention:** each rule is in `advice.py`. `test_advice.py` covers thresholds, a stale count, a count before a treatment ended, a treatment still on, December\u2013February, each queenright case, each reason supers are refused, each exclusion and both rankings.\n\n**Where the context documents disagreed, I followed `domain-facts.md`, because it is the more detailed, field-based source:**\n- **Mite thresholds:** treat at 2 per 100 bees from July through November and 1 per 100 otherwise. `varroa-advice.md` says 3 and 2, and only for July\u2013September.\n- **Apivar supers:** supers wait 14 days after Apivar strips come out.\n- **HopGuard:** left out unless the forecast high is above 55 \u00b0F and under 100 \u00b0F.\n- **Amiflex:** left out in December\u2013February.\n- **Weak colonies:** Formic Pro, Amiflex and Apiguard are left out when there are fewer than 6 frames of bees.\n- **Formic Pro:** never offered together with another treatment that is on.\n- **Label limits:** products already used as often this year as their label allows are left out (Apivar 2, Amiflex and HopGuard 4).\n- **Blank names:** a whitespace-only `name` is a 400.\n\n**Not verified:** a request with both an unknown colony id and an invalid body answers 400, not 404, because the body is validated first.\n\nStandard change: none needed.",
+   "costMilliUSD": 845,
+   "tokens": {
+    "input": 40,
+    "output": 45853,
+    "cacheRead": 1390464,
+    "cacheWrite": 61956,
+    "largestSession": 97170
+   },
+   "context": {
+    "firstTurnTokens": 35214,
+    "promptBytes": 34989,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 324,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "9509c8ac800e35a9a4649c95d038b5966b4266d9",
+   "summary": "make check is green (145 tests), and running `python -m app` confirmed binding to 127.0.0.1, persistence, strict 400s, 404s and the error body. The advice module is pure, well tested, and correctly follows the field facts where the context is too lenient (2%/1% thresholds Jul\u2013Nov vs other months, Api-Bioxal allowed with supers, 14-day Apivar supers wait, HopGuard temperatures, Amiflex not in winter, weak-colony exclusions, label yearly limits). Removing the JWT scaffold fits 'no login'. Criteria: Records (8) met: test_records.py (healthz, create/read, unknown colony, bad apiary body, invalid JSON, unknown apiaryId, restart) and README. Inspections (5) met: test_inspection_is_stored_with_defaults, test_inspections_are_listed_oldest_first, test_inspections_of_unknown_colony_are_404, test_bad_inspection_is_400_and_stores_nothing. Treatments (6) met: treatment/patch/bad_treatment/bad_patch/unknown colony tests. Status (5) met: test_advice.py rule tests, test_status_endpoint_answers, test_bad_as_of_is_400, README. Options (6) met: test_advice.py exclusion and ranking tests, test_bad_high_f_is_400. Attention (5) met: test_attention_rank, test_attention_lists_each_colony_once_most_urgent_first, ties by name then id, empty apiary, foulbrood note. Overall: runs and persists, met; 'rules right for the people' NOT MET. REQUIRED: app/advice.py:176-180 (_decide) answers `none` ('wash in early spring') in December\u2013February even when the stale count was high and never treated. Example: a 2026-10-01 count of 15/300 (5%) with no treatment gives status none on 2026-12-20 and ranks the colony last in attention, against domain fact 3 ('an old high count that was never treated is no comfort'), while fact 11 makes the winter oxalic dribble the remedy. Fix: in the winter branch answer `treat` when the stale count was at or over its threshold and no treatment ended after it, and add a test (the winter test only uses a count of 0). Non-blocking: _LABELS and _YEARLY_LIMIT are mutable module dicts (use Mapping or MappingProxyType); the NaN noqa could be math.isfinite; Store appends in memory before _save, so a failed write leaves a phantom record until restart; larvae without eggs reads as `yes` (context) although fact 18 calls it weaker evidence; Apivar's once-in-spring, once-in-autumn limit is not enforced.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Warn when a treatment has stayed in longer than its label allows",
+     "body": "A treatment with endDate null stays 'on' forever: Apivar started 2026-10-03 still answers `none, a treatment is on` on 2027-01-01, 90 days later, while the label says the strips come out after 42 to 56 days. The status note should tell the beekeeper to take it out and count again.",
+     "criteria": [
+      "Status for a treatment on longer than its label's maximum duration has a note saying to remove it and wash again.",
+      "A test covers Apivar past 56 days and HopGuard past 30 days."
+     ]
+    },
+    {
+     "title": "Enforce Apivar's once-in-spring, once-in-autumn label limit",
+     "body": "treatment_options only counts two Apivar uses per calendar year. The label also allows at most one in spring and one in autumn, so a second spring round is still offered.",
+     "criteria": [
+      "Apivar is not offered in spring when it was already started that spring.",
+      "A test covers a second spring Apivar round being left out."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/advice.py:176-180 answers `none` in December\u2013February for a stale count that was at or over the limit and never treated (e.g. 5% on 2026-10-01, asOf 2026-12-20), so a heavily infested colony is told to wait until spring and ranks last in attention; it should answer `treat`, with a test."
+   ],
+   "costMilliUSD": 640,
+   "tokens": {
+    "input": 18,
+    "output": 13216,
+    "cacheRead": 469599,
+    "cacheWrite": 35240,
+    "largestSession": 70806
+   },
+   "context": {
+    "firstTurnTokens": 35445,
+    "promptBytes": 35429,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 135,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "fecad1a8e12335bdeb11a3eabd7ea7c5806616b0",
+   "summary": "I fixed the required item. In December\u2013February, a stale count at or over the month's threshold now answers `treat`, as long as no treatment ended after that count. `make check` passes with 148 tests, and the fix is committed on `task/issue-1`. I did not push.\n\n- **The fix:** it lives in `_winter_decision` in `app/advice.py` and is called from `_decide`. The note says an oxalic acid dribble works now. A low or already-treated stale count still answers `none` with the \"wash in early spring\" note.\n- **Attention ranking:** it uses the same status advice, so the 5% example from 2026-10-01 now ranks as `treat` on 2026-12-20 instead of last. I did not add a separate attention test for it.\n- **Tests added** in `tests/test_advice.py`:\n  - `test_old_high_untreated_count_in_winter_is_treat` runs a 2026-10-01 count of 15/300 on 2026-12-20 and 2027-02-10.\n  - `test_old_high_count_before_a_treatment_ended_in_winter_is_none` covers a treatment that ended after the count.\n- **Not done, left as follow-ups:** the non-blocking points.\n  - The mutable `_LABELS` and `_YEARLY_LIMIT` dicts.\n  - The NaN `noqa`.\n  - The phantom record when a write fails.\n  - Larvae without eggs reading as `yes`.\n  - Apivar's once-in-spring, once-in-autumn limit.",
+   "costMilliUSD": 169,
+   "tokens": {
+    "input": 14,
+    "output": 2415,
+    "cacheRead": 265051,
+    "cacheWrite": 29497,
+    "largestSession": 44428
+   },
+   "context": {
+    "firstTurnTokens": 36144,
+    "promptBytes": 37402,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 34,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "fecad1a8e12335bdeb11a3eabd7ea7c5806616b0",
+   "summary": "Solid, well-tested first version: strict pydantic parsing turns every bad input into 400 with an error body; JSON store written atomically under DATA_DIR; pure advice module; make check green (148 tests). I ran it with PORT/DATA_DIR and probed bad JSON, an array body, a form body, unknown ids, a missing asOf, Unicode and huge integers: all answer correctly. Removing JWT auth fits the issue's 'no login'. Criteria: run on 127.0.0.1:$PORT with DATA_DIR (met, __main__ run by hand); healthz (met, test_healthz_answers_an_object); apiary/colony 201 (met, test_apiary_and_colony_are_created_and_read); unknown colony 404 (met, test_unknown_colony_is_404_with_error); bad name/body 400 (met, test_bad_apiary_body_is_400_and_stores_nothing, test_colony_with_bad_name_is_400, test_invalid_json_is_400); unknown apiaryId 404 (met, test_colony_with_unknown_apiary_is_404); restart (met, test_records_survive_a_restart); README run (met); inspection defaults/order/404/400 (met, test_inspection_is_stored_with_defaults, test_inspections_are_listed_oldest_first, test_inspections_of_unknown_colony_are_404, test_bad_inspection_is_400_and_stores_nothing); treatment create/list/PATCH/400/404 (met, test_treatment_*, test_patch_*, test_bad_treatment_is_400_and_stores_nothing, test_bad_patch_is_400_and_changes_nothing); status 400/404, no count is sample, later dates ignored (met, test_bad_as_of_is_400, test_no_count_ever_is_sample, test_an_end_after_as_of_means_still_on_and_later_starts_are_ignored); status rules each tested (NOT MET: stale-count rule wrong, see 1); each queenright case (NOT MET, see 2); README advice summary (met); options supers/temperature/apistan/stacking/rankings/bad highF (met, tests/test_advice.py ranking and exclusion tests, test_bad_high_f_is_400); attention ranks, tie-breaks, foulbrood note, empty apiary, 400/404 (met, test_attention_rank, test_attention_breaks_ties_by_name_then_id, test_foulbrood_note_says_to_call_the_state_apiarist, test_attention_of_an_empty_apiary, test_unknown_ids_in_advice_paths_are_404); python -m app (met); data survives restart (met); advice right for beekeepers (NOT MET, see 1 and 2). REQUIRED: (1) app/advice.py:181-188: a stale count at or over this month's threshold, taken after the last treatment ended, answers 'sample' outside Dec-Feb. Example: 9/300 on 2026-08-01, untreated, asOf 2026-09-15 gives sample, and attention ranks it 'take a mite count'. Domain fact 3 says an old high untreated count is no comfort because the mites have grown, so answer 'treat' in every month as the winter branch already does, and fix test_stale_count_is_sample_even_when_high, which asserts the wrong answer. (2) app/advice.py:201-202: larvae without eggs answer queenright 'yes'. Domain facts 17-18 say only eggs prove a currently laying queen ('larvae without eggs show only that a queen laid some days ago'), so answer yes for eggs only and unknown for larvae alone; update test_queenright_cases ('larvae') and the README queen line. Non-blocking: the attention route (app/main.py:263-276) sorts in the path operation and fetches colonies twice, so move the ranking into advice; latest_inspection picks the\u2026",
+   "verdict": "changes",
+   "introduced": [
+    "app/advice.py:181-188 answers 'sample' instead of 'treat' outside December-February when the latest count is stale, at or over the threshold and never treated (9/300 on 2026-08-01, asOf 2026-09-15), against domain fact 3; test_stale_count_is_sample_even_when_high asserts the wrong answer.",
+    "app/advice.py:201-202 answers queenright 'yes' for larvae without eggs, though domain facts 17-18 say only eggs prove a currently laying queen; it should be 'unknown', with the test and README updated."
+   ],
+   "costMilliUSD": 626,
+   "tokens": {
+    "input": 18,
+    "output": 13107,
+    "cacheRead": 453836,
+    "cacheWrite": 34185,
+    "largestSession": 69630
+   },
+   "context": {
+    "firstTurnTokens": 35445,
+    "promptBytes": 35429,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 136,
+   "step": "review-2"
+  },
+  {
+   "role": "implement",
+   "commit": "66678fbd18242483deaca89f0fb25fec632e304b",
+   "summary": "I fixed both required issues, and `make check` passes (148 tests). I did not do the non-blocking attention-route refactor from the feedback. That feedback was cut off, so I couldn't read the rest of it.\n\n- **Stale count:** a count at or over this month's threshold, taken after the last treatment ended, now answers `treat` in every month, not just December to February. It lives in a new `_old_count_decision` in `app/advice.py`. A stale low count, or one taken before a treatment ended, still answers `sample`. The test is renamed `test_stale_low_count_is_sample_but_stale_high_count_is_treat`. It now expects `treat` for 30/300 on 2026-06-01 asked on 2026-07-02, and for 9/300 on 2026-08-01 asked on 2026-09-15.\n- **Queenright:** only eggs answer `yes`. Larvae alone answer `unknown`, as does a seen queen without eggs. The `larvae` case in `test_queenright_cases` now expects `unknown`. I changed the `app/advice.py` queenright check to match, because without that larvae alone in a June inspection would have fallen through to `no`.\n- **README:** the queen line now says eggs mean `yes`, and larvae alone or a seen queen without eggs mean `unknown`. The treat-or-not paragraph still says a count older than 30 days means take a new one. It does not mention the new treat-on-old-high-count rule, so it needs a line.\n\nCommit: `fix: treat old high counts, read queenright from eggs only`, on `task/issue-1`, not pushed.",
+   "costMilliUSD": 178,
+   "tokens": {
+    "input": 14,
+    "output": 3432,
+    "cacheRead": 261398,
+    "cacheWrite": 29421,
+    "largestSession": 44352
+   },
+   "context": {
+    "firstTurnTokens": 36527,
+    "promptBytes": 38238,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 45,
+   "step": "build-3"
+  },
+  {
+   "role": "review",
+   "commit": "66678fbd18242483deaca89f0fb25fec632e304b",
+   "summary": "Complete, well-tested implementation of the whole interface; make check is green (148 tests) and a live run of `python -m app` behaved as specified. Where it departs from the varroa-advice context it follows the domain facts: 2%/1% thresholds by season, Api-Bioxal allowed with supers, treat on a stale high untreated count, a 14-day Apivar supers wait, larvae-only gives queenright unknown, plus label limits (HopGuard temperatures, no Amiflex in winter, weak colonies, no Formic Pro with another product, yearly use limits). Criteria \u2014 Apiaries/colonies: met (test_apiary_and_colony_are_created_and_read, test_unknown_colony_is_404_with_error, test_bad_apiary_body_is_400_and_stores_nothing, test_colony_with_unknown_apiary_is_404, test_records_survive_a_restart; 127.0.0.1 binding confirmed by running; README run section). Inspections: met (test_inspection_is_stored_with_defaults, test_inspections_are_listed_oldest_first, test_inspections_of_unknown_colony_are_404, test_bad_inspection_is_400_and_stores_nothing). Treatments: met (test_treatment_is_stored_and_listed_oldest_first, test_patch_*, test_bad_treatment_is_400_and_stores_nothing, test_treatment_of_unknown_colony_is_404). Status: met (pure functions in app/advice.py with threshold, stale, winter, before-end, treatment-on, queenright and supers tests; test_bad_as_of_is_400; README summary). Treatment options: met (supers, temperature, Apistan, stacking/amitraz, weak, winter and both ranking tests; test_bad_high_f_is_400). Attention: met (test_attention_rank, test_attention_lists_each_colony_once_most_urgent_first, test_attention_breaks_ties_by_name_then_id, test_attention_of_an_empty_apiary, foulbrood note test). Top-level: met. Non-blocking: (1) the README winter line omits that a high untreated count gives treat; (2) latest_inspection picks the first stored of two same-date inspections, not the newer one; (3) highF accepts Python numeric forms like '1_0'; (4) the store rewrites the whole JSON file on each change; (5) counts have no upper bound (10^29 capped frames stored); (6) Apivar's once-in-spring/once-in-autumn limit is checked only as two uses per calendar year.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Use the newest record when two inspections share a date",
+     "body": "latest_inspection uses max() by date, so when two inspections are dated the same day the one stored first describes the hive. A beekeeper who corrects a same-day entry expects the newer one to count.",
+     "criteria": [
+      "Of two inspections with the same date, the one stored later drives status, options and attention.",
+      "A test covers two same-day inspections with different eggsSeen values."
+     ]
+    },
+    {
+     "title": "Model Apivar's spring and autumn limits",
+     "body": "The Apivar label allows at most one application in spring and one in autumn. The code only counts two per calendar year, so two spring applications pass.",
+     "criteria": [
+      "Apivar is left out of options when it was already applied in the same season (spring or autumn).",
+      "A test covers a second spring Apivar being refused and an autumn one being offered."
+     ]
+    },
+    {
+     "title": "Bound counts and strictly parse highF",
+     "body": "Integer counts accept any size (10^29 frames is stored) and highF accepts Python-only forms like '1_0'. Reasonable upper bounds and a strict decimal format would reject obvious entry mistakes with a clear 400.",
+     "criteria": [
+      "Counts above a documented maximum answer 400 with an error naming the field.",
+      "highF accepts only plain decimal numbers; '1_0' answers 400."
+     ]
+    }
+   ],
+   "costMilliUSD": 495,
+   "tokens": {
+    "input": 14,
+    "output": 8888,
+    "cacheRead": 344095,
+    "cacheWrite": 31039,
+    "largestSession": 66558
+   },
+   "context": {
+    "firstTurnTokens": 35519,
+    "promptBytes": 35676,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 93,
+   "step": "review-3"
+  }
+ ],
+ "usd": 2.953,
+ "seconds": 767,
+ "approved": true
+}

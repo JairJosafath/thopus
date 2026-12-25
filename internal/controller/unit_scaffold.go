@@ -48,14 +48,16 @@ type GitClient interface {
 }
 
 // templateFailure is the permanent reason a template fetch failed with, an
-// unpinned ref or a path the ref doesn't have; false for an error a retry
-// may clear.
+// unpinned ref, a path the ref doesn't have or agent guides nobody accepted;
+// false for an error a retry may clear.
 func templateFailure(err error) (string, bool) {
 	switch {
 	case errors.Is(err, ports.ErrUnpinnedRef):
 		return factoryv1beta1.ReasonUnpinnedRef, true
 	case errors.Is(err, ports.ErrTemplatePathNotFound):
 		return factoryv1beta1.ReasonTemplatePathNotFound, true
+	case errors.Is(err, modelfacts.ErrGuidesNotAccepted):
+		return factoryv1beta1.ReasonGuidesNotAccepted, true
 	}
 	return "", false
 }

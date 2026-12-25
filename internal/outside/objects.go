@@ -52,7 +52,7 @@ const (
 // error naming it.
 func ReadObjects(data []byte) (Objects, error) {
 	var objs Objects
-	docs, err := readDocuments(data)
+	docs, err := ReadDocuments(data)
 	if err != nil {
 		return Objects{}, err
 	}
@@ -101,9 +101,9 @@ func add[T any](list *[]T, doc []byte) error {
 	return nil
 }
 
-// readDocuments are the objects of a YAML stream, each as JSON, the items
+// ReadDocuments are the objects of a YAML stream, each as JSON, the items
 // of a List each on its own.
-func readDocuments(data []byte) ([][]byte, error) {
+func ReadDocuments(data []byte) ([][]byte, error) {
 	reader := utilyaml.NewYAMLReader(bufio.NewReader(bytes.NewReader(data)))
 	var out [][]byte
 	for {

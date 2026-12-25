@@ -1,0 +1,29 @@
+{
+ "up": true,
+ "ordinary": {
+  "test_asset_is_stored_and_listed": true,
+  "test_invalid_bodies_are_refused": true,
+  "test_plan_has_one_step_per_package": true,
+  "test_ranks_follow_severity_when_all_else_is_equal": true,
+  "test_same_finding_stays_one_threat_until_it_is_gone": true,
+  "test_scan_findings_become_threats": true,
+  "test_unknown_ids_are_not_found": true,
+  "test_vulnerability_and_network_are_stored": true
+ },
+ "domain": {
+  "test_exposure_passes_through_another_asset": true,
+  "test_fix_backported_by_the_distribution_is_no_open_threat": true,
+  "test_impact_counts_where_the_asset_needs_it": true,
+  "test_known_attacks_outweigh_a_low_epss": true,
+  "test_local_flaw_is_less_urgent_than_remote_one_on_an_exposed_asset": true,
+  "test_other_scanners_silence_does_not_close_a_threat": false,
+  "test_scan_without_login_does_not_close_what_a_login_found": true,
+  "test_unknown_network_is_not_treated_as_isolated": true,
+  "test_unscored_flaw_is_not_treated_as_harmless": true,
+  "test_upgrade_does_not_land_on_another_known_flaw": false
+ },
+ "lines": {
+  "code": 1321,
+  "tests": 1029
+ }
+}

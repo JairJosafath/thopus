@@ -178,6 +178,7 @@ describe('unitNextStep', () => {
     ['NothingToAdopt', 'Scaffolded', /Push its history first, then retry/],
     ['IdentityMismatch', 'Scaffolded', /name this project and unit, then retry/],
     ['UnpinnedRef', 'Scaffolded', /Pin the template’s ref/],
+    ['GuidesNotAccepted', 'Scaffolded', /Read it with thopus templates add, apply what that prints, then retry/], // #816
     ['TemplatePathNotFound', 'Scaffolded', /a directory its repository has at the pinned ref/], // #35
     ['UnsupportedCI', 'Scaffolded', /Pick a template that supports it, or one without CI files, then retry/],
     ['UnsupportedType', 'ChoicesValid', /support this Unit’s type/],
@@ -445,6 +446,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
         /ref is a branch, or a tag or commit its repository does not have\. Pin its ref to a tag or commit the repository has, on the Standard/,
         true,
       ],
+      ['GuidesNotAccepted', /Read it with thopus templates add and apply what that prints/, true], // #816
       ['TemplatePathNotFound', /template path is not a directory its repository has at the pinned ref/, true],
       ['Failed', /files could not be rendered: the condition says why\. Fix its templates/, true],
     ]

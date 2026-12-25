@@ -26,7 +26,8 @@ import (
 
 // guidedStandards are the Standards that render an agent guide and a
 // reviewer guide; the hello Standards are the end-to-end tests' stand-ins.
-var guidedStandards = []string{"go-standard", "go-operator-standard", "ts-standard", "python-standard", "aws-standard"}
+var guidedStandards = []string{"go-standard", "go-operator-standard", "ts-standard", "python-standard", "aws-standard",
+	"godot-standard"}
 
 // Each Standard's AGENTS.md says which Domains the system is about and to
 // read their guides before planning a change, and its reviewer guide says to

@@ -1,0 +1,45 @@
+# {{ or .DisplayName .Unit }}
+
+A game in Godot 4.7 that runs in the browser. Move with the left and right arrow
+keys and catch the stars; three misses end the game, and Enter starts another.
+
+## Run it
+
+```sh
+make serve          # builds the game and serves it on http://localhost:8060
+```
+
+The first `make` fetches Godot and the one file it needs to build for the web
+(88 MB) into `.tools/`, each checked by its SHA-256. That works on Linux; on
+another system work in the devcontainer, or open the folder in
+[Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) and press F5.
+
+## Check and build it
+
+```sh
+make check          # everything CI checks
+make build          # the site, in build/web/
+make dist           # the site as one archive for a release, in dist/
+```
+
+`build/web/` is a static site: any web server can serve it, and
+`index.wasm` must come as `application/wasm`. Threads are off, so it needs no
+special headers.
+{{- if eq .Deployment "k8s-manifests" }} On Kubernetes the `Dockerfile` builds it and nginx serves it
+(`deploy/nginx.conf`); `deploy/k8s/README.md` has the steps.
+{{- else if eq .Deployment "gitea-release" }} A release attaches it as one archive
+([RELEASING.md](RELEASING.md)).
+{{- end }}
+
+## Where things are
+
+| Path | What it is |
+| --- | --- |
+| `src/game.gd` | The rules, without a scene, so tests can play the game |
+| `src/main.gd`, `src/main.tscn` | What the player sees and presses |
+| `tests/` | Tests of the rules: each `test_*` function returns `""` when it passes |
+| `project.godot`, `export_presets.cfg` | Godot's settings, and how it builds for the web |
+
+The site carries the Godot engine, whose
+[license](https://godotengine.org/license/) asks a game to show its notice, such
+as on a credits screen.

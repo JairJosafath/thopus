@@ -1,0 +1,82 @@
+[
+ {
+  "sort": "gap",
+  "about": "g1",
+  "text": "Nothing we do serves this goal"
+ },
+ {
+  "sort": "gap",
+  "about": "h1",
+  "text": "Serves no goal, and leads to nothing that does"
+ },
+ {
+  "sort": "gap",
+  "about": "h2",
+  "text": "Serves no goal, and leads to nothing that does"
+ },
+ {
+  "sort": "gap",
+  "about": "h3",
+  "text": "Serves no goal, and leads to nothing that does"
+ },
+ {
+  "sort": "gap",
+  "about": "h8",
+  "text": "Serves no goal, and leads to nothing that does"
+ },
+ {
+  "sort": "gap",
+  "about": "h9",
+  "text": "Changes nothing and tells nobody"
+ },
+ {
+  "sort": "question",
+  "about": "q1",
+  "text": "Do lab results arrive electronically, or are they typed in by staff?"
+ },
+ {
+  "sort": "question",
+  "about": "q2",
+  "text": "Must staff approve every issue, even for emergency requests?"
+ },
+ {
+  "sort": "question",
+  "about": "q3",
+  "text": "How do hospitals send requests today: phone, fax, or their own system?"
+ },
+ {
+  "sort": "question",
+  "about": "q4",
+  "text": "Who sets the minimum stock level for each blood type?"
+ },
+ {
+  "sort": "reality",
+  "about": "l11",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l31",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l33",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l42",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l48",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l54",
+  "text": "Behaves differently from the plan"
+ }
+]

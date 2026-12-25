@@ -6,8 +6,9 @@ the code said, and what each choice was chosen over.
 
 **Status:** decided, nothing built. #802 is in
 ([five-domains.md](ontology/five-domains.md)), and so is #803: our own core, with
-ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 can
-still change it.
+ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 is in
+too, and it dropped a part: builders get no more facts than today
+([facts-for-builders.md](ontology/facts-for-builders.md)).
 
 ## Goal
 
@@ -34,7 +35,6 @@ flowchart LR
   812 --> 817[#817 cluster and AWS]
   808 --> 818[#818 explorer]
   811 --> 818
-  804[#804 do facts help?] -.-> 807 & 813
   806[#806 no image] --> 815[#815 Godot]
 ```
 
@@ -57,20 +57,21 @@ rule it replaces in `design.md`, and the page
 | #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |
 | #814 | The template agent, the proof, `Template` under `needsYou`, the operator's `create` on catalog kinds | a draft without its proof, or with guides and no yes, never becomes an entry |
 | #815 | Godot in the browser | a new game starts in a real browser |
-| #816 | A list of templates with test results | an entry whose proof fails says so |
+| #816 | A list of templates with test results ([plan](share-templates.md)) | an entry whose proof fails says so |
 | #817 | A cluster Unit calls one on AWS | no long-lived key in a Secret |
 | #818 | The explorer on the Problem page | tried on a real phone |
 | #819 | `seen/`, from CI | a changed link loses its "seen", and no agent can set one |
 
 ## What waits, and what happens then
 
-The outcomes and the lines they change are in
-[design.md](../design.md#what-can-still-change-this). For the steps they mean:
+#804 gave 13.3 points, under the 15 set beforehand
+([facts-for-builders.md](ontology/facts-for-builders.md)). So #807b puts no added
+facts in the slice. #813 still cuts issues, but an issue holds its scope and
+criteria and no added facts. #810 is called only when the answer changes a Unit, a
+route or a question. What still waits:
 
 | Result | The steps |
 | --- | --- |
-| #804 gives 15 points or more | #807b also puts what the graph finds in the slice. A failure caused by a wrong fact, in more than 5% of the tests, first limits it to `checked` and `stated` ones |
-| #804 gives under 15 points | that part of #807b is dropped. #813 still cuts issues, but an issue holds its scope and criteria and no added facts. #810 is called only when the answer changes a Unit, a route or a question |
 | #805 breaks somewhere | what broke goes to the step that owns it, most likely #812 or #814 |
 
 #806, #815 and the first run of #820 wait for none of these.

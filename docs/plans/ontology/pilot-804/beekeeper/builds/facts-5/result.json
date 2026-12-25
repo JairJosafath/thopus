@@ -1,0 +1,181 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "f59a322912932dae184e0fbf78b309057096a8e9",
+   "summary": "The whole service is built and committed on `task/issue-1`; `make check` passes (151 tests). I also started it with `python -m app` on port 18081 and `POST /apiaries` and `GET /healthz` answered correctly. I did not push.\n\n**What changed**\n- **Auth removed:** the scaffold's JWT auth went, along with its tests and the `pyjwt` dependency, because the interface says \"no login\". The `deploy/k8s` files still mention OIDC and are untouched.\n- **Layout:**\n  - `app/records.py` holds the typed models and strict validation.\n  - `app/store.py` keeps everything in `$DATA_DIR/data.json`, written atomically.\n  - `app/advice.py` holds the pure advice rules.\n  - `app/main.py` has the routes, with 422 mapped to 400 `{\"error\"}`.\n  - `app/__main__.py` is the entry point.\n- **Dockerfile:** the Dockerfile's `CMD` now runs `python -m app`, with `PORT` and `DATA_DIR` defaults set.\n\n**Criteria**\n- **Records, inspections, treatments:** all endpoints, 201/200/400/404 codes, and persistence across a restart are met. They are tested in `tests/test_records_api.py`, including `test_records_survive_a_restart` and the parametrized bad-input tables.\n- **Status, options, attention:** all three are implemented in `app/advice.py`. `tests/test_advice.py` covers each rule: thresholds by month, a stale count, a count before a treatment ended, a treatment still on, December\u2013February, every queenright case, each supers refusal, each exclusion, both rankings, and the attention ranks and tie-breaks.\n- **README:** it covers running with `PORT`/`DATA_DIR` and sums up the advice rules.\n\n**Where I departed from the planner's `varroa-advice` summary** (the `domain-facts` field notes disagree with it, and I followed the field notes):\n- The threshold is 2 per 100 bees from July to November and 1 per 100 otherwise. The summary said 3 in July\u2013September and 2 otherwise.\n- Larvae seen without eggs gives `unknown` for queenright, not `yes`.\n- `api_bioxal` is allowed with supers on.\n- HopGuard is offered only above 55 \u00b0F and below 100 \u00b0F.\n- Formic Pro is left out for colonies under 6 frames of bees and while any other treatment is on.\n- Apivar is withheld after 2 treatments in a calendar year, and Amiflex and HopGuard after 4.\n- Amiflex is left out from December to February.\n- Supers stay off for 14 days after Apivar comes out.\n\nSeveral of these are my judgement calls where the notes were vague: the exact season boundaries, the winter months for Amiflex, and counting repeats per calendar year. They are worth a look.\n\nNot run: the Docker image build and the k8s deployment.",
+   "costMilliUSD": 819,
+   "tokens": {
+    "input": 34,
+    "output": 44232,
+    "cacheRead": 1228198,
+    "cacheWrite": 63369,
+    "largestSession": 98583
+   },
+   "context": {
+    "firstTurnTokens": 35214,
+    "promptBytes": 34989,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 291,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "f59a322912932dae184e0fbf78b309057096a8e9",
+   "summary": "Complete, clean implementation: typed pydantic records with strict validation (400 with {error} for every bad input, nothing stored), atomic JSON store under DATA_DIR, pure advice module following the field facts (deviations from the planner's context, e.g. 2%/1% thresholds Jul-Nov vs rest, larvae-only queenright unknown, Api-Bioxal with supers, Apivar 14-day supers wait, documented in module docstring and README). make check green, 151 tests. Criteria: records/healthz/colony/400/404/restart/README met (tests/test_records_api.py); inspections met (BAD_INSPECTIONS table etc.); treatments met (test_bad_treatment_*, test_patch_*); status met (tests/test_advice.py, test_missing_or_impossible_as_of_is_400); options met (test_advice temperature/supers/rotation/ranking tests, test_missing_or_bad_high_f_is_400); attention ranks/ties/foulbrood/empty/400/404 met. NOT MET (untested): (1) binding to 127.0.0.1:$PORT via python -m app: app/__main__.py has no test; add one monkeypatching uvicorn.run to assert host='127.0.0.1' and port from PORT, plus missing/bad PORT exits. (2) attention 'no colony of another apiary': no test with two apiaries; add one in tests/test_records_api.py. Both behave correctly when run by hand. Non-blocking: Apivar spring/autumn once-each not enforced (only 2/yr); Amiflex still offered to weak colonies; no warning for small wash samples; chewed_cappings adds no mite note in status; whole-file rewrite per change; Dockerfile now binds 127.0.0.1 so EXPOSE 8000 is unreachable from outside the container (per the interface).",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Enforce Apivar's once-in-spring, once-in-autumn label limit and Amiflex strength rule in\u2026",
+     "body": "treatment_options caps Apivar at two uses per calendar year but the label allows at most one in spring and one in autumn; Amiflex 2.0 is still offered to sparse colonies, which its label advises against.",
+     "criteria": [
+      "Apivar is left out when it was already started in the same season (spring or autumn) of as_of's year.",
+      "Amiflex is left out when the latest inspection shows fewer than 6 frames of bees.",
+      "Each rule has a dated test in tests/test_advice.py."
+     ]
+    },
+    {
+     "title": "Warn about unreliable mite washes and mite-damage signs in status notes",
+     "body": "A wash of far fewer than ~300 bees gives an unreliable percentage, and chewed cappings can indicate mite damage; the status note says nothing about either, though both should prompt a proper count.",
+     "criteria": [
+      "A mite count with fewer than 100 bees adds a note that the sample is too small to trust.",
+      "chewed_cappings on the latest inspection adds a check-the-mites note when the decision is not treat.",
+      "Both notes are covered by tests."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/__main__.py (binding to 127.0.0.1:$PORT, reading PORT/DATA_DIR, exit on bad PORT) has no test, so the criterion that the service binds to 127.0.0.1 on $PORT is unproven; add a test that monkeypatches uvicorn.run.",
+    "GET /apiaries/{id}/attention has no test showing another apiary's colonies are left out; add a two-apiary test asserting each answer lists only its own colonies."
+   ],
+   "costMilliUSD": 624,
+   "tokens": {
+    "input": 14,
+    "output": 8445,
+    "cacheRead": 313967,
+    "cacheWrite": 49015,
+    "largestSession": 63906
+   },
+   "context": {
+    "firstTurnTokens": 35445,
+    "promptBytes": 35429,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 91,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "5b65c6d0791db4666facbcf903f1f3da4e029a31",
+   "summary": "I added tests for the two criteria the reviewer marked as not met. `make check` passes with 155 tests, and I committed the result on `task/issue-1`.\n\n- **Binding to `127.0.0.1:$PORT`:** the new `tests/test_main_module.py` patches `uvicorn.run`. It asserts that `app.__main__.main()` passes host `127.0.0.1` and the port from `PORT`. It also checks that a missing or non-numeric `PORT` makes `main()` exit (`test_main_binds_loopback_on_the_port`, `test_main_exits_on_missing_or_bad_port`).\n- **Attention excludes other apiaries:** `test_attention_lists_only_colonies_of_its_apiary` in `tests/test_records_api.py` creates two apiaries with one colony each. It checks that each apiary's attention list holds only its own colony.\n\nI made no code changes, since both behaviours already worked. I did not take up the non-blocking items from the feedback.\n\nStandard change: none needed.",
+   "costMilliUSD": 132,
+   "tokens": {
+    "input": 10,
+    "output": 1639,
+    "cacheRead": 165738,
+    "cacheWrite": 24734,
+    "largestSession": 39665
+   },
+   "context": {
+    "firstTurnTokens": 35854,
+    "promptBytes": 36631,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 31,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "5b65c6d0791db4666facbcf903f1f3da4e029a31",
+   "summary": "Good: one atomic JSON-file store under DATA_DIR, strict pydantic parsing with every 422 turned into a 400 {\"error\"}, advice rules kept as pure functions in app/advice.py that follow the field facts (1%/2% thresholds, larvae-only means unknown, the 14-day Apivar supers wait, HopGuard 55-100 F), and thorough tests. make check is green (155 tests). Required: status, treatment-options and attention answer \"note\": null when there is nothing to say (app/main.py:44-75; e.g. GET /colonies/{id}/status?asOf=2026-06-05 for a 0% colony answers ...\"note\":null). The interface says note is a string or left out; leave None out of those three answers (e.g. response_model_exclude_none=True on those routes) and add an API test that note is absent. Criteria: met (with tests) - binds 127.0.0.1:$PORT (test_main_binds_loopback_on_the_port); healthz (test_healthz_answers_a_json_object); create/read apiary and colony, 404 (test_apiary_and_colony_are_created_and_read, test_unknown_colony_is_404_with_error); bad name or body 400 (test_bad_apiary_name_is_400_and_stores_nothing, test_malformed_json_is_400, test_colony_with_bad_name_is_400); unknown apiaryId 404 (test_colony_of_unknown_apiary_is_404); restart (test_records_survive_a_restart); README run; inspections create/list/404/400 (test_inspection_is_stored_with_defaults, test_inspections_are_listed_oldest_first, test_inspection_of_unknown_colony_is_404, test_bad_inspection_is_400_and_stores_nothing); treatments create/list/patch/404/400 (test_treatment_is_stored_and_listed_oldest_first, test_patch_sets_the_end_of_a_treatment, test_patch_of_unknown_treatment_is_404, test_bad_treatment_is_400_and_stores_nothing, test_bad_patch_is_400_and_changes_nothing, test_treatment_of_unknown_colony_is_404); status rules and asOf handling (tests/test_advice.py, test_missing_or_impossible_as_of_is_400, test_unknown_ids_in_advice_paths_are_404); options exclusions and rankings (test_with_supers_only_friendly_products, test_temperature_ranges, test_apistan_is_never_offered, test_product_on_the_hive_is_left_out, test_amitraz_ended_within_30_days_is_left_out, test_ranking_with/without_capped_brood, test_options_have_no_duplicates, test_missing_or_bad_high_f_is_400); attention (test_attention_ranks, test_attention_ties_break_by_infestation_name_then_id, test_foulbrood_note_calls_the_state_apiarist, test_attention_lists_only_colonies_of_its_apiary, test_attention_of_nothing_is_empty); README advice summary; data survives restart; beekeeping rules right and tested. Not met - 'every endpoint answers as the interface says' (the note:null finding). Non-blocking: Dockerfile now binds 127.0.0.1 inside the container (outside probes can't reach it) and DATA_DIR=/tmp/data is lost when the container goes; test_threshold_by_month has no November or December-February cases; no Api-Bioxal warning below about 40 F; assert with noqa S101 at app/advice.py:146 narrows a type.",
+   "verdict": "changes",
+   "introduced": [
+    "Status, treatment-options and attention answers send \"note\": null instead of leaving the note out, breaking the interface's 'note is a string, or left out' (app/main.py:44-75)."
+   ],
+   "costMilliUSD": 861,
+   "tokens": {
+    "input": 20,
+    "output": 13587,
+    "cacheRead": 504448,
+    "cacheWrite": 61005,
+    "largestSession": 75896
+   },
+   "context": {
+    "firstTurnTokens": 35445,
+    "promptBytes": 35429,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 132,
+   "step": "review-2"
+  },
+  {
+   "role": "implement",
+   "commit": "ba89f825edb8abd8378fabb0911d6655756a17c1",
+   "summary": "Round 3 fixes the one required item: `status`, `treatment-options` and `attention` now leave `note` out when there is nothing to say, instead of answering `\"note\": null`. `make check` passes with 156 tests, and the change is committed as `ba89f82`.\n\n- **Change:** the three routes in `app/main.py` now use `response_model_exclude_none=True`.\n- **Test:** `test_notes_are_left_out_when_there_is_nothing_to_say` in `tests/test_records_api.py` checks that `note` is absent on status and attention for a 0% colony. It also checks that no value in any options or attention entry is null.\n- **Other criteria:** these were accepted last round and I changed nothing else, so they stay met with the tests the feedback named.\n- **Not changed:** I left the non-blocking items alone: the Dockerfile binding and `DATA_DIR`, the missing November and December\u2013February cases in `test_threshold_by_month`, the missing Api-Bioxal warning below about 40 \u00b0F, and the `assert` with `noqa` at `app/advice.py:146`.\n\nI haven't run the service for real. The check was `make check` and the API tests.",
+   "costMilliUSD": 163,
+   "tokens": {
+    "input": 18,
+    "output": 1906,
+    "cacheRead": 331054,
+    "cacheWrite": 27792,
+    "largestSession": 42723
+   },
+   "context": {
+    "firstTurnTokens": 36428,
+    "promptBytes": 37991,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 47,
+   "step": "build-3"
+  },
+  {
+   "role": "review",
+   "commit": "ba89f825edb8abd8378fabb0911d6655756a17c1",
+   "summary": "A complete service: records in a JSON file under DATA_DIR (written to a temp file, fsynced, then renamed), strict pydantic models, FastAPI 422 turned into 400 {error}, 404s, the advice as pure functions in app/advice.py, README sums up the advice rules; make check green (156 tests). Where the code differs from the planner's notes it follows the field facts and documents it (1%/2% limits by month, Api-Bioxal allowed with supers, larvae alone -> queenright unknown, HopGuard temperature range, Apivar 14-day supers wait). Criteria: bind 127.0.0.1/PORT/DATA_DIR met (test_main_binds_loopback_on_the_port); healthz met (test_healthz_answers_a_json_object); 201 + ids met (test_apiary_and_colony_are_created_and_read); 404 colony met (test_unknown_colony_is_404_with_error); bad name/body 400, nothing stored met (test_bad_apiary_name_is_400_and_stores_nothing, test_malformed_json_is_400, test_colony_with_bad_name_is_400); unknown apiaryId 404 met (test_colony_of_unknown_apiary_is_404); restart met (test_records_survive_a_restart); README run met; inspections 201/defaults/order/404/400 cases met (test_inspection_is_stored_with_defaults, test_inspections_are_listed_oldest_first, test_inspection_of_unknown_colony_is_404, test_bad_inspection_is_400_and_stores_nothing); treatments 201/order/PATCH/404/400 met (test_treatment_is_stored_and_listed_oldest_first, test_patch_sets_the_end_of_a_treatment, test_patch_of_unknown_treatment_is_404, test_bad_treatment_is_400_and_stores_nothing, test_bad_patch_is_400_and_changes_nothing, test_treatment_of_unknown_colony_is_404); status rules met (test_threshold_by_month, stale, winter, treatment-on, before-treatment-end, test_queenright, supers tests, test_status_end_to_end, test_missing_or_impossible_as_of_is_400); options met (test_with_supers_only_friendly_products, test_temperature_ranges, test_apistan_is_never_offered, rotation tests, both ranking tests, test_options_have_no_duplicates, test_missing_or_bad_high_f_is_400); attention met (test_attention_ranks, ties, foulbrood note, test_attention_lists_only_colonies_of_its_apiary, test_attention_of_nothing_is_empty, 404 test); top-level run/restart/rules met. Non-blocking: with Formic Pro on the hive, treatment-options still offers apivar, amiflex, apiguard, hopguard and api_bioxal (app/advice.py:_blocked_by_history only blocks formic_pro next to another product, not the reverse), against the Formic Pro label (never with another miticide); a tiny wash (e.g. 1 mite in 1 bee) is taken at face value with no warning that the figure is unreliable; the Dockerfile binds 127.0.0.1 inside the container, so it can't be reached from outside.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Do not offer other miticides while Formic Pro is on the hive",
+     "body": "The Formic Pro label forbids using it together with another miticide. treatment-options already leaves Formic Pro out while another product is on, but still offers every other product while Formic Pro is on (app/advice.py _blocked_by_history).",
+     "criteria": [
+      "With formic_pro on the hive as of asOf, treatment-options offers no other product.",
+      "A test in tests/test_advice.py covers it."
+     ]
+    },
+    {
+     "title": "Warn when an alcohol wash sample is too small",
+     "body": "A proper wash is about 300 bees; far fewer give an unreliable figure. Status and attention take e.g. 1 mite in 10 bees at face value with no warning.",
+     "criteria": [
+      "Status adds a note when the latest wash has far fewer bees than 300 (e.g. under 100).",
+      "A test covers the note."
+     ]
+    }
+   ],
+   "costMilliUSD": 612,
+   "tokens": {
+    "input": 14,
+    "output": 8515,
+    "cacheRead": 300966,
+    "cacheWrite": 47726,
+    "largestSession": 62617
+   },
+   "context": {
+    "firstTurnTokens": 35519,
+    "promptBytes": 35676,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 91,
+   "step": "review-3"
+  }
+ ],
+ "usd": 3.211,
+ "seconds": 683,
+ "approved": true
+}

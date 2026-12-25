@@ -1,0 +1,17 @@
+State machine diagram for Case
+Drawn from the ontology at 5be0205d1b4a.
+
+States: open, asked, disputed, in court, closed
+
+Transitions
+- (start) -> open
+- open -> closed: Nothing is owed
+- open -> asked: Send the letter
+- asked -> in court: File the claim
+- asked -> closed: Money comes back
+- asked -> disputed: Open a scheme dispute
+- disputed -> closed: Money comes back
+- disputed -> closed: The case is lost
+- in court -> closed: Money comes back
+- in court -> closed: The case is lost
+- closed -> (end)

@@ -1,0 +1,132 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "ed7727e406999ac90fd8209206142b2ca74d3220",
+   "summary": "The service is built and committed on `task/issue-1`, and `make check` passes: ruff, mypy `--strict`, 158 tests and the wheel build. I also ran `python -m app` with `PORT` and `DATA_DIR` set. A POST to `/apiaries` and the attention endpoint answered correctly, a missing colony gave a 404 with an `error` body, and `state.json` was written.\n\n- **Records:** `/healthz`, apiaries, colonies, inspections, treatments and `PATCH /treatments/{id}` are in `app/records_api.py`, `app/store.py` and `app/models.py`.\n  - Validation is strict: booleans only take `true`/`false`, integers take no booleans or floats, and dates must be real days.\n  - Errors, including FastAPI's 422, are turned into 400 with `{\"error\": ...}` in `app/deps.py`.\n  - Records are kept in memory and written to `$DATA_DIR/state.json` atomically after each change.\n  - A bad or ended-before-start request stores nothing.\n  - Tests: `tests/test_records.py`, including the restart test.\n- **Advice:** `app/advice.py` holds the decision, queenright, supers, product options and attention ranking as pure functions.\n  - `app/advice_api.py` only wires them to `status`, `treatment-options` and `attention`.\n  - Tests: `tests/test_advice.py` covers each rule from the `varroa-advice` context. `tests/test_apiary_endpoints.py` covers the endpoints and the 400/404 cases.\n- **Run and docs:** `app/__main__.py` binds `127.0.0.1:$PORT`, and the README has the run instructions and the advice rules in plain words. `tests/test_entrypoint.py` covers the entry point.\n\nChoices I made where the issue was open:\n- **Removed login:** the scaffold's JWT auth made the app refuse to start without an OIDC issuer, which contradicts \"no login\". I deleted `app/auth.py` and its tests and ran `uv remove pyjwt`.\n- **Same-day count after a treatment:** a mite count taken on the day a treatment ended still counts as \"before the end\" (strict `<`), so the answer is `sample`.\n- **Invalid body, unknown id:** an invalid body sent to an unknown colony gives 400, because FastAPI validates the body before the lookup.\n\nNot verified: the `Dockerfile` still runs `uvicorn app.main:app`, which no longer exists. It is a protected platform file, so I left it. It, and the OIDC text in `deploy/k8s/README.md`, need a platform update to `python -m app`.",
+   "costMilliUSD": 879,
+   "tokens": {
+    "input": 36,
+    "output": 45365,
+    "cacheRead": 1128515,
+    "cacheWrite": 78054,
+    "largestSession": 92985
+   },
+   "context": {
+    "firstTurnTokens": 33252,
+    "promptBytes": 29592,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 283,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "ed7727e406999ac90fd8209206142b2ca74d3220",
+   "summary": "A complete, well-tested build: make check is green (158 tests). The running service answers on 127.0.0.1:$PORT and keeps data under $DATA_DIR across restarts. Strict input checks give 400 with {\"error\"} and store nothing; unknown ids give 404. The advice in app/advice.py follows the varroa-advice context rule by rule, with dated tests for each rule, both rankings and the attention tie-breaks. Removing JWT auth matches 'No login'. Criteria: restart, healthz, 201s, 404s, bad-name 400s and README met (test_records.py); inspections and treatments met (test_bad_inspection_is_400_and_not_stored, test_inspection_missing_a_field_is_400, test_bad_treatment_is_400_and_not_stored, test_bad_patch_is_400_and_changes_nothing, test_patch_sets_end_date and the rest); status, treatment-options and attention met (test_advice.py, test_apiary_endpoints.py). NOT MET: 'every endpoint answers as the interface says'. REQUIRED CHANGE: the interface says note fields 'hold free text for the beekeeper, or are left out', but StatusOut, OptionOut and AttentionColony (app/advice_api.py:20-47) answer \"note\": null. For example, treatment-options with capped brood gives {\"product\":\"apivar\",\"note\":null}, and status with decision none and no note does the same. Leave note out when it is None (response_model_exclude_none=True on the three routes, or exclude None when building the answer), and test that the key is absent. Non-blocking: huge integers such as cappedBroodFrames=10**4000 are accepted and stored (add a sane upper bound); Store appends to memory before _save, so a failed write leaves an unsaved record and a plain-text 500; StatusOut.decision and queenright are str, not the enums; populate_by_name also accepts snake_case keys in bodies.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Reject implausibly large counts in inspections",
+     "body": "Integer fields such as cappedBroodFrames, framesOfBees, honeySupers and miteCount values have no upper bound, so values like 10**4000 are stored and used in advice. An upper limit would turn these impossible values into the 400 the interface asks for.",
+     "criteria": [
+      "Counts above a documented maximum answer 400 with an error naming the field",
+      "A test posts an oversized count and finds nothing stored"
+     ]
+    },
+    {
+     "title": "Keep memory and disk consistent when saving state fails",
+     "body": "Store appends a record to its in-memory state before writing state.json. If the write fails, the record is served until the next restart, which breaks 'nothing is stored on an error'. The client also gets a plain-text 500.",
+     "criteria": [
+      "A failing write leaves the in-memory state unchanged",
+      "The client receives a 5xx with an {\"error\"} body",
+      "A test injects a failing write and checks both"
+     ]
+    }
+   ],
+   "introduced": [
+    "Status, treatment-options and attention answers send \"note\": null instead of leaving note out as the interface requires (app/advice_api.py:20-47); exclude None notes from the response and test that the key is absent."
+   ],
+   "costMilliUSD": 611,
+   "tokens": {
+    "input": 22,
+    "output": 10115,
+    "cacheRead": 553924,
+    "cacheWrite": 37281,
+    "largestSession": 70909
+   },
+   "context": {
+    "firstTurnTokens": 33483,
+    "promptBytes": 30032,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 108,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "b03b73488c53513d8a276352f67454fd6bfcdc4c",
+   "summary": "I fixed the required `note` problem and added the upper bound on counts. `make check` is green with 160 tests, and the fix is committed on `task/issue-1` as b03b734.\n\n- **Notes left out:** `app/advice_api.py` now sets `response_model_exclude_none=True` on the status, treatment-options and attention routes. A `None` note is no longer sent as `\"note\": null`; the key is absent. `test_notes_are_left_out_when_there_is_none` in `tests/test_apiary_endpoints.py` checks that status has no `note` key. It also checks that at least one option omits `note` and that no option or attention entry holds a `null`.\n- **Count bound (non-blocking item):** `app/models.py` now caps `cappedBroodFrames`, `framesOfBees`, `honeySupers`, `mites` and `bees` at 1,000,000. `test_huge_count_is_400` shows that `cappedBroodFrames=10**4000` answers 400.\n- **Not addressed (non-blocking items I left alone):**\n  - `Store` still appends to memory before `_save`.\n  - `StatusOut.decision` and `queenright` are still `str`, not enums.\n  - `populate_by_name` still accepts snake_case keys in bodies.\n\nI did not run the service by hand this round; the checks are `make check` and its tests.",
+   "costMilliUSD": 136,
+   "tokens": {
+    "input": 12,
+    "output": 2014,
+    "cacheRead": 196296,
+    "cacheWrite": 23934,
+    "largestSession": 38865
+   },
+   "context": {
+    "firstTurnTokens": 33916,
+    "promptBytes": 31416,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 37,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "b03b73488c53513d8a276352f67454fd6bfcdc4c",
+   "summary": "All acceptance criteria are met and tested; make check is green (160 tests). A live run of `uv run --no-sync python -m app` with PORT and DATA_DIR set served on 127.0.0.1 and answered edge cases correctly. Criteria: binds 127.0.0.1:$PORT with data under $DATA_DIR \u2014 met (test_entrypoint.py::test_main_serves_on_loopback, test_main_refuses_missing_settings); healthz \u2014 met (test_healthz_answers_an_object); POST apiary/colony 201 with id and GET colony with 404 \u2014 met (test_apiary_and_colony_are_stored_and_read, test_unknown_colony_is_404); bad name or non-object body 400 storing nothing \u2014 met (test_bad_apiary_is_400_and_not_stored, test_bad_colony_is_400, test_malformed_json_is_400); unknown apiaryId 404 \u2014 met (test_colony_of_unknown_apiary_is_404_and_not_stored); restart keeps records \u2014 met (test_records_survive_a_restart); README run instructions and advice summary \u2014 met; inspections fields, defaults, order, 404 and validation \u2014 met (test_inspection_*, test_bad_inspection_is_400_and_not_stored, test_inspection_missing_a_field_is_400); treatments defaults, order, PATCH, 404 and validation \u2014 met (test_treatment_*, test_patch_*, test_bad_patch_*, test_bad_treatment_is_400_and_not_stored, test_unwise_treatment_is_recorded); status rules in one pure module with each rule tested \u2014 met (tests/test_advice.py, test_status_*); treatment options exclusions and both rankings \u2014 met (test_advice.py option tests, test_options_*); attention ranks, tie-breaks, foulbrood note, empty apiary and 400/404 \u2014 met (test_attention_* in test_advice.py and test_apiary_endpoints.py). Non-blocking: (1) app/store.py add_* appends to memory before _save(), so a failed disk write answers 500 but the record stays in memory and is saved by the next write; (2) TEMPERATURE_RANGE and the _NOTES_* dicts in app/advice.py are mutable module-level dicts, and a read-only mapping would fit AGENTS.md rule 5; (3) populate_by_name=True in app/models.py lets bodies use snake_case keys such as apiary_id; (4) the pragma-no-cover branches in records_api.create_colony and end_treatment cannot be reached; (5) StatusOut.decision and queenright are typed str, not the enums; (6) every write rewrites the whole state.json, which the context allows but which grows with the data.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Roll back the in-memory state when saving to disk fails",
+     "body": "Store.add_* and end_treatment change the in-memory state before _save(). If the write fails (disk full, permissions), the client gets a 500 but the record stays in memory and is written by the next successful save, which breaks 'nothing is stored on an error'.",
+     "criteria": [
+      "When _save raises, the in-memory state is the same as before the call",
+      "A test with a failing save shows the record is not listed afterwards"
+     ]
+    },
+    {
+     "title": "Make advice lookup tables read-only",
+     "body": "TEMPERATURE_RANGE, _NOTES_WITH_BROOD and _NOTES_WITHOUT_BROOD in app/advice.py are mutable dicts at module level. Wrapping them in MappingProxyType or typing them Final Mapping keeps to AGENTS.md rule 5 (no mutable module variables).",
+     "criteria": [
+      "No module-level dict or list in app/advice.py can be changed at runtime"
+     ]
+    }
+   ],
+   "costMilliUSD": 601,
+   "tokens": {
+    "input": 28,
+    "output": 8601,
+    "cacheRead": 753973,
+    "cacheWrite": 34783,
+    "largestSession": 68411
+   },
+   "context": {
+    "firstTurnTokens": 33483,
+    "promptBytes": 30032,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 105,
+   "step": "review-2"
+  }
+ ],
+ "usd": 2.227,
+ "seconds": 533,
+ "approved": true
+}

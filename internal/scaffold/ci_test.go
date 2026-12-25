@@ -163,7 +163,7 @@ func TestTemplatesRefuseACISystemTheyDontSupport(t *testing.T) {
 // that writes a CI system's files outside .thopus/ci/ can't go unnoticed.
 func TestTemplatesKeepingCIFiles(t *testing.T) {
 	t.Parallel()
-	want := []string{"aws-standard", "factory-self", "gitea-release", "go-operator-standard", "go-standard", "hello-html",
+	want := []string{"aws-standard", "factory-self", "gitea-release", "go-operator-standard", "go-standard", "godot-standard", "hello-html",
 		"hello-standard", "k8s-manifests", "python-standard", "ts-standard"}
 	var got []string
 	for _, c := range templateCombos {
@@ -257,7 +257,7 @@ func TestRenderLayerCI(t *testing.T) {
 // checks of its own workflows (spec.checkContexts), but a Unit that
 // picks the catalog entry on GitHub no longer ends in UnsupportedCIError.
 var standardsWithCI = []string{"aws-standard", "factory-self", "go-operator-standard", "go-standard",
-	"hello-standard", "python-standard", "ts-standard"}
+	"godot-standard", "hello-standard", "python-standard", "ts-standard"}
 
 // namedWorkflow is what a CI system reads of a workflow to name its checks.
 type namedWorkflow struct {
