@@ -724,14 +724,17 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   resume runs its step again with no rerun spent. A Task still waiting past
   when its agent was due back is a needs-you item, as before.
 - **Roles get their own model and guide.** An Agent has a `harness` and a
-  `model`. The harness is `claude-code`, `codex` (OpenAI's Codex CLI,
-  experimental until a person records a real run with
-  `hack/record-harness.sh`) or `stand-in`, one table in
+  `model`. The harness is `claude-code`, `codex` (OpenAI's Codex CLI),
+  `opencode` (OpenCode 2, which needs a `model`), `gemini-cli` (Google's
+  Gemini CLI) or `stand-in`, one table in
   `internal/agentrunner` that the API's enum must match; the one agent image
   carries every harness's CLI, pinned. A sandbox on the shared key gets the
   model proxy's URL as `THOPUS_MODEL_BASE_URL`, and the harness turns it into
-  its CLI's setting: Codex goes to the proxy's `openai` upstream with a
-  placeholder key. An Agent's `upstream` names another of the proxy's
+  its CLI's setting: Codex and OpenCode go to the proxy's `openai` upstream and
+  the Gemini CLI to `gemini`, with a placeholder key where the CLI asks for
+  one. The parsers of the three are held to recorded runs of the real CLIs on a
+  small model, which CI makes without a key (`hack/recording/record.sh`): they
+  show the CLIs' format, not what a vendor's server answers. An Agent's `upstream` names another of the proxy's
   upstreams, such as a model served in the cluster (`THOPUS_MODEL_UPSTREAM`);
   only a harness that calls a model may name one, and the operator doesn't
   check the name against the proxy's. Only Claude Code keeps sessions: the others run one
@@ -768,7 +771,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   Each prompt names the style files `AGENTS.md`'s *Style guides* section
   lists on the base branch, its language's, its framework's and
   `principles.md`, never all of `docs/style/`. Under a harness that loads
-  `AGENTS.md` by itself (Codex), the prompt says it is loaded instead of
+  `AGENTS.md` by itself (Codex, OpenCode), the prompt says it is loaded instead of
   asking for the read; for a Unit in a folder, whose guide it doesn't load,
   the prompt asks. aws-standard still states its rules for a person
   working without the operator, marked as such.
@@ -800,8 +803,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   context, with its path, to the reviewer, the verifier and the judge,
   where `default` quotes 16 KB to every role. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
-  `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
-  shows how to narrow Codex, and on an external Agent, which the factory
+  `stand-in`; the Agent's CEL refuses it on `codex`, `opencode` and
+  `gemini-cli`, until a plan says how to narrow them, and on an external Agent, which the factory
   doesn't run. Under `lean`, a fix or send-back session resumes the
   round's session (Claude Code's `--resume`) and is told only the failure,
   since that session holds the round's prompt and the issue already (#25);
@@ -1586,7 +1589,8 @@ be judged by numbers the factory keeps itself.
   resumed session and a run that went on from a checkpoint report none of
   their own, since their first turn is not the role's fixed overhead. A run
   whose agent said none of it has no `context`, never one of zeros. Codex
-  reports usage per `exec`, not per model call, so its runs have none; the
+  and the Gemini CLI report usage per session, not per model call, and OpenCode's
+  steps are not read for it, so their runs have none; the
   stand-in reports a scripted one (18000 tokens of overhead, 12 tools,
   version `stand-in`) and a first turn that grows with its prompt.
 - **A release publishes the numbers** (#66, [plans/done/results-report.md](plans/done/results-report.md)).

@@ -1,7 +1,7 @@
 name: Recordings
 
 # Records what the real Codex, OpenCode and Gemini CLIs print (#787,
-# docs/plans/harnesses.md, decision 16), and holds each harness's parser to it.
+# docs/plans/harnesses.md, decision 17), and holds each harness's parser to it.
 # hack/recording/record.sh runs the CLIs the agent image pins on a small model that
 # Ollama serves on the runner: no key, no secret and no paid service. The
 # recordings are the run's artifact; a person or an agent looks at them and
@@ -62,6 +62,12 @@ jobs:
 
       - name: The parsers read them
         run: go test -count=1 -v -run '^TestRecordedRuns$' ./internal/agentrunner/
+
+      # As each harness runs its CLI, to a stand-in for the vendor.
+      - name: The CLIs reach their model through the model proxy
+        run: go test -count=1 -v -run '^TestCLIsThroughTheModelProxy$' ./internal/agentrunner/
+        env:
+          THOPUS_TEST_HARNESS_CLIS: ${{ runner.temp }}/recording/node_modules/.bin
 
       - name: Upload the recordings
         if: always()

@@ -108,6 +108,8 @@ Apply it with `helm upgrade`, as above. Then make an agent like `implementer-str
 | Your server speaks | `harness` | `url` ends in |
 | --- | --- | --- |
 | OpenAI's Responses API | `codex` | `/v1` |
+| OpenAI's Chat Completions API | `opencode` | `/v1` |
+| Gemini's API, such as LiteLLM | `gemini-cli` | the host, without `/v1` |
 | Anthropic's API | `claude-code` | the host, without `/v1` |
 
 To keep all code inside your cluster, every agent that your app, its crews and your Scorers name needs it: also
@@ -115,10 +117,19 @@ the planner, the reviewer, the verifier, the spec writer and the triager. This i
 fakes](../reference/status.md). **What overrules it:** a Secret of the agent's own. `upstream` works only with the
 shared one.
 
-## Codex instead of Claude Code (experimental)
+## Codex, OpenCode or the Gemini CLI
 
-Codex is [`experimental`](../reference/status.md): nobody has recorded a real run yet. Add your OpenAI key to
-the shared Secret:
+An agent can run on another tool than Claude Code. What each prints is recorded from the real tool on a small model,
+so thopus reads its answers. None has yet called its vendor's own service for thopus, or done a whole issue: see
+[feature status](../reference/status.md).
+
+| Tool | `harness` | `model` | Key in the shared Secret |
+| --- | --- | --- | --- |
+| OpenAI's Codex | `codex` | such as `gpt-5.1-codex` | `OPENAI_API_KEY` |
+| OpenCode 2 | `opencode` | required; any model with OpenAI's Chat Completions API | `OPENAI_API_KEY` |
+| Google's Gemini CLI | `gemini-cli` | such as `gemini-2.5-pro` | `GEMINI_API_KEY` |
+
+Add the key. This is OpenAI's; for Google's, write `GEMINI_API_KEY` in place of `OPENAI_API_KEY`:
 
 ```sh
 printf 'OpenAI key: '; read -rs OPENAI_KEY; echo
@@ -134,10 +145,13 @@ Then make an agent like `implementer-strong`, and name it in a route:
   model: gpt-5.1-codex
 ```
 
+These three run one session to its end: `sessionTokenLimit` and `approach: lean` are Claude Code's, and a pause waits
+for the step to finish.
+
 ### Give a model a price
 
-Only Claude Code reports its cost. Without a price, runs on another model count as free, and no budget stops
-them:
+Claude Code reports its cost, and OpenCode does on a key of the agent's own. Without a price, other runs count as
+free, and no budget stops them:
 
 ```yaml
 manager:
@@ -163,7 +177,9 @@ Then make an agent like `implementer-strong`, with the name `implementer-own` an
   credentialsSecretRef: {name: webshop-claude}
 ```
 
-For Codex, the key in a Secret of your own is named `CODEX_API_KEY`.
+In a Secret of your own, the key is named `CODEX_API_KEY` for Codex and `GEMINI_API_KEY` for the Gemini CLI. For
+OpenCode it is the provider's own name, such as `ANTHROPIC_API_KEY`, and the agent's `model` starts with the provider:
+`anthropic/claude-sonnet-5-5`.
 
 Name it in each crew. The other roles need an agent of their own too:
 

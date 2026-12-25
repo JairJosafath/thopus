@@ -30,7 +30,8 @@ import (
 // +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'external' || (!has(self.nodeSelector) && !has(self.tolerations) && !has(self.affinity) && !has(self.runtimeClassName))",message="an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName: the factory runs no sandbox for it"
 // +kubebuilder:validation:XValidation:rule="!has(self.upstream) || !has(self.harness) || (self.harness != 'stand-in' && self.harness != 'external')",message="upstream names the model proxy's upstream a harness calls; the stand-in and an external Agent call none"
 // +kubebuilder:validation:XValidation:rule="(has(self.harness) && self.harness == 'external') == (has(oldSelf.harness) && oldSelf.harness == 'external')",message="harness can't change to or from external; create a new Agent"
-// +kubebuilder:validation:XValidation:rule="!has(self.approach) || self.approach == 'default' || !has(self.harness) || self.harness == 'claude-code' || self.harness == 'stand-in'",message="approach lean is for harness claude-code or stand-in: codex keeps its default until a recorded run shows how to narrow it, and an external Agent takes no approach"
+// +kubebuilder:validation:XValidation:rule="!has(self.approach) || self.approach == 'default' || !has(self.harness) || self.harness == 'claude-code' || self.harness == 'stand-in'",message="approach lean is for harness claude-code or stand-in: codex, opencode and gemini-cli keep their default, and an external Agent takes no approach"
+// +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'opencode' || (has(self.model) && self.model != ”)",message="harness opencode needs a model: OpenCode has no default of its own"
 type AgentSpec struct {
 	// displayName is a human-friendly name.
 	// +kubebuilder:validation:MaxLength=100
@@ -50,12 +51,12 @@ type AgentSpec struct {
 	Image string `json:"image,omitempty"`
 
 	// harness is the agent program thopus-agent runs: claude-code (Claude Code, headless),
-	// codex (OpenAI's Codex CLI, headless; experimental: built from its documentation,
-	// no recorded run yet) or stand-in (a scripted change, review and plan from the
+	// codex (OpenAI's Codex CLI, headless), opencode (OpenCode 2, headless; it needs a model),
+	// gemini-cli (Google's Gemini CLI, headless) or stand-in (a scripted change, review and plan from the
 	// catalog, for tests and demos). external is an agent the factory does not run, which works as
 	// its own account on the Git host (docs/plans/done/external-agents.md); spec.external
 	// says which. It can't change to or from external.
-	// +kubebuilder:validation:Enum=claude-code;stand-in;codex;external
+	// +kubebuilder:validation:Enum=claude-code;stand-in;codex;opencode;gemini-cli;external
 	// +kubebuilder:default=claude-code
 	// +optional
 	Harness AgentHarness `json:"harness,omitempty"`
@@ -73,7 +74,9 @@ type AgentSpec struct {
 	Approach AgentApproach `json:"approach,omitempty"`
 
 	// model is the model the harness uses, such as claude-sonnet-5-5; empty means
-	// the harness's default. Pick it for the role: a strong model reviews.
+	// the harness's default. Pick it for the role: a strong model reviews. opencode has no
+	// default, and on a Secret of the Agent's own its model is provider/model, such as
+	// anthropic/claude-sonnet-5-5.
 	// +kubebuilder:validation:MaxLength=100
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*$`
 	// +optional
@@ -83,7 +86,7 @@ type AgentSpec struct {
 	// Agent is on the factory's shared key: one of the chart's
 	// agents.modelProxy.upstreams, such as local for a model served in the
 	// cluster. Empty is the harness's own: Anthropic's for claude-code, openai
-	// for codex. The operator doesn't know the proxy's upstreams; a name the
+	// for codex and opencode, gemini for gemini-cli. The operator doesn't know the proxy's upstreams; a name the
 	// proxy lacks fails the run with the proxy's 404. An Agent on a Secret of
 	// its own calls its vendor directly, and upstream does nothing for it.
 	// +kubebuilder:validation:MaxLength=63
@@ -237,8 +240,12 @@ type AgentHarness string
 const (
 	HarnessClaudeCode AgentHarness = "claude-code"
 	HarnessStandIn    AgentHarness = "stand-in"
-	// HarnessCodex is OpenAI's Codex CLI, experimental.
+	// HarnessCodex is OpenAI's Codex CLI.
 	HarnessCodex AgentHarness = "codex"
+	// HarnessOpenCode is OpenCode 2.
+	HarnessOpenCode AgentHarness = "opencode"
+	// HarnessGeminiCLI is Google's Gemini CLI.
+	HarnessGeminiCLI AgentHarness = "gemini-cli"
 	// HarnessExternal is an agent the factory does not run: the operator
 	// starts nothing and reads the run from the Git host.
 	HarnessExternal AgentHarness = "external"

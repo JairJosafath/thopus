@@ -44,10 +44,9 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | Claude Code | Run for real, 0.3.0 | The run above |
-| [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental | Its output was written after Codex's documentation, not recorded |
+| [Codex, OpenCode, Gemini CLI](../guides/models.md#codex-opencode-or-the-gemini-cli) | Tested against fakes | The real CLIs, recorded in CI on a small free model. None has called its vendor's own service or done a Task |
 | [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server |
 | [Agents outside the cluster](../external-agents.md) | Tested against fakes | No real agent has done a Task this way |
-| OpenCode, Gemini CLI | Not built | |
 
 ## Git hosts
 

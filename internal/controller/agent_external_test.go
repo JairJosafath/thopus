@@ -131,6 +131,10 @@ var _ = Describe("An external Agent's rules", func() {
 			a.Spec.Harness = factoryv1beta1.HarnessClaudeCode
 			a.Spec.External = nil
 		}, "image is required unless harness is external"),
+		Entry("OpenCode without a model (#787)", func(a *factoryv1beta1.Agent) {
+			a.Spec.Harness, a.Spec.Image = factoryv1beta1.HarnessOpenCode, "thopus/agent-go:dev"
+			a.Spec.External = nil
+		}, "harness opencode needs a model"),
 		Entry("a lease under its bound", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.LeaseMinutes = 9
 		}, "spec.external.leaseMinutes"),

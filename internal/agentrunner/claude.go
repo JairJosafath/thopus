@@ -344,7 +344,7 @@ type claudeLine struct {
 // streamed when the output was a stream that ended without a result.
 func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 	var whole claudeLine
-	if json.Unmarshal(stdout, &whole) == nil && (whole.Type == "" || whole.Type == "result") {
+	if json.Unmarshal(stdout, &whole) == nil && (whole.Type == "" || whole.Type == eventResult) {
 		return whole.claudeResult, true, false
 	}
 	found := false
@@ -376,7 +376,7 @@ func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 				turns[orDefault(line.Message.ID, strconv.Itoa(n))] = *u
 			}
 			for _, c := range line.Message.Content {
-				if line.ParentToolUseID == "" && c.Type == "text" && strings.TrimSpace(c.Text) != "" {
+				if line.ParentToolUseID == "" && c.Type == eventText && strings.TrimSpace(c.Text) != "" {
 					lastText = c.Text
 				}
 			}

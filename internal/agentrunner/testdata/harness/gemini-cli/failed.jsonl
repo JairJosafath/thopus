@@ -1,0 +1,4 @@
+{"type":"init","timestamp":"2026-12-25T02:15:16.000Z","session_id":"e5a5d483-0854-457a-82b7-21b4fec02e04","model":"contract-model"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.001Z","role":"user","content":"the prompt"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.002Z","role":"assistant","content":"Running the tests.","delta":true}
+{"type":"result","timestamp":"2026-12-25T02:15:16.099Z","status":"error","error":{"type":"Error","message":"[API Error: the tool crashed]"},"stats":{"total_tokens":0,"input_tokens":0,"output_tokens":0,"cached":0}}

@@ -11,7 +11,7 @@ against fakes of the services it talks to. [Feature status](docs/reference/statu
 - **A real app, by real models.** The [webshop](docs/getting-started/first-app.md#choose-the-stack-for-the-shop), four Units with a
   Postgres database, built and deployed from a published release.
 - **The real services.** A run against a GitHub organization, GitLab's pipelines, Slack, Linear, Jira
-  and an AWS account, and a recorded run with OpenAI's Codex.
+  and an AWS account, and a Task done by OpenAI's Codex, OpenCode or the Gemini CLI.
 - **Apps that share a repository.** On 0.33.0 to 0.33.2, a Unit in TypeScript, Python or on
   AWS fails its own checks when it shares a repository. That is fixed on main, for the release after
   0.33.2.
@@ -26,8 +26,6 @@ than code.
   person's commit, and what they cost. All of it is built. The first report waits for one command that
   the maintainer runs ([#367](https://github.com/JairJosafath/thopus/issues/367)); README shows the numbers
   from then on.
-- **OpenCode and the Gemini CLI** as agents, beside Claude Code and Codex. Each waits for a recorded run
-  to build against.
 
 ## Later
 

@@ -24,7 +24,7 @@ FROM ${BASE}
 # Every harness's CLI, pinned, so an Agent's harness picks and not its image
 # (docs/plans/harnesses.md, decision 9): Claude Code, Codex, OpenCode and the
 # Gemini CLI. The Recordings workflow records what these versions print, and holds the
-# harnesses to it (decision 16). hack/agent/harnesses pins them with a lockfile, so
+# harnesses to it (decision 17). hack/agent/harnesses pins them with a lockfile, so
 # npm ci checks every package's integrity (Scorecard Pinned-Dependencies);
 # bump one with npm install --package-lock-only NAME@VERSION there.
 COPY hack/agent/harnesses/package.json hack/agent/harnesses/package-lock.json /opt/harnesses/

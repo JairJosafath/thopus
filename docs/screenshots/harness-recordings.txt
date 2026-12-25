@@ -1,0 +1,46 @@
+What Codex, OpenCode and the Gemini CLI print, recorded in CI (#787, docs/plans/harnesses.md)
+2026-12-25. The Recordings workflow made the recordings in
+internal/agentrunner/testdata/harness/<name>/recorded on GitHub's ubuntu-latest, with the real CLIs on
+qwen3.5:2b, which Ollama served on the runner: no key and no vendor's server.
+
+harness: codex
+version: 0.179.0
+model: qwen3.5-2b-t0
+server: one the person hosts
+refusals: failed exit 1, unavailable exit 1 (a server that answered 400, then 503, to every call)
+date: 2026-12-25
+command: codex exec --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model qwen3.5-2b-t0 -
+
+harness: opencode
+version: 2.6.7
+model: hosted/qwen3.5-2b-t0
+server: one the person hosts
+refusals: failed exit 1, unavailable exit 1 (a server that answered 400, then 503, to every call)
+date: 2026-12-25
+command: opencode run --standalone --auto --format json --title recording --model hosted/qwen3.5-2b-t0
+
+$ go test -v -run "TestRecordedRuns|Contract" ./internal/agentrunner/
+--- PASS: TestRecordedRuns (0.00s)
+    --- SKIP: TestRecordedRuns/claude-code (0.00s)
+    --- SKIP: TestRecordedRuns/gemini-cli (0.00s)
+    --- SKIP: TestRecordedRuns/stand-in (0.00s)
+    --- PASS: TestRecordedRuns/opencode (0.02s)
+    --- PASS: TestRecordedRuns/codex (0.02s)
+--- PASS: TestEveryHarnessMeetsTheContract (0.00s)
+    --- PASS: TestEveryHarnessMeetsTheContract/opencode (0.02s)
+    --- PASS: TestEveryHarnessMeetsTheContract/stand-in (0.00s)
+    --- PASS: TestEveryHarnessMeetsTheContract/claude-code (0.03s)
+    --- PASS: TestEveryHarnessMeetsTheContract/gemini-cli (0.02s)
+    --- PASS: TestEveryHarnessMeetsTheContract/codex (0.02s)
+ok  	github.com/JairJosafath/thopus/internal/agentrunner	0.051s
+
+The real CLIs, run as the harnesses run them, through the real model proxy to a stand-in for the vendor:
+$ THOPUS_TEST_HARNESS_CLIS=<node_modules/.bin> go test -v -run TestCLIsThroughTheModelProxy ./internal/agentrunner/
+    cli_proxy_test.go:130: the stand-in was asked: ["/v1/chat/completions"]
+    cli_proxy_test.go:130: the stand-in was asked: ["/v1/chat/completions"]
+    cli_proxy_test.go:130: the stand-in was asked: ["/v1beta/models/some-model:streamGenerateContent"]
+--- PASS: TestCLIsThroughTheModelProxy (4.36s)
+    --- PASS: TestCLIsThroughTheModelProxy/opencode_to_openai (1.40s)
+    --- PASS: TestCLIsThroughTheModelProxy/opencode_to_local (1.29s)
+    --- PASS: TestCLIsThroughTheModelProxy/gemini-cli_to_gemini (1.67s)
+ok  	github.com/JairJosafath/thopus/internal/agentrunner	4.363s

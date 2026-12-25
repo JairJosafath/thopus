@@ -138,10 +138,12 @@ func TestCodexWithoutATurn(t *testing.T) {
 	}
 }
 
-// TestRecordedRuns holds each harness's parser to the real runs a person
-// recorded with the record-harness.sh script, in testdata/harness/<name>/recorded
-// (docs/plans/harnesses.md, decision 11). A harness with none is skipped:
-// it is experimental, held by its documentation's examples alone.
+// TestRecordedRuns holds each harness's parser to real runs of its CLI, in
+// testdata/harness/<name>/recorded: the record-harness.sh script records them,
+// for a person or in CI (docs/plans/harnesses.md, decisions 11 and 17). A
+// harness with none is skipped. A recording made in CI also has a call the
+// service refused, which is a failure, and one it couldn't answer, which is
+// an unavailable service.
 func TestRecordedRuns(t *testing.T) {
 	t.Parallel()
 	for _, h := range harnesses {
@@ -164,6 +166,18 @@ func TestRecordedRuns(t *testing.T) {
 			answer, err = agent.Run(context.Background(), t.TempDir(), "p")
 			if note := model.BlockedNote(answer); err != nil || note == "" {
 				t.Errorf("the recorded Blocked line: answer %q (%v) gave no note", answer, err)
+			}
+			for scene, wantDown := range map[string]bool{"failed": false, "unavailable": true} {
+				if _, err := os.Stat(filepath.Join("testdata", "harness", h.Name, "recorded", scene+".jsonl")); err != nil {
+					continue
+				}
+				agent, _, _ = standInCLI(t, h, "recorded/"+scene, 1)
+				_, err = agent.Run(context.Background(), t.TempDir(), "p")
+				if err == nil {
+					t.Errorf("the recorded %s call: no error", scene)
+				} else if down, _ := unavailable(Job{Harness: h.Name}, err.Error(), time.Now()); down != wantDown {
+					t.Errorf("the recorded %s call (%v): unavailable is %v, want %v", scene, err, down, wantDown)
+				}
 			}
 		})
 	}

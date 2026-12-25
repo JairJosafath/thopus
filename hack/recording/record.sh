@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Records every harness's CLI with no person, no key and no paid service (#787;
-# docs/plans/harnesses.md, decision 16): the CLIs the agent image pins, a small model that
+# docs/plans/harnesses.md, decision 17): the CLIs the agent image pins, a small model that
 # Ollama serves on this machine, and LiteLLM in front of it for the Gemini CLI, which
 # speaks Gemini's API alone. hack/record-harness.sh makes each recording, in
 # internal/agentrunner/testdata/harness/<harness>/recorded. The Recordings workflow
@@ -11,7 +11,7 @@
 #
 #   WORK      where the downloads go (default: a new folder in $RUNNER_TEMP or /tmp)
 #   LITELLM   a command that runs LiteLLM, in place of its image in Docker
-#   TRIES     how often a CLI is tried, as a small model doesn't always do as it is told (default 3)
+#   TRIES     how often a CLI is tried, as a small model doesn't always do as it is told (default 5)
 #
 # Everything it downloads is pinned and checked: the CLIs by hack/agent/harnesses'
 # lockfile, Ollama by its sha256, LiteLLM's image and the model by their digests. It
@@ -101,6 +101,24 @@ start_litellm() {
   answers http://127.0.0.1:4000/health/liveliness "$work/litellm.log"
 }
 
+# answered HARNESS: the model said something in every scene. A small one sometimes does the
+# work and ends without a word, which shows nothing of how its CLI prints an answer. It looks
+# for the CLI's own event and not through thopus's parser, which the recording is there to test.
+answered() {
+  local event scene
+  case $1 in
+    codex) event='"type":"agent_message"' ;;
+    opencode) event='"type":"text"' ;;
+    gemini-cli) event='"role":"assistant"' ;;
+  esac
+  for scene in change review blocked; do
+    if ! grep -q "$event" "$ROOT/internal/agentrunner/testdata/harness/$1/recorded/$scene.jsonl"; then
+      echo "record: $1 ended the scene $scene without an answer" >&2
+      return 1
+    fi
+  done
+}
+
 [ $# -gt 0 ] || set -- codex opencode gemini-cli
 failed=()
 for harness in "$@"; do
@@ -112,12 +130,15 @@ for harness in "$@"; do
     server=http://127.0.0.1:4000 key=$LITELLM_MASTER_KEY
   fi
   done=
-  for try in $(seq "${TRIES:-3}"); do
+  for try in $(seq "${TRIES:-5}"); do
     echo "== $harness, try $try"
     if GEMINI_API_KEY=$key SERVER=$server MODEL=$MODEL_AS REFUSALS=1 LIMIT=${LIMIT:-900} \
-      "$ROOT/hack/record-harness.sh" "$harness"; then done=1; break; fi
+      "$ROOT/hack/record-harness.sh" "$harness" && answered "$harness"; then done=1; break; fi
   done
-  [ -n "$done" ] || failed+=("$harness")
+  if [ -z "$done" ]; then
+    failed+=("$harness")
+    rm -rf "$ROOT/internal/agentrunner/testdata/harness/$harness/recorded"
+  fi
 done
 if [ ${#failed[@]} -gt 0 ]; then
   echo "record: not recorded: ${failed[*]}" >&2
