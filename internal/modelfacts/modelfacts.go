@@ -249,12 +249,13 @@ func ConnectorNames(unit *factoryv1beta1.Unit) []string {
 func CatalogEntry(side string, obj metav1.Object) model.CatalogEntry {
 	var spec factoryv1beta1.CatalogEntrySpec
 	var frameworks, wiredBy []string
-	var checksBeforeRelease, deploysItself, readsOperations bool
+	var checksBeforeRelease, deploysItself, readsOperations, signedCalls bool
 	switch o := obj.(type) {
 	case *factoryv1beta1.Framework:
 		spec = o.Spec.CatalogEntrySpec
 		deploysItself = o.Spec.DeploysItself
 		readsOperations = o.Spec.ReadsOperations
+		signedCalls = o.Spec.SignedCalls
 	case *factoryv1beta1.Standard:
 		spec = o.Spec.CatalogEntrySpec
 		frameworks = o.Spec.SupportedFrameworks
@@ -291,6 +292,7 @@ func CatalogEntry(side string, obj metav1.Object) model.CatalogEntry {
 		ReadsOperations:     readsOperations,
 		Shared:              obj.GetAnnotations()[factoryv1beta1.AnnotationSharedTemplate] != "",
 		GuidesAccepted:      obj.GetAnnotations()[factoryv1beta1.AnnotationGuidesAccepted],
+		SignedCalls:         signedCalls,
 	}
 }
 
@@ -443,12 +445,14 @@ func ScaffoldInput(unit *factoryv1beta1.Unit, ci model.CI, connectors, domains [
 		Bundle:      choices.Bundle,
 		Connectors:  connectors,
 		Domains:     domains,
-		Checks:      checks,
-		Operations:  ops,
-		NpmScope:    npmScope,
-		GoModule:    model.GoModulePath(repo.GoPrivate, unit.Namespace, unit.Name, name),
-		License:     license,
-		CIImages:    images,
+		// Recorded with the scaffold, so a later update renders the same.
+		AWSFunctions: unit.Status.AWSFunctions,
+		Checks:       checks,
+		Operations:   ops,
+		NpmScope:     npmScope,
+		GoModule:     model.GoModulePath(repo.GoPrivate, unit.Namespace, unit.Name, name),
+		License:      license,
+		CIImages:     images,
 	}
 }
 

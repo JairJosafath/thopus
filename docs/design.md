@@ -3077,6 +3077,40 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   role, which reads tags as well as pushes (the copy resolves its tag
   first; a role without `ecr:BatchGetImage` refuses the credential, #1877).
 
+### A Unit in a cluster calls a function on AWS
+
+A Unit with an `argoCD` target that `uses` a function on AWS logs in to it as
+itself, with no key (#817, [plans/kubernetes-aws.md](plans/kubernetes-aws.md)).
+Only this direction exists: nothing lets a part on AWS call into a cluster.
+
+- **The login.** The pod's ServiceAccount token, issued for
+  `sts.amazonaws.com` and good for an hour, is traded for the credentials of
+  an IAM role. The function's own stack makes one role for each caller: it
+  trusts one ServiceAccount of one token issuer, and may only invoke that API.
+- **`argoCD.tokenIssuer`** of a DeployTarget is the public address that issues
+  its cluster's tokens. It is empty by default. AWS has to fetch the issuer's
+  keys, so a cluster without a public issuer gets no login:
+  `AWSFunctionsConnected=False`, `TokenIssuerMissing`. No key is ever used
+  instead. A person makes the IAM identity provider, once for each account and
+  issuer, because every stack in the account shares it.
+- **Who may call** follows from `uses` and the targets of the calling Unit. A
+  caller at a development target gets a role in the development stack only,
+  and production likewise. The operator renders the callers into the
+  function's `infra/operations.ts` with the pull request that also carries
+  `spec.operations`; the function's next release makes the roles, and a Unit
+  that stops using it loses its role the same way. A Framework whose stack
+  makes them says `signedCalls: true`.
+- **The address is configuration.** The operator writes each function's
+  address, region and role into the caller's Argo CD `Application`, as patches
+  on the ConfigMap `<unit>-aws-functions`, whose values are empty in the
+  repository. When they change, the version that runs is shipped again with
+  them and its pods restart; it was approved already, so nobody is asked.
+- **What the scaffold writes,** once: the ServiceAccount, the projected token,
+  the ConfigMap and an egress NetworkPolicy (`deploy/k8s/aws-functions.yaml`),
+  and for the Python Frameworks `app/aws_functions.py`, which signs the
+  request. A function used later shows `AddedAfterScaffold`.
+- **A page can't call one** (`CannotSign`): any login in it would be public.
+
 ## Agents outside the cluster
 
 *Built for an implementer, a spec writer and a triager* (#260, #305 to

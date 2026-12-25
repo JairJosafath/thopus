@@ -394,6 +394,13 @@ type UnitDeployStatus struct {
 	// +optional
 	Message string `json:"message,omitempty"`
 
+	// callerRoles are the IAM roles the running release's stack made for the
+	// Units in a cluster that call this one, by the caller's id.
+	// +listType=map
+	// +listMapKey=id
+	// +optional
+	CallerRoles []UnitCallerRole `json:"callerRoles,omitempty"`
+
 	// since is when the phase, reason or wanted version last changed.
 	// +optional
 	Since *metav1.Time `json:"since,omitempty"`
@@ -404,6 +411,46 @@ type UnitDeployStatus struct {
 	// once.
 	// +optional
 	Issue *UnitDeployIssue `json:"issue,omitempty"`
+}
+
+// UnitCaller is a Unit in a cluster that a function on AWS lets call it from
+// one place: the ServiceAccount its pods run as there.
+type UnitCaller struct {
+	// id names the caller in the function's stack: its role's output is
+	// CallerRole<id>.
+	// +required
+	ID string `json:"id"`
+
+	// unit is the calling Unit.
+	// +required
+	Unit string `json:"unit"`
+
+	// tier is the tier of the caller's DeployTarget: only the function's stack
+	// of the same tier lets it call.
+	// +required
+	Tier DeployTier `json:"tier"`
+
+	// issuer is that DeployTarget's argoCD.tokenIssuer.
+	// +required
+	Issuer string `json:"issuer"`
+
+	// namespace and serviceAccount are what the caller's token says it is.
+	// +required
+	Namespace string `json:"namespace"`
+
+	// +required
+	ServiceAccount string `json:"serviceAccount"`
+}
+
+// UnitCallerRole is the IAM role of one caller.
+type UnitCallerRole struct {
+	// id is the caller's.
+	// +required
+	ID string `json:"id"`
+
+	// roleARN is the role the caller logs in as.
+	// +required
+	RoleARN string `json:"roleARN"`
 }
 
 // UnitDeployIssue is a bug the operator filed for a deploy entry.
@@ -794,6 +841,13 @@ type OperationsUpdateStatus struct {
 	// +required
 	Operations *OperationsSpec `json:"operations"`
 
+	// callers are the Units in a cluster the pull request lets call this one,
+	// as status.callers records them.
+	// +listType=map
+	// +listMapKey=id
+	// +optional
+	Callers []UnitCaller `json:"callers,omitempty"`
+
 	// branch is the update's branch, and commit the one commit on it.
 	// +optional
 	Branch string `json:"branch,omitempty"`
@@ -935,6 +989,25 @@ type UnitStatus struct {
 	// +optional
 	OperationsUpdate *OperationsUpdateStatus `json:"operationsUpdate,omitempty"`
 
+	// signedCalls is true for a Unit scaffolded from a Framework with
+	// signedCalls: its stack makes a role for each of its callers.
+	// +optional
+	SignedCalls bool `json:"signedCalls,omitempty"`
+
+	// callers are the Units in a cluster that the repository's
+	// infra/operations.ts was last rendered with, each let in to call this one:
+	// those that use it, at each argoCD target of theirs with a tokenIssuer.
+	// +listType=map
+	// +listMapKey=id
+	// +optional
+	Callers []UnitCaller `json:"callers,omitempty"`
+
+	// awsFunctions are the functions on AWS, among the Units this one uses,
+	// that the scaffold wrote the login and the configuration to call for.
+	// +listType=set
+	// +optional
+	AWSFunctions []string `json:"awsFunctions,omitempty"`
+
 	// newestRelease is the newest release of the Unit's Crews whose runs
 	// succeeded, kept while a newer release's runs haven't: the version an
 	// unpinned spec.deploy entry follows.
@@ -985,7 +1058,8 @@ type UnitStatus struct {
 	// conditions: ReferencesResolved, ChoicesValid, RepositoryCreated, Scaffolded
 	// and, for a Unit with a Standard, StandardUpdated and ChecksApplied;
 	// once scaffolded, OperationsApplied; with spec.deploy, Deployed; with
-	// status.image, ImagePublished.
+	// status.image, ImagePublished; when it uses functions on AWS from a
+	// cluster, AWSFunctionsConnected.
 	// +listType=map
 	// +listMapKey=type
 	// +optional

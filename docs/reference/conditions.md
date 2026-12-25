@@ -150,6 +150,21 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `NoMatchingCheck` | `Protected` False. `main` has no check of that name; no agent works. [Correct the name](../adopt.md#when-it-doesnt-work). |
 | `ChangedAfterScaffold`, `AdoptedRepository`, `NotReadByFramework` | `OperationsApplied` False. `spec.operations` can't be carried over. File an issue for `infra/operations.ts`. |
 
+### Calls to AWS
+
+On the condition `AWSFunctionsConnected` of a part that [calls a function on
+AWS](../guides/aws-from-cluster.md). It is True with reason `Connected`, else False:
+
+| Reason | Meaning and fix |
+| --- | --- |
+| `CannotSign` | A page can't hold a login. Call the function from a service that the page uses. |
+| `AddedAfterScaffold` | You added the function after the first commit. File an issue that adds the login. |
+| `FunctionTakesNoCallers` | The function's stack predates roles for callers. File an issue that adds them. |
+| `NoClusterTarget` | The part ships to no `argoCD` target. Add one. |
+| `TokenIssuerMissing` | The target has no `tokenIssuer`, so AWS can't trust its cluster. [Set it](../guides/aws-from-cluster.md#2-name-the-issuer). |
+| `FunctionNotDeployed` | The function has no target of the same tier. Add one. |
+| `WaitingForFunction` | The function's running release doesn't let the part in yet. Its next release does. |
+
 ### Deploys of a Unit
 
 On the condition `Deployed` and in `status.deploys[].reason`; see [deploys](../getting-started/deploys.md).

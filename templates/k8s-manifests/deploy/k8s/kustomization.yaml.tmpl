@@ -17,6 +17,9 @@ resources:
 {{- if eq .Framework "python-fastapi" }}
   - auth.yaml
 {{- end }}
+{{- if .AWSFunctions }}
+  - aws-functions.yaml
+{{- end }}
 {{- range .Connectors }}
   - connector-{{ . }}.yaml
 {{- end }}

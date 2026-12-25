@@ -187,7 +187,9 @@ func diffLines(base, side []string) ([]edit, error) {
 		suf++
 	}
 	b, s := base[pre:len(base)-suf], side[pre:len(side)-suf]
-	if (len(b)+1)*(len(s)+1) > maxDiffCells {
+	// Each side alone first: the product of two that long could overflow and
+	// pass for a small one.
+	if len(b) >= maxDiffCells || len(s) >= maxDiffCells || (len(b)+1)*(len(s)+1) > maxDiffCells {
 		return nil, ErrTooLarge
 	}
 

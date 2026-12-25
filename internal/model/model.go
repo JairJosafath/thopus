@@ -84,6 +84,9 @@ type CatalogEntry struct {
 	// (#816).
 	Shared         bool
 	GuidesAccepted string
+	// SignedCalls says a Framework's stack takes only signed requests and
+	// makes a role for each Unit in a cluster that uses it (#817).
+	SignedCalls bool
 }
 
 // Supports reports whether the entry lists the Unit type.

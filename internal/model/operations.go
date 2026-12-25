@@ -62,6 +62,10 @@ type Operations struct {
 	Backups  OperationsBackups
 	Recovery OperationsRecovery
 	Alerts   OperationsAlerts
+	// Callers are the Units in a cluster that may call this one, a function
+	// on AWS (#817). They come from the Units' uses, never from the block, and
+	// are rendered with it because the stack needs both at synth.
+	Callers CallerSet
 }
 
 // OperationsBackups: RetentionDays 0 means point-in-time recovery only, and
