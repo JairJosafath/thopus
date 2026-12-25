@@ -23,6 +23,8 @@ for the review.
 - `:=` where the type is on the same line (`const FLOOR := 660.0`), else spell it
   (`var score: int = 0`).
 - Arrays name what they hold: `Array[Vector2]`.
+- A call or a property must exist on the variable's own type, so a node gets its
+  real one: `var bar: ProgressBar = $Bar`, not `Node`. [error]
 - An unused variable goes, or starts with an underscore when a callback must
   take it. [error]
 
