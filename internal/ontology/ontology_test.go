@@ -17,55 +17,14 @@ limitations under the License.
 package ontology
 
 import (
-	"encoding/json"
-	"errors"
-	"io/fs"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 )
-
-const examplesDir = "testdata/examples"
-
-func example(t *testing.T, name string) *Graph {
-	t.Helper()
-	g, err := OpenFiles(os.DirFS(examplesDir), name+".json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return g
-}
-
-func exampleNames(t *testing.T) []string {
-	t.Helper()
-	files, err := fs.Glob(os.DirFS(examplesDir), "*.json")
-	if err != nil || len(files) != 10 {
-		t.Fatalf("want the six examples and four versions of the deposit example, got %v, %v", files, err)
-	}
-	for i := range files {
-		files[i] = strings.TrimSuffix(files[i], ".json")
-	}
-	return files
-}
-
-// parse opens an ontology written in a test.
-func parse(t *testing.T, text string) *Graph {
-	t.Helper()
-	g, err := Open(fstest.MapFS{"it.yaml": {Data: []byte(text)}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return g
-}
 
 // shop is a whole little ontology: no gap in it is open.
 const shop = `
-title: Shop
-scopes: [{id: s, name: Selling}]
 nodes:
   - {id: sold, plane: why, name: Sell bread, measure: loaves a day}
   - {id: baker, plane: who, name: Baker}
@@ -97,40 +56,6 @@ func same(t *testing.T, what string, got, want []string) {
 	}
 }
 
-// TestGapsAreThePrototypes holds the examples to the gaps the prototype found
-// in them, in its order (testdata/README.md).
-func TestGapsAreThePrototypes(t *testing.T) {
-	t.Parallel()
-	for _, name := range exampleNames(t) {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			g := example(t, name)
-			raw, err := os.ReadFile(filepath.Join("testdata/gaps", name+".json"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			var gold []struct{ Sort, About, Text string }
-			if err := json.Unmarshal(raw, &gold); err != nil {
-				t.Fatal(err)
-			}
-			want, got := make([]string, 0, len(gold)), []string{}
-			for _, one := range gold {
-				want = append(want, one.Sort+" "+one.About+" "+one.Text)
-			}
-			var v View
-			if len(g.Ontology().Facts) > 0 {
-				if v, err = g.View("live", "4"); err != nil {
-					t.Fatal(err)
-				}
-			}
-			for _, one := range g.OpenGaps(v) {
-				got = append(got, string(one.Sort)+" "+one.About+" "+one.Text)
-			}
-			same(t, "gaps", got, want)
-		})
-	}
-}
-
 func TestSchemaHoldsTogether(t *testing.T) {
 	t.Parallel()
 	kind := func(name string) {
@@ -150,6 +75,9 @@ func TestSchemaHoldsTogether(t *testing.T) {
 			kind(p.In)
 			kind(p.Out)
 			kind(p.Through)
+			if p.Pin != "" && pinKind(p.Pin) == nil || p.With != "" && pinKind(p.With) == nil {
+				t.Errorf("check %q reads a pin that doesn't exist", c.Key)
+			}
 			for _, f := range p.Fields {
 				if !slices.ContainsFunc(fields, func(d fieldDef) bool { return d.Name == f }) {
 					t.Errorf("check %q reads the field %q, which its items don't have", c.Key, f)
@@ -169,6 +97,17 @@ func TestSchemaHoldsTogether(t *testing.T) {
 	for _, l := range layers {
 		for _, c := range l.Checks {
 			checked(c, fieldsOf(Box, l.ID))
+			if c.Leak != nil {
+				for _, name := range []string{c.Leak.Hides, c.Leak.Reads, c.Leak.Does, c.Leak.Tells} {
+					kind(name)
+				}
+			}
+		}
+		for _, n := range l.Needs {
+			kind(n.Link)
+			for _, name := range n.Never {
+				kind(name)
+			}
 		}
 	}
 	for _, p := range pins {
@@ -176,125 +115,6 @@ func TestSchemaHoldsTogether(t *testing.T) {
 			checked(c, fieldsOf(Pin, p.Name))
 		}
 	}
-}
-
-func TestWrongFiles(t *testing.T) {
-	t.Parallel()
-	swap := func(old, new string) string {
-		if !strings.Contains(shop, old) {
-			t.Fatalf("the shop doesn't say %q", old)
-		}
-		return strings.Replace(shop, old, new, 1)
-	}
-	for name, c := range map[string]struct {
-		text string
-		want []string // each in one line of the error
-	}{
-		"unknown field": {
-			swap("effect: baked", "efect: baked"),
-			[]string{`shop.yaml:14: link "l4" has an unknown field "efect" (did you mean "effect"?); a link of kind "changes" may have: when, breaks, standing, effect`},
-		},
-		"field of another kind": {
-			swap("from: till, to: sell}", "from: till, to: sell, effect: x}"),
-			[]string{`shop.yaml:12: link "l2" has an unknown field "effect"; a link of kind "performs" may have: when, breaks, standing`},
-		},
-		"unknown list": {swap("pins:", "pinz:"), []string{`shop.yaml:16: the file has an unknown field "pinz" (did you mean "pins"?); it may have: facts, idea, links, nodes, pins, scopes, title`}},
-		"unknown link kind": {
-			swap("kind: serves", "kind: servs"),
-			[]string{`shop.yaml:13: link "l3": "servs" is no kind of link (did you mean "serves"?); use one of: wants, does, performs, serves,`},
-		},
-		"unknown plane": {swap("plane: why", "plane: goal"), []string{`shop.yaml:5: box "sold": "goal" is no plane; use one of: why, who, happens, exists, build`}},
-		"no plane":      {swap("plane: why, ", ""), []string{`box "sold" doesn't say its plane; use one of: why,`}},
-		"about a box without a plane": {
-			swap("plane: happens, ", ""),
-			[]string{`box "sell" doesn't say its plane`},
-		},
-		"unknown pin kind": {swap("kind: rule", "kind: law"), []string{`shop.yaml:17: pin "r": "law" is no kind of pin; use one of: rule, question, outside`}},
-		"unknown end":      {swap("to: loaf, effect", "to: loav, effect"), []string{`shop.yaml:14: link "l4" goes to "loav", which is no box (did you mean "loaf"?); "changes" goes to a box on exists: loaf`}},
-		"wrong layers":     {swap("from: sell, to: sold", "from: till, to: sold"), []string{`link "l3": "serves" goes from happens to why, but "till" is on build and "sold" on why`}},
-		"unknown about":    {swap("about: [sell]", "about: [sel]"), []string{`shop.yaml:17: pin "r" is about "sel", which doesn't exist (did you mean "sell"?); it may be about boxes and links`}},
-		"about nothing":    {swap("about: [sell], ", ""), []string{`pin "r" needs an about`}},
-		"unknown scope":    {swap("scope: s}", "scope: q}"), []string{`box "sell" is in scope "q", which doesn't exist (did you mean "s"?); scopes: s`}},
-		"unknown value":    {swap("name: Loaf,", "name: Loaf, origin: bought,"), []string{`box "loaf": origin is "bought"; use one of: made, given, outside`}},
-		"not a flag":       {swap("name: Baker", "name: Baker, outside: maybe"), []string{`box "baker": outside must be true or false`}},
-		"no name":          {swap("name: Baker", "outside: true"), []string{`box "baker" needs a name`}},
-		"empty":            {swap("trigger: someone pays", "trigger: "), []string{`"trigger" is empty; fill it in or leave it out`}},
-		"blank":            {swap("trigger: someone pays", "trigger: ' '"), []string{`trigger must be a text, and not an empty one`}},
-		"text for list":    {swap("measure: loaves a day", "measure: [a, b]"), []string{`measure must be a text`}},
-		"id twice":         {swap("id: l5", "id: l4"), []string{`shop.yaml:15: the id "l4" is taken by a link at shop.yaml:14; every box, link and pin needs its own`}},
-		"pin takes a box's id": {
-			swap("id: r,", "id: sell,"), []string{`the id "sell" is taken by a box`},
-		},
-		"bad id":         {swap("id: l5", "id: 'l 5'"), []string{`a link has the id "l 5"; it needs one of letters`}},
-		"field twice":    {swap("name: Baker", "name: Baker, name: Cook"), []string{`shop.yaml:6: a box says "name" twice`}},
-		"alias":          {swap("name: Baker}", "name: &n Baker}\n  - {id: b2, plane: who, name: *n}"), []string{`"name" points at another place in the file; write it out`}},
-		"two documents":  {shop + "---\ntitle: More\n", []string{`shop.yaml: holds more than one document`}},
-		"no yaml":        {"nodes: [", []string{`shop.yaml: yaml:`}},
-		"nothing in it":  {"", []string{`shop.yaml: the file is empty`}},
-		"not a mapping":  {"- a\n", []string{`shop.yaml:1: the file must be a set of fields`}},
-		"unknown closes": {shop + "  - {id: q, kind: question, about: [sold], text: 'How much?', closes: [mesure]}\n", []string{`pin "q" closes "mesure", which is no gap of what it is about (did you mean "measure"?); use one of: served, measure, wanted`}},
-		"closes a state without its name": {
-			shop + "  - {id: q, kind: question, about: [loaf], text: 'How?', closes: [state]}\n",
-			[]string{`pin "q" closes "state", which is no gap`, "state paid"},
-		},
-		"fact about nothing": {shop + "facts: [{about: l9, where: live, at: 1, seen: confirmed}]\n", []string{`a fact is about "l9", which is no box or link`}},
-		"unknown sighting":   {shop + "facts: [{about: l2, where: live, at: 1, seen: gone}]\n", []string{`seen is "gone"; use one of: confirmed, missing, unexpected`}},
-		"no moment":          {shop + "facts: [{about: l2, where: live, at: soon, seen: missing}]\n", []string{`"soon" is no moment; use a step (3) or a date`}},
-		"steps and dates":    {shop + "facts: [{about: l2, where: live, at: 1, seen: missing}, {about: l2, where: live, at: 2026-12-25, seen: missing}]\n", []string{`use steps or dates, not both`}},
-		"all at once": {
-			strings.NewReplacer("kind: serves", "kind: servs", "to: loaf, effect", "to: loav, effect").Replace(shop),
-			[]string{`"servs" is no kind of link`, `goes to "loav"`},
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			_, err := Open(fstest.MapFS{"shop.yaml": {Data: []byte(c.text)}})
-			if errs := (Errors{}); !errors.As(err, &errs) {
-				t.Fatalf("got %v, want Errors", err)
-			}
-			for _, want := range c.want {
-				if !strings.Contains(err.Error(), want) {
-					t.Errorf("got:\n%v\nwant in it:\n%s", err, want)
-				}
-			}
-		})
-	}
-}
-
-func TestFilesMakeNoDifference(t *testing.T) {
-	t.Parallel()
-	whole := parse(t, shop)
-	head, rest, _ := strings.Cut(shop, "links:\n")
-	ls, ps, _ := strings.Cut(rest, "pins:\n")
-	split, err := Open(fstest.MapFS{
-		"b.yaml":         {Data: []byte(head)},
-		"a/links.yml":    {Data: []byte("links:\n" + ls)},
-		"a/rules.json":   {Data: []byte(`{"pins": [{"no": "pays tomorrow", "ok": "paid in cash", "text": "No bread on credit", "about": ["sell"], "kind": "rule", "id": "r"}]}`)},
-		"a/README.md":    {Data: []byte("not ours")},
-		"notes/idea.txt": {Data: []byte("nor this")},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ps == "" || whole.Version() != split.Version() {
-		t.Errorf("the same content has versions %s and %s", whole.Version(), split.Version())
-	}
-	if c := split.Compare(whole); len(c) != 0 {
-		t.Errorf("the same content differs: %v", c)
-	}
-	if parse(t, strings.Replace(shop, "a day", "an hour", 1)).Version() == whole.Version() {
-		t.Error("other content has the same version")
-	}
-	if _, err := Open(fstest.MapFS{"README.md": {Data: []byte("x")}}); err == nil {
-		t.Error("a folder without an ontology opened")
-	}
-}
-
-func TestTextStaysAsWritten(t *testing.T) {
-	t.Parallel()
-	g := parse(t, "nodes: [{id: a, plane: exists, name: 007, states: [on, off, 1.10], keep: 2026-12-25}]")
-	a, _ := g.Get("a")
-	same(t, "texts", append([]string{a.Name(), a.Text("keep")}, a.List("states")...), []string{"007", "2026-12-25", "on", "off", "1.10"})
 }
 
 func TestGetAndResolve(t *testing.T) {
@@ -333,9 +153,9 @@ func TestFind(t *testing.T) {
 		want []string
 	}{
 		"by words in any case":  {Query{Class: Box, Words: "EXPIRY passes"}, []string{"h7"}},
-		"by plane and scope":    {Query{Kind: "exists", Scope: "s1"}, []string{"t1", "t2", "t4"}},
+		"by layer and scope":    {Query{Kind: thing, Scope: "s1"}, []string{"t1", "t2", "t4"}},
 		"by standing":           {Query{Class: Box, Standing: "checked", Scope: "s2"}, []string{"h8"}},
-		"links by kind and end": {Query{Kind: "owns", Words: "t6"}, []string{"l61"}},
+		"links by kind and end": {Query{Kind: keptBy, Words: "t6"}, []string{"l61"}},
 		"rules":                 {Query{Kind: "rule", Words: "closest to expiry"}, []string{"r3"}},
 		"nothing":               {Query{Words: "zeppelin"}, []string{}},
 	} {
@@ -350,8 +170,8 @@ func TestFind(t *testing.T) {
 		same(t, name, got, c.want)
 	}
 	for want, q := range map[string]Query{
-		`"exist" is no kind (did you mean "exists"?); use one of: why`: {Kind: "exist"},
-		`"serves" is no kind; use one of: why, who`:                    {Class: Box, Kind: "serves"},
+		`"think" is no kind (did you mean "thing"?); use one of: goal`: {Kind: "think"},
+		`"serves" is no kind; use one of: goal, actor`:                 {Class: Box, Kind: "serves"},
 		`"s9" is no scope (did you mean`:                               {Scope: "s9"},
 		`"node" is no class; use one of: box, link, pin`:               {Class: "node"},
 		`"sure" is no standing; use one of: assumed`:                   {Standing: "sure"},

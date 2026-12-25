@@ -17,6 +17,7 @@ limitations under the License.
 package ontology
 
 import (
+	"cmp"
 	"fmt"
 	"reflect"
 	"slices"
@@ -34,15 +35,13 @@ const (
 type Change struct {
 	// How is Added, Removed or Changed.
 	How string
-	// What it is: a box, link, pin, scope, fact, or the title or idea.
+	// What it is: a box, link, pin or sighting.
 	What string
-	// ID is the item's or the scope's, "" for the rest.
+	// ID is the item's, "" for a sighting.
 	ID   string
 	Name string
 	// Edits are the fields that changed.
 	Edits []Edit
-	// Note warns about something the fields alone don't show.
-	Note string
 }
 
 // An Edit is one field before and after, "" when it isn't there.
@@ -64,9 +63,6 @@ func (c Change) String() string {
 		}
 		fmt.Fprintf(&b, "%s %s %q > %q", sep, e.Field, e.Before, e.After)
 	}
-	if c.Note != "" {
-		b.WriteString(" (" + c.Note + ")")
-	}
 	return b.String()
 }
 
@@ -74,14 +70,6 @@ func (c Change) String() string {
 // new name is the same box, changed.
 func (g *Graph) Compare(older *Graph) []Change {
 	var out []Change
-	for _, t := range []struct{ what, before, after string }{
-		{"title", older.o.Title, g.o.Title}, {"idea", older.o.Idea, g.o.Idea},
-	} {
-		if t.before != t.after {
-			out = append(out, Change{How: Changed, What: t.what, Edits: []Edit{{"text", t.before, t.after}}})
-		}
-	}
-	out = append(out, compareScopes(older.o.Scopes, g.o.Scopes)...)
 	for i := range g.o.Items {
 		now := &g.o.Items[i]
 		c := Change{What: string(now.Class), ID: now.ID, Name: g.Name(now.ID)}
@@ -95,9 +83,6 @@ func (g *Graph) Compare(older *Graph) []Change {
 			continue
 		}
 		c.How = Changed
-		if rewired(was, now) && g.stillSeen(older, now.ID) {
-			c.Note = "what was seen of it was seen of the old one"
-		}
 		out = append(out, c)
 	}
 	for _, was := range older.o.Items {
@@ -105,25 +90,7 @@ func (g *Graph) Compare(older *Graph) []Change {
 			out = append(out, Change{How: Removed, What: string(was.Class), ID: was.ID, Name: older.Name(was.ID)})
 		}
 	}
-	return append(out, compareFacts(older.o.Facts, g.o.Facts)...)
-}
-
-func compareScopes(before, after []Scope) []Change {
-	var out []Change
-	find := func(in []Scope, id string) int { return slices.IndexFunc(in, func(s Scope) bool { return s.ID == id }) }
-	for _, s := range after {
-		if i := find(before, s.ID); i < 0 {
-			out = append(out, Change{How: Added, What: scopeField, ID: s.ID, Name: s.Name})
-		} else if before[i].Name != s.Name {
-			out = append(out, Change{How: Changed, What: scopeField, ID: s.ID, Name: s.Name, Edits: []Edit{{nameField, before[i].Name, s.Name}}})
-		}
-	}
-	for _, s := range before {
-		if find(after, s.ID) < 0 {
-			out = append(out, Change{How: Removed, What: scopeField, ID: s.ID, Name: s.Name})
-		}
-	}
-	return out
+	return append(out, compareSeen(older.o.Seen, g.o.Seen)...)
 }
 
 func edits(was, now *Item) []Edit {
@@ -148,21 +115,10 @@ func edits(was, now *Item) []Edit {
 	return out
 }
 
-// rewired tells a link that now says something else from one that says more.
-func rewired(was, now *Item) bool {
-	return was.Class != now.Class || was.Kind != now.Kind || was.From != now.From || was.To != now.To
-}
-
-func (g *Graph) stillSeen(older *Graph, id string) bool {
-	return slices.ContainsFunc(g.o.Facts, func(f Fact) bool {
-		return f.About == id && slices.ContainsFunc(older.o.Facts, func(o Fact) bool { return f.says() == o.says() })
-	})
-}
-
-// String is the fact without what it is about.
-func (f Fact) String() string {
+// String is the sighting without what it is about.
+func (f Sighting) String() string {
 	parts := []string{fmt.Sprintf("%s in %s at %s", f.Seen, f.Where, f.At)}
-	for _, more := range []string{f.Value, f.Because} {
+	for _, more := range []string{f.Say, f.Value, f.Because} {
 		if more != "" {
 			parts = append(parts, oneLine(more))
 		}
@@ -170,9 +126,11 @@ func (f Fact) String() string {
 	return strings.Join(parts, ", ")
 }
 
-func (f Fact) says() string { return f.About + ": " + f.String() }
+func (f Sighting) says() string {
+	return cmp.Or(f.About, strings.Join(f.Near, ", ")) + ": " + f.String()
+}
 
-func compareFacts(before, after []Fact) []Change {
+func compareSeen(before, after []Sighting) []Change {
 	var out []Change
 	count := map[string]int{}
 	for _, f := range before {
@@ -180,13 +138,13 @@ func compareFacts(before, after []Fact) []Change {
 	}
 	for _, f := range after {
 		if count[f.says()]--; count[f.says()] < 0 {
-			out = append(out, Change{How: Added, What: "fact about", Name: f.says()})
+			out = append(out, Change{How: Added, What: "sighting of", Name: f.says()})
 		}
 	}
 	for _, f := range before {
 		if count[f.says()] > 0 {
 			count[f.says()]--
-			out = append(out, Change{How: Removed, What: "fact about", Name: f.says()})
+			out = append(out, Change{How: Removed, What: "sighting of", Name: f.says()})
 		}
 	}
 	return out

@@ -1908,8 +1908,11 @@ deleting it deletes them.
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
   and the runner clones it read-only and quotes the slice in every role's
-  prompt. A round adds or rewrites context and removes none; a Unit a
-  merge took away stays a name the context may use.
+  prompt. A round adds or rewrites context, and takes away, renames or
+  edits only what it says in `plan/changes.yaml`
+  ([Changing it](#changing-it)); a Unit a
+  merge took away stays a name the context may use. What changes here is
+  decided in [The ontology engine](#the-ontology-engine).
 - **Reshaping a Problem: split, merge and move through issues**
   ([plans/done/reshape.md](plans/done/reshape.md)). A round may propose in
   `plan/reshape.yaml` to split a Unit (`split`, `into` a new Unit), merge one
@@ -2088,6 +2091,253 @@ deleting it deletes them.
   webshop (several) as the reference sizes. The stand-in follows the same
   rule from words alone: the first-app idea is one Unit, the webshop's three
   (the ontology plan, `docs/plans/done/ontology.md`, step 4).
+
+## The ontology engine
+
+**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
+are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
+the rule it replaces holds as the other sections say it, and the pull request
+that builds it rewrites that rule there.
+
+The engine is a Go library that reads a Problem's context as one graph: why,
+who, what happens, what exists, what we build. It says what is wrong, what is
+missing and what a change touches. It decides nothing. It lives in
+`internal/ontology`, below `internal/model`, and uses nothing else of ours,
+which `make lint` holds.
+Agents ask it through a subcommand of `thopus-agent`, which every sandbox has;
+the UI runs the same code as WebAssembly.
+
+```mermaid
+flowchart LR
+  P[Planner] -->|changes in its plan| O
+  U[Person, in the UI] -->|changes in spec.contextChanges| O
+  subgraph O[Operator]
+    E[[Engine: check, compare, slice]]
+  end
+  O -->|the one writer| G[(context/ on main)]
+  O -->|status.context| V[UI]
+  G -->|slices/unit.md| A[A Unit's agents]
+  C[Units: the CRDs] -->|what we build| E
+```
+
+| In the engine | Not in it |
+| --- | --- |
+| the file format and its checks | storage, Git, network, login |
+| get, find, trace, slice, compare, gaps | running agents, or counting their passes |
+| `plan`, a change tried out, and `apply`, its result as files | who may change what: the operator asks that |
+| | a query language, hooks, plug-ins, a "force" |
+
+The core is our own. OpenSysML was tried on one example and not adopted: it has
+no slice, doesn't show a link's condition and only warns about a wrong link
+([opensysml.md](plans/ontology/opensysml.md), #803). The engine borrows from it:
+
+| Idea | Here |
+| --- | --- |
+| Each word has typed ends | One table says what a link may join and which way a change travels, the latter as a sentence too |
+| Checks are data | The gaps to look for are a table in the package, so a new one needs no new code |
+| "Did you mean" | An unknown name is refused with its place and the nearest names |
+| All or nothing | One bad change refuses the whole set, and removing a file in use lists its links |
+| Rules that run | Later, with the first condition that a machine must decide. Until then a rule's right and wrong example are text |
+
+### The rules it changes
+
+| Rule | Decision | Why, and over what |
+| --- | --- | --- |
+| What the operator checks | Form for every file, as today. Meaning too for a file that says `core:` | Checking every file would refuse notes that are fine today |
+| `kind` | Stays any one word that thopus doesn't know. A second key, `core`, opts a file in to the typed core | Typing `kind` itself would seize words planners already use, such as `Actor` |
+| What a round may do | Add, rewrite, **remove** and **rename**, the last two by name in `plan/changes.yaml`, each with its `why` | Leaving a file out of a plan can't mean "remove": it already means "unchanged" |
+| What a Unit's agents get | At most 16 KiB, in whole files, opening with a list of what was left out | The runner cuts there today, in mid-file, and doesn't say what is missing |
+| What the engine imports | The standard library and YAML. Conditions are sentences. No CEL yet | No check needs to decide a condition yet: a trace that says "only when it is paid" is enough |
+| Who installs a catalog entry | A person or the chart, as today; and the operator, for a draft that passed its proof. Its agent guides always wait for a person's yes | Only by hand would stop autopilot at each new kind of app. Never asking would let one agent write another's orders |
+| How the UI changes context | It appends a change to the Problem's `spec.contextChanges`; the operator applies it | A Git credential in the UI would make a second writer |
+
+### The CRDs are still the truth
+
+The ontology informs. Everything the factory acts on is still a custom resource,
+or an issue made from an accepted plan.
+
+- **No file starts anything.** Applying a change to `context/` makes no Unit,
+  Crew, issue, Task, deploy or round. The next round's planner reads it, and
+  only its plan, checked as today, changes what is built.
+- **What we build isn't written twice.** The core has no type for a part. The
+  parts are the Problem's Units, given to the engine from the CRDs, with
+  `spec.uses` as the links between them. A file links to a Unit by its name.
+- **When they differ, the resource wins.** A new link to a Unit that doesn't
+  exist refuses the plan, as today.
+- **The UI still reads only the API.** The Problem's `status.context` gains
+  optional keys (`core`, `scope`, `standing`, a link's `when` and `effect`) and grows from
+  100 files to 300, cut at 256 KiB in all. Still no text.
+- **The work kinds still never read the context.** The test that walks their
+  calls takes in the engine's package too.
+
+### A typed file
+
+A file in `context/` as today, with one more key. The planner writes one only
+when it helps: a Problem with none has no gaps, no passes and no questions, so a
+small idea stays as small as now.
+
+```markdown
+---
+kind: Step                  # any word, as today
+core: action                # opts in: from here on every key is checked
+name: reserve-stock
+standing: stated            # stated, assumed or checked
+trigger: a customer opens the checkout
+links:
+  - {to: orders-api, as: performed by}
+  - {to: stock, as: changes, effect: "free > reserved", when: "the item is in stock"}
+  - {to: no-overselling, as: serves}
+---
+Holds the items for 15 minutes, then lets them go.
+```
+
+| Layer | `core` | Links it may start |
+| --- | --- | --- |
+| Why | `goal` | `influences` a goal |
+| Who | `actor` | `wants` a goal; `does` or `agrees to` an action; `must not see` a thing; `acts for` an actor; `relates` to an actor or a thing; `computed from` either |
+| What happens | `action` | `changes` or `reads` a thing; `tells` an actor; `leads to` an action; `serves` a goal; `performed by` a Unit |
+| What exists | `thing` | `relates` to a thing; `computed from` a thing or an actor; `kept by` a Unit |
+| What we build | none: the Units | `spec.uses` |
+| On any of them | `rule`, `fact`, `question`, `example` | none: `about:` lists the files, or the links, it is on. A rule also has `because:`, the facts it rests on |
+
+The words come from five unlike domains
+([five-domains.md](plans/ontology/five-domains.md), #802), where each is
+explained. A word is added only when the engine answers something differently
+because of it. A Unit has no file, so its links are written from the other end.
+
+- **What a link can say besides:** `when`, the condition; `effect` on `changes`;
+  `sign: hurts` on `serves` and `influences`; `time` on `leads to` ("6 weeks");
+  `must: true` on `does`; on `relates` always a `verb`, and `affects: from` or
+  `to`, the end that a change of the other touches.
+- **Where a thing or an actor comes from** is its `origin`, `made` when unsaid.
+  `computed` says `how` in a sentence and has a `computed from` link to what it is
+  worked out of. `world` is a pot or a court order: things happen to it, and no
+  Unit keeps it. `given` is filled in beforehand, `outside` is somebody else's.
+- **A fact and a rule are two files.** A fact is about the world and carries its
+  quote, source, date and where it holds. A rule is what we decided. A fact is
+  `checked` only once an agent other than its writer opened the source.
+- **A file may name its `scope`,** one word, such as `checkout`: a column through
+  all the layers, so that a view or a question can take one piece at a time.
+- **A link has its file's `standing`,** unless it says its own.
+- **A link is known by where it starts, its word and where it ends,** as in
+  `reserve-stock/changes/stock`. So a rewired link is a new one, and what was
+  seen of the old one doesn't carry over. A rename does carry it over. When a
+  file has two with the same ends and word, as when firing brings a pot from dry
+  to bisque and from glazed to finished, each also carries its `effect` or `verb`:
+  `fire/changes/pot: dry > bisque`.
+- **What was seen is kept apart.** Test results (#819) go in `seen/`, which only
+  the operator writes; a plan that touches it is refused. So no agent can mark
+  its own work as seen. What was seen and never planned is there too, as a
+  sentence (`say`) and what it is `near`. It stays listed until somebody plans
+  it, forbids it with a rule or marks it as outside.
+
+**Existing files keep working.** One without `core` is a free note: the same
+checks, any key, any link word, and the same place in a slice. Typed files link
+to notes and notes to typed files. An operator from before the engine reads a
+typed file as a note, since it skips the keys it doesn't know.
+
+### Wrong, or missing
+
+| | Example | What happens |
+| --- | --- | --- |
+| **Wrong** | an unknown word or key, a link to nothing, an action that `serves` a thing, a thing computed from itself through others | The plan is refused, with the place and what is allowed |
+| **Missing** (a gap) | nothing serves this goal and no rule is about it, nothing starts this action | Nothing is refused. It is listed in `gaps.md` for the planner |
+
+- **A gap closes in three ways:** filled, asked (a `question`), or marked
+  `origin: outside` with a `why`. A question closes the gaps it names in
+  `closes`, and one with that origin marks just those as outside, also on a Unit
+  or a link. The count is never a score or a target.
+  Refusing a plan for its gaps made agents invent links.
+- **A round answers for what it brings.** What was already wrong on main is
+  listed and never refuses a plan, so a stricter check in a later release can't
+  stop a Problem that works.
+- **At most three passes, then stop** (#809): close what is missing; look it up
+  and let one fresh agent read it all; ask the person once. *Pass*, because a
+  *round* is already the planner's. All of them happen inside one round, and
+  the operator counts them. An open question waits under `status.needsYou`
+  (kind `Question`) with the assumption the plan went ahead on, and blocks
+  nothing.
+
+**What breaks if this changes** goes three steps far and says how many boxes lie
+beyond; an agent can ask for more. Without a limit, one change reached all 27
+other boxes of a file.
+
+### Changing it
+
+```yaml
+# plan/changes.yaml
+- {remove: gift-wrap, why: "the shop doesn't offer it any more"}
+- {rename: cart, to: basket, why: "the word the customers use"}
+- {set: reserve-stock, key: trigger, value: "the customer pays", why: "prompt 4"}
+```
+
+- **One form for everyone.** The planner, the UI and a person send the same
+  changes: `set`, `link`, `unlink`, `remove`, `rename`. New files, and rewritten
+  ones, still go in `plan/context/`.
+- **Nothing goes unsaid.** A `remove` is refused while something links to the
+  file, unless the same plan takes those links away. A rewrite of a typed file
+  that drops a key or a link without saying so is refused. A note's text is the
+  planner's, as today. Nobody confirms a removal: naming the file, with a why, is
+  the confirmation.
+- **A plan is all or nothing.** One change that can't be made refuses them all.
+  What was wrong on main before refuses none.
+- **What the person said is the person's.** Only a round with a new prompt, or a
+  change from the person, touches a file that main has as `stated`.
+- **Tried again on the newest version.** The operator plans each change once more
+  on main as it is when it writes. If a file it touches has changed since it was
+  read, or it would now open or close other gaps, it is refused with the
+  difference. What else it reaches is a forecast, so that alone refuses nothing.
+- **From the UI:** `spec.contextChanges` holds at most 20, each an `id` and a
+  text of at most 4 KiB in the form above. It is text so that `v1beta1` doesn't
+  freeze a young format. `status.contextChanges` says applied, or refused and
+  why, and the UI drops answered ones when it appends, as it does with prompts. A
+  change waits while a round is being planned, so that it can't spoil a paid run.
+  It is one of the *UI actions*, so off by default.
+- **The history is Git's:** one commit per plan or change, with the why and who
+  sent it. That name is what the client says, and nothing is decided on it.
+
+### What a Unit's agents get
+
+`slices/<unit>.md`, written by the operator as today, now within a budget:
+
+1. what was left out, by path, first, so that an approach that quotes less
+   still shows it (`lean` gives a reviewer 4 KiB);
+2. the files that name the Unit in `units`, typed or not, then what those link
+   to: today's rule;
+3. with #804's yes, what the graph finds besides, **as short sentences** and not
+   as YAML: what the Unit does and keeps, with their rules, facts and examples.
+   Never the whole graph.
+
+A left-out file is still in the clone that each agent has. A file that alone is
+over the budget is cut, as today, and the slice says so.
+
+### A template that agents drafted
+
+| Step | Who | |
+| --- | --- | --- |
+| Draft | an agent | in a repository of its own; no Unit can name it yet |
+| Proof | CI, with no credential | it renders, builds and passes its check, and the check **fails** for at least two planted mistakes |
+| Yes | the autopilot, as for a reshape; **always a person** when it brings or changes guides | `status.needsYou`, kind `Template` |
+| Entry | the operator | tags the proven commit and creates the catalog object in the Problem's namespace; never changes one that exists |
+
+Guides are what agents follow: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`,
+`docs/agents/`, `docs/style/`, a Domain's text and a Standard's `schedules`. The
+yes is for one commit, so guides that change ask again.
+
+### What can still change this
+
+| Waits for | Lines that wait | If it says | Then |
+| --- | --- | --- | --- |
+| #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
+| | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
+
+The first sign from #804: today's planner already wrote 8 of 10 tested domain
+rules into its plan, for each of three ideas. So the room for extra facts looks
+small. The builds decide.
+
+The words and the format are settled (#802, #803). After the first release that
+reads typed files, words are only added.
 
 ## The UI: areas and object pages
 

@@ -1,0 +1,92 @@
+$ compare   # a Go program on client/opensysml v0.14.1, against the prototype's engine.js, for all 37 boxes
+open and parse: 267ms
+  breaks differ: g1 extra 0 missing 34
+  breaks differ: g2 extra 0 missing 34
+  breaks differ: g3 extra 0 missing 34
+boxes: 37 questions: 259 each: 2.17ms
+same answer, breaks without look-again, 1 steps: 37 of 37
+same answer, breaks without look-again, 2 steps: 19 of 37
+same answer, breaks without look-again, 99 steps: 19 of 37
+same answer, breaks, 1 steps: 19 of 37
+same answer, breaks, 2 steps: 20 of 37
+same answer, breaks, 99 steps: 34 of 37
+same answer, links of a box: 37 of 37
+same answer, rests, 1 steps: 37 of 37
+same answer, rests, 2 steps: 37 of 37
+same answer, rests, 99 steps: 37 of 37
+slice writer, 6000 characters: 13 boxes, 25 links, 3 pins, 5994 characters, left out 24; the prototype has 13 boxes, 11 the same
+slice rules, 6000 characters: 12 boxes, 23 links, 6 pins, 5988 characters, left out 25; the prototype has 12 boxes, 11 the same
+slice app, 6000 characters: 18 boxes, 57 links, 9 pins, 11941 characters, left out 19; the prototype has 18 boxes, 18 the same
+edit good link: applied to 1 document(s), diagnostics []
+edit wrong layers: applied to 1 document(s), diagnostics []
+edit unknown name: refused: opensysml: ApplyEdits: the edited model is not valid: unresolved reference: writr — did you mean write or writer? (0 referrers)
+edit delete a used box: refused: opensysml: ApplyEdits: Deposit::Letter is referenced by Deposit::d6, Deposit::d7, Deposit::e4, Deposit::f3, Deposit::i15, Deposit::i25; delete it with cascade to remove those declarations (6 referrers)
+
+$ sysml -constraint Alive::passes -constraint Alive::fails alive.sysml
+✓ package Alive
+✓ Constraint Alive::passes passed
+  standing: holds (observed: 1 run under reverse)
+✗ Constraint Alive::fails failed
+  Assertion evaluated to false: protectedOn - paid <= 30
+  standing: violated (witnessed: 1 run under reverse)
+
+$ ExecuteState Alive::CaseLife, from Go
+[Send File Paid] -> open, asked, in court, closed
+[File]           -> open
+
+$ sysml -validate, with "connection x1 : Performs connect app to evidence" added
+bad.sysml:2:42: warning[disjoint-feature-types]: the end of connection x1 at evidence is typed by Work and Thing, which are disjoint, so it can have no values
+	connection x1 : Performs connect app to 'evidence';
+	                                        ^~~~~~~~~~
+✓ package Planes
+✓ package Onto
+✓ package Deposit
+✓ planes.kerml, onto.sysml, bad.sysml: no errors
+exit 0; with -warnings-as-errors: exit 2
+
+$ the same query on the starting version of the deposit example (before round 1), two releases
+sysml v0.12.1
+✓ Query Ask::GoalGaps returned 3 rows
+  Columns: name, Nothing we do serves this goal, Nobody wants this goal, No way to tell when this goal is reached
+  Row 1: Deposit::'Deposit back'
+    name = "Deposit back"
+    Nothing we do serves this goal = true
+    Nobody wants this goal = true
+    No way to tell when this goal is reached = false
+  Row 2: Deposit::'Tenant knows their rights'
+    name = "Tenant knows their rights"
+    Nothing we do serves this goal = true
+    Nobody wants this goal = true
+    No way to tell when this goal is reached = false
+  Row 3: Deposit::'No lawyer needed'
+    name = "No lawyer needed"
+    Nothing we do serves this goal = true
+    Nobody wants this goal = true
+    No way to tell when this goal is reached = false
+sysml v0.14.1
+✓ Query Ask::GoalGaps returned 3 rows
+  Columns: name, Nothing we do serves this goal, Nobody wants this goal, No way to tell when this goal is reached
+  Row 1: Deposit::'Deposit back'
+    name = "Deposit back"
+    Nothing we do serves this goal = false
+    Nobody wants this goal = false
+    No way to tell when this goal is reached = false
+  Row 2: Deposit::'Tenant knows their rights'
+    name = "Tenant knows their rights"
+    Nothing we do serves this goal = false
+    Nobody wants this goal = false
+    No way to tell when this goal is reached = false
+  Row 3: Deposit::'No lawyer needed'
+    name = "No lawyer needed"
+    Nothing we do serves this goal = true
+    Nobody wants this goal = true
+    No way to tell when this goal is reached = false
+
+$ sysml -validate -strict -warnings-as-errors, on the three files the agent changed
+✓ planes.kerml, onto.sysml, change-1.sysml: no errors
+✓ planes.kerml, onto.sysml, change-2.sysml: no errors
+✓ planes.kerml, onto.sysml, change-3.sysml: no errors
+
+$ on the link h04, which ends at the box "claim", with x = claim; the same on v0.12.1, v0.13.0 and v0.14.1
+row.target == x                                        -> false
+row.connectorEnd's last chaining feature includes x    -> true

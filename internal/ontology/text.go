@@ -36,7 +36,7 @@ func (g *Graph) Name(id string) string {
 	case Link:
 		return fmt.Sprintf("%s %s %s", g.Name(it.From), verb(it), g.Name(it.To))
 	case Pin:
-		return oneLine(it.Text("text"))
+		return oneLine(it.Text(textField))
 	}
 	return oneLine(it.Name())
 }
@@ -48,7 +48,13 @@ func verb(l *Item) string {
 	return l.Kind
 }
 
-func (g *Graph) nameID(id string) string { return fmt.Sprintf("%s (%s)", g.Name(id), id) }
+func (g *Graph) nameID(id string) string {
+	name := g.Name(id)
+	if name == id {
+		return id
+	}
+	return fmt.Sprintf("%s (%s)", name, id)
+}
 
 // Line is everything an item says, on one line.
 func (g *Graph) Line(id string) string {
@@ -64,7 +70,15 @@ func (g *Graph) Line(id string) string {
 		if it.Scope() != "" {
 			tags = append(tags, it.Scope())
 		}
-		fmt.Fprintf(&b, "%s %s [%s]", it.ID, g.Name(id), strings.Join(append(tags, it.Standing()), ", "))
+		b.WriteString(it.ID)
+		if name := g.Name(id); name != it.ID {
+			b.WriteString(" " + name)
+		}
+		// Nobody assumes a Unit, and a note doesn't say.
+		if !isUnit(it) && it.Kind != note {
+			tags = append(tags, it.Standing())
+		}
+		fmt.Fprintf(&b, " [%s]", strings.Join(tags, ", "))
 		shown = append(shown, nameField, scopeField)
 	case Link:
 		fmt.Fprintf(&b, "%s %s %s %s [%s]", it.ID, g.nameID(it.From), verb(it), g.nameID(it.To), it.Standing())
@@ -77,8 +91,12 @@ func (g *Graph) Line(id string) string {
 				about[i] = g.byID[a].Kind + " " + a
 			}
 		}
-		fmt.Fprintf(&b, "%s %s about %s: %s", it.ID, it.Kind, strings.Join(about, ", "), g.Name(id))
-		shown = append(shown, "text")
+		fmt.Fprintf(&b, "%s %s", it.ID, it.Kind)
+		if len(about) > 0 {
+			b.WriteString(" about " + strings.Join(about, ", "))
+		}
+		b.WriteString(": " + g.Name(id))
+		shown = append(shown, textField)
 		if s := it.Text(standing.Name); s != "" {
 			fmt.Fprintf(&b, " [%s]", s)
 		}
@@ -139,27 +157,55 @@ func (g *Graph) GapText(one Gap) string {
 // oneLine keeps a text with line breaks in it from looking like two items.
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// Vocabulary is everything a file may say: the layers, the kinds of link and
-// pin, their fields, and the keys of the gaps a pin may close.
+// Vocabulary is everything a file may say: what core may be, the links each
+// starts and which way a change travels over them, the keys, and the gaps a
+// question may name.
 func Vocabulary() string {
 	var b strings.Builder
-	b.WriteString("Boxes, by plane:\n")
+	fmt.Fprintf(&b, "Every typed file may say: %s\n", says(fileFields))
+	fmt.Fprintf(&b, "Every link, as {to: NAME, as: WORD}, may say: %s\n", says(linkFields))
+	b.WriteString("Files on a layer, by core:\n")
 	for _, l := range layers {
-		fmt.Fprintf(&b, "  %s (%s): %s%s\n", l.ID, l.Name, says(fieldsOf(Box, l.ID)), closable(l.Checks))
+		if l.Given {
+			fmt.Fprintf(&b, "  %s (%s): no file; the caller names them%s\n", l.ID, l.Name, closable(l.Checks))
+			continue
+		}
+		fmt.Fprintf(&b, "  %s (%s): %s\n    links: %s%s\n", l.ID, l.Name, says(l.Fields), strings.Join(starts(l.ID), ", "), closable(l.Checks))
 	}
-	b.WriteString("Links, by kind:\n")
+	b.WriteString("Files about others, by core:\n")
+	for _, k := range pins {
+		fmt.Fprintf(&b, "  %s: about (list), %s%s\n", k.Name, says(k.Fields), closable(k.Checks))
+	}
+	b.WriteString("Links, by word:\n")
 	for _, k := range links {
 		ends := make([]string, len(k.Ends))
 		for i, e := range k.Ends {
 			ends[i] = e[0] + " to " + e[1]
 		}
-		fmt.Fprintf(&b, "  %s, %s: %s\n", k.Name, strings.Join(ends, " or "), says(fieldsOf(Link, k.Name)))
-	}
-	b.WriteString("Pins, by kind:\n")
-	for _, k := range pins {
-		fmt.Fprintf(&b, "  %s: %s%s\n", k.Name, says(fieldsOf(Pin, k.Name)), closable(k.Checks))
+		fmt.Fprintf(&b, "  %s, %s", k.Name, strings.Join(ends, " or "))
+		if len(k.Fields) > 0 {
+			b.WriteString(": " + says(k.Fields))
+		}
+		fmt.Fprintf(&b, "\n    %s\n", k.travels())
 	}
 	return b.String()
+}
+
+// travels says which way a change goes over a link. It is a sentence because
+// two agents read one line of a table in opposite ways (#803).
+func (k linkDef) travels() string {
+	from, to := "A", "B"
+	switch k.Hits {
+	case hitsFrom:
+		from, to = to, from
+	case "":
+		return fmt.Sprintf("A %s B: %s names the end that may break when the other changes.", k.Name, affectsField)
+	}
+	s := fmt.Sprintf("A %s B: when %s changes, %s may break", k.Name, from, to)
+	if k.Again != 0 {
+		s += fmt.Sprintf("; when %s changes, look at %s again", to, from)
+	}
+	return s + "."
 }
 
 func says(defs []fieldDef) string {
@@ -189,7 +235,9 @@ func closable(checks []checkDef) string {
 		case c.Reach != nil:
 			out = append(out, c.Key+" <state>")
 		case c.Cross != nil:
-			out = append(out, c.Key+" <id> (closed in the box it writes)")
+			out = append(out, c.Key+" <unit> (of the thing it changes)")
+		case c.Leak != nil:
+			out = append(out, c.Key+" <action> (of the link that hides it)")
 		default:
 			out = append(out, c.Key)
 		}

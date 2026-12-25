@@ -30,6 +30,8 @@ import (
 	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
 // KindProject is the Project's kind, the namespace's home.
@@ -199,6 +201,9 @@ type Plan struct {
 	// Context are the context files the round adds or rewrites, from
 	// plan/context/ (opencontext.go).
 	Context []ContextFile
+	// ContextChanges are changes.yaml's: what the round takes out of the
+	// context, renames or edits in place (context_change.go).
+	ContextChanges []ontology.Proposal
 	// Reshapes are reshape.yaml's: the splits, merges and moves the round
 	// proposes (reshape.go).
 	Reshapes []Reshape
@@ -355,11 +360,14 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 	return plan, nil
 }
 
-// parsePlanContextAndPreferences reads plan/context/ and
+// parsePlanContextAndPreferences reads plan/context/, plan/changes.yaml and
 // plan/preferences.yaml into plan.
 func parsePlanContextAndPreferences(files map[string]string, plan *Plan) error {
 	var err error
 	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
+		return err
+	}
+	if plan.ContextChanges, err = ontology.ParseProposals(PlanChangesFile, files[PlanChangesFile]); err != nil {
 		return err
 	}
 	if s, ok := files[PlanPreferencesFile]; ok {

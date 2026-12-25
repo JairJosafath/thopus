@@ -28,7 +28,7 @@ type Slice struct {
 	// Items are the ids of the boxes, links and pins in it.
 	Items []string
 	// LeftOut are the ids of the boxes near it that didn't fit, nearest first,
-	// and of the rules and questions about them.
+	// and of the rules, facts, questions and examples about them.
 	LeftOut []string
 	// Apart counts the boxes with no way to or from it.
 	Apart int
@@ -52,9 +52,20 @@ func (g *Graph) Slice(id string, budget int) (Slice, error) {
 	s := slicer{g: g, id: id, budget: budget, own: map[string]bool{id: true}, in: map[string]bool{id: true}, lines: map[string]string{}}
 	near := []string{id}
 	for _, l := range g.touching[id] {
-		if linkKind(l.Kind).Own && l.From == id {
-			s.own[l.To], s.in[l.To] = true, true
-			near = append(near, l.To)
+		if g.def(l).Own && l.To == id {
+			s.own[l.From], s.in[l.From] = true, true
+			near = append(near, l.From)
+		}
+	}
+	// Then what says that it concerns this Unit.
+	for _, it := range g.o.Items {
+		if !slices.Contains(it.List(unitsField), id) {
+			continue
+		}
+		if it.Class == Pin {
+			s.pins = append(s.pins, it.ID)
+		} else {
+			near = append(near, it.ID)
 		}
 	}
 	for _, l := range g.touching[id] {
@@ -75,14 +86,19 @@ func (g *Graph) Slice(id string, budget int) (Slice, error) {
 			s.apart++
 		}
 	}
-	best := s.build()
-	best.Over = len(best.Text) > budget
+	// A quarter is for the list of what isn't there, but its own comes first.
+	list := budget / 4
+	best := s.build(list)
+	if over := len(best.Text) - budget; over > 0 {
+		best = s.build(len(leftOut(best.LeftOut, list)) - over)
+		best.Over = len(best.Text) > budget
+	}
 	for _, one := range s.near {
 		if best.Over || s.in[one] || s.size(best.Items)+len(s.line(one)) > budget {
 			continue
 		}
 		s.in[one] = true
-		if with := s.build(); len(with.Text) <= budget {
+		if with := s.build(list); len(with.Text) <= budget {
 			best = with
 		} else {
 			delete(s.in, one)
@@ -100,11 +116,13 @@ type slicer struct {
 	budget  int
 	near    []string
 	apart   int
+	pins    []string // those that name the Unit
 	own, in map[string]bool
 	lines   map[string]string
 }
 
-func (s *slicer) build() Slice {
+// build writes the slice, with at most list bytes for what was left out.
+func (s *slicer) build(list int) Slice {
 	out := Slice{For: s.id, Apart: s.apart}
 	var boxes, joins, stuck, left, leftPins []string
 	for _, id := range s.near {
@@ -113,6 +131,9 @@ func (s *slicer) build() Slice {
 		} else {
 			left = append(left, id)
 		}
+	}
+	for _, id := range s.pins {
+		stuck = s.g.withPin(stuck, id)
 	}
 	for _, id := range boxes {
 		stuck = s.g.pinsOn(stuck, id)
@@ -140,11 +161,10 @@ func (s *slicer) build() Slice {
 	out.LeftOut = slices.Concat(left, leftPins)
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "What %s needs, from version %s\n", s.g.nameID(s.id), s.g.version)
 	for _, part := range []struct {
 		title string
 		ids   []string
-	}{{"Boxes", boxes}, {"Links", joins}, {"Rules and questions", stuck}} {
+	}{{"Boxes", boxes}, {"Links", joins}, {"Rules, facts, questions and examples", stuck}} {
 		if len(part.ids) == 0 {
 			continue
 		}
@@ -153,8 +173,12 @@ func (s *slicer) build() Slice {
 			b.WriteString(s.line(id))
 		}
 	}
-	b.WriteString(leftOut(out, s.budget, b.Len()))
-	out.Text = b.String()
+	// What isn't there stands first, so that a reader who is cut off knows it.
+	head := fmt.Sprintf("What %s needs, from version %s\n", s.g.nameID(s.id), s.g.version) + leftOut(out.LeftOut, list)
+	if s.apart > 0 {
+		head += fmt.Sprintf("Not connected to it: %d boxes\n", s.apart)
+	}
+	out.Text = head + b.String()
 	return out
 }
 
@@ -176,37 +200,41 @@ func (s *slicer) line(id string) string {
 	return l
 }
 
-// pinsOn adds the pins stuck on an item, and those stuck on them, to a list
-// that has each once.
+// pinsOn adds the pins stuck on an item, those stuck on them and the facts they
+// rest on, to a list that has each once.
 func (g *Graph) pinsOn(list []string, id string) []string {
 	for _, p := range g.pinned[id] {
-		if !slices.Contains(list, p.ID) {
-			list = g.pinsOn(append(list, p.ID), p.ID)
-		}
+		list = g.withPin(list, p.ID)
 	}
 	return list
 }
 
-// leftOut says what isn't there: by id as far as a quarter of the budget and
-// what is left of it go, and by number beyond that.
-func leftOut(s Slice, budget, used int) string {
-	apart := ""
-	if s.Apart > 0 {
-		apart = fmt.Sprintf("Not connected to it: %d boxes\n", s.Apart)
+func (g *Graph) withPin(list []string, id string) []string {
+	if slices.Contains(list, id) {
+		return list
 	}
-	if len(s.LeftOut) == 0 {
-		return "Left out: nothing\n" + apart
+	list = append(list, id)
+	for _, ref := range refs(g.byID[id]) {
+		list = g.withPin(list, ref)
 	}
-	head := fmt.Sprintf("Left out for size, nearest first (%d):", len(s.LeftOut))
-	room := min(budget/4, budget-used-len(apart)) - len(head)
+	return g.pinsOn(list, id)
+}
+
+// leftOut says what isn't there: by id as far as room bytes go, and by number
+// beyond that.
+func leftOut(ids []string, room int) string {
+	if len(ids) == 0 {
+		return "Left out: nothing\n"
+	}
+	head := fmt.Sprintf("Left out for size, nearest first (%d):", len(ids))
 	var b strings.Builder
-	for i, id := range s.LeftOut {
-		rest := fmt.Sprintf(" and %d more", len(s.LeftOut)-i)
-		if b.Len()+1+len(id)+len(rest)+1 > room {
+	for i, id := range ids {
+		rest := fmt.Sprintf(" and %d more", len(ids)-i)
+		if len(head)+b.Len()+1+len(id)+len(rest)+1 > room {
 			b.WriteString(rest)
 			break
 		}
 		b.WriteString(" " + id)
 	}
-	return head + b.String() + "\n" + apart
+	return head + b.String() + "\n"
 }

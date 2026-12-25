@@ -92,6 +92,8 @@ Push the branch `plan/<round>` with these files:
   below).
 - `plan/context/<name>.md`: only the context files the round adds or
   rewrites (rule 18).
+- `plan/changes.yaml`: only when the round takes a context file away,
+  renames one or changes a line of one (rule 18).
 - `plan/preferences.yaml`: only when you propose a preference you
   learned, or a new prompt answers a waiting one (rule 19).
 - `plan/reshape.yaml`: only when the Problem is better split, merged or
@@ -546,6 +548,28 @@ Say in `choices.md` how many Units the round starts with and why.
     of the same name. Read `context/` first: it is what earlier rounds
     learned. Write context only when it helps; a small idea needs little or
     none.
+    Leaving a file out changes nothing. To take one away, rename it or
+    change one line of it, say so in `plan/changes.yaml`, a list in which
+    each change does one thing and says `why`:
+
+    ```yaml
+    - {remove: gift-wrap, why: "the shop doesn't offer it any more"}
+    - {rename: cart, to: basket, why: "the word the customers use"}
+    - {set: reserve-stock, key: trigger, value: "the customer pays", why: "prompt 4"}
+    - {link: reserve-stock, to: stock, as: changes, effect: "free > reserved", why: "prompt 4"}
+    - {unlink: reserve-stock, to: cart, as: changes, why: "the stock is what it changes"}
+    ```
+
+    `value: null` takes a key away, and `key: text` is the text below the
+    front matter. To change what a link says, write `set:
+    reserve-stock/changes/stock`. A rename also changes every link to the
+    file. A file that others still link to can't be removed, unless the same
+    plan takes those links away. When you write a file anew that has a
+    `core:` key, everything it no longer says has to be said here too, or the
+    plan is refused. Only a round with a new prompt may change a file with
+    `core:` that says `standing: stated`: the person said that. `thopus-agent
+    context plan` shows what the files in `plan/` would do to `context/`, or
+    why they can't.
 19. **Follow the person's preferences, and propose what you learn.** The
     `stated` and `learned` sentences of `model/preferences.yaml` are the
     person's: follow them as you follow a prompt. Lay new Units out as its

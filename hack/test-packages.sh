@@ -97,12 +97,11 @@ say() { echo "make test: $*" >&2; }
 # chart's Gitea sign-in step against a local Gitea (#613).
 declare -A readers=(
   [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
-  [config]="cmd/thopus-session internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
+  [config]="cmd/thopus-session hack/baseline internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
-  [dist]="internal/model internal/scaffold test/chart test/gitea"
+  [dist]="hack/baseline internal/model internal/scaffold test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
-  [internal/ontology/testdata]="cmd/onto"
   [internal/adapters/cloudformation/testdata]="internal/model"
   [ui/src/model/testdata]="internal/model cmd/thopus-session hack/results"
   ['*.go']="internal/ports"
@@ -133,6 +132,7 @@ declare -A readers=(
   [hack/go-test.sh]="internal/controller"
   [hack/release.sh]="test/compat"
   ['README.md*']="hack/results"
+  [docs/plans/ontology/domains]="internal/ontology"
   [docs/results]="hack/results"
   [docs/site/numbers.yaml]="hack/results"
   [hack/publish-results.sh]="hack/results"

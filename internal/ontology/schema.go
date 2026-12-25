@@ -19,16 +19,20 @@ package ontology
 // layerDef is one of the questions an ontology answers. A box belongs to
 // exactly one; a link stays in one or joins two.
 type layerDef struct {
+	// ID is the word a file says in core.
 	ID     string
 	Name   string
 	Fields []fieldDef
+	Needs  []needDef
 	Checks []checkDef
+	// Given boxes come from the caller; no file may be one.
+	Given bool
 }
 
 // linkDef says what one kind of link means.
 type linkDef struct {
 	Name string
-	// Ends are the layers it may go from and to.
+	// Ends are the layers it may go from and to. An end that is a note is free.
 	Ends [][2]string
 	// Hits is the end a change travels to: with hitsTo, changing the box the
 	// link starts from may break the box it points at.
@@ -36,22 +40,46 @@ type linkDef struct {
 	// Again also sends word the other way: the box on the other end won't
 	// break, but has to be looked at again.
 	Again again
-	// Own marks what belongs to the box the link starts from, such as the
-	// work a part performs. A slice never drops it.
+	// Own marks what belongs to the box the link points at, such as the work a
+	// Unit performs. A slice never drops it.
 	Own    bool
 	Fields []fieldDef
+	// Tell is the field that tells two links of this kind between the same two
+	// boxes apart, "" when there can't be two.
+	Tell string
+	// From is what the box it starts from has to be.
+	From is
+	// NoCircle refuses a box that comes back to itself through others.
+	NoCircle bool
 }
 
 // pinDef is something stuck on the boxes and links it is about: a rule, a
-// question, or where a thing comes from.
+// fact, a question or an example.
 type pinDef struct {
 	Name   string
 	Fields []fieldDef
 	Checks []checkDef
 	// OnPins are the kinds of pin it may be about, besides boxes and links.
 	OnPins []string
-	// Closes is what a gap becomes when this kind of pin names it.
+	// Loose is a pin that may be about nothing.
+	Loose bool
+	// Closes is what a gap becomes when this kind of pin names it, and Only the
+	// one check whose gaps it may name, "" for any.
 	Closes State
+	Only   string
+	// AnyOf are fields of which it needs at least one.
+	AnyOf []string
+}
+
+// needDef is what a box can't do without, or can't have, when If holds.
+// Without it the box is wrong, not incomplete.
+type needDef struct {
+	If is
+	// Field is a field it needs, Link a kind of link that has to leave it.
+	Field, Link string
+	// Never are kinds of link that may not touch it.
+	Never []string
+	Say   string
 }
 
 // again says when a link asks for a second look at the box it starts from.
@@ -69,8 +97,6 @@ const (
 const (
 	hitsTo   = "to"
 	hitsFrom = "from"
-	hitsBoth = "both"
-	hitsNone = "none"
 )
 
 // fieldType is what a field holds.
@@ -92,10 +118,12 @@ type fieldDef struct {
 	Must bool
 	// OneOf, when given, are the only values allowed.
 	OneOf []string
+	// Refs, when given, is the kind of pin the values are ids of.
+	Refs string
 }
 
-// checkDef finds one kind of gap. Exactly one of Any, One, Reach and Cross says
-// how.
+// checkDef finds one kind of gap. Exactly one of Any, One, Reach, Cross and
+// Leak says how.
 type checkDef struct {
 	// Key names the check. A pin that closes a gap says it.
 	Key string
@@ -107,21 +135,28 @@ type checkDef struct {
 	Unless []is
 	// Any are the ways to have it; one is enough.
 	Any []proof
-	// One is a link kind of which at most one may point at the box.
+	// One is a link kind of which at most one may leave the box.
 	One string
 	// Reach wants every state but the first to be the outcome of a link.
 	Reach *reach
-	// Cross wants a link between two parts when one writes what the other keeps.
+	// Cross wants a link between two Units when one writes what the other keeps.
 	Cross *cross
+	// Leak wants a rule or question about each way an actor gets at what they
+	// must not see.
+	Leak *leak
 }
 
 // is holds for an item whose field has the value; a flag's is "true".
 type is struct{ Field, Value string }
 
 // proof is one way to satisfy a check: the item has all of Fields, or a link
-// of kind In points at it, or one of kind Out leaves it, or any link touches it.
+// of kind In points at it, or one of kind Out leaves it, or a pin of kind Pin is
+// about it, or any link touches it.
 type proof struct {
 	Fields []string
+	// With also takes Fields from the pins of this kind that are about it.
+	With   string
+	Pin    string
 	In     string
 	Out    string
 	Linked bool
@@ -135,122 +170,164 @@ type proof struct {
 // one, and the field in which such a link says so, as "from > to".
 type reach struct{ States, By, Effect string }
 
-// cross names the links of a part that writes data another part keeps.
+// cross names the links of a Unit that writes data another Unit keeps.
 type cross struct{ Does, Writes, Keeps, Knows string }
 
-// Fields every box, link and pin of a sort may have.
+// leak names the link that hides a thing from an actor, and those by which an
+// action shows it: it reads the thing, and the actor does it or is told.
+type leak struct{ Hides, Reads, Does, Tells string }
+
+// Fields every file and every link may have.
 var (
-	standing  = fieldDef{Name: "standing", OneOf: []string{assumed, "stated", "checked"}}
-	boxFields = []fieldDef{{Name: nameField, Must: true}, {Name: scopeField}, standing}
-	// when is the condition a link holds under, breaks what goes wrong without it.
-	linkFields = []fieldDef{{Name: "when"}, {Name: "breaks"}, standing}
-	pinFields  = []fieldDef{{Name: "text", Must: true}, {Name: "source"}, standing}
+	standing   = fieldDef{Name: "standing", OneOf: []string{assumed, "stated", "checked"}}
+	fileFields = []fieldDef{
+		// kind is the planner's own word; units are the Units it concerns.
+		{Name: kindField}, {Name: nameField}, {Name: scopeField}, standing, {Name: unitsField, Type: listType},
+		// Its text is what is below the front matter. why says why it is outside.
+		{Name: textField}, {Name: whyField},
+	}
+	// when is the condition a link holds under.
+	linkFields = []fieldDef{{Name: whenField}, standing}
 )
 
 // assumed is the standing of an item that doesn't say: nobody stated or
 // checked it.
 const assumed = "assumed"
 
-// helps leaves out the links that say they harm a goal.
+// harmful leaves out the links that say they harm a goal.
 var harmful = is{"sign", "hurts"}
 
-var sign = fieldDef{Name: "sign", OneOf: []string{"helps", "hurts"}}
+var (
+	sign = fieldDef{Name: "sign", OneOf: []string{"helps", "hurts"}}
+	how  = fieldDef{Name: howField}
+	// ours is the origin of what is somebody else's or nobody's: only outside.
+	ours   = fieldDef{Name: originField, OneOf: []string{outside}}
+	origin = fieldDef{Name: originField, OneOf: []string{"made", computed, world, given, outside}}
+)
 
-// fromElsewhere marks a box whose gaps aren't ours to fill.
+// fromElsewhere marks what isn't ours to fill.
 var fromElsewhere = is{originField, outside}
 
-// The words the table below uses more than once.
+var (
+	isComputed = is{originField, computed}
+	isWorld    = is{originField, world}
+	isGiven    = is{originField, given}
+	isNature   = is{"nature", "true"}
+)
+
+// computedNeeds holds for a thing and an actor alike.
+var computedNeeds = []needDef{
+	{If: isComputed, Field: howField, Say: "is computed, so it needs a how: one sentence that says how it is worked out"},
+	{If: isComputed, Link: computedFrom, Say: `is computed, so it needs a link "computed from" to what it is worked out of`},
+	{If: isComputed, Never: []string{changes, keptBy}, Say: "is computed, so nothing changes or keeps it"},
+}
+
+// The words the tables below use more than once.
 const (
-	why     = "why"
-	who     = "who"
-	happens = "happens"
-	exists  = "exists"
-	build   = "build"
+	goal   = "goal"
+	actor  = "actor"
+	action = "action"
+	thing  = "thing"
+	unit   = "unit"
+	// note is a file without core: a box on no layer. Its links are free
+	// words, which prove nothing and carry no change.
+	note = "note"
 
-	wants    = "wants"
-	does     = "does"
-	performs = "performs"
-	serves   = "serves"
-	reads    = "reads"
-	changes  = "changes"
-	owns     = "owns"
-	tells    = "tells"
-	leadsTo  = "leads to"
-	uses     = "uses"
+	wants        = "wants"
+	does         = "does"
+	mustNotSee   = "must not see"
+	performedBy  = "performed by"
+	serves       = "serves"
+	reads        = "reads"
+	changes      = "changes"
+	keptBy       = "kept by"
+	tells        = "tells"
+	leadsTo      = "leads to"
+	relates      = "relates"
+	computedFrom = "computed from"
+	uses         = "uses"
 
-	rule = "rule"
+	rule     = "rule"
+	fact     = "fact"
+	question = "question"
+	exampled = "example"
 
+	kindField    = "kind"
 	nameField    = "name"
 	scopeField   = "scope"
+	unitsField   = "units"
+	textField    = "text"
+	whyField     = "why"
+	howField     = "how"
 	measureField = "measure"
 	triggerField = "trigger"
-	natureField  = "nature"
 	originField  = "origin"
 	statesField  = "states"
 	effectField  = "effect"
+	becauseField = "because"
 
-	given   = "given"
-	outside = string(StateOutside)
+	computed = "computed"
+	world    = "world"
+	given    = "given"
+	outside  = string(StateOutside)
 )
 
-// layers, links, pins and sightings are the whole vocabulary. The rest of the
-// package knows no kind by name: a new one is a new entry here.
+// layers, links, pins and sightings are the whole vocabulary
+// (docs/design.md, "A typed file"). The rest of the package knows no kind by
+// name but note: a new one is a new entry here.
 var layers = []layerDef{
 	{
-		ID: why, Name: "Why",
-		Fields: []fieldDef{{Name: measureField}},
+		ID: goal, Name: "Why",
+		Fields: []fieldDef{{Name: measureField}, ours},
 		Checks: []checkDef{
-			{Key: "served", Say: "Nothing we do serves this goal", Any: []proof{{In: serves, Not: harmful}}},
+			{Key: "served", Say: "Nothing we do serves this goal", Any: []proof{{In: serves, Not: harmful}, {Pin: rule}}},
 			{Key: "measure", Say: "No way to tell when this goal is reached", Any: []proof{{Fields: []string{measureField}}}},
 			{Key: "wanted", Say: "Nobody wants this goal", Any: []proof{{In: wants}}},
 		},
 	},
 	{
-		ID: who, Name: "Who",
-		Fields: []fieldDef{{Name: outside, Type: flagType}, {Name: originField, OneOf: []string{outside}}},
+		ID: actor, Name: "Who",
+		Fields: []fieldDef{origin, how}, Needs: computedNeeds,
 		Checks: []checkDef{
 			{Key: "linked", Say: "Connected to nothing", Any: []proof{{Linked: true}}},
+			{Key: "leak", Say: "%s must not see %s, but %q can show it: no rule or question is about both",
+				Leak: &leak{Hides: mustNotSee, Reads: reads, Does: does, Tells: tells}},
 		},
 	},
 	{
-		ID: happens, Name: "What happens",
+		ID: action, Name: "What happens",
 		// nature is something nobody does: the sun heats, blood expires.
-		Fields: []fieldDef{{Name: triggerField}, {Name: natureField, Type: flagType}},
+		Fields: []fieldDef{{Name: triggerField}, {Name: isNature.Field, Type: flagType}, ours},
 		Checks: []checkDef{
 			{
-				Key: "doer", Say: "Nobody does this, and no part performs it", Unless: []is{{natureField, "true"}},
-				Any: []proof{{In: does}, {In: performs}},
+				Key: "doer", Say: "Nobody does this, and no part performs it", Unless: []is{isNature},
+				Any: []proof{{In: does}, {Out: performedBy}},
 			},
 			{Key: "trigger", Say: "Nothing starts this", Any: []proof{{Fields: []string{triggerField}}, {In: leadsTo}}},
 			{Key: "effect", Say: "Changes nothing and tells nobody", Any: []proof{{Out: changes}, {Out: tells}}},
 			{
-				Key: "purpose", Say: "Serves no goal, and leads to nothing that does", Unless: []is{{natureField, "true"}},
+				Key: "purpose", Say: "Serves no goal, and leads to nothing that does", Unless: []is{isNature},
 				Any: []proof{{Out: serves, Not: harmful, Through: leadsTo}},
 			},
 		},
 	},
 	{
-		ID: exists, Name: "What exists",
-		// props are what it holds; keep is how long, personal whose it is.
-		Fields: []fieldDef{
-			{Name: "props", Type: listType}, {Name: statesField, Type: listType},
-			{Name: originField, OneOf: []string{"made", given, outside}},
-			{Name: "personal", Type: flagType}, {Name: "keep"},
-		},
+		ID: thing, Name: "What exists",
+		Fields: []fieldDef{{Name: statesField, Type: listType}, origin, how}, Needs: computedNeeds,
 		Checks: []checkDef{
-			{Key: "made", Say: "Nothing ever makes or changes this", Unless: []is{{originField, given}}, Any: []proof{{In: changes}}},
-			{Key: "keeper", Say: "No part keeps this", Unless: []is{{originField, given}}, Any: []proof{{In: owns}}},
-			{Key: "one-keeper", Say: "Kept by more than one part", One: owns},
+			{Key: "made", Say: "Nothing ever makes or changes this", Unless: []is{isGiven, isComputed}, Any: []proof{{In: changes}}},
+			{Key: "keeper", Say: "No part keeps this", Unless: []is{isGiven, isComputed, isWorld}, Any: []proof{{Out: keptBy}}},
+			{Key: "one-keeper", Say: "Kept by more than one part", One: keptBy},
 			{Key: "state", Say: "Nothing brings it to %q", Reach: &reach{States: statesField, By: changes, Effect: effectField}},
 		},
 	},
 	{
-		ID: build, Name: "What we build",
+		ID: unit, Name: "What we build", Given: true,
 		Checks: []checkDef{
-			{Key: "work", Say: "This part performs nothing", Any: []proof{{Out: performs}}},
+			{Key: "work", Say: "This part performs nothing", Any: []proof{{In: performedBy}}},
 			{
 				Key: "crossing", Say: "%s changes data kept by %s, with no link between them",
-				Cross: &cross{Does: performs, Writes: changes, Keeps: owns, Knows: uses},
+				Cross: &cross{Does: performedBy, Writes: changes, Keeps: keptBy, Knows: uses},
 			},
 		},
 	},
@@ -258,33 +335,41 @@ var layers = []layerDef{
 
 // links are the kinds of link.
 var links = []linkDef{
-	{Name: wants, Ends: [][2]string{{who, why}}, Hits: hitsTo},
-	{Name: does, Ends: [][2]string{{who, happens}}, Hits: hitsTo},
-	{Name: performs, Ends: [][2]string{{build, happens}}, Hits: hitsTo, Again: againWhenHit, Own: true},
-	{Name: serves, Ends: [][2]string{{happens, why}}, Hits: hitsTo, Again: againWhenChanged, Fields: []fieldDef{sign}},
-	{Name: reads, Ends: [][2]string{{happens, exists}}, Hits: hitsFrom},
-	{Name: changes, Ends: [][2]string{{happens, exists}}, Hits: hitsTo, Again: againWhenChanged, Fields: []fieldDef{{Name: effectField}}},
-	{Name: owns, Ends: [][2]string{{build, exists}}, Hits: hitsFrom, Own: true},
-	{Name: tells, Ends: [][2]string{{happens, who}}, Hits: hitsTo},
-	{Name: "influences", Ends: [][2]string{{why, why}}, Hits: hitsTo, Fields: []fieldDef{sign}},
-	{Name: leadsTo, Ends: [][2]string{{happens, happens}}, Hits: hitsTo},
+	{Name: "influences", Ends: [][2]string{{goal, goal}}, Hits: hitsTo, Fields: []fieldDef{sign}},
+	{Name: wants, Ends: [][2]string{{actor, goal}}, Hits: hitsTo},
+	{Name: does, Ends: [][2]string{{actor, action}}, Hits: hitsTo, Fields: []fieldDef{{Name: "must", Type: flagType}}},
+	{Name: "agrees to", Ends: [][2]string{{actor, action}}, Hits: hitsTo},
+	{Name: mustNotSee, Ends: [][2]string{{actor, thing}}, Hits: hitsFrom},
+	{Name: "acts for", Ends: [][2]string{{actor, actor}}, Hits: hitsTo},
+	{Name: changes, Ends: [][2]string{{action, thing}}, Hits: hitsTo, Again: againWhenChanged, Fields: []fieldDef{{Name: effectField}}, Tell: effectField},
+	{Name: reads, Ends: [][2]string{{action, thing}}, Hits: hitsFrom},
+	{Name: tells, Ends: [][2]string{{action, actor}}, Hits: hitsTo},
+	{Name: leadsTo, Ends: [][2]string{{action, action}}, Hits: hitsTo, Fields: []fieldDef{{Name: "time"}}},
+	{Name: serves, Ends: [][2]string{{action, goal}}, Hits: hitsTo, Again: againWhenChanged, Fields: []fieldDef{sign}},
+	{Name: performedBy, Ends: [][2]string{{action, unit}}, Hits: hitsFrom, Again: againWhenHit, Own: true},
 	{
-		// verb is the domain's own word. No one direction suits every verb, so
-		// a link may say in hits which end a change travels to.
-		Name: "relates", Ends: [][2]string{{exists, exists}}, Hits: hitsFrom,
-		Fields: []fieldDef{
-			{Name: verbField}, {Name: "many", OneOf: []string{"1-1", "1-n", "n-1", "n-n"}},
-			{Name: hitsField, OneOf: []string{hitsTo, hitsFrom, hitsBoth, hitsNone}},
-		},
+		// verb is the domain's own word, and affects the end that a change of the
+		// other touches: no one direction suits every verb.
+		Name: relates, Ends: [][2]string{{thing, thing}, {actor, actor}, {actor, thing}},
+		Fields: []fieldDef{{Name: verbField, Must: true}, {Name: affectsField, Must: true, OneOf: []string{hitsFrom, hitsTo}}},
+		Tell:   verbField,
 	},
-	{Name: uses, Ends: [][2]string{{build, build}}, Hits: hitsFrom, Fields: []fieldDef{{Name: "carries"}}},
+	{
+		Name: computedFrom, Ends: [][2]string{{thing, thing}, {thing, actor}, {actor, thing}, {actor, actor}}, Hits: hitsFrom,
+		From: isComputed, NoCircle: true,
+	},
+	{Name: keptBy, Ends: [][2]string{{thing, unit}}, Hits: hitsTo, Own: true},
+	{Name: uses, Ends: [][2]string{{unit, unit}}, Hits: hitsFrom},
 }
+
+// free is what the engine knows of a link that touches a note: that it is there.
+var free = linkDef{}
 
 // The fields of a link the engine itself reads, whatever its kind.
 const (
-	whenField = "when"
-	verbField = "verb"
-	hitsField = "hits"
+	whenField    = "when"
+	verbField    = "verb"
+	affectsField = "affects"
 )
 
 // closesField lists the gaps a pin closes in what it is about.
@@ -293,38 +378,59 @@ const closesField = "closes"
 // pins are the kinds of pin.
 var pins = []pinDef{
 	{
-		// ok is an example that passes, no one that fails.
-		Name: rule, Fields: []fieldDef{{Name: "ok"}, {Name: "no"}},
+		// ok is an example that passes, no one that fails; because are the facts it
+		// rests on.
+		Name: rule,
+		Fields: []fieldDef{{Name: okField}, {Name: noField}, {Name: becauseField, Type: listType, Refs: fact},
+			{Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{
 			Key: "example", Say: "Rule without an example that passes and one that fails",
-			Any: []proof{{Fields: []string{"ok", "no"}}},
+			Any: []proof{{Fields: []string{okField, noField}, With: exampled}},
 		}},
+		Closes: StateRuled, Only: unplanned,
 	},
 	{
-		// assume is what we go on until there is an answer.
-		Name:   "question",
-		Fields: []fieldDef{{Name: answerField}, {Name: "assume"}, {Name: "blocks", Type: listType}, {Name: closesField, Type: listType}},
+		// Something true of the world, with where it holds.
+		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: "date"}, {Name: "where"}, ours},
+		Checks: []checkDef{{
+			Key: sourceField, Say: "Fact without a quote, its source and the date it was read",
+			Any: []proof{{Fields: []string{"quote", sourceField, "date"}}},
+		}},
+		OnPins: []string{rule, question}, Loose: true,
+	},
+	{
+		// assume is what we go on until there is an answer. One whose origin is
+		// outside says that the gaps it names aren't ours to fill.
+		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: "assume"}, {Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{Key: answerField, Sort: SortQuestion, Any: []proof{{Fields: []string{answerField}}}}},
-		OnPins: []string{rule}, Closes: StateAsked,
+		OnPins: []string{rule, fact, exampled}, Closes: StateAsked,
 	},
 	{
-		// Its text says where the missing piece comes from.
-		Name: outside, Fields: []fieldDef{{Name: closesField, Type: listType, Must: true}},
-		OnPins: []string{rule}, Closes: StateOutside,
+		Name: exampled, Fields: []fieldDef{{Name: okField}, {Name: noField}}, AnyOf: []string{okField, noField},
+		OnPins: []string{rule},
 	},
 }
 
-const answerField = "answer"
+const (
+	okField     = "ok"
+	noField     = "no"
+	sourceField = "source"
+	answerField = "answer"
+)
+
+// unplanned is something seen that has no box or link of its own.
+const unplanned = "unplanned"
 
 // sightings are what was seen of a planned link, and what that means.
-var sightings = []sighting{
+var sightings = []sightingDef{
 	{Seen: "confirmed"},
 	{Seen: "missing", Say: "Planned, but not seen running"},
 	{Seen: "unexpected", Say: "Behaves differently from the plan"},
+	{Seen: unplanned},
 }
 
-// sighting is a word for what was seen; one with a Say is a gap.
-type sighting struct{ Seen, Say string }
+// sightingDef is a word for what was seen; one with a Say is a gap in the plan.
+type sightingDef struct{ Seen, Say string }
 
 func layer(id string) *layerDef {
 	for i := range layers {
