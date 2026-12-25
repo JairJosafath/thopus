@@ -222,21 +222,27 @@ func NextDraftStep(done []DraftStepDone) (next PassStep, proven bool) {
 	return DraftStep(n + 1), false
 }
 
-// planTemplateNeed is a plan's needs-template.yaml, nil when it has none.
-func planTemplateNeed(files map[string]string, needsInput string) (*TemplateNeed, error) {
-	s, ok := files[PlanNeedsTemplateFile]
-	if !ok {
-		return nil, nil
+// planNeeds reads what a plan can't go on without: its question, "" for none,
+// and with that the template it lacks, nil when it names none.
+func planNeeds(files map[string]string) (input string, template *TemplateNeed, err error) {
+	s, ok := files[PlanNeedsInputFile]
+	input = strings.TrimSpace(s)
+	if ok && input == "" {
+		return "", nil, fmt.Errorf("%s is empty: write one sentence saying what you need and why, "+
+			"or leave the file out", PlanNeedsInputFile)
+	}
+	if s, ok = files[PlanNeedsTemplateFile]; !ok {
+		return input, nil, nil
 	}
 	need, err := ParseTemplateNeed(s)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", PlanNeedsTemplateFile, err)
+		return "", nil, fmt.Errorf("%s: %w", PlanNeedsTemplateFile, err)
 	}
-	if needsInput == "" {
-		return nil, fmt.Errorf("%s goes with %s, which says what the person hears when no template can be made",
+	if input == "" {
+		return "", nil, fmt.Errorf("%s goes with %s, which says what the person hears when no template can be made",
 			PlanNeedsTemplateFile, PlanNeedsInputFile)
 	}
-	return &need, nil
+	return input, &need, nil
 }
 
 // AttentionTemplate is the kind of a drafted template that waits for a person.

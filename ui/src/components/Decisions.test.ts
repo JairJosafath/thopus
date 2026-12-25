@@ -262,6 +262,7 @@ describe('Decisions: the queue (#569)', () => {
       'Failed issues',
       'Preferences',
       'Reshapes',
+      'Templates',
       'Requests',
       'Other questions',
       'To fix',

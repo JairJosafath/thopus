@@ -279,15 +279,8 @@ func ParsePlan(files map[string]string) (Plan, error) { return parsePlan(files, 
 // parsePlan is ParsePlan; a plan without needModel may leave plan/model.yaml out.
 func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 	var plan Plan
-	if s, ok := files[PlanNeedsInputFile]; ok {
-		plan.NeedsInput = strings.TrimSpace(s)
-		if plan.NeedsInput == "" {
-			return Plan{}, fmt.Errorf("%s is empty: write one sentence saying what you need and why, "+
-				"or leave the file out", PlanNeedsInputFile)
-		}
-	}
 	var err error
-	if plan.NeedsTemplate, err = planTemplateNeed(files, plan.NeedsInput); err != nil {
+	if plan.NeedsInput, plan.NeedsTemplate, err = planNeeds(files); err != nil {
 		return Plan{}, err
 	}
 	if s, ok := files[PlanModelFile]; ok {
