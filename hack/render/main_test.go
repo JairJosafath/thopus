@@ -257,3 +257,65 @@ func TestRenderRefusesBadNames273(t *testing.T) {
 		})
 	}
 }
+
+// TestRenderSaysNoImage806 checks that a Framework k8s-manifests writes no
+// Dockerfile for is said to have no image, with what to add, that the files
+// are still rendered, and that one that brings its own is fine (#806).
+func TestRenderSaysNoImage806(t *testing.T) {
+	t.Parallel()
+	const missing = "no image is built"
+	cases := []struct {
+		name       string
+		dockerfile bool // the Framework brings one
+		deployment string
+		path       string
+		says       string // the file the warning names; "" for no warning
+	}{
+		{"no Dockerfile", false, "k8s-manifests", "", "there is no Dockerfile,"},
+		{"no Dockerfile in its folder", false, "k8s-manifests", "game", "there is no game/Dockerfile,"},
+		{"its own Dockerfile", true, "k8s-manifests", "", ""},
+		{"its own Dockerfile in its folder", true, "k8s-manifests", "game", ""},
+		{"a Deployment that builds no image", false, "files", "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			// Layers of its own, as in TestRenderIdentityFlags264.
+			templates := t.TempDir()
+			files := []string{"godot-web/project.godot", "strict/Makefile", c.deployment + "/deploy/k8s/deployment.yaml"}
+			if c.dockerfile {
+				files = append(files, "godot-web/Dockerfile")
+			}
+			for _, f := range files {
+				p := filepath.Join(templates, filepath.FromSlash(f))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte("check:\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out := filepath.Join(t.TempDir(), "app")
+			args := []string{"-templates", templates, "-out", out, "-type", "service", "-path", c.path,
+				"Framework=godot-web", "Standard=strict", "Deployment=" + c.deployment}
+			var stderr bytes.Buffer
+			if err := run("render", args, io.Discard, &stderr); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(out, c.path, "deploy/k8s/deployment.yaml")); err != nil {
+				t.Error(err)
+			}
+			if c.says == "" {
+				if stderr.Len() > 0 {
+					t.Errorf("stderr = %q, want nothing", stderr.String())
+				}
+				return
+			}
+			for _, want := range []string{missing, c.says, "add a Dockerfile"} {
+				if !strings.Contains(stderr.String(), want) {
+					t.Errorf("stderr = %q, want %q in it", stderr.String(), want)
+				}
+			}
+		})
+	}
+}

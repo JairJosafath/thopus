@@ -82,6 +82,12 @@ describe('describeCondition', () => {
     expect(info.tone).toBe('error')
   })
 
+  it('says that a Unit has no Dockerfile to build an image from (#806)', () => {
+    const info = describeCondition({ type: 'ImageBuildable', status: 'False', reason: 'NoDockerfile' })
+    expect(info.title).toBe('No container image is built, because its repository has no Dockerfile')
+    expect(info.tone).toBe('error')
+  })
+
   // #172: StandardUpdated on a Ready Unit whose Standard comes into the repository it adopted
   // as a pull request (#97), with the operator's messages.
   it.each([
