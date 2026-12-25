@@ -158,6 +158,24 @@ holds "the guide's Deployment, at the release" "$(cat "$T/work/image-runner.yaml
 holds "with requests a runner has room for" "$(cat "$T/work/image-runner.yaml")" "requests: {cpu: 100m, memory: 128Mi}"
 lacks "and no VERSION left" "$(cat "$T/work/image-runner.yaml")" "VERSION"
 
+# --- a failed image job ends the check, with its log; the skipped one of the release is not it
+image_arms="$secret_arms
+  *'get unit.factory.thopus.io/orders-api -o json'*) if grep -q 'apply -f .*image-runner.yaml' \"\$T/calls\"; then r=RunnerRegistered; else r=NoImageRunner; fi
+    echo '{\"status\":{\"phase\":\"Ready\",\"repositoryURL\":\"http://g/shop/core.git\",\"conditions\":[{\"type\":\"ImageRunner\",\"reason\":\"'\$r'\"}]}}' ;;
+  *'get secret c4-ci-runner-gitea'*) echo '{\"data\":{}}' ;;"
+image_curl() {
+  echo "*releases/tags*) echo '$1' ;;
+  */actions/jobs/7/logs*) echo 'rootlesskit: operation not permitted' ;;
+  */actions/jobs*) echo '{\"jobs\":[{\"id\":7,\"name\":\"image\",\"status\":\"completed\",\"conclusion\":\"$2\",\"labels\":[\"image\"]},{\"id\":8,\"name\":\"release\",\"conclusion\":\"skipped\",\"labels\":[\"image\"]}]}' ;;
+  *3300/api*) ;; *) exit 7 ;;"
+}
+new; answers "$image_arms" "$(image_curl '{}' failure)"
+TREE=$T/tree run image-runner; check "an image job that fails fails the check" "$code" 1
+holds "it names the job" "$out" "the image job: image completed failure"
+holds "and shows its log" "$out" "rootlesskit: operation not permitted"
+new; answers "$image_arms" "$(image_curl '{"assets":[{"name":"core.oci.tar"}]}' success)"
+TREE=$T/tree run image-runner; check "an image on the release passes" "$code" 0
+
 # --- backup
 new; mkdir -p "$T/tree/deploy/dedicated"
 printf '#!/bin/sh\necho "Backed up 9 objects in 1 namespaces, Gitea: %s, to x"\necho "No Secret is in it"\n' gitea-dump.tar.gz >"$T/tree/deploy/dedicated/backup.sh"

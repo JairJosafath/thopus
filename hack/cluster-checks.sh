@@ -207,7 +207,7 @@ approval() {
 }
 
 image_runner() {
-  local guide=$TREE/docs/operate/gitea.md manifest=$WORK/image-runner.yaml repo tag=orders-api/v0.0.1
+  local guide=$TREE/docs/operate/gitea.md manifest=$WORK/image-runner.yaml repo job tag=orders-api/v0.0.1
   [ -f "$TREE/internal/controller/unit_image_runner.go" ] || skip "this release has no ImageRunner condition"
   # The guide's own Deployment, with the requests of a small runner.
   awk '/^```yaml \{filename="image-runner.yaml"\}$/ { on = 1; next } /^```$/ { on = 0 } on' "$guide" |
@@ -227,7 +227,20 @@ image_runner() {
   gitea POST "/repos/$repo/tags" "{\"tag_name\":\"$tag\",\"target\":\"main\"}" >/dev/null
   # shellcheck disable=SC2317,SC2329
   built() { gitea GET "/repos/$repo/releases/tags/$(jq -rn --arg t "$tag" '$t | @uri')" 2>/dev/null | jq -e '[.assets[]?.name | select(endswith(".oci.tar"))] | length > 0' >/dev/null; }
-  within 30 "the tag's image is built and on the release" built
+  # The tag's job on the image runner. The release workflow has one too, which
+  # Gitea skips for an app that is no operator.
+  # shellcheck disable=SC2317,SC2329
+  image_job() { gitea GET "/repos/$repo/actions/jobs?limit=50" | jq -c '[.jobs[]? | select(((.labels // []) | index("image")) and .conclusion != "skipped")] | max_by(.id) // empty'; }
+  # shellcheck disable=SC2317,SC2329
+  settled() { built || image_job 2>/dev/null | jq -e '.conclusion // "" | IN("failure", "cancelled")' >/dev/null; }
+  wait_for $((30 * MINUTE)) settled || true
+  if ! built; then
+    job=$(image_job) || job=
+    echo "the image job: $(jq -r '"\(.name) \(.status) \(.conclusion // "")"' <<<"${job:-{\}}" 2>/dev/null || echo none)"
+    [ -z "$job" ] || gitea GET "/repos/$repo/actions/jobs/$(jq -r .id <<<"$job")/logs" | tail -80 || true
+    die "the tag's image is built and on the release"
+  fi
+  ok "the tag's image is built and on the release"
 }
 
 backup() {

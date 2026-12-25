@@ -222,6 +222,15 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
+      # What docs/operate/gitea.md asks of a node on Ubuntu 24.04 and later that
+      # runs the image runner. Only on GitHub's own machine, which is thrown
+      # away after the job; a self-hosted one is its owner's to set.
+      - name: Allow user namespaces, as the image runner's guide says
+        if: matrix.cluster == 'move' && runner.environment == 'github-hosted'
+        run: |
+          key=kernel.apparmor_restrict_unprivileged_userns
+          if [ -e "/proc/sys/${key//.//}" ]; then sudo sysctl -w "$key=0"; fi
+
       # kind and Helm as Verify Release has them: the runner's, else pinned.
       - name: Install Helm
         run: |
@@ -316,6 +325,7 @@ jobs:
           echo "THOPUS=$WORK/thopus-linux-$arch" >>"$GITHUB_ENV"
 
       - name: Check
+        id: check
         run: |
           failed=
           echo "## $TAG$([ "$CHECKOUT" != true ] || echo ", built from ${GITHUB_SHA:0:9},") on cluster $CLUSTER" >>"$GITHUB_STEP_SUMMARY"
@@ -335,9 +345,9 @@ jobs:
           [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
 
       # A new cluster in place of the old one, which the runner has no room
-      # beside.
+      # beside. A failed check before it still shows whether the restore works.
       - name: Restore the backup on a new cluster
-        if: matrix.cluster == 'move'
+        if: matrix.cluster == 'move' && (success() || failure() && steps.check.outcome == 'failure')
         run: |
           new-cluster
           hack/cluster-checks.sh install
