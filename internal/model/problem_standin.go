@@ -303,10 +303,8 @@ func standInCatalog(catalog catalogOut) (framework, kind, standard, deployment s
 			if standard == "" {
 				continue
 			}
-			for _, d := range catalog.Deployments {
-				if slices.Contains(d.SupportedTypes, t) {
-					return f.Name, t, standard, d.Name
-				}
+			if ship := standInDeployment(catalog, f, t); ship != "" {
+				return f.Name, t, standard, ship
 			}
 		}
 	}
@@ -354,6 +352,19 @@ func standInStandard(catalog catalogOut, framework, kind string) string {
 	for _, s := range catalog.Standards {
 		if slices.Contains(s.SupportedFrameworks, framework) && slices.Contains(s.SupportedTypes, kind) {
 			return s.Name
+		}
+	}
+	return ""
+}
+
+// standInDeployment is the catalog's first Deployment that ships framework as
+// a kind, or none: one that supports kind and that CheckDeploysItself takes,
+// as CheckPlan asks (#820).
+func standInDeployment(catalog catalogOut, framework catalogEntryOut, kind string) string {
+	entry := CatalogEntry{Name: framework.Name, DeploysItself: framework.DeploysItself}
+	for _, d := range catalog.Deployments {
+		if slices.Contains(d.SupportedTypes, kind) && CheckDeploysItself(entry, kind, "", d.Name) == nil {
+			return d.Name
 		}
 	}
 	return ""
@@ -455,19 +466,12 @@ func standInParts(idea string) []standInPart {
 // only with a Standard, as in standInCatalog. None when no such Framework
 // supports kind.
 func standInCatalogFor(catalog catalogOut, kind string) (framework, standard, deployment string) {
-	var ship string
-	for _, d := range catalog.Deployments {
-		if slices.Contains(d.SupportedTypes, kind) {
-			ship = d.Name
-			break
-		}
-	}
 	best := -1
 	for _, f := range catalog.Frameworks {
 		if f.DeploysItself || !slices.Contains(f.SupportedTypes, kind) {
 			continue
 		}
-		s, rank := standInStandard(catalog, f.Name, kind), 0
+		s, ship, rank := standInStandard(catalog, f.Name, kind), standInDeployment(catalog, f, kind), 0
 		if s != "" {
 			rank = 1
 			if ship != "" {

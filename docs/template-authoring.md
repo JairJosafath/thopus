@@ -92,6 +92,9 @@ sh tests/main_test.sh
 Planned apps often share a repository, so run it again with `-path greeter` and a new folder, `-out /tmp/shared`.
 Most files then land in `greeter/`, and the Standard's CI files at the root.
 
+To ship your Framework with the Deployment `k8s-manifests`, bring a `Dockerfile` whose app listens on port 8000 and
+answers `GET /healthz`. Without one, `render` warns that no image is built, and the app says `NoDockerfile`.
+
 ## 3. Install it
 
 Tag the templates, so that thopus always copies the same files:

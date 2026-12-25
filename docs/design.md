@@ -2904,7 +2904,9 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   Unit's reconcile (#1572); a ship waits while it runs. Each
   ship's `Shipment.Image` is `<repository>@<digest>` of the version shipped,
   a pin's resolved in the registry. The image of a Unit in a folder is
-  `<repository>/<path>` there. On GitLab the release's own job pushes the
+  `<repository>/<path>` there. A `k8s-manifests` Unit whose main has no
+  `Dockerfile` says `ImageBuildable=False`, `NoDockerfile`, until one is
+  there (#806). On GitLab the release's own job pushes the
   image and attaches no archive: the operator then reports the one the tag
   names in the project's registry as `Published`, without platforms (#753).
 - **GitHub targets** (#1070, [plans/done/github-deploy.md](plans/done/github-deploy.md)):
