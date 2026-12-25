@@ -45,7 +45,7 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { How, Lit } from '../../model/explorer'
-import { meaningOf, placeTags, type Meaning, type Solid, type Space, type Tag } from '../../model/explorerSpace'
+import { lineTo, meaningOf, placeTags, type Meaning, type Solid, type Space, type Tag } from '../../model/explorerSpace'
 
 export interface SceneBox {
   id: string
@@ -608,13 +608,14 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
     if (only !== undefined) return { round: 0, up: 1.26, fov: FOV.stack }
     // Straight on, and so low that no plate comes over the next.
     if (flat) return { round: 0, up: Math.atan(space.gap / space.depth) * 0.86, fov: FOV.flat }
-    return narrow() ? { round: 0.4, up: 0.43, fov: FOV.stack } : { round: 0.4, up: 0.35, fov: FOV.stack }
+    return { round: 0.4, up: narrow() ? 0.43 : 0.35, fov: FOV.stack }
   }
 
   function wanted(from = rested()): View {
     const { space, only, light, pad } = input!
     const { right, bottom } = pad
-    const named = input!.flat && !narrow() ? 150 : 128
+    // The names of the layers stand beside the plates, or under their corners where that takes too much.
+    const named = right ? 22 : input!.flat ? 150 : 128
     if (only !== undefined)
       return fit(corners([yOf(only)]), from, narrow() ? [56, 12, 24 + bottom, 12] : [60, 40 + right, 48, 40])
     const whole = fit(
@@ -624,11 +625,11 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
     )
     farthest = whole.half
     const lit = light && [...light.boxes].flatMap((id) => boxes.get(id)?.at ?? [])
-    if (!lit?.length) return whole
+    // Where all of it can be read at once, it stays in view, in the space that the panel leaves.
+    if (!lit?.length || space.boxes.size <= MANY) return whole
     const near = fit(lit, from, [84, 70 + right, 60 + bottom, 70])
     // Not so near that one loses sight of where it is.
-    const least = space.boxes.size > MANY ? 0.4 : cables.has(input!.pick!) ? 0.78 : 0.62
-    near.half = clamp(near.half, whole.half * least, whole.half)
+    near.half = clamp(near.half, whole.half * 0.4, whole.half)
     return filled(near, [64, 26 + right, 30 + bottom, narrow() ? 10 : 26])
   }
 
@@ -671,6 +672,9 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
     wake()
   }
 
+  /** The side from which the drawing was seen before anyone turned it. */
+  let side: Pick<View, 'round' | 'up' | 'fov'> = { round: 0, up: 0, fov: FOV.stack }
+
   /** Frames what is asked, when that is something else than before. */
   function reframe() {
     const { only, flat, pad, light, space } = input!
@@ -680,10 +684,13 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
     if (now === framed) return
     const [first, turnedBefore] = [!framed, framed.split('|')[0] === place]
     framed = now
-    // The same plates keep the side from which one looks at them.
-    const target = wanted(turnedBefore ? { round: view.round, up: view.up, fov: view.fov } : rested())
+    // The same plates keep the side to which one has turned them.
+    const last = flight?.to ?? view
+    const turned = Math.abs(last.round - side.round) > 0.01 || Math.abs(last.up - side.up) > 0.01
+    side = rested()
+    const target = wanted(turnedBefore && turned ? { round: last.round, up: last.up, fov: last.fov } : side)
     go(target, first ? 0 : 620)
-    events.onMoved(turnedBefore && Math.abs(view.round - rested().round) > 0.01)
+    events.onMoved(turnedBefore && turned)
   }
 
   /* Names */
@@ -725,8 +732,14 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
     for (const el of scopeNames) {
       const s = space.scopes[Number(el.dataset.scope)]
       const { w, h } = sizes.get(nameOf(el))!
-      const [x, y] = project(v3((s.from + s.to) / 2, yOf(only ?? 0) + 0.1, -space.depth / 2))
-      push({ id: nameOf(el), w, h, spots: [[x, y - h / 2 - 5]], rank: 0 }, el)
+      // Where all things have a name, those come first: a scope's moves along its column, or up, for theirs.
+      const spots = [0, -h, -2 * h, -3 * h].flatMap((by) =>
+        [0, 0.2, -0.2, 0.4, -0.4].map((t): [number, number] => {
+          const [x, y] = project(v3((s.from + s.to) / 2 + t * (s.to - s.from), yOf(only ?? 0) + 0.1, -space.depth / 2))
+          return [x, y - h / 2 - 5 + by]
+        }),
+      )
+      push({ id: nameOf(el), w, h, spots, rank: space.boxes.size > MANY ? 0 : 4 }, el)
     }
     const near = hover ? touching(hover) : undefined
     const balls: Solid[] = []
@@ -762,9 +775,20 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
         [x - w / 2 + 6, y - d],
         [x + w / 2 - 6, y + d],
         [x - w / 2 + 6, y + d],
-        [x, y - d - h],
         [x, y + d + h],
       ]
+      if (space.boxes.size <= MANY) {
+        spots.push([x, y - d - h])
+        const beside = [-0.7, 0.7].flatMap((by): [number, number][] => [
+          [x - side, y + by * h],
+          [x + side, y + by * h],
+        ])
+        const further = [-0.3, 0.3, -0.45, 0.45].flatMap((by): [number, number][] => [
+          [x + by * w, y - d - h],
+          [x + by * w, y + d + h],
+        ])
+        spots.push(...beside, ...further)
+      }
       // Under the picked one, whose cables come mostly from above.
       if (b.id === pick) spots.unshift([x, y + d + 8 * space.size])
       const rank = b.id === hover ? -3 : b.id === pick ? -2 : near ? (near.boxes.has(b.id) ? 1 : 8) : b.on ? 3 : 9
@@ -793,7 +817,17 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
       held.set(t.id, at[i])
       const el = els[i]
       if (!el) return
-      show(el, ...t.spots[at[i]], t.w, t.h)
+      const [x, y] = t.spots[at[i]]
+      show(el, x, y, t.w, t.h)
+      // A name that found room only further off gets a line to its thing.
+      const solid = boxes.has(t.id) ? balls.find((b) => b.id === t.id) : undefined
+      const off = solid && lineTo(solid, [x, y], t.w, t.h)
+      el.toggleAttribute('data-off', off !== undefined)
+      if (solid && off !== undefined) {
+        el.dataset.off = solid.y > y ? 'below' : 'above'
+        el.style.setProperty('--off', `${off.toFixed(1)}px`)
+        el.style.setProperty('--off-x', `${(solid.x - x + t.w / 2).toFixed(1)}px`)
+      }
       seen.add(el)
     })
     const all = [...buttons.values(), ...plateNames, ...scopeNames, ...(words.children as Iterable<HTMLElement>)]
@@ -1141,6 +1175,7 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
     },
     home() {
       if (!input) return
+      side = rested()
       go(wanted(), 520)
       events.onMoved(false)
     },

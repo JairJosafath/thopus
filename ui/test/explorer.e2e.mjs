@@ -404,7 +404,7 @@ describe('the explorer', () => {
         // The steps outward and the camera have come to rest.
         await page.waitForTimeout(3500)
         assert.deepEqual(await covering(page), [])
-        assert.ok((await names(page).count()) >= 20)
+        assert.ok((await names(page).count()) >= 23, `${await names(page).count()} names`)
         const panel = await page.locator('.exp-side').boundingBox()
         for (const tag of await page.locator('.exp-tag:visible').all()) {
           const r = await tag.boundingBox()

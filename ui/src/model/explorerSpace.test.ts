@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { explorerFixture } from '../demo/explorerFixture'
 import type { ExplorerAnswer } from './explorer'
 import { markOf, stepsOf } from './explorer'
-import { meaningOf, nextInSpace, placeTags, spaceOf, type SpaceBox, type SpaceLink } from './explorerSpace'
+import { lineTo, meaningOf, nextInSpace, placeTags, spaceOf, type SpaceBox, type SpaceLink } from './explorerSpace'
 
 const LAYERS = ['goal', 'actor', 'action', 'thing', 'unit'].map((id) => ({ id }))
 
@@ -113,6 +113,22 @@ describe('placing names', () => {
     expect(placeTags([tag('a', 1, [50, 50])], size, [tip])).toEqual([0])
     const far = Array.from({ length: 6 }, (): [number, number] => [50, 50])
     expect(placeTags([tag('a', 1, ...far, [150, 80])], size, [tip])).toEqual([0])
+  })
+
+  it('puts no name where it would read as that of another thing', () => {
+    const solids = [
+      { id: 'a', x: 30, y: 50, r: 6 },
+      { id: 'b', x: 110, y: 50, r: 6 },
+    ]
+    expect(placeTags([tag('a', 1, [80, 50], [60, 50])], size, solids)).toEqual([1])
+    // Straight above it a line says whose it is.
+    expect(lineTo(solids[0], [40, 10], 40, 20)).toBe(24)
+    expect(lineTo(solids[0], [60, 50], 40, 20)).toBeUndefined()
+  })
+
+  it('lets one that found no spot go first, where all then have one', () => {
+    expect(placeTags([tag('a', 1, [50, 50], [50, 80]), tag('b', 1, [50, 50])], size, [])).toEqual([1, 0])
+    expect(placeTags([tag('a', 1, [50, 50], [50, 80]), tag('b', 2, [50, 50])], size, [])).toEqual([0, -1])
   })
 
   it('keeps a name where it was while it can', () => {

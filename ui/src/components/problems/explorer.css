@@ -296,6 +296,25 @@
   box-shadow: none;
 }
 
+/* To its thing, from a name that found no room beside it. */
+.exp-name[data-off]::after {
+  position: absolute;
+  left: var(--off-x);
+  width: 1.5px;
+  height: var(--off);
+  background: var(--text-primary);
+  content: '';
+  pointer-events: none;
+}
+
+.exp-name[data-off='below']::after {
+  top: 100%;
+}
+
+.exp-name[data-off='above']::after {
+  bottom: 100%;
+}
+
 /* A finger leaves its hover behind. */
 @media (hover: hover) {
   .exp-box:hover {
@@ -772,6 +791,21 @@
   cursor: pointer;
 }
 
+/* So that the edge of a plate, or a line, doesn't run through the letters. */
+.exp-layer,
+.exp-scope-name {
+  text-shadow:
+    0 0 2px var(--canvas),
+    1px 1px 2px var(--canvas),
+    -1px -1px 2px var(--canvas),
+    2px 0 3px var(--canvas),
+    -2px 0 3px var(--canvas),
+    0 2px 3px var(--canvas),
+    0 -2px 3px var(--canvas),
+    0 0 5px var(--canvas),
+    0 0 5px var(--canvas);
+}
+
 .exp-layer:hover,
 .exp-layer[aria-pressed='true'] {
   text-decoration: underline;
@@ -795,6 +829,7 @@
 }
 
 .exp-verb {
+  z-index: 1;
   padding: 0 var(--space-4);
   border-radius: var(--radius-xs);
   background: var(--canvas);

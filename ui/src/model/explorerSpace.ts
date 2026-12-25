@@ -272,34 +272,83 @@ export interface Solid {
 /** How many spots further a name goes to keep clear of something soft. */
 const SOFT = 5
 
+/** How far a name is above or below its thing, when that is so far that it needs a line to it. */
+export function lineTo(own: Solid, [x, y]: [number, number], w: number, h: number): number | undefined {
+  const gap = Math.abs(own.y - y) - own.r - h / 2
+  return gap > 14 && Math.abs(own.x - x) < w / 2 ? gap : undefined
+}
+
+/** From the edge of a name to that of a solid. */
+const gapTo = (s: Solid, [x, y]: [number, number], w: number, h: number) =>
+  Math.hypot(Math.max(0, Math.abs(s.x - x) - w / 2), Math.max(0, Math.abs(s.y - y) - h / 2)) - s.r
+
+/** The ranks that a second try tells apart. */
+const RANKS = 6
+
+/** Up to so many names, those that got no spot are tried again before the others. */
+const FEW_TAGS = 120
+
 /** The spot each tag gets, by its place in tags; -1 is none. */
 export function placeTags(tags: Tag[], size: { w: number; h: number }, solids: Solid[]): number[] {
-  const out = tags.map(() => -1)
-  const put: { x: number; y: number; w: number; h: number }[] = []
-  const order = tags.map((_, i) => i).sort((a, b) => tags[a].rank - tags[b].rank || a - b)
-  for (const i of order) {
-    const { id, w, h, spots, must, held } = tags[i]
-    const free = ([x, y]: [number, number]) =>
-      x - w / 2 >= 2 &&
-      x + w / 2 <= size.w - 2 &&
-      y - h / 2 >= 2 &&
-      y + h / 2 <= size.h - 2 &&
-      put.every((p) => Math.abs(p.x - x) >= (p.w + w) / 2 + 3 || Math.abs(p.y - y) >= (p.h + h) / 2 + 2)
-    const over = (s: Solid, [x, y]: [number, number]) =>
-      s.id !== id && Math.abs(s.x - x) < w / 2 + s.r && Math.abs(s.y - y) < h / 2 + s.r
-    const cost = (s: [number, number], n: number) => {
-      if (!free(s)) return Infinity
-      const under = solids.filter((b) => over(b, s))
-      return under.some((b) => !b.soft) ? Infinity : n + (under.length ? SOFT : 0)
+  const hard = solids.filter((s) => !s.soft)
+  const own = new Map(hard.map((s) => [s.id, s]))
+  // What of a spot's cost doesn't depend on the other names.
+  const costs = tags.map(({ id, w, h, spots }) =>
+    spots.map((spot, n) => {
+      const [x, y] = spot
+      if (x - w / 2 < 2 || x + w / 2 > size.w - 2 || y - h / 2 < 2 || y + h / 2 > size.h - 2) return Infinity
+      const under = solids.filter(
+        (s) => s.id !== id && Math.abs(s.x - x) < w / 2 + s.r && Math.abs(s.y - y) < h / 2 + s.r,
+      )
+      if (under.some((s) => !s.soft)) return Infinity
+      // Nearer to another thing, it would read as the name of that one.
+      const mine = own.get(id)
+      if (mine && lineTo(mine, spot, w, h) === undefined) {
+        const far = gapTo(mine, spot, w, h)
+        if (hard.some((s) => s !== mine && gapTo(s, spot, w, h) < far)) return Infinity
+      }
+      return n + (under.length ? SOFT : 0)
+    }),
+  )
+  const attempt = (order: number[]) => {
+    const out = tags.map(() => -1)
+    const put: { x: number; y: number; w: number; h: number }[] = []
+    for (const i of order) {
+      const { w, h, spots, must, held } = tags[i]
+      const free = ([x, y]: [number, number]) =>
+        put.every((p) => Math.abs(p.x - x) >= (p.w + w) / 2 + 3 || Math.abs(p.y - y) >= (p.h + h) / 2 + 2)
+      const now = costs[i].map((c, n) => (c < Infinity && free(spots[n]) ? c : Infinity))
+      const least = Math.min(...now)
+      let at = least < Infinity ? now.indexOf(least) : -1
+      if (at >= 0 && held !== undefined && now[held] < least + SOFT) at = held
+      if (at < 0 && must)
+        at = spots.findIndex(
+          ([x, y]) =>
+            x - w / 2 >= 2 && x + w / 2 <= size.w - 2 && y - h / 2 >= 2 && y + h / 2 <= size.h - 2 && free([x, y]),
+        )
+      if (at < 0) continue
+      out[i] = at
+      put.push({ x: spots[at][0], y: spots[at][1], w, h })
     }
-    const costs = spots.map(cost)
-    const least = Math.min(...costs)
-    let at = least < Infinity ? costs.indexOf(least) : -1
-    if (at >= 0 && held !== undefined && costs[held] < least + SOFT) at = held
-    if (at < 0 && must) at = spots.findIndex(free)
-    if (at < 0) continue
-    out[i] = at
-    put.push({ x: spots[at][0], y: spots[at][1], w, h })
+    return out
   }
-  return out
+  // Any missing name of a lower rank is worse than all those of a higher one.
+  const missed = (out: number[]) =>
+    out.reduce(
+      (sum, at, i) => (at < 0 ? sum + (tags.length + 1) ** (RANKS - Math.min(RANKS, Math.max(0, tags[i].rank))) : sum),
+      0,
+    )
+  const first = new Set<number>()
+  const sorted = () =>
+    tags
+      .map((_, i) => i)
+      .sort((a, b) => tags[a].rank - tags[b].rank || Number(first.has(b)) - Number(first.has(a)) || a - b)
+  let last = attempt(sorted())
+  let best = last
+  for (let again = 0; again < 12 && missed(last) && tags.length <= FEW_TAGS; again++) {
+    last.forEach((at, i) => at < 0 && first.add(i))
+    last = attempt(sorted())
+    if (missed(last) < missed(best)) best = last
+  }
+  return best
 }
