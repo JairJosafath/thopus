@@ -73,7 +73,8 @@ Push the branch `plan/<round>` with these files:
   round (`01`, `02`, ...), `unit` the Unit it is for. It starts with
   front matter: a `---` line, `title:`, `labels:` and, when it needs another
   issue's work merged first, `after:`, when it builds on another
-  Unit's released code, `uses:`, and when it ships at once,
+  Unit's released code, `uses:`, when it is cut from files with `core:`,
+  `about:` and `check:` (rule 18), and when it ships at once,
   `release: now` (rule 9), then another `---` line. Then the body.
 - `plan/choices.md`: one line per choice you made, in plain words.
 - `plan/summary.md`: what this round does for the person's app, in one or two
@@ -584,9 +585,28 @@ Say in `choices.md` how many Units the round starts with and why.
     the rule as one sentence below the front matter, `about:` the files it is
     on, `ok:` an example that passes, `no:` one that fails, and `units:` the
     Units that must keep it. Put it in the acceptance criteria of their
-    issues too. Write a rule you aren't sure of as well, with
+    issues too, or name the file in the issue's `about:`. Write a rule you aren't sure of as well, with
     `standing: assumed`, and what only the person can say as a file with
     `core: question`.
+
+    When the context has files with `core: action`, cut the issues from them.
+    `thopus-agent context tasks` shows a way to cut, in the order the work needs,
+    and which actions, things and rules no issue of `plan/issues/` is about yet.
+    Join, split and name them so that each is one sitting's work for one agent.
+    Such an issue says `about:`, the files, links or Unit it is about (at most
+    10), and `check:`, the one check that proves it is done. The operator adds the
+    check, every rule on those files with its right and wrong example, and the
+    open questions with what we assume, so don't copy those: write what to build
+    and the criteria the rules don't say. `thopus-agent context task api
+    take-order` prints what it adds. What two Units send each other is a rule
+    `about:` the link between them, such as `web/uses/api`, with a right and a
+    wrong message as its examples; without one, each side has to guess. A
+    small idea has no such files, and its issues need neither key.
+
+    `changedIssues` in `model/units.yaml` lists issues, open or closed, that rest
+    on something the context says otherwise now. An open one already tells its
+    builder. When a closed one's work is no longer right, file an issue `about:`
+    the same file.
 
     Say it the same in both. An agent that meets a contradiction picks a side,
     not always the true one, and doesn't tell. So before you finish, read the
@@ -918,6 +938,23 @@ no: The payment fails and the order is there all the same.
 units: [web, api]
 ---
 An order is kept only once its payment has succeeded.
+```
+
+An issue cut from such files, which gets that rule from the operator:
+
+```markdown plan/issues/05-api.md
+---
+title: Keep an order only once it is paid
+labels: [kind/feature]
+after: [2]
+about: [checkout]
+check: make check passes with a test in which a payment fails and no order is kept
+---
+The service asks for the payment before it keeps the order.
+
+## Acceptance criteria
+
+- [ ] A shopper whose payment fails sees why, and can try again
 ```
 
 `plan/choices.md`:

@@ -112,10 +112,11 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 				"a new prompt may, so leave it as it is", name)
 		}
 	}
-	was := ReadContext(current.Context, contextUnits(current.Objects, formerUnits(current)))
-	for _, r := range mistakesOf(was, ReadContext(after, units), plan.Context, plan.ContextChanges) {
+	was, is := ReadContext(current.Context, contextUnits(current.Objects, formerUnits(current))), ReadContext(after, units)
+	for _, r := range mistakesOf(was, is, plan.Context, plan.ContextChanges) {
 		refuse(r.Subject, "%s", r.Reason)
 	}
+	checkCuts(plan, is, refuse)
 }
 
 // mistakesOf are the mistakes that changes and files written whole answer for:

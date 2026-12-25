@@ -545,6 +545,9 @@ func (r *ProblemReconciler) checkTendPlan(ctx context.Context, problem *factoryv
 	if err != nil {
 		return "", err
 	}
+	if current.Context, err = r.tendContext(ctx, problem, plan, tree); err != nil {
+		return "", err
+	}
 	failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
 	if err != nil {
 		return "", err

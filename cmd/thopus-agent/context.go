@@ -54,6 +54,9 @@ a name.
   breaks [-depth N] NAME         what a change to it may break, and what to look at again
   rests [-depth N] NAME          what it depends on; both go 3 links far, and 0 is any distance
   slice [-budget BYTES] NAME     what the builder of one Unit needs, and what was left out
+  tasks                          a way to cut the work into small tasks, in the order it needs, and
+                                 what no task is about: of the context as plan/ leaves it, and its issues
+  task UNIT NAME...              what an issue of UNIT with about: [NAME, ...] tells its builder
   gaps [-all]                    what is missing; -all also what is asked or from outside
   draw [-easy] [-svg] [-aws-icons FOLDER] [NAME]
                                  a diagram as text, or as a picture; without NAME, which there are
@@ -143,6 +146,8 @@ func answer(args []string, warnings io.Writer) (string, error) {
 		return compare(in, units, args, warnings)
 	case "plan":
 		return plan(in, units, args)
+	case "tasks", taskCommand:
+		return tasks(".", in, units, command, args, warnings)
 	}
 	do, ok := commands[command]
 	if !ok {
@@ -167,7 +172,7 @@ var commands = map[string]func(*ontology.Graph, []string) (string, error){
 }
 
 func commandNames() []string {
-	names := append(make([]string, 0, 3+len(commands)), "words", "compare", "plan")
+	names := append(make([]string, 0, 5+len(commands)), "words", "compare", "plan", "tasks", "task")
 	for name := range commands {
 		names = append(names, name)
 	}

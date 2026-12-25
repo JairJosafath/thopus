@@ -395,7 +395,7 @@ func TestRecordingAnIssueOnAStaleProblemWritesNothing(t *testing.T) {
 	c, r, stale, orig := staleRequestsOff(t)
 	ctx := context.Background()
 	run := &roundApply{problem: stale, orig: orig}
-	err := r.recordIssue(ctx, run, "apps/linter", 1, ports.Issue{Number: 7, Title: "Lint rule 1",
+	err := r.recordIssue(ctx, run, "apps/linter", model.PlanIssue{N: 1}, ports.Issue{Number: 7, Title: "Lint rule 1",
 		URL: "http://git.example/apps/linter/issues/7"})
 	if !errors.Is(err, errStaleProblem) {
 		t.Fatalf("recordIssue on a stale Problem = %v, want errStaleProblem", err)
