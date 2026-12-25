@@ -230,17 +230,24 @@ func TestAWSRules(t *testing.T) {
 	})
 }
 
-// With the package of AWS the services have their icons, and without it the
-// drawing says why it has none.
+// The services have the icons in thopus, or those of a package that is given,
+// and the drawing says whose they are and which service has none.
 func TestAWSIcons(t *testing.T) {
 	t.Parallel()
-	plain, _, err := aws.Draw(OnAWS(), nil, Version, drawing.Light)
-	if err != nil {
-		t.Fatal(err)
+	const why, whose = "A service in a plain box has no icon here", "Icons: Amazon Web Services, AWS Architecture Icons of 2026-07-31, CC BY-ND 2.0, unchanged."
+	for _, theme := range []drawing.Theme{drawing.Light, drawing.Dark, drawing.Auto} {
+		file, broken, err := aws.Draw(OnAWS(), nil, Version, theme)
+		if err != nil || len(broken) > 0 {
+			t.Fatal(broken, err)
+		}
+		if contains(file.SVG, why) || !contains(file.SVG, "data:image") || !contains(file.SVG, whose) {
+			t.Error("an icon is missing, or nothing says whose they are")
+		}
 	}
-	const why = "A service in a plain box has no icon here"
-	if !contains(plain.SVG, why) || contains(plain.SVG, "data:image") {
-		t.Error("a drawing without icons doesn't say so")
+	rare := OnAWS()
+	of(rare.Services, func(s aws.Service) bool { return s.ID == "mail" }).Service = "Amazon Chime"
+	if file, broken, err := aws.Draw(rare, nil, Version, drawing.Light); err != nil || len(broken) > 0 || !contains(file.SVG, why) {
+		t.Error("a service without an icon doesn't say so", broken, err)
 	}
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>`)
 	const services = "Architecture-Service-Icons_07312026/Arch_Any/64/"
@@ -256,7 +263,7 @@ func TestAWSIcons(t *testing.T) {
 	if err != nil || len(broken) > 0 {
 		t.Fatal(broken, err)
 	}
-	if contains(drawn.SVG, why) || !contains(drawn.SVG, "data:image") || !contains(drawn.SVG, "release of 2026-07-31") {
+	if contains(drawn.SVG, why) || !contains(drawn.SVG, "data:image") || !contains(drawn.SVG, whose) {
 		t.Error("the icons of the package aren't drawn, or their release isn't named")
 	}
 	if _, err := aws.ReadIcons(fstest.MapFS{"other.svg": {Data: svg}}); err == nil {

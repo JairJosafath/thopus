@@ -42,7 +42,9 @@ type Item struct {
 	Room  int      // of the square around it, that the lines touch
 	Name  []string // the first line is bold, unless Plain
 	Plain bool
-	More  int // how many lines after the first are bold too
+	// Person draws a figure where there is no icon; the sheet has the kind person.
+	Person bool
+	More   int // how many lines after the first are bold too
 }
 
 func (i Item) widest() int {
@@ -67,6 +69,8 @@ func (i Item) Draw(b drawing.Builder, r drawing.Rect) {
 	b.Shape("symbol", i.ID, at, "")
 	if i.Icon != nil {
 		b.Picture("icon", i.ID+" icon", inner, i.ID, i.Icon)
+	} else if i.Person {
+		b.Shape("person", i.ID+" icon", inner, i.ID)
 	} else {
 		b.Shape("no icon", i.ID+" icon", inner, i.ID)
 		lines := i.short()

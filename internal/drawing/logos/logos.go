@@ -23,36 +23,35 @@ import (
 	"embed"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 )
 
-//go:embed files/*.svg
+//go:embed files/*.svg files/products.txt
 var files embed.FS
 
-// products are the names as people write them, and the logo's file. dark says
-// that a second file is made for a dark page.
-var products = []struct {
+// products are the names as people write them, and the logo's file: the rows of
+// files/products.txt. dark says that a second file is made for a dark page.
+var products = sync.OnceValue(func() (out []product) {
+	b, err := files.ReadFile("files/products.txt")
+	if err != nil {
+		panic(err) // the file is embedded: a test reads it
+	}
+	for line := range strings.Lines(string(b)) {
+		name, file, ok := strings.Cut(strings.TrimSpace(line), " = ")
+		if !ok || strings.HasPrefix(line, "#") {
+			continue
+		}
+		file, dark := strings.CutSuffix(file, ", dark")
+		out = append(out, product{name, file, dark})
+	}
+	return out
+})
+
+type product struct {
 	name, file string
 	dark       bool
-}{
-	{"GitHub", "github", true},
-	{"GitLab", "gitlab", false},
-	{"AWS", "aws", true},
-	{"Kubernetes", "kubernetes", false},
-	{"Docker", "docker", false},
-	{"Python", "python", false},
-	{"TypeScript", "typescript", false},
-	{"React", "react", false},
-	{"Go", "go", true},
-	{"FastAPI", "fastapi", false},
-	{"PostgreSQL", "postgresql", false},
-	{"SQLite", "sqlite", false},
-	{"Stripe", "stripe", false},
-	{"Slack", "slack", false},
-	{"Apache Kafka", "kafka", true},
-	{"Kafka", "kafka", true},
-	{"Vite", "vite", false},
 }
 
 // In gives the logos of the products that a text names, in its order, each
@@ -63,7 +62,7 @@ func In(text string) []*drawing.Icon {
 		icon *drawing.Icon
 	}
 	var all []found
-	for _, p := range products {
+	for _, p := range products() {
 		at := word(text, p.name)
 		if at < 0 || slices.ContainsFunc(all, func(f found) bool { return f.icon.Name == p.file }) {
 			continue

@@ -2,7 +2,7 @@
 
 An AWS architecture diagram shows the services in use, and the account, Region and network that they stand in.
 
-![The deposit example as it would run on AWS, without the icons](pictures/aws.svg)
+![The deposit example as it would run on AWS](pictures/aws.svg)
 
 ## Rules
 
@@ -29,8 +29,9 @@ of the same call is in the Kubernetes drawing. [How a part logs in](../guides/aw
 
 | What | Looks like |
 | --- | --- |
-| Service | Its icon at the size of the package, never stretched, cropped or recoloured, with the name under it |
+| Service | Its icon at the size of the package, never stretched, cropped or recoloured, in dark and without colour too, with the name under it |
 | Groups | Frames in AWS's colours with the icon in the top left corner: Region dotted, Availability Zone and Auto Scaling group dashed, the others solid |
+| Person | Our own figure in AWS's dark blue, or the icon of a package that you give |
 | Arrow | Thin, with an open head, straight or with right angles |
 | Letters | Arial, 12 |
 | Legend | None: each icon and group has its name |
@@ -39,7 +40,17 @@ of the same call is in the Kubernetes drawing. [How a part logs in](../guides/aw
 
 [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/), release of 2026-07-31, with the guidelines in its PowerPoint deck.
 
-**Licence:** AWS allows "customers and partners to use these toolkits and assets to create architecture diagrams". Nothing it says allows passing on the set, so it isn't in thopus. Whoever has the package gives thopus its directory, and the services get their icons. Without it they are plain boxes, as here, and the drawing says so.
+**Licence:** CC BY-ND 2.0, which [AWS gives for its icons](https://github.com/awslabs/aws-icons-for-plantuml#license-summary):
+anyone may pass them on, unchanged and with their maker named. The ones that
+thopus can bring are in it, taken from
+[theSVG](https://github.com/JairJosafath/thesvg), and each drawing names AWS, the
+release and the licence. [The list](../../internal/drawing/aws/files/README.md)
+has every file. A service that isn't in it is a plain box, and the drawing says
+so. For another service or release, download the package and give its folder:
+
+```sh
+thopus-agent context draw -svg -aws-icons FOLDER aws
+```
 
 ## Wrong
 

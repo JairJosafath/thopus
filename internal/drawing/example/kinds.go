@@ -72,7 +72,8 @@ func sure[M any](lay func(M, string) *drawing.Page) func(M, string) (*drawing.Pa
 	return func(m M, version string) (*drawing.Page, error) { return lay(m, version), nil }
 }
 
-// Kinds are all notations. set is the package of AWS's icons, or nil.
+// Kinds are all notations. set is a package of AWS's icons, or nil for those in
+// thopus.
 func Kinds(set *aws.Icons) []Kind {
 	return []Kind{
 		kind("c4-context", c4.Sheet, Context(), wrongSoftware(), c4.Lay, c4.Check, c4.Draw, easy.Software),

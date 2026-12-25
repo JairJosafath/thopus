@@ -17,10 +17,12 @@ limitations under the License.
 package aws
 
 import (
+	"embed"
 	"fmt"
 	"io/fs"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 	"github.com/JairJosafath/thopus/internal/drawing/icons"
@@ -72,6 +74,7 @@ var Sheet = drawing.Sheet{
 		"symbol":              {Form: drawing.NoOutline},
 		"icon":                {Form: drawing.Picture},
 		"no icon":             {Form: drawing.Box, Fill: drawing.Canvas, Stroke: squid, Width: 15},
+		"person":              {Form: drawing.Figure, Stroke: squid, Width: 20},
 		"name":                {Form: drawing.NoOutline},
 	},
 	Lines: map[string]drawing.Look{
@@ -85,16 +88,38 @@ var corners = map[Place]string{
 	PrivateSubnet: "Private-subnet", AutoScaling: "Auto-Scaling-group", DataCenter: "Corporate-data-center",
 }
 
-// Icons is the package of icons that AWS gives out, unpacked, by the names of
-// its files.
+// Icons are AWS's icons, by the names of the files in its package.
 type Icons struct {
 	files   map[string][]byte
 	release string
 }
 
+//go:embed files/*.svg
+var files embed.FS
+
+// bundled are the icons in thopus, as files/README.md says: unchanged from the
+// package of this release.
+var bundled = sync.OnceValue(func() *Icons {
+	out := &Icons{files: map[string][]byte{}, release: "2026-07-31"}
+	all, err := files.ReadDir("files")
+	for _, f := range all {
+		var b []byte
+		if b, err = files.ReadFile("files/" + f.Name()); err != nil {
+			break
+		}
+		out.files[strings.TrimSuffix(f.Name(), ".svg")] = b
+	}
+	if err != nil {
+		panic(err) // they are embedded: a test reads each
+	}
+	return out
+})
+
 var dated = regexp.MustCompile(`Architecture-Service-Icons_(\d{2})(\d{2})(\d{4})`)
 
-// ReadIcons reads the package. It keeps the sizes that are drawn.
+// ReadIcons reads the package that AWS gives out, unpacked, for who wants other
+// services or another release than the icons here. It keeps the sizes that are
+// drawn.
 func ReadIcons(dir fs.FS) (*Icons, error) {
 	out := &Icons{files: map[string][]byte{}}
 	err := fs.WalkDir(dir, ".", func(path string, d fs.DirEntry, err error) error {
@@ -123,17 +148,18 @@ func ReadIcons(dir fs.FS) (*Icons, error) {
 
 // find gives an icon and its size, or nil when the package has none.
 func (i *Icons) find(name string, light, dark string) *drawing.Icon {
-	if i == nil || i.files[name+light] == nil {
+	if i.files[name+light] == nil {
 		return nil
 	}
 	return &drawing.Icon{Name: name, SVG: i.files[name+light], Dark: i.files[name+dark]}
 }
 
 // general are the names of services whose file is called something else.
-var general = map[string]string{
+var general = map[string]string{ //nolint:gosec // the names of services and files, not a credential
 	"Amazon S3": "Amazon-Simple-Storage-Service", "Amazon SES": "Amazon-Simple-Email-Service", "Amazon SQS": "Amazon-Simple-Queue-Service",
 	"Amazon SNS": "Amazon-Simple-Notification-Service", "Amazon ECS": "Amazon-Elastic-Container-Service", "Amazon EKS": "Amazon-Elastic-Kubernetes-Service",
 	loadBalancer: "Elastic-Load-Balancing_Application-Load-Balancer", networkBalancer: "Elastic-Load-Balancing_Network-Load-Balancer",
+	"Amazon EventBridge Scheduler": "Amazon-EventBridge_Scheduler", "AWS Security Token Service": "AWS-Identity-Access-Management_AWS-STS",
 	"NAT gateway": "Amazon-VPC_NAT-Gateway", "Internet gateway": "Amazon-VPC_Internet-Gateway",
 }
 
@@ -167,8 +193,9 @@ func (s Service) short() string {
 	return strings.TrimPrefix(strings.TrimPrefix(s.Service, "Amazon "), "AWS ")
 }
 
-// Draw checks the architecture and makes its file. Without icons the services
-// are boxes. With anything broken there is no file.
+// Draw checks the architecture and makes its file. The icons are those in
+// thopus, unless a set is given; a service without one is a box. With anything
+// broken there is no file.
 func Draw(a Architecture, set *Icons, version string, theme drawing.Theme) (*drawing.File, []drawing.Broken, error) {
 	if broken := Check(a); len(broken) > 0 {
 		return nil, broken, nil
@@ -183,6 +210,9 @@ func Draw(a Architecture, set *Icons, version string, theme drawing.Theme) (*dra
 
 // Lay puts the architecture on a page, checked by nobody yet.
 func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
+	if set == nil {
+		set = bundled()
+	}
 	graph := layout.Graph{Flow: layout.Right, Beside: true, Gutter: 60}
 	groups := make([]icons.Group, 0, len(a.Groups))
 	for _, g := range a.Groups {
@@ -201,7 +231,7 @@ func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 	for _, o := range a.Outside {
 		i := icons.Item{ID: o.Name, Size: smallIcon, Room: room, Name: drawing.Wrap(o.Name, labelSize, false, labelWide), Short: "not AWS", Plain: true}
 		if o.Person {
-			i.Short = "user"
+			i.Person = true
 			i.Icon = set.find("Res_User", "_48_Light", "_48_Dark")
 		}
 		if o.InCluster {
@@ -247,11 +277,9 @@ func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 	for _, l := range links {
 		l.Draw(b, res)
 	}
-	if set != nil {
-		b.Notes = append(b.Notes, "Icons: AWS Architecture Icons, release of "+set.release+".")
-	}
+	b.Notes = append(b.Notes, "Icons: Amazon Web Services, AWS Architecture Icons of "+set.release+", CC BY-ND 2.0, unchanged.")
 	if missing {
-		b.Notes = append(b.Notes, "A service in a plain box has no icon here: AWS doesn't let others pass its icons on. Give thopus the package from aws.amazon.com/architecture/icons to draw with them.")
+		b.Notes = append(b.Notes, "A service in a plain box has no icon here.")
 	}
 	b.Dress()
 	return b.Page, nil
