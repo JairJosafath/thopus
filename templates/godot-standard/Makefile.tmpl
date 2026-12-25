@@ -1,0 +1,48 @@
+# The quality contract of this repository. CI runs `make check` on every pull
+# request; agents and people run it before every commit. `make help` lists the
+# targets. tools/godot.sh pins Godot's version and fetches it.
+
+NAME := {{ .Unit }}
+# A release passes its tag: make dist VERSION=v1.2.3
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+GODOT_RUN := sh tools/godot.sh
+SITE := build/web
+PORT ?= 8060
+PYTHON := $(shell command -v python3 || echo uv run --no-project python)
+
+.DEFAULT_GOAL := help
+.PHONY: help check import load test build build-check serve dist clean
+
+help: ## List the targets.
+	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+check: load test build-check ## Everything CI checks.
+
+import: ## Let Godot import the assets and find the classes.
+	$(GODOT_RUN) --import
+
+load: import ## Load every script, scene and resource; fail on any error.
+	$(GODOT_RUN) --script res://tools/load_all.gd
+
+test: load ## Run the tests in tests/ without a screen.
+	$(GODOT_RUN) --script res://tools/run_tests.gd
+
+build: import ## Build the site into build/web/.
+	rm -rf build
+	mkdir -p $(SITE)
+	touch build/.gdignore
+	$(GODOT_RUN) --export-release Web $(SITE)/index.html
+
+build-check: build ## Fail when the game does not build.
+	test -s $(SITE)/index.html && test -s $(SITE)/index.js && test -s $(SITE)/index.wasm && test -s $(SITE)/index.pck
+
+serve: build ## Build the game and serve it on http://localhost:8060 (PORT).
+	$(PYTHON) -m http.server $(PORT) --directory $(SITE)
+
+dist: build-check ## Pack the site into dist/<name>-<version>.tar.gz for a release.
+	rm -rf dist
+	mkdir -p dist
+	tar -czf dist/$(NAME)-$(patsubst v%,%,$(VERSION)).tar.gz -C $(SITE) .
+
+clean: ## Remove build output, not the fetched Godot.
+	rm -rf .godot build dist

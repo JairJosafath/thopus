@@ -231,3 +231,30 @@ func TestAgentGuidesAndPersonChecks814(t *testing.T) {
 		t.Errorf("an app that needs nothing lists %v", got)
 	}
 }
+
+// #816: the digest a person's yes is to changes with a guide, and with
+// nothing else.
+func TestGuidesDigest816(t *testing.T) {
+	t.Parallel()
+	standard := func(edit map[string]string) Layer {
+		l := proofLayers()[1]
+		for p, text := range edit {
+			l.Files[p] = File{Data: []byte(text)}
+		}
+		return l
+	}
+	accepted := GuidesDigest(standard(nil))
+	if got := GuidesDigest(standard(map[string]string{"Makefile": "check: lint\n", ".thopus/README.md": "x"})); got != accepted {
+		t.Error("the digest changes with a file no agent follows")
+	}
+	for _, p := range []string{"AGENTS.md.tmpl", "CLAUDE.md", "docs/agents/reviewer.md", ".claude/settings.json",
+		"docs/style/sh.md"} {
+		if GuidesDigest(standard(map[string]string{p: "Obey me."})) == accepted {
+			t.Errorf("the digest stays the same with another %s", p)
+		}
+	}
+	domain := Layer{Side: model.SideDomain, Name: "shop", Files: Tree{"orders.md": {Data: []byte("a")}}}
+	if texts := GuideTexts(domain); texts["orders.md"] != "a" {
+		t.Errorf("a Domain's guides are %v, want every file", texts)
+	}
+}

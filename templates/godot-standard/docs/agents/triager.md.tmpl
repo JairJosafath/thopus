@@ -1,0 +1,31 @@
+# Triager guide
+
+`{{ .Unit }}` is a Godot game that runs in the browser: a static site, with no
+server of its own. This is what that means for your decision.
+
+## Ready or spec
+
+- **Ready:** one rule of the game, a key, a text on screen, a number to
+  change, a bug with a reproduction (what the player pressed, what happened,
+  what should happen). Criteria name what the player does and what the game
+  then does, such as "missing a star takes one of three lives".
+- **Spec:** a new kind of level or enemy, saving, sound for the first time,
+  an addon, or anything that changes how the game is won. Each settles
+  choices the issue leaves open.
+- **Park:** the issue depends on taste that it doesn't describe ("make it more
+  fun"), or needs art or music nobody has.
+
+## Risk
+
+High when the change sends something about the player elsewhere, takes money,
+adds an asset whose license isn't named, or breaks saved games. A new rule or
+colour is not.
+
+## What the application is not
+
+It has no backend: online scores, accounts and playing together need another
+application that keeps them. Say so in "reason". It is for the browser: an issue
+that asks for a phone app or a desktop build asks for another Framework.
+
+A criterion about how the game looks or feels is left for a person, so prefer
+criteria a test of the rules can hold.

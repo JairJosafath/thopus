@@ -1,0 +1,159 @@
+# #816: a shared template proven, listed, accepted, installed and withdrawn.
+# The example is shared-templates/testdata/shell at 0b93fdc, fetched from GitHub without a credential; the proof
+# ran in a container on 2026-12-25. The lists are files made for this run: the public list is still empty.
+# The yes was typed by the session that made this, through a pseudo-terminal, to the example's own instructions: no
+# person took part, and nothing was installed anywhere.
+
+$ go run ./shared-templates      # a new entry, with no proof yet
+== shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32
+| ok    render (0s)
+| ok    check (0s)
+| ok    build (0s)
+| ok    check in a folder of a shared repository (0s)
+| ok    mistake: a wrong greeting (0s)
+| ok    mistake: a script that doesn't parse (0s)
+| 
+| Proven: it renders, builds, passes its check, and the check catches every planted mistake.
+| 
+| For a person, since this can't show it:
+| - (account) The CI workflows run on a real Git host.
+| - (person) Read the agent guides and say yes to them, since other agents follow them: AGENTS.md.
+| - (device) The greeting reads well on a small screen.
+The list has no proof of it. This run says:
+proof:
+    proven: true
+    date: "2026-12-25"
+    commit: 0b93fdca2da498ab69542d3efbc996722622ef32
+    release: 0.33.2
+shared-templates: the list doesn't say what the proof says for shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32
+exit status 1
+exit 1
+
+$ go run ./shared-templates      # with the proof block pasted
+== shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32
+| ok    render (0s)
+| ok    check (0s)
+| ok    build (0s)
+| ok    check in a folder of a shared repository (0s)
+| ok    mistake: a wrong greeting (0s)
+| ok    mistake: a script that doesn't parse (0s)
+| 
+| Proven: it renders, builds, passes its check, and the check catches every planted mistake.
+| 
+| For a person, since this can't show it:
+| - (account) The CI workflows run on a real Git host.
+| - (person) Read the agent guides and say yes to them, since other agents follow them: AGENTS.md.
+| - (device) The greeting reads well on a small screen.
+The list is right: proven
+exit 0
+
+$ thopus templates -list list.yaml
+shell-tool: Commands in POSIX shell, with their rules.
+  from https://github.com/JairJosafath/thopus, licence Apache-2.0
+  needs: nothing more than thopus
+  0b93fdca2da498ab69542d3efbc996722622ef32  2026-12-25  proven
+exit 0
+
+$ thopus templates add -f cluster.yaml -list list.yaml -o shell-tool.yaml shell-tool
+shell-tool: Commands in POSIX shell, with their rules.
+  from https://github.com/JairJosafath/thopus, licence Apache-2.0
+  needs: nothing more than thopus
+  0b93fdca2da498ab69542d3efbc996722622ef32  2026-12-25  proven
+
+shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32, commit 0b93fdca2da498ab69542d3efbc996722622ef32, proven on 2026-12-25 with thopus 0.33.2.
+
+== Framework shell-cli
+
+-- what the catalog, and so the planner, reads
+description: A command in POSIX shell, with one test file.
+displayName: Shell command
+supportedTypes:
+- cli
+
+It brings no agent instructions.
+
+== Standard shell-standard
+
+-- what the catalog, and so the planner, reads
+displayName: Shell rules
+protectedPaths:
+- Makefile
+- AGENTS.md
+supportedFrameworks:
+- shell-cli
+supportedTypes:
+- cli
+
+-- AGENTS.md.tmpl
+# Working on {{ .Unit }}
+
+- `make check` must pass before you push.
+
+== Bundle shell-tool
+
+-- what the catalog, and so the planner, reads
+description: A command in POSIX shell with its rules.
+displayName: Shell tool
+frameworkRef:
+  name: shell-cli
+standardRef:
+  name: shell-standard
+
+It brings no agent instructions.
+
+thopus templates add: a person has to read this and say yes at a terminal; an agent may not
+exit 1
+
+$ thopus templates add -f cluster.yaml -list list.yaml -o shell-tool.yaml shell-tool   # at a terminal; the end of it
+Agents will follow the instructions above. If you read them and agree, type shell-tool: Wrote shell-tool.yaml. Install it with: kubectl apply -f shell-tool.yaml
+
+$ grep -A4 annotations shell-tool.yaml
+  annotations:
+    factory.thopus.io/guides-accepted: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    factory.thopus.io/shared-list: list.yaml
+    factory.thopus.io/shared-template: shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32
+  name: shell-cli
+--
+  annotations:
+    factory.thopus.io/guides-accepted: sha256:f40422409f5333df6e968e0f6b20b1cf8c332cdf3dc427271ef8751c0587c2cc
+    factory.thopus.io/shared-list: list.yaml
+    factory.thopus.io/shared-template: shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32
+  name: shell-standard
+--
+  annotations:
+    factory.thopus.io/shared-list: list.yaml
+    factory.thopus.io/shared-template: shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32
+  name: shell-tool
+  namespace: webshop
+
+$ thopus templates used -f installed.yaml -list list.yaml
+Framework shell-cli      shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32  proven on 2026-12-25
+Standard shell-standard  shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32  proven on 2026-12-25
+Bundle shell-tool        shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32  proven on 2026-12-25
+exit 0
+
+# the author withdraws it
+
+$ thopus templates used -f installed.yaml -list list.yaml
+Framework shell-cli      shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32  WITHDRAWN: Its check misses a broken pipe; use another shell template.
+Standard shell-standard  shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32  WITHDRAWN: Its check misses a broken pipe; use another shell template.
+Bundle shell-tool        shell-tool@0b93fdca2da498ab69542d3efbc996722622ef32  WITHDRAWN: Its check misses a broken pipe; use another shell template.
+thopus templates used: an entry needs a look
+exit 1
+
+$ thopus templates add -f cluster.yaml -list list.yaml shell-tool
+thopus templates add: shell-tool is withdrawn: Its check misses a broken pipe; use another shell template.
+exit 1
+
+# a version whose proof failed
+
+$ thopus templates -list list.yaml
+shell-tool: Commands in POSIX shell, with their rules.
+  from https://github.com/JairJosafath/thopus, licence Apache-2.0
+  needs: nothing more than thopus
+  0b93fdca2da498ab69542d3efbc996722622ef32  2026-12-25  FAILED: check
+exit 0
+
+$ thopus templates add -f cluster.yaml -list list.yaml shell-tool
+thopus templates add: shell-tool has no version to install: the proof of 0b93fdca2da498ab69542d3efbc996722622ef32 failed: check
+exit 1

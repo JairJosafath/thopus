@@ -109,6 +109,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | --- | --- |
 | `Failed` | Rendering or the first commit failed. The message has the cause. |
 | `UnpinnedRef` | A template's `ref` is a branch, or a tag that doesn't exist. Use a tag or commit. |
+| `GuidesNotAccepted` | [Accept](../shared-templates.md#take-a-new-version) its agent instructions. |
 | `TemplatePathNotFound` | The template's `path` isn't at that `ref`. |
 | `LayerConflict` | Two templates write the same file; the message has the path. Drop one. |
 | `UnsupportedCI` | A template lacks this host's CI workflow. |
@@ -138,6 +139,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `UpdateRefused` | `StandardUpdated`, `OperationsApplied`, `ChecksApplied` False. Somebody else pushed to the pull request's branch, or it changes files it may not. |
 | `FilesBehind` | `StandardUpdated` False. The update left out Standard files that you changed. The message has commands to take the Standard's or keep yours. |
 | `StandardFilesDiffer` | `StandardUpdated` False. In an adopted repository, `main` holds other contents than the Standard. |
+| `GuidesNotAccepted` | `StandardUpdated` False. [Accept](../shared-templates.md#take-a-new-version) its instructions. |
 | `Failed` | Several, False. The update couldn't be made. The message has the cause. |
 | `Pending` | `ChecksApplied` False. The new checks aren't merged. Wait, or read the pull request's checks. |
 | `StandardRunsFullChecks` | `ChecksApplied` False. No light check, so the full one runs. |
@@ -147,6 +149,21 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `Protected` | `Protected` True. Adopted `main` requires your checks. |
 | `NoMatchingCheck` | `Protected` False. `main` has no check of that name; no agent works. [Correct the name](../adopt.md#when-it-doesnt-work). |
 | `ChangedAfterScaffold`, `AdoptedRepository`, `NotReadByFramework` | `OperationsApplied` False. `spec.operations` can't be carried over. File an issue for `infra/operations.ts`. |
+
+### Calls to AWS
+
+On the condition `AWSFunctionsConnected` of a part that [calls a function on
+AWS](../guides/aws-from-cluster.md). It is True with reason `Connected`, else False:
+
+| Reason | Meaning and fix |
+| --- | --- |
+| `CannotSign` | A page can't hold a login. Call the function from a service that the page uses. |
+| `AddedAfterScaffold` | You added the function after the first commit. File an issue that adds the login. |
+| `FunctionTakesNoCallers` | The function's stack predates roles for callers. File an issue that adds them. |
+| `NoClusterTarget` | The part ships to no `argoCD` target. Add one. |
+| `TokenIssuerMissing` | The target has no `tokenIssuer`, so AWS can't trust its cluster. [Set it](../guides/aws-from-cluster.md#2-name-the-issuer). |
+| `FunctionNotDeployed` | The function has no target of the same tier. Add one. |
+| `WaitingForFunction` | The function's running release doesn't let the part in yet. Its next release does. |
 
 ### Deploys of a Unit
 

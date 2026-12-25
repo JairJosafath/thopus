@@ -732,7 +732,8 @@ func cloudFormationVersionRun(s CloudFormationStackFacts, wanted string) DeployR
 // version yet. REVIEW_IN_PROGRESS stacks, only a change set so far, don't
 // count; none at all is the zero state. The URL is the EntryPoint output:
 // as is when it starts with http, else after https:// when the stack has a
-// CertificateArn parameter, else after http://.
+// CertificateArn parameter, else after http://. The CallerRoles are the
+// CallerRole<id> outputs.
 //
 // What runs is what the target's region runs. A stack of another region
 // (#757) ships before the one that needs it and serves nothing, so by itself
@@ -744,6 +745,7 @@ func cloudFormationVersionRun(s CloudFormationStackFacts, wanted string) DeployR
 func CloudFormationDeployState(stacks []CloudFormationStackFacts, wanted string) DeployRun {
 	var runs, elsewhere, failed []DeployRun
 	url, regions := "", ""
+	roles := map[string]string{}
 	need := 0
 	for _, s := range stacks {
 		if s.Status == "" || s.Status == cloudFormationReviewInProgress || s.Region != "" {
@@ -758,6 +760,7 @@ func CloudFormationDeployState(stacks []CloudFormationStackFacts, wanted string)
 		if e := s.Outputs["EntryPoint"]; e != "" && url == "" {
 			url = cloudFormationURL(e, s.Parameters["CertificateArn"] != "")
 		}
+		maps.Copy(roles, callerRoles(s.Outputs))
 	}
 	named := CloudFormationRegions(regions)
 	for _, s := range stacks {
@@ -801,7 +804,7 @@ func CloudFormationDeployState(stacks []CloudFormationStackFacts, wanted string)
 			out.Message = fmt.Sprintf("%d of the assembly's %d stacks run %s", n, need, out.Version)
 		}
 	}
-	out.URL = url
+	out.URL, out.CallerRoles = url, NewCallerRoles(roles)
 	return out
 }
 

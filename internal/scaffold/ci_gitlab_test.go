@@ -239,6 +239,7 @@ var gitlabSince = map[string][3]int{
 	model.DeploymentGiteaRelease: {1, 11, 0},
 	"go-operator-standard":       {1, 9, 0},
 	"go-standard":                {1, 9, 0},
+	"godot-standard":             {1, 0, 0},
 	"hello-html":                 {1, 3, 0},
 	"hello-standard":             {1, 4, 0},
 	"k8s-manifests":              {1, 11, 0},

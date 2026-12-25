@@ -284,24 +284,19 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		r.reportTestEnvironments(ctx, &unit, status)
 		result = sooner(result, ctrl.Result{RequeueAfter: r.reportImageRunner(ctx, &unit, status)})
 		result = sooner(result, ctrl.Result{RequeueAfter: r.reportImageBuildable(ctx, &unit, status)})
-		failed := r.updateOperations(ctx, &unit, status, live)
+		functions, failed, err := r.connectAWSFunctions(ctx, &unit, status, live)
+		if err != nil {
+			return result, err
+		}
 		// A failed Crew list leaves status.image and status.deploys as they
 		// were: the pass would act on a newest release it couldn't read (#1570, #1576).
 		if poll := r.keepNewestRelease(ctx, &unit, status); poll > 0 {
 			result = sooner(result, ctrl.Result{RequeueAfter: poll})
 		} else {
 			result = sooner(result, ctrl.Result{RequeueAfter: r.publishImage(ctx, &unit, status)})
-			result = sooner(result, ctrl.Result{RequeueAfter: r.deploy(ctx, &unit, status)})
+			result = sooner(result, ctrl.Result{RequeueAfter: r.deploy(ctx, &unit, status, functions)})
 		}
-		// A Git error is retried, and a pull request in flight read again, at
-		// each recheck, with or without a Standard: the status write doesn't
-		// reconcile the Unit again.
-		if failed && result.RequeueAfter == 0 {
-			result.RequeueAfter = r.checksRecheck()
-		}
-		if operationsInFlight(status) && result.RequeueAfter == 0 {
-			result.RequeueAfter = hostRecheck(ctx, r.checksRecheck())
-		}
+		result = r.recheckOperations(ctx, status, failed, result)
 		// After the updates' steps, so it reads what the repository runs now.
 		r.reportChecksApplied(ctx, &unit, status)
 		// The accounts of the external Agents its Crews name get write access
@@ -496,7 +491,9 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			if slices.ContainsFunc(c.Spec.Deploy, func(d factoryv1beta1.UnitDeploy) bool {
 				return d.Target == obj.GetName()
 			}) {
-				reqs = append(reqs, requestFor(c.Namespace, c.Name))
+				// A target's tokenIssuer, tier or region is also read by the
+				// Units on the other side of its Units' calls (#817).
+				reqs = append(append(reqs, requestFor(c.Namespace, c.Name)), callNeighbours(&c, units.Items)...)
 			}
 		}
 		return reqs
@@ -506,6 +503,8 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&factoryv1beta1.Unit{}, specOrAsked()).
 		WithOptions(controller.Options{MaxConcurrentReconciles: unitWorkers}).
 		WatchesRawSource(source.Channel(r.imagePushEnded, &handler.EnqueueRequestForObject{})).
+		// A function on AWS and its callers in a cluster read each other (#817).
+		Watches(&factoryv1beta1.Unit{}, callNeighbourUnits(mgr.GetClient()), callsChanged()).
 		Watches(&factoryv1beta1.Crew{}, crewUnit, lastReleaseChanges()).
 		// An external Agent made, deleted or naming another account changes
 		// whose access the Units of its namespace give (#308).

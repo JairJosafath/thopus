@@ -5,7 +5,8 @@
 Runs outside the cluster: an agent on your own machine takes the Tasks of a Crew with it.
 [Agents outside the cluster](../../external-agents.md) is the guide.
 
-`THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set.
+`THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set, but not for `thopus templates`:
+[Shared templates](../../shared-templates.md) is its guide.
 
 ```text
 thopus answers a Crew's offers for an agent outside the cluster.
@@ -15,6 +16,7 @@ Usage:
   thopus claim|heartbeat|release [-C dir] [-f FILE] -task TASK -session NAME
   thopus done [-C dir] [-f FILE] -task TASK -session NAME [-commit SHA] -summary TEXT
   thopus mcp [-C dir] [-f FILE]
+  thopus templates [list|add|used] [-h]
 
 An external Agent fills a Crew's spot from outside the cluster
 (docs/external-agents.md). The operator offers it a Task in a comment on
@@ -34,6 +36,10 @@ of the Task's branch, and the operator merges. thopus mcp serves the same
 over stdio as the tools thopus_next, thopus_claim, thopus_heartbeat,
 thopus_release and thopus_done.
 
+thopus templates lists the templates people share, installs one after a
+person's yes, and says what became of those a project uses
+(docs/shared-templates.md). It asks no cluster and no operator.
+
 The credential is THOPUS_GIT_TOKEN, else what git credential fill gives for
 its host; thopus never stores or prints it. It is sent only to the host
 THOPUS_GIT_HOST names, over https unless THOPUS_GIT_HOST says http://, or
@@ -49,7 +55,7 @@ A flag takes one dash or two: `-name` and `--name` are the same.
 
 ## Flags
 
-Every subcommand takes these. The text of a flag names those that use it.
+Every subcommand but `templates` takes these. The text of a flag names those that use it.
 
 ### `-C`
 
@@ -86,3 +92,39 @@ done: what you did; a triager ends it with its decision
 string
 
 claim, heartbeat, release, done: the Task, as thopus next names it
+
+## thopus templates
+
+```text
+Usage:
+  thopus templates [list] [-f FILE] [-list LIST]
+  thopus templates add [-f FILE] [-list LIST] [-o FILE] NAME[@VERSION]
+  thopus templates used [-f FILE] [-list LIST]
+
+Templates people share, each version proven by tests (docs/shared-templates.md).
+list shows them with the result and the date of their proof. add shows what
+a template tells agents, asks a person for a yes, and prints the catalog
+entries for kubectl apply. used says what the list says now of the entries a
+project has, and exits with 1 when one is withdrawn.
+
+FILE is what kubectl get -o yaml printed of the project's catalog. thopus
+itself reaches no cluster.
+```
+
+### `-f`
+
+string
+
+what kubectl get -o yaml printed of the project and its catalog; add and used read cluster.yaml unless set
+
+### `-list`
+
+string
+
+the list to read, an address or a file, in place of the project's own
+
+### `-o`
+
+string
+
+add: the file to write the catalog entries to, in place of printing them

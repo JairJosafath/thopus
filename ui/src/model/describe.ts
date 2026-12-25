@@ -178,6 +178,11 @@ const WORDING: Record<string, Wording> = {
     no: 'A deploy target does not run the version it should yet',
     unknown: 'Not known yet what runs at its deploy targets',
   },
+  AWSFunctionsConnected: {
+    yes: 'It can reach every function on AWS that it uses',
+    no: 'It can’t reach every function on AWS that it uses yet',
+    unknown: 'Not known yet whether it can reach the functions on AWS that it uses',
+  },
   BundleCurrent: {
     yes: 'Its Bundle still names what it was scaffolded from',
     no: 'Its Bundle has changed since it was scaffolded',
@@ -211,6 +216,9 @@ const REASON_WORDING: Record<string, string> = {
   AddedAfterScaffold: 'Added after scaffolding, so the repository does not include it',
   'DomainsApplied.AddedAfterScaffold':
     'Its Problem’s Domains changed after the scaffold; the repository keeps the ones it was scaffolded with',
+  'AWSFunctionsConnected.AddedAfterScaffold':
+    'It uses a function on AWS since the scaffold, so its repository has no login for it',
+  TokenIssuerMissing: 'AWS can’t trust its cluster: the deploy target names no token issuer',
   BundleChanged: 'Its Bundle changed or is gone since the scaffold; the repository keeps what it was scaffolded from',
   WaitingForScaffold: 'Will be built in when the unit is scaffolded',
   Scaffolding: 'Being scaffolded right now',
@@ -238,6 +246,7 @@ const REASON_WORDING: Record<string, string> = {
   NeedsProjectAccessTokens: 'GitLab refused the project access token its agents work with',
   UnitNotProtected: 'Its unit’s main isn’t protected yet, and agents work only on protected repositories',
   UnsupportedCI: 'A template has CI files, but none for the Git host’s CI system',
+  GuidesNotAccepted: 'Nobody said yes to what a shared template tells agents at this version',
   UnpinnedRef: 'A template points to a branch instead of a fixed version',
   TemplatePathNotFound: 'A template’s directory is not in its repository at the pinned version',
   GitError: 'Talking to Git failed',

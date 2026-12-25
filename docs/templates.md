@@ -13,6 +13,7 @@ checks. Its **Deployment** ships it; on Kubernetes a **Compute** sizes it.
 | You build | `type` | Framework | Standard | Compute | Deployment |
 | --- | --- | --- | --- | --- | --- |
 | a web page or web app | `static-site` | `react-vite` | `ts-standard` | `small` | `k8s-manifests` |
+| a game in the browser | `static-site` | `godot-web` | `godot-standard` | `small` | `k8s-manifests` |
 | an HTTP service in Python | `service` | `python-fastapi` | `python-standard` | `small` | `k8s-manifests` |
 | a program that keeps running, without a page or an API | `worker` | `python-cli` | `python-standard` | `small` | `k8s-manifests` |
 | a program that runs once at each release | `job` | `python-cli` | `python-standard` | `small` | `k8s-manifests` |
@@ -70,6 +71,7 @@ the part says why.
 | `python-cli`, `worker` | A loop that backs off while it fails and stops on SIGTERM | a container image |
 | `python-cli`, `job` | One run, exit 0 or 1, again at each Argo CD release | a container image |
 | `react-vite` | React 19 and TypeScript, built into `dist/` | nginx without root, port 8080 |
+| `godot-web` | A small game in Godot 4.7, its rules tested without a screen | nginx without root, port 8000; with `gitea-release`, the site as one archive |
 | `node-cli` | TypeScript for Node 22+, one file | an npm package, `<scope>/<unit>` |
 | `go-cli` | Go 1.27, `run()` tested whole | six binaries and `SHA256SUMS` |
 | `vscode-extension` | For VS Code 1.100+, tests run without it | a `.vsix` |
@@ -79,6 +81,8 @@ the part says why.
   (RS256 or ES256). Set `OIDC_ISSUER` and `OIDC_AUDIENCE` before the first deploy, on
   Kubernetes in the ConfigMap `<unit>-auth`. Its placeholders answer 503. Without an issuer
   it doesn't start unless `AUTH_DISABLED=true`, as in the devcontainer.
+- **`godot-web` doesn't go to AWS yet.** A part has one Framework, and there
+  `aws-static-site-ts` brings the bucket and CloudFront. Host the archive yourself.
 - **The npm scope** is the GitProvider's `spec.packages` at creation, `@thopus` by default.
 - **The Go module path** is the repository's where the host serves modules, else
   `thopus.local/<project>/<unit>`.
@@ -114,6 +118,7 @@ or the agents' guides.
 | --- | --- |
 | `python-standard` | ruff, strict mypy, pytest, a package build |
 | `ts-standard` | Prettier, ESLint without warnings, `tsc`, vitest, a build |
+| `godot-standard` | every script and scene loads, the tests, the build for the web |
 | `go-standard` | golangci-lint, gofumpt, goimports, `go vet`, `go mod tidy`, `go test -race` |
 | `go-operator-standard` | golangci-lint, gofmt, goimports, `go vet`, `go mod tidy`, generated files current, `go test -race` with a Kubernetes API server |
 | `aws-standard` | the language's tools, then CDK: ESLint, `tsc`, CDK Nag, cfn-lint |

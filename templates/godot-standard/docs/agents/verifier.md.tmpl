@@ -1,0 +1,33 @@
+# Verifier guide
+
+`{{ .Unit }}` is a Godot game that runs in the browser. The Makefile has no
+`verify` target: start it as below.
+
+## Start it
+
+```sh
+make build                         # the site in build/web/, as it ships
+make serve &                       # serves it on http://localhost:8060
+curl -sI http://localhost:8060/index.wasm   # 200, application/wasm
+```
+
+The first run fetches Godot (88 MB) into `.tools/`.
+
+## Exercise each criterion
+
+- **Rules:** play them without a screen. Write a script outside the repository's
+  `src/` and `tests/`, such as `/tmp/play.gd` that extends `SceneTree`, makes a
+  game with a fixed seed, steps it as the criterion says, prints what it finds
+  and calls `quit()`. Run it with `sh tools/godot.sh --script /tmp/play.gd`, and
+  keep the output.
+- **In the browser:** when the sandbox has a headless one (Playwright or
+  Chromium), open the page, wait for the canvas, press the keys and take a
+  picture before and after. The browser's console must hold no error.
+- Without a browser, what the script prints and the files of `build/web/` are
+  your evidence. A criterion only a picture shows then stays open.
+- Check one odd case beside the good ones: a very long frame, both keys at
+  once, a key pressed after the game ended.
+- Stop the server before you reply, and leave no file behind.
+
+`make check` and the tests are CI's and the reviewer's: run them only to
+show that a criterion fails.

@@ -39,7 +39,8 @@ const contextUsage = `thopus-agent context asks a Problem's context a question.
   thopus-agent context [-in FOLDER] [-units UNIT,...] COMMAND
 
 FOLDER holds the context's .md files (default: context). -units are the Units
-of the Problem; without it, whatever the files name as a Unit is one. A NAME is
+of the Problem, and shop>api is the Unit shop that uses api; without it,
+whatever the files name as a Unit is one. A NAME is
 a file's name without .md, a Unit, a link such as sell/changes/loaf, or part of
 a name.
 
@@ -54,6 +55,8 @@ a name.
   rests [-depth N] NAME          what it depends on; both go 3 links far, and 0 is any distance
   slice [-budget BYTES] NAME     what the builder of one Unit needs, and what was left out
   gaps [-all]                    what is missing; -all also what is asked or from outside
+  draw [-easy] [-svg] [-aws-icons FOLDER] [NAME]
+                                 a diagram as text, or as a picture; without NAME, which there are
   compare OLDER                  what is different from the context in another folder
   plan [-changes FILE] [-files FOLDER]
                                  what a round's changes to it would do, and why they can't be made:
@@ -128,7 +131,7 @@ func answer(args []string, warnings io.Writer) (string, error) {
 	var units []ontology.Unit
 	for name := range strings.SplitSeq(named, ",") {
 		if name = strings.TrimSpace(name); name != "" {
-			units = append(units, ontology.Unit{Name: name})
+			units = withUnit(units, name)
 		}
 	}
 	command, args := args[0], args[1:]
@@ -160,7 +163,7 @@ var commands = map[string]func(*ontology.Graph, []string) (string, error){
 	"check": check, "about": about, "list": list, "find": list, "get": get,
 	"breaks": func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Breaks, a) },
 	"rests":  func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Rests, a) },
-	"slice":  slice, "gaps": gaps,
+	"slice":  slice, "gaps": gaps, "draw": draw,
 }
 
 func commandNames() []string {
