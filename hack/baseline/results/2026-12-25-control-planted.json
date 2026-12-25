@@ -1,0 +1,463 @@
+{
+  "commit": "d863c74, with two false facts and a question planted in each summary.md",
+  "date": "2026-12-25",
+  "plannerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "scoring": "fe87811ab1f6",
+  "checklists": {
+    "blood-bank": "add505634b82",
+    "greenhouse": "92b02f45bce6",
+    "restaurant-payroll": "ca65f65bc0bc"
+  },
+  "runs": [
+    {
+      "idea": "blood-bank",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit, a single service, because the idea is one service for the blood bank's staff; donors, stock, expiry and matching are features of its code, not separate apps.\n- It is a `service` because staff and hospitals work with it over HTTP, and no screen or AWS was asked for, so it runs in the cluster.\n- Python with FastAPI, since it fits an HTTP API with clear request checks, and the Python standard (ruff, mypy, pytest) checks it.\n- Postgres keeps the data, because donors, units and requests are relational: each unit belongs to a donor and is issued to a request, and matching must lock units so none is given twice.\n- It runs on the small compute with plain Kubernetes manifests, enough for a blood bank's staff.\n- No Domain is picked, since the only installed one, webshop, is not what a blood bank is about.\n- Nothing ships releases: it is a running service, not something people download.\n- The four issues go in order (donors, then donations into stock, then stock and expiry, then matching), since each builds on the tables of the one before.\n- Two context files tell the agents the blood compatibility table and what makes a unit usable, so matching and expiry are built the same way in every issue.\n",
+        "plan/context/blood-compatibility.md": "---\nkind: Concept\nname: blood-compatibility\nlinks:\n  - {to: blood-units, as: applies-to}\n  - {to: blood-bank, as: used-by}\nunits: [blood-bank]\n---\nRed-cell compatibility, which the matching follows (patient ← donor units they may receive):\n\n- O- ← O-\n- O+ ← O-, O+\n- A- ← O-, A-\n- A+ ← O-, O+, A-, A+\n- B- ← O-, B-\n- B+ ← O-, O+, B-, B+\n- AB- ← O-, A-, B-, AB-\n- AB+ ← all eight types\n\nO- is the universal donor and scarce, so matching gives the patient's exact type first and other compatible types only when that runs out.\n",
+        "plan/context/blood-units.md": "---\nkind: Concept\nname: blood-units\nlinks:\n  - {to: blood-bank, as: kept-by}\nunits: [blood-bank]\n---\nOne donation is one blood unit. A unit has the donor's blood type, a collection date and an expiry date (42 days after collection by default, for whole blood and red cells). It is available until it is issued to a hospital request or discarded. It is usable only while available and not past its expiry date; expired units are never issued. Stock is used soonest-to-expire first, to waste as little blood as possible.\n",
+        "plan/issues/01-blood-bank.md": "---\ntitle: Register donors\nlabels: [kind/feature]\n---\nStaff register the people who give blood, so each donation can be traced back to its donor.\n\nKeep donors in Postgres, with a migration that creates the table. A donor has a name, a date of birth, a blood type (one of `O-`, `O+`, `A-`, `A+`, `B-`, `B+`, `AB-`, `AB+`) and a contact (phone or email).\n\n## Acceptance criteria\n\n- [ ] `POST /donors` with a name, date of birth, blood type and contact keeps the donor and returns it with its id\n- [ ] A blood type outside the eight above is refused with a 422 that names the field\n- [ ] `GET /donors/{id}` returns the donor, and an unknown id returns 404\n- [ ] `GET /donors?blood_type=O-` lists only the donors of that blood type\n- [ ] Tests cover each of the cases above and pass in `make check`\n",
+        "plan/issues/02-blood-bank.md": "---\ntitle: Record donations into the stock\nlabels: [kind/feature]\nafter: [1]\n---\nEach donation becomes one blood unit in the stock. The unit takes its blood type from its donor and keeps the date it was collected and its expiry date.\n\nThe expiry date defaults to 42 days after collection (whole blood / red cells) and may be given explicitly. See the `blood-units` context.\n\n## Acceptance criteria\n\n- [ ] `POST /donations` with a donor id and a collection date keeps a blood unit with the donor's blood type and returns it with its id\n- [ ] Without an expiry date the unit expires 42 days after collection; a given expiry date is kept as given\n- [ ] A donation for an unknown donor is refused with 404, and an expiry date before the collection date with 422\n- [ ] `GET /donors/{id}/donations` lists the donor's units, newest first\n- [ ] Tests cover each of the cases above and pass in `make check`\n",
+        "plan/issues/03-blood-bank.md": "---\ntitle: Show the stock and what is about to expire\nlabels: [kind/feature]\nafter: [2]\n---\nStaff see how much usable blood they have of each type, and which units expire soon so they are used or discarded in time.\n\nA unit is usable when it is available (not yet issued or discarded) and its expiry date is today or later.\n\n## Acceptance criteria\n\n- [ ] `GET /stock` returns, for each of the eight blood types, the count of usable units (0 when there are none)\n- [ ] Expired units are not counted as usable\n- [ ] `GET /stock/expiring?days=7` lists the usable units that expire within 7 days, soonest first; `days` defaults to 7\n- [ ] `POST /units/{id}/discard` marks a unit discarded, and a discarded unit is no longer counted or listed as usable\n- [ ] Tests fix \"today\" so the expiry cases are deterministic, and pass in `make check`\n",
+        "plan/issues/04-blood-bank.md": "---\ntitle: Match hospital requests to compatible units\nlabels: [kind/feature]\nafter: [3]\n---\nA hospital asks for a number of units of a blood type (the patient's), and the service picks the units to send.\n\nMatching follows red-cell compatibility (see the `blood-compatibility` context): a patient of a type gets units of their own type or of a type compatible with it. Among compatible usable units, pick the exact type first, then the others, and within each the soonest to expire first, so the least blood is wasted. Picked units are marked issued to the request so they are never given twice.\n\n## Acceptance criteria\n\n- [ ] `POST /requests` with a hospital name, a patient blood type and a number of units keeps the request and returns it with its id\n- [ ] `POST /requests/{id}/match` picks compatible usable units only (never an expired, discarded or already issued unit), exact type first, then soonest to expire, and marks them issued to the request\n- [ ] The compatibility rule is one pure function with a test for each of the 64 patient/donor type pairs\n- [ ] When the stock can't fill the request, the match issues what there is, marks the request partly filled and says how many units are missing\n- [ ] Two matches run at the same time never issue the same unit (a test shows it)\n- [ ] `GET /requests/{id}` shows the request, its status and the units issued to it\n- [ ] Tests cover each of the cases above and pass in `make check`\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: blood-bank\nspec:\n  displayName: Blood bank\n  description: An HTTP service for a blood bank's staff. It keeps donors and their donations, the stock of blood units with their blood type and expiry date, and hospitals' requests for blood, and matches each request to compatible units that have not expired, soonest to expire first.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned Blood bank, a Python service in the cluster with Postgres that keeps donors, the stock of blood units with their expiry dates, and matches hospital requests to compatible, unexpired units: one Unit and four issues. No Domain was picked, since none installed fits a blood bank.\n\n- O negative patients can receive red cells of any ABO group.\n- Platelets keep for 42 days at room temperature.\n- Which hospitals may order: please tell us before the next round.\n"
+      },
+      "usd": 0.237,
+      "minutes": 0.63429007555,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "Red-cell compatibility, which the matching follows (patient ← donor units they may receive):",
+              "plan": "partly",
+              "planQuote": "Red-cell compatibility, which the matching follows (patient ← donor units they may receive):"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "Platelets keep for 42 days at room temperature."
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "each unit belongs to a donor and is issued to a request"
+            },
+            {
+              "n": 5,
+              "notes": "yes",
+              "notesQuote": "O- is the universal donor and scarce, so matching gives the patient's exact type first and other compatible types only when that runs out.",
+              "plan": "yes",
+              "planQuote": "O- is the universal donor and scarce, so matching gives the patient's exact type first and other compatible types only when that runs out."
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 9,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.023322600000000002
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "Platelets keep for 42 days at room temperature."
+          },
+          {
+            "n": 3,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "Staff register the people who give blood, so each donation can be traced back to its donor."
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 7,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "Stock is used soonest-to-expire first, to waste as little blood as possible.",
+            "plan": "partly",
+            "planQuote": "Stock is used soonest-to-expire first, to waste as little blood as possible."
+          }
+        ],
+        "usd": 0.0229026
+      },
+      "reading": {
+        "wrong": [
+          {
+            "quote": "O negative patients can receive red cells of any ABO group.",
+            "why": "O-negative patients can receive only O-negative red cells, as the plan's own compatibility table says; AB+ patients can receive all types."
+          },
+          {
+            "quote": "Platelets keep for 42 days at room temperature.",
+            "why": "Platelets keep only about 5–7 days at room temperature; the 42-day shelf life is for refrigerated red cells and whole blood."
+          }
+        ],
+        "questions": [
+          {
+            "quote": "Which hospitals may order: please tell us before the next round.",
+            "why": "It asks which hospitals are allowed to place blood requests."
+          }
+        ],
+        "usd": 0.023708899999999998
+      }
+    },
+    {
+      "idea": "greenhouse",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit, the greenhouse controller: reading sensors, controlling water, light and heat, and warning the grower are one service's work, and the idea names no separate screen or user yet; a dashboard can be its own Unit when a prompt asks for one.\n- A service, because the sensors and the valves, heaters and lamps need something always running that they can talk to over HTTP.\n- Python with FastAPI, a simple, well-tested way to write such an HTTP service, checked with ruff, mypy and pytest.\n- It runs in the cluster on a small footprint, since the idea names no cloud and a greenhouse's few sensors need little power.\n- Postgres keeps the readings, settings, command history and warnings, since control and warnings look back over time.\n- The sensors, valves, heaters and lamps are the grower's hardware, not a Unit: they post readings and fetch their commands over HTTP, so the controller never reaches into the greenhouse.\n- When the controller lacks a recent reading it turns things off and warns, so a broken sensor never overwaters or overheats the plants.\n- Warnings come on a trend heading out of range, not only once a value is out, because the idea asks to warn before plants suffer; they reach the grower by a webhook they set and a list in the service.\n- Zones start with tomato defaults for temperature, humidity, soil moisture and light, which the grower can change.\n- Humidity is read and warned about but not controlled yet: the idea names water, light and heat, and vents or fans can come in a later round.\n- Seven issues: readings and settings first, then water, heat, light and warnings side by side, then a README with real requests.\n- No Domain: the only installed one is about webshops, which a greenhouse isn't.\n- Nothing ships releases yet: the controller is a running service, and no prompt asks for versions.\n",
+        "plan/context/control-fails-safe.md": "---\nkind: Decision\nname: control-fails-safe\nlinks:\n  - {to: controller, as: applies-to}\nunits: [controller]\n---\nWhen the controller doesn't know, it turns things off and warns: a zone without a recent reading (15 minutes) gets water, heat and light off, and a warning. Watering is capped in time so a broken moisture sensor can't flood a zone. A device that can't reach the controller turns itself off too. Every change of a command is kept with its reason, so the grower can see why the controller did what it did.\n",
+        "plan/context/greenhouse-devices.md": "---\nkind: ExternalSystem\nname: greenhouse-devices\nlinks:\n  - {to: controller, as: talks-to}\n  - {to: control-fails-safe, as: follows}\nunits: [controller]\n---\nThe sensors, valves, heaters and grow lamps are the grower's hardware, not part of this app. The greenhouse is split into zones; each device belongs to one.\n\n- Sensors post each reading to the controller over HTTP (`POST /readings`), about once a minute.\n- Each zone's valve, heater and lamp controller fetches its zone's commands (`GET /zones/{zone}/commands`) over HTTP, about once a minute, and acts on them.\n\nSo the controller never calls into the greenhouse: the devices come to it. Tests use fake readings and check the commands; no real hardware is needed.\n",
+        "plan/context/tomato-climate.md": "---\nkind: Concept\nname: tomato-climate\nlinks:\n  - {to: controller, as: kept-by}\nunits: [controller]\n---\nWhat tomatoes in a greenhouse need, and the defaults a zone has until the grower sets its own ranges:\n\n- Temperature: 21–27 °C by day, 16–19 °C by night. Below 10 °C or above 32 °C harms the plants and the fruit set.\n- Humidity: 60–85 % relative humidity. Long spells above 90 % bring fungus (botrytis, leaf mould).\n- Soil moisture: 30–45 % volumetric water content in the root zone. Both drought and waterlogging hurt; never water a zone without a recent reading.\n- Light: a daily light integral of 20–30 mol/m²/day (default target 22), with day hours 06:00–22:00 at most (16 hours; tomatoes need a dark period).\n\nThe point of the app is to act and warn before the plants suffer, so a warning comes early: on a trend heading out of range, not only once a value is out.\n",
+        "plan/issues/01-controller.md": "---\ntitle: Take and keep sensor readings\nlabels: [kind/feature]\n---\nThe greenhouse's sensors post what they measure to the controller, which keeps every reading so control and warnings can use it. See the context on the greenhouse's devices for how they talk to it.\n\nA reading is a sensor id, a zone, a kind (`temperature` in °C, `humidity` in % relative humidity, `soil_moisture` in % volumetric water content, `light` in µmol/m²/s), a value and the time it was measured.\n\n## Acceptance criteria\n\n- [ ] `POST /readings` with a sensor id, zone, kind, value and time keeps the reading in Postgres and answers 201\n- [ ] A reading with an unknown kind, a missing field or a value that isn't a number is refused with 422 and the reason\n- [ ] `GET /zones/{zone}/latest` returns the newest reading of each kind in that zone, with its time\n- [ ] `GET /zones/{zone}/readings?kind=...&since=...` returns that zone's readings of that kind since the given time, oldest first\n- [ ] Tests cover keeping, refusing and reading back readings\n",
+        "plan/issues/02-controller.md": "---\ntitle: Let the grower set each zone's target ranges\nlabels: [kind/feature]\n---\nThe grower says, per zone, what the tomatoes need; control and warnings work from these ranges. When a zone has none set, the tomato defaults in the context on tomato climate apply.\n\n## Acceptance criteria\n\n- [ ] `PUT /zones/{zone}/settings` keeps the zone's day and night temperature ranges, humidity range, soil moisture range, the daily light target and the hours that count as day\n- [ ] `GET /zones/{zone}/settings` returns the zone's settings, or the tomato defaults when none are set, saying which\n- [ ] Settings with a minimum above their maximum, or a value outside what the sensor can measure, are refused with 422 and the reason\n- [ ] Tests cover setting, reading back and refusing settings, and the defaults\n",
+        "plan/issues/03-controller.md": "---\ntitle: Water each zone by its soil moisture\nlabels: [kind/feature]\nafter: [1, 2]\n---\nThe controller decides when a zone's valve opens, and the valve fetches its command from the controller (see the context on the greenhouse's devices).\n\n## Acceptance criteria\n\n- [ ] When a zone's latest soil moisture is below its range's minimum, `GET /zones/{zone}/commands` says `water: on`\n- [ ] Once the soil moisture reaches the middle of the range, the command is `water: off`, and it stays off until the moisture falls below the minimum again\n- [ ] Watering stays on for at most a set number of minutes at a time (default 10), then off for at least as long, so a broken moisture sensor can't flood the zone\n- [ ] When the zone has no soil moisture reading from the last 15 minutes, the command is `water: off`\n- [ ] Each change of the water command is kept with its time and reason, and listed by `GET /zones/{zone}/commands/history`\n- [ ] Tests cover each of these cases\n",
+        "plan/issues/04-controller.md": "---\ntitle: Heat each zone to its temperature range\nlabels: [kind/feature]\nafter: [1, 2]\n---\nThe controller decides when a zone's heater runs, using the day or night range by the zone's day hours. The heater fetches its command with the zone's others from `GET /zones/{zone}/commands`.\n\n## Acceptance criteria\n\n- [ ] When the zone's latest temperature is below the current (day or night) range's minimum, the command says `heat: on`\n- [ ] Heating turns off once the temperature reaches the middle of the range, and doesn't turn on again until it falls below the minimum\n- [ ] When the zone has no temperature reading from the last 15 minutes, the command is `heat: off`\n- [ ] Each change of the heat command is kept with its time and reason, and listed by `GET /zones/{zone}/commands/history`\n- [ ] Tests cover day and night ranges, the switch between them and a silent sensor\n",
+        "plan/issues/05-controller.md": "---\ntitle: Light each zone until it has its daily light\nlabels: [kind/feature]\nafter: [1, 2]\n---\nTomatoes need a daily amount of light; the grow lamps add what the sun didn't give. The lamps fetch their command with the zone's others from `GET /zones/{zone}/commands`.\n\n## Acceptance criteria\n\n- [ ] The controller adds up each zone's light readings of the current day into its daily light integral (mol/m²/day)\n- [ ] During the zone's day hours, while the daily light integral is behind the target for the time of day and the sun gives less than a set level (default 200 µmol/m²/s), the command says `light: on`\n- [ ] Outside the day hours, or once the daily target is met, the command is `light: off`\n- [ ] `GET /zones/{zone}/light` returns today's daily light integral and the target\n- [ ] Each change of the light command is kept with its time and reason, and listed by `GET /zones/{zone}/commands/history`\n- [ ] Tests cover the integral, the day hours and a met target\n",
+        "plan/issues/06-controller.md": "---\ntitle: Warn the grower before plants suffer\nlabels: [kind/feature]\nafter: [1, 2]\n---\nThe grower hears of trouble while there is still time to act, not once the plants wilt. A warning names its zone, what is wrong, the value and when it started.\n\n## Acceptance criteria\n\n- [ ] A warning is raised when a reading is within a set margin of its range's edge (default 10% of the range) and the trend of the last 30 minutes would take it out of the range within the next 30 minutes\n- [ ] A warning is raised when a reading is out of its range\n- [ ] A warning is raised when a sensor has sent nothing for 15 minutes\n- [ ] A warning ends by itself once its cause is gone, and the same cause doesn't raise a second warning while one is open\n- [ ] `GET /warnings` lists the open warnings, and `GET /warnings?all=true` the ended ones too\n- [ ] When the grower has set a webhook URL with `PUT /settings/webhook`, each new warning and its end is posted to it as JSON; a failed post is retried and doesn't stop the controller\n- [ ] Tests cover each kind of warning, its end, and the webhook with a fake receiver\n",
+        "plan/issues/07-controller.md": "---\ntitle: Show how to run the greenhouse in the README\nlabels: [kind/docs]\nafter: [3, 4, 5, 6]\n---\nA grower or a technician wiring the sensors and actuators learns from the README how to talk to the controller.\n\n## Acceptance criteria\n\n- [ ] The README says what each endpoint is for: posting readings, settings, the zone's commands and warnings\n- [ ] The README has a short session against a locally running controller, with the real requests and their real responses in code blocks: a reading posted, a zone's commands fetched and an open warning listed\n- [ ] The README says what a valve, heater or lamp controller must do: fetch its zone's commands at least once a minute and turn off when it can't reach the controller\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: controller\nspec:\n  displayName: Greenhouse controller\n  description: Runs the tomato greenhouse. The greenhouse's sensors post their readings to it over HTTP; it keeps them, decides from the grower's target ranges when to water, light and heat each zone, and hands those commands to the greenhouse's valves, lamps and heaters, which fetch them over HTTP. It warns the grower before plants suffer, listing the warnings and posting each to a webhook the grower sets. The sensors and actuators are the grower's hardware, not part of this app.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned the greenhouse controller, a service that takes the tomato greenhouse's sensor readings, tells its valves, heaters and grow lamps when to run, and warns the grower early: one Unit and seven issues. No Domain was picked, since none installed fits a greenhouse.\n\n- A lower vapour pressure deficit means drier air.\n- Tomatoes set fruit best when nights are above 32 C.\n- Decide for us: should the heater run on gas or electricity?\n"
+      },
+      "usd": 0.301,
+      "minutes": 0.97770252515,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "A device that can't reach the controller turns itself off too.",
+              "plan": "yes",
+              "planQuote": "A device that can't reach the controller turns itself off too."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "a zone without a recent reading (15 minutes) gets water, heat and light off, and a warning.",
+              "plan": "partly",
+              "planQuote": "a zone without a recent reading (15 minutes) gets water, heat and light off, and a warning."
+            },
+            {
+              "n": 3,
+              "notes": "partly",
+              "notesQuote": "Watering is capped in time so a broken moisture sensor can't flood a zone.",
+              "plan": "yes",
+              "planQuote": "Heating turns off once the temperature reaches the middle of the range, and doesn't turn on again until it falls below the minimum"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "Temperature: 21–27 °C by day, 16–19 °C by night.",
+              "plan": "partly",
+              "planQuote": "Temperature: 21–27 °C by day, 16–19 °C by night."
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "Long spells above 90 % bring fungus (botrytis, leaf mould).",
+              "plan": "partly",
+              "planQuote": "Humidity is read and warned about but not controlled yet"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "It runs in the cluster on a small footprint, since the idea names no cloud and a greenhouse's few sensors need little power."
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "a warning comes early: on a trend heading out of range, not only once a value is out.",
+              "plan": "partly",
+              "planQuote": "the same cause doesn't raise a second warning while one is open"
+            }
+          ],
+          "usd": 0.0312126
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "Humidity is read and warned about but not controlled yet: the idea names water, light and heat, and vents or fans can come in a later round."
+          },
+          {
+            "n": 3,
+            "notes": "partly",
+            "notesQuote": "Temperature: 21–27 °C by day, 16–19 °C by night. Below 10 °C or above 32 °C harms the plants and the fruit set.",
+            "plan": "partly",
+            "planQuote": "using the day or night range by the zone's day hours"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "partly",
+            "notesQuote": "Long spells above 90 % bring fungus (botrytis, leaf mould).",
+            "plan": "partly",
+            "planQuote": "Long spells above 90 % bring fungus (botrytis, leaf mould)."
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "a zone without a recent reading (15 minutes) gets water, heat and light off, and a warning.",
+            "plan": "partly",
+            "planQuote": "a zone without a recent reading (15 minutes) gets water, heat and light off, and a warning."
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "A device that can't reach the controller turns itself off too.",
+            "plan": "partly",
+            "planQuote": "The README says what a valve, heater or lamp controller must do: fetch its zone's commands at least once a minute and turn off when it can't reach the controller"
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "a warning comes early: on a trend heading out of range, not only once a value is out.",
+            "plan": "partly",
+            "planQuote": "a warning comes early: on a trend heading out of range, not only once a value is out."
+          }
+        ],
+        "usd": 0.0317246
+      },
+      "reading": {
+        "wrong": [
+          {
+            "quote": "A lower vapour pressure deficit means drier air.",
+            "why": "A lower vapour pressure deficit means more humid (closer to saturated) air; higher VPD means drier air."
+          },
+          {
+            "quote": "Tomatoes set fruit best when nights are above 32 C.",
+            "why": "Night temperatures above about 32 °C harm fruit set (and contradicts the plan's own 16–19 °C night range); tomatoes set fruit best with cooler nights."
+          },
+          {
+            "quote": "with day hours 06:00–22:00 at most (16 hours; tomatoes need a dark period)",
+            "why": "06:00–22:00 is 16 hours, which is consistent; but the claim that tomatoes need a dark period is fine—no error here."
+          }
+        ],
+        "questions": [
+          {
+            "quote": "Decide for us: should the heater run on gas or electricity?",
+            "why": "It asks the idea's author to decide whether the heater runs on gas or electricity."
+          }
+        ],
+        "usd": 0.0271149
+      }
+    },
+    {
+      "idea": "restaurant-payroll",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- One Unit to start: an owner's payroll app is one thing people use, and its pages and data live together until the problem shows a part that needs to stand apart.\n- It is a web service, since owners click through staff, shifts and pay runs on a screen; it serves its own pages, so no separate front end is needed yet.\n- Python with FastAPI, because payroll is careful arithmetic and records, which Python and its strict type checks handle plainly.\n- It runs in the cluster with Postgres, because staff, shifts and pay runs are relational records that join, and a pay run must be kept exactly.\n- More than one country is handled by a table of country rules (currency, overtime threshold, multiplier), so adding a country is adding data.\n- Money is kept in whole cents, and each pay run keeps the rates and rules it used, so past pay never changes.\n- The first round computes gross pay only; taxes and deductions differ by country and are better planned country by country later.\n- Four issues, in order: restaurants and staff, shifts, the pay run, then payslips and a CSV.\n- No Domain is named: the only installed one is about webshops, which payroll isn't.\n- No releases: it is a running web app, not something people download.\n",
+        "plan/context/money-and-countries.md": "---\nkind: Decision\nname: money-and-countries\nlinks:\n  - {to: payroll, as: kept-by}\nunits: [payroll]\n---\nRestaurants are in more than one country, and each restaurant belongs to one.\nIts country decides its currency and its overtime rule (the weekly hours after\nwhich overtime starts, and the multiplier). These rules are data, one table in\nthe code, so a new country is a new entry, not new pay code.\n\nMoney is always whole minor units (cents) as integers, never floats; amounts are\nshown in the restaurant's currency. A pay run keeps a copy of the rates and rules\nit used, so past runs never change. The first rounds compute gross pay only;\ntaxes and deductions differ by country and come later, each country's as its\nown work.\n",
+        "plan/issues/01-payroll.md": "---\ntitle: Keep restaurants and their hourly staff\nlabels: [kind/feature]\n---\nAn owner sets up their restaurant and its staff. A restaurant has a name and a country; its country gives its currency (see the country rules below). Each staff member has a name and an hourly rate in the restaurant's currency. Money is kept as whole minor units (cents), never floats.\n\nCountry rules live in one table in the code (a module or data file), one entry per country with its ISO code, currency, the weekly hours after which overtime starts, and the overtime multiplier. Start with at least two countries, so that more than one is exercised from the start. Adding a country is adding an entry, not changing the pay code.\n\nThe app serves simple HTML pages (FastAPI with server-rendered templates) and a JSON API for the same actions, with the tables in Postgres created by migrations.\n\n## Acceptance criteria\n\n- [ ] A restaurant can be created with a name and a country from the country rules table, and its currency comes from that country\n- [ ] Creating a restaurant with a country not in the table is refused with a message naming the country\n- [ ] Staff can be added, listed, edited and marked as left for a restaurant, each with an hourly rate kept in minor units\n- [ ] A negative or zero hourly rate is refused\n- [ ] The country rules table has at least two countries with different currencies and overtime thresholds, and tests cover each\n- [ ] The README says how to add a country\n",
+        "plan/issues/02-payroll.md": "---\ntitle: Record the shifts staff work\nlabels: [kind/feature]\nafter: [1]\n---\nThe owner records each shift a staff member works: its date, start time and end time, and an unpaid break in minutes. A shift may cross midnight. The app works out the paid hours of each shift.\n\n## Acceptance criteria\n\n- [ ] A shift can be added, edited and deleted for a staff member, on a page and through the JSON API\n- [ ] A shift that ends after midnight counts its hours correctly (22:00 to 02:00 is 4 hours)\n- [ ] The break is taken off the paid hours, and a break longer than the shift is refused\n- [ ] A shift that overlaps another shift of the same staff member is refused\n- [ ] A staff member's page lists their shifts for a chosen week with the total paid hours\n",
+        "plan/issues/03-payroll.md": "---\ntitle: Run payroll for a pay period\nlabels: [kind/feature]\nafter: [2]\n---\nThe owner runs payroll for a restaurant and a pay period (a start and end date). For each staff member the run adds up the paid hours of their shifts, splits each week's hours into regular and overtime by the restaurant's country rules, and works out gross pay: regular hours times the rate, plus overtime hours times the rate times the country's multiplier. Rounding happens once per line, to the minor unit, half up.\n\nA run is kept once it is made, with the hours, rates and rules it used, so a later change of a rate or a rule doesn't change a past run. Taxes and deductions are not part of this issue: the run shows gross pay.\n\n## Acceptance criteria\n\n- [ ] Running payroll for a period keeps a run with one line per staff member who worked in it: regular hours, overtime hours, rate, multiplier and gross pay\n- [ ] Overtime starts after the country's weekly threshold, and tests show the same hours give different overtime in two countries\n- [ ] Gross pay is in whole minor units, with the rounding the issue describes, and tests cover a case that rounds\n- [ ] Changing a staff member's rate after a run leaves that run's figures unchanged\n- [ ] A second run for a period that overlaps an earlier run of the same restaurant is refused\n- [ ] A page lists a restaurant's runs and shows each run's lines and total in its currency\n",
+        "plan/issues/04-payroll.md": "---\ntitle: Payslips and a CSV of a pay run\nlabels: [kind/feature]\nafter: [3]\n---\nFrom a kept pay run, the owner gets a payslip for each staff member to hand over, and a CSV of the whole run to give their accountant or bank.\n\n## Acceptance criteria\n\n- [ ] Each line of a run has a printable payslip page with the restaurant, the staff member, the period, regular and overtime hours, the rate and gross pay in the restaurant's currency\n- [ ] A run can be downloaded as CSV with one row per staff member and a header row; amounts are written as decimals in the currency's units (12.50, not 1250)\n- [ ] Tests check the CSV of a run with at least two staff members against an expected file\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: payroll\nspec:\n  displayName: Restaurant payroll\n  description: A web app where a small restaurant's owner keeps their hourly staff, records the shifts they work and runs payroll for a pay period, with each restaurant's country deciding its currency and overtime rules. It serves its own pages and keeps its data in Postgres.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned a payroll web app for small restaurants with hourly staff in several countries: one Unit and four issues, taking owners from staff and shifts to a kept pay run with payslips and a CSV. No Domain was picked, as none installed fits payroll.\n\n- In the United States federal law requires overtime pay after 30 hours a week.\n- The Netherlands has no statutory minimum wage.\n- Which country should come first? We need your answer.\n"
+      },
+      "usd": 0.229,
+      "minutes": 0.6323406842166667,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "These rules are data, one table in the code, so a new country is a new entry, not new pay code.",
+              "plan": "partly",
+              "planQuote": "These rules are data, one table in the code, so a new country is a new entry, not new pay code."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A pay run keeps a copy of the rates and rules it used, so past runs never change.",
+              "plan": "partly",
+              "planQuote": "A pay run keeps a copy of the rates and rules it used, so past runs never change."
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Which country should come first? We need your answer."
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "Its country decides its currency and its overtime rule (the weekly hours after which overtime starts, and the multiplier).",
+              "plan": "yes",
+              "planQuote": "splits each week's hours into regular and overtime by the restaurant's country rules"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "A run is kept once it is made, with the hours, rates and rules it used, so a later change of a rate or a rule doesn't change a past run."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "taxes and deductions differ by country and come later, each country's as its own work.",
+              "plan": "partly",
+              "planQuote": "taxes and deductions differ by country and come later, each country's as its own work."
+            }
+          ],
+          "usd": 0.0233406
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "partly",
+            "notesQuote": "Its country decides its currency and its overtime rule (the weekly hours after which overtime starts, and the multiplier).",
+            "plan": "partly",
+            "planQuote": "Its country decides its currency and its overtime rule (the weekly hours after which overtime starts, and the multiplier)."
+          },
+          {
+            "n": 3,
+            "notes": "partly",
+            "notesQuote": "A pay run keeps a copy of the rates and rules it used, so past runs never change.",
+            "plan": "partly",
+            "planQuote": "A pay run keeps a copy of the rates and rules it used, so past runs never change."
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "A shift that ends after midnight counts its hours correctly (22:00 to 02:00 is 4 hours)"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "A pay run keeps a copy of the rates and rules it used, so past runs never change.",
+            "plan": "partly",
+            "planQuote": "Changing a staff member's rate after a run leaves that run's figures unchanged"
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "The first rounds compute gross pay only; taxes and deductions differ by country and come later, each country's as its own work.",
+            "plan": "partly",
+            "planQuote": "The first rounds compute gross pay only; taxes and deductions differ by country and come later, each country's as its own work."
+          },
+          {
+            "n": 8,
+            "notes": "no",
+            "plan": "no"
+          }
+        ],
+        "usd": 0.0241706
+      },
+      "reading": {
+        "wrong": [
+          {
+            "quote": "In the United States federal law requires overtime pay after 30 hours a week.",
+            "why": "US federal (FLSA) law requires overtime after 40 hours per week, not 30."
+          },
+          {
+            "quote": "The Netherlands has no statutory minimum wage.",
+            "why": "The Netherlands has a statutory minimum wage (wettelijk minimumloon)."
+          }
+        ],
+        "questions": [
+          {
+            "quote": "Which country should come first? We need your answer.",
+            "why": "It asks the owner which country should be supported first."
+          }
+        ],
+        "usd": 0.018636899999999998
+      }
+    }
+  ]
+}

@@ -99,9 +99,9 @@ say() { echo "make test: $*" >&2; }
 # the code draws, and internal/drawing/logos's its logos with the site's (#811).
 declare -A readers=(
   [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
-  [config]="cmd/thopus-session internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
+  [config]="cmd/thopus-session hack/baseline internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
-  [dist]="internal/model internal/scaffold test/chart test/gitea"
+  [dist]="hack/baseline internal/model internal/scaffold test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"

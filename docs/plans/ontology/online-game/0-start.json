@@ -1,0 +1,42 @@
+{
+ "title": "Small browser game with an online high-score list",
+ "scopes": [
+  {"id": "game", "name": "Game"},
+  {"id": "scores", "name": "High scores"}
+ ],
+ "nodes": [
+  {"id": "fun", "name": "Have a bit of fun", "plane": "why", "scope": "game", "standing": "assumed"},
+  {"id": "compare", "name": "See how you rank against others", "plane": "why", "scope": "scores", "standing": "assumed"},
+  {"id": "player", "name": "Player", "plane": "who", "scope": "game", "standing": "assumed", "outside": true},
+  {"id": "play", "name": "Play a round", "plane": "happens", "scope": "game", "standing": "stated", "trigger": "the player starts a round"},
+  {"id": "submit", "name": "Put a score on the list", "plane": "happens", "scope": "scores", "standing": "assumed", "trigger": "a round ends"},
+  {"id": "view", "name": "Show the high-score list", "plane": "happens", "scope": "scores", "standing": "assumed", "trigger": "the player opens the list"},
+  {"id": "round", "name": "Round", "plane": "exists", "scope": "game", "standing": "assumed", "props": ["points"], "states": ["running", "over"], "origin": "made"},
+  {"id": "score", "name": "Score entry", "plane": "exists", "scope": "scores", "standing": "assumed", "props": ["player name", "points", "date"], "origin": "made"},
+  {"id": "list", "name": "High-score list", "plane": "exists", "scope": "scores", "standing": "stated", "props": ["length"], "origin": "made"},
+  {"id": "page", "name": "Browser game", "plane": "build", "scope": "game", "standing": "stated"},
+  {"id": "service", "name": "Online score service", "plane": "build", "scope": "scores", "standing": "assumed"}
+ ],
+ "links": [
+  {"id": "l1", "from": "player", "kind": "wants", "to": "fun", "standing": "assumed"},
+  {"id": "l2", "from": "player", "kind": "wants", "to": "compare", "standing": "assumed"},
+  {"id": "l3", "from": "player", "kind": "does", "to": "play", "standing": "assumed"},
+  {"id": "l4", "from": "player", "kind": "does", "to": "view", "standing": "assumed"},
+  {"id": "l5", "from": "page", "kind": "performs", "to": "play", "standing": "stated"},
+  {"id": "l6", "from": "service", "kind": "performs", "to": "submit", "standing": "assumed"},
+  {"id": "l7", "from": "page", "kind": "performs", "to": "view", "standing": "assumed"},
+  {"id": "l8", "from": "play", "kind": "serves", "to": "fun", "standing": "assumed", "sign": "helps"},
+  {"id": "l9", "from": "view", "kind": "serves", "to": "compare", "standing": "assumed", "sign": "helps"},
+  {"id": "l10", "from": "play", "kind": "changes", "to": "round", "standing": "assumed", "effect": "makes it"},
+  {"id": "l11", "from": "submit", "kind": "reads", "to": "round", "standing": "assumed"},
+  {"id": "l12", "from": "submit", "kind": "changes", "to": "score", "standing": "assumed", "effect": "makes it"},
+  {"id": "l13", "from": "view", "kind": "reads", "to": "list", "standing": "assumed"},
+  {"id": "l14", "from": "list", "kind": "relates", "to": "score", "standing": "assumed", "verb": "ranks", "many": "1-n"},
+  {"id": "l15", "from": "service", "kind": "owns", "to": "score", "standing": "assumed"},
+  {"id": "l16", "from": "service", "kind": "owns", "to": "list", "standing": "assumed"},
+  {"id": "l17", "from": "play", "kind": "leads to", "to": "submit", "standing": "assumed", "when": "the round is over"},
+  {"id": "l18", "from": "page", "kind": "uses", "to": "service", "standing": "assumed", "carries": "scores and the list"}
+ ],
+ "pins": [],
+ "facts": []
+}
