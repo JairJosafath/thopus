@@ -1,0 +1,1066 @@
+{
+ "title": "Greenhouse control",
+ "idea": "A system that runs a tomato greenhouse: it reads the sensors, controls water, light and heat, and warns the grower before plants suffer.",
+ "scopes": [
+  {
+   "id": "climate",
+   "name": "Climate: heat and light"
+  },
+  {
+   "id": "water",
+   "name": "Water: irrigation"
+  },
+  {
+   "id": "warnings",
+   "name": "Warnings: plant risk and grower alerts"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g1",
+   "plane": "why",
+   "name": "Healthy tomato plants",
+   "measure": "fewer stressed plants found on weekly crop walk",
+   "scope": "warnings",
+   "standing": "stated"
+  },
+  {
+   "id": "g2",
+   "plane": "why",
+   "name": "Steady growing climate",
+   "measure": "temperature inside target band 95% of hours",
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "g3",
+   "plane": "why",
+   "name": "Right water per plant",
+   "measure": "daily drain percentage within target range",
+   "scope": "water",
+   "standing": "assumed"
+  },
+  {
+   "id": "g4",
+   "plane": "why",
+   "name": "Early grower warning",
+   "measure": "warning arrives before damage is visible",
+   "scope": "warnings",
+   "standing": "stated"
+  },
+  {
+   "id": "a1",
+   "plane": "who",
+   "name": "Grower",
+   "outside": false,
+   "scope": "warnings",
+   "standing": "stated"
+  },
+  {
+   "id": "a2",
+   "plane": "who",
+   "name": "Greenhouse sensors",
+   "outside": true,
+   "scope": "climate",
+   "standing": "stated"
+  },
+  {
+   "id": "a3",
+   "plane": "who",
+   "name": "Weather service",
+   "outside": true,
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "h1",
+   "plane": "happens",
+   "name": "Read sensors",
+   "trigger": "every minute",
+   "nature": false,
+   "scope": "climate",
+   "standing": "stated"
+  },
+  {
+   "id": "h2",
+   "plane": "happens",
+   "name": "Adjust heating",
+   "trigger": "air temperature leaves target band",
+   "nature": false,
+   "scope": "climate",
+   "standing": "stated"
+  },
+  {
+   "id": "h3",
+   "plane": "happens",
+   "name": "Switch grow lights",
+   "trigger": "daily light sum behind target",
+   "nature": false,
+   "scope": "climate",
+   "standing": "stated"
+  },
+  {
+   "id": "h4",
+   "plane": "happens",
+   "name": "Start irrigation cycle",
+   "trigger": "radiation sum reaches watering threshold",
+   "nature": false,
+   "scope": "water",
+   "standing": "stated"
+  },
+  {
+   "id": "h5",
+   "plane": "happens",
+   "name": "Warn grower",
+   "trigger": "a risk rule fires",
+   "nature": false,
+   "scope": "warnings",
+   "standing": "stated"
+  },
+  {
+   "id": "h6",
+   "plane": "happens",
+   "name": "Acknowledge warning",
+   "trigger": "grower opens the alert",
+   "nature": false,
+   "scope": "warnings",
+   "standing": "assumed"
+  },
+  {
+   "id": "h7",
+   "plane": "happens",
+   "name": "Set climate targets",
+   "trigger": "grower changes the growing plan",
+   "nature": false,
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "h8",
+   "plane": "happens",
+   "name": "Sensor goes silent",
+   "trigger": "no reading for ten minutes",
+   "nature": true,
+   "scope": "warnings",
+   "standing": "assumed"
+  },
+  {
+   "id": "h9",
+   "plane": "happens",
+   "name": "Publish weather forecast",
+   "trigger": "every hour",
+   "nature": false,
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "t1",
+   "plane": "exists",
+   "name": "Sensor reading",
+   "props": [
+    "sensor",
+    "value",
+    "unit",
+    "taken at"
+   ],
+   "origin": "outside",
+   "scope": "climate",
+   "standing": "stated"
+  },
+  {
+   "id": "t2",
+   "plane": "exists",
+   "name": "Greenhouse zone",
+   "props": [
+    "name",
+    "area",
+    "crop stage",
+    "variety"
+   ],
+   "origin": "given",
+   "scope": "climate",
+   "standing": "checked"
+  },
+  {
+   "id": "t3",
+   "plane": "exists",
+   "name": "Climate target",
+   "props": [
+    "day temperature",
+    "night temperature",
+    "humidity range",
+    "light sum target"
+   ],
+   "origin": "made",
+   "scope": "climate",
+   "standing": "checked"
+  },
+  {
+   "id": "t4",
+   "plane": "exists",
+   "name": "Irrigation cycle",
+   "props": [
+    "zone",
+    "start time",
+    "volume",
+    "drain percent"
+   ],
+   "states": [
+    "planned",
+    "running",
+    "done"
+   ],
+   "origin": "made",
+   "scope": "water",
+   "standing": "checked"
+  },
+  {
+   "id": "t5",
+   "plane": "exists",
+   "name": "Equipment command",
+   "props": [
+    "device",
+    "target value",
+    "sent at",
+    "result"
+   ],
+   "states": [
+    "queued",
+    "sent",
+    "confirmed"
+   ],
+   "origin": "made",
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "t6",
+   "plane": "exists",
+   "name": "Warning",
+   "props": [
+    "zone",
+    "risk",
+    "severity",
+    "raised at"
+   ],
+   "states": [
+    "raised",
+    "seen",
+    "resolved"
+   ],
+   "origin": "made",
+   "scope": "warnings",
+   "standing": "stated"
+  },
+  {
+   "id": "t7",
+   "plane": "exists",
+   "name": "Daily light sum",
+   "props": [
+    "zone",
+    "date",
+    "mol per m2",
+    "lamp hours"
+   ],
+   "origin": "made",
+   "scope": "climate",
+   "standing": "checked"
+  },
+  {
+   "id": "t8",
+   "plane": "exists",
+   "name": "Weather forecast",
+   "props": [
+    "hours ahead",
+    "outside temperature",
+    "solar radiation",
+    "wind"
+   ],
+   "origin": "outside",
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "t9",
+   "plane": "exists",
+   "name": "Risk rule",
+   "props": [
+    "name",
+    "condition",
+    "threshold",
+    "severity"
+   ],
+   "origin": "given",
+   "scope": "warnings",
+   "standing": "assumed"
+  },
+  {
+   "id": "p1",
+   "plane": "build",
+   "name": "Sensor reader",
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "p2",
+   "plane": "build",
+   "name": "Climate controller",
+   "scope": "climate",
+   "standing": "assumed"
+  },
+  {
+   "id": "p3",
+   "plane": "build",
+   "name": "Alert service",
+   "scope": "warnings",
+   "standing": "assumed"
+  },
+  {
+   "id": "p4",
+   "plane": "build",
+   "name": "Grower app",
+   "scope": "warnings",
+   "standing": "assumed"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "kind": "influences",
+   "from": "g2",
+   "to": "g1",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l2",
+   "kind": "influences",
+   "from": "g3",
+   "to": "g1",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l3",
+   "kind": "influences",
+   "from": "g4",
+   "to": "g1",
+   "sign": "helps",
+   "when": "grower acts on the warning in time",
+   "standing": "assumed"
+  },
+  {
+   "id": "l4",
+   "kind": "leads to",
+   "from": "h1",
+   "to": "h2",
+   "when": "temperature outside target band",
+   "standing": "assumed"
+  },
+  {
+   "id": "l5",
+   "kind": "leads to",
+   "from": "h1",
+   "to": "h3",
+   "when": "light sum behind target for time of day",
+   "standing": "assumed"
+  },
+  {
+   "id": "l6",
+   "kind": "leads to",
+   "from": "h1",
+   "to": "h4",
+   "when": "radiation sum since last cycle reaches threshold",
+   "standing": "checked"
+  },
+  {
+   "id": "l7",
+   "kind": "leads to",
+   "from": "h1",
+   "to": "h5",
+   "when": "a risk rule condition is met",
+   "standing": "assumed"
+  },
+  {
+   "id": "l8",
+   "kind": "leads to",
+   "from": "h8",
+   "to": "h5",
+   "breaks": "a blind zone goes unnoticed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l9",
+   "kind": "leads to",
+   "from": "h5",
+   "to": "h6",
+   "when": "grower receives the notification",
+   "breaks": "warnings pile up unseen",
+   "standing": "assumed"
+  },
+  {
+   "id": "l10",
+   "kind": "leads to",
+   "from": "h7",
+   "to": "h2",
+   "when": "new target differs from current temperature",
+   "standing": "assumed"
+  },
+  {
+   "id": "l11",
+   "kind": "relates",
+   "from": "t1",
+   "to": "t2",
+   "verb": "measured in",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l12",
+   "kind": "relates",
+   "from": "t3",
+   "to": "t2",
+   "verb": "governs",
+   "many": "1-1",
+   "when": "one variety per zone",
+   "standing": "assumed"
+  },
+  {
+   "id": "l13",
+   "kind": "relates",
+   "from": "t4",
+   "to": "t2",
+   "verb": "waters",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l14",
+   "kind": "relates",
+   "from": "t5",
+   "to": "t2",
+   "verb": "acts on",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l15",
+   "kind": "relates",
+   "from": "t6",
+   "to": "t2",
+   "verb": "concerns",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l16",
+   "kind": "relates",
+   "from": "t9",
+   "to": "t6",
+   "verb": "raises",
+   "many": "1-n",
+   "standing": "assumed"
+  },
+  {
+   "id": "l17",
+   "kind": "relates",
+   "from": "t7",
+   "to": "t2",
+   "verb": "adds up for",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l18",
+   "kind": "uses",
+   "from": "p2",
+   "to": "p1",
+   "carries": "latest readings per zone",
+   "breaks": "controller acts on stale values",
+   "standing": "assumed"
+  },
+  {
+   "id": "l19",
+   "kind": "uses",
+   "from": "p3",
+   "to": "p1",
+   "carries": "latest readings and silence events",
+   "standing": "assumed"
+  },
+  {
+   "id": "l20",
+   "kind": "uses",
+   "from": "p4",
+   "to": "p2",
+   "carries": "climate targets",
+   "standing": "assumed"
+  },
+  {
+   "id": "l21",
+   "kind": "uses",
+   "from": "p4",
+   "to": "p3",
+   "carries": "warnings and acknowledgements",
+   "standing": "assumed"
+  },
+  {
+   "id": "l22",
+   "kind": "wants",
+   "from": "a1",
+   "to": "g1",
+   "standing": "stated"
+  },
+  {
+   "id": "l23",
+   "kind": "wants",
+   "from": "a1",
+   "to": "g4",
+   "standing": "stated"
+  },
+  {
+   "id": "l24",
+   "kind": "does",
+   "from": "a2",
+   "to": "h1",
+   "when": "sensor is powered and connected",
+   "standing": "stated"
+  },
+  {
+   "id": "l25",
+   "kind": "does",
+   "from": "a1",
+   "to": "h7",
+   "standing": "assumed"
+  },
+  {
+   "id": "l26",
+   "kind": "does",
+   "from": "a1",
+   "to": "h6",
+   "standing": "assumed"
+  },
+  {
+   "id": "l27",
+   "kind": "does",
+   "from": "a3",
+   "to": "h9",
+   "standing": "assumed"
+  },
+  {
+   "id": "l28",
+   "kind": "performs",
+   "from": "p1",
+   "to": "h1",
+   "standing": "stated"
+  },
+  {
+   "id": "l29",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h2",
+   "standing": "stated"
+  },
+  {
+   "id": "l30",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h3",
+   "standing": "stated"
+  },
+  {
+   "id": "l31",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h4",
+   "standing": "stated"
+  },
+  {
+   "id": "l32",
+   "kind": "performs",
+   "from": "p3",
+   "to": "h5",
+   "standing": "stated"
+  },
+  {
+   "id": "l33",
+   "kind": "performs",
+   "from": "p4",
+   "to": "h6",
+   "standing": "assumed"
+  },
+  {
+   "id": "l34",
+   "kind": "performs",
+   "from": "p4",
+   "to": "h7",
+   "standing": "assumed"
+  },
+  {
+   "id": "l35",
+   "kind": "serves",
+   "from": "h2",
+   "to": "g2",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l36",
+   "kind": "serves",
+   "from": "h3",
+   "to": "g2",
+   "sign": "helps",
+   "when": "natural light is short, mostly winter",
+   "standing": "assumed"
+  },
+  {
+   "id": "l37",
+   "kind": "serves",
+   "from": "h4",
+   "to": "g3",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l38",
+   "kind": "serves",
+   "from": "h5",
+   "to": "g4",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l39",
+   "kind": "serves",
+   "from": "h8",
+   "to": "g4",
+   "sign": "hurts",
+   "when": "silence lasts more than ten minutes",
+   "standing": "assumed"
+  },
+  {
+   "id": "l40",
+   "kind": "serves",
+   "from": "h6",
+   "to": "g4",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l41",
+   "kind": "reads",
+   "from": "h2",
+   "to": "t1",
+   "standing": "stated"
+  },
+  {
+   "id": "l42",
+   "kind": "reads",
+   "from": "h2",
+   "to": "t3",
+   "breaks": "heating has nothing to aim for",
+   "standing": "assumed"
+  },
+  {
+   "id": "l43",
+   "kind": "reads",
+   "from": "h2",
+   "to": "t8",
+   "when": "forecast less than three hours old",
+   "breaks": "heating overshoots on sunny mornings",
+   "standing": "assumed"
+  },
+  {
+   "id": "l44",
+   "kind": "reads",
+   "from": "h3",
+   "to": "t7",
+   "standing": "checked"
+  },
+  {
+   "id": "l45",
+   "kind": "reads",
+   "from": "h4",
+   "to": "t1",
+   "when": "radiation sensor is reporting",
+   "breaks": "plants dry out or drown",
+   "standing": "checked"
+  },
+  {
+   "id": "l46",
+   "kind": "reads",
+   "from": "h5",
+   "to": "t9",
+   "standing": "assumed"
+  },
+  {
+   "id": "l47",
+   "kind": "reads",
+   "from": "h5",
+   "to": "t1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l48",
+   "kind": "reads",
+   "from": "h6",
+   "to": "t6",
+   "standing": "assumed"
+  },
+  {
+   "id": "l49",
+   "kind": "changes",
+   "from": "h1",
+   "to": "t7",
+   "effect": "makes it",
+   "when": "first light reading of each day",
+   "standing": "assumed"
+  },
+  {
+   "id": "l50",
+   "kind": "changes",
+   "from": "h2",
+   "to": "t5",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l51",
+   "kind": "changes",
+   "from": "h3",
+   "to": "t5",
+   "effect": "makes it",
+   "when": "lights must change state",
+   "standing": "assumed"
+  },
+  {
+   "id": "l52",
+   "kind": "changes",
+   "from": "h4",
+   "to": "t4",
+   "effect": "makes it",
+   "standing": "stated"
+  },
+  {
+   "id": "l53",
+   "kind": "changes",
+   "from": "h5",
+   "to": "t6",
+   "effect": "makes it",
+   "when": "no open warning for same zone and risk",
+   "breaks": "grower drowns in duplicate alerts",
+   "standing": "assumed"
+  },
+  {
+   "id": "l54",
+   "kind": "changes",
+   "from": "h6",
+   "to": "t6",
+   "effect": "raised > seen",
+   "standing": "assumed"
+  },
+  {
+   "id": "l55",
+   "kind": "changes",
+   "from": "h7",
+   "to": "t3",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l56",
+   "kind": "changes",
+   "from": "h9",
+   "to": "t8",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l57",
+   "kind": "owns",
+   "from": "p1",
+   "to": "t7",
+   "standing": "assumed"
+  },
+  {
+   "id": "l58",
+   "kind": "owns",
+   "from": "p2",
+   "to": "t3",
+   "standing": "assumed"
+  },
+  {
+   "id": "l59",
+   "kind": "owns",
+   "from": "p2",
+   "to": "t4",
+   "standing": "assumed"
+  },
+  {
+   "id": "l60",
+   "kind": "owns",
+   "from": "p2",
+   "to": "t5",
+   "breaks": "nobody knows if a heater really switched",
+   "standing": "assumed"
+  },
+  {
+   "id": "l61",
+   "kind": "owns",
+   "from": "p3",
+   "to": "t6",
+   "standing": "assumed"
+  }
+ ],
+ "pins": [
+  {
+   "id": "r1",
+   "kind": "rule",
+   "about": [
+    "h4",
+    "l45"
+   ],
+   "text": "No irrigation at night unless the grower allows it",
+   "ok": "Cycle at 11:00 after radiation threshold",
+   "no": "Cycle at 02:00 with no grower override"
+  },
+  {
+   "id": "r2",
+   "kind": "rule",
+   "about": [
+    "h2",
+    "t3",
+    "l42"
+   ],
+   "text": "Heating setpoint always stays inside the grower's target band",
+   "ok": "Night target 17°C, heating set to 17.5°C",
+   "no": "Night target 17°C, heating set to 24°C"
+  },
+  {
+   "id": "r3",
+   "kind": "rule",
+   "about": [
+    "h5",
+    "t6"
+   ],
+   "text": "Every warning names a zone and what to check",
+   "ok": "Zone 3: humidity 94%, check leaves for mould",
+   "no": "Something is wrong in the greenhouse"
+  },
+  {
+   "id": "r4",
+   "kind": "rule",
+   "about": [
+    "h8",
+    "l8"
+   ],
+   "text": "A silent sensor raises a warning within ten minutes",
+   "ok": "Probe 7 silent 10 minutes, warning sent",
+   "no": "Probe 7 silent two hours, nothing shown"
+  },
+  {
+   "id": "r5",
+   "kind": "rule",
+   "about": [
+    "h3",
+    "t7"
+   ],
+   "text": "Grow lights switch off once the daily light sum is reached",
+   "ok": "Target 20 mol reached at 15:00, lamps off",
+   "no": "Target reached, lamps still on at 22:00"
+  },
+  {
+   "id": "q1",
+   "kind": "question",
+   "about": [
+    "t5",
+    "l60",
+    "p2"
+   ],
+   "text": "Do we switch heaters and valves directly, or advise your existing climate computer?",
+   "blocks": "Climate controller design and safety testing"
+  },
+  {
+   "id": "q2",
+   "kind": "question",
+   "about": [
+    "t9",
+    "l16"
+   ],
+   "text": "Who writes and changes the risk rules: you, an advisor, or us?",
+   "blocks": "Warn grower going live"
+  },
+  {
+   "id": "q3",
+   "kind": "question",
+   "about": [
+    "t6"
+   ],
+   "text": "When is a warning resolved, and who decides that?",
+   "blocks": "Warning life after seen"
+  },
+  {
+   "id": "q4",
+   "kind": "question",
+   "about": [
+    "a3",
+    "t8"
+   ],
+   "text": "Which weather service do you trust, and will you pay for it?",
+   "blocks": "Forecast-aware heating"
+  }
+ ],
+ "facts": [
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l28",
+   "seen": "confirmed",
+   "value": "48 probes",
+   "because": "all bench probes reporting every minute"
+  },
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l52",
+   "seen": "confirmed",
+   "value": "6 cycles",
+   "because": "simulated sunny day triggered cycles"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l43",
+   "seen": "confirmed",
+   "value": "40 min old",
+   "because": "forecast fetched over office network"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l50",
+   "seen": "confirmed",
+   "value": "212 commands",
+   "because": "heater simulator accepted every command"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l8",
+   "seen": "confirmed",
+   "value": "10 min",
+   "because": "unplugged probe 7 on bench"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l9",
+   "seen": "confirmed",
+   "value": "2 min",
+   "because": "tester acknowledged every warning promptly"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l45",
+   "seen": "confirmed",
+   "value": "0 night cycles",
+   "because": "bench had no grow lamps"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l43",
+   "seen": "missing",
+   "value": "",
+   "because": "farm firewall blocks the forecast feed"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l8",
+   "seen": "unexpected",
+   "value": "31 warnings/day",
+   "because": "loose probe in zone 2 keeps dropping out"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l45",
+   "seen": "unexpected",
+   "value": "cycles at 02:00",
+   "because": "radiation sensor counts lamp light as sun"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l52",
+   "seen": "unexpected",
+   "value": "14 cycles zone 3",
+   "because": "same lamp light error, slabs overwatered"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l9",
+   "seen": "missing",
+   "value": "",
+   "because": "grower's phone silences alerts at night"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l50",
+   "seen": "confirmed",
+   "value": "heaters respond",
+   "because": "pipe temperature followed setpoint within minutes"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l43",
+   "seen": "confirmed",
+   "value": "25 min old",
+   "because": "firewall rule opened for forecast feed"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l45",
+   "seen": "confirmed",
+   "value": "0 night cycles",
+   "because": "lamp hours now excluded from radiation sum"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l8",
+   "seen": "confirmed",
+   "value": "2 warnings/day",
+   "because": "zone 2 probe replaced"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l9",
+   "seen": "unexpected",
+   "value": "3 h",
+   "because": "grower acknowledges warnings in one morning batch"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l12",
+   "seen": "unexpected",
+   "value": "2 targets zone 4",
+   "because": "zone 4 split between two varieties"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l44",
+   "seen": "confirmed",
+   "value": "18 mol/m2",
+   "because": "lamps stopped when daily target reached"
+  }
+ ]
+}

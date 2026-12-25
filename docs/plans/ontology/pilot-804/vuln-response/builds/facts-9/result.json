@@ -1,0 +1,148 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "e5a6772cb0916fb2a3a6765633ec20c5face073f",
+   "summary": "All six planned parts are built in one commit (`e5a6772`), and `make check` passes: format, lint, mypy strict, 199 tests and the build. I also started the service with `python -m app` and ran the README story against it. I did not push.\n\n**What changed**\n- **Auth removed.** The interface says \"no login\", so I deleted the scaffold's JWT module, its tests and the `pyjwt` dependency.\n- **Auth leftovers.** The old README Auth section is gone. `deploy/k8s/auth.yaml` and the Dockerfile are untouched. The Dockerfile's command still doesn't set `DATA_DIR` or `127.0.0.1`.\n- **Start-up.** `python -m app` needs `PORT` and `DATA_DIR`. It binds `127.0.0.1` and stores everything in `$DATA_DIR/service.db` (SQLite), so data survives a restart.\n- **Errors.** Every error, including FastAPI's own validation errors, comes back as `{\"error\": ...}`.\n- **Code.**\n  - Versions are in `versions.py` and CVSS in `cvss.py`.\n  - Exposure is in `exposure.py` and scoring in `scoring.py`, with all weights in one `WEIGHTS` object.\n  - Threat status is in `derive.py`, the plan in `planning.py`, and the explanation and mitigation text in `report.py`.\n  - The routes are in `api.py`.\n\n**Acceptance criteria**\nAll are met, each with HTTP tests, and the scoring and versions also have unit tests. The tests are in `test_assets.py`, `test_vulnerabilities.py`, `test_versions.py`, `test_scans.py`, `test_ranking.py`, `test_scoring.py`, `test_plan.py` and `test_end_to_end.py`. The README walk-through uses answers captured from a real run.\n\n**Where I followed the domain facts over the issue text**\n- **No network record counts as internet-exposed**, and so does a route through such an asset. The ranking context said \"treat as internal\".\n- **Clearing a threat:** only a later scan by the same scanner on the same asset clears it, and what a logged-in scan found needs a logged-in scan to clear it.\n- **Plan candidates:** they come from every known vulnerability of the package, not only the open ones. A flaw on the asset with no fix at all doesn't block the upgrade that fixes the rest.\n- **Missing score:** it is calculated from the vector when there is one. With nothing known it takes 7.0, so it ranks in the middle.\n- **Exploited:** it always outweighs EPSS.\n\n**Choices the interface left open**\n- `PUT` with a malformed id returns 422.\n- A whitespace-only `name` or `title` is rejected.\n- A body `id` is ignored.\n- Offset times other than `Z` are accepted.\n\nI did not measure performance, since no budget was stated. Threats are recomputed from all scans on every read.\n\nStandard change: none needed.",
+   "costMilliUSD": 1754,
+   "tokens": {
+    "input": 72,
+    "output": 84761,
+    "cacheRead": 3667517,
+    "cacheWrite": 134774,
+    "largestSession": 149705
+   },
+   "context": {
+    "firstTurnTokens": 37802,
+    "promptBytes": 42394,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 562,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "e5a6772cb0916fb2a3a6765633ec20c5face073f",
+   "summary": "Strong, complete implementation: make check green (199 tests), python -m app serves on 127.0.0.1 with SQLite under $DATA_DIR, and the README's 16 curl answers match the real service exactly. Acceptance criteria: assets/network/restart met (tests/test_assets.py, test_logs::test_healthz_answers_200); vulnerabilities and versions met (tests/test_vulnerabilities.py, tests/test_versions.py); scans and status met (tests/test_scans.py: closing by auth/unauth/older scans, reopen on vuln replace, rank order and filters); ranking met (tests/test_scoring.py, test_exposure.py, test_cvss.py, test_ranking.py) except mitigation for a no-fix flaw beside a fixed one; plan met (tests/test_plan.py); README walkthrough met (test_end_to_end::test_the_story_of_the_readme, README verified by running it); top-level run/restart/tested rules met. REQUIRED: app/report.py:166-190 _mitigate uses the package-wide target_version, which ignores an open no-fix flaw's open-ended range, so for package p 2.3.0 with open A (2.0.0..2.4.1) and open B (1.0, fixed null), B's mitigation says 'Upgrade p from 2.3.0 to 2.4.1, the lowest version that no known flaw of it affects' though 2.4.1 is still affected by B, and gives no cut-exposure advice; say no fix is known for this flaw, add cut-exposure advice, note that the upgrade only fixes the others, and test it through HTTP. Non-blocking: plan targetVersion is non-null when one open flaw has no fix, while the interface says the target 'deals with all of vulnIds' (deliberate, documented, tested, backed by domain fact 18; confirm with the owner); closing is per scanner (domain fact 2) rather than any later authenticated scan of the asset; no request body size limit; GET /threats/{id} recomputes everything.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Limit request body size",
+     "body": "Request bodies have no size limit, so a client can send a huge findings or affected list and the service parses and stores it whole. Add a cap and answer 413 or 422 with an {\"error\": ...} body.",
+     "criteria": [
+      "A request body over the configured limit is refused with an {\"error\": ...} body and nothing is stored.",
+      "A test sends an oversized body and checks the status and that nothing was stored."
+     ]
+    },
+    {
+     "title": "Measure and bound the cost of deriving threats",
+     "body": "Every GET /threats, GET /threats/{id} and plan request reads every scan and works out every threat again. Add a benchmark on realistic data (thousands of scans) and optimise only if it shows a need.",
+     "criteria": [
+      "A benchmark reports GET /threats latency for 1,000 and 10,000 stored scans.",
+      "GET /threats/{id} does not rank threats it does not return, or the benchmark shows that ranking them is cheap enough."
+     ]
+    },
+    {
+     "title": "Settle targetVersion when one open flaw has no fix",
+     "body": "The plan returns the fix of the other flaws as targetVersion even when one open vulnerability in vulnIds has no fix, while the interface says the target deals with all of vulnIds. Confirm the intended contract with the owner and make the code, README and tests agree.",
+     "criteria": [
+      "The README and tests state one rule for targetVersion when an open flaw has no fix.",
+      "The plan step or mitigation tells the engineer which vulnIds the target does not deal with."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/report.py:166-190: for a vulnerability with no fix that shares a package with a fixed open one, the threat's mitigation falsely says upgrading to the other flaw's fixed version clears every known flaw and gives no cut-exposure advice; untested."
+   ],
+   "costMilliUSD": 764,
+   "tokens": {
+    "input": 28,
+    "output": 12286,
+    "cacheRead": 849553,
+    "cacheWrite": 43503,
+    "largestSession": 81536
+   },
+   "context": {
+    "firstTurnTokens": 38033,
+    "promptBytes": 42834,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 115,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "88710eaa6c95e6ed3f7d7711f780fc893bb9ecb9",
+   "summary": "I fixed the one required item: a flaw with no fix now gets honest mitigation advice. `make check` passes (200 tests), and I committed the change on `task/issue-1`.\n\n- **Change:** `_mitigate` in `app/report.py` now checks whether the package-wide target version is still affected by this threat's own flaw. If it is, the text says no fixed version is known for that flaw and that it is still affected at the target. It also says the upgrade \"only fixes the other flaws\", and then gives the cut-exposure advice. The cut-exposure text is now a shared `_CUT_EXPOSURE` constant.\n- **Test:** `test_mitigation_of_a_no_fix_flaw_beside_a_fixed_one_cuts_exposure` in `tests/test_ranking.py` runs your scenario through HTTP. It uses a flaw fixed in 2.4.1, a flaw with no fix, and an installed 2.3.0. The fixed flaw's mitigation still says to upgrade to 2.4.1. The no-fix flaw's mitigation says the above.\n- **Non-blocking items:** I left them alone, since you marked them non-blocking.\n  - The plan's `targetVersion` is non-null when one open flaw has no fix. That is deliberate and follows domain fact 18, but the owner should confirm it against the interface wording.\n  - Closing is per scanner, as domain fact 2 says.\n  - There is no request body size limit.\n  - `GET /threats/{id}` recomputes everything.",
+   "costMilliUSD": 170,
+   "tokens": {
+    "input": 14,
+    "output": 2307,
+    "cacheRead": 265093,
+    "cacheWrite": 30147,
+    "largestSession": 45078
+   },
+   "context": {
+    "firstTurnTokens": 38498,
+    "promptBytes": 44220,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 30,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "88710eaa6c95e6ed3f7d7711f780fc893bb9ecb9",
+   "summary": "A complete, well-structured first version. make check is green (200 tests). Every README curl call, re-run against the live service, returns the quoted answer (only the random scan ids differ), and the data survives a restart. Criteria: (1) assets and health: met (test_assets.py: put/replace/list, test_an_invalid_asset_is_422_and_stores_nothing, test_get_of_an_unknown_or_malformed_id_is_404, network put/get/404/422 tests, test_data_is_still_served_after_a_restart; test_logs.py::test_healthz_answers_200; README Run it). (2) vulnerabilities and versions: met (test_vulnerabilities.py: create/replace/404, test_an_invalid_vulnerability_is_422_and_stores_nothing including bad versions and missing nullables, test_the_same_package_may_appear_more_than_once_and_is_kept_as_sent; test_versions.py: comparisons and range membership at both bounds and with fixed null). (3) scans and threat status: met (test_scans.py: 201/404/422-stores-nothing, one threat with the latest version and a stable URL-safe id, outside the range is closed, no range is trusted, authenticated/unauthenticated/older-scan closing, replacing the vulnerability closes and reopens, listing and filters keep ranks). (4) contextual ranking: met (scoring.py with Weights in one place, unit-tested in test_scoring.py; test_ranking.py covers exploited, EPSS, reachability order and cycles, AV:N vs AV:L, environment, need, all-null in the middle, re-ranking on changes, stable ties, explanation and mitigation). (5) plan: met (test_plan.py: 404 and empty, steps with open vulnIds only, 2.5.0 over 2.4.1, fixes in another range or in a later range of the same one are skipped, null targets, 2.10.0 vs 2.9.0). (6) README end to end: met (test_end_to_end.py; README curl story checked against the live service; plain-words rules section). Top-level criteria: python -m app with PORT and DATA_DIR serves on 127.0.0.1 (checked by hand), restart persistence is tested, and each rule the interface leaves open has a test. Non-blocking: api.get_store uses a get_ prefix (AGENTS.md rule 13) and api.py's ASSET/SCAN/... constants could be private; a cvssVector that is not a CVSS 3 vector is stored and silently treated as unknown instead of answered with 422; a vulnerability with no score and no vector takes severity 7.0, while domain fact 5 leans toward assuming total impact;\u2026",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Reject a cvssVector that is not a CVSS 3 base vector",
+     "body": "PUT /vulnerabilities accepts any string as cvssVector and ranking then silently treats it as unknown. Parsing it once at the edge would give clients a 422 that says what is wrong, rather than a quietly changed rank.",
+     "criteria": [
+      "PUT /vulnerabilities with cvssVector 'garbage' answers 422 with an error naming cvssVector and stores nothing.",
+      "A valid CVSS:3.0 or CVSS:3.1 base vector is still accepted."
+     ]
+    },
+    {
+     "title": "Benchmark GET /threats on a realistic scan history",
+     "body": "Threats are re-derived from every stored scan on each read, and the upgrade target is recomputed for every open threat. Measure this on a realistic history (thousands of scans and vulnerabilities) before deciding whether to cache or index anything.",
+     "criteria": [
+      "A benchmark builds a realistic data set and reports GET /threats latency.",
+      "The pull request gives the measured numbers."
+     ]
+    },
+    {
+     "title": "Test the python -m app start-up checks",
+     "body": "app/__main__.py refuses a missing or out-of-range PORT, but no test covers that path. A unit test with monkeypatch would keep the start-up contract from regressing.",
+     "criteria": [
+      "A test shows a missing or non-numeric PORT raises RuntimeError naming PORT.",
+      "A test shows a valid PORT reaches uvicorn.run with host 127.0.0.1."
+     ]
+    }
+   ],
+   "costMilliUSD": 807,
+   "tokens": {
+    "input": 28,
+    "output": 10957,
+    "cacheRead": 847702,
+    "cacheWrite": 52228,
+    "largestSession": 90261
+   },
+   "context": {
+    "firstTurnTokens": 38033,
+    "promptBytes": 42834,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 115,
+   "step": "review-2"
+  }
+ ],
+ "usd": 3.495,
+ "seconds": 822,
+ "approved": true
+}

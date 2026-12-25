@@ -1,0 +1,10 @@
+- One Unit, `service`, as the idea asks: a single Python HTTP service that takes the inputs and answers the threats and plans; nothing in it is a separate deployable.
+- Its type is `service`, since engineers and their tools call it over HTTP.
+- It runs on the Python FastAPI framework with the Python standard, because the idea asks for Python and FastAPI suits a JSON API; it ships as a Dockerfile and plain Kubernetes manifests.
+- No Bundle is named: none is installed, so the framework, standard and deployment are named one by one; no compute is installed either.
+- No database connector: the interface says the service keeps its data under `$DATA_DIR` and has no network access, so it stores in local files.
+- No Domains are named: none is installed.
+- No releases, test environments or other Units: the idea asks for none, and the service calls no outside system.
+- The exact interface is kept as context for the agents, so every issue builds against the same contract.
+- How a threat opens and closes, how threats are ranked, and how a target version is picked are written as three context decisions: status follows the latest scans by time, and a less thorough (unauthenticated) scan never closes what a logged-in one found; rank weighs exploitation, internet exposure through the network, business needs and environment above the raw CVSS; the target is the smallest fix that clears all open vulnerabilities.
+- Six issues in order: assets and network first (with the shared storage and error handling), then vulnerabilities and version comparison, then scans and threats, then ranking and the upgrade plan side by side, then an end-to-end walkthrough.

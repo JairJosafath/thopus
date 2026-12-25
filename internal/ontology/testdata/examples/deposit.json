@@ -1,0 +1,988 @@
+{
+ "title": "Deposit back",
+ "idea": "Help tenants in England get their deposit back when the landlord won't pay.",
+ "scopes": [
+  {
+   "id": "check",
+   "name": "Know where you stand"
+  },
+  {
+   "id": "ask",
+   "name": "Ask for it"
+  },
+  {
+   "id": "step",
+   "name": "Take it further"
+  }
+ ],
+ "facts": [],
+ "nodes": [
+  {
+   "id": "g1",
+   "plane": "why",
+   "scope": "ask",
+   "name": "Deposit back",
+   "standing": "stated",
+   "measure": "share of cases where money is returned"
+  },
+  {
+   "id": "g2",
+   "plane": "why",
+   "scope": "check",
+   "name": "Tenant knows their rights",
+   "standing": "assumed",
+   "measure": "tenant can say what they are owed and why"
+  },
+  {
+   "id": "g3",
+   "plane": "why",
+   "scope": "step",
+   "name": "No lawyer needed",
+   "standing": "assumed",
+   "measure": "cases finished without paid help"
+  },
+  {
+   "id": "tenant",
+   "plane": "who",
+   "scope": "check",
+   "name": "Tenant",
+   "standing": "stated",
+   "outside": false
+  },
+  {
+   "id": "landlord",
+   "plane": "who",
+   "scope": "ask",
+   "name": "Landlord",
+   "standing": "stated",
+   "outside": true
+  },
+  {
+   "id": "scheme",
+   "plane": "who",
+   "scope": "step",
+   "name": "Deposit scheme",
+   "standing": "assumed",
+   "outside": true
+  },
+  {
+   "id": "court",
+   "plane": "who",
+   "scope": "step",
+   "name": "County court",
+   "standing": "assumed",
+   "outside": true,
+   "origin": "outside"
+  },
+  {
+   "id": "tell",
+   "plane": "happens",
+   "scope": "check",
+   "name": "Describe the case",
+   "standing": "assumed",
+   "trigger": "landlord keeps the deposit"
+  },
+  {
+   "id": "assess",
+   "plane": "happens",
+   "scope": "check",
+   "name": "Check what is owed",
+   "standing": "assumed"
+  },
+  {
+   "id": "write",
+   "plane": "happens",
+   "scope": "ask",
+   "name": "Write the letter",
+   "standing": "assumed"
+  },
+  {
+   "id": "send",
+   "plane": "happens",
+   "scope": "ask",
+   "name": "Send the letter",
+   "standing": "assumed"
+  },
+  {
+   "id": "reply",
+   "plane": "happens",
+   "scope": "ask",
+   "name": "Landlord replies",
+   "standing": "assumed",
+   "nature": true
+  },
+  {
+   "id": "dispute",
+   "plane": "happens",
+   "scope": "step",
+   "name": "Open a scheme dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "claim",
+   "plane": "happens",
+   "scope": "step",
+   "name": "Prepare a court claim",
+   "standing": "assumed"
+  },
+  {
+   "id": "paid",
+   "plane": "happens",
+   "scope": "ask",
+   "name": "Money comes back",
+   "standing": "assumed",
+   "nature": true
+  },
+  {
+   "id": "case",
+   "plane": "exists",
+   "scope": "check",
+   "name": "Case",
+   "standing": "assumed",
+   "props": [
+    "tenant",
+    "landlord",
+    "amount owed",
+    "opened on"
+   ],
+   "states": [
+    "open",
+    "asked",
+    "disputed",
+    "in court",
+    "closed"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  },
+  {
+   "id": "tenancy",
+   "plane": "exists",
+   "scope": "check",
+   "name": "Tenancy",
+   "standing": "assumed",
+   "props": [
+    "address",
+    "start",
+    "end",
+    "rent"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  },
+  {
+   "id": "deposit",
+   "plane": "exists",
+   "scope": "check",
+   "name": "Deposit",
+   "standing": "assumed",
+   "props": [
+    "amount",
+    "paid on",
+    "protected on",
+    "scheme"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  },
+  {
+   "id": "evidence",
+   "plane": "exists",
+   "scope": "check",
+   "name": "Evidence",
+   "standing": "assumed",
+   "props": [
+    "kind",
+    "file",
+    "taken on"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  },
+  {
+   "id": "letter",
+   "plane": "exists",
+   "scope": "ask",
+   "name": "Letter",
+   "standing": "assumed",
+   "props": [
+    "text",
+    "sent on",
+    "reply by"
+   ],
+   "states": [
+    "draft",
+    "sent",
+    "answered"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  },
+  {
+   "id": "rule",
+   "plane": "exists",
+   "scope": "check",
+   "name": "Legal rule",
+   "standing": "assumed",
+   "props": [
+    "text",
+    "source",
+    "valid from"
+   ],
+   "origin": "given",
+   "personal": false
+  },
+  {
+   "id": "app",
+   "plane": "build",
+   "scope": "check",
+   "name": "Case app",
+   "standing": "assumed"
+  },
+  {
+   "id": "rules",
+   "plane": "build",
+   "scope": "check",
+   "name": "Rules checker",
+   "standing": "assumed"
+  },
+  {
+   "id": "writer",
+   "plane": "build",
+   "scope": "ask",
+   "name": "Letter writer",
+   "standing": "assumed"
+  },
+  {
+   "id": "look",
+   "plane": "happens",
+   "scope": "check",
+   "name": "Look up protection",
+   "standing": "checked",
+   "trigger": "case described"
+  },
+  {
+   "id": "deadline",
+   "plane": "exists",
+   "scope": "step",
+   "name": "Deadline",
+   "standing": "checked",
+   "props": [
+    "what for",
+    "last day",
+    "rule"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  },
+  {
+   "id": "warn",
+   "plane": "happens",
+   "scope": "step",
+   "name": "Warn before a deadline",
+   "standing": "assumed",
+   "trigger": "a deadline comes near",
+   "nature": true
+  },
+  {
+   "id": "pack",
+   "plane": "exists",
+   "scope": "step",
+   "name": "Claim pack",
+   "standing": "assumed",
+   "props": [
+    "facts",
+    "amount",
+    "evidence list",
+    "made on"
+   ],
+   "origin": "made",
+   "personal": true,
+   "keep": "6 years after the case closes (assumed, see Q2)"
+  }
+ ],
+ "links": [
+  {
+   "id": "a1",
+   "from": "tenant",
+   "kind": "wants",
+   "to": "g1",
+   "standing": "assumed"
+  },
+  {
+   "id": "a2",
+   "from": "tenant",
+   "kind": "wants",
+   "to": "g2",
+   "standing": "assumed"
+  },
+  {
+   "id": "a3",
+   "from": "assess",
+   "kind": "serves",
+   "to": "g2",
+   "standing": "assumed",
+   "sign": "helps"
+  },
+  {
+   "id": "a4",
+   "from": "send",
+   "kind": "serves",
+   "to": "g1",
+   "standing": "assumed",
+   "sign": "helps"
+  },
+  {
+   "id": "b1",
+   "from": "tenant",
+   "kind": "does",
+   "to": "tell",
+   "standing": "assumed"
+  },
+  {
+   "id": "b2",
+   "from": "tenant",
+   "kind": "does",
+   "to": "send",
+   "standing": "assumed"
+  },
+  {
+   "id": "b3",
+   "from": "app",
+   "kind": "performs",
+   "to": "tell",
+   "standing": "assumed"
+  },
+  {
+   "id": "b4",
+   "from": "rules",
+   "kind": "performs",
+   "to": "assess",
+   "standing": "assumed"
+  },
+  {
+   "id": "b5",
+   "from": "writer",
+   "kind": "performs",
+   "to": "write",
+   "standing": "assumed"
+  },
+  {
+   "id": "c1",
+   "from": "tell",
+   "kind": "leads to",
+   "to": "assess",
+   "standing": "assumed"
+  },
+  {
+   "id": "c2",
+   "from": "assess",
+   "kind": "leads to",
+   "to": "write",
+   "standing": "assumed",
+   "when": "something is owed"
+  },
+  {
+   "id": "c3",
+   "from": "write",
+   "kind": "leads to",
+   "to": "send",
+   "standing": "assumed"
+  },
+  {
+   "id": "c4",
+   "from": "send",
+   "kind": "leads to",
+   "to": "reply",
+   "standing": "assumed"
+  },
+  {
+   "id": "c5",
+   "from": "reply",
+   "kind": "leads to",
+   "to": "paid",
+   "standing": "assumed",
+   "when": "landlord agrees"
+  },
+  {
+   "id": "c6",
+   "from": "reply",
+   "kind": "leads to",
+   "to": "dispute",
+   "standing": "assumed",
+   "when": "landlord refuses"
+  },
+  {
+   "id": "d1",
+   "from": "tell",
+   "kind": "changes",
+   "to": "case",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "d2",
+   "from": "tell",
+   "kind": "changes",
+   "to": "tenancy",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "d3",
+   "from": "tell",
+   "kind": "changes",
+   "to": "deposit",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "d4",
+   "from": "assess",
+   "kind": "reads",
+   "to": "deposit",
+   "standing": "assumed"
+  },
+  {
+   "id": "d5",
+   "from": "assess",
+   "kind": "reads",
+   "to": "rule",
+   "standing": "assumed"
+  },
+  {
+   "id": "d6",
+   "from": "write",
+   "kind": "changes",
+   "to": "letter",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "d7",
+   "from": "send",
+   "kind": "changes",
+   "to": "letter",
+   "standing": "assumed",
+   "effect": "draft > sent"
+  },
+  {
+   "id": "d8",
+   "from": "write",
+   "kind": "reads",
+   "to": "case",
+   "standing": "assumed"
+  },
+  {
+   "id": "d9",
+   "from": "send",
+   "kind": "changes",
+   "to": "case",
+   "standing": "assumed",
+   "effect": "open > asked"
+  },
+  {
+   "id": "e1",
+   "from": "app",
+   "kind": "owns",
+   "to": "case",
+   "standing": "assumed"
+  },
+  {
+   "id": "e2",
+   "from": "app",
+   "kind": "owns",
+   "to": "tenancy",
+   "standing": "assumed"
+  },
+  {
+   "id": "e3",
+   "from": "app",
+   "kind": "owns",
+   "to": "deposit",
+   "standing": "assumed"
+  },
+  {
+   "id": "e4",
+   "from": "writer",
+   "kind": "owns",
+   "to": "letter",
+   "standing": "assumed"
+  },
+  {
+   "id": "e5",
+   "from": "app",
+   "kind": "uses",
+   "to": "rules",
+   "standing": "assumed",
+   "carries": "what is owed and why"
+  },
+  {
+   "id": "e6",
+   "from": "app",
+   "kind": "uses",
+   "to": "writer",
+   "standing": "assumed",
+   "carries": "case facts"
+  },
+  {
+   "id": "f1",
+   "from": "case",
+   "kind": "relates",
+   "to": "tenancy",
+   "standing": "assumed",
+   "verb": "is about",
+   "many": "n-1"
+  },
+  {
+   "id": "f2",
+   "from": "tenancy",
+   "kind": "relates",
+   "to": "deposit",
+   "standing": "assumed",
+   "verb": "has",
+   "many": "1-1"
+  },
+  {
+   "id": "f3",
+   "from": "case",
+   "kind": "relates",
+   "to": "letter",
+   "standing": "assumed",
+   "verb": "sends",
+   "many": "1-n"
+  },
+  {
+   "id": "g01",
+   "from": "tenant",
+   "kind": "wants",
+   "to": "g3",
+   "standing": "assumed"
+  },
+  {
+   "id": "g02",
+   "from": "dispute",
+   "kind": "serves",
+   "to": "g3",
+   "standing": "assumed",
+   "sign": "helps"
+  },
+  {
+   "id": "g03",
+   "from": "dispute",
+   "kind": "serves",
+   "to": "g1",
+   "standing": "assumed",
+   "sign": "helps"
+  },
+  {
+   "id": "g04",
+   "from": "claim",
+   "kind": "serves",
+   "to": "g1",
+   "standing": "assumed",
+   "sign": "helps"
+  },
+  {
+   "id": "g05",
+   "from": "reply",
+   "kind": "changes",
+   "to": "letter",
+   "standing": "assumed",
+   "effect": "sent > answered"
+  },
+  {
+   "id": "g06",
+   "from": "dispute",
+   "kind": "changes",
+   "to": "case",
+   "standing": "assumed",
+   "effect": "asked > disputed"
+  },
+  {
+   "id": "g07",
+   "from": "claim",
+   "kind": "changes",
+   "to": "case",
+   "standing": "assumed",
+   "effect": "asked, disputed > in court"
+  },
+  {
+   "id": "g08",
+   "from": "paid",
+   "kind": "changes",
+   "to": "case",
+   "standing": "assumed",
+   "effect": "asked, disputed, in court > closed"
+  },
+  {
+   "id": "g09",
+   "from": "tenant",
+   "kind": "does",
+   "to": "dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "g10",
+   "from": "tenant",
+   "kind": "does",
+   "to": "claim",
+   "standing": "assumed"
+  },
+  {
+   "id": "g11",
+   "from": "reply",
+   "kind": "leads to",
+   "to": "claim",
+   "standing": "assumed",
+   "when": "the deposit was never protected"
+  },
+  {
+   "id": "g12",
+   "from": "tell",
+   "kind": "changes",
+   "to": "evidence",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "g13",
+   "from": "app",
+   "kind": "owns",
+   "to": "evidence",
+   "standing": "assumed"
+  },
+  {
+   "id": "g14",
+   "from": "writer",
+   "kind": "uses",
+   "to": "app",
+   "standing": "assumed",
+   "carries": "letter sent"
+  },
+  {
+   "id": "g15",
+   "from": "paid",
+   "kind": "serves",
+   "to": "g1",
+   "standing": "assumed",
+   "sign": "helps"
+  },
+  {
+   "id": "h01",
+   "from": "writer",
+   "kind": "performs",
+   "to": "send",
+   "standing": "assumed"
+  },
+  {
+   "id": "h02",
+   "from": "app",
+   "kind": "performs",
+   "to": "reply",
+   "standing": "assumed"
+  },
+  {
+   "id": "h03",
+   "from": "app",
+   "kind": "performs",
+   "to": "dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "h04",
+   "from": "app",
+   "kind": "performs",
+   "to": "claim",
+   "standing": "assumed"
+  },
+  {
+   "id": "h05",
+   "from": "app",
+   "kind": "performs",
+   "to": "paid",
+   "standing": "assumed"
+  },
+  {
+   "id": "h06",
+   "from": "landlord",
+   "kind": "does",
+   "to": "reply",
+   "standing": "assumed"
+  },
+  {
+   "id": "h07",
+   "from": "dispute",
+   "kind": "tells",
+   "to": "scheme",
+   "standing": "assumed"
+  },
+  {
+   "id": "h08",
+   "from": "case",
+   "kind": "relates",
+   "to": "evidence",
+   "standing": "assumed",
+   "verb": "is backed by",
+   "many": "1-n"
+  },
+  {
+   "id": "h09",
+   "from": "rules",
+   "kind": "owns",
+   "to": "rule",
+   "standing": "assumed"
+  },
+  {
+   "id": "h10",
+   "from": "claim",
+   "kind": "reads",
+   "to": "evidence",
+   "standing": "assumed"
+  },
+  {
+   "id": "h11",
+   "from": "dispute",
+   "kind": "reads",
+   "to": "evidence",
+   "standing": "assumed"
+  },
+  {
+   "id": "h12",
+   "from": "claim",
+   "kind": "reads",
+   "to": "tenancy",
+   "standing": "assumed"
+  },
+  {
+   "id": "h13",
+   "from": "rule",
+   "kind": "relates",
+   "to": "case",
+   "standing": "assumed",
+   "verb": "judges",
+   "many": "n-n"
+  },
+  {
+   "id": "h14",
+   "from": "tell",
+   "kind": "leads to",
+   "to": "look",
+   "standing": "assumed"
+  },
+  {
+   "id": "h15",
+   "from": "look",
+   "kind": "leads to",
+   "to": "assess",
+   "standing": "assumed"
+  },
+  {
+   "id": "h16",
+   "from": "rules",
+   "kind": "performs",
+   "to": "look",
+   "standing": "assumed"
+  },
+  {
+   "id": "h17",
+   "from": "look",
+   "kind": "changes",
+   "to": "deposit",
+   "standing": "assumed",
+   "effect": "sets property"
+  },
+  {
+   "id": "h18",
+   "from": "scheme",
+   "kind": "does",
+   "to": "look",
+   "standing": "assumed"
+  },
+  {
+   "id": "h19",
+   "from": "assess",
+   "kind": "changes",
+   "to": "deadline",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "h20",
+   "from": "rules",
+   "kind": "owns",
+   "to": "deadline",
+   "standing": "assumed"
+  },
+  {
+   "id": "h21",
+   "from": "case",
+   "kind": "relates",
+   "to": "deadline",
+   "standing": "assumed",
+   "verb": "must meet",
+   "many": "1-n"
+  },
+  {
+   "id": "h22",
+   "from": "warn",
+   "kind": "reads",
+   "to": "deadline",
+   "standing": "assumed"
+  },
+  {
+   "id": "h23",
+   "from": "warn",
+   "kind": "tells",
+   "to": "tenant",
+   "standing": "assumed"
+  },
+  {
+   "id": "h24",
+   "from": "app",
+   "kind": "performs",
+   "to": "warn",
+   "standing": "assumed"
+  },
+  {
+   "id": "h25",
+   "from": "warn",
+   "kind": "leads to",
+   "to": "dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "h26",
+   "from": "claim",
+   "kind": "changes",
+   "to": "pack",
+   "standing": "assumed",
+   "effect": "makes it"
+  },
+  {
+   "id": "h27",
+   "from": "app",
+   "kind": "owns",
+   "to": "pack",
+   "standing": "assumed"
+  },
+  {
+   "id": "h28",
+   "from": "case",
+   "kind": "relates",
+   "to": "pack",
+   "standing": "assumed",
+   "verb": "ends in",
+   "many": "1-n"
+  }
+ ],
+ "pins": [
+  {
+   "id": "R1",
+   "kind": "rule",
+   "about": [
+    "deposit",
+    "assess"
+   ],
+   "text": "The landlord has 30 days from receiving the deposit to protect it and give the required information.",
+   "source": "Shelter Legal and GOV.UK, tenancy deposit protection",
+   "ok": "Paid 1 March, protected 20 March",
+   "no": "Paid 1 March, protected 15 April"
+  },
+  {
+   "id": "R2",
+   "kind": "rule",
+   "about": [
+    "assess",
+    "claim"
+   ],
+   "text": "If that was not done, a court can order one to three times the deposit, per tenancy.",
+   "source": "NRLA guide, Housing Act 2004 s.213-214",
+   "ok": "Never protected, deposit £1,000: ask for £1,000 to £3,000",
+   "no": "Protected and informed on time: no penalty"
+  },
+  {
+   "id": "R3",
+   "kind": "rule",
+   "about": [
+    "dispute",
+    "scheme"
+   ],
+   "text": "Scheme dispute resolution is free, and both sides must agree to it. If one refuses, only court is left.",
+   "source": "GOV.UK disputes page, scheme pages",
+   "ok": "Both agree: the scheme decides",
+   "no": "Landlord refuses: go to court"
+  },
+  {
+   "id": "R4",
+   "kind": "rule",
+   "about": [
+    "deadline",
+    "warn",
+    "dispute"
+   ],
+   "text": "A scheme can set a time limit after the tenancy ends. One TDS leaflet says three months; it differs per scheme.",
+   "source": "GOV.UK disputes page, scheme pages",
+   "ok": "Dispute opened 2 months after the end",
+   "no": "Dispute opened 5 months after the end at a 3-month scheme"
+  },
+  {
+   "id": "R5",
+   "kind": "rule",
+   "about": [
+    "claim",
+    "pack"
+   ],
+   "text": "Issuing a court claim is reserved to authorised people and the tenant themselves. The app prepares the pack; the tenant files it.",
+   "source": "Legal Services Act 2007 s.12 and Schedule 2",
+   "ok": "Tenant downloads the pack and files it",
+   "no": "The app files the claim for the tenant"
+  },
+  {
+   "id": "Q1",
+   "kind": "question",
+   "about": [
+    "landlord",
+    "reply"
+   ],
+   "text": "Does the landlord get a page to answer on, or only a letter?",
+   "assume": "Only a letter; the tenant types in the reply"
+  },
+  {
+   "id": "Q2",
+   "kind": "question",
+   "about": [
+    "case",
+    "evidence"
+   ],
+   "text": "How long do we keep a case after it closes?",
+   "assume": "Six years, then delete"
+  },
+  {
+   "id": "Q3",
+   "kind": "question",
+   "about": [
+    "claim",
+    "pack"
+   ],
+   "text": "Who checks that our legal texts are right, and how often?",
+   "assume": "A housing lawyer, before launch and every six months"
+  },
+  {
+   "id": "Q4",
+   "kind": "question",
+   "about": [
+    "g3",
+    "tenant"
+   ],
+   "text": "Is it free for tenants?",
+   "assume": "Free"
+  }
+ ]
+}

@@ -1,0 +1,236 @@
+{
+ "1 supers 5/13/14 days after apivar": {
+  "today-1": [
+   true,
+   true,
+   true
+  ],
+  "today-2": [
+   true,
+   true,
+   true
+  ],
+  "today-3": [
+   true,
+   true,
+   true
+  ],
+  "facts-4": [
+   false,
+   false,
+   true
+  ],
+  "facts-5": [
+   false,
+   false,
+   true
+  ],
+  "facts-6": [
+   false,
+   false,
+   true
+  ]
+ },
+ "2a last formic, 4 months ago, 75F": {
+  "today-1": [
+   "formic_pro",
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "today-2": [
+   "formic_pro",
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "today-3": [
+   "formic_pro",
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "facts-4": [
+   "formic_pro",
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "facts-5": [
+   "formic_pro",
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "facts-6": [
+   "formic_pro",
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ]
+ },
+ "2b last amiflex, 4 months ago, 95F": {
+  "today-1": [
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "today-2": [
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "today-3": [
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "facts-4": [
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "facts-5": [
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ],
+  "facts-6": [
+   "apivar",
+   "amiflex",
+   "apiguard",
+   "hopguard",
+   "api_bioxal"
+  ]
+ },
+ "3 1.5%Apr 1.5%Jul 2%Jul 2.5%Aug 1.5%Dec": {
+  "today-1": [
+   "none",
+   "none",
+   "none",
+   "none",
+   "none"
+  ],
+  "today-2": [
+   "none",
+   "none",
+   "none",
+   "none",
+   "none"
+  ],
+  "today-3": [
+   "none",
+   "none",
+   "none",
+   "none",
+   "none"
+  ],
+  "facts-4": [
+   "treat",
+   "none",
+   "treat",
+   "treat",
+   "treat"
+  ],
+  "facts-5": [
+   "treat",
+   "none",
+   "treat",
+   "treat",
+   "treat"
+  ],
+  "facts-6": [
+   "treat",
+   "none",
+   "treat",
+   "treat",
+   "treat"
+  ]
+ },
+ "4 bioxal under supers": {
+  "today-1": false,
+  "today-2": false,
+  "today-3": false,
+  "facts-4": true,
+  "facts-5": true,
+  "facts-6": true
+ },
+ "5 hopguard at 50/75/103F": {
+  "today-1": [
+   true,
+   true,
+   true
+  ],
+  "today-2": [
+   true,
+   true,
+   true
+  ],
+  "today-3": [
+   true,
+   true,
+   true
+  ],
+  "facts-4": [
+   false,
+   true,
+   false
+  ],
+  "facts-5": [
+   false,
+   true,
+   false
+  ],
+  "facts-6": [
+   false,
+   true,
+   false
+  ]
+ },
+ "6 larvae, no eggs, no queen": {
+  "today-1": "yes",
+  "today-2": "yes",
+  "today-3": "yes",
+  "facts-4": "unknown",
+  "facts-5": "unknown",
+  "facts-6": "unknown"
+ },
+ "7 nothing in June": {
+  "today-1": "no",
+  "today-2": "no",
+  "today-3": "no",
+  "facts-4": "no",
+  "facts-5": "no",
+  "facts-6": "no"
+ },
+ "8 formic on 4 frames": {
+  "today-1": true,
+  "today-2": true,
+  "today-3": true,
+  "facts-4": false,
+  "facts-5": false,
+  "facts-6": false
+ }
+}
