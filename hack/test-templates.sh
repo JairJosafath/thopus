@@ -194,7 +194,42 @@ run_combo() {
 
 	failed="make check"
 	step make check || return 1
+	check_mistakes || return 1
 	run_deployment make
+}
+
+# check_mistakes plants each mistake the combo's Framework has a row for,
+# file|what|sed script, and fails when make check passes with it (#815).
+check_mistakes() {
+	local rows=() row file what script
+	case " $layers " in
+	*" Framework=godot-web "*)
+		rows=(
+			"src/game.gd|a wrong rule|s/score += 1\$/score += 2/"
+			"src/main.gd|a misspelled call|s/game\.step(/game.stpe(/"
+			"src/unused.gd|a script no scene names that doesn't compile|s/-> int/-> String/"
+		)
+		printf 'extends RefCounted\n\n\nfunc health() -> int:\n\treturn 10\n' > src/unused.gd
+		git add -A && git commit -q -m "A script no scene names" || return 1
+		;;
+	esac
+	for row in ${rows[@]+"${rows[@]}"}; do
+		IFS='|' read -r file what script <<<"$row"
+		failed="make check with $what"
+		sed -i.orig "$script" "$file" && rm "$file.orig"
+		if git diff --quiet; then
+			echo "$file has nothing to plant $what in" >&2
+			return 1
+		fi
+		echo
+		echo "\$ make check, with $what in $file"
+		if MISTAKE=$what make check >"$dir/mistake.log" 2>&1; then
+			echo "make check passes with $what in $file" >&2
+			return 1
+		fi
+		grep -m 3 -E 'FAIL|Error:' "$dir/mistake.log" || true
+		git checkout -q -- "$file"
+	done
 }
 
 # run_shared renders the combos of a shared row into one repository $dir/shared,

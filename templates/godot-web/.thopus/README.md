@@ -15,8 +15,9 @@ that needs no scene, so tests can play it, and a static site as its build.
   quoted), which Godot puts in the page's title.
 - **Build:** the export preset `Web`, without threads, so the site needs no
   cross-origin isolation headers. Tests, tools and build output stay out of it.
-- **Strict:** `project.godot` makes a declaration without a type and an unused
-  variable errors.
+- **Strict:** `project.godot` makes errors of a declaration without a type, an
+  unused variable and (since v1.1.0) a method or property its type doesn't have:
+  before, a misspelled `game.step()` passed the check and failed in play.
 - **Standard:** godot-standard, which brings `make`, Godot itself and the
   runner of the tests.
 - **On Kubernetes:** k8s-manifests writes no Dockerfile for this Framework and

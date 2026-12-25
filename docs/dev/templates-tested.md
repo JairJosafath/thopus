@@ -620,8 +620,10 @@ ships and runs as one, so a type of its own would change the API and nothing els
   `make dist`, checking `dist/<unit>-<version>.tar.gz`), and "shared game" in a
   folder.
 - Tests: `tests/test_game.gd` plays the rules of `src/game.gd` without a scene.
-- Lint: Godot's warnings: `project.godot.tmpl` makes a declaration without a type
-  and an unused variable errors.
+- Lint: Godot's warnings: `project.godot.tmpl` makes errors of a declaration without
+  a type, an unused variable and (since v1.1.0) a method or property the type
+  doesn't have. `make test-templates` plants a wrong rule, a misspelled call and a
+  script that doesn't compile in the game, and fails when `make check` passes one.
 - README: `README.md.tmpl`: play, check, build, where things are.
 - Deploy: with k8s-manifests it brings its own `Dockerfile`, `.dockerignore` and
   `deploy/nginx.conf`, on the port 8000 and `GET /healthz` those manifests ask of a

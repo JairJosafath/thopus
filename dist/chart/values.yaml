@@ -1090,7 +1090,7 @@ catalog:
         supportedTypes: [cli]
     - kind: Framework
       name: godot-web
-      ref: v1.0.0
+      ref: v1.1.0
       spec:
         displayName: Browser game (Godot)
         description: A game in Godot 4.7 and GDScript that runs in the browser, built into a static site, its rules in a script that tests play without a screen. 2D or 3D; no server of its own.
@@ -1288,7 +1288,7 @@ catalog:
               them. One pull request. Say what you updated, and what you left and why.
     - kind: Standard
       name: godot-standard
-      ref: v1.0.0
+      ref: v1.0.1
       spec:
         displayName: Godot quality standard
         description: Godot pinned and fetched, every script and scene loaded, tests without a screen, the web build, role guides for agents and the make check CI.

@@ -49,8 +49,10 @@ change here.
 
 ## Lints
 
-- Godot's own warnings are the lint. Two are errors, a declaration without a
-  type and an unused variable; fix every other one Godot prints too.
+- Godot's own warnings are the lint. Four are errors: a declaration without a
+  type, an unused variable, and a method or a property the type doesn't have. For
+  the last two give the variable its real type (`var bar: ProgressBar = $Bar`) or
+  cast with `as`. Fix every other warning Godot prints too.
 - `@warning_ignore` is a last resort for a false positive: one warning, with the
   reason in a comment.
 - Godot is 4.7.2, pinned in `tools/godot.sh`, for agents, CI and the

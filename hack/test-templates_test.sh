@@ -35,9 +35,16 @@ if [ -n "${path:-}" ]; then
 fi
 echo "$out" >> "$RENDERS"
 if [ -e "$out" ]; then echo "render: $out already exists" >&2; exit 1; fi
-mkdir -p "$out" && echo leftover > "$out/file"
+mkdir -p "$out/src" && echo leftover > "$out/file"
+# What check_mistakes plants its mistakes in.
+echo "score += 1" > "$out/src/game.gd"
+echo "game.step(delta)" > "$out/src/main.gd"
 FAKE
-printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/make"
+# make check fails with a planted mistake, but for the one PASSES names.
+cat > "$T/bin/make" <<'FAKE'
+#!/usr/bin/env bash
+[ -z "${MISTAKE:-}" ] || [ "$MISTAKE" = "${PASSES:-}" ]
+FAKE
 chmod +x "$T/bin/go" "$T/bin/make"
 
 export RENDERS=$T/renders SHARED=$T/shared
@@ -71,6 +78,10 @@ check "the chart seeds no other, but the operator's (make test-templates-operato
 : > "$SHARED"
 many=$(PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true JOBS=3 "$HERE/test-templates.sh" 2>&1)
 check "JOBS=3 runs the same rows" "$(rows "$many")" "$(rows "$out")"
+PASSES="a misspelled call" COMBO="godot game" PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true \
+	"$HERE/test-templates.sh" >"$T/red" 2>&1
+check "a make check that passes a misspelled call fails it (#815)" "$?" 1
+check "naming the mistake" "$(grep -c 'godot game: make check with a misspelled call$' "$T/red")" 1
 ROOT_GUIDES=1 PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true ROWS=frameworks JOBS=3 \
 	"$HERE/test-templates.sh" >"$T/red" 2>&1
 check "one Unit's guides at the root of a shared repository fail it (#660)" "$?" 1
