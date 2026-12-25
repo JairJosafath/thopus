@@ -22,7 +22,6 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -527,13 +526,19 @@ func (r run) checkContext(t *testing.T) {
 
 // checkResumed is #601's second check: each later session of the run is the
 // one before it going on. It rests on what Claude Code was told, what it says
-// and what the server got, not on what the model makes of it.
-func (r run) checkResumed(t *testing.T, j job, startsWith string) {
+// and what the server got, not on what the model makes of it. redOnMain says
+// that the job's check fails on main too.
+func (r run) checkResumed(t *testing.T, j job, redOnMain bool) {
 	t.Helper()
 	title, _, _ := strings.Cut(j.goal, "\n")
 	if len(r.sessions) < 2 {
 		t.Fatalf("no later session ran: %+v\n%s", r.result, r.log)
 	}
+	answers := make([]string, 0, len(r.sessions))
+	for _, s := range r.sessions {
+		answers = append(answers, s.answer)
+	}
+	starts := laterStarts(answers, j.check, redOnMain)
 	id := flagValue(r.sessions[0].args, "--session-id")
 	for i, s := range r.sessions {
 		if id == "" || !slices.Equal(s.ids, []string{id}) {
@@ -545,8 +550,8 @@ func (r run) checkResumed(t *testing.T, j job, startsWith string) {
 		if got := flagValue(s.args, "--resume"); got != id || slices.Contains(s.args, "--session-id") {
 			t.Errorf("session %d ran with %q, want --resume %s", i+1, s.args, id)
 		}
-		if !strings.HasPrefix(s.prompt, startsWith) || strings.Contains(s.prompt, title) {
-			t.Errorf("session %d was told %q, want what went wrong alone: %q...", i+1, s.prompt, startsWith)
+		if start := starts[i-1]; !strings.HasPrefix(s.prompt, start) || strings.Contains(s.prompt, title) {
+			t.Errorf("session %d was told %q, want what went wrong alone: %q...", i+1, s.prompt, start)
 		}
 		before := r.sessions[i-1]
 		if err := keepsContext(before.turns[len(before.turns)-1], before.answer, s.turns[0], s.prompt); err != nil {
@@ -622,7 +627,7 @@ exit 1
 		r := b.runUntil(t, j, func(r run) bool { return len(r.sessions) > 1 })
 		r.report(t, j)
 		r.checkLean(t, j.role)
-		r.checkResumed(t, j, fmt.Sprintf("%q fails. Fix every failure", check))
+		r.checkResumed(t, j, false)
 		// A bonus, not the gate: it rests on the model's skill.
 		t.Logf("bonus: the resumed session wrote the code word it was told once: %v", r.result.Error == "")
 	})
@@ -644,6 +649,9 @@ exit 1
 		r := b.runUntil(t, j, func(r run) bool { return model.BlockedNote(r.sessions[0].answer) != "" })
 		r.report(t, j)
 		r.checkLean(t, j.role)
-		r.checkResumed(t, j, fmt.Sprintf("You stopped with a %q line.", model.BlockedPrefix))
+		if model.BlockedNote(r.sessions[0].answer) == "" {
+			t.Fatalf("the model never said it is blocked, so nothing was sent back: %q", r.sessions[0].answer)
+		}
+		r.checkResumed(t, j, true)
 	})
 }
