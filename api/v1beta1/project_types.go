@@ -72,6 +72,11 @@ const (
 	LayoutMultirepo Layout = "multirepo"
 )
 
+// ConditionFenceEnforced says whether the cluster enforces the NetworkPolicies
+// that fence agents (#778): True once a check found it, False when it ignores
+// them, Unknown while thopus can't tell.
+const ConditionFenceEnforced = "FenceEnforced"
+
 // ProjectStatus rolls up the state of everything in the project.
 type ProjectStatus struct {
 	// factory is the operator that last reconciled the Project: its version

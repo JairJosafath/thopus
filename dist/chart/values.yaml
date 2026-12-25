@@ -415,6 +415,26 @@ goCache:
 clusterDNS:
   - kube-system/k8s-app=kube-dns
 
+## The check of the fence (#778, docs/concepts/fence.md). Kubernetes takes a
+## NetworkPolicy whether or not the cluster's network plugin enforces it, so
+## the operator looks: three small pods in this namespace, on its own image, for
+## under a minute. The answer is each Project's FenceEnforced condition, and
+## the UI asks for you when the fence is open or can't be checked.
+## - enabled: false checks nothing (--fence-check).
+## - interval: how long an answer is good for, 5m or more
+##   (--fence-check-interval). A new or upgraded node, an open fence and a
+##   check that couldn't tell are looked at sooner.
+## - unfencedAgents: what agents do while the fence isn't known to work
+##   (--unfenced-agents). run, the default: they run, and each Task that ran on
+##   an open fence says so. hold: none starts until a check finds the policies
+##   enforced; choose it when no agent may ever run unfenced. hold needs
+##   enabled: true.
+##
+fenceCheck:
+  enabled: true
+  interval: 1h
+  unfencedAgents: run
+
 ## Where a scaffolded devcontainer's thopus-session feature downloads the Session
 ## client (the operator's --session-binary-url); ${arch} becomes amd64 or
 ## arm64. The default is the UI, whose image carries the client and serves it

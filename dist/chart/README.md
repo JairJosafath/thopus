@@ -82,6 +82,7 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | `checkpointStorageClass` | the class of the volumes that let a stopped run go on |
 | `goCache.storageClass` | a Go build cache that outlives a run |
 | `clusterDNS` | where your DNS runs, when it isn't `kube-dns` in `kube-system` |
+| `fenceCheck` | whether thopus [checks the fence](../../docs/concepts/fence.md#how-thopus-checks-it), and whether agents wait for it |
 | `runners.<label>` | a CI runner's size, and whether it runs |
 | `manager.replicas`, `ui.replicas` | a second pod, for [when a node goes away](../../docs/getting-started/operations.md#when-a-node-goes-away) |
 | `global.imagePullSecrets`, `manager.imagePullSecrets` | pull secrets for [a registry of your own](../../docs/getting-started/dedicated.md#use-your-own-registry) |

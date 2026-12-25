@@ -11,7 +11,8 @@
 # and the --test-environment-tools-url and --test-environment-runner-url
 # remote ones download thopus-env and the CI runner from
 # (docs/plans/done/test-environments.md), the --ci-image-go and
-# --ci-image-base a scaffolded GitHub check falls back to (#284), and the
+# --ci-image-base a scaffolded GitHub check falls back to (#284), the flags
+# and the POD_NAME of the fence's check (#778), and the
 # THOPUS_CHART_VERSION
 # the Project status reports, the chart's version. kubebuilder's helm
 # plugin regenerates that template without them; make chart keeps the file,
@@ -59,6 +60,11 @@ need "the --ci-image-go flag" -E '^ *- --ci-image-go=[^ ]+/go:[^ ]+$'
 need "the --ci-image-base flag" -E '^ *- --ci-image-base=[^ ]+/base:[^ ]+$'
 need "the POD_NAMESPACE env from metadata.namespace" -Pzo \
 	'\n *- name: POD_NAMESPACE\n *valueFrom:\n *fieldRef:\n *fieldPath: metadata\.namespace\n'
+need "the POD_NAME env from metadata.name" -Pzo \
+	'\n *- name: POD_NAME\n *valueFrom:\n *fieldRef:\n *fieldPath: metadata\.name\n'
+need "the --fence-check flag" -E '^ *- --fence-check=true$'
+need "the --fence-check-interval flag" -E '^ *- --fence-check-interval=1h$'
+need "the --unfenced-agents flag" -E '^ *- --unfenced-agents=run$'
 need "THOPUS_CHART_VERSION set to the chart's version, $version" -Pzo \
 	"\n *- name: THOPUS_CHART_VERSION\n *value: \"${version//./\\.}\"\n"
 need "the /tmp volume mount" -Pzo '\n *- name: tmp\n *mountPath: /tmp\n'
@@ -67,4 +73,4 @@ if [ "$fail" -ne 0 ]; then
 	echo "kubebuilder's helm plugin drops these; restore them in dist/chart/$SOURCE." >&2
 	exit 1
 fi
-echo "The chart's manager Deployment keeps /tmp, POD_NAMESPACE, THOPUS_CHART_VERSION, the shared Secrets, the model proxy URL, the UI's ServiceAccount, the webhook, the Git events receiver, the test environments' tools image and downloads and the CI images"
+echo "The chart's manager Deployment keeps /tmp, POD_NAMESPACE, THOPUS_CHART_VERSION, the shared Secrets, the model proxy URL, the UI's ServiceAccount, the webhook, the fence's check, the Git events receiver, the test environments' tools image and downloads and the CI images"

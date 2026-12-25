@@ -659,6 +659,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
+  | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
   a person cancelled costs the round.
@@ -875,6 +876,20 @@ environment, readable inside it. A test environment a run leases runs the
 agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
+
+A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
+[plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
+(`--fence-check-interval`) and when the nodes change, three short-lived pods of
+its own image in its own namespace. One listens; one dials it under no policy,
+one under the agents'. Only a control that got through beside a fenced pod
+that didn't counts as enforced; a fenced pod that got through is an open
+fence; anything else is a check that couldn't tell, and says why. Each
+Project's `FenceEnforced` condition has the answer, and the UI asks once for
+the install. `--unfenced-agents` says what agents do meanwhile: `run`, the
+default, so an upgrade stops no install, and each Task whose agent ran on an
+open fence keeps the condition `Fenced` False; or `hold`, and no run starts or
+resumes in the cluster (`FenceNotEnforced`) until a check found the policies
+enforced.
 
 On GitHub the Git host's part of the fence is made of other pieces
 ([plans/done/github-host.md](plans/done/github-host.md); a GitProvider of

@@ -49,7 +49,8 @@ What each connection was tested against is in [Feature status](../reference/stat
 
 ### Check the network plugin
 
-This asks a web server for a page, then again under a policy that forbids it:
+Once installed, thopus [checks it by itself](../concepts/fence.md#how-thopus-checks-it). To know
+before, ask a web server for a page, then again under a policy that forbids it:
 
 ```bash
 kubectl create namespace fence-check

@@ -177,8 +177,8 @@ helm --kube-context "$CONTEXT" list --all-namespaces
 Go on only with Kubernetes 1.30 or later, `helm` 3.8 or later, a default
 StorageClass, amd64 nodes, about 4 CPUs and 8 GiB free, a `yes` from `can-i`,
 and a network plugin that enforces NetworkPolicies, such as Calico or Cilium. If
-you can't tell, ask. Without one the agents have no fence, and thopus doesn't
-notice: stop. If one of the namespaces, the CRD or thopus exists, stop and show
+you can't tell, ask. Without one the agents have no fence, and thopus says so
+only once it runs: stop. If one of the namespaces, the CRD or thopus exists, stop and show
 it.
 
 Show the commands below with the context's name in them, and get a yes that

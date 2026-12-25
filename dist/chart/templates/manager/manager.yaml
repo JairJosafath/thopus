@@ -130,6 +130,16 @@ spec:
         {{- range .Values.clusterDNS }}
         - --cluster-dns={{ . }}
         {{- end }}
+        {{- /* A release from before fenceCheck, upgraded with --reuse-values, gets the defaults. */}}
+        {{- $fence := .Values.fenceCheck | default dict }}
+        {{- if and (eq (toString $fence.enabled) "false") (eq (toString $fence.unfencedAgents) "hold") }}
+        {{- fail "fenceCheck.unfencedAgents hold needs fenceCheck.enabled true: without a check no agent would ever start" }}
+        {{- end }}
+        # Whether the cluster enforces the agents' NetworkPolicy, and what they
+        # do while it doesn't (fenceCheck, docs/concepts/fence.md).
+        - --fence-check={{ ne (toString $fence.enabled) "false" }}
+        - --fence-check-interval={{ $fence.interval | default "1h" }}
+        - --unfenced-agents={{ $fence.unfencedAgents | default "run" }}
         {{- with .Values.sessionBinaryURL }}
         - --session-binary-url={{ tpl . $ }}
         {{- end }}
@@ -221,6 +231,11 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.namespace
+        # The check of the fence runs its pods on this pod's image (#778).
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
         # The chart this operator was installed with, reported in Project
         # status for the UI's version line.
         - name: THOPUS_CHART_VERSION

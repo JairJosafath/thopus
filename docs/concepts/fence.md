@@ -18,7 +18,8 @@ shared model key. Its sandbox, the Git host and thopus enforce that: the fence.
 
 > [!WARNING]
 > These rules need [a network plugin that enforces
-> them](../install/requirements.md#check-the-network-plugin), such as Calico or Cilium.
+> them](../install/requirements.md#check-the-network-plugin); thopus
+> [checks it](#how-thopus-checks-it).
 
 To close another range, [add a rule to your network plugin](../install/requirements.md#close-another-range).
 
@@ -80,8 +81,21 @@ and spend on your model key.
 | Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories |
 | An agent weakens the checks | Protected files go separately | Set a rule for tests: they aren't protected |
 | It costs too much | Time, rounds and attempts | [Set a limit in money](../operate/cost.md): there is none |
-| The network rules do nothing | Nothing: thopus can't tell | [Test your cluster](#check-it-yourself) |
+| The network rules do nothing | thopus [checks them](#how-thopus-checks-it) and tells you | Change the network plugin |
 | People of one install harm each other | Nothing | [One install for each group](#one-install-is-one-trust-domain) |
+
+## How thopus checks it
+
+Every hour two small pods try to reach a third, one of them under the agents' rules:
+
+| Without rules | Under the rules | *Needs you* says |
+| --- | --- | --- |
+| Reached | Refused | Nothing: the fence works |
+| Any | Reached | Your cluster ignores the rules |
+| Anything else | | thopus can't tell, and why |
+
+**On an open fence agents still run**, and each Task that did says so. To hold them until a
+check finds that the fence works, set `fenceCheck.unfencedAgents: hold` in the chart.
 
 ## Check it yourself
 

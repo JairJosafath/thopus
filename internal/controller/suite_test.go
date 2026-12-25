@@ -167,6 +167,9 @@ var (
 	// alertReceiver is the suite operator's receiver of alerts, on
 	// gitEvents' listener.
 	alertReceiver *AlertReceiver
+	// suiteFence is what the suite's reconcilers know of the fence: nothing,
+	// unless a spec answers for the cluster (#778). It checks nothing itself.
+	suiteFence *FenceChecker
 )
 
 // testPrices are the suite operator's --model-price flags: a dollar per
@@ -493,6 +496,7 @@ var _ = BeforeSuite(func() {
 // setupReconcilers registers every reconciler the way cmd/main.go does.
 func setupReconcilers(mgr ctrl.Manager) error {
 	c, s := mgr.GetClient(), mgr.GetScheme()
+	suiteFence = &FenceChecker{Client: c, APIReader: mgr.GetAPIReader()}
 	alertReceiver = &AlertReceiver{Client: c, APIReader: mgr.GetAPIReader(), Now: alertNow}
 	gitEvents = &GitEventsReceiver{Client: c, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
 		Alerts: alertReceiver}
@@ -527,7 +531,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			OperatorVersion: testOperatorVersion, ChartVersion: testChartVersion,
 			UIServiceAccount: k8stypes.NamespacedName{Namespace: operatorNamespace, Name: testUIAccount},
 			Git:              fakeGitClient{gitFake}, GoCache: GoCacheClaims{StorageClass: testGoCacheClass}, RunnerRecordKept: testRunnerRecordKept,
-			RunnerBackoff: testRunnerBackoff},
+			RunnerBackoff: testRunnerBackoff, Fence: suiteFence},
 		&UnitReconciler{Client: crewListFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
 			ScaffoldOptions: sessionFeature, ScaffoldTimeout: testScaffoldTimeout, Recorder: mgr.GetEventRecorder("unit"),
 			ScaffoldSettle: func() time.Duration { return time.Duration(scaffoldSettle.Load()) },
@@ -540,7 +544,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			Prices: testPrices, Now: taskNow, GitEvents: gitEvents,
 			TestEnvironments: ports.TestEnvironmentProviders{model.TestEnvMemberLocal: envFake,
 				model.TestEnvMemberAWS: envAWSFake, model.TestEnvMemberDeviceFarm: envDeviceFarmFake},
-			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second},
+			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence},
 		&ProblemReconciler{Client: planProblems.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
 			Recorder: mgr.GetEventRecorder("problem"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
 			BotDeleteTimeout: testBotDeleteTimeout, SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace,

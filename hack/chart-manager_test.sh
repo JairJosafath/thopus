@@ -37,6 +37,17 @@ grep -q 'lacks the tmp emptyDir volume' "$T/out"; check "names the volume" $? 0
 edited '/- name: POD_NAMESPACE$/,/fieldPath: metadata.namespace$/d'; run; check "no POD_NAMESPACE: fails" $? 1
 grep -q 'lacks the POD_NAMESPACE env' "$T/out"; check "names the env" $? 0
 
+edited '/- name: POD_NAME$/,/fieldPath: metadata.name$/d'; run; check "no POD_NAME: fails (#778)" $? 1
+grep -q 'lacks the POD_NAME env' "$T/out"; check "names the pod's env" $? 0
+edited '/--fence-check=/d'; run; check "no --fence-check: fails (#778)" $? 1
+edited '/--unfenced-agents=/d'; run; check "no --unfenced-agents: fails (#778)" $? 1
+grep -q 'lacks the --unfenced-agents flag' "$T/out"; check "names the agents' flag" $? 0
+# Upgraded with --reuse-values from a chart without fenceCheck.
+edited 's/\$fence := .Values.fenceCheck/$fence := .Values.noSuchValue/'; run; check "no fenceCheck values: the defaults (#778)" $? 0
+"$HELM" template thopus "$ROOT/dist/chart" --set 'gitea.projects={apps},fenceCheck.enabled=false,fenceCheck.unfencedAgents=hold' >"$T/out" 2>&1
+check "hold without a check: refused (#778)" $? 1
+grep -q 'hold needs fenceCheck.enabled true' "$T/out"; check "says why" $? 0
+
 edited '/- name: THOPUS_CHART_VERSION$/,+1d'; run; check "no THOPUS_CHART_VERSION: fails" $? 1
 grep -q 'lacks THOPUS_CHART_VERSION' "$T/out"; check "names the chart version env" $? 0
 

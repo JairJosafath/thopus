@@ -486,6 +486,12 @@ type TaskFacts struct {
 	// Daily is the daily budget of the Task's app and what the app's runs
 	// cost today; zero while its Problem sets none.
 	Daily DailyBudget
+	// FenceHold is why no agent may start in the cluster: the install holds
+	// agents without a proven fence (#778); empty when they may. Outside means
+	// the Task's first role runs outside the cluster, where there is no fence
+	// to miss.
+	FenceHold string
+	Outside   bool
 	// Pause is why the factory pauses the Task's runs (its Crew's or, for a
 	// Plan Task, its Problem's spec.pauseRuns); empty while it doesn't.
 	Pause string
@@ -1313,7 +1319,8 @@ type TaskStep struct {
 	RetryAt time.Time
 	// Reason is a failed Task's reason, when not ReasonFailed, or a waiting
 	// one's when it is not a plain wait (ReasonOverBudget,
-	// ReasonOverDailyBudget, ReasonBaseRed, ReasonPaused).
+	// ReasonOverDailyBudget, ReasonFenceNotEnforced, ReasonBaseRed,
+	// ReasonPaused).
 	Reason string
 	// Pause is where the Task is in a pause of its runs; PauseNone when the
 	// factory doesn't pause them.
@@ -1380,6 +1387,11 @@ func NextTaskStep(f TaskFacts) TaskStep {
 			"Paused by the factory (%s); no agent runs until the pause ends", f.Pause)}
 	}
 	step.Pause = pauseState(f, step)
+	if f.FenceHold != "" && (starts || step.Action == ActionResumeRun) &&
+		(!f.Outside || step.Action != ActionStartImplement) {
+		// Before what a budget says: raising one starts nothing here (#778).
+		return TaskStep{Action: ActionWait, Reason: ReasonFenceNotEnforced, Pause: step.Pause, Message: f.FenceHold}
+	}
 	// A resumed run spends like a new one: what the run cost so far counts.
 	if (starts || step.Action == ActionResumeRun) && f.BudgetMilliUSD > 0 && f.CostMilliUSD >= f.BudgetMilliUSD {
 		return TaskStep{Action: ActionWait, Reason: ReasonOverBudget, Pause: step.Pause, Message: fmt.Sprintf(

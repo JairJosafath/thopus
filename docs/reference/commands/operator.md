@@ -78,6 +78,18 @@ duration, default `30s`
 
 How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the Git host wakes it.
 
+### `-fence-check`
+
+boolean, default `true`
+
+Check whether the cluster enforces the NetworkPolicy that fences agents, with three small pods of the operator's own image in its namespace, and say so on each Project (condition FenceEnforced).
+
+### `-fence-check-interval`
+
+duration, default `1h0m0s`
+
+How long an answer of `--fence-check` is good for, 5m or more. A change of the nodes, an open fence and a check that couldn't tell are looked at sooner.
+
 ### `-git-events-bind-address`
 
 string, default `0`
@@ -281,6 +293,12 @@ Where a remote TestEnvironment's machines download thopus-env, an https:// addre
 string
 
 The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project namespace for the Factory view's health. None: the UI sees no agent sandboxes.
+
+### `-unfenced-agents`
+
+string, default `run`
+
+What agents do in a cluster that `--fence-check` hasn't found to enforce NetworkPolicies: run, and each Task that ran in one that ignores them says so, or hold, and none starts until a check finds them enforced. A run outside the cluster never waits for it.
 
 ### `-webhook-cert-key`
 

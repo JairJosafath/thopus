@@ -193,6 +193,16 @@ const WORDING: Record<string, Wording> = {
     no: 'Today’s budget is spent, so no agent run starts until tomorrow',
     unknown: 'Not known yet what its agent runs cost today',
   },
+  FenceEnforced: {
+    yes: 'The cluster enforces the network rules that fence agents',
+    no: 'The cluster ignores the network rules that fence agents',
+    unknown: 'Not known whether the cluster enforces the network rules that fence agents',
+  },
+  Fenced: {
+    yes: 'Its agents ran inside the fence',
+    no: 'One of its agents ran in a cluster that ignores the network rules that fence agents',
+    unknown: 'Not known whether its agents ran inside the fence',
+  },
 }
 
 // Reasons that change the wording of a False condition, keyed by reason, or by

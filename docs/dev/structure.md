@@ -16,6 +16,7 @@ api/v1beta1/shared_types.go        Refs, Unit types, condition names and labels
 api/*/zz_generated.*               Auto-generated (DO NOT EDIT)
 internal/controller/*              Reconcilers: read resources, call rules, write status
 internal/model/                    Pure business rules: choices, bundles, relationships, roll-up, staleness
+internal/fenceprobe/                What the pods of the operator's check of the fence run (/manager fence-probe): one listens, two dial it (#778)
 internal/scaffold/                 Pure rendering: layers, conflicts, devcontainer, identity, commit trailers; a Standard's update rendered and planned (standardplan.go), and the commit trailers that say which version its files are at (update.go)
 internal/ports/                    The interfaces of the swappable parts, with fake/ (their fakes) and contract/ (the suites each adapter passes)
 internal/adapters/gitea/           The Gitea adapter: the Git host ports over REST (+ go-git through adapters/git)
