@@ -211,7 +211,8 @@ func TestFirstAppIdeaIsOneUnit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePlan: %v\n%v", err, files)
 	}
-	current := model.CurrentModel{Namespace: "webshop", Problem: "orders", Catalog: catalog, GitProvider: "forge", Said: []string{idea}}
+	current := model.CurrentModel{Namespace: "webshop", Problem: "orders", Catalog: catalog, GitProvider: "forge",
+		Said: []string{idea}}
 	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
 		t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[model.PlanModelFile])
 	}
