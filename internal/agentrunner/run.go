@@ -154,6 +154,30 @@ const (
 	maxTriageText = 600
 )
 
+// shortenAnswer takes the least that matters out of an expert run's result,
+// and says whether there was something to take. What was found goes before the
+// account of it. Escaped characters can make even short facts too long; part
+// of an answer isn't one, so it then says so.
+func (r *Result) shortenAnswer() bool {
+	if r.Answer == nil {
+		return false
+	}
+	if r.Summary != "" {
+		r.Summary = ""
+		return true
+	}
+	if len(r.Answer.Facts) == 0 {
+		return false
+	}
+	a := *r.Answer
+	a.Facts = a.Facts[:len(a.Facts)-1]
+	if a.State == model.ExpertKnown {
+		a.State, a.Reason = model.ExpertUnknown, model.ReasonPartly
+	}
+	r.Answer = &a
+	return true
+}
+
 // Encode returns the Result as JSON of at most MaxResultBytes, shortening the
 // follow-ups, the proposal's reason, the summary and the error when needed.
 func (r Result) Encode() []byte {
@@ -191,18 +215,7 @@ func (r Result) Encode() []byte {
 			return data
 		}
 		switch {
-		case r.Answer != nil && r.Summary != "":
-			// What was found goes before the account of it.
-			r.Summary = ""
-		case r.Answer != nil && len(r.Answer.Facts) > 0:
-			// Escaped characters can make even short facts too long. Part of an
-			// answer isn't one, so it says so.
-			a := *r.Answer
-			a.Facts = a.Facts[:len(a.Facts)-1]
-			if a.State == model.ExpertKnown {
-				a.State, a.Reason = model.ExpertUnknown, model.ReasonPartly
-			}
-			r.Answer = &a
+		case r.shortenAnswer():
 		case (len(r.FollowUps) > 0 || len(r.Open) > 0) && r.Verdict != VerdictApprove:
 			// Follow-ups and open criteria are filed only on merge; a summary asking
 			// for changes matters more.

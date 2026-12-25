@@ -99,7 +99,7 @@ func lawFact() model.ExpertFact {
 }
 
 func reads(verdicts ...string) string {
-	var facts []string
+	facts := make([]string, 0, len(verdicts))
 	for i, follows := range verdicts {
 		facts = append(facts, fmt.Sprintf(`{"fact": %d, "follows": %q, "holds": "yes", "good": "yes", "answers": "yes", "why": "read it"}`, i+1, follows))
 	}

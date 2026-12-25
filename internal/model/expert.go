@@ -258,7 +258,7 @@ func (f ExpertFact) Problem() string {
 			return one.name + " has to be a plain sentence, without links, code or markup"
 		}
 	}
-	if u, err := url.Parse(f.Source); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+	if u, err := url.Parse(f.Source); err != nil || u.Scheme != remoteScheme || u.Host == "" || u.User != nil {
 		return "source has to be the https address of the page"
 	}
 	return ""
@@ -311,10 +311,11 @@ func quoteAt(page, quote string) int {
 		}
 		i += from
 		end := i + len(quote)
-		if !(word(page[:i], true) && word(quote, false)) && !(word(quote, true) && word(page[end:], false)) {
-			return i
+		if word(page[:i], true) && word(quote, false) || word(quote, true) && word(page[end:], false) {
+			from = i + 1
+			continue
 		}
-		from = i + 1
+		return i
 	}
 }
 

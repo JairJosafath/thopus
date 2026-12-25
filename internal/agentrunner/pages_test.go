@@ -21,6 +21,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 func TestPageText(t *testing.T) {
@@ -33,6 +35,11 @@ func TestPageText(t *testing.T) {
 	want := `Housing Act A deposit must be protected within 30 days & no later. Next if a < b then é ends`
 	if got != want {
 		t.Errorf("pageText() =\n%s\nwant\n%s", got, want)
+	}
+	// legislation.gov.uk marks a changed number so, and it isn't 330 days.
+	law := `within [<a class="x" href="#key-3">F3</a><span>30</span><span>]</span> days, up to 10<sup>6</sup> pounds, see <a href="#s">sections</a>.`
+	if got, want := model.PlainText(pageText(law)), "within [ F3 30] days, up to 10 6 pounds, see sections."; got != want {
+		t.Errorf("pageText() = %q, want %q", got, want)
 	}
 	for _, broken := range []string{"", "<", "<p", "<!--", "<script>", `<a href="`, "</", "a<"} {
 		_ = pageText(broken)

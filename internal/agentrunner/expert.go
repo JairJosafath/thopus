@@ -162,7 +162,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		}
 		settled := model.SettleExpert(q, found, reading, today)
 		var wrong []string
-		shown := ""
+		var shown strings.Builder
 		for i, f := range found.Facts {
 			c := reading.Checks[i]
 			reason := orDefault(string(c.Reason()), "confirmed")
@@ -172,7 +172,8 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 			}
 			wrong = append(wrong, fmt.Sprintf("Fact %d: %s. %s", i+1, reason, c.Why))
 			if c.Refused == model.ReasonNotOnPage {
-				shown += untrusted("the page "+f.Source, model.Around(opened[f.Source].text, longestShared(opened[f.Source].text, f.Quote), maxPageShown/2))
+				page := opened[f.Source].text
+				shown.WriteString(untrusted("the page "+f.Source, model.Around(page, longestShared(page, f.Quote), maxPageShown/2)))
 			}
 		}
 		if len(settled.Facts) > 0 || len(best.Facts) == 0 {
@@ -181,7 +182,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		if len(wrong) == 0 {
 			break
 		}
-		again = againPrompt(output, wrong, shown)
+		again = againPrompt(output, wrong, shown.String())
 	}
 	return best, log.String(), nil
 }

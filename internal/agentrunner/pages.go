@@ -42,6 +42,8 @@ type Pages interface {
 	Open(ctx context.Context, address string) (string, error)
 }
 
+const schemeHTTPS = "https"
+
 const (
 	pageTimeout   = 30 * time.Second
 	pageRedirects = 5
@@ -75,15 +77,16 @@ func WebPages(client *http.Client) Pages {
 }
 
 func publicAddress(u *url.URL) error {
-	if u.Scheme != "https" || u.Port() != "" && u.Port() != "443" || u.User != nil {
+	if u.Scheme != schemeHTTPS || u.Port() != "" && u.Port() != "443" || u.User != nil {
 		return fmt.Errorf("%s is no public https address", u.Redacted())
 	}
 	return nil
 }
 
 var privateRanges = func() []netip.Prefix {
-	var out []netip.Prefix
-	for _, r := range model.PrivateRanges() {
+	ranges := model.PrivateRanges()
+	out := make([]netip.Prefix, 0, len(ranges))
+	for _, r := range ranges {
 		out = append(out, netip.MustParsePrefix(r))
 	}
 	return out
@@ -167,6 +170,9 @@ func asUTF8(body []byte, charset string) string {
 // unseen are the elements whose content isn't the page's text.
 var unseen = []string{"script", "style", "template", "svg", "noscript", "iframe", "textarea", "select"}
 
+// maxNoteMark is how long the mark of a note may be, such as "[F12]".
+const maxNoteMark = 6
+
 // inline are the elements that don't end a word.
 var inline = []string{"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "del", "dfn", "em", "font", "i", "ins", "kbd", "mark",
 	"q", "s", "samp", "small", "span", "strong", "sub", "sup", "time", "u", "var", "wbr"}
@@ -176,6 +182,7 @@ var inline = []string{"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "d
 func pageText(page string) string {
 	var b strings.Builder
 	lower := asciiLower(page)
+	mark := false
 	for i := 0; i < len(page); {
 		open := strings.IndexByte(page[i:], '<')
 		if open < 0 {
@@ -203,7 +210,15 @@ func pageText(page string) string {
 		if end < 0 {
 			break
 		}
+		tag := lower[i : i+end]
 		i += end
+		// The mark of a note, or a power, never runs into the number beside it.
+		if name == "a" && !closing {
+			mark = noteMark(tag, lower[i:])
+		}
+		if name == "sup" || name == "a" && mark {
+			b.WriteByte(' ')
+		}
 		if !closing && slices.Contains(unseen, name) {
 			stop := strings.Index(lower[i:], "</"+name)
 			if stop < 0 {
@@ -217,6 +232,13 @@ func pageText(page string) string {
 		}
 	}
 	return html.UnescapeString(b.String())
+}
+
+// noteMark says whether a link is the mark of a note: it leads within the
+// page, and is a few characters with a digit. rest is what follows its tag.
+func noteMark(tag, rest string) bool {
+	text, _, _ := strings.Cut(rest, "</a")
+	return strings.Contains(tag, `href="#`) && len(text) <= maxNoteMark && strings.ContainsAny(text, "0123456789")
 }
 
 // asciiLower keeps every byte in its place, which strings.ToLower doesn't.

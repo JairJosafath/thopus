@@ -100,7 +100,7 @@ func (p *GoProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
-	if private && target.Scheme == "https" && p.Token != "" {
+	if private && target.Scheme == schemeHTTPS && p.Token != "" {
 		req.SetBasicAuth(p.Username, p.Token)
 	}
 	client := p.Client

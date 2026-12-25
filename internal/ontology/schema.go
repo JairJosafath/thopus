@@ -213,7 +213,7 @@ const nobodyYet = "nobody yet"
 // professionNeeds has a fact about law, medicine or money say who of that
 // profession looked at it.
 var professionNeeds = func() []needDef {
-	var out []needDef
+	out := make([]needDef, 0, len(professions))
 	for _, one := range professions {
 		out = append(out, needDef{If: is{fieldField, one}, Field: professionalField,
 			Say: fmt.Sprintf("is about %s, so it says who of that profession checked it: professional: %s, until a person names one",
