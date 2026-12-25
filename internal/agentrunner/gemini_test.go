@@ -81,7 +81,9 @@ func TestGeminiKeyLogin(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "gemini")
 	body := "#!/bin/sh\ncat >/dev/null\necho \"$" + envGeminiHome + "\"\ncat \"$" + envGeminiHome + "/.gemini/settings.json\"\n"
-	writeCLI(t, script, body)
+	if err := writeScript(script, body); err != nil {
+		t.Fatal(err)
+	}
 	answer, err := GeminiAgent{Command: []string{script}, KeyLogin: true}.Run(context.Background(), dir, "p")
 	home, settings, _ := strings.Cut(answer, "\n")
 	if err != nil || settings != geminiKeyLogin {
@@ -97,7 +99,9 @@ func TestGeminiWithoutAResult(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	script := filepath.Join(dir, "gemini")
-	writeCLI(t, script, "#!/bin/sh\ncat >/dev/null\necho '{\"type\":\"init\"}'\n")
+	if err := writeScript(script, "#!/bin/sh\ncat >/dev/null\necho '{\"type\":\"init\"}'\n"); err != nil {
+		t.Fatal(err)
+	}
 	if answer, err := (GeminiAgent{Command: []string{script}}).Run(context.Background(), dir, "p"); err == nil {
 		t.Errorf("a run with no result: answer %q and no error", answer)
 	}
@@ -120,13 +124,5 @@ func TestGeminiUnavailable(t *testing.T) {
 		if down, at := geminiUnavailable(s, time.Now()); down != want || !at.IsZero() {
 			t.Errorf("geminiUnavailable(%q) = %v, %v; want %v and no time", s, down, at, want)
 		}
-	}
-}
-
-// writeCLI writes a program of the test's own.
-func writeCLI(t *testing.T, path, body string) {
-	t.Helper()
-	if err := os.WriteFile(path, []byte(body), 0o700); err != nil { //nolint:gosec // a test's own script
-		t.Fatal(err)
 	}
 }

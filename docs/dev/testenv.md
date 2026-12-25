@@ -22,6 +22,7 @@ Test a rule at the lowest tier that can see it ([design](../design.md#test-tiers
 | 3a. A throwaway Synapse | `make test-synapse` | the Matrix API's real behaviour: the ChatHost contract and what an invite is answered |
 | 3b. A real GitHub organization | `make test-github`, only a person with a test organization | the GitHub API's real behaviour: the six contract suites the fake GitHub passes in `make test` |
 | 3c. A real GitLab group | `make test-gitlab`, only a person with a test group | GitLab's real behaviour, GitLab CI on rendered repositories included: what the fake GitLab passes in `make test` |
+| 3d. The pinned agent CLIs | the *Codex CLI* workflow, or [by hand](#the-real-codex-cli) | that Codex, run as the harness runs it, reaches its model through the real model proxy, on a stand-in for OpenAI (#789); the same for OpenCode and the Gemini CLI (#787) |
 | 4. envtest | `make test` | reconcilers, status, ownerReferences, the admission policy, every CEL rule's failing case (create-time and on `oldSelf`), the reaction to faked Sandbox and pod status, the generated RBAC, for the calls the specs make: the reconcilers run as the operator's ServiceAccount bound to `config/rbac/role.yaml`, so a call no spec makes is not checked |
 | 5. Kind | `make e2e`, factory-ops, only when a human asks | the whole loop on stand-in agents: four specs on the `hello-html` app in `test/e2e/testdata/apps` |
 
@@ -421,6 +422,26 @@ tests.
 
 The Tests workflow runs it when the change reaches the adapter, the script or the pins. It has
 no schedule: the versions are pinned, so a weekly run would repeat the last one.
+
+## The real Codex CLI
+
+`TestCodexCLIThroughTheModelProxy` runs the Codex CLI as the `codex` harness does, through the real model
+proxy, to a stand-in for OpenAI on the loopback (#789). It needs no key and
+reaches no network. Install the version `hack/agent/harnesses/package.json` pins in a folder of your
+own, and name it:
+
+```sh
+npm install --prefix ~/codex-cli @openai/codex@0.179.0
+THOPUS_TEST_CODEX_CLI="$HOME/codex-cli/node_modules/.bin/codex" \
+  go test -count=1 -v ./internal/agentrunner/ -run TestCodexCLIThroughTheModelProxy
+```
+
+The *Codex CLI* workflow runs it when the pin, the harness or the proxy changes. `make check`
+skips it: a device may not have the CLI.
+
+`TestCLIsThroughTheModelProxy` does the same for OpenCode and the Gemini CLI (#787), and the same workflow
+runs it. By hand, `npm ci` in a copy of `hack/agent/harnesses` installs all three, and
+`THOPUS_TEST_HARNESS_CLIS` names its `node_modules/.bin`.
 
 ## What CI runs
 

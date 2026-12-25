@@ -17,7 +17,10 @@ limitations under the License.
 package modelproxy
 
 import (
+	"bufio"
 	"crypto/rand"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -225,5 +228,90 @@ func TestParseUpstream(t *testing.T) {
 	if _, err := NewWithUpstreams(mustURL(t, "https://api.anthropic.com"), []Upstream{a, a}, t.TempDir(), nil); err == nil ||
 		!strings.Contains(err.Error(), "two upstreams are named openai") {
 		t.Errorf("two upstreams of one name: error = %v; want it refused", err)
+	}
+}
+
+// #789: Codex opens a WebSocket to its model. It passes through to an
+// upstream on TLS that prefers HTTP/2, as OpenAI's does, both ways, with that
+// upstream's key and nothing the client sent as one; an upstream that refuses
+// it has its answer passed on, so Codex falls back to plain HTTP.
+func TestPassesAWebSocketWithTheUpstreamsKey(t *testing.T) {
+	t.Parallel()
+	for _, want := range []int{http.StatusSwitchingProtocols, http.StatusUpgradeRequired} {
+		t.Run(http.StatusText(want), func(t *testing.T) {
+			t.Parallel()
+			key, dir := rand.Text(), t.TempDir()
+			writeKey(t, dir, openAIKeyFile, key, then)
+			got := make(chan *http.Request, 1)
+			upstream := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got <- r
+				if want != http.StatusSwitchingProtocols {
+					w.WriteHeader(want)
+					return
+				}
+				w.Header().Set("Connection", "Upgrade")
+				w.Header().Set("Upgrade", "websocket")
+				w.WriteHeader(want)
+				conn, rw, err := http.NewResponseController(w).Hijack()
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				defer func() { _ = conn.Close() }()
+				line, _ := rw.ReadString('\n')
+				_, _ = io.WriteString(conn, "answer to "+line)
+			}))
+			upstream.EnableHTTP2 = true
+			upstream.StartTLS()
+			t.Cleanup(upstream.Close)
+			up, err := ParseUpstream("openai=" + upstream.URL + "/v1,key=" + openAIKeyFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := NewWithUpstreams(mustURL(t, "http://127.0.0.1:1"), []Upstream{up}, dir, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p.proxy.Transport = upstream.Client().Transport // it trusts the upstream's certificate
+			proxy := httptest.NewServer(p)
+			t.Cleanup(proxy.Close)
+
+			conn, err := net.Dial("tcp", proxy.Listener.Addr().String())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = conn.Close() }()
+			r, err := http.NewRequest(http.MethodGet, proxy.URL+"/upstreams/openai/responses", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.Header = clientKeys()
+			r.Header.Set("Connection", "Upgrade")
+			r.Header.Set("Upgrade", "websocket")
+			if err := r.Write(conn); err != nil {
+				t.Fatal(err)
+			}
+			reader := bufio.NewReader(conn)
+			res, err := http.ReadResponse(reader, r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = res.Body.Close() }()
+			if res.StatusCode != want {
+				t.Fatalf("status = %d; want the upstream's %d", res.StatusCode, want)
+			}
+			sent := <-got
+			if creds := credentials(sent); sent.URL.Path != "/v1/responses" || sent.Header.Get("Upgrade") != "websocket" ||
+				!slices.Equal(creds, []string{"Authorization: Bearer " + key}) {
+				t.Errorf("the upstream got %s, upgrade %q, credentials %q; want /v1/responses, websocket and its own key",
+					sent.URL.Path, sent.Header.Get("Upgrade"), creds)
+			}
+			if want == http.StatusSwitchingProtocols {
+				_, _ = io.WriteString(conn, "a question\n")
+				if answer, _ := reader.ReadString('\n'); answer != "answer to a question\n" {
+					t.Errorf("over the WebSocket came %q", answer)
+				}
+			}
+		})
 	}
 }

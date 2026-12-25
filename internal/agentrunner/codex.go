@@ -30,10 +30,11 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The Codex harness (docs/plans/harnesses.md, step 4) is experimental: its
-// parser is written against the event stream OpenAI's documentation of
-// `codex exec --json` shows, and nobody has recorded a real run yet
-// (hack/record-harness.sh codex records one).
+// The Codex harness (docs/plans/harnesses.md, step 4). Its parser is written
+// against the event stream OpenAI's documentation of `codex exec --json` shows,
+// and held to recorded runs of Codex on a small model Ollama served, in
+// testdata/harness/codex/recorded: they show Codex's events, not what OpenAI's
+// own server answers it.
 
 // CodexAgent runs OpenAI's Codex CLI headless, `codex exec --json`. The
 // sandbox is the fence, so it runs without approvals and without Codex's
@@ -46,6 +47,9 @@ type CodexAgent struct {
 	Env []string
 	// Model is passed with --model; empty leaves the CLI's default.
 	Model string
+	// BaseURL is passed as the setting openai_base_url: Codex ignores the
+	// variable OPENAI_BASE_URL (#789). Empty leaves OpenAI's own address.
+	BaseURL string
 }
 
 // DefaultCodexCommand runs Codex once, headless, printing its events as
@@ -60,7 +64,6 @@ var DefaultCodexCommand = []string{
 // start and the proxy drops (decision 4).
 const (
 	codexUpstream       = "openai"
-	envOpenAIBaseURL    = "OPENAI_BASE_URL"
 	envCodexAPIKey      = "CODEX_API_KEY"  //nolint:gosec // an environment variable's name
 	envOpenAIAPIKey     = "OPENAI_API_KEY" //nolint:gosec // an environment variable's name
 	codexProxyKeyHolder = "c4-model-proxy" //nolint:gosec // a placeholder the proxy drops, not a credential
@@ -76,7 +79,7 @@ var codex = Harness{
 		if command := strings.Fields(env(EnvAgentCommand)); len(command) > 0 {
 			agent.Command = command
 		}
-		agent.Env = codexProxyEnv(env)
+		agent.BaseURL, agent.Env = codexProxy(env)
 		return agent
 	},
 	Unavailable: codexUnavailable,
@@ -84,22 +87,20 @@ var codex = Harness{
 	LoadsAgentsGuide: true,
 }
 
-// codexProxyEnv is what a sandbox on the model proxy adds to Codex's
-// environment: its base URL, the proxy's OpenAI upstream or the Agent's
-// own (EnvModelUpstream), and a placeholder
-// key when the sandbox has none of its own. Without EnvModelBaseURL, none:
-// Codex talks to OpenAI with the Agent's own key.
-func codexProxyEnv(env func(string) string) []string {
-	base := strings.TrimRight(env(EnvModelBaseURL), "/")
+// codexProxy is how a sandbox on the model proxy runs Codex: at the proxy's
+// OpenAI upstream or the Agent's own (EnvModelUpstream), and with a
+// placeholder key in its environment when the sandbox has none of its own.
+// Without EnvModelBaseURL, neither: Codex talks to OpenAI with the Agent's
+// own key.
+func codexProxy(getenv func(string) string) (baseURL string, env []string) {
+	base := strings.TrimRight(getenv(EnvModelBaseURL), "/")
 	if base == "" {
-		return nil
+		return "", nil
 	}
-	upstream := cmp.Or(env(EnvModelUpstream), codexUpstream)
-	out := []string{envOpenAIBaseURL + "=" + base + "/upstreams/" + upstream}
-	if env(envCodexAPIKey) == "" && env(envOpenAIAPIKey) == "" {
-		out = append(out, envCodexAPIKey+"="+codexProxyKeyHolder)
+	if getenv(envCodexAPIKey) == "" && getenv(envOpenAIAPIKey) == "" {
+		env = []string{envCodexAPIKey + "=" + codexProxyKeyHolder}
 	}
-	return out
+	return base + "/upstreams/" + cmp.Or(getenv(EnvModelUpstream), codexUpstream), env
 }
 
 // Run runs the agent in dir and returns its final answer.
@@ -117,6 +118,10 @@ func (a CodexAgent) RunReportingUsage(ctx context.Context, dir, prompt string) (
 		command = DefaultCodexCommand
 	}
 	command = slices.Clone(command)
+	if a.BaseURL != "" {
+		// The value is TOML: a string in quotes.
+		command = append(command, "-c", fmt.Sprintf("openai_base_url=%q", a.BaseURL))
+	}
 	if a.Model != "" {
 		command = append(command, "--model", a.Model)
 	}

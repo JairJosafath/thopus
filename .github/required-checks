@@ -17,4 +17,5 @@ backup.yml Backup round trips
 templates.yml Templates
 templates.yml Operator template
 docs-check.yml Docs site
+codex-cli.yml Codex CLI
 recordings.yml Recordings

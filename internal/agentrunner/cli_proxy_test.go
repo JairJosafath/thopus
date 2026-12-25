@@ -38,7 +38,7 @@ import (
 )
 
 // envHarnessCLIs is the folder with the real opencode and gemini programs, as
-// npm installs the ones the agent image pins. The Recordings workflow sets it;
+// npm installs the ones the agent image pins. The Codex CLI workflow sets it;
 // the test runs only then.
 const envHarnessCLIs = "THOPUS_TEST_HARNESS_CLIS"
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Records a harness's real runs, which the agent runner's tests then read
-# (docs/plans/harnesses.md, decisions 11 to 15): the contract's change, review
+# (docs/plans/harnesses.md, decisions 11 to 17): the contract's change, review
 # and Blocked scenes, each sent to the real CLI in a fresh Git repository, its
-# output kept as <OUT>/<scene>.jsonl. A harness built from its documentation
-# stays experimental until a person has run this with a key and committed
-# what it wrote; TestRecordedRuns (internal/agentrunner) then holds the
-# parser to it. hack/manual.sh run harnesses asks for all this, for all three.
+# output kept as <OUT>/<scene>.jsonl. TestRecordedRuns
+# (internal/agentrunner) holds the harness's parser to it. CI runs this on a small
+# model (hack/recording/record.sh); a person, with a key or a server of theirs,
+# through hack/manual.sh run harnesses, which asks for all this, for all three.
 #
 #   hack/record-harness.sh HARNESS [OUT]
 #   hack/record-harness.sh --show HARNESS   the command it runs, and nothing else
