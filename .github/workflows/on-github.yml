@@ -1,0 +1,517 @@
+name: On GitHub
+
+# What only GitHub itself can answer, asked by jobs with their own short-lived
+# token, which may read this repository and nothing else:
+#
+#   - Answers (#372, #362): what GitHub's Git and API answer thopus's code for
+#     a repository that isn't there and one the token can't see, and what the
+#     adapter's contract reads, on this repository.
+#   - Check (#369): the required check of a repository each kind of template
+#     makes, on GitHub's hosted runner, in the image its workflow names.
+#   - Image and Release (#375): the jobs of the release workflows, against a
+#     stand-in GitHub and a registry in the job, so no tag, release or package
+#     is made.
+#
+# The rendered workflows' jobs run as their own files have them:
+# hack/job-action makes each an action, so GitHub's runner takes the steps,
+# conditions and expressions from the render, and nothing here copies them.
+# docs/dev/testenv.md ("On GitHub") says what stays a person's.
+#
+# It runs on the literal ubuntu-latest whatever vars.RUNS_ON says: what it
+# shows is the hosted runner's (hack/check-workflows.sh). It runs every Tuesday
+# too, for what changes at GitHub.
+on:
+  push:
+    branches: [main]
+    paths:
+      - templates/**
+      - internal/scaffold/**
+      - internal/model/ci_images.go
+      - internal/model/place.go
+      - internal/adapters/git/**
+      - internal/adapters/github/**
+      - internal/oci/**
+      - hack/render/**
+      - hack/job-action/**
+      - hack/github-standin/**
+      - hack/on-github.sh
+      - .github/workflows/on-github.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - templates/**
+      - internal/scaffold/**
+      - internal/model/ci_images.go
+      - internal/model/place.go
+      - internal/adapters/git/**
+      - internal/adapters/github/**
+      - internal/oci/**
+      - hack/render/**
+      - hack/job-action/**
+      - hack/github-standin/**
+      - hack/on-github.sh
+      - .github/workflows/on-github.yml
+  schedule:
+    - cron: '37 4 * * 2'
+  workflow_dispatch:
+
+# One group per branch or pull request: on main a running one finishes; on a
+# pull request a new push cancels the run in progress (hack/check-workflows.sh).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  answers:
+    permissions:
+      contents: read
+    name: Answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Ask GitHub with the job's token, a wrong one and none
+        env:
+          THOPUS_GITHUB_JOB_TOKEN: ${{ github.token }}
+        run: |
+          go test -count=1 -v -run '^TestJobToken' ./internal/adapters/github | tee "$RUNNER_TEMP/answers.txt"
+          # A test that skipped asked nothing.
+          grep '^--- PASS: TestJobTokenAnswersIntegration372 ' "$RUNNER_TEMP/answers.txt"
+          grep '^--- PASS: TestJobTokenReadsIntegration362 ' "$RUNNER_TEMP/answers.txt"
+
+  render:
+    permissions:
+      contents: read
+    name: Render
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      checks: ${{ steps.bundle.outputs.checks }}
+      release: ${{ steps.bundle.outputs.release }}
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Render the templates and build the tools
+        id: bundle
+        run: hack/on-github.sh bundle "$RUNNER_TEMP/bundle" >>"$GITHUB_OUTPUT"
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: on-github
+          path: ${{ runner.temp }}/bundle/bundle.tar
+          retention-days: 1
+
+  # Each job of each rendered check workflow, in the image it names. The row
+  # go-docs-only is a change to docs/ alone, which passes without make check.
+  check:
+    permissions:
+      contents: read
+    needs: render
+    name: Check ${{ matrix.row }} (${{ matrix.job }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include: ${{ fromJSON(needs.render.outputs.checks) }}
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: on-github
+          path: bundle
+
+      - name: The scaffolded repository
+        env:
+          ROW: ${{ matrix.row }}
+          JOB: ${{ matrix.job }}
+        run: |
+          mkdir "$RUNNER_TEMP/on-github"
+          tar -xf bundle/bundle.tar -C "$RUNNER_TEMP/on-github" --no-same-owner
+          "$RUNNER_TEMP/on-github/on-github.sh" enter "$ROW" "$JOB"
+
+      - name: The rendered job
+        id: job
+        uses: ./.git/thopus/job
+        with:
+          api: ${{ github.api_url }}
+          server: ${{ github.server_url }}
+          repository: ${{ github.repository }}
+          owner: ${{ github.repository_owner }}
+          token: ${{ github.token }}
+          base: ${{ matrix.base }}
+
+      - name: Whether it ran make check
+        if: matrix.code != ''
+        env:
+          CODE: ${{ steps.job.outputs.code }}
+          WANT: ${{ matrix.code }}
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" same "whether the change touches code" "$CODE" "$WANT"
+
+  # The image job of k8s-manifests (python) and of gitea-release (operator),
+  # twice, as a rerun; then thopus pushes the archive to the job's registry as
+  # the operator does, and docker pulls it.
+  image:
+    permissions:
+      contents: read
+    needs: render
+    name: Image ${{ matrix.row }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        row: [python, operator]
+    env:
+      ROW: ${{ matrix.row }}
+      REPOSITORY: acme/thopus-manual-${{ matrix.row }}
+    services:
+      registry:
+        image: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        env:
+          # Its answers name no host, so the stand-in can hand them on.
+          REGISTRY_HTTP_RELATIVEURLS: "true"
+        ports:
+          - 127.0.0.1:5000:5000
+    outputs:
+      first: ${{ steps.digests.outputs.first }}
+      second: ${{ steps.digests.outputs.second }}
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: on-github
+          path: bundle
+
+      - name: The scaffolded repository
+        run: |
+          mkdir "$RUNNER_TEMP/on-github"
+          tar -xf bundle/bundle.tar -C "$RUNNER_TEMP/on-github" --no-same-owner
+          "$RUNNER_TEMP/on-github/on-github.sh" enter "$ROW"
+
+      - name: The stand-in GitHub
+        id: github
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" standin http://127.0.0.1:5000 "$REPOSITORY"
+
+      # k8s-manifests always builds one, so its workflow has no plan.
+      - name: The rendered plan job
+        if: matrix.row == 'operator'
+        id: plan
+        uses: ./.git/thopus/plan
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+
+      - name: The plan has an image
+        if: matrix.row == 'operator'
+        env:
+          BUILDS: ${{ steps.plan.outputs.image }}
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" same "whether the release builds an image" "$BUILDS" true
+
+      - name: The rendered image job
+        id: first
+        uses: ./.git/thopus/image
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+
+      - name: The archive on the release
+        id: archive1
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" archive "$REPOSITORY"
+
+      - name: The rendered image job, again
+        id: second
+        uses: ./.git/thopus/image
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+
+      - name: The archive that replaced it
+        id: archive2
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" replaced "$REPOSITORY"
+          "$RUNNER_TEMP/on-github/on-github.sh" archive "$REPOSITORY"
+
+      - name: The digests the jobs gave
+        id: digests
+        env:
+          FIRST: ${{ steps.first.outputs.digest }}
+          FIRST_HELD: ${{ steps.archive1.outputs.digest }}
+          SECOND: ${{ steps.second.outputs.digest }}
+          SECOND_HELD: ${{ steps.archive2.outputs.digest }}
+        run: |
+          # k8s-manifests' image job has no output: nothing after it reads one.
+          if [ "$ROW" = operator ]; then
+            "$RUNNER_TEMP/on-github/on-github.sh" same "the first run's digest" "$FIRST" "$FIRST_HELD"
+            "$RUNNER_TEMP/on-github/on-github.sh" same "the second run's digest" "$SECOND" "$SECOND_HELD"
+            echo "first=$FIRST" >>"$GITHUB_OUTPUT"
+            echo "second=$SECOND" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: thopus pushes it and docker pulls it
+        env:
+          DIGEST: ${{ steps.archive2.outputs.digest }}
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" publish "$REPOSITORY"
+          "$RUNNER_TEMP/on-github/on-github.sh" pull "containers.github.thopus.test/$REPOSITORY@$DIGEST"
+
+      - name: Upload the operator's archive
+        if: matrix.row == 'operator'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: on-github-archive
+          path: ${{ runner.temp }}/on-github/*.oci.tar
+          retention-days: 1
+
+  # gitea-release for a Unit without an image: the binaries and SHA256SUMS.
+  release-go:
+    permissions:
+      contents: read
+    needs: render
+    name: Release go
+    runs-on: ubuntu-latest
+    container: ${{ needs.render.outputs.release }}
+    timeout-minutes: 30
+    services:
+      registry:
+        image: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        env:
+          # Its answers name no host, so the stand-in can hand them on.
+          REGISTRY_HTTP_RELATIVEURLS: "true"
+    env:
+      REPOSITORY: acme/thopus-manual-go
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: on-github
+          path: bundle
+
+      - name: The scaffolded repository
+        run: |
+          mkdir "$RUNNER_TEMP/on-github"
+          tar -xf bundle/bundle.tar -C "$RUNNER_TEMP/on-github" --no-same-owner
+          "$RUNNER_TEMP/on-github/on-github.sh" enter go
+
+      - name: The stand-in GitHub
+        id: github
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" standin http://registry:5000 "$REPOSITORY"
+
+      - name: The rendered plan job
+        id: plan
+        uses: ./.git/thopus/plan
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+
+      - name: The rendered release job
+        id: release
+        uses: ./.git/thopus/release
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+          builds: ${{ steps.plan.outputs.image }}
+
+      - name: The files on the release
+        env:
+          BUILDS: ${{ steps.plan.outputs.image }}
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" same "whether the release builds an image" "$BUILDS" false
+          "$RUNNER_TEMP/on-github/on-github.sh" files "$REPOSITORY"
+
+      - name: The rendered release job, again
+        id: again
+        uses: ./.git/thopus/release
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+          builds: ${{ steps.plan.outputs.image }}
+
+      - name: The files that replaced them
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" replaced "$REPOSITORY"
+          "$RUNNER_TEMP/on-github/on-github.sh" files "$REPOSITORY"
+
+  # gitea-release for an operator, whose install.yaml names its image by
+  # digest: the one just built while the registry holds none under the tag,
+  # and the one the registry holds after (#1581, #1583). For github.com the
+  # registry the job asks is GitHub's own, for an image that isn't there.
+  release-operator:
+    permissions:
+      contents: read
+    needs: [render, image]
+    name: Release operator
+    runs-on: ubuntu-latest
+    container: ${{ needs.render.outputs.release }}
+    timeout-minutes: 60
+    services:
+      registry:
+        image: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        env:
+          # Its answers name no host, so the stand-in can hand them on.
+          REGISTRY_HTTP_RELATIVEURLS: "true"
+    env:
+      REPOSITORY: acme/thopus-manual-operator
+      ON_GITHUB_COM: ${{ github.repository_owner }}/thopus-manual-operator
+      FIRST: ${{ needs.image.outputs.first }}
+      SECOND: ${{ needs.image.outputs.second }}
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: on-github
+          path: bundle
+
+      - name: Download the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: on-github-archive
+          path: archive
+
+      - name: The scaffolded repository
+        run: |
+          mkdir "$RUNNER_TEMP/on-github"
+          tar -xf bundle/bundle.tar -C "$RUNNER_TEMP/on-github" --no-same-owner
+          mv archive "$RUNNER_TEMP/on-github/"
+          "$RUNNER_TEMP/on-github/on-github.sh" enter operator
+
+      - name: The stand-in GitHub
+        id: github
+        env:
+          GITHUB_STANDIN_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" standin http://registry:5000 "$REPOSITORY" "$ON_GITHUB_COM"
+
+      - name: What ghcr.io answers for an image that isn't there
+        env:
+          JOB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" ghcr "$ON_GITHUB_COM"
+
+      - name: The rendered release job, for github.com
+        id: com
+        uses: ./.git/thopus/release
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.com
+          repository: ${{ env.ON_GITHUB_COM }}
+          owner: ${{ github.repository_owner }}
+          token: ${{ github.token }}
+          tag: v0.1.0
+          builds: "true"
+          digest: ${{ env.SECOND }}
+
+      - name: install.yaml names the image built, on ghcr.io
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" files "$ON_GITHUB_COM"
+          "$RUNNER_TEMP/on-github/on-github.sh" installs "$ON_GITHUB_COM" "ghcr.io/$(tr '[:upper:]' '[:lower:]' <<<"$ON_GITHUB_COM")@$SECOND"
+
+      - name: The rendered release job, for an Enterprise Server
+        id: ghes
+        uses: ./.git/thopus/release
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+          builds: "true"
+          digest: ${{ env.SECOND }}
+
+      - name: install.yaml names the image built, and thopus pushes it
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" files "$REPOSITORY"
+          "$RUNNER_TEMP/on-github/on-github.sh" installs "$REPOSITORY" "containers.github.thopus.test/$REPOSITORY@$SECOND"
+          "$RUNNER_TEMP/on-github/on-github.sh" attach "$REPOSITORY" "$RUNNER_TEMP"/on-github/archive/*.oci.tar
+          "$RUNNER_TEMP/on-github/on-github.sh" publish "$REPOSITORY"
+
+      - name: The rendered release job, again, with another build's digest
+        id: rerun
+        uses: ./.git/thopus/release
+        with:
+          api: https://github.thopus.test/api/v3
+          server: https://github.thopus.test
+          repository: ${{ env.REPOSITORY }}
+          owner: acme
+          token: ${{ steps.github.outputs.token }}
+          tag: v0.1.0
+          builds: "true"
+          digest: ${{ env.FIRST }}
+
+      - name: install.yaml names the image the registry holds
+        run: |
+          "$RUNNER_TEMP/on-github/on-github.sh" files "$REPOSITORY"
+          "$RUNNER_TEMP/on-github/on-github.sh" installs "$REPOSITORY" "containers.github.thopus.test/$REPOSITORY@$SECOND"
+
+  # The one check a pull request waits for: the rows of the others come and go
+  # with the templates (hack/check-workflows.sh).
+  on-github:
+    permissions: {}
+    needs: [answers, render, check, image, release-go, release-operator]
+    if: ${{ always() }}
+    name: On GitHub
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ]; done

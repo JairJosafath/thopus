@@ -22,7 +22,7 @@
 # cluster (#54).
 # Only scorecard.yml, running Scorecard and not on pull requests, may run on
 # the literal ubuntu-latest (#51), and quickstart.yml, running
-# hack/quickstart.sh (#610).
+# hack/quickstart.sh (#610), and on-github.yml, whose jobs only read (#369).
 # Run: hack/check-workflows_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -536,6 +536,29 @@ sed -i.bak '/Upgrade and roll back/d' "$T/required-checks"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "a row that isn't on the list fails (#361)" "$(grep -c "job cluster-checks (Upgrade and roll back) runs on pull requests but isn't in" <<<"$out")" 1
 rm -f "$T/required-checks" "$T/required-checks.bak"
+
+# #369: on-github.yml shows what GitHub's hosted runner makes of a rendered
+# workflow, so its jobs run on the literal ubuntu-latest, and none may write.
+# One required check stands in for the matrix's rows.
+ongithub() {
+  rm -rf "$T/wf" && mkdir "$T/wf" && printf '%s On GitHub\n' "$1" >"$T/required-checks"
+  sed "$2" "$REPO/.github/workflows/on-github.yml" >"$T/wf/$1"
+  out=$("$CHECK" "$T/wf" 2>&1)
+}
+ongithub on-github.yml ''
+check "on-github.yml on the hosted runner, behind its one required check, passes (#369)" "$out" ""
+ongithub other.yml ''
+check "another workflow like it fails (#369)" "$(grep -c 'other.yml: job check runs on ubuntu-latest' <<<"$out")" 1
+ongithub on-github.yml 's/^      contents: read$/      contents: write/'
+check "on-github.yml with a job that may write fails (#369)" "$(grep -c 'job check runs on ubuntu-latest' <<<"$out")" 1
+ongithub on-github.yml 's/needs: \[answers, render, check, /needs: [answers, render, /'
+check "a job the required check doesn't need must be listed (#369)" \
+  "$(grep -c "isn't in" <<<"$out") $(grep -c 'job check .*isn.t in' <<<"$out")" "1 1"
+ongithub on-github.yml '/^    if: \${{ always() }}$/d'
+check "a required check that a failed job skips stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 6
+ongithub on-github.yml 's/join(needs/join(steps/'
+check "a required check that reads no result stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 6
+rm -f "$T/required-checks"
 
 # #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a
 # job that may only read; no other job or workflow names one beside

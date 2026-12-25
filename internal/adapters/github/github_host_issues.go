@@ -215,14 +215,16 @@ func (h *host) ListIssues(ctx context.Context, repo ports.Repository, label stri
 }
 
 // ListClosedIssues returns up to limit of repo's closed issues, the newest
-// filed first, without pull requests, from one page of at most 100.
+// filed first, without pull requests. It reads one page of 100, whatever the
+// limit: GitHub counts pull requests among a page's issues, and where every
+// change is one, the newest few closed ones may all be pull requests (#362).
 func (h *host) ListClosedIssues(ctx context.Context, repo ports.Repository, limit int) ([]ports.Issue, error) {
 	if limit < 1 {
 		return nil, nil
 	}
 	path := h.repoPath(repo) + "/issues"
 	query := url.Values{queryState: {stateClosed}, "sort": {"created"}, "direction": {"desc"},
-		queryPerPage: {strconv.Itoa(min(limit, 100))}}
+		queryPerPage: {"100"}}
 	status, data, err := h.do(ctx, http.MethodGet, path+"?"+query.Encode(), nil)
 	if err != nil {
 		return nil, err
@@ -234,10 +236,9 @@ func (h *host) ListClosedIssues(ctx context.Context, repo ports.Repository, limi
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, fmt.Errorf("github: listing the closed issues of %s: %w", path, err)
 	}
-	out := make([]ports.Issue, 0, len(raw))
+	out := make([]ports.Issue, 0, min(limit, len(raw)))
 	for _, i := range raw {
-		// GitHub lists pull requests among the issues.
-		if i.PullRequest == nil {
+		if i.PullRequest == nil && len(out) < limit {
 			out = append(out, i.issue())
 		}
 	}

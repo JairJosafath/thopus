@@ -1,6 +1,8 @@
 # The checks a pull request to main waits for: each job of a workflow that
 # runs on pull requests, as "<workflow file> <job name:>". A workflow whose
 # paths a pull request misses gets no run on it.
+# On GitHub's job of that name stands in for the others of its workflow, whose
+# names come from the templates.
 # hack/lib/github.sh land waits for them; a main ruleset requires them;
 # hack/check-workflows.sh keeps this list and the workflows in step.
 test.yml Tests
@@ -23,4 +25,5 @@ cluster-checks.yml An image runner, and a backup restored on a new cluster
 cluster-checks.yml Shared storage on three nodes
 cluster-checks.yml Upgrade and roll back
 cluster-checks.yml An upgrade across an API break is refused
+on-github.yml On GitHub
 codex-cli.yml Codex CLI

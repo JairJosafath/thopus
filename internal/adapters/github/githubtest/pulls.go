@@ -247,7 +247,7 @@ func (s *Server) pullJSON(kept *repo, p *pull) map[string]any {
 	}
 	return map[string]any{
 		"number": p.number, "title": p.title, "body": p.body, "state": p.state, "merged": p.merged,
-		"html_url":  s.srv.URL + "/" + kept.owner + "/" + kept.name + "/pull/" + strconv.Itoa(p.number),
+		"html_url":  s.address + "/" + kept.owner + "/" + kept.name + "/pull/" + strconv.Itoa(p.number),
 		"mergeable": mergeable, "merge_commit_sha": mergeCommit,
 		"user":      map[string]string{"login": p.author},
 		"head":      map[string]string{"ref": p.head, "sha": p.headSHA},

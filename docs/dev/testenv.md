@@ -460,6 +460,31 @@ pages, its fixture or its server, and for an update of its packages: the
 accessibility rules the pages are held to come with axe-core, so a bump can
 turn *UI* red with no page changed (#109).
 
+## On GitHub
+
+*On GitHub* (`.github/workflows/on-github.yml`) shows what only GitHub itself can: what it answers, and what
+its hosted runner makes of the workflows thopus scaffolds. It runs when the templates, the GitHub or Git adapter or
+its own tools change, and every Tuesday. Its jobs hold their own short-lived token, which reads this repository and
+nothing else, and make no tag, release or package.
+
+| Job | Shows | Issue |
+| --- | --- | --- |
+| *Answers* | What GitHub's Git and API answer for a repository that isn't there and one out of sight, with the job's token, a wrong one and none, and that thopus tells them apart. What the contract suites read, on this repository | #372, #362 |
+| *Check* | The required check of a repository each kind of template makes, in the image its workflow names. One row changes only `docs/`, and must pass without `make check` | #369 |
+| *Image*, *Release* | The release workflows' jobs, twice: both platforms built, the archive and the files with `SHA256SUMS` attached and replaced, the image pushed by thopus's own code and pulled by docker, and `install.yaml` naming the image the registry holds | #375 |
+
+- **The steps are the render's own.** `hack/job-action` makes each job of a rendered workflow an action, and the
+  job uses it. GitHub's runner reads the steps, conditions and expressions from the render, so no copy can drift, and
+  a key it can't carry over fails the run. Its [doc comment](../../hack/job-action/main.go) lists what differs: the checkout is followed by
+  the rendered repository in place of this one, and variables and secrets are empty.
+- **The releases go to a stand-in.** `hack/github-standin` serves the tests' fake GitHub as an Enterprise
+  Server, over TLS, in the job, with a real registry behind it.
+- **What it can't show** needs an organization, and stays a person's ([Checks by hand](manual-checks.md)): a tag
+  that starts the workflow, a release and a package on GitHub itself, a branch rule that waits for the check,
+  a personal access token, and every write of the contract suites.
+- **To run it by hand**, choose *On GitHub* under *Actions*, or `hack/on-github.sh bundle DIR` for the
+  renders and the actions alone.
+
 ## A real GitHub organization
 
 `make test-github` and `make test-gitlab` are [a maintainer's](maintainer.md#a-real-github-organization).
