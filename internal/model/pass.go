@@ -239,7 +239,10 @@ func questionsForPerson(graph *ontology.Graph) ([]NeedsYou, int) {
 	all := slices.DeleteFunc(graph.Questions(), func(q ontology.Question) bool { return q.World })
 	slices.SortStableFunc(all, func(a, b ontology.Question) int {
 		left := func(q ontology.Question) int {
-			if strings.HasPrefix(q.ID, leftoverPrefix) {
+			switch {
+			case q.ID == countryQuestion: // look-ups wait for it
+				return -1
+			case strings.HasPrefix(q.ID, leftoverPrefix):
 				return 1
 			}
 			return 0

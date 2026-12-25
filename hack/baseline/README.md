@@ -13,8 +13,8 @@ go run ./hack/baseline -table hack/baseline/results/2026-12-25-d863c74   # a sav
 
 Each plan gets its passes, as the operator does it (#809). A plan then costs
 $1.42 to $4.70 at list prices and takes 3 to 12 minutes, or about $0.35 when it needs no
-passes. The command counts on $4.70, so it says $103 for all eleven ideas twice; once, with
-the tiny one twice, cost $34.76. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
+passes. The command counts what an idea's own earlier plans cost, or else those with passes on
+average ($4.70 when there are none), and $0.40 for the tiny idea. All eleven once, with the tiny one twice, cost $34.76. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
 is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
 more once `-max-usd` (15) may be spent. It looks before each plan and score, and before each try
@@ -389,6 +389,29 @@ Payroll (57 in the table) has 15 open points, 11 rules, 8 questions and 6 action
 3. The choices and the summary aren't brought along when a pass, not only the correction, changes a rule.
 4. This command prices the next plans by those already in the file. After the tiny idea it said $1.14
    for a step that cost $6.89. Its limit held all the same.
+
+### What was done about it
+
+Without a paid call, so the marks above say nothing of it yet. `replay_test.go` goes over the saved plans.
+
+| | In the run | Now, on the saved plans |
+| --- | --- | --- |
+| Plan against itself, 7 times | none found by thopus | 2 found: the greenhouse's choices, the count of questions of live sports |
+| Look-ups that hung on a country nobody named | 4, paid for | none; the blood bank gets one question for the country, payroll had asked itself |
+| Files a plan | 49 | the same: joining the open points that are about exactly the same things would save 2 of 102 |
+| First guess for the step after the tiny idea | $1.14 a plan | $4.70 a plan |
+
+The other five contradictions:
+
+- The greenhouse's `actuator-command` and the KEV points of vulnerability response: the correction may now change
+  the files around a finding, and say a sentence whole. Whether it does takes a run.
+- The fact checker's hour against a day: the open point now says that the corrected file goes first.
+- **Not seen:** the fact checker's two texts for no source, and clean batch's `JobSpec` against `JobTemplateSpec`.
+  No pass changed them, so there is nothing to compare.
+
+How many first tries of the correction would now pass can't be told: the run kept only why they were
+refused. All six were refused for length, which also counted lines, so a sentence that wrapped onto one more
+line was refused whatever its words. The results now keep what a refused try had changed.
 
 ## Before #809, 25 December 2026
 

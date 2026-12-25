@@ -227,26 +227,32 @@ func LeftoverQuestions(context []ContextFile, units []ontology.Unit, findings []
 		if f.Kind == findingWrong {
 			holds = " Where a file it is about says otherwise, that file is wrong and `assume` holds."
 		}
-		front, err := yaml.Marshal(struct {
-			Kind     string   `yaml:"kind"`
-			Core     string   `yaml:"core"`
-			Name     string   `yaml:"name"`
-			Standing string   `yaml:"standing"`
-			About    []string `yaml:"about,flow"`
-			Assume   string   `yaml:"assume"`
-			Units    []string `yaml:"units,flow"`
-		}{"Question", coreQuestion, name, "assumed", about, f.Change, concerns})
-		if err != nil {
-			continue // strings and lists of them always marshal
+		found := "A fresh reader found this after the last pass."
+		if len(f.Files) > 0 {
+			found = "The operator found this when it compared the plan with the one before."
 		}
-		file, err := ParseContextFile(PlanContextDir+"/"+name+".md",
-			"---\n"+string(front)+"---\n"+f.Story+"\n\nA fresh reader found this after the last pass. Build what `assume` says."+holds+"\n")
-		if err != nil {
-			continue // the form above is right for any text
+		if file, err := questionFile(name, about, f.Change, concerns, f.Story+"\n\n"+found+" Build what `assume` says."+holds); err == nil {
+			out = append(out, file) // the form is right for any text
 		}
-		out = append(out, file)
 	}
 	return out
+}
+
+// questionFile is a question the operator asks the person.
+func questionFile(name string, about []string, assume string, units []string, text string) (ContextFile, error) {
+	front, err := yaml.Marshal(struct {
+		Kind     string   `yaml:"kind"`
+		Core     string   `yaml:"core"`
+		Name     string   `yaml:"name"`
+		Standing string   `yaml:"standing"`
+		About    []string `yaml:"about,flow"`
+		Assume   string   `yaml:"assume"`
+		Units    []string `yaml:"units,flow"`
+	}{"Question", coreQuestion, name, "assumed", about, assume, units})
+	if err != nil {
+		return ContextFile{}, err
+	}
+	return ParseContextFile(PlanContextDir+"/"+name+".md", "---\n"+string(front)+"---\n"+text+"\n")
 }
 
 // leftoverAbout is what a question may be about of a finding's places: of a

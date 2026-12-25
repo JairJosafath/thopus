@@ -157,6 +157,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	todo.planUSD = res.plansUSD(ideas, o, price)
 	say(stdout, "%s", todo.cost(price, o))
 	if !o.spend && !o.standIn {
 		say(stdout, "Nothing ran and nothing was spent. Add -spend -out FILE to run it.")

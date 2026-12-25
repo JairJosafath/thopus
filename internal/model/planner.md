@@ -664,7 +664,11 @@ refused (rule 21).
     When the answer to a `question` about the world would change what you
     build, say so in its file: `ask: world`, `decides: [unit web]` (or `route web`, `rule
     late-claim`), what you `assume`, what is built `otherwise`, and `where` it
-    has to hold. No other question is looked up.
+    has to hold. No other question is looked up. Name the country in `where`; when
+    nobody named one, write `where: the country it is used in`, and the person is
+    asked for it, once. Once they say it, put it in the `where` of each question
+    that waits for it, and it is looked up. In `choices.md` and the summary, don't say how
+    many questions are left: more may come.
 19. **Follow the person's preferences, and propose what you learn.** The
     `stated` and `learned` sentences of `model/preferences.yaml` are the
     person's: follow them as you follow a prompt. Lay new Units out as its

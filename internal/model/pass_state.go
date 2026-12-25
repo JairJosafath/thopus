@@ -80,11 +80,12 @@ func (s PassState) Gaps() []PassGap { return RoundGaps(s.Main, s.After, s.Units)
 
 // Lookups are the questions the round brings that are looked up: of those for
 // the world, the ones whose answer would change the build. The others stay open
-// on their assumption.
+// on their assumption, and so does one that hangs on a country nobody named.
 func (s PassState) Lookups() []Lookup {
 	worth := slices.DeleteFunc(s.Changed(), func(name string) bool {
 		_, err := s.ExpertQuestion(name)
-		return err != nil
+		i := slices.IndexFunc(s.After, func(f ContextFile) bool { return f.Name == name })
+		return err != nil || waitsForCountry(s.After[i].Text)
 	})
 	return PlanLookups(s.After, s.Units, worth)
 }

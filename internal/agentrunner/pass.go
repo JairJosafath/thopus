@@ -99,6 +99,12 @@ func readFresh(ctx context.Context, job Job, agent Agent, r *repo, prog *runProg
 	if err != nil {
 		return fail(err)
 	}
+	was := files
+	if from := model.PlanBranch(job.Round); job.PlanStep == model.StepRead && job.PlanFrom != from {
+		if was, err = r.passFiles(ctx, job, from); err != nil {
+			return fail(err)
+		}
+	}
 	var changed []string
 	if job.PlanStep == model.StepReadAgain {
 		// The plan the reader before it read, which the last pass started from.
@@ -106,11 +112,12 @@ func readFresh(ctx context.Context, job Job, agent Agent, r *repo, prog *runProg
 		if err != nil {
 			return fail(err)
 		}
-		was, err := model.ReadPassState(before)
+		old, err := model.ReadPassState(before)
 		if err != nil {
 			return fail(err)
 		}
-		changed = model.ChangedTyped(was.After, state.After)
+		was = before
+		changed = model.ChangedTyped(old.After, state.After)
 		if len(changed) == 0 {
 			return fail(errors.New("the last pass changed no typed file, so there is nothing to read again"))
 		}
@@ -135,7 +142,7 @@ func readFresh(ctx context.Context, job Job, agent Agent, r *repo, prog *runProg
 	if err != nil {
 		return fail(fmt.Errorf("the reader's %s: %w", model.FindingsFile, err))
 	}
-	text, err := model.WriteFindings(reading)
+	text, err := model.WriteFindings(state.AddContradictions(reading, was, files))
 	if err != nil {
 		return fail(err)
 	}

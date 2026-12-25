@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"sync"
@@ -28,14 +29,30 @@ import (
 )
 
 // price is what one plan and one call of the judge cost, in US dollars.
-type price struct{ plan, judge float64 }
+// tiny is a plan that takes no passes, and ideas what an idea's own plans cost.
+type price struct {
+	plan, tiny, judge float64
+	ideas             map[string]float64
+}
+
+// of is what a plan of an idea costs: as its own did, or else as those of its
+// size. One average of all said $1.14 for a step that cost $6.89 (#820).
+func (p price) of(i idea) float64 {
+	switch own, ok := p.ideas[i.ID]; {
+	case ok:
+		return own
+	case i.Tiny && p.tiny > 0:
+		return p.tiny
+	}
+	return p.plan
+}
 
 // measured is what one planning call and its scoring cost on average at list
 // prices, rounded up (results/), and measuredPasses what the one plan with every
 // step cost (#820), which is more than the five before it. An
 // earlier results file named with -before or -plans, or gone on with at -out,
 // gives its own averages instead, when its plans were made the same way.
-var measured, measuredPasses = price{plan: 0.40, judge: 0.03}, price{plan: 4.70, judge: 0.06}
+var measured, measuredPasses = price{plan: 0.40, tiny: 0.40, judge: 0.03}, price{plan: 4.70, tiny: 0.40, judge: 0.06}
 
 // tryPrices are what one try of each step cost in that plan, rounded up; ""
 // is the planning call.
@@ -60,9 +77,9 @@ func prices(o options) (price, error) {
 		if err != nil {
 			return out, err
 		}
-		plans, plan, judged, judge := r.spent()
-		if plans > 0 && plan > 0 && r.Planner == o.planner && r.Passes != o.oneCall {
-			out.plan = plan / float64(plans)
+		judged, judge := r.judgeSpent()
+		if r.Planner == o.planner && r.Passes != o.oneCall {
+			out.learn(r)
 		}
 		if judged > 0 && judge > 0 && r.Judge == o.judge {
 			out.judge = judge / float64(judged)
@@ -71,11 +88,37 @@ func prices(o options) (price, error) {
 	return out, nil
 }
 
-// spent counts the plans and the judge's calls with an answer, and their cost.
-func (r *results) spent() (plans int, plan float64, judged int, judge float64) {
+// learn takes the prices of earlier plans: the average of each idea, and of
+// all that took passes for an idea that has none. A small plan takes none, so it
+// says nothing of a larger one.
+func (p *price) learn(r *results) {
+	sum, n := map[string]float64{}, map[string]float64{}
+	var all, plans float64
+	for _, one := range r.Runs {
+		if one.USD <= 0 || one.Files == nil {
+			continue
+		}
+		sum[one.Idea] += one.USD
+		n[one.Idea]++
+		if !r.Passes || len(one.Calls) > 1 {
+			all, plans = all+one.USD, plans+1
+		}
+	}
+	p.ideas = maps.Clone(p.ideas)
+	if p.ideas == nil {
+		p.ideas = map[string]float64{}
+	}
+	for id := range sum {
+		p.ideas[id] = sum[id] / n[id]
+	}
+	if plans > 0 {
+		p.plan = all / plans
+	}
+}
+
+// judgeSpent counts the judge's calls with an answer, and their cost.
+func (r *results) judgeSpent() (judged int, judge float64) {
 	for _, p := range r.Runs {
-		plans++
-		plan += p.USD
 		for _, s := range append(slices.Clip(p.Scores), p.Second) {
 			if s != nil {
 				judged++
@@ -87,11 +130,23 @@ func (r *results) spent() (plans int, plan float64, judged int, judge float64) {
 			judge += p.Reading.USD
 		}
 	}
-	return plans, plan, judged, judge
+	return judged, judge
+}
+
+// plansSpent is what the plans cost.
+func (r *results) plansSpent() (usd float64) {
+	for _, p := range r.Runs {
+		usd += p.USD
+	}
+	return usd
 }
 
 // work is what a run still has to do.
-type work struct{ plans, scores, again, second, readings int }
+type work struct {
+	plans, scores, again, second, readings int
+	// planUSD is what the plans may cost, once priced.
+	planUSD float64
+}
 
 func (t work) judged() int { return t.scores + t.again + t.second + t.readings }
 
@@ -128,12 +183,20 @@ func (r *results) todo(ideas []idea, o options) work {
 	return t
 }
 
+// plansUSD is what the plans still missing may cost.
+func (r *results) plansUSD(ideas []idea, o options, pr price) (usd float64) {
+	for _, i := range ideas {
+		usd += pr.of(i) * float64(r.todo([]idea{i}, o).plans)
+	}
+	return usd
+}
+
 // cost says what the work costs before any of it starts.
 func (t work) cost(pr price, o options) string {
 	if o.standIn {
 		return fmt.Sprintf("%d plans by the stand-in, no scores: free.", t.plans)
 	}
-	plan, judge := float64(t.plans)*pr.plan, float64(t.judged())*pr.judge
+	plan, judge := t.planUSD, float64(t.judged())*pr.judge
 	way := "each with its passes"
 	if o.oneCall {
 		way = "each in one planning call"
@@ -143,7 +206,8 @@ It scores them with %s: %d scorings, %d of them again, %d against a second check
 and %d readings, about $%.2f each: $%.2f.
 Together about $%.2f at list prices; a login with a subscription spends its limits instead.
 It stops before the call, or the try of one, that may take it over $%.2f (-max-usd).`,
-		t.plans, o.planner, way, pr.plan, plan, o.judge, t.scores, t.again, t.second, t.readings, pr.judge, judge,
+		t.plans, o.planner, way, plan/float64(max(t.plans, 1)), plan, o.judge,
+		t.scores, t.again, t.second, t.readings, pr.judge, judge,
 		plan+judge, o.maxUSD)
 }
 
@@ -212,10 +276,10 @@ func (w *worker) one(ctx context.Context, i idea, n int) error {
 		if w.o.plans != "" {
 			return nil
 		}
-		if err := w.hold(ctx, w.price.plan); err != nil {
+		if err := w.hold(ctx, w.price.of(i)); err != nil {
 			return err
 		}
-		held := &hold{left: w.price.plan}
+		held := &hold{left: w.price.of(i)}
 		p = w.plan(ctx, i, n, held)
 		w.release(held)
 		if err := w.save(func() { w.res.put(p) }); err != nil {
