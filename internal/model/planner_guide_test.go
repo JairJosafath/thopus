@@ -345,9 +345,9 @@ func TestPlannerGuideShowsATypedRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	status := ReadContext(plan.Context, PlanContextUnits(plan, CurrentModel{})).Status()
-	i := slices.IndexFunc(status.Items, func(i ContextItem) bool { return i.Core == coreRule })
-	if i < 0 || status.Wrong > 0 || len(status.Items[i].Gaps) > 0 {
-		t.Errorf("PLANNER.md's example rule: %+v", status)
+	rules := slices.DeleteFunc(slices.Clone(status.Items), func(i ContextItem) bool { return i.Core != coreRule })
+	if len(rules) < 2 || status.Wrong > 0 || slices.ContainsFunc(rules, func(i ContextItem) bool { return len(i.Gaps) > 0 }) {
+		t.Errorf("PLANNER.md's example rule and choice: %+v", status)
 	}
 	var cores []string
 	for line := range strings.SplitSeq(ontology.Vocabulary(), "\n") {
@@ -426,5 +426,9 @@ func TestPlannerGuideKeepsASmallIdeaWithoutFiles820(t *testing.T) {
 	if small < 0 || rules < 0 || small > rules {
 		t.Errorf("the guide says a small idea has no file at %d, and asks for a file for each rule at %d: want the first before the second",
 			small, rules)
+	}
+	// #812: nor does choosing how it is built give it one.
+	if !strings.Contains(guide, "A small idea (rule 18) in the cluster gets none of this: no choice, and no question about where it runs.") {
+		t.Error("the guide doesn't keep a small idea without a choice")
 	}
 }

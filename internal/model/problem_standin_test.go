@@ -244,7 +244,7 @@ func TestStandInPlan(t *testing.T) {
 				return
 			}
 			current := CurrentModel{Problem: "lend", Objects: tc.ws.Objects, Catalog: tc.ws.Catalog,
-				Bundles: tc.ws.Bundles, GitProvider: tc.ws.GitProvider, Domains: tc.ws.Domains}
+				Bundles: tc.ws.Bundles, GitProvider: tc.ws.GitProvider, Domains: tc.ws.Domains, Said: []string{tc.ws.Idea}}
 			if refusals := CheckPlan(plan, current); len(refusals) > 0 {
 				t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[PlanModelFile])
 			}
@@ -448,7 +448,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParsePlan: %v\n%v", err, files)
 			}
-			current := CurrentModel{Problem: "shop", Catalog: tc.catalog, GitProvider: "forge", NewPrompt: true}
+			current := CurrentModel{Problem: "shop", Catalog: tc.catalog, GitProvider: "forge", NewPrompt: true, Said: []string{tc.idea}}
 			if refusals := CheckPlan(plan, current); len(refusals) > 0 {
 				t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[PlanModelFile])
 			}

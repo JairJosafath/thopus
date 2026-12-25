@@ -72,7 +72,7 @@ route or a question. What still waits:
 
 | Result | The steps |
 | --- | --- |
-| #805 breaks somewhere | what broke goes to the step that owns it, most likely #812 or #814 |
+| #805 breaks somewhere | what broke goes to the step that owns it. Done in #812: what parts send each other, drawings that follow a choice, asking about an account before it costs something. The rest is #814's |
 
 #806, #815 and the first run of #820 wait for none of these.
 

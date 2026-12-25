@@ -129,7 +129,7 @@ func TestContextAnswers(t *testing.T) {
 			shop + "-units till,bank gaps", 0,
 			"gap: bank: This part performs nothing [work]",
 		},
-		"an unknown command":   {"slyce x", 2, `"slyce" is no command; use one of: about, breaks, check, compare`},
+		"an unknown command":   {"slyce x", 2, `"slyce" is no command; use one of: about, breaks, check, choices, compare`},
 		"an unknown flag":      {shop + "breaks -deep loaf", 2, "flag provided but not defined: -deep"},
 		"get what":             {shop + "get", 2, "get what?"},
 		"more than a question": {shop + "check it", 2, `check takes no "it"`},

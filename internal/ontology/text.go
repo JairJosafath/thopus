@@ -238,6 +238,10 @@ func closable(checks []checkDef) string {
 			out = append(out, c.Key+" <unit> (of the thing it changes)")
 		case c.Leak != nil:
 			out = append(out, c.Key+" <action> (of the link that hides it)")
+		case c.Silent != "":
+			out = append(out, c.Key+" (of the link)")
+		case c.Answered != "":
+			// Only looking at it again closes it.
 		default:
 			out = append(out, c.Key)
 		}

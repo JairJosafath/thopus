@@ -62,8 +62,18 @@ func ReadPassState(files map[string]string) (PassState, error) {
 	return s, nil
 }
 
-// Changed are the typed files the round writes or changes.
-func (s PassState) Changed() []string { return ChangedTyped(s.Main, s.After) }
+// Changed are the typed files the round writes or changes. Choices alone are
+// nothing to read: the operator checked them, and a small plan stays small (#820).
+func (s PassState) Changed() []string {
+	changed := ChangedTyped(s.Main, s.After)
+	choices := contextGraph(s.After, s.Units).Choices()
+	if !slices.ContainsFunc(changed, func(name string) bool {
+		return !slices.ContainsFunc(choices, func(c ontology.Choice) bool { return c.ID == name })
+	}) {
+		return nil
+	}
+	return changed
+}
 
 // Gaps are the gaps the round brings.
 func (s PassState) Gaps() []PassGap { return RoundGaps(s.Main, s.After, s.Units) }

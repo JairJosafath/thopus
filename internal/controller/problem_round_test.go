@@ -454,6 +454,31 @@ var _ = Describe("Problem rounds", func() {
 		Expect(getProblem(Default, ns).Status.Phase).NotTo(Equal(factoryv1beta1.ProblemApplying))
 	})
 
+	It("refuses a Unit on AWS until the person quotes a yes or the project ships there (#812)", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		aws := &factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "aws-fargate"),
+			Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.9.0", factoryv1beta1.UnitTypeService)}
+		aws.Spec.DeploysItself = true
+		mustCreate(aws, newProblem(ns, "cel-lens"))
+		onAWS := linterPlan(1)
+		onAWS[model.PlanModelFile] = scaffold.File{Data: []byte(strings.NewReplacer("python-fastapi", "aws-fargate",
+			"  computeRef: {name: small}\n", "", "  deploymentRef: {name: k8s-manifests}\n", "", "  connectorRefs: [postgres]\n", "").Replace(linterDocs))}
+
+		planRound(ns, 1, 1, onAWS)
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, "cel-lens-plan-1")
+			g.Expect(task.Status.Round).To(Equal(int32(2)))
+			g.Expect(task.Status.Feedback).To(ContainSubstring("Unit/linter: runs on AWS, which takes an account"))
+		}).Should(Succeed())
+
+		mustCreate(newDeploySecret(ns, "aws", awsKeys()), newCloudFormationTarget(ns, "aws", "aws", ""))
+		planRound(ns, 1, 2, onAWS)
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{})).To(Succeed())
+		}).Should(Succeed())
+	})
+
 	It("refuses a plan the problem repository doesn't show once the Task waited long enough", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
@@ -684,7 +709,7 @@ spec:
   gitProviderRef: {name: forge}
   frameworkRef: {name: broken}
 `)...)}
-		planRound(ns, 1, 1, plan)
+		planRound(ns, 1, 1, apart(plan, "checker"))
 
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)

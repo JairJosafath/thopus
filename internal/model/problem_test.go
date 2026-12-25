@@ -66,16 +66,31 @@ A page lists the orders.
 - [ ] The page lists every order
 `
 
+// webPart is the reason that the shop's plan has a part more (#812).
+const webPart = `---
+kind: Choice
+core: rule
+name: web-part
+decides: [unit web]
+picks: a part of its own
+over: ["api: it only serves"]
+said: pages to order from
+units: [web]
+---
+The pages are apart from the service behind them.
+`
+
 func happyFiles() map[string]string {
 	return map[string]string{
-		PlanModelFile:           happyModel,
-		"plan/issues/01-web.md": readyIssue,
-		"plan/issues/02-api.md": strings.Replace(readyIssue, "Show the orders", "Serve the orders", 1),
-		PlanChoicesFile:         "- A static site for the shop\n- Postgres keeps orders\n",
-		PlanSummaryFile:         "\nPlanned the shop: a web site and an API.\n",
-		"problem.md":            "not part of the plan",
-		"plan/issues/.gitkeep":  "",
-		"model/units/api.md":    "not part of the plan",
+		PlanModelFile:              happyModel,
+		"plan/issues/01-web.md":    readyIssue,
+		"plan/issues/02-api.md":    strings.Replace(readyIssue, "Show the orders", "Serve the orders", 1),
+		PlanChoicesFile:            "- A static site for the shop\n- Postgres keeps orders\n",
+		PlanSummaryFile:            "\nPlanned the shop: a web site and an API.\n",
+		"plan/context/web-part.md": webPart,
+		"problem.md":               "not part of the plan",
+		"plan/issues/.gitkeep":     "",
+		"model/units/api.md":       "not part of the plan",
 	}
 }
 
@@ -104,6 +119,7 @@ func happyCurrent() CurrentModel {
 			{Name: "vue-web", Framework: "vue-site"},
 		},
 		GitProvider: "gitea",
+		Said:        []string{"A shop with pages to order from."},
 	}
 }
 

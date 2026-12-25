@@ -110,7 +110,10 @@ func (i Item) Scope() string { return i.Text(scopeField) }
 // Standing says how sure we are: assumed, unless the item says otherwise.
 func (i Item) Standing() string { return cmp.Or(i.Text("standing"), assumed) }
 
-func (i Item) is(c is) bool { return c.Field != "" && i.Text(c.Field) == c.Value }
+func (i Item) is(c is) bool {
+	says := i.Text(c.Field)
+	return c.Field != "" && (says == c.Value || c.Value == anything && says != "")
+}
 
 // A Sighting is what was seen at one place and moment: of a planned box or
 // link, or of something nobody planned. One about what is no longer there
@@ -164,6 +167,14 @@ func build(o Ontology) *Graph {
 	for i := range g.o.Items {
 		it := &g.o.Items[i]
 		g.byID[it.ID] = it
+		if choosing(it) && len(it.About) == 0 {
+			// A choice is about the Units it decides something of.
+			for _, d := range decidedBy(it) {
+				if !slices.Contains(it.About, d.Unit) {
+					it.About = append(it.About, d.Unit)
+				}
+			}
+		}
 		switch it.Class {
 		case Link:
 			g.touching[it.From] = append(g.touching[it.From], it)

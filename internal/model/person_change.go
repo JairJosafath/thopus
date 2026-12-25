@@ -68,7 +68,24 @@ func ChangeContext(read, main []ContextFile, units []ontology.Unit, text string)
 	if len(refusals) > 0 {
 		return refuse(RefusalText(refusals))
 	}
-	return after, ContextWhys(changes), outcome.String(), ""
+	did = outcome.String()
+	if again := markAgain(main, after, units); len(again) > 0 {
+		marked, refusals := ContextAfter(after, nil, again)
+		if len(refusals) > 0 {
+			return refuse(RefusalText(refusals))
+		}
+		after, changes = marked, append(changes, again...)
+		did += "\nThe next round looks again at " + joinAnd(namesOf(again)) + ", and leaves the other choices as they are.\n"
+	}
+	return after, ContextWhys(changes), did, ""
+}
+
+func namesOf(changes []ontology.Proposal) []string {
+	out := make([]string, len(changes))
+	for i, p := range changes {
+		out[i] = p.On
+	}
+	return out
 }
 
 // outdated says what changed since the context was read, when the change could

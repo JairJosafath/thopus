@@ -1,0 +1,79 @@
+# Choosing how it is built (#812), 2026-12-25
+
+One run of the planner for each idea, through hack/baseline's own planner run (the chart's planner model,
+--permission-mode auto), and each plan through CheckPlan. No plan was scored by a judge. Together $1.47 at list prices.
+
+The first is the tiny idea of #820. The other two are one idea with one other fact:
+"A web page where players of a pub quiz send in their score and everyone sees the ten best. We have an AWS account you may
+use if it is worth it. About ten people / A million people look at the same time."
+
+idea               USD parts issues  files   context  runs on
+countdown         0.32     1      1      4         0  the cluster
+scores-ten        0.46     1      2      9         4  the cluster
+scores-million    0.69     2      4     22        15  AWS
+
+CheckPlan took all three as they were pushed.
+
+After main brought the baseline's passes (#845), the tiny idea again, twice, at 7fc6687, scored by a judge:
+go run ./hack/baseline -spend -ideas countdown -twice 0 -before hack/baseline/results/2026-12-25-95331d4-tiny
+
+| Idea | In the notes | Whole plan | Facts wrong | Parts | Issues | Notes | Files | Questions | Cost | Minutes |
+| Countdown (tiny) | 0 / 0 | 83 / 100 | 0 / 0 | 1 / 1 | 1 / 1 | 0 / 0 | 4 / 4 | 0 / 0 | $0.33 / $0.15 | 0.3 / 0.3 |
+
+No pass started: "the plan writes no typed file". This cost $0.54, so all runs together cost $2.01.
+
+== scores-ten: plan/context/runs-in-cluster.md
+---
+kind: Choice
+core: rule
+name: runs-in-cluster
+decides: [route scoreboard]
+picks: kubernetes
+over: ["AWS: the person offered their account if it is worth it, but for about ten people at once it adds cost and an account to look after for nothing the cluster can't do"]
+because: [how-many-people]
+said: "We have an AWS account you may use if it is worth it. About ten people look at the same time."
+units: [scoreboard]
+---
+The scoreboard runs in the factory's cluster, with its scores in the cluster's Postgres, not on AWS.
+
+== scores-million: plan/context/route-scores.md
+---
+kind: Choice
+core: rule
+name: route-scores
+decides: [route scores]
+picks: aws
+over: ["the cluster: a 250m pod and one Postgres can't answer a million watchers"]
+because: [people-at-once, aws-account, show-top-ten]
+said: "We have an AWS account you may use if it is worth it. A million people look at the same time."
+units: [scores]
+---
+The scores service runs on Fargate behind a public HTTPS load balancer and
+scales out with its load; DynamoDB keeps the scores and scales with the sends.
+
+== scores-million: plan/context/scores-apart.md
+---
+kind: Choice
+core: rule
+name: scores-apart
+decides: [unit scores]
+picks: a part of its own
+over: ["web alone: a page in a browser can't keep the scores everyone sends or work out the ten best for others"]
+because: [send-score, show-top-ten]
+units: [scores]
+---
+A service behind the page keeps every score and answers the ten best.
+
+== scores-million: plan/context/page-to-scores.md
+---
+kind: Rule
+core: rule
+name: page-to-scores
+about: [web/uses/scores]
+ok: "POST /scores {\"name\":\"Quizzy\",\"points\":42} answers 201; GET /top answers [{\"name\":\"Quizzy\",\"points\":42}, ...], at most ten."
+no: "The page reads the table itself, or GET /top answers more than ten scores."
+units: [web, scores]
+---
+The page sends a score as POST /scores with a JSON body of name and points, and
+reads the ten best from GET /top as a JSON list of name and points, best first.
+
