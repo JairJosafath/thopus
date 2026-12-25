@@ -57,7 +57,7 @@ authorities disagree, and could show only one side.
 | Fixed sentences for why it is unknown | the agent's own | they are written after reading a page, and go into the context |
 | `decides`, `assume` and `otherwise` on the question | a model that judges whether it matters | code can check it, and it costs nothing |
 | A refused answer names both values | the last one wins | two experts overwrote each other in #805 |
-| Facts name no Unit | adding them to a Unit's slice | builders get no more facts until #804 says yes |
+| Facts name no Unit | adding them to a Unit's slice | builders get no more facts than today: in #804 they gained 13.3 points, and the bar was 15 |
 
 ## What it doesn't show
 
