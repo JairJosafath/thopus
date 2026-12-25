@@ -11,6 +11,8 @@
 # The harness CLIs' lockfile, which npm ci installs from.
 !hack/agent/harnesses/package.json
 !hack/agent/harnesses/package-lock.json
+# The settings the image gives Codex and the Gemini CLI.
+!hack/agent/harnesses/etc/**
 
 # Local agent worktrees (Claude Code) are not part of any image.
 .claude/

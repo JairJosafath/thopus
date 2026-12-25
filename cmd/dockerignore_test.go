@@ -265,3 +265,24 @@ func TestDockerContextHasCopiedFiles(t *testing.T) {
 		t.Fatal("no COPY of a file was checked; the test no longer reads the Dockerfiles")
 	}
 }
+
+// TestAgentImageSettings: the agent image has the settings of the CLIs that no
+// variable keeps from updating themselves and reporting usage, each where
+// its CLI reads it for the whole machine (#787). internal/agentrunner's
+// TestCLIsCallNothingButTheModel runs the CLIs with them.
+func TestAgentImageSettings(t *testing.T) {
+	t.Parallel()
+	dockerfile, err := os.ReadFile("../hack/agent/Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"codex/config.toml", "gemini-cli/settings.json"} {
+		if _, err := os.Stat(filepath.Join("../hack/agent/harnesses/etc", file)); err != nil {
+			t.Error(err)
+		}
+		line := "COPY hack/agent/harnesses/etc/" + file + " /etc/" + file
+		if !strings.Contains(string(dockerfile), "\n"+line+"\n") {
+			t.Errorf("hack/agent/Dockerfile has no line %q", line)
+		}
+	}
+}

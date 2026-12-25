@@ -441,7 +441,8 @@ skips it: a device may not have the CLI.
 
 `TestCLIsThroughTheModelProxy` does the same for OpenCode and the Gemini CLI (#787), and the same workflow
 runs it. By hand, `npm ci` in a copy of `hack/agent/harnesses` installs all three, and
-`THOPUS_TEST_HARNESS_CLIS` names its `node_modules/.bin`.
+`THOPUS_TEST_HARNESS_CLIS` names its `node_modules/.bin`. `TestCLIsCallNothingButTheModel` runs with
+it too: with the agent image's settings no CLI calls anything but the model.
 
 ## What CI runs
 

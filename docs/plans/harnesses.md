@@ -182,6 +182,14 @@ on the same work.
     The CLI reads `GEMINI.md` and not `AGENTS.md` by itself, so its prompt
     asks for the read. Google steers unpaid users to Antigravity, but the CLI
     still takes API keys, which is all a harness uses, so step 7 was worth it.
+20. **The agent image turns the CLIs' updates and usage reports off.** Left alone, a
+    headless Gemini CLI sends usage to `play.googleapis.com`, and Codex sends
+    metrics to `ab.chatgpt.com` and downloads its list of plugins. Neither has a
+    variable for it, so the image has their settings in `/etc`
+    (`hack/agent/harnesses/etc`). `TestCLIsCallNothingButTheModel` runs the three
+    CLIs with those settings and the model proxy's, on a network that notes every
+    other call: none is made. It has the settings in the CLI's home, as `/etc` is
+    root's; that the CLIs read them in `/etc` was seen once, by hand.
 
 ## Steps
 

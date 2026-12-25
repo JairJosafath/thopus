@@ -5,7 +5,8 @@ name: Codex CLI
 # (TestCodexCLIThroughTheModelProxy, #789). Codex ignored the variable that
 # named the proxy, and only the real CLI showed it: so a bump of the pin runs
 # this, and a change to the harness or the proxy. OpenCode and the Gemini CLI are
-# held to the same (TestCLIsThroughTheModelProxy, #787). It needs no key.
+# held to the same (TestCLIsThroughTheModelProxy, #787), and all three to calling
+# nothing but the model (TestCLIsCallNothingButTheModel). It needs no key.
 on:
   push:
     branches: [main]
@@ -78,7 +79,7 @@ jobs:
           THOPUS_TEST_CODEX_CLI="$RUNNER_TEMP/harnesses/node_modules/.bin/codex" \
             go test -count=1 -v ./internal/agentrunner/ -run '^TestCodexCLIThroughTheModelProxy$'
 
-      - name: Run OpenCode and the Gemini CLI through it
+      - name: Run OpenCode and the Gemini CLI through it, and see what each CLI calls
         run: |
           THOPUS_TEST_HARNESS_CLIS="$RUNNER_TEMP/harnesses/node_modules/.bin" \
-            go test -count=1 -v ./internal/agentrunner/ -run '^TestCLIsThroughTheModelProxy$'
+            go test -count=1 -v ./internal/agentrunner/ -run '^TestCLIs'

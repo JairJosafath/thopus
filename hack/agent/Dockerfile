@@ -37,8 +37,14 @@ RUN npm ci --prefix /opt/harnesses --fetch-retries=5 --no-audit --no-fund && npm
 COPY --from=build /thopus-agent /usr/local/bin/thopus-agent
 COPY --from=build /thopus-env /usr/local/bin/thopus-env
 # IS_SANDBOX: the pod is the sandbox, so Claude Code may skip permission prompts
-# as root. The rest keeps the CLIs from updating themselves or phoning home for
-# anything but the model.
+# as root. The rest keeps the CLIs from updating themselves and from sending
+# usage or metrics (#787). Codex and the Gemini CLI have no variable for it, so
+# theirs are the settings they read in /etc, whatever home an Agent has: the
+# Gemini CLI's win over an Agent's own, Codex's give way to them.
+# TestCLIsCallNothingButTheModel runs the CLIs with them, on the model proxy. With a
+# key of its own, OpenCode still asks for its list of models (models.opencode.ai).
+COPY hack/agent/harnesses/etc/codex/config.toml /etc/codex/config.toml
+COPY hack/agent/harnesses/etc/gemini-cli/settings.json /etc/gemini-cli/settings.json
 ENV IS_SANDBOX=1 \
     DISABLE_AUTOUPDATER=1 \
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \

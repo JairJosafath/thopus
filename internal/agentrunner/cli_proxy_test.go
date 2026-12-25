@@ -19,6 +19,7 @@ package agentrunner
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -145,6 +146,120 @@ func TestCLIsThroughTheModelProxy(t *testing.T) {
 			}
 			if file := fileWith(t, home, key); file != "" {
 				t.Errorf("the CLI's home holds the proxy's key, in %s", file)
+			}
+		})
+	}
+}
+
+// imageSettings are the files the agent image gives the CLIs that have no
+// variable to turn their updates and usage reports off.
+const imageSettings = "../../hack/agent/harnesses/etc"
+
+// TestCLIsCallNothingButTheModel runs the real CLIs with the agent image's
+// settings, on a network whose only way out notes what is called (#787): no
+// usage, no metrics and no look for an update. The settings are in the CLI's home
+// here, as /etc is root's.
+//
+//nolint:paralleltest // it sets the environment the CLI inherits
+func TestCLIsCallNothingButTheModel(t *testing.T) {
+	bin := os.Getenv(envHarnessCLIs)
+	if bin == "" {
+		t.Skipf("%s names no folder with the CLIs", envHarnessCLIs)
+	}
+	settings := func(t *testing.T, file string) []byte {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(imageSettings, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	for _, tc := range []struct {
+		harness string
+		model   http.Handler
+	}{
+		{HarnessCodex, &openAIStandIn{refuse: http.StatusUpgradeRequired}},
+		{HarnessGeminiCLI, &vendorStandIn{events: geminiEvents}},
+		{HarnessOpenCode, &vendorStandIn{events: chatEvents}},
+	} {
+		t.Run(tc.harness, func(t *testing.T) {
+			front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				// As the model proxy has it: /upstreams/<name>/ is the upstream's own path.
+				if parts := strings.SplitN(r.URL.Path, "/", 4); len(parts) == 4 {
+					r.URL.Path = "/v1/" + strings.TrimPrefix(parts[3], "v1/")
+				}
+				tc.model.ServeHTTP(w, r)
+			}))
+			defer front.Close()
+			var mu sync.Mutex
+			var called []string
+			out := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				called = append(called, r.Host)
+				mu.Unlock()
+				w.WriteHeader(http.StatusBadGateway)
+			}))
+			defer out.Close()
+
+			home := t.TempDir()
+			for _, v := range []string{"HOME", "CODEX_HOME", envGeminiHome} {
+				t.Setenv(v, home)
+			}
+			for _, v := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME",
+				envGeminiAPIKey, envCodexAPIKey, envOpenAIAPIKey} {
+				t.Setenv(v, "")
+			}
+			for _, v := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"} {
+				t.Setenv(v, out.URL)
+			}
+			t.Setenv("NO_PROXY", "127.0.0.1,localhost")
+			t.Setenv("no_proxy", "127.0.0.1,localhost")
+			t.Setenv("OPENCODE_DISABLE_AUTOUPDATE", "1") // the image's
+			if err := os.WriteFile(filepath.Join(home, "config.toml"), settings(t, "codex/config.toml"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			// The Gemini CLI merges the image's settings with its home's: here they are one file.
+			merged := map[string]any{}
+			for _, part := range [][]byte{settings(t, "gemini-cli/settings.json"), []byte(geminiKeyLogin)} {
+				if err := json.Unmarshal(part, &merged); err != nil {
+					t.Fatal(err)
+				}
+			}
+			data, err := json.Marshal(merged)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Mkdir(filepath.Join(home, ".gemini"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(home, ".gemini", "settings.json"), data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			h, _ := harnessOf(tc.harness)
+			vars := map[string]string{EnvModelBaseURL: front.URL, envGeminiHome: home}
+			agent := h.Agent(Job{Role: RoleImplement, Harness: tc.harness, Model: cliModel},
+				func(name string) string { return vars[name] }, "")
+			switch a := agent.(type) {
+			case CodexAgent:
+				a.Command = append([]string{filepath.Join(bin, "codex")}, DefaultCodexCommand[1:]...)
+				agent = a
+			case OpenCodeAgent:
+				a.Command = append([]string{filepath.Join(bin, "opencode")}, DefaultOpenCodeCommand[1:]...)
+				agent = a
+			case GeminiAgent:
+				a.Command = append([]string{filepath.Join(bin, "gemini")}, DefaultGeminiCommand[1:]...)
+				agent = a
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			if answer, err := agent.Run(ctx, t.TempDir(), "Say done."); err != nil || answer == "" {
+				t.Errorf("answer %q, error %v", answer, err)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(called) > 0 {
+				t.Errorf("the CLI called %q besides the model", called)
 			}
 		})
 	}
