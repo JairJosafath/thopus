@@ -2348,7 +2348,9 @@ typed file as a note, since it skips the keys it doesn't know.
     where it runs and at which address. What the files don't tell is something to ask, as no
     check can miss it.
   - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
-    question that goes on the reader's change, in the slice of the Units it is about.
+    question that goes on the reader's change, in the slice of the Units it is about. When it
+    found something *wrong*, that sentence is still in its file, so the question says that it
+    holds and the file doesn't (#820).
   - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
     autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
     answers it.

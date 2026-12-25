@@ -143,6 +143,34 @@ The four ideas above were planned without this line.
 
 All of this cost $14.12.
 
+### Why, from the plans themselves
+
+Read out of the [same results](results/2026-12-25-6d61899.json). **The fixes below
+have their tests, but no real model has run with them yet.**
+
+| | Cause | Fix |
+| --- | --- | --- |
+| The passes don't settle | The last pass answered all 54 numbered findings with *fixed*, none with *no* or *outside*. The typed files grew from 135–720 words to 654–2697, and the second reading reads that new text | The last pass is told to add the least that settles a finding, and to play through what it adds |
+| Little is looked up | The look-ups come before the last pass, and 21 of the 24 questions the final plans ask (without the `read-1-*` ones) weren't in the first plan. What a source answers, such as how long blood keeps, was asked of the person | The guide asks for such questions in the first plan, as `ask: world` |
+| Wrong facts | See the next table | The last pass holds each example against the rules; a question from a `wrong` finding says that it holds, not the file; the reader puts no weekday next to a date |
+| Greenhouse got worse | The first plan had lost it: the older ones had a note on the tomato's climate with humidity and mould, this one says nothing of it (point 6, a yes and a partly, now a no). The later steps see only the plan's files, so none could miss it. Point 3 went from yes to partly, though both plans switch off at the middle of the range: that may be the judge | The guide asks what somebody from the field would miss, before the issues are cut |
+
+| Wrong | Let in by | Found by the second reading |
+| --- | --- | --- |
+| Blood bank: a request without a unit is called *partly matched* | The last pass, in the example of `one-unit-one-request` | Yes, and the sentence stayed |
+| Greenhouse: a reading *for another zone*, which it can't name | The last pass, in `take-readings` | Yes, and the sentence stayed |
+| Payroll: Sunday 9 March, a Monday in 2026 | The second reader's own story, copied into `read-1-*` | It wrote it |
+| Countdown: a Deployment gives a public address | The last pass, in `where-it-runs` | Yes, and the sentence stayed |
+
+What stays:
+
+- **Nothing corrects a sentence after the last pass.** Three passes are the most, so
+  a wrong one is overruled by a question, not taken out. A short fourth step for `wrong`
+  findings only (6 of 54) would do it.
+- **A question the last pass writes is never looked up,** in this round or the next.
+- **The first reading wasn't kept,** so nobody can say how much of the second one is new.
+  The results keep it from now on.
+
 ## Before #809, 25 December 2026
 
 The [table](results/2026-12-25-d863c74.md) and its
