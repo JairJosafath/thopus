@@ -14,15 +14,13 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package ontology_test
+package ontology
 
 import (
 	"maps"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
 // file is a context file with these keys, on lines of their own.
@@ -30,12 +28,12 @@ func file(name, text string, keys ...string) string {
 	return "---\nkind: Note\nname: " + name + "\n" + strings.Join(keys, "\n") + "\n---\n" + text + "\n"
 }
 
-var twoParts = []ontology.Unit{{Name: "game", Uses: []string{"scores"}}, {Name: "scores"}}
+var twoParts = []Unit{{Name: "game", Uses: []string{"scores"}}, {Name: "scores"}}
 
 // choices are a game and its scores: one question, one route that rests on it,
 // and the data that rests on that route.
-func choices() ontology.Files {
-	return ontology.Files{
+func choices() Files {
+	return Files{
 		"players.md": file("players", "How many people play at the same moment?",
 			"core: question", "about: [scores]", "tells: people", "assume: 50"),
 		"ten-best.md": file("ten-best", "Only the ten best scores are kept.",
@@ -53,16 +51,17 @@ func choices() ontology.Files {
 }
 
 func TestChoices(t *testing.T) {
-	g, wrong := ontology.OpenTexts(choices(), twoParts...)
+	t.Parallel()
+	g, wrong := OpenTexts(choices(), twoParts...)
 	if len(wrong) > 0 {
 		t.Fatal(wrong)
 	}
-	route, ok := g.Chosen(ontology.DecidesRoute, "scores")
-	if !ok || route.Picks != ontology.RouteKubernetes || !slices.Equal(route.OnAssumption, []string{"players"}) {
+	route, ok := g.Chosen(DecidesRoute, "scores")
+	if !ok || route.Picks != RouteKubernetes || !slices.Equal(route.OnAssumption, []string{"players"}) {
 		t.Errorf("the route of scores is %+v", route)
 	}
 	// What rests on a choice that rests on an assumption rests on it too.
-	if data, _ := g.Chosen(ontology.DecidesData, "scores"); !slices.Equal(data.OnAssumption, []string{"players"}) {
+	if data, _ := g.Chosen(DecidesData, "scores"); !slices.Equal(data.OnAssumption, []string{"players"}) {
 		t.Errorf("the data of scores rests on the assumptions %v", data.OnAssumption)
 	}
 	for on, want := range map[string][]string{
@@ -77,25 +76,27 @@ func TestChoices(t *testing.T) {
 			t.Errorf("on %s rest %v, want %v", on, got, want)
 		}
 	}
-	if told := g.Told()[ontology.TellsPeople]; told != (ontology.Told{By: "players", Value: "50", Assumed: true}) {
+	if told := g.Told()[TellsPeople]; told != (Told{By: "players", Value: "50", Assumed: true}) {
 		t.Errorf("told of the people: %+v", told)
 	}
 }
 
-func openGaps(t *testing.T, files ontology.Files) []string {
+func openGaps(t *testing.T, files Files) []string {
 	t.Helper()
-	g, wrong := ontology.OpenTexts(files, twoParts...)
+	g, wrong := OpenTexts(files, twoParts...)
 	if len(wrong) > 0 {
 		t.Fatal(wrong)
 	}
-	var out []string
-	for _, gap := range g.OpenGaps(ontology.View{}) {
+	gaps := g.OpenGaps(View{})
+	out := make([]string, 0, len(gaps))
+	for _, gap := range gaps {
 		out = append(out, gap.About+" "+gap.Key)
 	}
 	return out
 }
 
 func TestAnAnswerAsksForAnotherLook(t *testing.T) {
+	t.Parallel()
 	const again = "scores-route look-again players"
 	files := choices()
 	if slices.Contains(openGaps(t, files), again) {
@@ -113,6 +114,7 @@ func TestAnAnswerAsksForAnotherLook(t *testing.T) {
 }
 
 func TestPartsSayWhatTheySendEachOther(t *testing.T) {
+	t.Parallel()
 	const gap = "game/uses/scores messages"
 	files := choices()
 	if got := openGaps(t, files); !slices.Contains(got, gap) {
@@ -123,13 +125,13 @@ func TestPartsSayWhatTheySendEachOther(t *testing.T) {
 		"closes: [messages]", "assume: a name and a score")
 	files["send-score.md"] = file("send-score", "The game sends POST /scores with a name and a score.", "core: rule",
 		"about: [game/uses/scores]", `ok: '{"name": "ANN", "score": 12} gives 201'`, `no: '{"name": ""} gives 201'`)
-	for _, one := range []ontology.Files{files, asked} {
+	for _, one := range []Files{files, asked} {
 		if got := openGaps(t, one); slices.Contains(got, gap) {
 			t.Errorf("it is said or asked, and the gaps are %v", got)
 		}
 	}
 	// Choices alone make no gaps, so a small idea with one stays small.
-	alone := ontology.Files{"game-route.md": file("game-route", "The page runs in the cluster.", "core: rule", "decides: [route game]",
+	alone := Files{"game-route.md": file("game-route", "The page runs in the cluster.", "core: rule", "decides: [route game]",
 		"picks: kubernetes", `over: ["aws: it costs money"]`, "said: in our cluster", "units: [game]")}
 	if got := openGaps(t, alone); len(got) > 0 {
 		t.Errorf("a choice alone has the gaps %v", got)
@@ -137,6 +139,7 @@ func TestPartsSayWhatTheySendEachOther(t *testing.T) {
 }
 
 func TestWrongChoices(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct{ file, old, new, want string }{
 		"no pick":            {"game-route", "picks: kubernetes\n", "", "says what it picks"},
 		"no other way":       {"game-route", `over: ["aws: one place is simpler"]` + "\n", "", "chosen over"},
@@ -153,15 +156,37 @@ func TestWrongChoices(t *testing.T) {
 		"not a choice":       {"ten-best", "ok: ten rows", "ok: ten rows\npicks: ten", "only a choice"},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			files := choices()
 			was := files[c.file+".md"]
 			files[c.file+".md"] = strings.Replace(was, c.old, c.new, 1)
 			if files[c.file+".md"] == was {
 				t.Fatal("the case changes nothing")
 			}
-			if _, wrong := ontology.OpenTexts(files, twoParts...); !strings.Contains(wrong.Error(), c.want) {
+			if _, wrong := OpenTexts(files, twoParts...); !strings.Contains(wrong.Error(), c.want) {
 				t.Errorf("got %q, want it to say %q", wrong.Error(), c.want)
 			}
 		})
+	}
+}
+
+// #812: a choice whose ground a person changed asks for another look, and what
+// it rests on is known by what it says and not by how it is written.
+func TestAChangeUnderAChoice(t *testing.T) {
+	t.Parallel()
+	files := Files{
+		"alone.md": "---\nkind: Choice\ncore: rule\nname: alone\ndecides: [unit web]\npicks: a part\nover: [\"none: there has to be one\"]\nsaid: a page\nunits: [web]\n---\nThere is a page.\n",
+		"route.md": "---\nkind: Choice\ncore: rule\nname: route\ndecides: [route web]\npicks: aws\nover: [\"kubernetes: no cluster\"]\nbecause: [alone]\nagain: [alone]\nunits: [web]\n---\nIt runs on AWS.\n",
+	}
+	g, errs := OpenFiles(files, []Unit{{Name: "web"}})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	if got := g.Says("route"); got != "aws" {
+		t.Errorf("Says(route) = %q, want what it picks", got)
+	}
+	gaps := g.OpenGaps(View{})
+	if len(gaps) != 1 || gaps[0].About != "route" || gaps[0].Key != "look-again alone" {
+		t.Errorf("OpenGaps() = %v, want one look-again of route", gaps)
 	}
 }

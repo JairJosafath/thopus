@@ -126,7 +126,9 @@ when the problem shows more of itself.
   products, carts and orders, and the work with the payment provider; the
   provider itself is no Unit (rule 1).
 
-Say in `choices.md` how many Units the round starts with and why.
+Say in `choices.md` how many Units the round starts with and why. Every Unit
+but the Problem's first also needs its reason in a file, or the plan is
+refused (rule 21).
 
 ## The rules
 
@@ -161,7 +163,8 @@ Say in `choices.md` how many Units the round starts with and why.
    Kubernetes, or watches and reconciles cluster objects, is an `operator`:
    "an operator that backs up every PVC labelled `backup: nightly`" is an
    `operator` on the Framework that supports it, such as `go-kubebuilder`,
-   not a `job` or a `service` that happens to run in the cluster. An idea
+   not a `job` or a `service` that happens to run in the cluster. Where it runs
+   is rule 21's; what follows is how to write it. An idea
    that asks for AWS Lambda, or serverless on AWS, is a `function` on the
    Framework that supports it, such as `aws-lambda-ts` (TypeScript),
    `aws-lambda-go` (Go: pick it when the idea asks for Go) or
@@ -210,7 +213,8 @@ Say in `choices.md` how many Units the round starts with and why.
    the Unit. Either way, name no Connector for a `static-site` on
    `aws-static-site-ts`: it has no Lambda or task to read one. A
    `service`, `static-site`, `worker` or `job` that names no AWS runs in
-   the cluster, on its other Frameworks. When no Framework in
+   the cluster, on its other Frameworks, and one that would be better off on AWS
+   without a yes to it does too (rule 21). When no Framework in
    `model/catalog.yaml` supports that type, write `needs-input.md` naming the
    kind of app and saying the catalog can't build it yet, and don't build
    another kind instead. A prompt that settles it ("a CLI is fine") lets you
@@ -659,6 +663,49 @@ Say in `choices.md` how many Units the round starts with and why.
     prompt that doesn't say yes drops it); `Off` only when a new prompt asks
     for it.
 
+21. **Choose how it is built, and say what each choice rests on.** Decide
+    yourself and go on: which parts there are, where each runs, where it keeps
+    its data. Ask first only when a choice costs money or takes an account.
+    A choice is a context file with `core: rule` that `decides:` something of a
+    Unit; *The plan's format* shows one. Write one for:
+    - **each Unit but the first** (`unit <name>`): what makes it a part of its
+      own. Without a reason, its work is the first Unit's code.
+    - **where a Unit runs** (`route <name>`), when it runs on AWS, or when an
+      answer or an assumption settled it. Ask `thopus-agent context route TYPE`
+      what the questions point at. To go another way, say why not in `over`.
+    - **`data <name>` and `language <name>`**, only when there was a real choice.
+
+    A small idea with one Unit in the cluster needs none.
+
+    `because:` names the files it follows from, `assumes:` the open questions
+    it goes on an assumption for, `said:` quotes the person word for word. What a
+    route rests on is a `question` that `tells:` one thing: `people` (how many at
+    the same moment, a number), `account` (an AWS account: yes or no), `cluster`,
+    `inside` (it may not leave the person's own cluster), `cost` or `address`.
+    When the route could change with one and the person didn't say, write that
+    question in this round, with your `assume:`, and don't wait for the answer.
+
+    **Never say yes for the person to money or an account.** A Unit on AWS
+    needs a DeployTarget there (`problem.md` says so), their words in `said:`, or
+    their answer to the question. Without it, build what needs neither and ask.
+
+    **Make it reach the builders.** They follow the plan to the letter and
+    don't tell when it contradicts itself. The Unit's Framework and
+    `connectorRefs` say the same as the choice, its issues' criteria say what
+    follows from it, and no rule, note or issue says otherwise. For each `uses`
+    between two Units of this round, when you write rules at all, one says what
+    they send each other: `about: [web/uses/api]`, with the message in `ok:`.
+
+    **A choice stands until something under it changes.** Change one of
+    `context/` only when a file it rests on changed, `gaps.md` says to look at
+    it again, or a new prompt overrules it (quote that in `said:`). When you
+    change a file, weigh each choice that names it in `because:` or `assumes:`
+    again: change it, or say in `looked:` why it still holds. Leave the others.
+    Once a question has an answer, move it from `assumes:` to `because:`; take
+    `again:` away once you looked. A choice for a Unit that is built and runs
+    elsewhere was overruled by the person: plan the new route as a new Unit
+    and merge the old one into it (rule 20).
+
 ## The plan's format
 
 The operator reads your files strictly: a field it doesn't know refuses the
@@ -918,6 +965,23 @@ no: The payment fails and the order is there all the same.
 units: [web, api]
 ---
 An order is kept only once its payment has succeeded.
+```
+
+A choice (rule 21), here why the shop has a second part, in
+`plan/context/service-apart.md`:
+
+```markdown plan/context/service-apart.md
+---
+kind: Choice
+core: rule
+name: service-apart
+decides: [unit api]
+picks: a part of its own
+over: ["web alone: a page in a browser can't keep orders for others or hold the key to the payment provider"]
+because: [paid-before-kept]
+units: [api]
+---
+A service behind the pages keeps the orders and takes the payment.
 ```
 
 `plan/choices.md`:

@@ -2378,6 +2378,43 @@ The scores run in the cluster, as one process beside the page.
   somebody chose again and moved the question to `because`.
 - **It has no example** and isn't asked for one. It is `about` the Units it decides something of.
 
+The planner chooses and goes on; `CheckPlan` holds the plan to it, as builders follow a
+plan to the letter and don't tell when it contradicts itself (#804):
+
+- **Fewest parts first.** Every Unit but one needs a choice that decides `unit <name>`,
+  the new half of a split excepted, whose reshape says why. A small idea with one Unit in
+  the cluster needs no choice at all, and choices alone start no pass, so a small plan stays
+  as small as it was (#820).
+- **The choice and the plan say the same.** A route has to fit the Unit's Framework, and a
+  Connector it picks for the data has to be on the Unit.
+- **Money and an account are the person's.** A Unit on AWS, or a choice that `needs: money`
+  or `needs: account`, is refused without their yes: `said` quoting the idea or a prompt (the
+  operator looks the words up; a request from somebody else is not the person's), an
+  answer to the question that main has already, or a `DeployTarget` in an AWS account. Without one
+  the planner builds what needs neither, on an assumption, and asks. It asks nothing else first.
+- **The route follows from what is known.** A question that `tells` one of `people` (at the
+  same moment), `account`, `cluster`, `inside` (it may not leave the person's own cluster),
+  `cost` or `address` feeds a small table (`model.AdviseRoute`, `thopus-agent context route TYPE`):
+  a command, an extension or a phone app runs on the device; what may not leave stays in the
+  cluster; with an account and more than 10,000 people at once, or no cluster, it is AWS;
+  otherwise the cluster, which needs no account. What the person's own answer rules out is
+  refused. Another route than the table's needs that one named in `over`, with why not, and the
+  choice names the questions it rests on. The table is ours to be wrong about, so it can be
+  gone against; it is a table so that one other fact leads to another route without asking a model.
+- **What the parts send each other** is a rule about the link, `about: [web/uses/api]`. Until
+  there is one, that is the gap `messages` (#805).
+- **A choice stands until something under it changes.** A round may choose otherwise only when
+  something it rests on changed, when it is marked for another look, or with the person's own
+  words in `said`. A choice left as it is, on something the round changes, has to say in
+  `looked` why it still holds. That goes one step at a time: while what a choice picks stays,
+  what rests on that choice does too. So overruling one plans again only what rests on it.
+- **A person overrules one** in a prompt, or with a change of their own (`set` its `picks`). In the
+  same commit the operator then writes `again: [<what changed>]` in the choices that rest on it,
+  which is a gap for the next round, and leaves all others alone. A built Unit keeps its
+  Framework, so another route for one is a new Unit that the old one is merged into.
+- **The drawings follow.** A choice of route decides on which side a Unit is drawn, and a
+  table that says otherwise is a gap.
+
 ### Looking something up
 
 The second pass answers the round's questions about the world (#810), in one

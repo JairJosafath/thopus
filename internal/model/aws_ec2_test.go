@@ -64,7 +64,7 @@ func TestPlannerGuideStatesTheEC2Cue(t *testing.T) {
 
 func TestServicePlansOnAWSEC2TS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanChoicesFile: "- notes-api runs on EC2, so it is a service on aws-ec2-ts\n",
 		PlanSummaryFile: "Planned a notes API on EC2.\n",

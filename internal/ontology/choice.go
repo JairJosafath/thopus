@@ -17,6 +17,7 @@ limitations under the License.
 package ontology
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -39,7 +40,11 @@ type Choice struct {
 	// OnAssumption are the open questions it rests on, also through the choices
 	// and rules under it.
 	OnAssumption []string
-	Place        Place
+	// Looked is what somebody found who weighed it again, and Again what a
+	// person changed under it since.
+	Looked string
+	Again  []string
+	Place  Place
 }
 
 // Decided is one thing a choice decides, such as the route of Unit web.
@@ -48,8 +53,9 @@ type Decided struct{ What, Unit string }
 func (d Decided) String() string { return d.What + " " + d.Unit }
 
 func decidedBy(it *Item) []Decided {
-	var out []Decided
-	for _, one := range it.List(decidesField) {
+	all := it.List(decidesField)
+	out := make([]Decided, 0, len(all))
+	for _, one := range all {
 		what, unit, _ := strings.Cut(oneLine(one), " ")
 		out = append(out, Decided{what, unit})
 	}
@@ -66,7 +72,7 @@ func (g *Graph) Choices() []Choice {
 		}
 		c := Choice{ID: it.ID, Text: it.Text(textField), Decides: decidedBy(it), Picks: it.Text(picksField),
 			Over: it.List(overField), Because: it.List(becauseField), Assumes: it.List(assumesField),
-			Said: it.Text(saidField), Needs: it.Text(needsField), Place: it.Place}
+			Said: it.Text(saidField), Needs: it.Text(needsField), Looked: it.Text(lookedField), Again: it.List(againField), Place: it.Place}
 		for _, id := range g.under(it.ID) {
 			if q := g.byID[id]; q != nil && q.Kind == question && blank(q.Text(answerField)) {
 				c.OnAssumption = append(c.OnAssumption, id)
@@ -85,6 +91,22 @@ func (g *Graph) Chosen(what, unit string) (Choice, bool) {
 		}
 	}
 	return Choice{}, false
+}
+
+// Says is what a thing says to a choice that rests on it: what a choice picks,
+// what a question's answer is or what is assumed, and the text of any other.
+// A choice has to be weighed again only when that changes.
+func (g *Graph) Says(id string) string {
+	it := g.byID[id]
+	switch {
+	case it == nil:
+		return ""
+	case choosing(it):
+		return oneLine(it.Text(picksField))
+	case it.Class == Pin && it.Kind == question:
+		return oneLine(cmp.Or(it.Text(answerField), it.Text(assumeField)))
+	}
+	return oneLine(it.Text(textField))
 }
 
 func choosing(it *Item) bool { return it.Class == Pin && it.Kind == rule && it.is(isChoice) }
@@ -114,6 +136,9 @@ func (g *Graph) under(id string) []string {
 	}
 	return out
 }
+
+// Under is all that a rule or choice rests on, also through others, nearest first.
+func (g *Graph) Under(id string) []string { return g.under(id) }
 
 // RestOn are the choices that rest on any of these, in file order, also
 // through other rules and choices: what may have to be chosen again when they
@@ -176,7 +201,7 @@ func checkChoices(errs *Errors, all []Item, bad map[int]bool, byID map[string]*I
 			bad[i] = true
 		}
 		if !it.is(isChoice) {
-			for _, field := range []string{picksField, overField, assumesField, saidField, needsField} {
+			for _, field := range []string{picksField, overField, assumesField, saidField, needsField, againField} {
 				if it.Text(field) != "" {
 					fail(field, "says %s, which only a choice does: a rule with decides, such as decides: [route web]", field)
 				}
@@ -215,25 +240,26 @@ func checkChoices(errs *Errors, all []Item, bad map[int]bool, byID map[string]*I
 		if s := it.Text(standing.Name); len(it.List(assumesField)) > 0 && s != "" && s != assumed {
 			fail(standing.Name, "rests on an assumption, so its standing isn't %s", s)
 		}
-		for from := next(it.ID); len(from) > 0; {
-			if slices.Contains(from, it.ID) {
-				fail(decidesField, "rests on itself through others")
-				break
-			}
-			seen := slices.Clone(from)
-			for _, id := range from {
-				for _, to := range next(id) {
-					if !slices.Contains(seen, to) {
-						seen = append(seen, to)
-					}
-				}
-			}
-			if len(seen) == len(from) {
-				break
-			}
-			from = seen
+		if circles(it.ID, next) {
+			fail(decidesField, "rests on itself through others")
 		}
 	}
+}
+
+// circles reports whether something rests on itself, also through others.
+func circles(id string, next func(string) []string) bool {
+	seen := next(id)
+	for i := 0; i < len(seen); i++ {
+		if seen[i] == id {
+			return true
+		}
+		for _, to := range next(seen[i]) {
+			if !slices.Contains(seen, to) {
+				seen = append(seen, to)
+			}
+		}
+	}
+	return false
 }
 
 // String is a choice in a few lines, for an agent.

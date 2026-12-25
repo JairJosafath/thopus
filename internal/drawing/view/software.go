@@ -70,7 +70,7 @@ func (r *reader) parts() []c4.Element {
 	units := r.kind(unit)
 	out := make([]c4.Element, 0, len(units))
 	for _, u := range units {
-		e := c4.Element{ID: u.ID, Name: r.name(u.ID), Kind: c4.Program, Technology: r.detail(u.ID, technology), Says: r.detail(u.ID, description)}
+		e := c4.Element{ID: u.ID, Name: r.name(u.ID), Kind: c4.Program, Technology: r.builtWith(u.ID), Says: r.detail(u.ID, description)}
 		switch form := strings.ToLower(r.detail(u.ID, shape)); form {
 		case "", "app":
 		case string(c4.Web), string(c4.Store), string(c4.Queue):
@@ -195,4 +195,13 @@ func (r *reader) joined(pairs []pair, system string) []c4.Relation {
 		out = append(out, rel)
 	}
 	return out
+}
+
+// builtWith is what a Unit is written in: as a table says it, or else a choice.
+func (r *reader) builtWith(id string) string {
+	if said := r.detail(id, technology); said != "" {
+		return said
+	}
+	c, _ := r.g.Chosen(ontology.DecidesLanguage, id)
+	return c.Picks
 }

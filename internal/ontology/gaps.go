@@ -171,6 +171,12 @@ func (g *Graph) run(c checkDef, it *Item) []Gap {
 		return g.silent(c, it)
 	case c.Answered != "":
 		return g.answered(c, it)
+	case c.Named != "":
+		var out []Gap
+		for _, id := range it.List(c.Named) {
+			out = append(out, Gap{About: it.ID, Key: detail(c.Key, id), Text: fmt.Sprintf(c.Say, id)})
+		}
+		return out
 	default:
 		if !slices.ContainsFunc(c.Any, func(p proof) bool { return g.proven(p, it) }) {
 			return []Gap{{About: it.ID, Key: c.Key, Text: cmp.Or(c.Say, it.Text("text"))}}
@@ -361,7 +367,7 @@ func gapKeys(it *Item, byID map[string]*Item, seen []Sighting) []string {
 	}
 	for _, c := range checksOf(it) {
 		switch {
-		case c.Sort == SortQuestion, c.Cross != nil, c.Leak != nil, c.Silent != "", c.Answered != "":
+		case c.Sort == SortQuestion, c.Cross != nil, c.Leak != nil, c.Silent != "", c.Answered != "", c.Named != "":
 		case c.Reach != nil:
 			for _, s := range laterStates(it, c.Reach) {
 				keys = append(keys, detail(c.Key, s))

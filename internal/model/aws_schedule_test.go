@@ -83,7 +83,7 @@ func TestPlannerGuideStatesTheAWSScheduleCue(t *testing.T) {
 
 func TestJobPlansOnAWSScheduleTS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanChoicesFile: "- nightly-report runs every night on AWS, so it is a job on aws-schedule-ts\n",
 		PlanSummaryFile: "Planned a nightly sales report on EventBridge Scheduler.\n",

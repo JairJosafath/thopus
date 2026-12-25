@@ -133,7 +133,7 @@ type fieldDef struct {
 type vouch struct{ Is, Not string }
 
 // checkDef finds one kind of gap. Exactly one of Any, One, Reach, Cross, Leak,
-// Silent and Answered says how.
+// Silent, Answered and Named says how.
 type checkDef struct {
 	// Key names the check. A pin that closes a gap says it.
 	Key string
@@ -158,6 +158,8 @@ type checkDef struct {
 	Silent string
 	// Answered wants no question in this field to have an answer.
 	Answered string
+	// Named wants this field to name nothing.
+	Named string
 }
 
 // is holds for an item whose field has the value; a flag's is "true", and
@@ -437,7 +439,7 @@ var pins = []pinDef{
 		Fields: []fieldDef{{Name: okField}, {Name: noField}, {Name: becauseField, Type: listType, Refs: []string{fact}, ChoiceRefs: reasons},
 			{Name: decidesField, Type: listType}, {Name: picksField}, {Name: overField, Type: listType},
 			{Name: assumesField, Type: listType, Refs: []string{question}}, {Name: saidField},
-			{Name: needsField, OneOf: []string{"money", "account"}}, {Name: lookedField},
+			{Name: needsField, OneOf: []string{NeedsMoney, NeedsAccount}}, {Name: lookedField}, {Name: againField, Type: listType},
 			{Name: closesField, Type: listType}, ours},
 		Needs: []needDef{
 			{If: isChoice, Field: picksField, Say: "decides something, so it says what it picks"},
@@ -448,6 +450,8 @@ var pins = []pinDef{
 			Any: []proof{{Fields: []string{okField, noField}, With: exampled}},
 		}, {
 			Key: "look-again", Say: "It went on an assumption, and %s now has an answer: %q. Look at it again", Answered: assumesField,
+		}, {
+			Key: "look-again", Say: "Somebody changed %s, which it rests on. Look at it again", Named: againField,
 		}},
 		Closes: StateRuled, Only: unplanned,
 	},
@@ -507,6 +511,15 @@ const (
 	saidField    = "said"
 	needsField   = "needs"
 	tellsField   = "tells"
+	// againField names what a person changed under a choice that nobody has
+	// weighed again since. The operator writes it.
+	againField = "again"
+)
+
+// What a choice may need of the person: only they can say yes to it.
+const (
+	NeedsMoney   = "money"
+	NeedsAccount = "account"
 )
 
 // isChoice marks the rule that is a choice.

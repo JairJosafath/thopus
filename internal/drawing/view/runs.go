@@ -138,10 +138,22 @@ type described struct {
 	units []string
 }
 
-// about are the Units of the notes that have a table with these headings.
+// written are the files that may have a table of what a Unit runs as: the
+// notes, and the choices of where one runs.
+func (r *reader) written() []ontology.Item {
+	out := r.kind(note)
+	for _, c := range r.g.Choices() {
+		if slices.ContainsFunc(c.Decides, func(d ontology.Decided) bool { return d.What == ontology.DecidesRoute }) {
+			out = append(out, r.item(c.ID))
+		}
+	}
+	return out
+}
+
+// about are the Units of the files that have a table with these headings.
 func (r *reader) about(head []string) map[string]bool {
 	out := map[string]bool{}
-	for _, n := range r.kind(note) {
+	for _, n := range r.written() {
 		if slices.ContainsFunc(tablesIn(n.Text(text)), func(t table) bool { return t.is(head...) }) {
 			for _, u := range n.List(units) {
 				out[u] = true
@@ -154,8 +166,10 @@ func (r *reader) about(head []string) map[string]bool {
 // runs are the notes with a table that has these headings: all their tables.
 // A Unit that no note is about is a gap, unless it runs on the other side. When
 // a Unit is on both sides, they are two ways to run the whole, and each has to
-// have every Unit (#817).
-func (r *reader) runs(head, other []string) place {
+// have every Unit (#817). A choice of where a Unit runs counts before any table
+// does, and one that says otherwise than a table is a gap: the drawing follows
+// the choices, or says that it doesn't (#812).
+func (r *reader) runs(head, other []string, route string) place {
 	p := place{r: r, across: r.about(other)}
 	here := r.about(head)
 	for u := range here {
@@ -164,7 +178,26 @@ func (r *reader) runs(head, other []string) place {
 			break
 		}
 	}
-	for _, n := range r.kind(note) {
+	elsewhere := map[string]bool{}
+	for _, u := range r.kind(unit) {
+		c, ok := r.g.Chosen(ontology.DecidesRoute, u.ID)
+		if !ok {
+			continue
+		}
+		if c.Picks == route {
+			if !here[u.ID] {
+				delete(p.across, u.ID)
+			}
+			continue
+		}
+		elsewhere[u.ID] = true
+		if here[u.ID] {
+			r.gap("route", r.name(u.ID), "%s chose %s for it, and a table headed %s says it runs here", c.ID, c.Picks, strings.Join(head, ", "))
+		} else if c.Picks != ontology.RouteDevice && p.across != nil {
+			p.across[u.ID] = true
+		}
+	}
+	for _, n := range r.written() {
 		all := tablesIn(n.Text(text))
 		if !slices.ContainsFunc(all, func(t table) bool { return t.is(head...) }) {
 			continue
@@ -174,7 +207,7 @@ func (r *reader) runs(head, other []string) place {
 		}
 	}
 	for _, u := range r.kind(unit) {
-		if !here[u.ID] && !p.across[u.ID] {
+		if !here[u.ID] && !p.across[u.ID] && !elsewhere[u.ID] {
 			r.gap("symbols", r.name(u.ID), "no note about it has a table headed %s, so nothing says what it runs as", strings.Join(head, ", "))
 		}
 	}
@@ -266,6 +299,17 @@ func (p place) crossings() []use {
 	return out
 }
 
+// routed reports whether a choice has a Unit run there, and whether one has any
+// Unit run anywhere.
+func routed(g *ontology.Graph, route string) (there, chosen bool) {
+	for _, c := range g.Choices() {
+		if slices.ContainsFunc(c.Decides, func(d ontology.Decided) bool { return d.What == ontology.DecidesRoute }) {
+			there, chosen = there || c.Picks == route, true
+		}
+	}
+	return there, chosen
+}
+
 // Cluster is what the Units run as in Kubernetes.
 func Cluster(g *ontology.Graph) (kubernetes.Cluster, []Gap) {
 	r := newReader(g)
@@ -275,7 +319,7 @@ func Cluster(g *ontology.Graph) (kubernetes.Cluster, []Gap) {
 			out.Outside = append(out.Outside, one)
 		}
 	}
-	p := r.runs(objectsHead, servicesHead)
+	p := r.runs(objectsHead, servicesHead, ontology.RouteKubernetes)
 	for _, t := range p.tables {
 		if t.is(objectsHead...) {
 			for _, row := range t.rows {
@@ -315,7 +359,7 @@ func OnAWS(g *ontology.Graph) (aws.Architecture, []Gap) {
 			out.Outside = append(out.Outside, one)
 		}
 	}
-	p := r.runs(servicesHead, objectsHead)
+	p := r.runs(servicesHead, objectsHead, ontology.RouteAWS)
 	login := map[string]bool{}
 	for _, t := range p.tables {
 		for _, row := range t.rows {

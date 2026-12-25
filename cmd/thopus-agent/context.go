@@ -26,6 +26,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
@@ -55,6 +56,9 @@ a name.
   rests [-depth N] NAME          what it depends on; both go 3 links far, and 0 is any distance
   slice [-budget BYTES] NAME     what the builder of one Unit needs, and what was left out
   gaps [-all]                    what is missing; -all also what is asked or from outside
+  choices                        how it is built: what was chosen, over what, and what each choice rests on
+  route [-aws] TYPE              where a Unit of this type, such as service, best runs, by what the
+                                 questions with tells: say; -aws when the project ships to an AWS account
   draw [-easy] [-svg] [-aws-icons FOLDER] [NAME]
                                  a diagram as text, or as a picture; without NAME, which there are
   compare OLDER                  what is different from the context in another folder
@@ -163,7 +167,7 @@ var commands = map[string]func(*ontology.Graph, []string) (string, error){
 	"check": check, "about": about, "list": list, "find": list, "get": get,
 	"breaks": func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Breaks, a) },
 	"rests":  func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Rests, a) },
-	"slice":  slice, "gaps": gaps, "draw": draw,
+	"slice":  slice, "gaps": gaps, "draw": draw, "choices": choices, "route": route,
 }
 
 func commandNames() []string {
@@ -216,6 +220,29 @@ func about(g *ontology.Graph, args []string) (string, error) {
 	text := fmt.Sprintf("%d boxes, %d links, %d rules, facts, questions and examples\nscopes: %s\nversion %s\n",
 		count[ontology.Box], count[ontology.Link], count[ontology.Pin], strings.Join(g.Scopes(), ", "), g.Version())
 	return text, none("about", args)
+}
+
+func choices(g *ontology.Graph, args []string) (string, error) {
+	var b strings.Builder
+	for _, c := range g.Choices() {
+		b.WriteString(c.String())
+	}
+	if b.Len() == 0 {
+		b.WriteString("It has no choices.\n")
+	}
+	return b.String(), none("choices", args)
+}
+
+func route(g *ontology.Graph, args []string) (string, error) {
+	account := false
+	words, err := flags("route", args, func(fs *flag.FlagSet) { fs.BoolVar(&account, "aws", false, "") })
+	if err != nil {
+		return "", err
+	}
+	if len(words) != 1 || !slices.Contains(model.UnitTypes(), words[0]) {
+		return "", ask("route of what? Give one of: %s", strings.Join(model.UnitTypes(), ", "))
+	}
+	return model.AdviseRoute(words[0], g.Told(), account).String(), nil
 }
 
 func list(g *ontology.Graph, args []string) (string, error) {
