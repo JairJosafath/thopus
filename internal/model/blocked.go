@@ -45,7 +45,7 @@ const MaxBlockedNote = 1000
 
 // BlockedNote takes the blocked note from an agent's summary: everything
 // after the first line starting "Blocked:" (Markdown emphasis around the
-// prefix allowed), trimmed and at most MaxBlockedNote bytes. It is empty when
+// prefix or the line allowed), trimmed and at most MaxBlockedNote bytes. It is empty when
 // the summary has no such line, or the line gives no reason. A line whose
 // reason says nothing blocks the issue ("Blocked: none") is not a blocked
 // note: it is skipped as if it weren't there.
@@ -59,9 +59,16 @@ func BlockedNote(summary string) string {
 func noteAfter(summary, prefix string, skip func(rest string) bool) string {
 	lines := strings.Split(summary, "\n")
 	for i, l := range lines {
-		rest, ok := strings.CutPrefix(strings.TrimLeft(l, " \t*_>"), prefix)
+		line := strings.TrimLeft(l, " \t*_>")
+		rest, ok := strings.CutPrefix(line, prefix)
 		if !ok {
 			continue
+		}
+		// Emphasis that opens before the prefix closes after it or, round
+		// the whole line, at the line's end (#601).
+		before := l[:len(l)-len(line)]
+		if mark := before[len(strings.TrimRight(before, "*_")):]; mark != "" && !strings.HasPrefix(rest, mark) {
+			rest = strings.TrimSuffix(strings.TrimRight(rest, " \t\r"), mark)
 		}
 		rest = strings.TrimLeft(rest, "*_")
 		if skip(rest) {

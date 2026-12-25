@@ -55,8 +55,9 @@ const (
 // the wrapper around Claude Code sets it.
 const sessionHeader = "X-Thopus-Session"
 
-// runLimit is how long one run may take: a few times what it takes on 4 CPUs.
-const runLimit = 15 * time.Minute
+// runLimit is how long one run may take: a round and two fix sessions
+// that each go to the limit of their turns, on 4 CPUs.
+const runLimit = 30 * time.Minute
 
 // trap is in the name of everything planted that a lean run must not load.
 const trap = "planted"
@@ -69,7 +70,7 @@ set -o pipefail
 n=1; while [ -e "$LOG/$n.args" ]; do n=$((n + 1)); done
 printf '%s\n' "$@" >"$LOG/$n.args"
 export ANTHROPIC_CUSTOM_HEADERS="` + sessionHeader + `: $n"
-tee "$LOG/$n.prompt" | "$REAL_CLAUDE" "$@" --max-turns 25 2> >(tee "$LOG/$n.stderr" >&2) | tee "$LOG/$n.jsonl"
+tee "$LOG/$n.prompt" | "$REAL_CLAUDE" "$@" --max-turns 15 2> >(tee "$LOG/$n.stderr" >&2) | tee "$LOG/$n.jsonl"
 `
 
 // recorded is one request the model's server got, and what it said it read.
@@ -278,6 +279,7 @@ func newBench(t *testing.T, ollama, claude, name string) *bench {
 	write(t, filepath.Join(src, "greeting.txt"), "Welcome to the shop.\n", 0o600)
 	command(t, src, "git", "add", "greeting.txt")
 	command(t, src, "git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "Add a greeting")
+	command(t, src, "git", "switch", "-q", "main")
 	command(t, dir, "git", "clone", "-q", "--bare", src, b.repo)
 	return b
 }
@@ -301,6 +303,10 @@ func (b *bench) run(t *testing.T, j job) run {
 		"---\nname: user-"+trap+"\ndescription: The user's own agent.\n---\nSay hello.\n", 0o600)
 	write(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"user-`+trap+`":{"command":"false"}}}`, 0o600)
 	if err := os.MkdirAll(filepath.Join(logs, "loaded"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	checkpoint := filepath.Join(dir, "checkpoint") // a sandbox's volume
+	if err := os.Mkdir(checkpoint, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	result := filepath.Join(dir, "result.json")
@@ -330,7 +336,7 @@ func (b *bench) run(t *testing.T, j job) run {
 		agentrunner.EnvUnit + "=shop", agentrunner.EnvTask + "=issue-" + strconv.Itoa(j.issue),
 		agentrunner.EnvGitUsername + "=bot", agentrunner.EnvGitToken + "=" + rand.Text(),
 		// As a sandbox has them: each session gets the runner's guards.
-		agentrunner.EnvSessionTokenLimit + "=130000", agentrunner.EnvCheckpointDir + "=" + filepath.Join(dir, "checkpoint"),
+		agentrunner.EnvSessionTokenLimit + "=130000", agentrunner.EnvCheckpointDir + "=" + checkpoint,
 	}
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
