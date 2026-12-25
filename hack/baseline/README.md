@@ -18,8 +18,9 @@ is one planning call, as before #809, and a whole run costs about $10. The comma
 the Claude Code login the machine has and reads no credential itself. It starts nothing
 more once `-max-usd` (15) may be spent. It looks before each plan and score, and before each try
 of a plan's steps, and tells Claude Code what is left as its `--max-budget-usd`. A plan it
-stops keeps what was made, and says before which step it stopped. A look-up has several
-sessions, each with that whole budget, so it alone could still go over. Every plan and score is saved at once,
+stops keeps what was made, and says before which step it stopped. Each session of a
+look-up gets what the ones before it left. Claude Code looks at its budget after each answer of
+the model, so the last one can still pass it by what that answer costs. Every plan and score is saved at once,
 so the same command goes on where a stopped run ended.
 
 ## Compare a step with the one before
@@ -222,10 +223,19 @@ $4.70, which was over the run's limit of $4. So whether the plan got better isn'
   the plan doesn't say so. Since then what still has the old words stays a question: on
   this plan's files that names `actuator-command.md` and `commands-message.md`.
 - **Where the words are from.** The first plan has 30 typed files with 2308 words, against 3 with
-  263. The passes added 970, against 1556. Between the two runs the guide also began
-  to ask for a file for each action, message and choice (#812, #813), so what asked for which file is
-  unknown. The rule of #820 asked for at least the two questions about tomatoes, 169 words, whose
-  numbers three rules say again. It now asks for each thing once.
+  263. The passes added 970, against 1556. From the two guides, without a model:
+
+  | Files of the first plan | Words | The guide |
+  | --- | --- | --- |
+  | `dashboard-api`, what the two Units send each other | 127 | new: #812 (rule 21) and #813 (rule 18) both ask for it |
+  | `dashboard-apart`, why there is a second Unit | 78 | new: #812 (rule 21) asks for it |
+  | `tomato-limits` and `light-hours`, questions for the world | 169 | new: #820 asks for them |
+  | 7 actions and 4 things, which the issues' `about:` names | 724 | not asked for, but #813 cuts issues from such files, and the old greenhouse plan had neither |
+  | The other 15 | 1210 | the old guide asked for such rules and questions too |
+
+  So new rules ask outright for 374 words. For the rest, and for the second Unit itself, the cause
+  is unknown. A next run can tell for #813 by counting actions and things. #820's rule now asks
+  for each thing once: three rules say the numbers of its two questions again.
 
 ## Before #809, 25 December 2026
 

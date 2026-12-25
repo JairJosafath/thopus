@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -227,6 +228,60 @@ func TestPassesStopAtTheLimit820(t *testing.T) {
 	}
 	if _, there := p.Files["plan/context/read-1-1.md"]; !there {
 		t.Error("what the reading found is lost")
+	}
+}
+
+// TestLookUpSharesItsLimit820 runs a look-up's sessions one after the other on
+// a stand-in named claude, which spends all it may up to $0.40.
+func TestLookUpSharesItsLimit820(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		cost  string // awk, of the limit l
+		calls string // the limit each call was given
+	}{
+		"each gets what is left":       {"l < 0.4 ? l : 0.4", "1.00 0.60 0.20 "},
+		"a small cost counts as well":  {"0.3333", "1.00 0.66 0.32 "},
+		"one that says no cost is all": {"", "1.00 "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			log := filepath.Join(dir, "calls")
+			say := "echo '{}'"
+			if tc.cost != "" {
+				say = `awk -v l="$l" 'BEGIN { printf "{\"type\":\"result\",\"total_cost_usd\":%.4f}\n", ` + tc.cost + ` }'`
+			}
+			script := "#!/bin/sh\nfor a do l=$a; done\nprintf '%s ' \"$l\" >> '" + log + "'\n" + say + "\n"
+			claude := filepath.Join(dir, "claude")
+			if err := os.WriteFile(claude, []byte(script), 0o700); err != nil { //nolint:gosec // a program to run
+				t.Fatal(err)
+			}
+			bin, err := heldClaude(dir, claude+" -p", 1.009)
+			if err != nil {
+				t.Fatal(err)
+			}
+			last := ""
+			for range 6 {
+				cmd := exec.CommandContext(t.Context(), filepath.Join(bin, "claude"),
+					"--dangerously-skip-permissions", "--x", "a b")
+				out, err := cmd.Output()
+				if err != nil {
+					t.Fatal(err)
+				}
+				last = string(out)
+			}
+			if calls, err := os.ReadFile(log); err != nil || string(calls) != tc.calls { //nolint:gosec // our own file
+				t.Errorf("the calls got %q, %v; want %q", calls, err, tc.calls)
+			}
+			var said struct{ Result string }
+			if err := json.Unmarshal([]byte(last), &said); err != nil {
+				t.Fatalf("%v: %s", err, last)
+			}
+			found, err := model.ParseExpert(said.Result)
+			if err != nil || len(found.Facts) > 0 || !strings.Contains(found.Unknown, "-max-usd") {
+				t.Errorf("with nothing left it says %+v, %v", found, err)
+			}
+		})
 	}
 }
 

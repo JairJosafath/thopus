@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -234,7 +235,7 @@ func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
 
 // agentRun is one run of thopus-agent, in a folder of its own, away from the
 // repository, and why it pushed nothing. It adds what it cost to c. most is what
-// Claude Code may spend in one session of it: a look-up has several.
+// Claude Code may spend in it.
 func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback string, most float64,
 	c *call) (said, failed string) {
 	dir, err := os.MkdirTemp(w.dir, "run-")
@@ -271,7 +272,7 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	if c.Step == model.StepLookUp {
 		// thopus-agent looks nothing up with a command it doesn't know, as it can't
 		// tell whether that can be held to the web. So this one is called claude.
-		bin, err := heldClaude(dir, command)
+		bin, err := heldClaude(dir, w.o.command, most)
 		if err != nil {
 			return "", err.Error()
 		}
@@ -308,10 +309,40 @@ func claudeCode(command string) bool {
 	return len(words) > 0 && filepath.Base(words[0]) == "claude"
 }
 
+// heldScript is what heldClaude writes: its folder, the command and its limit.
+const heldScript = `#!/bin/sh
+for a do
+  shift
+  [ "$a" = --dangerously-skip-permissions ] || set -- "$@" "$a"
+done
+bin='%s' && left=$(cat "$bin/left") || exit 1
+if [ "$left" = 0.00 ]; then
+  echo '{"type":"result","subtype":"success","total_cost_usd":0,' \
+    '"result":"{\\"unknown\\": \\"-max-usd leaves nothing for it\\"}"}'
+  exit 0
+fi
+echo 0.00 > "$bin/left"
+%s "$@"%s > "$bin/out"
+code=$?
+cat "$bin/out"
+cost=$(sed -n 's/.*"total_cost_usd": *\([0-9.eE+-]*\).*/\1/p' "$bin/out" | tail -n 1)
+if [ -n "$cost" ]; then
+  awk -v l="$left" -v c="$cost" 'BEGIN {
+    r = int((l - c) * 100 + 0.000001) / 100
+    if (r < 0) r = 0
+    printf "%%.2f", r
+  }' > "$bin/left"
+fi
+exit $code
+`
+
 // heldClaude writes a program named claude in dir that runs the planner's
 // command with the flags thopus-agent gives Claude Code, but for the one that
-// skips its permission checks: this machine is no sandbox.
-func heldClaude(dir, command string) (string, error) {
+// skips its permission checks: this machine is no sandbox. A look-up runs it
+// once after the other, and together they may spend most (#820): each gets what
+// the ones before it left, all of it gone when one doesn't say what it cost. With
+// nothing left it answers that it found nothing, and calls no model.
+func heldClaude(dir, command string, most float64) (string, error) {
 	words := strings.Fields(command)
 	path, err := exec.LookPath(words[0])
 	if err != nil {
@@ -325,8 +356,14 @@ func heldClaude(dir, command string) (string, error) {
 	if err := os.MkdirAll(bin, 0o750); err != nil {
 		return "", err
 	}
-	script := "#!/bin/sh\nfor a do\n  shift\n" +
-		"  [ \"$a\" = --dangerously-skip-permissions ] || set -- \"$@\" \"$a\"\ndone\nexec " +
-		strings.Join(words, " ") + " \"$@\"\n"
+	left, limit := filepath.Join(bin, "left"), ""
+	if claudeCode(command) {
+		limit = ` --max-budget-usd "$left"`
+	}
+	// In whole cents, rounded down.
+	if err := os.WriteFile(left, fmt.Appendf(nil, "%.2f", math.Floor(most*100)/100), 0o600); err != nil {
+		return "", err
+	}
+	script := fmt.Sprintf(heldScript, bin, strings.Join(words, " "), limit)
 	return bin, os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0o700) //nolint:gosec // a program to run
 }
