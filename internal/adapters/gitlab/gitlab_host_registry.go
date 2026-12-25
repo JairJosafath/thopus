@@ -55,7 +55,7 @@ func imageRegistryOf(web *url.URL) string {
 }
 
 // imagePlace is repo's image repository as GitLab names it: the registry's
-// host and the path below it.
+// host and the path below it, with the folder of a Unit in one.
 func (h *host) imagePlace(ctx context.Context, repo ports.Repository) (registry, path string, err error) {
 	var p struct {
 		Prefix string `json:"container_registry_image_prefix"`
@@ -69,6 +69,9 @@ func (h *host) imagePlace(ctx context.Context, repo ports.Repository) (registry,
 			repo.Owner, repo.Name)
 	}
 	registry, path, _ = strings.Cut(strings.ToLower(p.Prefix), "/")
+	if repo.Folder != "" {
+		path += "/" + strings.ToLower(repo.Folder)
+	}
 	return registry, path, nil
 }
 
@@ -82,10 +85,12 @@ func (h *host) images(registry string) oci.Registry {
 // PublishImage pushes the image archive of repo's release of tag, its
 // *.oci.tar file, to the project's container registry under tag. A tag is
 // pushed once and never replaced; no archive, a wrong one and a tag that
-// names another image are outcomes, not errors.
+// names another image are outcomes, not errors. A release with no archive
+// whose tag the registry holds is published already, by its own workflow
+// (#753); its Platforms are not read.
 func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return out, err
 	}
@@ -98,10 +103,6 @@ func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag stri
 			}
 		}
 	}
-	if len(archives) == 0 {
-		out.Outcome = ports.ImageNone
-		return out, nil
-	}
 	if len(archives) > 1 {
 		out.Outcome = ports.ImageInvalid
 		out.Reason = fmt.Sprintf("release %s has %d image archives, not one: %s", tag, len(archives),
@@ -113,6 +114,17 @@ func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag stri
 		return out, err
 	}
 	out.Repository = registry + "/" + path
+	if len(archives) == 0 {
+		// The templates' build-image job pushes the image itself.
+		out.Outcome = ports.ImageNone
+		if out.Digest, err = oci.Resolve(ctx, h.images(registry), path, tag); err != nil {
+			return out, fmt.Errorf("gitlab: %w", err)
+		}
+		if out.Digest != "" {
+			out.Outcome = ports.ImagePublished
+		}
+		return out, nil
+	}
 	body, _, err := h.OpenReleaseAsset(ctx, repo, archives[0])
 	if err != nil {
 		return out, err
@@ -172,16 +184,19 @@ const maxGoMod = 1 << 20
 // publication, and nothing is uploaded, as on GitHub. No go.mod is
 // GoModuleNoGoMod; a path that is not the project's, or a version it
 // doesn't allow, GoModuleInvalid; a module go can fetch GoModuleExists.
+// A module in repo's Folder is at that folder's path and tag, <folder>/<tag>
+// (#753).
 func (h *host) PublishGoModule(ctx context.Context, repo ports.Repository, tag string) (ports.GoModule, error) {
 	out := ports.GoModule{Version: tag}
-	commit, err := h.GetTag(ctx, repo, tag)
+	release := repo.ReleaseTag(tag)
+	commit, err := h.GetTag(ctx, repo, release)
 	if err != nil {
 		return out, err
 	}
 	if commit == "" {
-		return out, fmt.Errorf("gitlab: %s/%s has no tag %s", repo.Owner, repo.Name, tag)
+		return out, fmt.Errorf("gitlab: %s/%s has no tag %s", repo.Owner, repo.Name, release)
 	}
-	goMod, found, err := h.fileAt(ctx, repo, commit, "go.mod")
+	goMod, found, err := h.fileAt(ctx, repo, commit, repo.FilePath("go.mod"))
 	if err != nil {
 		return out, err
 	}
@@ -202,7 +217,7 @@ func (h *host) PublishGoModule(ctx context.Context, repo ports.Repository, tag s
 // the project is, without the scheme or a port.
 func (h *host) modulePath(repo ports.Repository) string {
 	return strings.TrimSuffix(h.web.Hostname()+strings.TrimSuffix(h.web.Path, "/"), "/") + "/" + repo.Owner + "/" +
-		repo.Name
+		repo.UnitPath()
 }
 
 // fileAt reads the file at path in repo as of ref; found is false without it.
@@ -234,12 +249,12 @@ func (h *host) fileAt(ctx context.Context, repo ports.Repository, ref, path stri
 // names for installs.
 func (h *host) PublishReleasePackages(ctx context.Context, repo ports.Repository, tag string) (ports.ReleasePackages,
 	error) {
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return ports.ReleasePackages{Tag: tag}, err
 	}
 	if rel == nil {
-		return ports.ReleasePackages{Tag: tag}, fmt.Errorf("%w: %s of %s/%s", ports.ErrNoRelease, tag, repo.Owner,
+		return ports.ReleasePackages{Tag: tag}, fmt.Errorf("%w: %s of %s/%s", ports.ErrNoRelease, repo.ReleaseTag(tag), repo.Owner,
 			repo.Name)
 	}
 	to := repo

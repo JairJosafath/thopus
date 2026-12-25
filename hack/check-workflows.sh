@@ -53,7 +53,12 @@
 # never shrinks (#1636): Release has a step under if: always() that removes
 # the images (docker rmi), after the step that pushes them, and Verify
 # Release (verify-release.yml) has one too, so the images go whatever the
-# steps before did. Every job that runs on a runner (not one that calls a
+# steps before did. Release's Images job builds each image on a machine of its
+# platform (#780): it is the only job whose vars.RUNS_ON may stand beside an
+# arm64 label, GitHub's hosted ubuntu-24.04-arm for the matrix's arm64, since no
+# device is one; it holds no permission but contents: read, so nothing a build
+# runs on a machine that isn't the owner's can publish.
+# Every job that runs on a runner (not one that calls a
 # reusable workflow, uses:) sets timeout-minutes, a few times its normal
 # duration: without one GitHub lets a hung job run 6 hours, and a hung Lint
 # job on main held its concurrency group, so every later run on main waited
@@ -124,6 +129,20 @@ quickstart_hosted() {
     grep -q '^          PATH=$path hack/quickstart.sh 2>&1 | tee ' "$1"
 }
 
+# release_images FILE JOB RUNS_ON: whether the job is Release's Images (#780):
+# release.yml's images, on GitHub's hosted arm64 runner for the matrix's arm64
+# and on vars.RUNS_ON for the rest, granted contents: read and nothing else.
+release_images() {
+  [ "${1##*/}" = release.yml ] && [ "$2" = images ] || return 1
+  [ "$3" = "\${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || vars.RUNS_ON || 'ubuntu-latest' }}" ] || return 1
+  [ "$(awk '
+    /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { injob = ($1 == "images:"); perms = 0; next }
+    injob && /^    permissions:/ { perms = 1; sub(/^    permissions:[[:space:]]*/, ""); if ($0 != "") print; next }
+    /^    [^ ]/ { perms = 0 }
+    perms && /^      [^ #]/ { sub(/^      /, ""); print }
+  ' "$1")" = "contents: read" ]
+}
+
 DIR=${1:-$(cd "$(dirname "$0")/.." && pwd)/.github/workflows}
 LIST=$(dirname "$DIR")/required-checks
 # The required checks, "FILE<TAB>NAME" per line, and the jobs of the workflows
@@ -175,6 +194,9 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       fail=1
     elif [ "$kind" = kind ] && [[ $runs_on != *thopus-kind* ]]; then
       echo "$f: job $job makes a Kind cluster but doesn't ask for the label thopus-kind" >&2
+      fail=1
+    elif [[ $runs_on == *vars.RUNS_ON* && $runs_on =~ (^|[^a-z0-9])[a-z0-9.-]+-arm([^a-z0-9]|$) ]] && ! release_images "$f" "$job" "$runs_on"; then
+      echo "$f: job $job runs on $runs_on; only release.yml's images job, with no permission but contents: read, may name an arm64 runner beside vars.RUNS_ON (#780)" >&2
       fail=1
     fi
     if [ "$runs_on" != uses ] && [ "$timeout" = - ]; then

@@ -762,6 +762,11 @@ type TaskStandardChange struct {
 	ResumedRound int32 `json:"resumedRound,omitempty"`
 }
 
+// ConditionFenced is False once an agent of the Task ran in a cluster that
+// ignores NetworkPolicies (#778); it stays as a record. A Task without it ran
+// on no fence known to be open.
+const ConditionFenced = "Fenced"
+
 // TaskStatus defines the observed state of Task.
 type TaskStatus struct {
 	// phase is Pending, then Implementing, Checking and Reviewing each round,

@@ -37,13 +37,15 @@ import (
 // the Gitea Go package registry of repo's owner, under the module path its
 // go.mod declares and with tag as its version. A repository with no go.mod, a
 // version the registry has already and a module that can't be published at
-// that version are outcomes, not errors; a repeat publishes nothing.
+// that version are outcomes, not errors; a repeat publishes nothing. With a
+// Folder it is that folder's module, as of the folder's tag, <folder>/<tag>
+// (#753).
 //
 // The module zip is built from the tag's archive with golang.org/x/mod/zip, as
 // the go command would: vendored packages and nested modules are left out.
 func (g *gitea) PublishGoModule(ctx context.Context, repo ports.Repository, tag string) (ports.GoModule, error) {
-	out := ports.GoModule{Version: tag}
-	goMod, ok, err := g.rawFile(ctx, repo, tag, "go.mod")
+	out, release := ports.GoModule{Version: tag}, repo.ReleaseTag(tag)
+	goMod, ok, err := g.rawFile(ctx, repo, release, repo.FilePath("go.mod"))
 	if err != nil {
 		return out, err
 	}
@@ -68,7 +70,7 @@ func (g *gitea) PublishGoModule(ctx context.Context, repo ports.Repository, tag 
 	}
 
 	// An archive larger than a module zip may be can't become one.
-	archive, err := g.downloadArchive(ctx, repo, tag, modzip.MaxZipFile)
+	archive, err := g.downloadArchive(ctx, repo, release, modzip.MaxZipFile)
 	if err != nil {
 		return out, err
 	}
@@ -79,7 +81,7 @@ func (g *gitea) PublishGoModule(ctx context.Context, repo ports.Repository, tag 
 	}
 	files, err := zip.NewReader(archive, info.Size())
 	if err != nil {
-		return out, fmt.Errorf("gitea: reading the archive of %s at %s: %w", repoPath(repo), tag, err)
+		return out, fmt.Errorf("gitea: reading the archive of %s at %s: %w", repoPath(repo), release, err)
 	}
 	modZip, err := os.CreateTemp("", "c4-module-*.zip")
 	if err != nil {
@@ -87,7 +89,7 @@ func (g *gitea) PublishGoModule(ctx context.Context, repo ports.Repository, tag 
 	}
 	defer removeTemp(modZip)
 	written := &trackedWriter{w: modZip}
-	if err := repackModule(written, files, mod); err != nil {
+	if err := repackModule(written, files, mod, repo.Folder); err != nil {
 		if written.err != nil {
 			return out, fmt.Errorf("gitea: writing the module zip of %s@%s: %w", mod.Path, mod.Version, written.err)
 		}
@@ -258,12 +260,20 @@ func (g *gitea) downloadArchive(ctx context.Context, repo ports.Repository, tag 
 	return f, nil
 }
 
+// licenseFile is the file the go command adds to a module in a folder from
+// its repository's root.
+const licenseFile = "LICENSE"
+
 // repackModule writes the module zip of mod to w from archive, a repository's
 // zip archive whose files all sit below one top directory, as Gitea and GitHub
-// make them. It fails when the files can't make a module zip, such as a file
+// make them. With folder, the module is that folder's: its files alone, and the
+// repository's LICENSE when the folder has none, as the go command makes a
+// module below a repository's root. It fails when the files can't make a module zip, such as a file
 // name Go doesn't allow.
-func repackModule(w io.Writer, archive *zip.Reader, mod module.Version) error {
+func repackModule(w io.Writer, archive *zip.Reader, mod module.Version, folder string) error {
 	var files []modzip.File
+	var license *zip.File
+	ownLicense := false
 	for _, f := range archive.File {
 		if f.FileInfo().IsDir() {
 			continue
@@ -272,7 +282,19 @@ func repackModule(w io.Writer, archive *zip.Reader, mod module.Version) error {
 		if !ok || name == "" {
 			return fmt.Errorf("the archive's file %s is not below its top directory", f.Name)
 		}
+		if folder != "" {
+			if name == licenseFile {
+				license = f
+			}
+			if name, ok = strings.CutPrefix(name, folder+"/"); !ok {
+				continue
+			}
+		}
+		ownLicense = ownLicense || name == licenseFile
 		files = append(files, archiveFile{name: name, f: f})
+	}
+	if license != nil && !ownLicense {
+		files = append(files, archiveFile{name: licenseFile, f: license})
 	}
 	return modzip.Create(w, mod, files)
 }

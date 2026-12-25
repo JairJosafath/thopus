@@ -11,7 +11,9 @@ name: Docs check
 #     is made of and the guides' manifests are checked against (#679);
 #   - the commands' code and hack/quickstart.sh, as a test holds the committed
 #     pages of their help to what they print (#679). Without the code's own
-#     tests: a later pattern wins, so docs/** takes the site's back in.
+#     tests: a later pattern wins, so docs/** takes the site's back in;
+#   - hack/results, by which a test holds README and the site's numbers to the
+#     newest report (#66).
 # A pull request that touches none of it gets no run, as with every required
 # check that has paths (.github/required-checks). Such a change can still take
 # away a file that a guide links to: Lint's doc-links finds that, and the paths
@@ -28,6 +30,7 @@ on:
       - go.mod
       - go.sum
       - hack/quickstart.sh
+      - hack/results/**
       - 'docs/**'
       - '**/*.md'
       - config/crd/bases/**
@@ -52,6 +55,7 @@ on:
       - go.mod
       - go.sum
       - hack/quickstart.sh
+      - hack/results/**
       - 'docs/**'
       - '**/*.md'
       - config/crd/bases/**

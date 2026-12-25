@@ -6,6 +6,7 @@ each one ([Governance](../../GOVERNANCE.md#what-agents-decide)).
 | To | Go to |
 | --- | --- |
 | decide whether to release | [When](#when), [Which number](#which-number), [What waits](#what-waits) |
+| publish the factory's numbers | [The numbers](#the-numbers) |
 | release | [Cut a release](#cut-a-release) |
 | see why *Release* failed | [What the tag starts](#what-the-tag-starts), [The GHCR packages](#the-ghcr-packages) |
 | see whether a release installs | [Check a release](#check-a-release) |
@@ -46,6 +47,35 @@ release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1
 pull request that only touches the project's own files, such as `hack/` and `docs/dev/`, and one of type
 `chore`, `ci`, `test` or `docs`, unless it is a security or a breaking change.
 
+## The numbers
+
+A release goes out with [the factory's own numbers](../design.md#measuring-the-factory): how many changes
+its agents merged, how many without a person's commit, and what one cost. Whoever's `kubectl` reaches the
+factory makes them, before the release is cut:
+
+```sh
+hack/publish-results.sh vX.Y.Z --projects factory
+```
+
+It reads the cluster, shows the page, writes README's numbers and prints the commands that open the pull
+request. It changes nothing on the cluster and pushes nothing.
+
+| What | Leaves the cluster |
+| --- | --- |
+| Counts, shares, times and costs of the projects you choose | yes |
+| The names of public models | yes |
+| Projects, repositories, Tasks, pull requests, Agents, Scorers, other models | only with `--names` |
+| What the install used and paid | never by this script |
+
+- **Which projects?** Without `--projects`, a cluster with several lists them for you to choose from.
+- **Which period?** Since the release before. `--from first` counts from the first Task.
+- **Refused?** It says why: fewer than five changes, no cost reported, or a script that played the agent.
+- **No report?** `hack/release.sh` and *Release* remind you, and release all the same. README keeps the
+  numbers of the newest report, with its dates.
+
+No one types a number. `go run ./hack/results` writes README, the docs site's first page and the report's
+page from `docs/results/<tag>.json`, and the checks fail when they differ.
+
 ## Cut a release
 
 An owner's session cuts a release with one command
@@ -77,9 +107,9 @@ A pushed `vX.Y.Z` tag runs the *Release* workflow. Its first job, *Full
 check*, runs `make check FORCE=1` (every step, on every package, past every
 cache), `make check-generated` and `make test-gitea`: a release is the one
 place the whole check runs (#127), and a tag whose full check fails is not a
-release. Then it builds the operator,
-UI, toolchain, agent and runner images, pushes them and the chart to GHCR and
-creates the GitHub release ([plan](../plans/done/release-workflow.md)), its
+release. Beside it, *Images* builds the operator, UI, toolchain, agent and
+runner images for [each platform](#one-name-for-each-platform). Once both have
+passed, *Build and publish* pushes the images and the chart to GHCR and creates the GitHub release ([plan](../plans/done/release-workflow.md)), its
 notes drafted by `hack/release-notes.sh` from the pull requests merged since
 the previous release. The previous release is the highest published release
 below the tag (`hack/previous-release.sh`; drafts and prereleases don't
@@ -88,6 +118,14 @@ what it did. The tag must be the `version` of `dist/chart/Chart.yaml`, or
 *Release* stops; the commit that bumps it bumps `VERSION` in
 [getting-started](../getting-started.md) too, so the guide at a tag installs
 that release (`make check` holds the two together).
+
+Before the images and the chart it pushes each template of
+`templates/versions.txt` that has no tag yet to this repository, as
+`<name>/<version>` with that template's files alone (`go-cli/v1.4.0`,
+`hack/seed/push-templates.sh`, #779): the default of the chart's
+`catalog.templates.url`. A tag is never moved. "WARNING: ... with other files"
+in that step means a template changed without a new version: bump it in the
+next release. The tags stay when the release fails, and a rerun finds them.
 
 A release builds on the self-hosted runners' Docker, whose build cache a rerun
 reuses, so a step that leaves a broken layer fails every rerun too. Every
@@ -106,6 +144,32 @@ a retried transfer piped to `tar` would arrive twice; `go install`, `go get`,
 shell function that the same `RUN` defines; apt-get sets `Acquire::Retries`
 and npm `--fetch-retries` (`hack/check-download-retries.sh`, in `make
 check`).
+
+### One name for each platform
+
+Each image is one name and tag for `linux/amd64` and `linux/arm64` (#780,
+[plan](../plans/done/arm64-images.md)).
+
+| Step | What it does |
+| --- | --- |
+| *Images amd64*, *Images arm64* | Each builds on a machine of its platform, with a token that can only read |
+| `hack/check-images.sh` | Each image is for that platform, is labelled, and its programs start there |
+| `syft` | One SBOM per image and platform |
+| `hack/push-release.sh` | Pushes `X.Y.Z-amd64` and `X.Y.Z-arm64`, then the index `X.Y.Z` of the two |
+| `cosign`, provenance | Bound to the index's digest; the platforms' images are signed too |
+
+- **Which to pin?** The digest of `X.Y.Z`, the index's. It covers both platforms.
+- **One platform fails?** Nothing is published.
+- **`env-android` is for amd64 alone.** Google publishes the Android emulator and build tools for Linux on
+  x86_64 only. The release's `AMD64_ONLY` names it.
+- **A new version of a tool?** Take both sums from its publisher's list. They stand side by side in the
+  Dockerfile.
+- **A new image?** Add it to `IMAGES`, to the build and to `hack/check-images.sh`.
+- **A new base?** Pin the digest that `docker buildx imagetools inspect` prints first. One platform's own
+  fails the check on the other.
+
+The arm64 runner is GitHub's hosted `ubuntu-24.04-arm`, as no device is one. `hack/check-workflows.sh` lets
+only this job name it.
 
 ## Check a release
 
@@ -243,7 +307,7 @@ digest. A push that failed another way (the network, a timeout) gets its own
 image `org.opencontainers.image.source` with the repository (`ARG
 IMAGE_SOURCE`, defaulting to `https://github.com/JairJosafath/thopus`;
 *Release* passes its own repository, so a fork's images name the fork, and
-checks each image's label before it pushes), and GHCR connects a new package
+checks each image's label before anything is pushed), and GHCR connects a new package
 to the repository its label names, whoever pushes it first. The chart's
 first `sources` entry is its label: `helm push` writes it as the same
 annotation, and *Release* sets it to its own repository before packaging.
@@ -254,8 +318,9 @@ GHCR reads the label only from a single image's config, never from inside an
 index. The owner pushed a labelled image with `docker buildx` and its default
 attestations, which push an index, and the packages came out unconnected. So
 *Release* builds with `--provenance=false --sbom=false` and pushes one
-manifest per image (its SBOMs and provenance are attested separately, after
-the push), and `make docker-buildx`, which pushes a multi-platform index,
+manifest per image and platform (its SBOMs and provenance are attested
+separately, after the push), which connects the package, before the index of
+them; and `make docker-buildx`, which pushes a multi-platform index,
 sets the source as an annotation on the index and on each manifest too
 (`--annotation "index,manifest:org.opencontainers.image.source=..."`). Do the
 same in any push of your own: a single-platform `docker build

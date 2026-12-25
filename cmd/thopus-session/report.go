@@ -27,6 +27,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,7 +43,7 @@ import (
 )
 
 const reportUsage = `thopus-session report writes the factory's numbers over a period as one page and
-one JSON document (docs/plans/results-report.md): the Tasks that merged and
+one JSON document (docs/plans/done/results-report.md): the Tasks that merged and
 failed, who wrote the code, how long a merged Task took and what it cost, and
 what the Scorers found. It reads the Tasks and Units of the cluster your
 kubeconfig names, and changes nothing there. Without --namespace that is one
@@ -56,6 +57,12 @@ if there is one. A release's report runs from the end of the report before
 it, so give that report's "to" as --from and no Task is counted twice:
 
   thopus-session report --name v0.5.0 --from 2026-10-06T12:00:00Z --to 2026-11-05T12:00:00Z
+
+The report is made to be published, so it names nothing of the cluster: no
+project, repository, Task, Agent or Scorer, and no model but the public ones.
+--names adds the names, with each merged Task and its pull request, so that a
+reader can check the numbers. Give it when every project counted is public.
+--namespace chooses the projects that count.
 
 The cost per merged Task is set beside the period before's (#290): the
 report in --dir whose "to" is this one's --from, which is the report before
@@ -91,6 +98,7 @@ Flags:
 type reportFlags struct {
 	name, dir, from, to, namespace string
 	splitAt, splitName             string
+	names                          bool
 	usage                          usageFlags
 }
 
@@ -106,8 +114,10 @@ func reportMain(args []string, stdout, stderr io.Writer) int {
 	set.StringVar(&f.to, "to", "",
 		"The period's end, RFC 3339, no later than now: the Tasks that finished up to and at it (default: now)")
 	set.StringVar(&f.namespace, "namespace", "",
-		"List the Tasks and Units of one project's namespace only (default: of the whole cluster, in one "+
-			"list of each, which needs the right to list both in every namespace)")
+		"The projects to count, by namespace and comma-separated (default: the whole cluster, in one "+
+			"list of the Tasks and one of the Units, which needs the right to list both in every namespace)")
+	set.BoolVar(&f.names, "names", false,
+		"Name the projects, repositories, merged Tasks, Agents, Scorers and models (default: the report names none)")
 	set.StringVar(&f.splitAt, "split-at", "",
 		"Compare the cost per merged Task at this time, RFC 3339, such as when a Standard's new version merged, "+
 			"instead of at the period before (needs --split-name)")
@@ -180,6 +190,13 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 	if err != nil {
 		return err
 	}
+	namespaces, err := reportNamespaces(f.namespace)
+	if err != nil {
+		return err
+	}
+	if f.namespace != "" {
+		period.Projects = len(namespaces)
+	}
 	dir := filepath.Dir(filepath.FromSlash(pagePath))
 	if err := checkReportDir(dir); err != nil {
 		return err
@@ -204,17 +221,17 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 	if err != nil {
 		return err
 	}
-	var tasks factoryv1beta1.TaskList
-	if err := reader.List(ctx, &tasks, client.InNamespace(f.namespace)); err != nil {
-		return fmt.Errorf("listing the Tasks: %w", err)
+	tasks, units, err := readReport(ctx, reader, namespaces)
+	if err != nil {
+		return err
 	}
-	var units factoryv1beta1.UnitList
-	if err := reader.List(ctx, &units, client.InNamespace(f.namespace)); err != nil {
-		return fmt.Errorf("listing the Units, whose repositories the merged Tasks' pull requests are in: %w", err)
+	count := model.PublicReport
+	if f.names {
+		count = model.FactoryReport
 	}
-	r := model.FactoryReport(period, reportTasks(&tasks, &units))
+	r := count(period, reportTasks(tasks, units))
 	if f.usage.on {
-		in, err := readUsage(ctx, reader, f.usage, period.From, period.To, &tasks)
+		in, err := readUsage(ctx, reader, f.usage, period.From, period.To, tasks)
 		if err != nil {
 			return err
 		}
@@ -244,8 +261,49 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 		"change in the period.\n", pagePath, documentPath, len(tasks.Items), r.Merged, r.Failed, r.NoChange); err != nil {
 		return err
 	}
-	_, err = io.WriteString(stdout, reportComparisonSaid(period, r.Comparison)+usageSaid(r.Usage))
+	said := reportComparisonSaid(period, r.Comparison) + usageSaid(r.Usage)
+	if r.Unnamed {
+		said += "It names no project, repository, Task, Agent or Scorer; --names does.\n"
+	}
+	_, err = io.WriteString(stdout, said)
 	return err
+}
+
+// reportNamespaces is the namespaces a report reads: those of list, each once,
+// or "", which is every one.
+func reportNamespaces(list string) ([]string, error) {
+	if list == "" {
+		return []string{""}, nil
+	}
+	var out []string
+	for name := range strings.SplitSeq(list, ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return nil, fmt.Errorf("--namespace %q has an empty name in it", list)
+		}
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out, nil
+}
+
+// readReport lists the Tasks and the Units of namespaces.
+func readReport(ctx context.Context, reader client.Reader, namespaces []string) (*factoryv1beta1.TaskList,
+	*factoryv1beta1.UnitList, error) {
+	tasks, units := &factoryv1beta1.TaskList{}, &factoryv1beta1.UnitList{}
+	for _, namespace := range namespaces {
+		var t factoryv1beta1.TaskList
+		if err := reader.List(ctx, &t, client.InNamespace(namespace)); err != nil {
+			return nil, nil, fmt.Errorf("listing the Tasks: %w", err)
+		}
+		var u factoryv1beta1.UnitList
+		if err := reader.List(ctx, &u, client.InNamespace(namespace)); err != nil {
+			return nil, nil, fmt.Errorf("listing the Units, whose repositories the merged Tasks' pull requests are in: %w", err)
+		}
+		tasks.Items, units.Items = append(tasks.Items, t.Items...), append(units.Items, u.Items...)
+	}
+	return tasks, units, nil
 }
 
 // reportFile is one of a report's two files: where it goes and what it holds.
@@ -467,7 +525,7 @@ func reportTasks(tasks *factoryv1beta1.TaskList, units *factoryv1beta1.UnitList)
 	repositories := map[client.ObjectKey]string{}
 	for i := range units.Items {
 		c := &units.Items[i]
-		repositories[client.ObjectKeyFromObject(c)] = c.Status.RepositoryURL
+		repositories[client.ObjectKeyFromObject(c)] = model.ReportRepository(c.Status.RepositoryURL)
 	}
 	out := make([]model.ReportTask, 0, len(tasks.Items))
 	for i := range tasks.Items {

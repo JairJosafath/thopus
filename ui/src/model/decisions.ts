@@ -26,11 +26,13 @@ import type {
 } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import { failureAnswered } from './attention'
+import { todaySpend } from './dailyBudget'
 import { approveCommand, deploysOf, tierOf, type DeployRow } from './deploys'
 import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
 import type { NeedKind, Place } from './needs'
 import { compareText } from './order'
+import { REPO_URL } from './versions'
 import { capitalized, KIND_WORDS } from './words'
 
 /** The product's words for a Problem and a Unit (words.ts). */
@@ -59,7 +61,7 @@ export type DecisionKind =
   | 'request'
   /** Something else the Problem's autopilot leaves to the person. */
   | 'problemItem'
-  /** A part, a run or a release in trouble that a person fixes. */
+  /** A part, a run, a release or the cluster in trouble that a person fixes. */
   | 'trouble'
 
 /** The order Decisions' kinds are listed in, the approver's daily ones first. */
@@ -169,7 +171,7 @@ export function decisions(input: DecisionsInput): Decision[] {
     ...input.crews.flatMap((c) => crewDecisions(c, ctx)),
   ]
   const items = [...input.problems.flatMap((p) => problemDecisions(p, own, ctx)), ...own]
-  return items.sort(
+  items.sort(
     (a, b) =>
       compareText(a.namespace, b.namespace) ||
       (time(a.since) ?? Infinity) - (time(b.since) ?? Infinity) ||
@@ -178,6 +180,54 @@ export function decisions(input: DecisionsInput): Decision[] {
       compareText(a.subject.name, b.subject.name) ||
       compareText(a.key, b.key),
   )
+  return [...fenceDecisions(input.projects ?? []), ...items]
+}
+
+/** Where the docs say which network plugins enforce the fence. */
+const NETWORK_PLUGIN_URL = `${REPO_URL}/blob/main/docs/install/requirements.md#check-the-network-plugin`
+
+/**
+ * The cluster's own trouble, before any app's (#778): it ignores the network
+ * rules that fence agents, or the factory couldn't find out. Every project
+ * says the same of the one cluster, so the first by name speaks for all.
+ */
+function fenceDecisions(projects: Project[]): Decision[] {
+  const said = projects
+    .map((project) => ({ project, fence: findCondition(project.status?.conditions, 'FenceEnforced') }))
+    .sort((a, b) => compareText(nsOf(a.project), nsOf(b.project)))
+  const open = said.find(({ fence }) => fence?.status === 'False')
+  const found = open ?? said.find(({ fence }) => fence?.reason === 'CouldNotCheck')
+  if (!found) return []
+  const ns = nsOf(found.project)
+  const name = found.project.metadata.name
+  return [
+    {
+      key: keyOf('Project', ns, name, 'FenceEnforced'),
+      kind: 'trouble',
+      namespace: ns,
+      subject: { kind: 'Project', name },
+      title: open
+        ? 'Your cluster ignores the network rules that fence agents'
+        : 'thopus can’t tell whether your cluster fences agents',
+      phrase: open
+        ? 'runs on a cluster that ignores the network rules that fence agents'
+        : 'runs on a cluster whose fence couldn’t be checked',
+      risk: 'routine',
+      ...why(found.fence, 'FenceEnforced'),
+      evidence: {
+        links: [{ label: open ? 'Network plugins that enforce them' : 'Check it yourself', url: NETWORK_PLUGIN_URL }],
+        fields: field('Why', found.fence?.message),
+      },
+      verb: open ? 'Fix' : 'Check',
+      done: { elsewhere: open ? 'In your cluster: its network plugin' : 'In your cluster, with kubectl' },
+      place: placeOf('Project', ns, name, { label: 'Open Health', to: { area: 'health' } }),
+    },
+  ]
+}
+
+/** Whether a decision is about the cluster, so about every app on it. */
+export function ofCluster(d: Decision): boolean {
+  return d.subject.kind === 'Project'
 }
 
 /** The decisions of one project. */
@@ -469,6 +519,35 @@ function needsYouDecision(
         done: {
           inUI: { label: 'Accept or decline', needsActions: true },
           elsewhere: `In a prompt on the ${APP}’s page, or in the tracker`,
+        },
+      }
+    }
+    case 'Problem': {
+      // Its daily budget is spent (docs/plans/done/daily-budget.md): it goes on by itself, or once raised.
+      const today = todaySpend(problem)
+      const waiting = problem.status?.dailySpend?.waitingTasks
+      const raise = JSON.stringify({ spec: { dailyBudgetUSD: 2 * (problem.spec.dailyBudgetUSD ?? 1) } })
+      return {
+        ...common,
+        kind: 'problemItem',
+        title: `Raise today’s budget of ${appName(problem, entry.name)}, or wait for tomorrow`,
+        phrase: 'spent today’s budget',
+        advanced: {
+          ...common.advanced,
+          command: `kubectl -n ${ns} patch problem ${entry.name} --type merge -p '${raise}'`,
+        },
+        evidence: {
+          links: [],
+          fields: [
+            ...field('Spent today', today?.amount),
+            ...field('Work that waits', waiting),
+            ...field('Goes on by itself', today?.goesOn),
+          ],
+        },
+        verb: 'Decide',
+        done: {
+          inUI: { label: 'Raise the budget', needsActions: true },
+          elsewhere: `In the ${APP}’s settings, on its page`,
         },
       }
     }

@@ -37,6 +37,7 @@ on:
       - '!hack/**'
       - hack/boilerplate.go.txt
       - hack/gitea-local.sh
+      - hack/publish-results.sh
       - hack/synapse-local.sh
       - hack/synapse/**
       - hack/seed/seed.sh
@@ -68,6 +69,7 @@ on:
       - '!hack/**'
       - hack/boilerplate.go.txt
       - hack/gitea-local.sh
+      - hack/publish-results.sh
       - hack/synapse-local.sh
       - hack/synapse/**
       - hack/seed/seed.sh

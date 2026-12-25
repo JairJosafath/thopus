@@ -87,7 +87,9 @@ afterwards. The workflow token creates the release and uploads; no secrets.
 **On GitLab CI** (since v1.11.0, #296), `.gitlab/workflows/image.yaml`, which
 the `.gitlab-ci.yml` thopus writes takes in, has the job `build-image` on each
 `v*` tag: `docker buildx` on a Docker-in-Docker service (a runner that runs
-privileged services, as GitLab.com's shared ones do), with the same
+privileged services, as GitLab.com's shared ones do), reached over TLS
+through a Docker context of the job's own since v1.15.0 (#369: before, buildx
+refused the service and no image was built), with the same
 platforms, SBOM scanner and provenance, labelled with the project. Without a
 cluster no operator pushes the image, so the job pushes it itself, to the
 project's own container registry as `$CI_REGISTRY_IMAGE:<tag>`, with the

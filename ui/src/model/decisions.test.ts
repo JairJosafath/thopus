@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoFactory } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
 import type { StoryData } from '../k8s/sources'
-import type { Problem, Task } from '../k8s/types'
+import type { Condition, Problem, Project, Task } from '../k8s/types'
 import { appDecisions, decisionCounts, decisions, projectDecisions, waitingLine, type Decision } from './decisions'
 import { needs } from './needs'
 
@@ -155,6 +155,17 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       fields: ['Request', 'From'],
     },
     {
+      name: 'a spent daily budget (#755)',
+      data: () => demo(),
+      subject: ['Problem', 'product-feedback'],
+      want: {
+        kind: 'problemItem',
+        title: 'Raise today’s budget of product-feedback, or wait for tomorrow',
+        phrase: 'spent today’s budget',
+      },
+      fields: ['Spent today', 'Work that waits', 'Goes on by itself'],
+    },
+    {
       name: 'another item the autopilot leaves to the person',
       data: () =>
         demo((d) => {
@@ -208,6 +219,7 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       'suggestion',
       'failedIssue',
       'request',
+      'problemItem',
       'trouble',
     ])
   })
@@ -279,12 +291,52 @@ describe('one count everywhere (#568, audit finding 1)', () => {
     const cards = story.problems.map((p) => appDecisions(project, NS, p.metadata.name).length)
     const none = project.filter((d) => !d.app).length
     expect(cards.reduce((a, b) => a + b, 0) + none).toBe(project.length)
-    // Today's demo: 11, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
-    expect(project).toHaveLength(11)
+    // Today's demo: 12, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
+    expect(project).toHaveLength(12)
     expect(Object.fromEntries(story.problems.map((p, i) => [p.metadata.name, cards[i]]))).toMatchObject({
       webshop: 8,
       'loyalty-points': 1,
-      'product-feedback': 2,
+      'product-feedback': 3,
     })
+  })
+})
+
+describe('the cluster’s fence: one item for the install, whatever the number of projects (#778)', () => {
+  const project = (ns: string, status: string, reason: string): Project => ({
+    metadata: { name: ns, namespace: ns },
+    status: { conditions: [{ type: 'FenceEnforced', status, reason, message: `why ${ns}` } as Condition] },
+  })
+  const fence = (projects: Project[]) => decisions({ ...demo(), projects }).filter((d) => d.subject.kind === 'Project')
+
+  it.each<[string, Project[], string | undefined]>([
+    ['enforced', [project('shop', 'True', 'Enforced')], undefined],
+    ['being checked for the first time', [project('shop', 'Unknown', 'Checking')], undefined],
+    ['the check is off', [project('shop', 'Unknown', 'CheckOff')], undefined],
+    ['an operator from before the check', [{ metadata: { name: 'shop', namespace: 'shop' } }], undefined],
+    [
+      'open',
+      [project('zoo', 'False', 'NotEnforced'), project('shop', 'False', 'NotEnforced')],
+      'Your cluster ignores the network rules that fence agents',
+    ],
+    [
+      'a check that couldn’t run, told apart from an open fence',
+      [project('zoo', 'Unknown', 'CouldNotCheck'), project('shop', 'Unknown', 'CouldNotCheck')],
+      'thopus can’t tell whether your cluster fences agents',
+    ],
+  ])('%s', (_name, projects, title) => {
+    expect(fence(projects).map((d) => d.title)).toEqual(title ? [title] : [])
+  })
+
+  it('comes first, says why and links to what to do', () => {
+    const items = decisions({ ...demo(), projects: [project('zoo', 'False', 'NotEnforced')] })
+    expect(items[0]).toMatchObject({
+      kind: 'trouble',
+      verb: 'Fix',
+      evidence: { fields: [{ label: 'Why', value: 'why zoo' }] },
+      advanced: { reason: 'NotEnforced', message: 'why zoo' },
+      place: { to: { page: { ns: 'zoo', kind: 'Project', name: 'zoo' } } },
+    })
+    expect(items[0].evidence.links[0].url).toMatch(/requirements\.md#check-the-network-plugin$/)
+    expect(appDecisions(items, 'webshop', 'webshop')).not.toContain(items[0])
   })
 })

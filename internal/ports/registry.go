@@ -134,7 +134,8 @@ type Image struct {
 	// Digest is the archive's root manifest digest, also when the tag names
 	// another; "" when there is no archive or it is invalid.
 	Digest string
-	// Platforms are the platforms the image runs on, attestations left out.
+	// Platforms are the platforms the image runs on, attestations left out;
+	// none for an image the release's workflow pushed itself.
 	Platforms []string
 	// Reason says why an image is Invalid or TagTaken.
 	Reason string
@@ -146,22 +147,26 @@ type Image struct {
 // Repository's addresses (GoProxy, ImageRegistry, NpmRegistry, PyPIIndex).
 type Registry interface {
 	// PublishGoModule publishes the Go module at the root of repo, as of tag, to
-	// the owner's Go package registry, at tag's version. No go.mod, a version
+	// the owner's Go package registry, at tag's version; with repo.Folder set,
+	// the folder's module, as of <folder>/<tag> (#753). No go.mod, a version
 	// published before and a module that can't be published at tag are
 	// outcomes, not errors; a repeat publishes nothing.
 	PublishGoModule(ctx context.Context, repo Repository, tag string) (GoModule, error)
 	// PublishReleasePackages publishes the package files of repo's release of
 	// tag, an npm tarball, a wheel and an sdist, to the registries repo names,
-	// at tag's version. A release with no package file, an npm name outside
+	// at tag's version; with repo.Folder set, those of the folder's release,
+	// <folder>/<tag> (#753). A release with no package file, an npm name outside
 	// repo's scope, a version that isn't the tag's and a version published
 	// before are outcomes, not errors; a repeat publishes nothing. No release
 	// of tag is ErrNoRelease.
 	PublishReleasePackages(ctx context.Context, repo Repository, tag string) (ReleasePackages, error)
 	// PublishImage pushes the image archive of repo's release of tag, its
 	// *.oci.tar file, to the owner's container registry under tag and links
-	// it to repo. A tag is pushed once and never replaced: no archive, an
-	// invalid one and a tag naming another digest are outcomes, not errors;
-	// the same digest again pushes nothing. An unreachable host is an error.
+	// it to repo. For a repo with a Folder, the release is the folder's,
+	// <folder>/<tag>, and the image <repository>/<folder>:<tag> (#753). A tag
+	// is pushed once and never replaced: no archive, an invalid one and a tag
+	// naming another digest are outcomes, not errors; the same digest again
+	// pushes nothing. An unreachable host is an error.
 	PublishImage(ctx context.Context, repo Repository, tag string) (Image, error)
 	// ImageDigest returns the digest repo's image tag names in the owner's
 	// container registry, or "" when there is none.

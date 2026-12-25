@@ -129,6 +129,10 @@ type TaskReconciler struct {
 	SandboxesPerNode int
 	// SandboxPlacement is where agent sandboxes run unless their Agent says.
 	SandboxPlacement SandboxPlacement
+	// Fence says whether the cluster enforces the agents' policy: a run on one
+	// that ignores it is recorded on its Task, or held when the install says so
+	// (#778). Nil does neither.
+	Fence *FenceChecker
 	// WorkspaceMemory, when set, gives each sandbox a workspace in memory of up to
 	// this size instead of on the node's disk.
 	WorkspaceMemory *resource.Quantity
@@ -327,6 +331,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	turn.carried(ctx, res.Step)
 	turn.mergeCarried(ctx, res.Step)
 	turn.changeCarried(ctx, res.Step)
+	turn.noteFence(res.Step)
 	r.setPaused(&task, status, turn.step, turn.facts.Pause)
 	r.queueForSlot(status, turn.step, &turn.result)
 	syncNeedsYou(&task, status)
@@ -886,16 +891,20 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	})
 	// A Problem's pause of its runs starting or ending pauses or resumes its
-	// planner's.
+	// planner's, and its daily budget changing stops its app's Tasks or lets
+	// them go on (#755).
 	fromProblem := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var tasks factoryv1beta1.TaskList
-		if err := mgr.GetClient().List(ctx, &tasks, client.InNamespace(obj.GetNamespace()),
-			client.MatchingLabels{factoryv1beta1.LabelProblem: obj.GetName()}); err != nil {
+		problem, ok := obj.(*factoryv1beta1.Problem)
+		if !ok {
+			return nil
+		}
+		tasks, err := appTasks(ctx, mgr.GetClient(), problem)
+		if err != nil {
 			return nil
 		}
 		var reqs []reconcile.Request
-		for _, t := range tasks.Items {
-			if t.Spec.Kind == factoryv1beta1.TaskPlan && !isFinal(t.Status.Phase) {
+		for _, t := range tasks {
+			if !isFinal(t.Status.Phase) {
 				reqs = append(reqs, requestFor(t.Namespace, t.Name))
 			}
 		}
@@ -908,7 +917,7 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Unit{}, fromUnit, unitPhaseOrStandardRecorded()).
 		Watches(&factoryv1beta1.Task{}, fromTask, taskPhaseChanges()).
 		Watches(&factoryv1beta1.Crew{}, fromCrew, crewBudgetOrPauseChanges()).
-		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseChanges()).
+		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseOrBudgetChanges()).
 		Watches(&factoryv1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
 				var tasks factoryv1beta1.TaskList
@@ -929,6 +938,21 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A delivery of the Git host reconciles the Tasks of the issue, pull request or branch a delivery names at once
 		// (docs/plans/done/git-events.md, decision 7).
 		WatchesRawSource(r.GitEvents.Source(gitEventTaskRequests(mgr.GetClient()))).
+		// Another answer about the fence starts what waited for it, and is
+		// recorded on what runs (#778).
+		WatchesRawSource(r.Fence.Source(func(ctx context.Context) []reconcile.Request {
+			var tasks factoryv1beta1.TaskList
+			if err := mgr.GetClient().List(ctx, &tasks); err != nil {
+				return nil
+			}
+			var reqs []reconcile.Request
+			for _, t := range tasks.Items {
+				if !isFinal(t.Status.Phase) {
+					reqs = append(reqs, requestFor(t.Namespace, t.Name))
+				}
+			}
+			return reqs
+		})).
 		Named("task").
 		Complete(r)
 }

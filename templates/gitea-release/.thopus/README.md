@@ -28,9 +28,16 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
   Only files directly in `dist/` are attached, and no dotfile, so neither a
   `dist/chart/` from kubebuilder's helm plugin nor the `dist/.gitignore`
   aws-standard writes is. `RELEASING.md` names the files per Framework.
+- **One workflow for every Unit** (since v1.18.0, #753): it is written once,
+  with a repository's first Unit, and decides for the Unit a tag releases. The
+  `plan` job reads that Unit's `.thopus.yaml`, at the root or in the folder the
+  tag names: the line `image: true`, which thopus writes for a Unit whose
+  release builds an image (`model.BuildsImage`), runs the `image` job; without
+  it the job is skipped, so no `image` runner is needed. A tag whose folder has
+  no `.thopus.yaml` fails there.
 - **An operator's image** (#1458): for a Unit of type `operator` the
-  workflow has an `image` job first, as k8s-manifests' `image.yaml`: rootless
-  BuildKit on the `image` runner builds the root `Dockerfile` for linux/amd64
+  `image` job runs first, as k8s-manifests' `image.yaml`: rootless
+  BuildKit on the `image` runner builds the Unit's `Dockerfile` for linux/amd64
   and linux/arm64 with an SBOM and provenance into `<repository>-<tag>.oci.tar`,
   attached to the release, and fails without a Dockerfile. The factory pushes
   the archive to the Git host's container registry as
@@ -40,10 +47,11 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
   applies. The factory pushes a tag once, so the `release` job asks the
   registry for the tag's digest first and names it when it holds one; only a
   first run names the digest just built. An `aws-fargate-ts` service's
-  release has the same `image` job (#1610), before a `release` job that names
-  no image: its stack takes the image as the `ImageUri` deploy parameter, and
-  the deployer copies the digest the factory pushed to the cloud. Every other
-  Unit has no image job (`model.BuildsImage`).
+  release runs the same `image` job (#1610); its Makefile leaves `IMG` unused:
+  its stack takes the image as the `ImageUri` deploy parameter, and
+  the deployer copies the digest the factory pushed to the cloud. For a Unit in
+  a folder the archive is `<repository>-<folder>-<tag>.oci.tar`, a `/` in either
+  written as `-`, and the image `<host>/<owner>/<repository>/<folder>:v0.1.0`.
 - **Needs:** a runner labelled `go-release` (the Go and Node toolchain image,
   with uv for Python projects; since v1.9.0, #1141, before it `go`), whose
   Go build cache is the pod's own, seeded from the image and shared with no
@@ -58,7 +66,7 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
   operator's Git user may push `v*` tags to a protected
   repository. Running the workflow again for a tag replaces its files.
 
-The workflow is a template only to pick the `image` job: its `${{ }}`
+The workflow is a template, though it renders alike for every Unit: its `${{ }}`
 expressions are Gitea's, not the factory's, written as `{{`${{ … }}`}}`. It puts
 npm's cache in the runner's memory-backed `/tmp`, uv's cache
 and Python in `.uv/` in the memory-backed checkout, and leaves Go's build cache
@@ -91,8 +99,9 @@ generic package registry under `release/<tag>` and links it from the tag's
 GitLab release, created when missing, with the job's token. Since v1.17.0
 (#666) a tag `<folder>/v0.1.0` releases the Unit in that folder, as on the
 other hosts; its files go under `release/<folder>_2fv0.1.0`, since a package's
-version holds no slash. A release that builds an image takes `v*` tags at the
-root alone. A Unit that builds an image has a `build-image` job first, which
-pushes the image to the project's container registry itself, as no operator
-does without a cluster; an operator's release names it
-`$CI_REGISTRY_IMAGE@<digest>`, the digest it hands the release job.
+version holds no slash. The `build-image` job runs first and, since v1.18.0
+(#753), decides as the `plan` job does elsewhere: without `image: true` it says
+so and passes. Otherwise it pushes the image to the project's container
+registry itself, as no operator does without a cluster; an operator's release
+names it `$CI_REGISTRY_IMAGE@<digest>`, `$CI_REGISTRY_IMAGE/<folder>@<digest>`
+for a folder, the digest it hands the release job.

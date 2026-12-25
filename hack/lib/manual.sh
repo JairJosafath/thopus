@@ -51,7 +51,7 @@ hide_here() {
 }
 
 # What a credential looks like when nobody gave it: a host's own answer may hold one.
-MANUAL_CREDENTIAL='(gh[a-z]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl[a-z]+-[A-Za-z0-9_.-]{20,}|xox[a-z]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}|sk-ant-[A-Za-z0-9_-]{10,}|lin_[a-z]+_[A-Za-z0-9]{20,}|syt_[A-Za-z0-9_]{10,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*)'
+MANUAL_CREDENTIAL='(gh[a-z]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl[a-z]+-[A-Za-z0-9_.-]{20,}|xox[a-z]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}|sk-(ant|proj|svcacct|admin|or-v1)-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{40,}|AIza[A-Za-z0-9_-]{35}|lin_[a-z]+_[A-Za-z0-9]{20,}|syt_[A-Za-z0-9_]{10,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*)'
 MANUAL_HEADER='([Aa]uthorization: *|[Bb]earer +|[Bb]asic +)([^][ "'\'',]{16,})'
 MANUAL_URL='(://[^/@: ]*:)([^][/@ ]+)@'
 

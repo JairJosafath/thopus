@@ -146,7 +146,9 @@ type account struct {
 }
 
 type project struct {
-	key      string
+	key string
+	// oldKeys are the keys it had before it was renamed.
+	oldKeys  []string
 	next     int
 	workflow Workflow
 	// lags: the search's index lags, and still finds an item done.
@@ -386,6 +388,34 @@ func (s *Server) Move(project string, n int, to string) (string, int) {
 	it.project, it.key = to, fmt.Sprintf("%s-%d", to, number)
 	it.updated = s.now()
 	return it.key, number
+}
+
+// Rename gives project another key, as an administrator does: its items' keys
+// change with it, and the old key goes on answering, in the address of an
+// item and in JQL (Atlassian's "Editing a project key").
+func (s *Server) Rename(project, to string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.projects[project]
+	delete(s.projects, project)
+	p.key, p.oldKeys = to, append(p.oldKeys, project)
+	s.projects[to] = p
+	for _, it := range s.items {
+		if it.project == project {
+			it.oldKeys = append(it.oldKeys, it.key)
+			it.project, it.key = to, to+strings.TrimPrefix(it.key, project)
+		}
+	}
+}
+
+// named is the project key names, by the key it has or one it had.
+func (s *Server) named(key string) *project {
+	for _, p := range s.projects {
+		if p.key == key || slices.Contains(p.oldKeys, key) {
+			return p
+		}
+	}
+	return nil
 }
 
 // Show is item n of project as its page shows it.
@@ -647,14 +677,14 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key, label := unescape.Replace(m[1]), unescape.Replace(m[2])
-	p := s.projects[key]
+	p := s.named(key)
 	if p == nil {
 		refuse(w, http.StatusBadRequest, fmt.Sprintf("The value '%s' does not exist for the field 'project'.", key))
 		return
 	}
 	var found []*item
 	for _, it := range s.items {
-		if it.project == key && slices.Contains(it.labels, label) &&
+		if it.project == p.key && slices.Contains(it.labels, label) &&
 			(p.lags || p.workflow.category(it.status) != CategoryDone) {
 			found = append(found, it)
 		}

@@ -70,6 +70,9 @@ spec:
           # disk I/O, not CPU, was the limit, and moved it to memory; the sample
           # Agents cap CPU so one agent's tests can't take every core.
           - --max-agent-sandboxes=4
+          # Closed to agents, CI jobs and test environments besides the four
+          # ranges that always are, as the chart's closedRanges (#756).
+          - --closed-range=100.64.0.0/10
           # Each project gets two Go build cache claims of the Kind node's
           # local-path class, one its sandboxes share and one its CI pool shares,
           # so a round, its reviewer and the next Task don't compile again what
@@ -111,6 +114,11 @@ spec:
             valueFrom:
               fieldRef:
                 fieldPath: metadata.namespace
+          # The check of the fence runs its pods on this pod's image (#778).
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
         image: controller:latest
         name: manager
         ports:

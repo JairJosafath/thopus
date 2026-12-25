@@ -103,9 +103,9 @@ func orDefault(value, def string) string {
 }
 
 // imagePath is the path of repo's images in the container registry,
-// <owner>/<repository>, lower-case as a reference wants.
+// <owner>/<image name>, lower-case as a reference wants.
 func imagePath(repo ports.Repository) string {
-	return strings.ToLower(repo.Owner) + "/" + strings.ToLower(repo.Name)
+	return strings.ToLower(repo.Owner) + "/" + repo.ImageName()
 }
 
 // images is the owner's container registry with the operator's token, a
@@ -129,7 +129,7 @@ func (h *host) images() oci.Registry {
 // label is the owner's, and no repository's.
 func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return out, err
 	}
@@ -205,16 +205,19 @@ const maxGoMod = 1 << 20
 // allow, or a path that is not the repository's own, is GoModuleInvalid
 // with the reason. A module go can fetch is GoModuleExists, the first
 // time as every time. A tag the repository doesn't have is an error.
+// A module in repo's Folder is at that folder's path and tag, <folder>/<tag>,
+// where go looks for one below a repository's root (#753).
 func (h *host) PublishGoModule(ctx context.Context, repo ports.Repository, tag string) (ports.GoModule, error) {
 	out := ports.GoModule{Version: tag}
-	commit, err := h.GetTag(ctx, repo, tag)
+	release := repo.ReleaseTag(tag)
+	commit, err := h.GetTag(ctx, repo, release)
 	if err != nil {
 		return out, err
 	}
 	if commit == "" {
-		return out, fmt.Errorf("github: %s/%s has no tag %s", repo.Owner, repo.Name, tag)
+		return out, fmt.Errorf("github: %s/%s has no tag %s", repo.Owner, repo.Name, release)
 	}
-	goMod, found, err := h.fileAt(ctx, repo, commit, "go.mod")
+	goMod, found, err := h.fileAt(ctx, repo, commit, repo.FilePath("go.mod"))
 	if err != nil {
 		return out, err
 	}
@@ -236,7 +239,7 @@ func (h *host) PublishGoModule(ctx context.Context, repo ports.Repository, tag s
 // port, which a module path can't hold. A version from v2 on adds its major
 // to it.
 func (h *host) modulePath(repo ports.Repository) string {
-	return h.web.Hostname() + "/" + repo.Owner + "/" + repo.Name
+	return h.web.Hostname() + "/" + repo.Owner + "/" + repo.UnitPath()
 }
 
 // unfetchable says why go can't fetch the module that declares path from

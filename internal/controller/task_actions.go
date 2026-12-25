@@ -199,6 +199,11 @@ func (r *TaskReconciler) wait(ctx context.Context, task *factoryv1beta1.Task, st
 		reason = step.Reason
 	}
 	r.progress(task, status, metav1.ConditionTrue, reason, step.Message)
+	if step.Reason == model.ReasonOverDailyBudget {
+		// The next day starts what waits; the Problem watch does when its
+		// budget is raised.
+		return ctrl.Result{RequeueAfter: max(step.RetryAt.Sub(r.now()), time.Second)}
+	}
 	if status.Phase == factoryv1beta1.TaskChecking || step.Recheck {
 		return ctrl.Result{RequeueAfter: hostRecheck(ctx, r.checksRecheck())}
 	}
@@ -360,6 +365,10 @@ func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *factoryv1beta1.
 	if err != nil {
 		return sandboxRun{}, err
 	}
+	ci, err := unitCI(ctx, r.Client, unit)
+	if err != nil {
+		return sandboxRun{}, err
+	}
 	repo := in.repo
 	// The Task reads only this of its Unit's Problem's context: where the
 	// slice is. The Problem wrote it; the agent reads it.
@@ -372,7 +381,8 @@ func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *factoryv1beta1.
 		repoURL: repo.CloneURL, gitSecret: in.gitSecret, readSecret: in.readSecret, context: story.Text(), goal: in.goal,
 		maxRounds: agents.implementer.Spec.MaxRounds, related: story.RelatedRepositories(),
 		contextRepo: contextRepo, contextPath: contextPath,
-		protectedPaths: in.protected, allowedPaths: task.Spec.AllowedProtectedPaths, resumed: resumedRun(status),
+		protectedPaths: in.protected, personPaths: ci.PersonPaths,
+		allowedPaths: task.Spec.AllowedProtectedPaths, resumed: resumedRun(status),
 		workspaceMemory: r.WorkspaceMemory, checkpointClass: r.CheckpointClass, placement: r.SandboxPlacement,
 		goCache: r.SandboxGoCache, goProxy: repo.GoProxy, goPrivate: repo.GoPrivate, checkCommand: unit.Spec.CheckCommand,
 		npmScope: repo.NpmScope, npmRegistry: repo.NpmRegistry, pypiIndex: repo.PyPIIndex,

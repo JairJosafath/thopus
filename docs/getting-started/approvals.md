@@ -116,7 +116,8 @@ a rule the label does nothing.
 | `changedLinesOver` | More lines added and deleted than this |
 
 Paths start at the root of the repository. Where parts share one, `migrations/` on the app matches in no part,
-and the change merges: write `*migrations/*`. A rule without a field is for every change.
+and the change merges: write `*migrations/*`. A rule without a field is for every change but
+[a protected file's](../concepts/fence.md#what-an-agent-can-change).
 
 **Each file takes the first rule that matches it. Then the strictest answer holds for the whole change.** A file
 that no rule matches needs the reviewer.

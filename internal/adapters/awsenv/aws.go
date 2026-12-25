@@ -134,6 +134,8 @@ func config(env ports.Environment) (aws.Config, error) {
 type session struct {
 	env     ports.Environment
 	clients Clients
+	// closed are the Provider's (WithClosedRanges).
+	closed []string
 }
 
 // whoAmI refuses a credential AWS doesn't take, and one of an account other

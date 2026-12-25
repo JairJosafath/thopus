@@ -73,6 +73,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
 | [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../getting-started/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
+| A release that builds an image, of a part in a shared repository | Tested against fakes | Each host's release steps, with either part first |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../getting-started/deploys.md) | Tested against fakes | |
 | [Browser test environment](../guides/test-environments.md) | Tested against fakes | A test API server |
@@ -93,7 +94,7 @@ checks run. Nothing is deployed.
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea, a real chat homeserver and a test API server. No whole restore is on record |
 | [Uninstall](../install/uninstall.md) | Not tested | Written from the code |
-| Nodes with ARM processors | Not supported | The images are for `amd64` only |
+| Nodes with ARM processors | Not tested | From 0.34.0. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
 
 ## Example: read a row
 

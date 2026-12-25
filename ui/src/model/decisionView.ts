@@ -13,7 +13,7 @@
 
 import type { UiSession } from '../k8s/session'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
-import { DECISION_KINDS, type Decision, type DecisionKind } from './decisions'
+import { DECISION_KINDS, ofCluster, type Decision, type DecisionKind } from './decisions'
 import { runningTasks } from './factory'
 import type { Place } from './needs'
 import { DECISION_WORDS, KIND_WORDS } from './words'
@@ -52,7 +52,9 @@ export function actionsOf(d: Decision): DecisionActions {
       ? { primary: d.risk === 'production' ? 'Release to production' : 'Approve deploy', secondary: 'Not yet' }
       : d.kind === 'trouble'
         ? { primary: d.verb }
-        : ACTIONS[d.kind]
+        : d.kind === 'problemItem' && d.done.inUI
+          ? { primary: d.done.inUI.label }
+          : ACTIONS[d.kind]
   return { ...names, target: targetOf(d), where: d.done.elsewhere }
 }
 
@@ -91,6 +93,8 @@ export function placeLabel(d: Decision): string {
       return `Open the ${KIND_WORDS.Unit.one}`
     case 'Crew':
       return `Open the ${KIND_WORDS.Crew.one}`
+    case 'Project':
+      return 'Open the project'
     default:
       return 'Open the work'
   }
@@ -116,12 +120,15 @@ export function kindFilters(items: Decision[]): { kind: DecisionKind; label: str
   })).filter((f) => f.count > 0)
 }
 
+/** The group of what is wrong with the cluster itself, which is no app's and no project's (#778). */
+const YOUR_CLUSTER = 'Your cluster'
+
 export interface AppGroup {
   /** Tells groups apart: the project's namespace and the app's name. */
   key: string
   namespace: string
   app?: string
-  /** The app's name as a person reads it, or "Not in an app". */
+  /** The app's name as a person reads it, "Not in an app", or "Your cluster". */
   title: string
   /** The project's name as a person reads it. */
   project: string
@@ -132,7 +139,8 @@ export interface AppGroup {
 export function byApp(items: Decision[], problems: Problem[], projects: Project[]): AppGroup[] {
   const groups = new Map<string, AppGroup>()
   for (const d of items) {
-    const key = `${d.namespace}|${d.app ?? ''}`
+    const cluster = ofCluster(d)
+    const key = cluster ? 'cluster' : `${d.namespace}|${d.app ?? ''}`
     let group = groups.get(key)
     if (!group) {
       const problem = d.app
@@ -143,8 +151,12 @@ export function byApp(items: Decision[], problems: Problem[], projects: Project[
         key,
         namespace: d.namespace,
         app: d.app,
-        title: d.app ? problem?.spec.displayName || d.app : `Not in an ${KIND_WORDS.Problem.one}`,
-        project: project?.spec?.displayName || d.namespace,
+        title: cluster
+          ? YOUR_CLUSTER
+          : d.app
+            ? problem?.spec.displayName || d.app
+            : `Not in an ${KIND_WORDS.Problem.one}`,
+        project: cluster ? YOUR_CLUSTER : project?.spec?.displayName || d.namespace,
         items: [],
       }
       groups.set(key, group)

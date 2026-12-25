@@ -54,11 +54,11 @@ const anywhere = "ipv4:0.0.0.0/0"
 const tcp = "tcp"
 
 // FenceRules are the ingress and egress rules of an environment's security
-// group.
-func FenceRules() (ingress, egress []rule) {
+// group. closed are the install's own closed ranges (WithClosedRanges).
+func FenceRules(closed ...string) (ingress, egress []rule) {
 	https := int32(model.TestEnvRemotePort)
 	ingress = []rule{{tcp, https, https, anywhere}}
-	for _, cidr := range model.PublicRanges() {
+	for _, cidr := range model.PublicRanges(closed...) {
 		egress = append(egress, rule{tcp, 443, 443, "ipv4:" + cidr})
 	}
 	egress = append(egress, rule{"udp", 53, 53, anywhere}, rule{tcp, 53, 53, anywhere})
@@ -145,7 +145,7 @@ func (s *session) groups(ctx context.Context, vpc string) ([]types.SecurityGroup
 // then authorizes what it lacks.
 func (s *session) syncRules(ctx context.Context, group types.SecurityGroup) error {
 	id := group.GroupId
-	wantIn, wantOut := FenceRules()
+	wantIn, wantOut := FenceRules(s.closed...)
 	extraIn, missingIn := diffRules(flatten(group.IpPermissions), wantIn)
 	extraOut, missingOut := diffRules(flatten(group.IpPermissionsEgress), wantOut)
 	if len(extraIn) > 0 {

@@ -35,41 +35,7 @@ spec:
 {{- end }}
 {{- if and .Values.gitea.enabled .Values.catalog.enabled }}
 {{- range $project := include "thopus.projectNames" . | fromJsonArray }}
-{{- range $.Values.catalog.entries }}
----
-# Project {{ $project }}'s catalog entry {{ .name }}: the template the seed
-# pushed to the templates organization, pinned to its tag. The template is
-# named like the entry unless the entry's template says otherwise (the Domain
-# webshop is templates/webshop-domain).
-apiVersion: factory.thopus.io/v1beta1
-kind: {{ .kind }}
-metadata:
-  name: {{ .name }}
-  namespace: {{ $project }}
-  labels:
-    app.kubernetes.io/managed-by: thopus-chart
-    app.kubernetes.io/instance: {{ $.Release.Name }}
-spec:
-  {{- toYaml (omit .spec "template") | nindent 2 }}
-  template:
-    url: {{ printf "%s/templates/%s" (include "thopus.giteaURL" $) (.template | default .name) | quote }}
-    ref: {{ required (printf "catalog.entries: %s needs a ref, a tag the seed pushes" .name) .ref | quote }}
-{{- end }}
-{{- range $.Values.catalog.bundles }}
----
-# Project {{ $project }}'s bundle {{ .name }}: entries above picked together,
-# which a Unit names with bundleRef instead of its four sides.
-apiVersion: factory.thopus.io/v1beta1
-kind: Bundle
-metadata:
-  name: {{ .name }}
-  namespace: {{ $project }}
-  labels:
-    app.kubernetes.io/managed-by: thopus-chart
-    app.kubernetes.io/instance: {{ $.Release.Name }}
-spec:
-  {{- toYaml (required (printf "catalog.bundles: %s needs a spec with frameworkRef" .name) .spec) | nindent 2 }}
-{{- end }}
+{{- include "thopus.projectCatalog" (dict "context" $ "project" $project "url" "") }}
 {{- end }}
 {{- end }}
 {{- if and .Values.gitea.enabled .Values.testEnvironments.browser.enabled }}
@@ -214,4 +180,89 @@ ci:
 {{- end }}
 {{- end }}
 {{- end }}
+{{- end }}
+
+{{/*
+The catalog entries and bundles of one project, from catalog.entries and
+catalog.bundles. With url empty each template is a repository of its own in
+the chart's Gitea, templates/<name> at tag <version>, as the seed pushes them;
+with a url they are tags <name>/<version> of that one repository, as
+hack/seed/push-templates.sh pushes them (#779).
+*/}}
+{{- define "thopus.projectCatalog" -}}
+{{- $ := .context }}
+{{- $project := .project }}
+{{- $url := .url }}
+{{- range $.Values.catalog.entries }}
+---
+{{- if $url }}
+# Project {{ $project }}'s catalog entry {{ .name }}: its template is a tag of
+# catalog.templates.url.
+{{- else }}
+# Project {{ $project }}'s catalog entry {{ .name }}: the template the seed
+# pushed to the templates organization, pinned to its tag. The template is
+# named like the entry unless the entry's template says otherwise (the Domain
+# webshop is templates/webshop-domain).
+{{- end }}
+apiVersion: factory.thopus.io/v1beta1
+kind: {{ .kind }}
+metadata:
+  name: {{ .name }}
+  namespace: {{ $project }}
+  labels:
+    app.kubernetes.io/managed-by: thopus-chart
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  {{- toYaml (omit .spec "template") | nindent 2 }}
+  template:
+    {{- $template := .template | default .name }}
+    {{- $ref := required (printf "catalog.entries: %s needs a ref, a tag the seed pushes" .name) .ref }}
+    {{- if $url }}
+    url: {{ $url | quote }}
+    ref: {{ printf "%s/%s" $template $ref | quote }}
+    {{- else }}
+    url: {{ printf "%s/templates/%s" (include "thopus.giteaURL" $) $template | quote }}
+    ref: {{ $ref | quote }}
+    {{- end }}
+{{- end }}
+{{- range $.Values.catalog.bundles }}
+---
+# Project {{ $project }}'s bundle {{ .name }}: entries above picked together,
+# which a Unit names with bundleRef instead of its four sides.
+apiVersion: factory.thopus.io/v1beta1
+kind: Bundle
+metadata:
+  name: {{ .name }}
+  namespace: {{ $project }}
+  labels:
+    app.kubernetes.io/managed-by: thopus-chart
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  {{- toYaml (required (printf "catalog.bundles: %s needs a spec with frameworkRef" .name) .spec) | nindent 2 }}
+{{- end }}
+{{- end }}
+
+{{/*
+The projects of catalog.projects as a JSON list, without those of
+gitea.projects, whose catalog the seed applies. Empty with catalog.enabled off.
+*/}}
+{{- define "thopus.catalogProjects" -}}
+{{- $names := list }}
+{{- if .Values.catalog.enabled }}
+{{- $gitea := list }}
+{{- if .Values.gitea.enabled }}{{ $gitea = include "thopus.projectNames" . | fromJsonArray }}{{ end }}
+{{- range .Values.catalog.projects }}
+{{- if not (has . $gitea) }}{{ $names = append $names . }}{{ end }}
+{{- end }}
+{{- end }}
+{{- $names | uniq | toJson }}
+{{- end }}
+
+{{/* catalog.templates.url, refused unless it is one a template.url may be. */}}
+{{- define "thopus.catalogTemplatesURL" -}}
+{{- $url := .Values.catalog.templates.url | default "" | trimSuffix "/" }}
+{{- if not (regexMatch "^https?://[^/@]+/.+$" $url) }}
+{{- fail (printf "catalog.templates.url %q must be the http(s) address of a Git repository, without a user or token" $url) }}
+{{- end }}
+{{- $url }}
 {{- end }}

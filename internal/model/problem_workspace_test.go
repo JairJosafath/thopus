@@ -167,6 +167,24 @@ func TestProblemWorkspaceProblemNamesWhatNoIssueCanChange(t *testing.T) {
 	}
 }
 
+// #756: on a Git host that takes no change to a path from an agent, problem.md
+// says so and what to file instead; on another it says nothing of it.
+func TestProblemWorkspaceProblemNamesWhatOnlyAPersonChanges756(t *testing.T) {
+	t.Parallel()
+	const heading = "\n## What only a person can change\n"
+	problem := renderProblem(ProblemWorkspace{Problem: "b", Idea: "Idea.", PersonPaths: []string{".github/workflows/"}})
+	_, section, _ := strings.Cut(problem, heading)
+	section, _, _ = strings.Cut(section, "\n## ")
+	for _, want := range []string{"`.github/workflows/`", "`" + LabelByHand + "`", "`" + PlanSummaryFile + "`"} {
+		if !strings.Contains(section, want) {
+			t.Errorf("the section doesn't name %s:\n%s", want, section)
+		}
+	}
+	if other := renderProblem(ProblemWorkspace{Problem: "b", Idea: "Idea."}); strings.Contains(other, heading) {
+		t.Errorf("a host that takes every path has the section:\n%s", other)
+	}
+}
+
 func TestProblemWorkspaceModelRoundTrip(t *testing.T) {
 	t.Parallel()
 	objects, err := parsePlanModel(happyModel + `---

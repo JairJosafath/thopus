@@ -10,7 +10,7 @@ NetworkPolicies. One install is one trust domain: whoever can create an app can 
 | You need | Why |
 | --- | --- |
 | Kubernetes 1.30 or later | the chart's admission policies |
-| `amd64` nodes, about 4 CPUs and 8 GiB free | the release requests 2.1 CPU and 3.4 GiB, a project's CI pods 1.1 CPU more, an agent that writes code 1 CPU and 2 GiB |
+| `amd64` or `arm64` nodes, about 4 CPUs and 8 GiB free | the release requests 2.1 CPU and 3.4 GiB, a project's CI pods 1.1 CPU more, an agent that writes code 1 CPU and 2 GiB |
 | A NetworkPolicy plugin, such as Calico or Cilium | the fences around agents and CI jobs |
 | Cluster DNS in `kube-system`, labelled `k8s-app=kube-dns` | the fences let only that DNS through; else set `clusterDNS` |
 | A default StorageClass | Gitea's volume and 1 GiB per agent's checkpoint; else set `gitea.persistence.storageClassName` and `checkpointStorageClass` (`none` for no checkpoints) |
@@ -35,7 +35,7 @@ What each connection was tested against is in [Feature status](../reference/stat
 | Run | You want to see |
 | --- | --- |
 | `kubectl version` | server v1.30 or later |
-| `kubectl get nodes -L kubernetes.io/arch` | `amd64` |
+| `kubectl get nodes -L kubernetes.io/arch` | `amd64` or `arm64` |
 | `kubectl get storageclass` | one marked `(default)` |
 | `kubectl auth can-i '*' '*' --all-namespaces` | `yes` |
 
@@ -43,13 +43,14 @@ What each connection was tested against is in [Feature status](../reference/stat
 
 | Question | Answer |
 | --- | --- |
-| ARM nodes? | No. The images are `amd64` only. |
+| ARM nodes? | Yes, from 0.34.0, though no whole run on them is on record. Only the [Android emulator](../guides/test-environments.md) needs `amd64`: Google makes none for ARM Linux. |
 | Highly available? | No. Gitea is one pod; on network storage it starts on another node ([node loss](../getting-started/operations.md#when-a-node-goes-away)). |
 | Without internet? | Not as it is. Agents need a model and builds fetch packages. [Your registry](../getting-started/dedicated.md#use-your-own-registry) and [your model](../guides/models.md#a-model-you-host) help; thopus was never tested without internet. |
 
 ### Check the network plugin
 
-This asks a web server for a page, then again under a policy that forbids it:
+Once installed, thopus [checks it by itself](../concepts/fence.md#how-thopus-checks-it). To know
+before, ask a web server for a page, then again under a policy that forbids it:
 
 ```bash
 kubectl create namespace fence-check
@@ -83,9 +84,26 @@ kubectl delete namespace fence-check
 
 #### Close another range
 
-To close another range, deny TCP port 443 **to that range** with a rule of your network
-plugin, for the pods with each label below. One more NetworkPolicy doesn't help: those only
-allow more.
+Agents, CI jobs and test environments never reach `10.0.0.0/8`, `172.16.0.0/12`,
+`192.168.0.0/16` and `169.254.0.0/16`. `closedRanges` in the chart's values adds more:
+
+```yaml {filename="values.yaml"}
+closedRanges:
+  - 100.64.0.0/10 # the default; your list replaces it, so keep it
+  - 198.18.0.0/15
+```
+
+The cluster's DNS, the model proxy and a Git host in the cluster stay reachable: they have
+rules of their own.
+
+> [!IMPORTANT]
+> `100.64.0.0/10` is closed since this value exists. If your Git host or a registry is
+> **outside** the cluster at such an address, as with Tailscale, agents can't reach it any
+> more. Set `closedRanges: []` to open that range again.
+
+The chart takes only blocks without public sites. To close a public range of your own, deny
+TCP port 443 **to that range** with a rule of your network plugin, for the pods with each
+label below. One more NetworkPolicy doesn't help: those only allow more.
 
 | Plugin | The rule |
 | --- | --- |

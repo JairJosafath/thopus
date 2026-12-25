@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -239,6 +240,64 @@ func TestAgentNetworkFence(t *testing.T) {
 		}
 		if !selector.Matches(podLabels) {
 			t.Errorf("%s pod labels %v, not selected by the fence %v", run.role, podLabels, selector)
+		}
+	}
+}
+
+// #756: --closed-range reaches every policy the operator writes, for agents,
+// CI jobs and test environments, and changes nothing else in them: DNS, the
+// Git host and the model proxy keep their own rules, so an install with those
+// in the range goes on working, and no range closed before opens.
+func TestClosedRangesReachEveryFence756(t *testing.T) {
+	t.Parallel()
+	scheme := fenceScheme(t)
+	project := &factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
+	forge := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("apps", "forge"),
+		Spec: factoryv1beta1.GitProviderSpec{URL: "http://forgejo.forge.svc.cluster.local:3000"}}
+	policies := func(closed []string) map[string]networkingv1.NetworkPolicySpec {
+		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(project, forge).Build()
+		r := &ProjectReconciler{Client: c, APIReader: c, Scheme: scheme, SourceNamespace: "thopus-system",
+			ModelProxyURL: "http://c4-model-proxy.thopus-system.svc:8080", ClosedRanges: closed}
+		ctx := context.Background()
+		if err := errors.Join(r.ensureAgentNetwork(ctx, project), r.ensureTestEnvironmentNetwork(ctx, project),
+			r.ensureCINetwork(ctx, project, []string{"forge"})); err != nil {
+			t.Fatal(err)
+		}
+		var list networkingv1.NetworkPolicyList
+		if err := c.List(ctx, &list); err != nil {
+			t.Fatal(err)
+		}
+		specs := map[string]networkingv1.NetworkPolicySpec{}
+		for _, p := range list.Items {
+			specs[p.Name] = p.Spec
+		}
+		return specs
+	}
+	before, after := policies(nil), policies([]string{"100.64.0.0/10"})
+	for _, name := range []string{AgentNetworkPolicyName, CINetworkPolicyName, model.TestEnvNetworkPolicy} {
+		got, ok := after[name]
+		if !ok || len(after) != 3 {
+			t.Fatalf("policies %v, want three with %s", after, name)
+		}
+		closed := 0
+		for i := range got.Egress {
+			for _, to := range got.Egress[i].To {
+				if to.IPBlock == nil {
+					continue
+				}
+				closed++
+				want := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10"}
+				if !reflect.DeepEqual(to.IPBlock.Except, want) {
+					t.Errorf("%s keeps HTTPS from %v, want %v", name, to.IPBlock.Except, want)
+				}
+				to.IPBlock.Except = want[:4]
+			}
+		}
+		if closed != 1 {
+			t.Errorf("%s has %d address rules, want one", name, closed)
+		}
+		if !reflect.DeepEqual(got, before[name]) {
+			t.Errorf("%s changed beside its closed ranges (-got +want):\n%s", name, diff.Diff(got, before[name]))
 		}
 	}
 }

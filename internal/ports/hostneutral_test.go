@@ -136,7 +136,7 @@ var giteaAllowlist = map[string]int{
 	"internal/scaffold/checks_test.go":                  3,
 	"internal/scaffold/ci_test.go":                      29,
 	"internal/scaffold/scaffold.go":                     1,
-	"internal/scaffold/templates_test.go":               107,
+	"internal/scaffold/templates_test.go":               106,
 	"internal/scaffold/update_test.go":                  8,
 	"test/chart/catalog_test.go":                        18,
 	"test/chart/chat_test.go":                           1,
@@ -151,6 +151,7 @@ var giteaAllowlist = map[string]int{
 	"test/chart/keep_secrets_test.go":                   40,
 	"test/chart/node_loss_test.go":                      78, // #124: what one node's loss costs, the chart's Gitea database
 	"test/chart/packages_test.go":                       10,
+	"test/chart/project_catalog_779_test.go":            20, // #779: the catalog without the chart's Gitea, compared with the one on it
 	"test/chart/sample_releases_test.go":                6,
 	"test/chart/sample_webshop_test.go":                 1,
 	"test/chart/verify_release_guide_test.go":           7,

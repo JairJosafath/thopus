@@ -4,6 +4,14 @@
 # naming each package GHCR denied and what to do about it. Release
 # (release.yml) runs it once the images are built and the chart is packaged.
 #
+# An image is one name for every platform (#780). Release builds each platform
+# on a machine of its own and hands over an archive per platform; this pushes
+# the platform's images as <name>:<version>-<arch>, then an index of them as
+# <name>:<version>, so the release's own tag never names half an image. Each
+# archive is loaded, pushed and removed before the next, for disk. An image of
+# one platform alone (AMD64_ONLY) gets an index too: a node of another platform
+# is told there is no image for it, not left with an "exec format error".
+#
 # A push that GHCR denies is one of two things. On the first push of a new
 # package GHCR can deny the manifest moments after it created the package:
 # v0.32.0's push of gitea-runner-base was denied in the second the push
@@ -21,6 +29,10 @@
 #   REGISTRY    ghcr.io/<owner>/<repository>, lower case
 #   VERSION     the tag the images carry and the chart's version
 #   IMAGES      the image names, pushed as $REGISTRY/<name>:$VERSION
+#   AMD64_ONLY  those of them that have no arm64 image
+#   ARCHIVES    the directory of images-<arch>.tar.zst, one for amd64 and one
+#               for arm64 (default .), each a docker save of
+#               $REGISTRY/<name>:$VERSION-<arch>
 #   CHART       the packaged chart (default thopus-$VERSION.tgz), pushed to
 #               oci://$REGISTRY/charts; CHART=none pushes no chart
 #   OWNER       the packages' owner as GitHub spells it (default the
@@ -32,7 +44,8 @@
 #               (default 15: 15, 30 and 60)
 #
 # It writes pushed.txt, "name digest" per line for each image and the chart
-# that pushed, what the signatures and provenance are bound to, and, under
+# that pushed, an image's being its index's, what the signatures and
+# provenance are bound to, and, under
 # GitHub Actions, the output pushed=[{"name": ..., "digest": ...}] from it.
 # One ::error:: line per package that failed. Exit 1 when any did.
 set -uo pipefail
@@ -40,6 +53,8 @@ set -uo pipefail
 : "${REGISTRY:?REGISTRY is ghcr.io/<owner>/<repository>}" "${VERSION:?VERSION is the release version}"
 IMAGES=${IMAGES:-}
 CHART=${CHART:-thopus-$VERSION.tgz}
+AMD64_ONLY=${AMD64_ONLY:-}
+ARCHIVES=${ARCHIVES:-.}
 REPOSITORY=${REPOSITORY:-${GITHUB_REPOSITORY:-}}
 PUSH_TRIES=${PUSH_TRIES:-4}
 PUSH_WAIT=${PUSH_WAIT:-15}
@@ -86,26 +101,86 @@ was_denied() {
   grep -qiE '(^|[^a-z])denied|status code 403' "$1"
 }
 
-for name in $IMAGES; do
-  if ! push "$REGISTRY/$name" docker push "$REGISTRY/$name:$VERSION"; then
-    if was_denied "$log"; then denied+=("$name"); else failed+=("$name"); fi
+# refuse NAME: NAME's push failed for good: denied, or some other way.
+refuse() {
+  if was_denied "$log"; then denied+=("$1"); else failed+=("$1"); fi
+}
+
+# images ARCH: the names that have an image for ARCH.
+images() {
+  local name
+  for name in $IMAGES; do
+    [ "$1" != amd64 ] && [[ " $AMD64_ONLY " == *" $name "* ]] || echo "$name"
+  done
+}
+
+# refs[NAME]: its platforms' images by digest; bad[NAME]: one didn't push.
+declare -A refs=() bad=()
+for arch in amd64 arm64; do
+  if ! zstd -dc "$ARCHIVES/images-$arch.tar.zst" | docker load; then
+    echo "::error::can't load $ARCHIVES/images-$arch.tar.zst: no $arch image is pushed"
+    for name in $(images "$arch"); do
+      [ -n "${bad[$name]:-}" ] || failed+=("$name")
+      bad[$name]=1
+    done
     continue
   fi
-  # The digest of this repository's push, not of another name the same
-  # image was pushed under.
-  digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$name:$VERSION" |
-    sed -n "s|^$REGISTRY/$name@||p" | head -n1)
-  if [ -z "$digest" ]; then
-    echo "::error::no digest for $REGISTRY/$name after its push"
+  for name in $(images "$arch"); do
+    image=$REGISTRY/$name:$VERSION-$arch
+    # Its other platform is refused already, so there is no index to make.
+    if [ -z "${bad[$name]:-}" ]; then
+      if ! push "$REGISTRY/$name" docker push "$image"; then
+        refuse "$name"
+        bad[$name]=1
+      else
+        # The digest of this repository's push, not of another name the same
+        # image was pushed under.
+        digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" |
+          sed -n "s|^$REGISTRY/$name@||p" | head -n1)
+        if [ -z "$digest" ]; then
+          echo "::error::no digest for $image after its push"
+          failed+=("$name")
+          bad[$name]=1
+        else
+          refs[$name]+=" $REGISTRY/$name@$digest"
+        fi
+      fi
+    fi
+    docker rmi -f "$image" >/dev/null
+  done
+done
+
+# The index: one name for the platforms just pushed. What the registry then
+# serves under the release's tag is read back, for its digest and to see that
+# it holds each platform. The index names no repository: the package is
+# connected by the label of the images pushed above, which GHCR reads, and
+# imagetools refuses an annotation on images from Docker's older image store.
+for name in $IMAGES; do
+  [ -z "${bad[$name]:-}" ] || continue
+  image=$REGISTRY/$name:$VERSION
+  # shellcheck disable=SC2086 # refs is a list
+  if ! push "$REGISTRY/$name" docker buildx imagetools create --tag "$image" ${refs[$name]}; then
+    refuse "$name"
+    continue
+  fi
+  want=$(for arch in amd64 arm64; do images "$arch" | grep -x "$name" >/dev/null && echo "linux/$arch"; done | paste -sd' ' -)
+  if ! docker buildx imagetools inspect --raw "$image" >"$log"; then
+    echo "::error::can't read $image back after its push"
     failed+=("$name")
     continue
   fi
-  echo "$name $digest" >>pushed.txt
+  got=$(jq -r '[.manifests[]?.platform | "\(.os)/\(.architecture)"] | sort | join(" ")' "$log")
+  if [ "$got" != "$want" ]; then
+    echo "::error::$image is for ${got:-no platform}, not for $want"
+    failed+=("$name")
+    continue
+  fi
+  echo "$name sha256:$(sha256sum "$log" | cut -d' ' -f1)" >>pushed.txt
 done
 
 if [ "$CHART" != none ]; then
   if ! push "$REGISTRY/charts/thopus" helm push "$CHART" "oci://$REGISTRY/charts"; then
-    if was_denied "$log"; then denied+=(charts/thopus); else failed+=(charts/thopus); fi
+    refuse charts/thopus
   else
     digest=$(sed -n 's/^Digest: //p' "$log")
     if [ -z "$digest" ]; then

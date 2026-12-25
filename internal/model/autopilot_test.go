@@ -70,6 +70,10 @@ func TestProblemAttentionHealWindows(t *testing.T) {
 				Message: "The Task's runs cost $1.20, at its Crew's cap of $1.00; raise the Crew's taskBudgetUSD to go on"}}},
 			hours(0.1), want{needs: []string{"Task `cli-1` reached its Crew's cost cap: The Task's runs cost $1.20",
 				"Raise the Crew's taskBudgetUSD"}}},
+		{"waiting for its app's next day, also with an agent long due back: its Problem's one item asks (#755)",
+			AttentionFacts{Tasks: []WatchedTask{{Name: "cli-1", Stage: StageReview, Since: t0, AgentBackAt: t0,
+				Reason: ReasonOverDailyBudget, Message: "The app's agent runs cost $20.00 today"}}},
+			hours(5), want{healing: true, actsAt: t0.Truncate(24*time.Hour).AddDate(0, 0, 1)}},
 		{"a spec waiting for a person's approval, at once (sdlc-loop step 3)",
 			AttentionFacts{Tasks: []WatchedTask{{Name: "cli-4-spec", Stage: StageApproval, Since: t0, Spec: true,
 				Reason: "WaitingForApproval", Message: "The spec of issue #4 passed CI and the reviewer; approve " +

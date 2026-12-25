@@ -596,6 +596,38 @@ func TestLandingDrawing(t *testing.T) {
 	}
 }
 
+// #66: the first page has the numbers of numbers.yaml, in the page and in its
+// Markdown, and says nothing of them when there is no report.
+func TestLandingNumbers(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.site = strict(t)
+	name := filepath.Join(r.site, numbersFile)
+	if err := os.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) { // the link to this module's
+		t.Fatal(err)
+	}
+	out, log, err := r.build(versions.Next)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	if page := file(t, out, "next/index.html") + file(t, out, "next/index.md"); strings.Contains(page, "landing-numbers") ||
+		strings.Contains(page, "The factory's numbers") {
+		t.Error("the first page speaks of numbers without a report")
+	}
+
+	if err := write(name, []byte("report: v0.5.0\nsource: docs/results/v0.5.0.md\nperiod: 6 October to 5 November 2026\n"+
+		"numbers:\n  - {value: \"14\", text: changes merged}\n  - {value: $1.01, text: the median cost}\n")); err != nil {
+		t.Fatal(err)
+	}
+	if out, log, err = r.build(versions.Next); err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	report := "https://github.com/JairJosafath/thopus/blob/main/docs/results/v0.5.0.md"
+	wantAll(t, "the first page", file(t, out, "next/index.html"), "<strong>14</strong> changes merged",
+		"<strong>$1.01</strong> the median cost", "6 October to 5 November 2026", report)
+	wantAll(t, "its Markdown", file(t, out, "next/index.md"), "- 14 changes merged", "[the report of v0.5.0]("+report+")")
+}
+
 // A release from before one of the guides of the cards has the older cards, to
 // guides that it has, though it has a card's guide too, and no link to the
 // proof that it lacks.

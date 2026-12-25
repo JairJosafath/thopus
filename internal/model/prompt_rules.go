@@ -47,6 +47,19 @@ or to leave such files alone.
 `, strings.Join(protected, ", "), base, never)
 }
 
+// ImplementPersonPathsRule is what an implementer is told, before it starts,
+// about the paths its Git host takes from no agent (CI.PersonPaths, #756).
+// blocked is the line it stops on purpose with.
+func ImplementPersonPathsRule(person []string, blocked string) string {
+	return fmt.Sprintf(`Only a person can change %[1]s: this Git host refuses an agent's push that
+does, on any branch, so no Standard change can carry it either. Settle first, before
+any other work, whether the issue needs such a change. If it does, change nothing and
+stop on purpose: end your summary with a line %[2]q that names each file, says exactly
+what a person must change in it, and why the issue needs it. A round that changes one
+of these files is lost whole.
+`, strings.Join(person, ", "), blocked)
+}
+
 // ImplementStandardChangeRule is what the implementer of a Standard change,
 // a Task gated to the allowed protected paths, is told it may do.
 func ImplementStandardChangeRule(allowed []string, check, base string) string {
@@ -169,6 +182,7 @@ func PromptRules() []string {
 	}
 	return append(rules,
 		ImplementProtectedRule(paths, "BASE", "NEVER"),
+		ImplementPersonPathsRule(paths, BlockedPrefix),
 		ImplementStandardChangeRule(paths, "CHECK", "BASE"),
 		ReviewProtectedRule(paths),
 		ReviewStandardChangeRule(paths, "CHECK", "BASE", "BRANCH", BlockedPrefix),

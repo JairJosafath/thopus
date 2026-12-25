@@ -696,6 +696,9 @@ helm-lint: install-helm ## Lint the Helm chart, render it without Gitea, with it
 		'clusterDNS={kube-system/k8s-app==kube-dns}' 'clusterDNS={kube-system/a=b=c}' 'clusterDNS={Kube_System/k8s-app=kube-dns}'; do \
 		if $(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --set "gitea.projects={apps},$$set" >/dev/null 2>&1; then \
 			echo "helm template renders the CI fence with $$set; the chart must refuse it (#1257)"; exit 1; fi; done
+	@for set in 'closedRanges={8.8.8.0/24}' 'closedRanges={0.0.0.0/0}' 'closedRanges={100.64.0.0}' 'closedRanges=100.64.0.0/10'; do \
+		if $(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --set "gitea.projects={apps},$$set" >/dev/null 2>&1; then \
+			echo "helm template renders the fences with $$set; the chart must refuse it (#756)"; exit 1; fi; done
 	@set -o pipefail; for set in '$(HELM_ALL_ON)' 'gitea.projects={apps}'; do \
 	out=$$($(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --namespace $(HELM_NAMESPACE) --set "$$set") || exit 1; \
 	secrets=$$(echo "$$out" | awk '/^---/ { s = 0; n = ""; ns = "" } /^kind: Secret$$/ { s = 1 } \

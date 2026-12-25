@@ -1,0 +1,73 @@
+# #757 evidence: a release with backups.copyToRegion ships to two regions, on the fake AWS
+
+$ go test ./internal/adapters/cloudformation -run "CopyRegion|OtherRegion" -v; go test ./internal/model -run "CloudFormation" -v; go test ./internal/controller -run TestUnitTargetCopyRegions -v
+--- PASS: TestCopyRegionClosed (0.00s)
+--- PASS: TestShipCopyRegionStackFails (0.01s)
+--- PASS: TestShipCopyRegion (0.01s)
+--- PASS: TestCopyRegionRollback (0.01s)
+--- PASS: TestShipCopyRegionWaitsForApproval (0.00s)
+--- PASS: TestCopyRegionDropped (0.01s)
+--- PASS: TestShipCopyRegionBootstrapMissing (0.00s)
+    --- PASS: TestShipCopyRegionBootstrapMissing/missing (0.01s)
+    --- PASS: TestShipCopyRegionBootstrapMissing/outdated (0.00s)
+--- PASS: TestShipOtherRegion (0.00s)
+    --- PASS: TestShipOtherRegion/copyRegions_ (0.00s)
+    --- PASS: TestShipOtherRegion/copyRegions_eu-central-1 (0.00s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/adapters/cloudformation	0.023s
+--- PASS: TestCloudFormationStackTags (0.00s)
+--- PASS: TestCloudFormationCopyRegions (0.00s)
+--- PASS: TestCloudFormationRegions (0.00s)
+--- PASS: TestCloudFormationDeployState (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_only_the_copy's_stack_stands:_nothing_runs_yet (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_a_copy's_stack_that_is_gone_is_made_again (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_the_wanted_version's_failure_beats_an_older_one_of_the_service_stack (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_and_wanting_its_version_again_isn't_a_deploy_under_way,_which_would_skip_the_approval (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_the_copy's_failed_create_is_the_wanted_version's_failure,_in_its_region (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_ahead_of_the_wanted_version,_it_goes_back_to_it (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_ahead,_with_a_third_version_wanted,_neither_is_shipped_first (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_a_failed_copy_of_an_abandoned_version_holds_nothing_up (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_both_regions_run_the_version,_Deployed (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_the_copy's_stack_in_progress_is_Deploying,_at_its_version (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_the_copy's_stack_ahead:_what_runs_is_what_the_target's_region_runs (0.00s)
+    --- PASS: TestCloudFormationDeployState/#757:_a_copy_a_former_release_left_isn't_part_of_one_without (0.00s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/model	0.008s
+--- PASS: TestUnitTargetCopyRegions (0.00s)
+    --- PASS: TestUnitTargetCopyRegions/asked_for (0.00s)
+    --- PASS: TestUnitTargetCopyRegions/no_copy (0.00s)
+    --- PASS: TestUnitTargetCopyRegions/development (0.00s)
+    --- PASS: TestUnitTargetCopyRegions/changed,_its_update_not_merged_yet (0.00s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/controller	0.028s
+
+# The same adapter tests before the fix, on the assembly the template synthesizes:
+
+--- FAIL: TestCopyRegionDropped (0.00s)
+    copyregion_test.go:251: Ship(v1.0.0) = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+--- FAIL: TestShipCopyRegion (0.00s)
+    copyregion_test.go:94: Ship() = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+--- FAIL: TestCopyRegionClosed (0.00s)
+    copyregion_test.go:285: State() = <nil>, want ErrCredentialRefused naming the region
+    copyregion_test.go:289: Ship() = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only, want ErrCredentialRefused naming the region
+--- FAIL: TestCopyRegionRollback (0.00s)
+    copyregion_test.go:225: Ship(v1.0.0) = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+--- FAIL: TestShipCopyRegionWaitsForApproval (0.00s)
+    copyregion_test.go:151: Ship(v1.0.0) = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+--- FAIL: TestShipCopyRegionStackFails (0.00s)
+    copyregion_test.go:201: Ship(v1.1.0) = stack price-fn-backup-copy of release v1.1.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+--- FAIL: TestShipCopyRegionBootstrapMissing (0.00s)
+    --- FAIL: TestShipCopyRegionBootstrapMissing/missing (0.00s)
+        copyregion_test.go:179: Ship() = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only, want ErrPrerequisiteMissing with the command and the setting
+        copyregion_test.go:186: Ship(v1.0.0) = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+    --- FAIL: TestShipCopyRegionBootstrapMissing/outdated (0.00s)
+        copyregion_test.go:179: Ship() = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only, want ErrPrerequisiteMissing with the command and the setting
+        copyregion_test.go:186: Ship(v1.0.0) = stack price-fn-backup-copy of release v1.0.0 ships to region eu-central-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only
+--- FAIL: TestShipOtherRegion (0.00s)
+    --- FAIL: TestShipOtherRegion/copyRegions_ (0.00s)
+        deployer_test.go:981: Ship() = stack price-fn of release v1.0.0 ships to region us-east-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only, want ErrPrerequisiteMissing
+    --- FAIL: TestShipOtherRegion/copyRegions_eu-central-1 (0.00s)
+        deployer_test.go:981: Ship() = stack price-fn of release v1.0.0 ships to region us-east-1, the deploy target webshop/aws-production to eu-west-1: the factory ships an assembly to its target's region only, want ErrPrerequisiteMissing
+FAIL
+FAIL	github.com/JairJosafath/thopus/internal/adapters/cloudformation	0.015s
+FAIL

@@ -60,6 +60,12 @@ string
 
 The toolchain image a scaffolded GitHub check on the go toolchain runs in when the repository's `THOPUS_CI_IMAGE_GO` Actions variable is empty, pinned to a tag or digest, such as the release's go image. None: the go image of the operator's own release on ghcr.io/jairjosafath/thopus.
 
+### `-closed-range`
+
+value
+
+An IPv4 address block to close to agents, CI jobs and test environments over HTTPS, besides 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, which are always closed: such as 100.64.0.0/10. A block with public addresses is refused. Repeatable. Default none; the chart passes its closedRanges.
+
 ### `-cluster-dns`
 
 value
@@ -77,6 +83,18 @@ If set, HTTP/2 will be enabled for the metrics and webhook servers
 duration, default `30s`
 
 How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the Git host wakes it.
+
+### `-fence-check`
+
+boolean, default `true`
+
+Check whether the cluster enforces the NetworkPolicy that fences agents, with three small pods of the operator's own image in its namespace, and say so on each Project (condition FenceEnforced).
+
+### `-fence-check-interval`
+
+duration, default `1h0m0s`
+
+How long an answer of `--fence-check` is good for, 5m or more. A change of the nodes, an open fence and a check that couldn't tell are looked at sooner.
 
 ### `-git-events-bind-address`
 
@@ -281,6 +299,12 @@ Where a remote TestEnvironment's machines download thopus-env, an https:// addre
 string
 
 The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project namespace for the Factory view's health. None: the UI sees no agent sandboxes.
+
+### `-unfenced-agents`
+
+string, default `run`
+
+What agents do in a cluster that `--fence-check` hasn't found to enforce NetworkPolicies: run, and each Task that ran in one that ignores them says so, or hold, and none starts until a check finds them enforced. A run outside the cluster never waits for it.
 
 ### `-webhook-cert-key`
 

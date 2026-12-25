@@ -96,6 +96,56 @@ fromJsonArray.
 {{- end }}
 
 {{/*
+The address blocks the CI fence keeps HTTPS from, as a YAML list: the four that
+are always closed, then closedRanges. An entry passes exactly the operator's
+checks on --closed-range (internal/model/fence.go, ClosedRanges;
+hack/chart-closed-ranges_test.sh compares them), so the chart renders no value the
+manager refuses to start with: an IPv4 block written from its first address,
+inside a block no public site is in (#756).
+*/}}
+{{- define "thopus.closedRanges" -}}
+{{- $ranges := list "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "169.254.0.0/16" }}
+{{- $allowed := concat $ranges (list "100.64.0.0/10" "192.0.0.0/24" "192.0.2.0/24" "198.18.0.0/15" "198.51.100.0/24" "203.0.113.0/24" "240.0.0.0/4") }}
+{{- if not (or (kindIs "slice" .Values.closedRanges) (kindIs "invalid" .Values.closedRanges)) }}
+{{- fail (printf "closedRanges: want a list of address blocks, not %v" .Values.closedRanges) }}
+{{- end }}
+{{- $octet := "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])" }}
+{{- range $entry := .Values.closedRanges }}
+{{- if not (regexMatch (printf "^(%s\\.){3}%s/(3[0-2]|[12]?[0-9])$" $octet $octet) (toString $entry)) }}
+{{- fail (printf "closedRanges entry %q: not an IPv4 address block, such as 100.64.0.0/10" (toString $entry)) }}
+{{- end }}
+{{- $block := include "thopus.blockBounds" $entry | fromJson }}
+{{- if ne (mod (int64 $block.first) (int64 $block.size)) 0 }}
+{{- fail (printf "closedRanges entry %q: the block starts at another address; write its first one" $entry) }}
+{{- end }}
+{{- $inside := false }}
+{{- range $allowed }}
+{{- $outer := include "thopus.blockBounds" . | fromJson }}
+{{- if and (ge (int64 $block.first) (int64 $outer.first)) (le (add (int64 $block.first) (int64 $block.size)) (add (int64 $outer.first) (int64 $outer.size))) }}
+{{- $inside = true }}
+{{- end }}
+{{- end }}
+{{- if not $inside }}
+{{- fail (printf "closedRanges entry %q: reaches public addresses; want a block inside %s" $entry (join ", " $allowed)) }}
+{{- end }}
+{{- $ranges = append $ranges $entry }}
+{{- end }}
+{{- uniq $ranges | toJson }}
+{{- end }}
+
+{{/*
+An IPv4 block's first address as a number, and how many addresses it has.
+*/}}
+{{- define "thopus.blockBounds" -}}
+{{- $parts := splitList "/" . }}
+{{- $first := 0 }}
+{{- range splitList "." (index $parts 0) }}{{ $first = add (mul $first 256) (atoi .) }}{{ end }}
+{{- $size := 1 }}
+{{- range until (int (sub 32 (atoi (index $parts 1)))) }}{{ $size = mul $size 2 }}{{ end }}
+{{- dict "first" (toString $first) "size" (toString $size) | toJson }}
+{{- end }}
+
+{{/*
 The peers the CI fence lets DNS (port 53) out to: one per clusterDNS entry,
 namespace/key=value[,key=value] (a namespace and pod labels) or an IPv4
 address block inside the private ranges (a bare address means /32). The

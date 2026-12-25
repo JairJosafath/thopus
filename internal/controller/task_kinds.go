@@ -74,6 +74,7 @@ func (r *TaskReconciler) tickKind(ctx context.Context, t *taskTurn) (ctrl.Result
 	t.ended(ctx, res.Step)
 	t.keptInPlace(res.Step)
 	t.kindCarried(ctx, res.Step)
+	t.noteFence(res.Step)
 	r.setPaused(t.task, t.status, t.step, t.facts.Pause)
 	r.queueForSlot(t.status, t.step, &t.result)
 	if t.outside != nil {

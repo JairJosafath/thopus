@@ -610,7 +610,7 @@ func (p *Project) tree(w http.ResponseWriter, r *http.Request) {
 	if prefix != "" {
 		prefix += "/"
 	}
-	recursive := q.Get("recursive") == "true"
+	recursive := q.Get("recursive") == valueTrue
 	dirs := map[string]bool{}
 	var items []any
 	for _, name := range slices.Sorted(maps.Keys(files)) {
@@ -625,12 +625,12 @@ func (p *Project) tree(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			dirs[dir] = true
-			items = append(items, map[string]any{"id": blobID(dir), keyName: parts[i-1], "type": "tree",
+			items = append(items, map[string]any{"id": blobID(dir), keyName: parts[i-1], keyType: "tree",
 				"path": dir, "mode": "040000"})
 		}
 		if recursive || len(parts) == 1 {
 			items = append(items, map[string]any{"id": model.BlobSHA(files[name].content), keyName: parts[len(parts)-1],
-				"type": "blob", "path": name, "mode": files[name].mode})
+				keyType: "blob", "path": name, "mode": files[name].mode})
 		}
 	}
 	if len(items) == 0 && prefix != "" {

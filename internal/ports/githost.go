@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
@@ -114,18 +115,47 @@ type Repository struct {
 	// settings, else the host's own.
 	PyPIIndex  string
 	PyPIUpload string
+	// Folder is the folder of the Unit in a repository Units share, such as
+	// "services/orders"; empty for a Unit at the root. Only the Registry
+	// reads it: the Unit's releases, their packages and images and its Go
+	// module are the folder's (#753).
+	Folder string
+}
+
+// ImageName is the name of the images of r's releases below their owner:
+// <repository>, or <repository>/<folder> for a Unit in a folder, whose v1.0.0
+// is another image than its neighbour's. It is lower-case, as an OCI
+// reference wants.
+func (r Repository) ImageName() string {
+	return strings.ToLower(r.UnitPath())
+}
+
+// UnitPath is where the Unit is below its repository's owner: <repository>,
+// or <repository>/<folder> for a Unit in a folder.
+func (r Repository) UnitPath() string {
+	if r.Folder == "" {
+		return r.Name
+	}
+	return r.Name + "/" + r.Folder
 }
 
 // ImageRepository is the repository of the images of r's releases in the
-// owner's container registry, <ImageRegistry>/<repository>, the repository
-// name lower-case as an OCI reference wants; "" when the host has no
-// registry.
+// owner's container registry, <ImageRegistry>/<ImageName>; "" when the host
+// has no registry.
 func (r Repository) ImageRepository() string {
 	if r.ImageRegistry == "" {
 		return ""
 	}
-	return r.ImageRegistry + "/" + strings.ToLower(r.Name)
+	return r.ImageRegistry + "/" + r.ImageName()
 }
+
+// ReleaseTag is the tag on the host of the Unit's release tag:
+// <folder>/<tag> for a Unit in a folder, else tag.
+func (r Repository) ReleaseTag(tag string) string { return model.UnitTag(r.Folder, tag) }
+
+// FilePath is where the Unit's file is in the repository: in its folder, or
+// at the root.
+func (r Repository) FilePath(file string) string { return model.UnitTag(r.Folder, file) }
 
 // Commit is one commit on the default branch.
 type Commit struct {

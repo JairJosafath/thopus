@@ -50,6 +50,8 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 | `Resolved` | `NeedsInput`, `IssuesFailed`, `NeedsYou` False. Nothing waits for you. |
 | `IssuesWaiting` | `IssuesFailed` True. Agents gave up on one or more issues. [Answer them](../getting-started/steer.md#answer-a-failed-issue). |
 | `Waiting` | `NeedsYou` True. The *Needs you* list has an entry that only a person can settle. |
+| `WithinBudget` | `WithinDailyBudget` True. Says what the agents cost today. Only with a `dailyBudgetUSD`. |
+| `OverDailyBudget` | `WithinDailyBudget` False. Today's [budget](../operate/cost.md#limit-the-cost-of-a-day) is spent: no run starts until 00:00 UTC, or until you raise it. |
 | `Paused` | `Paused` True. The message names Tasks still running. |
 | `Resumed` | `Paused` False. It goes on. |
 
@@ -289,6 +291,8 @@ On the condition `Progressing`, or `Paused` where said.
 | `AgentUnavailable` | The model refused (limit, overload, credential); the message says when it retries. |
 | `BaseRed` | `main`'s checks fail, so no work starts. Repair them. |
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
+| `OverDailyBudget` | The app's runs have cost its [`dailyBudgetUSD`](../operate/cost.md#limit-the-cost-of-a-day) today. Goes on at 00:00 UTC, or once you raise it. |
+| `FenceNotEnforced` | On `Progressing`: you hold agents until [a check](../concepts/fence.md#how-thopus-checks-it) finds that the cluster enforces the fence. On `Fenced` False: an agent of this Task ran in a cluster that ignores it; this stays as a record. |
 | `Paused` | Crew or Problem paused it. On `Paused`: no agent runs. |
 | `Pausing` | On `Paused`: stops at the next step. |
 | `UnitNotProtected` | `main` doesn't require its checks yet. |
@@ -389,6 +393,10 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | Reason | Meaning and fix |
 | --- | --- |
 | `NameMatches`, `NameMismatch` | Project `NameMatchesNamespace` True, False. A Project has the name of its namespace. |
+| `Enforced` | Project `FenceEnforced` True: the cluster enforces [the agents' network rules](../concepts/fence.md#how-thopus-checks-it). |
+| `NotEnforced` | Project `FenceEnforced` False: it ignores them. [Change the network plugin](../install/requirements.md#check-the-network-plugin); thopus looks again within minutes. |
+| `CouldNotCheck` | Project `FenceEnforced` Unknown: three checks in a row couldn't tell. The message says what held them. |
+| `Checking`, `CheckOff` | Project `FenceEnforced` Unknown: no answer yet, or `fenceCheck.enabled` is `false`. |
 | `Shared` | Project `SecretsShared` True: it uses the install's model credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
 | `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../getting-started.md#2-the-agents-token). |

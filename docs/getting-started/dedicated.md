@@ -17,6 +17,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 | Class of Gitea's volume | a network class | Only with a backup and a new install |
 | Gitea's database | SQLite, or a server of yours ([example](#a-database-server)) | No. The chart doesn't move the data |
 | [Layout](problems.md#on-v0332-or-older): one repository per app or per part | one per part (`multirepo`) on v0.33.0 to v0.33.2 | For new parts only, and none can move out of a shared one |
+| [Unfenced agents](../concepts/fence.md#how-thopus-checks-it) | `fenceCheck.unfencedAgents: hold` | Yes |
 | Idea, or written by hand | an idea, so that a planner makes the parts | No |
 
 ## What you need
@@ -172,7 +173,8 @@ Your file goes over the [profile](../../deploy/dedicated/values.yaml):
 
 Set `gitea.enabled: false` and name your host in `gitProviders` ([GitHub](../github.md),
 [GitLab](../github.md#use-gitlab-as-the-git-host), [your own Gitea](../github.md#compare-the-three)). thopus then makes no
-project, catalog or Agents for you, and you push the templates yourself. Leave out the rest of
+project or Agents for you. For the catalog, name your projects in
+[`catalog.projects`](../github.md#the-catalog). Leave out the rest of
 `gitea`, and give the required values without its entries:
 
 ```yaml {filename="customer.yaml"}

@@ -1439,6 +1439,10 @@ export function demoStory(now: number): StoryData {
     },
   ]
 
+  // The UTC day of the demo's clock, as a Problem with a daily budget records it.
+  const spendDay = { day: today, resetsAt: new Date(Date.parse(today) + 24 * 60 * MIN).toISOString() }
+  const goesOn = `${spendDay.resetsAt.slice(0, 10)} 00:00 UTC`
+
   const problems: Problem[] = [
     // Hand-written: no idea, so no planner runs; a person wrote it and its Unit.
     {
@@ -1472,6 +1476,7 @@ export function demoStory(now: number): StoryData {
           reviewer: { name: 'claude-reviewer' },
         },
         autopilot: 'Ask',
+        dailyBudgetUSD: 20,
         releases: [{ unit: 'orders-api', ...ordersPublish }],
       },
       status: {
@@ -1651,6 +1656,7 @@ export function demoStory(now: number): StoryData {
         ],
         lastTendTime: ago(25 * 60),
         tendRound: 3,
+        dailySpend: { ...spendDay, costMilliUSD: 13_730 },
         // Its open context, as the operator records its form after a round (docs/plans/done/ontology.md, "The open context").
         context: [
           {
@@ -1715,6 +1721,13 @@ export function demoStory(now: number): StoryData {
         conditions: [
           // Of the last round a prompt started: a tending round leaves it as it is.
           cond('Planned', 'True', 'Applied', 'Applied round 2', ago(5400)),
+          cond(
+            'WithinDailyBudget',
+            'True',
+            'WithinBudget',
+            "The app's agent runs cost $13.73 of today's $20.00",
+            ago(5400),
+          ),
           cond('NeedsInput', 'False', 'Resolved', 'The Problem has what it needs', ago(1800)),
         ],
       },
@@ -1795,7 +1808,8 @@ export function demoStory(now: number): StoryData {
     },
     // Takes requests from a Linear team (config/samples/problem/request-sources.yaml,
     // docs/plans/done/requests-and-chat.md): two wait in Ask, one of them from an item
-    // that names nobody, and one was accepted and is planned.
+    // that names nobody, and one was accepted and is planned. Its daily budget is
+    // spent, so its planner's next round waits for tomorrow (docs/plans/done/daily-budget.md).
     {
       apiVersion: API_VERSION,
       kind: 'Problem',
@@ -1804,6 +1818,7 @@ export function demoStory(now: number): StoryData {
         idea: 'A feedback board where customers vote on what the shop builds next, and the team sees the top requests.',
         agents: { planner: { name: 'claude' } },
         autopilot: 'Ask',
+        dailyBudgetUSD: 3,
         requestSources: [
           {
             name: 'product',
@@ -1873,9 +1888,27 @@ export function demoStory(now: number): StoryData {
               'Add 418 to the accepted requests of request source product to plan it, or to the declined ones.',
             since: ago(2 * 3600),
           },
+          {
+            kind: 'Problem',
+            name: 'product-feedback',
+            question: `Today's budget of $3.00 is spent: the agents cost $3.21, and 1 task waits until ${goesOn}.`,
+            recommend: "Wait: the work goes on by itself then. To go on now, raise the app's dailyBudgetUSD.",
+            why: "No agent run starts past the app's daily budget.",
+            since: ago(25 * 60),
+          },
         ],
-        needsYouWaiting: 2,
+        needsYouWaiting: 3,
+        costMilliUSD: 5_480,
+        dailySpend: { ...spendDay, costMilliUSD: 3_210, waitingTasks: 1 },
         conditions: [
+          cond(
+            'WithinDailyBudget',
+            'False',
+            'OverDailyBudget',
+            `The app's agent runs cost $3.21 today, at its daily budget of $3.00; no run starts until ${goesOn}, ` +
+              "or until you raise the Problem's dailyBudgetUSD",
+            ago(25 * 60),
+          ),
           cond('Planned', 'True', 'Applied', 'Applied round 2', ago(30 * 3600)),
           cond('NeedsInput', 'False', 'Resolved', 'The Problem has what it needs', ago(30 * 3600)),
         ],

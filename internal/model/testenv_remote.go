@@ -122,13 +122,14 @@ func LeaseCostMilliUSD(microUSDPerHour int64, held, minimum time.Duration) int64
 	return (microUSDPerHour*seconds + microSecondsPerMilliHour - 1) / microSecondsPerMilliHour
 }
 
-// PublicRanges are the IPv4 blocks outside PrivateRanges: where a remote
-// environment's security group lets HTTPS out to, the private ranges left
-// out as the local fence leaves them out (T5). A security group can only
-// allow, so the complement is listed block by block.
-func PublicRanges() []string {
+// PublicRanges are the IPv4 blocks outside PrivateRanges and the install's
+// own closed ranges (more, #756): where a remote environment's security group
+// lets HTTPS out to, the private ranges left out as the local fence leaves
+// them out (T5). A security group can only allow, so the complement is
+// listed block by block.
+func PublicRanges(more ...string) []string {
 	free := []netip.Prefix{netip.MustParsePrefix("0.0.0.0/0")}
-	for _, r := range PrivateRanges() {
+	for _, r := range PrivateRanges(more...) {
 		private := netip.MustParsePrefix(r)
 		next := make([]netip.Prefix, 0, len(free)+private.Bits())
 		for _, block := range free {

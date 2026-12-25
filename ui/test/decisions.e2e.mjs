@@ -58,7 +58,7 @@ const KINDS = [
   ['preference', 'Preferences', 'Yes', 'Not yet'],
   ['reshape', 'Reshapes', 'Yes', 'Not yet'],
   ['request', 'Requests', 'Accept', 'Decline'],
-  ['problemItem', 'Other questions', 'Answer', undefined],
+  ['problemItem', 'Other questions', 'Raise the budget', undefined],
   ['trouble', 'To fix', undefined, undefined],
 ]
 

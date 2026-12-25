@@ -2,7 +2,7 @@ alt: >-
   What an agent can reach from its sandbox. Open to it are the public web, branches of one
   repository, and the model proxy, which holds the shared key. It can change protected files,
   but those merge separately. Not open to it are merging to main, which only thopus does, and
-  private addresses in four ranges, with the cluster's API if it is in them.
+  private addresses in the closed ranges, with the cluster's API if it is in them.
 draw:
   - group: Sandbox, one for each run
     id: sandbox
@@ -30,7 +30,7 @@ draw:
         role: fence
         column:
           - {box: Merging to main, id: main, role: operator, icon: merge, text: Only thopus merges.}
-          - {box: Private addresses, id: private, role: fence, icon: no, text: "In four ranges. The cluster's API too, if it is in them."}
+          - {box: Private addresses, id: private, role: fence, icon: no, text: "In the closed ranges. The cluster's API too, if it is in them."}
         gap: 12
     gap: 28
 links:

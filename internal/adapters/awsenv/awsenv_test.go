@@ -31,6 +31,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -817,5 +818,36 @@ func TestAWSClientsAskThePriceListInUSEast1(t *testing.T) {
 	}
 	if got := c.EC2.(*ec2.Client).Options().Region; got != region {
 		t.Errorf("EC2's region %q, want %q", got, region)
+	}
+}
+
+// #756: the install's own closed ranges leave the machines' security groups
+// too, a group made before them included, and every address closed without
+// them stays closed.
+func TestSecurityGroupKeepsClosedRanges756(t *testing.T) {
+	t.Parallel()
+	w := newWorld()
+	env := w.gpu()
+	w.lease(t, request(env, "add-shadows-r1-implement"))
+	w.p.WithClosedRanges([]string{"100.64.0.0/10"})
+	w.lease(t, request(env, "add-shadows-r1-verify"))
+	var https []netip.Prefix
+	for _, r := range flatten(w.aws.groups[0].sg.IpPermissionsEgress) {
+		if r.from == 443 {
+			https = append(https, netip.MustParsePrefix(strings.TrimPrefix(r.peer, "ipv4:")))
+		}
+	}
+	reaches := func(addr string) bool {
+		return slices.ContainsFunc(https, func(p netip.Prefix) bool { return p.Contains(netip.MustParseAddr(addr)) })
+	}
+	for _, shut := range []string{"100.64.0.1", "100.127.255.254", "10.0.0.1", "172.16.0.1", "192.168.0.1", "169.254.169.254"} {
+		if reaches(shut) {
+			t.Errorf("a machine reaches %s over HTTPS", shut)
+		}
+	}
+	for _, open := range []string{"100.63.255.255", "100.128.0.1", "1.1.1.1"} {
+		if !reaches(open) {
+			t.Errorf("a machine doesn't reach %s over HTTPS", open)
+		}
 	}
 }

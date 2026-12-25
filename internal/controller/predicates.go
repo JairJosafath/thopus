@@ -174,9 +174,11 @@ func crewBudgetOrPauseChanges() builder.WatchesOption {
 	})
 }
 
-// problemPauseChanges passes a change of a Problem's pause of its runs
-// (spec.paused with spec.pauseRuns), which pauses or resumes its planner's.
-func problemPauseChanges() builder.WatchesOption {
+// problemPauseOrBudgetChanges passes a change of a Problem's pause of its runs
+// (spec.paused with spec.pauseRuns), which pauses or resumes its planner's,
+// and of its daily budget (spec.dailyBudgetUSD), which stops its app's Tasks
+// or lets them go on (#755).
+func problemPauseOrBudgetChanges() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		CreateFunc:  func(event.CreateEvent) bool { return false },
 		DeleteFunc:  func(event.DeleteEvent) bool { return false },
@@ -184,7 +186,8 @@ func problemPauseChanges() builder.WatchesOption {
 		UpdateFunc: func(e event.UpdateEvent) bool {
 			oldProblem, ok1 := e.ObjectOld.(*factoryv1beta1.Problem)
 			newProblem, ok2 := e.ObjectNew.(*factoryv1beta1.Problem)
-			return !ok1 || !ok2 || problemPause(oldProblem) != problemPause(newProblem)
+			return !ok1 || !ok2 || problemPause(oldProblem) != problemPause(newProblem) ||
+				oldProblem.Spec.DailyBudgetUSD != newProblem.Spec.DailyBudgetUSD
 		},
 	})
 }
@@ -199,6 +202,23 @@ func taskPhaseOrPausedChanges() builder.Predicates {
 			newTask, ok2 := e.ObjectNew.(*factoryv1beta1.Task)
 			return !ok1 || !ok2 || oldTask.Status.Phase != newTask.Status.Phase ||
 				runsStopped(oldTask) != runsStopped(newTask)
+		},
+	})
+}
+
+// taskSpendChanges passes a Task's deletion, and a change of what its runs
+// cost or of whether it waits for its app's daily budget: what a Problem with
+// one records (status.dailySpend, #755).
+func taskSpendChanges() builder.WatchesOption {
+	return builder.WithPredicates(predicate.Funcs{
+		CreateFunc:  func(event.CreateEvent) bool { return false },
+		GenericFunc: func(event.GenericEvent) bool { return false },
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldTask, ok1 := e.ObjectOld.(*factoryv1beta1.Task)
+			newTask, ok2 := e.ObjectNew.(*factoryv1beta1.Task)
+			return !ok1 || !ok2 || oldTask.Status.CostMilliUSD != newTask.Status.CostMilliUSD ||
+				oldTask.Status.RunsWithoutCost != newTask.Status.RunsWithoutCost ||
+				waitsForDay(oldTask) != waitsForDay(newTask)
 		},
 	})
 }

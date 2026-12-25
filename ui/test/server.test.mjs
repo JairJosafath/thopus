@@ -780,6 +780,14 @@ describe('server.mjs', () => {
         JP,
         [add('/spec/paused', true), add('/spec/autopilot', 'Suggest'), add('/spec/parallel', 2)],
       ],
+      ["a Problem's daily budget (#755)", 'PATCH', '/problems/lens', JP, [add('/spec/dailyBudgetUSD', 40)]],
+      [
+        "a Problem's daily budget taken off (#755)",
+        'PATCH',
+        '/problems/lens',
+        JP,
+        [{ op: 'remove', path: '/spec/dailyBudgetUSD' }],
+      ],
       ['a Problem pause alone', 'PATCH', '/problems/lens', JP, [add('/spec/paused', false)]],
       [
         'a Problem runs pause',
@@ -1434,6 +1442,9 @@ describe('server.mjs', () => {
       ['a schedule added to a Problem', 'PATCH', '/problems/lens', JP, [add('/spec/schedules/-', taken)], 403],
       ['a schedule added to a Standard', 'PATCH', '/standards/go-service', JP, [add('/spec/schedules/-', taken)], 403],
       ["a Crew's paused as a string", 'PATCH', '/crews/orders-api', JP, [add('/spec/paused', 'true')], 403],
+      ["a Problem's parallel removed", 'PATCH', '/problems/lens', JP, [{ op: 'remove', path: '/spec/parallel' }], 403],
+      ['a daily budget as text (#755)', 'PATCH', '/problems/lens', JP, [add('/spec/dailyBudgetUSD', '40')], 403],
+      ['a daily budget on a Crew (#755)', 'PATCH', '/crews/orders-api', JP, [add('/spec/dailyBudgetUSD', 40)], 403],
       ["a Crew's parallel as a fraction", 'PATCH', '/crews/orders-api', JP, [add('/spec/parallel', 1.5)], 403],
       [
         "a Crew's paused twice",

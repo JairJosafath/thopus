@@ -18,7 +18,7 @@ export {
   type AwaitingRow,
 } from './decisions'
 
-export type NeedKind = 'Problem' | 'Unit' | 'Task' | 'Crew'
+export type NeedKind = 'Problem' | 'Unit' | 'Task' | 'Crew' | 'Project'
 
 /** A place in the UI, as the URL says it: an area, or an object's page. */
 export type Place = { area: Area; project?: string } | { page: { ns: string; kind: string; name: string } }
@@ -85,7 +85,7 @@ export function needs(input: NeedsInput): Need[] {
 }
 
 /** The kinds an item can be of, in the order Needs you's filter chips show them. */
-export const NEED_KINDS: NeedKind[] = ['Problem', 'Unit', 'Task', 'Crew']
+export const NEED_KINDS: NeedKind[] = ['Problem', 'Unit', 'Task', 'Crew', 'Project']
 
 /** How many items there are of each kind that has any, in NEED_KINDS order: Needs you's filter chips. */
 export function kindCounts(items: Need[]): { kind: NeedKind; count: number }[] {

@@ -21,7 +21,7 @@ change. For a team, read [a production install](../../docs/getting-started/dedic
 
 ## What you need
 
-- Kubernetes 1.30 or later on `amd64` nodes, with about 4 CPUs and 8 GiB of memory free
+- Kubernetes 1.30 or later on `amd64` or `arm64` nodes, with about 4 CPUs and 8 GiB of memory free
 - a network plugin that enforces NetworkPolicies ([test it](../../docs/install/requirements.md#check-the-network-plugin))
 - `kubectl`, and `helm` 3.8 or later
 
@@ -74,6 +74,7 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | Value | What it sets |
 | --- | --- |
 | `gitea.projects` | the projects: each gets a namespace, a Gitea organization, a catalog and Agents |
+| `catalog.projects`, `catalog.templates.url` | the catalog for a project on [GitHub, GitLab or a Gitea of your own](../../docs/github.md#the-catalog), and where its templates are |
 | `gitea.persistence` | the size and StorageClass of the volume with every repository, image and CI log |
 | `gitea.externalURL`, `gitea.ingress` | [Gitea's address](../../docs/operate/gitea.md) outside the cluster |
 | `ui.ingress`, `ui.auth.oidc`, `ui.actions.enabled` | the UI's address, [sign-in](../../docs/operate/access.md) and more actions |
@@ -82,6 +83,8 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | `checkpointStorageClass` | the class of the volumes that let a stopped run go on |
 | `goCache.storageClass` | a Go build cache that outlives a run |
 | `clusterDNS` | where your DNS runs, when it isn't `kube-dns` in `kube-system` |
+| `fenceCheck` | whether thopus [checks the fence](../../docs/concepts/fence.md#how-thopus-checks-it), and whether agents wait for it |
+| `closedRanges` | [more private ranges](../../docs/install/requirements.md#close-another-range) that agents and CI jobs can't reach |
 | `runners.<label>` | a CI runner's size, and whether it runs |
 | `manager.replicas`, `ui.replicas` | a second pod, for [when a node goes away](../../docs/getting-started/operations.md#when-a-node-goes-away) |
 | `global.imagePullSecrets`, `manager.imagePullSecrets` | pull secrets for [a registry of your own](../../docs/getting-started/dedicated.md#use-your-own-registry) |
@@ -111,6 +114,10 @@ printf 'Git token: '; read -rs T; echo
 printf '%s' "$T" | kubectl -n webshop create secret generic git-credentials \
   --from-literal=username=thopus --from-file=token=/dev/stdin; unset T
 ```
+
+`catalog.projects: [webshop]` gives that project the catalog, too. Its templates come from
+`catalog.templates.url`, by default the public thopus repository, or
+[a copy on your own host](../../docs/github.md#keep-the-templates-on-your-own-host).
 
 `packages` on an entry names an npm or PyPI registry of your own: see the comment above
 `gitProviders` in [values.yaml](values.yaml). An upgrade changes a GitProvider in place, and
@@ -143,10 +150,12 @@ has the steps.
 
 ## Images
 
-The chart and its images on GHCR are public, signed and for `linux/amd64`:
+The chart and its images on GHCR are public, signed and, from 0.34.0, for
+`linux/amd64` and `linux/arm64` under one name and tag:
 `ghcr.io/jairjosafath/thopus/<name>:X.Y.Z`, where the name is `operator`, `ui`, `seed`, `base`,
 `go`, `agent-base`, `agent-go`, `gitea-runner-base`, `gitea-runner-go`, `gitea-runner-image`,
-`env-browser`, `env-android` or `env-godot`. See how to
+`env-browser`, `env-android` or `env-godot`. `env-android` is for
+`linux/amd64` alone: Google makes no Android emulator for ARM Linux. See how to
 [check the signatures](../../docs/getting-started/dedicated.md#check-the-signatures).
 
 ## Upgrade and uninstall

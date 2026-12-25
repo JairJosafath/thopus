@@ -2,7 +2,8 @@ name: Release
 
 # A pushed vX.Y.Z tag publishes thopus, so a user installs it on a cluster without
 # building anything: the operator, UI, seed, toolchain, agent and runner images to
-# ghcr.io/<owner>/<repository>/<name>:X.Y.Z, and the Helm chart, versioned X.Y.Z,
+# ghcr.io/<owner>/<repository>/<name>:X.Y.Z, each one name for linux/amd64 and
+# linux/arm64 (env-android for amd64 alone, #780), and the Helm chart, versioned X.Y.Z,
 # to oci://ghcr.io/<owner>/<repository>/charts and to a GitHub release for the tag,
 # with hack/quickstart.sh, which installs that release in one command (#53),
 # the thopus-session binaries, thopus-env's and thopus's for Linux and macOS, the Gitea
@@ -22,10 +23,18 @@ name: Release
 # other check, on a device, on a pull request and on main, is partial, against
 # main. The first job, Full check, runs make check FORCE=1, every step
 # whatever changed and past every cache, and the Gitea integration tests;
-# nothing is built or published unless it passes. A tag whose full check
+# nothing is published unless it passes. A tag whose full check
 # fails is not a release: fix main and tag the next patch.
-# Then one job builds the images in order with the local Docker daemon, so the
-# agent and runner images build on the toolchains just built. The release's
+# Beside it, Images builds every image once per platform, each on a machine of
+# that platform, so nothing is emulated, and checks that each one's programs
+# start there (hack/check-images.sh, #780). It publishes nothing: it may only
+# read the repository, and hands the images and their SBOMs over as the run's
+# artifacts. Each builds its images in order with the local Docker daemon, so
+# the agent and runner images build on the toolchains just built. Build and
+# publish needs both, so a release goes out with every platform or not at all:
+# it pushes each platform's images as X.Y.Z-amd64 and X.Y.Z-arm64 and an index
+# of the two as X.Y.Z (hack/push-release.sh), whose digest the signatures, the
+# SBOMs and the provenance are bound to. The release's
 # notes are hack/release-notes.sh's
 # draft from the pull requests merged since the previous release, the newest
 # published one below the tag (hack/previous-release.sh): a tag whose release
@@ -48,6 +57,13 @@ on:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions: {}
+
+env:
+  # What Images builds, in both its jobs, and what a release pushes and signs.
+  IMAGES: operator ui seed base go agent-base agent-go gitea-runner-base gitea-runner-go gitea-runner-image env-browser env-android env-godot
+  # Those with no arm64 image: Google publishes the Android emulator and build
+  # tools for Linux on x86_64 only (hack/env-android/Dockerfile).
+  AMD64_ONLY: env-android
 
 jobs:
   # Every step of make check, on every package: what the partial checks since
@@ -113,8 +129,143 @@ jobs:
         if: always()
         run: hack/gitea-local.sh stop
 
+  # Every image, on a machine of its platform (#780). GitHub's hosted arm64
+  # runner is the one place a job leaves vars.RUNS_ON for an arm64 machine
+  # (hack/check-workflows.sh): no device is one, and emulated, the Go
+  # toolchain's warm build cache alone would take hours. The job only reads the
+  # repository, so what a build runs never sees a token that can publish.
+  images:
+    permissions:
+      contents: read
+    name: Images ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Go toolchain's warm build cache makes it several GB, and the agent
+      # and runner images build on it. A self-hosted runner (make gh-runner)
+      # builds on the device's Docker, which has room and none of this.
+      - name: Free disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Name the version and the registry
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          # The tag must be the version the chart and the guide name (#370):
+          # docs/getting-started.md at the tag installs that release.
+          if ! hack/release.sh --check "$GITHUB_REF_NAME" 2>refused; then
+            while read -r line; do echo "::error::$line"; done <refused
+            exit 1
+          fi
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+          echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}" >>"$GITHUB_ENV"
+          # What org.opencontainers.image.source names on every image: GHCR
+          # connects a package to that repository (a fork's own).
+          echo "SOURCE=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >>"$GITHUB_ENV"
+          # This platform's images, for the steps below.
+          built=
+          for name in $IMAGES; do
+            [ "$ARCH" != amd64 ] && [[ " $AMD64_ONLY " == *" $name "* ]] || built+=" $name"
+          done
+          echo "BUILT=${built# }" >>"$GITHUB_ENV"
+
+      # Each Dockerfile labels its image org.opencontainers.image.source
+      # (hack/check-image-source.sh); IMAGE_SOURCE makes it this repository, so
+      # no push makes a package that isn't connected to the repository. GHCR
+      # reads the label from a single image's config, so no build adds the
+      # provenance or SBOM attestations that would make each platform's push an
+      # index of its own (the SBOMs and provenance are attested after the push).
+      - name: Build the images
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -x
+          tag=$VERSION-$ARCH
+          src=(--build-arg IMAGE_SOURCE="$SOURCE" --provenance=false --sbom=false)
+          docker build -t "$REGISTRY/operator:$tag" "${src[@]}" --build-arg VERSION="$VERSION" .
+          docker build -t "$REGISTRY/ui:$tag" "${src[@]}" --build-arg VERSION="$VERSION" -f ui/Dockerfile .
+          docker build -t "$REGISTRY/seed:$tag" "${src[@]}" -f hack/seed/Dockerfile .
+          docker build -t "$REGISTRY/base:$tag" "${src[@]}" hack/toolchain-base
+          docker build -t "$REGISTRY/go:$tag" "${src[@]}" hack/toolchain-go
+          for tc in base go; do
+            docker build -t "$REGISTRY/agent-$tc:$tag" "${src[@]}" --build-arg BASE="$REGISTRY/$tc:$tag" -f hack/agent/Dockerfile .
+            docker build -t "$REGISTRY/gitea-runner-$tc:$tag" "${src[@]}" --build-arg BASE="$REGISTRY/$tc:$tag" -f hack/runner/Dockerfile .
+          done
+          docker build -t "$REGISTRY/gitea-runner-image:$tag" "${src[@]}" -f hack/runner/Dockerfile.image .
+          docker build -t "$REGISTRY/env-browser:$tag" "${src[@]}" hack/env-browser
+          if [ "$ARCH" = amd64 ]; then
+            docker build -t "$REGISTRY/env-android:$tag" "${src[@]}" hack/env-android
+          fi
+          docker build -t "$REGISTRY/env-godot:$tag" "${src[@]}" hack/env-godot
+          docker images "$REGISTRY/*"
+
+      - name: Check that each image is for the platform and starts on it
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: IMAGES=$BUILT hack/check-images.sh "$ARCH"
+
+      - name: Install syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+
+      # An SBOM per image and platform, of the image just built. Its name says
+      # which: both are attested on the image's one index.
+      - name: List what is in each image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir out
+          for name in $BUILT; do
+            syft scan "docker:$REGISTRY/$name:$VERSION-$ARCH" --source-name "$REGISTRY/$name-linux-$ARCH" \
+              --source-version "$VERSION" -o "spdx-json=out/sbom-$name-linux-$ARCH.spdx.json"
+          done
+
+      # One archive, so the layers the images share are in it once.
+      - name: Save the images
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          images=()
+          for name in $BUILT; do images+=("$REGISTRY/$name:$VERSION-$ARCH"); done
+          set -o pipefail
+          docker save "${images[@]}" | zstd -q -T0 -o "out/images-$ARCH.tar.zst"
+          ls -l out
+
+      - name: Hand them to Build and publish
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+      # As in Build and publish: a device's disk never shrinks (#1636).
+      - name: Remove the images
+        if: always()
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          for name in $BUILT; do
+            image=$REGISTRY/$name:$VERSION-$ARCH
+            ! docker image inspect "$image" >/dev/null 2>&1 || docker rmi -f "$image"
+          done
+          docker image prune -f
+          df -h /
+
   release:
-    needs: check
+    needs: [check, images]
     permissions:
       actions: write
       contents: write
@@ -126,17 +277,15 @@ jobs:
       attestations: write
     name: Build and publish
     runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
-    # 180 for the build and the push; the SBOMs and the signatures of 14
-    # artifacts take a few minutes more.
-    timeout-minutes: 210
+    # About 20 minutes: the binaries, two platforms' images pushed, 14
+    # artifacts signed.
+    timeout-minutes: 120
     outputs:
       # [{"name": ..., "digest": "sha256:..."}] for each pushed image and the
       # chart (charts/thopus): what the Provenance job attests.
       pushed: ${{ steps.push.outputs.pushed }}
     env:
       PUBLISH: ${{ github.event_name == 'push' }}
-      # What the build tags, pushed and then removed in that order.
-      IMAGES: operator ui seed base go agent-base agent-go gitea-runner-base gitea-runner-go gitea-runner-image env-browser env-android env-godot
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,9 +295,9 @@ jobs:
           # requests merged since the previous release's tag.
           fetch-depth: 0
 
-      # The Go toolchain's warm build cache makes it several GB, and the agent
-      # and runner images build on it. A self-hosted runner (make gh-runner)
-      # builds on the device's Docker, which has room and none of this.
+      # Two platforms' archives, and one platform's images loaded at a time. A
+      # self-hosted runner (make gh-runner) uses the device's Docker, which has
+      # room and none of this.
       - name: Free disk space
         if: runner.environment == 'github-hosted'
         run: |
@@ -166,40 +315,8 @@ jobs:
           fi
           echo "VERSION=$version" >>"$GITHUB_ENV"
           echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}" >>"$GITHUB_ENV"
-          # What org.opencontainers.image.source names on every image and the
-          # chart: GHCR connects a package to that repository (a fork's own).
+          # What org.opencontainers.image.source names on the chart: GHCR connects a package to that repository (a fork's own).
           echo "SOURCE=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >>"$GITHUB_ENV"
-
-      # Each Dockerfile labels its image org.opencontainers.image.source
-      # (hack/check-image-source.sh); IMAGE_SOURCE makes it this repository,
-      # and the last command checks every image carries it, so no push makes
-      # a package that isn't connected to the repository. GHCR reads the
-      # label from a single image's config, not from inside an index, so no
-      # build adds the provenance or SBOM attestations that would make its
-      # push one (the SBOMs and provenance are attested after the push).
-      - name: Build the images
-        run: |
-          set -x
-          src=(--build-arg IMAGE_SOURCE="$SOURCE" --provenance=false --sbom=false)
-          docker build -t "$REGISTRY/operator:$VERSION" "${src[@]}" --build-arg VERSION="$VERSION" .
-          docker build -t "$REGISTRY/ui:$VERSION" "${src[@]}" --build-arg VERSION="$VERSION" -f ui/Dockerfile .
-          docker build -t "$REGISTRY/seed:$VERSION" "${src[@]}" -f hack/seed/Dockerfile .
-          docker build -t "$REGISTRY/base:$VERSION" "${src[@]}" hack/toolchain-base
-          docker build -t "$REGISTRY/go:$VERSION" "${src[@]}" hack/toolchain-go
-          for tc in base go; do
-            docker build -t "$REGISTRY/agent-$tc:$VERSION" "${src[@]}" --build-arg BASE="$REGISTRY/$tc:$VERSION" -f hack/agent/Dockerfile .
-            docker build -t "$REGISTRY/gitea-runner-$tc:$VERSION" "${src[@]}" --build-arg BASE="$REGISTRY/$tc:$VERSION" -f hack/runner/Dockerfile .
-          done
-          docker build -t "$REGISTRY/gitea-runner-image:$VERSION" "${src[@]}" -f hack/runner/Dockerfile.image .
-          docker build -t "$REGISTRY/env-browser:$VERSION" "${src[@]}" hack/env-browser
-          docker build -t "$REGISTRY/env-android:$VERSION" "${src[@]}" hack/env-android
-          docker build -t "$REGISTRY/env-godot:$VERSION" "${src[@]}" hack/env-godot
-          docker images "$REGISTRY/*"
-          set +x
-          for name in $IMAGES; do
-            got=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$REGISTRY/$name:$VERSION")
-            [ "$got" = "$SOURCE" ] || { echo "::error::$REGISTRY/$name is labelled org.opencontainers.image.source=$got, not $SOURCE"; exit 1; }
-          done
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -284,14 +401,34 @@ jobs:
           grep "image: \"$REGISTRY/ui:$VERSION\"" rendered.yaml
           grep -F -- "--session-binary-url=http://localhost:8080/downloads/thopus-session-linux-\${arch}" rendered.yaml
 
+      # Each template of templates/versions.txt as a tag <name>/<version> of
+      # this repository, with that template's files alone: where the chart's
+      # catalog.templates.url points, so before the chart (#779). A tag that is
+      # there stays.
+      - name: Push the templates' tags
+        if: env.PUBLISH == 'true'
+        env:
+          GIT_TOKEN: ${{ github.token }}
+          TEMPLATES_DIR: templates
+        run: hack/seed/push-templates.sh "$SOURCE"
+
       # Each push names its digest: what the signatures, the SBOMs and the
       # provenance are bound to, so a tag moved later points at something
       # they don't cover (#51). pushed.txt has "name digest" per line.
+      # An image's digest is its index's, which names each platform's image by
+      # digest, so what is bound to it covers both (#780).
       # hack/push-release.sh retries each push that fails, pushes every
       # image and the chart even when GHCR keeps denying some, then fails
       # naming each denied package and the settings page that grants this
       # repository write access to it (docs/dev/testenv.md, "The GHCR
       # packages").
+      - name: Fetch the images of each platform
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: images-*
+          path: images
+          merge-multiple: true
+
       - name: Push the images and the chart
         id: push
         if: env.PUBLISH == 'true'
@@ -300,30 +437,32 @@ jobs:
           ACTOR: ${{ github.actor }}
           OWNER: ${{ github.repository_owner }}
           OWNER_TYPE: ${{ github.event.repository.owner.type }}
+          ARCHIVES: images
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           echo "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
           hack/push-release.sh
           helm show chart "oci://$REGISTRY/charts/thopus" --version "$VERSION"
 
-      - name: Install syft
-        if: env.PUBLISH == 'true'
-        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-
       # Keyless, as SHA256SUMS is: the certificate names this workflow on this
-      # tag, and Rekor logs every signature. The SBOM is of the image just
-      # built, still in the local Docker, so nothing is pulled back; the
-      # attestation binds it to the pushed digest. Then everything is checked
+      # tag, and Rekor logs every signature. --recursive signs an image's index
+      # and each platform's image in it, so either digest verifies. The SBOMs
+      # are the ones Images made of what it built, one per platform, both bound
+      # to the index: what a tag resolves to. Then everything is checked
       # as a user checks it, before the release is made.
       - name: Sign the images and the chart, and attest their SBOMs
         if: env.PUBLISH == 'true'
         run: |
           while read -r name digest; do
             ref=$REGISTRY/$name@$digest
-            cosign sign --yes "$ref"
-            [ "$name" != charts/thopus ] || continue
-            syft scan "docker:$REGISTRY/$name:$VERSION" -o "spdx-json=sbom-$name.spdx.json"
-            cosign attest --yes --type spdxjson --predicate "sbom-$name.spdx.json" "$ref"
+            if [ "$name" = charts/thopus ]; then
+              cosign sign --yes "$ref"
+              continue
+            fi
+            cosign sign --yes --recursive "$ref"
+            for sbom in "images/sbom-$name"-linux-*.spdx.json; do
+              cosign attest --yes --type spdxjson --predicate "$sbom" "$ref"
+            done
           done <pushed.txt
           hack/verify-signatures.sh "$GITHUB_REF_NAME"
 
@@ -354,11 +493,15 @@ jobs:
           echo "The notes list what merged since ${prev:-the start of history}."
           REPO=$GITHUB_REPOSITORY hack/release-notes.sh "$GITHUB_REF_NAME" "$prev" >notes.md
           cat notes.md
+          # A reminder, never a failure: only a person can make the report (#66).
+          if ! git cat-file -e "HEAD:docs/results/$GITHUB_REF_NAME.md" 2>/dev/null; then
+            echo "::notice::$GITHUB_REF_NAME has no report of the factory's numbers. hack/publish-results.sh $GITHUB_REF_NAME makes it, on a machine whose kubectl reaches the factory (docs/dev/releases.md, The numbers)."
+          fi
           gh release create "$GITHUB_REF_NAME" "thopus-$VERSION.tgz" thopus-session-linux-amd64 thopus-session-linux-arm64 \
             thopus-env-linux-amd64 thopus-env-linux-arm64 thopus-env-darwin-amd64 thopus-env-darwin-arm64 \
             thopus-linux-amd64 thopus-linux-arm64 thopus-darwin-amd64 thopus-darwin-arm64 \
             gitea-runner-linux-amd64 gitea-runner-linux-arm64 \
-            SHA256SUMS SHA256SUMS.sigstore.json hack/quickstart.sh sbom-*.spdx.json \
+            SHA256SUMS SHA256SUMS.sigstore.json hack/quickstart.sh images/sbom-*.spdx.json \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
 
       # A dispatch made with GITHUB_TOKEN starts a run, unlike its other events.
@@ -372,19 +515,22 @@ jobs:
           gh workflow run verify-release.yml --repo "$GITHUB_REPOSITORY" --ref "$MAIN" -f tag="$GITHUB_REF_NAME"
           echo "Verify Release checks $GITHUB_REF_NAME: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/verify-release.yml" >>"$GITHUB_STEP_SUMMARY"
 
-      # The images are on GHCR once pushed. A self-hosted runner built them on
+      # The images are on GHCR once pushed. A self-hosted runner loaded them into
       # the device's Docker, whose disk never shrinks and grew 13 GB a release
-      # while they stayed (#1636), so every one the build tagged goes, whatever
-      # the steps before did; hack/check-workflows.sh keeps this step. The base
+      # while they stayed (#1636), so every one a failed push left goes, whatever
+      # the steps before did, and the archives with them; hack/check-workflows.sh keeps this step. The base
       # images the Dockerfiles pin stay: local builds share them, and a bump
       # of one is rare.
       - name: Remove the images
         if: always()
         run: |
           for name in $IMAGES; do
-            image=$REGISTRY/$name:$VERSION
-            ! docker image inspect "$image" >/dev/null 2>&1 || docker rmi -f "$image"
+            for arch in amd64 arm64; do
+              image=$REGISTRY/$name:$VERSION-$arch
+              ! docker image inspect "$image" >/dev/null 2>&1 || docker rmi -f "$image"
+            done
           done
+          rm -rf images
           docker image prune -f
           df -h /
 

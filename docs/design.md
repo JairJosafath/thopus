@@ -252,9 +252,12 @@ repository's root has it to itself.
   one image workflow builds the folder a `<path>/v*` tag names (v1.14.0),
   and gitea-release's release workflow runs `make dist` there and attaches
   that folder's `dist/` to the release of `<path>/v*` (v1.15.0, with the
-  folder's own Makefile since v1.16.0; a release
-  that builds an image still releases from the root). The stand-in agent
-  keeps to the fence too: its `STAND-IN.md` is in the Unit's folder (#538).
+  folder's own Makefile since v1.16.0). Whether that release builds an image
+  is the folder's own: the workflow reads `image: true` in the
+  `.thopus.yaml` there, which the operator writes from `model.BuildsImage`,
+  so it is the same whichever Unit came first (v1.18.0, #753). A folder's
+  image is `<repository>/<path>:v1.2.0`, from the release `<path>/v1.2.0`.
+  The stand-in agent keeps to the fence too: its `STAND-IN.md` is in the Unit's folder (#538).
 - **The planner** may give a new Unit a `place` in `plan/model.yaml`; a
   round never changes an existing Unit's.
 
@@ -658,6 +661,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `ApprovalRanOut` | CI outlived a Standard change's approval four times | fails |
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
+  | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
+  | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
   a person cancelled costs the round.
@@ -818,7 +823,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
 - **A protected file without a person.** An issue needing a file a Standard
   protects (the Makefile, a CI workflow) gets a gated Task: the operator files
   a `kind/standard-change` issue, the waiting Task is `Blocked`, and the
-  operator merges the reviewed change after its checks. It never weakens a
+  operator merges the reviewed change after its checks (a workflow on GitHub
+  is a person's, *The fence*). It never weakens a
   check (no target, test, lint rule or CI job removed or skipped): the
   implementer stops with a `Blocked:` line instead. The agents' rules
   (`AGENTS.md`, `docs/agents/`), their Claude Code configuration (`.claude/`,
@@ -853,7 +859,13 @@ reviewed commit only; the Git host refuses changes to the platform's and the
 Standard's protected files (the gated merge aside) and keeps `v*` tags to the
 operator. A per-project NetworkPolicy allows only cluster DNS (where `--cluster-dns`
 says it runs; kube-dns in kube-system by default), the Git host and public
-HTTPS. Each run has a deadline. The factory's token never enters a sandbox: a
+HTTPS. Public leaves out 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and
+169.254.0.0/16, always, and the ranges the install adds (`--closed-range`, the
+chart's `closedRanges`, 100.64.0.0/10 by default): a setting that only
+tightens, so a block with public addresses is refused, and DNS, the model
+proxy and a Git host in the cluster keep their own rules (#756,
+[plans/done/fence-gaps.md](plans/done/fence-gaps.md)).
+Each run has a deadline. The factory's token never enters a sandbox: a
 sandbox on the shared token reaches Claude through the model proxy in the
 release namespace, which adds the token to the agent's requests, and the fence
 lets it reach the proxy alone
@@ -875,6 +887,20 @@ agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
+A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
+[plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
+(`--fence-check-interval`) and when the nodes change, three short-lived pods of
+its own image in its own namespace. One listens; one dials it under no policy,
+one under the agents'. Only a control that got through beside a fenced pod
+that didn't counts as enforced; a fenced pod that got through is an open
+fence; anything else is a check that couldn't tell, and says why. Each
+Project's `FenceEnforced` condition has the answer, and the UI asks once for
+the install. `--unfenced-agents` says what agents do meanwhile: `run`, the
+default, so an upgrade stops no install, and each Task whose agent ran on an
+open fence keeps the condition `Fenced` False; or `hold`, and no run starts or
+resumes in the cluster (`FenceNotEnforced`) until a check found the policies
+enforced.
+
 On GitHub the Git host's part of the fence is made of other pieces
 ([plans/done/github-host.md](plans/done/github-host.md); a GitProvider of
 `provider: github` reaches it since that plan's step 8, #81). There is no bot user: an agent's credential is
@@ -886,7 +912,11 @@ GitHub tells accounts apart, not tokens, so the rulesets that keep `main`
 and `v*` tags to the operator let the administrators past and nobody else,
 and the pull request the App opened is one the operator's account may
 review. GitHub itself refuses a push that changes a workflow from a token
-without the `workflows` permission, which an agent's token never has. The
+without the `workflows` permission, which an agent's token never has. So
+`.github/workflows/` is a person's there (`model.CI`'s `PersonPaths`, #756):
+problem.md and the implementer's prompt say it, a plan asks for such a change
+only in a `kind/by-hand` issue, and a round that made one ends its Task
+`Blocked`, naming the files, with nothing pushed. The
 Standard's protected paths and its checks are no setting of a branch there:
 the operator's merge checks the pull request's files and its checks itself,
 against a rule only an administrator of the repository can change. What
@@ -916,7 +946,8 @@ DNS, Gitea's port 3000 and public HTTPS out, and the registration token goes
 only to the init container; `make validate-yaml` checks both. Its DNS peers
 are the chart's `clusterDNS`, the same entries the operator gets as
 `--cluster-dns`, so a cluster whose pods resolve through NodeLocal DNSCache or
-through DNS in another namespace sets it once for both fences (#1257). The `image` runner builds
+through DNS in another namespace sets it once for both fences (#1257); `closedRanges` closes the same ranges
+in both (#756). The `image` runner builds
 release images (#1069) with rootless BuildKit: its job container alone runs
 seccomp and AppArmor `Unconfined`, which BuildKit's user namespaces need, as uid
 1000, never privileged, with no added capability and no node directory;
@@ -1024,7 +1055,8 @@ remote member's `CredentialsValid` is True.
   `thopus-test-environment` selects `app.kubernetes.io/component:
   test-environment` and lets in only the project's agent sandboxes, on
   `thopus-env`'s port, and out only cluster DNS and public HTTPS: no Git host,
-  no model proxy, no private range. Each lease has a token of its own, which
+  no model proxy, no private range, the install's `closedRanges` included, as
+  in an `aws` machine's security group. Each lease has a token of its own, which
   the operator makes and gives only to the run that holds the lease, so one
   Task can't use another's environment. A remote environment is reached over
   public HTTPS on port 443, which the sandbox fence lets out already, with
@@ -1141,7 +1173,8 @@ default; `Blocked` ones don't count), with three tries per issue.
 summed from what its agents report; at the cap the Task starts no further
 run (`OverBudget`) until the cap is raised, and unset means no cap. A Problem
 may set the cap and the approval rules of all the Crews it made ([Crew
-defaults](#problems-an-idea-in-plain-words)).
+defaults](#problems-an-idea-in-plain-words)), and a [daily
+budget](#problems-an-idea-in-plain-words) for its whole app.
 
 - **Pausing runs.** `spec.pauseRuns`, which CEL allows only with `paused`,
   pauses the Crew's running Tasks at their next tool boundary. The operator
@@ -1459,7 +1492,9 @@ The operator moves bytes with credentials it holds; it builds nothing.
   `ModulePublished` turns True once `go get <path>@<version>` finds it: a
   `thopus.local/` path through the registry, any other through the public
   proxy (`--go-proxy`), else `NotFetchable` or `ProxyUnavailable`. Agent pods
-  and the Go Standard's CI fetch `thopus.local/...` from the registry.
+  and the Go Standard's CI fetch `thopus.local/...` from the registry. A
+  Unit in a folder has its module there: its `go.mod` is read in the folder,
+  at the folder's tag, `<folder>/vX.Y.Z`, as `go` does.
 - **npm and PyPI packages** (#1087): the release's npm tarballs, wheels and
   sdists, published once to the npm registry and the PyPI index
   `GitProvider.spec.packages` names, by default the Git host's own, by the
@@ -1554,12 +1589,12 @@ be judged by numbers the factory keeps itself.
   reports usage per `exec`, not per model call, so its runs have none; the
   stand-in reports a scripted one (18000 tokens of overhead, 12 tools,
   version `stand-in`) and a first turn that grows with its prompt.
-- **A release publishes the numbers** (#66, [plans/results-report.md](plans/results-report.md)).
+- **A release publishes the numbers** (#66, [plans/done/results-report.md](plans/done/results-report.md)).
   `thopus-session report --name <tag> [--from <time>] [--to <time>]` reads
   the Tasks and Units of the cluster its kubeconfig names, changes
   nothing there, and writes one page and one JSON document,
   `docs/results/<tag>.md` and `<tag>.json` (`--dir` for a repository that
-  keeps its pages elsewhere, `--namespace` for one project's Tasks): the
+  keeps its pages elsewhere, `--namespace` for the projects that count): the
   Tasks that finished after `--from`, up to and including `--to`, so the
   next report begins where this one ends and no Task is counted twice.
   Without `--from` it runs from the first Task, and without `--to` up to
@@ -1574,14 +1609,21 @@ be judged by numbers the factory keeps itself.
   (`FactoryReport`), the UI's written again in Go and held to them by one
   fixture both sides' tests read; the command only maps a Task to what the
   rules read, and the same fixture, decoded as the API's typed Tasks, holds
-  that mapping. The JSON names every merged Task with its pull request's
-  number and its Unit's repository, so a number can be checked against
-  the pull requests; the page and the JSON say what the numbers don't show
+  that mapping. The report is made to be published, so it names no project,
+  repository, Task, Agent or Scorer, and no model but the public ones, and
+  says so. `--names` adds them: the JSON then has every merged Task with its
+  pull request's number and its Unit's repository, so a number can be checked
+  against the pull requests. The page and the JSON say what the numbers don't show
   (what people decided, why a Task failed, what failures cost, what is no
   longer recorded, that it is one project). A name that is no name, a time
   that is none, or a directory that can't be one fails before the cluster is
   read and before a file is written. A person runs it before tagging the
-  release and commits both files; `hack/release-notes.sh` links the page
+  release, through `hack/publish-results.sh <tag>`, which refuses a report
+  with too little in it or numbers that can't be true, and prints the commands
+  that commit what it wrote: both files, and README's three numbers and the
+  docs site's, which `go run ./hack/results` writes from the newest report's
+  JSON and a check holds to it. A release without a report goes out with a reminder;
+  `hack/release-notes.sh` links the page
   from the release's notes when the tag's tree has it (`RESULTS` names the
   directory there). The median cost per merged Task, over all and by size,
   stands beside the period before's, each with how many Tasks it is over,
@@ -1735,6 +1777,25 @@ repository's check`, `kind/bug` and `status/ready`, in the repository's next
 unprepared release, once per target ref (`status.standard.failureIssue`),
 linking the pull request and the run (#1491). A check a Standard tightens
 says in its message what to write.
+
+**The catalog without the chart's Gitea (#779).** `gitea.projects` get the
+catalog from the seed, each template a repository of its own in the chart's
+Gitea (`templates/go-cli` at `v1.4.0`). `catalog.projects`, namespaces that
+exist, get the same entries and bundles on any Git host, with Gitea or
+without: there the templates are tags of one repository,
+`catalog.templates.url`, named `<name>/<version>` (`go-cli/v1.4.0`), each
+holding that template's files alone. A fetch reads a ref's whole tree into the
+operator's memory, so a template is a small tag, not a folder of a thopus
+release, whose tree is over 200 MB; and a pin moves when its template does,
+not with every release. The default is the public thopus repository, where
+Release pushes the tags before the chart; `push-templates`, in the seed image,
+pushes the same tags, with the same commits, to a repository a person made.
+It pushes tags only and moves none. Job `thopus-catalog` applies the entries
+after every install and upgrade. It leaves an entry of the same kind and name
+alone when it lacks the label `app.kubernetes.io/managed-by: thopus-chart`,
+so a person's own is never overwritten; and it fails without changing
+anything when the repository lacks a tag it needs, so the pins that work stay.
+It holds no token, so it can't check a private repository, and says so.
 
 **The templates** live in `templates/`; [templates.md](templates.md) lists
 them, and [dev/templates-tested.md](dev/templates-tested.md) scores each. They are the catalog the chart seeds, not all there can be: any Git
@@ -1915,6 +1976,20 @@ deleting it deletes them.
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
   number, else 3) and a Unit's `checks` change only when the person asks.
+- **Daily budget** (`spec.dailyBudgetUSD`,
+  [plans/done/daily-budget.md](plans/done/daily-budget.md)). The most the
+  app's agent runs may cost in a UTC day: those of every Task of its Units,
+  whoever made it (retries, specs, triage, Benchmarks and Scorers included),
+  and of its planner. A run counts on the day it ends. At the budget no run
+  starts or resumes (`OverDailyBudget`) until the next day or a higher
+  budget, which wakes what waits at once; a run under way isn't stopped, and
+  one whose cost isn't known is counted apart, as free. The day is added up
+  from the Tasks' own records, and `status.dailySpend` keeps each Task's
+  part, so neither a restart nor a deleted Task gives budget back. The
+  condition `WithinDailyBudget` says how it stands, and while a Task waits
+  the app is one entry under `status.needsYou` (kind `Problem`), whatever
+  the autopilot, also on a Problem written by hand. Unset, nothing is
+  recorded.
 - **Crew defaults** (`spec.crewDefaults`,
   [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
   `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by
@@ -2214,7 +2289,7 @@ field, and by RBAC for anything else:
 | Kind | Request | Fields |
 | --- | --- | --- |
 | Problem | `POST` | a new Problem |
-| Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.releases` (after a `test` of the `resourceVersion`) |
+| Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
@@ -2575,7 +2650,10 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   reconcile its end wakes writes the result, so a slow registry holds no
   Unit's reconcile (#1572); a ship waits while it runs. Each
   ship's `Shipment.Image` is `<repository>@<digest>` of the version shipped,
-  a pin's resolved in the registry.
+  a pin's resolved in the registry. The image of a Unit in a folder is
+  `<repository>/<path>` there. On GitLab the release's own job pushes the
+  image and attaches no archive: the operator then reports the one the tag
+  names in the project's registry as `Published`, without platforms (#753).
 - **GitHub targets** (#1070, [plans/done/github-deploy.md](plans/done/github-deploy.md)):
   a `github` target is how a Unit is published as open source, for
   every type. It ships three things of each release, each by its own rule
@@ -2687,7 +2765,15 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   bootstrapping the environment when the credential may (else *Needs you*
   says the command). State comes from the stack's status and its newest
   event, the URL from the `EntryPoint` output. The factory never deletes a
-  stack. Fargate's image comes by digest from the Registry (#1069),
+  stack. A production release of a Unit with `backups.copyToRegion` has a
+  second stack, the copies' vault, in that region (#757,
+  [plans/aws-copy-region.md](plans/done/aws-copy-region.md)): it ships
+  first, under the same approval, through that region's own bootstrap,
+  which the operator checks before it starts anything and never makes. The
+  Unit's setting names the region, so a release can't take the operator to
+  another. What runs is what the target's region runs: the other stack
+  speaks for the deploy only while it is in progress or failed, and a
+  version is deployed once both run it. Fargate's image comes by digest from the Registry (#1069),
   copied into the bootstrap's ECR repository as its image-publishing
   role, which reads tags as well as pushes (the copy resolves its tag
   first; a role without `ecr:BatchGetImage` refuses the credential, #1877).
@@ -2806,6 +2892,7 @@ its images on GHCR. The release installs:
 | UI | release namespace | `ui.enabled`, on by default; actions off |
 | Gitea and its CI runners `base` and `go` | `gitea.namespace` | `gitea.enabled`, on by default; secrets generated in the cluster, never rendered by Helm |
 | Seed job | Gitea's namespace | after every install and upgrade: templates, a GitProvider and Project per `gitea.projects` entry, the catalog and Agents applied in place |
+| Catalog job | the release's namespace | with `catalog.projects`, after every install and upgrade: the catalog applied in place in each, a person's own entries left alone |
 | Gitea's single sign-on | Gitea's namespace | `gitea.auth.oidc`, off by default: Gitea's pod adds or updates its OpenID Connect sign-in on every start, people are signed up on first sign-in and never with a password, and the seed makes the teams `groupTeamMap` names. One issuer for the UI and Gitea, a client each ([operations](getting-started/operations.md#single-sign-on)) |
 | Project namespaces | each of `gitea.projects` | made when missing, labeled `factory.thopus.io/shared-secrets: "true"`, kept on uninstall |
 | thopus-chat | release namespace | `chat.enabled`, off by default; the operator image, its own ServiceAccount, and the operator's `--chat-homeserver` |

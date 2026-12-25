@@ -961,22 +961,34 @@ func TestStateRolledBackToWanted(t *testing.T) {
 	}
 }
 
-// A stack whose environment names another region than the target's is
-// refused, naming both, before anything is touched (#1608).
+// A stack of a region that is neither the target's nor the Unit's
+// backups.copyToRegion is refused, naming them, before anything is touched:
+// the release's own code doesn't choose where the factory ships (#1608, #757).
 func TestShipOtherRegion(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t)
-	a, tt := w.bootstrapped()
-	files := editedFiles(t, "aws-lambda-ts", func(arts map[string]map[string]any) {
-		arts["price-fn"]["environment"] = "aws://unknown-account/us-east-1"
-	})
-	err := w.d.Ship(context.Background(), tt, shipment("aws-lambda-ts", "v1.0.0", files))
-	if err == nil || isPortError(err) || !strings.Contains(err.Error(), "price-fn") ||
-		!strings.Contains(err.Error(), "us-east-1") || !strings.Contains(err.Error(), testRegion) {
-		t.Errorf("Ship() = %v, want a plain error naming the stack and both regions", err)
-	}
-	if len(a.changeSets) != 0 || len(a.puts) != 0 {
-		t.Errorf("Ship touched the account: %d change sets, %d puts", len(a.changeSets), len(a.puts))
+	for _, setting := range []string{"", copyRegion} {
+		t.Run("copyRegions "+setting, func(t *testing.T) {
+			t.Parallel()
+			w := newWorld(t)
+			a, tt := w.bootstrapped()
+			w.aws.bootstrap(a.in("us-east-1"), w.aws.bootstrapVersion, nil)
+			tt.Settings[model.CloudFormationSettingCopyRegions] = setting
+			files := editedFiles(t, "aws-lambda-ts", func(arts map[string]map[string]any) {
+				arts["price-fn"]["environment"] = "aws://unknown-account/us-east-1"
+			})
+			err := w.d.Ship(context.Background(), tt, shipment("aws-lambda-ts", "v1.0.0", files))
+			if !errors.Is(err, ports.ErrPrerequisiteMissing) {
+				t.Fatalf("Ship() = %v, want ErrPrerequisiteMissing", err)
+			}
+			for _, want := range []string{"price-fn", "us-east-1", testRegion, "copyToRegion", setting} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("Ship() = %v, want it to name %s", err, want)
+				}
+			}
+			if n := len(a.changeSets) + len(a.puts) + len(a.in("us-east-1").changeSets); n != 0 {
+				t.Errorf("Ship touched the account %d times", n)
+			}
+		})
 	}
 }
 

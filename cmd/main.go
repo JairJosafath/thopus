@@ -67,6 +67,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/adapters/slack"
 	"github.com/JairJosafath/thopus/internal/buildinfo"
 	"github.com/JairJosafath/thopus/internal/controller"
+	"github.com/JairJosafath/thopus/internal/fenceprobe"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
@@ -89,6 +90,10 @@ func init() {
 
 // nolint:gocyclo
 func main() {
+	// The pods of the fence's check run this binary too (#778).
+	if len(os.Args) > 1 && os.Args[1] == fenceprobe.Command {
+		os.Exit(fenceprobe.Main(os.Args[2:]))
+	}
 	var metricsAddr string
 	var metricsCertPath, metricsCertName, metricsCertKey string
 	var webhookCertPath, webhookCertName, webhookCertKey string
@@ -109,7 +114,10 @@ func main() {
 	var retiredSandboxGoCache, retiredCIGoCache string
 	var goCacheClass, goCacheSize, goCacheAccessMode string
 	var goProxy string
-	var clusterDNS stringList
+	var fenceCheck bool
+	var fenceCheckInterval time.Duration
+	var unfencedAgents string
+	var clusterDNS, closedRanges stringList
 	var sessionFeature, sessionBinaryURL string
 	var sharedSecrets, sharedPullSecrets stringList
 	var uiServiceAccount string
@@ -195,6 +203,20 @@ func main() {
 		"Where cluster DNS runs, which the agent and CI fences let port 53 out to: namespace/key=value[,key=value] "+
 			"(a namespace and pod labels) or an address block inside the private ranges (169.254.20.10/32 for "+
 			"NodeLocal DNSCache; a bare address means /32). Repeatable. Default "+controller.DefaultClusterDNS+".")
+	flag.BoolVar(&fenceCheck, "fence-check", true,
+		"Check whether the cluster enforces the NetworkPolicy that fences agents, with three small pods of the "+
+			"operator's own image in its namespace, and say so on each Project (condition FenceEnforced).")
+	flag.DurationVar(&fenceCheckInterval, "fence-check-interval", model.DefaultFenceInterval,
+		"How long an answer of --fence-check is good for, 5m or more. A change of the nodes, an open fence and a "+
+			"check that couldn't tell are looked at sooner.")
+	flag.StringVar(&unfencedAgents, "unfenced-agents", unfencedRun,
+		"What agents do in a cluster that --fence-check hasn't found to enforce NetworkPolicies: run, and each "+
+			"Task that ran in one that ignores them says so, or hold, and none starts until a check finds them "+
+			"enforced. A run outside the cluster never waits for it.")
+	flag.Var(&closedRanges, "closed-range",
+		"An IPv4 address block to close to agents, CI jobs and test environments over HTTPS, besides "+
+			strings.Join(model.PrivateRanges(), ", ")+", which are always closed: such as 100.64.0.0/10. "+
+			"A block with public addresses is refused. Repeatable. Default none; the chart passes its closedRanges.")
 	flag.StringVar(&goProxy, "go-proxy", controller.DefaultGoProxy,
 		"The Go proxy asked whether go get finds a released Go module whose path is outside thopus.local/; "+
 			"off asks none, and the Crew's own GitHub source tag is the answer.")
@@ -287,6 +309,24 @@ func main() {
 	clusterDNSPeers, err := controller.ClusterDNSPeers(clusterDNS)
 	if err != nil {
 		setupLog.Error(err, "Invalid --cluster-dns")
+		os.Exit(1)
+	}
+	closed, err := model.ClosedRanges(closedRanges)
+	if err != nil {
+		setupLog.Error(err, "Invalid --closed-range")
+		os.Exit(1)
+	}
+
+	if unfencedAgents != unfencedRun && unfencedAgents != unfencedHold {
+		setupLog.Error(nil, "Invalid --unfenced-agents: want run or hold", "value", unfencedAgents)
+		os.Exit(1)
+	}
+	if unfencedAgents == unfencedHold && !fenceCheck {
+		setupLog.Error(nil, "--unfenced-agents=hold needs --fence-check: without a check no agent would ever start")
+		os.Exit(1)
+	}
+	if fenceCheckInterval < 5*time.Minute {
+		setupLog.Error(nil, "Invalid --fence-check-interval: want 5m or more", "value", fenceCheckInterval)
 		os.Exit(1)
 	}
 
@@ -518,6 +558,25 @@ func main() {
 		}
 	}
 
+	// Whether the cluster enforces the agents' policy, which the Project and
+	// Task controllers read (#778).
+	fence := &controller.FenceChecker{
+		Client:       mgr.GetClient(),
+		APIReader:    mgr.GetAPIReader(),
+		Namespace:    podNamespace,
+		PodName:      os.Getenv("POD_NAME"),
+		ClusterDNS:   clusterDNSPeers,
+		ClosedRanges: closed,
+		Placement:    placement,
+		Off:          !fenceCheck,
+		Interval:     fenceCheckInterval,
+		HoldUnfenced: unfencedAgents == unfencedHold,
+	}
+	if err := mgr.Add(fence); err != nil {
+		setupLog.Error(err, "Failed to add the fence's check")
+		os.Exit(1)
+	}
+
 	if err := (&controller.ProjectReconciler{
 		Client:            mgr.GetClient(),
 		Scheme:            mgr.GetScheme(),
@@ -532,6 +591,8 @@ func main() {
 		Git:               gitClient{},
 		GoCache:           goCache,
 		ClusterDNS:        clusterDNSPeers,
+		Fence:             fence,
+		ClosedRanges:      closed,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "project")
 		os.Exit(1)
@@ -556,8 +617,9 @@ func main() {
 		model.DeployMemberCloudFormation: cloudformation.New(nil)}
 	// Each TestEnvironment member's provider, by the member's name.
 	testEnvProviders := ports.TestEnvironmentProviders{
-		model.TestEnvMemberLocal:      localenv.New(mgr.GetClient(), testEnvToolsImage),
-		model.TestEnvMemberAWS:        awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL),
+		model.TestEnvMemberLocal: localenv.New(mgr.GetClient(), testEnvToolsImage),
+		model.TestEnvMemberAWS: awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL).
+			WithClosedRanges(closed),
 		model.TestEnvMemberDeviceFarm: awsenv.NewDeviceFarm(nil)}
 	if err := (&controller.UnitReconciler{
 		Client:          mgr.GetClient(),
@@ -602,6 +664,7 @@ func main() {
 		GitEvents:         gitEvents,
 		TestEnvironments:  testEnvProviders,
 		ExternalRecheck:   externalRecheck,
+		Fence:             fence,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "task")
 		os.Exit(1)
@@ -813,6 +876,12 @@ func goProxyURL(value string) string {
 	}
 	return value
 }
+
+// The values of --unfenced-agents.
+const (
+	unfencedRun  = "run"
+	unfencedHold = "hold"
+)
 
 // stringList is a repeatable string flag.
 type stringList []string

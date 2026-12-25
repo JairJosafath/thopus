@@ -51,9 +51,12 @@ unmake() { http EXAMPLE_TOKEN DELETE "$EXAMPLE_URL/projects/$1"; [ "$http_status
 - A check can run again: it takes what it made before instead of making it twice.
 - Assert what a script can see. `eyes` is for the rest.
 - Every name you make starts with `$MANUAL_NAME`. Call `will_make` before the first.
-- `made`, `unmake` and `versions` are optional. `clean` runs `preflight` first, with `cleaning` true.
+- `made`, `unmake`, `versions` and `commits` are optional. `clean` runs `preflight` first, with `cleaning` true.
 - A secret goes through `secret`, and on to a program with `NAME=$NAME program`, `http` or `git_as`: never
   as an argument, in a URL or in a file. `hide` takes out of the evidence what is private but no secret.
+- A sitting of another issue than #361 says so with `# issue: 787`, and its pull request names that one.
+- A check whose result is more than evidence, such as a recording the tests read, writes it in the repository,
+  and `commits` prints those paths, one a line, for the pull request (`harnesses.sh`).
 - When the result differs by machine, set `EVIDENCE_PART` at the top of the file, such as `EVIDENCE_PART=macos`
   from `uname`: each part has its own evidence folder, results and branch.
 - Write for bash 3.2, macOS and Linux.
