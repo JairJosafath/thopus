@@ -1,0 +1,32 @@
+# What the template brings to a project's catalog. thopus templates add fills
+# in the namespace, and the url, the commit and the full path of each template.
+apiVersion: factory.thopus.io/v1beta1
+kind: Framework
+metadata:
+  name: shell-cli
+spec:
+  displayName: Shell command
+  description: A command in POSIX shell, with one test file.
+  supportedTypes: [cli]
+  template: {path: shell-cli}
+---
+apiVersion: factory.thopus.io/v1beta1
+kind: Standard
+metadata:
+  name: shell-standard
+spec:
+  displayName: Shell rules
+  supportedTypes: [cli]
+  supportedFrameworks: [shell-cli]
+  protectedPaths: [Makefile, AGENTS.md]
+  template: {path: shell-standard}
+---
+apiVersion: factory.thopus.io/v1beta1
+kind: Bundle
+metadata:
+  name: shell-tool
+spec:
+  displayName: Shell tool
+  description: A command in POSIX shell with its rules.
+  frameworkRef: {name: shell-cli}
+  standardRef: {name: shell-standard}

@@ -356,12 +356,7 @@ func AgentGuides(layers []Layer) []string {
 	var out []string
 	for _, l := range layers {
 		for name := range l.Files {
-			p := layerTarget(name)
-			if l.Side == model.SideDomain && p != "" {
-				// A Domain is nothing but guides (domainTree).
-				p = model.DomainDir + l.Name + "/" + p
-			}
-			if model.IsAgentGuide(p) {
+			if p := guidePath(l, name); p != "" {
 				out = append(out, p)
 			}
 		}
@@ -369,6 +364,46 @@ func AgentGuides(layers []Layer) []string {
 	slices.Sort(out)
 	return slices.Compact(out)
 }
+
+// guidePath is where a template's file lands when agents follow it, else "".
+func guidePath(l Layer, name string) string {
+	p := layerTarget(name)
+	if l.Side == model.SideDomain && p != "" {
+		// A Domain is nothing but guides (domainTree).
+		p = model.DomainDir + l.Name + "/" + p
+	}
+	if !model.IsAgentGuide(p) {
+		return ""
+	}
+	return p
+}
+
+// guideFiles are the files of the layer that agents follow, by their names in
+// the template: two of them, one per CI system, may land in one place.
+func guideFiles(l Layer) Tree {
+	out := Tree{}
+	for name, f := range l.Files {
+		if guidePath(l, name) != "" {
+			out[name] = f
+		}
+	}
+	return out
+}
+
+// GuideTexts are the layer's agent guides as the template holds them, by
+// their names there.
+func GuideTexts(l Layer) map[string]string {
+	out := map[string]string{}
+	for name, f := range guideFiles(l) {
+		out[name] = string(f.Data)
+	}
+	return out
+}
+
+// GuidesDigest names what the layer tells agents: it is the same for two
+// versions of a template only when no guide changed. A person's yes to a
+// shared template is to this (#816).
+func GuidesDigest(l Layer) string { return TreeDigest(guideFiles(l)) }
 
 // PersonChecks is what the proof of spec can't show, for a person: what the
 // rendered files say needs a cluster or an account, what the image lacks, the

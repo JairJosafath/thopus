@@ -370,3 +370,27 @@ func TestCheckoutError(t *testing.T) {
 		})
 	}
 }
+
+// #816: a tag's commit, the commit an annotated tag is of, and nothing for a
+// branch.
+func TestPinnedCommit816(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	dir, first := templateRepo(t)
+	repo, err := git.PlainOpen(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.CreateTag("v1.0.1", plumbing.NewHash(first), &git.CreateTagOptions{Message: "v1.0.1",
+		Tagger: &object.Signature{Name: "Test", When: testAuthor.When}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range []string{"v1.0.0", "v1.0.1", first} {
+		if got, err := PinnedCommit(ctx, dir, ref, nil); err != nil || got != first {
+			t.Errorf("PinnedCommit(%s) = %s, %v; want %s", ref, got, err, first)
+		}
+	}
+	if got, err := PinnedCommit(ctx, dir, "main", nil); !errors.Is(err, ports.ErrUnpinnedRef) {
+		t.Errorf("PinnedCommit(main) = %s, %v; want ErrUnpinnedRef", got, err)
+	}
+}

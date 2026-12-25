@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"go/build"
 	"io"
 	"maps"
@@ -420,6 +421,33 @@ func TestSharedStandardPathsHoldTheGuides660(t *testing.T) {
 		"a root of its own": unit("orders", "orders", "", "ts-standard")} {
 		if got := modelfacts.SharedStandardPaths(&u, units, ci, nil); got != nil {
 			t.Errorf("SharedStandardPaths() with %s = %v, want none", name, got)
+		}
+	}
+}
+
+// #816: a shared template's files are used only while its agent guides are
+// the ones a person accepted; an entry of the project's own passes.
+func TestCheckGuides816(t *testing.T) {
+	t.Parallel()
+	files := scaffold.Tree{"AGENTS.md": {Data: []byte("Keep it small.")}, "Makefile": {Data: []byte("check:")}}
+	accepted := scaffold.GuidesDigest(scaffold.Layer{Side: model.SideStandard, Name: "sh", Files: files})
+	for name, tt := range map[string]struct {
+		annotations map[string]string
+		ok          bool
+	}{
+		"the project's own": {nil, true},
+		"accepted": {map[string]string{factoryv1beta1.AnnotationSharedTemplate: "shell@v1",
+			factoryv1beta1.AnnotationGuidesAccepted: accepted}, true},
+		"never accepted": {map[string]string{factoryv1beta1.AnnotationSharedTemplate: "shell@v1"}, false},
+		"other guides accepted": {map[string]string{factoryv1beta1.AnnotationGuidesAccepted: "sha256:other"},
+			false},
+	} {
+		standard := &factoryv1beta1.Standard{}
+		standard.Name = "sh"
+		standard.Annotations = tt.annotations
+		err := modelfacts.CheckGuides(modelfacts.CatalogEntry(model.SideStandard, standard), files)
+		if tt.ok && err != nil || !tt.ok && !errors.Is(err, modelfacts.ErrGuidesNotAccepted) {
+			t.Errorf("%s: %v, want ok %v", name, err, tt.ok)
 		}
 	}
 }

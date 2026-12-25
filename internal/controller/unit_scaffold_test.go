@@ -666,6 +666,25 @@ var _ = Describe("Unit scaffolding", func() {
 		Expect(cond.Message).To(ContainSubstring("Framework python-fastapi"))
 	})
 
+	It("copies nothing of a shared template whose agent guides nobody accepted (#816)", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		var framework factoryv1beta1.Framework
+		Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), &framework)).To(Succeed())
+		Expect(patch(&framework, func() {
+			framework.Annotations = map[string]string{factoryv1beta1.AnnotationSharedTemplate: "python@v1.0.0",
+				factoryv1beta1.AnnotationGuidesAccepted: "sha256:other"}
+		})).To(Succeed())
+		mustCreate(newHandProblem(ns, "webshop-core"),
+			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
+
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+		Expect(cond).NotTo(BeNil())
+		Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonGuidesNotAccepted))
+		Expect(cond.Message).To(ContainSubstring("Framework python-fastapi"))
+	})
+
 	It("waits for the GitProvider's credentials", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)

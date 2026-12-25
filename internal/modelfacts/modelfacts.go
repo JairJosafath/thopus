@@ -26,6 +26,7 @@ package modelfacts
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -288,7 +289,29 @@ func CatalogEntry(side string, obj metav1.Object) model.CatalogEntry {
 		ChecksBeforeRelease: checksBeforeRelease,
 		DeploysItself:       deploysItself,
 		ReadsOperations:     readsOperations,
+		Shared:              obj.GetAnnotations()[factoryv1beta1.AnnotationSharedTemplate] != "",
+		GuidesAccepted:      obj.GetAnnotations()[factoryv1beta1.AnnotationGuidesAccepted],
 	}
+}
+
+// ErrGuidesNotAccepted is a shared template whose agent guides are not the
+// ones a person said yes to (#816).
+var ErrGuidesNotAccepted = errors.New("its agent guides are not the ones a person accepted")
+
+// CheckGuides refuses the files of a shared template at its entry's ref when
+// a person hasn't said yes to the agent guides among them: the ref was moved
+// by hand, or the yes was never given. An entry that isn't from a list is its
+// author's own word, and passes.
+func CheckGuides(entry model.CatalogEntry, files scaffold.Tree) error {
+	if !entry.Shared && entry.GuidesAccepted == "" {
+		return nil
+	}
+	digest := scaffold.GuidesDigest(scaffold.Layer{Side: entry.Side, Name: entry.Name, Files: files})
+	if digest == entry.GuidesAccepted {
+		return nil
+	}
+	return fmt.Errorf("%w at %s: read them and accept them with thopus templates add", ErrGuidesNotAccepted,
+		entry.TemplateRef)
 }
 
 // FrameworkEntry is the Framework's entry among a Unit's resolved
@@ -305,7 +328,8 @@ func FrameworkEntry(entries []model.CatalogEntry) model.CatalogEntry {
 
 // FetchLayers fetches every resolved entry's template at its pinned ref, in
 // layer order. The GitProvider's credentials are used for templates on the
-// same host.
+// same host. A shared template's whose agent guides nobody accepted fails
+// (CheckGuides).
 func FetchLayers(ctx context.Context, fetcher TemplateFetcher, res Resolved) ([]scaffold.Layer, error) {
 	layers := make([]scaffold.Layer, 0, len(res.Entries))
 	for _, entry := range res.Entries {
@@ -315,6 +339,9 @@ func FetchLayers(ctx context.Context, fetcher TemplateFetcher, res Resolved) ([]
 		}
 		files, err := fetcher.FetchTemplate(ctx, entry.TemplateURL, entry.TemplateRef, entry.TemplatePath, creds)
 		if err != nil {
+			return nil, fmt.Errorf("%s %s: %w", entry.Side, entry.Name, err)
+		}
+		if err := CheckGuides(entry, files); err != nil {
 			return nil, fmt.Errorf("%s %s: %w", entry.Side, entry.Name, err)
 		}
 		layers = append(layers, scaffold.Layer{Side: entry.Side, Name: entry.Name, Ref: entry.TemplateRef, Files: files})
