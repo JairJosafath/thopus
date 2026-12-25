@@ -8,11 +8,13 @@ name: Machines
 #   arm64        an arm64 Linux: the code built there as the next release
 #                (hack/checkout-release.sh), and the quickstart to a merged
 #                change on those images, with nothing that emulates amd64
-#   macOS        on an Intel Mac with Colima: the quickstart from a file, with
-#                port 8080 taken, and --down; from a pipe its dry run alone,
-#                since that machine is slow. Homebrew compiles Colima there,
-#                about 17 minutes. GitHub drops its Intel Macs in
-#                2027, and its Apple silicon ones can't start a virtual machine
+#   macOS        on an Intel Mac with Colima: the quickstart with port 8080
+#                taken, which makes nothing, and from a pipe its dry run. Not
+#                its cluster: Docker is a virtual machine inside a virtual one
+#                there, so slow that three runs out of three the cluster's own
+#                database or images timed out. Homebrew compiles Colima, about
+#                17 minutes. GitHub drops its Intel Macs in 2027, and its Apple
+#                silicon ones can't start a virtual machine
 #   make check   on an Apple silicon Mac: the steps that the last 8 days'
 #                changes select, since only a release runs every step (#127)
 #
@@ -21,8 +23,8 @@ name: Machines
 # evidence is each run's artifact. It runs every Saturday, on demand, and on a
 # pull request that changes the sitting or this workflow. They are GitHub's
 # machines whatever vars.RUNS_ON says: no device is one of them
-# (hack/check-workflows.sh). Still a person's: Docker Desktop, on Windows and
-# on a Mac, and Docker on Apple silicon.
+# (hack/check-workflows.sh). Still a person's: the quickstart to a merged change
+# on a Mac, and Docker Desktop, on Windows and on a Mac.
 on:
   schedule:
     - cron: '37 4 * * 6'
@@ -171,11 +173,11 @@ jobs:
   macos:
     permissions:
       contents: read
-    name: Quickstart on macOS
+    name: The quickstart's checks on macOS
     runs-on: macos-15-intel
-    timeout-minutes: 150
+    timeout-minutes: 60
     env:
-      CHECKS: port file
+      CHECKS: port
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -186,23 +188,6 @@ jobs:
         run: |
           brew install colima docker
           colima start --cpu 4 --memory 8 --disk 40
-
-      # The machine is a virtual one, and Docker's is another inside it. Without
-      # Spotlight, which reads all that Homebrew wrote, they have it to themselves.
-      # Each sync to disk waits for the Mac's own, through both of them. Nothing here outlives
-      # the job, so the inner one's disk needn't wait. The two rates say what it did.
-      - name: A disk that doesn't wait
-        run: |
-          sudo mdutil -a -i off >/dev/null || true
-          colima ssh -- sudo bash -s <<'SH'
-          set -euo pipefail
-          disk=$(findmnt -no TARGET --target "$(docker info -f '{{.DockerRootDir}}')")
-          syncs() { dd if=/dev/zero of="$disk/syncs" bs=4k count=200 oflag=dsync 2>&1 | tail -1; rm -f "$disk/syncs"; }
-          findmnt "$disk"
-          echo "200 syncs before: $(syncs)"
-          mount -o remount,barrier=0 "$disk"
-          echo "200 syncs after:  $(syncs)"
-          SH
 
       # Apple's bash 3.2, as on a Mac where nobody set anything up.
       - name: hack/manual.sh run machine
