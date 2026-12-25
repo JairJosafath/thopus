@@ -15,9 +15,9 @@ they ran on and what it tells agents; and hears when it is withdrawn.
 3. `thopus templates`, `add` and `used`.
 4. The operator holds an entry to the yes it has: `GuidesNotAccepted`.
 5. The proof in CI: see "The CI job".
-6. The template agent looks here first and offers a proven draft back. The
-   rules are in `internal/templatelist/choose.go`: `For`, `Fill` and `Offer`.
-   The place that calls them waits for step 3 of #814.
+6. A round looks here before it drafts, and offers a proven draft back. The
+   rules are in `internal/templatelist`: `For`, `ListedDraft` and `Offer`; the
+   operator calls them in `internal/controller/problem_shared.go`.
 
 ## Decisions, and why
 
@@ -28,8 +28,8 @@ they ran on and what it tells agents; and hears when it is withdrawn.
    gives nothing more until the list is long.
 2. **Which list a project reads is an annotation on its Project,**
    `factory.thopus.io/template-list`: an address, a file or `none`. Only the
-   `thopus` command reads it, never the operator, so a spec field would
-   promise more than there is. A field would also change the chart's copy of
+   `thopus` command read it at first, so a spec field would have
+   promised more than there was; the operator reads it since step 6. A field would also change the chart's copy of
    the CRD, which is the owner's.
 3. **An install takes the commit that was proven, not the tag.** A tag can
    move. A moved one also fails the next proof, which compares the commit.
@@ -81,14 +81,23 @@ they ran on and what it tells agents; and hears when it is withdrawn.
     a wrong match costs one look: a person says yes to the instructions anyway.
     A list of another language's words simply doesn't match, and a draft
     follows, as without a list.
-15. **`Fill` is asked again after the fetch.** What the template's
-    `catalog.yaml` brings has to hold a Framework and a Standard for the part,
-    under names that the project doesn't have.
+15. **The operator looks, and a listed template is a draft that nobody wrote
+    here.** It takes the same road from the proof on: the sandbox, the digest, the
+    review and the person's yes are #814's. The operator fetches templates already,
+    so no agent gets a new reach. It is proven again because the list's proof ran on
+    another machine, with another network.
 16. **A draft is offered back as a page, not as a request.** `Offer` writes the
     entry and a person's steps: read it, publish it, choose a licence, prove
     it, open the pull request. The factory sends it nowhere, because a draft
     may hold what is private to a project and only a person can judge that. A
     project whose list is `none` gets no page.
+    The page is in the draft's own repository, as `proof/SHARE.md`: beside the
+    record it speaks of, and outside the files that the yes was to.
+17. **An agent never mends a listed template.** When its proof fails here, the
+    next try starts from the plan alone. To mend it an agent would have to read
+    a stranger's instructions before a person did.
+18. **It is installed from its author's repository,** at the proven commit, as
+    after `add`. A copy would hide a later withdrawal from `used`.
 
 ## The CI job
 
@@ -102,13 +111,8 @@ its rights, secrets or steps changes.
 If a ruleset on main requires checks by name, the owner adds *Shared templates*
 to it. That is a repository setting.
 
-## What waits
-
-- For #814's agent: calling `For` before it drafts and `Offer` after a yes, and
-  fetching the project's list, which is the operator's to do and no agent's.
-- The first entry, the browser game of #815. Its `proof.yaml` and
-  `catalog.yaml` are in `templates/`, beside the two folders they name. The
-  entry names a commit of main that has them, so it is a change of its own.
+The first entry is the browser game of #815, proven at the commit of main that
+brought its two files ([the run](../screenshots/816-browser-game.txt)).
 
 ## Done when
 
@@ -117,4 +121,5 @@ to it. That is a repository setting.
   fails says so, and a whole run is kept in
   [docs/screenshots](../screenshots/816-shared-templates.txt).
 - The owner's patch is applied and an entry's proof ran in CI.
-- The agent of #814 looks at the list.
+- A round that lacks a Framework looks at the list before an agent drafts, and
+  an accepted draft has the page that offers it back.

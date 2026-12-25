@@ -73,11 +73,15 @@ type ProblemRoundFacts struct {
 	OperatorNeedsInput bool
 	// Paused says the Problem's spec.paused is set: no round starts.
 	Paused bool
+	// TemplateAdded says the last round stopped for a Framework that was
+	// drafted, accepted and installed since (#814).
+	TemplateAdded bool
 }
 
 // StartsRound reports whether the Problem starts its next round: none ran yet,
 // or the last one is over and prompts were appended after the ones it took
-// (B12), or requests were let through since. A prompt appended or a request
+// (B12), or requests were let through or the Framework it lacked was added
+// since. A prompt appended or a request
 // let through during a round waits for the next one; a paused Problem starts
 // none, and its prompts and requests wait for it to resume.
 func StartsRound(f ProblemRoundFacts) bool {
@@ -87,7 +91,7 @@ func StartsRound(f ProblemRoundFacts) bool {
 	if f.Round == 0 {
 		return true
 	}
-	return f.RoundOver && (f.Prompts > f.RoundPrompts || f.NewRequests > 0)
+	return f.RoundOver && (f.Prompts > f.RoundPrompts || f.NewRequests > 0 || f.TemplateAdded)
 }
 
 // ProblemPhaseOf derives a Problem's phase from its round (B13). The operator's

@@ -86,9 +86,13 @@ func (r *TaskReconciler) reconcilePlan(ctx context.Context, task *factoryv1beta1
 	return r.tickKind(ctx, turn)
 }
 
-// planTries is how often a Plan Task may try: its Agent's maxRounds, or fewer
-// where its Problem says so.
+// planTries is how many tries a Plan Task has: its Agent's, or fewer where its
+// Problem says so. A step of a drafting has one, as the Problem counts its
+// tries itself (model.NextDraftStep).
 func planTries(task *factoryv1beta1.Task, agent *factoryv1beta1.Agent) int32 {
+	if step := model.PassStep(task.Labels[factoryv1beta1.LabelProblemStep]); step.Drafts() || step.Proves() {
+		return 1
+	}
 	most := cmp.Or(agent.Spec.MaxRounds, 3)
 	if n, err := strconv.ParseInt(task.Annotations[factoryv1beta1.AnnotationPlanTries], 10, 32); err == nil && n > 0 {
 		return min(most, int32(n))

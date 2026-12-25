@@ -26,7 +26,7 @@ import (
 // Agents that plan and build it. Without one it is written by hand, with its
 // Units, and has no planner and no repository.
 // +kubebuilder:validation:XValidation:rule="has(self.idea) == has(oldSelf.idea)",message="idea is set at creation or never: a Problem is planned or written by hand for good"
-// +kubebuilder:validation:XValidation:rule="has(self.idea) || !(has(self.prompts) || has(self.releases) || has(self.requestSources) || has(self.contextChanges))",message="prompts, releases, requestSources and contextChanges need an idea: a Problem written by hand has no planner"
+// +kubebuilder:validation:XValidation:rule="has(self.idea) || !(has(self.prompts) || has(self.releases) || has(self.requestSources) || has(self.contextChanges) || has(self.templateAnswer))",message="prompts, releases, requestSources, templateAnswer and contextChanges need an idea: a Problem written by hand has no planner"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)",message="prompts are append-only: an earlier prompt can't change or go"
 // +kubebuilder:validation:XValidation:rule="(has(self.promptsRetired) ? self.promptsRetired : 0) >= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)",message="promptsRetired only grows"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) ? (has(self.promptsRetired) ? self.promptsRetired : 0) <= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0) : (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) < 0 || (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) <= size(oldSelf.prompts) && (has(self.prompts) ? size(self.prompts) : 0) >= size(oldSelf.prompts) - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) && oldSelf.prompts.all(i, p, i < ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) || self.prompts[i - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0))] == p)))",message="prompts are append-only: only the oldest can go, each counted in promptsRetired, and an earlier prompt can't change"
@@ -112,6 +112,13 @@ type ProblemSpec struct {
 	// +kubebuilder:validation:MaxItems=20
 	// +optional
 	ContextChanges []ProblemContextChange `json:"contextChanges,omitempty"`
+
+	// templateAnswer is a person's answer to the template in status.draft: may
+	// it be installed, its agent guides included. Only a person writes it; the
+	// admission policy refuses every ServiceAccount. An answer to another
+	// digest than status.draft's counts for nothing.
+	// +optional
+	TemplateAnswer *ProblemTemplateAnswer `json:"templateAnswer,omitempty"`
 
 	// agents names the Agents the Problem works with.
 	// +kubebuilder:default={}
@@ -951,13 +958,14 @@ type ProblemContextLink struct {
 // Problem would do and why. A prompt answers it.
 type ProblemNeedsYou struct {
 	// kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
-	// Problem or Question. A Question is one the plan went ahead on an assumption
+	// Problem, Question or Template. A Question is one the plan went ahead on an assumption
 	// for; a prompt answers it, and nothing waits for it. A
 	// Request is answered in spec.releases[].requests or
 	// spec.requestSources, and a Unit whose Standard files an update left
 	// out on the Unit, not by a prompt. A Preference is a preference the
-	// planner learned, answered yes or no in a prompt.
-	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape;Problem;Question
+	// planner learned, answered yes or no in a prompt. A Template is one an
+	// agent drafted, or a shared one, answered in spec.templateAnswer.
+	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape;Problem;Question;Template
 	// +required
 	Kind string `json:"kind"`
 
@@ -1435,6 +1443,270 @@ type ProblemPassStep struct {
 	Tokens *TokenUsage `json:"tokens,omitempty"`
 }
 
+// ProblemPart is a part of a plan, and what it needs.
+type ProblemPart struct {
+	// name of the part, the Unit's.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Name string `json:"name"`
+
+	// type of the Unit.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Type string `json:"type"`
+
+	// needs are what it takes to build it.
+	// +kubebuilder:validation:MaxItems=20
+	// +listType=atomic
+	// +optional
+	Needs []ProblemPartNeed `json:"needs,omitempty"`
+}
+
+// ProblemPartNeed is one thing a part needs.
+type ProblemPartNeed struct {
+	// for is what the part needs it for, such as first code.
+	// +kubebuilder:validation:MaxLength=100
+	// +required
+	For string `json:"for"`
+
+	// status is exists, missing, to choose, unknown or not needed.
+	// +kubebuilder:validation:Enum=exists;missing;to choose;unknown;not needed
+	// +required
+	Status string `json:"status"`
+
+	// what is what exists, or what is wrong.
+	// +kubebuilder:validation:MaxLength=300
+	// +optional
+	What string `json:"what,omitempty"`
+
+	// make is what would have to be made, when it is missing.
+	// +kubebuilder:validation:MaxLength=300
+	// +optional
+	Make string `json:"make,omitempty"`
+}
+
+// ProblemDraftState is how far a drafted template is.
+// +kubebuilder:validation:Enum=Drafting;Waiting;Accepted;Declined;Unproven
+type ProblemDraftState string
+
+const (
+	// DraftDrafting: an agent drafts it, or a sandbox proves it.
+	DraftDrafting ProblemDraftState = "Drafting"
+	// DraftWaiting: it is proven, and waits for a person's yes.
+	DraftWaiting ProblemDraftState = "Waiting"
+	// DraftAccepted: a person said yes, and the operator installed it.
+	DraftAccepted ProblemDraftState = "Accepted"
+	// DraftDeclined: a person said no.
+	DraftDeclined ProblemDraftState = "Declined"
+	// DraftUnproven: no try was proven.
+	DraftUnproven ProblemDraftState = "Unproven"
+)
+
+// ProblemDraftListed is an entry of the project's list of shared templates that
+// fits what a round lacks (docs/design.md, "Shared templates").
+type ProblemDraftListed struct {
+	// template is its name and version on the list, such as browser-game@v1.2.0.
+	// +kubebuilder:validation:MaxLength=320
+	// +required
+	Template string `json:"template"`
+
+	// list is the address of the list.
+	// +kubebuilder:validation:MaxLength=1000
+	// +required
+	List string `json:"list"`
+
+	// repository is where its files are from.
+	// +kubebuilder:validation:MaxLength=1000
+	// +required
+	Repository string `json:"repository"`
+
+	// path is its folder there, empty for the root.
+	// +kubebuilder:validation:MaxLength=255
+	// +optional
+	Path string `json:"path,omitempty"`
+
+	// commit is the one the list proved.
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	Commit string `json:"commit"`
+
+	// wanted is the Framework the plan asked for, which this one stands in for.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Wanted string `json:"wanted"`
+
+	// refused is why it wasn't taken, and one is drafted instead; empty while it is.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Refused string `json:"refused,omitempty"`
+}
+
+// ProblemDraft is a template agents drafted for a part no installed Framework fits
+// (docs/design.md, "A template that agents drafted").
+type ProblemDraft struct {
+	// round is the round that lacked it.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// framework is the name of the Framework it brings.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Framework string `json:"framework"`
+
+	// part is the part of the plan that needs it.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Part string `json:"part"`
+
+	// type is the part's.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Type string `json:"type"`
+
+	// state is how far it is.
+	// +required
+	State ProblemDraftState `json:"state"`
+
+	// listed is the shared template it is, or that was looked at first (#816).
+	// +optional
+	Listed *ProblemDraftListed `json:"listed,omitempty"`
+
+	// running is the step running now: draft-N writes try N, and prove-N proves it.
+	// +kubebuilder:validation:Pattern=`^(draft|prove)-[1-3]$`
+	// +optional
+	Running string `json:"running,omitempty"`
+
+	// steps are the steps that are over, in order.
+	// +kubebuilder:validation:MaxItems=6
+	// +listType=atomic
+	// +optional
+	Steps []ProblemDraftStep `json:"steps,omitempty"`
+
+	// branch of the Problem's repository the next step starts from, and once it is
+	// proven the one that has it for a person to read.
+	// +kubebuilder:validation:MaxLength=100
+	// +optional
+	Branch string `json:"branch,omitempty"`
+
+	// commit is the head of branch once it is proven.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Commit string `json:"commit,omitempty"`
+
+	// digest names the files the operator accepted from the last draft step. An
+	// answer is to this.
+	// +kubebuilder:validation:MaxLength=80
+	// +optional
+	Digest string `json:"digest,omitempty"`
+
+	// entries are the catalog entries it brings, such as Framework shell-cli.
+	// +kubebuilder:validation:MaxItems=2
+	// +listType=atomic
+	// +optional
+	Entries []string `json:"entries,omitempty"`
+
+	// guides are its files that agents follow, by where they land in a
+	// repository; the first 20.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=255
+	// +listType=atomic
+	// +optional
+	Guides []string `json:"guides,omitempty"`
+
+	// forAPerson is what no proof can show; the first 20.
+	// +kubebuilder:validation:MaxItems=20
+	// +listType=atomic
+	// +optional
+	ForAPerson []ProblemDraftCheck `json:"forAPerson,omitempty"`
+
+	// why it isn't further: why no try was proven, or an accepted one isn't
+	// installed yet.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Why string `json:"why,omitempty"`
+
+	// repository is where the operator keeps an accepted one, and ref the tag it gave it.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Repository string `json:"repository,omitempty"`
+
+	// ref is the tag of the accepted version.
+	// +kubebuilder:validation:MaxLength=255
+	// +optional
+	Ref string `json:"ref,omitempty"`
+
+	// acceptedRound is the last round when it was installed, which the next
+	// one goes on from.
+	// +optional
+	AcceptedRound int32 `json:"acceptedRound,omitempty"`
+
+	// since is when it got into its state.
+	// +optional
+	Since *metav1.Time `json:"since,omitempty"`
+}
+
+// ProblemDraftStep is a step of a drafting that is over.
+type ProblemDraftStep struct {
+	// step is draft-N or prove-N.
+	// +kubebuilder:validation:Pattern=`^(draft|prove)-[1-3]$`
+	// +required
+	Step string `json:"step"`
+
+	// failed says the operator refused it, or it couldn't run.
+	// +optional
+	Failed bool `json:"failed,omitempty"`
+
+	// why it failed, which the next try is told.
+	// +kubebuilder:validation:MaxLength=2000
+	// +optional
+	Why string `json:"why,omitempty"`
+
+	// costMilliUSD is what its runs cost, in thousandths of a US dollar.
+	// +optional
+	CostMilliUSD int64 `json:"costMilliUSD,omitempty"`
+
+	// runsWithoutCost counts its runs whose agent didn't report what they cost.
+	// +optional
+	RunsWithoutCost int32 `json:"runsWithoutCost,omitempty"`
+
+	// tokens is what its runs used.
+	// +optional
+	Tokens *TokenUsage `json:"tokens,omitempty"`
+}
+
+// ProblemDraftCheck is something only a person can check of a drafted template.
+type ProblemDraftCheck struct {
+	// needs is cluster, account, device or person.
+	// +kubebuilder:validation:MaxLength=20
+	// +required
+	Needs string `json:"needs"`
+
+	// what to check.
+	// +kubebuilder:validation:MaxLength=300
+	// +required
+	What string `json:"what"`
+}
+
+// ProblemTemplateAnswer is a person's answer to a drafted template.
+type ProblemTemplateAnswer struct {
+	// digest is status.draft.digest: the files the answer is to.
+	// +kubebuilder:validation:Pattern=`^sha256:[0-9a-f]{64}$`
+	// +required
+	Digest string `json:"digest"`
+
+	// answer is Yes to install it, or No.
+	// +kubebuilder:validation:Enum=Yes;No
+	// +required
+	Answer string `json:"answer"`
+}
+
+// The answers to a drafted template.
+const (
+	TemplateYes = "Yes"
+	TemplateNo  = "No"
+)
+
 // ProblemDailySpend is what the agent runs of a Problem's app cost in one UTC
 // day. It holds each Task's part, so a deleted Task's stays counted.
 type ProblemDailySpend struct {
@@ -1589,6 +1861,18 @@ type ProblemStatus struct {
 	// passes are those of the last round that had any.
 	// +optional
 	Passes *ProblemPasses `json:"passes,omitempty"`
+
+	// parts are the parts of the last plan that says any, each with what is
+	// installed for it, what is missing and what would have to be made.
+	// +kubebuilder:validation:MaxItems=40
+	// +listType=atomic
+	// +optional
+	Parts []ProblemPart `json:"parts,omitempty"`
+
+	// draft is the last template a round had drafted because nothing
+	// installed fit.
+	// +optional
+	Draft *ProblemDraft `json:"draft,omitempty"`
 
 	// questions are the open questions for the person the context holds, each
 	// with what is built meanwhile: the first seven. needsYou lists them too, and

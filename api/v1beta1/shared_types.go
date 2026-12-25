@@ -446,10 +446,14 @@ const (
 	// yes to. The operator copies nothing of an entry that has it, or
 	// AnnotationSharedTemplate, once its template's guides are others.
 	AnnotationGuidesAccepted = "factory.thopus.io/guides-accepted"
+	// AnnotationDraftedFor is the Problem, as its name and round, that a template
+	// agents drafted was accepted in (#814).
+	AnnotationDraftedFor = "factory.thopus.io/drafted-for"
 )
 
 // AnnotationTemplateList on a Project is the list of shared templates it
-// reads: an https address or a file, or "none". Unset is the public one.
+// reads: an https address or a file, or "none". Unset is the public one. The
+// operator reads it before a round has a template drafted, unless it is a file.
 const AnnotationTemplateList = "factory.thopus.io/template-list"
 
 // AnnotationRetry, set or changed on a Failed Unit, makes the operator try

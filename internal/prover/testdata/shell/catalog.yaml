@@ -1,0 +1,18 @@
+apiVersion: factory.thopus.io/v1beta1
+kind: Framework
+metadata: {name: shell-cli}
+spec:
+  displayName: Shell command
+  description: A command in POSIX shell, with one test file.
+  supportedTypes: [cli]
+  template: {path: shell-cli}
+---
+apiVersion: factory.thopus.io/v1beta1
+kind: Standard
+metadata: {name: shell-standard}
+spec:
+  displayName: Shell rules
+  supportedTypes: [cli]
+  supportedFrameworks: [shell-cli]
+  protectedPaths: [Makefile, AGENTS.md]
+  template: {path: shell-standard}

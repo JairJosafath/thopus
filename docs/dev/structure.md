@@ -31,6 +31,7 @@ internal/adapters/github/          The GitHub adapter: the release copy, a Probl
 internal/adapters/gitlab/          The GitLab adapter: the Git host ports, GitLab CI, the registries, and the gitlab member of the Deployer; gitlabtest/ is its fake GitLab
 internal/adapters/argocd/          The argoCD member of the Deployer: one Argo CD Application per Unit
 internal/adapters/cloudformation/  The cloudFormation member of the Deployer: a CDK assembly shipped as CloudFormation stacks
+internal/adapters/sharedlist/      Reads a list of shared templates from its https address, for the thopus binary and the operator (#816)
 internal/adapters/git/             Plain Git over HTTPS with go-git, which the host adapters and template fetches share
 internal/adapters/localenv/        The local TestEnvironment provider: a fenced pod per lease, with client-go
 internal/adapters/awsenv/          The aws TestEnvironment provider: a fenced EC2 machine per lease (a Mac's on a kept host; one that runs a CI job in ci.go), and the deviceFarm one's test runs, with the AWS SDK
@@ -46,6 +47,7 @@ internal/drawing/                  Strict diagrams (#811, docs/notations): the p
 internal/sessionclient/            The Session client's logic: register, heartbeat, delete
 internal/chatbot/                  thopus-chat's logic: news to threads, posts and the updates digest; commands sent impersonating the person; its state ConfigMap
 internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report; expert.go looks a question up with two sessions, and pages.go opens its sources (#810)
+internal/prover/                   Runs the commands of a proof: for hack/prove in a container, for thopus-agent in its sandbox as another user (#814)
 internal/modelproxy/               The model proxy's handler: drop the client's credential, add the Secret's, forward unbuffered
 internal/oci/                      Images in OCI registries: push a layout archive as a stream, resolve a tag, copy by digest
 internal/oci/ocitest/              Test archives: the OCI layout tar of a two-platform index with an attestation

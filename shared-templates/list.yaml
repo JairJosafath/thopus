@@ -1,4 +1,20 @@
 # The public list of templates people share. How to add one, and what each
 # field says: README.md beside this file. A version that nobody should use any
 # more is marked withdrawn, with the reason, and never removed.
-templates: []
+templates:
+  - name: browser-game
+    description: A small game in Godot 4.7 and GDScript that runs in the browser, its rules in a script that tests play without a screen, and the check that builds it.
+    repository: https://github.com/JairJosafath/thopus
+    path: templates
+    license: Apache-2.0
+    needs:
+      - CI and agents that can fetch Godot from github.com, or a copy that GODOT_MIRROR names
+    types: [static-site]
+    about: [game, godot, gdscript]
+    versions:
+      - ref: 9a73abba6bdedbcaff387d4b78f968a811deba32
+        proof:
+          proven: true
+          date: "2026-12-25"
+          commit: 9a73abba6bdedbcaff387d4b78f968a811deba32
+          release: 0.33.2

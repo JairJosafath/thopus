@@ -103,17 +103,29 @@ It ends with exit code 1 when a template was withdrawn, no longer passes, or was
 kubectl -n webshop annotate project webshop factory.thopus.io/template-list=https://git.example.com/you/list.yaml
 ```
 
-| Value | What `add` and `used` read |
+| Value | What `add`, `used` and the factory read |
 | --- | --- |
 | not set | the public list, in thopus's own repository |
 | an `https` address | your list. It is read without a password |
-| a path, such as `lists/ours.yaml` | a file on your machine: use this for a private list |
+| a path, such as `lists/ours.yaml` | a file on your machine, for a private list. The factory can't read it |
 | `none` | nothing |
 
 `-list` on the command overrules the project's setting. Before you have a project file, `thopus templates` alone
 shows the public list.
 
+## The factory looks here too
+
+When a plan needs a kind of app that nothing installed makes, the factory first looks for it in your list. If one
+fits, it proves that version again in your cluster and asks you, as it does for one that an agent drafted. Nothing is
+installed before your yes. Read `plan/template-review.txt` first: it holds all that the template tells your agents.
+
+Say no and it isn't offered again. To have another one drafted, take the answer away and add a prompt.
+
 ## Share yours
+
+Did an agent draft a template for you? Then `proof/SHARE.md` in its repository has the entry and the steps. The
+factory sends it nowhere.
+
 
 [Write a template](template-authoring.md) and prove it. Then add it to [the list](../shared-templates/README.md) with a
 pull request.

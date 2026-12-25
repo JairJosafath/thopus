@@ -17,6 +17,8 @@ limitations under the License.
 package controller
 
 import (
+	"strings"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
@@ -33,11 +35,13 @@ import (
 const policyProbeNamespace = "policy-probe"
 
 // policyProbe is an object one admission policy of config/policy refuses
-// when an admin creates it, and the words of that refusal.
+// when an admin creates it, and the words of that refusal. A policy that takes
+// an admin's is probed as another writer, by.
 type policyProbe struct {
 	policy  string
 	obj     client.Object
 	refusal string
+	by      client.Client
 }
 
 // policyProbes is one probe per policy the suite installs.
@@ -47,16 +51,19 @@ func policyProbes() []policyProbe {
 	task := newSpecTask(ns, "probe")
 	task.Annotations = map[string]string{model.ChatAnnotationAnswer: "x",
 		model.ChatAnnotationBy(model.ChatAnnotationAnswer): "x"}
+	answered := newProblem(ns, "probe")
+	answered.Spec.TemplateAnswer = templateYes("sha256:" + strings.Repeat("0", 64))
 	return []policyProbe{
 		{"project-name-equals-namespace",
 			&factoryv1beta1.Project{ObjectMeta: objectMeta(ns, "not-the-namespace")},
-			"a Project must be named after its namespace"},
-		{"task-chat-annotations", task, "factory.thopus.io/answer needs its -by annotation naming who writes it"},
+			"a Project must be named after its namespace", nil},
+		{"task-chat-annotations", task, "factory.thopus.io/answer needs its -by annotation naming who writes it", nil},
 		{"chat-people-are-themselves",
 			newChat(ns, "probe", "matrix-bot", factoryv1beta1.ChatPerson{MatrixID: "@probe:example.org", User: "probe@example.com"}),
-			"spec.people may name only the writer"},
+			"spec.people may name only the writer", nil},
 		{"external-agents-by-a-person",
-			externalAgentBy(ns, "probe", "probe@example.com"), refusedDelegate},
+			externalAgentBy(ns, "probe", "probe@example.com"), refusedDelegate, nil},
+		{"template-answers-by-a-person", answered, refusedAnswer, problemWriter(agentGitOps)},
 	}
 }
 
@@ -71,8 +78,11 @@ func waitForAdmissionPolicies() {
 	Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx,
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: policyProbeNamespace}}))).To(Succeed())
 	for _, probe := range policyProbes() {
+		if probe.by == nil {
+			probe.by = k8sClient
+		}
 		Eventually(func() error {
-			return k8sClient.Create(ctx, probe.obj.DeepCopyObject().(client.Object), client.DryRunAll)
+			return probe.by.Create(ctx, probe.obj.DeepCopyObject().(client.Object), client.DryRunAll)
 		}).Should(MatchError(ContainSubstring(probe.refusal)), "policy %s never became active", probe.policy)
 	}
 }
@@ -81,7 +91,7 @@ var _ = Describe("Waiting for the admission policies", func() {
 	It("creates nothing, so a spec may make the probed names after (#531)", func() {
 		waitForAdmissionPolicies()
 		for _, list := range []client.ObjectList{&factoryv1beta1.ProjectList{}, &factoryv1beta1.TaskList{},
-			&factoryv1beta1.ChatList{}, &factoryv1beta1.AgentList{}} {
+			&factoryv1beta1.ChatList{}, &factoryv1beta1.AgentList{}, &factoryv1beta1.ProblemList{}} {
 			Expect(k8sClient.List(ctx, list, client.InNamespace(policyProbeNamespace))).To(Succeed())
 			items, err := meta.ExtractList(list)
 			Expect(err).NotTo(HaveOccurred())

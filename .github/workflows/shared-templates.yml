@@ -16,12 +16,14 @@ on:
     paths:
       - 'shared-templates/**'
       - 'hack/prove/**'
+      - 'internal/prover/**'
       - '.github/workflows/shared-templates.yml'
   pull_request:
     branches: [main]
     paths:
       - 'shared-templates/**'
       - 'hack/prove/**'
+      - 'internal/prover/**'
       - '.github/workflows/shared-templates.yml'
   schedule:
     - cron: '23 4 * * 2'

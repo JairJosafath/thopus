@@ -129,40 +129,6 @@ func says(text, phrase []string) bool {
 	return false
 }
 
-// Fill gives part the templates that entries, a chosen version's, bring for
-// it: the Framework and the Standard of an app of its type. The rest of the
-// part stays as it is, and model.CheckParts says what it still lacks. The
-// error is why the entries can't serve the part in a project that has what
-// have says.
-func Fill(part model.Part, have model.Installed, entries []Entry) (model.Part, model.Installed, error) {
-	with := have
-	with.Catalog = slices.Clone(have.Catalog)
-	var frameworks []string
-	for _, e := range entries {
-		if e.Kind == kindBundle {
-			continue
-		}
-		c := modelfacts.CatalogEntry(e.Kind, e.Object)
-		if slices.ContainsFunc(have.Catalog, func(h model.CatalogEntry) bool { return h.Side == c.Side && h.Name == c.Name }) {
-			return part, have, fmt.Errorf("the project has a %s already", e.Name())
-		}
-		with.Catalog = append(with.Catalog, c)
-		if c.Side == model.SideFramework && c.Supports(part.Type) {
-			frameworks = append(frameworks, c.Name)
-		}
-	}
-	if len(frameworks) == 0 {
-		return part, have, errors.New("it brings no Framework for a " + part.Type)
-	}
-	for _, c := range with.Catalog[len(have.Catalog):] {
-		if c.Side == model.SideStandard && c.Supports(part.Type) && model.CheckStandard(frameworks[0], &c) == nil {
-			part.Bundle, part.Framework, part.Standard = "", frameworks[0], c.Name
-			return part, with, nil
-		}
-	}
-	return part, have, fmt.Errorf("it brings no Standard for %s", frameworks[0])
-}
-
 // Offer is a proven draft as an entry for a list, and what a person does to
 // share it. Nothing here sends it anywhere.
 type Offer struct {
@@ -224,6 +190,7 @@ func (o Offer) Text() (string, error) {
 		fmt.Fprintf(&b, "4. Add this entry to your project's list, %s, with your repository's address:\n", o.List)
 	}
 	fmt.Fprintf(&b, "\n```yaml\n%s```\n\n", strings.TrimPrefix(data.String(), "templates:\n"))
+	b.WriteString("   Change `about` to the words people use for such an app, and say under `needs` what it takes.\n\n")
 	run := "go run ./shared-templates "
 	if o.List != Public {
 		run += "-list FILE "

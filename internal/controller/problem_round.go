@@ -90,6 +90,7 @@ func roundFacts(problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) mode
 		RoundOver:          roundOver(status),
 		OperatorNeedsInput: operatorWaits(status),
 		Paused:             problem.Spec.Paused,
+		TemplateAdded:      templateAdded(status),
 	}
 	if cond := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionPlanned); cond != nil {
 		facts.Outcome = cond.Reason
@@ -132,6 +133,13 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 	if task.Status.Phase == factoryv1beta1.TaskChecking {
 		return r.checkPlan(ctx, problem, task)
 	}
+	if going, err := r.draftRound(ctx, problem, orig, task); err != nil || going {
+		return ctrl.Result{}, err
+	}
+	if task, err = r.roundTask(ctx, problem); err != nil || task == nil {
+		// The drafting may just have ended.
+		return ctrl.Result{}, err
+	}
 	if going, err := r.passRound(ctx, problem, orig, task); err != nil || going {
 		return ctrl.Result{}, err
 	}
@@ -147,8 +155,8 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 			// answers wait for the resume.
 			return ctrl.Result{}, nil
 		}
-		if result, err = r.applyRound(ctx, problem, orig, task); err != nil {
-			return result, err
+		if result, err = r.applyRound(ctx, problem, orig, task); err != nil || roundStep(&problem.Status) != "" {
+			return result, err // and a drafting began, whose Task the round waits for
 		}
 	case factoryv1beta1.TaskFailed:
 		r.failRound(ctx, problem, task)
@@ -175,8 +183,8 @@ func (r *ProblemReconciler) roundTask(ctx context.Context, problem *factoryv1bet
 		return nil, nil
 	}
 	name := planTaskName(problem.Name, problem.Status.Round)
-	if passes := roundPasses(&problem.Status); passes != nil && passes.Running != "" {
-		name = passTaskName(name, passes.Running)
+	if step := roundStep(&problem.Status); step != "" {
+		name = passTaskName(name, step)
 	}
 	var task factoryv1beta1.Task
 	err := r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: name}, &task)
@@ -370,6 +378,12 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 			task.Annotations[factoryv1beta1.AnnotationPlanTries] = strconv.Itoa(tries)
 		}
 	}
+	if draft := roundDraft(&problem.Status); draft != nil && draft.Running != "" {
+		task.Name = passTaskName(task.Name, draft.Running)
+		task.Labels[factoryv1beta1.LabelProblemStep] = draft.Running
+		task.Annotations = map[string]string{factoryv1beta1.AnnotationPlanFrom: draft.Branch}
+		task.Spec.Goal = draftFeedback(draft)
+	}
 	if err := controllerutil.SetControllerReference(problem, task, r.Scheme); err != nil {
 		return err
 	}
@@ -501,6 +515,12 @@ func (r *ProblemReconciler) checkPlan(ctx context.Context, problem *factoryv1bet
 		return r.verdict(ctx, problem, task, commit, refusals)
 	}
 	step := model.PassStep(task.Labels[factoryv1beta1.LabelProblemStep])
+	if step.Drafts() || step.Proves() {
+		if refusals, err = r.refuseDraft(ctx, problem, step, tree); err != nil {
+			return ctrl.Result{}, err
+		}
+		return r.verdict(ctx, problem, task, commit, refusals)
+	}
 	confirmed, err := r.confirmedFacts(ctx, problem, step, tree)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -546,6 +566,8 @@ func (r *ProblemReconciler) refusePlan(ctx context.Context, problem *factoryv1be
 			model.CheckAnswers(plan.Answers, suggestions),
 			model.CheckFailedAnswers(plan.FailedAnswers, failed),
 			model.CheckRequestAnswers(plan.Requests, took, open, plan.Issues))), nil
+	case plan.NeedsTemplate != nil:
+		return r.refuseNeed(ctx, problem, plan)
 	}
 	return "", nil
 }
@@ -696,6 +718,9 @@ func recordRound(status *factoryv1beta1.ProblemStatus, task *factoryv1beta1.Task
 	entry.Tokens = task.Status.Tokens.DeepCopy()
 	if passes := roundPasses(status); passes != nil {
 		addPasses(&entry, passes)
+	}
+	if draft := roundDraft(status); draft != nil {
+		addDrafting(&entry, draft)
 	}
 	status.CostMilliUSD += entry.CostMilliUSD
 	status.RunsWithoutCost += entry.RunsWithoutCost

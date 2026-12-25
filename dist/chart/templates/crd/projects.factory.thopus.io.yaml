@@ -102,6 +102,17 @@ spec:
                 maxItems: 20
                 type: array
                 x-kubernetes-list-type: atomic
+              templateDrafts:
+                description: |-
+                  templateDrafts says whether a round that lacks a Framework has one drafted
+                  by an agent and proven, for a person to accept: On, the default, or
+                  Off, which stops the round with a question as before. On costs nothing
+                  while the installed Frameworks fit, and at most three tries when
+                  none does, in the Problem's daily budget.
+                enum:
+                - "On"
+                - "Off"
+                type: string
             type: object
           status:
             description: status defines the observed state of Project
