@@ -106,12 +106,12 @@ func TestFor816(t *testing.T) {
 	}
 }
 
-func chosen(t *testing.T, framework, standard string) []Entry {
+func chosen(t *testing.T, framework string) []Entry {
 	t.Helper()
 	spec := factoryv1beta1.CatalogEntrySpec{SupportedTypes: []factoryv1beta1.UnitType{model.TypeStaticSite}}
 	f, s := &factoryv1beta1.Framework{}, &factoryv1beta1.Standard{}
 	f.Name, f.Spec.CatalogEntrySpec = framework, spec
-	s.Name, s.Spec.CatalogEntrySpec, s.Spec.SupportedFrameworks = standard, spec, []string{"godot-web"}
+	s.Name, s.Spec.CatalogEntrySpec, s.Spec.SupportedFrameworks = "godot-standard", spec, []string{"godot-web"}
 	return []Entry{{Kind: kindBundle, Object: &factoryv1beta1.Bundle{}}, {Kind: model.SideFramework, Object: f},
 		{Kind: model.SideStandard, Object: s}}
 }
@@ -124,7 +124,7 @@ func TestFill816(t *testing.T) {
 	have := model.Installed{Catalog: []model.CatalogEntry{deployment}}
 	part := model.Part{Name: "fox", Type: model.TypeStaticSite, Bundle: "game", Domains: []string{"foxes"}}
 
-	got, with, err := Fill(part, have, chosen(t, "godot-web", "godot-standard"))
+	got, with, err := Fill(part, have, chosen(t, "godot-web"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,9 +153,9 @@ func TestFill816(t *testing.T) {
 		have    model.Installed
 		entries []Entry
 	}{
-		"has a Framework godot-web already": {part, installed, chosen(t, "godot-web", "godot-standard")},
-		"no Framework for a cli":            {cli, have, chosen(t, "godot-web", "godot-standard")},
-		"no Standard for other-web":         {part, have, chosen(t, "other-web", "godot-standard")},
+		"has a Framework godot-web already": {part, installed, chosen(t, "godot-web")},
+		"no Framework for a cli":            {cli, have, chosen(t, "godot-web")},
+		"no Standard for other-web":         {part, have, chosen(t, "other-web")},
 	} {
 		if got, _, err := Fill(tt.part, tt.have, tt.entries); err == nil || !strings.Contains(err.Error(), want) ||
 			got.Framework != "" {
