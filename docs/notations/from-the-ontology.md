@@ -13,7 +13,7 @@ file. The engine needs no word for it, and a person can read it.
 | `states/NAME` | `states`, and an `effect` such as `open > asked` | |
 | `decisions/NAME` | | the decision table in a rule |
 | `register` | the goals that actions on personal data serve, and whom they tell | `whose data`, `kept for`, `lawful basis`, `security`, and the controller |
-| `kubernetes`, `aws` | | what each Unit runs as |
+| `kubernetes`, `aws` | which Unit `uses` one on the other side | what each Unit runs as |
 
 A name is the file's own as words: `send-the-letter` is *Send the letter*. A
 detail `called` gives another.
@@ -83,6 +83,22 @@ for the double line between inputs, outputs and note.
 | --- | --- | --- |
 | Service/shop | Deployment/shop | |
 ```
+
+**From a cluster to AWS.** An arrow may end at a Unit that runs on the other side,
+by the name of its file. [The price watch example](../../internal/drawing/example/prices)
+has one Unit in a cluster and one on AWS. Each side's note says its half: the
+call, and how the caller logs in. What either half lacks is a gap in that
+diagram, and so is an arrow between Units of which none `uses` the other.
+
+```markdown
+| From | To | For |
+| --- | --- | --- |
+| CronJob/price-watcher | ServiceAccount/price-watcher | logs in to AWS as |
+| CronJob/price-watcher | price-function | signed HTTPS |
+```
+
+When a Unit is on both sides, the notes are two ways to run the whole, as in the
+deposit example, and each has to have every Unit.
 
 ## What is worked out, and what isn't
 

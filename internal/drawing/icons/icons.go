@@ -42,12 +42,13 @@ type Item struct {
 	Room  int      // of the square around it, that the lines touch
 	Name  []string // the first line is bold, unless Plain
 	Plain bool
+	More  int // how many lines after the first are bold too
 }
 
 func (i Item) widest() int {
 	w := 0
 	for n, l := range i.Name {
-		w = max(w, drawing.TextWidth(l, size, n == 0 && !i.Plain))
+		w = max(w, drawing.TextWidth(l, size, n <= i.More && !i.Plain))
 	}
 	return w
 }
@@ -74,7 +75,7 @@ func (i Item) Draw(b drawing.Builder, r drawing.Rect) {
 	b.Shape("name", under(i.ID), drawing.Rect{X: r.X, Y: at.Bottom(), W: r.W, H: r.Bottom() - at.Bottom()}, "")
 	y := at.Bottom() + nameGap
 	for n, l := range i.Name {
-		y = b.Write([]string{l}, y, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: size, Bold: n == 0 && !i.Plain, Ink: drawing.Black, In: under(i.ID)})
+		y = b.Write([]string{l}, y, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: size, Bold: n <= i.More && !i.Plain, Ink: drawing.Black, In: under(i.ID)})
 	}
 }
 

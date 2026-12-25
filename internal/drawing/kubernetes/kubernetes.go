@@ -82,6 +82,7 @@ func (o Object) ID() string { return o.Kind + "/" + o.Name }
 type Outsider struct {
 	Name   string
 	Person bool
+	OnAWS  bool // it is a part of the same software that runs on AWS
 }
 
 // A Link goes the way of the request or of the reference.
@@ -254,7 +255,11 @@ func Text(c Cluster, version string) string {
 		b.WriteString("\nOutside the cluster\n")
 	}
 	for _, o := range c.Outside {
-		fmt.Fprintf(&b, "- %s\n", o.Name)
+		fmt.Fprintf(&b, "- %s", o.Name)
+		if o.OnAWS {
+			b.WriteString(", on AWS")
+		}
+		b.WriteString("\n")
 	}
 	b.WriteString("\nLinks\n")
 	for _, l := range c.Links {

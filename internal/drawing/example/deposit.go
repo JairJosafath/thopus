@@ -56,7 +56,7 @@ const (
 	landlord = "Landlord"
 )
 
-//go:embed deposit/*.md
+//go:embed deposit/*.md prices/*.md
 var files embed.FS
 
 // Graph is the ontology of the deposit example. Its Units stand here, as they
@@ -69,6 +69,21 @@ var Graph = sync.OnceValue(func() *ontology.Graph {
 	const records = "case-records"
 	g, err := ontology.Open(dir,
 		ontology.Unit{Name: "case-app", Uses: []string{records}}, ontology.Unit{Name: "daily-jobs", Uses: []string{records}}, ontology.Unit{Name: records})
+	if err != nil {
+		panic(err) // the files are in the binary, and a test reads them
+	}
+	return g
+})
+
+// Prices is the ontology of a second example, of which one Unit runs in a
+// cluster and calls another on AWS (#817).
+var Prices = sync.OnceValue(func() *ontology.Graph {
+	dir, err := fs.Sub(files, "prices")
+	if err != nil {
+		panic(err)
+	}
+	const function = "price-function"
+	g, err := ontology.Open(dir, ontology.Unit{Name: "price-watcher", Uses: []string{function}}, ontology.Unit{Name: function})
 	if err != nil {
 		panic(err) // the files are in the binary, and a test reads them
 	}

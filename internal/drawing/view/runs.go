@@ -124,32 +124,78 @@ var (
 	arrowsHead   = []string{"From", "To", forHead}
 )
 
-// runs are the notes with a table that has these headings: all their tables,
-// and the Units they are about.
-func (r *reader) runs(head []string) []table {
-	var out []table
-	about := map[string]bool{}
+// A place is one of the two sides that Units run on: a cluster, or AWS.
+type place struct {
+	r      *reader
+	tables []described
+	// across are the Units that run on the other side only.
+	across map[string]bool
+}
+
+// described is a table with the Units that its note is about.
+type described struct {
+	table
+	units []string
+}
+
+// about are the Units of the notes that have a table with these headings.
+func (r *reader) about(head []string) map[string]bool {
+	out := map[string]bool{}
 	for _, n := range r.kind(note) {
-		all := tablesIn(n.Text(text))
-		if !slices.ContainsFunc(all, func(t table) bool { return t.is(head...) }) {
-			continue
-		}
-		for _, u := range n.List(units) {
-			about[u] = true
-		}
-		out = append(out, all...)
-	}
-	for _, u := range r.kind(unit) {
-		if !about[u.ID] {
-			r.gap("symbols", r.name(u.ID), "no note about it has a table headed %s, so nothing says what it runs as", strings.Join(head, ", "))
+		if slices.ContainsFunc(tablesIn(n.Text(text)), func(t table) bool { return t.is(head...) }) {
+			for _, u := range n.List(units) {
+				out[u] = true
+			}
 		}
 	}
 	return out
 }
 
-// ends turns the end of an arrow into what the drawing calls it, and gives the
-// actor when it is one.
-func (r *reader) end(name string, seen func(name string, person bool)) string {
+// runs are the notes with a table that has these headings: all their tables.
+// A Unit that no note is about is a gap, unless it runs on the other side. When
+// a Unit is on both sides, they are two ways to run the whole, and each has to
+// have every Unit (#817).
+func (r *reader) runs(head, other []string) place {
+	p := place{r: r, across: r.about(other)}
+	here := r.about(head)
+	for u := range here {
+		if p.across[u] {
+			p.across = nil
+			break
+		}
+	}
+	for _, n := range r.kind(note) {
+		all := tablesIn(n.Text(text))
+		if !slices.ContainsFunc(all, func(t table) bool { return t.is(head...) }) {
+			continue
+		}
+		for _, t := range all {
+			p.tables = append(p.tables, described{t, n.List(units)})
+		}
+	}
+	for _, u := range r.kind(unit) {
+		if !here[u.ID] && !p.across[u.ID] {
+			r.gap("symbols", r.name(u.ID), "no note about it has a table headed %s, so nothing says what it runs as", strings.Join(head, ", "))
+		}
+	}
+	return p
+}
+
+// An outsider is what an arrow ends at when that isn't in the drawing: an
+// actor, or a Unit that runs on the other side.
+type outsider struct {
+	name         string
+	person, ours bool
+}
+
+// end turns the end of an arrow into what the drawing calls it, and gives who
+// is outside when it is one.
+func (p place) end(name string, seen func(outsider)) string {
+	r := p.r
+	if p.across[name] {
+		seen(outsider{name: r.name(name), ours: true})
+		return r.name(name)
+	}
 	if r.item(name).Kind != actor {
 		return name
 	}
@@ -157,51 +203,142 @@ func (r *reader) end(name string, seen func(name string, person bool)) string {
 	if kind != person && kind != "system" {
 		r.gap("type", r.name(name), "nothing says whether it is a person or a system")
 	}
-	seen(r.name(name), kind == person)
+	seen(outsider{name: r.name(name), person: kind == person})
 	return r.name(name)
+}
+
+func (r *reader) uses(from, to string) bool {
+	return slices.ContainsFunc(r.from(from, uses), func(l ontology.Item) bool { return l.To == to })
+}
+
+// A use is one Unit that uses another.
+type use struct{ from, to string }
+
+// arrows are the rows of the arrows' tables. One to or from the other side
+// needs a use in the ontology, and a use of the other side needs an arrow; one
+// that only logs in is no use.
+func (p place) arrows(login func(row []string) bool, yield func(row []string)) {
+	drawn := map[use]bool{}
+	for _, t := range p.tables {
+		if !t.is(arrowsHead...) {
+			continue
+		}
+		for _, row := range t.rows {
+			yield(row)
+			from, to := []string{row[0]}, []string{row[1]}
+			switch {
+			case login(row) || p.across[row[0]] == p.across[row[1]]:
+				continue
+			case p.across[row[0]]:
+				to = t.units
+			default:
+				from = t.units
+			}
+			known := false
+			for _, f := range from {
+				for _, u := range to {
+					drawn[use{f, u}] = true
+					known = known || p.r.uses(f, u)
+				}
+			}
+			if !known {
+				p.r.gap("relation", row[0]+" -> "+row[1], "the arrow goes between the cluster and AWS, and no Unit uses the other")
+			}
+		}
+	}
+	for _, u := range p.crossings() {
+		if !drawn[u] {
+			p.r.gap("connected", p.r.name(u.from)+" -> "+p.r.name(u.to), "the one uses the other from the other side, and no arrow says how it calls")
+		}
+	}
+}
+
+// crossings are the uses between a Unit here and one on the other side.
+func (p place) crossings() []use {
+	var out []use
+	for _, u := range p.r.kind(unit) {
+		for _, l := range p.r.from(u.ID, uses) {
+			if p.across[u.ID] != p.across[l.To] {
+				out = append(out, use{u.ID, l.To})
+			}
+		}
+	}
+	return out
 }
 
 // Cluster is what the Units run as in Kubernetes.
 func Cluster(g *ontology.Graph) (kubernetes.Cluster, []Gap) {
 	r := newReader(g)
 	out := kubernetes.Cluster{Of: r.name(whole)}
-	seen := func(name string, person bool) {
-		if one := (kubernetes.Outsider{Name: name, Person: person}); !slices.Contains(out.Outside, one) {
+	seen := func(o outsider) {
+		if one := (kubernetes.Outsider{Name: o.name, Person: o.person, OnAWS: o.ours}); !slices.Contains(out.Outside, one) {
 			out.Outside = append(out.Outside, one)
 		}
 	}
-	for _, t := range r.runs(objectsHead) {
-		for _, row := range t.rows {
-			switch {
-			case t.is(objectsHead...):
+	p := r.runs(objectsHead, servicesHead)
+	for _, t := range p.tables {
+		if t.is(objectsHead...) {
+			for _, row := range t.rows {
 				out.Objects = append(out.Objects, kubernetes.Object{Kind: row[0], Name: row[1], Namespace: row[2]})
-			case t.is(arrowsHead...):
-				out.Links = append(out.Links, kubernetes.Link{From: r.end(row[0], seen), To: r.end(row[1], seen), Says: row[2]})
 			}
+		}
+	}
+	var called []use
+	account := map[string]bool{}
+	toAccount := func(row []string) bool { return strings.HasPrefix(row[1], "ServiceAccount/") }
+	p.arrows(toAccount, func(row []string) {
+		if p.across[row[1]] {
+			called = append(called, use{row[0], row[1]})
+		}
+		if toAccount(row) {
+			account[row[0]] = true
+		}
+		out.Links = append(out.Links, kubernetes.Link{From: p.end(row[0], seen), To: p.end(row[1], seen), Says: row[2]})
+	})
+	for _, c := range called {
+		if !account[c.from] {
+			r.gap("login", c.from, "it calls %s on AWS, and no arrow to a ServiceAccount says as whom it logs in", r.name(c.to))
 		}
 	}
 	return out, r.gaps
 }
 
+// logins are the services that turn a cluster's token into a role.
+var logins = []string{"AWS Identity and Access Management", "AWS Security Token Service"}
+
 // OnAWS is what the Units run as in AWS.
 func OnAWS(g *ontology.Graph) (aws.Architecture, []Gap) {
 	r := newReader(g)
 	out := aws.Architecture{Of: r.name(whole)}
-	seen := func(name string, person bool) {
-		if one := (aws.Outsider{Name: name, Person: person}); !slices.Contains(out.Outside, one) {
+	seen := func(o outsider) {
+		if one := (aws.Outsider{Name: o.name, Person: o.person, InCluster: o.ours}); !slices.Contains(out.Outside, one) {
 			out.Outside = append(out.Outside, one)
 		}
 	}
-	for _, t := range r.runs(servicesHead) {
+	p := r.runs(servicesHead, objectsHead)
+	login := map[string]bool{}
+	for _, t := range p.tables {
 		for _, row := range t.rows {
 			switch {
 			case t.is(servicesHead...):
+				login[row[1]] = slices.Contains(logins, row[0])
 				out.Services = append(out.Services, aws.Service{Service: row[0], ID: row[1], Name: row[2], In: row[3]})
 			case t.is(groupsHead...):
 				out.Groups = append(out.Groups, aws.Group{Place: aws.Place(row[0]), ID: row[1], Name: row[2], In: row[3]})
-			case t.is(arrowsHead...):
-				out.Links = append(out.Links, aws.Link{From: r.end(row[0], seen), To: r.end(row[1], seen), Says: row[2]})
 			}
+		}
+	}
+	logsIn := map[string]bool{}
+	toLogin := func(row []string) bool { return login[row[1]] }
+	p.arrows(toLogin, func(row []string) {
+		if toLogin(row) {
+			logsIn[row[0]] = true
+		}
+		out.Links = append(out.Links, aws.Link{From: p.end(row[0], seen), To: p.end(row[1], seen), Says: row[2]})
+	})
+	for _, c := range p.crossings() {
+		if p.across[c.from] && !logsIn[c.from] {
+			r.gap("login", r.name(c.from), "it calls %s from the cluster, and no arrow to %s says how it logs in", r.name(c.to), strings.Join(logins, " or "))
 		}
 	}
 	return out, r.gaps

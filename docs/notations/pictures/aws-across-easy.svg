@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d58c60abe" viewBox="0 0 608 321" width="608" height="321" role="img" aria-label="What Price watch uses at Amazon. 4 boxes, 3 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="d336371d01ca" data-seal="a309c2d8911b534bcd9afdcf3c058f40263c59acf3d15a24b673e733b62fd762">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>What Price watch uses at Amazon</title>
+<desc>4 boxes, 3 arrows and 0 sentences; the text form has each.</desc>
+<style>
+.d58c60abe text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d58c60abe .f-canvas{fill:#ffffff}.d58c60abe .s-canvas{stroke:#ffffff}
+.d58c60abe .f-soft{fill:#4a5260}.d58c60abe .s-soft{stroke:#4a5260}
+.d58c60abe .f-part{fill:#dcebfb}.d58c60abe .s-part{stroke:#dcebfb}
+.d58c60abe .f-ink{fill:#000000}.d58c60abe .s-ink{stroke:#000000}
+@media screen and (prefers-color-scheme:dark){
+.d58c60abe .f-canvas{fill:#14181f}.d58c60abe .s-canvas{stroke:#14181f}
+.d58c60abe .f-soft{fill:#b4bdca}.d58c60abe .s-soft{stroke:#b4bdca}
+.d58c60abe .f-part{fill:#1d3a5a}.d58c60abe .s-part{stroke:#1d3a5a}
+.d58c60abe .f-ink{fill:#f2f4f7}.d58c60abe .s-ink{stroke:#f2f4f7}
+}
+</style>
+<rect width="608" height="321" class="f-canvas"/>
+<path d="M154 124L154 145M154 164L154 175" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M154 184L149 173L159 173Z" class="f-soft"/>
+<path d="M214 94L246 94M333 94L355 94" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M364 94L353 99L353 89Z" class="f-soft"/>
+<path d="M454 124L454 175" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M454 184L449 173L459 173Z" class="f-soft"/>
+<rect x="94" y="64" width="120" height="60" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="64" y="184" width="180" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="364" y="64" width="180" height="60" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="384" y="184" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<text x="154" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs in the cluster</text>
+<text x="154" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Price watcher</text>
+<text x="154" y="210" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="154" y="227" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">AWS Identity and</text>
+<text x="154" y="245" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Access Management</text>
+<text x="454" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="454" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Amazon API Gateway</text>
+<text x="454" y="211" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="454" y="228" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Price function</text>
+<text x="454" y="244" font-size="12" text-anchor="middle" class="f-ink">with AWS Lambda</text>
+<text x="154" y="159" font-size="12" text-anchor="middle" class="f-ink">cluster token for a role</text>
+<text x="289" y="99" font-size="12" text-anchor="middle" class="f-ink">signed HTTPS</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What Price watch uses at Amazon</text>
+<text x="24" y="298" font-size="12" class="f-soft">Drawn from the ontology at d336371d01ca. Don't edit it: change the ontology and draw it again.</text>
+</svg>

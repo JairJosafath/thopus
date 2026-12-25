@@ -148,9 +148,14 @@ func (i *Icons) service(name string) (*drawing.Icon, int) {
 	return i.find("Res_"+file, "_48", "_48_Dark"), smallIcon
 }
 
+// service is the service's name alone.
+func (s Service) service() []string {
+	return drawing.Wrap(s.Service, labelSize, s.Name != "", labelWide)
+}
+
 // label is the service's name, and under it what it is here.
 func (s Service) label() []string {
-	lines := drawing.Wrap(s.Service, labelSize, s.Name != "", labelWide)
+	lines := s.service()
 	if s.Name != "" {
 		lines = append(lines, drawing.Wrap(s.Name, labelSize, false, labelWide)...)
 	}
@@ -199,10 +204,13 @@ func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 			i.Short = "user"
 			i.Icon = set.find("Res_User", "_48_Light", "_48_Dark")
 		}
+		if o.InCluster {
+			i.Short = "in the cluster"
+		}
 		items = append(items, i)
 	}
 	for _, s := range a.Services {
-		i := icons.Item{ID: s.ID, Room: room, Size: iconSize, Name: s.label(), Short: s.short()}
+		i := icons.Item{ID: s.ID, Room: room, Size: iconSize, Name: s.label(), Short: s.short(), More: len(s.service()) - 1}
 		if s.In != "" {
 			i.In = "group " + s.In
 		}

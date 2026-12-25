@@ -39,6 +39,8 @@ configuration.
 5. Templates: `infra/callers.ts` in the three `aws-lambda-*`; the ServiceAccount, token, ConfigMap and
    NetworkPolicy in `k8s-manifests`; `app/aws_functions.py` in `python-fastapi` and `python-cli`.
 6. Docs: `docs/design.md`, and a guide with the one-time setup in AWS.
+7. The diagrams, after #811: the Kubernetes and the AWS drawing each show the caller, the call and the
+   login, and say as a gap what the ontology lacks ([pictures](../notations/kubernetes.md#a-unit-on-the-other-side)).
 
 ## Done when
 
@@ -50,5 +52,4 @@ configuration.
 
 - **AWS calling into the cluster.** It needs an address of the cluster that AWS can reach and a login the
   other way round; nothing here prepares it.
-- **The diagrams.** They wait for #811.
 - **`aws-fargate-ts` and `aws-ec2-ts`** as the called side: they take a user pool's tokens, not signed requests.
