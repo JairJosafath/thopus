@@ -24,6 +24,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os/exec"
 	"path"
@@ -31,6 +32,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // What a cluster's operator asks of GitLab beyond a project without a
@@ -41,7 +44,7 @@ import (
 //	GET, POST .../access_tokens, DELETE .../access_tokens/:id
 //	                                         project access tokens: a bot account of the project, its role and expiry
 //	GET, POST .../variables, PUT, DELETE .../variables/:key  a project's CI/CD variables, maintainers alone
-//	GET, PUT .../releases/:tag; GET .../releases  a release with its links
+//	GET, PUT .../releases/:tag; GET, POST .../releases  a release with its links
 //	GET, HEAD, PUT .../packages/generic/:name/:version/:file  the generic package registry
 //	GET .../repository/archive.zip?sha=      git archive's zip, one top directory
 //	GET .../pipelines?sha=&ref=, .../pipelines/:id/jobs, POST .../pipelines/:id/retry, GET .../jobs/:id/trace
@@ -193,7 +196,9 @@ func (h *Host) AddRelease(full, tag, commit, description, asset, content string)
 			return err
 		}
 	}
-	version := strings.TrimPrefix(tag, "v")
+	// A package's version holds no slash: a folder's tag is written as the
+	// templates' release job writes it.
+	version := model.GitLabPackageVersion(strings.TrimPrefix(tag, "v"))
 	url := h.packageURL(p, "release", version, asset)
 	p.packages["release/"+version+"/"+asset] = []byte(content)
 	h.nextID++
@@ -526,6 +531,38 @@ func (h *Host) releasesAPI(w http.ResponseWriter, r *http.Request, p *hostProjec
 		return nil
 	}
 	switch {
+	case r.Method == http.MethodPost && len(rest) == 0:
+		var body struct {
+			Tag         string `json:"tag_name"`
+			Name        string `json:"name"`
+			Ref         string `json:"ref"`
+			Description string `json:"description"`
+			Assets      struct {
+				Links []hostLink `json:"links"`
+			} `json:"assets"`
+		}
+		if !decodeBody(r, &body) || !validRef(body.Tag) {
+			reply(w, http.StatusBadRequest, msg("tag_name is missing"))
+			return
+		}
+		if find(body.Tag) != nil {
+			reply(w, http.StatusConflict, msg("Release already exists"))
+			return
+		}
+		if h.commitOf(p, "refs/tags/"+body.Tag) == "" {
+			sha := h.resolve(p, body.Ref)
+			if sha == "" || h.updateRefs(p, "create refs/tags/"+body.Tag+" "+sha) != nil {
+				reply(w, http.StatusUnprocessableEntity, msg("Ref is not specified"))
+				return
+			}
+		}
+		for i := range body.Assets.Links {
+			h.nextID++
+			body.Assets.Links[i].ID = h.nextID
+		}
+		rel := &hostRelease{tag: body.Tag, name: body.Name, description: body.Description, links: body.Assets.Links}
+		p.releases = append(p.releases, rel)
+		reply(w, http.StatusCreated, h.releaseJSON(p, rel))
 	case r.Method == http.MethodGet && len(rest) == 0:
 		out := make([]map[string]any, 0, len(p.releases))
 		for _, rel := range slices.Backward(p.releases) {
@@ -565,6 +602,14 @@ func (h *Host) genericPackages(w http.ResponseWriter, r *http.Request, p *hostPr
 	}
 	key := strings.Join(rest, "/")
 	switch r.Method {
+	case http.MethodPut:
+		data, err := io.ReadAll(r.Body)
+		if err != nil {
+			reply(w, http.StatusBadRequest, msg(err.Error()))
+			return
+		}
+		p.packages[key] = data
+		reply(w, http.StatusCreated, msg("201 Created"))
 	case http.MethodGet, http.MethodHead:
 		data, ok := p.packages[key]
 		if !ok {
@@ -840,6 +885,9 @@ func (h *Host) pushed(p *hostProject, before, after map[string]string) {
 	for ref, sha := range after {
 		if before[ref] == sha {
 			continue
+		}
+		if branch, ok := strings.CutPrefix(ref, "refs/heads/"); ok {
+			h.pushes = append(h.pushes, Push{Project: p.namespace + "/" + p.name, Branch: branch, SHA: sha})
 		}
 		kind := pushHook
 		if strings.HasPrefix(ref, "refs/tags/") {

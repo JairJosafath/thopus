@@ -251,6 +251,26 @@ func TestImagesOnGitHub(t *testing.T) {
 		t.Errorf("ImageDigest() = %q, %v; want %s", got, err, digest)
 	}
 
+	t.Run("a folder's image comes from the folder's release (#753)", func(t *testing.T) {
+		t.Parallel()
+		folder, folderDigest := ocitest.TwoPlatforms(t)
+		if err := r.gh.AddRelease("acme", "orders", "services/api/"+releasedTag, r.head, "", "notes.txt", "notes",
+			false); err != nil {
+			t.Fatal(err)
+		}
+		r.gh.AddReleaseAsset("acme", "orders", "services/api/"+releasedTag, "orders-services-api-v1.0.0.oci.tar", folder)
+		repo := r.repo
+		repo.Folder = "services/api"
+		want := ports.Image{Outcome: ports.ImagePublished, Repository: image + "/services/api", Tag: releasedTag,
+			Digest: folderDigest, Platforms: ocitest.Platforms}
+		if got, err := r.h.PublishImage(r.ctx, repo, releasedTag); err != nil || !sameImage(got, want) {
+			t.Fatalf("PublishImage() = %+v, %v; want %+v", got, err, want)
+		}
+		if got, err := r.h.ImageDigest(r.ctx, repo, releasedTag); err != nil || got != folderDigest {
+			t.Errorf("ImageDigest() = %q, %v; want %s", got, err, folderDigest)
+		}
+	})
+
 	t.Run("copies the image to another registry by its digest", func(t *testing.T) {
 		t.Parallel()
 		elsewhere := httptest.NewServer(registry.New(registry.Logger(log.New(io.Discard, "", 0))))

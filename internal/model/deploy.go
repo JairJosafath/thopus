@@ -145,6 +145,10 @@ const DeployMemberCloudFormation = "cloudFormation"
 const (
 	// CloudFormationSettingRegion is the AWS region the stacks ship to.
 	CloudFormationSettingRegion = "region"
+	// CloudFormationSettingCopyRegions are the other regions a release's
+	// stacks may ship to, the Unit's backups.copyToRegion
+	// (CloudFormationCopyRegions), separated by spaces; empty for none.
+	CloudFormationSettingCopyRegions = "copyRegions"
 	// CloudFormationSettingAccount is the AWS account id the credential
 	// must be in.
 	CloudFormationSettingAccount = "account"

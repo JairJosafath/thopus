@@ -6,6 +6,8 @@
 # an install's work over to it (deploy/dedicated/install.sh prints the line
 # when it refuses one; test/chart holds the heading to the page). A pull
 # request that breaks the API this way adds the next release's line here, and
-# its notes, where review sees them.
+# its notes, where review sees them. The chart refuses an upgrade across a
+# line from its own copy, dist/chart/files/breaks.txt: copy this file there
+# too (#754; test/chart holds the two together).
 
 v0.33.0  Unit and Problem replace the C4 kinds with no migration (#499, #508); notes: docs/getting-started/operations.md#across-the-v0330-break

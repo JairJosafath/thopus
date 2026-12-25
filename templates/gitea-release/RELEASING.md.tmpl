@@ -16,19 +16,30 @@
 {{- if $manifest }}{{ $watch = 4 }}{{ end -}}
 {{- $github := eq .CI.Name "githubActions" -}}
 {{- $gitlab := eq .CI.Name "gitlabCI" -}}
+{{- /* tag: what a version tag of this Unit starts with; a Unit in a folder of
+  a repository Units share has its own tags, <folder>/v0.2.0. */ -}}
+{{- $tag := "" }}{{ if .Path }}{{ $tag = printf "%s/" .Path }}{{ end -}}
+{{- $dist := printf "%sdist/" $tag -}}
 {{- $host := "Gitea" }}{{ if $github }}{{ $host = "GitHub" }}{{ end }}{{ if $gitlab }}{{ $host = "GitLab" }}{{ end -}}
 {{- if and $gitlab (eq .Framework "go-kubebuilder") }}{{ $files = "the manager binaries, `install.yaml` naming the manager image by digest, and `SHA256SUMS`" }}{{ end -}}
 {{- if and $gitlab (eq .Framework "aws-fargate-ts") }}{{ $files = "both tiers' CloudFormation cloud assemblies, flat, beside the service's image, which the workflow pushes to the project's container registry (a deploy copies it, by digest, to the cloud)" }}{{ end -}}
 # Releasing {{ .Unit }}
 
 A pushed version tag releases {{ .Unit }}: the workflow
-`{{ .CI.Dir }}workflows/release.yaml` runs `make dist VERSION=<tag>` and attaches
-every file directly in `dist/` to the {{ $host }} release of that tag, creating the
+`{{ .CI.Dir }}workflows/release.yaml`{{ if .Path }} at the repository's root runs
+`make dist VERSION=<version>` in `{{ .Path }}/`{{ else }} runs `make dist VERSION=<tag>`{{ end }} and attaches
+every file directly in `{{ $dist }}` to the {{ $host }} release of that tag, creating the
 release when it is missing: {{ $files }}.
 {{- if $aws }} A `cloudFormation` deploy target ships a release to AWS
 from those files; the release itself publishes nothing anywhere else.
 {{- else }} Nothing is published anywhere else;
 people download the files from the release page.
+{{- end }}
+{{- if .Path }}
+
+The repository holds more than one Unit, and each has its own tags: a tag
+`{{ $tag }}vX.Y.Z` releases {{ .Unit }} alone, with the version `vX.Y.Z`. A
+tag without the folder, such as `v0.2.0`, does not release it.
 {{- end }}
 
 ## Cut a release
@@ -36,7 +47,7 @@ people download the files from the release page.
 1. Make sure main is green and holds what you want to ship.
 {{- if $manifest }}
 2. Set the version in `{{ $manifest }}` to the one you are about to tag,
-   without the `v` (`0.2.0` for `v0.2.0`), and merge that to main: `make dist`
+   without the `v` (`0.2.0` for `{{ $tag }}v0.2.0`), and merge that to main: `make dist`
    fails when the tag and `{{ $manifest }}` disagree.
 3. Tag main and push the tag:
 {{- else }}
@@ -45,13 +56,14 @@ people download the files from the release page.
 
    ```sh
    git switch main && git pull
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag {{ $tag }}v0.2.0
+   git push origin {{ $tag }}v0.2.0
    ```
 
-   Or create the tag on main in {{ $host }}'s web UI. Tags are `vX.Y.Z`; only a
-   tag starting with `v` starts the workflow. On a protected repository only
-   the operator's Git user may push `v*` tags.
+   Or create the tag on main in {{ $host }}'s web UI. Tags are {{ if .Path }}`{{ $tag }}vX.Y.Z`:
+   the folder, then a version starting with `v`{{ else }}`vX.Y.Z`; only a
+   tag starting with `v` starts the workflow{{ end }}. On a protected repository only
+   the operator's Git user may push `{{ $tag }}v*` tags.
 
 {{ $watch }}. Watch the run under the repository's {{ if $gitlab }}**Build > Pipelines**{{ else }}**Actions** tab{{ end }}; when it is green,
    the release page lists the files.
@@ -62,26 +74,31 @@ the checks' Go and Node toolchain image, on the runners the project has, with
 the job's own token: no secrets to set. It uploads each file to the project's
 generic package registry and links it from the release.{{ if $image }} The
 `build-image` job runs first, on a runner with Docker-in-Docker, and pushes the
-image to the project's container registry under the tag itself: no cluster
-pushes it.{{ end }}
+image to the project's container registry{{ if .Path }} as `<project>/{{ .Path }}:vX.Y.Z`{{ else }} under the tag{{ end }} itself: no cluster
+pushes it.{{ else }} The `build-image` job before it finds no image to
+build and passes.{{ end }}
 {{- else if $github -}}
 The `release` job runs in the checks' Go and Node toolchain image, on GitHub's
 own runners unless the organization names others, with the workflow's own
 token: no secrets to set.{{ if $image }} The `image` job runs on the runner
 itself, whose Docker builds the image; the factory pushes the image it
-attaches to the owner's container registry under the tag, once: a tag's image
-is never replaced.{{ end }}
+attaches to the owner's container registry {{ if .Path }}as
+`<repository>/{{ .Path }}:vX.Y.Z`{{ else }}under the tag{{ end }}, once: a tag's image
+is never replaced.{{ else }} The `plan` job finds no image to build, so the
+`image` job is skipped.{{ end }}
 {{- else -}}
 The workflow runs on a runner labelled `go-release`, the checks' Go and Node
 toolchain with a Go build cache of its own that no other job wrote, with the
 workflow's own token: no secrets to set.{{ if $image }} The `image` job runs on the
 runner labelled `image`; the factory pushes the image it attaches to the Git
-host's registry under the tag, once: a tag's image is never replaced.{{ end }}
+host's registry {{ if .Path }}as `<repository>/{{ .Path }}:vX.Y.Z`{{ else }}under the tag{{ end }}, once: a tag's image is never replaced.{{ else }} The `plan`
+job finds no image to build, so the `image` job is skipped.{{ end }}
 {{- end }}
 
 ## Check a release locally
 
-Build the release files the way the workflow does, before you tag:
+Build the release files the way the workflow does, before you tag{{ if .Path }}, in
+`{{ .Path }}/`{{ end }}:
 {{ if $manifest }}
 ```sh
 make dist VERSION=v0.2.0   # the version in {{ $manifest }}, with a v
@@ -103,28 +120,35 @@ Every file directly in `dist/` is what the release would get; folders in
 ## When a run fails
 
 The run's log says which step failed: `make dist`, or attaching the files{{ if $image }};
-or the `image` job before them, which builds the image and
-attaches it{{ end }}.
+or the {{ if $gitlab }}`build-image` job before them, which builds the image and
+pushes it{{ else }}`image` job before them, which builds the image and
+attaches it{{ end }}{{ end }}.
 
 {{ if $image -}}
-- **The `image` job failed** (no `Dockerfile` at the root, a build error, or
-  the upload of the `.oci.tar` broke): nothing was attached and no image was
+- **The {{ if $gitlab }}`build-image`{{ else }}`image`{{ end }} job failed** (no `Dockerfile` {{ if .Path }}in `{{ .Path }}/`{{ else }}at the root{{ end }}, a build error, or
+  the {{ if $gitlab }}push to the registry{{ else }}upload of the `.oci.tar`{{ end }} broke): nothing was attached and no image was
   pushed. Fix it on main, then move the tag to the fixed commit and push it
   again, as for `make dist` below.
 
 {{ end -}}
 - **`make dist` failed** (a build error{{ if $manifest }}, or the tag doesn't
-  match `{{ $manifest }}`{{ end }}): nothing was attached{{ if $image }} but the
+  match `{{ $manifest }}`{{ end }}): nothing was attached{{ if and $image $gitlab }}, but the
+  image is in the registry{{ else if $image }} but the
   image archive, which the factory pushes to the registry{{ end }}. Fix it on
   main, then move the tag to the fixed commit and push it again:
 
   ```sh
-  git tag -f v0.2.0 && git push -f origin v0.2.0
+  git tag -f {{ $tag }}v0.2.0 && git push -f origin {{ $tag }}v0.2.0
   ```
 
   Or, when the tag was already shared, leave it and tag the fix as the next
-  version (`v0.2.1`).
-{{- if $image }}
+  version (`{{ $tag }}v0.2.1`).
+{{- if and $image $gitlab }}
+
+  Moving the tag pushes the image again: the registry's tag then names the
+  rebuild. When someone already runs the first one, tag the fix as the next
+  version.
+{{- else if $image }}
 
   Moving the tag does not re-push the image: the registry keeps the image
   first pushed under a tag, the new run attaches its rebuild but the factory
@@ -133,7 +157,7 @@ attaches it{{ end }}.
 {{- end }}
 
 - **Attaching failed** ({{ $host }} was unreachable, or an upload broke halfway):
-  re-run the job from the **Actions** tab, or push the tag again. A run
+  re-run the job from {{ if $gitlab }}**Build > Pipelines**{{ else }}the **Actions** tab{{ end }}, or push the tag again. A run
   replaces the files that are already on the release, so running it again
   is safe.
 

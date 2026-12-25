@@ -159,8 +159,11 @@ func (r *UnitReconciler) pushImage(ctx context.Context, unit *factoryv1beta1.Uni
 	case out.Outcome == ports.ImagePublished:
 		now := metav1.Now()
 		img.State, img.PublishedTime = model.ImageStatePublished, &now
-		img.Message = fmt.Sprintf("%s:%s is %s, for %s.", out.Repository, tag, out.Digest,
-			strings.Join(out.Platforms, ", "))
+		img.Message = fmt.Sprintf("%s:%s is %s.", out.Repository, tag, out.Digest)
+		if len(out.Platforms) > 0 {
+			img.Message = fmt.Sprintf("%s:%s is %s, for %s.", out.Repository, tag, out.Digest,
+				strings.Join(out.Platforms, ", "))
+		}
 	case out.Outcome == ports.ImageInvalid:
 		img.State, img.Message = model.ImageStateInvalid, out.Reason
 	case out.Outcome == ports.ImageTagTaken:

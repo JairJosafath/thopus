@@ -70,18 +70,35 @@ func TestChatHostContract(t *testing.T) {
 	})
 }
 
-// shown is room as a Matrix client shows it: its messages, each with the
-// text of its sender's last edit, its thread and its reactions.
+// shown is room as a Matrix client shows it.
 func shown(t *testing.T, hs *matrixtest.Server, room string) contract.ChatRoomView {
 	t.Helper()
 	r, ok := hs.Room(room)
 	if !ok {
 		t.Fatalf("the homeserver has no room %s", room)
 	}
-	view := contract.ChatRoomView{Name: r.Name, Topic: r.Topic, Private: r.JoinRule == "invite",
-		Members: slices.Sorted(maps.Keys(r.Members))}
+	events := make([]shownEvent, len(r.Events))
+	for i, e := range r.Events {
+		events[i] = shownEvent(e)
+	}
+	return contract.ChatRoomView{Name: r.Name, Topic: r.Topic, Private: r.JoinRule == "invite",
+		Members: slices.Sorted(maps.Keys(r.Members)), Posts: shownPosts(events)}
+}
+
+// shownEvent is a room's event, as the client-server API writes it.
+type shownEvent struct {
+	ID      string         `json:"event_id"`
+	Type    string         `json:"type"`
+	Sender  string         `json:"sender"`
+	Content map[string]any `json:"content"`
+}
+
+// shownPosts are the messages of a room's events, oldest first, each with
+// the text of its sender's last edit, its thread and its reactions.
+func shownPosts(events []shownEvent) []contract.ChatPosted {
+	var posts []contract.ChatPosted
 	at := map[string]int{}
-	for _, e := range r.Events {
+	for _, e := range events {
 		rel, _ := e.Content["m.relates_to"].(map[string]any)
 		relType, _ := rel[keyRelType].(string)
 		target, _ := rel[keyEventID].(string)
@@ -89,11 +106,11 @@ func shown(t *testing.T, hs *matrixtest.Server, room string) contract.ChatRoomVi
 		switch {
 		case e.Type == typeReaction && relType == relAnnotation && known:
 			key, _ := rel["key"].(string)
-			view.Posts[i].Reactions = append(view.Posts[i].Reactions, key)
+			posts[i].Reactions = append(posts[i].Reactions, key)
 		case e.Type != typeMessage:
 		case relType == relReplace:
-			if edited, _ := e.Content["m.new_content"].(map[string]any); known && view.Posts[i].Sender == e.Sender {
-				view.Posts[i].Text, _ = edited["body"].(string)
+			if edited, _ := e.Content["m.new_content"].(map[string]any); known && posts[i].Sender == e.Sender {
+				posts[i].Text, _ = edited["body"].(string)
 			}
 		default:
 			p := contract.ChatPosted{ID: e.ID, Sender: e.Sender}
@@ -101,9 +118,9 @@ func shown(t *testing.T, hs *matrixtest.Server, room string) contract.ChatRoomVi
 			if relType == relThread {
 				p.ThreadRoot = target
 			}
-			at[e.ID] = len(view.Posts)
-			view.Posts = append(view.Posts, p)
+			at[e.ID] = len(posts)
+			posts = append(posts, p)
 		}
 	}
-	return view
+	return posts
 }

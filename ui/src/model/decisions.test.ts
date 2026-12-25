@@ -155,6 +155,17 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       fields: ['Request', 'From'],
     },
     {
+      name: 'a spent daily budget (#755)',
+      data: () => demo(),
+      subject: ['Problem', 'product-feedback'],
+      want: {
+        kind: 'problemItem',
+        title: 'Raise today’s budget of product-feedback, or wait for tomorrow',
+        phrase: 'spent today’s budget',
+      },
+      fields: ['Spent today', 'Work that waits', 'Goes on by itself'],
+    },
+    {
       name: 'another item the autopilot leaves to the person',
       data: () =>
         demo((d) => {
@@ -208,6 +219,7 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       'suggestion',
       'failedIssue',
       'request',
+      'problemItem',
       'trouble',
     ])
   })
@@ -279,12 +291,12 @@ describe('one count everywhere (#568, audit finding 1)', () => {
     const cards = story.problems.map((p) => appDecisions(project, NS, p.metadata.name).length)
     const none = project.filter((d) => !d.app).length
     expect(cards.reduce((a, b) => a + b, 0) + none).toBe(project.length)
-    // Today's demo: 11, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
-    expect(project).toHaveLength(11)
+    // Today's demo: 12, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
+    expect(project).toHaveLength(12)
     expect(Object.fromEntries(story.problems.map((p, i) => [p.metadata.name, cards[i]]))).toMatchObject({
       webshop: 8,
       'loyalty-points': 1,
-      'product-feedback': 2,
+      'product-feedback': 3,
     })
   })
 })

@@ -17,7 +17,9 @@ limitations under the License.
 package scaffold
 
 import (
+	"crypto/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -129,8 +131,9 @@ func TestGitLabUnitsTakeInEveryWorkflow296(t *testing.T) {
 // TestGitLabReleaseNamesTheImageItPushed296 covers the release Deployment on GitLab
 // (#296): an operator's release builds the image first, pushes it to the
 // project's own registry, and hands make dist its digest; any other
-// Unit's release has no image job; both upload dist/ and link it from
-// the tag's release.
+// Unit's has the same jobs, one workflow for every Unit of a repository, and
+// its .thopus.yaml tells them to build none (#753); both upload dist/ and link
+// it from the tag's release.
 func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 	t.Parallel()
 	gitlab, err := model.CIByName(model.CIGitLabCI)
@@ -174,14 +177,16 @@ func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 			}
 			// A top-level image is GitLab's default image, no job: the job is
 			// build-image.
-			_, hasImage := doc["build-image"]
-			if hasImage != c.image || slices.Contains(release.Needs, "build-image") != c.image {
-				t.Errorf("image job %v, release needs %v; want an image job: %v", hasImage, release.Needs, c.image)
+			if _, hasImage := doc["build-image"]; !hasImage || !slices.Contains(release.Needs, "build-image") {
+				t.Errorf("image job %v, release needs %v; want an image job", hasImage, release.Needs)
 			}
-			if c.image != strings.Contains(script, `IMG="$CI_REGISTRY_IMAGE@$DIGEST"`) {
-				t.Errorf("make dist names the image %v, want %v:\n%s", !c.image, c.image, script)
+			if !strings.Contains(script, `IMG="$image@$DIGEST"`) {
+				t.Errorf("make dist doesn't name the image:\n%s", script)
 			}
-			if c.image && !strings.Contains(strings.Join(doc["build-image"].Script, "\n"), "--push") {
+			if got := strings.Contains(string(result.Files[IdentityPath].Data), "\nimage: true\n"); got != c.image {
+				t.Errorf("%s says it builds an image: %v, want %v", IdentityPath, got, c.image)
+			}
+			if !strings.Contains(strings.Join(doc["build-image"].Script, "\n"), "--push") {
 				t.Errorf("the image job doesn't push the image to the project's registry")
 			}
 		})
@@ -239,4 +244,58 @@ var gitlabSince = map[string][3]int{
 	"k8s-manifests":              {1, 11, 0},
 	"python-standard":            {1, 12, 0},
 	"ts-standard":                {1, 12, 0},
+}
+
+// #369: Docker-in-Docker on GitLab.com's runners is reached over TLS, which
+// the docker image's entrypoint puts into the job's environment, and docker
+// buildx create refuses an endpoint whose TLS comes from there ("could not
+// create a builder instance with TLS data loaded from environment"). The job
+// builds through a context made from it, and takes both down after itself.
+func TestGitLabImageBuildsOverTLS369(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("no bash")
+	}
+	data, err := os.ReadFile(filepath.Join("..", "..", "templates", "k8s-manifests", ".thopus", "ci", model.CIGitLabCI,
+		".gitlab", "workflows", "image.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]gitlabJob
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	work, bin, calls := filepath.Join(dir, "work"), filepath.Join(dir, "bin"), filepath.Join(dir, "calls")
+	write(t, work, "Dockerfile", "FROM scratch\n")
+	// docker as buildx's own check has it: no builder on the environment's TLS.
+	write(t, bin, "docker", `#!/bin/sh
+echo "$*" >> "`+calls+`"
+case "$1 $2" in
+  "login "*) cat > /dev/null ;;
+  "buildx create")
+    for last; do :; done
+    grep -qx "context create $last" "`+calls+`" ||
+      { echo "ERROR: could not create a builder instance with TLS data loaded from environment." >&2; exit 1; }
+    echo builder-1 ;;
+  "buildx build") echo '{"containerimage.digest": "sha256:abc"}' > metadata.json ;;
+esac
+`)
+	if err := os.Chmod(filepath.Join(bin, "docker"), 0o755); err != nil { //nolint:gosec // a stub the test runs
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", "-e", "-o", "pipefail", "-c", strings.Join(doc["build-image"].Script, "\n"))
+	cmd.Dir = work
+	cmd.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "CI_COMMIT_TAG=v1.0.0", "CI_JOB_ID=7",
+		"CI_REGISTRY=registry.test", "CI_REGISTRY_IMAGE=registry.test/shop/app", "CI_REGISTRY_USER=job",
+		"CI_REGISTRY_PASSWORD=" + rand.Text(), "CI_PROJECT_URL=https://gitlab.test/shop/app", "DOCKER_TLS_VERIFY=1"}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("build-image failed: %v\n%s", err, out)
+	}
+	made, err := os.ReadFile(calls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, "docker's calls", string(made), []string{"buildx rm builder-1\n", "context rm "})
 }

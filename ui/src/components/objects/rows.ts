@@ -101,6 +101,7 @@ export const NOT_RUNNING = new Set([
   'WaitingForSlot',
   'AgentUnavailable',
   'OverBudget',
+  'OverDailyBudget',
   'WaitingForEnvironment',
   ...OUTSIDE_NOT_RUNNING,
 ])

@@ -48,7 +48,8 @@ import (
 // and change sets, S3 objects, ECR images, SSM parameters and the CDK
 // bootstrap roles.
 // A caller is found from the config's credentials: a user's access key, or
-// role:<arn> for a role it assumed. An executed change set moves its stack
+// role:<arn> for a role it assumed. An account's regions share nothing but
+// its id and its roles, as on AWS (#757). An executed change set moves its stack
 // to *_IN_PROGRESS; the stack finishes on its next read.
 type fakeAWS struct {
 	mu       sync.Mutex
@@ -61,8 +62,14 @@ type fakeAWS struct {
 	seq  int
 }
 
+// fakeAccount is an account as testRegion sees it; regions holds what its
+// other regions do, each a fakeAccount of the same id.
 type fakeAccount struct {
-	id string
+	id, region string
+	regions    map[string]*fakeAccount
+	// closed says the account can't use the region: AWS refuses every call
+	// there, as in one that isn't enabled.
+	closed bool
 	// mayBootstrap says the user may create CDKToolkit.
 	mayBootstrap bool
 	stacks       map[string]*fakeStack
@@ -114,14 +121,31 @@ func newFakeAWS(bootstrapVersion int) *fakeAWS {
 		bootstrapVersion: bootstrapVersion}
 }
 
+func newFakeAccount(id, region string, mayBootstrap bool) *fakeAccount {
+	return &fakeAccount{id: id, region: region, regions: map[string]*fakeAccount{}, mayBootstrap: mayBootstrap,
+		stacks: map[string]*fakeStack{}, objects: map[string][]byte{}, images: map[string]bool{}, params: map[string]string{},
+		fail: map[string]bool{}, empty: map[string]bool{}}
+}
+
+// in is what a holds in region.
+func (a *fakeAccount) in(region string) *fakeAccount {
+	if region == a.region {
+		return a
+	}
+	r, ok := a.regions[region]
+	if !ok {
+		r = newFakeAccount(a.id, region, a.mayBootstrap)
+		a.regions[region] = r
+	}
+	return r
+}
+
 // account adds an account whose user's access key is key.
 func (f *fakeAWS) account(key string, mayBootstrap bool) *fakeAccount {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.seq++
-	a := &fakeAccount{id: fmt.Sprintf("%012d", 100000000000+f.seq), mayBootstrap: mayBootstrap,
-		stacks: map[string]*fakeStack{}, objects: map[string][]byte{}, images: map[string]bool{}, params: map[string]string{},
-		fail: map[string]bool{}, empty: map[string]bool{}}
+	a := newFakeAccount(fmt.Sprintf("%012d", 100000000000+f.seq), testRegion, mayBootstrap)
 	f.accounts[a.id] = a
 	f.keys[key] = a
 	return a
@@ -145,7 +169,8 @@ func (f *fakeAWS) clients(cfg aws.Config) Clients {
 
 func apiErr(code, msg string) error { return &smithy.GenericAPIError{Code: code, Message: msg} }
 
-// caller is the account and ARN cfg's credentials are, locked.
+// caller is the account, in cfg's region, and ARN cfg's credentials are,
+// locked.
 func (f *fakeAWS) caller(cfg aws.Config) (*fakeAccount, string, error) {
 	if f.down {
 		return nil, "", errors.New("dial tcp: lookup sts.amazonaws.com: no such host")
@@ -159,13 +184,24 @@ func (f *fakeAWS) caller(cfg aws.Config) (*fakeAccount, string, error) {
 		if len(parts) < 6 || f.accounts[parts[4]] == nil {
 			return nil, "", apiErr("InvalidClientTokenId", "no such role session")
 		}
-		return f.accounts[parts[4]], role, nil
+		a, err := f.accounts[parts[4]].open(cfg.Region)
+		return a, role, err
 	}
 	a, ok := f.keys[creds.AccessKeyID]
 	if !ok {
 		return nil, "", apiErr("InvalidClientTokenId", "The security token included in the request is invalid.")
 	}
-	return a, "arn:aws:iam::" + a.id + ":user/deployer", nil
+	a, err = a.open(cfg.Region)
+	return a, "arn:aws:iam::" + f.keys[creds.AccessKeyID].id + ":user/deployer", err
+}
+
+// open is what a holds in region, refused where the region is closed.
+func (a *fakeAccount) open(region string) (*fakeAccount, error) {
+	r := a.in(region)
+	if r.closed {
+		return nil, apiErr("UnrecognizedClientException", "The security token included in the request is invalid.")
+	}
+	return r, nil
 }
 
 // bootstrapped says a's CDKToolkit stands, so its roles exist.
@@ -309,7 +345,7 @@ func mayDeploy(a *fakeAccount, who, stack string) bool {
 	if stack == toolkitStack {
 		return a.mayBootstrap && strings.HasSuffix(who, ":user/deployer")
 	}
-	return strings.Contains(who, ":role/cdk-hnb659fds-deploy-role-"+a.id+"-")
+	return strings.Contains(who, ":role/cdk-hnb659fds-deploy-role-"+a.id+"-"+a.region)
 }
 
 func (c *fakeCFN) CreateChangeSet(_ context.Context, in *cfn.CreateChangeSetInput,
@@ -330,7 +366,7 @@ func (c *fakeCFN) CreateChangeSet(_ context.Context, in *cfn.CreateChangeSetInpu
 		return nil, notExist(name)
 	case st == nil:
 		c.f.seq++
-		st = &fakeStack{name: name, id: fmt.Sprintf("arn:aws:cloudformation:eu-west-1:%s:stack/%s/%d", a.id, name,
+		st = &fakeStack{name: name, id: fmt.Sprintf("arn:aws:cloudformation:%s:%s:stack/%s/%d", a.region, a.id, name,
 			c.f.seq), status: "REVIEW_IN_PROGRESS", created: time.Unix(int64(c.f.seq), 0), tags: map[string]string{},
 			params: map[string]string{}, outputs: map[string]string{}, changeSets: map[string]*fakeChangeSet{}}
 		st.events = append(st.events, stackEvent(st, "REVIEW_IN_PROGRESS", ""))
@@ -343,7 +379,7 @@ func (c *fakeCFN) CreateChangeSet(_ context.Context, in *cfn.CreateChangeSetInpu
 		return nil, apiErr("AlreadyExistsException", "ChangeSet "+aws.ToString(in.ChangeSetName)+" already exists")
 	}
 	c.f.seq++
-	cs := &fakeChangeSet{id: fmt.Sprintf("arn:aws:cloudformation:eu-west-1:%s:changeSet/%s/%d", a.id,
+	cs := &fakeChangeSet{id: fmt.Sprintf("arn:aws:cloudformation:%s:%s:changeSet/%s/%d", a.region, a.id,
 		aws.ToString(in.ChangeSetName), c.f.seq), name: aws.ToString(in.ChangeSetName), in: *in,
 		status: types.ChangeSetStatusCreatePending, exec: types.ExecutionStatusUnavailable, willBeVoid: a.empty[name]}
 	delete(a.empty, name)
@@ -439,7 +475,7 @@ func (c *fakeCFN) ExecuteChangeSet(_ context.Context, in *cfn.ExecuteChangeSetIn
 		st.next, st.nextReason = "UPDATE_ROLLBACK_COMPLETE", "The following resource(s) failed to update: [Handler]."
 	}
 	delete(a.fail, name)
-	if name != toolkitStack {
+	if name != toolkitStack && !strings.HasSuffix(name, "-backup-copy") {
 		st.outputs = map[string]string{"EntryPoint": name + ".example"}
 	}
 	st.events = append(st.events, stackEvent(st, st.status, token))
@@ -514,11 +550,14 @@ func (c *fakeS3) PutObject(_ context.Context, in *s3.PutObjectInput,
 	if err != nil {
 		return nil, err
 	}
-	if !strings.Contains(who, ":role/cdk-hnb659fds-file-publishing-role-"+a.id+"-") {
+	if !strings.Contains(who, ":role/cdk-hnb659fds-file-publishing-role-"+a.id+"-"+a.region) {
 		return nil, apiErr("AccessDenied", who+" may not put objects")
 	}
 	if in.ContentLength == nil || *in.ContentLength != int64(len(body)) {
 		return nil, apiErr("IncompleteBody", "the body's length isn't ContentLength")
+	}
+	if !a.bootstrapped() || aws.ToString(in.Bucket) != "cdk-hnb659fds-assets-"+a.id+"-"+a.region {
+		return nil, apiErr("NoSuchBucket", "no bucket "+aws.ToString(in.Bucket)+" in "+a.region)
 	}
 	key := aws.ToString(in.Bucket) + "/" + aws.ToString(in.Key)
 	a.objects[key] = body
@@ -538,7 +577,7 @@ func (c *fakeECR) imagePublisher() (*fakeAccount, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !strings.Contains(who, ":role/cdk-hnb659fds-image-publishing-role-"+a.id+"-") {
+	if !strings.Contains(who, ":role/cdk-hnb659fds-image-publishing-role-"+a.id+"-"+a.region) {
 		return nil, apiErr("AccessDeniedException", who+" may not use ECR")
 	}
 	return a, nil
@@ -625,7 +664,12 @@ func (c *fakeSTS) AssumeRole(_ context.Context, in *sts.AssumeRoleInput,
 	}
 	role := aws.ToString(in.RoleArn)
 	session := aws.ToString(in.RoleSessionName)
-	if !a.bootstrapped() || !strings.HasPrefix(role, "arn:aws:iam::"+a.id+":role/cdk-hnb659fds-") ||
+	// The region's bootstrap made its roles, and their names end in it.
+	made := slices.ContainsFunc(append(slices.Collect(maps.Values(c.f.accounts[a.id].regions)),
+		c.f.accounts[a.id]), func(r *fakeAccount) bool {
+		return r.bootstrapped() && strings.HasSuffix(role, "-role-"+a.id+"-"+r.region)
+	})
+	if !made || !strings.HasPrefix(role, "arn:aws:iam::"+a.id+":role/cdk-hnb659fds-") ||
 		len(session) < 2 || len(session) > 64 {
 		return nil, apiErr("AccessDenied", who+" is not authorized to perform sts:AssumeRole on "+role)
 	}

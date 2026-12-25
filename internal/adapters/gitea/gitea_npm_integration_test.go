@@ -102,7 +102,9 @@ func TestGiteaNpmIntegration(t *testing.T) {
 	}
 
 	// An external Gitea is reached over TLS; this one is put behind a TLS
-	// front that records when npm sends the agent's token.
+	// front that records when npm sends the agent's token. Only the https
+	// subtest's npm passes it, so the count is never reset: the subtests run in
+	// parallel, and the http one's reset could wipe it (#757's pull request).
 	var authorized atomic.Int32
 	upstream, err := url.Parse(base)
 	if err != nil {
@@ -156,7 +158,6 @@ func TestGiteaNpmIntegration(t *testing.T) {
 			cmd.Dir = project
 			cmd.Env = append(os.Environ(), "HOME="+home, "npm_config_cache="+filepath.Join(home, ".npm-cache"),
 				"npm_config_update_notifier=false", "npm_config_cafile="+certs, "NODE_EXTRA_CA_CERTS="+certs)
-			authorized.Store(0)
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("npm install: %v\n%s", err, out)
 			}

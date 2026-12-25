@@ -15,7 +15,7 @@ The stand-in proves that the machinery works, not that agents write good code.
 | You need | Notes |
 | --- | --- |
 | Docker, running | `docker info` answers without an error |
-| Linux, macOS or Windows with WSL | Runs on record are on Linux |
+| Linux, macOS or Windows with WSL | Runs on record are on Linux and WSL |
 | Intel or AMD (`amd64`), not a Mac with an M chip | thopus's images are for it only. See [the demo data](../guides/ui.md#look-around-without-a-factory) |
 | About 4 CPUs and 8 GiB free | With Docker Desktop, set this in Docker's settings |
 | Port 8080 free | Or choose another |
@@ -111,7 +111,8 @@ bash quickstart.sh --down
 ```
 
 It deletes the cluster and every repository in it, without asking. The
-downloaded tools stay in `~/.thopus`.
+downloaded tools stay in `~/.thopus`, and Docker keeps Kind's image
+`kindest/node` and its network `kind`.
 
 ## Without a token
 

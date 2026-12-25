@@ -18,14 +18,17 @@ package gitlab
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // Pull requests on GitLab are merge requests (#296), numbered by their iid,
@@ -61,7 +64,7 @@ func (m mergeRequestBody) pullRequest() ports.PullRequest {
 		Merged: m.State == mrMerged, Mergeable: m.MergeStatus == "can_be_merged" && !m.HasConflicts,
 		Behind: m.DivergedCommitCount > 0}
 	if m.State == mrOpened {
-		pr.State = "open"
+		pr.State = stateOpen
 	}
 	switch {
 	case m.MergeCommitSHA != nil && *m.MergeCommitSHA != "":
@@ -136,15 +139,21 @@ func (h *host) CommentPullRequest(ctx context.Context, repo ports.Repository, nu
 // refuses it when the branch moved past headSHA, as it does a merge its
 // project's settings forbid.
 func (h *host) merge(ctx context.Context, repo ports.Repository, number int, headSHA, title, message string) error {
+	_, err := h.tryMerge(ctx, repo, number, headSHA, title, message)
+	return err
+}
+
+// tryMerge is merge, with GitLab's answer.
+func (h *host) tryMerge(ctx context.Context, repo ports.Repository, number int, headSHA, title, message string) (
+	answer, error) {
 	text := title
 	if message != "" {
 		text += "\n\n" + message
 	}
-	_, err := h.call(ctx, "merging merge request !"+strconv.Itoa(number)+" of "+repo.Owner+"/"+repo.Name,
+	return h.call(ctx, "merging merge request !"+strconv.Itoa(number)+" of "+repo.Owner+"/"+repo.Name,
 		http.MethodPut, mergeRequestPath(repo, number)+"/merge", map[string]any{keySHA: headSHA, "squash": true,
 			"squash_commit_message": text, "merge_commit_message": text, "should_remove_source_branch": true}, nil,
 		http.StatusOK)
-	return err
 }
 
 // MergePullRequest squashes and merges merge request number at headSHA,
@@ -193,9 +202,57 @@ func (h *host) mergeRequestTarget(ctx context.Context, repo ports.Repository, nu
 // ForceMergePullRequest merges past the kept rule: the operator's own
 // Standard, operations and release merges, whose files it read itself.
 // GitLab's protected branch still holds who merges.
+//
+// "Pipelines must succeed", which ProtectBranch turns on, holds every merge
+// of the project, a maintainer's and one without a pipeline too, and the
+// merge has no attribute that overrides it (#369). Only a later Unit's
+// scaffold needs one, which lands before any check: when GitLab refuses that
+// merge (405), it is tried again with the setting lifted, which goes back on
+// whatever became of the merge. An operator killed in between leaves it off
+// until the Unit's next attempt, which protects the branch again before the
+// Unit is Ready. Meanwhile only a maintainer could merge past a pipeline, by
+// hand: an agent's token is a developer's, and MergePullRequest reads the
+// checks itself. The other forced merges wait for their checks, so one that
+// GitLab holds is held by another job, and stays held for a person.
 func (h *host) ForceMergePullRequest(ctx context.Context, repo ports.Repository, number int, headSHA, title,
-	message string) error {
+	message string) (err error) {
+	a, err := h.tryMerge(ctx, repo, number, headSHA, title, message)
+	if err == nil || a.status != http.StatusMethodNotAllowed {
+		return err
+	}
+	pr, readErr := h.GetPullRequest(ctx, repo, number)
+	if readErr != nil || pr.State != stateOpen || !strings.HasPrefix(pr.Head, scaffold.ScaffoldBranch("")) {
+		return err
+	}
+	var project struct {
+		PipelineMustSucceed bool `json:"only_allow_merge_if_pipeline_succeeds"`
+	}
+	if _, readErr := h.call(ctx, "reading project "+repo.Owner+"/"+repo.Name, http.MethodGet, projectPath(repo), nil,
+		&project, http.StatusOK); readErr != nil || !project.PipelineMustSucceed {
+		return errors.Join(err, readErr)
+	}
+	if err := h.pipelineMustSucceed(ctx, repo, false); err != nil {
+		return err
+	}
+	defer func() {
+		// The setting goes back on when the caller gave up too.
+		back, cancel := context.WithTimeout(context.WithoutCancel(ctx), restoreTimeout)
+		defer cancel()
+		err = errors.Join(err, h.pipelineMustSucceed(back, repo, true))
+	}()
 	return h.merge(ctx, repo, number, headSHA, title, message)
+}
+
+// restoreTimeout bounds the call that turns "Pipelines must succeed" on
+// again after a forced merge.
+const restoreTimeout = 30 * time.Second
+
+// pipelineMustSucceed says whether repo's project merges only a merge
+// request whose pipeline passed.
+func (h *host) pipelineMustSucceed(ctx context.Context, repo ports.Repository, on bool) error {
+	_, err := h.call(ctx, "setting whether a pipeline must succeed in "+repo.Owner+"/"+repo.Name, http.MethodPut,
+		projectPath(repo), map[string]any{"only_allow_merge_if_pipeline_succeeds": on}, nil, http.StatusOK)
+	return err
 }
 
 // UpdatePullRequest rebases merge request number's branch on its base,

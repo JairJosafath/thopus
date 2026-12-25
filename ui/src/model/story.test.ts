@@ -189,6 +189,8 @@ describe('costLine: one cost line per app', () => {
     const planning = webshop.status?.costMilliUSD ?? 0
     const total = appCostMilliUSD(webshop, d.units, d.tasks)
     expect(total).toBeGreaterThan(planning)
+    expect(costLine(webshop, d.units, d.tasks)).toMatch(/^\$\d+\.\d\d so far · today \$13\.73 of \$20\.00$/)
+    webshop.spec.dailyBudgetUSD = undefined
     expect(costLine(webshop, d.units, d.tasks)).toMatch(/^\$\d+\.\d\d so far$/)
   })
 

@@ -88,6 +88,8 @@ type Host struct {
 	projectTokensRefused map[string]bool
 	// registry is the container registry's host, "" for none.
 	registry string
+	// pushes are what TakePushes takes.
+	pushes []Push
 }
 
 // hostProject is what the fake keeps of a project beside its Git.
@@ -145,6 +147,9 @@ const (
 	keyMessage           = "message"
 	keyTitle             = "title"
 	keyPath              = "path"
+	keyGroupPath         = "full_path"
+	keyType              = "type"
+	valueTrue            = "true"
 	segStatuses          = "statuses"
 	segProtectedBranches = "protected_branches"
 )
@@ -290,6 +295,8 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		h.createProject(w, r)
 	case len(seg) >= 3 && seg[0] == "groups" && seg[2] == "hooks":
 		h.groupHooksAPI(w, r, seg[1], seg[3:])
+	case seg[0] == "groups":
+		h.groupsAPI(w, r, seg[1:])
 	case len(seg) >= 2 && seg[0] == segProjects:
 		p := h.projects[seg[1]]
 		if p == nil {
@@ -331,11 +338,11 @@ func (h *Host) findUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *Host) namespace(w http.ResponseWriter, path string) {
 	if id, ok := h.groups[path]; ok {
-		reply(w, http.StatusOK, map[string]any{"id": id, "full_path": path, "kind": "group"})
+		reply(w, http.StatusOK, map[string]any{"id": id, keyGroupPath: path, "kind": "group"})
 		return
 	}
 	if id, ok := h.users[path]; ok && path == h.acting {
-		reply(w, http.StatusOK, map[string]any{"id": id, "full_path": path, "kind": segUser})
+		reply(w, http.StatusOK, map[string]any{"id": id, keyGroupPath: path, "kind": segUser})
 		return
 	}
 	reply(w, http.StatusNotFound, msg("404 Namespace Not Found"))
@@ -390,7 +397,7 @@ func (h *Host) createProject(w http.ResponseWriter, r *http.Request) {
 		members: map[string]int{}, variables: map[string]string{}, packages: map[string][]byte{}}
 	dir := h.repoDir(p)
 	for _, args := range [][]string{{"init", "--quiet", "--bare", "--initial-branch=main", dir},
-		{"-C", dir, "config", "http.receivepack", "true"}} {
+		{"-C", dir, "config", "http.receivepack", valueTrue}} {
 		//nolint:gosec // a test fake running git on its own temporary repositories
 		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
 			reply(w, http.StatusInternalServerError, msg(fmt.Sprintf("git %v: %v: %s", args, err, out)))
@@ -562,6 +569,8 @@ func (h *Host) project(w http.ResponseWriter, r *http.Request, p *hostProject, r
 			p.onlyIfPipelinePass = *body.OnlyIfPipeline
 		}
 		reply(w, http.StatusOK, h.projectJSON(p))
+	case get && n == 2 && rest[0] == "ci" && rest[1] == "lint":
+		h.lint(w, p)
 	case get && n == 2 && rest[0] == segRepositoryH && rest[1] == "archive.zip":
 		h.archive(w, r, p)
 	case n >= 2 && rest[0] == segRepositoryH || n == 2 && rest[0] == segStatuses:
@@ -743,6 +752,7 @@ func (h *Host) tags(w http.ResponseWriter, r *http.Request, p *hostProject, rest
 			reply(w, http.StatusInternalServerError, msg(err.Error()))
 			return
 		}
+		h.pushes = append(h.pushes, Push{Project: p.namespace + "/" + p.name, Tag: body.Tag, SHA: sha})
 		reply(w, http.StatusCreated, map[string]any{keyName: body.Tag, keyCommit: map[string]string{"id": sha}})
 	default:
 		h.notServed(w, r)

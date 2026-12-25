@@ -1395,8 +1395,8 @@ export interface ProblemRequest {
 /** Whether a Problem tends its handed-back work by itself: Off, Ask (decides and asks you) or On (applies). */
 export type ProblemAutopilot = 'Off' | 'Ask' | 'On'
 
-/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, or a preference the planner learned. */
-export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape'
+/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, a preference the planner learned, or the Problem itself, its daily budget spent. */
+export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape' | 'Problem'
 
 /** A preference the planner inferred from what the person accepted, rejected and re-prompted. */
 export interface ProblemPreference {
@@ -1472,6 +1472,8 @@ export interface Problem extends K8sObject {
     /** Trackers the Problem takes requests from, besides the GitHub issues of a releases repository: a Linear team or a Jira project each. */
     requestSources?: ProblemRequestSource[]
     /** Pauses the Problem and every Crew it made; a Task already started runs to its end. The Paused condition says what still runs. */
+    /** The most its agent runs may cost in a UTC day, in US dollars; unset, no daily budget. */
+    dailyBudgetUSD?: number
     paused?: boolean
     /** With paused, also pauses running Tasks, its Crews' and its planner's, at their next tool boundary; unset, each resumes where it stopped. */
     pauseRuns?: boolean
@@ -1508,6 +1510,18 @@ export interface Problem extends K8sObject {
     needsYou?: ProblemNeedsYou[]
     /** How many items need the person in all; can exceed the listed ones. */
     needsYouWaiting?: number
+    /** What its agent runs cost today, while spec.dailyBudgetUSD is set. */
+    dailySpend?: {
+      /** The UTC day, YYYY-MM-DD. */
+      day: string
+      /** When the next day starts, and what waits goes on. */
+      resetsAt: string
+      costMilliUSD?: number
+      /** Runs whose cost isn't known; costMilliUSD leaves them out. */
+      runsWithoutCost?: number
+      /** How many Tasks wait for the next day or a higher budget. */
+      waitingTasks?: number
+    }
     /** The preferences the planner proposed and the person said yes to, oldest first. */
     learnedPreferences?: ProblemPreference[]
     /** The preferences the planner proposed that wait for the person's yes or no. */

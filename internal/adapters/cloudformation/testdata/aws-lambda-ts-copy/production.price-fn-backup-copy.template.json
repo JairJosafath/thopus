@@ -1,0 +1,120 @@
+{
+ "Description": "The vault in eu-central-1 that the backups of price-fn are copied to.",
+ "Resources": {
+  "VaultKey6B75F33E": {
+   "Type": "AWS::KMS::Key",
+   "Properties": {
+    "Description": "Encrypts the copies of the backups of price-fn.",
+    "EnableKeyRotation": true,
+    "KeyPolicy": {
+     "Statement": [
+      {
+       "Action": "kms:*",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:iam::",
+           {
+            "Ref": "AWS::AccountId"
+           },
+           ":root"
+          ]
+         ]
+        }
+       },
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "thopus:container",
+      "Value": "price-fn"
+     },
+     {
+      "Key": "thopus:project",
+      "Value": "webshop"
+     },
+     {
+      "Key": "thopus:system",
+      "Value": "shop"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "price-fn-backup-copy/VaultKey/Resource"
+   }
+  },
+  "Vault23237E5B": {
+   "Type": "AWS::Backup::BackupVault",
+   "Properties": {
+    "BackupVaultName": "price-fn-copies",
+    "BackupVaultTags": {
+     "thopus:container": "price-fn",
+     "thopus:project": "webshop",
+     "thopus:system": "shop"
+    },
+    "EncryptionKeyArn": {
+     "Fn::GetAtt": [
+      "VaultKey6B75F33E",
+      "Arn"
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "price-fn-backup-copy/Vault/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/32PTUvEMBRFf0uzlPQZoiDMTl0WRKYwm0HkNX1CpmlS8tESQv672BF15epy7+IcrgT5cAeiwS20apxaowcofUQ1cdzCe5nmAKWjfC5spKC8XqJ2lh3YDeOMLA6GOspHF/G6R5+IM0+zW9G8OqNVZgfmKaK2rL7x5w/bUa58QDWlBcrTnidMJp4LG37bC870o1E+796O8vf2r+EPtNbKrRsJLuF2lRLkPYjmErRufbJRzwTHa3IBAkSz7MATGj3uj6A8bqF3Jn2VwHvyK3lDIdRPIka5ozoBAAA="
+   },
+   "Metadata": {
+    "aws:cdk:path": "price-fn-backup-copy/CDKMetadata/Default"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

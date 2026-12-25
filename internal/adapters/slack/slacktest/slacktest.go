@@ -42,6 +42,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/net/websocket"
 )
@@ -497,6 +498,9 @@ func (s *Server) MaxPage(n int) {
 	defer s.mu.Unlock()
 	s.maxPage = n
 }
+
+// maxUpdateText is the most characters chat.update takes as text.
+const maxUpdateText = 4000
 
 // ChannelState is a channel as the people in it see it.
 type ChannelState struct {
@@ -1017,6 +1021,10 @@ func (s *Server) update(ch *channel, member bool, user string, form url.Values) 
 		return fail(errMessageNotFound), nil
 	case m.user != user:
 		return fail("cant_update_message"), nil
+	}
+	// chat.update's page: "The text field cannot exceed 4,000 characters".
+	if utf8.RuneCountInString(form.Get("text")) > maxUpdateText {
+		return fail("msg_too_long"), nil
 	}
 	blocks := form.Get("blocks")
 	if blocks == "[]" {

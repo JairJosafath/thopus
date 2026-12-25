@@ -44,8 +44,11 @@
 # at the next release, not on the pull request
 # (docs/plans/done/go-mod-tests-nothing.md). They tested every package, and
 # the controller suite alone is a quarter of an hour.
-# A change to a file no Go test reads tests nothing: docs/, .claude/,
-# .vscode/, ui/, the other .github/ files, the top-level *.md,
+# hack/results' tests read README, the site's numbers and the reports they
+# quote (#66); README's path is a pattern, since the Gitea adapter's tests name
+# a link to ../README.md that is no file of the repository.
+# A change to a file no Go test reads tests nothing: the rest of docs/, .claude/,
+# .vscode/, ui/, the other .github/ files, the other top-level *.md,
 # the rest of hack/ outside its packages, and any file the table doesn't
 # name. It used to test every package for the Makefile, a workflow, a
 # Dockerfile, README.md and a file in no listed path, in case a test read
@@ -93,14 +96,14 @@ say() { echo "make test: $*" >&2; }
 # (#278). test/gitea's run the seed and, through hack/gitea-local.sh, the
 # chart's Gitea sign-in step against a local Gitea (#613).
 declare -A readers=(
-  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
+  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
   [config]="cmd/thopus-session internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
   [dist]="internal/model internal/scaffold test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"
-  [ui/src/model/testdata]="internal/model cmd/thopus-session"
+  [ui/src/model/testdata]="internal/model cmd/thopus-session hack/results"
   ['*.go']="internal/ports"
   [Dockerfile]="cmd"
   ['*/Dockerfile']="cmd"
@@ -118,7 +121,6 @@ declare -A readers=(
   [hack/drop-kind.sh]="test/chart"
   [hack/stuck-pods.sh]="test/chart"
   [hack/gitea-job-logs.sh]="test/chart"
-  [hack/previous-release.sh]="test/chart"
   [hack/upgrade-break.sh]="test/chart"
   [test/compat/breaks.txt]="test/chart"
   [hack/boilerplate.go.txt]="hack/template-go-kubebuilder internal/scaffold"
@@ -129,6 +131,11 @@ declare -A readers=(
   [hack/setup.sh]="internal/adapters/git"
   [hack/go-test.sh]="internal/controller"
   [hack/release.sh]="test/compat"
+  ['README.md*']="hack/results"
+  [docs/results]="hack/results"
+  [docs/site/numbers.yaml]="hack/results"
+  [hack/publish-results.sh]="hack/results"
+  [hack/previous-release.sh]="test/chart hack/results"
 )
 if [ -n "${TEST_READERS:-}" ]; then
   readers=()

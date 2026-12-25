@@ -24,6 +24,16 @@
       <p class="landing-proof">{{ $landing.proof }}{{ range $landing.proven }} <a href="{{ relURL .url }}">{{ .title }}</a>.{{ end }}</p>
       </div>
     </section>
+    {{- with $landing.numbers }}
+    <section class="landing-numbers" aria-label="The factory's numbers">
+      <ul>
+        {{- range .numbers }}
+        <li><strong>{{ .value }}</strong> {{ .text }}</li>
+        {{- end }}
+      </ul>
+      <p>That is {{ .period }}, from <a href="{{ .url }}">the report of {{ .report }}</a>.</p>
+    </section>
+    {{- end }}
     <ul class="landing-cards">
       {{- range $landing.cards }}
       <li><a href="{{ relURL .url }}"><strong>{{ .title }}</strong><span>{{ .text }}</span></a></li>

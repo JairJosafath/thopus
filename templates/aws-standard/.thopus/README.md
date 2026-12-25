@@ -660,6 +660,12 @@ Unit is `Incompatible` on that target.
   }
   ```
 
+  A Unit with `backups.copyToRegion` ships its production release to that
+  region too (#757): `<name>-backup-copy` first, then the service's stack.
+  Its owner bootstraps that region, which the operator checks and never
+  does itself, and the two statements that name `<region>` list the ARN of
+  each region. An operator older than the fix of #757 refuses the release.
+
   The roles it assumes are the bootstrap's: the deploy role for
   CloudFormation, the file- and image-publishing roles for S3 and ECR, and
   the cfn-exec role each stack runs as. Their sessions are named

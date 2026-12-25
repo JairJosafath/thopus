@@ -123,6 +123,16 @@ test-gitea: ## Run the Gitea adapter's integration tests and Gitea's sign-in tes
 	fi && \
 	go test -count=1 -v ./internal/adapters/gitea/ ./test/gitea/ -run Integration
 
+# Two throwaway Synapses in virtual environments, pinned and checked by hash
+# (hack/synapse-local.sh, #254). A failed run keeps their logs in
+# .synapse-local/; a passed one leaves nothing.
+.PHONY: test-synapse
+test-synapse: ## Run the Matrix adapter's integration tests, the ChatHost contract among them, against a throwaway Synapse (needs uv; no Kubernetes).
+	@trap 'hack/synapse-local.sh stop' EXIT; trap 'exit 130' INT TERM; \
+	hack/synapse-local.sh start && set -a && . .synapse-local/credentials.env && set +a && \
+	go test -count=1 -v -timeout 10m ./internal/adapters/matrix/ -run Integration && \
+	hack/synapse-local.sh remove
+
 # The six contract suites against a real GitHub organization (#82,
 # docs/dev/testenv.md "A real GitHub organization"): a person runs it with a
 # test organization of their own, as test-gitea needs a Gitea. Agents never
@@ -135,6 +145,18 @@ test-github: ## Run the six contract suites against the GitHub organization THOP
 		exit 1; \
 	fi
 	go test -count=1 -v -timeout 60m ./internal/adapters/github/ -run 'ContractIntegration$$'
+
+# The same suites, and tests on repositories rendered with hack/render, against
+# a real GitLab group (#369, docs/dev/maintainer.md "A real GitLab group"):
+# a person runs it with a test group of their own. Each test makes a subgroup
+# named thopus-manual-... in THOPUS_GITLAB_GROUP and removes it.
+.PHONY: test-gitlab
+test-gitlab: ## Run the GitLab adapter's contract suites and pipelines against the group THOPUS_GITLAB_GROUP with THOPUS_GITLAB_TOKEN (a person's test group; agents never run it).
+	@if [ -z "$$THOPUS_GITLAB_GROUP" ] || [ -z "$$THOPUS_GITLAB_TOKEN" ]; then \
+		echo "make test-gitlab needs THOPUS_GITLAB_GROUP, a test group, and THOPUS_GITLAB_TOKEN, a token of its owner (docs/dev/maintainer.md)" >&2; \
+		exit 1; \
+	fi
+	go test -count=1 -v -timeout 180m ./internal/adapters/gitlab/ -run 'Integration$$$$'
 
 .PHONY: test-gitea-kind
 test-gitea-kind: ## Run the Gitea adapter's integration tests against the seeded Gitea of the Kind cluster.
@@ -180,6 +202,19 @@ seed-local: gitea-local ## Seed the local Gitea like make seed, no kubectl: temp
 .PHONY: test-backup-gitea
 test-backup-gitea: $(GITEA_BIN) ## Run the backup's Gitea round trip: dump a local Gitea, load it into a fresh one, compare.
 	@GITEA="$(GITEA_BIN)" hack/dedicated-gitea-roundtrip.sh
+
+# The chart's chat homeserver, copied and loaded the same way (#754). Its
+# binary is static, and comes out of the image the chart pins with
+# CONTAINER_TOOL, or give one that you have: TUWUNEL=path.
+TUWUNEL_IMAGE = $(shell awk '/^  homeserver:/{h=1} h&&/repository:/{r=$$2} h&&/^      tag:/{t=$$2} h&&/digest:/{print r ":" t "@" $$2; exit}' dist/chart/values.yaml)
+
+.PHONY: test-backup-matrix
+test-backup-matrix: ## Run the backup's chat homeserver round trip: copy a local Tuwunel, load it into a new one, compare (TUWUNEL=path: that binary, no container tool).
+	@if [ -n "$(TUWUNEL)" ]; then TUWUNEL="$(TUWUNEL)" hack/dedicated-matrix-roundtrip.sh; exit; fi; \
+	dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT && \
+	id=$$($(CONTAINER_TOOL) create '$(TUWUNEL_IMAGE)') && \
+	{ $(CONTAINER_TOOL) cp "$$id:/usr/bin/tuwunel" "$$dir/tuwunel"; rc=$$?; $(CONTAINER_TOOL) rm "$$id" >/dev/null; [ $$rc = 0 ]; } && \
+	TUWUNEL="$$dir/tuwunel" hack/dedicated-matrix-roundtrip.sh
 
 .PHONY: gitea-local-stop
 gitea-local-stop: ## Stop this checkout's local Gitea; its data stays in .gitea-local/.
