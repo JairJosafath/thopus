@@ -334,7 +334,7 @@ func (b *bench) run(t *testing.T, j job) run {
 		"MAX_THINKING_TOKENS=0",
 		// Nor does a sandbox have this: such a model can go on in one answer
 		// for ever, and Claude Code asks for 32000 tokens, which wins over the
-		// limit the model is served with (hack/real-model.sh).
+		// limit the model is served with.
 		"CLAUDE_CODE_MAX_OUTPUT_TOKENS=1500",
 		// What the operator sets for an Agent on an upstream of its own
 		// (modelProxyEnv, internal/controller/task_sandbox.go).
