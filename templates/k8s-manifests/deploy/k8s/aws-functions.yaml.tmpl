@@ -1,0 +1,60 @@
+{{- /* What a Unit that uses functions on AWS needs to call them (#817): an
+identity of its own, which the functions' roles trust; the ConfigMap each
+release fills in; and the way out. No key anywhere: the pod shows a token the
+cluster made for it. The three lines per function are named as
+app/aws_functions.py reads them. */ -}}
+{{- if .AWSFunctions -}}
+# How {{ .Unit }} calls the functions on AWS it uses: {{ range $i, $f := .AWSFunctions }}{{ if $i }}, {{ end }}{{ $f }}{{ end }}.
+# Each function's stack has a role that only this ServiceAccount may take, by
+# the short-lived token the cluster gives the pod. There is no key to store.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Unit }}
+  labels:
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
+# The app calls no Kubernetes API, so it gets no token for it.
+automountServiceAccountToken: false
+---
+# Where each function is, and the role to call it as. thopus fills these in at
+# each release, through the Argo CD Application; leave them empty here. The
+# Unit's condition AWSFunctionsConnected says what is missing.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Unit }}-aws-functions
+  labels:
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
+data:
+{{- range .AWSFunctions }}
+  {{ awsFunctionEnv . }}_URL: ""
+  {{ awsFunctionEnv . }}_ROLE_ARN: ""
+  {{ awsFunctionEnv . }}_REGION: ""
+{{- end }}
+---
+# What the pod may connect to: HTTPS, for AWS and the token issuer, the pods of
+# its own namespace, and DNS. Add the port of anything else it uses outside
+# the namespace, such as a database. AWS's addresses change, so the rule names
+# the port and not them; which function answers is the role's to say.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Unit }}-egress
+  labels:
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Unit }}
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+        - {protocol: TCP, port: 443}
+    - to:
+        - podSelector: {}
+{{- end }}

@@ -79,6 +79,9 @@ type CatalogEntry struct {
 	// ReadsOperations says a Framework's template renders infra/operations.ts
 	// from a Unit's spec.operations; false for other sides.
 	ReadsOperations bool
+	// SignedCalls says a Framework's stack takes only signed requests and
+	// makes a role for each Unit in a cluster that uses it (#817).
+	SignedCalls bool
 }
 
 // Supports reports whether the entry lists the Unit type.
