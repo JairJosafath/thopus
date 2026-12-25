@@ -1,0 +1,136 @@
+# The ontology engine
+
+Written 2026-12-25 for #801, part of #799. The rules are in
+[design.md](../design.md#the-ontology-engine); this page holds the steps, what
+the code said, and what each choice was chosen over.
+
+**Status:** decided, nothing built. #802 is in
+([five-domains.md](ontology/five-domains.md)). #803 and #804 can still change it.
+
+## Goal
+
+From one idea to small tasks, on an understanding that is checked, that a person
+can see and correct, and that never makes a small idea bigger.
+
+**Done when** the boxes under *Done when* in #799 are ticked, and #820 shows the
+ten ideas clearly above today's 37% in the notes and 54% anywhere in the plan,
+with the tiny idea no larger.
+
+## Order
+
+```mermaid
+flowchart LR
+  802[#802 domains] --> 807
+  803[#803 OpenSysML] --> 807
+  807[#807 read] --> 808[#808 change]
+  808 --> 809[#809 three passes]
+  808 --> 810[#810 experts]
+  809 --> 820[#820 rerun the ten ideas]
+  807 --> 811[#811 diagrams]
+  809 --> 812[#812 choose the build]
+  811 --> 812
+  812 --> 813[#813 small tasks] --> 819[#819 test results]
+  812 --> 814[#814 template agent] --> 816[#816 share]
+  812 --> 817[#817 cluster and AWS]
+  808 --> 818[#818 explorer]
+  811 --> 818
+  804[#804 do facts help?] -.-> 807 & 813
+  806[#806 no image] --> 815[#815 Godot]
+```
+
+Each step is one pull request, two where the table says so. Each rewrites the
+rule it replaces in `design.md`, and the page
+[The ontology](../concepts/how-thopus-understands.md) once people can see it.
+
+| Step | Builds | Done when |
+| --- | --- | --- |
+| #806 | A Unit's condition says that no image is built | its table case failed before |
+| #807a | `internal/ontology`: load, get, find, trace, slice, compare, gaps; its row in [architecture.md](../architecture.md); the subcommand of `thopus-agent` | the six examples and the deposit example give the prototype's gaps; the cases that fooled it are tests; the five domains load without a refused link |
+| #807b | The operator uses it: `core` in a plan, `gaps.md`, the slice's budget, the new keys of `status.context` | a Problem with free notes only gives the same slices, byte for byte, up to the budget's own lines |
+| #808a | `plan` and `apply`; `plan/changes.yaml` | an outdated change, an unsaid removal and a rewired link each have a failing case |
+| #808b | `spec.contextChanges`, its status and the UI server's action | a test shows that only the operator writes `context/` |
+| #809 | The passes, the fresh reader, `Question` under `needsYou`. Each pass is the planner's cost, so the daily budget counts it | an agent that always finds something stops after pass 3 |
+| #820 | The ten ideas and a tiny one, in one command that says its price first | it ran once on main before #809, and after it |
+| #810 | Experts: `fact` files, opened by a second agent | a question without a good source comes back unknown |
+| #811 | Diagrams as text, by script | the same data gives the same bytes; a broken rule is refused |
+| #812 | Choices as `rule` files, `because` of facts; Kubernetes or AWS for each Unit, so an app can have both | one idea with one other fact takes another route |
+| #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |
+| #814 | The template agent, the proof, `Template` under `needsYou`, the operator's `create` on catalog kinds | a draft without its proof, or with guides and no yes, never becomes an entry |
+| #815 | Godot in the browser | a new game starts in a real browser |
+| #816 | A list of templates with test results | an entry whose proof fails says so |
+| #817 | A cluster Unit calls one on AWS | no long-lived key in a Secret |
+| #818 | The explorer on the Problem page | tried on a real phone |
+| #819 | `seen/`, from CI | a changed link loses its "seen", and no agent can set one |
+
+## What waits, and what happens then
+
+The outcomes and the lines they change are in
+[design.md](../design.md#what-can-still-change-this). For the steps they mean:
+
+| Result | The steps |
+| --- | --- |
+| #803 says adopt | #807a and #808a become a wrapper with the same calls and the same tests |
+| #804 gives 15 points or more | #807b also puts what the graph finds in the slice. A failure caused by a wrong fact, in more than 5% of the tests, first limits it to `checked` and `stated` ones |
+| #804 gives under 15 points | that part of #807b is dropped. #813 still cuts issues, but an issue holds its scope and criteria and no added facts. #810 is called only when the answer changes a Unit, a route or a question |
+| #805 breaks somewhere | what broke goes to the step that owns it, most likely #812 or #814 |
+
+#806, #815 and the first run of #820 wait for none of these.
+
+## What the code said
+
+The notes were held against main at d863c74.
+
+| The note or the issue | The code |
+| --- | --- |
+| A slice is verbatim | The file is. The prompt isn't: the runner quotes 16 KiB (`maxSliceInPrompt`), and 4 KiB to a reviewer, verifier or scorer on `lean`. It cuts in mid-file and doesn't say what is gone. So a budget takes nothing away that an agent sees now |
+| A round removes none | It removes no *file*. A rewrite may already drop links and text, and nobody is told |
+| The operator checks form only | True of kinds. It also checks that links and `units` lead somewhere, over the whole context, and that no file is named like a Unit |
+| A work kind never reads a Problem | It does for three things, named in `workkinds_unit_test.go`: its planner's run, its pause and its daily budget. What holds is: never its context |
+| The architecture keeps CEL out of business rules | Only its table does. `depguard` doesn't refuse cel-go, which is in `go.mod` as an indirect dependency |
+| One strict YAML file for each item | `ParseContextDir` refuses any file in `context/` that isn't `.md`, and skips folders in it. Markdown with front matter stays |
+| There should be one writer | There is: main of `problem-<name>` is protected and only the operator pushes. The planner's bot pushes plan branches |
+| The status carries the graph | The first 100 files, and 20 links of each. 300 boxes would be cut |
+| A tool installs an entry | The chart's Jobs do. The operator can't: its role has no `create` on a catalog kind, so #814 adds it |
+
+Tried: `ParseContextFile` of main reads the typed file in `design.md` as a note,
+and skips `core`, `standing`, `trigger`, `effect` and `when`.
+
+## Reserved to the owner
+
+The factory-self Standard protects these paths, so a builder's agent can't change
+them. The steps are cut so that none has to, except where the table says so.
+
+| Path | Instead |
+| --- | --- |
+| `.golangci.yml` | Nothing: #807a adds the rule for the engine's imports. The owner allowed it for this work on 2026-12-25 |
+| `internal/agentrunner/` | The operator keeps the slice within the runner's own 16 KiB, so the runner stays as it is |
+| `hack/agent/` | The command is a subcommand of `thopus-agent`, which the image has |
+| `dist/chart/` | The UI needs no new right, as it reads and patches Problems already. **#814 needs the owner:** the operator's new right reaches the chart's copy of its role. So does any step that changes a CRD, by its generated copy |
+
+## Chosen over
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| `core:` beside `kind:` | a fixed list for `kind` | `PLANNER.md` itself suggests `Actor`, so files with it exist and would suddenly be refused |
+| | `type:` | front matter is open, so a planner may have written `type:` already. We found no `core:` anywhere |
+| | a second folder | a link would have to say which folder it means |
+| No type for a part | a `part` tied to a Unit | two accounts of what we build is what "the CRDs are the truth" forbids |
+| A link known by its two ends and its word | an id that agents make up | a rewired link loses its "seen" by itself, with nothing to forget |
+| #802's words, written from the file they start from | hyphens, or `done-by` from the action | one set of words in the research, the files and the engine. `as` already takes a few words |
+| `about:` as a key of its own | a link called `about` | a rule can be on a link, as in four of the five domains, and an operator from before the engine refuses a link that ends on a link |
+| "What breaks" stops after three steps | no limit, or stopping at a person who is only told | past the third step #802 found only people who are told. One number is easier to explain |
+| Gaps never refuse | refuse until none is left | in the prototype agents invented links to pass |
+| `internal/ontology` | a public package, or a repository | nobody outside imports it, and a public path is a promise. Moving it later is a rename |
+| | `internal/engine` | that is the Crew and Task loops |
+| Conditions as sentences | CEL now | nothing decides a condition yet. When #811 or #819 has to, a key beside `when` holds the expression, and cel-go is allowed in `internal/ontology` alone |
+| Changes as text in the Problem's `spec` | typed fields | `v1beta1` would freeze a format that #803 can still change |
+| | a prompt | it costs a planner's run, and the planner may read it differently |
+| | a kind of its own | one more object to own and clean up, for a list of at most 20 |
+| The graph in `status.context` | a ConfigMap | the UI would need a new right in the chart, for a second copy |
+| *Pass* | *round* | a Problem's round is already the planner's |
+
+## Not in this plan
+
+Live traffic on links, full history with two clocks, a machine-decided
+condition, a public Go package, and a graph for a Problem written by hand: it has
+no repository, so it has no context.

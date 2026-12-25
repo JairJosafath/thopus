@@ -86,10 +86,14 @@ The research's Godot draft (`docs/ontology-research/godot-template` at
 - A run that writes a draft needs a role, a place for the draft and a fence
   that runs the proof inside the sandbox, where no container starts:
   `-on-host` there, with the sandbox as the machine that holds nothing.
-- Accepting changes the API: where a person says yes, to which digest, and
-  that the guides (`agentGuides` in the record) were read.
-- Tagging and the catalog entry are the operator's: a tag, never a branch,
-  and only for the digest that was accepted.
+- The rules are settled in [design.md](../design.md), "A template that agents
+  drafted": the operator adds the catalog entry, and a draft with agent
+  guides waits for a person's yes. The proof's record already lists those
+  (`agentGuides`) and what it proved (`layers`, a digest each).
+  A Standard's `schedules` are guides too, but a field of the entry and no
+  file: the step that writes the entry has to show them.
+- That needs the operator's `create` on the catalog kinds, in its role and the
+  chart's copy, and no agent gets any of it.
 
 Until then a round without a Framework ends in `needs-input.md`, as before.
 
