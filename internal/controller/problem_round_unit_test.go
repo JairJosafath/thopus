@@ -819,3 +819,27 @@ func TestCreatedNamesAnObjectAnEarlierReconcileMade(t *testing.T) {
 		t.Errorf("Status.Created = %v, want %v in it", created, want)
 	}
 }
+
+// How many people the cluster is good for reaches the planner and the check of
+// its plan alike, so a plan isn't refused for what the planner was told (#812).
+func TestClusterPeopleReachesThePlannerAndTheCheck(t *testing.T) {
+	t.Parallel()
+	scheme := problemScheme(t)
+	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"), Spec: factoryv1beta1.ProblemSpec{Idea: "A linter.",
+		GitProviderRef: factoryv1beta1.LocalRef{Name: "forge"}}}
+	provider := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("apps", "forge"),
+		Spec: factoryv1beta1.GitProviderSpec{Provider: "github"}}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(problem, provider).Build()
+	r := &ProblemReconciler{Client: c, APIReader: c, Scheme: scheme, ClusterPeople: 500}
+	ws, err := r.gatherWorkspace(t.Context(), problem)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := r.currentModel(t.Context(), problem)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ws.ClusterPeople != 500 || current.ClusterPeople != 500 {
+		t.Errorf("the planner reads %d and the check %d, want 500 for both", ws.ClusterPeople, current.ClusterPeople)
+	}
+}

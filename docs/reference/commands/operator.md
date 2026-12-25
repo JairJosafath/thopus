@@ -72,6 +72,12 @@ value
 
 Where cluster DNS runs, which the agent and CI fences let port 53 out to: namespace/key=value\[,key=value\] (a namespace and pod labels) or an address block inside the private ranges (169.254.20.10/32 for NodeLocal DNSCache; a bare address means /32). Repeatable. Default kube-system/k8s-app=kube-dns.
 
+### `-cluster-people`
+
+int, default `10000`
+
+How many people at the same moment this cluster is good for: above it, a plan puts an app on AWS when the person has an account there, and else asks about one. The default is an estimate for a cluster of one machine; set more for a larger cluster and less for a smaller one.
+
 ### `-enable-http2`
 
 boolean

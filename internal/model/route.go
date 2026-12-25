@@ -31,10 +31,20 @@ import (
 // it by a table, so the same idea with another fact can go another way, and
 // a test can say which without a model.
 
-// ClusterPeople is how many people at the same moment one cluster is good
-// for here. The cluster is one that somebody runs beside the factory, often
-// a single machine; above this, what grows by itself is worth an account.
-const ClusterPeople = 10_000
+// DefaultClusterPeople is how many people at the same moment one cluster is
+// good for when the operator isn't told (--cluster-people, the chart's
+// clusterPeople). It is an estimate, not a measurement: the cluster is often a
+// single machine that somebody runs beside the factory. Above it, what grows by
+// itself is worth an account.
+const DefaultClusterPeople = 10_000
+
+// clusterPeople is a setting of it, where 0 is none.
+func clusterPeople(set int) int {
+	if set > 0 {
+		return set
+	}
+	return DefaultClusterPeople
+}
 
 // RouteAdvice is where a Unit best runs, as far as the questions tell.
 type RouteAdvice struct {
@@ -72,7 +82,9 @@ var onDevice = []string{TypeCLI, TypeExtension, TypeMobileApp}
 // AdviseRoute says where a Unit of a type best runs. told is what the
 // questions tell (ontology.Graph.Told), and account says the project has an AWS
 // account to ship to. An account is never assumed: it is the person's to say.
-func AdviseRoute(typ string, told map[string]ontology.Told, account bool) RouteAdvice {
+// people is how many at the same moment one cluster is good for; 0 means
+// DefaultClusterPeople.
+func AdviseRoute(typ string, told map[string]ontology.Told, account bool, people int) RouteAdvice {
 	if slices.Contains(onDevice, typ) {
 		return RouteAdvice{Picks: ontology.RouteDevice, Why: "a " + typ + " runs with whoever uses it"}
 	}
@@ -104,14 +116,14 @@ func AdviseRoute(typ string, told map[string]ontology.Told, account bool) RouteA
 	if t, ok := told[ontology.TellsAccount]; ok && !t.Assumed && yesNo(t.Value) == answerYes {
 		account, on = true, append(on, t.By)
 	}
-	people, many := told[ontology.TellsPeople], false
-	if n, ok := peopleIn(people.Value); ok {
-		many, on = n > ClusterPeople, append(on, people.By)
+	crowd, many := told[ontology.TellsPeople], false
+	if n, ok := peopleIn(crowd.Value); ok {
+		many, on = n > float64(clusterPeople(people)), append(on, crowd.By)
 	}
 	switch {
 	case !account && many:
 		a := cluster("nobody said there is an AWS account")
-		a.Ask = fmt.Sprintf("whether there is an AWS account: %s people at once is more than one cluster is good for", people.Value)
+		a.Ask = fmt.Sprintf("whether there is an AWS account: %s people at once is more than one cluster is good for", crowd.Value)
 		return a
 	case !account:
 		return cluster("it needs no account and costs nothing more")
@@ -120,7 +132,7 @@ func AdviseRoute(typ string, told map[string]ontology.Told, account bool) RouteA
 			ontology.TellsCluster, ontology.RouteKubernetes, "there is no cluster")
 	case many:
 		return RouteAdvice{Picks: ontology.RouteAWS, On: on,
-			Why: fmt.Sprintf("%s people at once is more than one cluster is good for, and there is an AWS account", people.Value)}
+			Why: fmt.Sprintf("%s people at once is more than one cluster is good for, and there is an AWS account", crowd.Value)}
 	}
 	return cluster("one cluster is enough for it, and costs nothing more")
 }
