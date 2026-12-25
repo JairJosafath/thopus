@@ -56,39 +56,66 @@ not json
 
 // A sandbox on the model proxy sends Codex to the proxy's OpenAI upstream
 // with a placeholder key; one with its own key keeps it, and one without the
-// proxy is left alone (docs/plans/harnesses.md, decisions 4 and 5).
-func TestCodexProxyEnv(t *testing.T) {
+// proxy is left alone (docs/plans/harnesses.md, decisions 4 and 5). The
+// address is a setting on the command: Codex ignores OPENAI_BASE_URL (#789).
+func TestCodexProxy(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		vars map[string]string
-		want []string
+		base string
+		env  []string
 	}{
-		{"no proxy: Codex talks to OpenAI", map[string]string{envCodexAPIKey: "sk-own"}, nil},
+		{"no proxy: Codex talks to OpenAI", map[string]string{envCodexAPIKey: "sk-own"}, "", nil},
 		{"the proxy, no key: a placeholder", map[string]string{EnvModelBaseURL: "http://c4-model-proxy.ns.svc:8080/"},
-			[]string{"OPENAI_BASE_URL=http://c4-model-proxy.ns.svc:8080/upstreams/openai", "CODEX_API_KEY=c4-model-proxy"}},
+			"http://c4-model-proxy.ns.svc:8080/upstreams/openai", []string{"CODEX_API_KEY=c4-model-proxy"}},
 		{"the Agent's own upstream", map[string]string{EnvModelBaseURL: "http://p:8080", EnvModelUpstream: "local"},
-			[]string{"OPENAI_BASE_URL=http://p:8080/upstreams/local", "CODEX_API_KEY=c4-model-proxy"}},
+			"http://p:8080/upstreams/local", []string{"CODEX_API_KEY=c4-model-proxy"}},
 		{"the proxy and a key of the sandbox's own: kept", map[string]string{EnvModelBaseURL: "http://p:8080",
-			envOpenAIAPIKey: "sk-own"}, []string{"OPENAI_BASE_URL=http://p:8080/upstreams/openai"}},
+			envOpenAIAPIKey: "sk-own"}, "http://p:8080/upstreams/openai", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got := codexProxyEnv(func(name string) string { return tc.vars[name] })
-			if !slices.Equal(got, tc.want) {
-				t.Errorf("codexProxyEnv = %q, want %q", got, tc.want)
+			base, env := codexProxy(func(name string) string { return tc.vars[name] })
+			if base != tc.base || !slices.Equal(env, tc.env) {
+				t.Errorf("codexProxy = %q, %q; want %q, %q", base, env, tc.base, tc.env)
 			}
 		})
 	}
 	agent := AgentFor(Job{Harness: HarnessCodex, Model: "gpt-5.1-codex"},
 		func(name string) string { return map[string]string{EnvModelBaseURL: "http://p:8080"}[name] }, "/self")
-	want := CodexAgent{Model: "gpt-5.1-codex",
-		Env: []string{"OPENAI_BASE_URL=http://p:8080/upstreams/openai", "CODEX_API_KEY=c4-model-proxy"}}
-	if a, ok := agent.(CodexAgent); !ok || a.Model != want.Model || !slices.Equal(a.Env, want.Env) || a.Command != nil {
+	want := CodexAgent{Model: "gpt-5.1-codex", BaseURL: "http://p:8080/upstreams/openai",
+		Env: []string{"CODEX_API_KEY=c4-model-proxy"}}
+	if a, ok := agent.(CodexAgent); !ok || a.Model != want.Model || a.BaseURL != want.BaseURL ||
+		!slices.Equal(a.Env, want.Env) || a.Command != nil {
 		t.Errorf("AgentFor(codex) = %#v, want %#v", agent, want)
 	}
 	if _, ok := agent.(sessionKeeper); ok {
 		t.Error("Codex keeps sessions; decision 2 says its one session runs to its end")
+	}
+}
+
+// The model proxy's address reaches the CLI as the setting openai_base_url,
+// before the prompt's "-", and a run without the proxy has none (#789).
+func TestCodexBaseURLOnTheCommand(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, base, want string }{
+		{"the proxy", "http://p:8080/upstreams/openai",
+			"-c\nopenai_base_url=\"http://p:8080/upstreams/openai\"\n--model\n" + contractModel + "\n-\n"},
+		{"no proxy", "", "--model\n" + contractModel + "\n-\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			made, args, _ := standInCLI(t, codex, "change", 0)
+			agent := made.(CodexAgent)
+			agent.BaseURL = tc.base
+			if _, err := agent.Run(context.Background(), t.TempDir(), "p"); err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := os.ReadFile(args); string(got) != tc.want { //nolint:gosec // the test's own file
+				t.Errorf("the CLI's arguments are %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -129,7 +156,7 @@ func TestCodexWithoutATurn(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "codex")
 	body := "#!/bin/sh\ncat >/dev/null\necho '{\"type\":\"thread.started\",\"thread_id\":\"t\"}'\n"
-	if err := os.WriteFile(script, []byte(body), 0o700); err != nil { //nolint:gosec // a test's own script
+	if err := writeScript(script, body); err != nil {
 		t.Fatal(err)
 	}
 	_, usage, err := CodexAgent{Command: []string{script}}.RunReportingUsage(context.Background(), dir, "p")
