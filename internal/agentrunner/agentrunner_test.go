@@ -1597,7 +1597,7 @@ done
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(hook), 0o755); err != nil { //nolint:gosec // a hook is run
+	if err := writeScript(path, hook); err != nil {
 		t.Fatal(err)
 	}
 }

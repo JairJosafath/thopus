@@ -18,3 +18,4 @@ templates.yml Templates
 templates.yml Operator template
 docs-check.yml Docs site
 real-model.yml Real model
+codex-cli.yml Codex CLI
