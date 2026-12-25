@@ -451,6 +451,7 @@ if [ "\$(wc -l <"$T/mv-calls" | tr -d ' ')" = "\$(cat "$T/mv-fails" 2>/dev/null)
   if [ -e "$T/mv-kills" ]; then kill -9 "\$PPID"; fi
   echo "mv: Input/output error" >&2; exit 1
 fi
+case \$1 in "$T/volume" | "$T/volume/lost+found") echo "mv: can't rename '\$1': Permission denied" >&2; exit 1 ;; esac
 exec "$REAL_MV" "\$@"
 FAKE
 chmod +x "$T/loadbin/cp" "$T/loadbin/mv"
@@ -461,15 +462,18 @@ echo new >"$T/dump/data/gitea.db"
 echo new >"$T/dump/repos/acme/shop.git/HEAD"
 echo sql >"$T/dump/gitea-db.sql"
 # volume REPOS: a new install's volume with its repositories in REPOS, and the
-# dump of an install laid out the same.
+# dump of an install laid out the same. With REPOS root/DIR the data is the
+# volume's own root, as in the chart's Gitea, which nothing can rename.
 volume() {
   V=$T/volume
   rm -rf "$V" "$T/mv-calls" "$T/mv-fails" "$T/mv-kills"
-  mkdir -p "$V/custom/conf" "$V/data" "$V/$1/acme/old.git"
+  local data=$V/data repos=$V/${1#root/}
+  mkdir -p "$V/custom/conf" "$V/data" "$repos/acme/old.git"
   echo old >"$V/data/gitea.db"
-  echo old >"$V/$1/acme/old.git/HEAD"
+  echo old >"$repos/acme/old.git/HEAD"
+  if [ "$1" != "${1#root/}" ]; then data=$V; mkdir -p "$V/lost+found"; echo old >"$V/.hidden"; fi
   printf '; old\n[server]\nAPP_DATA_PATH = %s\n[repository]\nROOT = %s\n[database]\nDB_TYPE = sqlite3\n' \
-    "$V/data" "$V/$1" >"$V/custom/conf/app.ini"
+    "$data" "$repos" >"$V/custom/conf/app.ini"
   sed 's/^; old/; new/' "$V/custom/conf/app.ini" >"$T/dump/app.ini"
   tar -czf "$T/dump.tar.gz" -C "$T/dump" app.ini data gitea-db.sql repos
 }
@@ -479,17 +483,20 @@ load() {
 }
 # held: every file of the volume with its first line.
 held() { (cd "$V" && find . -type f | LC_ALL=C sort | while read -r f; do echo "$f=$(head -1 "$f")"; done | tr '\n' ' '); }
-for repos in git/repositories data/gitea-repositories; do
+for repos in git/repositories data/gitea-repositories root/git/repositories root/gitea-repositories; do
   volume "$repos"
   before=$(held)
-  after=$( { echo "./custom/conf/app.ini=; new"; echo "./data/gitea.db=new"; echo "./data/packages/a=new"
-    echo "./$repos/acme/shop.git/HEAD=new"; } | LC_ALL=C sort | tr '\n' ' ')
+  # At the root, the dump's data/ is what the volume held.
+  in=data/ issue='#694'
+  case $repos in root/*) in='' issue='#361' ;; esac
+  after=$( { echo "./custom/conf/app.ini=; new"; echo "./${in}gitea.db=new"; echo "./${in}packages/a=new"
+    echo "./${repos#root/}/acme/shop.git/HEAD=new"; } | LC_ALL=C sort | tr '\n' ' ')
   load "$T/dump.tar.gz"
-  check "#694: with $repos, the load makes no second copy of the data" "$?" 0
-  check "#694: with $repos, the volume holds the dump's files and no others" "$(held)" "$after"
+  check "$issue: with $repos, the load makes no second copy of the data" "$?" 0
+  check "$issue: with $repos, the volume holds the dump's files and no others" "$(held)" "$after"
   moves=$(wc -l <"$T/mv-calls" | tr -d ' ')
   load "$T/dump.tar.gz"
-  check "#694: with $repos, a second load gives the same" "$?/$(held)" "0/$after"
+  check "$issue: with $repos, a second load gives the same" "$?/$(held)" "0/$after"
 
   bad_fail="" bad_kill="" bad_again=""
   for n in $(seq "$moves"); do
@@ -514,16 +521,44 @@ for repos in git/repositories data/gitea-repositories; do
     esac
     load "$T/dump.tar.gz" && [ "$(held)" = "$after" ] || bad_again="$bad_again $n:$(held)"
   done
-  check "#694: with $repos, a load that fails at any of its $moves moves leaves what was there" "$bad_fail" ""
-  check "#694: with $repos, one that is killed there does so at the next run" "$bad_kill" ""
-  check "#694: with $repos, and a run again after that loads the dump" "$bad_again" ""
+  check "$issue: with $repos, a load that fails at any of its $moves moves leaves what was there" "$bad_fail" ""
+  check "$issue: with $repos, one that is killed there does so at the next run" "$bad_kill" ""
+  check "$issue: with $repos, and a run again after that loads the dump" "$bad_again" ""
+
+  # The run that puts it back may be killed too (#361).
+  bad_twice=""
+  for n in $(seq "$moves"); do
+    for m in $(seq "$n"); do
+      volume "$repos"
+      touch "$T/mv-kills"
+      for at in "$n" "$m"; do
+        rm -f "$T/mv-calls"
+        echo "$at" >"$T/mv-fails"
+        if [ "$at" = "$n" ]; then load "$T/dump.tar.gz" 2>/dev/null; else load "$T/broken.tar.gz" 2>/dev/null; fi
+      done
+      rm -f "$T/mv-fails"
+      load "$T/broken.tar.gz"
+      rm -rf "$V/.thopus-restore" "$V/custom/conf/app.ini.thopus-new"
+      case $(held) in
+        "$before" | "${after/app.ini=; new/app.ini=; old}") ;;
+        *) bad_twice="$bad_twice $n,$m:$(held)" ;;
+      esac
+    done
+  done
+  check "$issue: with $repos, killed again while it puts that back, it still does" "$bad_twice" ""
+  case $repos in root/*)
+    volume "$repos"
+    load "$T/dump.tar.gz"
+    check "$issue: with $repos, only the volume's own lost+found stays, and nothing of the load" \
+      "$(cd "$V" && ls -A | LC_ALL=C sort | tr '\n' ' ')" "$(printf '%s\n' custom gitea.db lost+found packages "$(cut -d/ -f2 <<<"$repos")" | LC_ALL=C sort | tr '\n' ' ')" ;;
+  esac
 
   volume "$repos"
   head -c 100 "$T/dump.tar.gz" >"$T/cut.tar.gz"
   load "$T/cut.tar.gz"
   rc=$?
   rm -rf "$V/.thopus-restore"
-  check "#694: with $repos, a dump that is cut short changes nothing" "$((rc > 0))/$(held)" "1/$before"
+  check "$issue: with $repos, a dump that is cut short changes nothing" "$((rc > 0))/$(held)" "1/$before"
 done
 
 # --- #754: the same of the homeserver's volume, whose root nothing can rename,

@@ -185,6 +185,29 @@ TREE=$T/tree run backup; check "a backup with Gitea passes" "$code" 0
 sed -i.bak 's/gitea-dump.tar.gz/none/' "$T/tree/deploy/dedicated/backup.sh"
 TREE=$T/tree run backup; check "one without fails" "$code" 1
 
+# --- what comes back is compared by content (#361)
+printf '#!/bin/sh\necho "Restored. Check it."\n' >"$T/tree/deploy/dedicated/restore.sh"
+chmod +x "$T/tree/deploy/dedicated/restore.sh"
+answers "$secret_arms" "*/orgs/shop/repos*) echo '[{\"name\":\"core\",\"empty\":false}]' ;;
+  */branches/main*) echo '{\"commit\":{\"id\":\"new1\"}}' ;; */git/commits/abc1*) echo '{\"sha\":\"abc1\"}' ;;
+  */issues*) echo '[{\"number\":1,\"title\":\"Add crop\",\"user\":{\"login\":\"ann\"}}]' ;; *3300/api*) ;; *) exit 7 ;;"
+back() {
+  new; mkdir -p "$T/work/backup"; : >"$T/work/backup/objects.json"
+  echo "core false" >"$T/work/repositories"; printf '%s\n' "$@" >"$T/work/remembered"
+}
+PROJECT_WAS=${PROJECT:-}; export PROJECT=shop
+cp "$T/curl.sh" "$T/curl.kept"; cp "$T/kubectl.sh" "$T/kubectl.kept"
+again() { cp "$T/curl.kept" "$T/curl.sh"; cp "$T/kubectl.kept" "$T/kubectl.sh"; }
+back "commit core abc1" "issue core 1 ann Add crop"; again
+TREE=$T/tree run restore; holds "the commit and the issue are back" "$out" "ok   with main's commit and every issue from before the backup (2 looked up)"
+back "commit core abc2" "issue core 1 ann Add crop"; again
+TREE=$T/tree run restore; holds "a lost commit is named" "$out" "lost: commit core abc2"
+back "commit core abc1" "issue core 2 ann Rotate"; again
+TREE=$T/tree run restore; holds "a lost issue too" "$out" "lost: issue core 2 ann Rotate"
+back "commit core abc1"; again
+TREE=$T/tree run restore; lacks "no issue to look for proves nothing" "$out" "ok   with main's commit"
+export PROJECT=$PROJECT_WAS; [ -n "$PROJECT_WAS" ] || unset PROJECT
+
 # --- the chat homeserver goes with it, where the release's script takes it (#754)
 new
 printf '#!/bin/sh\necho "Backed up 9 objects in 1 namespaces, Gitea: gitea-dump.tar.gz, chat homeserver: %s, to x"\n' \
