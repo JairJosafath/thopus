@@ -74,7 +74,7 @@ func TestGodotIsTheTestEnvironments815(t *testing.T) {
 // archive gets no Dockerfile, which nothing would build (#815).
 func TestGodotWebWritesAnImageOnlyForKubernetes(t *testing.T) {
 	t.Parallel()
-	for deployment, want := range map[string]bool{"k8s-manifests": true, "gitea-release": false} {
+	for deployment, want := range map[string]bool{model.DeploymentK8sManifests: true, model.DeploymentHostRelease: false} {
 		_, result := renderCombo(t, model.TypeStaticSite, []side{{model.SideFramework, "godot-web"},
 			{model.SideStandard, "godot-standard"}, {model.SideDeployment, deployment}})
 		for _, p := range []string{"Dockerfile", ".dockerignore", "deploy/nginx.conf"} {

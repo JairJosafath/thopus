@@ -121,7 +121,7 @@ var templateCombos = []struct {
 	{"godot game", "static-site", []side{
 		{model.SideFramework, "godot-web"},
 		{model.SideStandard, "godot-standard"},
-		{model.SideDeployment, "gitea-release"},
+		{model.SideDeployment, model.DeploymentHostRelease},
 	}},
 	{"node cli", "cli", []side{
 		{model.SideFramework, "node-cli"},
