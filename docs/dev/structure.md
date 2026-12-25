@@ -76,6 +76,7 @@ hack/env-android/                  The android test environment's image: the And
 hack/env-godot/                    The godot test environment's image: the Godot engine, its renderers' libraries and a virtual display
 hack/gh-runner/                    Self-hosted GitHub Actions runners for this repository (make gh-runner RUNNERS=N)
 hack/render/                       Renders templates locally, the way the operator scaffolds
+hack/baseline/                     Runs the planner on the same eleven ideas and scores the plans, to compare one step with the next (#820); its README.md, ideas and saved results
 hack/on-github.sh                  What the jobs of the On GitHub workflow do between a rendered workflow's own steps (docs/dev/testenv.md)
 hack/job-action/                   Makes a job of a rendered GitHub workflow an action, so GitHub's runner runs the file's own steps
 hack/github-standin/               The fake GitHub of the adapter's tests as an Enterprise Server for one job, so a release run makes no release
