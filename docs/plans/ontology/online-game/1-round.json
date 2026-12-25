@@ -1,0 +1,56 @@
+{
+ "title": "Small browser game with an online high-score list",
+ "scopes": [
+  {"id": "game", "name": "Game"},
+  {"id": "scores", "name": "High scores"}
+ ],
+ "nodes": [
+  {"id": "fun", "name": "Have a bit of fun", "plane": "why", "scope": "game", "standing": "assumed"},
+  {"id": "compare", "name": "See how you rank against others", "plane": "why", "scope": "scores", "standing": "assumed", "measure": "After a round, a player can find their own score and its rank on the list"},
+  {"id": "player", "name": "Player", "plane": "who", "scope": "game", "standing": "assumed", "outside": false},
+  {"id": "play", "name": "Play a round", "plane": "happens", "scope": "game", "standing": "assumed", "trigger": "the player starts a round"},
+  {"id": "submit", "name": "Put a score on the list", "plane": "happens", "scope": "scores", "standing": "assumed", "trigger": "a round ends"},
+  {"id": "view", "name": "Show the high-score list", "plane": "happens", "scope": "scores", "standing": "assumed", "trigger": "the player opens the list"},
+  {"id": "round", "name": "Round", "plane": "exists", "scope": "game", "standing": "assumed", "props": ["points"], "states": ["running", "over"], "origin": "made", "personal": false},
+  {"id": "score", "name": "Score entry", "plane": "exists", "scope": "scores", "standing": "assumed", "props": ["player name", "points", "date"], "origin": "made", "personal": true},
+  {"id": "list", "name": "High-score list", "plane": "exists", "scope": "scores", "standing": "stated", "props": ["order", "length"], "origin": "made", "personal": false},
+  {"id": "page", "name": "Browser game", "plane": "build", "scope": "game", "standing": "stated"},
+  {"id": "service", "name": "Online score service", "plane": "build", "scope": "scores", "standing": "assumed"}
+ ],
+ "links": [
+  {"id": "l1", "from": "player", "kind": "wants", "to": "fun", "standing": "assumed"},
+  {"id": "l2", "from": "player", "kind": "wants", "to": "compare", "standing": "assumed"},
+  {"id": "l3", "from": "player", "kind": "does", "to": "play", "standing": "assumed"},
+  {"id": "l4", "from": "player", "kind": "does", "to": "view", "standing": "assumed"},
+  {"id": "l5", "from": "page", "kind": "performs", "to": "play", "standing": "assumed"},
+  {"id": "l6", "from": "service", "kind": "performs", "to": "submit", "standing": "assumed"},
+  {"id": "l7", "from": "page", "kind": "performs", "to": "view", "standing": "assumed"},
+  {"id": "l8", "from": "play", "kind": "serves", "to": "fun", "standing": "assumed", "sign": "helps"},
+  {"id": "l9", "from": "view", "kind": "serves", "to": "compare", "standing": "assumed", "sign": "helps"},
+  {"id": "l10", "from": "play", "kind": "changes", "to": "round", "standing": "assumed", "effect": "makes it"},
+  {"id": "l11", "from": "submit", "kind": "reads", "to": "round", "standing": "assumed"},
+  {"id": "l12", "from": "submit", "kind": "changes", "to": "score", "standing": "assumed", "effect": "makes it"},
+  {"id": "l13", "from": "view", "kind": "reads", "to": "list", "standing": "assumed"},
+  {"id": "l14", "from": "list", "kind": "relates", "to": "score", "standing": "assumed", "verb": "ranks", "many": "1-n"},
+  {"id": "l15", "from": "service", "kind": "owns", "to": "score", "standing": "assumed"},
+  {"id": "l16", "from": "service", "kind": "owns", "to": "list", "standing": "assumed"},
+  {"id": "l17", "from": "play", "kind": "leads to", "to": "submit", "standing": "assumed", "when": "the round is over"},
+  {"id": "l18", "from": "page", "kind": "uses", "to": "service", "standing": "assumed", "carries": "scores and the list"},
+  {"id": "l19", "from": "submit", "kind": "serves", "to": "compare", "standing": "assumed", "sign": "helps"},
+  {"id": "l20", "from": "view", "kind": "tells", "to": "player", "standing": "assumed"},
+  {"id": "l21", "from": "submit", "kind": "leads to", "to": "view", "standing": "assumed"},
+  {"id": "l22", "from": "page", "kind": "owns", "to": "round", "standing": "assumed"},
+  {"id": "l23", "from": "play", "kind": "changes", "to": "round", "standing": "assumed", "effect": "running > over"},
+  {"id": "l24", "from": "play", "kind": "changes", "to": "round", "standing": "assumed", "effect": "sets points"},
+  {"id": "l25", "from": "round", "kind": "relates", "to": "score", "standing": "assumed", "verb": "yields", "many": "1-1"},
+  {"id": "l26", "from": "submit", "kind": "changes", "to": "list", "standing": "assumed", "effect": "sets order"},
+  {"id": "l27", "from": "view", "kind": "reads", "to": "score", "standing": "assumed"}
+ ],
+ "pins": [
+  {"id": "q1", "kind": "question", "about": ["play", "fun"], "text": "What is the game: what does the player do, what earns points and what ends a round?", "assume": "One player, short rounds, points go up, and one mistake or a timer ends the round"},
+  {"id": "q2", "kind": "question", "about": ["score", "player"], "text": "How does a player get a name on the list?", "assume": "They type any name after a round; no account"},
+  {"id": "q3", "kind": "question", "about": ["list"], "text": "Is it one list for everyone, and how long are scores kept and shown?", "assume": "One list for everyone, showing the ten best of all time"},
+  {"id": "q4", "kind": "question", "about": ["submit"], "text": "How much does it matter if someone sends a made-up score?", "assume": "Little: the service only refuses impossible scores"}
+ ],
+ "facts": []
+}

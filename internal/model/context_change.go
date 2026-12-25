@@ -108,7 +108,6 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 	}
 	units := PlanContextUnits(plan, current)
 	outcome := ontology.Plan(contextTexts(current.Context), units, contextAsk(plan.Context, plan.ContextChanges))
-	refuseAll(contextRefusals(outcome.Broken, plan.Context))
 	checkVouched(outcome, after, current.Confirmed, refuse)
 	if !current.NewPrompt {
 		for _, name := range outcome.Stated {
@@ -120,14 +119,23 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 	for i, u := range units {
 		names[i] = u.Name
 	}
-	for _, r := range CheckContext(after, names) {
-		// The engine said it already, with the line.
-		if !slices.ContainsFunc(outcome.Broken, func(e ontology.Error) bool {
-			return planContextPath(e.Place.File, plan.Context) == r.Subject
-		}) {
-			refuse(r.Subject, "%s", r.Reason)
-		}
+	// Both find a wrong link. The engine tells it of a typed file, with the
+	// line, and CheckContext of a note, whose words it knows.
+	typed := map[string]bool{}
+	for _, f := range after {
+		typed[f.Path] = f.Typed
 	}
+	own := CheckContext(after, names)
+	broken := slices.DeleteFunc(slices.Clone(outcome.Broken), func(e ontology.Error) bool {
+		p := planContextPath(e.Place.File, plan.Context)
+		return !typed[p] && slices.ContainsFunc(own, func(r Refusal) bool { return r.Subject == p })
+	})
+	refuseAll(contextRefusals(broken, plan.Context))
+	refuseAll(slices.DeleteFunc(own, func(r Refusal) bool {
+		return typed[r.Subject] && slices.ContainsFunc(broken, func(e ontology.Error) bool {
+			return planContextPath(e.Place.File, plan.Context) == r.Subject
+		})
+	}))
 }
 
 // PlanContextUnits are the Units the context of a plan may name: the plan's,
