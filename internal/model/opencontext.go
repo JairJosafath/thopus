@@ -66,6 +66,8 @@ type ContextFile struct {
 	// Units are the Units of the Problem the thing concerns: their agents
 	// get it in their slice.
 	Units []string
+	// Typed says that the file has a core: the engine checks every key in it.
+	Typed bool
 	// Text is the whole file as written, front matter included.
 	Text string
 }
@@ -118,12 +120,13 @@ func ParseContextFile(p, text string) (ContextFile, error) {
 		Name  string        `yaml:"name"`
 		Links []ContextLink `yaml:"links"`
 		Units []string      `yaml:"units"`
+		Core  string        `yaml:"core"`
 	}
 	if err := yaml.NewDecoder(strings.NewReader(front)).Decode(&meta); err != nil && !errors.Is(err, io.EOF) {
 		return ContextFile{}, fmt.Errorf("front matter: %w", err)
 	}
 	file := ContextFile{Path: p, Kind: strings.TrimSpace(meta.Kind), Name: strings.TrimSpace(meta.Name),
-		Links: meta.Links, Units: meta.Units, Text: text}
+		Links: meta.Links, Units: meta.Units, Typed: meta.Core != "", Text: text}
 	switch {
 	case file.Kind == "":
 		return ContextFile{}, errors.New("the front matter has no kind: write any one word, such as Concept")

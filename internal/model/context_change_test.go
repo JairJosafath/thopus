@@ -18,6 +18,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -80,9 +81,7 @@ func TestCheckPlanChecksItsContextChanges808(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			files := map[string]string{PlanChangesFile: tc.changes}
-			for p, text := range tc.files {
-				files[p] = text
-			}
+			maps.Copy(files, tc.files)
 			got := checkChanges(t, files, !tc.old)
 			if tc.want == "" && got != "" || !strings.Contains(got, tc.want) {
 				t.Errorf("the plan is refused with %q, want %q", got, tc.want)

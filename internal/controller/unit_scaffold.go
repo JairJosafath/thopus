@@ -417,6 +417,9 @@ func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 	r.reportOperationsApplied(unit, status)
 	r.condition(unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionTrue,
 		factoryv1beta1.ReasonScaffolded, message)
+	// With Ready, so no reader sees one without the other (#806); the Bundle
+	// may name the Deployment, and is in the status being written.
+	r.reportImageBuildable(ctx, withBundle(unit, status.Bundle), status)
 	// The scaffold's push starts CI; read its result like every later reconcile
 	// does. A status write alone doesn't reconcile the Unit again.
 	return ctrl.Result{RequeueAfter: hostRecheck(ctx, r.checksRecheck())}, r.writeStatus(ctx, unit, status)

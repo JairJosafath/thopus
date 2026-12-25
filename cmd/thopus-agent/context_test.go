@@ -187,11 +187,20 @@ func TestContextPlan(t *testing.T) {
 			"-changes " + round + "/good.yaml", 0,
 			"context/sell-loaf.md, changed\n  + trigger: a customer asks\n",
 		},
-		"it closes a gap":       {"-changes " + round + "/good.yaml", 0, "Closed gaps:\n  gap: sell-loaf: Nothing starts this"},
-		"a new file":            {"-files " + fresh, 0, "context/tidy.md, new\n"},
-		"a removal in use":      {"-changes " + round + "/bad.yaml", 1, "loaf is still named by sell-loaf ({to: loaf, as: changes})"},
-		"a change of no kind":   {"-changes " + round + "/odd.yaml", 1, "odd.yaml:1: a change says one of: set, link"},
-		"nothing to plan":       {"-changes " + round + "/none.yaml -files " + round + "/none", 2, "there is nothing to plan"},
+		"it closes a gap": {
+			"-changes " + round + "/good.yaml", 0,
+			"Closed gaps:\n  gap: sell-loaf: Nothing starts this",
+		},
+		"a new file": {"-files " + fresh, 0, "context/tidy.md, new\n"},
+		"a removal in use": {
+			"-changes " + round + "/bad.yaml", 1,
+			"loaf is still named by sell-loaf ({to: loaf, as: changes})",
+		},
+		"a change of no kind": {"-changes " + round + "/odd.yaml", 1, "odd.yaml:1: a change says one of: set, link"},
+		"nothing to plan": {
+			"-changes " + round + "/none.yaml -files " + round + "/none", 2,
+			"there is nothing to plan",
+		},
 		"something else beside": {"loaf", 2, `plan takes no "loaf"`},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -203,7 +212,8 @@ func TestContextPlan(t *testing.T) {
 			}
 		})
 	}
-	if text, err := os.ReadFile(filepath.Join(shop, "sell-loaf.md")); err != nil || string(text) != bakery["sell-loaf.md"] {
+	text, err := os.ReadFile(filepath.Join(shop, "sell-loaf.md"))
+	if err != nil || string(text) != bakery["sell-loaf.md"] {
 		t.Errorf("plan wrote to the context: %q, %v", text, err)
 	}
 }

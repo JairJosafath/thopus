@@ -30,7 +30,7 @@ func OpenFiles(files Files, units []Unit) (*Graph, Errors) { return load(files, 
 func load(files Files, units []Unit) (*Graph, Errors) {
 	r := &reader{}
 	at := map[string]string{}
-	var named Errors
+	named := make(Errors, 0, len(units))
 	for _, p := range sortedKeys(files) {
 		if slices.ContainsFunc(units, func(u Unit) bool { return u.Name == nameOf(p) }) {
 			named.add(Place{File: p}, "is named like Unit %s; give the file another name", nameOf(p))

@@ -47,6 +47,9 @@ const (
 	aboutField = "about"
 )
 
+// nullTag is the tag of a value that isn't there, such as of "scope:" alone.
+const nullTag = "!!null"
+
 // Open reads a Problem's context, the .md files directly in a folder, with the
 // Units they may link to, and opens it. A file that says core is typed, and
 // every key in it is checked; any other is a note, of which only the links and
@@ -440,7 +443,7 @@ func (r *reader) keys(n *yaml.Node, what string, lines map[string]int) map[strin
 			r.fail(key, "%s says %q twice", what, key.Value)
 		case value.Kind == yaml.AliasNode:
 			r.fail(value, "%s: %q points at another place in the file; write it out", what, key.Value)
-		case value.Tag == "!!null":
+		case value.Tag == nullTag:
 			r.fail(value, "%s: %q is empty; fill it in or leave it out", what, key.Value)
 		default:
 			out[key.Value] = value
@@ -494,7 +497,7 @@ func (r *reader) list(n *yaml.Node, name string) []string {
 	}
 	var out []string
 	for _, one := range n.Content {
-		if n.Kind != yaml.SequenceNode || one.Kind != yaml.ScalarNode || one.Tag == "!!null" {
+		if n.Kind != yaml.SequenceNode || one.Kind != yaml.ScalarNode || one.Tag == nullTag {
 			r.fail(one, "%s must be a list of texts", name)
 			return out
 		}
