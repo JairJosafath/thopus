@@ -34,6 +34,13 @@ it built no image for a later one.
 - **On GitLab the operator reports the image the release's job pushed.** That
   job attaches no archive, so the operator said `NoImage` and a deploy found
   nothing to ship.
+- **A folder's packages and Go module are the folder's too.** The operator
+  read them at the bare tag, so it found neither. It now takes npm tarballs,
+  wheels and sdists from the release `<folder>/v1.2.3`, and the module from the
+  folder's `go.mod` at that tag, which is where `go` looks on GitHub and GitLab
+  and what the scaffold's module path says. Gitea's registry takes a zip of the
+  folder alone, with the repository's `LICENSE` when the folder has none, as
+  `go` makes one. The version stays `v1.2.3`.
 - **Repositories scaffolded before keep their workflow,** as scaffold once
   has it. A new Unit there still releases as the first Unit's workflow allows.
   To move one over, a person copies `release.yaml` from a new repository and

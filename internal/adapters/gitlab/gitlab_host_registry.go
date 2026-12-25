@@ -90,7 +90,7 @@ func (h *host) images(registry string) oci.Registry {
 // (#753); its Platforms are not read.
 func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := h.GetRelease(ctx, repo, repo.ImageRelease(tag))
+	rel, err := h.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return out, err
 	}
@@ -184,16 +184,19 @@ const maxGoMod = 1 << 20
 // publication, and nothing is uploaded, as on GitHub. No go.mod is
 // GoModuleNoGoMod; a path that is not the project's, or a version it
 // doesn't allow, GoModuleInvalid; a module go can fetch GoModuleExists.
+// A module in repo's Folder is at that folder's path and tag, <folder>/<tag>
+// (#753).
 func (h *host) PublishGoModule(ctx context.Context, repo ports.Repository, tag string) (ports.GoModule, error) {
 	out := ports.GoModule{Version: tag}
-	commit, err := h.GetTag(ctx, repo, tag)
+	release := repo.ReleaseTag(tag)
+	commit, err := h.GetTag(ctx, repo, release)
 	if err != nil {
 		return out, err
 	}
 	if commit == "" {
-		return out, fmt.Errorf("gitlab: %s/%s has no tag %s", repo.Owner, repo.Name, tag)
+		return out, fmt.Errorf("gitlab: %s/%s has no tag %s", repo.Owner, repo.Name, release)
 	}
-	goMod, found, err := h.fileAt(ctx, repo, commit, "go.mod")
+	goMod, found, err := h.fileAt(ctx, repo, commit, repo.FilePath("go.mod"))
 	if err != nil {
 		return out, err
 	}
@@ -214,7 +217,7 @@ func (h *host) PublishGoModule(ctx context.Context, repo ports.Repository, tag s
 // the project is, without the scheme or a port.
 func (h *host) modulePath(repo ports.Repository) string {
 	return strings.TrimSuffix(h.web.Hostname()+strings.TrimSuffix(h.web.Path, "/"), "/") + "/" + repo.Owner + "/" +
-		repo.Name
+		repo.UnitPath()
 }
 
 // fileAt reads the file at path in repo as of ref; found is false without it.
@@ -246,12 +249,12 @@ func (h *host) fileAt(ctx context.Context, repo ports.Repository, ref, path stri
 // names for installs.
 func (h *host) PublishReleasePackages(ctx context.Context, repo ports.Repository, tag string) (ports.ReleasePackages,
 	error) {
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return ports.ReleasePackages{Tag: tag}, err
 	}
 	if rel == nil {
-		return ports.ReleasePackages{Tag: tag}, fmt.Errorf("%w: %s of %s/%s", ports.ErrNoRelease, tag, repo.Owner,
+		return ports.ReleasePackages{Tag: tag}, fmt.Errorf("%w: %s of %s/%s", ports.ErrNoRelease, repo.ReleaseTag(tag), repo.Owner,
 			repo.Name)
 	}
 	to := repo

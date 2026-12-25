@@ -173,7 +173,8 @@ Your file goes over the [profile](../../deploy/dedicated/values.yaml):
 
 Set `gitea.enabled: false` and name your host in `gitProviders` ([GitHub](../github.md),
 [GitLab](../github.md#use-gitlab-as-the-git-host), [your own Gitea](../github.md#compare-the-three)). thopus then makes no
-project, catalog or Agents for you, and you push the templates yourself. Leave out the rest of
+project or Agents for you. For the catalog, name your projects in
+[`catalog.projects`](../github.md#the-catalog). Leave out the rest of
 `gitea`, and give the required values without its entries:
 
 ```yaml {filename="customer.yaml"}

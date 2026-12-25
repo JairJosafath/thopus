@@ -39,12 +39,12 @@ import (
 // GitHub has no Python index: without one named by the GitProvider a wheel
 // or an sdist is PackageInvalid, with that reason.
 func (h *host) PublishReleasePackages(ctx context.Context, repo ports.Repository, tag string) (ports.ReleasePackages, error) {
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return ports.ReleasePackages{Tag: tag}, err
 	}
 	if rel == nil {
-		return ports.ReleasePackages{Tag: tag}, fmt.Errorf("%w: %s of %s/%s", ports.ErrNoRelease, tag, repo.Owner, repo.Name)
+		return ports.ReleasePackages{Tag: tag}, fmt.Errorf("%w: %s of %s/%s", ports.ErrNoRelease, repo.ReleaseTag(tag), repo.Owner, repo.Name)
 	}
 	publisher := packages.Publisher{Name: "github", HTTP: h.http, Open: h.OpenReleaseAsset, Sign: h.signRegistry,
 		LinkNpm: h.places.ownNpm}

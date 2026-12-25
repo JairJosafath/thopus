@@ -1032,6 +1032,23 @@ runners:
 ##
 catalog:
   enabled: true
+  ## The projects outside gitea.projects that get the same catalog, such as one
+  ## on GitHub or GitLab, with gitea.enabled=false too (docs/github.md, "The
+  ## catalog"). Each is a namespace, which must exist. Job thopus-catalog
+  ## (on the seed image, gitea.seed.image) applies it after every install and
+  ## upgrade, and leaves alone an entry you made yourself.
+  ##
+  projects: []
+  #  - webshop
+  templates:
+    ## Where the templates of those projects are: one Git repository with a tag
+    ## <name>/<version> for each, such as go-cli/v1.4.0. The default is the
+    ## thopus repository, where each release pushes them. For a copy of your
+    ## own, run push-templates of the seed image on it, before each upgrade
+    ## too. The operator reads it with the GitProvider's token when it is on
+    ## the GitProvider's host, and without one elsewhere.
+    ##
+    url: https://github.com/JairJosafath/thopus
   ## kind, name (also the template's, unless template names it), ref (the tag)
   ## and spec, without template.
   entries:

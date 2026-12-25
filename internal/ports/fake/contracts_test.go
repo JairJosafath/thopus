@@ -97,7 +97,7 @@ func TestRegistryContract(t *testing.T) {
 		// The fake keeps a go.mod apart from the files pushed: the
 		// controllers' tests set it with SetGoMod.
 		GoMod: func(_ *testing.T, repo ports.Repository, path string) {
-			g.SetGoMod(repo.Owner, repo.Name, path)
+			g.SetGoMod(repo.Owner, repo.UnitPath(), path)
 		},
 	})
 }

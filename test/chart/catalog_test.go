@@ -264,6 +264,21 @@ func applier(
 	ctx context.Context, t *testing.T, env *envtest.Environment, assets, namespace, name string,
 ) func(t *testing.T, objects string) {
 	t.Helper()
+	run := seedScript(ctx, t, env, assets, namespace, name, "catalog.sh")
+	return func(t *testing.T, objects string) {
+		t.Helper()
+		if out, err := run(t, objects); err != nil {
+			t.Fatalf("catalog.sh as %s/%s: %v\n%s", namespace, name, err, out)
+		}
+	}
+}
+
+// seedScript returns a func that runs hack/seed/<script> on a file of objects,
+// with args after it, as ServiceAccount namespace/name.
+func seedScript(
+	ctx context.Context, t *testing.T, env *envtest.Environment, assets, namespace, name, script string,
+) func(t *testing.T, objects string, args ...string) (string, error) {
+	t.Helper()
 	user, err := env.AddUser(envtest.User{
 		Name:   "system:serviceaccount:" + namespace + ":" + name,
 		Groups: []string{"system:serviceaccounts", "system:serviceaccounts:" + namespace, "system:authenticated"},
@@ -279,18 +294,19 @@ func applier(
 	if err := os.WriteFile(kubeconfigPath, kubeconfig, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return func(t *testing.T, objects string) {
+	return func(t *testing.T, objects string, args ...string) (string, error) {
 		t.Helper()
 		file := filepath.Join(t.TempDir(), "objects.yaml")
 		if err := os.WriteFile(file, []byte(objects), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.CommandContext(ctx, filepath.Join("..", "..", "hack", "seed", "catalog.sh"), file)
+		//nolint:gosec // a script the test names
+		cmd := exec.CommandContext(ctx, filepath.Join("..", "..", "hack", "seed", script),
+			append([]string{file}, args...)...)
 		cmd.Env = append(os.Environ(), "KUBECONFIG="+kubeconfigPath,
 			"PATH="+assets+string(os.PathListSeparator)+os.Getenv("PATH"))
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("catalog.sh as %s/%s: %v\n%s", namespace, name, err, out)
-		}
+		out, err := cmd.CombinedOutput()
+		return string(out), err
 	}
 }
 
