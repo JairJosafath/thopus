@@ -284,6 +284,17 @@ jobs:
           grep "image: \"$REGISTRY/ui:$VERSION\"" rendered.yaml
           grep -F -- "--session-binary-url=http://localhost:8080/downloads/thopus-session-linux-\${arch}" rendered.yaml
 
+      # Each template of templates/versions.txt as a tag <name>/<version> of
+      # this repository, with that template's files alone: where the chart's
+      # catalog.templates.url points, so before the chart (#779). A tag that is
+      # there stays.
+      - name: Push the templates' tags
+        if: env.PUBLISH == 'true'
+        env:
+          GIT_TOKEN: ${{ github.token }}
+          TEMPLATES_DIR: templates
+        run: hack/seed/push-templates.sh "$SOURCE"
+
       # Each push names its digest: what the signatures, the SBOMs and the
       # provenance are bound to, so a tag moved later points at something
       # they don't cover (#51). pushed.txt has "name digest" per line.

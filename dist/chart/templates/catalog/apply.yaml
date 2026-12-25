@@ -1,0 +1,101 @@
+{{- with include "thopus.catalogProjects" . | fromJsonArray }}
+{{- $seed := $.Values.gitea.seed }}
+# Applies ConfigMap thopus-project-catalog, the catalog of catalog.projects,
+# after every install and upgrade with the seed image's project-catalog.sh. It
+# needs no Gitea. An entry in place changes in place; one a person made
+# themselves stays as it is; one the chart stops rendering stays too. It fails,
+# and changes nothing, when catalog.templates.url lacks a tag the entries name.
+# A hook, as Job gitproviders is (gitprovider/apply.yaml): a failed one stays
+# for its log until the next upgrade replaces it.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.giteaLabels" (dict "name" "catalog" "context" $) | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "thopus.giteaLabels" (dict "name" "catalog" "context" $) | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+      restartPolicy: Never
+      {{- include "thopus.imagePullSecrets" $ | nindent 6 }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: apply
+          image: "{{ $seed.image.repository }}:{{ $seed.image.tag | default $.Chart.AppVersion }}"
+          imagePullPolicy: {{ $seed.image.pullPolicy }}
+          command: [/usr/local/bin/project-catalog.sh, /catalog/objects.yaml, {{ include "thopus.catalogTemplatesURL" $ | quote }}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: catalog
+              mountPath: /catalog
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: catalog
+          configMap:
+            name: thopus-project-catalog
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.giteaLabels" (dict "name" "catalog" "context" $) | nindent 4 }}
+{{- range . }}
+---
+# The Job may apply catalog entries in this namespace, and nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+  namespace: {{ . }}
+  labels:
+    {{- include "thopus.giteaLabels" (dict "name" "catalog" "context" $) | nindent 4 }}
+rules:
+  - apiGroups: [factory.thopus.io]
+    resources: [frameworks, standards, computes, deployments, connectors, domains, bundles]
+    verbs: [get, list, create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+  namespace: {{ . }}
+  labels:
+    {{- include "thopus.giteaLabels" (dict "name" "catalog" "context" $) | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "thopus.resourceName" (dict "suffix" "catalog" "context" $) }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- end }}

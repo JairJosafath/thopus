@@ -74,6 +74,7 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | Value | What it sets |
 | --- | --- |
 | `gitea.projects` | the projects: each gets a namespace, a Gitea organization, a catalog and Agents |
+| `catalog.projects`, `catalog.templates.url` | the catalog for a project on [GitHub, GitLab or a Gitea of your own](../../docs/github.md#the-catalog), and where its templates are |
 | `gitea.persistence` | the size and StorageClass of the volume with every repository, image and CI log |
 | `gitea.externalURL`, `gitea.ingress` | [Gitea's address](../../docs/operate/gitea.md) outside the cluster |
 | `ui.ingress`, `ui.auth.oidc`, `ui.actions.enabled` | the UI's address, [sign-in](../../docs/operate/access.md) and more actions |
@@ -111,6 +112,10 @@ printf 'Git token: '; read -rs T; echo
 printf '%s' "$T" | kubectl -n webshop create secret generic git-credentials \
   --from-literal=username=thopus --from-file=token=/dev/stdin; unset T
 ```
+
+`catalog.projects: [webshop]` gives that project the catalog, too. Its templates come from
+`catalog.templates.url`, by default the public thopus repository, or
+[a copy on your own host](../../docs/github.md#keep-the-templates-on-your-own-host).
 
 `packages` on an entry names an npm or PyPI registry of your own: see the comment above
 `gitProviders` in [values.yaml](values.yaml). An upgrade changes a GitProvider in place, and
