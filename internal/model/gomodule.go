@@ -63,7 +63,7 @@ type ModuleRegistry string
 const (
 	// RegistryUploaded means the registry has the version, uploaded now or before.
 	RegistryUploaded ModuleRegistry = "Uploaded"
-	// RegistryNoGoMod means the repository has no go.mod at its root at the tag.
+	// RegistryNoGoMod means the Unit has no go.mod at its root at the tag.
 	RegistryNoGoMod ModuleRegistry = "NoGoMod"
 	// RegistryInvalid means Go can't take the module at that version.
 	RegistryInvalid ModuleRegistry = "Invalid"
@@ -120,6 +120,9 @@ func ModuleProxyURL(proxy, path, version string) (string, error) {
 type ModuleFacts struct {
 	// Path is the module path go.mod declares; Version is the release's tag.
 	Path, Version string
+	// Folder is the folder of a shared repository the module is in, "" for
+	// the repository's root.
+	Folder string
 	// Registry is how the upload went; RegistryDetail is the error of a
 	// Failed one and the reason of an Invalid one.
 	Registry       ModuleRegistry
@@ -204,8 +207,12 @@ func DecideModule(f ModuleFacts) ModuleDecision {
 		return ModuleDecision{State: ModuleStateInvalid, Reason: ModuleReasonInvalid,
 			Message: fmt.Sprintf("Did not publish %s %s: %s", f.Path, f.Version, f.RegistryDetail)}
 	case RegistryNoGoMod:
+		where := "at the repository's root"
+		if f.Folder != "" {
+			where = "in " + f.Folder
+		}
 		return ModuleDecision{State: ModuleStateNotGo, Fetchable: true, Reason: ModuleReasonNotGo,
-			Message: fmt.Sprintf("%s has no go.mod at the repository's root; no Go module to publish", f.Version)}
+			Message: fmt.Sprintf("%s has no go.mod %s; no Go module to publish", f.Version, where)}
 	}
 	published := fmt.Sprintf("Published %s %s", f.Path, f.Version)
 	if strings.HasPrefix(f.Path, FactoryModulePrefix) {

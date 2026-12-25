@@ -41,12 +41,12 @@ const adapterName = "gitea"
 // repeat publishes nothing. No release of tag is ErrNoRelease.
 func (g *gitea) PublishReleasePackages(ctx context.Context, repo ports.Repository, tag string) (ports.ReleasePackages, error) {
 	out := ports.ReleasePackages{Tag: tag}
-	rel, err := g.GetRelease(ctx, repo, tag)
+	rel, err := g.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return out, err
 	}
 	if rel == nil {
-		return out, fmt.Errorf("%w: %s of %s", ports.ErrNoRelease, tag, repoPath(repo))
+		return out, fmt.Errorf("%w: %s of %s", ports.ErrNoRelease, repo.ReleaseTag(tag), repoPath(repo))
 	}
 	publisher := packages.Publisher{Name: adapterName, HTTP: g.http, Open: g.OpenReleaseAsset, Sign: g.signRegistry}
 	return publisher.Publish(ctx, repo, tag, rel.Assets)

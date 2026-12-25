@@ -115,9 +115,10 @@ type Repository struct {
 	// settings, else the host's own.
 	PyPIIndex  string
 	PyPIUpload string
-	// Folder is the folder of the Unit the images are of in a repository
-	// Units share, such as "services/orders"; empty for a Unit at the root.
-	// Only the Registry's image methods read it (#753).
+	// Folder is the folder of the Unit in a repository Units share, such as
+	// "services/orders"; empty for a Unit at the root. Only the Registry
+	// reads it: the Unit's releases, their packages and images and its Go
+	// module are the folder's (#753).
 	Folder string
 }
 
@@ -126,11 +127,16 @@ type Repository struct {
 // is another image than its neighbour's. It is lower-case, as an OCI
 // reference wants.
 func (r Repository) ImageName() string {
-	name := r.Name
-	if r.Folder != "" {
-		name += "/" + r.Folder
+	return strings.ToLower(r.UnitPath())
+}
+
+// UnitPath is where the Unit is below its repository's owner: <repository>,
+// or <repository>/<folder> for a Unit in a folder.
+func (r Repository) UnitPath() string {
+	if r.Folder == "" {
+		return r.Name
 	}
-	return strings.ToLower(name)
+	return r.Name + "/" + r.Folder
 }
 
 // ImageRepository is the repository of the images of r's releases in the
@@ -143,9 +149,13 @@ func (r Repository) ImageRepository() string {
 	return r.ImageRegistry + "/" + r.ImageName()
 }
 
-// ImageRelease is the tag on the host of the release whose image has tag:
+// ReleaseTag is the tag on the host of the Unit's release tag:
 // <folder>/<tag> for a Unit in a folder, else tag.
-func (r Repository) ImageRelease(tag string) string { return model.UnitTag(r.Folder, tag) }
+func (r Repository) ReleaseTag(tag string) string { return model.UnitTag(r.Folder, tag) }
+
+// FilePath is where the Unit's file is in the repository: in its folder, or
+// at the root.
+func (r Repository) FilePath(file string) string { return model.UnitTag(r.Folder, file) }
 
 // Commit is one commit on the default branch.
 type Commit struct {

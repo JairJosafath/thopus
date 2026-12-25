@@ -147,13 +147,15 @@ type Image struct {
 // Repository's addresses (GoProxy, ImageRegistry, NpmRegistry, PyPIIndex).
 type Registry interface {
 	// PublishGoModule publishes the Go module at the root of repo, as of tag, to
-	// the owner's Go package registry, at tag's version. No go.mod, a version
+	// the owner's Go package registry, at tag's version; with repo.Folder set,
+	// the folder's module, as of <folder>/<tag> (#753). No go.mod, a version
 	// published before and a module that can't be published at tag are
 	// outcomes, not errors; a repeat publishes nothing.
 	PublishGoModule(ctx context.Context, repo Repository, tag string) (GoModule, error)
 	// PublishReleasePackages publishes the package files of repo's release of
 	// tag, an npm tarball, a wheel and an sdist, to the registries repo names,
-	// at tag's version. A release with no package file, an npm name outside
+	// at tag's version; with repo.Folder set, those of the folder's release,
+	// <folder>/<tag> (#753). A release with no package file, an npm name outside
 	// repo's scope, a version that isn't the tag's and a version published
 	// before are outcomes, not errors; a repeat publishes nothing. No release
 	// of tag is ErrNoRelease.

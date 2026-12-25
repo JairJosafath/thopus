@@ -407,6 +407,20 @@ func TestPublishReleasePackages(t *testing.T) {
 		}
 	})
 
+	t.Run("a folder's packages come from the folder's release (#753)", func(t *testing.T) {
+		t.Parallel()
+		_, p := newPackageHost(t, "apps/ui/v0.1.0", release, ports.Packages{})
+		repo := p.Repository("shop")
+		repo.Folder = "apps/ui"
+		got, err := p.PublishReleasePackages(ctx, repo, "v0.1.0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"npm @thopus/shop-ui@0.1.0 Published", "PyPI shop-api@0.1.0 Published", "PyPI shop-api@0.1.0 Published"}; got.Tag != "v0.1.0" || !slices.Equal(outcomes(got.Packages), want) {
+			t.Errorf("tag %s, outcomes = %v, want %v of v0.1.0", got.Tag, outcomes(got.Packages), want)
+		}
+	})
+
 	t.Run("no release is ErrNoRelease", func(t *testing.T) {
 		t.Parallel()
 		_, p := newPackageHost(t, "v0.1.0", nil, ports.Packages{})

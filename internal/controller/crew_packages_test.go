@@ -26,6 +26,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -131,6 +132,29 @@ var _ = Describe("Crew release packages", func() {
 			}
 			g.Expect(moduleEvents(g, ns, "InvalidPackage")).To(BeEmpty())
 		}, 3*time.Second).Should(Succeed())
+	})
+
+	It("publishes the packages and the Go module of a Unit in a folder from the folder's release (#753)", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop", Path: "services/orders"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
+		eventuallyUnit(ns, "orders-api", factoryv1beta1.UnitReady)
+		crewAgents(ns, 1)
+		taggingCrew(ns)
+		gitFake.SetRelease(ns, "shop", "services/orders/v0.1.0", "", ordersTarball)
+		gitFake.SetReleasePackages(ns, "shop", "services/orders/v0.1.0", ordersNpm)
+		gitFake.SetGoMod(ns, "shop/services/orders", ordersModule(ns))
+		crewRelease(ns, "v0.1.0", model.RunSucceeded)
+
+		Eventually(func(g Gomega) {
+			packages := releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
+			g.Expect(packages.Message).To(Equal("Published npm @thopus/orders-api 0.1.0"))
+			module := getCrew(g, ns).Status.LastRelease.GoModule
+			g.Expect(module).NotTo(BeNil())
+			g.Expect(module.Message).To(Equal("Published " + ordersModule(ns) + " v0.1.0"))
+		}).Should(Succeed())
 	})
 
 	It("reports a release with no package file as NoPackage", func() {

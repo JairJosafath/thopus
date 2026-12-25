@@ -17,6 +17,9 @@ limitations under the License.
 package gitlab
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -439,6 +442,52 @@ func TestImagesOfAFolderOnGitLab753(t *testing.T) {
 	if err != nil || got.Outcome != ports.ImagePublished || got.Digest != digest || got.Repository != image+"/catalog" {
 		t.Fatalf("PublishImage() of an image the workflow pushed = %+v, %v; want %s published at %s/catalog", got, err,
 			digest, image)
+	}
+}
+
+// #753: the npm and Python packages of a Unit in a folder are on the
+// folder's release. A tarball outside the scope says so, which needs the
+// release found and its file read, and no registry.
+func TestPackagesOfAFolderOnGitLab753(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
+	h := clusterHost(t, gl)
+	repo, err := h.EnsureRepository(ctx, "shop", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sha, err := h.PushInitialCommit(ctx, repo, scaffold.Tree{"a.txt": {Data: []byte("a\n")}}, "Scaffold",
+		ports.Signature{Name: "a", Email: "a@example.com", When: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tgz bytes.Buffer
+	gz := gzip.NewWriter(&tgz)
+	files := tar.NewWriter(gz)
+	manifest := []byte(`{"name": "@elsewhere/ui", "version": "1.0.0"}`)
+	if err := files.WriteHeader(&tar.Header{Name: "package/package.json", Mode: 0o644,
+		Size: int64(len(manifest))}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := files.Write(manifest); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(files.Close(), gz.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if err := gl.AddRelease(repo.Owner+"/"+repo.Name, "apps/ui/v1.0.0", sha, "", "ui-1.0.0.tgz",
+		tgz.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.PublishReleasePackages(ctx, repo, "v1.0.0"); !errors.Is(err, ports.ErrNoRelease) {
+		t.Errorf("PublishReleasePackages() at the root = %v, want ErrNoRelease: the release is the folder's", err)
+	}
+	repo.Folder = "apps/ui"
+	got, err := h.PublishReleasePackages(ctx, repo, "v1.0.0")
+	if err != nil || got.Tag != "v1.0.0" || len(got.Packages) != 1 || got.Packages[0].Name != "@elsewhere/ui" ||
+		got.Packages[0].Outcome != ports.PackageUnscoped {
+		t.Errorf("PublishReleasePackages() of a folder = %+v, %v; want @elsewhere/ui read and left Unscoped", got, err)
 	}
 }
 
