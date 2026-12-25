@@ -565,7 +565,28 @@ func (h *host) SetCommitStatus(ctx context.Context, repo ports.Repository, sha s
 	if status.Description != "" {
 		body[keyDescription] = status.Description
 	}
-	_, err := h.call(ctx, "setting status "+status.Context+" on "+sha, http.MethodPost,
-		projectPath(repo)+"/statuses/"+url.PathEscape(sha), body, nil, http.StatusCreated, http.StatusOK)
-	return err
+	for tries := 1; ; tries++ {
+		a, err := h.call(ctx, "setting status "+status.Context+" on "+sha, http.MethodPost,
+			projectPath(repo)+"/statuses/"+url.PathEscape(sha), body, nil, http.StatusCreated, http.StatusOK)
+		if err == nil || !statusForbidden(a) || tries == statusTries {
+			return err
+		}
+		if waitErr := settle(ctx); waitErr != nil {
+			return errors.Join(err, waitErr)
+		}
+	}
+}
+
+// statusTries is how often a status GitLab forbids is sent in all. A request
+// that comes as the branch's rule is made may be refused though its account
+// may push (#369): GitLab takes that there is a rule from its cache, and who
+// may push from the rules it read before. The next request reads both anew,
+// so a refusal that stays is a real one.
+const statusTries = 3
+
+// statusForbidden reports whether a is GitLab's bare 403, the one a rule in
+// the making gives; a token without the scope is refused in other words.
+func statusForbidden(a answer) bool {
+	return a.status == http.StatusForbidden &&
+		gitlabMessage(&http.Response{StatusCode: a.status}, a.data) == "403 Forbidden"
 }

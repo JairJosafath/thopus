@@ -440,3 +440,42 @@ func seededRepository(t *testing.T, h *host, name string) (ports.Repository, str
 	}
 	return repo, base
 }
+
+// #369: a real GitLab forbids a status that comes while the rule of its
+// branch is being made, and takes the next one. A refusal that stays is an
+// error, and one of the token's scope isn't sent again.
+func TestSetCommitStatusWhileTheRuleIsMade369(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name          string
+		forbid, calls int
+		refused       bool
+	}{
+		{"refused once", 1, 2, false},
+		{"refused for good", 100, statusTries, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := t.Context()
+			gl := gitlabtest.NewHost(t, hostLogin, hostToken)
+			h := clusterHost(t, gl)
+			repo, head := seededRepository(t, h, "status")
+			full := repo.Owner + "/" + repo.Name
+			gl.ForbidStatuses(full, tc.forbid)
+			err := h.SetCommitStatus(ctx, repo, head, ports.CommitStatus{Context: "check", State: ports.CheckSuccess})
+			if tc.refused != (err != nil) || err != nil && !strings.Contains(err.Error(), "HTTP 403") {
+				t.Fatalf("SetCommitStatus() = %v, want refused %v", err, tc.refused)
+			}
+			if got := gl.StatusCalls(full); got != tc.calls {
+				t.Errorf("the status was sent %d times, want %d", got, tc.calls)
+			}
+			got, err := h.CommitStatuses(ctx, repo, head)
+			if err != nil || (len(got) == 1) == tc.refused {
+				t.Errorf("CommitStatuses() = %+v, %v; want one only when GitLab took it", got, err)
+			}
+		})
+	}
+	if statusForbidden(answer{status: http.StatusForbidden, data: []byte(`{"error":"insufficient_scope"}`)}) {
+		t.Error("a token without the scope is taken for a rule in the making")
+	}
+}

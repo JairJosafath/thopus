@@ -305,6 +305,23 @@ func (h *Host) SlowMergeRequests(n int) {
 	h.slowMergeRequests = n
 }
 
+// ForbidStatuses makes GitLab refuse the next n commit statuses of the
+// project at path full, as it does while a rule of the branch is being made
+// (#369).
+func (h *Host) ForbidStatuses(full string, n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.projects[full].forbidStatuses = n
+}
+
+// StatusCalls is how many commit statuses were sent to the project at path
+// full, the refused ones too.
+func (h *Host) StatusCalls(full string) int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.projects[full].statusCalls
+}
+
 // LockRebases makes the next n rebases refused, as GitLab does while it
 // works on the merge request.
 func (h *Host) LockRebases(n int) {

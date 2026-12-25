@@ -112,6 +112,8 @@ type hostProject struct {
 	protectedBranches   map[string]protectedBranch
 	protectedTags       map[string][]tagAccess
 	statuses            map[string][]hostStatus
+	forbidStatuses      int // how many more statuses are refused, and
+	statusCalls         int // how many were sent (Host.ForbidStatuses)
 	labels              []*hostLabel
 	issues              []*hostIssue
 	milestones          []*hostMilestone
@@ -829,6 +831,12 @@ func (h *Host) setStatus(w http.ResponseWriter, r *http.Request, p *hostProject,
 	}
 	if !decodeBody(r, &body) || body.State == "" {
 		reply(w, http.StatusBadRequest, msg("state is missing"))
+		return
+	}
+	p.statusCalls++
+	if p.forbidStatuses > 0 {
+		p.forbidStatuses--
+		reply(w, http.StatusForbidden, msg("403 Forbidden"))
 		return
 	}
 	if h.resolve(p, sha) != sha {
