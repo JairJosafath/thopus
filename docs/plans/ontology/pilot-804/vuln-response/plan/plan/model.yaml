@@ -1,0 +1,17 @@
+apiVersion: factory.thopus.io/v1beta1
+kind: Unit
+metadata:
+  name: service
+spec:
+  displayName: Vulnerability response service
+  description: >-
+    A Python HTTP service that takes in assets, how they are connected, known vulnerabilities
+    and scan results, scores each finding against its context (environment, network exposure,
+    what the business needs of the asset, exploitation) and answers with the threats engineers
+    face, the most urgent first, and an upgrade plan per asset. It keeps its data in files under
+    $DATA_DIR and calls no outside system.
+  type: service
+  gitProviderRef: {name: gitea}
+  frameworkRef: {name: python-fastapi}
+  standardRef: {name: python-standard}
+  deploymentRef: {name: k8s-manifests}
