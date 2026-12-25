@@ -83,7 +83,7 @@ func TestPlannerGuideStatesTheAWSEventCue(t *testing.T) {
 
 func TestEventConsumerPlansOnAWSEventTS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanChoicesFile: "- order-events consumes EventBridge events on AWS, so it is a worker on aws-event-ts\n",
 		PlanSummaryFile: "Planned an order consumer on EventBridge.\n",

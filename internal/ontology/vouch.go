@@ -113,7 +113,7 @@ func (e edited) same(key string) bool {
 		return false
 	}
 	for _, d := range fieldsOf(Pin, fact) {
-		if d.Refs == "" && !slices.Contains(aside, d.Name) && d.Name != nameField && e.was.says(d.Name) != e.is.says(d.Name) {
+		if len(d.Refs) == 0 && !slices.Contains(aside, d.Name) && d.Name != nameField && e.was.says(d.Name) != e.is.says(d.Name) {
 			return false
 		}
 	}
@@ -142,7 +142,7 @@ func (o Outcome) sameWords(was, is *Item) bool {
 			continue
 		}
 		before := was.Text(d.Name)
-		if d.Refs != "" {
+		if len(d.Refs) > 0 {
 			before = strings.Join(texts(was.List(d.Name), o.follow), ", ")
 		}
 		if before != is.Text(d.Name) {
