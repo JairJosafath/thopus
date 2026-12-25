@@ -96,7 +96,7 @@ say() { echo "make test: $*" >&2; }
 # (#278). test/gitea's run the seed and, through hack/gitea-local.sh, the
 # chart's Gitea sign-in step against a local Gitea (#613).
 declare -A readers=(
-  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
+  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
   [config]="cmd/thopus-session internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
   [dist]="internal/model internal/scaffold test/chart test/gitea"
