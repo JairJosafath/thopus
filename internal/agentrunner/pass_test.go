@@ -261,3 +261,28 @@ func TestAgentEnviron809(t *testing.T) {
 		t.Errorf("the reader's environment is %s, %v", out, err)
 	}
 }
+
+// What a pass changed in one file and left in another goes to the next step
+// with the reader's findings, and the reader isn't told of it (#820).
+func TestRunPassReadComparesThePlan820(t *testing.T) {
+	t.Parallel()
+	const loaf, choices = "plan/context/loaf.md", model.PlanChoicesFile
+	typed := func(text string) string {
+		return "---\nname: loaf\nunits: [bakery]\nkind: Record\ncore: thing\n---\n" + text + "\n"
+	}
+	was := map[string]string{loaf: typed("The bakery keeps one until 18 hours."), choices: "- The bakery keeps a loaf until 18 hours.\n"}
+	now := map[string]string{loaf: typed("The bakery keeps one until 12 hours."), choices: was[choices]}
+	for step, branches := range map[model.PassStep][2]string{
+		model.StepRead: {"plan/1", "plan/1-close"}, model.StepReadAgain: {"plan/1-read", "plan/1-ask"}} {
+		url := passFixture(t, map[string]map[string]string{branches[0]: was, branches[1]: now})
+		agent := &recordingAgent{next: FakeAgent{Role: RolePlan, Step: step}}
+		result := Run(context.Background(), passJob(t, url, step, branches[1]), agent, t.TempDir())
+		if result.Error != "" {
+			t.Fatalf("Run(%s) = %+v", step, result)
+		}
+		found := planFiles(t, url, "plan/1-"+string(step))[model.PlanFindingsFile]
+		if !strings.Contains(found, "may still be in `choices.md`") || strings.Contains(agent.prompt, "choices.md") {
+			t.Errorf("%s found %s", step, found)
+		}
+	}
+}

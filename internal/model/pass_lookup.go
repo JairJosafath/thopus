@@ -20,6 +20,7 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -199,4 +200,58 @@ func tryLookup(context []ContextFile, units []ontology.Unit, a LookupAnswer) ([]
 		after[i].Path = ContextFilePath(after[i].Name)
 	}
 	return after, ""
+}
+
+// countryQuestion is the file of the operator's question for the country.
+const countryQuestion = "which-country"
+
+// waitsLookedUp is what a question about the world says while it waits for the country.
+const waitsLookedUp = "Not looked up: the answer depends on the country, and nobody named it yet. What we assume is not checked against a source."
+
+var (
+	countryWord = regexp.MustCompile(`(?i)\b(?:country|countries)\b`)
+	namedPlace  = regexp.MustCompile(`\S\s+["(]?\p{Lu}`)
+)
+
+// waitsForCountry reports whether a question about the world has to hold in a
+// country that its where: doesn't name, as in "the country the shop is in". No
+// source answers that (#820), so it isn't looked up until where: names one.
+func waitsForCountry(text string) bool {
+	where := flat(ontology.Key(text, "where"))
+	return ontology.Key(text, "ask") == "world" && countryWord.MatchString(where) && !namedPlace.MatchString(where)
+}
+
+// askCountry is one question for the country, for all the look-ups that wait
+// for it; none when the plan asks the person already.
+func (s PassState) askCountry() []ContextFile {
+	graph := contextGraph(s.After, s.Units)
+	if graph == nil {
+		return nil
+	}
+	var about, waiting []string
+	for _, q := range graph.Questions() {
+		i := slices.IndexFunc(s.After, func(f ContextFile) bool { return f.Name == q.ID })
+		switch {
+		case !q.World && countryWord.MatchString(q.Text), q.ID == countryQuestion:
+			return nil
+		case !q.World || i < 0 || !waitsForCountry(s.After[i].Text):
+			continue
+		}
+		waiting = append(waiting, "`"+q.ID+"`")
+		for _, on := range leftoverAbout([]string{q.ID}, graph) {
+			if !slices.Contains(about, on) {
+				about = append(about, on)
+			}
+		}
+	}
+	if len(waiting) == 0 || len(about) == 0 || slices.ContainsFunc(s.After, func(f ContextFile) bool { return f.Name == countryQuestion }) {
+		return nil
+	}
+	file, err := questionFile(countryQuestion, about, "No country yet: each of these questions goes on what it assumes itself.",
+		leftoverUnits(about, graph, s.Units), "In which country, or countries, will this be used?\n\nWhat has to be looked up depends on it: "+
+			strings.Join(waiting, ", ")+".")
+	if err != nil {
+		return nil
+	}
+	return []ContextFile{file}
 }

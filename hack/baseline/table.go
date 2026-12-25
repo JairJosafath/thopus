@@ -201,7 +201,8 @@ func (r *results) remarks(b *strings.Builder, rows []row) {
 		fmt.Fprintf(b, "; %d runs gave no plan and count only in the cost", failed)
 	}
 	b.WriteString(".\n")
-	_, plan, _, judge := r.spent()
+	plan := r.plansSpent()
+	_, judge := r.judgeSpent()
 	fmt.Fprintf(b, "- The run cost $%.2f at list prices: $%.2f to plan, $%.2f to score and read.\n",
 		plan+judge, plan, judge)
 	b.WriteString(r.steadiness())

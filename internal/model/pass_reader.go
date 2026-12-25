@@ -81,6 +81,9 @@ type Finding struct {
 	// Story is who it goes wrong for and how, and Change the one change proposed.
 	Story  string `json:"story"`
 	Change string `json:"change"`
+	// Files are those of plan/ that may still say the old thing, where thopus
+	// found it (AddContradictions). A reader's finding has none.
+	Files []string `json:"files,omitempty"`
 }
 
 // findingWrong is the kind of a finding on something that can't be so.

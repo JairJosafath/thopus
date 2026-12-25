@@ -86,9 +86,16 @@ func TestCorrectionTouchesOnlyWhatIsWrong820(t *testing.T) {
 			"no answer says for which finding"},
 		{"a new file", both, map[string]string{loaf: remove, PlanContextDir + "/baker.md": strings.ReplaceAll(before[oven], "oven", "baker")}, "adds no file"},
 		{"a file less", both, map[string]string{loaf: remove, oven: ""}, "takes none away"},
-		{"one more line", both, map[string]string{loaf: remove + "Bread.\n"}, "got longer"},
-		{"a long thought of its own", both, map[string]string{loaf: strings.Replace(before[loaf], "a year.", "a year, or two when it is cold and dry.", 1)},
-			"got longer"},
+		{"one more paragraph", both, map[string]string{loaf: remove + "\nBread.\n"}, "a new key, paragraph or list item"},
+		{"one more list item", both, map[string]string{loaf: remove + "- Bread.\n"}, "a new key, paragraph or list item"},
+		{"one more key", both, map[string]string{loaf: strings.Replace(remove, "core: thing", "core: thing\nhow: x", 1)}, "a new key, paragraph or list item"},
+		{"it wraps onto more lines", both, map[string]string{loaf: strings.Replace(remove, "It is kept for a day.", "It is\nkept for\na day\nat most.", 1)}, ""},
+		{"it takes more words than the proposal", both, map[string]string{
+			loaf: strings.Replace(before[loaf], "a year.", "a day, as it is hard after that.", 1)}, ""},
+		{"a long thought of its own", both, map[string]string{loaf: strings.Replace(before[loaf], "a year.", "a year, or two when it is cold and dry and nobody opens the door.", 1)},
+			"got longer by 13 words, and its corrections may take 10"},
+		{"a new subject", both, map[string]string{loaf: strings.Replace(before[loaf], "a year.", "a `freezer` year.", 1)}, "brings in `freezer`"},
+		{"a name the finding gives", both, map[string]string{loaf: strings.Replace(before[loaf], "a year.", "a `day`.", 1)}, ""},
 	} {
 		after := maps.Clone(before)
 		after[PlanAnswersFile] = tc.answers
@@ -312,6 +319,150 @@ func TestCorrectionComparesAmountsPerSubject820(t *testing.T) {
 			t.Errorf("%s: left are %+v, want a question on %s", tc.name, left.Findings, tc.want)
 		case tc.want != "" && len(state.Leftovers(left, 1)) != 1:
 			t.Errorf("%s: the finding makes no question", tc.name)
+		}
+	}
+}
+
+// Vulnerability response (#820): the correction could not touch a file beside
+// the finding's, so it said what it left and the plan kept the old sentence.
+func TestCorrectionReachesWhatIsAround820(t *testing.T) {
+	t.Parallel()
+	before := correctionPlan(t)
+	const loaf, rule = PlanContextDir + "/loaf.md", PlanContextDir + "/fresh.md"
+	front, _, _ := strings.Cut(before[loaf], "kind: Record")
+	before[rule] = strings.Replace(front, "loaf", "fresh", 1) + "kind: Rule\ncore: rule\nabout: [loaf]\nok: a\nno: b\n---\nA loaf is sold for a year.\n"
+	after := maps.Clone(before)
+	after[loaf] = strings.Replace(before[loaf], " It is kept for a year.", "", 1)
+	after[rule] = strings.Replace(before[rule], "a year", "a day", 1)
+	after[PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/loaf.md, plan/context/fresh.md]}\n- {to: \"3\", did: no, why: w}\n"
+	if got, err := RefusePass(StepCorrect, before, after); err != nil || got != "" {
+		t.Errorf("a rule on the same thing can't be corrected: %q, %v", got, err)
+	}
+}
+
+// What thopus finds between two plans goes to the correction, and what that
+// doesn't settle is one question (#820).
+func TestContradictionsOfAPass820(t *testing.T) {
+	t.Parallel()
+	const loaf = PlanContextDir + "/loaf.md"
+	before := correctionPlan(t)
+	before[loaf] = strings.Replace(before[loaf], "A loaf. It is kept for a year.\nIt is kept for a day.",
+		"Without a fresh loaf the baker, the oven and the shop window keep their state.", 1)
+	before[PlanChoicesFile] += "- Without a fresh loaf, the shop keeps the oven, the baker and the window as they are.\n"
+	after := maps.Clone(before)
+	after[loaf] = strings.Replace(before[loaf], "keep their state", "are closed", 1)
+	state, err := ReadPassState(after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := state.AddContradictions(Reading{}, after, after); len(r.Findings) != 0 {
+		t.Errorf("nothing changed, and it finds %+v", r.Findings)
+	}
+	read := Finding{Kind: "missing", Places: []string{"oven"}, Story: "s", Change: "c", Files: []string{PlanSummaryFile}}
+	r := state.AddContradictions(Reading{Told: map[string]string{"what": "w"}, Findings: []Finding{read}}, before, after)
+	if len(r.Findings) != 2 || r.Findings[0].Files != nil || strings.Join(r.Findings[1].Files, " ") != PlanChoicesFile || len(WrongItems(r)) != 1 {
+		t.Fatalf("found %+v; want the reader's without files, and the choices", r.Findings)
+	}
+	if after[PlanFindingsFile], err = WriteFindings(r); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, answer string
+		left         int
+	}{
+		{"nobody corrected it", "[]\n", 2},
+		{"somebody read it, and it is fine", "- {to: \"2\", did: no, why: it says the same}\n", 1},
+		{"it is corrected", "- {to: \"2\", did: fixed, in: [plan/choices.md]}\n", 1},
+		{"it corrects another file and says nothing of this one", "- {to: \"2\", did: fixed, in: [plan/summary.md]}\n", 2},
+	} {
+		is := maps.Clone(after)
+		is[PlanAnswersFile] = tc.answer
+		left, err := state.LeftAfterCorrection(after, is)
+		if err != nil || len(left.Findings) != tc.left {
+			t.Errorf("%s: left are %+v, %v; want %d", tc.name, left.Findings, err, tc.left)
+		}
+	}
+	if q := state.Leftovers(r, 1); len(q) != 2 || !strings.Contains(q[1].Text, "The operator found this") {
+		t.Errorf("the questions are %+v", q)
+	}
+}
+
+// The fact checker (#820): the limit went from an hour to a day, and an open
+// point found before that still told the builder to count an hour.
+func TestOpenPointGivesWayToALaterCorrection820(t *testing.T) {
+	t.Parallel()
+	before := correctionPlan(t)
+	after := maps.Clone(before)
+	after[PlanContextDir+"/loaf.md"] = strings.Replace(before[PlanContextDir+"/loaf.md"], " It is kept for a year.", "", 1)
+	after[PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/loaf.md]}\n- {to: \"3\", did: no, why: w}\n"
+	state, err := ReadPassState(after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, err := state.LeftAfterCorrection(before, after)
+	if err != nil || len(left.Findings) != 2 {
+		t.Fatalf("left are %+v, %v", left.Findings, err)
+	}
+	if got := left.Findings[0].Change; got != "As far as it fits what `context/loaf.md` says now, which was corrected after this was found: Name the baker." {
+		t.Errorf("the open point on the corrected file says %q", got)
+	}
+	if got := left.Findings[1].Change; got != "It gets warm." {
+		t.Errorf("what is wrong and nobody corrected holds as it is, not %q", got)
+	}
+}
+
+// Payroll and the blood bank (#820): four look-ups hung on a country nobody
+// had named. They wait, and the person is asked once.
+func TestLookupsWaitForTheCountry820(t *testing.T) {
+	t.Parallel()
+	const dir = PlanContextDir + "/"
+	plan := func(where, person string) PassState {
+		files := correctionPlan(t)
+		head, _, _ := strings.Cut(files[dir+"loaf.md"], "kind: Record")
+		add := func(name, front, text string) {
+			files[dir+name+".md"] = strings.Replace(head, "loaf", name, 1) + front + "\n---\n" + text + "\n"
+		}
+		add("keep-short", "kind: Rule\ncore: rule\nabout: [loaf]\nok: a\nno: b", "Short.")
+		for _, name := range []string{"how-long", "how-warm"} {
+			add(name, "kind: Question\ncore: question\nabout: [loaf]\nask: world\ndecides: [rule keep-short]\nassume: a day\notherwise: a week\nwhere: "+where, "How much?")
+		}
+		if person != "" {
+			add("asked", "kind: Question\ncore: question\nabout: [oven]\nassume: x", person)
+		}
+		s, err := ReadPassState(files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	for _, tc := range []struct {
+		name, where, person string
+		lookups, asks       int
+	}{
+		{"nobody named it", "the country the bakery is in", "", 0, 1},
+		{"each country", "In each country it sells in.", "", 0, 1},
+		{"the plan asks already", "the country the bakery is in", "Which country is it in?", 0, 0},
+		{"it is named", "the country it is in, Belgium", "", 2, 0},
+		{"it isn't about a country", "the oven's manual", "", 2, 0},
+	} {
+		s := plan(tc.where, tc.person)
+		if got := len(s.Lookups()); got != tc.lookups {
+			t.Errorf("%s: %d look-ups, want %d", tc.name, got, tc.lookups)
+		}
+		asks := 0
+		for _, f := range s.Leftovers(Reading{}, 1) {
+			switch {
+			case f.Name == countryQuestion:
+				asks++
+				if !strings.Contains(f.Text, "`how-long`, `how-warm`") {
+					t.Errorf("%s: it doesn't say what waits: %s", tc.name, f.Text)
+				}
+			case tc.lookups == 0 && !strings.Contains(f.Text, "nobody named it yet"):
+				t.Errorf("%s: %s doesn't say what it waits for", tc.name, f.Name)
+			}
+		}
+		if asks != tc.asks {
+			t.Errorf("%s: asks %d times for the country, want %d", tc.name, asks, tc.asks)
 		}
 	}
 }

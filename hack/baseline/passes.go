@@ -57,6 +57,9 @@ type call struct {
 	// last one when it ran out of them.
 	Refused []string `json:"refused,omitempty"`
 	Failed  string   `json:"failed,omitempty"`
+	// RefusedFiles are what each try that was a right plan, and still refused,
+	// had changed: without them nobody can tell whether a rule refuses too much (#820).
+	RefusedFiles []map[string]string `json:"refusedFiles,omitempty"`
 	// Gaps, LookedUp and Items are what it had to do; Closed is how many gaps a
 	// step closed, and Found how much a reader found.
 	Gaps     int `json:"gaps,omitempty"`
@@ -80,6 +83,13 @@ func withoutOwn(files map[string]string) map[string]string {
 	for _, name := range ownFiles {
 		delete(out, name)
 	}
+	return out
+}
+
+// changedFiles are the files of after that are new or other than before.
+func changedFiles(before, after map[string]string) map[string]string {
+	out := maps.Clone(after)
+	maps.DeleteFunc(out, func(name, text string) bool { was, ok := before[name]; return ok && was == text })
 	return out
 }
 
@@ -121,7 +131,11 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned, 
 			if why := w.setup.refusals(i, after, confirmed); len(why) > 0 {
 				return strings.Join(why, "\n"), nil
 			}
-			return model.RefusePass(step, files, after)
+			why, err := model.RefusePass(step, files, after)
+			if why != "" {
+				c.RefusedFiles = append(c.RefusedFiles, changedFiles(files, after))
+			}
+			return why, err
 		})
 		if errors.Is(err, errBudget) {
 			// What is made so far is a plan, so it is kept.
