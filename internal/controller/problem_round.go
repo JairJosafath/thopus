@@ -466,7 +466,7 @@ func (r *ProblemReconciler) checkPlan(ctx context.Context, problem *factoryv1bet
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		if current.Context, err = r.mainContext(ctx, problem); err != nil {
+		if current.Context, _, err = r.mainContext(ctx, problem, tree); err != nil {
 			return ctrl.Result{}, err
 		}
 		failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)

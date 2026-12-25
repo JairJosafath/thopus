@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -57,6 +58,10 @@ a name.
   draw [-easy] [-svg] [-aws-icons FOLDER] [NAME]
                                  a diagram as text, or as a picture; without NAME, which there are
   compare OLDER                  what is different from the context in another folder
+  plan [-changes FILE] [-files FOLDER]
+                                 what a round's changes to it would do, and why they can't be made:
+                                 the lines, the gaps and what else they reach. FILE is by default
+                                 plan/changes.yaml and FOLDER, of new and rewritten files, plan/context
 
 What is wrong in one file doesn't stop the rest: the answer then leaves it out,
 and a line on standard error says so. It exits 0 with an answer, 2 when the
@@ -133,8 +138,11 @@ func answer(args []string, warnings io.Writer) (string, error) {
 	if command == "words" {
 		return ontology.Vocabulary(), nil
 	}
-	if command == "compare" {
+	switch command {
+	case "compare":
 		return compare(in, units, args, warnings)
+	case "plan":
+		return plan(in, units, args)
 	}
 	do, ok := commands[command]
 	if !ok {
@@ -159,7 +167,7 @@ var commands = map[string]func(*ontology.Graph, []string) (string, error){
 }
 
 func commandNames() []string {
-	names := append(make([]string, 0, 2+len(commands)), "words", "compare")
+	names := append(make([]string, 0, 3+len(commands)), "words", "compare", "plan")
 	for name := range commands {
 		names = append(names, name)
 	}
@@ -352,4 +360,64 @@ func compare(in string, units []ontology.Unit, args []string, warnings io.Writer
 		return "No difference.\n", nil
 	}
 	return b.String(), nil
+}
+
+// plan works out what a round's changes would do, as the operator does before
+// it takes them. It writes nothing.
+func plan(in string, units []ontology.Unit, args []string) (string, error) {
+	changes, fresh := "plan/changes.yaml", "plan/context"
+	words, err := flags("plan", args, func(fs *flag.FlagSet) {
+		fs.StringVar(&changes, "changes", changes, "")
+		fs.StringVar(&fresh, "files", fresh, "")
+	})
+	if err != nil {
+		return "", err
+	}
+	if err := none("plan", words); err != nil {
+		return "", err
+	}
+	now, noContext := contextFiles(in)
+	text, noChanges := os.ReadFile(changes) //nolint:gosec // G304: reading the file the agent names is the command's job
+	files, noFiles := contextFiles(fresh)
+	// A first round has no context yet, and a round needn't have both others.
+	for _, err := range []error{noContext, noChanges, noFiles} {
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", errQuestion{err}
+		}
+	}
+	if noChanges != nil && noFiles != nil {
+		return "", ask("there is nothing to plan: neither %s nor %s is there", changes, fresh)
+	}
+	asked := ontology.Ask{Files: files}
+	if asked.Proposals, err = ontology.ParseProposals(changes, string(text)); err != nil {
+		return "", err
+	}
+	if len(units) == 0 {
+		units = ontology.UnitsNamedIn(now, files)
+	}
+	o := ontology.Plan(now, units, asked)
+	if len(o.Broken) > 0 {
+		return "", errors.New(strings.TrimSuffix(o.String(), "\n"))
+	}
+	return o.String(), nil
+}
+
+// contextFiles are the files of a folder as they stand in context/.
+func contextFiles(folder string) (ontology.Files, error) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return nil, err
+	}
+	out := ontology.Files{}
+	for _, e := range entries {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		text, err := os.ReadFile(filepath.Join(folder, e.Name())) //nolint:gosec // G304: a file of the folder the agent names
+		if err != nil {
+			return nil, err
+		}
+		out["context/"+e.Name()] = string(text)
+	}
+	return out, nil
 }

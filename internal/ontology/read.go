@@ -23,6 +23,7 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -45,6 +46,9 @@ const (
 	linksField = "links"
 	aboutField = "about"
 )
+
+// nullTag is the tag of a value that isn't there, such as of "scope:" alone.
+const nullTag = "!!null"
 
 // Open reads a Problem's context, the .md files directly in a folder, with the
 // Units they may link to, and opens it. A file that says core is typed, and
@@ -71,6 +75,11 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	g, wrong := r.open(units)
+	return g, wrong, nil
+}
+
+func (r *reader) open(units []Unit) (*Graph, Errors) {
 	// The Units go first, so that a file with the name of one is the wrong one.
 	var o Ontology
 	for _, u := range units {
@@ -102,7 +111,7 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 		o.Items = left
 		found, bad = check(o)
 	}
-	return build(o), wrong, nil
+	return build(o), wrong
 }
 
 // lessOf is what is left of a wrong item: of a typed file a note, of a note one
@@ -136,6 +145,22 @@ func UnitsNamed(fsys fs.FS) ([]Unit, error) {
 	if err != nil {
 		return nil, err
 	}
+	return r.unitsNamed(), nil
+}
+
+// UnitsNamedIn does the same for files in memory: those of several folders
+// that make one context.
+func UnitsNamedIn(all ...Files) []Unit {
+	r := &reader{}
+	for _, files := range all {
+		for _, at := range sortedKeys(files) {
+			r.file(path.Base(at), files[at])
+		}
+	}
+	return r.unitsNamed()
+}
+
+func (r *reader) unitsNamed() []Unit {
 	files, named := map[string]bool{}, map[string]bool{}
 	for _, it := range r.o.Items {
 		files[it.ID] = it.Class != Link
@@ -155,7 +180,7 @@ func UnitsNamed(fsys fs.FS) ([]Unit, error) {
 			out = append(out, Unit{Name: name})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // LinkID is how a link is known: where it starts, its word and where it ends,
@@ -418,7 +443,7 @@ func (r *reader) keys(n *yaml.Node, what string, lines map[string]int) map[strin
 			r.fail(key, "%s says %q twice", what, key.Value)
 		case value.Kind == yaml.AliasNode:
 			r.fail(value, "%s: %q points at another place in the file; write it out", what, key.Value)
-		case value.Tag == "!!null":
+		case value.Tag == nullTag:
 			r.fail(value, "%s: %q is empty; fill it in or leave it out", what, key.Value)
 		default:
 			out[key.Value] = value
@@ -472,7 +497,7 @@ func (r *reader) list(n *yaml.Node, name string) []string {
 	}
 	var out []string
 	for _, one := range n.Content {
-		if n.Kind != yaml.SequenceNode || one.Kind != yaml.ScalarNode || one.Tag == "!!null" {
+		if n.Kind != yaml.SequenceNode || one.Kind != yaml.ScalarNode || one.Tag == nullTag {
 			r.fail(one, "%s must be a list of texts", name)
 			return out
 		}

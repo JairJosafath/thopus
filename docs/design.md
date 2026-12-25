@@ -1954,7 +1954,9 @@ deleting it deletes them.
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
   and the runner clones it read-only and quotes the slice in every role's
-  prompt. A round adds or rewrites context and removes none; a Unit a
+  prompt. A round adds or rewrites context, and takes away, renames or
+  edits only what it says in `plan/changes.yaml`
+  ([Changing it](#changing-it)); a Unit a
   merge took away stays a name the context may use. What changes here is
   decided in [The ontology engine](#the-ontology-engine).
 - **Reshaping a Problem: split, merge and move through issues**
@@ -2322,12 +2324,16 @@ other boxes of a file.
 - **Nothing goes unsaid.** A `remove` is refused while something links to the
   file, unless the same plan takes those links away. A rewrite of a typed file
   that drops a key or a link without saying so is refused. A note's text is the
-  planner's, as today.
+  planner's, as today. Nobody confirms a removal: naming the file, with a why, is
+  the confirmation.
+- **A plan is all or nothing.** One change that can't be made refuses them all.
+  What was wrong on main before refuses none.
 - **What the person said is the person's.** Only a round with a new prompt, or a
   change from the person, touches a file that main has as `stated`.
 - **Tried again on the newest version.** The operator plans each change once more
   on main as it is when it writes. If a file it touches has changed since it was
-  read, the change is refused with the difference.
+  read, or it would now open or close other gaps, it is refused with the
+  difference. What else it reaches is a forecast, so that alone refuses nothing.
 - **From the UI:** `spec.contextChanges` holds at most 20, each an `id` and a
   text of at most 4 KiB in the form above. It is text so that `v1beta1` doesn't
   freeze a young format. `status.contextChanges` says applied, or refused and

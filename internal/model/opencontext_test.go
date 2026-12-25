@@ -149,13 +149,13 @@ func TestCheckPlanChecksTheContextOverMain(t *testing.T) {
 	}
 }
 
-func TestMergeContextRewritesByName(t *testing.T) {
+func TestContextAfterRewritesByName(t *testing.T) {
 	t.Parallel()
 	old := contextFile(t, "context/cart.md", "---\nkind: Concept\nname: cart\n---\nOld.\n")
 	stock := contextFile(t, "context/stock.md", "---\nkind: Concept\nname: stock\n---\n")
-	merged := MergeContext([]ContextFile{stock, old}, []ContextFile{contextFile(t, "plan/context/cart.md", cartContext)})
-	if len(merged) != 2 || merged[0].Text != cartContext || merged[1].Name != "stock" {
-		t.Errorf("MergeContext() = %+v", merged)
+	merged, refusals := ContextAfter([]ContextFile{stock, old}, []ContextFile{contextFile(t, "plan/context/cart.md", cartContext)}, nil)
+	if len(refusals) > 0 || len(merged) != 2 || merged[0].Text != cartContext || merged[1].Name != "stock" {
+		t.Errorf("ContextAfter() = %+v, %v", merged, refusals)
 	}
 }
 

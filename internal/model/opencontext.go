@@ -66,6 +66,8 @@ type ContextFile struct {
 	// Units are the Units of the Problem the thing concerns: their agents
 	// get it in their slice.
 	Units []string
+	// Typed says that the file has a core: the engine checks every key in it.
+	Typed bool
 	// Text is the whole file as written, front matter included.
 	Text string
 }
@@ -118,12 +120,13 @@ func ParseContextFile(p, text string) (ContextFile, error) {
 		Name  string        `yaml:"name"`
 		Links []ContextLink `yaml:"links"`
 		Units []string      `yaml:"units"`
+		Core  string        `yaml:"core"`
 	}
 	if err := yaml.NewDecoder(strings.NewReader(front)).Decode(&meta); err != nil && !errors.Is(err, io.EOF) {
 		return ContextFile{}, fmt.Errorf("front matter: %w", err)
 	}
 	file := ContextFile{Path: p, Kind: strings.TrimSpace(meta.Kind), Name: strings.TrimSpace(meta.Name),
-		Links: meta.Links, Units: meta.Units, Text: text}
+		Links: meta.Links, Units: meta.Units, Typed: meta.Core != "", Text: text}
 	switch {
 	case file.Kind == "":
 		return ContextFile{}, errors.New("the front matter has no kind: write any one word, such as Concept")
@@ -168,24 +171,6 @@ func ParseContextDir(files map[string]string, dir string) ([]ContextFile, error)
 	return out, nil
 }
 
-// MergeContext is main's context with a round's files over it: a round
-// adds a file or rewrites one of the same name. Sorted by name.
-func MergeContext(main, round []ContextFile) []ContextFile {
-	byName := map[string]ContextFile{}
-	for _, f := range main {
-		byName[f.Name] = f
-	}
-	for _, f := range round {
-		byName[f.Name] = f
-	}
-	out := make([]ContextFile, 0, len(byName))
-	for _, f := range byName {
-		out = append(out, f)
-	}
-	slices.SortFunc(out, func(a, b ContextFile) int { return strings.Compare(a.Name, b.Name) })
-	return out
-}
-
 // CheckContext checks the form of a Problem's whole context, with units its
 // Units: links name a context file or a Unit, units name Units, and no
 // context file takes a Unit's name. It checks nothing about a kind.
@@ -215,31 +200,6 @@ func CheckContext(context []ContextFile, units []string) []Refusal {
 		}
 	}
 	return out
-}
-
-// checkPlanContext checks the context a plan leaves: the round's files
-// over main's, against the plan's Units.
-func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, string, ...any)) {
-	if n := len(plan.Context); n > MaxPlanContextFiles {
-		refuse(PlanContextDir+"/", "has %d files; a round writes at most %d, so keep the rest for a later round",
-			n, MaxPlanContextFiles)
-	}
-	var units []string
-	for _, o := range plan.Objects {
-		if o.Kind == KindUnit {
-			units = append(units, o.Name)
-		}
-	}
-	// A merged Unit's code lives on in the one it went into: the context
-	// may still name it.
-	for _, name := range append(mergingAway(plan, current), formerUnits(current)...) {
-		if !slices.Contains(units, name) {
-			units = append(units, name)
-		}
-	}
-	for _, r := range CheckContext(MergeContext(current.Context, plan.Context), units) {
-		refuse(r.Subject, "%s", r.Reason)
-	}
 }
 
 // UnitSlices are the slices of a Problem's context, by Unit: for each Unit
