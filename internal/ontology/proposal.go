@@ -42,6 +42,9 @@ const (
 	Rename Verb = "rename"
 )
 
+// valueKey holds what a set sets.
+const valueKey = "value"
+
 // verbs say how each proposal is written, besides its why.
 var verbs = []struct {
 	Verb Verb
@@ -51,7 +54,8 @@ var verbs = []struct {
 	As    string
 	Open  bool
 }{
-	{Verb: Set, Needs: []string{"key", "value"}, As: "{set: <file or link>, key: trigger, value: the customer pays, why: ...}"},
+	{Verb: Set, Needs: []string{"key", valueKey},
+		As: "{set: <file or link>, key: trigger, value: the customer pays, why: ...}"},
 	{Verb: AddLink, Needs: []string{toKey, asKey}, As: "{link: <file>, to: <file>, as: changes, why: ...}", Open: true},
 	{Verb: Unlink, Needs: []string{toKey, asKey}, As: "{unlink: <file>, to: <file>, as: changes, why: ...}", Open: true},
 	{Verb: Remove, As: "{remove: <file>, why: ...}"},
@@ -156,12 +160,12 @@ func readProposal(errs *Errors, file string, n *yaml.Node) Proposal {
 			return fail("%s says %q twice", v.Verb, key)
 		case value.Kind == yaml.AliasNode:
 			return fail("%s: %q points at another place in the file; write it out", v.Verb, key)
-		case key == "value":
-			if value.Tag != "!!null" {
+		case key == valueKey:
+			if value.Tag != nullTag {
 				p.Value = value
 			}
 		case slices.Contains(known, key):
-			if value.Kind != yaml.ScalarNode || value.Tag == "!!null" || blank(value.Value) {
+			if value.Kind != yaml.ScalarNode || value.Tag == nullTag || blank(value.Value) {
 				return fail("%s: %s must be a text, and not an empty one", v.Verb, key)
 			}
 			texts[key] = strings.TrimSpace(value.Value)
@@ -175,7 +179,7 @@ func readProposal(errs *Errors, file string, n *yaml.Node) Proposal {
 	for _, key := range known {
 		if !seen[key] {
 			hint := ""
-			if key == "value" {
+			if key == valueKey {
 				hint = "; value: null takes the key away"
 			}
 			return fail("%s needs a %s%s; write %s", v.Verb, key, hint, v.As)

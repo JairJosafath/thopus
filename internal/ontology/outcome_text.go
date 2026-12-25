@@ -18,6 +18,7 @@ package ontology
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -102,10 +103,10 @@ func lineDiff(before, after string) string {
 	for i := range same {
 		same[i] = make([]int, len(b)+1)
 	}
-	for i := len(a) - 1; i >= 0; i-- {
-		for j := len(b) - 1; j >= 0; j-- {
+	for i, gone := range slices.Backward(a) {
+		for j, come := range slices.Backward(b) {
 			same[i][j] = max(same[i+1][j], same[i][j+1])
-			if a[i] == b[j] {
+			if gone == come {
 				same[i][j] = same[i+1][j+1] + 1
 			}
 		}
