@@ -54,7 +54,7 @@ func operationsFile(rpo, email string) string {
 func newOperationsFramework(ns string, renders bool) *factoryv1beta1.Framework {
 	GinkgoHelper()
 	url := templatesURL + ns + "/" + opsFramework
-	tree := maps.Clone(gitFake.Template(templatesURL+"python-fastapi", "v1.8.0"))
+	tree := maps.Clone(gitFake.Template(templatesURL+"python-fastapi", "v1.9.0"))
 	Expect(tree).NotTo(BeEmpty())
 	if renders {
 		tree[model.OperationsFile+".tmpl"] = scaffold.File{Data: []byte(operationsTemplate)}

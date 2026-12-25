@@ -1,0 +1,36 @@
+Record of processing activities, UK GDPR Article 30(1)
+Drawn from the ontology at 5be0205d1b4a.
+
+Controller (30(1)(a)): Deposit Back Ltd, 1 Example Street, Leeds, privacy@deposit-back.example
+Representative (30(1)(a)): none
+Data protection officer (30(1)(a)): none
+
+Forget in time
+- Purpose (30(1)(b)): Delete what is no longer needed.
+- Lawful basis (6(1)): (c) legal obligation
+- Whose data (30(1)(c)): tenant, landlord
+- Which data (30(1)(c)): case
+- Who receives it (30(1)(d)): hosting provider, mail provider
+- Transfers to third countries (30(1)(e)): none
+- Erased (30(1)(f)): 6 years after the case closes
+- Security (30(1)(g)): encrypted in transit; encrypted at rest
+
+Get the deposit back
+- Purpose (30(1)(b)): Ask the landlord for the deposit, and let the scheme or the court decide when that fails.
+- Lawful basis (6(1)): (b) contract with the tenant; (f) legitimate interests for the landlord
+- Whose data (30(1)(c)): tenant, landlord
+- Which data (30(1)(c)): deposit, letter, case, claim pack, evidence, tenancy, contact
+- Who receives it (30(1)(d)): hosting provider, mail provider, county court, deposit scheme, landlord
+- Transfers to third countries (30(1)(e)): none
+- Erased (30(1)(f)): 6 years after the case closes
+- Security (30(1)(g)): only the tenant opens a case; encrypted in transit; encrypted at rest
+
+Know your rights
+- Purpose (30(1)(b)): Work out what the landlord owes, and warn in time.
+- Lawful basis (6(1)): (b) contract with the tenant; (f) legitimate interests for the landlord
+- Whose data (30(1)(c)): tenant, landlord
+- Which data (30(1)(c)): deposit, tenancy, deduction, case, deadline, evidence, contact
+- Who receives it (30(1)(d)): hosting provider, mail provider
+- Transfers to third countries (30(1)(e)): none
+- Erased (30(1)(f)): 6 years after the case closes
+- Security (30(1)(g)): only the tenant opens a case; encrypted in transit; encrypted at rest

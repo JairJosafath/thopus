@@ -1,0 +1,64 @@
+Process of Deposit back, in BPMN 2.0
+Drawn from the ontology at 5be0205d1b4a.
+
+Lane Tenant
+- start event: The landlord keeps the deposit
+  - then Describe the case
+- user task: Describe the case
+  - then Look up protection
+- user task: Look up protection
+  - then Check what is owed
+- user task: Send the letter
+  - then send-the-letter (split)
+- message intermediate event: Landlord replies
+  - then Record the reply
+- timer intermediate event: No reply in time
+  - then choose-what-now (join)
+- user task: Record the reply
+  - then choose-what-now (join)
+- exclusive gateway: choose-what-now (join)
+  - then Choose what now
+- user task: Choose what now
+  - then What is possible?
+- exclusive gateway: money-comes-back (join)
+  - then Money comes back
+- end event: Money comes back
+- user task: Open a scheme dispute
+  - then decision-comes-in (join)
+- exclusive gateway: decision-comes-in (join)
+  - then Decision comes in
+- message intermediate event: Decision comes in
+  - then Did the tenant win?
+- user task: File the claim
+  - then decision-comes-in (join)
+- end event: The case is lost
+- event-based gateway: send-the-letter (split)
+  - then Landlord replies
+  - then No reply in time
+- exclusive gateway: What is possible?
+  - if "the landlord pays", then money-comes-back (join)
+  - if "the scheme can decide", then Open a scheme dispute
+  - if "only the court is left", then Prepare a court claim
+- exclusive gateway: Did the tenant win?
+  - if "yes", then money-comes-back (join)
+  - if "no", then The case is lost
+
+Lane Case app
+- service task: Check what is owed
+  - then Is something owed?
+- service task: Write the letter
+  - then Send the letter
+- end event: Nothing is owed
+- service task: Prepare a court claim
+  - then File the claim
+- exclusive gateway: Is something owed?
+  - if "yes", then Write the letter
+  - if "no", then Nothing is owed
+
+Messages
+- Send the letter -> Landlord: letter
+- Landlord -> Landlord replies: answer
+- Open a scheme dispute -> Deposit scheme: dispute
+- County court -> Decision comes in: decision
+- Deposit scheme -> Decision comes in: decision
+- File the claim -> County court: claim pack

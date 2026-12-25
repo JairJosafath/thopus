@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d41be4409" viewBox="0 0 2052 1031" width="2052" height="1031" role="img" aria-label="Process of Deposit back. 2 lanes, 24 symbols and 6 messages; the text form names each." data-notation="bpmn" data-version="5be0205d1b4a" data-seal="56f5fc9a5eb07a7ebb0a9ef80278b7639681872ae6973763667c7aa7bb185fb2">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>Process of Deposit back</title>
+<desc>2 lanes, 24 symbols and 6 messages; the text form names each.</desc>
+<style>
+.d41be4409 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d41be4409 .f-canvas{fill:#ffffff}.d41be4409 .s-canvas{stroke:#ffffff}
+.d41be4409 .f-ink{fill:#000000}.d41be4409 .s-ink{stroke:#000000}
+.d41be4409 .f-soft{fill:#4a5260}.d41be4409 .s-soft{stroke:#4a5260}
+@media screen and (prefers-color-scheme:dark){
+.d41be4409 .f-canvas{fill:#14181f}.d41be4409 .s-canvas{stroke:#14181f}
+.d41be4409 .f-ink{fill:#f2f4f7}.d41be4409 .s-ink{stroke:#f2f4f7}
+.d41be4409 .f-soft{fill:#b4bdca}.d41be4409 .s-soft{stroke:#b4bdca}
+}
+</style>
+<rect width="2052" height="1031" class="f-canvas"/>
+<rect x="96" y="294" width="1930" height="570" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="126" y="294" width="1900" height="310" class="s-ink" fill="none" stroke-width="1.5"/>
+<rect x="126" y="604" width="1900" height="260" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M236 374L277 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M286 374L275 379L275 369Z" class="f-ink"/>
+<path d="M1156 524L1237 524" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1246 524L1235 529L1235 519Z" class="f-ink"/>
+<path d="M1886 524L1937 524" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1946 524L1935 529L1935 519Z" class="f-ink"/>
+<path d="M1666 374L1747 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1756 374L1745 379L1745 369Z" class="f-ink"/>
+<path d="M406 374L447 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M456 374L445 379L445 369Z" class="f-ink"/>
+<path d="M516 414L516 635" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M516 644L511 633L521 633Z" class="f-ink"/>
+<path d="M576 684L617 684" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M626 684L615 689L615 679Z" class="f-ink"/>
+<path d="M666 684L717 684" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M726 684L715 689L715 679Z" class="f-ink"/>
+<path d="M646 704L646 775" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M646 784L641 773L651 773Z" class="f-ink"/>
+<path d="M786 644L786 423" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M786 414L791 425L781 425Z" class="f-ink"/>
+<path d="M846 374L887 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M896 374L885 379L885 369Z" class="f-ink"/>
+<path d="M936 374L977 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M986 374L975 379L975 369Z" class="f-ink"/>
+<path d="M916 394L916 495" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M916 504L911 493L921 493Z" class="f-ink"/>
+<path d="M1026 374L1067 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1076 374L1065 379L1065 369Z" class="f-ink"/>
+<path d="M936 524L1107 524" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1116 524L1105 529L1105 519Z" class="f-ink"/>
+<path d="M1136 414L1136 495" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1136 504L1131 493L1141 493Z" class="f-ink"/>
+<path d="M1366 524L1447 524" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1456 524L1445 529L1445 519Z" class="f-ink"/>
+<path d="M1486 514L1566 514L1566 454L1826 454L1826 514L1847 514" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1856 514L1845 519L1845 509Z" class="f-ink"/>
+<path d="M1476 504L1476 423" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1476 414L1481 425L1471 425Z" class="f-ink"/>
+<path d="M1476 544L1476 635" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1476 644L1471 633L1481 633Z" class="f-ink"/>
+<path d="M1536 374L1617 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1626 374L1615 379L1615 369Z" class="f-ink"/>
+<path d="M1536 664L1606 664L1606 573" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1606 564L1611 575L1601 575Z" class="f-ink"/>
+<path d="M1796 374L1837 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1846 374L1835 379L1835 369Z" class="f-ink"/>
+<path d="M1866 394L1866 495" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1866 504L1861 493L1871 493Z" class="f-ink"/>
+<path d="M1886 374L1937 374" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1946 374L1935 379L1935 369Z" class="f-ink"/>
+<path d="M1646 484L1646 403" class="s-ink" fill="none" stroke-width="1.5"/>
+<path d="M1646 394L1651 405L1641 405Z" class="f-ink"/>
+<path d="M746 326L746 254L26 254L26 84L85 84" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<circle cx="746" cy="330" r="4" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M95 84L84 89L84 79Z" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M88 104L76 104L76 274L1006 274L1006 343" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<circle cx="92" cy="104" r="4" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1006 353L1001 342L1011 342Z" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1476 326L1476 245" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<circle cx="1476" cy="330" r="4" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1476 235L1481 246L1471 246Z" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1776 906L1776 405" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<circle cx="1776" cy="910" r="4" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1776 395L1781 406L1771 406Z" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1776 242L1776 343" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<circle cx="1776" cy="238" r="4" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1776 353L1771 342L1781 342Z" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1646 572L1646 903" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<circle cx="1646" cy="568" r="4" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M1646 913L1641 902L1651 902Z" class="f-canvas s-ink" stroke-width="1.3"/>
+<rect x="96" y="294" width="30" height="570" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="96" y="64" width="1930" height="60" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="96" y="174" width="1930" height="60" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="96" y="914" width="1930" height="60" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="216" cy="374" r="20" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="286" y="334" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="302" cy="345" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M294 357V353Q294 349 302 349Q310 349 310 353V357Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<rect x="456" y="334" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="472" cy="345" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M464 357V353Q464 349 472 349Q480 349 480 353V357Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<rect x="456" y="644" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="472" cy="659" r="7" class="s-ink" fill="none" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+<circle cx="472" cy="659" r="5" class="s-ink" fill="none" stroke-width="1.4"/>
+<rect x="726" y="644" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="742" cy="659" r="7" class="s-ink" fill="none" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+<circle cx="742" cy="659" r="5" class="s-ink" fill="none" stroke-width="1.4"/>
+<circle cx="646" cy="804" r="20" class="f-canvas s-ink" stroke-width="4"/>
+<rect x="726" y="334" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="742" cy="345" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M734 357V353Q734 349 742 349Q750 349 750 353V357Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<circle cx="1006" cy="374" r="20" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1006" cy="374" r="17" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M996 367H1016V381H996ZL1006 375L1016 367" class="s-ink" fill="none" stroke-width="1.2"/>
+<circle cx="916" cy="524" r="20" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="916" cy="524" r="17" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="916" cy="524" r="11" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M916 516V524L921 526" class="s-ink" fill="none" stroke-width="1.2"/>
+<rect x="1076" y="334" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1092" cy="345" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M1084 357V353Q1084 349 1092 349Q1100 349 1100 353V357Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M1136 504L1156 524L1136 544L1116 524Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M1130 518L1142 530M1142 518L1130 530" class="s-ink" fill="none" stroke-width="3"/>
+<rect x="1246" y="484" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1262" cy="495" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M1254 507V503Q1254 499 1262 499Q1270 499 1270 503V507Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M1866 504L1886 524L1866 544L1846 524Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M1860 518L1872 530M1872 518L1860 530" class="s-ink" fill="none" stroke-width="3"/>
+<circle cx="1966" cy="524" r="20" class="f-canvas s-ink" stroke-width="4"/>
+<rect x="1416" y="334" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1432" cy="345" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M1424 357V353Q1424 349 1432 349Q1440 349 1440 353V357Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<rect x="1416" y="644" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1432" cy="659" r="7" class="s-ink" fill="none" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+<circle cx="1432" cy="659" r="5" class="s-ink" fill="none" stroke-width="1.4"/>
+<path d="M1646 354L1666 374L1646 394L1626 374Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M1640 368L1652 380M1652 368L1640 380" class="s-ink" fill="none" stroke-width="3"/>
+<circle cx="1776" cy="374" r="20" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1776" cy="374" r="17" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M1766 367H1786V381H1766ZL1776 375L1786 367" class="s-ink" fill="none" stroke-width="1.2"/>
+<rect x="1586" y="484" width="120" height="80" rx="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="1602" cy="495" r="4" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M1594 507V503Q1594 499 1602 499Q1610 499 1610 503V507Z" class="s-ink" fill="none" stroke-width="1.2"/>
+<circle cx="1966" cy="374" r="20" class="f-canvas s-ink" stroke-width="4"/>
+<path d="M646 664L666 684L646 704L626 684Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M640 678L652 690M652 678L640 690" class="s-ink" fill="none" stroke-width="3"/>
+<path d="M916 354L936 374L916 394L896 374Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="916" cy="374" r="10" class="s-ink" fill="none" stroke-width="1"/>
+<circle cx="916" cy="374" r="7" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M916 369L921 373L919 379H913L911 373Z" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M1476 504L1496 524L1476 544L1456 524Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M1470 518L1482 530M1482 518L1470 530" class="s-ink" fill="none" stroke-width="3"/>
+<path d="M1866 354L1886 374L1866 394L1846 374Z" class="f-canvas s-ink" stroke-width="1.5"/>
+<path d="M1860 368L1872 380M1872 368L1860 380" class="s-ink" fill="none" stroke-width="3"/>
+<text x="115" y="579" font-size="13" font-weight="bold" text-anchor="middle" transform="rotate(-90 115 579)" class="f-ink">Deposit back</text>
+<text x="145" y="449" font-size="13" text-anchor="middle" transform="rotate(-90 145 449)" class="f-ink">Tenant</text>
+<text x="145" y="734" font-size="13" text-anchor="middle" transform="rotate(-90 145 734)" class="f-ink">Case app</text>
+<text x="1061" y="100" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
+<text x="1061" y="210" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">Deposit scheme</text>
+<text x="1061" y="950" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">County court</text>
+<text x="216" y="411" font-size="11" text-anchor="middle" class="f-ink">The landlord</text>
+<text x="216" y="425" font-size="11" text-anchor="middle" class="f-ink">keeps the deposit</text>
+<text x="346" y="385" font-size="12" text-anchor="middle" class="f-ink">Describe the case</text>
+<text x="516" y="385" font-size="12" text-anchor="middle" class="f-ink">Look up protection</text>
+<text x="516" y="687" font-size="12" text-anchor="middle" class="f-ink">Check what</text>
+<text x="516" y="702" font-size="12" text-anchor="middle" class="f-ink">is owed</text>
+<text x="786" y="695" font-size="12" text-anchor="middle" class="f-ink">Write the letter</text>
+<text x="646" y="841" font-size="11" text-anchor="middle" class="f-ink">Nothing is owed</text>
+<text x="786" y="385" font-size="12" text-anchor="middle" class="f-ink">Send the letter</text>
+<text x="1006" y="411" font-size="11" text-anchor="middle" class="f-ink">Landlord replies</text>
+<text x="916" y="561" font-size="11" text-anchor="middle" class="f-ink">No reply in time</text>
+<text x="1136" y="385" font-size="12" text-anchor="middle" class="f-ink">Record the reply</text>
+<text x="1306" y="535" font-size="12" text-anchor="middle" class="f-ink">Choose what now</text>
+<text x="1966" y="561" font-size="11" text-anchor="middle" class="f-ink">Money comes back</text>
+<text x="1476" y="377" font-size="12" text-anchor="middle" class="f-ink">Open a scheme</text>
+<text x="1476" y="392" font-size="12" text-anchor="middle" class="f-ink">dispute</text>
+<text x="1476" y="687" font-size="12" text-anchor="middle" class="f-ink">Prepare a</text>
+<text x="1476" y="702" font-size="12" text-anchor="middle" class="f-ink">court claim</text>
+<text x="1721" y="345" font-size="11" text-anchor="middle" class="f-ink">Decision comes in</text>
+<text x="1646" y="535" font-size="12" text-anchor="middle" class="f-ink">File the claim</text>
+<text x="1966" y="411" font-size="11" text-anchor="middle" class="f-ink">The case is lost</text>
+<text x="646" y="655" font-size="11" text-anchor="middle" class="f-ink">Is something owed?</text>
+<text x="1422" y="495" font-size="11" text-anchor="middle" class="f-ink">What is possible?</text>
+<text x="1866" y="345" font-size="11" text-anchor="middle" class="f-ink">Did the tenant win?</text>
+<text x="696" y="675" font-size="11" text-anchor="middle" class="f-ink">yes</text>
+<text x="652" y="733" font-size="11" class="f-ink">no</text>
+<text x="1591" y="445" font-size="11" text-anchor="middle" class="f-ink">the landlord pays</text>
+<text x="1482" y="451" font-size="11" class="f-ink">the scheme</text>
+<text x="1482" y="465" font-size="11" class="f-ink">can decide</text>
+<text x="1482" y="623" font-size="11" class="f-ink">only the court is left</text>
+<text x="1872" y="428" font-size="11" class="f-ink">yes</text>
+<text x="1911" y="365" font-size="11" text-anchor="middle" class="f-ink">no</text>
+<text x="752" y="313" font-size="11" class="f-ink">letter</text>
+<text x="70" y="128" font-size="11" text-anchor="end" class="f-ink">answer</text>
+<text x="1482" y="313" font-size="11" class="f-ink">dispute</text>
+<text x="1782" y="883" font-size="11" class="f-ink">decision</text>
+<text x="1782" y="278" font-size="11" class="f-ink">decision</text>
+<text x="1652" y="623" font-size="11" class="f-ink">claim pack</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Process of Deposit back</text>
+<text x="24" y="1008" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
+</svg>

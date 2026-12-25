@@ -7,6 +7,8 @@
 !features/src/**
 !internal/model/planner.md
 !internal/model/reader.md
+!internal/drawing/kubernetes/files/*.svg
+!internal/drawing/logos/files/*.svg
 !go.mod
 !go.sum
 # The harness CLIs' lockfile, which npm ci installs from.

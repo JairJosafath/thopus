@@ -122,6 +122,33 @@ func (c Client) FetchTemplate(ctx context.Context, repoURL, ref, dir string,
 	return sub, nil
 }
 
+// PinnedCommit is the full commit a tag is at now, or ref itself when it is
+// a full commit. Any other name fails with ErrUnpinnedRef, a branch's
+// included.
+func PinnedCommit(ctx context.Context, repoURL, ref string, creds *ports.Credentials) (string, error) {
+	if commitSHA.MatchString(ref) {
+		return ref, nil
+	}
+	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{Name: remoteName, URLs: []string{repoURL}})
+	refs, err := remote.ListContext(ctx, &git.ListOptions{Auth: auth(creds), PeelingOption: git.AppendPeeled})
+	if err != nil {
+		return "", fmt.Errorf("list refs of %s: %w", repoURL, err)
+	}
+	commit := ""
+	for _, r := range refs {
+		switch r.Name().String() {
+		case "refs/tags/" + ref + "^{}": // an annotated tag's commit
+			return r.Hash().String(), nil
+		case "refs/tags/" + ref:
+			commit = r.Hash().String()
+		}
+	}
+	if commit == "" {
+		return "", fmt.Errorf("%w: %s has no tag %s; a branch is no version", ports.ErrUnpinnedRef, repoURL, ref)
+	}
+	return commit, nil
+}
+
 // checkoutError reports a missing commit as ErrUnpinnedRef, which is permanent,
 // and wraps any other checkout error as it is, so the caller retries it.
 func checkoutError(err error, ref, repoURL string) error {

@@ -63,6 +63,14 @@ type FrameworkSpec struct {
 	// +optional
 	ReadsOperations bool `json:"readsOperations,omitempty"`
 
+	// signedCalls says a Unit of this Framework runs on AWS and takes only
+	// requests signed with AWS credentials, and that the template renders the
+	// Units in a cluster that use it into infra/operations.ts, from which its
+	// stack makes each an IAM role that may call it and nothing else. It needs
+	// readsOperations.
+	// +optional
+	SignedCalls bool `json:"signedCalls,omitempty"`
+
 	// testEnvironments names the TestEnvironments, such as browser, that
 	// the runs of its Units' Tasks get when the project has them
 	// (docs/plans/done/test-environments.md, T2). One the project lacks gives the

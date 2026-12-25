@@ -54,6 +54,18 @@ func TestNextDeploy(t *testing.T) {
 			change: func(f *DeployFacts) { f.Newest = "v1.0.0" },
 			phase:  DeployPhaseDeployed, reason: DeployDeployed, cause: DeployDeployed, message: "staging runs v1.0.0",
 			version: "v1.0.0"},
+		{name: "the wanted version with another configuration ships again (#817)",
+			change: func(f *DeployFacts) { f.Newest, f.ConfigHash, f.Run.ConfigHash = "v1.0.0", "b", "a" },
+			ship:   "v1.0.0", phase: DeployPhaseDeploying, reason: DeployDeploying, cause: DeployDeploying,
+			message: "Deploying v1.0.0 to staging again with its changed configuration", version: "v1.0.0"},
+		{name: "a failed version ships again once its configuration changed (#817)",
+			change: func(f *DeployFacts) {
+				f.Newest, f.ConfigHash, f.Run.ConfigHash = "v1.0.0", "b", "a"
+				f.Run.Phase, f.Run.Reason = DeployPhaseFailed, DeployReasonSyncFailed
+			}, ship: "v1.0.0", phase: DeployPhaseDeploying, reason: DeployDeploying, cause: DeployDeploying},
+		{name: "the configuration it runs with ships nothing (#817)",
+			change: func(f *DeployFacts) { f.Newest, f.ConfigHash, f.Run.ConfigHash = "v1.0.0", "a", "a" },
+			phase:  DeployPhaseDeployed, reason: DeployDeployed, cause: DeployDeployed, version: "v1.0.0"},
 		{name: "no release", change: func(f *DeployFacts) { f.Newest = "" },
 			phase: DeployPhaseWaiting, reason: DeployNoRelease, cause: DeployNoRelease,
 			message: "No release of orders-cli"},

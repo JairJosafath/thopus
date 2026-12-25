@@ -81,11 +81,11 @@ var _ = Describe("Reading a project's other repositories on GitHub (#418)", func
 		orders.Spec.GitProviderRef = factoryv1beta1.LocalRef{Name: "github"}
 		mustCreate(provider, newStandard(ns, "python-strict", "python-fastapi"),
 			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
-				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)},
+				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.9.0", service)},
 			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.16.0", service)},
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.17.0", service)},
 			newHandProblem(ns, "webshop-core"), orders)
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 

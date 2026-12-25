@@ -133,6 +133,9 @@ Add `-n <namespace>` to both, or set `namespace:` in `kustomization.yaml`.
   `OIDC_AUDIENCE`, the token issuer and audience the app verifies against,
   which the {{ if $job }}Job{{ else }}Deployment{{ end }} loads through `envFrom`.
 {{- end }}
+{{- if .AWSFunctions }}
+- `aws-functions.yaml`: how {{ .Unit }} calls the functions on AWS it uses, below.
+{{- end }}
 {{- if .Compute }}
 - `compute.yaml`: the CPU and memory requests and limits of container `app`,
   written by the Compute layer ({{ .Compute }}). A patch, listed under `patches`
@@ -153,6 +156,26 @@ Add `-n <namespace>` to both, or set `namespace:` in `kustomization.yaml`.
   for what to point at what you provision. Keep passwords in a Secret, never
   in the ConfigMap.
 {{- end }}
+{{- end }}
+{{- if .AWSFunctions }}
+
+## Calling the functions on AWS
+
+{{ .Unit }} uses {{ range $i, $f := .AWSFunctions }}{{ if $i }}, {{ end }}`{{ $f }}`{{ end }}, on AWS. No key is stored for
+it. The cluster gives the pod a token that says it is ServiceAccount
+`{{ .Unit }}` of its namespace; AWS trades that token for a login that expires
+within the hour, of a role that may call the one function and do nothing else.
+
+- ConfigMap `{{ .Unit }}-aws-functions` holds each function's address, role
+  and region. thopus fills them in at each release; they stay empty in this
+  repository.
+- NetworkPolicy `{{ .Unit }}-egress` lets the pod reach HTTPS, its own
+  namespace and DNS. Add a port there for anything else it connects to.
+- The AWS account must know the cluster's token issuer. A person sets that up
+  once per cluster, and names the issuer in the DeployTarget's
+  `spec.argoCD.tokenIssuer`.
+- A cluster whose issuer AWS can't reach gets no login. The condition
+  `AWSFunctionsConnected` on the Unit says so; there is no key to fall back to.
 {{- end }}
 
 ## Port and probes

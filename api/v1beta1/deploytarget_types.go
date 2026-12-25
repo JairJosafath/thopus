@@ -295,6 +295,20 @@ type DeployTargetArgoCD struct {
 	// +kubebuilder:validation:XValidation:rule="self.matches('^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$')",message="gitURL must be scheme://host[:port]"
 	// +optional
 	GitURL string `json:"gitURL,omitempty"`
+
+	// tokenIssuer is the public https address that issues the destination
+	// cluster's ServiceAccount tokens (the API server's
+	// --service-account-issuer, on EKS the cluster's OpenID Connect provider
+	// URL), which AWS reads the token's keys from. Set, the Units shipped here
+	// log in to AWS with a short-lived token to call the functions there that
+	// they use; the account has to trust the issuer too, as an IAM OIDC
+	// identity provider. Unset, they can't, and say so in the condition
+	// AWSFunctionsConnected: no key is used instead.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:XValidation:rule="self.matches('^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*[.][a-z]([a-z0-9-]*[a-z0-9])?(/[A-Za-z0-9._~-]+)*$')",message="tokenIssuer must be https://host[/path], with no port and no slash at the end, exactly as the cluster's tokens name it in iss"
+	// +kubebuilder:validation:XValidation:rule="!self.matches('^https://([^/]*[.])?(svc|local|internal|localhost)(/|$)')",message="tokenIssuer must be an address AWS can reach, not one inside the cluster or a private network"
+	// +optional
+	TokenIssuer string `json:"tokenIssuer,omitempty"`
 }
 
 // DeployTargetArgoCDDestination is where an argoCD target's apps run, as
