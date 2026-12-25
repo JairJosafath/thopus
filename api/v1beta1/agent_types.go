@@ -31,7 +31,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="!has(self.upstream) || !has(self.harness) || (self.harness != 'stand-in' && self.harness != 'external')",message="upstream names the model proxy's upstream a harness calls; the stand-in and an external Agent call none"
 // +kubebuilder:validation:XValidation:rule="(has(self.harness) && self.harness == 'external') == (has(oldSelf.harness) && oldSelf.harness == 'external')",message="harness can't change to or from external; create a new Agent"
 // +kubebuilder:validation:XValidation:rule="!has(self.approach) || self.approach == 'default' || !has(self.harness) || self.harness == 'claude-code' || self.harness == 'stand-in'",message="approach lean is for harness claude-code or stand-in: codex, opencode and gemini-cli keep their default, and an external Agent takes no approach"
-// +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'opencode' || (has(self.model) && self.model != ”)",message="harness opencode needs a model: OpenCode has no default of its own"
+// +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'opencode' || (has(self.model) && size(self.model) > 0)",message="harness opencode needs a model: OpenCode has no default of its own"
 type AgentSpec struct {
 	// displayName is a human-friendly name.
 	// +kubebuilder:validation:MaxLength=100

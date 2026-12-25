@@ -1468,7 +1468,7 @@ spec:
             - message: 'harness opencode needs a model: OpenCode has no default of
                 its own'
               rule: '!has(self.harness) || self.harness != ''opencode'' || (has(self.model)
-                && self.model != '''')'
+                && size(self.model) > 0)'
         required:
         - spec
         type: object
