@@ -1,0 +1,9 @@
+- One Unit, `service`, as the idea asks: a single HTTP service for live entry, matches and standings; news, articles and logins come later.
+- It is a `service` because people and screens call it over HTTP while matches are played.
+- Python with FastAPI, since the idea asks for a Python service and FastAPI suits a JSON HTTP contract.
+- The Python standard and plain Kubernetes manifests with a Dockerfile, the ones that fit FastAPI; no compute is named.
+- No database connector: the contract asks to keep all data in files under DATA_DIR, with no network.
+- No Domain: none of the installed ones is about sports.
+- No releases: it is a running service, not something people download, and no prompt asks for them.
+- The work is cut into seven issues in build order: teams and tournaments, matches and lineups, football events, football knockouts, volleyball, forfeits, standings, so each change stays reviewable.
+- A context note writes down how the service reads the IFAB, FIFA and FIVB rules (lineup sizes, substitutions, cards, sets, shootouts, table points and tie-breaks), so every issue follows the same reading.

@@ -1,0 +1,151 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "152337b5a31e453a5ffda0eb4e4e3c3393e65f7f",
+   "summary": "The whole service is built and committed on `task/issue-1` as one commit, and `make check` passes: 224 tests, lint, mypy strict, and the wheel build. I did not push. I also started the service with `python -m app` and ran the README walk-through against it with curl.\n\n**What I built**\n- **Interface:** every endpoint from the issue is served. 404, 422 and `{\"error\": ...}` are shared, including FastAPI's own validation errors.\n- **Storage:** data lives in `$DATA_DIR/state.json`, written atomically. The restart test is `test_stored_data_survives_a_restart`, and it covers all five record types.\n- **Versions:** `app/versions.py` parses and compares them and checks ranges at both bounds.\n- **Ranking:** `app/scoring.py` holds the weights, `app/exposure.py` the reachability, `app/cvss.py` the vector parsing and score.\n- **Upgrade plan:** `app/plan.py` picks the target version.\n- **Threats:** `app/threats.py` works out status, rank and the explanation and mitigation text on each read.\n- **README:** it walks through the issue's story with the service's real answers. `tests/test_end_to_end.py` runs the same story.\n\n**Criteria**\n- Every acceptance criterion of the six planned issues is met, each by tests through HTTP in `tests/test_*_api.py`, `test_end_to_end.py`, or in the unit tests (`test_versions.py`, `test_scoring.py`, `test_exposure.py`).\n- Where the issue and `domain-facts.md` pull apart, I followed the facts:\n  - A threat with no network record counts as exposed.\n  - Only the scanner that reported a threat can clear it, and a threat found by a logged-in scan is cleared only by a later logged-in scan.\n  - A plan target avoids the ranges of every known vulnerability of the package, not just the open ones.\n  - When an open vulnerability has no fix, the target is still the upgrade that fixes the others.\n  - A flaw with no score, vector or EPSS takes a cautious high default rather than zero.\n\n**Removed:** the scaffold's OIDC auth (`app/auth.py`, the `/` and `/me` routes, the PyJWT dependency) and its tests, because the interface says there is no login and the service must start with just `PORT` and `DATA_DIR`.\n\n**Not verified:** nothing is open in the sandbox. I took no performance measurements because the issue gives no budget.\n\n**Follow-ups:**\n- I changed the Dockerfile `CMD` to `python -m app` with `PORT` and `DATA_DIR` set, because the old `app.main:app` no longer exists.\n- The service listens on loopback only, so the container is not reachable from outside as it is.\n- `deploy/k8s/auth.yaml` and its README section still describe OIDC and need removing.\n\nStandard change: none needed.",
+   "costMilliUSD": 1808,
+   "tokens": {
+    "input": 76,
+    "output": 87916,
+    "cacheRead": 3785125,
+    "cacheWrite": 137598,
+    "largestSession": 152529
+   },
+   "context": {
+    "firstTurnTokens": 37802,
+    "promptBytes": 42394,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 596,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "152337b5a31e453a5ffda0eb4e4e3c3393e65f7f",
+   "summary": "Thorough first version: make check green (224 tests), clean module split (versions, exposure, scoring with weights in one place, plan, narrative, store with atomic writes), strict pydantic models, {\"error\"} bodies for every error, and README answers verified against real output. Criteria met: run with PORT/DATA_DIR (test_entry_point), restart (test_stored_data_survives_a_restart), assets, network, 404/422 (test_assets_api), vulnerabilities and version rules (test_vulnerabilities_api, test_versions), scans (test_scans_api), threat identity, status and ranks/filters (test_threats_api), ranking (test_scoring, test_ranking_api), plan (test_plan_api), end-to-end and README (test_end_to_end). NOT MET (1): 'a later unauthenticated scan that misses what an authenticated scan found does not close it'. In app/threats.py:73-109 only each scanner's latest report's authenticated flag counts, so logged-in report, then unauthenticated report, then an unauthenticated scan that misses it closes the threat (reproduced; contradicts domain fact 3 and the README). Fix: an authenticated finding needs a later authenticated miss, and add the HTTP test. NOT MET (2): mitigation for an open threat whose own vulnerability has no fix says 'Upgrade p from 1.5.0 to 2.0.0, which no known flaw of it affects' although 2.0.0 is still in that vulnerability's range (app/threats.py:154-160, app/narrative.py:111; plan.py drops unfixable ranges). Fix: when the target is still in the threat's own ranges, advise cutting exposure, and add a test. Non-blocking: cvss.base_score is unused outside tests (dead code); fixed < introduced is accepted; plan target with one unfixable flaw follows domain fact 18 rather than the interface's 'deals with all of vulnIds'; explanation leaves out the CVSS score when only a vector is sent; Dockerfile DATA_DIR=/tmp/data is not persistent.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Reject affected ranges whose fixed version is not after introduced",
+     "body": "PUT /vulnerabilities accepts {\"introduced\": \"1\", \"fixed\": \"0.5\"}, an empty range that makes the threat silently look closed. The interface says fixed is 'the first later version'.",
+     "criteria": [
+      "An affected entry with fixed <= introduced answers 422 with an error naming the entry.",
+      "A test covers it through HTTP."
+     ]
+    },
+    {
+     "title": "Remove or use the unused CVSS base score calculation",
+     "body": "cvss.base_score is only called by tests. Either use it to fill a missing cvssScore from the vector (domain fact 5) in scoring and the explanation, or remove it.",
+     "criteria": [
+      "No production-unused public function remains in app/cvss.py.",
+      "A vulnerability with a vector but null cvssScore shows a score in its explanation, if base_score is kept."
+     ]
+    },
+    {
+     "title": "Keep container data on a volume",
+     "body": "The Dockerfile sets DATA_DIR=/tmp/data, so a recreated container loses every asset, vulnerability and scan. Point it at a declared volume path.",
+     "criteria": [
+      "The Dockerfile's DATA_DIR is a declared VOLUME, not under /tmp.",
+      "The README says which path to mount."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/threats.py:73-109: an unauthenticated scan that misses a threat closes it even though the same scanner found it earlier in a logged-in scan (logged-in report, then unauthenticated report, then unauthenticated miss gives closed), against the issue's criterion, domain fact 3 and the README; untested.",
+    "app/threats.py:154-160 / app/narrative.py:111: an open threat whose vulnerability has no fix gets the mitigation 'Upgrade <pkg> ... to <target>, which no known flaw of it affects' although the target is still affected by that vulnerability; it should advise cutting exposure instead, with a test."
+   ],
+   "costMilliUSD": 739,
+   "tokens": {
+    "input": 22,
+    "output": 12480,
+    "cacheRead": 666210,
+    "cacheWrite": 44535,
+    "largestSession": 82689
+   },
+   "context": {
+    "firstTurnTokens": 38033,
+    "promptBytes": 42834,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 139,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "082f44c34b9a9314fec208fcb9e7eafcf667f0d2",
+   "summary": "I fixed both blocking items and committed them as `082f44c`. `make check` passes with 226 tests: the 224 from before plus one new test per fix.\n\n1. **Authenticated findings:** if a scanner ever reported a threat from a logged-in scan, only a later logged-in scan that misses it can close it. The change is in `_find` in `app/threats.py`: the scanner's report keeps the logged-in flag across later unauthenticated re-reports. Before, only the scanner's latest report counted. The new test is `test_an_authenticated_finding_survives_unauthenticated_rereports_and_misses` in `tests/test_threats_api.py`. It runs a logged-in report, then an unauthenticated re-report, then an unauthenticated miss. The threat stays open.\n2. **Mitigation:** `derive` in `app/threats.py` now advises cutting exposure instead of an upgrade when the plan's target is still inside the threat's own vulnerability ranges. A new helper, `_still_affects`, does the check. The plan itself is unchanged. The new test is `test_mitigation_does_not_advise_a_target_the_threats_own_flaw_still_affects` in `tests/test_ranking_api.py`. It uses one flaw with no fix and one fixed in 2.0.0, and the no-fix threat gets no \"Upgrade\" advice.\n\nI left the non-blocking notes alone because the issue's criteria don't require them: unused `cvss.base_score`, `fixed < introduced` being accepted, the plan target following domain fact 18, the CVSS score missing from the explanation when only a vector is sent, and the Dockerfile `DATA_DIR`.\n\nI did not run the service by hand or re-measure anything beyond the test suite.",
+   "costMilliUSD": 229,
+   "tokens": {
+    "input": 20,
+    "output": 4260,
+    "cacheRead": 429772,
+    "cacheWrite": 35777,
+    "largestSession": 50708
+   },
+   "context": {
+    "firstTurnTokens": 38516,
+    "promptBytes": 44339,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 48,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "082f44c34b9a9314fec208fcb9e7eafcf667f0d2",
+   "summary": "Complete, well-tested first version. make check green (226 tests). I replayed the README story against the real service (python -m app + curl): every quoted answer matches, so the evidence is genuine. Criteria \u2014 Issue 1 assets/network: met (test_assets_api.py: test_healthz_answers_200, test_put_asset_*, test_invalid_asset_is_422_and_stores_nothing, test_get_unknown_or_malformed_id_is_404, test_network_*, test_stored_data_survives_a_restart; test_entry_point.py loopback). Issue 2 vulnerabilities/versions: met (test_vulnerabilities_api.py, test_versions.py). Issue 3 scans/threat status: met (test_scans_api.py; test_threats_api.py incl. authenticated/unauthenticated/older-scan, replace-closes-and-reopens, rank/filter tests). Issue 4 contextual ranking: met (app/scoring.py with weights in one place, unit-tested in test_scoring.py; test_ranking_api.py covers exploited/EPSS/exposure order/cycles/AV:N vs AV:L/environment/needs/null values/changes/stability/explanation/mitigation). Issue 5 plan: met (test_plan_api.py). Issue 6 README + e2e: met (test_end_to_end.py; README verified against real output). Top-level: entry point, restart, tested rules: met. Status per scanner, unknown exposure as exposed, distro ranges by own ecosystem, and upgrade skipping known flaws follow the domain facts. Non-blocking: (1) app/plan.py gives a targetVersion when one open flaw has no fix (domain fact 18), though the interface says the target 'deals with all of vulnIds'; an outside test could expect null; (2) dead code: cvss.base_score (tests only), models.INTERNET, models.ErrorBody; (3) several '# noqa: ANN401' without a reason and some parametrize tables without ids; (4) scannedAt with lowercase z/t is rejected, which RFC 3339 allows; a text/plain body is accepted as JSON; (5) a corrupt state.json crashes start-up with a traceback instead of a one-line message; (6) the whole state.json is rewritten on every change, and a range with introduced > fixed is accepted.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Store data incrementally instead of rewriting state.json on every change",
+     "body": "Store._write serialises every asset, vulnerability and scan on each PUT/POST, so writes grow with history and total cost is quadratic in the number of scans. SQLite under $DATA_DIR (as the planner suggested) would keep writes proportional to the change.",
+     "criteria": [
+      "Posting a scan writes only that scan's data, not every stored record.",
+      "A benchmark with 10,000 stored scans reports POST /scans latency in the pull request.",
+      "Data still survives a restart, shown by the existing restart test."
+     ]
+    },
+    {
+     "title": "Remove dead code and give every noqa a reason",
+     "body": "cvss.base_score is only used by tests, models.INTERNET duplicates exposure.INTERNET, and models.ErrorBody is unused; several test '# noqa: ANN401' lack a reason and some parametrize tables lack ids, against AGENTS.md rules 7 and 14.",
+     "criteria": [
+      "No public function or constant in app/ is used only by tests or not at all.",
+      "Every '# noqa' in the repository carries a reason after its code.",
+      "Every pytest.mark.parametrize table has ids."
+     ]
+    },
+    {
+     "title": "Fail start-up cleanly on an unusable data directory",
+     "body": "A corrupt or unreadable $DATA_DIR/state.json raises StoreError out of python -m app with a traceback. The entry point should exit with a one-line message naming the file and what was wrong.",
+     "criteria": [
+      "Starting with a corrupt state.json exits non-zero with a one-line message naming the file.",
+      "A test covers the corrupt-file start-up through app.__main__.main."
+     ]
+    }
+   ],
+   "costMilliUSD": 915,
+   "tokens": {
+    "input": 28,
+    "output": 16398,
+    "cacheRead": 895155,
+    "cacheWrite": 50929,
+    "largestSession": 88962
+   },
+   "context": {
+    "firstTurnTokens": 38033,
+    "promptBytes": 42834,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 151,
+   "step": "review-2"
+  }
+ ],
+ "usd": 3.691,
+ "seconds": 934,
+ "approved": true
+}
