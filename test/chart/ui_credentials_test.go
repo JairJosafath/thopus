@@ -17,6 +17,7 @@ limitations under the License.
 package chart
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"os"
@@ -24,14 +25,17 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	authorizationv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
@@ -179,6 +183,27 @@ func TestUICredentialsRefuseABadName(t *testing.T) {
 	}
 }
 
+// untilAllowed waits until the API server lets user, in group, do verb to the
+// Secrets of the release's namespace, or to the one named. The server learns of a
+// new role or binding through a watch, so for a moment it refuses what they
+// grant (#369). One it never grants fails the test.
+func untilAllowed(t *testing.T, cs kubernetes.Interface, user, group, verb, name string) {
+	t.Helper()
+	review := &authorizationv1.SubjectAccessReview{Spec: authorizationv1.SubjectAccessReviewSpec{
+		User: user, Groups: []string{group},
+		ResourceAttributes: &authorizationv1.ResourceAttributes{
+			Namespace: releaseNS, Verb: verb, Resource: "secrets", Name: name,
+		},
+	}}
+	allowed := func(ctx context.Context) (bool, error) {
+		got, err := cs.AuthorizationV1().SubjectAccessReviews().Create(ctx, review, metav1.CreateOptions{})
+		return err == nil && got.Status.Allowed, err
+	}
+	if err := wait.PollUntilContextTimeout(t.Context(), 20*time.Millisecond, 10*time.Second, true, allowed); err != nil {
+		t.Fatalf("%s may not %s secrets %q: %v", user, verb, name, err)
+	}
+}
+
 // TestUICredentialsRBACOnAnAPIServer applies the rendered roles to envtest's
 // API server and acts as the UI and as two people through them: the UI makes
 // and reads the listed Secrets and no other; a person in credentialGroups
@@ -236,8 +261,12 @@ func TestUICredentialsRBACOnAnAPIServer(t *testing.T) {
 		c.Impersonate = rest.ImpersonationConfig{UserName: user, Groups: groups}
 		return kubernetes.NewForConfigOrDie(c)
 	}
-	ui := as("system:serviceaccount:"+releaseNS+":"+uiName, "system:serviceaccounts")
+	uiUser := "system:serviceaccount:" + releaseNS + ":" + uiName
+	ui := as(uiUser, "system:serviceaccounts")
 	setter := as("oidc:ada@example.com", "oidc:key-setters", "system:authenticated")
+	untilAllowed(t, cs, uiUser, "system:serviceaccounts", "create", "")
+	untilAllowed(t, cs, uiUser, "system:serviceaccounts", "get", "claude-credentials")
+	untilAllowed(t, cs, "oidc:ada@example.com", "oidc:key-setters", "patch", "claude-credentials")
 	other := as("oidc:bob@example.com", "oidc:everyone", "system:authenticated")
 	empty := func(ns, name string) *corev1.Secret {
 		return &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns}, Type: corev1.SecretTypeOpaque}
