@@ -54,6 +54,14 @@ left: gitlab.com, and a change by a real model.
 The evidence becomes public, with the names of your test organization and repositories. Read it before you
 commit it.
 
+## Try the explorer on a phone
+
+`hack/manual.sh run phone` serves the page's explorer ([#818](https://github.com/JairJosafath/thopus/issues/818))
+to a phone on the same Wi-Fi, with made-up data and without a cluster. It needs Go and Node 22.18 or later, builds the page, shows the
+address for the phone (as a QR code too if `qrencode` is installed) and asks what you see. The page is served
+only while a check runs; whoever is on the same network can open it then. If the phone can't, let the port
+through this computer's firewall, or name another address with `PHONE_ADDRESS` when a VPN is on.
+
 ## Record what the agent CLIs print
 
 `hack/manual.sh run harnesses` records real runs of Codex, OpenCode and the Gemini CLI
