@@ -151,3 +151,17 @@ func TestContextAnswers(t *testing.T) {
 		})
 	}
 }
+
+func TestAWrongFileDoesntStopTheRest(t *testing.T) {
+	t.Parallel()
+	dir := writeContext(t, map[string]string{
+		"baker.md": "---\n{kind: Role, core: acter, name: baker}\n---\n",
+		"sold.md":  bakery["sold.md"],
+	})
+	var out, errOut strings.Builder
+	code := contextMain([]string{"-in", dir, "gaps"}, &out, &errOut)
+	if code != 0 || !strings.Contains(out.String(), "sold: Nobody wants this goal") ||
+		!strings.Contains(errOut.String(), "1 things are wrong in "+dir) {
+		t.Errorf("got %d:\n%s\n%s", code, &out, &errOut)
+	}
+}

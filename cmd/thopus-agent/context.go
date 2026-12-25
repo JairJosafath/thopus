@@ -55,7 +55,9 @@ a name.
   gaps [-all]                    what is missing; -all also what is asked or from outside
   compare OLDER                  what is different from the context in another folder
 
-It exits 0 with an answer, 1 when the context is wrong, 2 when the question is.
+What is wrong in one file doesn't stop the rest: the answer then leaves it out,
+and a line on standard error says so. It exits 0 with an answer, 2 when the
+question is wrong, and check exits 1 when the context is.
 `
 
 // errQuestion is a question that has no answer; any other error is the context's.
@@ -64,7 +66,7 @@ type errQuestion struct{ error }
 func ask(format string, args ...any) error { return errQuestion{fmt.Errorf(format, args...)} }
 
 func contextMain(args []string, out, errOut io.Writer) int {
-	text, err := answer(args)
+	text, err := answer(args, errOut)
 	if errors.Is(err, flag.ErrHelp) {
 		text, err = contextUsage, nil
 	}
@@ -103,7 +105,7 @@ func flags(name string, args []string, define func(*flag.FlagSet)) ([]string, er
 	}
 }
 
-func answer(args []string) (string, error) {
+func answer(args []string, warnings io.Writer) (string, error) {
 	in, named := "context", ""
 	top := flag.NewFlagSet(contextCommand, flag.ContinueOnError)
 	top.SetOutput(io.Discard)
@@ -129,16 +131,20 @@ func answer(args []string) (string, error) {
 		return ontology.Vocabulary(), nil
 	}
 	if command == "compare" {
-		return compare(in, units, args)
+		return compare(in, units, args, warnings)
 	}
 	do, ok := commands[command]
 	if !ok {
 		return "", ask("%q is no command; use one of: %s", command, strings.Join(commandNames(), ", "))
 	}
-	g, err := open(in, units)
+	g, wrong, err := open(in, units)
 	if err != nil {
 		return "", err
 	}
+	if command == "check" && len(wrong) > 0 {
+		return "", fmt.Errorf("%s:\n%w", in, wrong)
+	}
+	warn(warnings, in, wrong)
 	return do(g, args)
 }
 
@@ -158,23 +164,26 @@ func commandNames() []string {
 	return names
 }
 
-func open(folder string, units []ontology.Unit) (*ontology.Graph, error) {
+func warn(to io.Writer, folder string, wrong ontology.Errors) {
+	if len(wrong) > 0 {
+		_, _ = fmt.Fprintf(to, "%d things are wrong in %s and left out here: thopus-agent context check\n",
+			len(wrong), folder)
+	}
+}
+
+func open(folder string, units []ontology.Unit) (*ontology.Graph, ontology.Errors, error) {
 	// Stat, as a folder that isn't there is a wrong question.
 	_, err := os.Stat(folder) //nolint:gosec // G703: reading the folder the agent names is the command's job
 	if err != nil {
-		return nil, errQuestion{err}
+		return nil, nil, errQuestion{err}
 	}
 	files := os.DirFS(folder)
 	if len(units) == 0 {
 		if units, err = ontology.UnitsNamed(files); err != nil {
-			return nil, errQuestion{err}
+			return nil, nil, errQuestion{err}
 		}
 	}
-	g, err := ontology.Open(files, units...)
-	if err != nil {
-		return nil, fmt.Errorf("%s:\n%w", folder, err)
-	}
-	return g, nil
+	return ontology.OpenPartly(files, units...)
 }
 
 func none(name string, args []string) error {
@@ -318,18 +327,20 @@ func gaps(g *ontology.Graph, args []string) (string, error) {
 	return b.String(), nil
 }
 
-func compare(in string, units []ontology.Unit, args []string) (string, error) {
+func compare(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
 	if len(args) != 1 {
 		return "", ask("compare needs one folder: that of the older context")
 	}
-	older, err := open(args[0], units)
+	older, wrong, err := open(args[0], units)
 	if err != nil {
 		return "", err
 	}
-	newer, err := open(in, units)
+	warn(warnings, args[0], wrong)
+	newer, wrong, err := open(in, units)
 	if err != nil {
 		return "", err
 	}
+	warn(warnings, in, wrong)
 	var b strings.Builder
 	for _, c := range newer.Compare(older) {
 		b.WriteString(c.String() + "\n")

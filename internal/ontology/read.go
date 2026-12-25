@@ -18,6 +18,7 @@ package ontology
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"io"
 	"io/fs"
@@ -48,25 +49,83 @@ const (
 // Open reads a Problem's context, the .md files directly in a folder, with the
 // Units they may link to, and opens it. A file that says core is typed, and
 // every key in it is checked; any other is a note, of which only the links and
-// units are read. The error is Errors when the files are wrong.
+// units are read. The error is Errors when anything is wrong.
 func Open(fsys fs.FS, units ...Unit) (*Graph, error) {
-	r, err := read(fsys)
+	g, wrong, err := OpenPartly(fsys, units...)
 	if err != nil {
 		return nil, err
 	}
+	if len(wrong) > 0 {
+		return nil, wrong
+	}
+	return g, nil
+}
+
+// OpenPartly is Open for a context that may already be wrong: it says what is,
+// and opens the rest. A wrong link is left out, and a wrong file counts as a
+// note, so that what links to it still finds it. The Errors are what the files
+// say wrong, not what follows from leaving that out; the error is a folder that
+// can't be read.
+func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
+	r, err := read(fsys)
+	if err != nil {
+		return nil, nil, err
+	}
+	// The Units go first, so that a file with the name of one is the wrong one.
+	var o Ontology
 	for _, u := range units {
-		r.o.Items = append(r.o.Items, Item{Class: Box, ID: u.Name, Kind: unit, Fields: map[string]any{}})
+		o.Items = append(o.Items, Item{Class: Box, ID: u.Name, Kind: unit, Fields: map[string]any{}})
 	}
 	for _, u := range units {
 		for _, to := range u.Uses {
-			r.o.Items = append(r.o.Items, Item{Class: Link, ID: LinkID(u.Name, uses, to), Kind: uses, From: u.Name, To: to, Fields: map[string]any{}})
+			o.Items = append(o.Items, Item{Class: Link, ID: LinkID(u.Name, uses, to), Kind: uses, From: u.Name, To: to, Fields: map[string]any{}})
 		}
 	}
-	// A file that couldn't be read would make sound links look broken.
-	if len(r.errs) > 0 {
-		return nil, r.errs
+	o.Items = append(o.Items, r.o.Items...)
+	found, bad := check(o)
+	wrong := slices.Concat(r.errs, found)
+	slices.SortStableFunc(wrong, func(a, b Error) int {
+		return cmp.Or(strings.Compare(a.Place.File, b.Place.File), a.Place.Line-b.Place.Line)
+	})
+	// Leaving one thing out may make another wrong, so this goes on until nothing is.
+	for len(found) > 0 {
+		var left []Item
+		for i, it := range o.Items {
+			if bad[i] {
+				var stays bool
+				if it, stays = lessOf(it); !stays {
+					continue
+				}
+			}
+			left = append(left, it)
+		}
+		o.Items = left
+		found, bad = check(o)
 	}
-	return New(r.o)
+	return build(o), wrong, nil
+}
+
+// lessOf is what is left of a wrong item: of a typed file a note, of a note one
+// that names no Units, and of anything else nothing.
+func lessOf(it Item) (Item, bool) {
+	units := len(it.List(unitsField)) > 0
+	if it.Class == Link || isUnit(&it) || it.Kind == note && !units {
+		return Item{}, false
+	}
+	fields := map[string]any{}
+	keep := []string{textField}
+	if it.Kind != note {
+		keep = append(keep, unitsField)
+	}
+	if goodWord.MatchString(it.Text(kindField)) {
+		keep = append(keep, kindField)
+	}
+	for _, f := range keep {
+		if v, ok := it.Fields[f]; ok {
+			fields[f] = v
+		}
+	}
+	return Item{Class: Box, ID: it.ID, Kind: note, Fields: fields, Place: it.Place, lines: it.lines, broken: true}, true
 }
 
 // UnitsNamed are the Units a context names, for a caller who can't ask which
@@ -146,34 +205,17 @@ func (r *reader) file(name, text string) {
 		r.errs.add(first, "a context file is named <name>.md, such as cart.md")
 		return
 	}
-	rest, ok := strings.CutPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "---\n")
-	if !ok {
-		r.errs.add(first, "a context file starts with front matter: a --- line, its keys, another --- line")
-		return
-	}
-	front, body, ok := strings.Cut("\n"+rest, "\n---\n")
-	if !ok {
-		if front, ok = strings.CutSuffix("\n"+rest, "\n---"); !ok {
-			r.errs.add(first, "the front matter has no closing --- line")
-			return
-		}
-	}
-	// front starts with the line break of the --- above it, so its lines are the file's.
-	dec := yaml.NewDecoder(bytes.NewReader([]byte(front)))
-	var doc yaml.Node
-	if err := dec.Decode(&doc); err != nil {
-		if errors.Is(err, io.EOF) {
-			err = errors.New("the front matter is empty")
-		}
-		r.errs.add(first, "%v", err)
-		return
-	}
-	root := doc.Content[0]
-	if root.Kind != yaml.MappingNode {
-		r.fail(root, "the front matter must be a set of keys")
-		return
-	}
 	it := Item{Class: Box, ID: id, Kind: note, Fields: map[string]any{}, Place: first, lines: map[string]int{}}
+	root, body, err := frontMatter(text)
+	if err != nil {
+		r.errs.add(first, "%v", err)
+		it.broken = true
+		if text = strings.TrimSpace(text); text != "" {
+			it.Fields[textField] = text
+		}
+		r.o.Items = append(r.o.Items, it)
+		return
+	}
 	if text := strings.TrimSpace(body); text != "" {
 		it.Fields[textField] = text
 	}
@@ -181,11 +223,47 @@ func (r *reader) file(name, text string) {
 	for i := 0; i < len(root.Content); i += 2 {
 		typed = typed || root.Content[i].Value == coreField
 	}
-	if typed {
-		r.typed(root, it)
-	} else {
+	if !typed {
 		r.note(root, it)
+		return
 	}
+	items, wrong := len(r.o.Items), len(r.errs)
+	asTyped := it
+	asTyped.Fields = maps.Clone(it.Fields)
+	r.typed(root, asTyped)
+	if len(r.errs) > wrong {
+		// What can't be read as typed is read as a note, whose own errors add nothing.
+		errs := r.errs
+		r.o.Items = r.o.Items[:items]
+		it.broken = true
+		r.note(root, it)
+		r.errs = errs
+	}
+}
+
+// frontMatter splits a file into the keys above its text and the text.
+func frontMatter(text string) (*yaml.Node, string, error) {
+	rest, ok := strings.CutPrefix(strings.ReplaceAll(text, "\r\n", "\n"), "---\n")
+	if !ok {
+		return nil, "", errors.New("a context file starts with front matter: a --- line, its keys, another --- line")
+	}
+	front, body, ok := strings.Cut("\n"+rest, "\n---\n")
+	if !ok {
+		if front, ok = strings.CutSuffix("\n"+rest, "\n---"); !ok {
+			return nil, "", errors.New("the front matter has no closing --- line")
+		}
+	}
+	// front starts with the line break of the --- above it, so its lines are the file's.
+	var doc yaml.Node
+	if err := yaml.NewDecoder(bytes.NewReader([]byte(front))).Decode(&doc); errors.Is(err, io.EOF) {
+		return nil, "", errors.New("the front matter is empty")
+	} else if err != nil {
+		return nil, "", err
+	}
+	if doc.Content[0].Kind != yaml.MappingNode {
+		return nil, "", errors.New("the front matter must be a set of keys")
+	}
+	return doc.Content[0], body, nil
 }
 
 // note reads what the operator reads of any context file, and leaves the rest
@@ -201,9 +279,13 @@ func (r *reader) note(n *yaml.Node, it Item) {
 	}
 	if err := n.Decode(&meta); err != nil {
 		r.errs.add(it.Place, "%v", err)
+		it.broken = true
+		r.o.Items = append(r.o.Items, it)
 		return
 	}
-	it.Fields[kindField] = strings.TrimSpace(meta.Kind)
+	if kind := strings.TrimSpace(meta.Kind); kind != "" {
+		it.Fields[kindField] = kind
+	}
 	if len(meta.Units) > 0 {
 		it.Fields[unitsField] = meta.Units
 	}
@@ -216,7 +298,7 @@ func (r *reader) note(n *yaml.Node, it Item) {
 			link.Kind = "links to"
 		}
 		link.ID = LinkID(link.From, link.Kind, link.To)
-		if !been[link.ID] {
+		if !been[link.ID] && (link.To != "" || !it.broken) {
 			r.o.Items = append(r.o.Items, link)
 		}
 		been[link.ID] = true

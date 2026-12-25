@@ -248,7 +248,7 @@ func TestWrongFiles(t *testing.T) {
 		"not a file of ours":       {mdShop + "== a.yaml\nkind: A\n", []string{`a.yaml:1: a context file is named <name>.md`}},
 		"another name":             {swap("name: sold", "name: solt"), []string{`sold.md:4: the file needs its own name, "sold", as its name, and says "solt"`}},
 		"kind of two words":        {swap("kind: Goal", "kind: My goal"), []string{`sold.md:2: the file needs a kind of one word, such as Concept, and says "My goal"`}},
-		"named as a Unit":          {more("till", "{kind: A, name: till}"), []string{`"till" is already a note at till.md:1`}},
+		"named as a Unit":          {more("till", "{kind: A, name: till}"), []string{`till.md:1: "till" is already a unit`}},
 		"links as a word":          {swap("links: [{to: till, as: kept by}]", "links: till"), []string{`loaf.md:6: links must be a list`}},
 		"link without as":          {swap("{to: till, as: kept by}", "{to: till}"), []string{`loaf.md:6: a link needs a to and an as`}},
 		"relates in no direction": {
@@ -355,5 +355,58 @@ func TestBeyond(t *testing.T) {
 	}
 	if n := g.Beyond("swap", Breaks, 0); n != 0 {
 		t.Errorf("%d beyond any distance", n)
+	}
+}
+
+// TestWrongFilesDontStopTheRest: what is wrong is told, and everything else
+// still answers, for a Problem whose context was already wrong.
+func TestWrongFilesDontStopTheRest(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		old, new string
+		errs     []string // all of them: what follows from one isn't told again
+		gaps     []string
+	}{
+		"nothing wrong": {"", "", nil, nil},
+		"a wrong link is left out": {
+			"as: serves, standing", "as: servs, standing", []string{`"servs" is no word for a link`}, []string{"sell: purpose", "sold: served"},
+		},
+		"a file with a wrong key is a note": {
+			"measure: loaves", "mesure: loaves", []string{`unknown key "mesure"`}, []string{"sell: purpose"},
+		},
+		"so is one that can't be read": {
+			"measure: loaves a day", "measure: [", []string{"sold.md:1: yaml"}, []string{"sell: purpose"},
+		},
+		"and one without front matter": {
+			"---\nkind: Goal\n", "kind: Goal\n", []string{"sold.md:1: a context file starts with front matter"}, []string{"sell: purpose"},
+		},
+		"a fact that a rule rests on": {
+			"quote: \"1 in 9\"", "qoute: \"1 in 9\"", []string{`unknown key "qoute"`}, nil,
+		},
+		"a fact that can't be read": {"name: debts, quote", "name: debts, name: x, quote", []string{`"name" twice`}, nil},
+		"a link to nowhere":         {"{to: till, as: kept by}", "{as: kept by}", []string{"loaf.md:6: a link needs a to and an as"}, []string{"sell: effect"}},
+		"a note names no Unit":      {"units: [till]", "units: [tills]", []string{`units names "tills"`}, nil},
+		"a file that isn't ours":    {"== ideas.md", "== ideas.txt", []string{"ideas.txt:1: a context file is named", `goes to "ideas", which doesn't exist`}, nil},
+		"a file named as a Unit":    {"== sold.md", "== till.md\n---\n{kind: A, name: till}\n---\n== sold.md", []string{`"till" is already a unit`}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			g, errs, err := OpenPartly(mdFiles(strings.Replace(mdShop, c.old, c.new, 1)), Unit{Name: "till"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(errs) != len(c.errs) {
+				t.Fatalf("got %d errors, want %d:\n%v", len(errs), len(c.errs), errs)
+			}
+			for _, want := range c.errs {
+				if !strings.Contains(errs.Error(), want) {
+					t.Errorf("got:\n%v\nwant in it:\n%s", errs, want)
+				}
+			}
+			same(t, "gaps", keys(g.OpenGaps(View{})), c.gaps)
+			if _, err := g.Slice("till", 4000); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }

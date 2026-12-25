@@ -41,7 +41,9 @@ Holds the items for 15 minutes, then lets them go.
   A typed file may link to a note with any word its core allows.
 
 A name that isn't known is an error with its file and line, what is allowed
-there and the nearest word. All errors come at once.
+there and the nearest word. All errors come at once. `Open` refuses a context with
+an error in it. `OpenPartly` gives the errors and a graph of the rest: a wrong link
+is left out and a wrong file counts as a note, so one bad file stops nothing.
 
 ## The answers
 

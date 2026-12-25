@@ -36,9 +36,12 @@ func FuzzOpen(f *testing.F) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		g, err := Open(files, units...)
+		g, errs, err := OpenPartly(files, units...)
 		if err != nil {
-			return
+			t.Fatal(err)
+		}
+		if _, err := Open(files, units...); (err == nil) != (len(errs) == 0) {
+			t.Errorf("one says %v and the other %v", err, errs)
 		}
 		g.Gaps(View{})
 		for _, it := range g.Ontology().Items {

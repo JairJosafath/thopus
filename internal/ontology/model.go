@@ -65,6 +65,8 @@ type Item struct {
 	Place Place
 	// lines are the lines of its fields in that file.
 	lines map[string]int
+	// broken is a note that its file didn't mean to be.
+	broken bool
 }
 
 // A Place is a line in a file; the zero Place is nowhere.
@@ -151,9 +153,13 @@ type Graph struct {
 // New checks an ontology and opens it. The error is Errors: everything that is
 // wrong, each with its place and what is allowed.
 func New(o Ontology) (*Graph, error) {
-	if errs := check(o); len(errs) > 0 {
+	if errs, _ := check(o); len(errs) > 0 {
 		return nil, errs
 	}
+	return build(o), nil
+}
+
+func build(o Ontology) *Graph {
 	g := &Graph{o: clone(o), byID: map[string]*Item{}, touching: map[string][]*Item{}, pinned: map[string][]*Item{}, loose: map[string]bool{}}
 	for i := range g.o.Items {
 		it := &g.o.Items[i]
@@ -176,7 +182,7 @@ func New(o Ontology) (*Graph, error) {
 		}
 	}
 	g.version = version(g.o)
-	return g, nil
+	return g
 }
 
 func clone(o Ontology) Ontology {

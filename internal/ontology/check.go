@@ -55,24 +55,28 @@ var goodID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
 
 // check says what is wrong with an ontology's form. It judges the model, so an
 // ontology made in memory answers to the same rules as one read from files.
-func check(o Ontology) Errors {
+// It also says which items, by their place in the list, are the wrong ones.
+func check(o Ontology) (Errors, map[int]bool) {
 	var errs Errors
+	bad := map[int]bool{}
 	byID := map[string]*Item{}
 	for i := range o.Items {
 		it := &o.Items[i]
 		// A link's id is made of its ends and its word, which may have spaces.
 		if it.Class == Link && (blank(it.ID) || oneLine(it.ID) != it.ID) || it.Class != Link && !goodID.MatchString(it.ID) {
 			errs.add(it.Place, "a %s has the id %q; it needs one of letters, digits and . _ / -", it.Class, it.ID)
+			bad[i] = true
 			continue
 		}
 		if first, taken := byID[it.ID]; taken {
 			errs.add(it.Place, "%q is already a %s%s; every box, link and pin is there once", it.ID, first.nameKind(), at(first.Place))
+			bad[i] = true
 			continue
 		}
 		byID[it.ID] = it
 	}
 	for i := range o.Items {
-		it := &o.Items[i]
+		it, before := &o.Items[i], len(errs)
 		if s := it.Scope(); s != "" && !goodWord.MatchString(s) {
 			errs.add(it.at(scopeField), "%s: scope %q is not one word: letters, digits and dashes, starting with a letter", it.label(), s)
 		}
@@ -81,11 +85,12 @@ func check(o Ontology) Errors {
 			checkEnds(&errs, it, o.Items, byID)
 			checkAbout(&errs, it, byID, o.Seen)
 		}
+		bad[i] = bad[i] || len(errs) > before
 	}
-	checkNeeds(&errs, o.Items)
-	checkCircles(&errs, o.Items)
+	checkNeeds(&errs, o.Items, bad)
+	checkCircles(&errs, o.Items, bad)
 	checkSeen(&errs, o.Seen)
-	return errs
+	return errs, bad
 }
 
 // goodWord is a kind or a scope: one word.
@@ -268,7 +273,8 @@ func checkRefs(errs *Errors, it *Item, d fieldDef, byID map[string]*Item) {
 		}
 	}
 	for _, id := range it.List(d.Name) {
-		if !slices.Contains(may, id) {
+		// A fact whose file is wrong is told there, and not here too.
+		if to := byID[id]; !slices.Contains(may, id) && (to == nil || !to.broken) {
 			errs.add(it.at(d.Name), "%s: %s names %q, which is no %s%s; there are: %s", it.label(), d.Name, id, d.Refs, didYouMean(id, may), some(may))
 		}
 	}
@@ -276,7 +282,7 @@ func checkRefs(errs *Errors, it *Item, d fieldDef, byID map[string]*Item) {
 
 // checkNeeds finds what contradicts itself: a computed thing that says not how,
 // or one that something changes.
-func checkNeeds(errs *Errors, all []Item) {
+func checkNeeds(errs *Errors, all []Item, bad map[int]bool) {
 	for i := range all {
 		it := &all[i]
 		if it.Class != Box || layer(it.Kind) == nil {
@@ -291,10 +297,12 @@ func checkNeeds(errs *Errors, all []Item) {
 			})
 			if wrong {
 				errs.add(it.at(n.If.Field), "%s %s", it.label(), n.Say)
+				bad[i] = true
 			}
-			for _, l := range all {
+			for j, l := range all {
 				if l.Class == Link && slices.Contains(n.Never, l.Kind) && (l.From == it.ID || l.To == it.ID) {
 					errs.add(l.Place, "%s: %s %s", l.label(), it.label(), n.Say)
+					bad[j] = true
 				}
 			}
 		}
@@ -303,7 +311,7 @@ func checkNeeds(errs *Errors, all []Item) {
 
 // checkCircles finds a box that comes back to itself through others over links
 // that can't go round. A box may feed itself: a recipe in a recipe.
-func checkCircles(errs *Errors, all []Item) {
+func checkCircles(errs *Errors, all []Item, bad map[int]bool) {
 	for _, k := range links {
 		if !k.NoCircle {
 			continue
@@ -336,6 +344,7 @@ func checkCircles(errs *Errors, all []Item) {
 				way = append(way, it.ID)
 				slices.Reverse(way)
 				errs.add(it.Place, "%s is %s itself through others: %s", it.label(), k.Name, strings.Join(way, " > "))
+				bad[i] = true
 			}
 		}
 	}
@@ -457,7 +466,7 @@ func checkAbout(errs *Errors, it *Item, byID map[string]*Item, seen []Sighting) 
 			errs.add(it.at(aboutField), "%s is about %q, a %s; it may be about %s", it.label(), id, on.Kind, may)
 		default:
 			_, names := kinds(on.Class)
-			unsure = unsure || !slices.Contains(names, on.Kind)
+			unsure = unsure || on.broken || !slices.Contains(names, on.Kind)
 			for _, key := range gapKeys(on, byID, seen) {
 				if check, _, _ := strings.Cut(key, " "); k.Only == "" || check == k.Only {
 					closable = append(closable, key)
