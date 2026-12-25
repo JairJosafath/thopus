@@ -14,8 +14,8 @@ Every check of these issues that needs no person runs on GitHub's runners. The r
 
 | Check | Where |
 | --- | --- |
-| Accept and Decline on a label with `&` (#370) | CI, `requests`: a fake Linear, and the write the page sends |
-| An external Agent from offer to merge (#371) | CI, `outside`, with the release's client; sitting `cluster`, with a real Claude Code |
+| Accept and Decline on a label with `&` (#370) | CI, `requests`: a fake Linear, and a browser that clicks in the UI |
+| An external Agent from offer to merge (#371) | CI, `outside`, with the release's client, and `outside-claude`, with the real Claude Code on a scripted model; sitting `cluster`, with a real model |
 | `crewDefaults` and approval (#747) | CI, `approval`, on a new app; sitting `model`, on a part a planner adds later |
 | The chart's homeserver (#361) | CI, `matrix`, over its API; sitting `cluster`, in Element |
 | An image runner and `ImageRunner` (#751) | CI, `image-runner`, with the guide's own Deployment |
@@ -41,8 +41,11 @@ Every check of these issues that needs no person runs on GitHub's runners. The r
 - **Shared storage is a folder of the runner.** Each Kind node mounts it, and static volumes with no node of
   their own point at it. To a pod that is what a network StorageClass gives: the volume follows it to
   another node. How a real network disk detaches and attaches is not seen.
-- **The fake tracker is the adapter tests' own**, `lineartest`, served by `hack/fake-linear`. The
-  browser's click is not made: the check sends the write `sourceAnswerPatch` builds, through the UI's server.
+- **The fake tracker is the adapter tests' own**, `lineartest`, served by `hack/fake-linear`. A
+  headless Chromium clicks Accept and Decline, and the check then reads what the page wrote.
+- **Claude Code is real, its model is a script (#371).** `outside-claude` runs the version the agents' image pins,
+  with the guide's MCP server, against `hack/fake-model`, so the job holds no key. It shows that Claude Code finds
+  the server, calls its tools and reads their answers, not that a model would choose them.
 - **A check says skip when the release lacks the field**, so an older release can still be checked.
 - **The codeword (#601).** A resumed session is proved by what it knows: the first turn says a random word
   that is in no file, and the second must write it. The runner's log says whether it resumed or fell back.
