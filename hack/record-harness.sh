@@ -231,10 +231,12 @@ answer() {
 
 # as_asked SCENE FILE: the model's answer in FILE is the one the scene's prompt asks for.
 as_asked() {
+	local said
+	said=$(answer "$2")
 	case $1 in
-	review) answer "$2" | grep -Eq '\{"verdict": ?"approve"' ;;
-	blocked) answer "$2" | grep -q '^Blocked: .' ;;
-	*) answer "$2" | grep -q '[^[:space:]]' ;;
+	review) grep -Eq '\{"verdict": ?"approve"' <<<"$said" ;;
+	blocked) grep -q '^Blocked: .' <<<"$said" ;;
+	*) grep -q '[^[:space:]]' <<<"$said" ;;
 	esac
 }
 
