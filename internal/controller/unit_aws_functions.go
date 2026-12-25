@@ -48,7 +48,7 @@ import (
 // which runs in no cluster, or for a page, which can hold no login.
 func (r *UnitReconciler) awsFunctionNames(ctx context.Context, unit *factoryv1beta1.Unit,
 	choices factoryv1beta1.UnitChoices) ([]string, error) {
-	if choices.Deployment == "" || unit.Spec.Type == model.TypeStaticSite {
+	if choices.Deployment == "" || !model.SignsCalls(string(unit.Spec.Type)) {
 		return nil, nil
 	}
 	functions, err := r.awsFunctions(ctx, unit)

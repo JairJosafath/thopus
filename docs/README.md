@@ -62,6 +62,7 @@ thopus works without any of these: the chart brings a Git host, Gitea. Choose [a
 - [Slack and Matrix](guides/matrix.md): Read your project's news in chat, and approve from your phone.
 - [Release and deploy an app](getting-started/deploys.md): Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
+- [Call AWS from a cluster](guides/aws-from-cluster.md): Let a part in your cluster call a function on AWS, without a key.
 - [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
 
 ## Install and operate

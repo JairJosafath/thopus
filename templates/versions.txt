@@ -1,6 +1,6 @@
-python-fastapi v1.8.0
+python-fastapi v1.9.0
 small v1.3.0
-k8s-manifests v1.16.0
+k8s-manifests v1.17.0
 postgres v1.5.0
 dynamodb v1.6.0
 rds v1.2.0
@@ -12,14 +12,14 @@ factory-self v1.5.0
 vscode-extension v1.4.0
 react-vite v1.3.0
 node-cli v1.4.0
-python-cli v1.4.0
+python-cli v1.5.0
 ts-standard v1.18.0
-aws-lambda-ts v1.8.0
+aws-lambda-ts v1.9.0
 aws-ec2-ts v1.7.0
 aws-event-ts v1.6.0
 aws-fargate-ts v2.6.0
-aws-lambda-go v1.11.0
-aws-lambda-py v1.8.0
+aws-lambda-go v1.12.0
+aws-lambda-py v1.9.0
 aws-queue-ts v1.6.0
 aws-schedule-ts v1.6.0
 aws-static-site-ts v1.3.0

@@ -281,13 +281,17 @@ func ConfigHash(config map[string]string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
+// SignsCalls says whether a Unit of unitType can sign a request to AWS: a page
+// can't, it runs in its reader's browser, where any login would be public.
+func SignsCalls(unitType string) bool { return unitType != TypeStaticSite }
+
 // AWSFunctionsCondition is the Unit's AWSFunctionsConnected: whether it can
 // reach every function it uses from every cluster it ships to, else the first
 // reason in AWSFunctionsReasons and what to do about it. f names a function.
 func AWSFunctionsCondition(f AWSFunctionsFacts) (ok bool, reason, message string) {
 	found := map[string][]string{}
 	add := func(reason, message string) { found[reason] = append(found[reason], message) }
-	if f.Type == TypeStaticSite {
+	if !SignsCalls(f.Type) {
 		names := make([]string, 0, len(f.Functions))
 		for _, fn := range f.Functions {
 			names = append(names, fn.Name)

@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -354,6 +355,52 @@ func TestDeployer(t *testing.T) {
 		}
 		if *lines != 0 {
 			t.Errorf("%d Info lines, want 0: the apply wrote nothing", *lines)
+		}
+	})
+
+	t.Run("configuration goes in as patches, and State names it (#817)", func(t *testing.T) {
+		if st, err := d.State(ctx, tt, s.App, s.Version); err != nil || st.ConfigHash != "" {
+			t.Errorf("State() = %+v, %v; want no configuration yet", st, err)
+		}
+		with := s
+		with.Config, with.ConfigName, with.ConfigHash = map[string]string{"AWS_FUNCTION_PRICES_URL": "https://a.example.com"},
+			"orders-api-aws-functions", "0a1b"
+		if err := d.Ship(ctx, tt, with); err != nil {
+			t.Fatalf("Ship() = %v", err)
+		}
+		app := getApplication(t, c)
+		assertApplied(t, app, s)
+		patches, _, _ := unstructured.NestedSlice(app.Object, "spec", "source", "kustomize", "patches")
+		var got []string
+		for _, p := range patches {
+			target, _, _ := unstructured.NestedString(p.(map[string]any), "target", "kind")
+			name, _, _ := unstructured.NestedString(p.(map[string]any), "target", "name")
+			patch, _, _ := unstructured.NestedString(p.(map[string]any), "patch")
+			got = append(got, target+" "+name+" "+patch)
+		}
+		pods := `{"template":{"metadata":{"annotations":{"factory.thopus.io/config":"0a1b"}}}}`
+		want := []string{
+			`ConfigMap ^orders-api-aws-functions$ {"apiVersion":"v1","data":{"AWS_FUNCTION_PRICES_URL":` +
+				`"https://a.example.com"},"kind":"ConfigMap","metadata":{"name":"orders-api-aws-functions"}}`,
+			`Deployment ^orders-api$ {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"orders-api"},"spec":` +
+				pods + `}`,
+			`Job ^orders-api$ {"apiVersion":"batch/v1","kind":"Job","metadata":{"name":"orders-api"},"spec":` + pods + `}`,
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("patches =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+		}
+		if st, err := d.State(ctx, tt, s.App, s.Version); err != nil || st.ConfigHash != "0a1b" {
+			t.Errorf("State() = %+v, %v; want configuration 0a1b", st, err)
+		}
+
+		// Without configuration again, both are gone.
+		if err := d.Ship(ctx, tt, s); err != nil {
+			t.Fatalf("Ship() = %v", err)
+		}
+		app = getApplication(t, c)
+		if _, ok, _ := unstructured.NestedSlice(app.Object, "spec", "source", "kustomize", "patches"); ok ||
+			app.GetAnnotations()[AnnotationConfig] != "" {
+			t.Errorf("the Application keeps the configuration: %v", app.Object)
 		}
 	})
 
