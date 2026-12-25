@@ -154,7 +154,8 @@ for the step to finish.
 ### Give a model a price
 
 Claude Code reports its cost, and OpenCode does on a key of the agent's own. Without a price, other runs count as
-free, and no budget stops them:
+free, and no budget stops them. For a model it doesn't know, Claude Code makes a cost up, also when it is free. A price
+you give wins:
 
 ```yaml
 manager:

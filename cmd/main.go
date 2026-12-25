@@ -250,8 +250,8 @@ func main() {
 			"names a --shared-secret Secret holds no token and reaches Claude through it. None: no shared token.")
 	flag.Var(modelPrices, "model-price",
 		"A model's price, <model>=<input>,<output>[,<cache read>,<cache write>] in US dollars per million tokens: "+
-			"a run whose agent reports tokens and no cost, on that model, gets a cost worked out from them, marked "+
-			"estimated. Repeatable. None: such a run counts as one without a cost.")
+			"a run whose agent reports tokens, on that model, gets a cost worked out from them, marked estimated, in "+
+			"place of one the agent reports. Repeatable. None: a run that reports no cost counts as one without.")
 	flag.StringVar(&uiServiceAccount, "ui-service-account", "",
 		"The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project "+
 			"namespace for the Factory view's health. None: the UI sees no agent sandboxes.")

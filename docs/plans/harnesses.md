@@ -87,10 +87,11 @@ on the same work.
    upstream with no key works where the cluster's policy lets the release
    namespace reach it. Codex speaks OpenAI's Responses API, which Ollama,
    vLLM and LiteLLM serve; OpenCode speaks Chat Completions too.
-7. **Cost comes from the harness, else from a price table, else it is
-   unknown.** The table is a setting (the chart's `manager.modelPrices`):
+7. **Cost comes from a price table, else from the harness, else it is
+   unknown** (the table first since #601: Claude Code reports a made-up cost
+   for a model it doesn't know). The table is a setting (the chart's `manager.modelPrices`):
    US dollars per million tokens of input, output, cache read and cache
-   write, per model name. A run that reported tokens and no dollars, on a
+   write, per model name. A run that reported tokens, on a
    model with a price, gets a cost worked out from them and says so
    (`costEstimated` on the run). A run on a model with no price stays in
    `runsWithoutCost`. No built-in prices: they change, and a wrong number in

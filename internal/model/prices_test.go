@@ -80,7 +80,7 @@ func TestPricesEstimate(t *testing.T) {
 // tokens and a model with no price are left alone (#58).
 func TestRunStatePriced(t *testing.T) {
 	t.Parallel()
-	prices := Prices{"gpt-5.1-codex": {Input: 1, Output: 10}}
+	prices := Prices{"gpt-5.1-codex": {Input: 1, Output: 10}, "qwen3-coder": {}}
 	tokens := &TokenUsage{Input: 1_000_000, Output: 100_000}
 	run := func(model string, res *RunResult) RunState {
 		return RunState{Started: true, Done: true, Config: RunConfig{Harness: "codex", Model: model}, Result: res}
@@ -94,8 +94,14 @@ func TestRunStatePriced(t *testing.T) {
 	}{
 		{name: "tokens and a price: estimated", run: run("gpt-5.1-codex", &RunResult{Tokens: tokens}),
 			milli: 2000, estimated: true},
-		{name: "a reported cost stands", run: run("gpt-5.1-codex", &RunResult{Tokens: tokens, CostReported: true,
+		{name: "a reported cost stands on a model with no price", run: run("o3", &RunResult{Tokens: tokens,
+			CostReported: true, CostMilliUSD: 1234}), milli: 1234},
+		{name: "a reported cost with no tokens stands", run: run("gpt-5.1-codex", &RunResult{CostReported: true,
 			CostMilliUSD: 1234}), milli: 1234},
+		{name: "the price wins over a reported cost (#601)", run: run("gpt-5.1-codex", &RunResult{Tokens: tokens,
+			CostReported: true, CostMilliUSD: 1234}), milli: 2000, estimated: true},
+		{name: "a free model costs nothing, whatever its agent reports (#601)", run: run("qwen3-coder",
+			&RunResult{Tokens: tokens, CostReported: true, CostMilliUSD: 1234}), estimated: true},
 		{name: "no price: without a cost", run: run("o3", &RunResult{Tokens: tokens}), without: 1},
 		{name: "no model: without a cost", run: run("", &RunResult{Tokens: tokens}), without: 1},
 		{name: "no tokens: without a cost", run: run("gpt-5.1-codex", &RunResult{}), without: 1},
