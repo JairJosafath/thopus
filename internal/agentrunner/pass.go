@@ -45,9 +45,13 @@ func startPass(ctx context.Context, job Job, r *repo, fresh bool) (string, error
 		return "", err
 	}
 	var items []model.PassItem
-	if job.PlanStep == model.StepAsk {
-		if items, _, err = state.Items(files); err != nil {
+	if job.PlanStep == model.StepAsk || job.PlanStep == model.StepCorrect {
+		var reading model.Reading
+		if items, reading, err = state.Items(files); err != nil {
 			return "", err
+		}
+		if job.PlanStep == model.StepCorrect {
+			items = model.WrongItems(reading)
 		}
 	}
 	if fresh {

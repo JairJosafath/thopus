@@ -292,6 +292,7 @@ var cutting = struct {
 const (
 	NoteKind     = "note"
 	QuestionKind = "question"
+	UnitKind     = "unit"
 )
 
 // The words the tables below use more than once.
@@ -300,7 +301,7 @@ const (
 	actor  = "actor"
 	action = "action"
 	thing  = "thing"
-	unit   = "unit"
+	unit   = UnitKind
 	// note is a file without core: a box on no layer. Its links are free
 	// words, which prove nothing and carry no change.
 	note = NoteKind

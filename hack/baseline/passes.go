@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,6 +40,14 @@ import (
 // answer, each time with what was wrong.
 const planTries = 3
 
+// triesOf is how often a step may try, as in the operator.
+func triesOf(step model.PassStep) int {
+	if step == model.StepCorrect {
+		return model.DefaultCorrectionTries
+	}
+	return planTries
+}
+
 // call is a step of a round: the plan itself, whose Step is empty, or a pass's.
 type call struct {
 	Step    model.PassStep `json:"step,omitempty"`
@@ -55,6 +64,8 @@ type call struct {
 	Items    int `json:"items,omitempty"`
 	Closed   int `json:"closed,omitempty"`
 	Found    int `json:"found,omitempty"`
+	// Findings are what a reader found: the plan keeps only the last reading's.
+	Findings []model.Finding `json:"findings,omitempty"`
 	// Said is the start of the agent's own account.
 	Said string `json:"said,omitempty"`
 }
@@ -73,7 +84,7 @@ func withoutOwn(files map[string]string) map[string]string {
 }
 
 // passes takes the round's passes over its accepted plan.
-func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) error {
+func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned, h *hold) error {
 	files, from := p.Files, model.PlanBranch(1)
 	state, err := model.ReadPassState(files)
 	if err != nil {
@@ -99,8 +110,10 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 			c.LookedUp = facts.Lookups
 		case model.StepAsk:
 			c.Items = facts.Items
+		case model.StepCorrect:
+			c.Items = facts.Wrong
 		}
-		after, err := w.step(ctx, i, origin, from, &c, func(after map[string]string) (string, error) {
+		after, err := w.step(ctx, i, origin, from, &c, h, func(after map[string]string) (string, error) {
 			confirmed := files
 			if step == model.StepLookUp {
 				confirmed = after
@@ -110,6 +123,16 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 			}
 			return model.RefusePass(step, files, after)
 		})
+		if errors.Is(err, errBudget) {
+			// What is made so far is a plan, so it is kept.
+			if len(c.Refused) > 0 {
+				c.Failed = err.Error()
+				p.add(c)
+			}
+			p.Over = fmt.Sprintf("-max-usd was reached before try %d of %s", len(c.Refused)+1, step)
+			say(w.log, "%s, run %d: stopped, as %s", i.ID, p.Run, p.Over)
+			break
+		}
 		if err != nil {
 			return err
 		}
@@ -120,14 +143,21 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 				return err
 			}
 			done = model.PassDone(step, state, is)
+			before := files
 			state, files, from = is, after, model.PassBranch(1, step)
-			facts.Items, left = 0, model.Reading{}
+			facts.Items, facts.Wrong, left = 0, 0, model.Reading{}
+			if step == model.StepCorrect {
+				if left, err = state.LeftAfterCorrection(before, files); err != nil {
+					return err
+				}
+			}
 			if step.ReadsFresh() {
 				items, reading, err := state.Items(files)
 				if err != nil {
 					return err
 				}
-				facts.Items, left = len(items), reading
+				facts.Items, facts.Wrong, left = len(items), len(model.WrongItems(reading)), reading
+				c.Findings = reading.Findings
 				c.Found = len(reading.Findings) + len(reading.Unsaid())
 			}
 		}
@@ -140,11 +170,12 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 }
 
 // leaveQuestions adds what the last reading found, and no pass worked in, as
-// questions with an assumption, unless the plan would then be refused.
+// questions with an assumption, and marks the questions about the world nobody
+// looked up, unless the plan would then be refused.
 func (w *worker) leaveQuestions(i idea, files map[string]string, state model.PassState,
 	left model.Reading) map[string]string {
 	out := maps.Clone(files)
-	for _, f := range model.LeftoverQuestions(state.After, state.Units, left.Findings, 1) {
+	for _, f := range state.Leftovers(left, 1) {
 		out[model.PlanContextDir+"/"+f.Name+".md"] = f.Text
 	}
 	if len(w.setup.refusals(i, out, files)) > 0 {
@@ -161,12 +192,19 @@ func (p *planned) add(c call) {
 
 // step runs thopus-agent until refuse takes what it pushed, at most
 // planTries times, and returns the plan's files. c.Failed says it never did.
-// The error is one of this command, or its end.
-func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
+// The error is one of this command, or its end, or errBudget when -max-usd
+// leaves no room for another try.
+func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call, h *hold,
 	refuse func(files map[string]string) (string, error)) (map[string]string, error) {
 	feedback := ""
 	for try := 1; ; try++ {
-		said, why := w.agentRun(ctx, i, origin, from, feedback, c)
+		most, err := w.room(h, tryPrices[c.Step])
+		if err != nil {
+			return nil, err
+		}
+		cost := c.USD
+		said, why := w.agentRun(ctx, i, origin, from, feedback, most, c)
+		w.paid(h, c.USD-cost)
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -187,7 +225,7 @@ func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
 		switch {
 		case why == "":
 			return files, nil
-		case try == planTries || w.o.oneCall:
+		case try == triesOf(c.Step) || w.o.oneCall:
 			c.Failed = why
 			return files, nil
 		}
@@ -196,8 +234,10 @@ func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
 }
 
 // agentRun is one run of thopus-agent, in a folder of its own, away from the
-// repository, and why it pushed nothing. It adds what it cost to c.
-func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback string, c *call) (said, failed string) {
+// repository, and why it pushed nothing. It adds what it cost to c. most is what
+// Claude Code may spend in it.
+func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback string, most float64,
+	c *call) (said, failed string) {
 	dir, err := os.MkdirTemp(w.dir, "run-")
 	if err != nil {
 		return "", err.Error()
@@ -214,12 +254,17 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	// The Git identity is made up: the repository is a folder, and takes any.
 	extra := []string{agentrunner.EnvRole + "=" + agentrunner.RolePlan, agentrunner.EnvRepoURL + "=" + origin,
 		agentrunner.EnvProblem + "=" + i.ID, agentrunner.EnvProject + "=" + project,
-		agentrunner.EnvRound + "=1", fmt.Sprintf("%s=%d", agentrunner.EnvMaxRounds, planTries),
+		agentrunner.EnvRound + "=1", fmt.Sprintf("%s=%d", agentrunner.EnvMaxRounds, triesOf(c.Step)),
 		agentrunner.EnvGitUsername + "=" + project, agentrunner.EnvGitToken + "=none",
 		agentrunner.EnvModel + "=" + w.o.planner}
 	if c.Step != "" {
 		task += "-" + string(c.Step)
 		extra = append(extra, agentrunner.EnvPlanStep+"="+string(c.Step), agentrunner.EnvPlanFrom+"="+from)
+	}
+	command := w.o.command
+	if claudeCode(command) {
+		// A try that turns out dearer than the last ones ends here itself.
+		command = fmt.Sprintf("%s --max-budget-usd %.2f", command, most)
 	}
 	if feedback != "" {
 		extra = append(extra, agentrunner.EnvFeedback+"="+feedback)
@@ -227,13 +272,13 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	if c.Step == model.StepLookUp {
 		// thopus-agent looks nothing up with a command it doesn't know, as it can't
 		// tell whether that can be held to the web. So this one is called claude.
-		bin, err := w.heldClaude(dir)
+		bin, err := heldClaude(dir, w.o.command, most)
 		if err != nil {
 			return "", err.Error()
 		}
 		path = bin + string(os.PathListSeparator) + path
 	} else {
-		extra = append(extra, agentrunner.EnvAgentCommand+"="+w.o.command)
+		extra = append(extra, agentrunner.EnvAgentCommand+"="+command)
 	}
 	if w.o.standIn {
 		extra = append(extra, agentrunner.EnvAgentFake+"=true")
@@ -258,11 +303,47 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	return r.Summary, tail(r.Error)
 }
 
+// claudeCode says whether a command is Claude Code, which takes --max-budget-usd.
+func claudeCode(command string) bool {
+	words := strings.Fields(command)
+	return len(words) > 0 && filepath.Base(words[0]) == "claude"
+}
+
+// heldScript is what heldClaude writes: its folder, the command and its limit.
+const heldScript = `#!/bin/sh
+for a do
+  shift
+  [ "$a" = --dangerously-skip-permissions ] || set -- "$@" "$a"
+done
+bin='%s' && left=$(cat "$bin/left") || exit 1
+if [ "$left" = 0.00 ]; then
+  echo '{"type":"result","subtype":"success","total_cost_usd":0,' \
+    '"result":"{\\"unknown\\": \\"-max-usd leaves nothing for it\\"}"}'
+  exit 0
+fi
+echo 0.00 > "$bin/left"
+%s "$@"%s > "$bin/out"
+code=$?
+cat "$bin/out"
+cost=$(sed -n 's/.*"total_cost_usd": *\([0-9.eE+-]*\).*/\1/p' "$bin/out" | tail -n 1)
+if [ -n "$cost" ]; then
+  awk -v l="$left" -v c="$cost" 'BEGIN {
+    r = int((l - c) * 100 + 0.000001) / 100
+    if (r < 0) r = 0
+    printf "%%.2f", r
+  }' > "$bin/left"
+fi
+exit $code
+`
+
 // heldClaude writes a program named claude in dir that runs the planner's
 // command with the flags thopus-agent gives Claude Code, but for the one that
-// skips its permission checks: this machine is no sandbox.
-func (w *worker) heldClaude(dir string) (string, error) {
-	words := strings.Fields(w.o.command)
+// skips its permission checks: this machine is no sandbox. A look-up runs it
+// once after the other, and together they may spend most (#820): each gets what
+// the ones before it left, all of it gone when one doesn't say what it cost. With
+// nothing left it answers that it found nothing, and calls no model.
+func heldClaude(dir, command string, most float64) (string, error) {
+	words := strings.Fields(command)
 	path, err := exec.LookPath(words[0])
 	if err != nil {
 		return "", err
@@ -275,8 +356,14 @@ func (w *worker) heldClaude(dir string) (string, error) {
 	if err := os.MkdirAll(bin, 0o750); err != nil {
 		return "", err
 	}
-	script := "#!/bin/sh\nfor a do\n  shift\n" +
-		"  [ \"$a\" = --dangerously-skip-permissions ] || set -- \"$@\" \"$a\"\ndone\nexec " +
-		strings.Join(words, " ") + " \"$@\"\n"
+	left, limit := filepath.Join(bin, "left"), ""
+	if claudeCode(command) {
+		limit = ` --max-budget-usd "$left"`
+	}
+	// In whole cents, rounded down.
+	if err := os.WriteFile(left, fmt.Appendf(nil, "%.2f", math.Floor(most*100)/100), 0o600); err != nil {
+		return "", err
+	}
+	script := fmt.Sprintf(heldScript, bin, strings.Join(words, " "), limit)
 	return bin, os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0o700) //nolint:gosec // a program to run
 }

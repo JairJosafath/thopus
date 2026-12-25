@@ -206,6 +206,17 @@ spec:
                 x-kubernetes-list-map-keys:
                 - id
                 x-kubernetes-list-type: map
+              correctionTries:
+                description: |-
+                  correctionTries is how often the planner may try to correct what the last
+                  reading of a round's plan found wrong, the first try among them. More cost
+                  more; what it can't correct goes along as a question. A plan in which
+                  nothing is wrong takes none. Unset is the operator's default, 2. The
+                  planner's maxRounds is the most either way.
+                format: int32
+                maximum: 5
+                minimum: 1
+                type: integer
               crewDefaults:
                 description: |-
                   crewDefaults are the approval rules and the task budget of the Crews the
@@ -2412,6 +2423,7 @@ spec:
                     - read
                     - ask
                     - read-again
+                    - correct
                     type: string
                   steps:
                     description: steps are the steps that are over, in order.
@@ -2453,13 +2465,15 @@ spec:
                         step:
                           description: |-
                             step is what was done: close what is missing, look-up what a source can
-                            answer, read all of it afresh, ask the person, or read-again what that changed.
+                            answer, read all of it afresh, ask the person, read-again what that changed,
+                            or correct the sentences that reading found wrong.
                           enum:
                           - close
                           - look-up
                           - read
                           - ask
                           - read-again
+                          - correct
                           type: string
                         tokens:
                           description: tokens is what its runs used.
@@ -2507,7 +2521,7 @@ spec:
                       - pass
                       - step
                       type: object
-                    maxItems: 5
+                    maxItems: 6
                     type: array
                     x-kubernetes-list-type: atomic
                 required:
