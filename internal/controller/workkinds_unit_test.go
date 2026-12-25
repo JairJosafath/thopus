@@ -61,8 +61,9 @@ var problemReaders = map[string]string{
 // contextAPI are the model's names for the open context: a work kind uses
 // none of them. It reads only its Unit's status.context.
 var contextAPI = []string{"ContextDir", "PlanContextDir", "SlicesDir", "ContextFile", "ContextLink",
-	"ParseContextFile", "ParseContextDir", "ContextAfter", "PlanChangesFile", "CheckContext", "UnitSlices", "ContextFilePath",
-	"SlicePath"}
+	"ParseContextFile", "ParseContextDir", "ContextAfter", "ContextWhys", "PlanChangesFile", "CheckContext", "UnitSlices", "ContextFilePath",
+	"SlicePath", "ReadContextDir", "ReadContext", "ContextReading", "ContextStatus", "ContextItem", "ContextItemLink",
+	"ContextItemGap", "ContextGapsFile", "PlanContextUnits", "CurrentContextUnits"}
 
 func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {
 	t.Parallel()
@@ -143,9 +144,10 @@ func unreached() { var p api.Problem; _ = p }
 	}
 }
 
-// isContextAPI holds for the model's names of the open context.
+// isContextAPI holds for the model's names of the open context, and for all of
+// the engine that reads it.
 func isContextAPI(pkg, name string) bool {
-	return strings.HasSuffix(pkg, "/internal/model") && slices.Contains(contextAPI, name)
+	return strings.HasSuffix(pkg, "/internal/ontology") || strings.HasSuffix(pkg, "/internal/model") && slices.Contains(contextAPI, name)
 }
 
 // isProblem holds for the Problem's types: a Unit's spec.problemRef is

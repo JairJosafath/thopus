@@ -178,6 +178,18 @@ var _ = Describe("Problem passes", func() {
 				And(HaveField("Kind", model.AttentionQuestion), HaveField("Name", "who-lints"), HaveField("Recommend", "We go on with: Everybody.")),
 				And(HaveField("Kind", model.AttentionQuestion), HaveField("Name", "read-1-1"))))
 		}).Should(Succeed())
+
+		By("no longer asking what the person settled with a change to the context")
+		problem = getProblem(Default, ns)
+		Expect(patch(problem, func() {
+			problem.Spec.ContextChanges = append(problem.Spec.ContextChanges, contextChange("ch-1", problem.Status.ContextCommit,
+				"- {remove: read-1-1, why: a year is fine}"))
+		})).To(Succeed())
+		Eventually(func(g Gomega) {
+			status := getProblem(g, ns).Status
+			g.Expect(status.Questions).To(ConsistOf(HaveField("Name", "who-lints")))
+			g.Expect(status.NeedsYou).NotTo(ContainElement(HaveField("Name", "read-1-1")))
+		}).Should(Succeed())
 	})
 
 	It("takes no pass for a plan without a typed file (#809)", func() {

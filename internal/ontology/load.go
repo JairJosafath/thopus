@@ -19,7 +19,6 @@ package ontology
 import (
 	"path"
 	"slices"
-	"strings"
 )
 
 // OpenFiles is OpenPartly for files in memory, by path.
@@ -44,14 +43,6 @@ func load(files Files, units []Unit) (*Graph, Errors) {
 		errs[i].Place.File = at[e.Place.File]
 	}
 	return g, append(named, errs...)
-}
-
-// gist is what an error says without its line and its advice, which change
-// with what else there is.
-func (e Error) gist() string {
-	text, _, _ := strings.Cut(e.Text, " (did you mean ")
-	text, _, _ = strings.Cut(text, "; ")
-	return e.Place.File + "\n" + text
 }
 
 // TypedNames are the names of the files that say what they are with a core.

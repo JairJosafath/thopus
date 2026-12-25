@@ -1462,6 +1462,8 @@ export interface Problem extends K8sObject {
     prompts?: string[]
     /** How many of the oldest prompts were taken out of prompts once planned; only grows. */
     promptsRetired?: number
+    /** Changes a person asks of the open context, which the operator makes; oldest first, at most 20. */
+    contextChanges?: ProblemContextChange[]
     agents?: { planner?: LocalRef; implementer?: LocalRef; reviewer?: LocalRef }
     gitProviderRef?: LocalRef
     /** Whether it tends its handed-back work by itself; unset is the operator's default. */
@@ -1566,10 +1568,16 @@ export interface Problem extends K8sObject {
       /** The planner's question, when the round asked for input. */
       needsInput?: string
     }[]
-    /** The open context on its repository's main, as the last applied round left it: each file's form, no text; the first 100 by name. */
+    /** The open context on its repository's main, as the last round found or left it: each file's form, no text; the first 300 by name. */
     context?: ProblemContextItem[]
-    /** How many files the context holds, those past the 100 listed too. */
+    /** How many files the context holds, those not listed too. */
     contextFiles?: number
+    /** The commit of main the context was read at: what a change of it names as read. */
+    contextCommit?: string
+    /** What came of each spec.contextChanges, oldest first. */
+    contextChanges?: ProblemContextChangeStatus[]
+    /** How many things the context doesn't say yet, those about a Unit too; gaps.md lists them. */
+    contextGaps?: number
     /** The Problem's own repository, where every round's plan is kept. */
     repositoryURL?: string
     /** What planning cost over all rounds, in thousandths of a US dollar. */
@@ -1584,13 +1592,45 @@ export interface Problem extends K8sObject {
   }
 }
 
+/** A change a person asks of the open context; only the operator makes it. */
+export interface ProblemContextChange {
+  id: string
+  /** The commit of main the person saw the context at. */
+  read: string
+  /** The changes, in YAML, as plan/changes.yaml says them. */
+  text: string
+  /** Who sent it, as the client says. */
+  by?: string
+}
+
+/** The operator's answer to a change of the open context. */
+export interface ProblemContextChangeStatus {
+  id: string
+  state: 'Applied' | 'Refused'
+  message?: string
+  /** The commit on main that made it. */
+  commit?: string
+  time: string
+}
+
 /** One file of a Problem's open context: its kind (any word), name, links and the Units it names. */
 export interface ProblemContextItem {
   kind: string
   name: string
   /** Other context files or Units of the Problem; as says how. */
-  links?: { to: string; as?: string }[]
+  links?: { to: string; as?: string; when?: string; effect?: string }[]
   units?: string[]
+  /** What a typed file is, such as goal, action or rule; unset on a free note. */
+  core?: string
+  scope?: string
+  /** How sure a typed file is: stated, assumed or checked. */
+  standing?: string
+  /** The files and links (from/word/to) a rule, fact, question or example is on. */
+  about?: string[]
+  /** What nobody has said yet about it or a link it starts. */
+  gaps?: { key: string; text: string }[]
+  /** What is wrong in the file. */
+  wrong?: string
 }
 
 /** What agent runs used, in tokens, as the agents reported it; every field is omitted when zero. */

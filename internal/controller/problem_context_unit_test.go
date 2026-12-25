@@ -59,3 +59,22 @@ func TestContextChangesAreMadeOnce(t *testing.T) {
 		t.Errorf("merging it again writes %v, removes %v, says %q, %v", writes, removes, whys, err)
 	}
 }
+
+// #807: what can't be read on main stays as it is and where it is, also when
+// its name is what is wrong.
+func TestContextChangesLeaveWrongFilesAlone(t *testing.T) {
+	t.Parallel()
+	file := func(text string) scaffold.File { return scaffold.File{Data: []byte(text)} }
+	main := scaffold.Tree{"context/Up.md": file("x"), "context/list.txt": file("x"), "context/broken.md": file("x\r\ny"),
+		"context/notes": file("x"), "context/rules.md": file(rulesContext)}
+	plan := scaffold.Tree{"plan/context/new.md": file("---\nkind: Note\nname: new\nlinks: [{to: broken}]\n---\n")}
+	writes, removes, _, merged, _, err := contextChanges("cel-lens", plan, main)
+	if err != nil || len(removes) != 0 || len(merged) != 6 {
+		t.Fatalf("removes %v and leaves %d files, %v", removes, len(merged), err)
+	}
+	for p := range writes {
+		if p != "context/new.md" && !strings.HasPrefix(p, "slices/") {
+			t.Errorf("writes %s", p)
+		}
+	}
+}

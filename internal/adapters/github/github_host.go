@@ -299,6 +299,11 @@ func (h *host) ReadFiles(ctx context.Context, repo ports.Repository, branch stri
 	return git.ReadFiles(ctx, repo.CloneURL, &h.creds, branch, paths)
 }
 
+// ReadMainAt reads paths over Git from a commit of the default branch.
+func (h *host) ReadMainAt(ctx context.Context, repo ports.Repository, commit string, paths []string) (scaffold.Tree, error) {
+	return git.ReadMainAt(ctx, repo.CloneURL, &h.creds, commit, paths)
+}
+
 // PushBranch builds one commit on base over Git and force-pushes it as branch.
 func (h *host) PushBranch(ctx context.Context, repo ports.Repository, base, branch string, files scaffold.Tree,
 	removes []string, message string, author ports.Signature) (string, error) {

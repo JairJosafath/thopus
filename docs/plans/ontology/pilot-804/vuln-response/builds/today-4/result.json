@@ -1,0 +1,148 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "be4895afc5dfc3f01e6d41dede8f528287f4b2ed",
+   "summary": "The service is built and committed on `task/issue-1` as one commit; nothing is pushed. `make check` passes (format, ruff, mypy `--strict`, 154 tests, build). I also ran `python -m app` with `PORT` and `DATA_DIR` set and made the README's curl calls against it. The README's answers are the ones it returned.\n\n- **What's in it:** all the endpoints in the issue, with threats and plans worked out from stored data on every read. Data is kept in `$DATA_DIR/state.json`, written atomically. Every error body is `{\"error\": ...}`, including FastAPI's own validation errors.\n- **Each criterion:**\n  - **Assets and network:** met, tested in `tests/test_assets_api.py` (422 and 404 cases, data surviving a restart).\n  - **Vulnerabilities and versions:** met, tested in `tests/test_vulnerabilities_api.py` and `tests/test_versions.py` (`1.10.0` > `1.9.0`, `5.1.0-3` > `5.1.0-2`, `5.1.0-1` > `5.1.0`, range bounds).\n  - **Scans and threat status:** met, tested in `tests/test_threats_api.py` (latest-`scannedAt` version, authenticated vs unauthenticated closing, out-of-order scans, replacing a vulnerability closes and reopens).\n  - **Ranking:** met, tested in `tests/test_ranking.py` (scoring unit tests, weights at the top of `app/ranking.py`) and `tests/test_ranking_api.py`.\n  - **Plan:** met, tested in `tests/test_plan_api.py` and `tests/test_plan.py` (lowest clear fix, skipped fixes, null target, numeric ordering).\n  - **README and end-to-end:** met. `tests/test_end_to_end.py` runs the README story, and the README explains how threats open, close and rank and how a target version is picked.\n- **Choices where the spec was open:**\n  - A later scan closes a threat if any scan newer than the last report, as thorough as it, omits it. I did not limit this to each scanner's latest scan, so a closing scan stays closing.\n  - `PUT` with an id outside `[A-Za-z0-9._-]{1,64}` is 422.\n  - An asset with no network record counts as internal.\n  - A malformed `cvssVector` is accepted and treated as missing.\n- **Removed from the scaffold:** bearer-token auth (`app/auth.py`, `/`, `/me`, the pyjwt dependency and its tests), because the interface says \"No login\". The logging tests moved to `tests/test_logs.py`.\n- **Not verified:**\n  - I did not run the container image or the Kubernetes manifests.\n  - I did not measure performance, since no budget is stated. Threats are recomputed on every read, which is fine for modest data but not benchmarked.\n- **Follow-ups:** the Dockerfile `CMD` (`uvicorn app.main:app`) no longer works. `deploy/k8s/auth.yaml` and its README still describe OIDC. A `127.0.0.1`-only listener isn't reachable from outside a container.\n\nNo Standard change.",
+   "costMilliUSD": 1286,
+   "tokens": {
+    "input": 54,
+    "output": 65143,
+    "cacheRead": 2209914,
+    "cacheWrite": 103279,
+    "largestSession": 118210
+   },
+   "context": {
+    "firstTurnTokens": 36266,
+    "promptBytes": 37959,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 422,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "be4895afc5dfc3f01e6d41dede8f528287f4b2ed",
+   "summary": "Solid, well-structured service: make check green (154 tests), README walk-through verified byte-for-byte against the live service (17/17 answers), every error uses {\"error\": ...}, persistence and restart tested. Criteria: python -m app starts (met, checked by hand; no test for __main__); restart persistence met (test_data_survives_a_restart); issue 1 assets/network met (tests/test_assets_api.py); issue 2 vulnerabilities/versions met (test_vulnerabilities_api.py, test_versions.py); issue 3 scans/threats met (test_threats_api.py) except the mixed auth/unauth case below; issue 4 ranking met (test_ranking.py, test_ranking_api.py); issue 5 plan met (test_plan_api.py) except 'no fix => null' below; issue 6 end to end met (test_the_readme_story); 'rules right and tested' NOT met. Required: (1) app/plan.py:30 target_version ignores open vulnerabilities that have no affected range for the package (trusted as affecting every version), so with V-norange (affected: []) and V-fixed (1.0.0..1.2.0) on p@1.1.0 the plan answers targetVersion 1.2.0 for vulnIds [V-fixed, V-norange], a version that does not deal with V-norange; return null when any listed vuln has no range for the package, and add an HTTP test. (2) app/status.py:97 compares a missing scan's thoroughness only with the scan that reported the threat last, so auth scan reports V at t1, unauth scan reports it at t2, unauth scan misses it at t3 -> closed, against threat-status ('an unauthenticated scan that misses something an authenticated scan found does not close it'); compare with the most thorough scan that ever reported the key, and add an HTTP test. Non-blocking: whole state.json rewritten and fsynced on each write and threats computed in O(threats x scans) per read; cvssVector not validated; no test of app/__main__.py env handling; PUT with an invalid path id answers 422; no request body size limit.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Store scans so writes and threat reads don't grow with history",
+     "body": "Every write rewrites and fsyncs the whole state.json, and find_threats scans every stored scan for every threat on each read. Both grow with scan history, and nightly scanners make it grow fast. Moving to SQLite, or keeping only each scanner's latest scan per asset for the closing check, would bound the cost.",
+     "criteria": [
+      "A benchmark with 10k scans reports the POST /scans and GET /threats latencies in the PR.",
+      "POST /scans does not rewrite all stored scans."
+     ]
+    },
+    {
+     "title": "Validate cvssVector as a CVSS 3.x base vector",
+     "body": "cvssVector accepts any string, and a malformed vector is silently scored with middle values. Rejecting it with 422 tells the sender what is wrong.",
+     "criteria": [
+      "PUT /vulnerabilities with a cvssVector that is not a CVSS:3.x base vector answers 422 with an error naming the field."
+     ]
+    },
+    {
+     "title": "Test the python -m app entry point",
+     "body": "app/__main__.py reads PORT and DATA_DIR and exits 2 when they are missing or wrong, but no test covers it.",
+     "criteria": [
+      "A test shows a missing or non-numeric PORT, or a missing DATA_DIR, returns exit code 2 with a message on stderr."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/plan.py:30 target_version gives a non-null targetVersion when an open vulnerability of the package has no affected range for it (trusted as affecting every version), so the plan claims an upgrade fixes a vulnerability it does not; it must be null then.",
+    "app/status.py:97 lets an unauthenticated scan close a threat that an authenticated scan found whenever the last report came from an unauthenticated scan, against the threat-status rule."
+   ],
+   "costMilliUSD": 582,
+   "tokens": {
+    "input": 20,
+    "output": 9890,
+    "cacheRead": 528727,
+    "cacheWrite": 34819,
+    "largestSession": 71316
+   },
+   "context": {
+    "firstTurnTokens": 36497,
+    "promptBytes": 38399,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 101,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "b1e49ac3a636345126c7d86e6ff6ea6697639e2a",
+   "summary": "I fixed both required items and committed them. `make check` is green with 156 tests. I didn't confirm that the two new tests fail without the fixes.\n\n- **Plan target (`app/plan.py`, `target_version`):** it now returns `None` when any of the package's open vulnerabilities has no range for that package. Those vulnerabilities are trusted to affect every version, so no upgrade can deal with them.\n  - New test: `test_a_vulnerability_without_a_range_leaves_no_target` in `tests/test_plan_api.py`.\n  - It uses your example: `V-norange` plus `V-fixed` (1.0.0..1.2.0) on version 1.1.0 now gives `targetVersion: null`.\n- **Scan thoroughness (`app/status.py`, `find_threats`):** a missing scan now has to be at least as thorough as the most thorough scan that ever reported the threat, not just the last one.\n  - New test: `test_a_later_unauthenticated_scan_does_not_close_what_an_earlier_authenticated_one_found` in `tests/test_threats_api.py`.\n  - It runs your sequence: an authenticated scan reports at t1, an unauthenticated one reports at t2, and an unauthenticated one misses it at t3. The threat now stays open.\n\nI did not touch the non-blocking points: state-file rewrite cost, `cvssVector` validation, a test for `app/__main__.py`, the 422 for an invalid path id on `PUT`, and the request body size limit.\n\nThe commit is on `task/issue-1` and I didn't push.",
+   "costMilliUSD": 168,
+   "tokens": {
+    "input": 12,
+    "output": 2225,
+    "cacheRead": 224236,
+    "cacheWrite": 30816,
+    "largestSession": 45747
+   },
+   "context": {
+    "firstTurnTokens": 36978,
+    "promptBytes": 39925,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 29,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "b1e49ac3a636345126c7d86e6ff6ea6697639e2a",
+   "summary": "make check is green (156 tests). I ran the service with `uv run --no-sync python -m app` and replayed every curl call in the README against an empty DATA_DIR: all 17 answers match, so the sample output is genuine. Probing the live service with bad ids, blank names, non-object or non-JSON bodies, a missing nullable field, an impossible date, bad versions and a bad status filter gave the right 404/422 with {\"error\": ...} bodies. Removing JWT auth and pyjwt fits the interface's 'No login'. Criteria, all met: assets/network (healthz, PUT/GET/list, 422 storing nothing, 404 on bad or unknown ids, network rules, restart) in tests/test_assets_api.py; vulnerabilities (PUT/GET, ranges, missing nullable fields, invalid versions, repeated packages) in tests/test_vulnerabilities_api.py, with version order and range bounds in tests/test_versions.py; scans and status (201/404, 422 cases, one threat with the latest version and a stable id, out-of-range closed, a vulnerability with no range trusted, closing by authentication and scannedAt, replacing a vulnerability closes and reopens, rank order with filters) in tests/test_threats_api.py; ranking (one module with its weights at the top, exploited/EPSS/exposure tiers transitive and cycle-safe/AV:N vs AV:L/environment/needs/unknown values in the middle) in tests/test_ranking.py, with rank changes, stable ties and explanation/mitigation text in tests/test_ranking_api.py; plan (404/empty, one step per package, 2.5.0, skipping a fix still affected, null target, numeric order) in tests/test_plan_api.py and tests/test_plan.py; README and end-to-end story in tests/test_end_to_end.py with real README answers and plain-words rules; top-level start command, restart and tested rules met. Non-blocking: (1) app/status.py find_threats loops over every scan in the service for each threat (O(threats x scans)) and store._commit rewrites the whole state.json on every change; I measured 0.14 s per GET /threats at 1,500 scans and\u2026",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Keep threat reads and writes fast as scan history grows",
+     "body": "find_threats loops over every scan in the service for each threat, and every write rewrites the whole state.json, so both slow down as scans pile up (0.14 s per GET /threats at 1,500 scans and 1,000 threats). Group scans by asset, and store data in a way that does not rewrite everything on each POST (e.g. SQLite), backed by a benchmark.",
+     "criteria": [
+      "A benchmark with a year of daily scans for 50 assets reports GET /threats and POST /scans times in the PR.",
+      "Working out whether a threat is still there only looks at scans of that threat's asset.",
+      "POST /scans does not rewrite every stored scan."
+     ]
+    },
+    {
+     "title": "Make each threat's mitigation agree with the asset's upgrade plan",
+     "body": "mitigation picks the fix for one vulnerability alone, so it can suggest a version that another open vulnerability on the same package still affects (2.4.1 in the README walk-through). It should name the same target the plan gives.",
+     "criteria": [
+      "A threat's mitigation names the same target version as GET /assets/{assetId}/plan for its package.",
+      "The README walk-through shows 2.5.0 in both acme-http mitigations on shop-web."
+     ]
+    },
+    {
+     "title": "Reject malformed CVSS vectors and reversed affected ranges",
+     "body": "A cvssVector that is not a CVSS 3.x vector, or an affected range whose introduced is after its fixed, is stored silently and then scored or matched in surprising ways. Answer 422 with a message that says which field was wrong.",
+     "criteria": [
+      "PUT /vulnerabilities with cvssVector 'garbage' answers 422 naming cvssVector.",
+      "An affected entry with introduced newer than fixed answers 422 and nothing is stored."
+     ]
+    }
+   ],
+   "costMilliUSD": 802,
+   "tokens": {
+    "input": 24,
+    "output": 14601,
+    "cacheRead": 710109,
+    "cacheWrite": 45986,
+    "largestSession": 82483
+   },
+   "context": {
+    "firstTurnTokens": 36497,
+    "promptBytes": 38399,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 148,
+   "step": "review-2"
+  }
+ ],
+ "usd": 2.838,
+ "seconds": 700,
+ "approved": true
+}

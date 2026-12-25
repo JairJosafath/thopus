@@ -1,0 +1,1 @@
+Planned the first version of the live sports app: one Python service that keeps football and volleyball teams, tournaments and matches, takes live match entry and serves standings, built in seven issues.

@@ -1,0 +1,76 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "199140113abd7abc9d5d80eb44aba366053fee0f",
+   "summary": "The whole service is built and committed on `task/issue-1` as one commit. `make check` passes (ruff, mypy `--strict`, 122 tests, wheel build). I also started it with `python -m app`, with `PORT` and `DATA_DIR` set. `GET /healthz` and `POST /teams` answered, and `DATA_DIR` got its `teams`, `tournaments` and `matches` folders.\n\n**What changed**\n- All of the contract's endpoints are in place. Each match is worked out by replaying its stored events, so taking an event back leaves the match as if it was never entered. A delete that would break later events is a `409` and changes nothing.\n- Data is kept as one JSON file per record under `DATA_DIR`, written to a temporary file and renamed. It is read again on start-up.\n- The scaffold's JWT login is gone, since the contract has no logins. I deleted `app/auth.py`, its tests and the `pyjwt` dependency. `app.main:app` no longer exists, so I changed the Dockerfile `CMD` to `uvicorn --factory app.main:app_from_env`. I did not touch `deploy/k8s`, which still has OIDC settings.\n- The README now explains how to run the service with `PORT` and `DATA_DIR`, and how the rules are read.\n\n**Acceptance criteria**\n- Every criterion of the six sub-issues and the top-level one is met, and each has a test in `tests/`. That includes the restart tests, the 3-0 forfeit, and the standings ties by goal difference, head-to-head and set ratio.\n\n**Choices where the issue was ambiguous**\n- A shirt number must be 1 to 99.\n- A football event with an unexpected field, or a `minute` on a shootout kick, is a `400`.\n- A shootout may follow a level second half even if no extra-time event was entered.\n- A forfeit keeps the real score only when the other team leads by more than 3 goals. A 4-1 lead becomes 3-0.\n- Football `winnerId` is set only once the match has ended. Volleyball `winnerId` is set as soon as a team has won 3 sets.\n- Within the same period, a player with two yellows costs 3 card points in the table, not 1 + 3.\n\n**Not verified**\n- No performance budget was stated, so I measured nothing.\n- I did not build or run the Docker image.",
+   "costMilliUSD": 1383,
+   "tokens": {
+    "input": 62,
+    "output": 74846,
+    "cacheRead": 2690344,
+    "cacheWrite": 91361,
+    "largestSession": 123794
+   },
+   "context": {
+    "firstTurnTokens": 32433,
+    "promptBytes": 28222,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 515,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "199140113abd7abc9d5d80eb44aba366053fee0f",
+   "summary": "Complete first version of the live-sports service: every endpoint of the contract, football (cards, substitutions, periods/minutes, extra time, shootout with early end and sudden death, knockout winner rule, forfeit 3-0 or a bigger lead), volleyball (sets to 25/15 by two, best of five, 409 after the decision, forfeit 3x25-0), standings with points and tie-breaks (goal difference, goals, head-to-head, cards, id; volleyball wins, points, set ratio, point ratio, id), replay-based take-back that returns 409 and changes nothing, and atomic per-record JSON persistence under DATA_DIR. make check is green (122 tests). I ran the service with python -m app and it answered on 127.0.0.1; probes of shootout, forfeit and deuce behaved as specified. Criteria: issue 1 met (tests/test_teams.py incl. restart test; README documents PORT/DATA_DIR); issue 2 met (tests/test_matches.py); issue 3 met (tests/test_football.py); issue 4 met (tests/test_knockout.py); issue 5 met (tests/test_volleyball.py); issue 6 met (tests/test_forfeit.py); issue 7 met (tests/test_standings.py); top-level: run via python -m app met (checked by hand), restart met (test_teams_and_tournaments_survive_a_restart, test_events_and_state_survive_a_restart), rules tested met. Non-blocking: an OSError while writing a record becomes Starlette's plain-text 500 rather than {\"error\"}; app/__main__.py has no test that it binds 127.0.0.1:$PORT; cards to substitutes or substituted-off players are refused (409), though IFAB allows them; a yellow then a direct red costs 4 fair-play points; each event write replays and rewrites the whole match, which is fine at match sizes but not measured.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Answer storage failures with a JSON error body",
+     "body": "An OSError while writing a record under DATA_DIR (disk full, permissions) is not mapped by any exception handler and reaches the client as Starlette's plain-text 500, against the contract's {\"error\": string} bodies. Map it to a JSON 500 (or 503) that says the data could not be saved, and log it once.",
+     "criteria": [
+      "A write failure in the store answers a 5xx with an {\"error\": string} body",
+      "A test injects a failing store write and checks the body and that nothing changed"
+     ]
+    },
+    {
+     "title": "Allow cards for substitutes and substituted players",
+     "body": "IFAB Law 12 lets the referee caution or send off substitutes and players who were substituted off, but FootballMatch refuses any card for a player not on the pitch with 409. Accept cards for such players while still refusing goals and substitutions by them.",
+     "criteria": [
+      "A yellow or red card for a bench or substituted-off player is accepted and a red puts them in sentOff",
+      "Goals by players not on the pitch are still a 409"
+     ]
+    },
+    {
+     "title": "Test the python -m app entry point",
+     "body": "app/__main__.py has no test; a regression in the host or port it binds would go unnoticed. Add a test that monkeypatches uvicorn.run and checks host 127.0.0.1 and port from $PORT.",
+     "criteria": [
+      "A test fails if main() binds anything other than 127.0.0.1",
+      "A test fails if main() ignores $PORT"
+     ]
+    }
+   ],
+   "costMilliUSD": 871,
+   "tokens": {
+    "input": 22,
+    "output": 12689,
+    "cacheRead": 560376,
+    "cacheWrite": 63134,
+    "largestSession": 78025
+   },
+   "context": {
+    "firstTurnTokens": 32664,
+    "promptBytes": 28662,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 156,
+   "step": "review-1"
+  }
+ ],
+ "usd": 2.254,
+ "seconds": 671,
+ "approved": true
+}

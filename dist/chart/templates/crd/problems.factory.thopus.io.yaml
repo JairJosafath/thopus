@@ -151,6 +151,61 @@ spec:
                 - Ask
                 - "On"
                 type: string
+              contextChanges:
+                description: |-
+                  contextChanges are changes a person makes to the open context without a
+                  round, oldest first; at most 20 are listed. The operator makes each once,
+                  as a commit of its own on the Problem repository's main, and
+                  status.contextChanges says what came of it. One waits while a round is
+                  being planned. An answered one may be dropped, and another appended; the
+                  UI does both in one write.
+                items:
+                  description: ProblemContextChange is a change a person makes to
+                    the open context.
+                  properties:
+                    by:
+                      description: |-
+                        by is who sent it, as the client says. The history shows it; nothing is
+                        decided on it.
+                      maxLength: 253
+                      type: string
+                    id:
+                      description: |-
+                        id tells the change from the others the Problem ever had; the one who
+                        sends it picks it.
+                      maxLength: 63
+                      minLength: 1
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    read:
+                      description: |-
+                        read is the commit of main the person saw the context at, in full, such
+                        as status.contextCommit. When a file the change touches has changed
+                        since, the change is refused with the difference.
+                      maxLength: 64
+                      pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+                      type: string
+                    text:
+                      description: |-
+                        text is what changes, as plan/changes.yaml says it: a YAML list of
+                        set, link, unlink, remove and rename, each with its why.
+                      maxLength: 4096
+                      minLength: 1
+                      type: string
+                  required:
+                  - id
+                  - read
+                  - text
+                  type: object
+                  x-kubernetes-validations:
+                  - message: 'a context change can''t change: send another one with
+                      an id of its own'
+                    rule: self == oldSelf
+                maxItems: 20
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
               crewDefaults:
                 description: |-
                   crewDefaults are the approval rules and the task budget of the Crews the
@@ -847,10 +902,10 @@ spec:
             - message: 'idea is set at creation or never: a Problem is planned or
                 written by hand for good'
               rule: has(self.idea) == has(oldSelf.idea)
-            - message: 'prompts, releases and requestSources need an idea: a Problem
-                written by hand has no planner'
+            - message: 'prompts, releases, requestSources and contextChanges need
+                an idea: a Problem written by hand has no planner'
               rule: has(self.idea) || !(has(self.prompts) || has(self.releases) ||
-                has(self.requestSources))
+                has(self.requestSources) || has(self.contextChanges))
             - message: 'prompts are append-only: an earlier prompt can''t change or
                 go'
               rule: '!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)'
@@ -1144,17 +1199,62 @@ spec:
               context:
                 description: |-
                   context is the open context on the Problem repository's main as the
-                  last applied round left it: each file's kind, name, links and Units,
-                  by name, the first 100. The UI draws it as a graph; agents read the
-                  files themselves.
+                  last round found or left it: each file's kind, name, links and Units,
+                  what a typed file says it is, and what is missing or wrong; by name, the
+                  first 300, and fewer when they hold more than 256 KiB. The UI draws it
+                  as a graph; agents read the files themselves.
                 items:
                   description: |-
                     ProblemContextItem is one file of a Problem's open context as the UI
                     draws it: its kind, name, links and the Units it names, never its text
                     (docs/plans/done/ontology.md, "The UI").
                   properties:
+                    about:
+                      description: |-
+                        about are the files and links a rule, fact, question or example is on;
+                        the first 20. A link is named as from/word/to.
+                      items:
+                        maxLength: 200
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    core:
+                      description: |-
+                        core is what a typed file is, such as goal, actor, action, thing, rule,
+                        fact, question or example; empty for a free note. A later release may
+                        know more.
+                      maxLength: 63
+                      type: string
+                    gaps:
+                      description: |-
+                        gaps are what nobody has said yet about it or a link it starts; the
+                        first 20. A gap stops nothing.
+                      items:
+                        description: ProblemContextGap is one thing a Problem's context
+                          doesn't say yet.
+                        properties:
+                          key:
+                            description: key is the word that closes it in a question's
+                              closes.
+                            maxLength: 200
+                            minLength: 1
+                            type: string
+                          text:
+                            description: text says it in a sentence.
+                            maxLength: 200
+                            type: string
+                        required:
+                        - key
+                        - text
+                        type: object
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
                     kind:
-                      description: kind is the file's kind, any one word.
+                      description: |-
+                        kind is the file's kind, any one word; Unreadable for a file whose form
+                        is wrong.
                       maxLength: 63
                       minLength: 1
                       type: string
@@ -1169,10 +1269,20 @@ spec:
                               the file says nothing.
                             maxLength: 63
                             type: string
+                          effect:
+                            description: effect is what a typed file's link changes,
+                              such as "free > reserved".
+                            maxLength: 200
+                            type: string
                           to:
                             description: to is the context file or Unit it links to.
                             maxLength: 63
                             minLength: 1
+                            type: string
+                          when:
+                            description: when is the condition under which a typed
+                              file's link holds.
+                            maxLength: 200
                             type: string
                         required:
                         - to
@@ -1185,6 +1295,17 @@ spec:
                       maxLength: 63
                       minLength: 1
                       type: string
+                    scope:
+                      description: scope is the part of the Problem a typed file is
+                        at home in, one word.
+                      maxLength: 63
+                      type: string
+                    standing:
+                      description: |-
+                        standing says how sure a typed file is: stated by the person, assumed
+                        or checked.
+                      maxLength: 63
+                      type: string
                     units:
                       description: units are the Units of the Problem it names; the
                         first 20.
@@ -1194,17 +1315,78 @@ spec:
                       maxItems: 20
                       type: array
                       x-kubernetes-list-type: atomic
+                    wrong:
+                      description: |-
+                        wrong says what is wrong in the file. What is wrong isn't used, and
+                        stops nothing else.
+                      maxLength: 500
+                      type: string
                   required:
                   - kind
                   - name
                   type: object
-                maxItems: 100
+                maxItems: 300
                 type: array
                 x-kubernetes-list-type: atomic
-              contextFiles:
+              contextChanges:
                 description: |-
-                  contextFiles is how many files the context holds, those past the 100
-                  listed too.
+                  contextChanges are the answers to spec.contextChanges, oldest first:
+                  one for each the spec still lists and the newest of those it dropped,
+                  at most 40.
+                items:
+                  description: ProblemContextChangeStatus is the answer to a context
+                    change.
+                  properties:
+                    commit:
+                      description: commit is the commit on main that made it.
+                      maxLength: 64
+                      type: string
+                    id:
+                      description: id is the change's id in spec.contextChanges.
+                      maxLength: 63
+                      type: string
+                    message:
+                      description: message says what an applied change did, or why
+                        one was refused.
+                      maxLength: 4096
+                      type: string
+                    state:
+                      description: state is Applied, or Refused and nothing of it
+                        was made.
+                      enum:
+                      - Applied
+                      - Refused
+                      type: string
+                    time:
+                      description: time is when it was answered.
+                      format: date-time
+                      type: string
+                  required:
+                  - id
+                  - state
+                  - time
+                  type: object
+                maxItems: 40
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
+              contextCommit:
+                description: |-
+                  contextCommit is the commit of main that context was read at, for a
+                  change to name as read.
+                maxLength: 64
+                type: string
+              contextFiles:
+                description: contextFiles is how many files the context holds, those
+                  not listed too.
+                format: int32
+                type: integer
+              contextGaps:
+                description: |-
+                  contextGaps is how many things the context doesn't say yet, those about
+                  a Unit too. gaps.md in the Problem's repository lists them. It is no
+                  score: nothing waits for it.
                 format: int32
                 type: integer
               costMilliUSD:

@@ -2471,6 +2471,33 @@ func TestSliceInPrompt(t *testing.T) {
 	}
 }
 
+// A prompt with room for less than the slice quotes whole files and names the
+// others, so that no agent takes half a file for all of it (#807).
+func TestPromptQuotesWholeFilesOfASlice(t *testing.T) {
+	t.Parallel()
+	file := func(name string, lines int) model.ContextFile {
+		text := "---\nkind: Concept\nname: " + name + "\nunits: [shop]\n---\n" + strings.Repeat("A line of "+name+".\n", lines) + "End of " + name + "."
+		return model.ContextFile{Path: model.ContextFilePath(name), Name: name, Units: []string{"shop"}, Text: text}
+	}
+	slice := model.UnitSlices("webshop", []model.ContextFile{file("cart", 100), file("prices", 400), file("stock", 60)})["shop"]
+	var b strings.Builder
+	writeSlice(&b, Workspace{SliceLimit: model.LeanSliceLimit, Slice: &ContextSlice{File: "/w/context/slices/shop.md", Text: slice}})
+	for _, want := range []string{"End of cart.", "End of stock.", "read the rest there. Not whole below: context/prices.md."} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("the prompt lacks %q", want)
+		}
+	}
+	if strings.Contains(b.String(), "A line of prices.") {
+		t.Error("the prompt quotes a part of prices.md")
+	}
+
+	b.Reset()
+	writeSlice(&b, Workspace{Slice: &ContextSlice{File: "/w/context/slices/shop.md", Text: slice}})
+	if !strings.Contains(b.String(), strings.TrimSpace(slice)) || strings.Contains(b.String(), "read the rest there") {
+		t.Error("a prompt with room for the whole slice doesn't quote it as it is")
+	}
+}
+
 func TestJobReadsTheContextSlice(t *testing.T) {
 	t.Parallel()
 	slice := map[string]string{EnvContextRepository: "http://git.example/tools/problem-shop.git", EnvContextPath: "slices/server.md"}

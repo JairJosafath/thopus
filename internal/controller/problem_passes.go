@@ -31,7 +31,6 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
-	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -392,15 +391,10 @@ func addPasses(entry *factoryv1beta1.ProblemRound, passes *factoryv1beta1.Proble
 
 // recordQuestions keeps the open questions of main's context for the person,
 // each since a round first left it open.
-func recordQuestions(status *factoryv1beta1.ProblemStatus, merged []model.ContextFile, now time.Time) {
-	files := ontology.Files{}
-	for _, f := range merged {
-		files[model.ContextFilePath(f.Name)] = f.Text
-	}
-	asked, _ := model.QuestionsForPerson(merged, ontology.UnitsNamedIn(files))
+func recordQuestions(status *factoryv1beta1.ProblemStatus, reading model.ContextReading, now time.Time) {
 	before := status.Questions
 	status.Questions = nil
-	for _, q := range asked {
+	for _, q := range reading.Questions() {
 		since := metav1.NewTime(now)
 		if i := slices.IndexFunc(before, func(b factoryv1beta1.ProblemNeedsYou) bool { return b.Name == q.Name }); i >= 0 && before[i].Since != nil {
 			since = *before[i].Since

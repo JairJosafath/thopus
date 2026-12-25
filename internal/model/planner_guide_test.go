@@ -23,6 +23,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
 // guideExample is a fenced block of PLANNER.md whose info string names a plan
@@ -333,6 +335,35 @@ func TestPlannerGuideShowsContext(t *testing.T) {
 		}
 	}
 }
+
+// The guide shows a rule the engine takes and finds nothing missing in, and
+// names every core there is and nothing else (#807).
+func TestPlannerGuideShowsATypedRule(t *testing.T) {
+	t.Parallel()
+	plan, err := ParsePlan(guideExampleFiles(t, plannerGuideText))
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := ReadContext(plan.Context, PlanContextUnits(plan, CurrentModel{})).Status()
+	i := slices.IndexFunc(status.Items, func(i ContextItem) bool { return i.Core == coreRule })
+	if i < 0 || status.Wrong > 0 || len(status.Items[i].Gaps) > 0 {
+		t.Errorf("PLANNER.md's example rule: %+v", status)
+	}
+	var cores []string
+	for line := range strings.SplitSeq(ontology.Vocabulary(), "\n") {
+		if core := vocabularyCore.FindStringSubmatch(line); core != nil && core[1] != "unit" {
+			cores = append(cores, "`"+core[1]+"`")
+		}
+	}
+	last := len(cores) - 1
+	want := strings.Join(cores[:last], ", ") + " or " + cores[last]
+	if guide := strings.Join(strings.Fields(plannerGuideText), " "); len(cores) != 8 || !strings.Contains(guide, want) {
+		t.Errorf("PLANNER.md doesn't name %s", want)
+	}
+}
+
+// vocabularyCore is a line of the engine's vocabulary that starts a core.
+var vocabularyCore = regexp.MustCompile(`^  ([a-z]+)(?: \([^)]*\))?: `)
 
 // reshapeExample is PLANNER.md's example of plan/reshape.yaml.
 var reshapeExample = regexp.MustCompile("(?ms)^```yaml\n(reshapes:\n.*?)^```$")
