@@ -28,6 +28,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // turn is one thing a request to the model holds of the conversation: words,
@@ -159,6 +161,27 @@ type initLine struct {
 	Version string   `json:"claude_code_version"`
 	Agents  []string `json:"agents"`
 	Skills  []string `json:"skills"`
+}
+
+// laterStarts is how the prompt of each session after the first must start,
+// from what the sessions answered. An agent that says it is blocked by a check
+// that fails on main too is sent back for that once. Every session after that
+// is told of the failed check, whatever the one before it answered.
+func laterStarts(answers []string, check string, redOnMain bool) []string {
+	fix := fmt.Sprintf("%q fails. Fix every failure", check)
+	if redOnMain {
+		fix = fmt.Sprintf("%q fails. It fails on main in this workspace too, before your change:", check)
+	}
+	var out []string
+	for i := 1; i < len(answers); i++ {
+		start := fix
+		if i == 1 && redOnMain && model.BlockedNote(answers[0]) != "" {
+			start = fmt.Sprintf("You stopped with a %q line. %q fails on main in this workspace too, before any change:",
+				model.BlockedPrefix, check)
+		}
+		out = append(out, start)
+	}
+	return out
 }
 
 // stream is what one session printed.
@@ -298,5 +321,45 @@ func TestReadStream601(t *testing.T) {
 	}
 	if _, err := readStream([]byte("No conversation found\n")); err == nil {
 		t.Error("readStream() takes an output with no init line")
+	}
+}
+
+// A small model that was sent back for its blocked note may answer without
+// one, and the runner then runs the check: a run on #851 had these answers,
+// the longer ones as far as its log gives them.
+func TestLaterStarts601(t *testing.T) {
+	t.Parallel()
+	const (
+		blocked  = "Blocked: the issue waits on issue #3, which is not merged."
+		sentBack = `You stopped with a "Blocked:" line. "check-prices" fails on main in this workspace too, before any change:`
+		redToo   = `"check-prices" fails. It fails on main in this workspace too, before your change:`
+		broken   = `"check-prices" fails. Fix every failure`
+	)
+	for _, tc := range []struct {
+		name      string
+		answers   []string
+		redOnMain bool
+		want      []string
+	}{
+		{name: "sent back once, then the check", redOnMain: true, answers: []string{
+			blocked,
+			"**Summary:**\n\nThe issue is **blocked**: `check-prices` cannot be run because the repository contains no " +
+				"actual code or scripts - only placeholder files (AGENTS.md, README.md) and configuration metadata. Issue #3 is not " +
+				"merged, but there's nothing to merge anyway since this is an empty sandbox setup.",
+			"**Summary:**\n\nThe issue is **blocked**: There's no code or check-prices script in this repository to run. The " +
+				"CI check fails with \"download: 404 Not Found\" because it tries to download from an external service that isn't " +
+				"accessible in this sandbox environment. Issue #3 is not merged, but there's not",
+			"",
+		}, want: []string{sentBack, redToo, redToo}},
+		{name: "a fix session that says it is blocked is not sent back for it", redOnMain: true,
+			answers: []string{blocked, "Done.", blocked, "Done."}, want: []string{sentBack, redToo, redToo}},
+		{name: "not blocked, and main fails too", redOnMain: true, answers: []string{"Done.", "Done."},
+			want: []string{redToo}},
+		{name: "the change breaks the check", answers: []string{"Done.", blocked, "Done."}, want: []string{broken, broken}},
+		{name: "one session", answers: []string{blocked}, redOnMain: true},
+	} {
+		if got := laterStarts(tc.answers, "check-prices", tc.redOnMain); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: later sessions start with\n%q, want\n%q", tc.name, got, tc.want)
+		}
 	}
 }
