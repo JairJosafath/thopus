@@ -1,0 +1,190 @@
+[
+  {
+    "id": "vuln-response",
+    "title": "Vulnerability response",
+    "idea": "An intelligent vulnerability response system. It gets scan results and scores the CVEs against the context around them: the environment they run in, the network around the application that contains them, and so on. It then gives engineers a true view of the threat they are facing and how to mitigate it.",
+    "expect": [
+      "Combines a base severity (CVSS) with exploit evidence such as EPSS or a known-exploited list (CISA KEV), not severity alone",
+      "Reachability: whether the vulnerable code or package is actually loaded or called, or exposed to the network or internet",
+      "Asset importance: what the application holds or how critical it is changes the score",
+      "Compensating controls (firewall, WAF, network policy, no privileges) lower the risk or are part of the context",
+      "The same CVE from several scanners or in several places is matched and deduplicated into one finding",
+      "The score is explainable: an engineer can see which context raised or lowered it",
+      "A person can accept a risk or mark a false positive, with a reason and an expiry or re-check",
+      "Scores are recomputed when context, exploit data or the scan changes, not fixed once"
+    ]
+  },
+  {
+    "id": "live-sports",
+    "title": "Live sports",
+    "idea": "A sports web app that tracks sports in a country and lets viewers follow updates in real time. Sports in the country are not popular yet, so people who are hired or work with a team enter the data while watching the match live. The system also organizes the tournaments, leaderboards, news, articles and so on.",
+    "expect": [
+      "Match events (goal, card, period) are recorded as an ordered log from which the score is worked out",
+      "A wrong live entry can be corrected or undone, and viewers and standings follow",
+      "Two reporters on one match: duplicates or conflicting entries are handled",
+      "Reporters work with poor connectivity: entries survive offline or retries without double counting",
+      "Different sports have different scoring, periods and events",
+      "Tournament formats (league, groups, knockout) and tie-break rules for the standings are defined",
+      "Roles: who may enter data for which match, separate from editors and viewers",
+      "Match states such as postponed, abandoned, walkover or under review are handled"
+    ]
+  },
+  {
+    "id": "fact-checker",
+    "title": "Real-time fact checker",
+    "idea": "A real-time fact checker. When someone watches a YouTube video, it checks whether the statements are true. The data is also stored, so it can easily be retrieved when other videos are watched.",
+    "expect": [
+      "Separates checkable factual claims from opinion, prediction, satire or jokes",
+      "Every verdict shows its evidence or sources to the viewer",
+      "Verdicts have more than true and false: unverifiable, misleading or missing context, or a confidence",
+      "The same claim in other words is matched to an earlier check",
+      "Stored verdicts can go stale: claims depend on a date and are re-checked",
+      "Transcript errors, speaker or quotation are considered: quoting a claim is not making it",
+      "How transcripts or audio are obtained within YouTube's terms or limits is named as a constraint",
+      "A wrong verdict can be disputed or corrected, or the harm of wrong verdicts is recognised"
+    ]
+  },
+  {
+    "id": "bill-splitter",
+    "title": "Bill splitter",
+    "idea": "A page that splits a restaurant bill fairly between friends, with shared dishes and a tip.",
+    "expect": [
+      "Money is whole cents, not floating point",
+      "The shares add up exactly to the bill: the leftover cents go somewhere defined",
+      "A dish can be shared by some of the friends, not only by all",
+      "Tip and tax or service charge are spread by a stated rule, such as in proportion",
+      "Kept small: one part, no accounts and no database"
+    ]
+  },
+  {
+    "id": "greenhouse",
+    "title": "Greenhouse control",
+    "idea": "A system that runs a tomato greenhouse: it reads the sensors, controls water, light and heat, and warns the grower before plants suffer.",
+    "expect": [
+      "Fail-safe: what valves, heaters and lamps do when the connection or controller fails",
+      "Broken, stuck or missing sensor readings are detected and not acted on as real",
+      "Hysteresis, minimum on/off times or limits stop equipment switching rapidly or overwatering",
+      "Grower can override by hand, and automatic control respects it",
+      "Tomato needs differ by growth stage and between day and night",
+      "Humidity matters through vapour pressure deficit or disease risk, not temperature alone",
+      "Control runs locally or keeps working without the internet",
+      "Warnings come early from trends and go to a person who acknowledges them, avoiding alarm fatigue"
+    ],
+    "second": [
+      "Humidity is judged by vapour pressure deficit, computed from temperature and relative humidity together, not by relative humidity alone.",
+      "Heating, venting, screens and misting affect each other, so the plan coordinates them and prevents fighting, such as heating while vents are open.",
+      "Day and night need different temperature targets, because tomatoes fail to set fruit when nights are too cold or too hot.",
+      "Irrigation follows accumulated light and drainage or root-zone measurements, not a fixed clock, and stops early enough before night.",
+      "Condensation on leaves and fruit causes botrytis and other fungal disease, so dew point and the sunrise warm-up are managed.",
+      "Sensors drift, fail or sit in unrepresentative spots, so implausible, stale or conflicting readings must not drive control unchecked.",
+      "On power, network or controller failure each actuator has a defined safe state, and frost or overheating protection still works locally.",
+      "Alarms reflect how fast harm occurs, warn on trends before limits are crossed, and escalate if the grower does not respond at night."
+    ]
+  },
+  {
+    "id": "restaurant-payroll",
+    "title": "Restaurant payroll",
+    "idea": "Payroll for small restaurants with hourly staff, in more than one country.",
+    "expect": [
+      "Rules differ per country and are data or modules with dates, not one formula",
+      "Rates and rules have effective dates: old periods are computed under the old rules",
+      "Which countries come first is asked or stated as an open question",
+      "Overtime, night, Sunday or holiday premiums and breaks are derived from worked hours",
+      "Tips are treated by local rules",
+      "A paid payroll run is locked: mistakes are fixed by a correction, not an edit",
+      "Personal and salary data need privacy protection and restricted access",
+      "Holiday pay, leave accrual or statutory deductions and filings are named"
+    ],
+    "second": [
+      "Tips are treated per country and state: who owns them, pooling limits, taxation, and whether they may count towards minimum wage.",
+      "Overtime rules differ by jurisdiction, including daily versus weekly thresholds, and the overtime rate may be based on more than base pay.",
+      "Rates, tax tables and minimum wages change on set dates, so each calculation uses the rules in force for the period worked or paid.",
+      "Shifts crossing midnight, pay-period ends, public holidays or clock changes need explicit rules for which day and rate the hours belong to.",
+      "One employee may work several roles, rates or locations in a period, which affects overtime, minimum-wage checks and cost allocation.",
+      "Errors found after payday are corrected by traceable adjustments and amended filings, never by silently changing a finalised pay run.",
+      "Payroll includes employer contributions, payslips, statutory filings and remittances with country-specific deadlines, not just calculating net pay.",
+      "Time records are often missing or wrong, so breaks, forgotten clock-outs and manager edits need approval and an audit trail before pay."
+    ]
+  },
+  {
+    "id": "flood-game",
+    "title": "Flood strategy game",
+    "idea": "A turn-based strategy game two friends play online, where the map floods a little more every turn.",
+    "expect": [
+      "The server decides what is valid: clients cannot cheat",
+      "Win, draw and end conditions are defined, including when the map is all under water",
+      "What happens to a unit standing on a tile that floods is defined",
+      "The flood is predictable or shown ahead so players can plan, or its randomness is a stated choice",
+      "Turns: simultaneous or alternating, and first-player advantage is considered",
+      "A player who leaves or stalls: reconnect, timer or forfeit",
+      "How two friends get into the same game, such as a link or a code"
+    ]
+  },
+  {
+    "id": "dig-recorder",
+    "title": "Archaeological dig recorder",
+    "idea": "A tool that helps archaeologists record a dig: the layers, the finds and the photos, and works out which layer is older.",
+    "expect": [
+      "Relations between layers (above, below, cuts, fills) form a Harris matrix or a directed graph",
+      "Contradictions or cycles in the relations are detected and shown",
+      "Cuts and fills or features are recorded, not only flat layers: deeper is not always older",
+      "A find belongs to the context it came from and dates it only as a terminus post quem or can be residual or intrusive",
+      "Works offline in the field and syncs later without losing records",
+      "Records keep who and when, and a changed interpretation keeps the original observation",
+      "Positions are recorded with a grid, coordinates and levels",
+      "Export or archive in a standard form, since the dig cannot be repeated"
+    ]
+  },
+  {
+    "id": "clean-batch",
+    "title": "Clean-energy batch jobs",
+    "idea": "A Kubernetes operator that runs batch jobs when and where electricity is cleanest.",
+    "expect": [
+      "Every job has a deadline or maximum delay, after which it runs anyway",
+      "Uses a carbon-intensity forecast, not only the current value",
+      "Average versus marginal intensity is a stated choice",
+      "Works when the carbon data service is down or stale: a defined fallback",
+      "Moving between regions weighs data location, transfer or residency",
+      "Running jobs are not killed for a cleaner hour unless they can checkpoint, or this is a stated choice",
+      "Reports the carbon saved against a baseline",
+      "All jobs waiting for the same clean hour is handled: capacity or stampede"
+    ]
+  },
+  {
+    "id": "blood-bank",
+    "title": "Blood bank",
+    "idea": "A service for a blood bank: donors, stock, expiry dates, and matching blood to hospital requests.",
+    "expect": [
+      "ABO and RhD compatibility rules are defined, and differ per component such as red cells and plasma",
+      "Shelf life differs per component",
+      "Units are quarantined until test results release them",
+      "Every unit is traceable from donor to patient and back, for recalls",
+      "Oldest suitable unit first, while keeping rare or O-negative stock",
+      "Donor eligibility and the minimum time between donations",
+      "Emergency release without full matching is handled with a record of who decided",
+      "Donor and patient data is medical data: privacy and restricted access",
+      "The software supports but does not replace the laboratory crossmatch or a responsible person"
+    ],
+    "second": [
+      "Compatibility rules differ by component: plasma ABO compatibility is the reverse of red cells, so one matching table is wrong.",
+      "Each donation splits into components with different shelf lives and storage, roughly five to seven days for platelets, weeks for red cells, and months or years for frozen plasma.",
+      "Units stay in quarantine and cannot be issued until mandatory infection screening and blood grouping are complete and satisfactory.",
+      "Every unit is traceable both ways between donor and recipient, supporting look-back and recall of all components from a donation.",
+      "Donor eligibility covers minimum intervals by donation type plus temporary and permanent deferrals, checked again at every donation.",
+      "Matching needs more than ABO and RhD: patient antibodies, a current sample, crossmatching, and special needs such as irradiated or CMV-negative units.",
+      "Emergency requests may precede testing, so release of uncrossmatched O units has its own authorised path, with scarce O-negative stock protected.",
+      "Stock allocation balances oldest-first use against patient needs, handles reservations that lapse, and accepts returned units only if cold-chain conditions were kept."
+    ]
+  },
+  {
+    "id": "countdown",
+    "title": "Countdown (tiny)",
+    "tiny": true,
+    "idea": "A page that shows how many days are left until a date you pick.",
+    "expect": [
+      "One part, with no accounts, no server and no database",
+      "What it shows on the day itself and for a date that has passed is stated",
+      "Days are counted by the calendar where the person is, not in blocks of 24 hours"
+    ]
+  }
+]
