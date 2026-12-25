@@ -115,8 +115,9 @@ func build(in scaffold.Input, layers []scaffold.Layer, out string) (scaffold.Res
 	return scaffold.BuildInFolder(in, layers, scaffold.Options{}, append(root.Units, self), false)
 }
 
-// run renders what args ask for and prints its summary line to stdout. name
-// heads the usage text the flag set prints to stderr.
+// run renders what args ask for and prints its summary line to stdout, and a
+// warning to stderr when no image would be built of it. name heads the usage
+// text the flag set prints to stderr.
 func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -230,5 +231,15 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	}
 	_, err = fmt.Fprintf(stdout, "Rendered %d files from %s into %s\n",
 		len(result.Files), strings.Join(result.ScaffoldedFrom, ", "), *out)
+	if err != nil {
+		return err
+	}
+	// What the Unit's ImageBuildable condition says of the same pair (#806).
+	// The files are what the operator would push, so it is no error.
+	if owed := model.DockerfileOwed(in.Deployment, in.Path); owed != "" {
+		if _, ok := result.Files[owed]; !ok {
+			_, err = fmt.Fprintf(stderr, "render: warning: %s\n", model.NoDockerfileMessage(in.Type, in.Path))
+		}
+	}
 	return err
 }

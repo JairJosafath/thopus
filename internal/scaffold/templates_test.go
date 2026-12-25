@@ -401,7 +401,11 @@ func TestK8sManifestsFollowsTheFramework(t *testing.T) {
 			[]string{".venv", ".pytest_cache", ".uv", "dist", "tests"},
 			[]string{"image: sample-app:dev", "runAsNonRoot: true"},
 			[]string{"EXPOSE", "uvicorn", "containerPort", "Probe", "-auth"}},
-		{"go-cli", "service", "", "", nil, nil, []string{"containerPort: 8000"}, []string{"envFrom", "-auth"}},
+		// #806: a Framework it has no Dockerfile for gets the port and probe
+		// model.NoDockerfileMessage tells its author to serve.
+		{"go-cli", "service", "", "", nil, nil, []string{"containerPort: 8000",
+			"readinessProbe:\n            httpGet:\n              path: /healthz",
+			"livenessProbe:\n            httpGet:\n              path: /healthz"}, []string{"envFrom", "-auth"}},
 	}
 	for _, c := range cases {
 		t.Run(strings.TrimSuffix(c.framework+"+"+c.connector, "+"), func(t *testing.T) {
@@ -449,6 +453,30 @@ func TestK8sManifestsFollowsTheFramework(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestK8sManifestsTakesAFrameworksOwnDockerfile checks that a Framework
+// k8s-manifests doesn't know may bring its own Dockerfile and .dockerignore:
+// they are written as they are, beside the manifests, with no layer conflict,
+// where model.DockerfileOwed looks for the first (#806).
+func TestK8sManifestsTakesAFrameworksOwnDockerfile(t *testing.T) {
+	t.Parallel()
+	in, layers := loadCombo(t, model.TypeStaticSite, []side{{model.SideDeployment, "k8s-manifests"}}, "")
+	in.Framework = "godot-web"
+	own := Tree{"Dockerfile": {Data: []byte("FROM scratch\n")}, ".dockerignore": {Data: []byte("dist\n")}}
+	result, err := Build(in, append([]Layer{
+		{Side: model.SideFramework, Name: in.Framework, Ref: "local", Files: own}}, layers...), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{model.DockerfileOwed(in.Deployment, in.Path), ".dockerignore"} {
+		if got, want := string(result.Files[p].Data), string(own[p].Data); got != want {
+			t.Errorf("%s = %q, want the Framework's %q", p, got, want)
+		}
+	}
+	if _, ok := result.Files["deploy/k8s/deployment.yaml"]; !ok {
+		t.Error("deploy/k8s/deployment.yaml is not written")
 	}
 }
 
