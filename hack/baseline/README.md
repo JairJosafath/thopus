@@ -92,7 +92,7 @@ two plans of `d863c74`. *First call* is the new plan before its passes
 | --- | --- | --- |
 | Parts | 1.2 | 1.2 |
 | Files | 9.5 | 40 |
-| Questions | 0 | 5.5 |
+| Questions to the person | 0 | 5.5 |
 | Facts a reader finds wrong | 0.1 | 0.8 |
 | Cost of a plan | $0.33 | $2.42 |
 | Minutes | 0.8 | 6.3 |
@@ -110,6 +110,9 @@ two plans of `d863c74`. *First call* is the new plan before its passes
 - **The passes don't settle.** The second reading found 9 to 15 things after the last
   pass had worked in 13 to 16. They stay as 9 to 15 `read-1-*` questions
   in the plan. No point of a checklist was covered by those alone.
+- **Few of the questions are the person's.** A plan holds 17 question files on
+  average. The reader finds 5.5 that ask the person something; the rest, the
+  `read-1-*` ones above all, already carry the assumption to build on.
 - **Hardly anything is looked up:** one question in five plans, and it came back
   without a good source. Payroll in several countries asked none.
 - **Every step held on a real model.** No pass was sent back. One first plan was,

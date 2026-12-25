@@ -119,11 +119,9 @@ func typed(name, front, text string) string {
 
 // passWorker plans the greenhouse idea and the tiny one, returned in that
 // order, with the stand-in planner on the real thopus-agent.
-func passWorker(t *testing.T, log string) (w *worker, big, tiny idea) {
+func passWorker(t *testing.T) (w *worker, big, tiny idea) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv(envFakePlanner, "true")
-	t.Setenv(envPlannerLog, log)
 	o := options{root: testRoot(), out: filepath.Join(dir, "results"), runs: 1, parallel: 2, maxUSD: 15,
 		planner: "a-planner", judge: "a-judge", timeout: time.Minute, command: os.Args[0] + " --permission-mode auto"}
 	ideas, err := loadIdeas("greenhouse,countdown")
@@ -147,7 +145,9 @@ func passWorker(t *testing.T, log string) (w *worker, big, tiny idea) {
 // a round, and the tiny one through none.
 func TestPasses820(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "planner.log")
-	w, big, small := passWorker(t, log)
+	t.Setenv(envFakePlanner, "true")
+	t.Setenv(envPlannerLog, log)
+	w, big, small := passWorker(t)
 	tiny := w.plan(t.Context(), small, 1)
 	if tiny.Failed != "" || len(tiny.Calls) != 1 || tiny.First != nil || tiny.Over != "the plan writes no typed file" {
 		t.Errorf("the tiny idea took a pass: %+v", tiny)
