@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d6a9fa3ec" viewBox="0 0 608 551" width="608" height="551" role="img" aria-label="State machine diagram for Case. 5 states and 11 transitions; the text form names each." data-notation="uml-states" data-version="5be0205d1b4a" data-seal="13c22161897746444b040192743bc4e285a7110fdde087d09a32f3696dde4288">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>State machine diagram for Case</title>
+<desc>5 states and 11 transitions; the text form names each.</desc>
+<style>
+.d6a9fa3ec text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d6a9fa3ec .f-canvas{fill:#ffffff}.d6a9fa3ec .s-canvas{stroke:#ffffff}
+.d6a9fa3ec .f-ink{fill:#000000}.d6a9fa3ec .s-ink{stroke:#000000}
+.d6a9fa3ec .f-soft{fill:#4a5260}.d6a9fa3ec .s-soft{stroke:#4a5260}
+@media screen and (prefers-color-scheme:dark){
+.d6a9fa3ec .f-canvas{fill:#14181f}.d6a9fa3ec .s-canvas{stroke:#14181f}
+.d6a9fa3ec .f-ink{fill:#f2f4f7}.d6a9fa3ec .s-ink{stroke:#f2f4f7}
+.d6a9fa3ec .f-soft{fill:#b4bdca}.d6a9fa3ec .s-soft{stroke:#b4bdca}
+}
+</style>
+<rect width="608" height="551" class="f-canvas"/>
+<rect x="89" y="64" width="430" height="430" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M189 154L379 154" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M369 159L379 154L369 149" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M399 134L399 114L109 114L109 204L99 204L99 294L149 294L149 334" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M144 324L149 334L154 324" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M429 174L429 234" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M424 224L429 234L434 224" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M379 254L229 254" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M239 249L229 254L239 259" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M479 254L499 254L499 474L149 474L149 374" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M154 384L149 374L144 384" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M429 274L429 334" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M424 324L429 334L434 324" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M379 354L229 354" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M239 349L229 354L239 359" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M399 374L399 394L209 394L209 374" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M214 384L209 374L204 384" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M169 274L169 334" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M164 324L169 334L174 324" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M149 234L149 214L109 214L109 354L129 354" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M119 359L129 354L119 349" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M179 374L179 434" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M174 424L179 434L184 424" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M89 64H171V82L163 90H89Z" class="f-canvas s-ink" stroke-width="1.2"/>
+<circle cx="179" cy="154" r="10" class="f-ink"/>
+<rect x="379" y="134" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="379" y="234" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="379" y="334" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="129" y="234" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="129" y="334" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="179" cy="444" r="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="179" cy="444" r="6" class="f-ink"/>
+<text x="97" y="82" font-size="13" font-weight="bold" class="f-ink">stm Case</text>
+<text x="429" y="160" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">open</text>
+<text x="429" y="260" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">asked</text>
+<text x="429" y="360" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">disputed</text>
+<text x="179" y="260" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">in court</text>
+<text x="179" y="360" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">closed</text>
+<text x="115" y="133" font-size="12" class="f-ink">Nothing is owed</text>
+<text x="423" y="208" font-size="12" text-anchor="end" class="f-ink">Send the letter</text>
+<text x="304" y="243" font-size="12" text-anchor="middle" class="f-ink">File the claim</text>
+<text x="394" y="463" font-size="12" text-anchor="middle" class="f-ink">Money comes back</text>
+<text x="423" y="308" font-size="12" text-anchor="end" class="f-ink">Open a scheme dispute</text>
+<text x="304" y="343" font-size="12" text-anchor="middle" class="f-ink">Money comes back</text>
+<text x="304" y="383" font-size="12" text-anchor="middle" class="f-ink">The case is lost</text>
+<text x="175" y="308" font-size="12" class="f-ink">Money comes back</text>
+<text x="155" y="218" font-size="12" class="f-ink">The case is lost</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">State machine diagram for Case</text>
+<text x="24" y="528" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
+</svg>

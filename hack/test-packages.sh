@@ -96,6 +96,9 @@ say() { echo "make test: $*" >&2; }
 # and the Makefile's golangci-lint pin
 # (#278). test/gitea's run the seed and, through hack/gitea-local.sh, the
 # chart's Gitea sign-in step against a local Gitea (#613).
+# internal/drawing/example's compare the pictures of docs/notations with what
+# the code draws, and internal/drawing/logos's its logos with the site's (#811);
+# cmd/thopus-agent's draw the example's ontology.
 declare -A readers=(
   [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
   [config]="cmd/thopus-session hack/baseline internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
@@ -138,6 +141,9 @@ declare -A readers=(
   [docs/plans/ontology/domains]="internal/ontology"
   [docs/results]="hack/results"
   [docs/site/numbers.yaml]="hack/results"
+  [docs/notations/pictures]="internal/drawing/example"
+  [docs/site/static/logos]="internal/drawing/logos"
+  [internal/drawing/example/deposit]="cmd/thopus-agent internal/drawing/example"
   [hack/publish-results.sh]="hack/results"
   [hack/previous-release.sh]="test/chart hack/results"
 )

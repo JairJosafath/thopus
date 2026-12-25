@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d79774b20" viewBox="0 0 832 661" width="832" height="661" role="img" aria-label="How Deposit back runs. 11 boxes, 14 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="5be0205d1b4a" data-seal="6e91541523ea8b4cccf491dc441f8c005948a36d5a3f844d909e44a5711874a8">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>How Deposit back runs</title>
+<desc>11 boxes, 14 arrows and 0 sentences; the text form has each.</desc>
+<style>
+.d79774b20 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d79774b20 .f-canvas{fill:#ffffff}.d79774b20 .s-canvas{stroke:#ffffff}
+.d79774b20 .f-soft{fill:#4a5260}.d79774b20 .s-soft{stroke:#4a5260}
+.d79774b20 .f-person{fill:#e2f4d9}.d79774b20 .s-person{stroke:#e2f4d9}
+.d79774b20 .f-doing{fill:#dcebfb}.d79774b20 .s-doing{stroke:#dcebfb}
+.d79774b20 .f-part{fill:#dcebfb}.d79774b20 .s-part{stroke:#dcebfb}
+.d79774b20 .f-thing{fill:#f0e4fa}.d79774b20 .s-thing{stroke:#f0e4fa}
+.d79774b20 .f-ink{fill:#000000}.d79774b20 .s-ink{stroke:#000000}
+@media screen and (prefers-color-scheme:dark){
+.d79774b20 .f-canvas{fill:#14181f}.d79774b20 .s-canvas{stroke:#14181f}
+.d79774b20 .f-soft{fill:#b4bdca}.d79774b20 .s-soft{stroke:#b4bdca}
+.d79774b20 .f-person{fill:#24401a}.d79774b20 .s-person{stroke:#24401a}
+.d79774b20 .f-doing{fill:#1d3a5a}.d79774b20 .s-doing{stroke:#1d3a5a}
+.d79774b20 .f-part{fill:#1d3a5a}.d79774b20 .s-part{stroke:#1d3a5a}
+.d79774b20 .f-thing{fill:#3e2a52}.d79774b20 .s-thing{stroke:#3e2a52}
+.d79774b20 .f-ink{fill:#f2f4f7}.d79774b20 .s-ink{stroke:#f2f4f7}
+}
+</style>
+<rect width="832" height="661" class="f-canvas"/>
+<path d="M106 124L106 145M106 164L106 175" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M106 184L101 173L111 173Z" class="f-soft"/>
+<path d="M106 244L106 295" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M106 304L101 293L111 293Z" class="f-soft"/>
+<path d="M106 364L106 415" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M106 424L101 413L111 413Z" class="f-soft"/>
+<path d="M186 444L276 444L276 389M276 370L276 224L297 224" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M306 224L295 229L295 219Z" class="f-soft"/>
+<path d="M386 244L386 295" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 304L381 293L391 293Z" class="f-soft"/>
+<path d="M386 364L386 385M386 404L386 415" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 424L381 413L391 413Z" class="f-soft"/>
+<path d="M386 124L386 145M386 164L386 175" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 184L381 173L391 173Z" class="f-soft"/>
+<path d="M606 214L585 214M488 214L475 214" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M466 214L477 209L477 219Z" class="f-soft"/>
+<path d="M166 484L166 504L437 504M476 504L626 504L626 373" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M626 364L631 375L621 375Z" class="f-soft"/>
+<path d="M476 334L522 334M561 334L597 334" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M606 334L595 339L595 329Z" class="f-soft"/>
+<path d="M476 104L742 104M781 104L806 104L806 324L795 324" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M786 324L797 319L797 329Z" class="f-soft"/>
+<path d="M696 244L696 265M696 284L696 295" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M696 304L691 293L701 293Z" class="f-soft"/>
+<path d="M106 484L106 505M106 524L106 535" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M106 544L101 533L111 533Z" class="f-soft"/>
+<path d="M296 94L271 94M192 94L175 94" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M166 94L177 89L177 99Z" class="f-soft"/>
+<rect x="46" y="64" width="120" height="60" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="46" y="544" width="120" height="60" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="36" y="184" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="26" y="304" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="26" y="424" width="160" height="60" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="306" y="184" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="296" y="304" width="180" height="60" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="306" y="424" width="160" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="296" y="64" width="180" height="60" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="606" y="184" width="180" height="60" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="606" y="304" width="180" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<text x="106" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="106" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenant</text>
+<text x="106" y="569" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="106" y="586" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
+<text x="106" y="209" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the door to the outside</text>
+<text x="106" y="226" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back</text>
+<text x="106" y="329" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the address of a program</text>
+<text x="106" y="346" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back-web</text>
+<text x="106" y="449" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a program that always runs</text>
+<text x="106" y="466" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back-app</text>
+<text x="386" y="209" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the address of a program</text>
+<text x="386" y="226" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back-db</text>
+<text x="386" y="329" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a program that keeps data</text>
+<text x="386" y="346" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back-postgres</text>
+<text x="386" y="449" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the disk where it is kept</text>
+<text x="386" y="466" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back-data</text>
+<text x="386" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a program that runs at set times</text>
+<text x="386" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">warn-deadlines</text>
+<text x="696" y="209" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a program that runs at set times</text>
+<text x="696" y="226" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">delete-old-cases</text>
+<text x="696" y="329" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">passwords and keys</text>
+<text x="696" y="346" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">deposit-back-secrets</text>
+<text x="106" y="159" font-size="12" text-anchor="middle" class="f-ink">opens</text>
+<text x="276" y="384" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
+<text x="386" y="399" font-size="12" text-anchor="middle" class="f-ink">stores</text>
+<text x="386" y="159" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
+<text x="536" y="219" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
+<text x="456" y="509" font-size="12" text-anchor="middle" class="f-ink">reads</text>
+<text x="541" y="339" font-size="12" text-anchor="middle" class="f-ink">reads</text>
+<text x="761" y="109" font-size="12" text-anchor="middle" class="f-ink">reads</text>
+<text x="696" y="279" font-size="12" text-anchor="middle" class="f-ink">reads</text>
+<text x="106" y="519" font-size="12" text-anchor="middle" class="f-ink">sends mail to</text>
+<text x="231" y="99" font-size="12" text-anchor="middle" class="f-ink">sends mail to</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">How Deposit back runs</text>
+<text x="24" y="638" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
+</svg>

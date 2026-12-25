@@ -176,6 +176,30 @@ linters:
               desc: the engine decides; the content says what it decided (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/ports
               desc: the content reaches no port (docs/architecture.md)
+        # internal/drawing draws the ontology in the notation of each field
+        # (docs/notations; #811): the same model gives the same bytes, so it
+        # does no I/O, and no chance or clock comes in.
+        drawing-is-pure:
+          files:
+            - "**/internal/drawing/**"
+            - "!$test"
+          deny:
+            - pkg: k8s.io
+              desc: a drawing is made from its model; no Kubernetes (docs/architecture.md)
+            - pkg: sigs.k8s.io
+              desc: a drawing is made from its model (docs/architecture.md)
+            - pkg: net/http
+              desc: nothing that draws needs the network (docs/architecture.md)
+            - pkg: math/rand
+              desc: the same model gives the same bytes (docs/architecture.md)
+            - pkg: time
+              desc: the same model gives the same bytes (docs/architecture.md)
+            - pkg: github.com/JairJosafath/thopus/api
+              desc: a drawing takes its own model (docs/architecture.md)
+            - pkg: github.com/JairJosafath/thopus/internal/controller
+              desc: a drawing must not depend on controllers (docs/architecture.md)
+            - pkg: github.com/JairJosafath/thopus/internal/adapters
+              desc: a drawing must not depend on adapters (docs/architecture.md)
         # cmd/thopus wires the host adapters onto internal/outside, as
         # cmd/main.go does for the operator, and links no Kubernetes client.
         thopus-binary-links-no-cluster:
