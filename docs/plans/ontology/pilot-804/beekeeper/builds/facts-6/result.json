@@ -1,0 +1,131 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "901bd71b234cb8ded34321ccccd72ee79254aa2d",
+   "summary": "I built the whole service in one commit on `task/issue-1`, and `make check` passes (141 tests). I also ran `python -m app` with `PORT` and `DATA_DIR` set. It answered on `127.0.0.1`: a POST to `/apiaries` gave an id, and an unknown colony gave 404 with an `error` body.\n\n**Where each part lives**\n- **Records and errors:** `app/models.py` holds the strict request and response models. `app/main.py` holds the routes. 422 answers become 400 `{\"error\"}`, and unknown ids give 404. `tests/test_records.py` covers each case.\n- **Storage:** `app/store.py` keeps everything in one SQLite file under `$DATA_DIR`. `test_records_survive_a_restart` checks it comes back after a restart.\n- **Advice:** `app/advice.py` has the pure functions for `decision`, `queenright`, `mayAddSupers`, `treatment-options` and `attention`. They are tested with dated cases in `tests/test_advice.py` and through the API in `tests/test_advice_api.py`.\n- **README:** `README.md` says how to run the service and sums up the advice rules in plain words.\n\n**Where I departed from the `varroa-advice` context** (I followed `domain-facts` instead):\n- **Thresholds:** treat at 2 per 100 bees from July to November and at 1 per 100 the rest of the year. The context says 3 and 2.\n- **Queenright:** larvae alone, capped brood alone, or a seen queen without eggs gives `unknown`. Only eggs give `yes`.\n- **Supers:** Apivar keeps supers off for 14 days after the strips come out.\n- **Treatment options:**\n  - Weather: HopGuard needs 55\u2013100 \u00b0F. Api-Bioxal needs 40 \u00b0F or more. Amiflex is left out in winter.\n  - Colony size and spacing: Formic Pro, Amiflex and Apiguard are left out for colonies under 6 frames of bees. Formic Pro is left out while anything is on or within a month of its last use.\n  - Yearly label limits on Apivar, Amiflex and HopGuard.\n\n**Unrequested changes:**\n- I removed the scaffold's JWT login (`app/auth.py`, the `pyjwt` dependency and its tests), because the interface says there is no login.\n- I replaced `tests/test_main.py` with new test files, keeping the log tests.\n- `app.main` now exposes `create_app(data_dir)` instead of a module-level `app`.\n\nNot verified: the `Dockerfile` CMD and `deploy/k8s` still point at `app.main:app` and the auth settings. That needs a platform follow-up, since I didn't touch them.\n\nStandard change: none.",
+   "costMilliUSD": 1013,
+   "tokens": {
+    "input": 48,
+    "output": 55454,
+    "cacheRead": 1750761,
+    "cacheWrite": 70763,
+    "largestSession": 105977
+   },
+   "context": {
+    "firstTurnTokens": 35214,
+    "promptBytes": 34989,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 379,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "901bd71b234cb8ded34321ccccd72ee79254aa2d",
+   "summary": "Complete, well-structured implementation: SQLite store under DATA_DIR, strict pydantic models with every 422 mapped to 400 {error}, advice as pure functions in app/advice.py with dated tests, and a README covering running and the advice in plain words. make check is green (141 tests); running `python -m app` with PORT/DATA_DIR serves on 127.0.0.1 and every endpoint answered as the interface says. Where the code departs from varroa-advice (limit of 2 per 100 bees Jul-Nov and 1 otherwise; larvae alone means queenright unknown), it follows the domain facts and the README documents it; accepted. Criteria: binds to 127.0.0.1:$PORT and stores under $DATA_DIR NOT MET (works when run, but no test covers app/__main__.py); healthz met (test_healthz_answers_an_object); 201 creates met (test_apiary_and_colony_are_created_and_read); GET colony and 404 met (test_unknown_colony_is_404_with_error); bad name or body 400 met (test_bad_apiary_is_400_and_stores_nothing, test_not_json_is_400, test_colony_without_name_is_400); unknown apiaryId 404 met (test_colony_of_unknown_apiary_is_404); restart met (test_records_survive_a_restart); README met; inspection criteria met (test_inspection_*, test_bad_inspection_is_400_and_stores_nothing); treatment criteria met (test_treatment_*, test_patch_*, test_bad_treatment_*, test_bad_patch_*); status criteria met (test_advice.py thresholds, stale, ended-before-count, treatment on, winter, queenright and supers tables; test_advice_api.py); treatment-options criteria met (supers, temperature, Apistan, amitraz-within-30-days, both rankings); attention criteria met (test_attention_follows_the_ranking, ties test, test_attention_ranks_and_scopes_to_the_apiary, empty apiary, test_attention_errors). Required change: add tests for app/__main__.py:main: replace uvicorn.run via monkeypatch and assert host='127.0.0.1', port=int($PORT) and the store under $DATA_DIR, plus a test that a missing PORT or DATA_DIR exits with a message. Non-blocking: store.py:54 getattr with noqa B009 (pass the id explicitly); PATCH read-modify-write across separate connections can lose a concurrent update; /colonies 400 cases for missing, non-string and non-object bodies are tested only on /apiaries; an empty DATA_DIR means the current directory; no tests at the June/July and November/December edges of the limit.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Make PATCH /treatments/{id} atomic",
+     "body": "end_treatment reads the treatment, checks it and writes it back in separate SQLite connections, so two concurrent PATCHes can overwrite each other. Do the check and update in one transaction.",
+     "criteria": [
+      "The read, the endDate check and the update of a treatment happen in one SQLite transaction.",
+      "A test shows a PATCH with endDate before startDate still answers 400 and changes nothing."
+     ]
+    },
+    {
+     "title": "Test the varroa limit at its month edges",
+     "body": "The limit changes between June/July and November/December, but tests only check May, August and December. Edge tests guard the season boundaries against off-by-one changes.",
+     "criteria": [
+      "Tests show 1.5 mites per 100 bees is treat on 30 June and none on 1 July.",
+      "Tests show 1.5 mites per 100 bees is none on 30 November and treat on 1 December."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/__main__.py:main (binding to 127.0.0.1:$PORT and reading PORT/DATA_DIR, the issue's first acceptance criterion) has no test, so changing the host or breaking the env parsing would still pass make check; add a test that replaces uvicorn.run via monkeypatch and asserts host, port and data directory, and one for the missing-variable exit."
+   ],
+   "costMilliUSD": 745,
+   "tokens": {
+    "input": 20,
+    "output": 13956,
+    "cacheRead": 541556,
+    "cacheWrite": 44716,
+    "largestSession": 80161
+   },
+   "context": {
+    "firstTurnTokens": 35445,
+    "promptBytes": 35429,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 151,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "e0cb6e84b8ad311f7079c280648ba886d00dd338",
+   "summary": "I added the entry-point tests the reviewer asked for. `make check` passes with 145 tests, and the change is committed on `task/issue-1`.\n\n- **Entry-point tests:** `tests/test_main.py` replaces `uvicorn.run` with a stand-in and calls `main()`. It asserts `host=\"127.0.0.1\"` and `port=int($PORT)`. It then posts an apiary through the app that `main()` built and checks that files appear under `$DATA_DIR`.\n- **Bad environment:** a parametrized test covers a missing `PORT`, a missing `DATA_DIR` and a non-numeric `PORT`. Each exits with a message that names `PORT`.\n- **Store cleanup:** in `app/store.py`, `_insert` now takes the record id as an argument. That removes the `getattr` call and its `noqa: B009`.\n\nI left the other non-blocking points alone: the concurrent PATCH race, the missing `/colonies` 400 cases, an empty `DATA_DIR` meaning the current directory, and the missing June/July and November/December edge tests.\n\nAll the acceptance criteria stay met; the binding and `$DATA_DIR` criterion is now covered by the new tests.\n\nI could not verify a real bind: no test starts a listening server, because `uvicorn.run` is replaced.",
+   "costMilliUSD": 135,
+   "tokens": {
+    "input": 10,
+    "output": 2024,
+    "cacheRead": 165877,
+    "cacheWrite": 24584,
+    "largestSession": 39515
+   },
+   "context": {
+    "firstTurnTokens": 36142,
+    "promptBytes": 37412,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 34,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "e0cb6e84b8ad311f7079c280648ba886d00dd338",
+   "summary": "A complete, well-layered first version: SQLite store under DATA_DIR (connection per call, closed with `with`), strict pydantic models, FastAPI 422 and HTTP errors mapped to 400/404 with {\"error\"}, and all advice in app/advice.py as pure functions with dated tests. make check is green (145 tests). Probes with bad input (no content-type, empty or invalid JSON, an array body, a non-string apiaryId, non-ASCII digits in asOf, highF=nan, PATCH endDate before startDate) all gave 400 with an error body and stored nothing. Where the varroa-advice context disagrees with the field facts, the code follows the facts (treat at 2 per 100 bees Jul-Nov and 1 otherwise; larvae without eggs make queenright unknown), and the README says so: right for the users. Criteria. #1 Apiaries and colonies: bind to 127.0.0.1:$PORT with data under $DATA_DIR MET (test_main.py::test_main_serves_on_loopback_with_data_under_data_dir); healthz MET (test_records::test_healthz_answers_an_object); 201 with a service-made id MET (test_apiary_and_colony_are_created_and_read); GET colony and 404 MET (test_unknown_colony_is_404_with_error); bad name or non-object body is 400 and stores nothing MET (test_bad_apiary_is_400_and_stores_nothing, test_not_json_is_400, test_colony_without_name_is_400); unknown apiaryId is 404 MET (test_colony_of_unknown_apiary_is_404); restart MET (test_records_survive_a_restart); README run instructions MET. #2 Inspections: 201 with defaults MET (test_inspection_is_stored_with_defaults, test_inspection_keeps_signs_and_mite_count); oldest first and survives a restart MET (test_inspections_are_listed_oldest_first, test_records_survive_a_restart); unknown colony 404 on POST and GET MET (test_inspection_of_unknown_colony_is_404); every 400 case MET (test_bad_inspection_is_400_and_stores_nothing, 19 cases, plus test_inspection_missing_a_field_is_400). #3 Treatments: 201 with endDate null MET (test_treatment_is_stored_with_null_end); ordering and restart MET (test_treatments_are_listed_oldest_start_first, test_records_survive_a_restart); PATCH and its 404 MET (test_patch_sets_the_end, test_patch_of_unknown_treatment_is_404); 400 cases on POST and PATCH MET (test_bad_treatment_is_400_and_stores_nothing, test_bad_patch_is_400_and_changes_nothing); unknown colony MET (test_treatment_of_unknown_colony_is_404). #4 Status: fields MET (test_status_answers_for_a_colony); no count gives sample and later records change nothing MET (test_no_count_ever_is_sample, test_a_later_count_is_ignored, test_a_treatment_starting_later_changes_nothing, test_status_ignores_later_records); asOf 400 and colony 404 MET (test_bad_as_of_is_400, test_unknown_colony_is_404_for_advice); per-rule tests MET (test_treat_at_the_limit_of_the_month, test_a_stale_count_is_sample_even_when_high, test_a_count_before_the_end_of_a_treatment_is_stale, test_a_treatment_on_means_none, test_stale_in_winter_is_none_with_a_note,\u2026",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Cap request body size and tighten date parsing",
+     "body": "Bodies are read with no size limit, and the YYYY-MM-DD regex uses \\d, which also matches non-ASCII digits, giving a misleading 'not a real day' error. Add a body limit and an ASCII-only date pattern.",
+     "criteria": [
+      "A request body over a set limit answers 413 or 400 with an error body and stores nothing",
+      "A date written with non-ASCII digits answers 400 with a message about the YYYY-MM-DD format"
+     ]
+    },
+    {
+     "title": "Give /healthz a pydantic response model",
+     "body": "AGENTS.md rule 11 asks for pydantic models for every response body; /healthz still returns a bare dict.",
+     "criteria": [
+      "GET /healthz is declared with a pydantic response model and still answers 200 with a JSON object"
+     ]
+    }
+   ],
+   "costMilliUSD": 469,
+   "tokens": {
+    "input": 14,
+    "output": 9018,
+    "cacheRead": 332746,
+    "cacheWrite": 27700,
+    "largestSession": 63266
+   },
+   "context": {
+    "firstTurnTokens": 35445,
+    "promptBytes": 35429,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 94,
+   "step": "review-2"
+  }
+ ],
+ "usd": 2.362,
+ "seconds": 658,
+ "approved": true
+}
