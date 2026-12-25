@@ -1089,6 +1089,13 @@ catalog:
         description: A command-line program in TypeScript for Node, bundled with esbuild into one file and packed with npm pack, with flags parsed by util.parseArgs and unit tests.
         supportedTypes: [cli]
     - kind: Framework
+      name: godot-web
+      ref: v1.0.0
+      spec:
+        displayName: Browser game (Godot)
+        description: A game in Godot 4.7 and GDScript that runs in the browser, built into a static site, its rules in a script that tests play without a screen. 2D or 3D; no server of its own.
+        supportedTypes: [static-site]
+    - kind: Framework
       name: aws-lambda-ts
       ref: v1.9.0
       spec:
@@ -1279,6 +1286,16 @@ catalog:
               Update the dependencies in package.json that have a new minor or
               patch version within the ranges it allows, and the lock file with
               them. One pull request. Say what you updated, and what you left and why.
+    - kind: Standard
+      name: godot-standard
+      ref: v1.0.0
+      spec:
+        displayName: Godot quality standard
+        description: Godot pinned and fetched, every script and scene loaded, tests without a screen, the web build, role guides for agents and the make check CI.
+        supportedTypes: [static-site]
+        supportedFrameworks: [godot-web]
+        # Only the Standard's own files of tools/: a game may add its own there.
+        protectedPaths: [AGENTS.md, Makefile, tools/godot.sh, tools/load_all.gd, tools/run_tests.gd, .editorconfig, docs/style/, docs/agents/, .claude/agents/, .claude/, CLAUDE.md, .mcp.json]
     - kind: Standard
       name: aws-standard
       ref: v1.48.0

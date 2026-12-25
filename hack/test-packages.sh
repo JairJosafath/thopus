@@ -92,6 +92,7 @@ say() { echo "make test: $*" >&2; }
 # the example prices of deploy/dedicated (#617); and test/e2e/standin the
 # e2e fixtures. internal/scaffold's read
 # the Go toolchain image's Dockerfile, whose versions the Go Standards name,
+# the env-godot image's, whose Godot godot-standard fetches (#815),
 # and the Makefile's golangci-lint pin
 # (#278). test/gitea's run the seed and, through hack/gitea-local.sh, the
 # chart's Gitea sign-in step against a local Gitea (#613).
@@ -126,6 +127,7 @@ declare -A readers=(
   [hack/boilerplate.go.txt]="hack/template-go-kubebuilder internal/scaffold"
   [hack/toolchain-base/Dockerfile]="internal/model"
   [hack/toolchain-go/Dockerfile]="cmd internal/model internal/scaffold"
+  [hack/env-godot/Dockerfile]="internal/scaffold"
   [Makefile]="internal/scaffold"
   [hack/boilerplate.go.txt.tmpl]="hack/template-go-kubebuilder"
   [hack/new.sh]="hack/template-go-kubebuilder"

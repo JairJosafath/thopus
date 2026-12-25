@@ -130,6 +130,7 @@ with `http://localhost:3000` in front of its path, and go to the part's folder:
 | The part is | Run | You get |
 | --- | --- | --- |
 | A page (`react-vite`) | `npm ci`, `npm run dev` | <http://localhost:5173> |
+| A game (`godot-web`) | `make serve` | <http://localhost:8060> |
 | A Go program | `go run . --help` | its commands |
 | A Python program | `uv sync`, `uv run` and the part's name | its commands |
 | A FastAPI service | `uv sync`, `AUTH_DISABLED=true uv run uvicorn app.main:app --reload` (no sign-in: only on your machine) | <http://localhost:8000/docs> |

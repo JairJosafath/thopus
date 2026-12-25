@@ -1,0 +1,10 @@
+{
+  "image": "thopus/go:1.27",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "geequlim.godot-tools"
+      ]
+    }
+  }
+}
