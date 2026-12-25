@@ -12,8 +12,9 @@ go run ./hack/baseline -table hack/baseline/results/2026-12-25-d863c74   # a sav
 ```
 
 Each plan gets its passes, as the operator does it (#809). A plan then costs
-$1.42 to $4.70 at list prices and takes 3 to 12 minutes, going by six plans. The command
-counts on $4.70, so it says $103 for all eleven ideas twice. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
+$1.42 to $4.70 at list prices and takes 3 to 12 minutes, or about $0.35 when it needs no
+passes. The command counts on $4.70, so it says $103 for all eleven ideas twice; once, with
+the tiny one twice, cost $34.76. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
 is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
 more once `-max-usd` (15) may be spent. It looks before each plan and score, and before each try
@@ -298,6 +299,96 @@ idea counts as better or worse only from 10 points on, and none may be worse.
 
 The run stops early when the tiny idea grows, when the average of payroll, blood bank and bill
 splitter isn't above their 50%, or when a plan fails for a reason in our code.
+
+### What the run gave
+
+The [table](results/2026-12-25-1b64ab47f.md) and its
+[plans and scores](results/2026-12-25-1b64ab47f.json). It cost $34.76 of the $55, and all 12
+plans passed thopus's check.
+
+| For the whole | Before | Mark | Now | |
+| --- | --- | --- | --- | --- |
+| Whole plan, first checklist | 52% | 62% or more | 73% | met |
+| Whole plan, second checklist, three ideas | 28% | 38% or more | 50% | met; the greenhouse alone fell |
+| Facts a reader finds wrong, ten plans | 1 in 20 plans | 2 or fewer | 9 | **missed** |
+| Cost of a plan | $0.35 | $2.80 or less | $3.22 | **missed** |
+| The tiny idea | 1 part, 1 issue, no note, 4 files, no question | no more | the same, twice | met |
+| Ideas that got worse by 10 points or more | | none | none | met |
+
+| Idea, whole plan | Before | Now | |
+| --- | --- | --- | --- |
+| Vulnerability response | 53% | 69% | better |
+| Live sports | 53% | 84% | better |
+| Real-time fact checker | 41% | 66% | better |
+| Bill splitter | 90% | 90% | the same; it has no typed file, so no passes |
+| Greenhouse control | 56% | 69% | better; second checklist 38% → 25% |
+| Restaurant payroll | 34% | 72% | better; second checklist 31% → 62% |
+| Flood strategy game | 75% | 89% | better |
+| Dig recorder | 50% | 53% | says nothing |
+| Clean-energy batch jobs | 38% | 50% | better |
+| Blood bank | 26% | 86% | better; second checklist 16% → 62% |
+
+It is one run of each idea, and the judge was less steady than before: the same plan's score
+moved by 6 points between two scorings, against 2.
+
+**The greenhouse beside its trial of the same day,** which ran on older code:
+
+| | Trial (`622dc11`) | Now |
+| --- | --- | --- |
+| First checklist, second checklist | 69%, 31% | 69%, 25% |
+| Wrong facts | 1 | 2 |
+| Files, questions | 54, 3 | 53, 4 |
+| Cost | $4.70 | $3.89 |
+
+So its gain on the first list came back, and the second list stays its weak side: again
+nothing on vapour pressure deficit, venting against heating, light sums or dew point.
+
+**What the misses have in common.** Both come from the steps after the first plan.
+
+- **Wrong facts: 7 of the 9 are the plan contradicting itself,** not a false statement about the
+  world. The other two are a donor age range, and a name counted as 64 characters that has 63.
+
+  | Where it came from | Facts |
+  | --- | --- |
+  | In the first plan already | 3: the donor ages, a `JobSpec` that the issue calls a `JobTemplateSpec`, and KEV points withheld against another rule |
+  | A pass changed one place and not another | 3: the greenhouse's choices and `actuator-command` against its rule for old readings, and a count of questions in the choices of live sports |
+  | In an open point (`read-1-*`), or between one and the plan | 3: two of the fact checker, and the 63 characters |
+
+- **Cost: $2.14 of the $3.22 is the passes.** The first plan is $1.07, answering the findings
+  $0.84, the two readings $0.60, the correction $0.51 and the rest $0.19.
+- **The correction is refused too often.** In 6 of 8 plans its first try *got longer than the change
+  proposed*; those six corrections cost $4.49, all
+  tries counted. In vulnerability response the second try was refused too, so
+  the KEV sentence, which the second reading had found, stayed.
+- **The second reading finds almost as much as the first:** 112 against 129. The passes settle
+  findings, and their new text brings others.
+
+**What takes the files.** The nine plans with passes have 49 files on average, with those that
+only the passes use (`findings.json`, `answers.yaml`, `lookups.json`), and the first plan 33:
+
+| Files | First plan | At the end |
+| --- | --- | --- |
+| Open points of the last reading (`read-1-*`) | 0 | 11 |
+| Rules | 7 | 7 |
+| Issues | 7 | 7 |
+| Actions | 5 | 5 |
+| Questions | 2 | 4 |
+| Things | 4 | 4 |
+| Actors, choices, goals, facts | 4 | 5 |
+| The rest | 3 | 5 |
+
+Payroll (57 in the table) has 15 open points, 11 rules, 8 questions and 6 actions; blood bank (63) has 16, 10,
+7 and 9. So a quarter of each is what the last reading found and nobody settled.
+
+**Flaws seen, none fixed here:**
+
+1. A look-up whose answer depends on the country gives up when the plan names none, and the plan
+   says "no good source found". It should ask the person for the country. That was all four look-ups of
+   payroll and blood bank; the only other one, of the fact checker, was answered.
+2. The correction's limit on length refuses most first tries (above).
+3. The choices and the summary aren't brought along when a pass, not only the correction, changes a rule.
+4. This command prices the next plans by those already in the file. After the tiny idea it said $1.14
+   for a step that cost $6.89. Its limit held all the same.
 
 ## Before #809, 25 December 2026
 
