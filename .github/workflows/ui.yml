@@ -3,7 +3,8 @@ name: UI
 # The UI is self-contained in ui/, but for the CRDs, which
 # ui/src/demo/limits.test.ts reads (#127), test/e2e/testdata/ui-benchmark.yaml,
 # which ui/src/model/benchmarkForm.test.ts reads (#559), and the operator's Go code,
-# where ui/src/demo/operatorReasons.test.ts looks for its reasons (#685). It runs on pull requests to main
+# where ui/src/demo/operatorReasons.test.ts looks for its reasons (#685), and which the
+# explorer's program is built from (#818). It runs on pull requests to main
 # too, with the same paths (hack/check-workflows.sh).
 on:
   push:
@@ -14,6 +15,9 @@ on:
       - internal/controller/**
       - internal/engine/**
       - internal/model/**
+      - internal/ontology/**
+      - internal/explorer/**
+      - cmd/thopus-explorer/**
       - config/crd/bases/**
       - test/e2e/testdata/ui-benchmark.yaml
       - .github/workflows/ui.yml
@@ -25,6 +29,9 @@ on:
       - internal/controller/**
       - internal/engine/**
       - internal/model/**
+      - internal/ontology/**
+      - internal/explorer/**
+      - cmd/thopus-explorer/**
       - config/crd/bases/**
       - test/e2e/testdata/ui-benchmark.yaml
       - .github/workflows/ui.yml
@@ -82,6 +89,13 @@ jobs:
       # volume (make gh-runner), so only its first job downloads it.
       - name: Install Chromium
         run: npx playwright install --with-deps chromium-headless-shell
+
+      # The explorer's tests ask the ontology engine itself (npm run engine, #818).
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Build and run the end-to-end tests
         run: npm run test:e2e

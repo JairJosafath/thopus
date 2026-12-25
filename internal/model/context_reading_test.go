@@ -271,6 +271,28 @@ func TestContextStatus(t *testing.T) {
 	}
 }
 
+// What a trace needs is in the status, or the UI's explorer would say another
+// thing breaks than the engine does (#818).
+func TestContextStatusHasWhatATraceNeeds(t *testing.T) {
+	t.Parallel()
+	files := typedContext()
+	files["context/total.md"] = "---\nkind: Number\ncore: thing\nname: total\norigin: computed\nhow: a count\n" +
+		"links: [{to: stock, as: computed from}, {to: stock, as: relates, verb: counts, affects: from, standing: checked}]\n---\nTEXT\n"
+	files["context/law.md"] = "---\nkind: Fact\ncore: fact\nname: law\nabout: [total]\n---\nTEXT\n"
+	files["context/hold.md"] = "---\nkind: Rule\ncore: rule\nname: hold\nabout: [total]\nbecause: [law]\n---\nTEXT\n"
+	items := map[string]ContextItem{}
+	for _, item := range reading(files).Status().Items {
+		items[item.Name] = item
+	}
+	if it := items["total"]; it.Origin != "computed" || !slices.Equal(it.Links, []ContextItemLink{{To: "stock", As: "computed from"},
+		{To: "stock", As: "relates", Verb: "counts", Affects: "from", Standing: "checked"}}) {
+		t.Errorf("total = %+v", it)
+	}
+	if it := items["hold"]; !slices.Equal(it.Because, []string{"law"}) {
+		t.Errorf("hold = %+v", it)
+	}
+}
+
 func TestContextStatusKeepsWithinItsLimits(t *testing.T) {
 	t.Parallel()
 	many := func(n, links int) []ContextFile {

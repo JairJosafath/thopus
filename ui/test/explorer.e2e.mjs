@@ -1,7 +1,6 @@
 // The explorer (#818) in a browser, on the ontology engine itself: an app of
 // six boxes and one of three hundred, with a finger, the keyboard, a mouse and
-// as a screen reader's list. What only a real phone shows is in
-// docs/dev/manual-checks.md.
+// as a screen reader's list. Only a person can try a real phone (#361).
 //
 // Needs a build, the engine (npm run engine) and Chromium:  npm run test:e2e
 

@@ -128,8 +128,11 @@ export function ExplorerStage({
     if (!settled || !width || shownPick.current === pick) return
     shownPick.current = pick
     if (!pick) return
-    const el = stage.current?.querySelector(`[data-box="${CSS.escape(byId.get(pick)?.from ?? pick)}"]`)
-    el?.scrollIntoView({ block: 'nearest' })
+    // Of a line both ends, and where they don't both fit, the one it starts at.
+    const line = byId.get(pick)
+    for (const id of line ? [line.to, line.from] : [pick]) {
+      stage.current?.querySelector(`[data-box="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
+    }
   }, [settled, width, pick, byId])
 
   const at = (e: PointerEvent) => {
