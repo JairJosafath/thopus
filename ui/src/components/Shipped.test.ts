@@ -21,6 +21,7 @@ const writer: ProblemWriter = {
   setPauseRuns: async () => {},
   setSettings: async () => {},
   answerSourceRequest: async () => {},
+  addContextChange: async () => {},
 }
 
 afterEach(() => vi.unstubAllGlobals())

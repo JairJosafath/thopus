@@ -1,0 +1,657 @@
+/* The explorer (Explorer.tsx, #818): a bar with a search box and three buttons,
+   the drawing, and the panel beside it or over its foot. How sure something is
+   shows in its line (dashed is assumed) and its mark, never in colour alone. */
+
+.exp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.exp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.exp-bar .button {
+  min-height: 36px;
+}
+
+.exp-bar .input {
+  min-height: 36px;
+  text-transform: capitalize;
+}
+
+.exp .button[aria-pressed='true'] {
+  border-color: var(--border-focus);
+  background: var(--accent-bg);
+  color: var(--accent-fg);
+}
+
+.exp-search {
+  position: relative;
+  flex: 1 1 180px;
+  max-width: 360px;
+}
+
+.exp-search-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 34px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.exp-search-box:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.exp-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: var(--type-body-m);
+}
+
+.exp-found {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--space-4));
+  left: 0;
+  right: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.exp-found > p {
+  margin: var(--space-4) var(--space-8);
+}
+
+.exp-found ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exp-found button,
+.exp-row {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: var(--type-body-s);
+  text-align: left;
+  cursor: pointer;
+}
+
+.exp-found button:hover,
+.exp-row:hover {
+  background: var(--bg-hover);
+}
+
+.exp-found button:focus-visible,
+.exp-row:focus-visible,
+.exp-close:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+/* The drawing */
+.exp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.exp-wide .exp-body {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.exp-stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  /* Up and down scrolls the page; to the side turns the stack. */
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exp-stage-flat {
+  cursor: default;
+}
+
+.exp-stage-turning {
+  cursor: grabbing;
+}
+
+.exp-stage-over {
+  cursor: pointer;
+}
+
+.exp-stage svg {
+  display: block;
+}
+
+.exp-plate {
+  fill: var(--bg-surface);
+  stroke: var(--border-default);
+}
+
+.exp-plate-edge {
+  fill: var(--border-strong);
+}
+
+.exp-plate-name {
+  font: var(--type-title-s);
+  fill: var(--text-primary);
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.exp-plate-none {
+  font: var(--type-body-s);
+  fill: var(--text-muted);
+}
+
+.exp-dot {
+  fill: var(--border-strong);
+}
+
+.exp-line path {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.exp-line .exp-arrow {
+  fill: var(--edge);
+  stroke: none;
+}
+
+.exp-line .exp-line-behind {
+  stroke-opacity: 0.35;
+}
+
+.exp-line-assumed path {
+  stroke-dasharray: 5 5;
+}
+
+.exp-lines-many .exp-line:not(.exp-line-over) {
+  opacity: 0.45;
+}
+
+.exp-lines .exp-line-off:not(.exp-line-over) {
+  opacity: 0.14;
+}
+
+.exp-line-on path,
+.exp-line-over path {
+  stroke: var(--accent-fg);
+  stroke-width: 2.25;
+}
+
+.exp-line-on .exp-arrow,
+.exp-line-over .exp-arrow {
+  fill: var(--accent-fg);
+}
+
+.exp-line-on ellipse {
+  fill: var(--bg-surface);
+  stroke: var(--accent-fg);
+  stroke-width: 1.5;
+}
+
+.exp-line-breaks path {
+  stroke: var(--status-error-fg);
+}
+
+.exp-line-breaks .exp-arrow {
+  fill: var(--status-error-fg);
+}
+
+.exp-line-breaks ellipse {
+  stroke: var(--status-error-fg);
+}
+
+.exp-line-picked path {
+  stroke-width: 3.5;
+}
+
+.exp-line-added path {
+  stroke: var(--status-ok-fg);
+  stroke-width: 2.5;
+}
+
+.exp-line-removed path {
+  stroke: var(--status-error-fg);
+  stroke-dasharray: 1 6;
+  stroke-width: 2.5;
+}
+
+/* A box: a chip with a little height in the stack. y is its middle. */
+.exp-box {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 34px;
+  margin-top: -17px;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: var(--type-caption);
+  line-height: 14px;
+  text-align: left;
+  box-shadow: 0 3px 0 var(--border-strong);
+  cursor: pointer;
+  scroll-margin: 90px 0;
+  touch-action: pan-y;
+}
+
+.exp-stage-flat .exp-box {
+  box-shadow: none;
+}
+
+/* A finger leaves its hover behind. */
+@media (hover: hover) {
+  .exp-box:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.exp-box:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.exp-box-assumed {
+  border-style: dashed;
+}
+
+/* Not in what the pick lights: quieter, and still to be read. */
+.exp-box-off {
+  border-color: var(--border-default);
+  background: var(--canvas);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.exp-box-off .exp-glyph,
+.exp-box-off .exp-mark {
+  opacity: 0.5;
+}
+
+.exp-box-picked,
+.exp-box-picked:hover {
+  border-color: var(--action-primary-bg);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+}
+
+.exp-box-added {
+  border-color: var(--status-ok-fg);
+  border-width: 2px;
+}
+
+.exp-box-removed .exp-box-name {
+  text-decoration: line-through;
+}
+
+.exp-box-changed {
+  border-color: var(--accent-fg);
+  border-width: 2px;
+}
+
+/* Two lines of a name; the panel and the title have it whole. */
+.exp-box-name {
+  flex: 1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.exp-glyph {
+  flex: none;
+  vertical-align: -3px;
+}
+
+.exp-glyph-body {
+  fill: var(--text-muted);
+}
+
+.exp-glyph-top {
+  fill: var(--border-strong);
+}
+
+.exp-box-picked .exp-glyph-body {
+  fill: var(--action-primary-fg);
+}
+
+.exp-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  font: var(--type-overline);
+  line-height: 16px;
+}
+
+.exp-mark-gap {
+  background: var(--status-waiting-fg);
+  color: var(--bg-surface);
+}
+
+.exp-mark-wrong {
+  border-radius: var(--radius-xs);
+  background: var(--status-error-fg);
+  color: var(--bg-surface);
+}
+
+.exp-mark-checked {
+  background: var(--status-ok-fg);
+  color: var(--bg-surface);
+}
+
+.exp-word {
+  position: absolute;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--canvas);
+  color: var(--text-secondary);
+  font: var(--type-overline);
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* The panel: beside the drawing, else after it; open on a phone, a sheet over its foot. */
+.exp-side {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  font: var(--type-body-s);
+}
+
+.exp-wide .exp-side {
+  position: sticky;
+  /* Under the page's bar and the tabs. */
+  top: 104px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+
+.exp:not(.exp-wide) .exp-side-open {
+  position: sticky;
+  z-index: 4;
+  bottom: 0;
+  max-height: 44vh;
+  padding: var(--space-12) var(--space-16);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--shadow-lg);
+}
+
+.exp:not(.exp-wide) .exp-box {
+  scroll-margin: 90px 0 48vh;
+}
+
+.exp-side p,
+.exp-side h3 {
+  margin: 0;
+}
+
+.exp-side h3 {
+  margin-top: var(--space-8);
+  font: var(--type-body-s-strong);
+}
+
+.exp-panel-head {
+  display: flex;
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.exp-panel-head .exp-glyph {
+  margin-top: 2px;
+}
+
+.exp-panel-head h2 {
+  flex: 1;
+  margin: 0;
+  font: var(--type-title-s);
+  overflow-wrap: anywhere;
+  outline: 0;
+}
+
+.exp-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.exp-close:hover {
+  background: var(--bg-hover);
+}
+
+.exp-note {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.exp-means,
+.exp-broken ul {
+  margin: 0;
+  padding-left: var(--space-16);
+}
+
+.exp-broken {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--status-error-fg);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.exp-broken h3 {
+  margin: 0;
+}
+
+.exp-traces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.exp-rows,
+.exp-drafts,
+.exp-sent,
+.exp-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exp-rows > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.exp-row {
+  padding-inline: var(--space-4);
+}
+
+.exp-row strong {
+  font-weight: 600;
+}
+
+.exp-row-more {
+  color: var(--accent-fg);
+}
+
+.exp-row-text {
+  display: block;
+  padding: var(--space-8) var(--space-4);
+}
+
+.exp-via {
+  display: block;
+}
+
+.exp-more > summary {
+  padding: var(--space-8) 0;
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+.exp-propose {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+}
+
+.exp-propose > *:not(.button) {
+  width: 100%;
+}
+
+.exp-drafts {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.exp-drafts li {
+  display: flex;
+  gap: var(--space-8);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.exp-sent {
+  display: grid;
+  gap: var(--space-8);
+  overflow-wrap: anywhere;
+}
+
+.exp-sent pre {
+  margin: var(--space-4) 0 0;
+  font: var(--type-mono-s);
+  white-space: pre-wrap;
+}
+
+.exp-hint {
+  color: var(--text-secondary);
+}
+
+.exp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-16);
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.exp-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.exp-key {
+  width: 22px;
+  height: 12px;
+  border: 1.5px solid var(--text-secondary);
+  border-radius: var(--radius-xs);
+}
+
+.exp-key-assumed {
+  border-style: dashed;
+}
+
+.exp-list > summary {
+  cursor: pointer;
+  font: var(--type-body-s-strong);
+}
+
+.exp-list h3 {
+  margin: var(--space-12) 0 var(--space-4);
+  font: var(--type-title-s);
+}
+
+.exp-list ul {
+  margin: 0;
+  padding-left: var(--space-20);
+}
+
+.exp-list li {
+  margin: var(--space-4) 0;
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .exp-bar .button,
+  .exp-bar .input,
+  .exp-search-box,
+  .exp-side .button,
+  .exp-found button,
+  .exp-row,
+  .exp-close {
+    min-height: 44px;
+  }
+
+  .exp-bar .input,
+  .exp-search-box input,
+  .exp-propose .input {
+    /* iOS zooms the page in on a smaller field. */
+    font-size: 16px;
+  }
+
+  .exp-close {
+    min-width: 44px;
+  }
+}

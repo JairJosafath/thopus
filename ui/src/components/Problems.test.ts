@@ -16,6 +16,7 @@ const writer: ProblemWriter = {
   setPauseRuns: async () => {},
   setSettings: async () => {},
   answerSourceRequest: async () => {},
+  addContextChange: async () => {},
 }
 
 const pageHref = (name: string) => `?kind=Problem&name=${name}`

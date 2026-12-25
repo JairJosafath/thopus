@@ -22,6 +22,7 @@ const writer: ProblemWriter = {
   setPauseRuns: async () => {},
   setSettings: async () => {},
   answerSourceRequest: async () => {},
+  addContextChange: async () => {},
 }
 const NOW = Date.parse('2026-10-07T12:00:00Z')
 const webshop = demoStory(NOW).problems.find((b) => b.metadata.name === 'webshop')!

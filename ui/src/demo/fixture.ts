@@ -11,6 +11,7 @@
 // AWS refuses. Used by demo mode (?demo=1), so the whole UI can be seen and
 // screenshotted without writing to a cluster.
 
+import { GIFT_CARDS } from './explorerFixture'
 import type { StoryData } from '../k8s/sources'
 import type {
   Agent,
@@ -219,6 +220,22 @@ export function demoStory(now: number): StoryData {
             ago(2 * 3600),
           ),
         ],
+      },
+    ),
+    // The paused app's part, which its typed context names (#818).
+    unit(
+      'gift-cards-api',
+      {
+        displayName: 'Gift cards API',
+        description: 'Sells gift cards and takes them at checkout.',
+        type: 'service',
+        problemRef: { name: 'gift-cards' },
+        bundleRef: { name: 'python-service' },
+      },
+      {
+        phase: 'Ready',
+        repositoryURL: `${GITEA}/webshop/gift-cards-api`,
+        conditions: [cond('Scaffolded', 'True', 'Scaffolded', 'Pushed the initial commit', ago(2 * 3600))],
       },
     ),
     // Named its Bundle instead of the four sides; the operator expanded it into status.bundle.
@@ -1788,6 +1805,10 @@ export function demoStory(now: number): StoryData {
         choices: ['Gift cards get their own gift-cards-api, with balances in orders-db.'],
         created: [{ kind: 'Unit', name: 'gift-cards-api' }],
         repositoryURL: `${GITEA_WEB}/webshop/problem-gift-cards`,
+        // What its planner knows says what it is, so its page has the explorer (#818).
+        context: GIFT_CARDS.items,
+        contextFiles: GIFT_CARDS.items.length,
+        contextCommit: '5f0c2a9be1d74c3a8f6e0b7d9a1c4e2f3b5d6a78',
         conditions: [
           cond('Planned', 'True', 'Applied', 'Applied round 1', ago(2 * 3600)),
           cond('Paused', 'True', 'Paused', 'Paused; 1 Task still running: gift-cards-api-3', ago(4 * 60)),

@@ -95,7 +95,7 @@ describe('the read-only object pages', () => {
     data.project!.status!.factory = { operatorVersion: '0.14.0' }
     const t = text(page('Project', 'webshop', data))
     expect(t).toContain('Problems 6')
-    expect(t).toContain('Units 5, 2 Ready')
+    expect(t).toContain('Units 6, 3 Ready')
     expect(t).toContain('Layout monorepo (the default)')
     expect(t).toContain('Python for the services')
     expect(t).toContain('Operator 0.14.0')
