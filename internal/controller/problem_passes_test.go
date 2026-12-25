@@ -217,6 +217,14 @@ var _ = Describe("Problem passes", func() {
 		Expect(problem.Status.Passes).To(And(HaveField("Branch", "plan/1"), HaveField("Over", "the day's budget is spent")))
 		Expect(problem.Status.History[0].CostMilliUSD).To(Equal(900 + planCost))
 		Eventually(func(g Gomega) { g.Expect(planTasks(g, ns)).NotTo(ContainElement(task)) }).Should(Succeed())
+
+		By("still counting the pass whose Task is gone in the day's spend, so nothing else starts today")
+		Eventually(func(g Gomega) {
+			spend := getProblem(g, ns).Status.DailySpend
+			g.Expect(spend).NotTo(BeNil())
+			g.Expect(spend.DeletedCostMilliUSD).To(Equal(planCost))
+			g.Expect(spend.CostMilliUSD).To(Equal(900 + planCost))
+		}).Should(Succeed())
 	})
 
 	It("starts no pass once the day's budget is spent, and applies the plan (#809)", func() {
