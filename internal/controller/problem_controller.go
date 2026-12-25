@@ -316,6 +316,13 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 			syncErr = errors.Join(syncErr, markErr)
 		}
 	}
+	if err == nil {
+		// An issue may have landed, or a Unit's main have a new result.
+		if seenErr := r.lookAtUnits(ctx, problem); seenErr != nil {
+			logf.FromContext(ctx).Info("Could not record what the Units' checks saw", "error", seenErr.Error())
+			syncErr = errors.Join(syncErr, seenErr)
+		}
+	}
 	if err == nil && !owed && r.owesRequests(problem) {
 		// The round just answered requests: say so on GitHub now, not at
 		// the next read.

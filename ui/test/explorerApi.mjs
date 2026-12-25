@@ -95,7 +95,14 @@ export function explorerApi(now) {
         ...problem,
         metadata: { ...problem.metadata, name, uid: name },
         spec: { displayName, idea },
-        status: { ...problem.status, created: [], conditions: [], context: items, contextFiles: items.length },
+        status: {
+          ...problem.status,
+          created: [],
+          conditions: [],
+          context: items,
+          contextFiles: items.length,
+          contextSeen: [],
+        },
       })
       for (const u of units)
         data.units.push({

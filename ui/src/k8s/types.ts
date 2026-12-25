@@ -1600,6 +1600,10 @@ export interface Problem extends K8sObject {
     contextChanges?: ProblemContextChangeStatus[]
     /** How many things the context doesn't say yet, those about a Unit too; gaps.md lists them. */
     contextGaps?: number
+    /** What the checks on the Units' main saw of it: what fails now first, then what nobody planned, then what works. */
+    contextSeen?: ProblemContextSighting[]
+    /** How many there are, those not listed too. */
+    contextSeenTotal?: number
     /** The Problem's own repository, where every round's plan is kept. */
     repositoryURL?: string
     /** What planning cost over all rounds, in thousandths of a US dollar. */
@@ -1666,6 +1670,22 @@ export interface ProblemContextItem {
   gaps?: { key: string; text: string }[]
   /** What is wrong in the file. */
   wrong?: string
+}
+
+/** One thing the checks on a Unit's main saw: a link that worked (confirmed) or fails now (missing), or something unplanned. */
+export interface ProblemContextSighting {
+  /** The link, from/word/to; unset for something unplanned. */
+  about?: string
+  seen: string
+  /** Such as ci/ and the Unit. */
+  where: string
+  at: string
+  commit?: string
+  /** The CI run's address. */
+  run?: string
+  id?: string
+  say?: string
+  near?: string[]
 }
 
 /** What agent runs used, in tokens, as the agents reported it; every field is omitted when zero. */

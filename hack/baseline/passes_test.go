@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -33,6 +34,8 @@ import (
 const (
 	envFakePlanner = "BASELINE_TEST_PLANNER"
 	envPlannerLog  = "BASELINE_TEST_PLANNER_LOG"
+	// envFindsWrong has the stand-in's last reading find something wrong.
+	envFindsWrong = "BASELINE_TEST_FINDS_WRONG"
 )
 
 // fakePlanner stands in for Claude Code as the planner, the reader and the
@@ -59,6 +62,9 @@ func fakePlanner() error {
 		write[model.FindingsFile] = `{"told": {"what": "w", "people": "p", "cost": "c", "place": "p", "address": "a"},
 "findings": [{"places": ["water"], "kind": "missing",
 "story": "Ann's plants drown.", "change": "Stop at ten litres."}]}`
+		if os.Getenv(envFindsWrong) != "" && strings.Contains(prompt, "These files were just changed") {
+			write[model.FindingsFile] = strings.Replace(write[model.FindingsFile], `"missing"`, `"wrong"`, 1)
+		}
 		if entries, err := os.ReadDir("."); err != nil || len(entries) > 0 {
 			return fmt.Errorf("the reader has files to look at: %v, %w", entries, err)
 		}
@@ -70,6 +76,10 @@ func fakePlanner() error {
 		key, _, _ := strings.Cut(rest, "]")
 		write["plan/context/dry.md"] = typed("dry",
 			fmt.Sprintf("core: question\nabout: [%q]\ncloses: [%q]\nassume: Yes.", about, key), "Is that so?")
+	case strings.Contains(prompt, "What was found wrong:"):
+		step = "correct"
+		write["plan/context/water.md"] = typed("water", "core: action", "Water the plants.")
+		write[model.PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/water.md]}\n"
 	case strings.Contains(prompt, "# Pass 3 of"):
 		step = "ask"
 		write["plan/context/water.md"] = typed("water", "core: action", "Water the plants, at most ten litres.")
@@ -148,14 +158,14 @@ func TestPasses820(t *testing.T) {
 	t.Setenv(envFakePlanner, "true")
 	t.Setenv(envPlannerLog, log)
 	w, big, small := passWorker(t)
-	tiny := w.plan(t.Context(), small, 1)
+	tiny := w.plan(t.Context(), small, 1, &hold{})
 	if tiny.Failed != "" || len(tiny.Calls) != 1 || tiny.First != nil || tiny.Over != "the plan writes no typed file" {
 		t.Errorf("the tiny idea took a pass: %+v", tiny)
 	}
 	if err := os.Remove(log); err != nil {
 		t.Fatal(err)
 	}
-	p := w.plan(t.Context(), big, 1)
+	p := w.plan(t.Context(), big, 1, &hold{})
 	if p.Failed != "" || len(p.Refused) > 0 {
 		t.Fatalf("failed %q, refused %q", p.Failed, p.Refused)
 	}
@@ -166,8 +176,112 @@ func TestPasses820(t *testing.T) {
 
 	// One planning call stays what it was: no pass, and nothing sent back.
 	w.o.oneCall = true
-	if one := w.plan(t.Context(), big, 1); one.Failed != "" || len(one.Calls) != 1 || one.Over != "" {
+	if one := w.plan(t.Context(), big, 1, &hold{}); one.Failed != "" || len(one.Calls) != 1 || one.Over != "" {
 		t.Errorf("one call: %+v", one)
+	}
+}
+
+// TestPassesCorrectWhatIsWrong820 has the last reading find something wrong:
+// one more run, which corrects it, and no question about it. TestPasses820's
+// reading finds something missing only, and has no such run.
+func TestPassesCorrectWhatIsWrong820(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "planner.log")
+	t.Setenv(envFakePlanner, "true")
+	t.Setenv(envPlannerLog, log)
+	t.Setenv(envFindsWrong, "true")
+	w, big, _ := passWorker(t)
+	p := w.plan(t.Context(), big, 1, &hold{})
+	if p.Failed != "" || len(p.Calls) != 7 {
+		t.Fatalf("failed %q after %d calls: %+v", p.Failed, len(p.Calls), p.Calls)
+	}
+	last := p.Calls[6]
+	if last.Step != model.StepCorrect || last.Items != 1 || last.Failed != "" || len(last.Refused) > 0 {
+		t.Errorf("the last run: %+v", last)
+	}
+	if text := p.Files["plan/context/water.md"]; strings.Contains(text, "ten litres") {
+		t.Errorf("the wrong sentence is still there: %q", text)
+	}
+	if text, there := p.Files["plan/context/read-1-1.md"]; there {
+		t.Errorf("what was corrected is still a question: %q", text)
+	}
+}
+
+// TestPassesStopAtTheLimit820 gives a plan too little for all its steps: it
+// stops before the one that may go over, keeps what was made and says where.
+func TestPassesStopAtTheLimit820(t *testing.T) {
+	t.Setenv(envFakePlanner, "true")
+	t.Setenv(envPlannerLog, filepath.Join(t.TempDir(), "planner.log"))
+	w, big, _ := passWorker(t)
+	// The stand-in's tries cost $0.10 each. The plan, the gaps, the look-up and
+	// the reading fit, and so does the last pass's first try, not its second.
+	w.o.maxUSD, w.used = 15, 15-0.4-1.10
+	h := &hold{}
+	p := w.plan(t.Context(), big, 1, h)
+	if p.Failed != "" || p.Files == nil || len(p.Refused) > 0 {
+		t.Fatalf("failed %q, refused %q", p.Failed, p.Refused)
+	}
+	if p.Over != "-max-usd was reached before try 2 of ask" || p.Calls[len(p.Calls)-1].Step != model.StepAsk {
+		t.Errorf("over: %q after %d calls", p.Over, len(p.Calls))
+	}
+	if w.used > w.o.maxUSD {
+		t.Errorf("$%.2f spent of $%.2f", w.used, w.o.maxUSD)
+	}
+	if _, there := p.Files["plan/context/read-1-1.md"]; !there {
+		t.Error("what the reading found is lost")
+	}
+}
+
+// TestLookUpSharesItsLimit820 runs a look-up's sessions one after the other on
+// a stand-in named claude, which spends all it may up to $0.40.
+func TestLookUpSharesItsLimit820(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		cost  string // awk, of the limit l
+		calls string // the limit each call was given
+	}{
+		"each gets what is left":       {"l < 0.4 ? l : 0.4", "1.00 0.60 0.20 "},
+		"a small cost counts as well":  {"0.3333", "1.00 0.66 0.32 "},
+		"one that says no cost is all": {"", "1.00 "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			log := filepath.Join(dir, "calls")
+			say := "echo '{}'"
+			if tc.cost != "" {
+				say = `awk -v l="$l" 'BEGIN { printf "{\"type\":\"result\",\"total_cost_usd\":%.4f}\n", ` + tc.cost + ` }'`
+			}
+			script := "#!/bin/sh\nfor a do l=$a; done\nprintf '%s ' \"$l\" >> '" + log + "'\n" + say + "\n"
+			claude := filepath.Join(dir, "claude")
+			if err := os.WriteFile(claude, []byte(script), 0o700); err != nil { //nolint:gosec // a program to run
+				t.Fatal(err)
+			}
+			bin, err := heldClaude(dir, claude+" -p", 1.009)
+			if err != nil {
+				t.Fatal(err)
+			}
+			last := ""
+			for range 6 {
+				cmd := exec.CommandContext(t.Context(), filepath.Join(bin, "claude"),
+					"--dangerously-skip-permissions", "--x", "a b")
+				out, err := cmd.Output()
+				if err != nil {
+					t.Fatal(err)
+				}
+				last = string(out)
+			}
+			if calls, err := os.ReadFile(log); err != nil || string(calls) != tc.calls { //nolint:gosec // our own file
+				t.Errorf("the calls got %q, %v; want %q", calls, err, tc.calls)
+			}
+			var said struct{ Result string }
+			if err := json.Unmarshal([]byte(last), &said); err != nil {
+				t.Fatalf("%v: %s", err, last)
+			}
+			found, err := model.ParseExpert(said.Result)
+			if err != nil || len(found.Facts) > 0 || !strings.Contains(found.Unknown, "-max-usd") {
+				t.Errorf("with nothing left it says %+v, %v", found, err)
+			}
+		})
 	}
 }
 
@@ -202,6 +316,9 @@ func checkPasses(t *testing.T, p *planned) {
 	if ask := p.Calls[4]; ask.Step != model.StepAsk || ask.Items != 2 || len(ask.Refused) != 1 ||
 		!strings.Contains(ask.Refused[0], "has no answer") {
 		t.Errorf("the last pass: %+v", ask)
+	}
+	if first := p.Calls[3]; first.Step != model.StepRead || len(first.Findings) != 1 {
+		t.Errorf("the first reading isn't kept (#820): %+v", first)
 	}
 	if text := p.Files["plan/context/read-1-1.md"]; !strings.Contains(text, "assume: Stop at ten litres.") {
 		t.Errorf("the last reading's finding is no question: %q", text)

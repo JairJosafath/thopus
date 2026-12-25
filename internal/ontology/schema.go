@@ -53,6 +53,9 @@ type linkDef struct {
 	From is
 	// NoCircle refuses a box that comes back to itself through others.
 	NoCircle bool
+	// Runs says that a check can see it work: what a goal is worth, or who
+	// agrees to what, it can't.
+	Runs bool
 }
 
 // pinDef is something stuck on the boxes and links it is about: a rule, a
@@ -289,6 +292,7 @@ var cutting = struct {
 const (
 	NoteKind     = "note"
 	QuestionKind = "question"
+	UnitKind     = "unit"
 )
 
 // The words the tables below use more than once.
@@ -297,7 +301,7 @@ const (
 	actor  = "actor"
 	action = "action"
 	thing  = "thing"
-	unit   = "unit"
+	unit   = UnitKind
 	// note is a file without core: a box on no layer. Its links are free
 	// words, which prove nothing and carry no change.
 	note = NoteKind
@@ -413,14 +417,14 @@ var links = []linkDef{
 	{Name: wants, Ends: [][2]string{{actor, goal}}, Hits: hitsTo},
 	{Name: does, Ends: [][2]string{{actor, action}}, Hits: hitsTo, Fields: []fieldDef{{Name: "must", Type: flagType}}},
 	{Name: "agrees to", Ends: [][2]string{{actor, action}}, Hits: hitsTo},
-	{Name: mustNotSee, Ends: [][2]string{{actor, thing}}, Hits: hitsFrom},
+	{Name: mustNotSee, Ends: [][2]string{{actor, thing}}, Hits: hitsFrom, Runs: true},
 	{Name: "acts for", Ends: [][2]string{{actor, actor}}, Hits: hitsTo},
-	{Name: changes, Ends: [][2]string{{action, thing}}, Hits: hitsTo, Again: againWhenChanged, Fields: []fieldDef{{Name: effectField}}, Tell: effectField},
-	{Name: reads, Ends: [][2]string{{action, thing}}, Hits: hitsFrom},
-	{Name: tells, Ends: [][2]string{{action, actor}}, Hits: hitsTo},
-	{Name: leadsTo, Ends: [][2]string{{action, action}}, Hits: hitsTo, Fields: []fieldDef{{Name: "time"}}},
+	{Name: changes, Ends: [][2]string{{action, thing}}, Hits: hitsTo, Runs: true, Again: againWhenChanged, Fields: []fieldDef{{Name: effectField}}, Tell: effectField},
+	{Name: reads, Ends: [][2]string{{action, thing}}, Hits: hitsFrom, Runs: true},
+	{Name: tells, Ends: [][2]string{{action, actor}}, Hits: hitsTo, Runs: true},
+	{Name: leadsTo, Ends: [][2]string{{action, action}}, Hits: hitsTo, Runs: true, Fields: []fieldDef{{Name: "time"}}},
 	{Name: serves, Ends: [][2]string{{action, goal}}, Hits: hitsTo, Again: againWhenChanged, Fields: []fieldDef{sign}},
-	{Name: performedBy, Ends: [][2]string{{action, unit}}, Hits: hitsFrom, Again: againWhenHit, Own: true},
+	{Name: performedBy, Ends: [][2]string{{action, unit}}, Hits: hitsFrom, Runs: true, Again: againWhenHit, Own: true},
 	{
 		// verb is the domain's own word, and affects the end that a change of the
 		// other touches: no one direction suits every verb.
@@ -430,10 +434,10 @@ var links = []linkDef{
 	},
 	{
 		Name: computedFrom, Ends: [][2]string{{thing, thing}, {thing, actor}, {actor, thing}, {actor, actor}}, Hits: hitsFrom,
-		From: isComputed, NoCircle: true,
+		From: isComputed, NoCircle: true, Runs: true,
 	},
-	{Name: keptBy, Ends: [][2]string{{thing, unit}}, Hits: hitsTo, Own: true},
-	{Name: uses, Ends: [][2]string{{unit, unit}}, Hits: hitsFrom},
+	{Name: keptBy, Ends: [][2]string{{thing, unit}}, Hits: hitsTo, Runs: true, Own: true},
+	{Name: uses, Ends: [][2]string{{unit, unit}}, Hits: hitsFrom, Runs: true},
 }
 
 // free is what the engine knows of a link that touches a note: that it is there.
@@ -598,10 +602,16 @@ var askWorld = is{"ask", world}
 // unplanned is something seen that has no box or link of its own.
 const unplanned = "unplanned"
 
+// What was seen of something planned: it worked, or it did and doesn't now.
+const (
+	Confirmed = "confirmed"
+	Missing   = "missing"
+)
+
 // sightings are what was seen of a planned link, and what that means.
 var sightings = []sightingDef{
-	{Seen: "confirmed"},
-	{Seen: "missing", Say: "Planned, but not seen running"},
+	{Seen: Confirmed},
+	{Seen: Missing, Say: "Planned, but not seen running"},
 	{Seen: "unexpected", Say: "Behaves differently from the plan"},
 	{Seen: unplanned},
 }

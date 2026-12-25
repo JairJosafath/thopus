@@ -201,11 +201,13 @@ func (s *Server) id(prefix string) string {
 // tick is a fresh ts, after every one given and never before now; s.mu is
 // held.
 func (s *Server) tick() string {
-	t := time.Now()
+	// Cut to what a ts can say before it is compared: two posts within one
+	// microsecond would get the same ts otherwise.
+	t := time.Now().Truncate(time.Microsecond)
 	if !t.After(s.last) {
 		t = s.last.Add(time.Microsecond)
 	}
-	s.last = t.Truncate(time.Microsecond)
+	s.last = t
 	return fmt.Sprintf("%d.%06d", s.last.Unix(), s.last.Nanosecond()/1000)
 }
 

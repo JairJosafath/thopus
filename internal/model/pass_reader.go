@@ -83,7 +83,10 @@ type Finding struct {
 	Change string `json:"change"`
 }
 
-var findingKinds = []string{"wrong", "missing", "unclear"}
+// findingWrong is the kind of a finding on something that can't be so.
+const findingWrong = "wrong"
+
+var findingKinds = []string{findingWrong, "missing", "unclear"}
 
 // A Reading is what one reading gave.
 type Reading struct {

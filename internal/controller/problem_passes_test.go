@@ -19,6 +19,7 @@ package controller
 import (
 	"fmt"
 	"maps"
+	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -51,6 +52,13 @@ func with(plan scaffold.Tree, files scaffold.Tree) scaffold.Tree {
 	out := maps.Clone(plan)
 	maps.Copy(out, files)
 	return out
+}
+
+// foundMissing is foundBy of a reader who says that something is missing, not wrong.
+func foundMissing(story string) scaffold.Tree {
+	found := foundBy(story)
+	text := strings.Replace(string(found[model.PlanFindingsFile].Data), `"kind": "wrong"`, `"kind": "missing"`, 1)
+	return scaffold.Tree{model.PlanFindingsFile: {Data: []byte(text)}}
 }
 
 // foundBy is the findings.json of a reader who finds story and is told all but the cost.
@@ -149,7 +157,7 @@ var _ = Describe("Problem passes", func() {
 		passRun(ns, model.StepAsk, 2, fixed)
 
 		By("reading once more what that changed, and stopping there though the reader finds something again")
-		passRun(ns, model.StepReadAgain, 1, with(fixed, foundBy("Bob loses his rule.")))
+		passRun(ns, model.StepReadAgain, 1, with(fixed, foundMissing("Bob loses his rule.")))
 		problem := applied()
 		Expect(problem.Status.Passes.Over).To(Equal("three passes are the most"))
 		Expect(problem.Status.Passes.Steps).To(HaveLen(4))
@@ -244,6 +252,61 @@ var _ = Describe("Problem passes", func() {
 		Expect(string(main["context/how-long-fact.md"].Data)).To(And(ContainSubstring("standing: checked"),
 			ContainSubstring("professional: nobody yet")))
 		Expect(string(main["context/how-long.md"].Data)).To(ContainSubstring("answer: It has to be done within 30 days."))
+	})
+
+	It("corrects only what the last reading found wrong, and marks what nobody looked up (#820)", func() {
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
+		plan := typedPlan()
+		planRound(ns, 1, 1, plan)
+		state, err := model.ReadPassState(planFiles(plan))
+		Expect(err).NotTo(HaveOccurred())
+		gap := state.Gaps()[0]
+		plan = with(plan, scaffold.Tree{"plan/context/who-lints.md": typed("who-lints", fmt.Sprintf(
+			"kind: Question\ncore: question\nabout: [%q]\nassume: Everybody.\ncloses: [%q]", gap.About, gap.Key))})
+		passRun(ns, model.StepClose, 1, plan)
+		found := with(plan, foundBy("Ann loses her rule."))
+		passRun(ns, model.StepRead, 1, found)
+
+		By("having a last pass write a question for the world, after the look-ups")
+		rule := func(text string) scaffold.File {
+			return scaffold.File{Data: append(typed("rule-file", "kind: Record\ncore: thing").Data, text...)}
+		}
+		fixed := with(found, scaffold.Tree{
+			"plan/context/rule-file.md": rule("Kept for a year. Kept for a day.\n"),
+			"plan/context/how-long.md":  typed("how-long", "kind: Question\ncore: question\nask: world\nabout: [rule-file]\nassume: a year"),
+			model.PlanAnswersFile: {Data: []byte("- {to: \"1\", did: fixed, in: [plan/context/rule-file.md], why: no issue is on it}\n" +
+				"- {to: cost, did: no, why: it is free}\n")}})
+		passRun(ns, model.StepAsk, 1, fixed)
+		again := with(fixed, foundBy("A year and a day can't both be."))
+		passRun(ns, model.StepReadAgain, 1, again)
+
+		By("giving the correction two tries, not the Agent's three")
+		Eventually(func(g Gomega) {
+			g.Expect(getTask(g, ns, "cel-lens-plan-1-correct").Annotations).
+				To(HaveKeyWithValue(factoryv1beta1.AnnotationPlanTries, "2"))
+		}).Should(Succeed())
+
+		By("refusing a correction that writes something new")
+		corrected := with(again, scaffold.Tree{"plan/context/rule-file.md": rule("Kept for a year.\n"),
+			model.PlanAnswersFile: {Data: []byte("- {to: \"1\", did: fixed, in: [plan/context/rule-file.md]}\n")}})
+		passRun(ns, model.StepCorrect, 1, with(corrected, scaffold.Tree{"plan/context/more.md": typed("more", "kind: Record\ncore: thing")}))
+		Eventually(func(g Gomega) {
+			g.Expect(getTask(g, ns, "cel-lens-plan-1-correct").Status.Feedback).To(ContainSubstring("adds no file"))
+		}).Should(Succeed())
+		passRun(ns, model.StepCorrect, 2, corrected)
+
+		problem := applied()
+		Expect(problem.Status.Passes.Over).To(Equal("three passes are the most"))
+		Expect(problem.Status.Passes.Steps).To(HaveLen(5))
+		Expect(problem.Status.Passes.Steps[4]).To(And(HaveField("Step", "correct"), HaveField("Pass", int32(model.MaxPasses))))
+		main := gitFake.MainFiles(ns, problemRepo)
+		Expect(string(main["context/rule-file.md"].Data)).NotTo(ContainSubstring("a day"))
+		Expect(main).NotTo(HaveKey("context/read-1-1.md"), "what was corrected is no question")
+		Expect(string(main["context/how-long.md"].Data)).To(ContainSubstring("Not looked up"))
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.Questions).To(ConsistOf(HaveField("Name", "who-lints")))
+		}).Should(Succeed())
 	})
 
 	It("takes no pass for a plan without a typed file (#809)", func() {

@@ -65,6 +65,16 @@ func RefusePass(step PassStep, before, after map[string]string) (string, error) 
 		}) {
 			return "looking something up changes only the context", nil
 		}
+	case StepCorrect:
+		_, reading, err := was.Items(before)
+		if err != nil {
+			return "", err
+		}
+		answers, err := ParsePassAnswers(after[PlanAnswersFile])
+		if err != nil {
+			return err.Error(), nil
+		}
+		return RefusalText(checkCorrections(reading, answers, before, after)), nil
 	case StepAsk:
 		items, _, err := was.Items(before)
 		if err != nil {

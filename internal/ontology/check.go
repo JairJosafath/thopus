@@ -83,7 +83,7 @@ func check(o Ontology) (Errors, map[int]bool) {
 		if checkKind(&errs, it, byID) {
 			checkFields(&errs, it, byID)
 			checkEnds(&errs, it, o.Items, byID)
-			checkAbout(&errs, it, byID, o.Seen)
+			checkAbout(&errs, it, byID, o)
 		}
 		bad[i] = bad[i] || len(errs) > before
 	}
@@ -454,7 +454,7 @@ func itemIDs(all []Item, want func(*Item) bool) []string {
 	return out
 }
 
-func checkAbout(errs *Errors, it *Item, byID map[string]*Item, seen []Sighting) {
+func checkAbout(errs *Errors, it *Item, byID map[string]*Item, o Ontology) {
 	if it.Class != Pin {
 		return
 	}
@@ -479,7 +479,7 @@ func checkAbout(errs *Errors, it *Item, byID map[string]*Item, seen []Sighting) 
 		default:
 			_, names := kinds(on.Class)
 			unsure = unsure || on.broken || !slices.Contains(names, on.Kind)
-			for _, key := range gapKeys(on, byID, seen) {
+			for _, key := range gapKeys(on, byID, o.Seen) {
 				if check, _, _ := strings.Cut(key, " "); k.Only == "" || check == k.Only {
 					closable = append(closable, key)
 				}
@@ -487,6 +487,10 @@ func checkAbout(errs *Errors, it *Item, byID map[string]*Item, seen []Sighting) 
 		}
 	}
 	for _, key := range it.List(closesField) {
+		if check, id, _ := strings.Cut(key, " "); o.Unlooked && check == unplanned && id != "" {
+			// Whether it was seen is for the caller to say, with Unplanned.
+			continue
+		}
 		// Until what it is about is right, nobody knows which gaps that has.
 		if !unsure && !slices.Contains(closable, key) {
 			errs.add(it.at(closesField), "%s closes %q, which is no gap it can close in what it is about%s; use one of: %s", it.label(), key,

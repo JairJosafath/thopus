@@ -80,6 +80,7 @@ nothing goes wrong. Each has all four:
 - `kind`: `wrong` (it says something that can't be, or two things that clash), `missing` (a builder
   needs it and it isn't there) or `unclear` (two builders would build two things).
 - `story`: what happens to whom, with real names and values, up to where it goes wrong. At most 600 characters.
+  No weekday next to a date: you can't look it up, and a builder may read your story.
 - `change`: the one change you would make. Not a list of options, and at most 400 characters.
 
 One finding is one mistake. Two mistakes in one place are two findings.

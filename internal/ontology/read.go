@@ -81,7 +81,7 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 
 func (r *reader) open(units []Unit) (*Graph, Errors) {
 	// The Units go first, so that a file with the name of one is the wrong one.
-	var o Ontology
+	o := Ontology{Unlooked: true}
 	for _, u := range units {
 		o.Items = append(o.Items, Item{Class: Box, ID: u.Name, Kind: unit, Fields: map[string]any{}})
 	}

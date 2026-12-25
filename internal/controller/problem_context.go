@@ -84,24 +84,27 @@ func planTree(main scaffold.Tree) scaffold.Tree {
 // after the merge, and what the round says of its changes.
 func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.Tree, removes []string,
 	unitSlices map[string]string, merged []model.ContextFile, whys string, err error) {
-	round, err := model.ParseContextDir(planFiles(plan), model.PlanContextDir)
+	round, changes, err := roundContext(plan, main)
 	if err != nil {
 		return nil, nil, nil, nil, "", err
 	}
 	onMain := model.ReadContextDir(planFiles(main), model.ContextDir)
-	var changes []ontology.Proposal
-	if !planMerged(plan, main) {
-		changes, err = ontology.ParseProposals(model.PlanChangesFile, string(plan[model.PlanChangesFile].Data))
-		if err != nil {
-			return nil, nil, nil, nil, "", err
-		}
-	}
 	merged, refusals := model.ContextAfter(onMain, round, changes)
 	if len(refusals) > 0 {
 		return nil, nil, nil, nil, "", errors.New(model.RefusalText(refusals))
 	}
 	writes, removes, unitSlices = contextWrites(problem, merged, main)
 	return writes, removes, unitSlices, merged, model.ContextWhys(changes), nil
+}
+
+// roundContext is what a round does to the open context: the files it writes
+// whole, and its changes, none once main holds its plan.
+func roundContext(plan, main scaffold.Tree) (round []model.ContextFile, changes []ontology.Proposal, err error) {
+	if round, err = model.ParseContextDir(planFiles(plan), model.PlanContextDir); err != nil || planMerged(plan, main) {
+		return round, nil, err
+	}
+	changes, err = ontology.ParseProposals(model.PlanChangesFile, string(plan[model.PlanChangesFile].Data))
+	return round, changes, err
 }
 
 // contextWrites are what makes main's context/ and slices/ those of a
@@ -169,11 +172,11 @@ func (r *ProblemReconciler) refreshContext(ctx context.Context, problem *factory
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
 	main, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
-		[]string{model.ContextDir + "/", model.ContextGapsFile})
+		[]string{model.ContextDir + "/", model.SeenDir + "/", model.ContextGapsFile})
 	if err != nil {
 		return err
 	}
-	reading := model.ReadContext(model.ReadContextDir(planFiles(main), model.ContextDir), units)
+	reading := model.ReadContext(model.ReadContextDir(planFiles(main), model.ContextDir), units).WithSeen(seenOnMain(ctx, main))
 	recordContextGraph(ctx, &problem.Status, reading)
 	recordQuestions(&problem.Status, reading, r.now())
 	problem.Status.ContextCommit = head
@@ -213,6 +216,7 @@ func recordContextGraph(ctx context.Context, status *factoryv1beta1.ProblemStatu
 		}
 		status.Context = append(status.Context, item)
 	}
+	recordSeen(status, reading)
 	status.ContextFiles, status.ContextGaps = int32(graph.Files), int32(graph.Gaps)
 	if graph.Wrong > 0 {
 		logf.FromContext(ctx).Info("Found wrong files in Problem's context", "files", graph.Wrong)

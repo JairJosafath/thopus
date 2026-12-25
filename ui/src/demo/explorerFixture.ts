@@ -3,7 +3,7 @@
 // cards; the three hundred are a shop as it could grow, in six scopes, written by a rule
 // so that it is the same every time.
 
-import type { ProblemContextItem } from '../k8s/types'
+import type { ProblemContextItem, ProblemContextSighting } from '../k8s/types'
 
 export interface ExplorerFixture {
   items: ProblemContextItem[]
@@ -77,6 +77,47 @@ export const GIFT_CARDS: ExplorerFixture = {
     },
   ],
   units: [{ name: 'gift-cards-api', uses: [] }],
+}
+
+/**
+ * What the checks on gift-cards-api's main saw (#819): two links work, one
+ * worked before and fails now, and one thing was built that nobody planned.
+ */
+export function giftCardsSeen(ago: (seconds: number) => string): ProblemContextSighting[] {
+  const where = 'ci/gift-cards-api'
+  const good = '9c41d7e0b2a85f36c1d4e7f8a9b0c1d2e3f4a5b6'
+  const bad = 'e07b3a1c5d6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b'
+  const run = (n: number) => `https://git.example.com/webshop/gift-cards-api/actions/runs/${n}`
+  const worked = (about: string) => ({
+    about,
+    seen: 'confirmed',
+    where,
+    at: ago(26 * 3600),
+    commit: good,
+    run: run(41),
+  })
+  return [
+    worked('pay-with-a-gift-card/changes/gift-card'),
+    {
+      about: 'pay-with-a-gift-card/changes/gift-card',
+      seen: 'missing',
+      where,
+      at: ago(50 * 60),
+      commit: bad,
+      run: run(44),
+    },
+    {
+      seen: 'unplanned',
+      where,
+      at: ago(26 * 3600),
+      commit: good,
+      id: 'gift-cards-api-7',
+      say: 'Send a card by post',
+      near: ['gift-cards-api'],
+    },
+    worked('buy-a-gift-card/changes/gift-card'),
+    worked('buy-a-gift-card/performed by/gift-cards-api'),
+  ]
 }
 
 const SCOPES = ['catalog', 'ordering', 'payments', 'shipping', 'returns', 'support']

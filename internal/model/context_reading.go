@@ -167,7 +167,8 @@ func (r ContextReading) GapsFile(problem string) string {
 			missing = append(missing, text)
 		}
 	}
-	if len(wrong)+len(missing)+len(questions)+len(settled) == 0 {
+	fails, unplanned := r.seenLines()
+	if len(wrong)+len(missing)+len(questions)+len(settled)+len(fails)+len(unplanned) == 0 {
 		return ""
 	}
 	var b strings.Builder
@@ -190,6 +191,10 @@ func (r ContextReading) GapsFile(problem string) string {
 	}
 	section("Wrong", "These were on main already. What is wrong in a file isn't used, and the rest is. "+
 		"Put it right in "+PlanChangesFile+": set a wrong key; unlink a wrong link and link the right one.", wrong)
+	section("Worked before, and fails now", "The checks saw these work, and fail now. Nothing in the context changed for it, "+
+		"and a person is asked. Change a link only when it should no longer hold.", fails)
+	section("Seen, and in no plan", "These were built and pass, and nothing in the context says so. Plan them, or close them "+
+		"with a rule or a question whose `closes` has the word in brackets.", unplanned)
 	section("Missing", "Nobody has said these yet.", missing)
 	section("Not answered", "Questions that wait for an answer.", questions)
 	section("Asked, or not ours", "These need nothing now.", settled)

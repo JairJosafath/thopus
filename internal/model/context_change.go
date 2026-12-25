@@ -118,6 +118,7 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 	for _, r := range mistakes {
 		refuse(r.Subject, "%s", r.Reason)
 	}
+	checkUnplanned(was, is, current.Unplanned, refuse)
 	checkCuts(plan, is, refuse)
 	return after, len(mistakes) == 0
 }

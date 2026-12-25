@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -372,6 +373,10 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 		task.Name = passTaskName(task.Name, passes.Running)
 		task.Labels[factoryv1beta1.LabelProblemStep] = passes.Running
 		task.Annotations = map[string]string{factoryv1beta1.AnnotationPlanFrom: passes.Branch}
+		if passes.Running == string(model.StepCorrect) {
+			tries := cmp.Or(int(problem.Spec.CorrectionTries), model.DefaultCorrectionTries)
+			task.Annotations[factoryv1beta1.AnnotationPlanTries] = strconv.Itoa(tries)
+		}
 	}
 	if draft := roundDraft(&problem.Status); draft != nil && draft.Running != "" {
 		task.Name = passTaskName(task.Name, draft.Running)
@@ -423,6 +428,11 @@ func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1
 		SpecParallel: problem.Spec.Parallel, Domains: modelfacts.DomainNames(problem),
 		Autopilot: model.AutopilotMode(problem.Spec.Autopilot), Round: int(problem.Status.Round),
 		Reshapes: modelReshapes(&problem.Status)}
+	for _, s := range problem.Status.ContextSeen {
+		if s.ID != "" {
+			current.Unplanned = append(current.Unplanned, s.ID)
+		}
+	}
 	var err error
 	if current.PersonPaths, err = r.problemPersonPaths(ctx, problem); err != nil {
 		return current, err

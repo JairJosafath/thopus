@@ -222,7 +222,7 @@ func buildAgent(ctx context.Context, root, dir string) (string, error) {
 // plan runs a round of thopus's planner on the idea, in a repository of its
 // own that holds what the operator would have written there: the plan and its
 // passes, or with -one-call its one planning call.
-func (w *worker) plan(ctx context.Context, i idea, n int) *planned {
+func (w *worker) plan(ctx context.Context, i idea, n int, h *hold) *planned {
 	p := &planned{Idea: i.ID, Run: n}
 	fail := func(err error) *planned { p.Failed, p.Files = err.Error(), nil; return p }
 	dir, err := os.MkdirTemp(w.dir, "origin-")
@@ -234,7 +234,7 @@ func (w *worker) plan(ctx context.Context, i idea, n int) *planned {
 		return fail(err)
 	}
 	var c call
-	files, err := w.step(ctx, i, origin, "", &c, func(files map[string]string) (string, error) {
+	files, err := w.step(ctx, i, origin, "", &c, h, func(files map[string]string) (string, error) {
 		p.Refused = w.setup.refusals(i, files, nil)
 		return strings.Join(p.Refused, "\n"), nil
 	})
@@ -249,7 +249,7 @@ func (w *worker) plan(ctx context.Context, i idea, n int) *planned {
 	if w.o.oneCall || len(p.Refused) > 0 || files[model.PlanNeedsInputFile] != "" {
 		return p
 	}
-	if err := w.passes(ctx, i, origin, p); err != nil {
+	if err := w.passes(ctx, i, origin, p, h); err != nil {
 		return fail(err)
 	}
 	p.Refused = w.setup.refusals(i, p.Files, p.Files)

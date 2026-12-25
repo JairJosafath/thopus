@@ -31,7 +31,7 @@ import (
 // step leaves gaps, questions and findings and changes files.
 func TestNextPassStepStopsAfterThree809(t *testing.T) {
 	t.Parallel()
-	f := PassFacts{Typed: true, Gaps: 9, Lookups: 9, Items: 9}
+	f := PassFacts{Typed: true, Gaps: 9, Lookups: 9, Items: 9, Wrong: 9}
 	var steps []PassStep
 	for range 100 {
 		step, over := NextPassStep(f)
@@ -44,7 +44,7 @@ func TestNextPassStepStopsAfterThree809(t *testing.T) {
 		steps = append(steps, step)
 		f.Done = append(f.Done, PassStepDone{Step: step, Closed: 1, Changed: true})
 	}
-	if want := []PassStep{StepClose, StepLookUp, StepRead, StepAsk, StepReadAgain}; !slices.Equal(steps, want) {
+	if want := []PassStep{StepClose, StepLookUp, StepRead, StepAsk, StepReadAgain, StepCorrect}; !slices.Equal(steps, want) {
 		t.Errorf("the steps are %v, want %v and then nothing", steps, want)
 	}
 	if last := PassOf(steps[len(steps)-1]); last != MaxPasses || MaxPasses != 3 {
@@ -413,5 +413,43 @@ func TestReadPassStateLeavesMainsMistakes809(t *testing.T) {
 	files["plan/context/a-record.md"] = strings.Replace(old, "name: old", "name: a-record", 1)
 	if _, err := ReadPassState(files); err == nil || !strings.Contains(err.Error(), "a-record.md") || strings.Contains(err.Error(), "old.md") {
 		t.Errorf("a mistake the round brings: %v", err)
+	}
+}
+
+// In the first plans with passes (#820) the last pass "fixed" all 54 findings
+// and refused none, the typed files grew three to six times, and three of the
+// four wrong facts were sentences it wrote.
+func TestLastPassAddsLittleAndPlaysItThrough820(t *testing.T) {
+	t.Parallel()
+	prompt := strings.Join(strings.Fields(PassPrompt(StepAsk, nil, nil)), " ")
+	for _, want := range []string{
+		"Fix it with the least that settles it",
+		"Play what you added through",
+		"each `ok:` and `no:` example against every rule and state it touches",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("the last pass isn't told %q", want)
+		}
+	}
+	if !strings.Contains(strings.Join(strings.Fields(ReaderGuide()), " "), "No weekday next to a date") {
+		t.Error("the reader may still make up a weekday for a date")
+	}
+}
+
+// A sentence the last reading finds wrong stays in its file, next to the
+// question that says otherwise (#820), so the question says which one holds.
+func TestLeftoverQuestionWinsOverTheFile820(t *testing.T) {
+	t.Parallel()
+	context, units := depositExample(t)
+	find := func(kind string) string {
+		left := LeftoverQuestions(context, units, []Finding{{Places: []string{"write-the-letter"}, Kind: kind, Story: "s", Change: "c"}}, 1)
+		return left[0].Text
+	}
+	const holds = "Where a file it is about says otherwise, that file is wrong and `assume` holds."
+	if text := find("wrong"); !strings.Contains(text, holds) {
+		t.Errorf("the question doesn't say what holds:\n%s", text)
+	}
+	if text := find("missing"); strings.Contains(text, holds) {
+		t.Errorf("nothing is wrong, and the question says so:\n%s", text)
 	}
 }

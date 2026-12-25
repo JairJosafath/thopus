@@ -172,6 +172,16 @@ type ProblemSpec struct {
 	// +optional
 	Parallel int32 `json:"parallel,omitempty"`
 
+	// correctionTries is how often the planner may try to correct what the last
+	// reading of a round's plan found wrong, the first try among them. More cost
+	// more; what it can't correct goes along as a question. A plan in which
+	// nothing is wrong takes none. Unset is the operator's default, 2. The
+	// planner's maxRounds is the most either way.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=5
+	// +optional
+	CorrectionTries int32 `json:"correctionTries,omitempty"`
+
 	// paused stops the Problem's work in one step (docs/plans/done/upgrade-in-place.md):
 	// while true, the Problem pauses every Crew it made, marking each with
 	// factory.thopus.io/paused-by: problem, starts no new round (a new prompt waits)
@@ -944,6 +954,101 @@ type ProblemContextLink struct {
 	Standing string `json:"standing,omitempty"`
 }
 
+// ProblemContextSighting is one thing seen of a Problem's context.
+type ProblemContextSighting struct {
+	// about is the link it was seen of, by id; none for something nobody
+	// planned.
+	// +kubebuilder:validation:MaxLength=500
+	// +optional
+	About string `json:"about,omitempty"`
+
+	// seen is confirmed for a link that worked, missing for one that fails
+	// now, and unplanned for something in no plan.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Seen string `json:"seen"`
+
+	// where is the place it was seen in, such as ci/ and the Unit.
+	// +kubebuilder:validation:MaxLength=300
+	// +required
+	Where string `json:"where"`
+
+	// at is when, as a date and time.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	At string `json:"at"`
+
+	// commit is the commit of the Unit's main it was seen on.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Commit string `json:"commit,omitempty"`
+
+	// run is the address of the CI run that saw it.
+	// +kubebuilder:validation:MaxLength=2048
+	// +optional
+	Run string `json:"run,omitempty"`
+
+	// id names something unplanned, for a rule or question to close.
+	// +kubebuilder:validation:MaxLength=320
+	// +optional
+	ID string `json:"id,omitempty"`
+
+	// say is what was seen, for something unplanned.
+	// +kubebuilder:validation:MaxLength=500
+	// +optional
+	Say string `json:"say,omitempty"`
+
+	// near lists the files, links and Units something unplanned is about.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=500
+	// +listType=atomic
+	// +optional
+	Near []string `json:"near,omitempty"`
+}
+
+// ProblemContextCheck is how a Unit's main was last found.
+type ProblemContextCheck struct {
+	// unit is the Unit's name.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// commit is the newest commit with a result; none before the first one.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Commit string `json:"commit,omitempty"`
+
+	// state is Passing, Failing, or Rerunning while a check that failed once
+	// runs again.
+	// +kubebuilder:validation:Enum=Passing;Failing;Rerunning
+	// +optional
+	State string `json:"state,omitempty"`
+
+	// passed is the newest commit that passed.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Passed string `json:"passed,omitempty"`
+
+	// head is the main it was read at when nothing there failed or still ran:
+	// until main moves there is nothing more to read.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	Head string `json:"head,omitempty"`
+
+	// run is the address of the CI run that says it.
+	// +kubebuilder:validation:MaxLength=2048
+	// +optional
+	Run string `json:"run,omitempty"`
+
+	// since is when it got this state.
+	// +optional
+	Since *metav1.Time `json:"since,omitempty"`
+
+	// issue is the issue a Crew filed to fix it, when it did.
+	// +optional
+	Issue int32 `json:"issue,omitempty"`
+}
+
 // ProblemNeedsYou is an item only the person can decide: the question, what the
 // Problem would do and why. A prompt answers it.
 type ProblemNeedsYou struct {
@@ -1362,12 +1467,12 @@ type ProblemPasses struct {
 	Round int32 `json:"round"`
 
 	// running is the step running now.
-	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again
+	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again;correct
 	// +optional
 	Running string `json:"running,omitempty"`
 
 	// steps are the steps that are over, in order.
-	// +kubebuilder:validation:MaxItems=5
+	// +kubebuilder:validation:MaxItems=6
 	// +listType=atomic
 	// +optional
 	Steps []ProblemPassStep `json:"steps,omitempty"`
@@ -1392,8 +1497,9 @@ type ProblemPasses struct {
 // ProblemPassStep is one step of a round's passes.
 type ProblemPassStep struct {
 	// step is what was done: close what is missing, look-up what a source can
-	// answer, read all of it afresh, ask the person, or read-again what that changed.
-	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again
+	// answer, read all of it afresh, ask the person, read-again what that changed,
+	// or correct the sentences that reading found wrong.
+	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again;correct
 	// +required
 	Step string `json:"step"`
 
@@ -2031,6 +2137,28 @@ type ProblemStatus struct {
 	// score: nothing waits for it.
 	// +optional
 	ContextGaps int32 `json:"contextGaps,omitempty"`
+
+	// contextSeen is what the checks on the Units' main saw of the context
+	// (seen/ in the Problem's repository): links that fail now and worked
+	// before, each with when it worked, then what was built and nobody
+	// planned, then links seen working; at most 300. The operator writes it
+	// from the Git host's CI runs, never from what an agent says.
+	// +kubebuilder:validation:MaxItems=300
+	// +listType=atomic
+	// +optional
+	ContextSeen []ProblemContextSighting `json:"contextSeen,omitempty"`
+
+	// contextSeenTotal is how many there are, those not listed too.
+	// +optional
+	ContextSeenTotal int32 `json:"contextSeenTotal,omitempty"`
+
+	// contextChecks is how each Unit's main was last found, for contextSeen;
+	// only with a context that says what the Units do.
+	// +kubebuilder:validation:MaxItems=200
+	// +listType=map
+	// +listMapKey=unit
+	// +optional
+	ContextChecks []ProblemContextCheck `json:"contextChecks,omitempty"`
 
 	// requests are the GitHub issues of spec.releases repositories and the
 	// items of spec.requestSources taken as requests and still open, oldest

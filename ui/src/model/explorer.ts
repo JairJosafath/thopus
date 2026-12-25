@@ -5,7 +5,7 @@
 // names the page's address gives them; it works nothing out about the context.
 
 import { errorFromResponse } from '../k8s/watch'
-import type { Problem, ProblemContextItem, Unit } from '../k8s/types'
+import type { Problem, ProblemContextItem, ProblemContextSighting, Unit } from '../k8s/types'
 
 export interface ExplorerGap {
   key: string
@@ -43,6 +43,39 @@ export interface ExplorerLink {
   /** What tells it from another between the same two. */
   tell?: Record<string, string>
   how?: How
+  /** What was seen of it; unset when no check can see it work. */
+  proof?: ExplorerProof
+}
+
+/** Whether a link was seen working, when it last was, and since when it fails (#819). */
+export interface ExplorerProof {
+  is: 'never seen' | 'seen' | 'fails now'
+  worked?: ProblemContextSighting
+  fails?: ProblemContextSighting
+}
+
+/** The mark of each, which tells them apart without a colour. */
+export const PROOF_MARK: Record<ExplorerProof['is'], string> = { 'never seen': '○', seen: '●', 'fails now': '!' }
+
+/** What each means, in the words of the page. */
+export const PROOF_MEANS: Record<ExplorerProof['is'], string> = {
+  'never seen': 'planned, and not seen working yet',
+  seen: 'seen working',
+  'fails now': 'worked before, and fails now',
+}
+
+/** What the drawing writes on a link: how it was seen, and its word. */
+export function wordOn(link: ExplorerLink): string {
+  return link.proof ? `${PROOF_MARK[link.proof.is]} ${link.word}` : link.word
+}
+
+/** The most links that fail now which the drawing names at rest: more would hide what it draws. */
+const FAILS_AT_REST = 6
+
+/** The links that worked before and fail now, when they are few enough to name at rest. */
+export function failsAtRest(links: ExplorerLink[]): Set<string> {
+  const fails = links.filter((l) => l.proof?.is === 'fails now').map((l) => l.id)
+  return new Set(fails.length <= FAILS_AT_REST ? fails : [])
 }
 
 export interface ExplorerPin {
@@ -109,6 +142,8 @@ export interface ExplorerAnswer {
   links: ExplorerLink[]
   pins: ExplorerPin[]
   words: ExplorerWord[]
+  /** What was seen and is in no plan. */
+  unplanned?: ProblemContextSighting[]
   pick?: ExplorerPick
   plan?: ExplorerPlan
 }
@@ -116,6 +151,8 @@ export interface ExplorerAnswer {
 export interface ExplorerRequest {
   items: ProblemContextItem[]
   units: { name: string; uses: string[] }[]
+  seen: ProblemContextSighting[]
+  seenTotal: number
   pick?: string
   changes?: ExplorerChange[]
 }
@@ -130,6 +167,8 @@ export function explorerRequest(problem: Problem, units: Unit[]): ExplorerReques
   return {
     items: problem.status?.context ?? [],
     units: units.map((u) => ({ name: u.metadata.name, uses: (u.spec.uses ?? []).map((use) => use.unit) })),
+    seen: problem.status?.contextSeen ?? [],
+    seenTotal: problem.status?.contextSeenTotal ?? 0,
   }
 }
 
@@ -219,12 +258,25 @@ export function lit(answer: ExplorerAnswer, id: string | undefined, trace: Trace
   return { boxes, links }
 }
 
-/** The boxes and links with a gap or a mistake, or a pin that has one, in the order drawn. */
+/**
+ * What to look at: links that worked and fail now, what was built and nobody
+ * planned, then the boxes and pins with a gap or a mistake, in the order drawn.
+ */
 export function openGaps(answer: ExplorerAnswer): { id: string; name: string; text: string; wrong: boolean }[] {
-  return [...answer.boxes, ...answer.pins].flatMap((b) => [
-    ...(b.wrong ? [{ id: b.id, name: b.name, text: b.wrong, wrong: true }] : []),
-    ...(b.gaps ?? []).map((g) => ({ id: b.id, name: b.name, text: g.text, wrong: false })),
-  ])
+  const names = new Map(answer.boxes.map((b) => [b.id, b.name]))
+  return [
+    ...answer.links
+      .filter((l) => l.proof?.is === 'fails now')
+      .map((l) => ({ id: l.id, name: l.say, text: PROOF_MEANS['fails now'], wrong: true })),
+    ...(answer.unplanned ?? []).map((s) => {
+      const id = s.near?.[0] ?? ''
+      return { id, name: names.get(id) ?? id, text: `Seen, and in no plan: ${s.say ?? s.id}`, wrong: false }
+    }),
+    ...[...answer.boxes, ...answer.pins].flatMap((b) => [
+      ...(b.wrong ? [{ id: b.id, name: b.name, text: b.wrong, wrong: true }] : []),
+      ...(b.gaps ?? []).map((g) => ({ id: b.id, name: b.name, text: g.text, wrong: false })),
+    ]),
+  ]
 }
 
 /** What a box is marked with: a mistake, or something that nobody has said yet, about it or in a question on it. */

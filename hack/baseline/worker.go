@@ -23,16 +23,26 @@ import (
 	"os"
 	"slices"
 	"sync"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // price is what one plan and one call of the judge cost, in US dollars.
 type price struct{ plan, judge float64 }
 
 // measured is what one planning call and its scoring cost on average at list
-// prices, rounded up (results/), and measuredPasses the same with the passes. An
+// prices, rounded up (results/), and measuredPasses what the one plan with every
+// step cost (#820), which is more than the five before it. An
 // earlier results file named with -before or -plans, or gone on with at -out,
 // gives its own averages instead, when its plans were made the same way.
-var measured, measuredPasses = price{plan: 0.40, judge: 0.03}, price{plan: 2.50, judge: 0.06}
+var measured, measuredPasses = price{plan: 0.40, judge: 0.03}, price{plan: 4.70, judge: 0.06}
+
+// tryPrices are what one try of each step cost in that plan, rounded up; ""
+// is the planning call.
+var tryPrices = map[model.PassStep]float64{
+	"": 1.15, model.StepClose: 0.35, model.StepLookUp: 0.55, model.StepRead: 0.40,
+	model.StepAsk: 1.05, model.StepReadAgain: 0.45, model.StepCorrect: 0.50,
+}
 
 func prices(o options) (price, error) {
 	out := measured
@@ -132,7 +142,7 @@ func (t work) cost(pr price, o options) string {
 It scores them with %s: %d scorings, %d of them again, %d against a second checklist,
 and %d readings, about $%.2f each: $%.2f.
 Together about $%.2f at list prices; a login with a subscription spends its limits instead.
-It starts nothing more once $%.2f may be spent (-max-usd).`,
+It stops before the call, or the try of one, that may take it over $%.2f (-max-usd).`,
 		t.plans, o.planner, way, pr.plan, plan, o.judge, t.scores, t.again, t.second, t.readings, pr.judge, judge,
 		plan+judge, o.maxUSD)
 }
@@ -202,9 +212,12 @@ func (w *worker) one(ctx context.Context, i idea, n int) error {
 		if w.o.plans != "" {
 			return nil
 		}
-		if err := w.spend(ctx, w.price.plan, func() float64 { p = w.plan(ctx, i, n); return p.USD }); err != nil {
+		if err := w.hold(ctx, w.price.plan); err != nil {
 			return err
 		}
+		held := &hold{left: w.price.plan}
+		p = w.plan(ctx, i, n, held)
+		w.release(held)
 		if err := w.save(func() { w.res.put(p) }); err != nil {
 			return err
 		}
@@ -288,6 +301,57 @@ func (w *worker) spend(ctx context.Context, estimate float64, call func() float6
 	w.held -= estimate
 	w.used += usd
 	return nil
+}
+
+// hold keeps room for a plan that costs about estimate. Its tries take from it.
+func (w *worker) hold(ctx context.Context, estimate float64) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if w.o.standIn {
+		return nil
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.used+w.held+estimate > w.o.maxUSD {
+		return errBudget
+	}
+	w.held += estimate
+	return nil
+}
+
+// A hold is the room a plan under way still has of its own.
+type hold struct{ left float64 }
+
+// room is the most that a plan's next try, of about estimate, may cost: all that
+// is neither spent nor held for others. It is errBudget when that isn't enough.
+func (w *worker) room(h *hold, estimate float64) (float64, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	left := w.o.maxUSD - w.used - (w.held - h.left)
+	if !w.o.standIn && estimate > left {
+		return 0, errBudget
+	}
+	return left, nil
+}
+
+// paid counts what a try of a plan cost, at once, so that the next one sees it.
+func (w *worker) paid(h *hold, usd float64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.used += usd
+	was := h.left
+	h.left = max(0, was-usd)
+	w.held -= was - h.left
+}
+
+func (w *worker) release(h *hold) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.o.standIn {
+		w.held -= h.left
+	}
+	h.left = 0
 }
 
 // save changes the results and writes them.

@@ -4,7 +4,16 @@
 // layer opens that plate from above. Without WebGL ExplorerStage.tsx draws.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { boxTitle, markOf, stepsOf, type ExplorerAnswer, type Lit, type Trace } from '../../model/explorer'
+import {
+  boxTitle,
+  failsAtRest,
+  markOf,
+  stepsOf,
+  wordOn,
+  type ExplorerAnswer,
+  type Lit,
+  type Trace,
+} from '../../model/explorer'
 import { nextInSpace, spaceOf, type Space } from '../../model/explorerSpace'
 import { compareText } from '../../model/order'
 import { cx } from '../ui/kitClasses'
@@ -89,6 +98,7 @@ export function ExplorerSpace({
   const { layers, boxes, links, pins } = answer
   const space = useMemo(() => (narrow === undefined ? undefined : spaceFor(answer, narrow)), [answer, narrow])
   const marks = useMemo(() => new Map(boxes.map((b) => [b.id, markOf(b, pins)])), [boxes, pins])
+  const fails = useMemo(() => failsAtRest(links), [links])
   const steps = useMemo(() => stepsOf(answer, pick, trace), [answer, pick, trace])
   const { right, bottom } = pad
   useEffect(() => {
@@ -102,7 +112,13 @@ export function ExplorerSpace({
         mark: marks.get(b.id),
         how: b.how,
       })),
-      links: links.map((l) => ({ ...l, assumed: l.standing === 'assumed', when: Boolean(l.when) })),
+      links: links.map((l) => ({
+        ...l,
+        word: wordOn(l),
+        fails: fails.has(l.id),
+        assumed: l.standing === 'assumed',
+        when: Boolean(l.when),
+      })),
       pick,
       light,
       steps,
@@ -110,7 +126,7 @@ export function ExplorerSpace({
       flat,
       pad: { right, bottom },
     })
-  }, [space, boxes, links, marks, pick, light, steps, only, flat, right, bottom])
+  }, [space, boxes, links, fails, marks, pick, light, steps, only, flat, right, bottom])
 
   // In the order one reads them: plate by plate, row by row.
   const read = useMemo(() => {

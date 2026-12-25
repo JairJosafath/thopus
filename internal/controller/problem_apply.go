@@ -766,7 +766,7 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 		return none, fmt.Errorf("branch %s is at %s, not the accepted plan %s", branch, sha, commit)
 	}
 	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
-		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/", model.ContextGapsFile})
+		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/", model.SeenDir + "/", model.ContextGapsFile})
 	if err != nil {
 		return none, err
 	}
@@ -774,8 +774,18 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return none, err
 	}
+	round, changes, err := roundContext(plan, onMain)
+	if err != nil {
+		return none, err
+	}
 	// The round's status write records it with the rest of the round.
 	reading := model.ReadContext(merged, units)
+	reading, seen, unseen, err := carrySeen(ctx, reading, onMain, units, round, changes)
+	if err != nil {
+		return none, err
+	}
+	maps.Copy(writes, seen)
+	removes = append(removes, unseen...)
 	recordContextGraph(ctx, &problem.Status, reading)
 	recordQuestions(&problem.Status, reading, r.now())
 	gaps, gone := gapsChange(problem.Name, reading, onMain)

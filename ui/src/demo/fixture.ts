@@ -11,7 +11,7 @@
 // AWS refuses. Used by demo mode (?demo=1), so the whole UI can be seen and
 // screenshotted without writing to a cluster.
 
-import { GIFT_CARDS } from './explorerFixture'
+import { GIFT_CARDS, giftCardsSeen } from './explorerFixture'
 import type { StoryData } from '../k8s/sources'
 import type {
   Agent,
@@ -1808,6 +1808,8 @@ export function demoStory(now: number): StoryData {
         // What its planner knows says what it is, so its page has the explorer (#818).
         context: GIFT_CARDS.items,
         contextFiles: GIFT_CARDS.items.length,
+        contextSeen: giftCardsSeen(ago),
+        contextSeenTotal: 5,
         contextCommit: '5f0c2a9be1d74c3a8f6e0b7d9a1c4e2f3b5d6a78',
         conditions: [
           cond('Planned', 'True', 'Applied', 'Applied round 1', ago(2 * 3600)),

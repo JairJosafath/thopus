@@ -2295,11 +2295,11 @@ because of it. A Unit has no file, so its links are written from the other end.
   file has two with the same ends and word, as when firing brings a pot from dry
   to bisque and from glazed to finished, each also carries its `effect` or `verb`:
   `fire/changes/pot: dry > bisque`.
-- **What was seen is kept apart.** Test results (#819) go in `seen/`, which only
-  the operator writes; a plan that touches it is refused. So no agent can mark
-  its own work as seen. What was seen and never planned is there too, as a
-  sentence (`say`) and what it is `near`. It stays listed until somebody plans
-  it, forbids it with a rule or marks it as outside.
+- **What was seen is kept apart** from what was planned, in `seen/`, which only
+  the operator writes ([What was seen working](#what-was-seen-working)). What was
+  seen and never planned is there too, as a sentence (`say`) and what it is
+  `near`. It stays listed until somebody plans it, forbids it with a rule or
+  marks it as outside, by naming it in `closes`: `unplanned orders-api-12`.
 
 **Existing files keep working.** One without `core` is a free note: the same
 checks, any key, any link word, and the same place in a slice. Typed files link
@@ -2338,6 +2338,7 @@ typed file as a note, since it skips the keys it doesn't know.
   | &nbsp;&nbsp;&nbsp;and read it | A fresh agent reads all the typed files for sense | always |
   | 3. Ask the person | The planner works in what was found, in the plan's issues too, and leaves at most seven questions | something was found |
   | &nbsp;&nbsp;&nbsp;and read again | A fresh agent reads what that changed | it changed a typed file |
+  | &nbsp;&nbsp;&nbsp;and correct | The planner corrects or removes the sentences found *wrong*, and nothing else (#820) | one is wrong |
 
   - **They stop earlier** when the first pass closes nothing, when the reader finds
     nothing a builder would trip over, when one fails, or when the day's budget is
@@ -2359,6 +2360,18 @@ typed file as a note, since it skips the keys it doesn't know.
     check can miss it.
   - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
     question that goes on the reader's change, in the slice of the Units it is about.
+  - **What is wrong is corrected first** (#820), in one short run that nobody reads again. So
+    the operator refuses it when it adds a file or a line, touches a file no finding
+    names other than an issue, or adds more words to a file than the change proposed for it has. It can't see
+    whether the new sentence is right. Nothing is settled by *fixed* alone: what the run says
+    it left (`left:`), and a file around the corrected ones that still has a name, an amount or a run of five words
+    the correction took out, stays a question that names those files. That compares words, so it may name a file
+    that is fine, and miss one that says the same in other words. The run gets two tries,
+    or `spec.correctionTries`, and never more than the planner's `maxRounds`. A finding it answers with *no*, or one the run
+    fails on, goes along as a question, which says that it holds and the file doesn't.
+  - **A question about the world is never put to the person.** The last pass writes some
+    after the look-ups, and an answer would then reach no issue. So one that nobody looked up says
+    so in `looked:`, and the plan goes on with its assumption.
   - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
     autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
     answers it.
@@ -2590,6 +2603,79 @@ between two parts touches it. A new name, a source, a date or how sure we are do
 The mark starts nothing and stops nothing: the next round's planner sees
 those issues under `changedIssues` in `model/units.yaml` and decides, until a later
 round files an issue about the same.
+
+### What was seen working
+
+A plan says what should be, and a passing check that it is (#819). The operator reads the
+CI of each Unit's main, at the Git host itself, and keeps what it saw in `seen/<unit>.yaml`
+on `problem-<name>`'s main:
+
+```yaml
+- about: reserve-stock/changes/stock
+  seen: confirmed                       # or missing: it worked and fails now; or unplanned
+  where: ci/orders-api
+  at: "2026-06-01T10:04:11Z"
+  commit: 9c41d7e0b2a85f36c1d4e7f8a9b0c1d2e3f4a5b6
+  run: https://git.example.com/shop/orders-api/actions/runs/41
+```
+
+**Which links a check covers** comes from the plan and never from the check. A round files
+each issue with what it is `about` ([Small tasks](#small-tasks)). Once that issue is merged, a
+passing check on main at or after its merge has seen the links it is about: those a program can
+show, such as `changes`, `reads`, `performed by` or `uses`, and not what a goal is worth. An issue
+whose part of the context changed since covers nothing any more.
+
+**What counts as passing:** the commit is on main, a CI run of it passed, no run of it failed, and
+the checks that a merge needs are green. A green status alone never counts, as an agent's Git token can
+write one. A merge that skipped main's own run is seen by its pull request's run, when the Git host
+says both commits have the same files. A Unit whose full check runs before a release
+is seen by that check. It is the same for Gitea, GitHub and GitLab, with the operator's own token;
+no agent gets a right for it.
+
+**A link that changes loses its "seen",** in the commit that changes it, by a round or a person. So
+does one with another end or word, as that is another link. A new name keeps it, and so does a new
+source, date or standing, which say nothing else about how it works.
+
+**What worked and fails now:**
+
+- The first failure runs the failed jobs again, once. One flaky run asks nobody anything.
+- Failing again puts `missing` beside the last time it worked, lists it in `gaps.md`, and asks one
+  question a Unit under `status.needsYou`, however many links it covers. Nobody is asked when a Crew filed an
+  issue for it, or a Task that waits for main asks already.
+- What the plan says stays as it was. When main passes again, the question goes by itself.
+
+**What was built and never planned** is a merged issue that no round filed and that isn't a
+`kind/bug`. It is listed in `gaps.md`, for the next round's planner. What a Unit had
+before thopus first looked isn't listed.
+
+**In the status:** `contextSeen` has at most 300, what fails first, and `contextSeenTotal`
+says how many there are; `contextChecks` has the last look at each Unit. In a clone,
+`thopus-agent context seen` prints it. The explorer marks each link `●` seen, `○` planned and
+not seen yet, or `!` worked before and fails now.
+
+**No agent can mark its own work:**
+
+| An agent that | Gets |
+| --- | --- |
+| writes `seen/` in a plan, or says "seen" in a file's front matter | nothing: of a plan's branch the operator reads `plan/`, and a key `seen` in a context file is refused |
+| names links in a test, a commit or a pull request | nothing: only the issue's `about` counts, which the operator took from a round's plan |
+| edits an issue's text | nothing: the operator keeps `about` in `status.issues` |
+| writes a green status on a commit | nothing without a run that passed |
+| changes the workflow | a held change: the paths of the workflows are protected, and a person approves them |
+| makes its check pass on its own branch | nothing until it is reviewed and on main |
+
+**What is left:**
+
+- **A check shows what its tests test.** A builder writes the tests of its own work, and an empty one
+  passes. The issue's `Proof:` line, the reviewer and the verifier judge that, as they did.
+- **What a check runs** can change in a file that isn't protected, such as a `Makefile`. The reviewer sees it.
+- **A check fails as a whole,** so all that a Unit's check saw fails together, and the question names the run.
+- **Who administers the Git host** can write to main, `seen/` too. The operator writes over a file it
+  can't read, and doesn't look for a forged one.
+- **Later:** what live traffic shows, at a `where` of its own such as `live/orders-api`, and a history.
+  `seen/` keeps when each link last worked and since when it fails; Git has the older ones.
+
+A Problem with free notes only gets none of this: no file, no field and no call to a Git host.
 
 ### A template that agents drafted
 
@@ -2912,6 +2998,10 @@ file and Unit and a line for each link.
   less motion.
 - **How sure something is shows without colour:** a dashed line and a hollow solid
   are assumed, ✓ is checked, ? misses something and ! has a mistake.
+- **What was seen working** is before a link's word: ● seen, ○ not seen yet, ! worked before and
+  fails now (#819). At rest only up to six that fail now have their word, so a sound app
+  stays calm. The panel says where, when and on which commit, with the run. *Missing* starts with what fails
+  now and what nobody planned.
 - **Not only for a mouse:** a finger picks a box or a line, a drag to the side turns the stack,
   two fingers zoom, and up and down scrolls the page, as the wheel does without Ctrl. The arrow keys go from box to box, and
   everything is also a list.

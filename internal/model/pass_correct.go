@@ -1,0 +1,341 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package model
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"path"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/JairJosafath/thopus/internal/ontology"
+)
+
+// What the last pass and the last reading leave (#820). A sentence the last
+// reading finds wrong would stay in its file, so one short run may correct it.
+// Nobody reads that run's work again, so the operator holds it to the
+// findings: which files it touches, and how much it writes.
+
+// WrongItems are the findings of a reading that say something is wrong, by
+// their number in it. Only these are corrected.
+func WrongItems(r Reading) []PassItem {
+	items := PassItems(Reading{Findings: r.Findings}, nil)
+	var out []PassItem
+	for i, f := range r.Findings {
+		if f.Kind == findingWrong {
+			out = append(out, items[i])
+		}
+	}
+	return out
+}
+
+// checkCorrections says why the correction of what a reading found wrong can't
+// stand: before and after are the plan's files.
+func checkCorrections(r Reading, answers []PassAnswer, before, after map[string]string) []Refusal {
+	var out []Refusal
+	refuse := func(id, format string, args ...any) {
+		out = append(out, Refusal{PlanAnswersFile, fmt.Sprintf("%s: %s", id, fmt.Sprintf(format, args...))})
+	}
+	open := map[string]Finding{}
+	for _, i := range WrongItems(r) {
+		n, _ := strconv.Atoi(i.ID)
+		open[i.ID] = r.Findings[n-1]
+	}
+	// room is how many words a file may gain: those of the changes proposed for it.
+	room := map[string]int{}
+	seen := map[string]bool{}
+	for _, a := range answers {
+		f, ok := open[a.To]
+		switch {
+		case !ok:
+			refuse(a.To, "nothing wrong was found by that name")
+			continue
+		case seen[a.To]:
+			refuse(a.To, "is answered twice")
+			continue
+		}
+		seen[a.To] = true
+		switch {
+		case a.Did == passNo && strings.TrimSpace(a.Why) != "":
+		case a.Did == passNo:
+			refuse(a.To, "says no without a why")
+		case a.Did != passFixed:
+			refuse(a.To, "did: %q is none of %s, %s", a.Did, passFixed, passNo)
+		case len(a.In) == 0:
+			refuse(a.To, "says fixed, with no in: naming the files you corrected")
+		default:
+			for _, file := range a.In {
+				switch {
+				case !correctable(f, file):
+					refuse(a.To, "corrects %s, which it isn't about", file)
+				case before[file] == after[file]:
+					refuse(a.To, "says fixed in %s, which is as it was before", file)
+				}
+				room[file] += len(strings.Fields(f.Change))
+			}
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(open)) {
+		if !seen[id] {
+			refuse(id, "has no answer; %s and %s are both fine", passFixed, passNo)
+		}
+	}
+	all := maps.Clone(before)
+	maps.Copy(all, after)
+	for _, file := range slices.Sorted(maps.Keys(all)) {
+		was, had := before[file]
+		is, has := after[file]
+		more, claimed := room[file]
+		lines := func(s string) int { return strings.Count(strings.TrimSpace(s), "\n") }
+		switch {
+		case file == PlanAnswersFile || had && has && was == is:
+		case !had || !has:
+			out = append(out, Refusal{file, "a correction adds no file and takes none away"})
+		case !claimed:
+			out = append(out, Refusal{file, "was changed, and no answer says for which finding"})
+		case lines(is) > lines(was) || len(strings.Fields(is)) > len(strings.Fields(was))+more:
+			out = append(out, Refusal{file, "got longer than the change proposed: correct or remove the wrong sentence, and add nothing"})
+		}
+	}
+	return out
+}
+
+// correctable reports whether a file may be corrected for a finding: one it
+// names, or an issue, which may say the same wrong thing to its builder.
+func correctable(f Finding, file string) bool {
+	return strings.HasPrefix(file, planIssuesDir) || slices.ContainsFunc(f.Places, func(place string) bool {
+		name, _, _ := strings.Cut(place, "/")
+		return file == PlanContextDir+"/"+name+".md"
+	})
+}
+
+// LeftAfterCorrection is what the last reading found and the correction of it
+// didn't settle, from the plan's files before and after it. An answer that says
+// fixed isn't enough: what it says it left, and what other files still say of
+// the old sentence, goes along too. thopus-agent wrote the findings as they were
+// read, so their numbers are those of the answers.
+func (s PassState) LeftAfterCorrection(before, after map[string]string) (Reading, error) {
+	var r Reading
+	if err := json.Unmarshal([]byte(after[PlanFindingsFile]), &r); err != nil {
+		return Reading{}, fmt.Errorf("%s: %w", PlanFindingsFile, err)
+	}
+	answers, err := ParsePassAnswers(after[PlanAnswersFile])
+	if err != nil {
+		return Reading{}, err
+	}
+	graph := contextGraph(s.After, s.Units)
+	if graph == nil {
+		return Reading{}, fmt.Errorf("the corrected context has mistakes")
+	}
+	all := r.Findings
+	r.Findings = nil
+	keep := func(f Finding) {
+		// A correction may have taken away the link it was about.
+		if f, reason := findingOf(f, graph); reason == "" {
+			r.Findings = append(r.Findings, f)
+		}
+	}
+	for i, f := range all {
+		n := slices.IndexFunc(answers, func(a PassAnswer) bool { return a.To == strconv.Itoa(i+1) && a.Did == passFixed })
+		if n < 0 {
+			keep(f)
+			continue
+		}
+		a := answers[n]
+		if left := strings.TrimSpace(a.Left); left != "" {
+			// First what is left, as a long story is cut at its end.
+			f.Story = "Only a part of this was corrected. Still open: " + left + " " + f.Story
+			keep(f)
+		}
+		if stale := s.stillSays(graph, f, a.In, before, after); len(stale) > 0 {
+			keep(staleFinding(f, a.In, stale))
+		}
+	}
+	return r, nil
+}
+
+// staleFinding is what is left of a finding whose sentence was corrected in
+// some files and not in others.
+func staleFinding(f Finding, corrected, stale []string) Finding {
+	names := func(files []string) string {
+		out := make([]string, len(files))
+		for i, file := range files {
+			out[i] = "`" + strings.TrimPrefix(file, PlanDir+"/") + "`"
+		}
+		return strings.Join(out, ", ")
+	}
+	var places []string
+	for _, file := range slices.Concat(stale, corrected) {
+		if name, ok := strings.CutPrefix(file, PlanContextDir+"/"); ok {
+			places = append(places, strings.TrimSuffix(name, ".md"))
+		}
+	}
+	return Finding{Kind: findingWrong, Places: append(places, f.Places...),
+		Story:  fmt.Sprintf("A sentence was corrected in %s. What it said before may still be in %s.", names(corrected), names(stale)),
+		Change: fmt.Sprintf("Build what %s says now, also where %s says otherwise.", names(corrected), names(stale))}
+}
+
+// stillSays are the files that may still rest on what a correction took away:
+// those around the corrected ones and the finding's own, and the issues of
+// its Units, that still have a name, an amount or a run of words that a
+// corrected file has no longer. The operator can't tell what a sentence
+// means, so this may name a file that is fine, and miss one that says the
+// same in other words.
+func (s PassState) stillSays(graph *ontology.Graph, f Finding, corrected []string, before, after map[string]string) []string {
+	gone := map[string]bool{}
+	from := slices.Clone(f.Places)
+	for _, file := range corrected {
+		is := marksOf(after[file])
+		for mark := range marksOf(before[file]) {
+			if !is[mark] {
+				gone[mark] = true
+			}
+		}
+		if name, ok := strings.CutPrefix(file, PlanContextDir+"/"); ok {
+			from = append(from, strings.TrimSuffix(name, ".md"))
+		}
+	}
+	var out []string
+	look := func(file string) {
+		text, there := after[file]
+		if !there || slices.Contains(corrected, file) || slices.Contains(out, file) {
+			return
+		}
+		for mark := range marksOf(text) {
+			if gone[mark] {
+				out = append(out, file)
+				return
+			}
+		}
+	}
+	for _, name := range around(graph, from) {
+		look(PlanContextDir + "/" + name + ".md")
+	}
+	units := leftoverUnits(leftoverAbout(from, graph), graph, s.Units)
+	for _, i := range s.Plan.Issues {
+		if slices.Contains(units, i.Unit) {
+			look(i.File)
+		}
+	}
+	return out
+}
+
+// around are the things of a graph and those one link or pin away, a rule's
+// neighbours on the same thing among them. A Unit is around everything it
+// does, so none is followed.
+func around(graph *ontology.Graph, from []string) []string {
+	var out []string
+	add := func(id string) bool {
+		it, ok := graph.Get(id)
+		if !ok || it.Kind == ontology.UnitKind {
+			return false
+		}
+		if it.Class != ontology.Link && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+		return true
+	}
+	pins := func(id string) {
+		for _, p := range graph.Pins(id) {
+			add(p.ID)
+		}
+	}
+	for _, id := range from {
+		if !add(id) {
+			continue
+		}
+		it, _ := graph.Get(id)
+		pins(id)
+		for _, on := range append(slices.Clone(it.About), it.From, it.To) {
+			if on != "" && add(on) {
+				pins(on)
+			}
+		}
+		for _, l := range graph.Links(id) {
+			add(l.From)
+			add(l.To)
+		}
+	}
+	return out
+}
+
+// staleWords is how many words in a row are too many to be the same by chance.
+const staleWords = 5
+
+var (
+	markName   = regexp.MustCompile("`[^`\n]+`")
+	markAmount = regexp.MustCompile(`\d+(?:[.,]\d+)? ?(?:%|°?\pL+)`)
+	markWord   = regexp.MustCompile(`[\pL\d]+`)
+)
+
+// marksOf are what tells one sentence of a file from another: the names in
+// code quotes, the amounts with their unit and each run of staleWords words.
+func marksOf(text string) map[string]bool {
+	text = strings.ToLower(strings.Join(strings.Fields(text), " "))
+	out := map[string]bool{}
+	for _, re := range []*regexp.Regexp{markName, markAmount} {
+		for _, m := range re.FindAllString(text, -1) {
+			out[strings.ReplaceAll(m, " ", "")] = true
+		}
+	}
+	words := markWord.FindAllString(text, -1)
+	for i := range len(words) - staleWords + 1 {
+		out[strings.Join(words[i:i+staleWords], " ")] = true
+	}
+	return out
+}
+
+// notLookedUp is what a question about the world says when its round ends and
+// nobody looked it up.
+const notLookedUp = "Not looked up: what we assume is not checked against a source."
+
+// NotLookedUp are the questions about the world the round wrote that are still
+// open and say nothing of a look-up, each saying so now. The last pass writes
+// them after the look-ups; an answer that came later would reach no issue.
+func (s PassState) NotLookedUp() []ContextFile {
+	graph := contextGraph(s.After, s.Units)
+	if graph == nil {
+		return nil
+	}
+	var out []ContextFile
+	for _, q := range graph.Questions() {
+		i := slices.IndexFunc(s.Plan.Context, func(f ContextFile) bool { return f.Name == q.ID })
+		if !q.World || i < 0 || strings.TrimSpace(ontology.Key(s.Plan.Context[i].Text, "looked")) != "" {
+			continue
+		}
+		mark := ontology.Proposal{Verb: ontology.Set, On: q.ID, Key: "looked", Why: "the round is over", Value: &yaml.Node{}}
+		mark.Value.SetString(notLookedUp)
+		after, refusals := ContextAfter(s.Plan.Context, nil, []ontology.Proposal{mark})
+		if j := slices.IndexFunc(after, func(f ContextFile) bool { return f.Name == q.ID }); len(refusals) == 0 && j >= 0 {
+			out = append(out, ContextFile{Name: q.ID, Path: path.Join(PlanContextDir, q.ID+".md"), Text: after[j].Text})
+		}
+	}
+	return out
+}
+
+// Leftovers are the context files the operator adds to a round's plan when its
+// passes are over: what the last reading found and nobody settled, as
+// questions, and the questions about the world nobody looked up, marked so.
+func (s PassState) Leftovers(r Reading, round int) []ContextFile {
+	return append(LeftoverQuestions(s.After, s.Units, r.Findings, round), s.NotLookedUp()...)
+}

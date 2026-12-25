@@ -432,3 +432,22 @@ func TestPlannerGuideKeepsASmallIdeaWithoutFiles820(t *testing.T) {
 		t.Error("the guide doesn't keep a small idea without a choice")
 	}
 }
+
+// The first plans after #809 (#820) said less about the world than those
+// before: the greenhouse lost its note on humidity and mould, and what a source could
+// answer, such as how long blood keeps, was asked of the person, so nobody
+// looked it up.
+func TestPlannerGuideAsksTheWorldInTheFirstPlan820(t *testing.T) {
+	t.Parallel()
+	guide := strings.Join(strings.Fields(plannerGuideText), " ")
+	for _, want := range []string{
+		"**Write down what the subject demands.**",
+		"what somebody who works in it would miss in your plan",
+		"A question that a law, a standard or a handbook answers is `ask: world`, not the person's",
+		"Write it in this first plan: a later pass adds questions, and nobody looks those up",
+	} {
+		if !strings.Contains(guide, want) {
+			t.Errorf("PLANNER.md doesn't say %q", want)
+		}
+	}
+}

@@ -19,6 +19,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -264,6 +265,47 @@ func TestBudget(t *testing.T) {
 	}
 	if err := w.spend(t.Context(), 0.5, call); err == nil || calls != 1 {
 		t.Errorf("$0.60 spent of $1, and a call of about $0.50 was made (%d calls)", calls)
+	}
+}
+
+// The greenhouse trial (#820) went to $4.70 with a limit of $4, as only a whole
+// plan was held to it: each try is now, by what the ones before it cost.
+func TestBudgetOfAPlan820(t *testing.T) {
+	t.Parallel()
+	w := &worker{o: options{maxUSD: 4}}
+	if err := w.hold(t.Context(), 5); err == nil {
+		t.Error("a plan of about $5 starts with $4")
+	}
+	if err := w.hold(t.Context(), 2.80); err != nil {
+		t.Fatal(err)
+	}
+	h := &hold{left: 2.80}
+	if most, err := w.room(h, 1); err != nil || most != 4 {
+		t.Errorf("the first try may cost $%.2f, %v; want all $4", most, err)
+	}
+	w.paid(h, 3.73)
+	if _, err := w.room(h, 0.50); !errors.Is(err, errBudget) {
+		t.Errorf("$3.73 of $4 is spent, and a try of about $0.50 starts: %v", err)
+	}
+	w.release(h)
+	if w.used != 3.73 || w.held > 0.001 || w.held < -0.001 {
+		t.Errorf("spent $%.2f and held $%.2f after the plan", w.used, w.held)
+	}
+	// What another plan under way holds is not this one's.
+	w = &worker{o: options{maxUSD: 4}, held: 3}
+	if _, err := w.room(&hold{left: 1}, 2.50); !errors.Is(err, errBudget) {
+		t.Errorf("a try takes what another plan holds: %v", err)
+	}
+}
+
+func TestClaudeCode820(t *testing.T) {
+	t.Parallel()
+	for command, want := range map[string]bool{
+		"claude -p": true, "/usr/bin/claude": true, "./stand-in -p": false, "": false,
+	} {
+		if claudeCode(command) != want {
+			t.Errorf("claudeCode(%q) = %v", command, !want)
+		}
 	}
 }
 
