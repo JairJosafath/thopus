@@ -77,7 +77,7 @@ func TestNeedsTemplateFile814(t *testing.T) {
 	}
 	for name, edit := range map[string]func(){
 		"no needs-input.md": func() { delete(files, PlanNeedsInputFile) },
-		"an unknown key":    func() { files[PlanNeedsTemplateFile] = "template: {nmae: x}\n" },
+		"an unknown key":    func() { files[PlanNeedsTemplateFile] = "template: {title: x}\n" },
 		"an empty file":     func() { files[PlanNeedsTemplateFile] = "" },
 		"no parts":          func() { files[PlanNeedsTemplateFile] = "template: {name: x}\n" },
 	} {

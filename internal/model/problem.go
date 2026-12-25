@@ -286,16 +286,9 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 				"or leave the file out", PlanNeedsInputFile)
 		}
 	}
-	if s, ok := files[PlanNeedsTemplateFile]; ok {
-		need, err := ParseTemplateNeed(s)
-		if err != nil {
-			return Plan{}, fmt.Errorf("%s: %w", PlanNeedsTemplateFile, err)
-		}
-		if plan.NeedsInput == "" {
-			return Plan{}, fmt.Errorf("%s goes with %s, which says what the person hears when no template can be made",
-				PlanNeedsTemplateFile, PlanNeedsInputFile)
-		}
-		plan.NeedsTemplate = &need
+	var err error
+	if plan.NeedsTemplate, err = planTemplateNeed(files, plan.NeedsInput); err != nil {
+		return Plan{}, err
 	}
 	if s, ok := files[PlanModelFile]; ok {
 		objects, err := parsePlanModel(s)

@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -220,3 +221,74 @@ func NextDraftStep(done []DraftStepDone) (next PassStep, proven bool) {
 	}
 	return DraftStep(n + 1), false
 }
+
+// planTemplateNeed is a plan's needs-template.yaml, nil when it has none.
+func planTemplateNeed(files map[string]string, needsInput string) (*TemplateNeed, error) {
+	s, ok := files[PlanNeedsTemplateFile]
+	if !ok {
+		return nil, nil
+	}
+	need, err := ParseTemplateNeed(s)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", PlanNeedsTemplateFile, err)
+	}
+	if needsInput == "" {
+		return nil, fmt.Errorf("%s goes with %s, which says what the person hears when no template can be made",
+			PlanNeedsTemplateFile, PlanNeedsInputFile)
+	}
+	return &need, nil
+}
+
+// AttentionTemplate is the kind of a drafted template that waits for a person.
+const AttentionTemplate = "Template"
+
+// WaitingTemplate is a proven draft as a person is asked about it.
+type WaitingTemplate struct {
+	Namespace, Problem string
+	Framework, Part    string
+	// Guides are the files of it that agents follow.
+	Guides []string
+	// Checks counts what only a person can check.
+	Checks int
+	// Repository is the address of the repository with it, on Branch at Commit.
+	Repository, Branch, Commit string
+	Digest                     string
+	Since                      time.Time
+}
+
+// PlanDraftReviewFile is what the operator writes beside a proven draft: all
+// that a person has to read before a yes.
+const PlanDraftReviewFile = "plan/template-review.txt"
+
+// TemplateNeedsYou asks a person about a proven draft.
+func TemplateNeedsYou(t WaitingTemplate) NeedsYou {
+	n := NeedsYou{Kind: AttentionTemplate, Name: t.Framework, Since: t.Since,
+		Question: fmt.Sprintf("%s needs Framework %s, which nothing installed has. An agent drafted it and its proof holds: may it be installed?",
+			t.Part, t.Framework)}
+	n.Recommend = fmt.Sprintf("Read %s on branch %s of %s (commit %.12s), then say yes, or No for no: "+
+		`kubectl -n %s patch problem %s --type merge -p '{"spec":{"templateAnswer":{"digest":"%s","answer":"Yes"}}}'`,
+		PlanDraftReviewFile, t.Branch, t.Repository, t.Commit, t.Namespace, t.Problem, t.Digest)
+	n.Why = "Other agents will follow what it brings"
+	if len(t.Guides) > 0 {
+		n.Why += " (" + strings.Join(ClipList(t.Guides, 5, 100), ", ") + ")"
+	}
+	n.Why += fmt.Sprintf(", and its proof can't show %d things that wait for you. The round goes on after your yes.", t.Checks)
+	return n
+}
+
+// ReportParts is CheckParts, with every text short enough for a status.
+func ReportParts(parts []Part, have Installed) []PartReport {
+	out := CheckParts(parts[:min(len(parts), maxReportedParts)], have)
+	for i := range out {
+		out[i].Needs = out[i].Needs[:min(len(out[i].Needs), maxReportedNeeds)]
+		for j, n := range out[i].Needs {
+			out[i].Needs[j].What, out[i].Needs[j].Make = Clip(n.What, 300), Clip(n.Make, 300)
+		}
+	}
+	return out
+}
+
+const (
+	maxReportedParts = 40
+	maxReportedNeeds = 20
+)

@@ -168,6 +168,7 @@ func (r *ProblemReconciler) needsInputRecheck() time.Duration {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=crews;tasks,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=delete
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=frameworks;standards;computes;deployments;connectors;bundles,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=frameworks;standards,verbs=create
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;patch
 // +kubebuilder:rbac:groups="",resources=namespaces,verbs=get
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
@@ -291,6 +292,11 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 	if changeErr := r.takeContextChanges(ctx, problem); changeErr != nil {
 		logf.FromContext(ctx).Info("Could not make a change to the context", "error", changeErr.Error())
 		syncErr = errors.Join(syncErr, changeErr)
+	}
+	// So does a person's answer to a drafted template, which its round waits for.
+	if answerErr := r.takeTemplateAnswer(ctx, problem); answerErr != nil {
+		logf.FromContext(ctx).Info("Could not install the accepted template", "error", answerErr.Error())
+		syncErr = errors.Join(syncErr, answerErr)
 	}
 	result, err := r.reconcileRound(ctx, problem, orig)
 	if err == nil {

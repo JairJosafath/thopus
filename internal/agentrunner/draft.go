@@ -89,6 +89,12 @@ func draftTemplate(ctx context.Context, job Job, agent Agent, r *repo, prog *run
 	if err != nil {
 		return agentFailed(job, result, err)
 	}
+	// The next try reads what was asked, not what this one made of it.
+	for _, name := range []string{model.PlanNeedsTemplateFile, model.PlanNeedsInputFile} {
+		if err := os.WriteFile(filepath.Join(r.dir, filepath.FromSlash(name)), []byte(files[name]), 0o600); err != nil {
+			return fail(err)
+		}
+	}
 	// Only the step that proves a draft leaves a proof.
 	if err := os.RemoveAll(filepath.Join(dir, scaffold.ProofDir)); err != nil {
 		return fail(err)

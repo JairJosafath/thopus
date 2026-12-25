@@ -19,6 +19,7 @@ package templatelist
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -68,4 +69,28 @@ func DraftEntries(d scaffold.Draft, need model.TemplateNeed, src factoryv1beta1.
 		return fail("Standard %s is for the Framework %s alone: name it, and no other, under supportedFrameworks", s.Name, f.Name)
 	}
 	return framework, standard, nil
+}
+
+// DraftReview is all a person has to read of a proven draft before a yes: what
+// the catalog says of it, every line agents will follow, and what the proof can't
+// show. The rest of the files are beside it.
+func DraftReview(d scaffold.Draft, entries []Entry, checks []scaffold.PersonCheck) (string, error) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "A template that an agent drafted, %s\n\n"+
+		"Its proof holds: it renders, builds, passes its own check, and fails it for %d planted mistakes. Each command's\n"+
+		"output is in proof/. The agent wrote the check and the mistakes too: look whether they test what matters.\n\n"+
+		"Other agents will follow the texts below, so read them as you would read a stranger's instructions.\n\n",
+		d.Digest(), len(d.Spec.Mistakes))
+	for _, e := range entries {
+		r, err := Compare(e, nil, nil)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(r.String() + "\n")
+	}
+	b.WriteString("== What no command could show, for you to check\n\n")
+	for _, c := range checks {
+		fmt.Fprintf(&b, "- %s: %s\n", Printable(c.Needs), Printable(c.What))
+	}
+	return b.String(), nil
 }

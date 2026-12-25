@@ -57,7 +57,25 @@ type ProjectSpec struct {
 	// +listType=atomic
 	// +optional
 	Preferences []string `json:"preferences,omitempty"`
+
+	// templateDrafts says whether a round that lacks a Framework has one drafted
+	// by an agent and proven, for a person to accept: On, the default, or
+	// Off, which stops the round with a question as before. On costs nothing
+	// while the installed Frameworks fit, and at most three tries when
+	// none does, in the Problem's daily budget.
+	// +optional
+	TemplateDrafts TemplateDrafts `json:"templateDrafts,omitempty"`
 }
+
+// TemplateDrafts turns the drafting of missing templates on or off.
+// +kubebuilder:validation:Enum=On;Off
+type TemplateDrafts string
+
+// The values of a Project's templateDrafts.
+const (
+	TemplateDraftsOn  TemplateDrafts = "On"
+	TemplateDraftsOff TemplateDrafts = "Off"
+)
 
 // Layout is how a Problem's Units are laid out in repositories.
 // +kubebuilder:validation:Enum=monorepo;multirepo

@@ -102,6 +102,7 @@ func (t *taskTurn) kindInput(ctx context.Context) (engine.TaskInput, error) {
 	switch task.Spec.Kind {
 	case factoryv1beta1.TaskPlan:
 		in.Plan, in.Branch = true, planTaskBranch(task, t.problemRound)
+		in.MaxRounds = int(planTries(task, agent))
 	case factoryv1beta1.TaskTriage:
 		in.Triage = true
 		envs, err := projectEnvironments(ctx, t.r.Client, task.Namespace)
@@ -239,13 +240,28 @@ func (t *taskTurn) buildKind(ctx context.Context, role, name string) (sandboxRun
 	repo := provider.Repository(model.ProblemRepository(t.problem.Name))
 	run := status.DeepCopy()
 	run.Branch = planTaskBranch(task, t.problemRound)
+	ci, err := r.draftCI(ctx, t.problem, task)
+	if err != nil {
+		return sandboxRun{}, err
+	}
 	return sandboxRun{
+		ci:   ci,
 		task: task, status: run, agent: agent, name: name, role: model.RolePlanner,
 		repoURL: repo.CloneURL, gitSecret: problemGitSecret(t.problem.Name), goal: task.Spec.Goal,
-		maxRounds: agent.Spec.MaxRounds, problem: t.problem.Name, problemRound: t.problemRound,
+		maxRounds: planTries(task, agent), problem: t.problem.Name, problemRound: t.problemRound,
 		workspaceMemory: r.WorkspaceMemory, checkpointClass: r.CheckpointClass, placement: r.SandboxPlacement,
 		pullSecrets: r.SharedPullSecrets, modelProxyURL: r.sandboxModelProxy(agent),
 	}, nil
+}
+
+// draftCI is the CI system a drafted template has to work on, "" for a Task that
+// neither drafts nor proves one.
+func (r *TaskReconciler) draftCI(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) (string, error) {
+	if step := model.PassStep(task.Labels[factoryv1beta1.LabelProblemStep]); !step.Drafts() && !step.Proves() {
+		return "", nil
+	}
+	ci, err := problemCI(ctx, r.Client, problem)
+	return ci.Name, err
 }
 
 // kindEnding is a Plan, Triage or Score Task's half of a failure the engine

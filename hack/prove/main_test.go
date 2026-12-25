@@ -41,10 +41,12 @@ func TestCommand814(t *testing.T) {
 	t.Parallel()
 	dir := sample(t)
 	var out strings.Builder
-	if err := run(t.Context(), "prove", []string{"-on-host", "-templates", t.TempDir(), dir}, &out, io.Discard); err != nil {
+	args := []string{"-on-host", "-templates", t.TempDir(), dir}
+	if err := run(t.Context(), "prove", args, &out, io.Discard); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if !strings.Contains(out.String(), "Proven: ") || !strings.Contains(out.String(), "Kept in "+filepath.Join(dir, "proof")) {
+	if !strings.Contains(out.String(), "Proven: ") ||
+		!strings.Contains(out.String(), "Kept in "+filepath.Join(dir, "proof")) {
 		t.Errorf("the output:\n%s", out.String())
 	}
 	test := filepath.Join(dir, "shell-cli", "tests", "greets.sh")

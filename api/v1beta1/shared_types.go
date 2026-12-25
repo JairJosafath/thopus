@@ -442,6 +442,9 @@ const (
 	// yes to. The operator copies nothing of an entry that has it, or
 	// AnnotationSharedTemplate, once its template's guides are others.
 	AnnotationGuidesAccepted = "factory.thopus.io/guides-accepted"
+	// AnnotationDraftedFor is the Problem, as its name and round, that a template
+	// agents drafted was accepted in (#814).
+	AnnotationDraftedFor = "factory.thopus.io/drafted-for"
 )
 
 // AnnotationTemplateList on a Project is the list of shared templates it

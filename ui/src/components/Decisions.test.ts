@@ -45,6 +45,12 @@ function allKinds(): StoryData {
       question: 'Split the payments out of orders-api?',
       why: 'Payments change on their own schedule.',
     },
+    {
+      kind: 'Template',
+      name: 'godot-web',
+      question: 'game needs Framework godot-web, which nothing installed has: may it be installed?',
+      why: 'Other agents will follow what it brings.',
+    },
     { kind: 'Crew', name: 'nobody', question: 'Keep the night crew?', why: 'It has had no work for a week.' },
   )
   return d
@@ -155,6 +161,7 @@ describe('Decisions: every kind opens with its evidence and one primary action (
     failedIssue: { primary: 'Retry', secondary: 'Close', target: 'ui' },
     preference: { primary: 'Yes', secondary: 'Not yet', target: 'ui' },
     reshape: { primary: 'Yes', secondary: 'Not yet', target: 'ui' },
+    template: { primary: 'Read it', target: 'ui' },
     request: { primary: 'Accept', secondary: 'Decline', target: 'ui' },
     problemItem: { primary: 'Raise the budget', target: 'ui' },
     trouble: { primary: 'Fix', target: 'ui' },
