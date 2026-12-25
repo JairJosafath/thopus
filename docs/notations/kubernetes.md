@@ -14,9 +14,17 @@ A drawing that breaks one is refused, with the rule's name.
 | `symbols` | Only kinds that have an icon here. |
 | `namespace` | An object stands in its namespace; a Node or PersistentVolume in none. |
 | `direction` | An Ingress leads to a Service, a Service to what runs, and nothing leads on from a Secret or ConfigMap. From outside a request comes in through an Ingress or a Service. |
-| `connected` | No object stands alone. |
+| `connected` | No object stands alone. A Unit that uses one on AWS has an arrow to it. |
+| `login` | What calls a Unit on AWS has an arrow to the ServiceAccount that it logs in as. |
 
 The rules of the page, which hold for every notation, are in [the index](README.md#rules-of-every-drawing).
+
+## A Unit on the other side
+
+![A CronJob in a cluster that calls a function on AWS](pictures/kubernetes-across.svg)
+
+A Unit that runs on AWS stands outside the cluster and says so. [The other half](aws.md#a-unit-on-the-other-side)
+of the same call is in the AWS drawing.
 
 ## Styling
 

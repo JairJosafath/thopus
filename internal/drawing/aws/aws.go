@@ -83,8 +83,9 @@ type Service struct {
 
 // An Outsider uses it, or is used by it.
 type Outsider struct {
-	Name   string
-	Person bool
+	Name      string
+	Person    bool
+	InCluster bool // it is a part of the same software that runs in Kubernetes
 }
 
 // A Link goes the way of the request.
@@ -268,7 +269,10 @@ func Text(a Architecture, version string) string {
 	list = func(in, indent string) {
 		for _, s := range a.Services {
 			if s.In == in {
-				names[s.ID] = strings.Join(s.label(), ", ")
+				names[s.ID] = s.Service
+				if s.Name != "" {
+					names[s.ID] += ", " + s.Name
+				}
 				fmt.Fprintf(&b, "%s- %s\n", indent, names[s.ID])
 			}
 		}
@@ -283,7 +287,11 @@ func Text(a Architecture, version string) string {
 	b.WriteString("\nOutside AWS\n")
 	for _, o := range a.Outside {
 		names[o.Name] = o.Name
-		fmt.Fprintf(&b, "- %s\n", o.Name)
+		fmt.Fprintf(&b, "- %s", o.Name)
+		if o.InCluster {
+			b.WriteString(", in Kubernetes")
+		}
+		b.WriteString("\n")
 	}
 	b.WriteString("\nLinks\n")
 	for _, l := range a.Links {

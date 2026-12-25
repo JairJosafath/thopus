@@ -13,9 +13,17 @@ A drawing that breaks one is refused, with the rule's name.
 | `name` | A service has the name that AWS gives it, with Amazon or AWS in front where AWS has it. |
 | `label` | A name takes at most two lines. |
 | `groups` | A Region is in the AWS Cloud, a VPC in a Region, a subnet in a VPC. A service stands where it runs: Amazon S3 beside the VPC, Amazon RDS in it, Amazon CloudFront in no Region. No group is empty. |
-| `connected` | No service stands alone. |
+| `connected` | No service stands alone. A Unit in a cluster that uses one here has an arrow to it. |
+| `login` | What calls from a cluster has an arrow to AWS Identity and Access Management, or to AWS Security Token Service, that says how it logs in. |
 
 The rules of the page, which hold for every notation, are in [the index](README.md#rules-of-every-drawing).
+
+## A Unit on the other side
+
+![A function on AWS that a part in a cluster calls](pictures/aws-across.svg)
+
+A Unit that runs in a cluster stands outside AWS and says so. [The other half](kubernetes.md#a-unit-on-the-other-side)
+of the same call is in the Kubernetes drawing. [How a part logs in](../guides/aws-from-cluster.md) without a key is in the guide.
 
 ## Styling
 

@@ -293,7 +293,7 @@ var objects = map[string]struct {
 func Running(c kubernetes.Cluster) View {
 	v := View{Title: "How " + c.Of + " runs"}
 	for _, o := range c.Outside {
-		v.Boxes = append(v.Boxes, outsider(o.Name, o.Person))
+		v.Boxes = append(v.Boxes, outsider(o.Name, o.Person, o.OnAWS, "runs at Amazon"))
 	}
 	for _, o := range c.Objects {
 		k := objects[o.Kind]
@@ -309,7 +309,7 @@ func Running(c kubernetes.Cluster) View {
 func OnAWS(a aws.Architecture) View {
 	v := View{Title: "What " + a.Of + " uses at Amazon"}
 	for _, o := range a.Outside {
-		v.Boxes = append(v.Boxes, outsider(o.Name, o.Person))
+		v.Boxes = append(v.Boxes, outsider(o.Name, o.Person, o.InCluster, "runs in the cluster"))
 	}
 	for _, s := range a.Services {
 		b := Box{ID: s.ID, What: Part, Is: "runs at Amazon", Name: s.Name, Says: "with " + s.Service}
@@ -324,7 +324,12 @@ func OnAWS(a aws.Architecture) View {
 	return v
 }
 
-func outsider(name string, person bool) Box {
+// outsider is who stands outside: a person, a part of ours that runs on the
+// other side, or somebody else's.
+func outsider(name string, person, ours bool, where string) Box {
+	if ours {
+		return Box{ID: name, What: Part, Is: where, Name: name}
+	}
 	if person {
 		return Box{ID: name, What: Person, Is: "a person", Name: name}
 	}

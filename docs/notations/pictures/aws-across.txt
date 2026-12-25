@@ -1,0 +1,16 @@
+Price watch on AWS
+Drawn from the ontology at d336371d01ca.
+
+- AWS Cloud
+  - AWS Identity and Access Management
+  - Region: eu-west-2
+    - Amazon API Gateway
+    - AWS Lambda, Price function
+
+Outside AWS
+- Price watcher, in Kubernetes
+
+Links
+- Price watcher -> AWS Identity and Access Management: cluster token for a role
+- Price watcher -> Amazon API Gateway: signed HTTPS
+- Amazon API Gateway -> AWS Lambda, Price function
