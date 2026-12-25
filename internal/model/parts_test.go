@@ -132,7 +132,7 @@ func TestCheckParts814(t *testing.T) {
 func TestReadPlanWorkspace814(t *testing.T) {
 	t.Parallel()
 	have := partsInstalled()
-	files, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "shop", Namespace: "webshop", GitProvider: "gitea",
+	files, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "shop", Namespace: "webshop", GitProvider: ProviderGitHub,
 		Domains: []string{"webshop", "games"}, Catalog: have.Catalog, Bundles: have.Bundles,
 		Environments: []WorkspaceEnvironment{{Name: "godot"}},
 		Objects:      []PlanObject{{Kind: KindUnit, Name: "storefront", Type: TypeStaticSite, Bundle: "web-app"}}})

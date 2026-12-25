@@ -423,7 +423,7 @@ func PersonChecks(spec ProofSpec, files Tree, guides, shipped []string) []Person
 	if has("cdk.json") {
 		add(NeedsAccount, "The app deploys to AWS from its CDK stack.")
 	}
-	if has(".gitea/workflows/") || has(".github/workflows/") || has(".gitlab-ci.yml") {
+	if slices.ContainsFunc(append(model.WorkflowDirs(), ".gitlab-ci.yml"), has) {
 		add(NeedsAccount, "The CI workflows run on a real Git host.")
 	}
 	if spec.Image != "" && !slices.Contains(shipped, spec.Image) {

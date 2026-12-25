@@ -43,7 +43,7 @@ func proofLayers() []Layer {
 		{Side: model.SideStandard, Name: "shell-standard", Ref: "draft", Files: Tree{
 			"Makefile":       {Data: []byte("check:\n\tsh main.sh\n")},
 			"AGENTS.md.tmpl": {Data: []byte("# {{ .Unit }}\n")},
-			".thopus/ci/giteaActions/.gitea/workflows/check.yaml": {Data: []byte("name: check\n")},
+			".thopus/ci/githubActions/.github/workflows/check.yaml": {Data: []byte("name: check\n")},
 			".thopus/README.md": {Data: []byte("never copied\n")}}},
 	}
 }
@@ -100,13 +100,13 @@ func TestRenderProof814(t *testing.T) {
 		{"a mistake in the check itself", "{name: syntax, file: main.sh, replace: echo",
 			"{name: syntax, file: Makefile, replace: check", "a file of the Standard"},
 		{"a mistake in the Standard's CI", "{name: syntax, file: main.sh, replace: echo",
-			"{name: syntax, file: .gitea/workflows/check.yaml, replace: check", "a file of the Standard"},
+			"{name: syntax, file: .github/workflows/check.yaml, replace: check", "a file of the Standard"},
 		{"a mistake in no file", "{name: syntax, file: main.sh", "{name: syntax, file: other.sh", "the render doesn't have"},
 		{"a mistake that is nowhere", "replace: echo", "replace: print", "0 times in main.sh"},
 		{"a mistake in two places", "replace: echo", "replace: e", "times in main.sh"},
 		{"an output the render brings", "[dist/main.sh]", "[main.sh]", "doesn't show a build"},
 	}
-	ci, err := model.CIByName(model.CIGiteaActions)
+	ci, err := model.CIByName(model.CIGitHubActions)
 	if err != nil {
 		t.Fatal(err)
 	}
