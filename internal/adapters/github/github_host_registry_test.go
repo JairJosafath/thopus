@@ -488,8 +488,26 @@ const (
 func TestPackagesOnGitHub(t *testing.T) {
 	t.Parallel()
 	t.Run("npm packages are published once, under the owner's scope, naming the repository", ownNpm)
+	t.Run("a folder's packages come from the folder's release (#753)", folderNpm)
 	t.Run("a Python package has nowhere to go until the GitProvider names an index", pythonIndex)
 	t.Run("a registry that is not GitHub's never sees the operator's token", otherNpm)
+}
+
+func folderNpm(t *testing.T) {
+	t.Parallel()
+	r := newReleased(t, ports.Packages{}, scaffold.Tree{noReadme: {Data: []byte("hello\n")}})
+	const tag = "apps/web/" + releasedTag
+	if err := r.gh.AddRelease("acme", "orders", tag, r.head, "", "notes.txt", "notes", false); err != nil {
+		t.Fatal(err)
+	}
+	r.gh.AddReleaseAsset("acme", "orders", tag, "web.tgz",
+		npmTarball(t, map[string]any{"name": "@acme/web", "version": "1.0.0"}))
+	folder := r.repo
+	folder.Folder = "apps/web"
+	got, err := r.h.PublishReleasePackages(r.ctx, folder, releasedTag)
+	if err != nil || len(got.Packages) != 1 || got.Packages[0].Outcome != ports.PackagePublished {
+		t.Errorf("PublishReleasePackages() of a folder = %+v, %v; want @acme/web published", got, err)
+	}
 }
 
 func ownNpm(t *testing.T) {

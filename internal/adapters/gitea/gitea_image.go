@@ -39,7 +39,7 @@ import (
 // whole.
 func (g *gitea) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := g.GetRelease(ctx, repo, repo.ImageRelease(tag))
+	rel, err := g.GetRelease(ctx, repo, repo.ReleaseTag(tag))
 	if err != nil {
 		return out, err
 	}

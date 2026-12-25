@@ -116,7 +116,7 @@ func (r *CrewReconciler) publishGoModule(ctx context.Context, crew *factoryv1bet
 		r.readPrivate(ctx, crew, release)
 	}
 	facts := r.moduleFacts(crew, status, m, registry, detail)
-	facts.GoPrivate = repo.GoPrivate
+	facts.GoPrivate, facts.Folder = repo.GoPrivate, repo.Folder
 	d := model.DecideModule(facts)
 	asked := d.Ask
 	if asked {

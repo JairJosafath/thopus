@@ -47,7 +47,7 @@ type Package struct {
 // would: no go.mod, a version Go refuses and one uploaded before are outcomes.
 func (g *Git) PublishGoModule(_ context.Context, repo ports.Repository, tag string) (
 	ports.GoModule, error) {
-	key := repo.Owner + "/" + repo.Name
+	key := repo.Owner + "/" + repo.UnitPath()
 	g.s.mu.Lock()
 	delay := g.s.releaseState().moduleDelays[key]
 	g.s.mu.Unlock()
@@ -88,17 +88,17 @@ func (g *Git) PublishReleasePackages(_ context.Context, repo ports.Repository, t
 	defer g.s.mu.Unlock()
 	s := g.s.releaseState()
 	key := repo.Owner + "/" + repo.Name
-	out := ports.ReleasePackages{Tag: tag}
-	s.packagePublishes[key+"@"+tag]++
+	out, release := ports.ReleasePackages{Tag: tag}, key+"@"+repo.ReleaseTag(tag)
+	s.packagePublishes[release]++
 	if s.packageFailures[key] > 0 {
 		s.packageFailures[key]--
 		return out, errors.New("the host is unavailable")
 	}
-	if s.published[key+"@"+tag] == nil {
-		return out, fmt.Errorf("%w: %s of %s", ports.ErrNoRelease, tag, key)
+	if s.published[release] == nil {
+		return out, fmt.Errorf("%w: %s of %s", ports.ErrNoRelease, repo.ReleaseTag(tag), key)
 	}
 	want := strings.TrimPrefix(tag, "v")
-	for _, f := range s.packages[key+"@"+tag] {
+	for _, f := range s.packages[release] {
 		pkg := ports.Package{Ecosystem: f.Ecosystem, Name: f.Name, Version: f.Version, File: f.File}
 		switch {
 		case f.Ecosystem == ports.EcosystemNpm && !strings.HasPrefix(f.Name, repo.NpmScope+"/"):
@@ -164,21 +164,12 @@ func (g *Git) PackageUploadToken(owner, ecosystem, name, version string) string 
 	return g.s.releaseState().packageTokens[owner+":"+ecosystem+"/"+name+"@"+version]
 }
 
-// imageKey names repo's images in the fake's maps: its name, and the folder
-// of a Unit in one.
-func imageKey(repo ports.Repository) string {
-	if repo.Folder == "" {
-		return repo.Name
-	}
-	return repo.Name + "/" + repo.Folder
-}
-
 // PublishImage gives the outcome SetImage gave the release, after the
 // failures FailImagePushes asked for and the hold HoldImagePushes put on it;
 // a Published image's digest lands in the registry.
 func (g *Git) PublishImage(ctx context.Context, repo ports.Repository, tag string) (
 	ports.Image, error) {
-	key := repo.Owner + "/" + imageKey(repo)
+	key := repo.Owner + "/" + repo.UnitPath()
 	g.s.mu.Lock()
 	g.s.releaseState().imagePushes[key+"@"+tag]++
 	hold := g.s.releaseState().imageHolds[key]
@@ -213,7 +204,7 @@ func (g *Git) PublishImage(ctx context.Context, repo ports.Repository, tag strin
 func (g *Git) ImageDigest(_ context.Context, repo ports.Repository, tag string) (string, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
-	return g.s.releaseState().registry[repo.Owner+"/"+imageKey(repo)+"@"+tag], nil
+	return g.s.releaseState().registry[repo.Owner+"/"+repo.UnitPath()+"@"+tag], nil
 }
 
 // ImageCopier copies image digest of repo, from the owner's registry, to
@@ -294,7 +285,8 @@ func (g *Git) ImagePushes(image string) int {
 	return g.s.releaseState().imagePushes[image]
 }
 
-// SetGoMod gives owner/name a go.mod declaring module path.
+// SetGoMod gives owner/name a go.mod declaring module path; a Unit in a
+// folder of a shared repository is name/<folder>.
 func (g *Git) SetGoMod(owner, name, path string) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
