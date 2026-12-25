@@ -38,7 +38,6 @@ var products = []struct {
 }{
 	{"GitHub", "github", true},
 	{"GitLab", "gitlab", false},
-	{"Gitea", "gitea", false},
 	{"AWS", "aws", true},
 	{"Kubernetes", "kubernetes", false},
 	{"Docker", "docker", false},

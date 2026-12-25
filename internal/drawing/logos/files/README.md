@@ -10,7 +10,7 @@ Each file is byte for byte the one in
 
 | Licence of the file | Allows our use because | Files |
 | --- | --- | --- |
-| CC0-1.0 | it asks nothing | github, gitlab, gitea, kubernetes, docker, python, typescript, react, go, fastapi, postgresql, sqlite, stripe, vite |
+| CC0-1.0 | it asks nothing | github, gitlab, kubernetes, docker, python, typescript, react, go, fastapi, postgresql, sqlite, stripe, vite |
 | MIT | it may be passed on with its notice; it is named here and in `logos.yaml` | aws, slack |
 | Apache-2.0 | the same | kafka |
 
