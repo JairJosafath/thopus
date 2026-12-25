@@ -32,6 +32,11 @@ spec:
         app.kubernetes.io/name: {{ .Unit }}
         app.kubernetes.io/part-of: {{ .Problem }}
     spec:
+{{- if .AWSFunctions }}
+      # Who the functions on AWS know the pod as (aws-functions.yaml).
+      serviceAccountName: {{ .Unit }}
+      automountServiceAccountToken: false
+{{- end }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -45,12 +50,17 @@ spec:
             - name: http
               containerPort: {{ $port }}
 {{- end }}
-{{- if or .Connectors $auth }}
+{{- if or .Connectors .AWSFunctions $auth }}
           envFrom:
 {{- if $auth }}
             # The token issuer and audience the app verifies against.
             - configMapRef:
                 name: {{ .Unit }}-auth
+{{- end }}
+{{- if .AWSFunctions }}
+            # Where the functions on AWS are, and the role to call each as.
+            - configMapRef:
+                name: {{ .Unit }}-aws-functions
 {{- end }}
 {{- if .Connectors }}
             # Connection settings, one ConfigMap per Connector.
@@ -60,8 +70,15 @@ spec:
                 name: {{ $.Unit }}-{{ . }}
 {{- end }}
 {{- end }}
-{{- if has .Connectors "postgres" }}
+{{- if or .AWSFunctions (has .Connectors "postgres") }}
           env:
+{{- end }}
+{{- if .AWSFunctions }}
+            # The pod's own token, which AWS trades for a login that expires.
+            - name: AWS_FUNCTION_TOKEN_FILE
+              value: /var/run/secrets/aws/token
+{{- end }}
+{{- if has .Connectors "postgres" }}
             # The database password, from the Secret the postgres Connector reads.
             - name: PGPASSWORD
               valueFrom:
@@ -84,4 +101,20 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+{{- if .AWSFunctions }}
+          volumeMounts:
+            - name: aws-token
+              mountPath: /var/run/secrets/aws
+              readOnly: true
+      volumes:
+        # The pod's token for AWS, and for nothing else: the cluster renews it
+        # each hour.
+        - name: aws-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+{{- end }}
 {{- end }}

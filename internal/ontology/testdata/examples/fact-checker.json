@@ -1,0 +1,1338 @@
+{
+ "title": "Real-time fact checker",
+ "idea": "A real-time fact checker. When someone watches a YouTube video, it checks whether the statements are true. The data is also stored, so it can easily be retrieved when other videos are watched.",
+ "scopes": [
+  {
+   "id": "s-watch",
+   "name": "Watching"
+  },
+  {
+   "id": "s-claims",
+   "name": "Claims and verdicts"
+  },
+  {
+   "id": "s-disputes",
+   "name": "Disputes and corrections"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g-timely",
+   "plane": "why",
+   "name": "Flags while watching",
+   "measure": "Flag appears within 10 seconds of the quote",
+   "scope": "s-watch",
+   "standing": "stated"
+  },
+  {
+   "id": "g-honest",
+   "plane": "why",
+   "name": "Honest inspectable verdicts",
+   "measure": "Every flag opens to quote, sources and reasoning",
+   "scope": "s-claims",
+   "standing": "stated"
+  },
+  {
+   "id": "g-reuse",
+   "plane": "why",
+   "name": "Reuse checked claims",
+   "measure": "Share of claims answered from the store",
+   "scope": "s-claims",
+   "standing": "stated"
+  },
+  {
+   "id": "g-correct",
+   "plane": "why",
+   "name": "Fair and correctable",
+   "measure": "Disputes answered before their reply deadline",
+   "scope": "s-disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-viewer",
+   "plane": "who",
+   "name": "Viewer",
+   "outside": false,
+   "scope": "s-watch",
+   "standing": "stated"
+  },
+  {
+   "id": "w-youtube",
+   "plane": "who",
+   "name": "YouTube",
+   "outside": true,
+   "scope": "s-watch",
+   "standing": "stated"
+  },
+  {
+   "id": "w-llm",
+   "plane": "who",
+   "name": "Language model service",
+   "outside": true,
+   "scope": "s-claims",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-reviewer",
+   "plane": "who",
+   "name": "Reviewer",
+   "outside": false,
+   "scope": "s-disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-disputant",
+   "plane": "who",
+   "name": "Creator or named person",
+   "outside": true,
+   "scope": "s-disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-collect",
+   "plane": "happens",
+   "name": "Collect captions",
+   "trigger": "Viewer opens a YouTube video",
+   "scope": "s-watch",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-agree",
+   "plane": "happens",
+   "name": "Agree transcript",
+   "trigger": "A new caption copy arrives",
+   "scope": "s-watch",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-extract",
+   "plane": "happens",
+   "name": "Extract statements",
+   "trigger": "Transcript becomes agreed",
+   "scope": "s-claims",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-match",
+   "plane": "happens",
+   "name": "Match stored claim",
+   "trigger": "New statement extracted",
+   "scope": "s-claims",
+   "standing": "stated"
+  },
+  {
+   "id": "h-verify",
+   "plane": "happens",
+   "name": "Verify claim",
+   "trigger": "Claim has no current verdict",
+   "scope": "s-claims",
+   "standing": "stated"
+  },
+  {
+   "id": "h-show",
+   "plane": "happens",
+   "name": "Show flags",
+   "trigger": "Playback reaches a flagged timestamp",
+   "scope": "s-watch",
+   "standing": "stated"
+  },
+  {
+   "id": "h-dispute",
+   "plane": "happens",
+   "name": "File dispute",
+   "trigger": "Someone taps Dispute on a flag",
+   "scope": "s-disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-review",
+   "plane": "happens",
+   "name": "Review verdict",
+   "trigger": "Dispute filed or sensitive verdict made",
+   "scope": "s-disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-stale",
+   "plane": "happens",
+   "name": "Verdict goes stale",
+   "trigger": "Freshness window for the topic passes",
+   "nature": true,
+   "scope": "s-claims",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-video",
+   "plane": "exists",
+   "name": "Video",
+   "props": [
+    "video id",
+    "title",
+    "channel",
+    "language",
+    "length"
+   ],
+   "origin": "outside",
+   "scope": "s-watch",
+   "standing": "stated"
+  },
+  {
+   "id": "t-transcript",
+   "plane": "exists",
+   "name": "Transcript",
+   "props": [
+    "caption track",
+    "language",
+    "origin (auto/creator)",
+    "agreeing viewers"
+   ],
+   "states": [
+    "submitted",
+    "agreed"
+   ],
+   "origin": "made",
+   "scope": "s-watch",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-statement",
+   "plane": "exists",
+   "name": "Statement",
+   "props": [
+    "exact quote",
+    "timestamp",
+    "kind",
+    "attribution",
+    "match type"
+   ],
+   "origin": "made",
+   "scope": "s-claims",
+   "standing": "stated"
+  },
+  {
+   "id": "t-claim",
+   "plane": "exists",
+   "name": "Claim",
+   "props": [
+    "standalone wording",
+    "claim date",
+    "time frame",
+    "topic"
+   ],
+   "origin": "made",
+   "scope": "s-claims",
+   "standing": "checked"
+  },
+  {
+   "id": "t-speaker",
+   "plane": "exists",
+   "name": "Speaker",
+   "props": [
+    "name",
+    "role",
+    "public figure"
+   ],
+   "origin": "made",
+   "scope": "s-claims",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-verdict",
+   "plane": "exists",
+   "name": "Verdict",
+   "props": [
+    "label",
+    "rationale",
+    "confidence",
+    "as-of date",
+    "version"
+   ],
+   "states": [
+    "preliminary",
+    "reviewed",
+    "under review",
+    "corrected",
+    "stale"
+   ],
+   "origin": "made",
+   "scope": "s-claims",
+   "standing": "checked"
+  },
+  {
+   "id": "t-source",
+   "plane": "exists",
+   "name": "Source",
+   "props": [
+    "publisher",
+    "primary or secondary",
+    "published date",
+    "link",
+    "fetched at"
+   ],
+   "origin": "given",
+   "scope": "s-claims",
+   "standing": "checked"
+  },
+  {
+   "id": "t-dispute",
+   "plane": "exists",
+   "name": "Dispute",
+   "props": [
+    "filer role",
+    "verified identity",
+    "reason",
+    "reply deadline"
+   ],
+   "states": [
+    "filed",
+    "resolved"
+   ],
+   "origin": "made",
+   "scope": "s-disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-panel",
+   "plane": "build",
+   "name": "Viewer side panel",
+   "scope": "s-watch",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-transcripts",
+   "plane": "build",
+   "name": "Transcript service",
+   "scope": "s-watch",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-checker",
+   "plane": "build",
+   "name": "Claim checker",
+   "scope": "s-claims",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-review",
+   "plane": "build",
+   "name": "Review console",
+   "scope": "s-disputes",
+   "standing": "assumed"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "kind": "influences",
+   "from": "g-reuse",
+   "to": "g-timely",
+   "sign": "helps",
+   "when": "Same claim already checked in another video",
+   "standing": "assumed"
+  },
+  {
+   "id": "l2",
+   "kind": "influences",
+   "from": "g-timely",
+   "to": "g-honest",
+   "sign": "hurts",
+   "when": "Flag shown before any human has looked",
+   "standing": "checked"
+  },
+  {
+   "id": "l3",
+   "kind": "influences",
+   "from": "g-correct",
+   "to": "g-honest",
+   "sign": "helps",
+   "when": "Disputes answered before their reply deadline",
+   "standing": "assumed"
+  },
+  {
+   "id": "l4",
+   "kind": "influences",
+   "from": "g-reuse",
+   "to": "g-correct",
+   "sign": "hurts",
+   "when": "A wrong verdict is reused across many videos",
+   "breaks": "One mistake spreads everywhere at once",
+   "standing": "assumed"
+  },
+  {
+   "id": "l5",
+   "kind": "wants",
+   "from": "w-viewer",
+   "to": "g-timely",
+   "standing": "stated"
+  },
+  {
+   "id": "l6",
+   "kind": "wants",
+   "from": "w-viewer",
+   "to": "g-honest",
+   "standing": "assumed"
+  },
+  {
+   "id": "l7",
+   "kind": "wants",
+   "from": "w-disputant",
+   "to": "g-correct",
+   "standing": "assumed"
+  },
+  {
+   "id": "l8",
+   "kind": "wants",
+   "from": "w-reviewer",
+   "to": "g-honest",
+   "standing": "assumed"
+  },
+  {
+   "id": "l9",
+   "kind": "does",
+   "from": "w-viewer",
+   "to": "h-collect",
+   "when": "Viewer has the side panel installed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l10",
+   "kind": "does",
+   "from": "w-youtube",
+   "to": "h-collect",
+   "when": "Video has a caption track",
+   "breaks": "No captions means nothing to check",
+   "standing": "checked"
+  },
+  {
+   "id": "l11",
+   "kind": "does",
+   "from": "w-llm",
+   "to": "h-extract",
+   "when": "Transcript language is supported",
+   "standing": "assumed"
+  },
+  {
+   "id": "l12",
+   "kind": "does",
+   "from": "w-llm",
+   "to": "h-verify",
+   "when": "Claim is not already stored with a verdict",
+   "standing": "assumed"
+  },
+  {
+   "id": "l13",
+   "kind": "does",
+   "from": "w-viewer",
+   "to": "h-dispute",
+   "when": "Viewer thinks a flag is wrong",
+   "standing": "assumed"
+  },
+  {
+   "id": "l14",
+   "kind": "does",
+   "from": "w-disputant",
+   "to": "h-dispute",
+   "when": "Their words or name appear in a flag",
+   "standing": "assumed"
+  },
+  {
+   "id": "l15",
+   "kind": "does",
+   "from": "w-reviewer",
+   "to": "h-review",
+   "when": "Verdict touches health, elections, law or a named person",
+   "standing": "assumed"
+  },
+  {
+   "id": "l16",
+   "kind": "performs",
+   "from": "p-panel",
+   "to": "h-collect",
+   "standing": "assumed"
+  },
+  {
+   "id": "l17",
+   "kind": "performs",
+   "from": "p-transcripts",
+   "to": "h-agree",
+   "standing": "assumed"
+  },
+  {
+   "id": "l18",
+   "kind": "performs",
+   "from": "p-checker",
+   "to": "h-extract",
+   "standing": "assumed"
+  },
+  {
+   "id": "l19",
+   "kind": "performs",
+   "from": "p-checker",
+   "to": "h-match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l20",
+   "kind": "performs",
+   "from": "p-checker",
+   "to": "h-verify",
+   "standing": "assumed"
+  },
+  {
+   "id": "l21",
+   "kind": "performs",
+   "from": "p-panel",
+   "to": "h-show",
+   "standing": "assumed"
+  },
+  {
+   "id": "l22",
+   "kind": "performs",
+   "from": "p-panel",
+   "to": "h-dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "l23",
+   "kind": "performs",
+   "from": "p-review",
+   "to": "h-review",
+   "standing": "assumed"
+  },
+  {
+   "id": "l24",
+   "kind": "leads to",
+   "from": "h-collect",
+   "to": "h-agree",
+   "standing": "assumed"
+  },
+  {
+   "id": "l25",
+   "kind": "leads to",
+   "from": "h-agree",
+   "to": "h-extract",
+   "when": "Transcript just became agreed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l26",
+   "kind": "leads to",
+   "from": "h-extract",
+   "to": "h-match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l27",
+   "kind": "leads to",
+   "from": "h-match",
+   "to": "h-verify",
+   "when": "No stored claim means the same thing",
+   "standing": "assumed"
+  },
+  {
+   "id": "l28",
+   "kind": "leads to",
+   "from": "h-match",
+   "to": "h-show",
+   "when": "Matched claim has a current verdict",
+   "standing": "stated"
+  },
+  {
+   "id": "l29",
+   "kind": "leads to",
+   "from": "h-verify",
+   "to": "h-show",
+   "when": "Verdict confidence clears the show threshold",
+   "standing": "assumed"
+  },
+  {
+   "id": "l30",
+   "kind": "leads to",
+   "from": "h-dispute",
+   "to": "h-review",
+   "standing": "assumed"
+  },
+  {
+   "id": "l31",
+   "kind": "leads to",
+   "from": "h-stale",
+   "to": "h-verify",
+   "when": "Claim still appears in watched videos",
+   "breaks": "Old facts keep showing as current",
+   "standing": "assumed"
+  },
+  {
+   "id": "l32",
+   "kind": "leads to",
+   "from": "h-review",
+   "to": "h-show",
+   "when": "Reviewer changed the label",
+   "standing": "assumed"
+  },
+  {
+   "id": "l33",
+   "kind": "serves",
+   "from": "h-collect",
+   "to": "g-timely",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l34",
+   "kind": "serves",
+   "from": "h-agree",
+   "to": "g-honest",
+   "sign": "helps",
+   "breaks": "One edited caption could plant a fake quote",
+   "standing": "assumed"
+  },
+  {
+   "id": "l35",
+   "kind": "serves",
+   "from": "h-agree",
+   "to": "g-timely",
+   "sign": "hurts",
+   "when": "Video has fewer than three viewers so far",
+   "standing": "assumed"
+  },
+  {
+   "id": "l36",
+   "kind": "serves",
+   "from": "h-extract",
+   "to": "g-honest",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l37",
+   "kind": "serves",
+   "from": "h-match",
+   "to": "g-reuse",
+   "sign": "helps",
+   "when": "Claim already checked in another video",
+   "standing": "stated"
+  },
+  {
+   "id": "l38",
+   "kind": "serves",
+   "from": "h-match",
+   "to": "g-honest",
+   "sign": "hurts",
+   "when": "Near-identical wording differs in number or date",
+   "standing": "checked"
+  },
+  {
+   "id": "l39",
+   "kind": "serves",
+   "from": "h-verify",
+   "to": "g-honest",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l40",
+   "kind": "serves",
+   "from": "h-show",
+   "to": "g-timely",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l41",
+   "kind": "serves",
+   "from": "h-dispute",
+   "to": "g-correct",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l42",
+   "kind": "serves",
+   "from": "h-review",
+   "to": "g-correct",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l43",
+   "kind": "serves",
+   "from": "h-review",
+   "to": "g-honest",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l44",
+   "kind": "serves",
+   "from": "h-stale",
+   "to": "g-honest",
+   "sign": "helps",
+   "when": "Facts on the topic change over time",
+   "standing": "assumed"
+  },
+  {
+   "id": "l45",
+   "kind": "reads",
+   "from": "h-agree",
+   "to": "t-transcript",
+   "standing": "assumed"
+  },
+  {
+   "id": "l46",
+   "kind": "reads",
+   "from": "h-extract",
+   "to": "t-transcript",
+   "standing": "assumed"
+  },
+  {
+   "id": "l47",
+   "kind": "reads",
+   "from": "h-match",
+   "to": "t-statement",
+   "standing": "assumed"
+  },
+  {
+   "id": "l48",
+   "kind": "reads",
+   "from": "h-match",
+   "to": "t-claim",
+   "standing": "stated"
+  },
+  {
+   "id": "l49",
+   "kind": "reads",
+   "from": "h-match",
+   "to": "t-verdict",
+   "standing": "stated"
+  },
+  {
+   "id": "l50",
+   "kind": "reads",
+   "from": "h-verify",
+   "to": "t-claim",
+   "standing": "assumed"
+  },
+  {
+   "id": "l51",
+   "kind": "reads",
+   "from": "h-verify",
+   "to": "t-source",
+   "when": "Source already recorded for a related claim",
+   "standing": "assumed"
+  },
+  {
+   "id": "l52",
+   "kind": "reads",
+   "from": "h-show",
+   "to": "t-statement",
+   "standing": "assumed"
+  },
+  {
+   "id": "l53",
+   "kind": "reads",
+   "from": "h-show",
+   "to": "t-verdict",
+   "standing": "stated"
+  },
+  {
+   "id": "l54",
+   "kind": "reads",
+   "from": "h-show",
+   "to": "t-source",
+   "standing": "assumed"
+  },
+  {
+   "id": "l55",
+   "kind": "reads",
+   "from": "h-dispute",
+   "to": "t-verdict",
+   "standing": "assumed"
+  },
+  {
+   "id": "l56",
+   "kind": "reads",
+   "from": "h-review",
+   "to": "t-dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "l57",
+   "kind": "reads",
+   "from": "h-review",
+   "to": "t-source",
+   "standing": "assumed"
+  },
+  {
+   "id": "l58",
+   "kind": "changes",
+   "from": "h-collect",
+   "to": "t-video",
+   "effect": "makes it",
+   "when": "First time anyone opens this video",
+   "standing": "assumed"
+  },
+  {
+   "id": "l59",
+   "kind": "changes",
+   "from": "h-collect",
+   "to": "t-transcript",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l60",
+   "kind": "changes",
+   "from": "h-agree",
+   "to": "t-transcript",
+   "effect": "submitted > agreed",
+   "when": "Three independent viewers' copies match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l61",
+   "kind": "changes",
+   "from": "h-extract",
+   "to": "t-statement",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l62",
+   "kind": "changes",
+   "from": "h-extract",
+   "to": "t-speaker",
+   "effect": "makes it",
+   "when": "Speaker is named in captions or title",
+   "standing": "assumed"
+  },
+  {
+   "id": "l63",
+   "kind": "changes",
+   "from": "h-match",
+   "to": "t-statement",
+   "effect": "sets property",
+   "standing": "assumed"
+  },
+  {
+   "id": "l64",
+   "kind": "changes",
+   "from": "h-match",
+   "to": "t-claim",
+   "effect": "makes it",
+   "when": "No stored claim means the same thing",
+   "standing": "assumed"
+  },
+  {
+   "id": "l65",
+   "kind": "changes",
+   "from": "h-verify",
+   "to": "t-source",
+   "effect": "makes it",
+   "when": "Publisher page fetched at check time",
+   "standing": "assumed"
+  },
+  {
+   "id": "l66",
+   "kind": "changes",
+   "from": "h-verify",
+   "to": "t-verdict",
+   "effect": "makes it",
+   "standing": "stated"
+  },
+  {
+   "id": "l67",
+   "kind": "changes",
+   "from": "h-dispute",
+   "to": "t-dispute",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l68",
+   "kind": "changes",
+   "from": "h-dispute",
+   "to": "t-verdict",
+   "effect": "reviewed > under review",
+   "when": "Filer is the verified creator or named person",
+   "standing": "assumed"
+  },
+  {
+   "id": "l69",
+   "kind": "changes",
+   "from": "h-review",
+   "to": "t-verdict",
+   "effect": "preliminary > reviewed",
+   "when": "Verdict touches health, elections, law or a named person",
+   "standing": "assumed"
+  },
+  {
+   "id": "l70",
+   "kind": "changes",
+   "from": "h-review",
+   "to": "t-verdict",
+   "effect": "under review > corrected",
+   "when": "Reviewer changes the label",
+   "standing": "assumed"
+  },
+  {
+   "id": "l71",
+   "kind": "changes",
+   "from": "h-review",
+   "to": "t-dispute",
+   "effect": "filed > resolved",
+   "standing": "assumed"
+  },
+  {
+   "id": "l72",
+   "kind": "changes",
+   "from": "h-stale",
+   "to": "t-verdict",
+   "effect": "reviewed > stale",
+   "when": "As-of date passes the topic's freshness window",
+   "standing": "assumed"
+  },
+  {
+   "id": "l73",
+   "kind": "owns",
+   "from": "p-transcripts",
+   "to": "t-video",
+   "standing": "assumed"
+  },
+  {
+   "id": "l74",
+   "kind": "owns",
+   "from": "p-transcripts",
+   "to": "t-transcript",
+   "standing": "assumed"
+  },
+  {
+   "id": "l75",
+   "kind": "owns",
+   "from": "p-checker",
+   "to": "t-statement",
+   "standing": "assumed"
+  },
+  {
+   "id": "l76",
+   "kind": "owns",
+   "from": "p-checker",
+   "to": "t-claim",
+   "standing": "assumed"
+  },
+  {
+   "id": "l77",
+   "kind": "owns",
+   "from": "p-checker",
+   "to": "t-speaker",
+   "standing": "assumed"
+  },
+  {
+   "id": "l78",
+   "kind": "owns",
+   "from": "p-checker",
+   "to": "t-verdict",
+   "standing": "assumed"
+  },
+  {
+   "id": "l79",
+   "kind": "owns",
+   "from": "p-checker",
+   "to": "t-source",
+   "standing": "assumed"
+  },
+  {
+   "id": "l80",
+   "kind": "owns",
+   "from": "p-review",
+   "to": "t-dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "l81",
+   "kind": "uses",
+   "from": "p-panel",
+   "to": "p-transcripts",
+   "carries": "Caption copies from viewers",
+   "standing": "assumed"
+  },
+  {
+   "id": "l82",
+   "kind": "uses",
+   "from": "p-transcripts",
+   "to": "p-checker",
+   "carries": "Agreed transcripts",
+   "standing": "assumed"
+  },
+  {
+   "id": "l83",
+   "kind": "uses",
+   "from": "p-panel",
+   "to": "p-checker",
+   "carries": "Statements and verdicts for one video",
+   "when": "Viewer opens a video",
+   "standing": "assumed"
+  },
+  {
+   "id": "l84",
+   "kind": "uses",
+   "from": "p-panel",
+   "to": "p-review",
+   "carries": "Disputes from viewers",
+   "standing": "assumed"
+  },
+  {
+   "id": "l85",
+   "kind": "uses",
+   "from": "p-review",
+   "to": "p-checker",
+   "carries": "Reviewed and corrected verdicts",
+   "when": "Reviewer finishes a review",
+   "standing": "assumed"
+  },
+  {
+   "id": "l86",
+   "kind": "relates",
+   "from": "t-transcript",
+   "to": "t-video",
+   "verb": "transcribes",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l87",
+   "kind": "relates",
+   "from": "t-statement",
+   "to": "t-video",
+   "verb": "is spoken in",
+   "many": "n-1",
+   "standing": "stated"
+  },
+  {
+   "id": "l88",
+   "kind": "relates",
+   "from": "t-statement",
+   "to": "t-transcript",
+   "verb": "is quoted from",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l89",
+   "kind": "relates",
+   "from": "t-statement",
+   "to": "t-speaker",
+   "verb": "is said by",
+   "many": "n-1",
+   "when": "Speaker can be identified",
+   "breaks": "Quoted words get pinned on the wrong person",
+   "standing": "assumed"
+  },
+  {
+   "id": "l90",
+   "kind": "relates",
+   "from": "t-statement",
+   "to": "t-claim",
+   "verb": "asserts",
+   "many": "n-1",
+   "breaks": "Nothing can be reused across videos",
+   "standing": "checked"
+  },
+  {
+   "id": "l91",
+   "kind": "relates",
+   "from": "t-verdict",
+   "to": "t-claim",
+   "verb": "judges",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l92",
+   "kind": "relates",
+   "from": "t-verdict",
+   "to": "t-source",
+   "verb": "cites",
+   "many": "n-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l93",
+   "kind": "relates",
+   "from": "t-dispute",
+   "to": "t-verdict",
+   "verb": "challenges",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l94",
+   "kind": "relates",
+   "from": "t-dispute",
+   "to": "t-statement",
+   "verb": "points to",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l95",
+   "kind": "relates",
+   "from": "t-claim",
+   "to": "t-speaker",
+   "verb": "names",
+   "many": "n-n",
+   "standing": "assumed"
+  },
+  {
+   "id": "l-tells",
+   "kind": "tells",
+   "from": "h-show",
+   "to": "w-viewer",
+   "standing": "stated",
+   "breaks": "the viewer never sees a verdict"
+  }
+ ],
+ "pins": [
+  {
+   "id": "r-match",
+   "kind": "rule",
+   "about": [
+    "h-match",
+    "l38"
+   ],
+   "text": "Different number, date, person or negation never inherits a verdict.",
+   "ok": "'GDP grew 3%' reuses the verdict for 'GDP rose three percent'",
+   "no": "'Grew 3% in 2022' reuses the verdict for 'in 2023'"
+  },
+  {
+   "id": "r-unsupported",
+   "kind": "rule",
+   "about": [
+    "h-verify",
+    "l66"
+   ],
+   "text": "No evidence found means Unsupported, never False.",
+   "ok": "No source found: label 'Unsupported, nothing found'",
+   "no": "No source found: label 'False'"
+  },
+  {
+   "id": "r-attribution",
+   "kind": "rule",
+   "about": [
+    "h-extract",
+    "l89"
+   ],
+   "text": "Quoted or satirical words are never rated as the speaker's own.",
+   "ok": "Host reads a critic's quote: attributed to the critic",
+   "no": "Host reads a critic's quote: host flagged as lying"
+  },
+  {
+   "id": "r-dispute",
+   "kind": "rule",
+   "about": [
+    "h-dispute",
+    "l68"
+   ],
+   "text": "A dispute only queues review; it never changes a verdict's label.",
+   "ok": "500 disputes filed: label unchanged, state 'under review'",
+   "no": "500 disputes filed: label flips to 'True'"
+  },
+  {
+   "id": "r-sensitive",
+   "kind": "rule",
+   "about": [
+    "h-review",
+    "l69"
+   ],
+   "text": "Health, election, legal or named-person verdicts show as preliminary until reviewed.",
+   "ok": "Vaccine claim shows 'Preliminary' badge until a reviewer signs",
+   "no": "Vaccine claim shows 'Reviewed: False' straight from the model"
+  },
+  {
+   "id": "q-first",
+   "kind": "question",
+   "about": [
+    "h-agree",
+    "l35",
+    "g-timely"
+   ],
+   "text": "Does the first viewer of a new video get flags before captions agree?",
+   "blocks": "l35"
+  },
+  {
+   "id": "q-privacy",
+   "kind": "question",
+   "about": [
+    "h-collect",
+    "l9"
+   ],
+   "text": "May we record which viewer watched which video to count agreeing copies?",
+   "blocks": "l60"
+  },
+  {
+   "id": "q-speaker",
+   "kind": "question",
+   "about": [
+    "t-speaker",
+    "l89"
+   ],
+   "text": "How are speakers identified when captions and title don't name them?",
+   "blocks": "l62"
+  },
+  {
+   "id": "q-fresh",
+   "kind": "question",
+   "about": [
+    "h-stale",
+    "l72"
+   ],
+   "text": "How long does a verdict stay fresh for each kind of topic?",
+   "blocks": "l72"
+  }
+ ],
+ "facts": [
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l60",
+   "seen": "confirmed",
+   "value": "3 of 3 copies matched",
+   "because": "Test videos watched by three staff accounts"
+  },
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l29",
+   "seen": "confirmed",
+   "value": "Flag 6 s after quote",
+   "because": "Single test video, empty queue"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l37",
+   "seen": "confirmed",
+   "value": "41% of claims from store",
+   "because": "Test set reused the same news clips"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l38",
+   "seen": "unexpected",
+   "value": "2 wrong reuses in 200",
+   "because": "'2022' claim inherited the '2023' verdict"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l62",
+   "seen": "missing",
+   "value": "",
+   "because": "Interview captions never named who was talking"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l66",
+   "seen": "confirmed",
+   "value": "Median 4.2 s per claim",
+   "because": "Timed across 200 test claims"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l35",
+   "seen": "unexpected",
+   "value": "68% of videos never reach 3 copies",
+   "because": "Most videos have few panel viewers"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l60",
+   "seen": "unexpected",
+   "value": "Copies of one video disagree",
+   "because": "Auto-captions differ slightly between fetches"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l37",
+   "seen": "confirmed",
+   "value": "12% of claims from store",
+   "because": "Live topics far more varied than test set"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l29",
+   "seen": "confirmed",
+   "value": "Flag 19 s after quote",
+   "because": "Verification queue backs up at evening peak"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l68",
+   "seen": "missing",
+   "value": "",
+   "because": "No identity check for creators built yet"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l65",
+   "seen": "unexpected",
+   "value": "9% of source links paywalled",
+   "because": "Fetch returned a login page, not the article"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l11",
+   "seen": "missing",
+   "value": "",
+   "because": "Spanish and Hindi videos produced no statements"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l72",
+   "seen": "confirmed",
+   "value": "310 verdicts went stale",
+   "because": "Inflation figures update monthly"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l31",
+   "seen": "missing",
+   "value": "",
+   "because": "Stale verdicts never re-verified; trigger not wired"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l71",
+   "seen": "confirmed",
+   "value": "Median 3 days to resolve",
+   "because": "Review console timestamps, last 30 days"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l4",
+   "seen": "unexpected",
+   "value": "One wrong verdict shown in 140 videos",
+   "because": "Reused before any reviewer saw it"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l38",
+   "seen": "confirmed",
+   "value": "0 wrong reuses in 1,000 sampled",
+   "because": "Number, date and negation check added"
+  }
+ ]
+}

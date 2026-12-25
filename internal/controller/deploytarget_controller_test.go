@@ -262,6 +262,37 @@ var _ = Describe("DeployTarget", func() {
 			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{GitURL: "http://:3000",
 				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
 		}, "gitURL must be scheme://host[:port]"),
+		// AWS fetches the issuer's keys itself, over public HTTPS (#817).
+		Entry("a tokenIssuer with plain http", func(dt *factoryv1beta1.DeployTarget) {
+			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
+			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{TokenIssuer: "http://oidc.example.com",
+				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
+		}, "tokenIssuer must be"),
+		Entry("a tokenIssuer with a port", func(dt *factoryv1beta1.DeployTarget) {
+			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
+			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{TokenIssuer: "https://oidc.example.com:6443",
+				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
+		}, "tokenIssuer must be"),
+		Entry("a tokenIssuer with a trailing slash", func(dt *factoryv1beta1.DeployTarget) {
+			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
+			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{TokenIssuer: "https://oidc.example.com/",
+				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
+		}, "tokenIssuer must be"),
+		Entry("a tokenIssuer with an IP address", func(dt *factoryv1beta1.DeployTarget) {
+			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
+			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{TokenIssuer: "https://10.0.0.1",
+				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
+		}, "tokenIssuer must be"),
+		Entry("a tokenIssuer with a cluster's own name", func(dt *factoryv1beta1.DeployTarget) {
+			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
+			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{TokenIssuer: "https://kubernetes.default.svc.cluster.local",
+				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
+		}, "tokenIssuer must be"),
+		Entry("a tokenIssuer with localhost", func(dt *factoryv1beta1.DeployTarget) {
+			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
+			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{TokenIssuer: "https://localhost",
+				Destination: factoryv1beta1.DeployTargetArgoCDDestination{Namespace: "apps"}}
+		}, "tokenIssuer must be"),
 		Entry("an imageRegistry with a scheme", func(dt *factoryv1beta1.DeployTarget) {
 			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
 			dt.Spec.ArgoCD = &factoryv1beta1.DeployTargetArgoCD{ImageRegistry: "https://nodes.example",

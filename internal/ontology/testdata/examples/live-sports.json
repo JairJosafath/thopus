@@ -1,0 +1,1309 @@
+{
+ "title": "Live sports",
+ "idea": "A sports web app that tracks sports in a country and lets viewers follow updates in real time. Sports in the country are not popular yet, so people who are hired or work with a team enter the data while watching the match live. The system also organizes the tournaments, leaderboards, news, articles and so on.",
+ "scopes": [
+  {
+   "id": "s-comp",
+   "name": "Competitions and results"
+  },
+  {
+   "id": "s-live",
+   "name": "Live match coverage"
+  },
+  {
+   "id": "s-news",
+   "name": "News and visibility"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g-live",
+   "plane": "why",
+   "name": "Follow matches live",
+   "measure": "Events reach fans within ten seconds",
+   "scope": "s-live",
+   "standing": "stated"
+  },
+  {
+   "id": "g-organized",
+   "plane": "why",
+   "name": "Self-updating competitions",
+   "measure": "Tables right with no hand edits",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "g-trust",
+   "plane": "why",
+   "name": "Trustworthy results",
+   "measure": "Few verified results later changed",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "g-visibility",
+   "plane": "why",
+   "name": "Lasting sport visibility",
+   "measure": "Returning visitors grow each season",
+   "scope": "s-news",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-scorer",
+   "plane": "who",
+   "name": "Match scorer (hired or team staff)",
+   "outside": false,
+   "scope": "s-live",
+   "standing": "stated"
+  },
+  {
+   "id": "w-organizer",
+   "plane": "who",
+   "name": "Competition organizer (federation or league)",
+   "outside": true,
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-teamadmin",
+   "plane": "who",
+   "name": "Team admin",
+   "outside": true,
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-editor",
+   "plane": "who",
+   "name": "Editor",
+   "outside": false,
+   "scope": "s-news",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-fan",
+   "plane": "who",
+   "name": "Fan",
+   "outside": true,
+   "scope": "s-live",
+   "standing": "stated"
+  },
+  {
+   "id": "ac-ruleset",
+   "plane": "happens",
+   "name": "Adopt rule set",
+   "trigger": "Before a competition is approved",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "ac-setup",
+   "plane": "happens",
+   "name": "Set up competition",
+   "trigger": "New season or tournament announced",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "ac-record",
+   "plane": "happens",
+   "name": "Record match event",
+   "trigger": "Something happens on the field",
+   "scope": "s-live",
+   "standing": "stated"
+  },
+  {
+   "id": "ac-close",
+   "plane": "happens",
+   "name": "Close match",
+   "trigger": "Final whistle",
+   "scope": "s-live",
+   "standing": "assumed"
+  },
+  {
+   "id": "ac-flag",
+   "plane": "happens",
+   "name": "Dispute match event",
+   "trigger": "Team spots a wrong event",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "ac-window",
+   "plane": "happens",
+   "name": "Dispute window closes",
+   "trigger": "Set time after final whistle passes",
+   "nature": true,
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "ac-verify",
+   "plane": "happens",
+   "name": "Verify match result",
+   "trigger": "Match final or dispute raised",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "ac-rank",
+   "plane": "happens",
+   "name": "Recompute standings",
+   "trigger": "A result is verified",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "ac-publish",
+   "plane": "happens",
+   "name": "Publish article",
+   "trigger": "Editor finishes a story or match ends",
+   "scope": "s-news",
+   "standing": "stated"
+  },
+  {
+   "id": "t-sport",
+   "plane": "exists",
+   "name": "Sport",
+   "props": [
+    "scoring family",
+    "periods or sets",
+    "event types",
+    "variant"
+   ],
+   "origin": "given",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "t-ruleset",
+   "plane": "exists",
+   "name": "Rule Set",
+   "props": [
+    "table points",
+    "tiebreaker order",
+    "forfeit policy",
+    "effective-from round"
+   ],
+   "states": [
+    "draft",
+    "in force",
+    "superseded"
+   ],
+   "origin": "made",
+   "scope": "s-comp",
+   "standing": "checked"
+  },
+  {
+   "id": "t-competition",
+   "plane": "exists",
+   "name": "Competition",
+   "props": [
+    "season",
+    "format",
+    "organizer",
+    "dispute window length"
+   ],
+   "states": [
+    "proposed",
+    "approved",
+    "running",
+    "finished"
+   ],
+   "origin": "made",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "t-team",
+   "plane": "exists",
+   "name": "Team",
+   "props": [
+    "name",
+    "club",
+    "home venue",
+    "staff"
+   ],
+   "origin": "given",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "t-player",
+   "plane": "exists",
+   "name": "Player",
+   "props": [
+    "name",
+    "birth year",
+    "minor status",
+    "guardian consent"
+   ],
+   "origin": "given",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-match",
+   "plane": "exists",
+   "name": "Match",
+   "props": [
+    "kickoff time",
+    "venue",
+    "score",
+    "coverage level",
+    "assigned scorer"
+   ],
+   "states": [
+    "scheduled",
+    "live",
+    "final",
+    "disputed",
+    "verified"
+   ],
+   "origin": "made",
+   "scope": "s-live",
+   "standing": "stated"
+  },
+  {
+   "id": "t-event",
+   "plane": "exists",
+   "name": "Match Event",
+   "props": [
+    "event type",
+    "match time",
+    "entered by",
+    "sequence number"
+   ],
+   "states": [
+    "recorded",
+    "flagged",
+    "voided"
+   ],
+   "origin": "made",
+   "scope": "s-live",
+   "standing": "stated"
+  },
+  {
+   "id": "t-standings",
+   "plane": "exists",
+   "name": "Standings Table",
+   "props": [
+    "positions",
+    "points",
+    "tiebreak results",
+    "point deductions",
+    "as-of time"
+   ],
+   "origin": "made",
+   "scope": "s-comp",
+   "standing": "stated"
+  },
+  {
+   "id": "t-article",
+   "plane": "exists",
+   "name": "Article",
+   "props": [
+    "headline",
+    "author",
+    "automated label",
+    "publish date"
+   ],
+   "states": [
+    "draft",
+    "in review",
+    "published"
+   ],
+   "origin": "made",
+   "scope": "s-news",
+   "standing": "stated"
+  },
+  {
+   "id": "p-comp",
+   "plane": "build",
+   "name": "Competition manager",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-scoring",
+   "plane": "build",
+   "name": "Live scoring console and feed",
+   "scope": "s-live",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-results",
+   "plane": "build",
+   "name": "Results and standings engine",
+   "scope": "s-comp",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-site",
+   "plane": "build",
+   "name": "Fan site and newsroom",
+   "scope": "s-news",
+   "standing": "assumed"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "kind": "influences",
+   "from": "g-live",
+   "to": "g-visibility",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l2",
+   "kind": "influences",
+   "from": "g-trust",
+   "to": "g-organized",
+   "sign": "helps",
+   "breaks": "tables built on scores nobody believes",
+   "standing": "assumed"
+  },
+  {
+   "id": "l3",
+   "kind": "influences",
+   "from": "g-live",
+   "to": "g-trust",
+   "sign": "hurts",
+   "when": "scorers rush entries during fast play",
+   "standing": "assumed"
+  },
+  {
+   "id": "l4",
+   "kind": "wants",
+   "from": "w-fan",
+   "to": "g-live",
+   "standing": "stated"
+  },
+  {
+   "id": "l5",
+   "kind": "wants",
+   "from": "w-organizer",
+   "to": "g-organized",
+   "standing": "assumed"
+  },
+  {
+   "id": "l6",
+   "kind": "wants",
+   "from": "w-teamadmin",
+   "to": "g-trust",
+   "standing": "assumed"
+  },
+  {
+   "id": "l7",
+   "kind": "wants",
+   "from": "w-editor",
+   "to": "g-visibility",
+   "standing": "assumed"
+  },
+  {
+   "id": "l8",
+   "kind": "wants",
+   "from": "w-scorer",
+   "to": "g-live",
+   "standing": "assumed"
+  },
+  {
+   "id": "l9",
+   "kind": "does",
+   "from": "w-organizer",
+   "to": "ac-setup",
+   "standing": "assumed"
+  },
+  {
+   "id": "l10",
+   "kind": "does",
+   "from": "w-organizer",
+   "to": "ac-ruleset",
+   "when": "competition has no rule set in force",
+   "standing": "assumed"
+  },
+  {
+   "id": "l11",
+   "kind": "does",
+   "from": "w-scorer",
+   "to": "ac-record",
+   "when": "assigned to this match and watching live",
+   "breaks": "anyone could type scores for any match",
+   "standing": "stated"
+  },
+  {
+   "id": "l12",
+   "kind": "does",
+   "from": "w-scorer",
+   "to": "ac-close",
+   "when": "assigned to this match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l13",
+   "kind": "does",
+   "from": "w-teamadmin",
+   "to": "ac-flag",
+   "when": "their team played in the match",
+   "breaks": "outsiders flooding matches with disputes",
+   "standing": "assumed"
+  },
+  {
+   "id": "l14",
+   "kind": "does",
+   "from": "w-organizer",
+   "to": "ac-verify",
+   "when": "organizer has no team in that match",
+   "breaks": "a club grading its own result",
+   "standing": "assumed"
+  },
+  {
+   "id": "l15",
+   "kind": "does",
+   "from": "w-editor",
+   "to": "ac-publish",
+   "standing": "assumed"
+  },
+  {
+   "id": "l16",
+   "kind": "performs",
+   "from": "p-comp",
+   "to": "ac-setup",
+   "standing": "assumed"
+  },
+  {
+   "id": "l17",
+   "kind": "performs",
+   "from": "p-comp",
+   "to": "ac-ruleset",
+   "standing": "assumed"
+  },
+  {
+   "id": "l18",
+   "kind": "performs",
+   "from": "p-scoring",
+   "to": "ac-record",
+   "standing": "assumed"
+  },
+  {
+   "id": "l19",
+   "kind": "performs",
+   "from": "p-scoring",
+   "to": "ac-close",
+   "standing": "assumed"
+  },
+  {
+   "id": "l20",
+   "kind": "performs",
+   "from": "p-results",
+   "to": "ac-flag",
+   "standing": "assumed"
+  },
+  {
+   "id": "l21",
+   "kind": "performs",
+   "from": "p-results",
+   "to": "ac-verify",
+   "standing": "assumed"
+  },
+  {
+   "id": "l22",
+   "kind": "performs",
+   "from": "p-results",
+   "to": "ac-window",
+   "breaks": "disputes stay open forever",
+   "standing": "assumed"
+  },
+  {
+   "id": "l23",
+   "kind": "performs",
+   "from": "p-results",
+   "to": "ac-rank",
+   "standing": "stated"
+  },
+  {
+   "id": "l24",
+   "kind": "performs",
+   "from": "p-site",
+   "to": "ac-publish",
+   "when": "automated summary or editor submits",
+   "standing": "assumed"
+  },
+  {
+   "id": "l25",
+   "kind": "leads to",
+   "from": "ac-ruleset",
+   "to": "ac-setup",
+   "standing": "assumed"
+  },
+  {
+   "id": "l26",
+   "kind": "leads to",
+   "from": "ac-setup",
+   "to": "ac-record",
+   "when": "match belongs to an approved competition",
+   "breaks": "pickup games appearing as official matches",
+   "standing": "assumed"
+  },
+  {
+   "id": "l27",
+   "kind": "leads to",
+   "from": "ac-record",
+   "to": "ac-close",
+   "standing": "assumed"
+  },
+  {
+   "id": "l28",
+   "kind": "leads to",
+   "from": "ac-close",
+   "to": "ac-flag",
+   "when": "inside the dispute window",
+   "standing": "assumed"
+  },
+  {
+   "id": "l29",
+   "kind": "leads to",
+   "from": "ac-flag",
+   "to": "ac-verify",
+   "standing": "assumed"
+  },
+  {
+   "id": "l30",
+   "kind": "leads to",
+   "from": "ac-window",
+   "to": "ac-verify",
+   "standing": "assumed"
+  },
+  {
+   "id": "l31",
+   "kind": "leads to",
+   "from": "ac-close",
+   "to": "ac-publish",
+   "when": "automated summaries enabled for the competition",
+   "standing": "assumed"
+  },
+  {
+   "id": "l32",
+   "kind": "leads to",
+   "from": "ac-verify",
+   "to": "ac-rank",
+   "breaks": "tables lag behind verified results",
+   "standing": "assumed"
+  },
+  {
+   "id": "l33",
+   "kind": "serves",
+   "from": "ac-record",
+   "to": "g-live",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l34",
+   "kind": "serves",
+   "from": "ac-verify",
+   "to": "g-trust",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l35",
+   "kind": "serves",
+   "from": "ac-flag",
+   "to": "g-trust",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l36",
+   "kind": "serves",
+   "from": "ac-rank",
+   "to": "g-organized",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l37",
+   "kind": "serves",
+   "from": "ac-publish",
+   "to": "g-visibility",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l38",
+   "kind": "serves",
+   "from": "ac-setup",
+   "to": "g-organized",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l39",
+   "kind": "serves",
+   "from": "ac-ruleset",
+   "to": "g-trust",
+   "sign": "helps",
+   "when": "rules fixed before the first round",
+   "standing": "assumed"
+  },
+  {
+   "id": "l40",
+   "kind": "serves",
+   "from": "ac-window",
+   "to": "g-organized",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l41",
+   "kind": "reads",
+   "from": "ac-setup",
+   "to": "t-sport",
+   "standing": "assumed"
+  },
+  {
+   "id": "l42",
+   "kind": "reads",
+   "from": "ac-setup",
+   "to": "t-team",
+   "when": "team has entered the competition",
+   "standing": "assumed"
+  },
+  {
+   "id": "l43",
+   "kind": "reads",
+   "from": "ac-record",
+   "to": "t-player",
+   "when": "player is on the match team sheet",
+   "breaks": "goals credited to unregistered players",
+   "standing": "assumed"
+  },
+  {
+   "id": "l44",
+   "kind": "reads",
+   "from": "ac-record",
+   "to": "t-sport",
+   "breaks": "scorer can enter events the sport lacks",
+   "standing": "assumed"
+  },
+  {
+   "id": "l45",
+   "kind": "reads",
+   "from": "ac-verify",
+   "to": "t-event",
+   "standing": "assumed"
+  },
+  {
+   "id": "l46",
+   "kind": "reads",
+   "from": "ac-rank",
+   "to": "t-match",
+   "when": "match is verified",
+   "breaks": "unverified live scores moving the table",
+   "standing": "assumed"
+  },
+  {
+   "id": "l47",
+   "kind": "reads",
+   "from": "ac-rank",
+   "to": "t-ruleset",
+   "when": "rule set in force for that round",
+   "standing": "checked"
+  },
+  {
+   "id": "l48",
+   "kind": "reads",
+   "from": "ac-publish",
+   "to": "t-match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l49",
+   "kind": "reads",
+   "from": "ac-flag",
+   "to": "t-competition",
+   "breaks": "nobody knows when disputes must stop",
+   "standing": "assumed"
+  },
+  {
+   "id": "l50",
+   "kind": "reads",
+   "from": "ac-ruleset",
+   "to": "t-sport",
+   "standing": "assumed"
+  },
+  {
+   "id": "l51",
+   "kind": "changes",
+   "from": "ac-ruleset",
+   "to": "t-ruleset",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l52",
+   "kind": "changes",
+   "from": "ac-setup",
+   "to": "t-competition",
+   "effect": "makes it",
+   "standing": "stated"
+  },
+  {
+   "id": "l53",
+   "kind": "changes",
+   "from": "ac-setup",
+   "to": "t-match",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l54",
+   "kind": "changes",
+   "from": "ac-record",
+   "to": "t-event",
+   "effect": "makes it",
+   "standing": "stated"
+  },
+  {
+   "id": "l55",
+   "kind": "changes",
+   "from": "ac-record",
+   "to": "t-match",
+   "effect": "scheduled > live",
+   "when": "first event of the match is recorded",
+   "standing": "assumed"
+  },
+  {
+   "id": "l56",
+   "kind": "changes",
+   "from": "ac-close",
+   "to": "t-match",
+   "effect": "live > final",
+   "standing": "assumed"
+  },
+  {
+   "id": "l57",
+   "kind": "changes",
+   "from": "ac-flag",
+   "to": "t-event",
+   "effect": "recorded > flagged",
+   "standing": "assumed"
+  },
+  {
+   "id": "l58",
+   "kind": "changes",
+   "from": "ac-flag",
+   "to": "t-match",
+   "effect": "final > disputed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l59",
+   "kind": "changes",
+   "from": "ac-verify",
+   "to": "t-match",
+   "effect": "final > verified",
+   "when": "no open flags on the match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l60",
+   "kind": "changes",
+   "from": "ac-verify",
+   "to": "t-event",
+   "effect": "flagged > voided",
+   "when": "organizer upholds the dispute",
+   "standing": "assumed"
+  },
+  {
+   "id": "l61",
+   "kind": "changes",
+   "from": "ac-verify",
+   "to": "t-match",
+   "effect": "disputed > verified",
+   "when": "every flag on the match is ruled on",
+   "standing": "assumed"
+  },
+  {
+   "id": "l62",
+   "kind": "changes",
+   "from": "ac-window",
+   "to": "t-match",
+   "effect": "sets property",
+   "standing": "assumed"
+  },
+  {
+   "id": "l63",
+   "kind": "changes",
+   "from": "ac-rank",
+   "to": "t-standings",
+   "effect": "makes it",
+   "standing": "stated"
+  },
+  {
+   "id": "l64",
+   "kind": "changes",
+   "from": "ac-publish",
+   "to": "t-article",
+   "effect": "makes it",
+   "standing": "stated"
+  },
+  {
+   "id": "l65",
+   "kind": "owns",
+   "from": "p-comp",
+   "to": "t-ruleset",
+   "standing": "assumed"
+  },
+  {
+   "id": "l66",
+   "kind": "owns",
+   "from": "p-comp",
+   "to": "t-competition",
+   "standing": "assumed"
+  },
+  {
+   "id": "l67",
+   "kind": "owns",
+   "from": "p-scoring",
+   "to": "t-match",
+   "standing": "assumed"
+  },
+  {
+   "id": "l68",
+   "kind": "owns",
+   "from": "p-scoring",
+   "to": "t-event",
+   "standing": "assumed"
+  },
+  {
+   "id": "l69",
+   "kind": "owns",
+   "from": "p-results",
+   "to": "t-standings",
+   "standing": "assumed"
+  },
+  {
+   "id": "l70",
+   "kind": "owns",
+   "from": "p-site",
+   "to": "t-article",
+   "standing": "assumed"
+  },
+  {
+   "id": "l71",
+   "kind": "relates",
+   "from": "t-competition",
+   "to": "t-sport",
+   "verb": "is a contest of",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l72",
+   "kind": "relates",
+   "from": "t-competition",
+   "to": "t-ruleset",
+   "verb": "is governed by",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l73",
+   "kind": "relates",
+   "from": "t-ruleset",
+   "to": "t-sport",
+   "verb": "applies to",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l74",
+   "kind": "relates",
+   "from": "t-competition",
+   "to": "t-match",
+   "verb": "schedules",
+   "many": "1-n",
+   "standing": "stated"
+  },
+  {
+   "id": "l75",
+   "kind": "relates",
+   "from": "t-match",
+   "to": "t-team",
+   "verb": "is played between",
+   "many": "n-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l76",
+   "kind": "relates",
+   "from": "t-event",
+   "to": "t-match",
+   "verb": "happens in",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l77",
+   "kind": "relates",
+   "from": "t-event",
+   "to": "t-player",
+   "verb": "is credited to",
+   "many": "n-1",
+   "when": "the event concerns one player",
+   "standing": "assumed"
+  },
+  {
+   "id": "l78",
+   "kind": "relates",
+   "from": "t-player",
+   "to": "t-team",
+   "verb": "plays for",
+   "many": "n-n",
+   "when": "registered for that season",
+   "standing": "checked"
+  },
+  {
+   "id": "l79",
+   "kind": "relates",
+   "from": "t-standings",
+   "to": "t-competition",
+   "verb": "ranks teams in",
+   "many": "n-1",
+   "standing": "stated"
+  },
+  {
+   "id": "l80",
+   "kind": "relates",
+   "from": "t-article",
+   "to": "t-match",
+   "verb": "reports on",
+   "many": "n-n",
+   "standing": "stated"
+  },
+  {
+   "id": "l81",
+   "kind": "relates",
+   "from": "t-team",
+   "to": "t-competition",
+   "verb": "enters",
+   "many": "n-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l82",
+   "kind": "uses",
+   "from": "p-comp",
+   "to": "p-scoring",
+   "carries": "fixtures and team sheets",
+   "standing": "assumed"
+  },
+  {
+   "id": "l83",
+   "kind": "uses",
+   "from": "p-scoring",
+   "to": "p-results",
+   "carries": "final scores and event log",
+   "standing": "assumed"
+  },
+  {
+   "id": "l84",
+   "kind": "uses",
+   "from": "p-scoring",
+   "to": "p-site",
+   "carries": "live event stream",
+   "when": "match is live",
+   "breaks": "fans refresh a page that never changes",
+   "standing": "assumed"
+  },
+  {
+   "id": "l85",
+   "kind": "uses",
+   "from": "p-results",
+   "to": "p-site",
+   "carries": "standings tables",
+   "standing": "assumed"
+  }
+ ],
+ "pins": [
+  {
+   "id": "r1",
+   "kind": "rule",
+   "about": [
+    "ac-record",
+    "l54"
+   ],
+   "text": "Events are only appended; a correction voids the original and adds a new one.",
+   "ok": "Goal at 34' voided, new goal at 35' added",
+   "no": "Goal time edited from 34' to 35' in place"
+  },
+  {
+   "id": "r2",
+   "kind": "rule",
+   "about": [
+    "l11"
+   ],
+   "text": "Only the scorer assigned to a match may record its events.",
+   "ok": "Assigned scorer enters a yellow card",
+   "no": "Home team fan enters a goal from the stands"
+  },
+  {
+   "id": "r3",
+   "kind": "rule",
+   "about": [
+    "l14",
+    "ac-verify"
+   ],
+   "text": "Nobody verifies a match their own team played in.",
+   "ok": "Neutral league official verifies Lions v Hawks",
+   "no": "Federation verifies a match its own club played"
+  },
+  {
+   "id": "r4",
+   "kind": "rule",
+   "about": [
+    "l46",
+    "t-standings"
+   ],
+   "text": "Official standings count only verified matches.",
+   "ok": "Table shows three verified wins only",
+   "no": "A live 2-0 lead added to the table"
+  },
+  {
+   "id": "r5",
+   "kind": "rule",
+   "about": [
+    "ac-publish",
+    "l80"
+   ],
+   "text": "Every article links to at least one match, team or player.",
+   "ok": "Cup final recap linked to the match",
+   "no": "Unlinked opinion piece published"
+  },
+  {
+   "id": "q1",
+   "kind": "question",
+   "about": [
+    "w-scorer",
+    "l11"
+   ],
+   "text": "Who appoints and pays scorers, and may a team's own staff score its match?",
+   "blocks": [
+    "l11",
+    "r2"
+   ]
+  },
+  {
+   "id": "q2",
+   "kind": "question",
+   "about": [
+    "t-team",
+    "t-player"
+   ],
+   "text": "Who registers teams and players, and collects guardian consent for minors?",
+   "blocks": [
+    "ac-setup",
+    "l43"
+   ]
+  },
+  {
+   "id": "q3",
+   "kind": "question",
+   "about": [
+    "l46",
+    "g-live"
+   ],
+   "text": "Should fans see a provisional table built from live, unverified scores?",
+   "blocks": [
+    "l46",
+    "r4"
+   ]
+  },
+  {
+   "id": "q4",
+   "kind": "question",
+   "about": [
+    "ac-window",
+    "t-competition"
+   ],
+   "text": "How long is the dispute window, and who sets it per competition?",
+   "blocks": [
+    "ac-window",
+    "ac-flag"
+   ]
+  }
+ ],
+ "facts": [
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l54",
+   "seen": "confirmed",
+   "value": "214 events saved",
+   "because": "demo match entered on a laptop"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l84",
+   "seen": "confirmed",
+   "value": "2 s delay",
+   "because": "staging feed to fan page on office wifi"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l11",
+   "seen": "confirmed",
+   "value": "1 scorer per match",
+   "because": "assignment check refused second login"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l46",
+   "seen": "confirmed",
+   "value": "table updates after verify",
+   "because": "verified test match moved two positions"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l43",
+   "seen": "confirmed",
+   "value": "0 unknown players",
+   "because": "team sheets loaded before kickoff"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l56",
+   "seen": "confirmed",
+   "value": "all 6 closed",
+   "because": "testers pressed final whistle every time"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l55",
+   "seen": "confirmed",
+   "value": "live on first event",
+   "because": "kickoff event flipped match state"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l84",
+   "seen": "unexpected",
+   "value": "45 s delay",
+   "because": "stadium mobile signal drops; events queued"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l11",
+   "seen": "unexpected",
+   "value": "2 scorers, same match",
+   "because": "home and away staff both entered goals"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l46",
+   "seen": "missing",
+   "value": "",
+   "because": "organizers verified 3 of 12 matches in week one"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l43",
+   "seen": "unexpected",
+   "value": "4 goals to unknown players",
+   "because": "late signings not on team sheets"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l56",
+   "seen": "unexpected",
+   "value": "3 matches live next day",
+   "because": "scorers left without closing the match"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l62",
+   "seen": "missing",
+   "value": "",
+   "because": "no window length set; timer never fired"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l3",
+   "seen": "unexpected",
+   "value": "6 voided events per match",
+   "because": "scorers type fast during play, fix later"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l58",
+   "seen": "confirmed",
+   "value": "2 disputes",
+   "because": "both raised by away team admins"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l60",
+   "seen": "confirmed",
+   "value": "1 event voided",
+   "because": "offside goal disputed and upheld"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l14",
+   "seen": "unexpected",
+   "value": "1 self-verified match",
+   "because": "federation also runs a team in the league"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l31",
+   "seen": "confirmed",
+   "value": "18 auto summaries",
+   "because": "posted within a minute of final whistle"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l15",
+   "seen": "missing",
+   "value": "1 article in a month",
+   "because": "only one part-time editor"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l85",
+   "seen": "confirmed",
+   "value": "tables on homepage",
+   "because": "most visited page after live matches"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l4",
+   "seen": "confirmed",
+   "value": "1,900 peak viewers",
+   "because": "cup final live page analytics"
+  }
+ ]
+}

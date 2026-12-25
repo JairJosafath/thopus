@@ -3,7 +3,7 @@ import type { App, Stack } from 'aws-cdk-lib';
 import packageJson from '../package.json' with { type: 'json' };
 import { ApiStack } from './api_stack';
 import { BackupCopyStack } from './backups';
-import { OPERATIONS } from './operations';
+import { CALLERS, OPERATIONS } from './operations';
 import { stackNameFor, TIER_RULES } from './standard';
 import type { Tier } from './standard';
 
@@ -22,6 +22,7 @@ export function defineStacks(app: App, tier: Tier): Stack[] {
     description: `${packageJson.description} An HTTP API, a Lambda function and a DynamoDB table.`,
     tier,
     operations: OPERATIONS,
+    callers: CALLERS,
   });
   if (!TIER_RULES[tier].backups || backups.retentionDays === 0 || backups.copyToRegion === '') {
     return [api];

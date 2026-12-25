@@ -51,6 +51,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
 - [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
+- [Shared templates](shared-templates.md): Install a template that somebody else wrote and tests have proven.
 
 ## Connect and ship
 
@@ -62,6 +63,7 @@ thopus works without any of these: the chart brings a Git host, Gitea. Choose [a
 - [Slack and Matrix](guides/matrix.md): Read your project's news in chat, and approve from your phone.
 - [Release and deploy an app](getting-started/deploys.md): Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
+- [Call AWS from a cluster](guides/aws-from-cluster.md): Let a part in your cluster call a function on AWS, without a key.
 - [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
 
 ## Install and operate
@@ -123,6 +125,7 @@ Work on thopus itself: from an issue to a merged pull request, and how the code,
 - [Development environment](../DEVELOPMENT.md): Set up Linux, WSL or macOS, with every download in one folder of the checkout.
 - [Project structure](dev/structure.md): What each folder of the repository holds.
 - [API types and controllers](dev/api-and-controllers.md): Add or change a kind, a reconciler or a log line.
+- [The ontology engine](dev/ontology.md): The typed files of a Problem's context, and the questions the engine answers about them.
 - [Tests](dev/testenv.md): What each tier of the tests covers, and how to run it.
 - [Template tests](dev/templates-tested.md): The evidence behind each template, and which check to run after a change.
 - [Releases](dev/releases.md): When a release is cut and which number it gets, how to cut and check one, and what to do when it fails.

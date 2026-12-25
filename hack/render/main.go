@@ -22,7 +22,9 @@ limitations under the License.
 //
 // The Unit's spec.operations is the factory's defaults unless the
 // -retention-days, -copy-to-region, -rpo, -rto or -alert-email flags set a
-// field, as an AWS Framework renders it into infra/operations.ts.
+// field, as an AWS Framework renders it into infra/operations.ts. -caller adds
+// a Unit in a cluster that may call a function on AWS, and -aws-function a
+// function on AWS the Unit calls (docs/plans/kubernetes-aws.md).
 package main
 
 import (
@@ -115,8 +117,9 @@ func build(in scaffold.Input, layers []scaffold.Layer, out string) (scaffold.Res
 	return scaffold.BuildInFolder(in, layers, scaffold.Options{}, append(root.Units, self), false)
 }
 
-// run renders what args ask for and prints its summary line to stdout. name
-// heads the usage text the flag set prints to stderr.
+// run renders what args ask for and prints its summary line to stdout, and a
+// warning to stderr when no image would be built of it. name heads the usage
+// text the flag set prints to stderr.
 func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -148,6 +151,9 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags.StringVar(&ops.RPO, "rpo", "", "spec.operations.recovery.rpo")
 	flags.StringVar(&ops.RTO, "rto", "", "spec.operations.recovery.rto")
 	flags.StringVar(&ops.Email, "alert-email", "", "spec.operations.alerts.email")
+	var callers callerFlags
+	flags.Var((*functionFlags)(&in.AWSFunctions), "aws-function", "a function on AWS the Unit calls; repeatable")
+	flags.Var(&callers, "caller", "a Unit in a cluster that may call this function on AWS, as "+callerForm+"; repeatable")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return err
@@ -178,6 +184,7 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("spec.operations: %s", strings.Join(problems, "; "))
 	}
 	in.Operations = model.ResolveOperations(ops)
+	in.Operations.Callers = model.Callers(callers)
 
 	layers := make([]scaffold.Layer, 0, flags.NArg())
 	for _, arg := range flags.Args() {
@@ -230,5 +237,15 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	}
 	_, err = fmt.Fprintf(stdout, "Rendered %d files from %s into %s\n",
 		len(result.Files), strings.Join(result.ScaffoldedFrom, ", "), *out)
+	if err != nil {
+		return err
+	}
+	// What the Unit's ImageBuildable condition says of the same pair (#806).
+	// The files are what the operator would push, so it is no error.
+	if owed := model.DockerfileOwed(in.Deployment, in.Path); owed != "" {
+		if _, ok := result.Files[owed]; !ok {
+			_, err = fmt.Fprintf(stderr, "render: warning: %s\n", model.NoDockerfileMessage(in.Type, in.Path))
+		}
+	}
 	return err
 }

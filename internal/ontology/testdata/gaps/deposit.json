@@ -1,0 +1,22 @@
+[
+ {
+  "sort": "question",
+  "about": "Q1",
+  "text": "Does the landlord get a page to answer on, or only a letter?"
+ },
+ {
+  "sort": "question",
+  "about": "Q2",
+  "text": "How long do we keep a case after it closes?"
+ },
+ {
+  "sort": "question",
+  "about": "Q3",
+  "text": "Who checks that our legal texts are right, and how often?"
+ },
+ {
+  "sort": "question",
+  "about": "Q4",
+  "text": "Is it free for tenants?"
+ }
+]

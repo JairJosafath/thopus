@@ -20,6 +20,11 @@ pages:
     menu: API types and controllers
     description: Add or change a kind, a reconciler or a log line.
     type: how-to
+  - source: docs/dev/ontology.md
+    menu: The ontology engine
+    description: The typed files of a Problem's context, and the questions the engine answers about them.
+    slug: ontology
+    type: reference
   - source: docs/dev/testenv.md
     menu: Tests
     description: What each tier of the tests covers, and how to run it.

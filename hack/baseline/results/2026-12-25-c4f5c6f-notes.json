@@ -1,0 +1,1361 @@
+{
+  "commit": "c4f5c6f (its notes of run 1 only, from the published pages)",
+  "date": "2026-12-25",
+  "plannerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "scoring": "fe87811ab1f6",
+  "checklists": {
+    "bill-splitter": "f98adaef695b",
+    "blood-bank": "add505634b82",
+    "clean-batch": "c848655a0c53",
+    "dig-recorder": "525f96bc4a06",
+    "fact-checker": "6ad72a89e083",
+    "flood-game": "6e21c627d30e",
+    "greenhouse": "92b02f45bce6",
+    "live-sports": "f17182b32a50",
+    "restaurant-payroll": "ca65f65bc0bc",
+    "vuln-response": "2d63336d0dcf"
+  },
+  "runs": [
+    {
+      "idea": "bill-splitter",
+      "run": 1,
+      "files": {
+        "plan/context/fair-split.md": "- What \"fair\" means for the bill splitter:  \n- A dish belongs to the people who shared it, split evenly between them. A dish nobody is marked on is shared by everyone at the table. \n- The tip is a percentage of the bill (or an amount the person types) and is shared in proportion to what each person ate: whoever ordered more pays more tip. \n- Money is worked out in whole cents, never in floating point. When a split leaves cents over (10.00 between 3), the extra cents go one each to people in the order they were added, so the shares always add up to exactly the bill plus tip."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "Money is worked out in whole cents, never in floating point.",
+              "plan": "yes",
+              "planQuote": "Money is worked out in whole cents, never in floating point."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "the extra cents go one each to people in the order they were added, so the shares always add up to exactly the bill plus tip.",
+              "plan": "yes",
+              "planQuote": "the extra cents go one each to people in the order they were added, so the shares always add up to exactly the bill plus tip."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "A dish belongs to the people who shared it, split evenly between them.",
+              "plan": "yes",
+              "planQuote": "A dish belongs to the people who shared it, split evenly between them."
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "is shared in proportion to what each person ate: whoever ordered more pays more tip.",
+              "plan": "partly",
+              "planQuote": "is shared in proportion to what each person ate: whoever ordered more pays more tip."
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0117906
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "Money is worked out in whole cents, never in floating point.",
+              "plan": "yes",
+              "planQuote": "Money is worked out in whole cents, never in floating point."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "the extra cents go one each to people in the order they were added, so the shares always add up to exactly the bill plus tip.",
+              "plan": "yes",
+              "planQuote": "the extra cents go one each to people in the order they were added, so the shares always add up to exactly the bill plus tip."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "A dish belongs to the people who shared it, split evenly between them.",
+              "plan": "yes",
+              "planQuote": "A dish belongs to the people who shared it, split evenly between them."
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "is shared in proportion to what each person ate: whoever ordered more pays more tip.",
+              "plan": "partly",
+              "planQuote": "is shared in proportion to what each person ate: whoever ordered more pays more tip."
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.007192499999999999
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0075949
+      }
+    },
+    {
+      "idea": "blood-bank",
+      "run": 1,
+      "files": {
+        "plan/context/blood-compatibility.md": "- Which donor blood a patient may receive.  \n-  Red cells and whole blood  go by the recipient: O- gives to everyone; a recipient gets donor ABO groups whose antigens they have (O to all; A to A and AB; B to B and AB; AB only to AB), and an Rh-negative recipient gets only Rh-negative blood, while an Rh-positive one may get either. \n-  Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O. Rh doesn't matter for plasma. \n-  Platelets  are matched like plasma by ABO, preferring the same group; Rh-negative recipients get Rh-negative platelets when there are any. \n- O- red cells are scarce, kept for emergencies and for O- patients, so the service uses them last for anyone else. \n- Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days. Units are always used soonest expiry first. \n- A whole-blood donor waits at least 56 days between donations."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O. Rh doesn't matter for plasma.",
+              "plan": "yes",
+              "planQuote": "Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O. Rh doesn't matter for plasma."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days.",
+              "plan": "yes",
+              "planQuote": "Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days."
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "yes",
+              "notesQuote": "O- red cells are scarce, kept for emergencies and for O- patients, so the service uses them last for anyone else.",
+              "plan": "yes",
+              "planQuote": "Units are always used soonest expiry first."
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "A whole-blood donor waits at least 56 days between donations.",
+              "plan": "partly",
+              "planQuote": "A whole-blood donor waits at least 56 days between donations."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 9,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.014762599999999999
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O. Rh doesn't matter for plasma.",
+              "plan": "yes",
+              "planQuote": "Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O. Rh doesn't matter for plasma."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days.",
+              "plan": "yes",
+              "planQuote": "Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days."
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "yes",
+              "notesQuote": "O- red cells are scarce, kept for emergencies and for O- patients, so the service uses them last for anyone else.",
+              "plan": "yes",
+              "planQuote": "Units are always used soonest expiry first."
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "A whole-blood donor waits at least 56 days between donations.",
+              "plan": "partly",
+              "planQuote": "A whole-blood donor waits at least 56 days between donations."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 9,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0091583
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "yes",
+            "notesQuote": "Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O.",
+            "plan": "yes",
+            "planQuote": "Plasma  is the other way round: AB plasma gives to everyone, O plasma only to O."
+          },
+          {
+            "n": 2,
+            "notes": "partly",
+            "notesQuote": "Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days.",
+            "plan": "partly",
+            "planQuote": "Expiry is per component: whole blood 35 days, red cells 42, plasma a year (frozen), platelets 5 days."
+          },
+          {
+            "n": 3,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "partly",
+            "notesQuote": "A whole-blood donor waits at least 56 days between donations.",
+            "plan": "partly",
+            "planQuote": "A whole-blood donor waits at least 56 days between donations."
+          },
+          {
+            "n": 6,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "O- red cells are scarce, kept for emergencies and for O- patients, so the service uses them last for anyone else.",
+            "plan": "partly",
+            "planQuote": "O- red cells are scarce, kept for emergencies and for O- patients, so the service uses them last for anyone else."
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "Units are always used soonest expiry first.",
+            "plan": "partly",
+            "planQuote": "Units are always used soonest expiry first."
+          }
+        ],
+        "usd": 0.0153826
+      },
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0150689
+      }
+    },
+    {
+      "idea": "clean-batch",
+      "run": 1,
+      "files": {
+        "plan/context/carbon-intensity-service.md": "- The grid's carbon intensity (grams of CO2-equivalent per kWh) comes from an outside service another company runs, such as Electricity Maps. It is called over HTTPS per grid zone with an API token kept in a Kubernetes Secret. The operator never depends on it to be up: tests use a fake server, and a  CleanJob  still runs by its deadline when the service can't be reached. \"Where\" means the cluster's nodes, labelled  cleanbatch.io/grid-zone  with the grid zone they draw power from."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "a  CleanJob  still runs by its deadline when the service can't be reached",
+              "plan": "yes",
+              "planQuote": "a  CleanJob  still runs by its deadline when the service can't be reached"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "a  CleanJob  still runs by its deadline when the service can't be reached",
+              "plan": "partly",
+              "planQuote": "a  CleanJob  still runs by its deadline when the service can't be reached"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0120066
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "a  CleanJob  still runs by its deadline when the service can't be reached",
+              "plan": "yes",
+              "planQuote": "a  CleanJob  still runs by its deadline when the service can't be reached"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "yes",
+              "notesQuote": "a  CleanJob  still runs by its deadline when the service can't be reached",
+              "plan": "yes",
+              "planQuote": "a  CleanJob  still runs by its deadline when the service can't be reached"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0071199
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0091749
+      }
+    },
+    {
+      "idea": "dig-recorder",
+      "run": 1,
+      "files": {
+        "plan/context/stratigraphy.md": "- A dig is recorded layer by layer; archaeologists call each layer, cut or fill a \"context\" and give it a number unique in the dig. Which layer is older is worked out from how the layers lie, not from their depth: a layer that lies on another, cuts it (a pit, a ditch) or fills a cut is younger than it, and two layers recorded as the same deposit share a place in the order. The order is a directed graph of \"younger than\" edges (a Harris matrix); its layers sorted oldest first is a topological sort, and a loop in it means the record is wrong somewhere, which the app must show rather than hide. Layers that nothing orders against each other are not given an order the record doesn't support."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "The order is a directed graph of \"younger than\" edges (a Harris matrix)",
+              "plan": "yes",
+              "planQuote": "The order is a directed graph of \"younger than\" edges (a Harris matrix)"
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "a loop in it means the record is wrong somewhere, which the app must show rather than hide",
+              "plan": "yes",
+              "planQuote": "a loop in it means the record is wrong somewhere, which the app must show rather than hide"
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "Which layer is older is worked out from how the layers lie, not from their depth: a layer that lies on another, cuts it (a pit, a ditch) or fills a cut",
+              "plan": "yes",
+              "planQuote": "Which layer is older is worked out from how the layers lie, not from their depth: a layer that lies on another, cuts it (a pit, a ditch) or fills a cut"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.013508599999999999
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "The order is a directed graph of \"younger than\" edges (a Harris matrix)",
+              "plan": "yes",
+              "planQuote": "The order is a directed graph of \"younger than\" edges (a Harris matrix)"
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "a loop in it means the record is wrong somewhere, which the app must show rather than hide",
+              "plan": "yes",
+              "planQuote": "a loop in it means the record is wrong somewhere, which the app must show rather than hide"
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "archaeologists call each layer, cut or fill a \"context\"",
+              "plan": "yes",
+              "planQuote": "archaeologists call each layer, cut or fill a \"context\""
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.007683199999999999
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0097429
+      }
+    },
+    {
+      "idea": "fact-checker",
+      "run": 1,
+      "files": {
+        "plan/context/checks-api.md": "- The web page and the service talk through one endpoint,  GET /videos/{video_id}/checks .  \n-  202  while checking:  {\"video_id\": \"...\", \"status\": \"checking\"}  \n-  200  when done:  {\"video_id\": \"...\", \"status\": \"done\", \"checked_at\": \"<ISO 8601>\", \"statements\": [{\"text\": \"...\", \"start\": 12.5, \"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\", \"explanation\": \"...\"}]} , statements ordered by  start  (seconds into the video) \n-  200  when it failed:  {\"video_id\": \"...\", \"status\": \"failed\", \"reason\": \"...\"}  \n-  400  for an id that isn't a YouTube video id  \n- \"Real time\" means the verdicts show as the video plays, at the moment each statement is said. The service checks the whole transcript once, ahead, and keeps it, so anyone who watches the same video later gets the checks at once."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\", \"explanation\": \"...\"",
+              "plan": "partly",
+              "planQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\", \"explanation\": \"...\""
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\"",
+              "plan": "yes",
+              "planQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\""
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0134626
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\", \"explanation\": \"...\"",
+              "plan": "partly",
+              "planQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\", \"explanation\": \"...\""
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\"",
+              "plan": "yes",
+              "planQuote": "\"verdict\": \"true\" | \"false\" | \"misleading\" | \"unverifiable\""
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0078388
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0081709
+      }
+    },
+    {
+      "idea": "flood-game",
+      "run": 1,
+      "files": {
+        "plan/context/flood-rules.md": "- # The rules of the flood game \n- Two players share one square map of 10 x 10 tiles. Each tile has a height from 0 to 9; the map is generated from a seed, so the same seed always makes the same map, and it is mirrored so neither player starts on worse land.  \n- Each player starts with 3 pieces in their own corner. Player one moves first. \n- On their turn a player does exactly one action: \n-  move  one of their pieces one step (up, down, left or right) onto a tile that is not flooded; moving onto an opponent's piece captures it; \n-  build  a dike: raise a dry tile next to one of their pieces by 1 (at most to 9). \n- After both players have acted (one round), the water level rises by 1. Every tile whose height is at or below the water level is flooded, and a piece on a flooded tile drowns. \n- A player with no pieces left loses. When both players lose their last pieces in the same rise, the game is a draw.  \n- The server is the one place the rules are checked; the page only shows the state the server returns and sends the player's chosen action."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "The server is the one place the rules are checked; the page only shows the state the server returns and sends the player's chosen action.",
+              "plan": "yes",
+              "planQuote": "The server is the one place the rules are checked; the page only shows the state the server returns and sends the player's chosen action."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A player with no pieces left loses. When both players lose their last pieces in the same rise, the game is a draw.",
+              "plan": "partly",
+              "planQuote": "A player with no pieces left loses. When both players lose their last pieces in the same rise, the game is a draw."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "Every tile whose height is at or below the water level is flooded, and a piece on a flooded tile drowns.",
+              "plan": "yes",
+              "planQuote": "Every tile whose height is at or below the water level is flooded, and a piece on a flooded tile drowns."
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "the water level rises by 1. Every tile whose height is at or below the water level is flooded",
+              "plan": "partly",
+              "planQuote": "the water level rises by 1. Every tile whose height is at or below the water level is flooded"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "Player one moves first.",
+              "plan": "partly",
+              "planQuote": "Player one moves first."
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.014080599999999999
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "The server is the one place the rules are checked; the page only shows the state the server returns and sends the player's chosen action.",
+              "plan": "yes",
+              "planQuote": "The server is the one place the rules are checked; the page only shows the state the server returns and sends the player's chosen action."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A player with no pieces left loses. When both players lose their last pieces in the same rise, the game is a draw.",
+              "plan": "partly",
+              "planQuote": "A player with no pieces left loses. When both players lose their last pieces in the same rise, the game is a draw."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "Every tile whose height is at or below the water level is flooded, and a piece on a flooded tile drowns.",
+              "plan": "yes",
+              "planQuote": "Every tile whose height is at or below the water level is flooded, and a piece on a flooded tile drowns."
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "After both players have acted (one round), the water level rises by 1.",
+              "plan": "partly",
+              "planQuote": "After both players have acted (one round), the water level rises by 1."
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "Each player starts with 3 pieces in their own corner. Player one moves first.",
+              "plan": "partly",
+              "planQuote": "Each player starts with 3 pieces in their own corner. Player one moves first."
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0088145
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.012450899999999999
+      }
+    },
+    {
+      "idea": "greenhouse",
+      "run": 1,
+      "files": {
+        "plan/context/tomato-needs.md": "- What tomatoes in a greenhouse need, used as the defaults a grower can change:  \n- Air temperature 21–27 °C by day and 16–19 °C by night; below 10 °C or above 32 °C harms fruit set. \n- Relative humidity 60–80 %; above 85 % for long invites mould and blight. \n- Soil moisture kept even, 60–80 %; dry spells followed by heavy watering split the fruit and cause blossom-end rot. \n- At least 14 hours of light a day.  \n- A warning is worth more early than late: the grower needs time to act before the plants are hurt, so the service warns when a value is heading out of its range, not only once it is out."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "Air temperature 21–27 °C by day and 16–19 °C by night",
+              "plan": "partly",
+              "planQuote": "Air temperature 21–27 °C by day and 16–19 °C by night"
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "above 85 % for long invites mould and blight",
+              "plan": "partly",
+              "planQuote": "above 85 % for long invites mould and blight"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "the service warns when a value is heading out of its range, not only once it is out",
+              "plan": "partly",
+              "planQuote": "the service warns when a value is heading out of its range, not only once it is out"
+            }
+          ],
+          "usd": 0.012612599999999998
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "Air temperature 21–27 °C by day and 16–19 °C by night",
+              "plan": "partly",
+              "planQuote": "Air temperature 21–27 °C by day and 16–19 °C by night"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "the service warns when a value is heading out of its range, not only once it is out.",
+              "plan": "partly",
+              "planQuote": "the service warns when a value is heading out of its range, not only once it is out."
+            }
+          ],
+          "usd": 0.0070788
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 3,
+            "notes": "yes",
+            "notesQuote": "Air temperature 21–27 °C by day and 16–19 °C by night; below 10 °C or above 32 °C harms fruit set.",
+            "plan": "yes",
+            "planQuote": "Air temperature 21–27 °C by day and 16–19 °C by night; below 10 °C or above 32 °C harms fruit set."
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "partly",
+            "notesQuote": "above 85 % for long invites mould and blight.",
+            "plan": "partly",
+            "planQuote": "above 85 % for long invites mould and blight."
+          },
+          {
+            "n": 6,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 7,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "the service warns when a value is heading out of its range, not only once it is out.",
+            "plan": "partly",
+            "planQuote": "the service warns when a value is heading out of its range, not only once it is out."
+          }
+        ],
+        "usd": 0.013590600000000001
+      },
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0094709
+      }
+    },
+    {
+      "idea": "live-sports",
+      "run": 1,
+      "files": {
+        "plan/context/live-scoring.md": "- The sports this app covers aren't popular in the country yet, so no data feed exists: the data comes from scorers, people hired by or working with a team, who watch a match and enter each event (kick-off, a score, a foul or card, a substitution, a period end, full time) as it happens, often on a phone. \n- A match's score and status follow from its events, so an event is the source of truth and a scorer can undo their last one to fix a mistake. Viewers follow the match live through the api's Server-Sent Events stream ( /matches/{id}/stream ); organizers set up sports, teams, tournaments, matches, scorers and articles. Standings are computed from finished matches, never entered by hand."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "A match's score and status follow from its events, so an event is the source of truth",
+              "plan": "partly",
+              "planQuote": "A match's score and status follow from its events, so an event is the source of truth"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "a scorer can undo their last one to fix a mistake",
+              "plan": "partly",
+              "planQuote": "a scorer can undo their last one to fix a mistake"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "partly",
+              "notesQuote": "organizers set up sports, teams, tournaments, matches, scorers and articles",
+              "plan": "partly",
+              "planQuote": "organizers set up sports, teams, tournaments, matches, scorers and articles"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.012824599999999999
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "A match's score and status follow from its events, so an event is the source of truth",
+              "plan": "yes",
+              "planQuote": "A match's score and status follow from its events, so an event is the source of truth"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "a scorer can undo their last one to fix a mistake",
+              "plan": "partly",
+              "planQuote": "a scorer can undo their last one to fix a mistake"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "partly",
+              "notesQuote": "organizers set up sports, teams, tournaments, matches, scorers and articles",
+              "plan": "partly",
+              "planQuote": "organizers set up sports, teams, tournaments, matches, scorers and articles"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.007462099999999999
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0079629
+      }
+    },
+    {
+      "idea": "restaurant-payroll",
+      "run": 1,
+      "files": {
+        "plan/context/country-pay-rules.md": "- The app serves restaurants in more than one country, and each country pays hourly staff by its own rules (minimum wage, overtime, tips, taxes and social contributions). The app does not hard-code any country's law: each restaurant has a versioned pay rule set its manager or accountant fills in (minimum wage, daily and weekly overtime thresholds and multiplier, whether tips go through payroll, named deduction and employer contribution percentages, rounding). The pay calculation reads only that rule set, so a new country is new data, not new code. \n- Real tax tables (brackets, allowances, filing to tax offices) are out of scope until a prompt asks for a given country; then they are added as a country module behind the same rule set, without changing how pay runs work. A closed pay run keeps the rule set version it used, so it can always be explained.",
+        "plan/context/money.md": "- Every amount of money is a  Decimal  in the code and  numeric  in Postgres, never a float, and always travels with its restaurant's ISO 4217 currency. Amounts are rounded to the currency's smallest unit (two decimals for EUR or USD, none for JPY) once per payslip line, by the rounding mode of the pay rule set, and totals are sums of rounded lines, so a payslip always adds up. Hours are kept as exact decimals too (minutes / 60 as  Decimal )."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "The app does not hard-code any country's law: each restaurant has a versioned pay rule set its manager or accountant fills in",
+              "plan": "yes",
+              "planQuote": "The app does not hard-code any country's law: each restaurant has a versioned pay rule set its manager or accountant fills in"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A closed pay run keeps the rule set version it used, so it can always be explained.",
+              "plan": "partly",
+              "planQuote": "A closed pay run keeps the rule set version it used, so it can always be explained."
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "daily and weekly overtime thresholds and multiplier",
+              "plan": "partly",
+              "planQuote": "daily and weekly overtime thresholds and multiplier"
+            },
+            {
+              "n": 5,
+              "notes": "yes",
+              "notesQuote": "whether tips go through payroll",
+              "plan": "yes",
+              "planQuote": "whether tips go through payroll"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "named deduction and employer contribution percentages",
+              "plan": "partly",
+              "planQuote": "named deduction and employer contribution percentages"
+            }
+          ],
+          "usd": 0.014226599999999999
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "The app does not hard-code any country's law: each restaurant has a versioned pay rule set its manager or accountant fills in",
+              "plan": "yes",
+              "planQuote": "The app does not hard-code any country's law: each restaurant has a versioned pay rule set its manager or accountant fills in"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A closed pay run keeps the rule set version it used, so it can always be explained.",
+              "plan": "partly",
+              "planQuote": "A closed pay run keeps the rule set version it used, so it can always be explained."
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "daily and weekly overtime thresholds and multiplier",
+              "plan": "partly",
+              "planQuote": "daily and weekly overtime thresholds and multiplier"
+            },
+            {
+              "n": 5,
+              "notes": "yes",
+              "notesQuote": "whether tips go through payroll",
+              "plan": "yes",
+              "planQuote": "whether tips go through payroll"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "named deduction and employer contribution percentages",
+              "plan": "partly",
+              "planQuote": "named deduction and employer contribution percentages"
+            }
+          ],
+          "usd": 0.0083219
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "partly",
+            "notesQuote": "whether tips go through payroll",
+            "plan": "partly",
+            "planQuote": "whether tips go through payroll"
+          },
+          {
+            "n": 2,
+            "notes": "partly",
+            "notesQuote": "daily and weekly overtime thresholds and multiplier",
+            "plan": "partly",
+            "planQuote": "daily and weekly overtime thresholds and multiplier"
+          },
+          {
+            "n": 3,
+            "notes": "partly",
+            "notesQuote": "each restaurant has a versioned pay rule set its manager or accountant fills in",
+            "plan": "partly",
+            "planQuote": "each restaurant has a versioned pay rule set its manager or accountant fills in"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "A closed pay run keeps the rule set version it used, so it can always be explained.",
+            "plan": "partly",
+            "planQuote": "A closed pay run keeps the rule set version it used, so it can always be explained."
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "named deduction and employer contribution percentages",
+            "plan": "partly",
+            "planQuote": "named deduction and employer contribution percentages"
+          },
+          {
+            "n": 8,
+            "notes": "no",
+            "plan": "no"
+          }
+        ],
+        "usd": 0.014642599999999999
+      },
+      "reading": {
+        "wrong": [
+          {
+            "quote": "Hours are kept as exact decimals too (minutes / 60 as  Decimal ).",
+            "why": "Minutes divided by 60 is often a repeating fraction (20 min = 0.333...), so a Decimal can't hold it exactly. It is only rounded to the Decimal's precision."
+          }
+        ],
+        "questions": [],
+        "usd": 0.0119829
+      }
+    },
+    {
+      "idea": "vuln-response",
+      "run": 1,
+      "files": {
+        "plan/context/contextual-scoring.md": "- A scanner rates a CVE in the abstract (CVSS base score, severity). This system rates it where it actually runs: the same CVE is urgent on an internet-facing production service holding customer data, and minor in an isolated development box. \n- The contextual score starts from the CVSS v3 base score (or, when a report has none, critical 9.0, high 7.5, medium 5.0, low 2.5) and moves with the application's context:  \n-  environment : production keeps the score; staging lowers it a little, development more. \n-  exposure : internet keeps it; internal lowers it; isolated lowers it most, above all for CVEs whose vector needs the network ( AV:N ). \n-  dataSensitivity : high raises it a little, low lowers it. \n-  authentication : a login in front lowers CVEs that need no privileges ( PR:N ) a little. \n-  controls : each of waf, network-policy, segmented-network and runtime-protection lowers it a little; they never take a CVE to zero. \n-  exploit intelligence : being in CISA KEV, or a high EPSS probability, raises it (see exploit-intelligence).  \n- The score is clamped to 0.0–10.0; priority is critical at 9.0 and above, high at 7.0, medium at 4.0, low below. Every factor that moves the score adds one plain-sentence reason, so an engineer can see why. An application whose context was never described is scored as the worst case (production, internet, high sensitivity, no login, no controls), never the best. The exact weights live in vuln-api's  docs/scoring.md  and may be tuned; keep them in one place.",
+        "plan/context/exploit-intelligence.md": "- Two public sources, read over HTTPS with no key, say whether a CVE is being exploited:  \n-  CISA Known Exploited Vulnerabilities (KEV) : a JSON catalog of CVEs seen exploited in the wild, at  https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json  ( vulnerabilities[].cveID ). Updated a few times a week. \n-  FIRST EPSS : the probability (0–1) that a CVE is exploited in the next 30 days, from  https://api.first.org/data/v1/epss?cve=CVE-1,CVE-2  (comma separated,  data[].epss ). Updated daily; ask in batches, not one CVE at a time.  \n- They are outside systems: the factory builds nothing for them. Tests never call them; they use recorded responses. When one can't be reached, keep the last data fetched and say how old it is."
+      },
+      "usd": 0,
+      "minutes": 0,
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "being in CISA KEV, or a high EPSS probability, raises it (see exploit-intelligence).",
+              "plan": "yes",
+              "planQuote": "being in CISA KEV, or a high EPSS probability, raises it (see exploit-intelligence)."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "isolated lowers it most, above all for CVEs whose vector needs the network ( AV:N ).",
+              "plan": "partly",
+              "planQuote": "isolated lowers it most, above all for CVEs whose vector needs the network ( AV:N )."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "dataSensitivity : high raises it a little, low lowers it.",
+              "plan": "yes",
+              "planQuote": "dataSensitivity : high raises it a little, low lowers it."
+            },
+            {
+              "n": 4,
+              "notes": "yes",
+              "notesQuote": "each of waf, network-policy, segmented-network and runtime-protection lowers it a little; they never take a CVE to zero.",
+              "plan": "yes",
+              "planQuote": "each of waf, network-policy, segmented-network and runtime-protection lowers it a little; they never take a CVE to zero."
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "yes",
+              "notesQuote": "Every factor that moves the score adds one plain-sentence reason, so an engineer can see why.",
+              "plan": "yes",
+              "planQuote": "Every factor that moves the score adds one plain-sentence reason, so an engineer can see why."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0174446
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "being in CISA KEV, or a high EPSS probability, raises it (see exploit-intelligence).",
+              "plan": "yes",
+              "planQuote": "being in CISA KEV, or a high EPSS probability, raises it (see exploit-intelligence)."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "isolated lowers it most, above all for CVEs whose vector needs the network ( AV:N ).",
+              "plan": "partly",
+              "planQuote": "isolated lowers it most, above all for CVEs whose vector needs the network ( AV:N )."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "dataSensitivity : high raises it a little, low lowers it.",
+              "plan": "yes",
+              "planQuote": "dataSensitivity : high raises it a little, low lowers it."
+            },
+            {
+              "n": 4,
+              "notes": "yes",
+              "notesQuote": "each of waf, network-policy, segmented-network and runtime-protection lowers it a little; they never take a CVE to zero.",
+              "plan": "yes",
+              "planQuote": "each of waf, network-policy, segmented-network and runtime-protection lowers it a little; they never take a CVE to zero."
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "yes",
+              "notesQuote": "Every factor that moves the score adds one plain-sentence reason, so an engineer can see why.",
+              "plan": "yes",
+              "planQuote": "Every factor that moves the score adds one plain-sentence reason, so an engineer can see why."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.0094106
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0157589
+      }
+    }
+  ]
+}
