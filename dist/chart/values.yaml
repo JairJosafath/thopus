@@ -1429,7 +1429,7 @@ agents:
     ## `auth`: bearer (the default when there is a key), header:<Header>, or
     ## none; `key` is the key's name in agents.credentialsSecret. An upstream
     ## whose key the Secret lacks answers 503; a name not listed answers 404.
-    ## The Codex harness uses openai and the Gemini CLI gemini. A model you host
+    ## The codex and opencode harnesses use openai, and gemini-cli gemini. A model you host
     ## is one more entry, with auth none when it takes no key, such as
     ##   - {name: local, url: "http://ollama.models.svc:11434/v1", auth: none}
     ## where your cluster's policy lets this namespace reach it.

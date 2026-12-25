@@ -1,0 +1,3 @@
+{"type":"step_start","timestamp":1798164863605,"sessionID":"ses_d5505d987ffe57WUAWHhHnJq04","part":{"type":"step-start"}}
+{"type":"text","timestamp":1798164864505,"sessionID":"ses_d5505d987ffe57WUAWHhHnJq04","part":{"type":"text","text":"Running the tests."}}
+{"type":"error","timestamp":1798164865405,"sessionID":"ses_d5505d987ffe57WUAWHhHnJq04","error":{"type":"provider.unknown","message":"the tool crashed"}}

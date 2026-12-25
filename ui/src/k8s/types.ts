@@ -1006,7 +1006,7 @@ export interface Task extends K8sObject {
   }
 }
 
-export type AgentHarness = 'claude-code' | 'codex' | 'stand-in' | 'external'
+export type AgentHarness = 'claude-code' | 'codex' | 'opencode' | 'gemini-cli' | 'stand-in' | 'external'
 
 /** A spot an external Agent may fill. */
 export type ExternalRole = 'implementer' | 'specWriter' | 'triager'

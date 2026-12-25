@@ -1,0 +1,80 @@
+name: Recordings
+
+# Records what the real Codex, OpenCode and Gemini CLIs print (#787,
+# docs/plans/harnesses.md, decision 17), and holds each harness's parser to it.
+# hack/recording/record.sh runs the CLIs the agent image pins on a small model that
+# Ollama serves on the runner: no key, no secret and no paid service. The
+# recordings are the run's artifact; a person or an agent looks at them and
+# commits them, as the CLIs printed them. It runs on pull requests that change
+# what records or what is recorded, so a bump of a CLI shows whether its harness
+# still reads it, and on demand.
+#
+# The CLIs act without asking, so it runs on the literal ubuntu-latest,
+# whatever vars.RUNS_ON says, and holds no permission but contents: read
+# (hack/check-workflows.sh).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - hack/record-harness.sh
+      - hack/recording/**
+      - hack/agent/harnesses/**
+      - .github/workflows/recordings.yml
+  workflow_dispatch:
+
+# One run per pull request (a new push replaces it).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  recordings:
+    permissions:
+      contents: read
+    name: Recordings
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      # It removes the committed recordings first, so what the next steps read
+      # and upload is this run's alone.
+      - name: Record the CLIs
+        run: hack/recording/record.sh
+        env:
+          LIMIT: 420
+          WORK: ${{ runner.temp }}/recording
+
+      - name: The parsers read them
+        run: go test -count=1 -v -run '^TestRecordedRuns$' ./internal/agentrunner/
+
+      - name: Upload the recordings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recordings
+          path: internal/agentrunner/testdata/harness/*/recorded
+          if-no-files-found: ignore
+
+      - name: Upload the servers' logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs
+          path: ${{ runner.temp }}/recording/*.log
+          if-no-files-found: ignore

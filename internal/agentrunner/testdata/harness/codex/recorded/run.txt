@@ -1,0 +1,7 @@
+harness: codex
+version: 0.179.0
+model: qwen3.5-2b-t0
+server: one the person hosts
+refusals: failed exit 1, unavailable exit 1 (a server that answered 400, then 503, to every call)
+date: 2026-12-25
+command: codex exec --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model qwen3.5-2b-t0 -

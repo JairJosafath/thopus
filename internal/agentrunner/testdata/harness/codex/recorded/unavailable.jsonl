@@ -1,0 +1,10 @@
+{"type":"thread.started","thread_id":"01a2ab03-0db8-7eb1-8f13-c11de510933f"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Model metadata for `qwen3.5-2b-t0` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.","severity":"warning"}}
+{"type":"turn.started"}
+{"type":"error","message":"Reconnecting... 1/5 (unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses)"}
+{"type":"error","message":"Reconnecting... 2/5 (unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses)"}
+{"type":"error","message":"Reconnecting... 3/5 (unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses)"}
+{"type":"error","message":"Reconnecting... 4/5 (unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses)"}
+{"type":"error","message":"Reconnecting... 5/5 (unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses)"}
+{"type":"error","message":"unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses"}
+{"type":"turn.failed","error":{"message":"unexpected status 503 Service Unavailable: The model is overloaded. Please try again later., url: http://127.0.0.1:39995/v1/responses"}}

@@ -22,21 +22,19 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The Codex harness (docs/plans/harnesses.md, step 4) is experimental: its
-// parser is written against the event stream OpenAI's documentation of
-// `codex exec --json` shows, and nobody has recorded a real run yet
-// (hack/record-harness.sh codex records one).
+// The Codex harness (docs/plans/harnesses.md, step 4). Its parser is written
+// against the event stream OpenAI's documentation of `codex exec --json` shows,
+// and held to recorded runs of Codex on a small model Ollama served, in
+// testdata/harness/codex/recorded: they show Codex's events, not what OpenAI's
+// own server answers it.
 
 // CodexAgent runs OpenAI's Codex CLI headless, `codex exec --json`. The
 // sandbox is the fence, so it runs without approvals and without Codex's
@@ -128,36 +126,26 @@ func (a CodexAgent) RunReportingUsage(ctx context.Context, dir, prompt string) (
 		command = append(command, "--model", a.Model)
 	}
 	command = append(command, "-")
-	cmd := exec.CommandContext(ctx, command[0], command[1:]...) //nolint:gosec // the Agent's command; running it is the runner's job
-	cmd.Dir = dir
-	cmd.Stdin = strings.NewReader(prompt)
-	cmd.Env = append(os.Environ(), a.Env...)
-	cmd.WaitDelay = stopWait
-	// Ending the run ends what its tools started.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	runErr := cmd.Run()
+	stdout, stderr, runErr := runCLI(ctx, dir, command, a.Env, prompt)
 
-	out := parseCodexOutput(stdout.Bytes())
+	out := parseCodexOutput(stdout)
 	var usage Usage
 	if out.turns > 0 {
 		usage.Tokens = &out.tokens
 	}
 	switch {
 	case runErr != nil || out.failed:
-		why := strings.Join(append(out.errors, stderr.String()), "\n")
+		why := strings.Join(append(out.errors, stderr), "\n")
 		if runErr == nil {
 			runErr = fmt.Errorf("its turn failed")
 		}
 		return "", usage, fmt.Errorf("%s failed: %v: %s", command[0], runErr, tail(why, 1500))
 	case !out.streamed:
 		// Plain text output, from a custom command.
-		return strings.TrimSpace(stdout.String()), usage, nil
+		return strings.TrimSpace(string(stdout)), usage, nil
 	case out.turns == 0:
 		return "", usage, fmt.Errorf("%s ended without a completed turn: %s", command[0],
-			tail(stdout.String()+"\n"+stderr.String(), 1500))
+			tail(string(stdout)+"\n"+stderr, 1500))
 	}
 	return out.answer, usage, nil
 }
@@ -225,7 +213,7 @@ func parseCodexOutput(stdout []byte) codexOutput {
 			if e.Error != nil && e.Error.Message != "" {
 				out.errors = appendNew(out.errors, e.Error.Message)
 			}
-		case "error":
+		case eventError:
 			if e.Message != "" {
 				out.errors = appendNew(out.errors, e.Message)
 			}

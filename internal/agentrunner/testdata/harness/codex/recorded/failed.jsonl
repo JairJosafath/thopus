@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"01a2ab03-0c6d-7872-80e4-4bcfe48964c8"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Model metadata for `qwen3.5-2b-t0` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.","severity":"warning"}}
+{"type":"turn.started"}
+{"type":"error","message":"{\"error\":{\"code\":400,\"message\":\"The request is invalid.\",\"type\":\"invalid_request_error\",\"status\":\"INVALID_ARGUMENT\"}}"}
+{"type":"turn.failed","error":{"message":"{\"error\":{\"code\":400,\"message\":\"The request is invalid.\",\"type\":\"invalid_request_error\",\"status\":\"INVALID_ARGUMENT\"}}"}}

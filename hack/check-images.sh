@@ -59,7 +59,7 @@ start() {
 sh_in() { docker run --rm --network none --entrypoint sh "$1" -c "$2"; }
 base='node --version && npm --version && uv --version && git --version'
 go='go version && golangci-lint version && kubebuilder version && controller-gen --version && kustomize version && /usr/local/kubebuilder/bin/kube-apiserver --version && /usr/local/kubebuilder/bin/etcd --version'
-agent='claude --version && codex --version && thopus-agent --help && thopus-env install /tmp/thopus-env'
+agent='claude --version && codex --version && opencode --version && gemini --version && thopus-agent --help && thopus-env install /tmp/thopus-env'
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT

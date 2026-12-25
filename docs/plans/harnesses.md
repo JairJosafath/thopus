@@ -147,6 +147,49 @@ on the same work.
     (`TestCodexCLIThroughTheModelProxy`, the *Codex CLI* workflow) and not in
     `make check`, since only the CLI itself shows that it reads its settings
     another way, and a device may not have it.
+17. **CI records the CLIs, on a model that runs there** (#787). The owner
+    asked for human tests to be automated where they can be, so no person is
+    needed: the *Recordings* workflow runs `hack/recording/record.sh` on
+    GitHub's hosted runner, which installs the pinned CLIs, Ollama with
+    `qwen3.5:2b` and LiteLLM for the Gemini CLI, each checked against a digest,
+    and records with no key, no secret and no paid service. The model is the
+    smallest tried that does the three scenes with each CLI; `granite4:3b`
+    and `qwen3:1.7b` didn't with Codex. At its default temperature it
+    sometimes never stopped, so it runs at 0. Two more scenes need no model: a
+    server that answers every call 400 (`failed`), or 503 (`unavailable`).
+    This shows **the CLI's format, not what OpenAI's or Google's own servers
+    answer**, so it replaces decision 11's condition for writing a parser and
+    ends "experimental", which meant a parser nobody had held to the CLI; the
+    status page keeps all three at "tested against fakes", as no run has
+    met a vendor. The model strays often: with the
+    Gemini CLI it once ended without a word and once said "Got it" in place of
+    the verdict. So a scene whose answer isn't the one its prompt asks for is run
+    again, five times at most: the recordings show how a CLI prints an answer,
+    and nothing about how often such a model gives it. They are committed as they
+    came. The workflow
+    runs when a CLI's pin or the recorder changes.
+18. **OpenCode gets the proxy as a provider in its configuration**,
+    `OPENCODE_CONFIG_CONTENT`: provider `thopus`, OpenAI-compatible, with the
+    Agent's one model. So an Agent's `model` is the upstream's name for it on
+    the shared key, and OpenCode's `provider/model` on a Secret of its own.
+    OpenCode has no default model, so the API asks for one (CEL). It runs with
+    a title, as it otherwise asks the model for one in a call no event shows.
+19. **The Gemini CLI gets a home of its own on the proxy**, a temporary
+    `GEMINI_CLI_HOME` whose settings name the login by API key: with
+    `GOOGLE_GEMINI_BASE_URL` alone it picks a login that it refuses. Its
+    system-defaults file was the first choice, and the real CLI skips one that
+    root doesn't own. An Agent whose `env` sets `GEMINI_CLI_HOME` keeps its own.
+    The CLI reads `GEMINI.md` and not `AGENTS.md` by itself, so its prompt
+    asks for the read. Google steers unpaid users to Antigravity, but the CLI
+    still takes API keys, which is all a harness uses, so step 7 was worth it.
+20. **The agent image turns the CLIs' updates and usage reports off.** Left alone, a
+    headless Gemini CLI sends usage to `play.googleapis.com`, and Codex sends
+    metrics to `ab.chatgpt.com` and downloads its list of plugins. Neither has a
+    variable for it, so the image has their settings in `/etc`
+    (`hack/agent/harnesses/etc`). `TestCLIsCallNothingButTheModel` runs the three
+    CLIs with those settings and the model proxy's, on a network that notes every
+    other call: none is made. It has the settings in the CLI's home, as `/etc` is
+    root's; that the CLIs read them in `/etc` was seen once, by hand.
 
 ## Steps
 
@@ -181,10 +224,10 @@ Each is an issue under #58.
 | 1. The harness table | built: `internal/agentrunner/harness.go`, Claude's code in `claude.go` and the stand-in's in `standin.go`, moved as they were; `TestEveryHarnessMeetsTheContract`, `TestAgentFor`, and `TestTheHarnessEnumIsTheRunnersTable` in `internal/controller` |
 | 2. Named upstreams | built: `modelproxy.ParseUpstream`, `NewWithUpstreams`, `--named-upstream` on `cmd/model-proxy`, tests in `upstreams_test.go`; the chart's `agents.modelProxy.upstreams` (`openai` and `gemini` by default, a bad name or URL fails the render), the same two in `config/model-proxy`, `TestModelProxyNamedUpstreams` in `test/chart`, and "The fence" in the design |
 | 3. The price table | built: `model.Prices`, `ParsePrice` and `RunState.Priced` (`internal/model/prices.go`), the manager's `--model-price`, the chart's `manager.modelPrices` (none by default), `costEstimated` on a Task's run, and the Task page's "estimated from tokens"; tests: `TestParsePrice`, `TestPricesEstimate`, `TestRunStatePriced`, the envtest "works out a run's cost from its tokens…", `TestModelPrices` in `test/chart`, and `describeCost` in the UI |
-| 4. The `codex` harness | built, experimental: `CodexAgent` and its parser in `internal/agentrunner/codex.go`, transcripts in `testdata/harness/codex/` written from the documentation, `codex` in the API's enum, `THOPUS_MODEL_BASE_URL` set by the operator for a sandbox on the shared key and turned into the setting `openai_base_url` (`-c`, decision 16) with a placeholder `CODEX_API_KEY`, `@openai/codex` 0.173.0 in `hack/agent/Dockerfile`, `hack/record-harness.sh` (and its shell test) and `TestRecordedRuns`, the guide's "Codex instead of Claude Code" |
+| 4. The `codex` harness | built, and held to a recorded run since #787 (decision 17): `CodexAgent` and its parser in `internal/agentrunner/codex.go`, transcripts in `testdata/harness/codex/` written from the documentation, `codex` in the API's enum, `THOPUS_MODEL_BASE_URL` set by the operator for a sandbox on the shared key and turned into the setting `openai_base_url` (`-c`, decision 16) with a placeholder `CODEX_API_KEY`, `@openai/codex` 0.173.0 in `hack/agent/Dockerfile`, `hack/record-harness.sh` (and its shell test) and `TestRecordedRuns`, the guide's "Codex instead of Claude Code" |
 | 5. `Agent.spec.upstream` | built: the field (a DNS label; refused with `stand-in` and `external` by CEL), `THOPUS_MODEL_UPSTREAM` on a sandbox on the shared key, Codex's and Claude Code's base URL on that upstream, the guide's "A model you host"; tests: `TestCodexProxy`, `TestClaudeProxyEnv`, the envtests of the shared-key sandbox and of the field's rules |
-| 6. The `opencode` harness | waits for a person's recorded run (decision 11). The recipe and the sitting that make it are built (#787, decisions 12 to 15); no parser and no enum value are |
-| 7. The `gemini-cli` harness | waits for a recorded run, as step 6; its recipe is built too |
+| 6. The `opencode` harness | built (#787): `OpenCodeAgent` in `internal/agentrunner/opencode.go`, its transcripts and its recording in `testdata/harness/opencode/`, `opencode` in the API's enum with a rule that it names a model, `@opencode/cli` 2.6.7 in the agent image; tests: the contract, `TestRecordedRuns`, `TestOpenCodeTokens`, `TestOpenCodeProxy`, `TestOpenCodeUnavailable`, and `TestCLIsThroughTheModelProxy` on the real CLI |
+| 7. The `gemini-cli` harness | built (#787): `GeminiAgent` in `internal/agentrunner/gemini.go`, the same files and tests, `@google/gemini-cli` 0.74.1 in the agent image |
 | 8. A Benchmark of two harnesses | built: `config/samples/webshop/benchmark-harnesses.yaml` (Agent `implementer-codex` and Benchmark `implementer-harnesses`, `claude-code` against `codex` with the same reviewer), the comparison's harness and model rows, and the design's "Agents and Tasks" and "The fence" (steps 2, 4 and 5) |
 
 Found on the way:
@@ -214,8 +257,8 @@ Found on the way:
   once (which the operator doesn't make today) keeps its own key.
 - `TestRecordedRuns` reads `testdata/harness/<name>/recorded/`, which
   `hack/record-harness.sh` writes, and skips a harness with none: the
-  `Done when` line "a Task run on Codex records its tokens" is held by the
-  documentation's stream until a person records one.
+  `Done when` line "a Task run on Codex records its tokens" was held by the
+  documentation's stream until #787 recorded one.
 - `Agent.spec.upstream` is passed only to a sandbox on the shared key; an
   Agent on a Secret of its own calls its vendor directly, as decision 5 has
   it. Claude Code takes an upstream too, by `ANTHROPIC_BASE_URL` on that
@@ -243,7 +286,7 @@ Found on the way:
   `security.auth.selectedType: gemini-api-key`. Step 7 needs that for the proxy.
 - The Gemini CLI's documentation says that Antigravity CLI replaced it on
   2026-06-18 for the unpaid tier and Google One. It still documents API keys.
-  Whether step 7 is worth building is a question for when its recording is there.
+  Decision 19 has why step 7 was built all the same.
 
 ## Done when
 
@@ -258,28 +301,25 @@ Found on the way:
 
 ## Where it ended
 
-Steps 1 to 5 and 8 are built; 6 and 7 wait on what only a person can do,
-a recorded run of each CLI with a key, which decision 11 asks for before a
-parser is written. Of "Done when", every line holds but the one a real
-model shows, "a Task run on Codex records its tokens": the contract test
-and the envtest hold it on the documentation's stream and a stand-in for
-the CLI, and the guide marks Codex experimental until a person records it.
+All eight steps are built. Every harness in the enum passes the contract, and
+Codex, OpenCode and the Gemini CLI are held to recorded runs of the real CLIs
+([the parsers on them](../screenshots/harness-recordings.txt)). Of "Done
+when", "a Task run on Codex records its tokens" holds on a recording, a
+small model's, and not on a Task in a cluster.
 
 ## Not tested, and who can
 
-Nothing here runs a real model: no agent has a key, and agents touch no
-cluster. Until a person runs `hack/manual.sh run harnesses` and one Task on a
-cluster, the `codex` harness is held by its documentation's examples alone.
+No CLI has called its vendor's own service, and no Task has run on one: no
+agent has a key, and agents touch no cluster. What a vendor's server says that
+a small model doesn't (its own words for a limit, a refusal, a cached prompt)
+is from its documentation and the CLI's program.
 
-- A person with a key for any of the three CLIs, or a model they host:
-  `hack/manual.sh run harnesses` ([Checks by
-  hand](../dev/manual-checks.md#record-what-the-agent-clis-print)), then the
-  pull request it prints. `TestRecordedRuns` holds Codex's parser to its
-  recording: if it fails, the parser follows the recording, not the
-  documentation. Steps 6 and 7 start from the other two.
+- A person with a key for any of the three CLIs: `hack/manual.sh run harnesses`
+  ([Checks by hand](../dev/manual-checks.md#record-what-the-agent-clis-print)),
+  then the pull request it prints.
 - A person with a cluster: `config/samples/webshop/benchmark-harnesses.yaml`
   runs the comparison, on a real key, at a cost.
 - A person with a cluster: one Task on a `harness: codex` Agent on the
-  shared Secret with `OPENAI_API_KEY` in it, which shows the proxy's
-  `openai` upstream, Codex's `openai_base_url` and the run's tokens end to
-  end; and the agent image built with `@openai/codex` 0.173.0.
+  shared Secret with `OPENAI_API_KEY` in it, which shows the proxy's `openai`
+  upstream, Codex's `openai_base_url` and the run's tokens end to end; the same for
+  `opencode`, and for `gemini-cli` with `GEMINI_API_KEY`.

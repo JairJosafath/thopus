@@ -73,10 +73,11 @@
 # that runner's; it runs no code a device would (#610). So do the jobs of
 # Machines (machines.yml) that run the quickstart on windows-2025 and
 # ubuntu-24.04-arm, named literally, since they are there to show what an
-# amd64 Linux device can't (#361).
-# And On GitHub's jobs
-# (on-github.yml), which show what GitHub's hosted runner makes of a rendered
-# workflow, may do nothing but read (#369). A workflow whose jobs come from a
+# amd64 Linux device can't (#361). So does the Recordings'
+# job (recordings.yml), whose agent CLIs act without asking, on a small
+# model: never on a device. It may only read, and names no secret (#787).
+# So do On GitHub's jobs (on-github.yml), which show what GitHub's hosted runner
+# makes of a rendered workflow, and may do nothing but read (#369). A workflow whose jobs come from a
 # matrix lists one job in .github/required-checks that needs every other,
 # runs if: always() and reads each one's result, in place of them all.
 # Prints each job or workflow that doesn't and exits 1.
@@ -135,6 +136,17 @@ scorecard_hosted() {
 quickstart_hosted() {
   [ "${1##*/}" = quickstart.yml ] && [ "$2" = ubuntu-latest ] &&
     grep -q '^          PATH=$path hack/quickstart.sh 2>&1 | tee ' "$1"
+}
+
+# recordings_hosted FILE RUNS_ON: whether the job is the Recordings' exception to
+# vars.RUNS_ON (#787): recordings.yml's job runs hack/recording/record.sh,
+# whose CLIs act without asking, on the literal ubuntu-latest, never on a
+# device. Whatever they do there, they hold nothing: the one permission it
+# grants is contents: read, and it names no secret.
+recordings_hosted() {
+  [ "${1##*/}" = recordings.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^        run: hack/recording/record.sh$' "$1" && ! grep -q 'secrets\.' "$1" &&
+    grep -qx 'permissions: {}' "$1" && [ "$(grep -E '^ +[a-z-]+: (read|write)' "$1")" = '      contents: read' ]
 }
 
 # on_github_hosted FILE RUNS_ON: whether the job is one of On GitHub's
@@ -232,7 +244,8 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         echo "$f: job $job makes a Kind cluster on $runs_on, which has no Docker" >&2
         fail=1
       fi
-    elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" || on_github_hosted "$f" "$runs_on"; then
+    elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" ||
+      recordings_hosted "$f" "$runs_on" || on_github_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2

@@ -56,6 +56,16 @@ var _ = Describe("An Agent's approach (#550)", func() {
 		leanCodex.Spec.Approach = factoryv1beta1.ApproachLean
 		Expect(k8sClient.Create(ctx, leanCodex)).To(MatchError(ContainSubstring(leanRefused)))
 
+		for _, h := range []factoryv1beta1.AgentHarness{factoryv1beta1.HarnessOpenCode, factoryv1beta1.HarnessGeminiCLI} {
+			lean := newAgent(ns, 3)
+			lean.Name, lean.Spec.Harness, lean.Spec.Model = "lean-"+string(h), h, "some-model"
+			lean.Spec.Approach = factoryv1beta1.ApproachLean
+			Expect(k8sClient.Create(ctx, lean)).To(MatchError(ContainSubstring(leanRefused)), "lean on %s", h)
+			lean.Spec.Approach = ""
+			mustCreate(lean)
+			Expect(lean.Spec.Approach).To(Equal(factoryv1beta1.ApproachDefault))
+		}
+
 		external := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer)
 		external.Spec.Approach = factoryv1beta1.ApproachLean
 		Expect(k8sClient.Create(ctx, external)).To(MatchError(ContainSubstring(leanRefused)))

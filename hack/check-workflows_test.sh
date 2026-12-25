@@ -22,7 +22,8 @@
 # cluster (#54).
 # Only scorecard.yml, running Scorecard and not on pull requests, may run on
 # the literal ubuntu-latest (#51), and quickstart.yml, running
-# hack/quickstart.sh (#610), and on-github.yml, whose jobs only read (#369).
+# hack/quickstart.sh (#610), recordings.yml, which holds nothing (#787), and
+# on-github.yml, whose jobs only read (#369).
 # Run: hack/check-workflows_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -537,6 +538,28 @@ sed -i.bak '/Upgrade and roll back/d' "$T/required-checks"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "a row that isn't on the list fails (#361)" "$(grep -c "job cluster-checks (Upgrade and roll back) runs on pull requests but isn't in" <<<"$out")" 1
 rm -f "$T/required-checks" "$T/required-checks.bak"
+# #787: recordings.yml runs agent CLIs that act without asking, so on GitHub's
+# hosted runner and never on a device, and only while it holds nothing.
+# recordings NAME SED: it, edited, as NAME.yml alone in a directory; into $out.
+recordings() {
+  rm -rf "$T/wf" && mkdir "$T/wf" && sed "$2" "$REPO/.github/workflows/recordings.yml" >"$T/wf/$1.yml"
+  printf '%s.yml Recordings\n' "$1" >"$T/required-checks"
+  out=$("$CHECK" "$T/wf" 2>&1)
+}
+recordings recordings ''
+check "recordings.yml on the hosted runner passes (#787)" "$out" ""
+off='job recordings runs on ubuntu-latest'
+recordings other ''
+check "another workflow with its job fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/contents: read/contents: write/'
+check "recordings.yml that may write fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^      contents: read/&\n      actions: read/'
+check "recordings.yml with one more permission fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^          LIMIT: .*/          A_KEY: ${{ secrets.A_KEY }}/'
+check "recordings.yml with a secret fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^    runs-on: .*/    runs-on: self-hosted/'
+check "recordings.yml on a device fails (#787)" "$(grep -c 'job recordings runs on self-hosted' <<<"$out")" 1
+rm -f "$T/required-checks"
 
 # #369: on-github.yml shows what GitHub's hosted runner makes of a rendered
 # workflow, so its jobs run on the literal ubuntu-latest, and none may write.

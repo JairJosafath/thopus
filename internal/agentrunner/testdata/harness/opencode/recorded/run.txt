@@ -1,0 +1,7 @@
+harness: opencode
+version: 2.6.7
+model: hosted/qwen3.5-2b-t0
+server: one the person hosts
+refusals: failed exit 1, unavailable exit 1 (a server that answered 400, then 503, to every call)
+date: 2026-12-25
+command: opencode run --standalone --auto --format json --title recording --model hosted/qwen3.5-2b-t0

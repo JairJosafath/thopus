@@ -56,6 +56,10 @@ func TestPromptsNameTheStyleFilesAndAgentsPerHarness(t *testing.T) {
 			[]string{loaded + ": follow it, and don't read it again; the style rules are in docs/style/go.md and " +
 				"docs/style/principles.md"},
 			[]string{"Read AGENTS.md", "docs/style/ apply"}},
+		{"implement, go, opencode", ImplementPrompt(job(HarnessOpenCode), goUnit),
+			[]string{"AGENTS.md is already in your context (opencode loads it by itself)"}, []string{"Read AGENTS.md"}},
+		{"implement, go, gemini-cli", ImplementPrompt(job(HarnessGeminiCLI), goUnit),
+			[]string{"Read AGENTS.md first and follow it"}, []string{"already in your context"}},
 		{"implement, no style", ImplementPrompt(job(HarnessClaudeCode), Workspace{}),
 			[]string{"Read AGENTS.md first and follow it.\n"}, []string{"docs/style", "style rules"}},
 		{"review, react, claude", ReviewPrompt(job(HarnessClaudeCode), react),

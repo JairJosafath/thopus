@@ -316,7 +316,7 @@ func mainTurn(raw []byte) (size int64, text string) {
 		return 0, ""
 	}
 	for _, c := range line.Message.Content {
-		if c.Type == "text" && strings.TrimSpace(c.Text) != "" {
+		if c.Type == eventText && strings.TrimSpace(c.Text) != "" {
 			text = strings.TrimSpace(c.Text)
 		}
 	}

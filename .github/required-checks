@@ -31,3 +31,4 @@ cluster-checks.yml Upgrade and roll back
 cluster-checks.yml An upgrade across an API break is refused
 on-github.yml On GitHub
 codex-cli.yml Codex CLI
+recordings.yml Recordings
