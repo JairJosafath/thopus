@@ -53,3 +53,14 @@ func (e Error) gist() string {
 	text, _, _ = strings.Cut(text, "; ")
 	return e.Place.File + "\n" + text
 }
+
+// TypedNames are the names of the files that say what they are with a core.
+func TypedNames(files Files) []string {
+	var out []string
+	for _, p := range sortedKeys(files) {
+		if pg, err := readPage(files[p]); err == nil && pg.typed() {
+			out = append(out, nameOf(p))
+		}
+	}
+	return out
+}
