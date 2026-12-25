@@ -331,9 +331,10 @@ func TestLaterStarts601(t *testing.T) {
 	t.Parallel()
 	const (
 		blocked  = "Blocked: the issue waits on issue #3, which is not merged."
-		sentBack = `You stopped with a "Blocked:" line. "check-prices" fails on main in this workspace too, before any change:`
-		redToo   = `"check-prices" fails. It fails on main in this workspace too, before your change:`
-		broken   = `"check-prices" fails. Fix every failure`
+		sentBack = `You stopped with a "Blocked:" line. ` +
+			`"check-prices" fails on main in this workspace too, before any change:`
+		redToo = `"check-prices" fails. It fails on main in this workspace too, before your change:`
+		broken = `"check-prices" fails. Fix every failure`
 	)
 	for _, tc := range []struct {
 		name      string
@@ -344,11 +345,11 @@ func TestLaterStarts601(t *testing.T) {
 		{name: "sent back once, then the check", redOnMain: true, answers: []string{
 			blocked,
 			"**Summary:**\n\nThe issue is **blocked**: `check-prices` cannot be run because the repository contains no " +
-				"actual code or scripts - only placeholder files (AGENTS.md, README.md) and configuration metadata. Issue #3 is not " +
-				"merged, but there's nothing to merge anyway since this is an empty sandbox setup.",
-			"**Summary:**\n\nThe issue is **blocked**: There's no code or check-prices script in this repository to run. The " +
-				"CI check fails with \"download: 404 Not Found\" because it tries to download from an external service that isn't " +
-				"accessible in this sandbox environment. Issue #3 is not merged, but there's not",
+				"actual code or scripts - only placeholder files (AGENTS.md, README.md) and configuration metadata. Issue #3 is " +
+				"not merged, but there's nothing to merge anyway since this is an empty sandbox setup.",
+			"**Summary:**\n\nThe issue is **blocked**: There's no code or check-prices script in this repository to run. " +
+				"The CI check fails with \"download: 404 Not Found\" because it tries to download from an external service " +
+				"that isn't accessible in this sandbox environment. Issue #3 is not merged, but there's not",
 			"",
 		}, want: []string{sentBack, redToo, redToo}},
 		{name: "a fix session that says it is blocked is not sent back for it", redOnMain: true,
