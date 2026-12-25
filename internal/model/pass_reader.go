@@ -18,13 +18,12 @@ package model
 
 import (
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path"
 	"slices"
 	"strings"
-
-	"go.yaml.in/yaml/v3"
 
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
@@ -44,7 +43,7 @@ func ReaderGuide() string { return readerGuide }
 const (
 	// FindingsFile is what the reader writes, in the folder it works in, and
 	// PlanFindingsFile where it goes on the pass's branch.
-	FindingsFile     = "findings.yaml"
+	FindingsFile     = "findings.json"
 	PlanFindingsFile = "plan/" + FindingsFile
 	// MaxFindings is how many findings of one reading count: the first ones, as
 	// the reader puts the worst first.
@@ -76,12 +75,12 @@ var tellKeys = []TellKey{
 // A Finding is one mistake the reader saw.
 type Finding struct {
 	// Places are the files, links and Units it is about.
-	Places []string `yaml:"places"`
+	Places []string `json:"places"`
 	// Kind is wrong, missing or unclear.
-	Kind string `yaml:"kind"`
+	Kind string `json:"kind"`
 	// Story is who it goes wrong for and how, and Change the one change proposed.
-	Story  string `yaml:"story"`
-	Change string `yaml:"change"`
+	Story  string `json:"story"`
+	Change string `json:"change"`
 }
 
 var findingKinds = []string{"wrong", "missing", "unclear"}
@@ -89,9 +88,9 @@ var findingKinds = []string{"wrong", "missing", "unclear"}
 // A Reading is what one reading gave.
 type Reading struct {
 	// Told is what the files tell a stranger, by TellKey.
-	Told map[string]string `yaml:"told"`
+	Told map[string]string `json:"told"`
 	// Findings are the mistakes, the worst first.
-	Findings []Finding `yaml:"findings"`
+	Findings []Finding `json:"findings"`
 }
 
 // Unsaid are the things the files didn't tell, in tellKeys' order.
@@ -146,20 +145,21 @@ func ReaderPrompt(text string) string {
 // ParseFindings reads what the reader wrote. A finding that lacks a part, or
 // names no place there is, is left out and said in dropped: the rest is
 // worth keeping, and a second reading costs as much as the first. A file
-// that isn't in the form at all is an error.
+// that isn't in the form at all is an error. It is JSON because a story in
+// YAML breaks on its first colon, which cost #809's first run a reading.
 func ParseFindings(text string, context []ContextFile, units []ontology.Unit) (out Reading, dropped []Refusal, err error) {
 	var read struct {
-		Told     map[string]string `yaml:"told"`
-		Findings *[]Finding        `yaml:"findings"`
+		Told     map[string]string `json:"told"`
+		Findings *[]Finding        `json:"findings"`
 	}
-	if err := yaml.Unmarshal([]byte(text), &read); err != nil {
+	if err := json.Unmarshal([]byte(text), &read); err != nil {
 		return Reading{}, nil, err
 	}
 	if read.Findings == nil {
-		return Reading{}, nil, errors.New("it has no findings: list; write findings: [] when nothing goes wrong")
+		return Reading{}, nil, errors.New("it has no findings list; write \"findings\": [] when nothing goes wrong")
 	}
 	if len(read.Told) == 0 {
-		return Reading{}, nil, errors.New("it has no told: with what, people, cost, place and address")
+		return Reading{}, nil, errors.New("it has no told with what, people, cost, place and address")
 	}
 	graph := contextGraph(context, units)
 	if graph == nil {
@@ -220,6 +220,6 @@ func WriteFindings(f Reading) (string, error) {
 	if f.Findings == nil {
 		f.Findings = []Finding{}
 	}
-	raw, err := yaml.Marshal(f)
-	return string(raw), err
+	raw, err := json.MarshalIndent(f, "", "  ")
+	return string(raw) + "\n", err
 }

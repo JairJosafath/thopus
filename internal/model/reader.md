@@ -39,22 +39,26 @@ names, and features that would be nice to have.
 
 ## What you write
 
-Write one file, `findings.yaml`, in the folder you are in, and nothing else:
+Write one file, `findings.json`, in the folder you are in, and nothing else:
 
-```yaml findings.yaml
-told:
-  what: A shop where people order bread today and fetch it tomorrow
-  people: Customers of one bakery, and its two bakers
-  cost: unsaid
-  place: unsaid
-  address: unsaid
-findings:
-  - places: [reserve-bread, reserve-bread/changes/loaf, only-what-is-baked]
-    kind: wrong
-    story: >-
-      Ann and Bo both order the last loaf at 17:59. reserve-bread changes the loaf for each of them, and
-      only-what-is-baked is read before either is kept, so two people come for one loaf.
-    change: Let reserve-bread take the loaf and check the rule in one step, and tell the second person it is gone.
+```json findings.json
+{
+  "told": {
+    "what": "A shop where people order bread today and fetch it tomorrow",
+    "people": "Customers of one bakery, and its two bakers",
+    "cost": "unsaid",
+    "place": "unsaid",
+    "address": "unsaid"
+  },
+  "findings": [
+    {
+      "places": ["reserve-bread", "reserve-bread/changes/loaf", "only-what-is-baked"],
+      "kind": "wrong",
+      "story": "Ann and Bo both order the last loaf at 17:59. reserve-bread changes the loaf for each of them, and only-what-is-baked is read before either is kept, so two people come for one loaf.",
+      "change": "Let reserve-bread take the loaf and check the rule in one step, and tell the second person it is gone."
+    }
+  ]
+}
 ```
 
 `told` is what the files tell you, each in one sentence of your own:
@@ -68,7 +72,7 @@ findings:
 Write `unsaid` when the files don't tell, also when you could guess. When one plainly doesn't matter for
 this software, say so and why.
 
-`findings` holds at most 25, the worst first, and may be empty: `findings: []` is a good answer when
+`findings` holds at most 25, the worst first, and may be empty: `"findings": []` is a good answer when
 nothing goes wrong. Each has all four:
 
 - `places`: one to six places it is about. A place is a file's name without `.md`, a part's name, or a
