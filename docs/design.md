@@ -2170,7 +2170,7 @@ name: reserve-stock
 standing: stated            # stated, assumed or checked
 trigger: a customer opens the checkout
 links:
-  - {to: orders-api, as: done-by}
+  - {to: orders-api, as: performed by}
   - {to: stock, as: changes, effect: "free > reserved", when: "the item is in stock"}
   - {to: no-overselling, as: serves}
 ---
@@ -2180,26 +2180,39 @@ Holds the items for 15 minutes, then lets them go.
 | Layer | `core` | Links it may start |
 | --- | --- | --- |
 | Why | `goal` | `influences` a goal |
-| Who | `actor` | `wants` a goal |
-| What happens | `action` | `done-by` an actor or a Unit; `changes` or `reads` a thing; `tells` an actor; `leads-to` an action; `serves` or `harms` a goal |
-| What exists | `thing` | `kept-by` a Unit; `relates` to a thing, in its own words |
+| Who | `actor` | `wants` a goal; `does` or `agrees to` an action; `must not see` a thing; `acts for` an actor; `relates` to an actor or a thing; `computed from` either |
+| What happens | `action` | `changes` or `reads` a thing; `tells` an actor; `leads to` an action; `serves` a goal; `performed by` a Unit |
+| What exists | `thing` | `relates` to a thing; `computed from` a thing or an actor; `kept by` a Unit |
 | What we build | none: the Units | `spec.uses` |
-| On any of them | `rule`, `fact`, `question`, `example` | `about` any file; a rule also `because` of a fact |
+| On any of them | `rule`, `fact`, `question`, `example` | none: `about:` lists the files, or the links, it is on. A rule also has `because:`, the facts it rests on |
 
-*The words in this table wait for #802.*
+The words come from five unlike domains
+([five-domains.md](plans/ontology/five-domains.md), #802), where each is
+explained. A word is added only when the engine answers something differently
+because of it. A Unit has no file, so its links are written from the other end.
 
+- **What a link can say besides:** `when`, the condition; `effect` on `changes`;
+  `sign: hurts` on `serves` and `influences`; `time` on `leads to` ("6 weeks");
+  `must: true` on `does`; on `relates` always a `verb`, and `affects: from` or
+  `to`, the end that a change of the other touches.
+- **Where a thing or an actor comes from** is its `origin`, `made` when unsaid.
+  `computed` says `how` in a sentence and has a `computed from` link to what it is
+  worked out of. `world` is a pot or a court order: things happen to it, and no
+  Unit keeps it. `given` is filled in beforehand, `outside` is somebody else's.
 - **A fact and a rule are two files.** A fact is about the world and carries its
   quote, source, date and where it holds. A rule is what we decided. A fact is
   `checked` only once an agent other than its writer opened the source.
 - **A file may name its `scope`,** one word, such as `checkout`: a column through
   all the layers, so that a view or a question can take one piece at a time.
 - **A link has its file's `standing`,** unless it says its own.
-- **A link is known by where it starts, its word and where it ends.** So a
-  rewired link is a new one, and what was seen of the old one doesn't carry over.
-  A rename does carry it over.
+- **A link is known by where it starts, its word and where it ends,** as in
+  `reserve-stock/changes/stock`. So a rewired link is a new one, and what was
+  seen of the old one doesn't carry over. A rename does carry it over.
 - **What was seen is kept apart.** Test results (#819) go in `seen/`, which only
   the operator writes; a plan that touches it is refused. So no agent can mark
-  its own work as seen.
+  its own work as seen. What was seen and never planned is there too, as a
+  sentence (`say`) and what it is `near`. It stays listed until somebody plans
+  it, forbids it with a rule or marks it as outside.
 
 **Existing files keep working.** One without `core` is a free note: the same
 checks, any key, any link word, and the same place in a slice. Typed files link
@@ -2210,12 +2223,12 @@ typed file as a note, since it skips the keys it doesn't know.
 
 | | Example | What happens |
 | --- | --- | --- |
-| **Wrong** | an unknown word or key, a link to nothing, an action that `serves` a thing | The plan is refused, with the place and what is allowed |
-| **Missing** (a gap) | nobody serves this goal, nothing starts this action | Nothing is refused. It is listed in `gaps.md` for the planner |
+| **Wrong** | an unknown word or key, a link to nothing, an action that `serves` a thing, a thing computed from itself through others | The plan is refused, with the place and what is allowed |
+| **Missing** (a gap) | nothing serves this goal and no rule is about it, nothing starts this action | Nothing is refused. It is listed in `gaps.md` for the planner |
 
 - **A gap closes in three ways:** filled, asked (a `question`), or marked
-  `outside: <why>`. The count is never a score or a target. Refusing a plan for
-  its gaps made agents invent links.
+  `origin: outside` with a `why`. The count is never a score or a target.
+  Refusing a plan for its gaps made agents invent links.
 - **A round answers for what it brings.** What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
   stop a Problem that works.
@@ -2225,6 +2238,10 @@ typed file as a note, since it skips the keys it doesn't know.
   the operator counts them. An open question waits under `status.needsYou`
   (kind `Question`) with the assumption the plan went ahead on, and blocks
   nothing.
+
+**What breaks if this changes** goes three steps far and says how many boxes lie
+beyond; an agent can ask for more. Without a limit, one change reached all 27
+other boxes of a file.
 
 ### Changing it
 
@@ -2288,8 +2305,6 @@ yes is for one commit, so guides that change ask again.
 
 | Waits for | Lines that wait | If it says | Then |
 | --- | --- | --- | --- |
-| #802, five unlike domains | the words in *A typed file*; whether `about` may name a link | a sentence has no place | Two of the domains need it, or a check would answer wrongly without it: a new word. Else it is said with `relates`, a rule or a note |
-| | | computed things look like gaps | a `thing` gets a key that says it is computed, and from what |
 | #803, OpenSysML | the format of typed files, and who wrote the engine | adopt | The package wraps it. Typed files take its notation, in a folder `ontology/`, as `context/` takes only `.md`. Every other rule here stays |
 | | | borrow, or no | our own core, as written here |
 | #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
@@ -2299,7 +2314,7 @@ The first sign from #804: today's planner already wrote 8 of 10 tested domain
 rules into its plan, for each of three ideas. So the room for extra facts looks
 small. The builds decide.
 
-No typed file is written before #802 and #803 are in. After the first release
+#802 is in, and its words are above. No typed file is written before #803 is. After the first release
 that reads them, words are only added.
 
 ## The UI: areas and object pages

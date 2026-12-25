@@ -4,7 +4,8 @@ Written 2026-12-25 for #801, part of #799. The rules are in
 [design.md](../design.md#the-ontology-engine); this page holds the steps, what
 the code said, and what each choice was chosen over.
 
-**Status:** decided, nothing built. #802, #803 and #804 can still change it.
+**Status:** decided, nothing built. #802 is in
+([five-domains.md](ontology/five-domains.md)). #803 and #804 can still change it.
 
 ## Goal
 
@@ -44,7 +45,7 @@ rule it replaces in `design.md`, and the page
 | Step | Builds | Done when |
 | --- | --- | --- |
 | #806 | A Unit's condition says that no image is built | its table case failed before |
-| #807a | `internal/ontology`: load, get, find, trace, slice, compare, gaps; its row in [architecture.md](../architecture.md); the subcommand of `thopus-agent` | the six examples and the deposit example give the prototype's gaps; the cases that fooled it are tests |
+| #807a | `internal/ontology`: load, get, find, trace, slice, compare, gaps; its row in [architecture.md](../architecture.md); the subcommand of `thopus-agent` | the six examples and the deposit example give the prototype's gaps; the cases that fooled it are tests; the five domains load without a refused link |
 | #807b | The operator uses it: `core` in a plan, `gaps.md`, the slice's budget, the new keys of `status.context` | a Problem with free notes only gives the same slices, byte for byte, up to the budget's own lines |
 | #808a | `plan` and `apply`; `plan/changes.yaml` | an outdated change, an unsaid removal and a rewired link each have a failing case |
 | #808b | `spec.contextChanges`, its status and the UI server's action | a test shows that only the operator writes `context/` |
@@ -63,12 +64,11 @@ rule it replaces in `design.md`, and the page
 
 ## What waits, and what happens then
 
-The three outcomes and the lines they change are in
+The outcomes and the lines they change are in
 [design.md](../design.md#what-can-still-change-this). For the steps they mean:
 
 | Result | The steps |
 | --- | --- |
-| #802 finds missing words | they go in the table of `design.md` before #807a starts |
 | #803 says adopt | #807a and #808a become a wrapper with the same calls and the same tests |
 | #804 gives 15 points or more | #807b also puts what the graph finds in the slice. A failure caused by a wrong fact, in more than 5% of the tests, first limits it to `checked` and `stated` ones |
 | #804 gives under 15 points | that part of #807b is dropped. #813 still cuts issues, but an issue holds its scope and criteria and no added facts. #810 is called only when the answer changes a Unit, a route or a question |
@@ -116,11 +116,14 @@ them. The steps are cut so that none has to, except where the table says so.
 | | a second folder | a link would have to say which folder it means |
 | No type for a part | a `part` tied to a Unit | two accounts of what we build is what "the CRDs are the truth" forbids |
 | A link known by its two ends and its word | an id that agents make up | a rewired link loses its "seen" by itself, with nothing to forget |
+| #802's words, written from the file they start from | hyphens, or `done-by` from the action | one set of words in the research, the files and the engine. `as` already takes a few words |
+| `about:` as a key of its own | a link called `about` | a rule can be on a link, as in four of the five domains, and an operator from before the engine refuses a link that ends on a link |
+| "What breaks" stops after three steps | no limit, or stopping at a person who is only told | past the third step #802 found only people who are told. One number is easier to explain |
 | Gaps never refuse | refuse until none is left | in the prototype agents invented links to pass |
 | `internal/ontology` | a public package, or a repository | nobody outside imports it, and a public path is a promise. Moving it later is a rename |
 | | `internal/engine` | that is the Crew and Task loops |
 | Conditions as sentences | CEL now | nothing decides a condition yet. When #811 or #819 has to, a key beside `when` holds the expression, and cel-go is allowed in `internal/ontology` alone |
-| Changes as text in the Problem's `spec` | typed fields | `v1beta1` would freeze a format that #802 and #803 can still change |
+| Changes as text in the Problem's `spec` | typed fields | `v1beta1` would freeze a format that #803 can still change |
 | | a prompt | it costs a planner's run, and the planner may read it differently |
 | | a kind of its own | one more object to own and clean up, for a list of at most 20 |
 | The graph in `status.context` | a ConfigMap | the UI would need a new right in the chart, for a second copy |
