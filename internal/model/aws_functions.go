@@ -98,8 +98,9 @@ func (s CallerSet) List() []Caller {
 
 // summary says the set in one line.
 func (s CallerSet) summary() string {
-	var out []string
-	for _, c := range s.List() {
+	callers := s.List()
+	out := make([]string, 0, len(callers))
+	for _, c := range callers {
 		out = append(out, fmt.Sprintf("%s in %s (%s)", c.Unit, c.Namespace, c.Tier))
 	}
 	return strings.Join(out, ", ")

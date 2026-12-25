@@ -28,6 +28,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -533,4 +534,19 @@ func (u *operationsUpdate) gitError(ctx context.Context, err error) {
 
 func (u *operationsUpdate) condition(s metav1.ConditionStatus, reason, message string) {
 	u.r.condition(u.unit, u.status, factoryv1beta1.ConditionOperationsApplied, s, reason, message)
+}
+
+// recheckOperations is result, with a Git error retried and a pull request in
+// flight read again at each recheck, with or without a Standard: the status
+// write doesn't reconcile the Unit again.
+func (r *UnitReconciler) recheckOperations(ctx context.Context, status *factoryv1beta1.UnitStatus, failed bool,
+	result ctrl.Result) ctrl.Result {
+	switch {
+	case result.RequeueAfter != 0:
+	case failed:
+		result.RequeueAfter = r.checksRecheck()
+	case operationsInFlight(status):
+		result.RequeueAfter = hostRecheck(ctx, r.checksRecheck())
+	}
+	return result
 }

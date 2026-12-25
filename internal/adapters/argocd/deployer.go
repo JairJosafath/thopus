@@ -308,13 +308,16 @@ func (d *Deployer) get(ctx context.Context, c client.Client, cfg settings, name,
 	return &obj, nil
 }
 
+// nameKey is the key of an object's, or a patch target's, name.
+const nameKey = "name"
+
 // application is s's Application, named name, at a target with cfg, as Ship
 // applies it.
 func application(cfg settings, name string, s ports.Shipment) *unstructured.Unstructured {
 	namespace, unit, _ := strings.Cut(s.App, "/")
 	app := &unstructured.Unstructured{Object: map[string]any{
 		"metadata": map[string]any{
-			"name":       name,
+			nameKey:      name,
 			"namespace":  cfg.Namespace,
 			"labels":     map[string]any{LabelNamespace: namespace, LabelUnit: unit},
 			"finalizers": []any{Finalizer},
@@ -349,17 +352,19 @@ func application(cfg settings, name string, s ports.Shipment) *unstructured.Unst
 func configPatches(s ports.Shipment) []any {
 	_, unit, _ := strings.Cut(s.App, "/")
 	patch := func(kind, name string, body map[string]any) any {
-		body["kind"], body["metadata"] = kind, map[string]any{"name": name}
+		body["kind"], body["metadata"] = kind, map[string]any{nameKey: name}
 		text, _ := json.Marshal(body) // maps of strings: never fails
-		return map[string]any{"target": map[string]any{"kind": kind, "name": "^" + regexp.QuoteMeta(name) + "$"},
+		return map[string]any{"target": map[string]any{"kind": kind, nameKey: "^" + regexp.QuoteMeta(name) + "$"},
 			"patch": string(text)}
 	}
 	data := make(map[string]any, len(s.Config))
 	for k, v := range s.Config {
 		data[k] = v
 	}
-	patches := []any{patch("ConfigMap", s.ConfigName, map[string]any{"apiVersion": "v1", "data": data})}
-	for _, w := range []struct{ kind, version string }{{"Deployment", "apps/v1"}, {"Job", "batch/v1"}} {
+	workloads := []struct{ kind, version string }{{"Deployment", "apps/v1"}, {"Job", "batch/v1"}}
+	patches := make([]any, 0, 1+len(workloads))
+	patches = append(patches, patch("ConfigMap", s.ConfigName, map[string]any{"apiVersion": "v1", "data": data}))
+	for _, w := range workloads {
 		patches = append(patches, patch(w.kind, unit, map[string]any{"apiVersion": w.version,
 			"spec": map[string]any{"template": map[string]any{"metadata": map[string]any{
 				"annotations": map[string]any{AnnotationConfig: s.ConfigHash}}}}}))

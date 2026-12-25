@@ -75,8 +75,12 @@ go run ./hack/render -out "$OUT/price-watcher" -type worker -unit price-watcher 
 	-aws-function price-fn Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests >/dev/null
 "$KUSTOMIZE" build "$OUT/price-watcher/deploy/k8s" >"$OUT/price-watcher.yaml"
 kinds=$(sed -n 's/^kind: //p' "$OUT/price-watcher.yaml" | sort | tr '\n' ' ')
-if [ "$kinds" != "ConfigMap Deployment NetworkPolicy ServiceAccount " ] || grep -qi 'secretKeyRef\|secretRef' "$OUT/price-watcher.yaml"; then
-	echo "price-watcher's kustomize build has kinds ${kinds:-none}, want a ConfigMap, a Deployment, a NetworkPolicy and a ServiceAccount, and no Secret read" >&2
+if [ "$kinds" != "ConfigMap Deployment NetworkPolicy ServiceAccount " ]; then
+	echo "price-watcher's kustomize build has kinds ${kinds:-none}, want a ConfigMap, a Deployment, a NetworkPolicy and a ServiceAccount" >&2
+	exit 1
+fi
+if grep -i 'secretKeyRef\|secretRef\|secretName' "$OUT/price-watcher.yaml" >&2; then
+	echo "price-watcher's kustomize build reads a Secret, want none: it logs in to AWS without a key" >&2
 	exit 1
 fi
 # A python-cli job: a Job and nothing else, annotated for Argo CD to recreate

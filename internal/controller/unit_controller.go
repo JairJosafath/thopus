@@ -283,16 +283,10 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		reportConnectorsApplied(&unit, status)
 		r.reportTestEnvironments(ctx, &unit, status)
 		result = sooner(result, ctrl.Result{RequeueAfter: r.reportImageRunner(ctx, &unit, status)})
-		callers, err := r.wantedCallers(ctx, &unit, status)
+		functions, failed, err := r.connectAWSFunctions(ctx, &unit, status, live)
 		if err != nil {
 			return result, err
 		}
-		failed := r.updateOperations(ctx, &unit, status, callers, live)
-		functions, err := r.awsFunctionsFacts(ctx, &unit, status)
-		if err != nil {
-			return result, err
-		}
-		r.reportAWSFunctions(&unit, status, functions)
 		// A failed Crew list leaves status.image and status.deploys as they
 		// were: the pass would act on a newest release it couldn't read (#1570, #1576).
 		if poll := r.keepNewestRelease(ctx, &unit, status); poll > 0 {
@@ -301,15 +295,7 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			result = sooner(result, ctrl.Result{RequeueAfter: r.publishImage(ctx, &unit, status)})
 			result = sooner(result, ctrl.Result{RequeueAfter: r.deploy(ctx, &unit, status, functions)})
 		}
-		// A Git error is retried, and a pull request in flight read again, at
-		// each recheck, with or without a Standard: the status write doesn't
-		// reconcile the Unit again.
-		if failed && result.RequeueAfter == 0 {
-			result.RequeueAfter = r.checksRecheck()
-		}
-		if operationsInFlight(status) && result.RequeueAfter == 0 {
-			result.RequeueAfter = hostRecheck(ctx, r.checksRecheck())
-		}
+		result = r.recheckOperations(ctx, status, failed, result)
 		// After the updates' steps, so it reads what the repository runs now.
 		r.reportChecksApplied(ctx, &unit, status)
 		// The accounts of the external Agents its Crews name get write access

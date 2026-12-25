@@ -151,7 +151,7 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags.StringVar(&ops.RTO, "rto", "", "spec.operations.recovery.rto")
 	flags.StringVar(&ops.Email, "alert-email", "", "spec.operations.alerts.email")
 	var callers callerFlags
-	flags.Var((*functionFlags)(&in.AWSFunctions), "aws-function", "a function on AWS the Unit uses and may call; repeatable")
+	flags.Var((*functionFlags)(&in.AWSFunctions), "aws-function", "a function on AWS the Unit calls; repeatable")
 	flags.Var(&callers, "caller", "a Unit in a cluster that may call this function on AWS, as "+callerForm+"; repeatable")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

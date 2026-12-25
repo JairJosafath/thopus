@@ -152,6 +152,25 @@ func clusterTarget(dt *factoryv1beta1.DeployTarget) model.ClusterTarget {
 		Namespace: dt.Spec.ArgoCD.Destination.Namespace}
 }
 
+// connectAWSFunctions brings both sides of unit's calls up to date: the
+// callers its repository lets in, with its operations, and what is known of
+// the functions it uses, with its condition. failed says the operations
+// update met a Git error.
+func (r *UnitReconciler) connectAWSFunctions(ctx context.Context, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.UnitStatus, live func() bool) (functions model.AWSFunctionsFacts, failed bool, err error) {
+	callers, err := r.wantedCallers(ctx, unit, status)
+	if err != nil {
+		return functions, false, err
+	}
+	failed = r.updateOperations(ctx, unit, status, callers, live)
+	functions, err = r.awsFunctionsFacts(ctx, unit, status)
+	if err != nil {
+		return functions, failed, err
+	}
+	r.reportAWSFunctions(unit, status, functions)
+	return functions, failed, nil
+}
+
 // awsFunctionsFacts are what decides how unit reaches the functions it uses:
 // empty for one that runs in no cluster.
 func (r *UnitReconciler) awsFunctionsFacts(ctx context.Context, unit *factoryv1beta1.Unit,
@@ -236,8 +255,12 @@ func hasFile(tree scaffold.Tree, path string) bool {
 
 // unitCallers is a set of callers as status records it, and callerSet back.
 func unitCallers(set model.CallerSet) []factoryv1beta1.UnitCaller {
-	var out []factoryv1beta1.UnitCaller
-	for _, c := range set.List() {
+	callers := set.List()
+	if len(callers) == 0 {
+		return nil
+	}
+	out := make([]factoryv1beta1.UnitCaller, 0, len(callers))
+	for _, c := range callers {
 		out = append(out, factoryv1beta1.UnitCaller{ID: c.ID(), Unit: c.Unit,
 			Tier: factoryv1beta1.DeployTier(c.Tier), Issuer: c.Issuer, Namespace: c.Namespace,
 			ServiceAccount: c.ServiceAccount})
@@ -270,8 +293,11 @@ func unitCallerRoles(roles model.CallerRoles) []factoryv1beta1.UnitCallerRole {
 	for id := range byID {
 		ids = append(ids, id)
 	}
+	if len(ids) == 0 {
+		return nil
+	}
 	slices.Sort(ids)
-	var out []factoryv1beta1.UnitCallerRole
+	out := make([]factoryv1beta1.UnitCallerRole, 0, len(ids))
 	for _, id := range ids {
 		out = append(out, factoryv1beta1.UnitCallerRole{ID: id, RoleARN: byID[id]})
 	}
@@ -319,7 +345,7 @@ func callsChanged() builder.WatchesOption {
 		roles       model.CallerRoles
 	}
 	places := func(u *factoryv1beta1.Unit) []place {
-		var out []place
+		out := make([]place, 0, len(u.Status.Deploys))
 		for _, d := range u.Status.Deploys {
 			out = append(out, place{d.Target, d.URL, callerRoles(d.CallerRoles)})
 		}

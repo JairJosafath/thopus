@@ -1,0 +1,74 @@
+# #817 evidence: a part in a cluster calls a function on AWS without a key, both sides offline
+
+$ go test ./internal/model ./internal/scaffold ./hack/render -run 817 -v
+--- PASS: TestOperationsUpdateCallers817 (0.00s)
+--- PASS: TestAWSFunctionsCondition817 (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/everything_in_place (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/a_release_without_the_caller (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/a_tier_the_function_isn't_in (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/a_cluster_AWS_can't_trust (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/no_cluster (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/a_function_scaffolded_before_roles (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/a_function_used_since_the_scaffold (0.00s)
+    --- PASS: TestAWSFunctionsCondition817/a_page_can't_sign (0.00s)
+--- PASS: TestAWSFunctionsConfig817 (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/development_gets_the_development_function (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/a_Unit_without_the_login_gets_no_ConfigMap (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/a_function_no_longer_used_is_emptied (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/a_cluster_AWS_can't_trust_gets_no_address,_so_no_other_way_in (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/a_function_that_never_ran_gives_no_address (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/a_release_that_doesn't_let_the_caller_in_gives_no_address (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/a_tier_the_function_doesn't_run_in_gets_nothing,_never_the_other's (0.00s)
+    --- PASS: TestAWSFunctionsConfig817/production_gets_the_production_function (0.00s)
+--- PASS: TestCallers817 (0.00s)
+--- PASS: TestChartFrameworksWithCallersTakeSignedCalls817 (0.01s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.016s
+--- PASS: TestSharedCallFilesAreTheSame817 (0.00s)
+--- PASS: TestCallerManifests817 (0.00s)
+    --- PASS: TestCallerManifests817/job (0.02s)
+    --- PASS: TestCallerManifests817/worker (0.01s)
+    --- PASS: TestCallerManifests817/service (0.02s)
+--- PASS: TestNoCallerManifestsWithoutFunctions817 (0.04s)
+--- PASS: TestFunctionRendersItsCallers817 (0.07s)
+ok  	github.com/JairJosafath/thopus/internal/scaffold	0.076s
+--- PASS: TestCallFlags817 (0.00s)
+ok  	github.com/JairJosafath/thopus/hack/render	0.010s
+
+$ go test ./internal/adapters/argocd -run "TestDeployer$" -v
+=== RUN   TestDeployer/configuration_goes_in_as_patches,_and_State_names_it_(#817)
+--- PASS: TestDeployer (5.20s)
+    --- PASS: TestDeployer/configuration_goes_in_as_patches,_and_State_names_it_(#817) (0.03s)
+ok  	github.com/JairJosafath/thopus/internal/adapters/argocd	5.225s
+
+# The rendered repositories' own make check: hack/test-templates.sh with COMBO=...
+
+== fastapi service with postgres
+All checks passed!
+tests/test_aws_functions.py .......... [ 23%]
+======================== 41 passed, 1 skipped in 3.91s =========================
+deploy/k8s builds 9 objects
+test-templates: 1 combos pass their make check and their Deployment's build
+
+== python job on kubernetes
+All checks passed!
+tests/test_aws_functions.py .......... [ 76%]
+============================== 13 passed in 1.17s ==============================
+deploy/k8s builds 4 objects
+test-templates: 1 combos pass their make check and their Deployment's build
+
+== aws lambda function
+ Test Files 8 passed (8)
+ Tests 183 passed (183)
+test-templates: 1 combos pass their make check and their Deployment's build
+
+== aws lambda function in go
+ Test Files 4 passed (4)
+ Tests 141 passed (141)
+test-templates: 1 combos pass their make check and their Deployment's build
+
+== aws python lambda function
+All checks passed!
+============================== 63 passed in 0.81s ==============================
+ Test Files 4 passed (4)
+ Tests 139 passed (139)
+test-templates: 1 combos pass their make check and their Deployment's build
