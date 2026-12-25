@@ -559,7 +559,7 @@ rm -f "$T/required-checks" "$T/required-checks.bak"
 # recordings NAME SED: it, edited, as NAME.yml alone in a directory; into $out.
 recordings() {
   rm -rf "$T/wf" && mkdir "$T/wf" && sed "$2" "$REPO/.github/workflows/recordings.yml" >"$T/wf/$1.yml"
-  printf '%s.yml Recordings\n' "$1" >"$T/required-checks"
+  : >"$T/required-checks" # it runs on demand, so it gates nothing
   out=$("$CHECK" "$T/wf" 2>&1)
 }
 recordings recordings ''

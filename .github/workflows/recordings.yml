@@ -5,27 +5,20 @@ name: Recordings
 # hack/recording/record.sh runs the CLIs the agent image pins on a small model that
 # Ollama serves on the runner: no key, no secret and no paid service. The
 # recordings are the run's artifact; a person or an agent looks at them and
-# commits them, as the CLIs printed them. It runs on pull requests that change
-# what records or what is recorded, so a bump of a CLI shows whether its harness
-# still reads it, and on demand.
+# commits them, as the CLIs printed them, and make test holds the parsers to
+# those on every change. It runs on demand, such as on the branch of a CLI's
+# bump, and gates nothing: a scene needs the small model's right answer, which
+# it doesn't always give in the time there is, so a red run may say nothing of
+# the change.
 #
 # The CLIs act without asking, so it runs on the literal ubuntu-latest,
 # whatever vars.RUNS_ON says, and holds no permission but contents: read
 # (hack/check-workflows.sh).
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - hack/record-harness.sh
-      - hack/recording/**
-      - hack/agent/harnesses/**
-      - .github/workflows/recordings.yml
   workflow_dispatch:
 
-# One run per pull request (a new push replaces it).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 

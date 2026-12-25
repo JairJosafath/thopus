@@ -2,7 +2,7 @@ Cluster Checks on pull request #793, commit d4acc0dc3, on GitHub's runners (Ubun
 https://github.com/JairJosafath/thopus/actions/runs/51716959423
 Each cluster is a Kind cluster of its own with the code built as release 0.33.3 (hack/checkout-release.sh).
 The lines are hack/cluster-checks.sh's own. restore failed here, on a bug of deploy/dedicated/lib.sh that
-the next commit fixes (#361); the run after it says how restore ends.
+the next commit fixes (#361); the last part here is the run after it, where restore passes.
 
 == Requests, an outside agent, approval, chat, uninstall
 ok   request ENG-412 waits for a person
@@ -93,3 +93,17 @@ ok   helm refuses 0.32.0 to 0.33.3, across v0.33.0
 ok   and 0.32.0 is still installed
 ok   upgrade.crossedBreak=v0.33.0: the guard no longer refuses; helm ends with: Project webshop: organization webshop in Gitea, GitProvider gitea in namespace webshop.
 across-break: ok
+
+== The restore again, after the fix
+Commit 40ca898eb: https://github.com/JairJosafath/thopus/actions/runs/51723632231, where every check passed.
+ok   thopus 0.33.3 is installed
+ok   it says Restored
+ok   every repository is back
+ok   with main's commit and every issue from before the backup (6 looked up)
+ok   Unit stand-in-demo is Ready
+ok   a Crew merges a change on the new cluster
+ok   the Chat is Ready
+ok   you sign in with your password
+ok   you are in the room general
+ok   the room answers status
+restore: ok

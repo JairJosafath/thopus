@@ -158,6 +158,8 @@ on the same work.
     and `qwen3:1.7b` didn't with Codex. At its default temperature it
     sometimes never stopped, so it runs at 0. Two more scenes need no model: a
     server that answers every call 400 (`failed`), or 503 (`unavailable`).
+    It runs on demand and gates nothing: with the same pins, two of its first
+    four runs were red because the model was slow or wrong.
     This shows **the CLI's format, not what OpenAI's or Google's own servers
     answer**, so it replaces decision 11's condition for writing a parser and
     ends "experimental", which meant a parser nobody had held to the CLI; the
