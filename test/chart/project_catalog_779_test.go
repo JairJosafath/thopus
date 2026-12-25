@@ -284,7 +284,7 @@ func TestSeedImageHasProjectCatalogScripts779(t *testing.T) {
 		"dist/chart/templates/catalog/apply.yaml": {"/usr/local/bin/project-catalog.sh"},
 		"docs/github.md":                          {"--entrypoint push-templates"},
 		".github/workflows/release.yml": {
-			"hack/seed/push-templates.sh \"$SOURCE\"", "          hack/push-release.sh\n",
+			"hack/seed/push-templates.sh \"$SOURCE\"", "- name: Push the images and the chart\n",
 		},
 	} {
 		got, err := os.ReadFile(filepath.Join(root, file)) //nolint:gosec // a file the test names
