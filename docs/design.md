@@ -2092,7 +2092,8 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided, not built** (#799, #801). The steps, and what was found in the code,
+**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
 are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
 the rule it replaces holds as the other sections say it, and the pull request
 that builds it rewrites that rule there.
@@ -2219,7 +2220,10 @@ because of it. A Unit has no file, so its links are written from the other end.
 - **A link has its file's `standing`,** unless it says its own.
 - **A link is known by where it starts, its word and where it ends,** as in
   `reserve-stock/changes/stock`. So a rewired link is a new one, and what was
-  seen of the old one doesn't carry over. A rename does carry it over.
+  seen of the old one doesn't carry over. A rename does carry it over. When a
+  file has two with the same ends and word, as when firing brings a pot from dry
+  to bisque and from glazed to finished, each also carries its `effect` or `verb`:
+  `fire/changes/pot: dry > bisque`.
 - **What was seen is kept apart.** Test results (#819) go in `seen/`, which only
   the operator writes; a plan that touches it is refused. So no agent can mark
   its own work as seen. What was seen and never planned is there too, as a
@@ -2239,7 +2243,9 @@ typed file as a note, since it skips the keys it doesn't know.
 | **Missing** (a gap) | nothing serves this goal and no rule is about it, nothing starts this action | Nothing is refused. It is listed in `gaps.md` for the planner |
 
 - **A gap closes in three ways:** filled, asked (a `question`), or marked
-  `origin: outside` with a `why`. The count is never a score or a target.
+  `origin: outside` with a `why`. A question closes the gaps it names in
+  `closes`, and one with that origin marks just those as outside, also on a Unit
+  or a link. The count is never a score or a target.
   Refusing a plan for its gaps made agents invent links.
 - **A round answers for what it brings.** What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't

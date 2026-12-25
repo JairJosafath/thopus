@@ -17,7 +17,8 @@ limitations under the License.
 // Command thopus-agent runs inside an agent's sandbox. It reads its job from the
 // environment, does it with the agent, and writes one JSON result to the
 // termination message file, where the operator reads it. It exits 0 when it
-// could report; the result says whether the work succeeded.
+// could report; the result says whether the work succeeded. Its subcommand
+// context answers an agent's questions about the Problem's context.
 package main
 
 import (
@@ -41,6 +42,9 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == agentrunner.PauseGuardCommand {
 		os.Exit(agentrunner.PauseGuardMain(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+	}
+	if len(os.Args) > 1 && os.Args[1] == contextCommand {
+		os.Exit(contextMain(os.Args[2:], os.Stdout, os.Stderr))
 	}
 	resultPath := flag.String("result", "/dev/termination-log", "where to write the JSON result")
 	workdir := flag.String("workdir", "/workspace/repo", "where to clone the repository")

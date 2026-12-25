@@ -132,6 +132,7 @@ declare -A readers=(
   [hack/go-test.sh]="internal/controller"
   [hack/release.sh]="test/compat"
   ['README.md*']="hack/results"
+  [docs/plans/ontology/domains]="internal/ontology"
   [docs/results]="hack/results"
   [docs/site/numbers.yaml]="hack/results"
   [hack/publish-results.sh]="hack/results"
