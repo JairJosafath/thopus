@@ -81,6 +81,9 @@ type ProblemReconciler struct {
 	// ModelProxyURL, when set, is the model proxy's URL: an Agent on a shared
 	// Secret then needs it in SourceNamespace only, never in the project's.
 	ModelProxyURL string
+	// ClusterPeople is how many people at the same moment the cluster is good
+	// for, which a plan's routes follow; 0 means model.DefaultClusterPeople.
+	ClusterPeople int
 	// Issues builds the tracker of each source a Problem takes requests from,
 	// by the tracker's name: a releases entry's is model.TrackerGitHub.
 	// cmd/main.go gives it the adapters.

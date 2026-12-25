@@ -38,6 +38,8 @@ var goodList = `templates:
     path: shell
     license: Apache-2.0
     needs: []
+    types: [cli]
+    about: [shell]
     versions:
       - ref: v1.0.0
         proof: {proven: true, date: 2026-12-25, commit: ` + commit1 + `, release: v0.33.2}
@@ -64,6 +66,10 @@ func TestParseRefuses816(t *testing.T) {
 	for name, tt := range map[string]struct{ old, new, want string }{
 		"no license":                {"license: Apache-2.0", "license: ''", "SPDX"},
 		"no needs":                  {"    needs: []\n", "", "needs is missing"},
+		"no types":                  {"    types: [cli]\n", "", "types is missing"},
+		"a type of no app":          {"types: [cli]", "types: [game]", "is not one of"},
+		"about nothing":             {"    about: [shell]\n", "", "about is missing"},
+		"about no word":             {"about: [shell]", "about: ['-']", "no word"},
 		"no repository":             {"https://git.example.com/you/templates", "git@example.com:you/templates", "http(s) address"},
 		"a credential":              {"https://git", "https://me:hunter2@git", "http(s) address"},
 		"a path out":                {"path: shell", "path: ../shell", "not a folder"},
@@ -253,7 +259,9 @@ func TestEntriesRefuse816(t *testing.T) {
 		"a template from nowhere": {"{path: shell-cli}", "{path: other}", "nothing proved it"},
 		"a url of its own":        {"{path: shell-cli}", "{path: shell-cli, url: https://evil.example.com}", "names a url"},
 		"the wrong side":          {"kind: Framework", "kind: Compute", "nothing proved it"},
-		"an unknown field":        {"spec:\n  frameworkRef", "spec:\n  trusted: please\n  frameworkRef", "trusted"},
+		"another type than the list's": {"supportedTypes: [cli]\n  template: {path: shell-cli}",
+			"supportedTypes: [service]\n  template: {path: shell-cli}", "no Framework in catalog.yaml does"},
+		"an unknown field": {"spec:\n  frameworkRef", "spec:\n  trusted: please\n  frameworkRef", "trusted"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

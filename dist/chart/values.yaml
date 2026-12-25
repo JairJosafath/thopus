@@ -380,6 +380,17 @@ agentSandboxes:
     affinity: {}
     runtimeClassName: ""
 
+## How many people at the same moment this cluster is good for
+## (docs/design.md, "How it is built"). A plan puts an app that more people use
+## at once on AWS when the person has an account there, and else asks about
+## one; up to it, the app runs in this cluster. 10000 is an estimate for a
+## cluster of one machine, not a measurement. Set more for a larger cluster,
+## such as 100000 for one whose nodes grow with the load, and less for a
+## smaller one, such as 500 for a mini PC at home. A change counts for apps
+## planned after it; one that is built stays where it is.
+##
+clusterPeople: 10000
+
 ## The Go build caches (#120, docs/architecture.md, "Go build caches"). Empty
 ## storageClass, the default: no persistent caches. Agent sandboxes and the
 ## projects' CI pods build on their image's warm cache (the Kubernetes

@@ -65,6 +65,12 @@ type Template struct {
 	// Needs is what a project has to have for it, such as an account or a
 	// tool that thopus's images lack. An empty list says: nothing.
 	Needs []string `yaml:"needs"`
+	// Types are the types of app its Framework makes, such as static-site; an
+	// empty list says: none, it brings rules or a guide alone.
+	Types []string `yaml:"types"`
+	// About are words a plan uses for such an app, such as "game". A round
+	// takes the template for a part whose text has one of them.
+	About []string `yaml:"about,omitempty"`
 	// Versions are its versions, the newest last.
 	Versions []Version `yaml:"versions"`
 	// Withdrawn says why nobody should use any version of it.
@@ -152,6 +158,22 @@ func (t Template) problems() []string {
 	}
 	if t.Needs == nil {
 		add("needs is missing; write needs: [] when it needs nothing more than thopus")
+	}
+	if t.Types == nil {
+		add("types is missing; write types: [] when it makes no app")
+	}
+	for _, u := range t.Types {
+		if !slices.Contains(model.UnitTypes(), u) {
+			add("type %q is not one of %s", u, strings.Join(model.UnitTypes(), ", "))
+		}
+	}
+	if len(t.Types) > 0 && len(t.About) == 0 {
+		add("about is missing: the words a plan uses for such an app, such as [game]")
+	}
+	for _, a := range t.About {
+		if len(tokens(a)) == 0 {
+			add("about has %q, which is no word", a)
+		}
 	}
 	if len(t.Versions) == 0 {
 		add("versions lists none")

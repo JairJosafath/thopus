@@ -68,7 +68,7 @@ func newSharedWorld(t *testing.T) *sharedWorld {
 	t.Helper()
 	w := &sharedWorld{dir: t.TempDir(), guide: "Keep it small.\n", terminal: true, vars: map[string]string{},
 		listed: "templates:\n  - name: shell\n    description: Shell commands.\n    repository: https://git.example.com/t\n" +
-			"    license: MIT\n    needs: [A shell]\n    versions:\n      - ref: v1\n" +
+			"    license: MIT\n    needs: [A shell]\n    types: []\n    versions:\n      - ref: v1\n" +
 			"        proof: {proven: true, date: 2026-12-25, commit: " + provenCommit + ", release: v0.33.2}\n"}
 	w.d = deps{getenv: func(k string) string { return w.vars[k] }, templates: templatesDeps{fetch: w.FetchTemplate,
 		list: func(_ context.Context, address string) ([]byte, error) {
@@ -135,7 +135,8 @@ func TestTemplatesList816(t *testing.T) {
 	}
 	w := newSharedWorld(t)
 	if code, out, stderr := w.templates("", "list"); code != 0 || !strings.Contains(out, "2026-12-25  proven") ||
-		!strings.Contains(out, "needs: A shell") || !strings.Contains(out, "licence MIT") {
+		!strings.Contains(out, "needs: A shell") || !strings.Contains(out, "makes: no app of its own") ||
+		!strings.Contains(out, "licence MIT") {
 		t.Errorf("exit %d\n%s%s", code, out, stderr)
 	}
 	w.export(t, setting("https://git.example.com/list.yaml"))

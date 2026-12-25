@@ -104,7 +104,7 @@ export function orderBoxes(layers: { id: string }[], boxes: LayoutBox[], links: 
 }
 
 /** The column and row of the i-th of n boxes: down each column, so near in the order is near on the plate. */
-function cell(i: number, n: number, cols: number): { col: number; row: number } {
+export function cell(i: number, n: number, cols: number): { col: number; row: number } {
   // A row that isn't full is spread over the plate, so one box stands in its middle.
   if (n <= cols) return { col: ((i + 0.5) * cols) / n - 0.5, row: 0 }
   const long = n % cols || cols

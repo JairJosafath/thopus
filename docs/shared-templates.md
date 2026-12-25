@@ -29,12 +29,13 @@ The examples here use a made-up template, `shell-tool`:
 ```text
 shell-tool: Commands in POSIX shell, with their rules.
   from https://git.example.com/you/house-templates, licence Apache-2.0
+  makes: cli, about shell, script
   needs: nothing more than thopus
   v0.1.0  2026-12-25  proven
   v0.2.0  2026-12-28  FAILED: check
 ```
 
-`needs` is what you have to bring yourself, such as an account. A version that isn't proven can't be installed.
+`makes` is the type of app and what it is about. `needs` is what you have to bring yourself, such as an account. A version that isn't proven can't be installed.
 
 ## Install one
 

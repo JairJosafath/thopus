@@ -182,6 +182,9 @@ spec:
         # A scaffolded GitHub check runs in it when THOPUS_CI_IMAGE_BASE is empty.
         - --ci-image-base={{ . }}
         {{- end }}
+        # How many people at the same moment this cluster is good for, which a
+        # plan's choice of where an app runs follows (clusterPeople, #812).
+        - --cluster-people={{ .Values.clusterPeople | default 10000 | int }}
         # How often a Task whose run is outside the cluster reads its issue's
         # markers when no delivery of the Git host wakes it
         # (externalAgents.recheck, docs/plans/done/external-agents.md, decision 10).

@@ -18,12 +18,14 @@ package chart
 
 import (
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 
 	"github.com/JairJosafath/thopus/internal/controller"
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // lastFlags is each --name=value flag of args by name, the last one given
@@ -87,5 +89,30 @@ func TestChartAgentSandboxes(t *testing.T) {
 	got = flags("manager.args={--leader-elect,--max-agent-sandboxes=7}")
 	if got["max-agent-sandboxes"] != "7" {
 		t.Errorf("manager.args' --max-agent-sandboxes=7 gives %q: a flag given there must win", got["max-agent-sandboxes"])
+	}
+}
+
+// TestChartClusterPeople checks clusterPeople (#812): how many people one
+// cluster is good for reaches the operator as the user set it, also a number
+// that Helm reads as a float, and unset it is the operator's own default.
+func TestChartClusterPeople(t *testing.T) {
+	t.Parallel()
+	helm := helmBinary(t)
+	for name, tc := range map[string]struct {
+		sets []string
+		want string
+	}{
+		"default": {nil, strconv.Itoa(model.DefaultClusterPeople)},
+		"unset":   {[]string{"clusterPeople=null"}, strconv.Itoa(model.DefaultClusterPeople)},
+		"small":   {[]string{"clusterPeople=500"}, "500"},
+		"large":   {[]string{"clusterPeople=2000000"}, "2000000"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			args := managerOf(t, objects(t, mustRender(t, helm, tc.sets...))).Args
+			if got := lastFlags(args)["cluster-people"]; got != tc.want {
+				t.Errorf("the manager has --cluster-people=%q, want %s", got, tc.want)
+			}
+		})
 	}
 }

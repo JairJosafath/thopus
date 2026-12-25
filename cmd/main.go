@@ -106,7 +106,7 @@ func main() {
 	var sessionStaleAfter time.Duration
 	var externalRecheck time.Duration
 	var scaffoldSettle time.Duration
-	var maxAgentSandboxes, sandboxesPerNode int
+	var maxAgentSandboxes, sandboxesPerNode, clusterPeople int
 	var sandboxPlacement string
 	var leaseDuration time.Duration
 	var workspaceMemory string
@@ -227,6 +227,10 @@ func main() {
 	flag.DurationVar(&scaffoldSettle, "scaffold-settle", model.DefaultScaffoldSettle,
 		"How long a new Unit waits after its creation before it is scaffolded, so what is "+
 			"applied with it is there; 0 scaffolds at once (#43).")
+	flag.IntVar(&clusterPeople, "cluster-people", model.DefaultClusterPeople,
+		"How many people at the same moment this cluster is good for: above it, a plan puts an app on AWS when "+
+			"the person has an account there, and else asks about one. The default is an estimate for a cluster of one "+
+			"machine; set more for a larger cluster and less for a smaller one.")
 	flag.DurationVar(&externalRecheck, "external-recheck", 30*time.Second,
 		"How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the "+
 			"Git host wakes it (docs/plans/done/external-agents.md, decision 10).")
@@ -376,6 +380,10 @@ func main() {
 	placement, err := controller.ParseSandboxPlacement(sandboxPlacement)
 	if err != nil {
 		setupLog.Error(err, "Invalid --sandbox-placement", "value", sandboxPlacement)
+		os.Exit(1)
+	}
+	if clusterPeople < 1 {
+		setupLog.Error(nil, "Invalid --cluster-people: want 1 or more", "value", clusterPeople)
 		os.Exit(1)
 	}
 	if maxAgentSandboxes < 0 || sandboxesPerNode < 0 {
@@ -698,6 +706,7 @@ func main() {
 		SharedSecrets:   sharedSecrets,
 		SourceNamespace: podNamespace,
 		ModelProxyURL:   modelProxyURL,
+		ClusterPeople:   clusterPeople,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "problem")
 		os.Exit(1)

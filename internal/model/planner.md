@@ -716,8 +716,8 @@ refused (rule 21).
     - **each Unit but the first** (`unit <name>`): what makes it a part of its
       own. Without a reason, its work is the first Unit's code.
     - **where a Unit runs** (`route <name>`), when it runs on AWS, or when an
-      answer or an assumption settled it. Ask `thopus-agent context route TYPE`
-      what the questions point at. To go another way, say why not in `over`.
+      answer or an assumption settled it. Ask `thopus-agent context route`, as
+      `problem.md` writes it, what the questions point at. To go another way, say why not in `over`.
     - **`data <name>` and `language <name>`**, only when there was a real choice.
 
     A small idea (rule 18) in the cluster gets none of this: no choice, and

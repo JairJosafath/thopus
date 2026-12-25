@@ -98,12 +98,14 @@ say() { echo "make test: $*" >&2; }
 # chart's Gitea sign-in step against a local Gitea (#613).
 # internal/drawing/example's compare the pictures of docs/notations with what
 # the code draws, and internal/drawing/logos's its logos with the site's (#811);
-# cmd/thopus-agent's draw the example's ontology.
+# cmd/thopus-agent's draw the example's ontology. shared-templates' hold the
+# browser game's proof.yaml and catalog.yaml to the game and the chart's
+# catalog (#816).
 declare -A readers=(
-  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
+  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/adapters/gitlab internal/model internal/modelfacts internal/scaffold shared-templates test/chart test/gitea"
   [config]="cmd/thopus-session hack/baseline internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
-  [dist]="hack/baseline internal/model internal/scaffold test/chart test/gitea"
+  [dist]="hack/baseline internal/model internal/scaffold shared-templates test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"
