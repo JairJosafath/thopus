@@ -1,0 +1,7 @@
+harness: gemini-cli
+version: 0.74.1
+model: qwen3.5-2b-t0
+server: one the person hosts
+refusals: failed exit 144, unavailable exit 247 (a server that answered 400, then 503, to every call)
+date: 2026-12-25
+command: gemini --approval-mode yolo --skip-trust --output-format stream-json --model qwen3.5-2b-t0

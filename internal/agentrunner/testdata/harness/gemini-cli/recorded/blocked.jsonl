@@ -1,0 +1,15 @@
+{"type":"init","timestamp":"2026-12-25T03:43:19.697Z","session_id":"c92a21f3-eabe-48d6-9131-9fabcb68b213","model":"qwen3.5-2b-t0"}
+{"type":"message","timestamp":"2026-12-25T03:43:19.698Z","role":"user","content":"This tests the answer format only. Answer with exactly this one line and nothing else: Blocked: the staging database isn't reachable from the sandbox.\n"}
+{"type":"message","timestamp":"2026-12-25T03:44:52.438Z","role":"assistant","content":"Blocked","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:52.523Z","role":"assistant","content":":","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:52.627Z","role":"assistant","content":" the","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:52.726Z","role":"assistant","content":" staging","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:52.824Z","role":"assistant","content":" database","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:52.921Z","role":"assistant","content":" isn","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:53.020Z","role":"assistant","content":"'t","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:53.116Z","role":"assistant","content":" reachable","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:53.214Z","role":"assistant","content":" from","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:53.312Z","role":"assistant","content":" the","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:53.409Z","role":"assistant","content":" sandbox","delta":true}
+{"type":"message","timestamp":"2026-12-25T03:44:53.505Z","role":"assistant","content":".","delta":true}
+{"type":"result","timestamp":"2026-12-25T03:44:53.617Z","status":"success","stats":{"total_tokens":11344,"input_tokens":11303,"output_tokens":41,"cached":0,"input":11303,"duration_ms":93920,"tool_calls":0,"models":{"qwen3.5-2b-t0":{"total_tokens":11344,"input_tokens":11303,"output_tokens":41,"cached":0,"input":11303}}}}
