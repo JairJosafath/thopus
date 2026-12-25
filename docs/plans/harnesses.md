@@ -164,7 +164,9 @@ on the same work.
     met a vendor. The model strays often: with the
     Gemini CLI it once ended without a word and once said "Got it" in place of
     the verdict. So a scene whose answer isn't the one its prompt asks for is run
-    again, five times at most: the recordings show how a CLI prints an answer,
+    again, five times at most, each in a new folder: the CLI tells the model where
+    it is, and at temperature 0 Codex's change scene went wrong the same way each
+    time in one folder (5 of 5), and right in new ones (19 of 19). The recordings show how a CLI prints an answer,
     and nothing about how often such a model gives it. They are committed as they
     came. The workflow
     runs when a CLI's pin or the recorder changes.

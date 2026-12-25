@@ -163,6 +163,7 @@ for h in codex:CODEX_API_KEY opencode:OPENCODE_API_KEY gemini-cli:GEMINI_API_KEY
   does="$DOES; $says" record TRIES=2 MODEL=a/b "${h#*:}=$key" "${h%%:*}"
   check "${h%%:*} with TRIES: the scene with another answer is tried again" "$rc $(wc -l <"$T/args" | tr -d ' ') $(cat "$T/n")" "0 4 4"
   holds "  and it says so" "$log" "the review scene, try 1 of 2: has another answer than the one asked for"
+  check "  in a folder of its own, so that the model reads other words" "$(sort -u "$T/places" | wc -l | tr -d ' ')" 4
   check "  and only the last try is kept" "$(cat "$T/out/review.jsonl" | grep -c "Got it")" 0
 done
 rm -f "$T/n"

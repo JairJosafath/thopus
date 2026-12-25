@@ -252,10 +252,12 @@ scenes=(change review blocked)
 # run_scene: runs the CLI on $scene, from nothing, and sets rc, and why when its
 # recording is no use.
 run_scene() {
-	local work=$box/$scene own=$box/home-$scene end
-	rm -rf "$work" "$own"
+	local own=$box/home-$scene end
+	# A folder with a name of its own each try: the CLI tells the model where it is, and a
+	# model at temperature 0 that reads the same words again makes the same mistake again.
+	work=$(mktemp -d "$box/$scene.XXXXXX")
+	rm -rf "$own"
 	own_home "$own"
-	mkdir "$work"
 	(
 		in_box "$own" "$work" bash -c 'git init -q && echo "# A repository to record in" >README.md && git add README.md && git commit -qm Start'
 	) || refuse "git can't make a repository in $box"
