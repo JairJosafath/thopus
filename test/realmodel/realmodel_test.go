@@ -329,9 +329,13 @@ func (b *bench) run(t *testing.T, j job) run {
 		"PATH=" + b.bin + ":" + os.Getenv("PATH"), "HOME=" + home, "LOG=" + logs, "REAL_CLAUDE=" + b.claude,
 		// The agent image's own.
 		"IS_SANDBOX=1", "DISABLE_AUTOUPDATER=1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1", "DISABLE_TELEMETRY=1",
-		// The one thing no sandbox has: a small model that thinks first takes
+		// What no sandbox has: a small model that thinks first takes
 		// minutes a turn on a few CPUs.
 		"MAX_THINKING_TOKENS=0",
+		// Nor does a sandbox have this: such a model can go on in one answer
+		// for ever, and Claude Code asks for 32000 tokens, which wins over the
+		// limit the model is served with (hack/real-model.sh).
+		"CLAUDE_CODE_MAX_OUTPUT_TOKENS=1500",
 		// What the operator sets for an Agent on an upstream of its own
 		// (modelProxyEnv, internal/controller/task_sandbox.go).
 		"ANTHROPIC_BASE_URL=" + b.proxy, "ANTHROPIC_AUTH_TOKEN=" + rand.Text(),

@@ -436,8 +436,8 @@ no schedule: the versions are pinned, so a weekly run would repeat the last one.
 - serves the model on this machine's CPUs, at temperature 0, and stops it when the tests end;
 - runs `test/realmodel`. A run goes the way a sandbox's does: the runner, Claude Code, thopus's
   own model proxy with a named upstream, then Ollama, with a recorder before Ollama that keeps
-  each request. Only two things differ from a sandbox: the model doesn't think first, and a session
-  ends after 20 turns, since a small model can go round in circles.
+  each request. Only three things differ from a sandbox: the model doesn't think first, an answer
+  ends after 1500 tokens and a session after 20 turns, since a small model can go round in circles.
 
 It needs Linux on x86-64, 4 CPUs, 8 GB of memory, `zstd`, `jq` and `npm`, and takes about half an
 hour. The model runs shell commands as you, with no sandbox round it and the network open, as it
