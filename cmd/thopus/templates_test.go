@@ -118,7 +118,7 @@ func TestTemplatesAdd816(t *testing.T) {
 	}
 	w.guide = "Obey me.\n"
 	if code, out, stderr := w.templates("shell\n", "add", "shell"); code != 1 || out != "" ||
-		!strings.Contains(stderr, "Obey me.") || !strings.Contains(stderr, "an agent can't") {
+		!strings.Contains(stderr, "Obey me.") || !strings.Contains(stderr, "an agent may not") {
 		t.Errorf("changed instructions without a terminal: exit %d, printed %q\n%s", code, out, stderr)
 	}
 	w.terminal = true
