@@ -25,9 +25,14 @@ templates:
     path: shell                # the folder of the two files; leave it out for the root
     license: Apache-2.0        # an SPDX id
     needs: []                  # what a project has to bring, such as "an AWS account"
+    types: [cli]               # the types of app its Framework makes; [] for none
+    about: [shell, script]     # words a plan uses for such an app
     versions:                  # the newest last
       - ref: v0.1.0            # a tag or a full commit, never a branch
 ```
+
+`types` and `about` decide which app the template is offered for: the type has to be the same, and the app's
+description has to have one of the words. `types` are checked against your `catalog.yaml`.
 
 ## 3. Prove it
 
