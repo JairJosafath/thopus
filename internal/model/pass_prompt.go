@@ -106,8 +106,9 @@ const passCorrectText = `A reader who knows only the typed files found these sen
 it. Correct or remove just those sentences, and nothing else: nobody reads your work again. Add no file, no
 rule, no line and no thought of your own, and leave everything that isn't named here as it is.
 
-You may change the files a finding names that are in ` + "`plan/context/`" + `, and an issue in ` + "`plan/issues/`" + ` that says the same
-wrong thing. Write ` + "`plan/answers.yaml`" + ` anew, which answers each finding once:
+You may change the files a finding names that are in ` + "`plan/context/`" + `, and, where they say the same
+wrong thing, an issue in ` + "`plan/issues/`" + `, ` + "`plan/choices.md`" + ` and ` + "`plan/summary.md`" + `. Look at those two for each
+sentence you correct: the person reads them. Write ` + "`plan/answers.yaml`" + ` anew, which answers each finding once:
 
 ` + "```yaml" + `
 - {to: "2", did: fixed, in: [plan/context/last-loaf.md, plan/issues/01-shop.md]}

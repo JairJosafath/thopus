@@ -226,8 +226,27 @@ checklist and no more of the second.** It is one run, so chance may explain eith
   the plan doesn't say so. Since then what still has the old words stays a question: on
   this plan's files that names `actuator-command.md` and `commands-message.md`.
 - **The correction made the wrong fact.** It moved the humidity warning from 90% to 85%, and
-  `plan/choices.md` still tells the person 90%: it may change only typed files and issues. The
-  check for loose ends doesn't see it either, as it looks at those files only.
+  `plan/choices.md` still tells the person 90%: it could change only typed files and issues,
+  and the check for loose ends looked at those only. Since then it may correct the choices and
+  the summary too, and the check reads both and compares an amount with what it is of. On this
+  plan's files it names `choices.md`. No model has run with that yet.
+- **What the second checklist misses was never in the plan.** Read from the saved scores, the
+  first plan and the findings of both readings; nothing was dropped on the way:
+
+  | Point of the second checklist | Grade | Where it got lost |
+  | --- | --- | --- |
+  | 1. Humidity by vapour pressure deficit | no | Not in the first plan; no reading asked |
+  | 2. Heating, venting, screens and misting don't fight | no | The same: the plan has a heater, water and lights only |
+  | 4. Water by light and drainage, and stop before night | no | The same: water goes by moisture alone |
+  | 5. Dew point and the sunrise warm-up | no | The same: the plan has mould, but as one humidity line |
+  | 6. Drifting, stuck or conflicting sensors | partly | The first plan has only a sensor that goes quiet, and the mean of several |
+  | 7. Safe state, and frost protection that works locally | partly | The first plan has the safe state, and in it the heater is off |
+  | 8. Trends, and escalating at night | partly | The first plan has warning lines ahead of harm; no trend, nobody is woken |
+
+  The first checklist's one *no*, the grower's own hand on the controls, was never there either.
+  Both readings look for what contradicts or is missing within the plan's own things, so
+  they found none of these. That suggests that what the first plan knows of the field
+  decides this score, not the passes. It is one plan, so no rule changes on it.
 - **Where the words are from.** The first plan has 30 typed files with 2308 words, against 3 with
   263. The passes added 970, against 1556. From the two guides, without a model:
 

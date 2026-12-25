@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 
@@ -121,9 +122,10 @@ func checkCorrections(r Reading, answers []PassAnswer, before, after map[string]
 }
 
 // correctable reports whether a file may be corrected for a finding: one it
-// names, or an issue, which may say the same wrong thing to its builder.
+// names, an issue, which may say the same wrong thing to its builder, or what
+// the person reads of the round.
 func correctable(f Finding, file string) bool {
-	return strings.HasPrefix(file, planIssuesDir) || slices.ContainsFunc(f.Places, func(place string) bool {
+	return strings.HasPrefix(file, planIssuesDir) || file == PlanChoicesFile || file == PlanSummaryFile || slices.ContainsFunc(f.Places, func(place string) bool {
 		name, _, _ := strings.Cut(place, "/")
 		return file == PlanContextDir+"/"+name+".md"
 	})
@@ -196,15 +198,18 @@ func staleFinding(f Finding, corrected, stale []string) Finding {
 }
 
 // stillSays are the files that may still rest on what a correction took away:
-// those around the corrected ones and the finding's own, and the issues of
-// its Units, that still have a name, an amount or a run of words that a
-// corrected file has no longer. The operator can't tell what a sentence
-// means, so this may name a file that is fine, and miss one that says the
-// same in other words.
+// those around the corrected ones and the finding's own, the issues of its
+// Units, and the choices and summary the person reads. One does that still has a name, an
+// amount or a run of words that a corrected file has no longer, or another
+// amount for what a corrected one is about. The operator can't tell what a
+// sentence means, so this may name a file that is fine, and miss one that says
+// the same in other words.
 func (s PassState) stillSays(graph *ontology.Graph, f Finding, corrected []string, before, after map[string]string) []string {
 	gone := map[string]bool{}
 	from := slices.Clone(f.Places)
+	changed := make([]amountChange, 0, len(corrected))
 	for _, file := range corrected {
+		changed = append(changed, amountChanges(before[file], after[file])...)
 		is := marksOf(after[file])
 		for mark := range marksOf(before[file]) {
 			if !is[mark] {
@@ -227,6 +232,9 @@ func (s PassState) stillSays(graph *ontology.Graph, f Finding, corrected []strin
 				return
 			}
 		}
+		if slices.ContainsFunc(changed, func(c amountChange) bool { return c.against(text) }) {
+			out = append(out, file)
+		}
 	}
 	for _, name := range around(graph, from) {
 		look(PlanContextDir + "/" + name + ".md")
@@ -237,7 +245,105 @@ func (s PassState) stillSays(graph *ontology.Graph, f Finding, corrected []strin
 			look(i.File)
 		}
 	}
+	look(PlanChoicesFile)
+	look(PlanSummaryFile)
 	return out
+}
+
+// An amount is a number with its unit and the words it stands among.
+type amount struct {
+	number, unit string
+	about        []string
+}
+
+// An amountChange is an amount that a correction took from what it was of, and
+// what it says of that now.
+type amountChange struct {
+	was amount
+	is  []amount
+}
+
+var (
+	amountParts = regexp.MustCompile(`(\d+(?:[.,]\d+)?) ?(%|°?\pL+)`)
+	clauseEnd   = regexp.MustCompile(`[.,:](?:\s|$)|[;()]|\n\s*\n|\n- `)
+	sentenceEnd = regexp.MustCompile(`[.](?:\s|$)|\n\s*\n|\n- `)
+)
+
+// noSubject are words of four letters or more that say nothing of what an
+// amount is of.
+var noSubject = strings.Fields("about above after again another at before below between each every from have into least less " +
+	"line lines more most once only other over than that their them then there they this under until when where which while with " +
+	"degree degrees hour hours minute minutes second seconds day days week weeks month months year years")
+
+// amountsIn are the amounts of a text. What one is of are the words of its
+// clause or, when that has none, of its sentence.
+func amountsIn(text string) []amount {
+	var out []amount
+	for _, sentence := range sentenceEnd.Split(strings.ToLower(text), -1) {
+		for _, clause := range clauseEnd.Split(sentence, -1) {
+			for _, m := range amountParts.FindAllStringSubmatch(clause, -1) {
+				a := amount{number: m[1], unit: m[2], about: subjectWords(clause)}
+				if len(a.about) == 0 {
+					a.about = subjectWords(sentence)
+				}
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+func subjectWords(text string) []string {
+	return slices.DeleteFunc(markWord.FindAllString(text, -1), func(w string) bool {
+		return utf8.RuneCountInString(w) < 4 || w[0] >= '0' && w[0] <= '9' || slices.Contains(noSubject, w)
+	})
+}
+
+// sameSubject reports whether two amounts share a word, or the start of one, as
+// humid and humidity do.
+func (a amount) sameSubject(b amount) bool {
+	return slices.ContainsFunc(a.about, func(x string) bool {
+		return slices.ContainsFunc(b.about, func(y string) bool { return strings.HasPrefix(x, y) || strings.HasPrefix(y, x) })
+	})
+}
+
+func (a amount) same(b amount) bool { return a.number == b.number && a.unit == b.unit }
+
+// amountChanges are the amounts of before that after no longer gives for the
+// same thing, though it may give them for another.
+func amountChanges(before, after string) []amountChange {
+	now := amountsIn(after)
+	var out []amountChange
+	for _, was := range amountsIn(before) {
+		if slices.ContainsFunc(now, func(is amount) bool {
+			return is.same(was) && (is.sameSubject(was) || len(was.about) == 0)
+		}) {
+			continue
+		}
+		c := amountChange{was: was}
+		for _, is := range now {
+			if is.unit == was.unit && is.sameSubject(was) {
+				c.is = append(c.is, is)
+			}
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// against reports whether a text goes against a changed amount: it has the
+// old one, for the same thing or without a word on what it is of, or for the same
+// thing one that the corrected file doesn't give.
+func (c amountChange) against(text string) bool {
+	return slices.ContainsFunc(amountsIn(text), func(a amount) bool {
+		switch {
+		case a.same(c.was):
+			return a.sameSubject(c.was) || len(a.about) == 0 || len(c.was.about) == 0
+		case a.unit != c.was.unit || !a.sameSubject(c.was) || len(c.is) == 0:
+			return false
+		}
+		return !slices.ContainsFunc(c.is, a.same)
+	})
 }
 
 // around are the things of a graph and those one link or pin away, a rule's
