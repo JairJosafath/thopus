@@ -18,9 +18,11 @@ package controller
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
+	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
@@ -80,7 +82,12 @@ func TestAReleasesFullCheckIsSeen(t *testing.T) {
 	if again := look(factoryv1beta1.CrewFullCheck{Run: model.RunSucceeded}, passed.check); again.news.Passed.Commit != "" {
 		t.Errorf("the same result is told twice: %+v", again.news)
 	}
-	if l := look(factoryv1beta1.CrewFullCheck{Run: model.RunFailed}, passed.check); l.news.Fails.Commit != "" || l.check != passed.check {
+	earlier := passed.check
+	earlier.Counted = []int32{3}
+	if l := look(factoryv1beta1.CrewFullCheck{Run: model.RunSucceeded}, earlier); len(l.news.Done) != 1 || !slices.Equal(l.check.Counted, []int32{7}) {
+		t.Errorf("an issue whose merge shows after the look isn't told: %+v, %+v", l.news, l.check)
+	}
+	if l := look(factoryv1beta1.CrewFullCheck{Run: model.RunFailed}, passed.check); l.news.Fails.Commit != "" || !equality.Semantic.DeepEqual(l.check, passed.check) {
 		t.Errorf("a failure the Crew still looks at counts: %+v", l.check)
 	}
 	failed := look(factoryv1beta1.CrewFullCheck{Run: model.RunFailed, Issue: 12}, passed.check)

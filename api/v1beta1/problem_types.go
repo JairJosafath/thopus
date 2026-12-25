@@ -1030,7 +1030,8 @@ type ProblemContextCheck struct {
 	Passed string `json:"passed,omitempty"`
 
 	// head is the main it was read at when nothing there failed or still ran:
-	// until main moves there is nothing more to read.
+	// until main moves, or another issue shows as merged, there is nothing more
+	// to read.
 	// +kubebuilder:validation:MaxLength=64
 	// +optional
 	Head string `json:"head,omitempty"`
@@ -1047,6 +1048,13 @@ type ProblemContextCheck struct {
 	// issue is the issue a Crew filed to fix it, when it did.
 	// +optional
 	Issue int32 `json:"issue,omitempty"`
+
+	// counted are the Unit's merged issues that the looks counted, of the 100
+	// newest: one whose merge shows later than its check is looked at again.
+	// +kubebuilder:validation:MaxItems=100
+	// +listType=atomic
+	// +optional
+	Counted []int32 `json:"counted,omitempty"`
 }
 
 // ProblemNeedsYou is an item only the person can decide: the question, what the

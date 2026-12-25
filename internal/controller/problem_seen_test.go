@@ -246,6 +246,49 @@ var _ = Describe("What was seen working", func() {
 		Expect(string(gitFake.MainFiles(ns, problemRepo)[model.ContextGapsFile].Data)).To(ContainSubstring("## Seen, and in no plan"))
 	})
 
+	// The Git host has a merge, and its run, before the operator has it: a
+	// person merged it, or the operator was away.
+	It("counts an issue whose merge shows after the look at its commit (#819)", func() {
+		ns := newProjectNamespace()
+		first := seenProblem(ns, true)
+		looked := func(commit string) {
+			GinkgoHelper()
+			Eventually(func(g Gomega) {
+				g.Expect(getProblem(g, ns).Status.ContextChecks).To(ContainElement(And(HaveField("Unit", "linter"),
+					HaveField("State", seenPassing), HaveField("Commit", commit))))
+			}).Should(Succeed())
+		}
+		start := landed(ns, "start.py")
+		linterChecks(ns, start, "success", ciRun(1, "success", time.Now()))
+		earlier := gitFake.AddIssue(ns, "linter", "Tidy up", "Do.", []string{model.LabelBug})
+		linterMerged(ns, int32(earlier), start, "")
+		looked(start)
+
+		By("one that a round filed")
+		merged := landed(ns, "lint.py")
+		linterChecks(ns, merged, "success", ciRun(2, "success", time.Now()))
+		looked(merged)
+		linterMerged(ns, first, merged, "")
+		Eventually(func(g Gomega) {
+			g.Expect(seenOf(getProblem(g, ns).Status, lintChanges, ontology.Confirmed)).NotTo(BeNil())
+		}).Should(Succeed())
+
+		By("one that nobody planned")
+		extra := gitFake.AddIssue(ns, "linter", "Gift cards", "Add them.", []string{"kind/feature"})
+		again := landed(ns, "gift.py")
+		linterChecks(ns, again, "success", ciRun(3, "success", time.Now()))
+		looked(again)
+		linterMerged(ns, int32(extra), again, "")
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.ContextSeen).To(ContainElement(And(HaveField("ID", fmt.Sprintf("linter-%d", extra)),
+				HaveField("Seen", "unplanned"))))
+		}).Should(Succeed())
+
+		By("looking no more once each is counted")
+		reads := gitFake.HistoryCount(ns, "linter")
+		Consistently(func() int { return gitFake.HistoryCount(ns, "linter") }, "2500ms").Should(BeNumerically("<=", reads+1))
+	})
+
 	It("costs a Problem with free notes nothing (#819)", func() {
 		ns := newProjectNamespace()
 		first := seenProblem(ns, false)
