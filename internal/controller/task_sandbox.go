@@ -133,6 +133,8 @@ type sandboxRun struct {
 	// plans: THOPUS_ROUND, while the Task's own round counts the planner's tries.
 	problem      string
 	problemRound int
+	// ci is the CI system a run that drafts or proves a template does it for.
+	ci string
 	// pullSecrets are the shared pull Secrets the pod lists in imagePullSecrets.
 	pullSecrets []string
 	// modelProxyURL, when set, means the Agent is on the factory's shared token
@@ -288,6 +290,8 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 	env = append(env, agent.Spec.Env...)
 	var envFrom []corev1.EnvFromSource
 	switch ref := agent.Spec.CredentialsSecretRef; {
+	case run.proves():
+		// No agent runs, so the draft's own commands find no way to a model.
 	case run.modelProxyURL != "":
 		// The token stays in the release namespace: the proxy adds it.
 		env = append(env, modelProxyEnv(run.modelProxyURL, agent.Spec.Upstream)...)
@@ -437,6 +441,9 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		if step := task.Labels[factoryv1beta1.LabelProblemStep]; step != "" {
 			env = append(env, corev1.EnvVar{Name: agentrunner.EnvPlanStep, Value: step},
 				corev1.EnvVar{Name: agentrunner.EnvPlanFrom, Value: task.Annotations[factoryv1beta1.AnnotationPlanFrom]})
+		}
+		if run.ci != "" {
+			env = append(env, corev1.EnvVar{Name: agentrunner.EnvCI, Value: run.ci})
 		}
 		return append(env,
 			corev1.EnvVar{Name: agentrunner.EnvProject, Value: task.Namespace},
@@ -755,6 +762,11 @@ const (
 	gitSecretTokenKey    = "token"
 )
 
+// proves reports whether the run is the proof of a drafted template (#814).
+func (run sandboxRun) proves() bool {
+	return model.PassStep(run.task.Labels[factoryv1beta1.LabelProblemStep]).Proves()
+}
+
 // credentialVolumes are the run's credential Secrets as files, which the
 // kubelet keeps up to date: the agent Git Secret's username and token,
 // which thopus-agent takes up when the operator mints the token again
@@ -768,7 +780,12 @@ func credentialVolumes(run sandboxRun) ([]corev1.VolumeMount, []corev1.Volume, [
 	if run.gitSecret != "" {
 		mounts = append(mounts, corev1.VolumeMount{Name: gitCredentialsVolume, MountPath: agentrunner.GitCredentialsDir,
 			ReadOnly: true})
-		volumes = append(volumes, gitCredentials(run.gitSecret))
+		volume := gitCredentials(run.gitSecret)
+		if run.proves() {
+			// Only thopus-agent reads them, not the user it runs the draft's commands as.
+			volume.Secret.DefaultMode = new(int32(0o400))
+		}
+		volumes = append(volumes, volume)
 	}
 	if run.readSecret != "" {
 		mounts = append(mounts, corev1.VolumeMount{Name: gitReadVolume, MountPath: agentrunner.GitReadDir, ReadOnly: true})

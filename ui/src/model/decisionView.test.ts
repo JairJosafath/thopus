@@ -59,6 +59,7 @@ describe('actionsOf: one primary action, at most one secondary, and where (#569)
     ['a failed issue', decision('failedIssue', { done: IN_A_PROMPT }), 'Retry', 'Close', 'place'],
     ['a preference', decision('preference', { done: IN_A_PROMPT }), 'Yes', 'Not yet', 'place'],
     ['a reshape', decision('reshape', { done: IN_A_PROMPT }), 'Yes', 'Not yet', 'place'],
+    ['a drafted template', decision('template'), 'Read it', undefined, 'url'],
     ['a request', decision('request', { done: IN_A_PROMPT }), 'Accept', 'Decline', 'place'],
     ['another question', decision('problemItem', { done: IN_A_PROMPT }), 'Answer', undefined, 'place'],
     ['trouble, by its verb', decision('trouble', { verb: 'Re-run' }), 'Re-run', undefined, 'url'],

@@ -328,6 +328,9 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 			Repository: entry.GitHub.Repository, TagPrefix: entry.TagPrefix})
 	}
 	var err error
+	if ws.TemplateDrafts, err = r.draftsTemplates(ctx, problem.Namespace); err != nil {
+		return ws, err
+	}
 	if ws.PersonPaths, err = r.problemPersonPaths(ctx, problem); err != nil {
 		return ws, err
 	}

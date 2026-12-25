@@ -37,7 +37,7 @@ import (
 // CatalogFile is the file of a shared template that says which catalog
 // entries it brings: each one's kind, metadata.name and spec, whose
 // template.path names the folder beside it. An install fills in the rest.
-const CatalogFile = "catalog.yaml"
+const CatalogFile = scaffold.CatalogFile
 
 // Entry is one catalog entry a template brings, as it will be applied.
 type Entry struct {
@@ -46,6 +46,7 @@ type Entry struct {
 	// Guides are the files that agents follow, by where they land in a
 	// repository.
 	Guides map[string]string
+	guides string // their digest; "" without any
 }
 
 // Name is the entry as people say it, such as Framework shell-cli.
@@ -105,6 +106,35 @@ func Entries(t Template, v Version, tree Tree, namespace, listURL string) ([]Ent
 	if err != nil {
 		return nil, err
 	}
+	out, err := readEntries(proof, tree, func(folder string) factoryv1beta1.TemplateSource {
+		return factoryv1beta1.TemplateSource{URL: t.Repository, Ref: v.Proof.Commit, Path: path.Join(t.Path, folder)}
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range out {
+		e.Object.SetNamespace(namespace)
+		annotations := map[string]string{
+			factoryv1beta1.AnnotationSharedTemplate: t.Name + "@" + v.Ref,
+			factoryv1beta1.AnnotationSharedList:     listURL,
+		}
+		if e.guides != "" {
+			annotations[factoryv1beta1.AnnotationGuidesAccepted] = e.guides
+		}
+		e.Object.SetAnnotations(annotations)
+	}
+	made := frameworkTypes(out)
+	for _, u := range t.Types {
+		if !slices.Contains(made, u) {
+			return nil, fmt.Errorf("the list says %s makes a %s, and no Framework in %s does", t.Name, u, CatalogFile)
+		}
+	}
+	return out, nil
+}
+
+// readEntries reads catalog.yaml in tree: entries whose templates proof
+// renders. place says where the template in a folder of tree is installed from.
+func readEntries(proof scaffold.ProofSpec, tree Tree, place func(folder string) factoryv1beta1.TemplateSource) ([]Entry, error) {
 	docs, err := outside.ReadDocuments(tree[CatalogFile].Data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", CatalogFile, err)
@@ -123,31 +153,15 @@ func Entries(t Template, v Version, tree Tree, namespace, listURL string) ([]Ent
 			return nil, fmt.Errorf("%s has %s twice", CatalogFile, e.Name())
 		}
 		seen[e.Name()] = true
-		digest := ""
 		if src := source(e.Object); src != nil {
 			layer, err := provenLayer(e, src.Path, proof, tree)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %s: %w", CatalogFile, e.Name(), err)
 			}
-			*src = factoryv1beta1.TemplateSource{URL: t.Repository, Ref: v.Proof.Commit, Path: path.Join(t.Path, src.Path)}
-			e.Guides, digest = scaffold.GuideTexts(layer), scaffold.GuidesDigest(layer)
+			*src = place(src.Path)
+			e.Guides, e.guides = scaffold.GuideTexts(layer), scaffold.GuidesDigest(layer)
 		}
-		e.Object.SetNamespace(namespace)
-		annotations := map[string]string{
-			factoryv1beta1.AnnotationSharedTemplate: t.Name + "@" + v.Ref,
-			factoryv1beta1.AnnotationSharedList:     listURL,
-		}
-		if digest != "" {
-			annotations[factoryv1beta1.AnnotationGuidesAccepted] = digest
-		}
-		e.Object.SetAnnotations(annotations)
 		out = append(out, e)
-	}
-	made := frameworkTypes(out)
-	for _, u := range t.Types {
-		if !slices.Contains(made, u) {
-			return nil, fmt.Errorf("the list says %s makes a %s, and no Framework in %s does", t.Name, u, CatalogFile)
-		}
 	}
 	return out, nil
 }
@@ -159,7 +173,7 @@ func readEntry(doc []byte) (Entry, error) {
 	}
 	obj := newObject(head.Kind)
 	if obj == nil || head.APIVersion != factoryv1beta1.GroupVersion.String() {
-		return Entry{}, fmt.Errorf("%q %q is no catalog entry; a shared template brings nothing else",
+		return Entry{}, fmt.Errorf("%q %q is no catalog entry; a template brings nothing else",
 			head.APIVersion, head.Kind)
 	}
 	if err := yaml.UnmarshalStrict(doc, obj); err != nil {
@@ -179,7 +193,7 @@ func readEntry(doc []byte) (Entry, error) {
 // rendered as that side.
 func provenLayer(e Entry, folder string, proof scaffold.ProofSpec, tree Tree) (scaffold.Layer, error) {
 	if src := source(e.Object); src.URL != "" || src.Ref != "" {
-		return scaffold.Layer{}, errors.New("template names a url or a ref; the list says those")
+		return scaffold.Layer{}, errors.New("template names a url or a ref; those are filled in")
 	}
 	if !slices.Contains(proof.Layers, scaffold.ProofLayer{Side: e.Kind, Template: folder}) {
 		return scaffold.Layer{}, fmt.Errorf("template.path %q is not a %s that %s renders, so nothing proved it",

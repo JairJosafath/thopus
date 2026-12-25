@@ -64,7 +64,7 @@ func ReadInstalled(data []byte) (Installed, error) {
 				return Installed{}, errors.New("the export has two Projects; export one project's namespace")
 			}
 			out.Project = p.Name
-			out.List = cmp.Or(strings.TrimSpace(p.Annotations[factoryv1beta1.AnnotationTemplateList]), Public)
+			out.List = ListOf(&p)
 			continue
 		}
 		obj := newObject(head.Kind)
@@ -80,6 +80,12 @@ func ReadInstalled(data []byte) (Installed, error) {
 		return Installed{}, errors.New("the export has no Project")
 	}
 	return out, nil
+}
+
+// ListOf is the list a Project reads: an address, a file or None; Public
+// when it names none.
+func ListOf(p *factoryv1beta1.Project) string {
+	return cmp.Or(strings.TrimSpace(p.Annotations[factoryv1beta1.AnnotationTemplateList]), Public)
 }
 
 // Find is the installed entry of that kind and name, or nil.

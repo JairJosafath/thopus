@@ -22,8 +22,7 @@ Each is a change worth having alone.
    would have to be made.
 3. **The agent.** A round that lacks a Framework starts a run that researches,
    drafts and proves one; a person accepts it, agent guides included; the
-   operator tags it and adds the catalog entry; the round goes on. Not
-   started: see "What is left".
+   operator tags it and adds the catalog entry; the round goes on.
 
 ## Decisions, and why
 
@@ -80,22 +79,46 @@ The research's Godot draft (`docs/ontology-research/godot-template` at
   too. The check loads only the scripts that others name, not one that only
   the scene uses, though its `AGENTS.md` says it loads every script.
 
-## What is left (step 3)
+## Step 3: how it is built
 
-- What decides that a round drafts depends on how parts are chosen: #812.
-- A run that writes a draft needs a role, a place for the draft and a fence
-  that runs the proof inside the sandbox, where no container starts:
-  `-on-host` there, with the sandbox as the machine that holds nothing.
-- The rules are settled in [design.md](../design.md), "A template that agents
-  drafted": the operator adds the catalog entry, and a draft with agent
-  guides waits for a person's yes. The proof's record already lists those
-  (`agentGuides`) and what it proved (`layers`, a digest each).
-  A Standard's `schedules` are guides too, but a field of the entry and no
-  file: the step that writes the entry has to show them.
-- That needs the operator's `create` on the catalog kinds, in its role and the
-  chart's copy, and no agent gets any of it.
+The rules are in [design.md](../design.md), "A template that agents drafted".
 
-Until then a round without a Framework ends in `needs-input.md`, as before.
+| Where | What |
+| --- | --- |
+| `internal/model/template_need.go` | `plan/needs-template.yaml`, its check, and which step comes next |
+| `internal/model/drafter.md` | what the drafting agent is told |
+| `internal/agentrunner/draft.go` | both runs: `draftTemplate` starts the agent, `proveDraft` starts none |
+| `internal/prover` | the commands of a proof, for `hack/prove` and `thopus-agent` alike |
+| `internal/scaffold/proof_record.go` | what the operator works out of a draft and its record |
+| `internal/controller/problem_draft.go` | the steps, the ask, the yes, the tag and the entries |
+
+Decisions, and why:
+
+9. **A drafting is Plan Tasks of the round,** as the passes are (#809): the branch, the
+   budget, the restarts and the costs were all there. Each has one try, as
+   the Problem counts the tries across drafts and proofs.
+10. **The planner doesn't start it, the operator does.** The planner only names what it
+    lacks. The operator compares that with the catalog, so a round can't have a template drafted
+    while one that fits is installed and unmentioned.
+11. **The proof is a pod of its own.** In the drafter's pod, the agent's processes could wait and
+    write the record. It costs one more sandbox start and no model call.
+12. **A person always says yes.** The design let the autopilot take a draft without
+    guides. None is: each brings a Standard.
+13. **Yes is a field, `spec.templateAnswer`, and no prompt.** A planner reads prompts, so the
+    yes to text for agents would go through an agent. A field can name the digest,
+    and an admission policy can tell a person from a machine.
+14. **The entries' `ref` is the commit, and the tag names it for people.** A tag can be moved.
+15. **On by default.** Off would leave the round where it stopped before, and the
+    cost is bounded by three tries and the daily budget.
+
+The whole flow, with the runs played, is in
+[814-template-draft.txt](../screenshots/814-template-draft.txt).
+
+## What is left
+
+- A button for the yes in the UI. *Decisions* shows the template, and the command
+  in Advanced; a page can write the field only as the signed-in person.
+- A run of the whole on a real model and a real node (#361).
 
 ## Done when
 

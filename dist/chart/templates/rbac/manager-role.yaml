@@ -172,9 +172,7 @@ rules:
   - connectors
   - deployments
   - domains
-  - frameworks
   - gitproviders
-  - standards
   verbs:
   - get
   - list
@@ -246,6 +244,18 @@ rules:
   - units/finalizers
   verbs:
   - update
+- apiGroups:
+  - factory.thopus.io
+  resources:
+  - frameworks
+  - standards
+  verbs:
+  - create
+  - get
+  - list
+  - patch
+  - update
+  - watch
 - apiGroups:
   - metrics.k8s.io
   resources:

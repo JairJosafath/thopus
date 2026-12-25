@@ -85,6 +85,15 @@ func (r *TaskReconciler) reconcilePlan(ctx context.Context, task *factoryv1beta1
 	return r.tickKind(ctx, turn)
 }
 
+// planTries is how many tries a Plan Task has: its Agent's, but one for a step
+// of a drafting, whose tries the Problem counts itself (model.NextDraftStep).
+func planTries(task *factoryv1beta1.Task, agent *factoryv1beta1.Agent) int32 {
+	if step := model.PassStep(task.Labels[factoryv1beta1.LabelProblemStep]); step.Drafts() || step.Proves() {
+		return 1
+	}
+	return agent.Spec.MaxRounds
+}
+
 // planFacts gathers what a Plan Task's next step depends on, with run the
 // planner's run, which the engine's Task tick read through the Task's
 // Workers.
@@ -93,7 +102,7 @@ func (r *TaskReconciler) planFacts(ctx context.Context, task *factoryv1beta1.Tas
 	facts := model.TaskFacts{
 		Phase:     string(status.Phase),
 		Round:     int(status.Round),
-		MaxRounds: int(agent.Spec.MaxRounds),
+		MaxRounds: int(planTries(task, agent)),
 		Reruns:    int(status.Reruns),
 		Resumes:   int(status.Resumes),
 		Feedback:  status.Feedback,

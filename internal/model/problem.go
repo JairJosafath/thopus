@@ -192,6 +192,9 @@ type Plan struct {
 	Choices []string
 	// NeedsInput is needs-input.md's sentence; a plan that has one is not applied.
 	NeedsInput string
+	// NeedsTemplate is needs-template.yaml's: the Framework the round lacks, nil
+	// when the plan names none. Only a plan with NeedsInput has one.
+	NeedsTemplate *TemplateNeed
 	// Answers are the plan's answers to reviewers' suggestions.
 	Answers []SuggestionAnswer
 	// FailedAnswers are the plan's answers to failed issues.
@@ -280,12 +283,9 @@ func ParsePlan(files map[string]string) (Plan, error) { return parsePlan(files, 
 // parsePlan is ParsePlan; a plan without needModel may leave plan/model.yaml out.
 func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 	var plan Plan
-	if s, ok := files[PlanNeedsInputFile]; ok {
-		plan.NeedsInput = strings.TrimSpace(s)
-		if plan.NeedsInput == "" {
-			return Plan{}, fmt.Errorf("%s is empty: write one sentence saying what you need and why, "+
-				"or leave the file out", PlanNeedsInputFile)
-		}
+	var err error
+	if plan.NeedsInput, plan.NeedsTemplate, err = planNeeds(files); err != nil {
+		return Plan{}, err
 	}
 	if s, ok := files[PlanModelFile]; ok {
 		objects, err := parsePlanModel(s)

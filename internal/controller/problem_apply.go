@@ -121,9 +121,11 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	if err != nil {
 		return ctrl.Result{}, fmt.Errorf("reading the accepted plan: %w", err)
 	}
+	if err := r.recordParts(ctx, problem, plan); err != nil {
+		return ctrl.Result{}, err
+	}
 	if plan.NeedsInput != "" {
-		r.plannerNeedsInput(ctx, problem, task, plan)
-		return ctrl.Result{}, nil
+		return ctrl.Result{}, r.stopOrDraft(ctx, problem, orig, task, plan)
 	}
 	if err := r.needAgents(ctx, problem, "implementer", "reviewer"); err != nil {
 		return ctrl.Result{}, err

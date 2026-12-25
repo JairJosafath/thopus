@@ -1,0 +1,32 @@
+# #816: the first entry of the list of shared templates, the browser game of #815.
+# Run by hand on 2026-12-25, in a container, in the image CI uses. The machine's containers couldn't reach GitHub, so
+# Godot's two files came from a local copy (GODOT_MIRROR); tools/godot.sh checks each against its pinned SHA-256.
+# The CI job Shared templates runs the same proof without that copy.
+
+$ go run ./shared-templates -prove-flags "-pass-env GODOT_MIRROR"
+== browser-game@9a73abba6bdedbcaff387d4b78f968a811deba32
+| ok    render (0s)
+| ok    check (10s)
+| ok    build (12s)
+| ok    check in a folder of a shared repository (11s)
+| ok    mistake: a star scores twice (7s)
+| ok    mistake: a misspelled call in the script that only the scene uses (6s)
+| ok    mistake: a variable without a type (6s)
+| 
+| Proven: it renders, builds, passes its check, and the check catches every planted mistake.
+| 
+| For a person, since this can't show it:
+| - (account) The CI workflows run on a real Git host.
+| - (person) Read the agent guides and say yes to them, since other agents follow them: .claude/agents/explorer.md, .claude/agents/review-correctness.md, .claude/agents/review-security.md, .claude/agents/review-style.md, .claude/agents/test-writer.md, AGENTS.md, docs/agents/implementer.md, docs/agents/reviewer.md, docs/agents/spec-reviewer.md, docs/agents/spec-writer.md, docs/agents/triager.md, docs/agents/verifier.md, docs/style/SOURCES.md, docs/style/gdscript.md, docs/style/principles.md.
+| - (device) The game starts in a browser, on a phone too, and the arrow keys move the player.
+| - (cluster) With the Deployment k8s-manifests, the image that its Dockerfile builds serves the game.
+The list is right: proven
+exit 0
+
+$ thopus templates -list shared-templates/list.yaml
+browser-game: A small game in Godot 4.7 and GDScript that runs in the browser, its rules in a script that tests play without a screen, and the check that builds it.
+  from https://github.com/JairJosafath/thopus, licence Apache-2.0
+  makes: static-site, about game, godot, gdscript
+  needs: CI and agents that can fetch Godot from github.com, or a copy that GODOT_MIRROR names
+  9a73abba6bdedbcaff387d4b78f968a811deba32  2026-12-25  proven
+exit 0

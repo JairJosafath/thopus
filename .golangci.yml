@@ -224,6 +224,7 @@ linters:
             - "**/internal/adapters/linear/**"
             - "**/internal/adapters/matrix/**"
             - "**/internal/adapters/packages/**"
+            - "**/internal/adapters/sharedlist/**"
             - "**/internal/adapters/slack/**"
           deny:
             - pkg: k8s.io

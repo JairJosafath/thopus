@@ -110,6 +110,7 @@ declare -A readers=(
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"
   [ui/src/model/testdata]="internal/model cmd/thopus-session hack/results"
+  [internal/prover/testdata]="hack/prove internal/agentrunner internal/controller internal/templatelist"
   ['*.go']="internal/ports"
   [Dockerfile]="cmd"
   ['*/Dockerfile']="cmd"
