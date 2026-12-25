@@ -33,7 +33,7 @@ measure: loaves a day
 ---
 == baker.md
 ---
-{kind: Person, core: actor, name: baker, links: [{to: sold, as: wants}]}
+{kind: Role, core: actor, name: baker, links: [{to: sold, as: wants}]}
 ---
 == sell.md
 ---

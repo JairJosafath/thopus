@@ -26,7 +26,7 @@ import (
 // bakery is a small context; older says less.
 var bakery = map[string]string{
 	"sold.md":  "---\n{kind: Goal, core: goal, name: sold}\n---\nSell bread.\n",
-	"baker.md": "---\n{kind: Person, core: actor, name: baker, links: [{to: sold, as: wants}]}\n---\n",
+	"baker.md": "---\n{kind: Role, core: actor, name: baker, links: [{to: sold, as: wants}]}\n---\n",
 	"sell-loaf.md": `---
 kind: Step
 core: action
@@ -66,8 +66,8 @@ func writeContext(t *testing.T, files map[string]string) string {
 func TestContextAnswers(t *testing.T) {
 	t.Parallel()
 	shop := "-in " + writeContext(t, bakery) + " "
-	one := map[string]string{"baker.md": "---\n{kind: Person, core: actor, name: baker}\n---\n"}
-	mistyped := map[string]string{"baker.md": "---\n{kind: Person, core: acter, name: baker}\n---\n"}
+	one := map[string]string{"baker.md": "---\n{kind: Role, core: actor, name: baker}\n---\n"}
+	mistyped := map[string]string{"baker.md": "---\n{kind: Role, core: acter, name: baker}\n---\n"}
 	wrong := "-in " + writeContext(t, mistyped) + " "
 	alone, older := "-in "+writeContext(t, one)+" ", writeContext(t, one)
 
