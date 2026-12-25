@@ -2362,10 +2362,12 @@ typed file as a note, since it skips the keys it doesn't know.
     question that goes on the reader's change, in the slice of the Units it is about.
   - **What is wrong is corrected first** (#820), in one short run that nobody reads again. So
     the operator refuses it when it adds a file or a line, touches a file no finding
-    names other than an issue, or adds more words to a file than the change proposed for it has. It can't see
+    names other than an issue or the choices and summary the person reads, or adds more words to a file than the change proposed for it has. It can't see
     whether the new sentence is right. Nothing is settled by *fixed* alone: what the run says
     it left (`left:`), and a file around the corrected ones that still has a name, an amount or a run of five words
-    the correction took out, stays a question that names those files. That compares words, so it may name a file
+    the correction took out, stays a question that names those files. So do the choices and the summary. An amount is
+    compared with what it is of: a warning moved from 90% to 85% is still found in the choices, though the corrected
+    file keeps 90% for something else. That compares words, so it may name a file
     that is fine, and miss one that says the same in other words. The run gets two tries,
     or `spec.correctionTries`, and never more than the planner's `maxRounds`. A finding it answers with *no*, or one the run
     fails on, goes along as a question, which says that it holds and the file doesn't.

@@ -245,3 +245,73 @@ func TestCorrectionLeavesNoLooseEnd820(t *testing.T) {
 		}
 	}
 }
+
+// The trial's own case (#820): the humidity warning went from 90 % to 85 %, and
+// the person's list of choices kept 90 %. The corrected file still has 90 %,
+// as the line for mould, so looking for the number alone found nothing.
+func TestCorrectionComparesAmountsPerSubject820(t *testing.T) {
+	t.Parallel()
+	const dir = PlanContextDir + "/"
+	base := correctionPlan(t)
+	_, unit, _ := strings.Cut(base[dir+"loaf.md"], "units: [")
+	unit, _, _ = strings.Cut(unit, "]")
+	file := func(name, front, text string) {
+		base[dir+name+".md"] = "---\nname: " + name + "\nunits: [" + unit + "]\n" + front + "\n---\n" + text + "\n"
+	}
+	file("alert", "kind: Thing\ncore: thing", "One warning.")
+	file("warn-before-harm", "kind: Rule\ncore: rule\nabout: [alert]\nok: a\nno: b",
+		"An alert opens at `air_too_hot` 32 °C or more (harm 35 °C), `air_too_humid` at 90 % or more (mould 90 %).")
+	base[PlanFindingsFile] = `{"told": {"what": "w", "people": "p", "cost": "c", "place": "p", "address": "a"}, "findings": [{"places": ["warn-before-harm"], "kind": "wrong",
+"story": "It warns when it is too late.", "change": "Warn at 85 %, with mould at 90 %."}]}`
+	const choice = "- The warning lines (32 °C, 12 °C, 90 % humidity, dry substrate) sit before the lines of harm.\n"
+	base[PlanChoicesFile] += choice
+	corrected := maps.Clone(base)
+	corrected[dir+"warn-before-harm.md"] = strings.Replace(base[dir+"warn-before-harm.md"], "at 90 % or more", "at 85 % or more", 1)
+	for _, tc := range []struct {
+		name, file, text string
+		in               string
+		want             string // the file the question names, "" for no question
+	}{
+		{name: "the choices keep the old amount", want: "choices.md"},
+		{name: "the choices are corrected too", file: PlanChoicesFile, text: strings.Replace(base[PlanChoicesFile], "90 %", "85 %", 1),
+			in: ", plan/choices.md"},
+		{name: "the summary says a third amount", file: PlanSummaryFile, text: "It warns at 88 % humidity.", want: "summary.md"},
+		{name: "another subject has the same amount", file: PlanChoicesFile,
+			text: strings.Replace(base[PlanChoicesFile], choice, "- The tank is filled up to 90 % of its height.\n", 1)},
+		{name: "nothing says what the amount is of", file: PlanChoicesFile,
+			text: strings.Replace(base[PlanChoicesFile], choice, "- It is at 90 %.\n", 1), want: "choices.md"},
+	} {
+		after := maps.Clone(corrected)
+		if tc.file != "" {
+			after[tc.file] = tc.text
+			if tc.file == PlanSummaryFile {
+				after[PlanChoicesFile] = strings.Replace(after[PlanChoicesFile], choice, "", 1)
+			}
+		}
+		after[PlanAnswersFile] = "- {to: \"1\", did: fixed, in: [plan/context/warn-before-harm.md" + tc.in + "]}\n"
+		before := maps.Clone(after)
+		before[dir+"warn-before-harm.md"] = base[dir+"warn-before-harm.md"]
+		if tc.in != "" {
+			before[tc.file] = base[tc.file]
+			if refused, err := RefusePass(StepCorrect, before, after); err != nil || refused != "" {
+				t.Errorf("%s: refused %q, %v", tc.name, refused, err)
+			}
+		}
+		state, err := ReadPassState(after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		left, err := state.LeftAfterCorrection(before, after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case tc.want == "" && len(left.Findings) > 0:
+			t.Errorf("%s: asks %+v", tc.name, left.Findings)
+		case tc.want != "" && (len(left.Findings) != 1 || !strings.Contains(left.Findings[0].Story, "`"+tc.want+"`")):
+			t.Errorf("%s: left are %+v, want a question on %s", tc.name, left.Findings, tc.want)
+		case tc.want != "" && len(state.Leftovers(left, 1)) != 1:
+			t.Errorf("%s: the finding makes no question", tc.name)
+		}
+	}
+}
