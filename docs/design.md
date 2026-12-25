@@ -1873,8 +1873,9 @@ part that no Framework fits is *A template that agents drafted*, below.
 
 `shared-templates/list.yaml` is a public list of templates, changed by pull
 request (#816, [plans/share-templates.md](plans/share-templates.md)). An entry
-names a repository, a licence, what it needs, and its versions: a tag or
-commit each, never a branch, with the result, date and commit of its proof.
+names a repository, a licence, what it needs, the types of app it makes, the
+words for such an app, and its versions: a tag or commit each, never a branch,
+with the result, date and commit of its proof.
 
 - `go run ./shared-templates` runs the proof above on each version, fetched
   without a credential, and fails when the list says something else.

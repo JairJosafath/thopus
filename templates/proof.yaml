@@ -1,0 +1,34 @@
+# How the browser game of this folder, godot-web with godot-standard, is proven
+# as an entry of the list of shared templates (shared-templates/README.md, #816).
+# It says nothing of the other templates here, which the catalog brings and
+# hack/test-templates.sh checks. A commit on the list is proven with the file it has.
+unit: {name: star-catcher, displayName: Star Catcher, type: static-site}
+layers:
+  - {side: Framework, template: godot-web}
+  - {side: Standard, template: godot-standard}
+build: make dist VERSION=v0.1.0
+produces:
+  - build/web/index.html
+  - build/web/index.wasm
+  - build/web/index.pck
+  - dist/star-catcher-0.1.0.tar.gz
+mistakes:
+  - name: a star scores twice
+    file: src/game.gd
+    replace: "score += 1"
+    with: "score += 2"
+    expect: "FAIL test_catching_a_star_scores"
+  # The first draft let this one through: only the scene names main.gd (#842).
+  - name: a misspelled call in the script that only the scene uses
+    file: src/main.gd
+    replace: "game.step("
+    with: "game.stepp("
+    expect: 'The method "stepp()" is not present'
+  - name: a variable without a type
+    file: src/main.gd
+    replace: "var line: String ="
+    with: "var line ="
+    expect: 'Variable "line" has no static type'
+forAPerson:
+  - {needs: device, what: "The game starts in a browser, on a phone too, and the arrow keys move the player."}
+  - {needs: cluster, what: "With the Deployment k8s-manifests, the image that its Dockerfile builds serves the game."}

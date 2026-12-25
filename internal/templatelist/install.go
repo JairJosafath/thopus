@@ -123,6 +123,12 @@ func Entries(t Template, v Version, tree Tree, namespace, listURL string) ([]Ent
 		}
 		e.Object.SetAnnotations(annotations)
 	}
+	made := frameworkTypes(out)
+	for _, u := range t.Types {
+		if !slices.Contains(made, u) {
+			return nil, fmt.Errorf("the list says %s makes a %s, and no Framework in %s does", t.Name, u, CatalogFile)
+		}
+	}
 	return out, nil
 }
 

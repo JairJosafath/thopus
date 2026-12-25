@@ -22,10 +22,15 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"go.yaml.in/yaml/v3"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 	"github.com/JairJosafath/thopus/internal/templatelist"
 )
@@ -46,6 +51,84 @@ func TestPublicList816(t *testing.T) {
 			if v.Proof == nil && v.Withdrawn == "" && tpl.Withdrawn == "" {
 				t.Errorf("%s@%s has no proof: run go run ./shared-templates %[1]s@%[2]s", tpl.Name, v.Ref)
 			}
+		}
+	}
+}
+
+// The browser game that thopus itself shares, templates/proof.yaml and
+// catalog.yaml: an install brings what the chart's catalog has, and each
+// planted mistake is still in the game to plant. The proof itself needs a
+// container and runs when the list names a commit.
+func TestTheBrowserGame816(t *testing.T) {
+	t.Parallel()
+	const repository = "https://git.example.com/thopus"
+	tree, err := scaffold.ReadTree(os.DirFS("../templates"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	version := templatelist.Version{Ref: commit, Proof: &templatelist.Proof{Proven: true, Commit: commit}}
+	entries, err := templatelist.Entries(templatelist.Template{Name: "browser-game", Repository: repository,
+		Path: "templates"}, version, tree, "webshop", templatelist.Public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../dist/chart/values.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var chart struct {
+		Catalog struct {
+			Entries []struct {
+				Kind, Name string
+				Spec       map[string]any
+			}
+		}
+	}
+	if err := yaml.Unmarshal(data, &chart); err != nil {
+		t.Fatal(err)
+	}
+	shipped := map[string]map[string]any{}
+	for _, e := range chart.Catalog.Entries {
+		shipped[e.Kind+" "+e.Name] = e.Spec
+	}
+	for _, e := range entries {
+		manifest, err := e.Manifest()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var object struct{ Spec map[string]any }
+		if err := yaml.Unmarshal(manifest, &object); err != nil {
+			t.Fatal(err)
+		}
+		delete(object.Spec, "template")
+		if want := shipped[e.Name()]; !reflect.DeepEqual(object.Spec, want) {
+			t.Errorf("templates/catalog.yaml: %s says\n%v\nand the chart's catalog\n%v", e.Name(), object.Spec, want)
+		}
+	}
+
+	spec, err := scaffold.ParseProofSpec(tree[scaffold.ProofFile].Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layers := make([]scaffold.Layer, 0, len(spec.Layers))
+	for _, l := range spec.Layers {
+		files, ok := tree.Sub(l.Template)
+		if !ok {
+			t.Fatalf("templates/ has no %s", l.Template)
+		}
+		layers = append(layers, scaffold.Layer{Side: l.Side, Name: l.Template, Files: files})
+	}
+	ci, err := model.HostCI(string(factoryv1beta1.GitProviderDefault))
+	if err != nil {
+		t.Fatal(err)
+	}
+	game, _, err := scaffold.RenderProof(spec, layers, ci)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range spec.Mistakes {
+		if _, err := scaffold.Plant(game, m); err != nil {
+			t.Errorf("%s: %v", m.Name, err)
 		}
 	}
 }
@@ -89,7 +172,7 @@ const (
 func listFile(t *testing.T, proof string) string {
 	t.Helper()
 	text := "templates:\n  - name: shell\n    description: Shell.\n    repository: https://git.example.com/t\n" +
-		"    license: MIT\n    needs: []\n    versions:\n      - ref: v1\n" + proof
+		"    license: MIT\n    needs: []\n    types: [cli]\n    about: [shell]\n    versions:\n      - ref: v1\n" + proof
 	file := filepath.Join(t.TempDir(), "list.yaml")
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
