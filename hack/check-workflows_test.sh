@@ -22,7 +22,7 @@
 # cluster (#54).
 # Only scorecard.yml, running Scorecard and not on pull requests, may run on
 # the literal ubuntu-latest (#51), and quickstart.yml, running
-# hack/quickstart.sh (#610).
+# hack/quickstart.sh (#610), and recordings.yml, which holds nothing (#787).
 # Run: hack/check-workflows_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -164,7 +164,7 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check,recordings}.yml "$T/r/wf/"
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -524,6 +524,29 @@ printf 'quickstart.yml Quickstart\n' >"$T/required-checks"
 sed 's|PATH=$path hack/quickstart.sh|make help|' "$REPO/.github/workflows/quickstart.yml" >"$T/wf/quickstart.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
+rm -f "$T/required-checks"
+
+# #787: recordings.yml runs agent CLIs that act without asking, so on GitHub's
+# hosted runner and never on a device, and only while it holds nothing.
+# recordings NAME SED: it, edited, as NAME.yml alone in a directory; into $out.
+recordings() {
+  rm -rf "$T/wf" && mkdir "$T/wf" && sed "$2" "$REPO/.github/workflows/recordings.yml" >"$T/wf/$1.yml"
+  printf '%s.yml Recordings\n' "$1" >"$T/required-checks"
+  out=$("$CHECK" "$T/wf" 2>&1)
+}
+recordings recordings ''
+check "recordings.yml on the hosted runner passes (#787)" "$out" ""
+off='job recordings runs on ubuntu-latest'
+recordings other ''
+check "another workflow with its job fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/contents: read/contents: write/'
+check "recordings.yml that may write fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^      contents: read/&\n      actions: read/'
+check "recordings.yml with one more permission fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^          LIMIT: .*/          A_KEY: ${{ secrets.A_KEY }}/'
+check "recordings.yml with a secret fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^    runs-on: .*/    runs-on: self-hosted/'
+check "recordings.yml on a device fails (#787)" "$(grep -c 'job recordings runs on self-hosted' <<<"$out")" 1
 rm -f "$T/required-checks"
 
 # #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a

@@ -22,24 +22,28 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 FROM ${BASE}
 # Every harness's CLI, pinned, so an Agent's harness picks and not its image
-# (docs/plans/harnesses.md, decision 9): Claude Code, and Codex, which is
-# experimental (step 4). hack/agent/harnesses pins them with a lockfile, so
+# (docs/plans/harnesses.md, decision 9): Claude Code, Codex, OpenCode and the
+# Gemini CLI. The Recordings workflow records what these versions print, and holds the
+# harnesses to it (decision 16). hack/agent/harnesses pins them with a lockfile, so
 # npm ci checks every package's integrity (Scorecard Pinned-Dependencies);
 # bump one with npm install --package-lock-only NAME@VERSION there.
 COPY hack/agent/harnesses/package.json hack/agent/harnesses/package-lock.json /opt/harnesses/
 RUN npm ci --prefix /opt/harnesses --fetch-retries=5 --no-audit --no-fund && npm cache clean --force \
     && ln -s /opt/harnesses/node_modules/.bin/claude /usr/local/bin/claude \
     && ln -s /opt/harnesses/node_modules/.bin/codex /usr/local/bin/codex \
-    && claude --version && codex --version
+    && ln -s /opt/harnesses/node_modules/.bin/opencode /usr/local/bin/opencode \
+    && ln -s /opt/harnesses/node_modules/.bin/gemini /usr/local/bin/gemini \
+    && claude --version && codex --version && opencode --version && gemini --version
 COPY --from=build /thopus-agent /usr/local/bin/thopus-agent
 COPY --from=build /thopus-env /usr/local/bin/thopus-env
 # IS_SANDBOX: the pod is the sandbox, so Claude Code may skip permission prompts
-# as root. The rest keeps the CLI from updating itself or phoning home for
+# as root. The rest keeps the CLIs from updating themselves or phoning home for
 # anything but the model.
 ENV IS_SANDBOX=1 \
     DISABLE_AUTOUPDATER=1 \
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
-    DISABLE_TELEMETRY=1
+    DISABLE_TELEMETRY=1 \
+    OPENCODE_DISABLE_AUTOUPDATE=1
 ENTRYPOINT ["/usr/local/bin/thopus-agent"]
 
 # The repository the image comes from. GHCR connects a new package to the
