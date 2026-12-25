@@ -20,3 +20,4 @@ templates.yml Templates
 templates.yml Operator template
 docs-check.yml Docs site
 on-github.yml On GitHub
+codex-cli.yml Codex CLI
