@@ -15,7 +15,8 @@ auto`). It starts nothing more once `-max-usd` (3) is spent.
 
 Each set was committed before a model ran on it. [questions.json](questions.json)
 (`-set 1`) showed what the rules got wrong. [questions2.json](questions2.json)
-(`-set 2`) was written after that was put right, so it is the one to believe:
+(`-set 2`) was written after that was put right, and [questions3.json](questions3.json) (`-set 3`)
+after what set 2 showed was. A set says most the first time it is tried:
 
 - **Questions** go through both sessions. `states` and `says` are what a right
   answer has. Two of them have no good source, and one has authorities that differ.

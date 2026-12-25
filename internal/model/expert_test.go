@@ -181,18 +181,18 @@ func TestAround(t *testing.T) {
 }
 
 func yesTo(n int) SourceReading {
-	return SourceReading{Checks: slices.Repeat([]SourceCheck{{Follows: true, Holds: true, Good: true, Answers: true}}, n)}
+	return SourceReading{Whole: true, Checks: slices.Repeat([]SourceCheck{{Follows: true, Holds: true, Good: true, Answers: true}}, n)}
 }
 
 func TestParseSourceReading(t *testing.T) {
 	t.Parallel()
 	r, err := ParseSourceReading(`Hm. {"facts": [{"fact": 2, "follows": "partly", "holds": "yes", "good": "yes", "answers": "yes", "why": "it says may"},`+
-		`{"fact": 1, "follows": "Yes", "holds": "yes", "good": "yes", "answers": "yes"}], "field": "money"}`, 3)
+		`{"fact": 1, "follows": "Yes", "holds": "yes", "good": "yes", "answers": "yes"}], "whole": "yes", "field": "money"}`, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
 	reasons := []ExpertReason{r.Checks[0].Reason(), r.Checks[1].Reason(), r.Checks[2].Reason()}
-	if reasons[0] != "" || reasons[1] != ReasonNotBacked || reasons[2] == "" || r.Field != "money" {
+	if reasons[0] != "" || reasons[1] != ReasonNotBacked || reasons[2] == "" || r.Field != "money" || !r.Whole {
 		t.Errorf("reasons = %q, field %q: only a yes is a yes, and silence is none", reasons, r.Field)
 	}
 	for _, bad := range []string{"All fine.", `{"facts": []}`, `{"facts": [{"fact": 4, "follows": "yes"}]}`,
@@ -231,6 +231,9 @@ func TestSettleExpert(t *testing.T) {
 			ExpertUnknown, ReasonNotReachable, 0},
 		"one of two fell": {facts(2), but(yesTo(2), func(r *SourceReading) { r.Checks[1].Follows = false }),
 			ExpertUnknown, ReasonPartly, 1},
+		// The trial of 2026-12-25: asked for any country, the figure of one came back as known.
+		"one country of many": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Whole = false }),
+			ExpertUnknown, ReasonNotWhole, 1},
 		"the expert saw them disagree": {ExpertFindings{Facts: facts(2).Facts, Disagree: true}, yesTo(2), ExpertDisagree, ReasonDisagree, 2},
 		"the second reader did": {facts(2), but(yesTo(2), func(r *SourceReading) { r.Disagree = true }),
 			ExpertDisagree, ReasonDisagree, 2},

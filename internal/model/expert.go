@@ -174,6 +174,7 @@ const (
 	ReasonNotBacked    ExpertReason = "the source does not back the claim"
 	ReasonNoAnswer     ExpertReason = "what was found does not answer it"
 	ReasonDisagree     ExpertReason = "authorities disagree"
+	ReasonNotWhole     ExpertReason = "what was found holds for only part of what was asked"
 	ReasonPartly       ExpertReason = "only part of what was found could be confirmed"
 	ReasonForm         ExpertReason = "no answer in the form that was asked"
 )
@@ -395,7 +396,9 @@ func (c SourceCheck) Reason() ExpertReason {
 // SourceReading is the second agent's answer: a check for each fact it was
 // given, in order, whether they contradict each other, and their field.
 type SourceReading struct {
-	Checks   []SourceCheck
+	Checks []SourceCheck
+	// Whole: the facts answer the question for all it has to hold for.
+	Whole    bool
 	Disagree bool
 	Field    string
 }
@@ -409,17 +412,18 @@ func ParseSourceReading(output string, n int) (SourceReading, error) {
 			Fact                               int
 			Follows, Holds, Good, Answers, Why string
 		}
+		Whole    string
 		Disagree bool
 		Field    string
 	}
 	if !lastObject(output, func(raw []byte) bool {
-		v.Facts, v.Disagree, v.Field = nil, false, ""
+		v.Facts, v.Whole, v.Disagree, v.Field = nil, "", false, ""
 		return json.Unmarshal(raw, &v) == nil && len(v.Facts) > 0
 	}) {
 		return SourceReading{}, errors.New("the answer has no JSON object with facts")
 	}
 	yes := func(s string) bool { return strings.EqualFold(strings.TrimSpace(s), "yes") }
-	out := SourceReading{Checks: make([]SourceCheck, n), Disagree: v.Disagree}
+	out := SourceReading{Checks: make([]SourceCheck, n), Whole: yes(v.Whole), Disagree: v.Disagree}
 	if f := strings.ToLower(flat(v.Field)); slices.Contains(ontology.Professions(), f) {
 		out.Field = f
 	}
@@ -503,6 +507,8 @@ func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading,
 		out.State, out.Reason = ExpertDisagree, ReasonDisagree
 	case first != "":
 		out.State, out.Reason = ExpertUnknown, ReasonPartly
+	case !reading.Whole:
+		out.State, out.Reason = ExpertUnknown, ReasonNotWhole
 	}
 	return out
 }

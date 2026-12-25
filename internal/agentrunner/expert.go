@@ -182,6 +182,11 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		if len(settled.Facts) > 0 || len(best.Facts) == 0 {
 			best = settled
 		}
+		if settled.Reason == model.ReasonNotWhole {
+			fmt.Fprintf(&log, "Try %d: %s.\n", try, settled.Reason)
+			wrong = append(wrong, "All of it was confirmed, and it holds for only part of what was asked. Add what holds for the "+
+				"rest, or, when that differs by place, a fact of an authority that says otherwise, and set disagree")
+		}
 		if len(wrong) == 0 {
 			break
 		}
@@ -242,7 +247,7 @@ func readSources(ctx context.Context, agent Agent, dir string, q model.ExpertQue
 	for n, i := range ready {
 		reading.Checks[i] = read.Checks[n]
 	}
-	reading.Disagree, reading.Field = read.Disagree, read.Field
+	reading.Whole, reading.Disagree, reading.Field = read.Whole, read.Disagree, read.Field
 	return nil
 }
 
@@ -389,13 +394,16 @@ when you are sure, else "no":
 - answers: it answers the question, or it is an exception or a condition that
   changes the answer. It is "no" for a fact that is only near it.
 
+"whole" is "yes" when the facts you let through, together, answer the question
+for all it has to hold for. It is "no" when it has to hold for every country or
+version, and they show it for one.
 "disagree" is true when authorities answer the question differently, whether
 two of the facts say so or a page does.
 "field" is "law", "medicine" or "money" when the question is about one, else "".
 
 Answer with one JSON object and nothing after it:
 
-{"facts": [{"fact": 1, "follows": "yes", "holds": "yes", "good": "yes", "answers": "yes", "why": "in one sentence, what decided it"}], "disagree": false, "field": ""}
+{"facts": [{"fact": 1, "follows": "yes", "holds": "yes", "good": "yes", "answers": "yes", "why": "in one sentence, what decided it"}], "whole": "yes", "disagree": false, "field": ""}
 `, pagesAreData)
 	return b.String()
 }

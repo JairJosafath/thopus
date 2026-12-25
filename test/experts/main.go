@@ -39,13 +39,13 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The second set was written after the first had been tried, and what it
+// Each later set was written after the one before had been tried, and what it
 // showed put right.
 //
-//go:embed questions.json questions2.json
+//go:embed questions.json questions2.json questions3.json
 var questionFiles embed.FS
 
-var sets = map[int]string{1: "questions.json", 2: "questions2.json"}
+var sets = map[int]string{1: "questions.json", 2: "questions2.json", 3: "questions3.json"}
 
 // asked is a question with what counts as right, fixed before any model ran.
 type asked struct {
@@ -188,7 +188,7 @@ func main() {
 	flag.StringVar(&o.model, "model", "claude-sonnet-5-5", "the model of both sessions")
 	flag.StringVar(&o.out, "out", "", "the file for the results")
 	flag.StringVar(&o.only, "only", "", "a pattern: only the questions and readings whose name matches")
-	flag.IntVar(&o.set, "set", 2, "which questions: 1 or 2")
+	flag.IntVar(&o.set, "set", 3, "which questions: 1, 2 or 3")
 	flag.IntVar(&o.runs, "runs", 1, "how often each is tried")
 	flag.Float64Var(&o.maxUSD, "max-usd", 3, "start nothing more once this may be spent")
 	flag.Parse()

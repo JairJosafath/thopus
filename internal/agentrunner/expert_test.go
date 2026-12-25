@@ -103,7 +103,7 @@ func reads(verdicts ...string) string {
 	for i, follows := range verdicts {
 		facts = append(facts, fmt.Sprintf(`{"fact": %d, "follows": %q, "holds": "yes", "good": "yes", "answers": "yes", "why": "read it"}`, i+1, follows))
 	}
-	return `{"facts": [` + strings.Join(facts, ",") + `]}`
+	return `{"facts": [` + strings.Join(facts, ",") + `], "whole": "yes"}`
 }
 
 func TestLookUp(t *testing.T) {
@@ -145,6 +145,9 @@ func TestLookUp(t *testing.T) {
 		"a fact beside the question": {answers: []string{foundFacts(lawFact(), lawFact()),
 			strings.Replace(reads("yes", "yes"), `"answers": "yes", "why": "read it"}]`, `"answers": "no", "why": "it adds nothing"}]`, 1)},
 			state: model.ExpertKnown, facts: 1, calls: "web none"},
+		"one country of many, then what others say": {answers: []string{foundFacts(lawFact()), strings.Replace(reads("yes"), `"whole": "yes"`, `"whole": "no"`, 1),
+			strings.Replace(foundFacts(lawFact(), lawFact()), `"disagree":false`, `"disagree":true`, 1), reads("yes", "yes")},
+			state: model.ExpertDisagree, reason: model.ReasonDisagree, facts: 2, calls: "web none web none", again: "only part of what was asked"},
 		"a claim with a link": {answers: []string{foundFacts(off), foundFacts(off), foundFacts(off)},
 			state: model.ExpertUnknown, reason: model.ReasonForm, calls: "web web web", again: "plain sentence"},
 		"no form at all": {answers: []string{"30 days, I am sure.", "Really, 30.", "Thirty."},
