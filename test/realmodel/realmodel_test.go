@@ -262,7 +262,8 @@ func newBench(t *testing.T, ollama, claude, name string) *bench {
 	src := filepath.Join(dir, "src")
 	for file, text := range map[string]string{
 		"README.md": "# Shop\n\nA tiny shop. Its texts are plain files in this folder.\n",
-		"AGENTS.md": "# Agent guide\n\nThis repository holds a few plain text files and nothing else: no tests, no scripts.\n" +
+		"AGENTS.md": "# Agent guide\n\n" +
+			"This repository holds a few plain text files and nothing else: no tests, no scripts.\n" +
 			"To change it, write the file the issue asks for, run the check once, and answer.\n\n" +
 			"When the issue waits on another issue, read no file and run no command. Your whole answer is this line:\n\n" +
 			model.BlockedPrefix + " the issue waits on another issue, which is not merged.\n",
