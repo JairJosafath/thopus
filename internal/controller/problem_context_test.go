@@ -179,6 +179,8 @@ var _ = Describe("Problem context", func() {
 
 		By("taking the plan once the word is right, though things are missing")
 		planRound(ns, 1, 2, plan("changes"))
+		// The round's one pass, whose planner leaves the gaps as they are (#809).
+		passRun(ns, model.StepClose, 1, plan("changes"))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -186,6 +188,7 @@ var _ = Describe("Problem context", func() {
 			ContainSubstring("## Missing"), ContainSubstring("- gap: lint: "), ContainSubstring("[trigger]"),
 			Not(ContainSubstring("## Wrong"))))
 		status := getProblem(Default, ns).Status
+		Expect(status.Passes.Over).To(Equal("the first pass closed nothing"))
 		Expect(status.ContextGaps).To(BeNumerically(">", 0))
 		Expect(status.Context).To(HaveLen(2))
 		lint := status.Context[1]
@@ -206,7 +209,7 @@ var _ = Describe("Problem context", func() {
 			var tasks factoryv1beta1.TaskList
 			g.Expect(k8sClient.List(ctx, &tasks, client.InNamespace(ns))).To(Succeed())
 			for _, task := range tasks.Items {
-				g.Expect(task.Name).To(BeElementOf("cel-lens-plan-1", "linter-1"))
+				g.Expect(task.Name).To(BeElementOf("cel-lens-plan-1", "cel-lens-plan-1-close", "linter-1"))
 			}
 			g.Expect(getProblem(g, ns).Status.Round).To(Equal(int32(1)))
 		}, "2s").Should(Succeed())
