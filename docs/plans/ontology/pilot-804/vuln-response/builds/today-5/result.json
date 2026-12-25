@@ -1,0 +1,123 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "203c33bcd130f853e81ac6fbcf69cead518bfe09",
+   "summary": "The whole service is built and committed on `task/issue-1`. `make check` passes with 199 tests. I also started it with `python -m app` and ran the README story against it with curl.\n\n**What changed**\n- The scaffold's JWT auth, its `/` and `/me` routes and the `pyjwt` dependency are gone, because the interface says no login. `uv.lock` is updated.\n- New modules: `versions`, `models`, `store`, `threats`, `scoring`, `exposure`, `advice`, `plan`, `asset_plan`, plus `main` (thin routes) and `__main__` (binds `127.0.0.1:$PORT`).\n- The README now has run instructions, the rules for opening, closing and ranking threats and picking a target version, and the full curl walkthrough with the service's real answers.\n\n**Acceptance criteria, each tested through HTTP**\n- **Assets and network records:** `tests/test_assets_api.py` covers health, create, replace and list, invalid bodies returning `422` with nothing stored, `404` for unknown or invalid ids on `GET`, the network rules, restart persistence, and start-up failures.\n- **Vulnerabilities and versions:** `tests/test_vulnerabilities_api.py` and `tests/test_versions.py` cover `422` cases, null-able fields left out, repeated ranges kept as sent, and range bounds with `fixed` null.\n- **Scans and status:** `tests/test_threats_api.py` covers the `422` cases, one threat per package with a stable URL-safe id, authenticated versus unauthenticated scans, out-of-order scans, vulnerability replacement closing and reopening a threat, and the filters leaving ranks unchanged.\n- **Ranking:** `tests/test_scoring.py` unit-tests the score with all weights in `app/scoring.py`. `tests/test_ranking_api.py` covers each ordering rule, null values, ranks changing on the next read, and the explanation and mitigation text.\n- **Plan:** `tests/test_plan_api.py` covers each plan criterion.\n- **End to end:** `tests/test_end_to_end.py` runs the README story from an empty `$DATA_DIR`.\n\n**Choices where the issue was open**\n- A `PUT` with an invalid id returns `422`; a `GET` with one returns `404`.\n- An asset with no network record counts as internal, not isolated.\n- `scannedAt` accepts any RFC 3339 offset and is echoed as sent.\n- A step's `currentVersion` is the version from the most recent report among the package's open threats.\n\n**Not verified:** no performance budget was stated, so I took no measurements.\n\n**Follow-up (platform files I didn't touch):** `deploy/k8s/auth.yaml` and `Dockerfile` still assume OIDC and `0.0.0.0:8000`. The Dockerfile's `uvicorn` command would also skip `$DATA_DIR`.\n\nNo Standard change needed.",
+   "costMilliUSD": 1422,
+   "tokens": {
+    "input": 66,
+    "output": 69006,
+    "cacheRead": 2837079,
+    "cacheWrite": 112012,
+    "largestSession": 126943
+   },
+   "context": {
+    "firstTurnTokens": 36266,
+    "promptBytes": 37959,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 433,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "203c33bcd130f853e81ac6fbcf69cead518bfe09",
+   "summary": "Solid implementation: make check green (199 tests), README walkthrough replayed against the live service and every answer matches, scoring isolated with weights in one place, ids stable, atomic JSON store survives restart. Criteria: met \u2014 run via python -m app (test_entry_point.py), restart (test_data_is_served_after_a_restart), assets/network (test_assets_api.py), vulnerabilities/versions (test_vulnerabilities_api.py, test_versions.py), scans/threat status (test_threats_api.py), ranking (test_scoring.py, test_ranking_api.py), README/e2e (test_the_readme_story + live replay). NOT met \u2014 upgrade plan and 'rules left to you are right', because of two defects. Required: (1) app/plan.py:44-60 target_version ignores open vulnerabilities that have no range for the package (trusted as affecting): V-norange (ranges only for another package) + V-fixed (npm/lib 1.0.0..1.5.0) reported on lib 1.2.0 gives vulnIds [V-fixed, V-norange] with targetVersion 1.5.0, which does not deal with V-norange; return null when any open vuln has no range for the package, and add an HTTP test. (2) app/threats.py:83-88 'at least as thorough' compares only with the authentication of the last reporting scan: authenticated scan reports X at 03-01, unauthenticated reports X at 03-02, unauthenticated misses X at 03-03 -> X closed, though threat-status says an unauthenticated scan missing what an authenticated scan found must not close it; track whether any authenticated scan reported the key since it was last dropped, add a test, fix the README sentence. Non-blocking: a range with fixed < introduced is accepted silently; each threat's mitigation only considers its own vulnerability (README: CVE-2026-1111 on shop-web says upgrade to 2.4.1, still in CVE-2026-2222's range); scoring.Context uses dict[str,str]/str where Level/Environment literals exist; plan.py vs asset_plan.py names are easy to confuse; each write rewrites the whole JSON file and each threat read recomputes everything.",
+   "verdict": "changes",
+   "introduced": [
+    "app/plan.py target_version picks a fix (e.g. 1.5.0) even when another open vulnerability in vulnIds has no range for the package and is trusted as affecting it, so targetVersion does not deal with all vulnIds; it must be null then.",
+    "app/threats.py derive lets an unauthenticated scan close a threat an authenticated scan found whenever an unauthenticated scan reported it last (auth report, unauth report, unauth miss -> closed), contrary to the threat-status rule."
+   ],
+   "costMilliUSD": 652,
+   "tokens": {
+    "input": 16,
+    "output": 12161,
+    "cacheRead": 448163,
+    "cacheWrite": 39845,
+    "largestSession": 76342
+   },
+   "context": {
+    "firstTurnTokens": 36497,
+    "promptBytes": 38399,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 114,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "0804da7a684c40c0257a0074b90fc867cd95cfeb",
+   "summary": "Both required defects are fixed and committed on `task/issue-1` as `0804da7`. `make check` passes with 201 tests.\n\n1. **Plan target (`app/plan.py`, `target_version`):** it now returns `None` when any open vulnerability has no range for the package, because such a vulnerability is trusted to affect every version. The new test `test_a_vulnerability_with_no_range_for_the_package_leaves_no_target` is in `tests/test_plan_api.py`. It uses your example: `V-norange` plus `V-fixed` on `lib` 1.2.0 gives `vulnIds` of both and `targetVersion: null`.\n2. **Thoroughness (`app/threats.py`, `derive`):** I rewrote it to walk the scans in `scannedAt` order. For each threat it tracks whether an authenticated scan has reported it since it was last dropped. An unauthenticated scan that misses it closes it only if no authenticated scan has reported it since then, and an authenticated miss always closes it. The new test `test_an_unauthenticated_report_in_between_does_not_let_a_later_miss_close_it` is in `tests/test_threats_api.py`. It covers your sequence: authenticated report on 03-01, unauthenticated report on 03-02, unauthenticated miss on 03-03, and the threat stays open. I removed the now-unused `_ScanView` and updated the README sentence on closing threats.\n\nI didn't run the README walkthrough against a live service again this round.\n\nI left the non-blocking items alone: inverted ranges (`fixed` < `introduced`), mitigation per vulnerability only, `scoring.Context` types, the `plan.py`/`asset_plan.py` names, and the whole-file JSON rewrite on each write.\n\nNo Standard change.",
+   "costMilliUSD": 184,
+   "tokens": {
+    "input": 12,
+    "output": 3545,
+    "cacheRead": 225411,
+    "cacheWrite": 31470,
+    "largestSession": 46401
+   },
+   "context": {
+    "firstTurnTokens": 37013,
+    "promptBytes": 40027,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 40,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "0804da7a684c40c0257a0074b90fc867cd95cfeb",
+   "summary": "Good: make check is green (201 tests). Every endpoint follows the interface, with {\"error\": ...} bodies including FastAPI's own validation errors. Threat status follows the threat-status context (ordered by scannedAt; authenticated vs unauthenticated thoroughness; older scans handed in later close nothing; reads are live so a replaced vulnerability closes and reopens its threat). Scoring is in one pure module with its weights in one place, and the upgrade plan skips fixes that are still affected. I ran every curl in the README on a live service with an empty DATA_DIR and all 8 JSON blocks match the real answers. Removing the JWT auth follows the interface's 'No login'. Criteria: Healthz/127.0.0.1:$PORT/DATA_DIR/README: met (test_healthz_answers_200, test_the_server_listens_on_localhost_at_port, test_the_service_refuses_to_start_without_a_data_dir). PUT/GET assets and list: met (test_put_asset_creates_it_with_the_id_of_the_path, test_put_asset_replaces_it, test_list_assets_wraps_them_in_items). Invalid asset 422, nothing stored: met (test_an_invalid_asset_is_422_and_stores_nothing). Invalid or unknown id 404 on GET: met (test_get_asset_with_an_unknown_or_invalid_id_is_404). Network PUT, 422 and 404: met (test_put_network_stores_and_serves_the_record, test_an_invalid_network_is_422_and_stores_nothing, test_put_network_on_an_unknown_asset_is_404). Network GET 404 without a record: met (test_get_network_without_a_record_is_404). Survives restart: met (test_data_is_served_after_a_restart). Vulnerability PUT/GET/404: met (test_put_vulnerability_answers_with_it_and_get_returns_it, test_get_unknown_vulnerability_is_404). Vulnerability 422 cases incl. a null-able field left out: met (test_an_invalid_vulnerability_is_422_and_stores_nothing, test_a_missing_field_is_422_even_when_it_may_be_null). Invalid version in a range 422: met (same table). Duplicate package kept: met (test_the_same_package_may_appear_more_than_once_and_is_kept). Version unit tests: met (tests/test_versions.py test_newer_version_compares_greater, test_range_membership). POST/GET scans 201 and 404: met (test_post_scan_answers_201_with_the_scan_and_an_id, test_an_unknown_scan_is_404). Scan 422 cases: met (test_\u2026",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Keep storage and threat derivation from growing with every scan",
+     "body": "Every write rewrites the whole state.json, all scans included, and every GET /threats or /threats/{id} re-derives everything from every scan ever posted. With nightly scans of many assets this grows without limit. Keep only each scanner's latest scans that still matter, or move to SQLite, and measure it.",
+     "criteria": [
+      "A benchmark with 10k scans reports POST /scans and GET /threats latency in the pull request.",
+      "Writing one scan no longer rewrites every earlier scan."
+     ]
+    },
+    {
+     "title": "Reject inconsistent vulnerability data with 422",
+     "body": "An affected range whose fixed is not later than introduced is accepted and never matches. A malformed cvssVector is stored and then treated as missing. Both are client mistakes that should answer 422 with what was wrong.",
+     "criteria": [
+      "PUT /vulnerabilities with fixed <= introduced in a range answers 422 naming the range.",
+      "PUT /vulnerabilities with a cvssVector that is not a CVSS 3.1 base vector answers 422."
+     ]
+    },
+    {
+     "title": "Answer storage failures as {\"error\": ...}",
+     "body": "A DataError raised while writing state.json has no handler and reaches the client as a plain-text 500. Map it to a 500 or 503 with the interface's error shape, and log it once.",
+     "criteria": [
+      "A write failure answers a JSON {\"error\": ...} body with status 5xx.",
+      "A test simulates the failed write and checks that nothing is stored."
+     ]
+    }
+   ],
+   "costMilliUSD": 739,
+   "tokens": {
+    "input": 28,
+    "output": 12231,
+    "cacheRead": 786833,
+    "cacheWrite": 42156,
+    "largestSession": 78653
+   },
+   "context": {
+    "firstTurnTokens": 36497,
+    "promptBytes": 38399,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 124,
+   "step": "review-2"
+  }
+ ],
+ "usd": 2.997,
+ "seconds": 711,
+ "approved": true
+}
