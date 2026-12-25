@@ -139,6 +139,21 @@ jobs:
           brew install colima docker
           colima start --cpu 4 --memory 8 --disk 40
 
+      # Each sync to disk waits for the Mac's own, through two virtual machines:
+      # etcd and Gitea's database stood still for minutes. Nothing here outlives
+      # the job, so the inner one's disk needn't wait. The two rates say what it did.
+      - name: A disk that doesn't wait
+        run: |
+          colima ssh -- sudo bash -s <<'SH'
+          set -euo pipefail
+          disk=$(findmnt -no TARGET --target "$(docker info -f '{{.DockerRootDir}}')")
+          syncs() { dd if=/dev/zero of="$disk/syncs" bs=4k count=200 oflag=dsync 2>&1 | tail -1; rm -f "$disk/syncs"; }
+          findmnt "$disk"
+          echo "200 syncs before: $(syncs)"
+          mount -o remount,barrier=0 "$disk"
+          echo "200 syncs after:  $(syncs)"
+          SH
+
       # Apple's bash 3.2, as on a Mac where nobody set anything up.
       - name: hack/manual.sh run machine
         run: |

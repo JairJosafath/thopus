@@ -289,10 +289,12 @@ why_not() {
   local kubectl config=$WORK/home/.thopus/kubeconfig
   [ -f "$config" ] || return 0
   kubectl=$(command -v kubectl || echo "$WORK/home/.thopus/bin/kubectl")
+  # Its cache isn't the quickstart's, so it doesn't belong among what that leaves.
+  set -- --kubeconfig "$config" --cache-dir "$WORK/kube-cache"
   echo "--- the cluster at that moment"
-  apart "$kubectl" --kubeconfig "$config" get problems,crews,tasks -A || true
-  apart "$kubectl" --kubeconfig "$config" get pods -A -o wide || true
-  apart "$kubectl" --kubeconfig "$config" get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 25 || true
+  apart "$kubectl" "$@" get problems,crews,tasks -A || true
+  apart "$kubectl" "$@" get pods -A -o wide || true
+  apart "$kubectl" "$@" get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 25 || true
   echo "---"
 }
 

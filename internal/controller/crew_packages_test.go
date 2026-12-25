@@ -237,6 +237,8 @@ var _ = Describe("Crew release packages", func() {
 		Eventually(func(g Gomega) {
 			packages := releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
 			g.Expect(packages.Published).To(HaveLen(2))
+			// Written after the status, one by one (#366).
+			g.Expect(moduleEvents(g, ns, "PackagePublished")).To(HaveLen(2))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			g.Expect(gitFake.PackageUploads(ns, "npm", "@thopus/orders-api", "0.1.0")).To(Equal(1))
@@ -288,6 +290,7 @@ var _ = Describe("Crew release packages", func() {
 
 		Eventually(func(g Gomega) {
 			releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
+			g.Expect(moduleEvents(g, ns, "PackagePublished")).To(HaveLen(2), "read below")
 		}).Should(Succeed())
 		Expect(gitFake.PackageUploadToken(ns, "npm", "@thopus/orders-api", "0.1.0")).To(Equal(npmToken))
 		Expect(gitFake.PackageUploadToken(ns, "PyPI", "orders-api", "0.1.0")).To(BeEmpty(),

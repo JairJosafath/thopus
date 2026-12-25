@@ -103,6 +103,12 @@ case $1 in
 esac
 EOF
 printf '#!/bin/sh\nprintf "F B U A C M\\n/dev/x 1 1 %%s 1%%%% /\\n" "${FAKE_DISK:-104857600}"\n' >"$T/bin/df"
+# As the real one, it keeps a cache in the home unless it is told where.
+cat >"$T/bin/kubectl" <<'EOF'
+#!/usr/bin/env bash
+case " $* " in *" --cache-dir "*) ;; *) mkdir -p "$HOME/.kube/cache" ;; esac
+echo "the cluster's answer to ${*: -3}"
+EOF
 printf '#!/bin/sh\necho 26.7\n' >"$T/bin/sw_vers"
 printf '#!/bin/sh\necho "${FAKE_ROSETTA:-0}"\n' >"$T/bin/sysctl"
 for t in xcode-select brew caffeinate; do printf '#!/bin/sh\nexit 0\n' >"$T/bin/$t"; done
@@ -175,6 +181,11 @@ fresh
 FAKE_LEAK=1 kit 'y\n' run machine file
 check "#365: a file left outside THOPUS_HOME fails" "$(told wsl-amd64 file)" fail
 holds "  and is named" "$(evidence wsl-amd64 file)" "/thopus-manual-machine/home/.cache/helm"
+fresh
+FAKE_BROKEN=1 kit 'y\n' run machine file
+check "#366: a quickstart that fails fails" "$(told wsl-amd64 file)" fail
+holds "  the evidence says what the cluster said" "$(evidence wsl-amd64 file)" "the cluster's answer to"
+holds "  and kubectl's cache isn't blamed on the quickstart" "$(evidence wsl-amd64 file)" "ok   no file outside THOPUS_HOME is left"
 fresh
 FAKE_BROKEN=1 kit 'y\n' run machine file
 check "a quickstart that fails fails the check" "$(told wsl-amd64 file)" fail
