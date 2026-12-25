@@ -229,7 +229,7 @@ func LeftoverQuestions(context []ContextFile, units []ontology.Unit, findings []
 			About    []string `yaml:"about,flow"`
 			Assume   string   `yaml:"assume"`
 			Units    []string `yaml:"units,flow"`
-		}{"Question", "question", name, "assumed", about, f.Change, concerns})
+		}{"Question", coreQuestion, name, "assumed", about, f.Change, concerns})
 		if err != nil {
 			continue // strings and lists of them always marshal
 		}

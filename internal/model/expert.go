@@ -60,6 +60,9 @@ const (
 	DecidesRule  = "rule"
 )
 
+// coreQuestion is the core of a question's file.
+const coreQuestion = "question"
+
 // BuildPart is a part of the build that the answer to a question decides: a
 // Unit, the route of one (where and how it runs), or a rule of the context.
 type BuildPart struct {
@@ -130,7 +133,7 @@ func (q ExpertQuestion) Problem(units, rules []string) string {
 // one that isn't worth an expert (Problem). units are the round's, by name.
 func ExpertQuestionOf(name string, context []ContextFile, units []string) (ExpertQuestion, error) {
 	i := slices.IndexFunc(context, func(f ContextFile) bool { return f.Name == name })
-	if i < 0 || ontology.Key(context[i].Text, "core") != "question" {
+	if i < 0 || ontology.Key(context[i].Text, "core") != coreQuestion {
 		return ExpertQuestion{}, fmt.Errorf("%s is no question in the context", name)
 	}
 	if ontology.Key(context[i].Text, "ask") != "world" {
@@ -529,7 +532,7 @@ func AnswerLookup(q ExpertQuestion, a ExpertAnswer, context []ContextFile) (Look
 			text = f.Text
 		}
 	}
-	if ontology.Key(text, "core") != "question" {
+	if ontology.Key(text, "core") != coreQuestion {
 		return ask, fmt.Errorf("%s is no question in the context", q.Name)
 	}
 	claims := make([]string, len(a.Facts))
