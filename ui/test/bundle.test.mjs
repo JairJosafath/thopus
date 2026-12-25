@@ -7,6 +7,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 import { loadFixture } from './fixture.mjs'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
@@ -57,5 +58,15 @@ describe('the build', () => {
     assert.ok((await readFile(path.join(dist, 'assets', own[0]), 'utf8')).includes('exp-stage'))
     assert.ok(!code.includes('exp-stage'))
     assert.ok(!html.includes(own[0]), 'nor does the page preload it')
+
+    // Three.js comes with it and with nothing else, and only the part that the drawing uses.
+    const three = 'WebGLRenderer'
+    const holds = []
+    for (const f of (await readdir(path.join(dist, 'assets'))).filter((f) => f.endsWith('.js')))
+      if ((await readFile(path.join(dist, 'assets', f), 'utf8')).includes(three)) holds.push(f)
+    assert.deepEqual(holds, own)
+    const bytes = await readFile(path.join(dist, 'assets', own[0]))
+    const [size, sent] = [bytes.length / 1000, gzipSync(bytes).length / 1000]
+    assert.ok(size < 680 && sent < 180, `the explorer's chunk is ${size} kB, ${sent} kB compressed`)
   })
 })

@@ -153,9 +153,12 @@ them. The steps are cut so that none has to, except where the table says so.
 | | a second engine in TypeScript | the issue rules it out: the two would differ one day |
 | The page sends the context it already has | the server reading the Problem itself | the program needs no right, and what it says is about what is on the screen |
 | `verb`, `affects`, `origin`, `because` and a link's own `standing` in the status | leaving them out | without them what breaks is wrong. They are optional: an older status still draws, and its links claim nothing they can't |
-| Plain SVG and buttons, with a projection of our own | three.js, as in the prototype | no dependency, 11 KB for the whole explorer, names stay sharp, and a button works with a finger, a key and a screen reader |
-| Each box in a cell of a grid | names moved apart after drawing | nothing to move: a name can't cover another box at any size or angle |
-| The page scrolls, and rows without anything related fold to dots | zooming and panning | on a phone a drawing that takes the finger can't be scrolled past, and small names can't be read |
+| A scene in three.js, ported from the prototype's `scene.js` | plain SVG with a projection of our own, which the first version had | this view is how a person understands what is being built. In SVG it was a tilted form: flat, small and in one colour. The owner saw it and rejected it, and that it saved a dependency doesn't weigh against that. three.js (MIT, no dependencies of its own) is pinned and comes in the explorer's own chunk, 164 KB compressed, only when the tab is opened; `bundle.test.mjs` holds both |
+| The first version's SVG stays for a browser without WebGL | the plain graph there | it exists, is tested, and says everything the scene does |
+| Names are HTML buttons that are placed like those on a map | text in the scene | they stay sharp, and work with a finger, a key and a screen reader. Where there is no room for all, the important ones show, and the others when one goes nearer |
+| A camera of our own | three.js's `OrbitControls` | on a phone a drawing that takes every finger can't be scrolled past: to the side turns, two fingers zoom, up and down is the page's |
+| Nothing is drawn while nothing moves, and beads run for five seconds | the prototype's endless loop | a page left open costs no battery, and what moves for longer needs a button that stops it (WCAG 2.2.2) |
+| An assumed thing is hollow | only its name's dashed border | at three hundred most names have no room |
 | The plain graph stays for a context of free notes | the explorer for all | notes have no layers, and nothing breaks |
 
 ## Not in this plan

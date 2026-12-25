@@ -226,3 +226,39 @@ export function openGaps(answer: ExplorerAnswer): { id: string; name: string; te
     ...(b.gaps ?? []).map((g) => ({ id: b.id, name: b.name, text: g.text, wrong: false })),
   ])
 }
+
+/** What a box is marked with: a mistake, or something that nobody has said yet, about it or in a question on it. */
+export function markOf(box: ExplorerBox, pins: ExplorerPin[]): 'gap' | 'wrong' | undefined {
+  if (box.wrong) return 'wrong'
+  if (box.gaps?.length || pins.some((p) => p.gaps?.length && p.about?.includes(box.id))) return 'gap'
+  return undefined
+}
+
+/** What a box's looks say, in words. */
+export function boxTitle(b: ExplorerBox, layer: string, asked = false): string {
+  return [
+    b.name,
+    layer,
+    b.standing === 'assumed' ? 'assumed' : b.standing === 'checked' ? 'checked' : '',
+    b.gaps?.length ? `${b.gaps.length} not said yet` : asked ? 'something about it is open' : '',
+    b.wrong ? 'has a mistake' : '',
+    b.how ? `${b.how} by your changes` : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** How many steps from the pick each box and link of the trace is; undefined when nothing is followed. */
+export function stepsOf(
+  answer: ExplorerAnswer,
+  pick: string | undefined,
+  trace: Trace,
+): Map<string, number> | undefined {
+  if (trace === 'links' || !pick || answer.pick?.id !== pick) return undefined
+  const steps = new Map([[pick, 0]])
+  for (const s of answer.pick[trace]) {
+    if (!steps.has(s.id)) steps.set(s.id, s.far)
+    if (s.via && !steps.has(s.via)) steps.set(s.via, s.far)
+  }
+  return steps
+}

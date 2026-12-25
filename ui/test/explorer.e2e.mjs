@@ -1,6 +1,7 @@
 // The explorer (#818) in a browser, on the ontology engine itself: an app of
 // six boxes and one of three hundred, with a finger, the keyboard, a mouse and
-// as a screen reader's list. Only a person can try a real phone (#361).
+// as a screen reader's list; the scene in space, and the drawing in SVG that a
+// browser without WebGL gets. Only a person can try a real phone (#361).
 //
 // Needs a build, the engine (npm run engine) and Chromium:  npm run test:e2e
 
@@ -25,12 +26,11 @@ const DESK = { viewport: { width: 1440, height: 900 } }
 
 /** The pairs of drawn names that touch on the screen, and those cut off by the drawing. */
 const covering = (page) =>
-  page.locator('.exp-stage').evaluate((stage) => {
+  page.locator('.exp-stage, .exp-scene').evaluate((stage) => {
     const s = stage.getBoundingClientRect()
-    const all = [...stage.querySelectorAll('.exp-box, .exp-word')].map((el) => ({
-      name: el.textContent,
-      r: el.getBoundingClientRect(),
-    }))
+    const all = [...stage.querySelectorAll('.exp-box, .exp-word, .exp-tag')]
+      .filter((el) => globalThis.getComputedStyle(el).visibility === 'visible')
+      .map((el) => ({ name: el.textContent, r: el.getBoundingClientRect() }))
     const out = all.filter(({ r }) => r.left < s.left || r.right > s.right).map(({ name }) => `${name} is cut off`)
     all.forEach((a, i) =>
       all.slice(i + 1).forEach((b) => {
@@ -74,10 +74,17 @@ describe('the explorer', () => {
   })
 
   /** Runs `check` on an app's context, opened as an address opens it. */
-  async function open(app, options, check, { node, from = base, demo } = {}) {
+  async function open(app, options, check, { node, from = base, demo, webgl = true } = {}) {
     const context = await browser.newContext({ reducedMotion: 'reduce', ...options })
     const page = await context.newPage()
     page.setDefaultTimeout(8000)
+    if (!webgl)
+      await page.addInitScript(() => {
+        const { getContext } = globalThis.HTMLCanvasElement.prototype
+        globalThis.HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+          return kind.startsWith('webgl') ? null : getContext.call(this, kind, ...more)
+        }
+      })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.clock.setFixedTime(NOW)
@@ -92,7 +99,8 @@ describe('the explorer', () => {
       await context.close()
     }
   }
-  const box = (page, name) => page.locator('.exp-box', { hasText: name }).first()
+  const box = (page, name) => page.locator('.exp-box, .exp-name:visible', { hasText: name }).first()
+  const plainly = (app, options, check, more) => open(app, options, check, { ...more, webgl: false })
   const heading = (page) => page.locator('.exp-side h2').textContent()
 
   for (const [size, options] of [
@@ -103,8 +111,8 @@ describe('the explorer', () => {
       [SIX, 6],
       [MANY, 300],
     ])
-      it(`draws ${n} boxes on ${size}, none over another, and the same in the flat view`, () =>
-        open(app, options, async (page) => {
+      it(`without WebGL draws ${n} boxes on ${size}, none over another, and the same in the flat view`, () =>
+        plainly(app, options, async (page) => {
           await box(page, '').waitFor()
           assert.equal(await page.locator('.exp-box').count(), n)
           assert.deepEqual(await covering(page), [])
@@ -118,8 +126,8 @@ describe('the explorer', () => {
           assert.deepEqual(await covering(page), [])
         }))
 
-  it('is all there for a finger: a box, a line, what breaks, turning, scrolling and closing', () =>
-    open(MANY, PHONE, async (page) => {
+  it('without WebGL is all there for a finger: a box, a line, what breaks, turning, scrolling and closing', () =>
+    plainly(MANY, PHONE, async (page) => {
       await box(page, 'Catalog is quick').tap()
       assert.equal(await heading(page), 'Catalog is quick')
       assert.ok(await page.locator('.exp-dot').count(), 'the rest folds to dots')
@@ -140,8 +148,8 @@ describe('the explorer', () => {
       assert.equal(await page.locator('.exp-box').count(), 300)
     }))
 
-  it('picks a line where a finger taps it, and says it as a sentence', () =>
-    open(SIX, PHONE, async (page) => {
+  it('without WebGL picks a line where a finger taps it, and says it as a sentence', () =>
+    plainly(SIX, PHONE, async (page) => {
       await box(page, 'Gift card').waitFor()
       const said = new Set()
       const ids = await page.locator('.exp-line').evaluateAll((all) => all.map((l) => l.dataset.link))
@@ -181,8 +189,8 @@ describe('the explorer', () => {
       assert.ok(said.has('Pay with a gift card changes Gift card (lowers its balance)'), [...said].join('\n'))
     }))
 
-  it('turns with a drag to the side, and leaves up and down to the page', () =>
-    open(SIX, DESK, async (page) => {
+  it('without WebGL turns with a drag to the side, and leaves up and down to the page', () =>
+    plainly(SIX, DESK, async (page) => {
       await box(page, 'Gift card').waitFor()
       const plate = () => page.locator('.exp-plate').first().getAttribute('points')
       const before = await plate()
@@ -204,13 +212,235 @@ describe('the explorer', () => {
       assert.notEqual(await plate(), dragged)
     }))
 
+  /** Where a solid is on the screen, or some points of a cable. */
+  const where = (page, what, id) =>
+    page.locator('.exp-scene').evaluate(
+      (el, [what, id]) => {
+        const r = el.getBoundingClientRect()
+        const at = el[what]().find((c) => c.id === id)
+        return (at?.points ?? [at]).map((p) => p && { x: r.left + p.x, y: r.top + p.y })
+      },
+      [what, id],
+    )
+  const solids = (page) => page.locator('.exp-scene').evaluate((el) => el.solids())
+  const names = (page) => page.locator('.exp-name:visible')
+
+  for (const [size, options] of [
+    ['a phone', PHONE],
+    ['a desktop', DESK],
+  ])
+    for (const [app, n, least] of [
+      [SIX, 6, 6],
+      ['fact-checker', 30, size === 'a phone' ? 9 : 24],
+      [MANY, 300, size === 'a phone' ? 3 : 30],
+    ])
+      it(`draws ${n} things in space on ${size}, no name over another thing, and the same in the flat view`, () =>
+        open(app, options, async (page) => {
+          await names(page).first().waitFor()
+          assert.equal(await page.locator('.exp-name').count(), n)
+          const clear = async (what) => {
+            assert.deepEqual(await covering(page), [], what)
+            const named = await names(page).count()
+            assert.ok(named >= least, `${named} names on ${size}, ${what}`)
+            const [frame, all] = [await page.locator('.exp-scene').boundingBox(), await solids(page)]
+            assert.equal(all.length, n)
+            for (const s of all)
+              assert.ok(s.x > 0 && s.x < frame.width && s.y > 0 && s.y < frame.height, `${s.id} is in view, ${what}`)
+            const under = await page.locator('.exp-scene').evaluate((el) => {
+              const o = el.getBoundingClientRect()
+              return [...el.querySelectorAll('.exp-name')]
+                .filter((b) => globalThis.getComputedStyle(b).visibility === 'visible')
+                .flatMap((b) => {
+                  const r = b.getBoundingClientRect()
+                  const hit = el
+                    .solids()
+                    .find(
+                      (s) =>
+                        s.id !== b.dataset.box &&
+                        s.x + o.left > r.left &&
+                        s.x + o.left < r.right &&
+                        s.y + o.top > r.top &&
+                        s.y + o.top < r.bottom,
+                    )
+                  return hit ? [`${b.textContent} is over ${hit.id}`] : []
+                })
+            })
+            assert.deepEqual(under, [], what)
+          }
+          await clear('the stack')
+          // At rest: the search, three buttons, and which scope where there is room for it.
+          const controls = await page.locator('.exp-bar :is(button, input, select)').count()
+          assert.equal(controls, n > 6 && size === 'a desktop' ? 5 : 4)
+          // The drawing is the largest thing on the tab.
+          const frame = await page.locator('.exp-frame').boundingBox()
+          assert.ok(frame.height > options.viewport.height * 0.75, `${frame.height} high`)
+          await page.getByRole('button', { name: 'Flat' }).click()
+          await page.getByRole('button', { name: 'Stack' }).waitFor()
+          await clear('the flat view')
+        }))
+
+  it('is all there for a finger: a thing, a line, what breaks, turning, scrolling and closing', () =>
+    open(MANY, PHONE, async (page) => {
+      await names(page).first().waitFor()
+      const [{ x, y }] = await where(page, 'solids', 'catalog-api')
+      await page.touchscreen.tap(x, y)
+      assert.equal(await heading(page), 'catalog-api')
+      await page.locator('.exp-name-picked:visible').waitFor()
+      assert.deepEqual(await covering(page), [])
+      // The picked one is on the screen, above the sheet, which leaves the drawing its room.
+      const sheet = await page.locator('.exp-side').boundingBox()
+      const picked = await page.locator('.exp-name-picked').boundingBox()
+      assert.ok(picked.y > 0 && picked.y + picked.height <= sheet.y, `${picked.y} is above ${sheet.y}`)
+      assert.ok(sheet.height <= 844 * 0.45, `the sheet is ${sheet.height} high`)
+      for (const b of await page.locator('.exp-side button').all())
+        assert.ok((await b.boundingBox()).height >= 36, await b.textContent())
+      await page.getByRole('button', { name: /What breaks/ }).tap()
+      assert.equal(await page.locator('.exp-rows').count(), 0, 'the list comes when asked')
+      await page.getByRole('button', { name: 'More' }).tap()
+      assert.ok(await page.locator('.exp-rows').count())
+      await page.getByRole('button', { name: 'Close' }).tap()
+      assert.equal(await page.locator('.exp-side').count(), 0)
+      assert.equal(
+        await page.locator('.exp-scene').evaluate((el) => globalThis.getComputedStyle(el).touchAction),
+        'pan-y',
+        'up and down is the page’s',
+      )
+    }))
+
+  it('picks a line in space where a finger taps it, and says it as a sentence', () =>
+    open(SIX, PHONE, async (page) => {
+      await names(page).first().waitFor()
+      const ids = await page.locator('.exp-scene').evaluate((el) => el.cables().map((c) => c.id))
+      assert.equal(ids.length, 10)
+      const said = new Set()
+      for (const id of ids) {
+        const node = () => new URL(page.url()).searchParams.get('node')
+        for (const { x, y } of await where(page, 'cables', id)) {
+          await page.touchscreen.tap(x, y)
+          // What a tap picks is in the address a frame later.
+          await page.evaluate(
+            () => new Promise((ok) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(ok))),
+          )
+          if (node() === `link:${id}`) break
+          if (node()) await page.getByRole('button', { name: 'Close' }).tap()
+        }
+        assert.equal(node(), `link:${id}`)
+        said.add(await heading(page))
+        await page.getByRole('button', { name: 'Close' }).tap()
+      }
+      assert.equal(said.size, 10)
+      assert.ok(said.has('Pay with a gift card changes Gift card (lowers its balance)'), [...said].join('\n'))
+    }))
+
+  it('turns with a drag and the keyboard, zooms, fits again, and leaves the wheel to the page', () =>
+    open(SIX, DESK, async (page) => {
+      await names(page).first().waitFor()
+      const at = async () => JSON.stringify(await solids(page))
+      const first = await at()
+      const stage = await page.locator('.exp-scene').boundingBox()
+      const drag = async (dx, dy) => {
+        await page.mouse.move(stage.x + 60, stage.y + 60)
+        await page.mouse.down()
+        await page.mouse.move(stage.x + 60 + dx, stage.y + 60 + dy, { steps: 4 })
+        await page.mouse.up()
+      }
+      await drag(-50, 20)
+      const dragged = await at()
+      assert.notEqual(dragged, first)
+      assert.equal(await page.locator('.exp-side').count(), 0, 'a drag picks nothing')
+      await box(page, 'Gift card').focus()
+      await page.keyboard.press('Shift+ArrowRight')
+      const turned = await at()
+      assert.notEqual(turned, dragged)
+      await page.getByRole('button', { name: 'Nearer' }).click()
+      const near = await at()
+      assert.notEqual(near, turned)
+      await page.getByRole('button', { name: 'Fit' }).click()
+      assert.equal(await at(), first, 'all of it, as at first')
+      assert.equal(await page.getByRole('button', { name: 'Fit' }).count(), 0)
+      const up = await page.evaluate(() => globalThis.scrollY)
+      await page.mouse.move(stage.x + 60, stage.y + 60)
+      await page.mouse.wheel(0, -150)
+      await page.waitForFunction((was) => globalThis.scrollY < was, up)
+      assert.equal(await at(), first)
+    }))
+
+  it('opens a layer from above by its name, and goes back', () =>
+    open(MANY, DESK, async (page) => {
+      await names(page).first().waitFor()
+      const layer = page.getByRole('button', { name: 'What exists', exact: true })
+      await layer.click()
+      assert.equal((await solids(page)).length, 96)
+      assert.ok((await names(page).count()) > 25)
+      assert.deepEqual(await covering(page), [])
+      await page.getByRole('button', { name: 'All layers' }).click()
+      assert.equal((await solids(page)).length, 300)
+    }))
+
+  it('names what a pick touches among three hundred, and one the search finds', () =>
+    open(MANY, DESK, async (page) => {
+      await names(page).first().waitFor()
+      const search = page.getByRole('searchbox', { name: 'Find something by name' })
+      await search.fill('ordering price')
+      await page.locator('.exp-found').getByRole('button', { name: 'Ordering price What exists', exact: true }).click()
+      await page.locator('.exp-name-picked:visible').waitFor()
+      const seen = await names(page).allTextContents()
+      for (const name of ['Merge every ordering price', 'Merge every catalog price', 'ordering-web'])
+        assert.ok(
+          seen.some((s) => s.startsWith(name)),
+          `${name} among ${seen}`,
+        )
+      assert.ok(seen.length < 10, `only those: ${seen}`)
+      assert.ok(await page.locator('.exp-verb:visible').count(), 'the lines say what they mean')
+    }))
+
+  it('names all that breaks, and no word or name lies over another or under the panel', () =>
+    open(
+      'fact-checker',
+      DESK,
+      async (page) => {
+        await page.getByRole('button', { name: /^What breaks \d/ }).click()
+        await page.waitForFunction(() =>
+          [...globalThis.document.querySelectorAll('.exp-name')].some(
+            (b) => b.dataset.box === 'speaker' && b.style.visibility === 'visible',
+          ),
+        )
+        // The steps outward and the camera have come to rest.
+        await page.waitForTimeout(3500)
+        assert.deepEqual(await covering(page), [])
+        assert.ok((await names(page).count()) >= 23, `${await names(page).count()} names`)
+        const panel = await page.locator('.exp-side').boundingBox()
+        for (const tag of await page.locator('.exp-tag:visible').all()) {
+          const r = await tag.boundingBox()
+          assert.ok(r.x + r.width <= panel.x, `${await tag.textContent()} is beside the panel`)
+        }
+      },
+      { node: 'file:claim' },
+    ))
+
+  it('draws nothing while nothing moves', () =>
+    open(SIX, DESK, async (page) => {
+      await names(page).first().waitFor()
+      const frames = await page.evaluate(async () => {
+        await new Promise((r) => globalThis.setTimeout(r, 500))
+        let n = 0
+        const { requestAnimationFrame: ask } = globalThis
+        globalThis.requestAnimationFrame = (f) => (n++, ask(f))
+        await new Promise((r) => globalThis.setTimeout(r, 500))
+        return n
+      })
+      assert.equal(frames, 0)
+    }))
+
   it('works with the keyboard alone', () =>
     open(SIX, DESK, async (page) => {
       await box(page, 'Gift card').waitFor()
       const has = () => page.evaluate(() => globalThis.document.activeElement.getAttribute('data-box'))
       await page.getByRole('button', { name: 'Flat' }).focus()
       await page.keyboard.press('Tab')
-      assert.equal(await has(), 'give-the-right-gift', 'one Tab goes into the drawing')
+      // The names of the layers come first; then one Tab goes to the things.
+      for (let layer = 0; layer < 5; layer++) await page.keyboard.press('Tab')
+      assert.equal(await has(), 'give-the-right-gift')
       for (const [key, to] of [
         ['ArrowDown', 'customer'],
         ['ArrowDown', 'buy-a-gift-card'],
@@ -246,12 +476,12 @@ describe('the explorer', () => {
         'What we build',
         'Rules, facts and questions',
       ])
-      const drawn = await page.locator('.exp-box').count()
-      const lines = await page.locator('.exp-line').count()
+      const drawn = await page.locator('.exp-name').count()
+      const lines = await page.locator('.exp-scene').evaluate((el) => el.cables().length)
       assert.equal(await list.getByRole('button').count(), drawn + lines + 2)
       await list.getByRole('button', { name: 'Gift card is kept by gift-cards-api' }).click()
       assert.equal(await heading(page), 'Gift card is kept by gift-cards-api')
-      const name = await box(page, 'Pay with a gift card').getAttribute('aria-label')
+      const name = await page.locator('[data-box="pay-with-a-gift-card"]').getAttribute('aria-label')
       assert.equal(name, 'Pay with a gift card, What happens, assumed, 1 not said yet')
     }))
 
@@ -264,7 +494,7 @@ describe('the explorer', () => {
       assert.deepEqual(await looks('Buy a gift card'), { line: 'solid', mark: [] })
       assert.deepEqual(await looks('Pay with a gift card'), { line: 'dashed', mark: ['?'] })
       assert.deepEqual(await looks('Give the right gift'), { line: 'solid', mark: ['?'] })
-      const card = page.locator('.exp-box[data-box="gift-card"]')
+      const card = page.locator('.exp-name[data-box="gift-card"]')
       assert.deepEqual(await card.locator('.exp-mark').allTextContents(), ['✓'])
     }))
 
@@ -321,7 +551,8 @@ describe('the explorer', () => {
     open(MANY, DESK, async (page) => {
       await box(page, '').waitFor()
       await page.getByRole('combobox', { name: 'Show' }).selectOption('returns')
-      const n = await page.locator('.exp-box').count()
+      await page.waitForFunction(() => globalThis.document.querySelectorAll('.exp-name').length < 300)
+      const n = await page.locator('.exp-name').count()
       assert.ok(n >= 50 && n < 90, `${n} boxes`)
       assert.deepEqual(await covering(page), [])
     }))
@@ -336,7 +567,8 @@ describe('the explorer', () => {
         await page.getByRole('button', { name: 'Try it' }).click()
         await page.getByText('this page only reads', { exact: false }).waitFor()
         assert.equal(await page.getByRole('button', { name: /^Send/ }).count(), 0)
-        assert.equal(await page.locator('.exp-line-removed').count(), 1)
+        await page.locator('.exp-verb-removed:visible').first().waitFor()
+        assert.equal(await page.locator('.exp-verb-removed:visible').count(), 1)
       },
       { demo: true, node: 'link:gift-card/kept by/gift-cards-api' },
     ))
@@ -354,10 +586,11 @@ describe('the explorer', () => {
 
   for (const colorScheme of ['light', 'dark'])
     it(`has no WCAG 2.2 AA violation in the ${colorScheme} theme, at rest and with something picked`, async () => {
-      for (const [app, node, options] of [
+      for (const [app, node, options, webgl] of [
         [SIX, undefined, DESK],
         [SIX, 'file:gift-card', PHONE],
         [MANY, 'file:ordering-price', DESK],
+        [SIX, 'file:gift-card', DESK, false],
       ])
         await open(
           app,
@@ -371,7 +604,7 @@ describe('the explorer', () => {
               [],
             )
           },
-          { node },
+          { node, webgl },
         )
     })
 })
