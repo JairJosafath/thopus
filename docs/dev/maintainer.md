@@ -114,8 +114,24 @@ that would have caught it. The first run, with its output as evidence, is
 ## A real GitLab group
 
 `make test-gitlab` does for GitLab what `make test-github` does for GitHub (#369): the
-contract suites, and tests on repositories that `hack/render` makes and GitLab CI runs. A person runs it
-with a group of their own; agents never hold a GitLab credential, and no pull request waits for it.
+contract suites, and tests on repositories that `hack/render` makes and GitLab CI runs. The *GitLab*
+workflow runs the same tests, through the sitting below, on a self-managed GitLab that it starts and
+throws away, for a pull request that changes the GitLab adapter, a template's GitLab CI or the sitting.
+What only gitlab.com can show, a person runs with a group of their own: its plans and their words, and a
+custom role. Agents never hold a credential of anybody's GitLab.
+
+To have that GitLab on a Linux machine with Docker and 6 GB of memory free:
+
+```bash
+hack/gitlab-local.sh start                              # about 5 minutes; what it makes is in its first lines
+set -a; eval "$(hack/gitlab-local.sh env | sed "s/=\(.*\)/='\1'/")"; set +a
+export THOPUS_GITLAB_TOKEN="$(hack/gitlab-local.sh token)"
+hack/manual.sh run gitlab
+hack/gitlab-local.sh stop
+```
+
+The templates of a checkout can need a newer Go than the last release's toolchain image has. Then build
+`hack/toolchain-go`, and name it with `hack/gitlab-local.sh image`.
 
 `hack/manual.sh run gitlab` ([Checks by hand](manual-checks.md)) runs the same tests one at a time, and
 then the guide's path on a cluster. On its own:
@@ -134,7 +150,7 @@ verify itself first.
 | --- | --- |
 | `THOPUS_GITLAB_URL` | your own GitLab's address; gitlab.com without it |
 | `THOPUS_GITLAB_OUTSIDE_LOGIN` | the account subtests: an account outside the group |
-| `THOPUS_GITLAB_HOOK_BASES`, `THOPUS_GITLAB_HOOK_PORT` | Events' delivery subtests: two public base URLs, space-separated, that both forward to the local port |
+| `THOPUS_GITLAB_HOOK_BASES`, `THOPUS_GITLAB_HOOK_PORT` | Events' deliveries: two base URLs that GitLab reaches, space-separated, that both forward to the local port |
 | `THOPUS_GITLAB_KEEP` | the name of a subgroup, starting with `thopus-manual`, where the rendered repositories stay for the next run |
 
 What the plan doesn't have skips and says so: AgentAccess on a plan without project access tokens, and

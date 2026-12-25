@@ -70,7 +70,9 @@
 # result only from a GitHub-hosted runner, named literally (#51). The last is
 # the Quickstart's job (quickstart.yml), which times hack/quickstart.sh on
 # GitHub's hosted runner, named literally, since the number README states is
-# that runner's; it runs no code a device would (#610).
+# that runner's; it runs no code a device would (#610). So do GitLab's jobs
+# (gitlab.yml): they give a GitLab Runner the machine's Docker and privileged
+# jobs, which no device may give, and one makes a Kind cluster there (#369).
 # Prints each job or workflow that doesn't and exits 1.
 # hack/check-workflows_test.sh runs it in make check.
 #
@@ -129,6 +131,15 @@ quickstart_hosted() {
     grep -q '^          PATH=$path hack/quickstart.sh 2>&1 | tee ' "$1"
 }
 
+# gitlab_hosted FILE RUNS_ON: whether the job is one of GitLab's exceptions to
+# vars.RUNS_ON (#369): gitlab.yml runs the GitLab sitting on a GitLab that
+# hack/gitlab-local.sh starts, on the literal ubuntu-latest, a fork's pull
+# request's too, so its privileged runner never gets a device's Docker.
+gitlab_hosted() {
+  [ "${1##*/}" = gitlab.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^          hack/gitlab-local.sh start$' "$1"
+}
+
 # release_images FILE JOB RUNS_ON: whether the job is Release's Images (#780):
 # release.yml's images, on GitHub's hosted arm64 runner for the matrix's arm64
 # and on vars.RUNS_ON for the rest, granted contents: read and nothing else.
@@ -184,7 +195,7 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         echo "$f: job $job makes a Kind cluster on $runs_on, which has no Docker" >&2
         fail=1
       fi
-    elif quickstart_hosted "$f" "$runs_on"; then
+    elif quickstart_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2
