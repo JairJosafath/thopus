@@ -31,15 +31,17 @@ The rules of the page, which hold for every notation, are in [the index](README.
 | None or one | A ring and a stroke |
 | One or more | A stroke and a crow's foot |
 | None or more | A ring and a crow's foot |
-| Solid line | The one can't be told apart without the other: its key is part of the primary key |
-| Dashed line | Known by itself |
+| Solid line | Identifying: the one can't be told apart without the other, whose key is part of its primary key |
+| Dashed line | Non-identifying |
 | Legend | The ends and the dashes that are in the drawing |
 
 ## Source
 
 No standards body owns crow's foot. The ends and the solid and dashed lines are as in [Mermaid's documentation](https://mermaid.js.org/syntax/entityRelationshipDiagram.html), which calls it the most popular notation; read on 2026-12-25.
 
-The end nearest the box is the most there can be, the one after it the least.
+The end nearest the box is the most there can be, the one after it the least. The
+ends say what the tables hold: a foreign key can't ask for *at least one* on the
+other side, so that side starts at none. A line ends at a table, not at a column.
 
 ## Wrong
 

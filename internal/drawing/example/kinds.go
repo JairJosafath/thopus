@@ -29,8 +29,8 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing/uml"
 )
 
-// Version is what the examples say they are drawn from.
-const Version = "example"
+// Version is the version of the ontology that the examples are drawn from.
+var Version = Graph().Version()
 
 // A Kind is one notation with its examples.
 type Kind struct {
@@ -60,7 +60,7 @@ func kind[M any](name string, sheet drawing.Sheet, right, wrong M,
 			return draw(right, Version, t)
 		},
 		Wrong: func() (*drawing.Page, []drawing.Broken, error) {
-			page, err := lay(wrong, Version)
+			page, err := lay(wrong, "an example made to be wrong")
 			return page, check(wrong), err
 		},
 		Easy: func() easy.View { return view(right) },

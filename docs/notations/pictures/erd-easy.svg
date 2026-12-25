@@ -1,103 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d87bb73ba" viewBox="0 0 1092 561" width="1092" height="561" role="img" aria-label="What Deposit back keeps. 11 boxes, 10 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="7c45e41d74471211858e8b3bfeba59d91bf7db44e1e01cc4c39e5102cf1a1445">
+<svg xmlns="http://www.w3.org/2000/svg" class="de8f2307b" viewBox="0 0 1192 561" width="1192" height="561" role="img" aria-label="What Deposit back keeps. 11 boxes, 10 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="5be0205d1b4a" data-seal="e385115efce1a721b07372ff2ec0ba3a5f5b111b3fbd059875f2466462b325bd">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>What Deposit back keeps</title>
 <desc>11 boxes, 10 arrows and 0 sentences; the text form has each.</desc>
 <style>
-.d87bb73ba text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d87bb73ba .f-canvas{fill:#ffffff}.d87bb73ba .s-canvas{stroke:#ffffff}
-.d87bb73ba .f-soft{fill:#4a5260}.d87bb73ba .s-soft{stroke:#4a5260}
-.d87bb73ba .f-thing{fill:#f0e4fa}.d87bb73ba .s-thing{stroke:#f0e4fa}
-.d87bb73ba .f-ink{fill:#000000}.d87bb73ba .s-ink{stroke:#000000}
+.de8f2307b text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.de8f2307b .f-canvas{fill:#ffffff}.de8f2307b .s-canvas{stroke:#ffffff}
+.de8f2307b .f-soft{fill:#4a5260}.de8f2307b .s-soft{stroke:#4a5260}
+.de8f2307b .f-thing{fill:#f0e4fa}.de8f2307b .s-thing{stroke:#f0e4fa}
+.de8f2307b .f-ink{fill:#000000}.de8f2307b .s-ink{stroke:#000000}
 @media screen and (prefers-color-scheme:dark){
-.d87bb73ba .f-canvas{fill:#14181f}.d87bb73ba .s-canvas{stroke:#14181f}
-.d87bb73ba .f-soft{fill:#b4bdca}.d87bb73ba .s-soft{stroke:#b4bdca}
-.d87bb73ba .f-thing{fill:#3e2a52}.d87bb73ba .s-thing{stroke:#3e2a52}
-.d87bb73ba .f-ink{fill:#f2f4f7}.d87bb73ba .s-ink{stroke:#f2f4f7}
+.de8f2307b .f-canvas{fill:#14181f}.de8f2307b .s-canvas{stroke:#14181f}
+.de8f2307b .f-soft{fill:#b4bdca}.de8f2307b .s-soft{stroke:#b4bdca}
+.de8f2307b .f-thing{fill:#3e2a52}.de8f2307b .s-thing{stroke:#3e2a52}
+.de8f2307b .f-ink{fill:#f2f4f7}.de8f2307b .s-ink{stroke:#f2f4f7}
 }
 </style>
-<rect width="1092" height="561" class="f-canvas"/>
-<path d="M196 154L196 214L365 214M457 214L666 214L666 225" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M666 234L661 223L671 223Z" class="f-soft"/>
-<path d="M126 154L126 190M126 209L126 235" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M126 244L121 233L131 233Z" class="f-soft"/>
-<path d="M716 354L716 380M716 399L716 415" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M716 424L711 413L721 413Z" class="f-soft"/>
-<path d="M786 294L806 294M886 294L897 294" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M906 294L895 299L895 289Z" class="f-soft"/>
-<path d="M786 334L886 334L886 342M886 376L886 444L907 444" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M916 444L905 449L905 439Z" class="f-soft"/>
-<path d="M646 294L606 294M526 294L495 294" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M486 294L497 289L497 299Z" class="f-soft"/>
-<path d="M646 334L506 334L506 340M506 359L506 444L465 444" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M456 444L467 439L467 449Z" class="f-soft"/>
-<path d="M666 354L666 374L477 374M355 374L196 374L196 415" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M196 424L191 413L201 413Z" class="f-soft"/>
-<path d="M716 234L716 206M716 172L716 153" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M716 144L721 155L711 155Z" class="f-soft"/>
-<path d="M446 114L492 114M611 114L647 114" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M656 114L645 119L645 109Z" class="f-soft"/>
-<rect x="646" y="234" width="140" height="120" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="36" y="74" width="180" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="26" y="244" width="200" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="906" y="254" width="160" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="636" y="424" width="160" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="326" y="64" width="120" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="656" y="84" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="916" y="424" width="140" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="286" y="254" width="200" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="316" y="424" width="140" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="36" y="424" width="180" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<text x="716" y="266" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="716" y="283" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case</text>
-<text x="716" y="299" font-size="12" text-anchor="middle" class="f-ink">opened on, lowest</text>
-<text x="716" y="314" font-size="12" text-anchor="middle" class="f-ink">owed, highest owed,</text>
-<text x="716" y="329" font-size="12" text-anchor="middle" class="f-ink">status and closed on</text>
-<text x="126" y="101" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="126" y="118" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenancy</text>
-<text x="126" y="134" font-size="12" text-anchor="middle" class="f-ink">address, start, end and rent</text>
-<text x="126" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="126" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deposit</text>
-<text x="126" y="307" font-size="12" text-anchor="middle" class="f-ink">amount, paid on, lookup result,</text>
-<text x="126" y="322" font-size="12" text-anchor="middle" class="f-ink">protected on and scheme</text>
-<text x="986" y="281" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="986" y="298" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Evidence</text>
-<text x="986" y="314" font-size="12" text-anchor="middle" class="f-ink">kind, file and taken on</text>
-<text x="716" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="716" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Letter</text>
-<text x="716" y="484" font-size="12" text-anchor="middle" class="f-ink">text, sent on and reply by</text>
-<text x="386" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="386" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Legal rule</text>
-<text x="386" y="127" font-size="12" text-anchor="middle" class="f-ink">text, source, valid</text>
-<text x="386" y="142" font-size="12" text-anchor="middle" class="f-ink">from and days</text>
-<text x="716" y="109" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="716" y="126" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case rule</text>
-<text x="986" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="986" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deadline</text>
-<text x="986" y="484" font-size="12" text-anchor="middle" class="f-ink">what for and last day</text>
-<text x="386" y="281" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="386" y="298" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deduction</text>
-<text x="386" y="314" font-size="12" text-anchor="middle" class="f-ink">reason, amount and accepted</text>
-<text x="386" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="386" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Contact</text>
-<text x="386" y="484" font-size="12" text-anchor="middle" class="f-ink">name, role and email</text>
-<text x="126" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
-<text x="126" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Claim pack</text>
-<text x="126" y="484" font-size="12" text-anchor="middle" class="f-ink">facts, amount and made on</text>
-<text x="411" y="211" font-size="12" text-anchor="middle" class="f-ink">is the subject of</text>
-<text x="411" y="226" font-size="12" text-anchor="middle" class="f-ink">none or more</text>
-<text x="126" y="204" font-size="12" text-anchor="middle" class="f-ink">has exactly one</text>
-<text x="716" y="394" font-size="12" text-anchor="middle" class="f-ink">sends none or more</text>
-<text x="846" y="291" font-size="12" text-anchor="middle" class="f-ink">is backed by</text>
-<text x="846" y="306" font-size="12" text-anchor="middle" class="f-ink">none or more</text>
-<text x="886" y="356" font-size="12" text-anchor="middle" class="f-ink">must meet</text>
-<text x="886" y="371" font-size="12" text-anchor="middle" class="f-ink">none or more</text>
-<text x="566" y="291" font-size="12" text-anchor="middle" class="f-ink">argues about</text>
-<text x="566" y="306" font-size="12" text-anchor="middle" class="f-ink">none or more</text>
-<text x="506" y="354" font-size="12" text-anchor="middle" class="f-ink">involves one or more</text>
-<text x="416" y="379" font-size="12" text-anchor="middle" class="f-ink">ends in none or more</text>
-<text x="716" y="186" font-size="12" text-anchor="middle" class="f-ink">is judged by</text>
-<text x="716" y="201" font-size="12" text-anchor="middle" class="f-ink">none or more</text>
-<text x="551" y="119" font-size="12" text-anchor="middle" class="f-ink">judges none or more</text>
+<rect width="1192" height="561" class="f-canvas"/>
+<path d="M706 354L706 374L449 374M364 374L186 374L186 454L175 454" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M166 454L177 449L177 459Z" class="f-soft"/>
+<path d="M106 344L106 380M106 399L106 425" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M106 434L101 423L111 423Z" class="f-soft"/>
+<path d="M496 134L636 134L636 162M636 196L636 254L677 254" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M686 254L675 259L675 249Z" class="f-soft"/>
+<path d="M756 354L756 380M756 399L756 415" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M756 424L751 413L761 413Z" class="f-soft"/>
+<path d="M826 294L860 294M992 294L1017 294" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M1026 294L1015 299L1015 289Z" class="f-soft"/>
+<path d="M826 334L914 334M999 334L1006 334L1006 444L1017 444" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M1026 444L1015 449L1015 439Z" class="f-soft"/>
+<path d="M756 234L756 211M756 177L756 163" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M756 154L761 165L751 165Z" class="f-soft"/>
+<path d="M316 114L303 114M209 114L195 114" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M186 114L197 109L197 119Z" class="f-soft"/>
+<path d="M686 334L594 334M509 334L506 334L506 444L495 444" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M486 444L497 439L497 449Z" class="f-soft"/>
+<path d="M686 294L642 294M521 294L485 294" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M476 294L487 289L487 299Z" class="f-soft"/>
+<rect x="46" y="434" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="686" y="234" width="140" height="120" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="666" y="424" width="180" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="1026" y="254" width="140" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="1026" y="424" width="140" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="656" y="74" width="200" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="26" y="64" width="160" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="326" y="424" width="160" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="46" y="244" width="120" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="336" y="244" width="140" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="316" y="74" width="180" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<text x="106" y="459" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="106" y="476" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case rule</text>
+<text x="756" y="266" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="756" y="283" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case</text>
+<text x="756" y="299" font-size="12" text-anchor="middle" class="f-ink">opened on, lowest</text>
+<text x="756" y="314" font-size="12" text-anchor="middle" class="f-ink">owed, highest owed,</text>
+<text x="756" y="329" font-size="12" text-anchor="middle" class="f-ink">status and closed on</text>
+<text x="756" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="756" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Claim pack</text>
+<text x="756" y="484" font-size="12" text-anchor="middle" class="f-ink">facts, amount and made on</text>
+<text x="1096" y="281" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="1096" y="298" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Contact</text>
+<text x="1096" y="314" font-size="12" text-anchor="middle" class="f-ink">name, role and email</text>
+<text x="1096" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="1096" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deadline</text>
+<text x="1096" y="484" font-size="12" text-anchor="middle" class="f-ink">what for and last day</text>
+<text x="756" y="101" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="756" y="118" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deduction</text>
+<text x="756" y="134" font-size="12" text-anchor="middle" class="f-ink">reason, amount and accepted</text>
+<text x="106" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="106" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deposit</text>
+<text x="106" y="127" font-size="12" text-anchor="middle" class="f-ink">amount, paid on,</text>
+<text x="106" y="142" font-size="12" text-anchor="middle" class="f-ink">protected on and scheme</text>
+<text x="406" y="451" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="406" y="468" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Evidence</text>
+<text x="406" y="484" font-size="12" text-anchor="middle" class="f-ink">kind, file and taken on</text>
+<text x="106" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="106" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Legal rule</text>
+<text x="106" y="307" font-size="12" text-anchor="middle" class="f-ink">text, source, valid</text>
+<text x="106" y="322" font-size="12" text-anchor="middle" class="f-ink">from and days</text>
+<text x="406" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="406" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Letter</text>
+<text x="406" y="307" font-size="12" text-anchor="middle" class="f-ink">text, sent on, reply</text>
+<text x="406" y="322" font-size="12" text-anchor="middle" class="f-ink">by and answer</text>
+<text x="406" y="101" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">we keep</text>
+<text x="406" y="118" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenancy</text>
+<text x="406" y="134" font-size="12" text-anchor="middle" class="f-ink">address, start, end and rent</text>
+<text x="406" y="371" font-size="12" text-anchor="middle" class="f-ink">is judged by</text>
+<text x="406" y="386" font-size="12" text-anchor="middle" class="f-ink">any number of</text>
+<text x="106" y="394" font-size="12" text-anchor="middle" class="f-ink">judges any number of</text>
+<text x="636" y="176" font-size="12" text-anchor="middle" class="f-ink">is the subject of</text>
+<text x="636" y="191" font-size="12" text-anchor="middle" class="f-ink">any number of</text>
+<text x="756" y="394" font-size="12" text-anchor="middle" class="f-ink">ends in any number of</text>
+<text x="926" y="299" font-size="12" text-anchor="middle" class="f-ink">involves any number of</text>
+<text x="956" y="331" font-size="12" text-anchor="middle" class="f-ink">must meet</text>
+<text x="956" y="346" font-size="12" text-anchor="middle" class="f-ink">any number of</text>
+<text x="756" y="191" font-size="12" text-anchor="middle" class="f-ink">argues about</text>
+<text x="756" y="206" font-size="12" text-anchor="middle" class="f-ink">any number of</text>
+<text x="256" y="119" font-size="12" text-anchor="middle" class="f-ink">has at most one</text>
+<text x="551" y="331" font-size="12" text-anchor="middle" class="f-ink">is backed by</text>
+<text x="551" y="346" font-size="12" text-anchor="middle" class="f-ink">any number of</text>
+<text x="581" y="299" font-size="12" text-anchor="middle" class="f-ink">sends any number of</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What Deposit back keeps</text>
-<text x="24" y="538" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="538" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

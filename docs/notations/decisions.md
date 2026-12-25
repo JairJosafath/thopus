@@ -29,7 +29,7 @@ The rules of the page, which hold for every notation, are in [the index](README.
 | Hit policy | A letter in the top left cell |
 | Double lines | Between inputs and outputs, before the notes, and under the headings |
 | Inputs, outputs | Blue and pink headings, as in the standard's own examples |
-| Rules | Rows, numbered from 1 |
+| Rules | Rows, numbered from 1; words in italics, tests of numbers not |
 | Legend | None; the hit policy is written out under the table |
 
 ## Source
@@ -42,4 +42,5 @@ The check goes through every case that the table can tell apart, so an overlap o
 
 ![A wrong example](pictures/decisions-wrong.svg)
 
-At exactly 30 days both rules hold, and nothing says what happens after 60.
+At exactly 30 days both rules hold, and nothing says what happens before 0 or
+after 60.

@@ -76,7 +76,7 @@ func In(text string) []*drawing.Icon {
 		all = append(all, found{at, icon})
 	}
 	slices.SortStableFunc(all, func(a, b found) int { return cmp.Compare(a.at, b.at) })
-	var out []*drawing.Icon
+	out := make([]*drawing.Icon, 0, len(all))
 	for _, f := range all {
 		out = append(out, f.icon)
 	}

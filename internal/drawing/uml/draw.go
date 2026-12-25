@@ -24,6 +24,12 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing/layout"
 )
 
+// The kinds of shapes and texts that are named more than once.
+const (
+	frameKind   = "frame"
+	headingKind = "heading"
+)
+
 const (
 	stateSize = 13
 	labelSize = 12
@@ -34,12 +40,12 @@ const (
 // Sheet is how a state machine diagram looks. UML asks for no legend.
 var Sheet = drawing.Sheet{
 	Shapes: map[string]drawing.Look{
-		"frame":   {Form: drawing.Box, Stroke: drawing.Black, Width: 12},
-		"heading": {Form: drawing.Tab, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 12},
-		"state":   {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15, Radius: 12},
-		"start":   {Form: drawing.Circle, Fill: drawing.Black},
-		"end":     {Form: drawing.Circle, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15},
-		"end dot": {Form: drawing.Circle, Fill: drawing.Black},
+		frameKind:   {Form: drawing.Box, Stroke: drawing.Black, Width: 12},
+		headingKind: {Form: drawing.Tab, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 12},
+		"state":     {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15, Radius: 12},
+		"start":     {Form: drawing.Circle, Fill: drawing.Black},
+		"end":       {Form: drawing.Circle, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15},
+		"end dot":   {Form: drawing.Circle, Fill: drawing.Black},
 	},
 	Lines: map[string]drawing.Look{
 		"transition": {Stroke: drawing.Black, Width: 13, End: drawing.Open},
@@ -64,18 +70,18 @@ func Draw(m Machine, version string, theme drawing.Theme) (*drawing.File, []draw
 func Lay(m Machine, version string) (*drawing.Page, error) {
 	graph := layout.Graph{Flow: layout.Down, Beside: true}
 	heading := "stm " + m.Of
-	graph.Groups = []layout.Group{{ID: "frame", Pad: 40, Closed: true, Name: layout.NameOnTop, NameH: 30, NameW: drawing.TextWidth(heading, stateSize, true) + 30}}
+	graph.Groups = []layout.Group{{ID: frameKind, Pad: 40, Closed: true, Name: layout.NameOnTop, NameH: 30, NameW: drawing.TextWidth(heading, stateSize, true) + 30}}
 	uses := func(name string) bool {
 		return slices.ContainsFunc(m.Transitions, func(t Transition) bool { return t.From == name || t.To == name })
 	}
 	if uses(Start) {
-		graph.Nodes = append(graph.Nodes, layout.Node{ID: Start, W: 20, H: 20, In: "frame", Middles: true})
+		graph.Nodes = append(graph.Nodes, layout.Node{ID: Start, W: 20, H: 20, In: frameKind, Middles: true})
 	}
 	for _, s := range m.States {
-		graph.Nodes = append(graph.Nodes, layout.Node{ID: s, W: layout.Up(max(drawing.TextWidth(s, stateSize, true)+32, 100)), H: 40, In: "frame"})
+		graph.Nodes = append(graph.Nodes, layout.Node{ID: s, W: layout.Up(max(drawing.TextWidth(s, stateSize, true)+32, 100)), H: 40, In: frameKind})
 	}
 	if uses(End) {
-		graph.Nodes = append(graph.Nodes, layout.Node{ID: End, W: 20, H: 20, In: "frame", Middles: true})
+		graph.Nodes = append(graph.Nodes, layout.Node{ID: End, W: 20, H: 20, In: frameKind, Middles: true})
 	}
 	labels := make([][]string, len(m.Transitions))
 	for i, t := range m.Transitions {
@@ -94,10 +100,10 @@ func Lay(m Machine, version string) (*drawing.Page, error) {
 		Notation: "uml-states", Title: Title(m), Version: version, W: res.W, H: res.H,
 		Summary: fmt.Sprintf("%d states and %d transitions; the text form names each.", len(m.States), len(m.Transitions)),
 	}}
-	frame := res.Groups["frame"]
-	b.Frame("frame", "frame", frame, "")
-	b.Shape("heading", "heading", drawing.Rect{X: frame.X, Y: frame.Y, W: drawing.TextWidth(heading, stateSize, true) + 24, H: tabHeight}, "frame")
-	b.Write([]string{heading}, frame.Y+5, drawing.Text{Kind: "heading", X: frame.X + 8, Anchor: drawing.AtStart, Size: stateSize, Bold: true, Ink: drawing.Black, In: "heading"})
+	frame := res.Groups[frameKind]
+	b.Frame(frameKind, frameKind, frame, "")
+	b.Shape(headingKind, headingKind, drawing.Rect{X: frame.X, Y: frame.Y, W: drawing.TextWidth(heading, stateSize, true) + 24, H: tabHeight}, frameKind)
+	b.Write([]string{heading}, frame.Y+5, drawing.Text{Kind: headingKind, X: frame.X + 8, Anchor: drawing.AtStart, Size: stateSize, Bold: true, Ink: drawing.Black, In: headingKind})
 	for _, n := range graph.Nodes {
 		r := res.Nodes[n.ID]
 		switch n.ID {

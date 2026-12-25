@@ -1,76 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d812cfbe0" viewBox="0 0 608 751" width="608" height="751" role="img" aria-label="What happens to a case. 7 boxes, 10 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="b964cc4c4d1b90da13a2abf4198bc0787f401df60f6124feb5b0ca27fbb1f8a5">
+<svg xmlns="http://www.w3.org/2000/svg" class="d9962115d" viewBox="0 0 608 621" width="608" height="621" role="img" aria-label="What happens to a case. 7 boxes, 11 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="5be0205d1b4a" data-seal="bda7defcdc55354aeba3a63e2f4ce92f64233c723af2c0cd3c37f217c337e8f7">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>What happens to a case</title>
-<desc>7 boxes, 10 arrows and 0 sentences; the text form has each.</desc>
+<desc>7 boxes, 11 arrows and 0 sentences; the text form has each.</desc>
 <style>
-.d812cfbe0 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d812cfbe0 .f-canvas{fill:#ffffff}.d812cfbe0 .s-canvas{stroke:#ffffff}
-.d812cfbe0 .f-soft{fill:#4a5260}.d812cfbe0 .s-soft{stroke:#4a5260}
-.d812cfbe0 .f-doing{fill:#dcebfb}.d812cfbe0 .s-doing{stroke:#dcebfb}
-.d812cfbe0 .f-thing{fill:#f0e4fa}.d812cfbe0 .s-thing{stroke:#f0e4fa}
-.d812cfbe0 .f-ink{fill:#000000}.d812cfbe0 .s-ink{stroke:#000000}
+.d9962115d text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d9962115d .f-canvas{fill:#ffffff}.d9962115d .s-canvas{stroke:#ffffff}
+.d9962115d .f-soft{fill:#4a5260}.d9962115d .s-soft{stroke:#4a5260}
+.d9962115d .f-doing{fill:#dcebfb}.d9962115d .s-doing{stroke:#dcebfb}
+.d9962115d .f-thing{fill:#f0e4fa}.d9962115d .s-thing{stroke:#f0e4fa}
+.d9962115d .f-ink{fill:#000000}.d9962115d .s-ink{stroke:#000000}
 @media screen and (prefers-color-scheme:dark){
-.d812cfbe0 .f-canvas{fill:#14181f}.d812cfbe0 .s-canvas{stroke:#14181f}
-.d812cfbe0 .f-soft{fill:#b4bdca}.d812cfbe0 .s-soft{stroke:#b4bdca}
-.d812cfbe0 .f-doing{fill:#1d3a5a}.d812cfbe0 .s-doing{stroke:#1d3a5a}
-.d812cfbe0 .f-thing{fill:#3e2a52}.d812cfbe0 .s-thing{stroke:#3e2a52}
-.d812cfbe0 .f-ink{fill:#f2f4f7}.d812cfbe0 .s-ink{stroke:#f2f4f7}
+.d9962115d .f-canvas{fill:#14181f}.d9962115d .s-canvas{stroke:#14181f}
+.d9962115d .f-soft{fill:#b4bdca}.d9962115d .s-soft{stroke:#b4bdca}
+.d9962115d .f-doing{fill:#1d3a5a}.d9962115d .s-doing{stroke:#1d3a5a}
+.d9962115d .f-thing{fill:#3e2a52}.d9962115d .s-thing{stroke:#3e2a52}
+.d9962115d .f-ink{fill:#f2f4f7}.d9962115d .s-ink{stroke:#f2f4f7}
 }
 </style>
-<rect width="608" height="751" class="f-canvas"/>
-<path d="M178 124L178 155M178 174L178 195" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M178 204L173 193L183 193Z" class="f-soft"/>
-<path d="M178 264L178 295M178 314L178 335" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M178 344L173 333L183 333Z" class="f-soft"/>
-<path d="M238 374L277 374M390 374L419 374" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M428 374L417 379L417 369Z" class="f-soft"/>
-<path d="M218 404L218 434L282 434M415 434L438 434L438 474L448 474L448 485" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M448 494L443 483L453 483Z" class="f-soft"/>
-<path d="M488 404L488 440M488 459L488 485" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M488 494L483 483L493 483Z" class="f-soft"/>
-<path d="M118 244L98 244L98 410M98 429L98 514L109 514" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M118 514L107 519L107 509Z" class="f-soft"/>
-<path d="M178 404L178 440M178 459L178 485" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M178 494L173 483L183 483Z" class="f-soft"/>
-<path d="M548 384L568 384L568 574L544 574M432 574L218 574L218 563" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M218 554L223 565L213 565Z" class="f-soft"/>
-<path d="M428 524L389 524M277 524L247 524" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M238 524L249 519L249 529Z" class="f-soft"/>
-<path d="M178 554L178 625" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M178 634L173 623L183 623Z" class="f-soft"/>
-<rect x="118" y="64" width="120" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="118" y="204" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="118" y="344" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="428" y="344" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="428" y="494" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="118" y="494" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="118" y="634" width="120" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<text x="178" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">here it starts</text>
-<text x="178" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">New</text>
-<text x="178" y="229" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
-<text x="178" y="246" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">open</text>
-<text x="178" y="369" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
-<text x="178" y="386" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">asked</text>
-<text x="488" y="369" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
-<text x="488" y="386" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">disputed</text>
-<text x="488" y="519" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
-<text x="488" y="536" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">in court</text>
-<text x="178" y="519" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
-<text x="178" y="536" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">closed</text>
-<text x="178" y="659" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">here it stops</text>
-<text x="178" y="676" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Done</text>
-<text x="178" y="169" font-size="12" text-anchor="middle" class="f-ink">describe the case</text>
-<text x="178" y="309" font-size="12" text-anchor="middle" class="f-ink">send the letter</text>
-<text x="333" y="364" font-size="12" text-anchor="middle" class="f-ink">open a scheme</text>
-<text x="333" y="379" font-size="12" text-anchor="middle" class="f-ink">dispute, if the</text>
-<text x="333" y="394" font-size="12" text-anchor="middle" class="f-ink">deposit is protected</text>
-<text x="348" y="431" font-size="12" text-anchor="middle" class="f-ink">file the claim, if the</text>
-<text x="348" y="446" font-size="12" text-anchor="middle" class="f-ink">30-day rule was broken</text>
-<text x="488" y="454" font-size="12" text-anchor="middle" class="f-ink">file the claim</text>
-<text x="98" y="424" font-size="12" text-anchor="middle" class="f-ink">close without money</text>
-<text x="178" y="454" font-size="12" text-anchor="middle" class="f-ink">money comes back</text>
-<text x="488" y="579" font-size="12" text-anchor="middle" class="f-ink">money comes back</text>
-<text x="333" y="529" font-size="12" text-anchor="middle" class="f-ink">money comes back</text>
+<rect width="608" height="621" class="f-canvas"/>
+<path d="M231 94L412 94" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M421 94L410 99L410 89Z" class="f-soft"/>
+<path d="M541 104L561 104L561 444L557 444M465 444L211 444L211 433" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M211 424L216 435L206 435Z" class="f-soft"/>
+<path d="M481 124L481 155M481 174L481 195" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M481 204L476 193L486 193Z" class="f-soft"/>
+<path d="M421 234L364 234M289 234L240 234" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M231 234L242 229L242 239Z" class="f-soft"/>
+<path d="M441 264L441 294L357 294M245 294L241 294L241 334L191 334L191 355" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M191 364L186 353L196 353Z" class="f-soft"/>
+<path d="M481 264L481 305M481 324L481 355" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M481 364L476 353L486 353Z" class="f-soft"/>
+<path d="M421 394L382 394M270 394L240 394" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M231 394L242 389L242 399Z" class="f-soft"/>
+<path d="M441 364L441 344L370 344M282 344L211 344L211 355" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M211 364L206 353L216 353Z" class="f-soft"/>
+<path d="M171 264L171 305M171 324L171 355" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M171 364L166 353L176 353Z" class="f-soft"/>
+<path d="M111 244L91 244L91 280M91 299L91 384L102 384" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M111 384L100 389L100 379Z" class="f-soft"/>
+<path d="M171 424L171 495" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M171 504L166 493L176 493Z" class="f-soft"/>
+<rect x="111" y="64" width="120" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="421" y="64" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="421" y="204" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="421" y="364" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="111" y="204" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="111" y="364" width="120" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="111" y="504" width="120" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<text x="171" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">here it starts</text>
+<text x="171" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">New</text>
+<text x="481" y="89" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
+<text x="481" y="106" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">open</text>
+<text x="481" y="229" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
+<text x="481" y="246" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">asked</text>
+<text x="481" y="389" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
+<text x="481" y="406" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">disputed</text>
+<text x="171" y="229" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
+<text x="171" y="246" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">in court</text>
+<text x="171" y="389" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case is</text>
+<text x="171" y="406" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">closed</text>
+<text x="171" y="529" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">here it stops</text>
+<text x="171" y="546" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Done</text>
+<text x="511" y="449" font-size="12" text-anchor="middle" class="f-ink">nothing is owed</text>
+<text x="481" y="169" font-size="12" text-anchor="middle" class="f-ink">send the letter</text>
+<text x="326" y="239" font-size="12" text-anchor="middle" class="f-ink">file the claim</text>
+<text x="301" y="299" font-size="12" text-anchor="middle" class="f-ink">money comes back</text>
+<text x="481" y="319" font-size="12" text-anchor="middle" class="f-ink">open a scheme dispute</text>
+<text x="326" y="399" font-size="12" text-anchor="middle" class="f-ink">money comes back</text>
+<text x="326" y="349" font-size="12" text-anchor="middle" class="f-ink">the case is lost</text>
+<text x="171" y="319" font-size="12" text-anchor="middle" class="f-ink">money comes back</text>
+<text x="91" y="294" font-size="12" text-anchor="middle" class="f-ink">the case is lost</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What happens to a case</text>
-<text x="24" y="728" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="598" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

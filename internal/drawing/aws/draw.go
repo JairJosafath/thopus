@@ -133,7 +133,7 @@ func (i *Icons) find(name string, light, dark string) *drawing.Icon {
 var general = map[string]string{
 	"Amazon S3": "Amazon-Simple-Storage-Service", "Amazon SES": "Amazon-Simple-Email-Service", "Amazon SQS": "Amazon-Simple-Queue-Service",
 	"Amazon SNS": "Amazon-Simple-Notification-Service", "Amazon ECS": "Amazon-Elastic-Container-Service", "Amazon EKS": "Amazon-Elastic-Kubernetes-Service",
-	"Application Load Balancer": "Elastic-Load-Balancing_Application-Load-Balancer", "Network Load Balancer": "Elastic-Load-Balancing_Network-Load-Balancer",
+	loadBalancer: "Elastic-Load-Balancing_Application-Load-Balancer", networkBalancer: "Elastic-Load-Balancing_Network-Load-Balancer",
 	"NAT gateway": "Amazon-VPC_NAT-Gateway", "Internet gateway": "Amazon-VPC_Internet-Gateway",
 }
 
@@ -179,7 +179,7 @@ func Draw(a Architecture, set *Icons, version string, theme drawing.Theme) (*dra
 // Lay puts the architecture on a page, checked by nobody yet.
 func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 	graph := layout.Graph{Flow: layout.Right, Beside: true, Gutter: 60}
-	var groups []icons.Group
+	groups := make([]icons.Group, 0, len(a.Groups))
 	for _, g := range a.Groups {
 		one := icons.Group{ID: "group " + g.ID, Kind: string(g.Place), Name: g.title(), Size: cornerOf}
 		if g.In != "" {
@@ -191,10 +191,10 @@ func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 		groups = append(groups, one)
 		graph.Groups = append(graph.Groups, one.Layout())
 	}
-	var items []icons.Item
+	items := make([]icons.Item, 0, len(a.Outside)+len(a.Services))
 	missing := false
 	for _, o := range a.Outside {
-		i := icons.Item{ID: o.Name, Size: smallIcon, Room: room, Name: drawing.Wrap(o.Name, labelSize, false, labelWide), Short: "other"}
+		i := icons.Item{ID: o.Name, Size: smallIcon, Room: room, Name: drawing.Wrap(o.Name, labelSize, false, labelWide), Short: "not AWS", Plain: true}
 		if o.Person {
 			i.Short = "user"
 			i.Icon = set.find("Res_User", "_48_Light", "_48_Dark")
@@ -216,7 +216,7 @@ func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 	for _, i := range items {
 		graph.Nodes = append(graph.Nodes, i.Node())
 	}
-	var links []icons.Link
+	links := make([]icons.Link, 0, len(a.Links))
 	for n, l := range a.Links {
 		link := icons.Link{Kind: "link", ID: fmt.Sprintf("link %d", n+1), From: l.From, To: l.To, Says: drawing.Wrap(l.Says, labelSize, false, saysWide)}
 		links = append(links, link)
@@ -240,10 +240,10 @@ func Lay(a Architecture, set *Icons, version string) (*drawing.Page, error) {
 		l.Draw(b, res)
 	}
 	if set != nil {
-		b.Page.Notes = append(b.Page.Notes, "Icons: AWS Architecture Icons, release of "+set.release+".")
+		b.Notes = append(b.Notes, "Icons: AWS Architecture Icons, release of "+set.release+".")
 	}
 	if missing {
-		b.Page.Notes = append(b.Page.Notes, "A service in a plain box has no icon here: AWS doesn't let others pass its icons on. Give thopus the package from aws.amazon.com/architecture/icons to draw with them.")
+		b.Notes = append(b.Notes, "A service in a plain box has no icon here: AWS doesn't let others pass its icons on. Give thopus the package from aws.amazon.com/architecture/icons to draw with them.")
 	}
 	b.Dress()
 	return b.Page, nil

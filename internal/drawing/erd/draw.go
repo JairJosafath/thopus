@@ -23,6 +23,11 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing/layout"
 )
 
+// The kinds of shapes and texts that are named more than once.
+const (
+	nameKind = "name"
+)
+
 const (
 	nameSize = 13
 	rowSize  = 12
@@ -37,10 +42,10 @@ var header = drawing.Ink{Name: "header", Light: "#dfe6f0", Dark: "#2c3a4f"}
 var Sheet = drawing.Sheet{
 	Legend: true,
 	Ends:   true,
-	Plain:  []string{"entity", "name", "key column", "keys end"},
+	Plain:  []string{"entity", nameKind, "key column", "keys end"},
 	Shapes: map[string]drawing.Look{
 		"entity":     {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15},
-		"name":       {Form: drawing.Box, Fill: header, Stroke: drawing.Black, Width: 15},
+		nameKind:     {Form: drawing.Box, Fill: header, Stroke: drawing.Black, Width: 15},
 		"key column": {Form: drawing.Rule, Stroke: drawing.Black, Width: 10},
 		"keys end":   {Form: drawing.Rule, Stroke: drawing.Black, Width: 10},
 	},
@@ -144,8 +149,8 @@ func Lay(d Diagram, version string) (*drawing.Page, error) {
 
 func entity(b drawing.Builder, e Entity, r drawing.Rect) {
 	b.Shape("entity", e.Name, r, "")
-	b.Shape("name", e.Name+" name", drawing.Rect{X: r.X, Y: r.Y, W: r.W, H: headRoom}, e.Name)
-	b.Write([]string{e.Name}, r.Y+7, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: nameSize, Bold: true, Ink: drawing.Black, In: e.Name + " name"})
+	b.Shape(nameKind, e.Name+" name", drawing.Rect{X: r.X, Y: r.Y, W: r.W, H: headRoom}, e.Name)
+	b.Write([]string{e.Name}, r.Y+7, drawing.Text{Kind: nameKind, X: r.Center().X, Anchor: drawing.AtMiddle, Size: nameSize, Bold: true, Ink: drawing.Black, In: e.Name + " name"})
 	keys, names, _ := widths(e)
 	b.Shape("key column", e.Name+" keys", drawing.Rect{X: r.X + keys, Y: r.Y + headRoom, H: r.H - headRoom}, e.Name)
 	y := r.Y + headRoom + 4
@@ -168,7 +173,7 @@ func entity(b drawing.Builder, e Entity, r drawing.Rect) {
 // legend explains the ends one by one and not each pair of them, and then
 // names the pairs that the drawing has.
 func legend(b drawing.Builder, d Diagram) {
-	b.Page.Notes = append(b.Page.Notes, "PK: primary key. FK: foreign key. UK: unique. Optional: it may be empty.")
+	b.Notes = append(b.Notes, "PK: primary key. FK: foreign key. UK: unique. Optional: it may be empty.")
 	ends, solid, dashed := map[Many]bool{}, false, false
 	for _, r := range d.Relations {
 		ends[r.FromMany], ends[r.ToMany] = true, true
@@ -179,7 +184,7 @@ func legend(b drawing.Builder, d Diagram) {
 		}
 	}
 	line := func(end drawing.Head, dash drawing.Dash, says string) {
-		b.Page.Legend = append(b.Page.Legend, drawing.Key{Says: says, Line: true,
+		b.Legend = append(b.Legend, drawing.Key{Says: says, Line: true,
 			Look: drawing.Look{Stroke: drawing.Black, Width: 13, Dash: dash, End: end}})
 	}
 	for _, m := range []Many{One, ZeroOrOne, OneOrMany, ZeroOrMany} {
@@ -188,9 +193,9 @@ func legend(b drawing.Builder, d Diagram) {
 		}
 	}
 	if solid {
-		line(drawing.NoHead, drawing.Solid, "known by its parent")
+		line(drawing.NoHead, drawing.Solid, "identifying: its key is part of the key")
 	}
 	if dashed {
-		line(drawing.NoHead, drawing.Dashed, "known by itself")
+		line(drawing.NoHead, drawing.Dashed, "non-identifying")
 	}
 }

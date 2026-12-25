@@ -18,10 +18,15 @@ package bpmn
 
 import (
 	"fmt"
-	"sync"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 	"github.com/JairJosafath/thopus/internal/drawing/layout"
+)
+
+// The kinds of shapes and texts that are named more than once.
+const (
+	poolKind = "pool"
+	nameKind = "name"
 )
 
 const (
@@ -45,7 +50,7 @@ var (
 // that the specification asks for. It asks for no legend.
 var Sheet = drawing.Sheet{
 	Shapes: map[string]drawing.Look{
-		"pool":                    {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: thin},
+		poolKind:                  {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: thin},
 		"pool name":               {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: thin},
 		"lane":                    {Form: drawing.Box, Stroke: drawing.Black, Width: thin},
 		"closed pool":             {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: thin},
@@ -91,24 +96,13 @@ func Draw(p Process, version string, theme drawing.Theme) (*drawing.File, []draw
 // Lay puts the process on a page, checked by nobody yet. It tries who is
 // outside above and below, and keeps what reads best.
 func Lay(p Process, version string) (*drawing.Page, error) {
-	type try struct {
-		res *layout.Result
-		err error
+	graphs := make([]layout.Graph, min(1<<len(p.Outside), splits))
+	for split := range graphs {
+		graphs[split] = p.graph(split)
 	}
-	tries := make([]try, min(1<<len(p.Outside), splits))
-	var all sync.WaitGroup
-	for split := range tries {
-		all.Go(func() { tries[split].res, tries[split].err = layout.Arrange(p.graph(split)) })
-	}
-	all.Wait()
-	var best *layout.Result
-	for _, t := range tries {
-		if t.err == nil && (best == nil || t.res.Score < best.Score) {
-			best = t.res
-		}
-	}
-	if best == nil {
-		return nil, fmt.Errorf("the %s: %w", Title(p), tries[0].err)
+	best, err := layout.ArrangeBest(graphs)
+	if err != nil {
+		return nil, fmt.Errorf("the %s: %w", Title(p), err)
 	}
 	return p.page(best, version), nil
 }
@@ -124,7 +118,7 @@ func (n Node) wrapped() []string {
 // outside stands below.
 func (p Process) graph(split int) layout.Graph {
 	g := layout.Graph{Flow: layout.Right, Beside: true, NearStart: true, Gutter: 50}
-	g.Groups = []layout.Group{{ID: "pool", Name: layout.NameAtLeft, NameW: strip, NameH: drawing.TextWidth(p.Name, laneSize, true)}}
+	g.Groups = []layout.Group{{ID: poolKind, Name: layout.NameAtLeft, NameW: strip, NameH: drawing.TextWidth(p.Name, laneSize, true)}}
 	above := 0
 	for i := range p.Outside {
 		if split>>i&1 == 0 {
@@ -145,7 +139,7 @@ func (p Process) graph(split int) layout.Graph {
 	band := map[string]int{}
 	for i, l := range p.Lanes {
 		band[l] = above + i
-		g.Groups = append(g.Groups, layout.Group{ID: "lane " + l, In: "pool", Name: layout.NameAtLeft, NameW: strip,
+		g.Groups = append(g.Groups, layout.Group{ID: "lane " + l, In: poolKind, Name: layout.NameAtLeft, NameW: strip,
 			NameH: drawing.TextWidth(l, laneSize, false), Pad: 40, Lane: true, Band: above + i})
 	}
 	for _, n := range p.Nodes {
@@ -192,22 +186,22 @@ func (p Process) page(res *layout.Result, version string) *drawing.Page {
 		Notation: "bpmn", Title: Title(p), Version: version, W: res.W, H: res.H,
 		Summary: fmt.Sprintf("%d lanes, %d symbols and %d messages; the text form names each.", len(p.Lanes), len(p.Nodes), len(p.Messages)),
 	}}
-	pool := res.Groups["pool"]
-	b.Frame("pool", "pool", pool, "")
+	pool := res.Groups[poolKind]
+	b.Frame(poolKind, poolKind, pool, "")
 	upright := func(s string, bold bool, r drawing.Rect, in string) {
-		b.Page.Texts = append(b.Page.Texts, drawing.Text{Kind: "name", S: s, X: r.X + strip/2 + 4, Y: r.Center().Y,
+		b.Texts = append(b.Texts, drawing.Text{Kind: nameKind, S: s, X: r.X + strip/2 + 4, Y: r.Center().Y,
 			Anchor: drawing.AtMiddle, Size: laneSize, Bold: bold, Ink: drawing.Black, In: in, Up: true})
 	}
-	b.Shape("pool name", "pool name", res.Names["pool"], "pool")
-	upright(p.Name, true, res.Names["pool"], "pool name")
+	b.Shape("pool name", "pool name", res.Names[poolKind], poolKind)
+	upright(p.Name, true, res.Names[poolKind], "pool name")
 	for _, l := range p.Lanes {
-		b.Frame("lane", "lane "+l, res.Groups["lane "+l], "pool")
+		b.Frame("lane", "lane "+l, res.Groups["lane "+l], poolKind)
 		upright(l, false, res.Names["lane "+l], "lane "+l)
 	}
 	for _, o := range p.Outside {
 		r := res.Nodes["outside "+o]
 		b.Shape("closed pool", "outside "+o, r, "")
-		b.Write([]string{o}, r.Center().Y-laneSize*6/10, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: laneSize, Bold: true, Ink: drawing.Black, In: "outside " + o})
+		b.Write([]string{o}, r.Center().Y-laneSize*6/10, drawing.Text{Kind: nameKind, X: r.Center().X, Anchor: drawing.AtMiddle, Size: laneSize, Bold: true, Ink: drawing.Black, In: "outside " + o})
 	}
 	for _, n := range p.Nodes {
 		symbol(b, n, res.Nodes[n.ID], res.Names[n.ID])
@@ -249,11 +243,11 @@ func symbol(b drawing.Builder, n Node, r, name drawing.Rect) {
 		if n.Kind != Task {
 			y += 6
 		}
-		b.Write(lines, y, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: nameSize, Ink: drawing.Black, In: n.ID})
+		b.Write(lines, y, drawing.Text{Kind: nameKind, X: r.Center().X, Anchor: drawing.AtMiddle, Size: nameSize, Ink: drawing.Black, In: n.ID})
 		return
 	}
 	if n.Name != "" {
-		b.Write(n.wrapped(), name.Y, drawing.Text{Kind: "name", X: name.Center().X, Anchor: drawing.AtMiddle, Size: labelSize, Ink: drawing.Black})
+		b.Write(n.wrapped(), name.Y, drawing.Text{Kind: nameKind, X: name.Center().X, Anchor: drawing.AtMiddle, Size: labelSize, Ink: drawing.Black})
 	}
 	mark := func(kind string, in int) { b.Shape(kind, n.ID+" "+kind, r.Grow(-in), n.ID) }
 	switch {

@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d1f68623f" viewBox="0 0 608 471" width="608" height="471" role="img" aria-label="State machine diagram for Case. 3 states and 3 transitions; the text form names each." data-notation="uml-states" data-version="example" data-seal="">
+<svg xmlns="http://www.w3.org/2000/svg" class="dc34444f3" viewBox="0 0 608 486" width="608" height="486" role="img" aria-label="State machine diagram for Case. 3 states and 3 transitions; the text form names each." data-notation="uml-states" data-version="an example made to be wrong" data-seal="">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>State machine diagram for Case</title>
 <desc>3 states and 3 transitions; the text form names each.</desc>
 <style>
-.d1f68623f text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d1f68623f .f-canvas{fill:#ffffff}.d1f68623f .s-canvas{stroke:#ffffff}
-.d1f68623f .f-ink{fill:#000000}.d1f68623f .s-ink{stroke:#000000}
-.d1f68623f .f-soft{fill:#4a5260}.d1f68623f .s-soft{stroke:#4a5260}
-.d1f68623f .f-warning{fill:#b3261e}.d1f68623f .s-warning{stroke:#b3261e}
+.dc34444f3 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.dc34444f3 .f-canvas{fill:#ffffff}.dc34444f3 .s-canvas{stroke:#ffffff}
+.dc34444f3 .f-ink{fill:#000000}.dc34444f3 .s-ink{stroke:#000000}
+.dc34444f3 .f-soft{fill:#4a5260}.dc34444f3 .s-soft{stroke:#4a5260}
+.dc34444f3 .f-warning{fill:#b3261e}.dc34444f3 .s-warning{stroke:#b3261e}
 @media screen and (prefers-color-scheme:dark){
-.d1f68623f .f-canvas{fill:#14181f}.d1f68623f .s-canvas{stroke:#14181f}
-.d1f68623f .f-ink{fill:#f2f4f7}.d1f68623f .s-ink{stroke:#f2f4f7}
-.d1f68623f .f-soft{fill:#b4bdca}.d1f68623f .s-soft{stroke:#b4bdca}
-.d1f68623f .f-warning{fill:#ff8a80}.d1f68623f .s-warning{stroke:#ff8a80}
+.dc34444f3 .f-canvas{fill:#14181f}.dc34444f3 .s-canvas{stroke:#14181f}
+.dc34444f3 .f-ink{fill:#f2f4f7}.dc34444f3 .s-ink{stroke:#f2f4f7}
+.dc34444f3 .f-soft{fill:#b4bdca}.dc34444f3 .s-soft{stroke:#b4bdca}
+.dc34444f3 .f-warning{fill:#ff8a80}.dc34444f3 .s-warning{stroke:#ff8a80}
 }
 </style>
-<rect width="608" height="471" class="f-canvas"/>
+<rect width="608" height="486" class="f-canvas"/>
 <rect x="174" y="64" width="260" height="350" class="s-ink" fill="none" stroke-width="1.2"/>
 <path d="M374 254L314 254" class="s-ink" fill="none" stroke-width="1.3"/>
 <path d="M324 249L314 254L324 259" class="s-ink" fill="none" stroke-width="1.3"/>
@@ -35,6 +35,7 @@
 <text x="264" y="360" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">asked</text>
 <text x="264" y="160" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">closed</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">State machine diagram for Case</text>
-<text x="24" y="448" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="448" font-size="12" class="f-soft">Drawn from the ontology at an example made to be</text>
+<text x="24" y="463" font-size="12" class="f-soft">wrong. Don't edit it: change the ontology and draw it again.</text>
 <text x="584" y="40" font-size="20" font-weight="bold" text-anchor="end" class="f-warning">WRONG</text>
 </svg>

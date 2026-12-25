@@ -1,25 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="df16192bc" viewBox="0 0 608 270" width="608" height="270" role="img" aria-label="Decision table: What the tenant can do next. 1 inputs, 1 outputs and 2 rules; the text form has each." data-notation="dmn-table" data-version="example" data-seal="">
+<svg xmlns="http://www.w3.org/2000/svg" class="d5c50e250" viewBox="0 0 608 285" width="608" height="285" role="img" aria-label="Decision table: What the tenant can do next. 1 inputs, 1 outputs and 2 rules; the text form has each." data-notation="dmn-table" data-version="an example made to be wrong" data-seal="">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>Decision table: What the tenant can do next</title>
 <desc>1 inputs, 1 outputs and 2 rules; the text form has each.</desc>
 <style>
-.df16192bc text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.df16192bc .f-canvas{fill:#ffffff}.df16192bc .s-canvas{stroke:#ffffff}
-.df16192bc .f-ink{fill:#000000}.df16192bc .s-ink{stroke:#000000}
-.df16192bc .f-input{fill:#cfe3f5}.df16192bc .s-input{stroke:#cfe3f5}
-.df16192bc .f-output{fill:#f6d9dc}.df16192bc .s-output{stroke:#f6d9dc}
-.df16192bc .f-soft{fill:#4a5260}.df16192bc .s-soft{stroke:#4a5260}
-.df16192bc .f-warning{fill:#b3261e}.df16192bc .s-warning{stroke:#b3261e}
+.d5c50e250 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d5c50e250 .f-canvas{fill:#ffffff}.d5c50e250 .s-canvas{stroke:#ffffff}
+.d5c50e250 .f-ink{fill:#000000}.d5c50e250 .s-ink{stroke:#000000}
+.d5c50e250 .f-input{fill:#cfe3f5}.d5c50e250 .s-input{stroke:#cfe3f5}
+.d5c50e250 .f-output{fill:#f6d9dc}.d5c50e250 .s-output{stroke:#f6d9dc}
+.d5c50e250 .f-soft{fill:#4a5260}.d5c50e250 .s-soft{stroke:#4a5260}
+.d5c50e250 .f-warning{fill:#b3261e}.d5c50e250 .s-warning{stroke:#b3261e}
 @media screen and (prefers-color-scheme:dark){
-.df16192bc .f-canvas{fill:#14181f}.df16192bc .s-canvas{stroke:#14181f}
-.df16192bc .f-ink{fill:#f2f4f7}.df16192bc .s-ink{stroke:#f2f4f7}
-.df16192bc .f-input{fill:#1f3b57}.df16192bc .s-input{stroke:#1f3b57}
-.df16192bc .f-output{fill:#56282f}.df16192bc .s-output{stroke:#56282f}
-.df16192bc .f-soft{fill:#b4bdca}.df16192bc .s-soft{stroke:#b4bdca}
-.df16192bc .f-warning{fill:#ff8a80}.df16192bc .s-warning{stroke:#ff8a80}
+.d5c50e250 .f-canvas{fill:#14181f}.d5c50e250 .s-canvas{stroke:#14181f}
+.d5c50e250 .f-ink{fill:#f2f4f7}.d5c50e250 .s-ink{stroke:#f2f4f7}
+.d5c50e250 .f-input{fill:#1f3b57}.d5c50e250 .s-input{stroke:#1f3b57}
+.d5c50e250 .f-output{fill:#56282f}.d5c50e250 .s-output{stroke:#56282f}
+.d5c50e250 .f-soft{fill:#b4bdca}.d5c50e250 .s-soft{stroke:#b4bdca}
+.d5c50e250 .f-warning{fill:#ff8a80}.d5c50e250 .s-warning{stroke:#ff8a80}
 }
 </style>
-<rect width="608" height="270" class="f-canvas"/>
+<rect width="608" height="285" class="f-canvas"/>
 <rect x="162" y="90" width="283" height="106" class="f-canvas s-ink" stroke-width="1.5"/>
 <rect x="162" y="62" width="198" height="28" class="f-canvas s-ink" stroke-width="1.5"/>
 <rect x="162" y="90" width="29" height="44" class="f-canvas"/>
@@ -50,12 +50,13 @@
 <text x="392" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Next step</text>
 <text x="176" y="157" font-size="12" text-anchor="middle" class="f-ink">1</text>
 <text x="263" y="157" font-size="12" text-anchor="middle" class="f-ink">[0..30]</text>
-<text x="392" y="157" font-size="12" text-anchor="middle" class="f-ink">scheme dispute</text>
+<text x="392" y="157" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">scheme dispute</text>
 <text x="176" y="186" font-size="12" text-anchor="middle" class="f-ink">2</text>
 <text x="263" y="186" font-size="12" text-anchor="middle" class="f-ink">[30..60]</text>
-<text x="392" y="186" font-size="12" text-anchor="middle" class="f-ink">court claim</text>
+<text x="392" y="186" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">court claim</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Decision table: What the tenant can do next</text>
 <text x="24" y="228" font-size="12" class="f-soft">U (unique): exactly one rule holds. A dash: any value.</text>
-<text x="24" y="247" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="247" font-size="12" class="f-soft">Drawn from the ontology at an example made to be</text>
+<text x="24" y="262" font-size="12" class="f-soft">wrong. Don't edit it: change the ontology and draw it again.</text>
 <text x="584" y="40" font-size="20" font-weight="bold" text-anchor="end" class="f-warning">WRONG</text>
 </svg>

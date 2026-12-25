@@ -25,8 +25,8 @@ type Builder struct {
 
 // Shape adds a shape of a kind.
 func (b Builder) Shape(kind, id string, r Rect, in string) *Shape {
-	b.Page.Shapes = append(b.Page.Shapes, Shape{ID: id, Kind: kind, Look: b.Sheet.Shapes[kind], Rect: r, In: in})
-	return &b.Page.Shapes[len(b.Page.Shapes)-1]
+	b.Shapes = append(b.Shapes, Shape{ID: id, Kind: kind, Look: b.Sheet.Shapes[kind], Rect: r, In: in})
+	return &b.Shapes[len(b.Shapes)-1]
 }
 
 // Frame adds a shape that others stand in.
@@ -41,8 +41,8 @@ func (b Builder) Picture(kind, id string, r Rect, in string, icon *Icon) {
 
 // Line adds a line of a kind.
 func (b Builder) Line(kind, id, from, to string, points []Point) *Line {
-	b.Page.Lines = append(b.Page.Lines, Line{ID: id, Kind: kind, Look: b.Sheet.Lines[kind], From: from, To: to, Points: points})
-	return &b.Page.Lines[len(b.Page.Lines)-1]
+	b.Lines = append(b.Lines, Line{ID: id, Kind: kind, Look: b.Sheet.Lines[kind], From: from, To: to, Points: points})
+	return &b.Lines[len(b.Lines)-1]
 }
 
 // Write adds lines of text under each other, the first with its top at y, and
@@ -50,7 +50,7 @@ func (b Builder) Line(kind, id, from, to string, points []Point) *Line {
 func (b Builder) Write(lines []string, y int, t Text) int {
 	for _, l := range lines {
 		t.S, t.Y = l, y+t.Size
-		b.Page.Texts = append(b.Page.Texts, t)
+		b.Texts = append(b.Texts, t)
 		y += LineHeight(t.Size)
 	}
 	return y
@@ -62,10 +62,10 @@ type Meaning = [2]string
 // Explain makes the legend: the meanings of the kinds that are in the drawing.
 func (b Builder) Explain(all []Meaning) {
 	used := map[string]*Icon{}
-	for _, s := range b.Page.Shapes {
+	for _, s := range b.Shapes {
 		used[s.Kind] = s.Icon
 	}
-	for _, l := range b.Page.Lines {
+	for _, l := range b.Lines {
 		used[l.Kind] = nil
 	}
 	for _, m := range all {
@@ -77,7 +77,7 @@ func (b Builder) Explain(all []Meaning) {
 		if !line {
 			look = b.Sheet.Shapes[m[0]]
 		}
-		b.Page.Legend = append(b.Page.Legend, Key{Kind: m[0], Look: look, Says: m[1], Line: line, Icon: icon})
+		b.Legend = append(b.Legend, Key{Kind: m[0], Look: look, Says: m[1], Line: line, Icon: icon})
 	}
 }
 

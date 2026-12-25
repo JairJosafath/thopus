@@ -28,6 +28,20 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing"
 )
 
+// The kinds that more than one rule speaks of, and the frame around them all.
+const (
+	clusterKind      = "cluster"
+	daemonSet        = "DaemonSet"
+	deployment       = "Deployment"
+	ingress          = "Ingress"
+	job              = "Job"
+	persistentVolume = "PersistentVolume"
+	pod              = "Pod"
+	replicaSet       = "ReplicaSet"
+	service          = "Service"
+	statefulSet      = "StatefulSet"
+)
+
 // A kind is a Kubernetes kind, with its icon.
 type kind struct {
 	icon    string
@@ -37,24 +51,24 @@ type kind struct {
 var kinds = map[string]kind{
 	"ConfigMap":               {icon: "cm"},
 	"CronJob":                 {icon: "cronjob"},
-	"DaemonSet":               {icon: "ds"},
-	"Deployment":              {icon: "deploy"},
+	daemonSet:                 {icon: "ds"},
+	deployment:                {icon: "deploy"},
 	"HorizontalPodAutoscaler": {icon: "hpa"},
-	"Ingress":                 {icon: "ing"},
-	"Job":                     {icon: "job"},
+	ingress:                   {icon: "ing"},
+	job:                       {icon: "job"},
 	"NetworkPolicy":           {icon: "netpol"},
 	"Node":                    {icon: "node", cluster: true},
-	"PersistentVolume":        {icon: "pv", cluster: true},
+	persistentVolume:          {icon: "pv", cluster: true},
 	"PersistentVolumeClaim":   {icon: "pvc"},
-	"Pod":                     {icon: "pod"},
-	"ReplicaSet":              {icon: "rs"},
+	pod:                       {icon: "pod"},
+	replicaSet:                {icon: "rs"},
 	"Secret":                  {icon: "secret"},
-	"Service":                 {icon: "svc"},
+	service:                   {icon: "svc"},
 	"ServiceAccount":          {icon: "sa"},
-	"StatefulSet":             {icon: "sts"},
+	statefulSet:               {icon: "sts"},
 }
 
-var workloads = []string{"CronJob", "DaemonSet", "Deployment", "Job", "Pod", "ReplicaSet", "StatefulSet"}
+var workloads = []string{"CronJob", daemonSet, deployment, job, pod, replicaSet, statefulSet}
 
 // An Object is one object in the cluster.
 type Object struct {
@@ -84,14 +98,14 @@ type Cluster struct {
 // targets are the kinds that a link from a kind may go to; a kind that isn't
 // here goes anywhere in the cluster and out of it.
 var targets = map[string][]string{
-	"Ingress":                 {"Service"},
-	"Service":                 {"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Pod", "Job"},
-	"HorizontalPodAutoscaler": {"Deployment", "StatefulSet", "ReplicaSet"},
-	"PersistentVolumeClaim":   {"PersistentVolume"},
+	ingress:                   {service},
+	service:                   {deployment, statefulSet, daemonSet, replicaSet, pod, job},
+	"HorizontalPodAutoscaler": {deployment, statefulSet, replicaSet},
+	"PersistentVolumeClaim":   {persistentVolume},
 	"NetworkPolicy":           workloads,
 	"ConfigMap":               {},
 	"Secret":                  {},
-	"PersistentVolume":        {},
+	persistentVolume:          {},
 	"ServiceAccount":          {},
 }
 
@@ -130,7 +144,7 @@ func Check(c Cluster) []drawing.Broken {
 			add("symbols", o.ID(), "%q is no kind with an icon here", o.Kind)
 			continue
 		}
-		if !name.MatchString(o.Name) || len(o.Name) > longestName || o.Kind == "Service" && (!label.MatchString(o.Name) || len(o.Name) > longestLabel) {
+		if !name.MatchString(o.Name) || len(o.Name) > longestName || o.Kind == service && (!label.MatchString(o.Name) || len(o.Name) > longestLabel) {
 			add("name", o.ID(), "a cluster refuses this name: small letters, digits and dashes")
 		}
 		switch {
@@ -145,6 +159,16 @@ func Check(c Cluster) []drawing.Broken {
 			add("name", o.Name, "who is outside has no name, or one that another has")
 		}
 		kindOf[o.Name] = ""
+	}
+	return append(out, c.checkLinks(kindOf)...)
+}
+
+// checkLinks says what is wrong with the lines, given the kind of each name;
+// who is outside has none.
+func (c Cluster) checkLinks(kindOf map[string]string) []drawing.Broken {
+	var out []drawing.Broken
+	add := func(rule, at, format string, args ...any) {
+		out = append(out, drawing.Broken{Rule: rule, At: at, Says: fmt.Sprintf(format, args...)})
 	}
 	linked := map[string]bool{}
 	for _, l := range c.Links {
@@ -162,7 +186,7 @@ func Check(c Cluster) []drawing.Broken {
 		if may, set := targets[from]; set && !slices.Contains(may, to) {
 			add("direction", at, "%s", wrongWay(from, to, may))
 		}
-		if from == "" && to != "Ingress" && to != "Service" {
+		if from == "" && to != ingress && to != service {
 			add("direction", at, "from outside a request comes in through an Ingress or a Service, not at %s", orOutside(to))
 		}
 	}

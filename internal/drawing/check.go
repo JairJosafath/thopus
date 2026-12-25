@@ -377,6 +377,9 @@ func (s Shape) touchedAt(p Point) bool {
 	case Circle:
 		mid := s.Rect.Center()
 		return onEdge(s.Rect, p) && (p.X == mid.X || p.Y == mid.Y)
+	case Person:
+		// The top of the head, the bottom, or the sides where they are straight.
+		return onEdge(s.Rect, p) && (p.Y >= s.Rect.Y+PersonHead || p.Y == s.Rect.Y && p.X == s.Rect.Center().X)
 	}
 	return onEdge(s.Rect, p)
 }
@@ -428,7 +431,7 @@ func (l Line) segments() [][2]Point {
 func (l Line) Pieces() [][2]Point {
 	pieces := l.segments()
 	for _, gap := range l.Gaps {
-		var next [][2]Point
+		next := make([][2]Point, 0, len(pieces)+1)
 		for _, s := range pieces {
 			next = append(next, cut(s, gap)...)
 		}

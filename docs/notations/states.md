@@ -36,7 +36,8 @@ The rules of the page, which hold for every notation, are in [the index](README.
 
 [UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/PDF/), OMG formal/2017-12-05, clause 14.2.4.
 
-That every state leads to the end is our rule: a case that can never close is a gap in the ontology.
+That every state leads to the end is our rule: a case that can never close is a
+gap in the ontology.
 
 ## Wrong
 

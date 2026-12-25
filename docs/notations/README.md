@@ -18,6 +18,20 @@ styling, its source, and a right and a wrong example.
 The [easy view](easy.md) is for people who don't know the notation. It is made
 from the same model as the strict drawing.
 
+## From an ontology
+
+An agent asks for any of them as text:
+
+```sh
+thopus-agent context draw                    # which there are, and which can't be drawn yet
+thopus-agent context draw states/case        # one as text
+thopus-agent context draw -svg states/case   # the picture; -easy gives the easy view
+```
+
+What a diagram needs and the ontology doesn't say is a gap. The strict drawing
+then isn't made, its text says what is missing, and the easy view is still there.
+[From the ontology](from-the-ontology.md) says what each diagram reads.
+
 ## Rules of every drawing
 
 | Rule | Asks |
@@ -37,7 +51,7 @@ too. In print a drawing is always light.
 ## The file
 
 A drawing is one SVG file, which needs no font, script or network. The same
-model gives the same bytes on every machine. The file is sealed: a drawing that
+ontology gives the same bytes on every machine. The file is sealed: a drawing that
 was changed by hand doesn't pass `drawing.Verify`. Every drawing also has a text
 form, for agents: [the containers as text](pictures/c4.txt).
 

@@ -1,143 +1,168 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d66c9b835" viewBox="0 0 892 1071" width="892" height="1071" role="img" aria-label="How Deposit back goes, step by step. 20 boxes, 22 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="959a6c4d6e03b072c285a30c010850e8aef840bf6598656dc15101a181b304fb">
+<svg xmlns="http://www.w3.org/2000/svg" class="dd9e21a0f" viewBox="0 0 822 1401" width="822" height="1401" role="img" aria-label="How Deposit back goes, step by step. 23 boxes, 28 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="5be0205d1b4a" data-seal="ff2ab8d6651d9a5315f487a76955cea5d0001c081a5cac134b2f56c0ef2f775f">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>How Deposit back goes, step by step</title>
-<desc>20 boxes, 22 arrows and 0 sentences; the text form has each.</desc>
+<desc>23 boxes, 28 arrows and 0 sentences; the text form has each.</desc>
 <style>
-.d66c9b835 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d66c9b835 .f-canvas{fill:#ffffff}.d66c9b835 .s-canvas{stroke:#ffffff}
-.d66c9b835 .f-soft{fill:#4a5260}.d66c9b835 .s-soft{stroke:#4a5260}
-.d66c9b835 .f-thing{fill:#f0e4fa}.d66c9b835 .s-thing{stroke:#f0e4fa}
-.d66c9b835 .f-doing{fill:#dcebfb}.d66c9b835 .s-doing{stroke:#dcebfb}
-.d66c9b835 .f-asking{fill:#fdf0c8}.d66c9b835 .s-asking{stroke:#fdf0c8}
-.d66c9b835 .f-outside{fill:#eceef1}.d66c9b835 .s-outside{stroke:#eceef1}
-.d66c9b835 .f-ink{fill:#000000}.d66c9b835 .s-ink{stroke:#000000}
+.dd9e21a0f text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.dd9e21a0f .f-canvas{fill:#ffffff}.dd9e21a0f .s-canvas{stroke:#ffffff}
+.dd9e21a0f .f-soft{fill:#4a5260}.dd9e21a0f .s-soft{stroke:#4a5260}
+.dd9e21a0f .f-thing{fill:#f0e4fa}.dd9e21a0f .s-thing{stroke:#f0e4fa}
+.dd9e21a0f .f-doing{fill:#dcebfb}.dd9e21a0f .s-doing{stroke:#dcebfb}
+.dd9e21a0f .f-asking{fill:#fdf0c8}.dd9e21a0f .s-asking{stroke:#fdf0c8}
+.dd9e21a0f .f-outside{fill:#eceef1}.dd9e21a0f .s-outside{stroke:#eceef1}
+.dd9e21a0f .f-ink{fill:#000000}.dd9e21a0f .s-ink{stroke:#000000}
 @media screen and (prefers-color-scheme:dark){
-.d66c9b835 .f-canvas{fill:#14181f}.d66c9b835 .s-canvas{stroke:#14181f}
-.d66c9b835 .f-soft{fill:#b4bdca}.d66c9b835 .s-soft{stroke:#b4bdca}
-.d66c9b835 .f-thing{fill:#3e2a52}.d66c9b835 .s-thing{stroke:#3e2a52}
-.d66c9b835 .f-doing{fill:#1d3a5a}.d66c9b835 .s-doing{stroke:#1d3a5a}
-.d66c9b835 .f-asking{fill:#4c3f12}.d66c9b835 .s-asking{stroke:#4c3f12}
-.d66c9b835 .f-outside{fill:#343b46}.d66c9b835 .s-outside{stroke:#343b46}
-.d66c9b835 .f-ink{fill:#f2f4f7}.d66c9b835 .s-ink{stroke:#f2f4f7}
+.dd9e21a0f .f-canvas{fill:#14181f}.dd9e21a0f .s-canvas{stroke:#14181f}
+.dd9e21a0f .f-soft{fill:#b4bdca}.dd9e21a0f .s-soft{stroke:#b4bdca}
+.dd9e21a0f .f-thing{fill:#3e2a52}.dd9e21a0f .s-thing{stroke:#3e2a52}
+.dd9e21a0f .f-doing{fill:#1d3a5a}.dd9e21a0f .s-doing{stroke:#1d3a5a}
+.dd9e21a0f .f-asking{fill:#4c3f12}.dd9e21a0f .s-asking{stroke:#4c3f12}
+.dd9e21a0f .f-outside{fill:#343b46}.dd9e21a0f .s-outside{stroke:#343b46}
+.dd9e21a0f .f-ink{fill:#f2f4f7}.dd9e21a0f .s-ink{stroke:#f2f4f7}
 }
 </style>
-<rect width="892" height="1071" class="f-canvas"/>
-<path d="M196 104L407 104" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M416 104L405 109L405 99Z" class="f-soft"/>
-<path d="M496 134L496 195" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M496 204L491 193L501 193Z" class="f-soft"/>
-<path d="M416 234L215 234" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M206 234L217 229L217 239Z" class="f-soft"/>
-<path d="M126 264L126 315" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M126 324L121 313L131 313Z" class="f-soft"/>
-<path d="M126 384L126 405M126 424L126 435" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M126 444L121 433L131 433Z" class="f-soft"/>
-<path d="M206 354L303 354M330 354L417 354" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M426 354L415 359L415 349Z" class="f-soft"/>
-<path d="M496 384L496 435" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M496 444L491 433L501 433Z" class="f-soft"/>
-<path d="M546 504L546 544L736 544L736 555" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M736 564L731 553L741 553Z" class="f-soft"/>
-<path d="M496 504L496 555" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M496 564L491 553L501 553Z" class="f-soft"/>
-<path d="M786 624L786 675" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M786 684L781 673L791 673Z" class="f-soft"/>
-<path d="M716 714L565 714" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M556 714L567 709L567 719Z" class="f-soft"/>
-<path d="M496 624L496 675" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M496 684L491 673L501 673Z" class="f-soft"/>
-<path d="M536 684L536 664L571 664M682 664L686 664L686 844L697 844" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M706 844L695 849L695 839Z" class="f-soft"/>
-<path d="M436 714L398 714M265 714L235 714" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M226 714L237 709L237 719Z" class="f-soft"/>
-<path d="M496 744L496 767M496 801L496 815" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M496 824L491 813L501 813Z" class="f-soft"/>
-<path d="M126 744L126 805" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M126 814L121 803L131 803Z" class="f-soft"/>
-<path d="M426 884L426 934L176 934L176 945" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M176 954L171 943L181 943Z" class="f-soft"/>
-<path d="M126 954L126 903" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M126 894L131 905L121 905Z" class="f-soft"/>
-<path d="M566 474L609 474M683 474L717 474" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M726 474L715 479L715 469Z" class="f-soft"/>
-<path d="M786 504L786 525M786 544L786 555" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M786 564L781 553L791 553Z" class="f-soft"/>
-<path d="M126 684L126 664M126 645L126 633" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M126 624L131 635L121 635Z" class="f-soft"/>
-<path d="M196 984L264 984M368 984L427 984" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M436 984L425 989L425 979Z" class="f-soft"/>
-<rect x="56" y="64" width="140" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="416" y="74" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="416" y="204" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="46" y="204" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="46" y="324" width="160" height="60" rx="14" class="f-asking s-soft" stroke-width="1.5"/>
-<rect x="56" y="444" width="140" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="426" y="324" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="426" y="444" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="716" y="564" width="140" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="396" y="564" width="200" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="716" y="684" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="436" y="684" width="120" height="60" rx="14" class="f-asking s-soft" stroke-width="1.5"/>
-<rect x="706" y="824" width="160" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="26" y="684" width="200" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="406" y="824" width="180" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="56" y="954" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
-<rect x="56" y="814" width="140" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<rect x="726" y="444" width="120" height="60" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
-<rect x="56" y="564" width="140" height="60" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
-<rect x="436" y="954" width="120" height="60" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
-<text x="126" y="90" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it starts when</text>
-<text x="126" y="107" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord keeps</text>
-<text x="126" y="125" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">the deposit</text>
-<text x="496" y="99" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
-<text x="496" y="116" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Describe the case</text>
-<text x="496" y="229" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
-<text x="496" y="246" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Look up protection</text>
-<text x="126" y="229" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case app does this</text>
-<text x="126" y="246" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Check what is owed</text>
-<text x="126" y="349" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a question</text>
-<text x="126" y="366" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Is something owed?</text>
-<text x="126" y="469" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it ends with</text>
-<text x="126" y="486" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Nothing is owed</text>
-<text x="496" y="349" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case app does this</text>
-<text x="496" y="366" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Write the letter</text>
-<text x="496" y="469" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
-<text x="496" y="486" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Send the letter</text>
-<text x="786" y="589" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">then this happens</text>
-<text x="786" y="606" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord replies</text>
-<text x="496" y="589" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">then this happens</text>
-<text x="496" y="606" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">The reply-by date passes</text>
-<text x="786" y="709" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
-<text x="786" y="726" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Record the reply</text>
-<text x="496" y="709" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a question</text>
-<text x="496" y="726" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">What now?</text>
-<text x="786" y="849" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it ends with</text>
-<text x="786" y="866" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Money comes back</text>
-<text x="126" y="709" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
-<text x="126" y="726" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Open a scheme dispute</text>
-<text x="496" y="849" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case app does this</text>
-<text x="496" y="866" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Prepare a court claim</text>
-<text x="126" y="979" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
-<text x="126" y="996" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">File the claim</text>
-<text x="126" y="840" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it ends with</text>
-<text x="126" y="857" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">The scheme or</text>
-<text x="126" y="875" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">the court decides</text>
-<text x="786" y="469" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody outside</text>
-<text x="786" y="486" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
-<text x="126" y="589" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody outside</text>
-<text x="126" y="606" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deposit scheme</text>
-<text x="496" y="979" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody outside</text>
-<text x="496" y="996" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">County court</text>
-<text x="126" y="419" font-size="12" text-anchor="middle" class="f-ink">no</text>
-<text x="316" y="359" font-size="12" text-anchor="middle" class="f-ink">yes</text>
-<text x="626" y="669" font-size="12" text-anchor="middle" class="f-ink">the landlord agrees</text>
-<text x="331" y="719" font-size="12" text-anchor="middle" class="f-ink">the deposit is protected</text>
-<text x="496" y="781" font-size="12" text-anchor="middle" class="f-ink">the 30-day rule</text>
-<text x="496" y="796" font-size="12" text-anchor="middle" class="f-ink">was broken</text>
-<text x="646" y="479" font-size="12" text-anchor="middle" class="f-ink">sends: letter</text>
-<text x="786" y="539" font-size="12" text-anchor="middle" class="f-ink">sends: answer</text>
-<text x="126" y="659" font-size="12" text-anchor="middle" class="f-ink">sends: dispute</text>
-<text x="316" y="989" font-size="12" text-anchor="middle" class="f-ink">sends: claim pack</text>
+<rect width="822" height="1401" class="f-canvas"/>
+<path d="M306 104L235 104" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M226 104L237 99L237 109Z" class="f-soft"/>
+<path d="M146 134L146 195" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M146 204L141 193L151 193Z" class="f-soft"/>
+<path d="M146 264L146 315" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M146 324L141 313L151 313Z" class="f-soft"/>
+<path d="M146 384L146 435" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M146 444L141 433L151 433Z" class="f-soft"/>
+<path d="M226 464L296 464L296 449M296 430L296 364L307 364" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M316 364L305 369L305 359Z" class="f-soft"/>
+<path d="M146 504L146 525M146 544L146 555" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M146 564L141 553L151 553Z" class="f-soft"/>
+<path d="M386 384L386 435" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 444L381 433L391 433Z" class="f-soft"/>
+<path d="M436 504L436 544L500 544M572 544L656 544L656 555" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M656 564L651 553L661 553Z" class="f-soft"/>
+<path d="M386 504L386 525M386 544L386 555" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 564L381 553L391 553Z" class="f-soft"/>
+<path d="M706 624L706 675" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M706 684L701 673L711 673Z" class="f-soft"/>
+<path d="M386 624L386 675" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 684L381 673L391 673Z" class="f-soft"/>
+<path d="M636 714L475 714" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M466 714L477 709L477 719Z" class="f-soft"/>
+<path d="M386 744L386 795" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 804L381 793L391 793Z" class="f-soft"/>
+<path d="M386 864L386 885M386 904L386 915" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 924L381 913L391 913Z" class="f-soft"/>
+<path d="M306 844L162 844M30 844L26 844L26 1184L37 1184" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M46 1184L35 1189L35 1179Z" class="f-soft"/>
+<path d="M466 834L480 834M592 834L607 834" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M616 834L605 839L605 829Z" class="f-soft"/>
+<path d="M246 1194L297 1194" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M306 1194L295 1199L295 1189Z" class="f-soft"/>
+<path d="M706 864L706 1035" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M706 1044L701 1033L711 1033Z" class="f-soft"/>
+<path d="M326 1164L326 1124L236 1124L236 1004L206 1004L206 993" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M206 984L211 995L201 995Z" class="f-soft"/>
+<path d="M226 954L253 954M280 954L297 954" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M306 954L295 959L295 949Z" class="f-soft"/>
+<path d="M146 984L146 1005M146 1024L146 1035" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M146 1044L141 1033L151 1033Z" class="f-soft"/>
+<path d="M656 1104L656 1184L475 1184" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M466 1184L477 1179L477 1189Z" class="f-soft"/>
+<path d="M456 474L514 474M588 474L637 474" class="s-soft" fill="none" stroke-width="1.8" stroke-dasharray="8 5"/>
+<path d="M646 474L635 479L635 469Z" class="f-soft"/>
+<path d="M706 504L706 525M706 544L706 555" class="s-soft" fill="none" stroke-width="1.8" stroke-dasharray="8 5"/>
+<path d="M706 564L701 553L711 553Z" class="f-soft"/>
+<path d="M146 1224L146 1245M146 1264L146 1275" class="s-soft" fill="none" stroke-width="1.8" stroke-dasharray="8 5"/>
+<path d="M146 1284L141 1273L151 1273Z" class="f-soft"/>
+<path d="M386 1104L386 1125M386 1144L386 1155" class="s-soft" fill="none" stroke-width="1.8" stroke-dasharray="8 5"/>
+<path d="M386 1164L381 1153L391 1153Z" class="f-soft"/>
+<path d="M216 1304L326 1304L326 1299M326 1280L326 1233" class="s-soft" fill="none" stroke-width="1.8" stroke-dasharray="8 5"/>
+<path d="M326 1224L331 1235L321 1235Z" class="f-soft"/>
+<path d="M636 1074L593 1074M489 1074L455 1074" class="s-soft" fill="none" stroke-width="1.8" stroke-dasharray="8 5"/>
+<path d="M446 1074L457 1069L457 1079Z" class="f-soft"/>
+<rect x="306" y="64" width="160" height="80" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="66" y="74" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="66" y="204" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="66" y="324" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="316" y="324" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="76" y="564" width="140" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="316" y="444" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="636" y="564" width="140" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="316" y="564" width="140" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="636" y="684" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="306" y="684" width="160" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="306" y="924" width="160" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="46" y="1164" width="200" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="616" y="804" width="180" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="306" y="1164" width="160" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="636" y="1044" width="140" height="60" rx="14" class="f-doing s-soft" stroke-width="1.5"/>
+<rect x="76" y="1044" width="140" height="60" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<rect x="66" y="444" width="160" height="60" rx="14" class="f-asking s-soft" stroke-width="1.5"/>
+<rect x="306" y="804" width="160" height="60" rx="14" class="f-asking s-soft" stroke-width="1.5"/>
+<rect x="66" y="924" width="160" height="60" rx="14" class="f-asking s-soft" stroke-width="1.5"/>
+<rect x="646" y="444" width="120" height="60" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
+<rect x="76" y="1284" width="140" height="60" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
+<rect x="326" y="1044" width="120" height="60" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
+<text x="386" y="90" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it starts when</text>
+<text x="386" y="107" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">The landlord</text>
+<text x="386" y="125" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">keeps the deposit</text>
+<text x="146" y="99" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="146" y="116" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Describe the case</text>
+<text x="146" y="229" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="146" y="246" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Look up protection</text>
+<text x="146" y="349" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case app does this</text>
+<text x="146" y="366" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Check what is owed</text>
+<text x="386" y="349" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case app does this</text>
+<text x="386" y="366" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Write the letter</text>
+<text x="146" y="589" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it ends with</text>
+<text x="146" y="606" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Nothing is owed</text>
+<text x="386" y="469" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="386" y="486" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Send the letter</text>
+<text x="706" y="589" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">then this happens</text>
+<text x="706" y="606" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord replies</text>
+<text x="386" y="589" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">then this happens</text>
+<text x="386" y="606" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">No reply in time</text>
+<text x="706" y="709" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="706" y="726" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Record the reply</text>
+<text x="386" y="709" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="386" y="726" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Choose what now</text>
+<text x="386" y="949" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it ends with</text>
+<text x="386" y="966" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Money comes back</text>
+<text x="146" y="1189" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="146" y="1206" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Open a scheme dispute</text>
+<text x="706" y="829" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the case app does this</text>
+<text x="706" y="846" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Prepare a court claim</text>
+<text x="386" y="1189" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">then this happens</text>
+<text x="386" y="1206" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Decision comes in</text>
+<text x="706" y="1069" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">the tenant does this</text>
+<text x="706" y="1086" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">File the claim</text>
+<text x="146" y="1069" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">it ends with</text>
+<text x="146" y="1086" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">The case is lost</text>
+<text x="146" y="469" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a question</text>
+<text x="146" y="486" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Is something owed?</text>
+<text x="386" y="829" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a question</text>
+<text x="386" y="846" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">What is possible?</text>
+<text x="146" y="949" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a question</text>
+<text x="146" y="966" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Did the tenant win?</text>
+<text x="706" y="469" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody outside</text>
+<text x="706" y="486" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
+<text x="146" y="1309" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody outside</text>
+<text x="146" y="1326" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deposit scheme</text>
+<text x="386" y="1069" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody outside</text>
+<text x="386" y="1086" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">County court</text>
+<text x="296" y="444" font-size="12" text-anchor="middle" class="f-ink">yes</text>
+<text x="146" y="539" font-size="12" text-anchor="middle" class="f-ink">no</text>
+<text x="536" y="549" font-size="12" text-anchor="middle" class="f-ink">or, if sooner</text>
+<text x="386" y="539" font-size="12" text-anchor="middle" class="f-ink">or, if sooner</text>
+<text x="386" y="899" font-size="12" text-anchor="middle" class="f-ink">the landlord pays</text>
+<text x="96" y="849" font-size="12" text-anchor="middle" class="f-ink">the scheme can decide</text>
+<text x="536" y="839" font-size="12" text-anchor="middle" class="f-ink">only the court is left</text>
+<text x="266" y="959" font-size="12" text-anchor="middle" class="f-ink">yes</text>
+<text x="146" y="1019" font-size="12" text-anchor="middle" class="f-ink">no</text>
+<text x="551" y="479" font-size="12" text-anchor="middle" class="f-ink">sends: letter</text>
+<text x="706" y="539" font-size="12" text-anchor="middle" class="f-ink">sends: answer</text>
+<text x="146" y="1259" font-size="12" text-anchor="middle" class="f-ink">sends: dispute</text>
+<text x="386" y="1139" font-size="12" text-anchor="middle" class="f-ink">sends: decision</text>
+<text x="326" y="1294" font-size="12" text-anchor="middle" class="f-ink">sends: decision</text>
+<text x="541" y="1079" font-size="12" text-anchor="middle" class="f-ink">sends: claim pack</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">How Deposit back goes, step by step</text>
-<text x="24" y="1048" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="1378" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

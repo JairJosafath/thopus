@@ -21,6 +21,7 @@ package table
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 )
@@ -84,10 +85,8 @@ func (t Table) Draw(b drawing.Builder, id string, x, y int) drawing.Rect {
 		}
 	}
 	gap := func(after int, doubles []int) int {
-		for _, d := range doubles {
-			if d == after {
-				return twice
-			}
+		if slices.Contains(doubles, after) {
+			return twice
 		}
 		return 0
 	}

@@ -41,4 +41,6 @@ The VPC stands in no Region, "S3 bucket" isn't how AWS names the service, and ne
 
 ## About the example
 
-The deposit example runs in Kubernetes. This drawing shows the notation, not a decision of the example.
+The deposit example runs in Kubernetes. This drawing shows the notation, not a
+decision of the example. It leaves out Availability Zones, subnets and gateways,
+which a drawing for who builds it would have.

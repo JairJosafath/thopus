@@ -58,9 +58,14 @@ func Software(d c4.Diagram) View {
 		v.Boxes = append(v.Boxes, b)
 	}
 	for _, r := range d.Relations {
-		v.Arrows = append(v.Arrows, Arrow{r.From, r.To, small(r.Says)})
+		v.Arrows = append(v.Arrows, Arrow{From: r.From, To: r.To, Says: small(r.Says)})
 	}
 	return v
+}
+
+// many says how many in plain words.
+var many = map[erd.Many]string{
+	erd.One: "one", erd.ZeroOrOne: "at most one", erd.OneOrMany: "at least one", erd.ZeroOrMany: "any number of",
 }
 
 // Data is the easy view of an entity-relationship diagram.
@@ -76,7 +81,7 @@ func Data(d erd.Diagram) View {
 		v.Boxes = append(v.Boxes, Box{ID: e.Name, What: Thing, Is: "we keep", Name: strings.ReplaceAll(e.Name, "_", " "), Says: list(words)})
 	}
 	for _, r := range d.Relations {
-		v.Arrows = append(v.Arrows, Arrow{r.From, r.To, fmt.Sprintf("%s %s", r.Says, r.ToMany)})
+		v.Arrows = append(v.Arrows, Arrow{From: r.From, To: r.To, Says: r.Says + " " + many[r.ToMany]})
 	}
 	return v
 }
@@ -85,8 +90,9 @@ func Data(d erd.Diagram) View {
 // wait, are left out: the arrows go on to what comes next.
 func Process(p bpmn.Process) View {
 	v := View{Title: "How " + p.Name + " goes, step by step"}
-	quiet := map[string]bool{}
+	quiet, first := map[string]bool{}, map[string]bool{}
 	for _, n := range p.Nodes {
+		first[n.ID] = n.Kind == bpmn.EventBased
 		out := 0
 		for _, f := range p.Flows {
 			if f.From == n.ID {
@@ -115,7 +121,11 @@ func Process(p bpmn.Process) View {
 			continue
 		}
 		for _, to := range follow(p, f.To, quiet, 0) {
-			v.Arrows = append(v.Arrows, Arrow{f.From, to, f.Says})
+			says := f.Says
+			if first[f.To] {
+				says = "or, if sooner"
+			}
+			v.Arrows = append(v.Arrows, Arrow{From: f.From, To: to, Says: says})
 		}
 	}
 	for _, o := range p.Outside {
@@ -128,7 +138,7 @@ func Process(p bpmn.Process) View {
 		return id
 	}
 	for _, m := range p.Messages {
-		v.Arrows = append(v.Arrows, Arrow{end(m.From), end(m.To), "sends: " + m.Says})
+		v.Arrows = append(v.Arrows, Arrow{From: end(m.From), To: end(m.To), Says: "sends: " + m.Says, Sent: true})
 	}
 	return v
 }
@@ -170,7 +180,7 @@ func States(m uml.Machine) View {
 		if t.Effect != "" {
 			says += "; then " + small(t.Effect)
 		}
-		v.Arrows = append(v.Arrows, Arrow{t.From, t.To, says})
+		v.Arrows = append(v.Arrows, Arrow{From: t.From, To: t.To, Says: says})
 	}
 	return v
 }
@@ -182,17 +192,17 @@ func Decision(t dmn.Table) View {
 		var when, then []string
 		for i, e := range r.In {
 			if e != "-" && i < len(t.Inputs) {
-				when = append(when, fmt.Sprintf("%q is %s", small(t.Inputs[i].Name), plain(e)))
+				when = append(when, small(t.Inputs[i].Name)+" is "+plain(e, t.Inputs[i].Values))
 			}
 		}
 		for i, e := range r.Out {
 			if i < len(t.Outputs) {
-				then = append(then, fmt.Sprintf("%q is %s", small(t.Outputs[i].Name), e))
+				then = append(then, small(t.Outputs[i].Name)+" is "+quoted([]string{e}))
 			}
 		}
 		s := "Always: " + list(then) + "."
 		if len(when) > 0 {
-			s = "If " + list(when) + ", then " + list(then) + "."
+			s = "When " + list(when) + ": " + list(then) + "."
 		}
 		if r.Note != "" {
 			s += " Why: " + r.Note
@@ -202,10 +212,28 @@ func Decision(t dmn.Table) View {
 	return v
 }
 
-// plain says a test in words.
-func plain(test string) string {
+// quoted are values as the table has them, so that they read as values.
+func quoted(values []string) string {
+	return "\"" + strings.Join(values, "\" or \"") + "\""
+}
+
+// plain says a test in words. When the values are known, not one of them is
+// one of the others.
+func plain(test string, values []string) string {
 	if in, ok := strings.CutPrefix(test, "not("); ok {
-		return "not " + strings.ReplaceAll(strings.TrimSuffix(in, ")"), ",", " or")
+		var not, left []string
+		for v := range strings.SplitSeq(strings.TrimSuffix(in, ")"), ",") {
+			not = append(not, strings.TrimSpace(v))
+		}
+		for _, v := range values {
+			if !slices.Contains(not, v) {
+				left = append(left, v)
+			}
+		}
+		if len(left) > 0 {
+			return quoted(left)
+		}
+		return "anything but " + quoted(not)
 	}
 	for _, c := range [][2]string{{"<=", "at most"}, {">=", "at least"}, {"<", "less than"}, {">", "more than"}} {
 		if rest, ok := strings.CutPrefix(test, c[0]); ok {
@@ -215,14 +243,14 @@ func plain(test string) string {
 	if from, to, ok := strings.Cut(strings.Trim(test, "[]()"), ".."); ok {
 		return "from " + strings.TrimSpace(from) + " to " + strings.TrimSpace(to)
 	}
-	return strings.ReplaceAll(test, ",", " or")
+	return "\"" + strings.Join(strings.Split(strings.ReplaceAll(test, ", ", ","), ","), "\" or \"") + "\""
 }
 
 // Privacy is the easy view of a record of processing activities.
 func Privacy(r register.Register) View {
-	v := View{Title: "What " + r.Controller + " does with personal data"}
+	v := View{Title: "What happens to personal data"}
 	for _, a := range r.Activities {
-		s := fmt.Sprintf("%s: we use the %s of the %s. Why: %s.", a.Name, list(a.Data), list(a.People), small(a.Purpose))
+		s := fmt.Sprintf("%s: we use the %s of the %s. Why: %s.", a.Name, list(a.Data), list(a.People), small(strings.TrimSuffix(a.Purpose, ".")))
 		if got := list(a.Recipients); got == register.None {
 			s += " Nobody else gets it."
 		} else {
@@ -272,7 +300,7 @@ func Running(c kubernetes.Cluster) View {
 		v.Boxes = append(v.Boxes, Box{ID: o.ID(), What: k.what, Is: k.is, Name: o.Name})
 	}
 	for _, l := range c.Links {
-		v.Arrows = append(v.Arrows, Arrow{l.From, l.To, protocol(l.Says)})
+		v.Arrows = append(v.Arrows, Arrow{From: l.From, To: l.To, Says: protocol(l.Says)})
 	}
 	return v
 }
@@ -291,7 +319,7 @@ func OnAWS(a aws.Architecture) View {
 		v.Boxes = append(v.Boxes, b)
 	}
 	for _, l := range a.Links {
-		v.Arrows = append(v.Arrows, Arrow{l.From, l.To, protocol(l.Says)})
+		v.Arrows = append(v.Arrows, Arrow{From: l.From, To: l.To, Says: protocol(l.Says)})
 	}
 	return v
 }
@@ -311,7 +339,7 @@ func protocol(says string) string {
 	case "SQL":
 		return "reads and writes"
 	case "SMTP":
-		return "sends mail with"
+		return "sends mail to"
 	}
 	return says
 }

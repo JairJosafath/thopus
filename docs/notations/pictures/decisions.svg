@@ -1,166 +1,190 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="ddcff8f95" viewBox="0 0 1024 387" width="1024" height="387" role="img" aria-label="Decision table: What the tenant can do next. 3 inputs, 2 outputs and 4 rules; the text form has each." data-notation="dmn-table" data-version="example" data-seal="e3e7a7dce312cc61aedd8fb9c423c0937a47014f7ce3b47a6c632aca95fabfc9">
+<svg xmlns="http://www.w3.org/2000/svg" class="d62659c24" viewBox="0 0 1048 401" width="1048" height="401" role="img" aria-label="Decision table: What the tenant can do. 3 inputs, 2 outputs and 5 rules; the text form has each." data-notation="dmn-table" data-version="5be0205d1b4a" data-seal="42155c3b5b81a0dee25d63f160a19be9161cd50049614711a820ee6a17bb2c87">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
-<title>Decision table: What the tenant can do next</title>
-<desc>3 inputs, 2 outputs and 4 rules; the text form has each.</desc>
+<title>Decision table: What the tenant can do</title>
+<desc>3 inputs, 2 outputs and 5 rules; the text form has each.</desc>
 <style>
-.ddcff8f95 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.ddcff8f95 .f-canvas{fill:#ffffff}.ddcff8f95 .s-canvas{stroke:#ffffff}
-.ddcff8f95 .f-ink{fill:#000000}.ddcff8f95 .s-ink{stroke:#000000}
-.ddcff8f95 .f-input{fill:#cfe3f5}.ddcff8f95 .s-input{stroke:#cfe3f5}
-.ddcff8f95 .f-output{fill:#f6d9dc}.ddcff8f95 .s-output{stroke:#f6d9dc}
-.ddcff8f95 .f-soft{fill:#4a5260}.ddcff8f95 .s-soft{stroke:#4a5260}
+.d62659c24 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d62659c24 .f-canvas{fill:#ffffff}.d62659c24 .s-canvas{stroke:#ffffff}
+.d62659c24 .f-ink{fill:#000000}.d62659c24 .s-ink{stroke:#000000}
+.d62659c24 .f-input{fill:#cfe3f5}.d62659c24 .s-input{stroke:#cfe3f5}
+.d62659c24 .f-output{fill:#f6d9dc}.d62659c24 .s-output{stroke:#f6d9dc}
+.d62659c24 .f-soft{fill:#4a5260}.d62659c24 .s-soft{stroke:#4a5260}
 @media screen and (prefers-color-scheme:dark){
-.ddcff8f95 .f-canvas{fill:#14181f}.ddcff8f95 .s-canvas{stroke:#14181f}
-.ddcff8f95 .f-ink{fill:#f2f4f7}.ddcff8f95 .s-ink{stroke:#f2f4f7}
-.ddcff8f95 .f-input{fill:#1f3b57}.ddcff8f95 .s-input{stroke:#1f3b57}
-.ddcff8f95 .f-output{fill:#56282f}.ddcff8f95 .s-output{stroke:#56282f}
-.ddcff8f95 .f-soft{fill:#b4bdca}.ddcff8f95 .s-soft{stroke:#b4bdca}
+.d62659c24 .f-canvas{fill:#14181f}.d62659c24 .s-canvas{stroke:#14181f}
+.d62659c24 .f-ink{fill:#f2f4f7}.d62659c24 .s-ink{stroke:#f2f4f7}
+.d62659c24 .f-input{fill:#1f3b57}.d62659c24 .s-input{stroke:#1f3b57}
+.d62659c24 .f-output{fill:#56282f}.d62659c24 .s-output{stroke:#56282f}
+.d62659c24 .f-soft{fill:#b4bdca}.d62659c24 .s-soft{stroke:#b4bdca}
 }
 </style>
-<rect width="1024" height="387" class="f-canvas"/>
-<rect x="24" y="90" width="976" height="223" class="f-canvas s-ink" stroke-width="1.5"/>
-<rect x="24" y="62" width="198" height="28" class="f-canvas s-ink" stroke-width="1.5"/>
-<rect x="24" y="90" width="29" height="44" class="f-canvas"/>
-<path d="M53 90L53 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="53" y="90" width="126" height="44" class="f-input"/>
-<path d="M179 90L179 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="179" y="90" width="145" height="44" class="f-input"/>
-<path d="M324 90L324 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="324" y="90" width="113" height="44" class="f-input"/>
-<path d="M437 90L437 134" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M441 90L441 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="441" y="90" width="167" height="44" class="f-output"/>
-<path d="M608 90L608 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="608" y="90" width="145" height="44" class="f-output"/>
-<path d="M753 90L753 134" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M757 90L757 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="757" y="90" width="243" height="44" class="f-canvas"/>
-<path d="M24 134L1000 134" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="24" y="134" width="29" height="44" class="f-canvas"/>
-<path d="M53 134L53 178" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="53" y="134" width="126" height="44" class="f-input"/>
-<path d="M179 134L179 178" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="179" y="134" width="145" height="44" class="f-input"/>
-<path d="M324 134L324 178" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="324" y="134" width="113" height="44" class="f-input"/>
-<path d="M437 134L437 178" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M441 134L441 178" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="441" y="134" width="167" height="44" class="f-output"/>
-<path d="M608 134L608 178" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="608" y="134" width="145" height="44" class="f-output"/>
-<path d="M753 134L753 178" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M757 134L757 178" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="757" y="134" width="243" height="44" class="f-canvas"/>
-<path d="M24 178L1000 178" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M24 182L1000 182" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="24" y="182" width="29" height="29" class="f-canvas"/>
-<path d="M53 182L53 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="53" y="182" width="126" height="29" class="f-canvas"/>
-<path d="M179 182L179 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="179" y="182" width="145" height="29" class="f-canvas"/>
-<path d="M324 182L324 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="324" y="182" width="113" height="29" class="f-canvas"/>
-<path d="M437 182L437 211" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M441 182L441 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="441" y="182" width="167" height="29" class="f-canvas"/>
-<path d="M608 182L608 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="608" y="182" width="145" height="29" class="f-canvas"/>
-<path d="M753 182L753 211" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M757 182L757 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="757" y="182" width="243" height="29" class="f-canvas"/>
-<path d="M24 211L1000 211" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="24" y="211" width="29" height="44" class="f-canvas"/>
-<path d="M53 211L53 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="53" y="211" width="126" height="44" class="f-canvas"/>
-<path d="M179 211L179 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="179" y="211" width="145" height="44" class="f-canvas"/>
-<path d="M324 211L324 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="324" y="211" width="113" height="44" class="f-canvas"/>
-<path d="M437 211L437 255" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M441 211L441 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="441" y="211" width="167" height="44" class="f-canvas"/>
-<path d="M608 211L608 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="608" y="211" width="145" height="44" class="f-canvas"/>
-<path d="M753 211L753 255" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M757 211L757 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="757" y="211" width="243" height="44" class="f-canvas"/>
-<path d="M24 255L1000 255" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="24" y="255" width="29" height="29" class="f-canvas"/>
-<path d="M53 255L53 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="53" y="255" width="126" height="29" class="f-canvas"/>
-<path d="M179 255L179 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="179" y="255" width="145" height="29" class="f-canvas"/>
-<path d="M324 255L324 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="324" y="255" width="113" height="29" class="f-canvas"/>
-<path d="M437 255L437 284" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M441 255L441 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="441" y="255" width="167" height="29" class="f-canvas"/>
-<path d="M608 255L608 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="608" y="255" width="145" height="29" class="f-canvas"/>
-<path d="M753 255L753 284" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M757 255L757 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="757" y="255" width="243" height="29" class="f-canvas"/>
-<path d="M24 284L1000 284" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="24" y="284" width="29" height="29" class="f-canvas"/>
-<path d="M53 284L53 313" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="53" y="284" width="126" height="29" class="f-canvas"/>
-<path d="M179 284L179 313" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="179" y="284" width="145" height="29" class="f-canvas"/>
-<path d="M324 284L324 313" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="324" y="284" width="113" height="29" class="f-canvas"/>
-<path d="M437 284L437 313" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M441 284L441 313" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="441" y="284" width="167" height="29" class="f-canvas"/>
-<path d="M608 284L608 313" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="608" y="284" width="145" height="29" class="f-canvas"/>
-<path d="M753 284L753 313" class="s-ink" fill="none" stroke-width="1"/>
-<path d="M757 284L757 313" class="s-ink" fill="none" stroke-width="1"/>
-<rect x="757" y="284" width="243" height="29" class="f-canvas"/>
-<text x="36" y="81" font-size="13" font-weight="bold" class="f-ink">What the tenant can do next</text>
+<rect width="1048" height="401" class="f-canvas"/>
+<rect x="24" y="90" width="1000" height="237" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="24" y="62" width="168" height="28" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="24" y="90" width="29" height="29" class="f-canvas"/>
+<path d="M53 90L53 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="90" width="126" height="29" class="f-input"/>
+<path d="M179 90L179 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="90" width="123" height="29" class="f-input"/>
+<path d="M302 90L302 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="90" width="159" height="29" class="f-input"/>
+<path d="M461 90L461 119" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 90L465 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="90" width="167" height="29" class="f-output"/>
+<path d="M632 90L632 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="90" width="145" height="29" class="f-output"/>
+<path d="M777 90L777 119" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 90L781 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="90" width="243" height="29" class="f-canvas"/>
+<path d="M24 119L1024 119" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="24" y="119" width="29" height="44" class="f-canvas"/>
+<path d="M53 119L53 163" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="119" width="126" height="44" class="f-input"/>
+<path d="M179 119L179 163" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="119" width="123" height="44" class="f-input"/>
+<path d="M302 119L302 163" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="119" width="159" height="44" class="f-input"/>
+<path d="M461 119L461 163" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 119L465 163" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="119" width="167" height="44" class="f-output"/>
+<path d="M632 119L632 163" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="119" width="145" height="44" class="f-output"/>
+<path d="M777 119L777 163" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 119L781 163" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="119" width="243" height="44" class="f-canvas"/>
+<path d="M24 163L1024 163" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M24 167L1024 167" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="24" y="167" width="29" height="29" class="f-canvas"/>
+<path d="M53 167L53 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="167" width="126" height="29" class="f-canvas"/>
+<path d="M179 167L179 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="167" width="123" height="29" class="f-canvas"/>
+<path d="M302 167L302 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="167" width="159" height="29" class="f-canvas"/>
+<path d="M461 167L461 196" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 167L465 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="167" width="167" height="29" class="f-canvas"/>
+<path d="M632 167L632 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="167" width="145" height="29" class="f-canvas"/>
+<path d="M777 167L777 196" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 167L781 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="167" width="243" height="29" class="f-canvas"/>
+<path d="M24 196L1024 196" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="24" y="196" width="29" height="44" class="f-canvas"/>
+<path d="M53 196L53 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="196" width="126" height="44" class="f-canvas"/>
+<path d="M179 196L179 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="196" width="123" height="44" class="f-canvas"/>
+<path d="M302 196L302 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="196" width="159" height="44" class="f-canvas"/>
+<path d="M461 196L461 240" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 196L465 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="196" width="167" height="44" class="f-canvas"/>
+<path d="M632 196L632 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="196" width="145" height="44" class="f-canvas"/>
+<path d="M777 196L777 240" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 196L781 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="196" width="243" height="44" class="f-canvas"/>
+<path d="M24 240L1024 240" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="24" y="240" width="29" height="29" class="f-canvas"/>
+<path d="M53 240L53 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="240" width="126" height="29" class="f-canvas"/>
+<path d="M179 240L179 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="240" width="123" height="29" class="f-canvas"/>
+<path d="M302 240L302 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="240" width="159" height="29" class="f-canvas"/>
+<path d="M461 240L461 269" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 240L465 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="240" width="167" height="29" class="f-canvas"/>
+<path d="M632 240L632 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="240" width="145" height="29" class="f-canvas"/>
+<path d="M777 240L777 269" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 240L781 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="240" width="243" height="29" class="f-canvas"/>
+<path d="M24 269L1024 269" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="24" y="269" width="29" height="29" class="f-canvas"/>
+<path d="M53 269L53 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="269" width="126" height="29" class="f-canvas"/>
+<path d="M179 269L179 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="269" width="123" height="29" class="f-canvas"/>
+<path d="M302 269L302 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="269" width="159" height="29" class="f-canvas"/>
+<path d="M461 269L461 298" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 269L465 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="269" width="167" height="29" class="f-canvas"/>
+<path d="M632 269L632 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="269" width="145" height="29" class="f-canvas"/>
+<path d="M777 269L777 298" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 269L781 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="269" width="243" height="29" class="f-canvas"/>
+<path d="M24 298L1024 298" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="24" y="298" width="29" height="29" class="f-canvas"/>
+<path d="M53 298L53 327" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="53" y="298" width="126" height="29" class="f-canvas"/>
+<path d="M179 298L179 327" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="179" y="298" width="123" height="29" class="f-canvas"/>
+<path d="M302 298L302 327" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="302" y="298" width="159" height="29" class="f-canvas"/>
+<path d="M461 298L461 327" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M465 298L465 327" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="465" y="298" width="167" height="29" class="f-canvas"/>
+<path d="M632 298L632 327" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="632" y="298" width="145" height="29" class="f-canvas"/>
+<path d="M777 298L777 327" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M781 298L781 327" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="781" y="298" width="243" height="29" class="f-canvas"/>
+<text x="36" y="81" font-size="13" font-weight="bold" class="f-ink">What the tenant can do</text>
 <text x="38" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">U</text>
 <text x="116" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Landlord's answer</text>
-<text x="251" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Days until the deposit</text>
-<text x="251" y="124" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">was protected</text>
-<text x="380" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Landlord takes</text>
-<text x="380" y="124" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">part in a dispute</text>
-<text x="524" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Next step</text>
-<text x="680" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Penalty to ask for</text>
-<text x="878" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Why</text>
-<text x="116" y="153" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">agrees, refuses,</text>
-<text x="116" y="168" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">none in time</text>
-<text x="380" y="153" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">yes, no</text>
-<text x="524" y="153" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">wait for the money, scheme</text>
-<text x="524" y="168" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">dispute, court claim</text>
-<text x="38" y="201" font-size="12" text-anchor="middle" class="f-ink">1</text>
-<text x="116" y="201" font-size="12" text-anchor="middle" class="f-ink">agrees</text>
-<text x="251" y="201" font-size="12" text-anchor="middle" class="f-ink">-</text>
-<text x="380" y="201" font-size="12" text-anchor="middle" class="f-ink">-</text>
-<text x="524" y="201" font-size="12" text-anchor="middle" class="f-ink">wait for the money</text>
-<text x="680" y="201" font-size="12" text-anchor="middle" class="f-ink">none</text>
-<text x="767" y="201" font-size="12" class="f-ink">The case closes when the money is back.</text>
-<text x="38" y="230" font-size="12" text-anchor="middle" class="f-ink">2</text>
-<text x="116" y="230" font-size="12" text-anchor="middle" class="f-ink">not(agrees)</text>
-<text x="251" y="230" font-size="12" text-anchor="middle" class="f-ink">&lt;= 30</text>
-<text x="380" y="230" font-size="12" text-anchor="middle" class="f-ink">yes</text>
-<text x="524" y="230" font-size="12" text-anchor="middle" class="f-ink">scheme dispute</text>
-<text x="680" y="230" font-size="12" text-anchor="middle" class="f-ink">none</text>
-<text x="767" y="230" font-size="12" class="f-ink">The scheme's dispute is free,</text>
-<text x="767" y="245" font-size="12" class="f-ink">and both sides must agree to it.</text>
-<text x="38" y="274" font-size="12" text-anchor="middle" class="f-ink">3</text>
-<text x="116" y="274" font-size="12" text-anchor="middle" class="f-ink">not(agrees)</text>
-<text x="251" y="274" font-size="12" text-anchor="middle" class="f-ink">&lt;= 30</text>
-<text x="380" y="274" font-size="12" text-anchor="middle" class="f-ink">no</text>
-<text x="524" y="274" font-size="12" text-anchor="middle" class="f-ink">court claim</text>
-<text x="680" y="274" font-size="12" text-anchor="middle" class="f-ink">none</text>
-<text x="767" y="274" font-size="12" class="f-ink">If one side refuses, only the court is left.</text>
-<text x="38" y="303" font-size="12" text-anchor="middle" class="f-ink">4</text>
-<text x="116" y="303" font-size="12" text-anchor="middle" class="f-ink">not(agrees)</text>
-<text x="251" y="303" font-size="12" text-anchor="middle" class="f-ink">&gt; 30</text>
-<text x="380" y="303" font-size="12" text-anchor="middle" class="f-ink">-</text>
-<text x="524" y="303" font-size="12" text-anchor="middle" class="f-ink">court claim</text>
-<text x="680" y="303" font-size="12" text-anchor="middle" class="f-ink">1 to 3 times the deposit</text>
-<text x="767" y="303" font-size="12" class="f-ink">Housing Act 2004, sections 213 and 214.</text>
-<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Decision table: What the tenant can do next</text>
-<text x="24" y="345" font-size="12" class="f-soft">U (unique): exactly one rule holds. A dash: any value.</text>
-<text x="24" y="364" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="240" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Deposit protected</text>
+<text x="381" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Landlord joins a dispute</text>
+<text x="548" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Next step</text>
+<text x="704" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Penalty to ask for</text>
+<text x="902" y="109" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Why</text>
+<text x="116" y="138" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">agrees, refuses,</text>
+<text x="116" y="153" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">none in time</text>
+<text x="240" y="138" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">in time, late, never</text>
+<text x="381" y="138" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">yes, no</text>
+<text x="548" y="138" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">wait for the money, scheme</text>
+<text x="548" y="153" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">dispute, court claim</text>
+<text x="704" y="138" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">none, 1 to 3</text>
+<text x="704" y="153" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">times the deposit</text>
+<text x="38" y="186" font-size="12" text-anchor="middle" class="f-ink">1</text>
+<text x="116" y="186" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">agrees</text>
+<text x="240" y="186" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">in time</text>
+<text x="381" y="186" font-size="12" text-anchor="middle" class="f-ink">-</text>
+<text x="548" y="186" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">wait for the money</text>
+<text x="704" y="186" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">none</text>
+<text x="791" y="186" font-size="12" class="f-ink">The case closes when the money is back.</text>
+<text x="38" y="215" font-size="12" text-anchor="middle" class="f-ink">2</text>
+<text x="116" y="215" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">agrees</text>
+<text x="240" y="215" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">not(in time)</text>
+<text x="381" y="215" font-size="12" text-anchor="middle" class="f-ink">-</text>
+<text x="548" y="215" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">wait for the money</text>
+<text x="704" y="215" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">1 to 3 times the deposit</text>
+<text x="791" y="215" font-size="12" class="f-ink">Agreeing to pay back</text>
+<text x="791" y="230" font-size="12" class="f-ink">does not undo the penalty.</text>
+<text x="38" y="259" font-size="12" text-anchor="middle" class="f-ink">3</text>
+<text x="116" y="259" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">not(agrees)</text>
+<text x="240" y="259" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">in time</text>
+<text x="381" y="259" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">yes</text>
+<text x="548" y="259" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">scheme dispute</text>
+<text x="704" y="259" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">none</text>
+<text x="791" y="259" font-size="12" class="f-ink">Free, and both sides must agree to it.</text>
+<text x="38" y="288" font-size="12" text-anchor="middle" class="f-ink">4</text>
+<text x="116" y="288" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">not(agrees)</text>
+<text x="240" y="288" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">in time</text>
+<text x="381" y="288" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">no</text>
+<text x="548" y="288" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">court claim</text>
+<text x="704" y="288" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">none</text>
+<text x="791" y="288" font-size="12" class="f-ink">If one side refuses, only the court is left.</text>
+<text x="38" y="317" font-size="12" text-anchor="middle" class="f-ink">5</text>
+<text x="116" y="317" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">not(agrees)</text>
+<text x="240" y="317" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">not(in time)</text>
+<text x="381" y="317" font-size="12" text-anchor="middle" class="f-ink">-</text>
+<text x="548" y="317" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">court claim</text>
+<text x="704" y="317" font-size="12" font-style="italic" text-anchor="middle" class="f-ink">1 to 3 times the deposit</text>
+<text x="791" y="317" font-size="12" class="f-ink">Housing Act 2004, sections 213 and 214.</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Decision table: What the tenant can do</text>
+<text x="24" y="359" font-size="12" class="f-soft">U (unique): exactly one rule holds. A dash: any value.</text>
+<text x="24" y="378" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

@@ -42,7 +42,7 @@ var blue = drawing.Ink{Name: "kubernetes", Light: "#326ce5", Dark: "#7ba4f4"}
 // there is no legend.
 var Sheet = drawing.Sheet{
 	Shapes: map[string]drawing.Look{
-		"cluster":   {Form: drawing.Box, Stroke: blue, Width: 25, Radius: 12},
+		clusterKind: {Form: drawing.Box, Stroke: blue, Width: 25, Radius: 12},
 		"namespace": {Form: drawing.Box, Stroke: blue, Width: 15, Dash: drawing.Dashed, Radius: 8},
 		"corner":    {Form: drawing.Picture},
 		"symbol":    {Form: drawing.NoOutline},
@@ -80,23 +80,25 @@ func Draw(c Cluster, version string, theme drawing.Theme) (*drawing.File, []draw
 // Lay puts the cluster on a page, checked by nobody yet.
 func Lay(c Cluster, version string) (*drawing.Page, error) {
 	graph := layout.Graph{Flow: layout.Right, Beside: true, Gutter: 60}
-	groups := []icons.Group{{ID: "cluster", Kind: "cluster", Name: "Kubernetes cluster", Icon: icon("logo"), Size: corner, Inset: 8}}
-	for _, ns := range c.namespaces() {
-		groups = append(groups, icons.Group{ID: "namespace " + ns, In: "cluster", Kind: "namespace", Name: "Namespace: " + ns, Icon: icon("ns"), Size: corner, Inset: 8})
+	spaces := c.namespaces()
+	groups := make([]icons.Group, 0, 1+len(spaces))
+	groups = append(groups, icons.Group{ID: clusterKind, Kind: clusterKind, Name: "Kubernetes cluster", Icon: icon("logo"), Size: corner, Inset: 8})
+	for _, ns := range spaces {
+		groups = append(groups, icons.Group{ID: "namespace " + ns, In: clusterKind, Kind: "namespace", Name: "Namespace: " + ns, Icon: icon("ns"), Size: corner, Inset: 8})
 	}
 	for _, g := range groups {
 		graph.Groups = append(graph.Groups, g.Layout())
 	}
-	var items []icons.Item
+	items := make([]icons.Item, 0, len(c.Outside)+len(c.Objects))
 	for _, o := range c.Outside {
-		i := icons.Item{ID: o.Name, Size: iconSize, Room: iconSize, Name: drawing.Wrap(o.Name, 12, false, nameWide), Short: "other"}
+		i := icons.Item{ID: o.Name, Size: iconSize, Room: iconSize, Name: drawing.Wrap(o.Name, 12, false, nameWide), Short: "not here", Plain: true}
 		if o.Person {
 			i.Icon = icon("user")
 		}
 		items = append(items, i)
 	}
 	for _, o := range c.Objects {
-		in := "cluster"
+		in := clusterKind
 		if o.Namespace != "" {
 			in = "namespace " + o.Namespace
 		}
@@ -105,7 +107,7 @@ func Lay(c Cluster, version string) (*drawing.Page, error) {
 	for _, i := range items {
 		graph.Nodes = append(graph.Nodes, i.Node())
 	}
-	var links []icons.Link
+	links := make([]icons.Link, 0, len(c.Links))
 	for n, l := range c.Links {
 		link := icons.Link{Kind: "link", ID: fmt.Sprintf("link %d", n+1), From: l.From, To: l.To, Says: drawing.Wrap(l.Says, 12, false, labelWide)}
 		links = append(links, link)
@@ -128,7 +130,7 @@ func Lay(c Cluster, version string) (*drawing.Page, error) {
 	for _, l := range links {
 		l.Draw(b, res)
 	}
-	b.Page.Notes = []string{"Icons: the Kubernetes community, CC BY 4.0, unchanged."}
+	b.Notes = []string{"Icons: the Kubernetes community, CC BY 4.0, unchanged."}
 	b.Dress()
 	return b.Page, nil
 }

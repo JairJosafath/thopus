@@ -46,10 +46,10 @@ type between struct {
 // parse reads S-FEEL's unary tests.
 func parse(s string) (test, error) {
 	s = strings.TrimSpace(s)
-	switch {
-	case s == "":
+	switch s {
+	case "":
 		return test{}, errors.New("it is empty; \"-\" says that any value will do")
-	case s == "-":
+	case "-":
 		return test{any: true}, nil
 	}
 	var t test

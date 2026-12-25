@@ -58,6 +58,10 @@ func (r Rect) Contains(o Rect) bool {
 // Grow makes the rectangle larger by n on every side.
 func (r Rect) Grow(n int) Rect { return Rect{r.X - n, r.Y - n, r.W + 2*n, r.H + 2*n} }
 
+// PersonHead is how much of a person's height the head and the round shoulders
+// take.
+const PersonHead = 60
+
 // An Ink is one colour, for light and for dark. Name is its word in the file.
 type Ink struct{ Name, Light, Dark string }
 
@@ -83,7 +87,7 @@ const (
 	Diamond   Form = "diamond"  // a rectangle on its point
 	Cylinder  Form = "cylinder" // a data store
 	Pipe      Form = "pipe"     // a queue: a cylinder on its side
-	Person    Form = "person"   // a head on a body
+	Person    Form = "person"   // a head on a body, straight at the sides below PersonHead
 	Folder    Form = "folder"   // a folder with its tab
 	Browser   Form = "browser"  // a window with a bar
 	Tab       Form = "tab"      // a frame's name: a rectangle with one corner cut

@@ -53,7 +53,10 @@ type Box struct {
 }
 
 // An Arrow is read as a sentence: from, what it says, to.
-type Arrow struct{ From, To, Says string }
+type Arrow struct {
+	From, To, Says string
+	Sent           bool // a message, and not the next step
+}
 
 // A View has boxes with arrows, or sentences.
 type View struct {
@@ -88,7 +91,8 @@ var Sheet = drawing.Sheet{
 		"sentence":     {Form: drawing.Box, Fill: fill("sentence", "#f4f5f7", "#262d38"), Radius: 8},
 	},
 	Lines: map[string]drawing.Look{
-		"arrow": {Stroke: drawing.Soft, Width: 18, End: drawing.Filled},
+		"arrow":   {Stroke: drawing.Soft, Width: 18, End: drawing.Filled},
+		"message": {Stroke: drawing.Soft, Width: 18, Dash: drawing.Dashed, End: drawing.Filled},
 	},
 }
 
@@ -120,6 +124,11 @@ func Draw(v View, version string, theme drawing.Theme) (*drawing.File, []drawing
 
 // Lay puts the view on a page.
 func Lay(v View, version string) (*drawing.Page, error) {
+	// An arrow to something that isn't there is a gap, which the strict drawing says.
+	v.Arrows = slices.DeleteFunc(slices.Clone(v.Arrows), func(a Arrow) bool {
+		is := func(id string) bool { return slices.ContainsFunc(v.Boxes, func(b Box) bool { return b.ID == id }) }
+		return !is(a.From) || !is(a.To)
+	})
 	b := drawing.Builder{Sheet: Sheet, Page: &drawing.Page{
 		Notation: "easy", Title: v.Title, Version: version,
 		Summary: fmt.Sprintf("%d boxes, %d arrows and %d sentences; the text form has each.", len(v.Boxes), len(v.Arrows), len(v.Sentences)),
@@ -129,7 +138,7 @@ func Lay(v View, version string) (*drawing.Page, error) {
 			return nil, err
 		}
 	}
-	y := b.Page.H
+	y := b.H
 	for i, s := range v.Sentences {
 		if y > 0 {
 			y += 10
@@ -140,7 +149,7 @@ func Lay(v View, version string) (*drawing.Page, error) {
 		b.Shape("sentence", id, r, "")
 		b.Write(lines, y+padding, drawing.Text{Kind: "sentence", X: padding, Anchor: drawing.AtStart, Size: nameSize, Ink: drawing.Black, In: id})
 		y = r.Bottom()
-		b.Page.W, b.Page.H = max(b.Page.W, sentence), y
+		b.W, b.H = max(b.W, sentence), y
 	}
 	b.Dress()
 	return b.Page, nil
@@ -166,7 +175,7 @@ func (v View) boxes(b drawing.Builder) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", v.Title, err)
 	}
-	b.Page.W, b.Page.H = res.W, res.H
+	b.W, b.H = res.W, res.H
 	for i, x := range v.Boxes {
 		r, bl := res.Nodes[x.ID], blocks[i]
 		b.Shape(string(x.What), x.ID, r, "")
@@ -179,7 +188,11 @@ func (v View) boxes(b drawing.Builder) error {
 	}
 	for i, a := range v.Arrows {
 		way := res.Edges[graph.Edges[i].ID]
-		l := b.Line("arrow", graph.Edges[i].ID, a.From, a.To, way.Points)
+		kind := "arrow"
+		if a.Sent {
+			kind = "message"
+		}
+		l := b.Line(kind, graph.Edges[i].ID, a.From, a.To, way.Points)
 		if len(labels[i]) > 0 {
 			l.Gaps = []drawing.Rect{way.Label}
 			b.Write(labels[i], way.Label.Y+2, drawing.Text{Kind: "label", X: way.Label.Center().X, Anchor: drawing.AtMiddle, Size: saysSize, Ink: drawing.Black})

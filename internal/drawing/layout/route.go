@@ -60,6 +60,7 @@ type router struct {
 	best  []int
 	from  []int32
 	stamp []int32
+	goals drawing.Rect // around where the line may end, in steps
 	now   int32
 	heap  []item
 }
@@ -72,7 +73,7 @@ type port struct {
 	cost int
 }
 
-type item struct{ cost, state int }
+type item struct{ sum, cost, state int }
 
 func newRouter(s *sheet) *router {
 	r := &router{s: s, w: s.w/Step + 1, h: s.h/Step + 1}
@@ -327,10 +328,15 @@ func (r *router) portsOf(i, node, room int) []port {
 		}
 	}
 	along(symbol.W, func(o, askew int) {
-		add(symbol.X+o, b.Y, Top, askew)
+		if n.Head == 0 || o == symbol.W/2 {
+			add(symbol.X+o, b.Y, Top, askew)
+		}
 		add(symbol.X+o, b.Bottom(), Bottom, askew)
 	})
 	along(symbol.H, func(o, askew int) {
+		if o < n.Head {
+			return
+		}
 		add(symbol.X, b.Y+o, LeftSide, askew)
 		add(symbol.Right(), b.Y+o, RightSide, askew)
 	})
@@ -367,6 +373,12 @@ func (r *router) search(i int, starts, goals []port) (points []drawing.Point, a,
 	r.now++
 	r.heap = r.heap[:0]
 	goal := map[int]int{}
+	from, to := drawing.Point{X: r.w, Y: r.h}, drawing.Point{}
+	for _, g := range goals {
+		x, y := g.out%r.w, g.out/r.w
+		from, to = drawing.Point{X: min(from.X, x), Y: min(from.Y, y)}, drawing.Point{X: max(to.X, x), Y: max(to.Y, y)}
+	}
+	r.goals = drawing.Rect{X: from.X, Y: from.Y, W: to.X - from.X, H: to.Y - from.Y}
 	for k, g := range goals {
 		s := g.out*4 + int(g.side+2)%4
 		if _, twice := goal[s]; !twice {
@@ -436,10 +448,17 @@ func (r *router) offer(state, cost, from int) {
 		return
 	}
 	r.stamp[state], r.best[state], r.from[state] = r.now, cost, int32(from) //nolint:gosec // a page is far smaller
-	r.push(item{cost, state})
+	r.push(item{cost + r.still(state/4), cost, state})
 }
 
-func before(a, b item) bool { return a.cost < b.cost || a.cost == b.cost && a.state < b.state }
+// still is the least that the way from a point to the nearest goal can cost: a
+// straight line to the rectangle around the goals.
+func (r *router) still(p int) int {
+	x, y := p%r.w, p/r.w
+	return priceStep * (max(r.goals.X-x, x-r.goals.Right(), 0) + max(r.goals.Y-y, y-r.goals.Bottom(), 0))
+}
+
+func before(a, b item) bool { return a.sum < b.sum || a.sum == b.sum && a.state < b.state }
 
 func (r *router) push(it item) {
 	r.heap = append(r.heap, it)

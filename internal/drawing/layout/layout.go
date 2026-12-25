@@ -24,9 +24,11 @@ limitations under the License.
 package layout
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 )
@@ -73,6 +75,9 @@ type Node struct {
 	// Diamond says that the box is one, of four steps: a line may also touch
 	// the middle of its slanted edges.
 	Diamond bool
+	// Head is how much of the height is a head on a body: a line touches the
+	// top in the middle, and the sides below the head.
+	Head int
 	// Below is how much of the height is the node's name, below its symbol, and
 	// Symbol how wide the symbol is, in the middle of the box: a line touches
 	// the symbol, or the bottom of the name.
@@ -163,29 +168,69 @@ const (
 func Up(n int) int { return (n + 2*Step - 1) / (2 * Step) * (2 * Step) }
 
 // Arrange lays the graph out.
-func Arrange(g Graph) (*Result, error) {
-	if err := g.valid(); err != nil {
-		return nil, err
+func Arrange(g Graph) (*Result, error) { return ArrangeBest([]Graph{g}) }
+
+// ArrangeBest puts on a page whichever of some graphs reads best, such as the
+// same boxes in other bands. They are worked on side by side, and the answer
+// doesn't depend on which is ready first.
+func ArrangeBest(graphs []Graph) (*Result, error) {
+	placed := make([][]placing, len(graphs))
+	// Some graphs of the same boxes are starts of their own.
+	each := max(starts*2/max(len(graphs), 1), 3)
+	if len(graphs) == 1 {
+		each = starts
 	}
-	if g.Gutter == 0 {
-		g.Gutter = 6 * Step
-	}
-	var best *Result
-	var last error
-	for _, cells := range g.arrange(arrangements) {
-		res, err := g.draw(cells)
-		if err != nil {
-			last = err
-			continue
-		}
-		if best == nil || res.Score < best.Score {
-			best = res
+	for i := range graphs {
+		if err := graphs[i].valid(); err != nil {
+			return nil, err
 		}
 	}
-	if best == nil {
-		return nil, last
+	var all sync.WaitGroup
+	for i := range graphs {
+		g := &graphs[i]
+		if g.Gutter == 0 {
+			g.Gutter = 6 * Step
+		}
+		all.Go(func() { placed[i] = g.arrange(arrangements, each) })
 	}
-	return best, nil
+	all.Wait()
+	type try struct {
+		g *Graph
+		placing
+		res *Result
+		err error
+	}
+	var tries []try
+	for i := range graphs {
+		g := &graphs[i]
+		for _, one := range placed[i] {
+			tries = append(tries, try{g: g, placing: one})
+		}
+	}
+	// To route lines costs far more than to place boxes, so only what is placed best is drawn.
+	slices.SortStableFunc(tries, func(a, b try) int { return cmp.Compare(a.cost, b.cost) })
+	for len(tries) > 0 {
+		now := tries[:min(arrangements, len(tries))]
+		tries = tries[len(now):]
+		for i := range now {
+			t := &now[i]
+			all.Go(func() { t.res, t.err = t.g.draw(t.cells) })
+		}
+		all.Wait()
+		var best *Result
+		for _, t := range now {
+			if t.err == nil && (best == nil || t.res.Score < best.Score) {
+				best = t.res
+			}
+		}
+		if best != nil {
+			return best, nil
+		}
+		if len(tries) == 0 {
+			return nil, now[0].err
+		}
+	}
+	return nil, ErrNoWay
 }
 
 func (g *Graph) valid() error {

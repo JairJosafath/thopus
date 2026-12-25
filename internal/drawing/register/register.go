@@ -20,11 +20,20 @@ limitations under the License.
 package register
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 	"github.com/JairJosafath/thopus/internal/drawing/table"
+)
+
+// The rules that several checks speak of, and the kinds of cells.
+const (
+	ruleData       = "30(1)(c)"
+	ruleController = "30(1)(a)"
+	heading        = "heading"
+	entry          = "entry"
 )
 
 // None is the word for a field that is empty on purpose.
@@ -45,6 +54,7 @@ type Activity struct {
 
 // A Register is the record of one controller.
 type Register struct {
+	Law                 string   // which GDPR: "UK GDPR", or "" for that of the EU
 	Controller, Contact string   // 30(1)(a)
 	Joint               []string // other controllers, if there are any
 	Representative      string   // if there is one
@@ -62,7 +72,7 @@ func Check(r Register) []drawing.Broken {
 		out = append(out, drawing.Broken{Rule: rule, At: at, Says: fmt.Sprintf(format, args...)})
 	}
 	if r.Controller == "" || r.Contact == "" {
-		add("30(1)(a)", "controller", "the record has the name and the contact details of the controller")
+		add(ruleController, "controller", "the record has the name and the contact details of the controller")
 	}
 	if len(r.Activities) == 0 {
 		add("30(1)", "", "no use of personal data is named")
@@ -91,7 +101,7 @@ func Check(r Register) []drawing.Broken {
 			}
 		}
 		for _, must := range []struct{ article, name, says string }{
-			{"30(1)(b)", "the purpose", a.Purpose}, {"30(1)(c)", "whose data it is", strings.Join(a.People, "")}, {"30(1)(c)", "which data", strings.Join(a.Data, "")},
+			{"30(1)(b)", "the purpose", a.Purpose}, {ruleData, "whose data it is", strings.Join(a.People, "")}, {ruleData, "which data", strings.Join(a.Data, "")},
 		} {
 			if must.says == None {
 				add(must.article, a.Name, "%s can't be %q", must.name, None)
@@ -112,8 +122,8 @@ func (a Activity) fields() []field {
 	return []field{
 		{"Purpose", "30(1)(b)", a.Purpose},
 		{"Lawful basis", basisArticle, a.Basis},
-		{"Whose data", "30(1)(c)", strings.Join(a.People, ", ")},
-		{"Which data", "30(1)(c)", strings.Join(a.Data, ", ")},
+		{"Whose data", ruleData, strings.Join(a.People, ", ")},
+		{"Which data", ruleData, strings.Join(a.Data, ", ")},
 		{"Who receives it", "30(1)(d)", strings.Join(a.Recipients, ", ")},
 		{"Transfers to third countries", "30(1)(e)", a.Transfers},
 		{"Erased", "30(1)(f)", a.Erased},
@@ -122,14 +132,14 @@ func (a Activity) fields() []field {
 }
 
 // Title is the drawing's title.
-func Title(r Register) string { return "Record of processing activities of " + r.Controller }
+func Title(Register) string { return "Record of processing activities" }
 
 func (r Register) who() []field {
-	out := []field{{"Controller", "30(1)(a)", r.Controller + ", " + r.Contact}}
+	out := []field{{"Controller", ruleController, r.Controller + ", " + r.Contact}}
 	if len(r.Joint) > 0 {
-		out = append(out, field{"Joint controllers", "30(1)(a)", strings.Join(r.Joint, "; ")})
+		out = append(out, field{"Joint controllers", ruleController, strings.Join(r.Joint, "; ")})
 	}
-	for _, f := range []field{{"Representative", "30(1)(a)", r.Representative}, {"Data protection officer", "30(1)(a)", r.Officer}} {
+	for _, f := range []field{{"Representative", ruleController, r.Representative}, {"Data protection officer", ruleController, r.Officer}} {
 		if f.says == "" {
 			f.says = None
 		}
@@ -141,7 +151,7 @@ func (r Register) who() []field {
 // Text is the record for who reads text.
 func Text(r Register, version string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s, GDPR Article 30(1)\nDrawn from the ontology at %s.\n\n", Title(r), version)
+	fmt.Fprintf(&b, "%s, %s Article 30(1)\nDrawn from the ontology at %s.\n\n", Title(r), r.law(), version)
 	for _, f := range r.who() {
 		fmt.Fprintf(&b, "%s (%s): %s\n", f.name, f.article, f.says)
 	}
@@ -163,8 +173,8 @@ var Sheet = drawing.Sheet{
 	Shapes: map[string]drawing.Look{
 		table.Edge: {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15},
 		table.Rule: {Form: drawing.Rule, Stroke: drawing.Black, Width: 10},
-		"heading":  {Form: drawing.Box, Fill: shade},
-		"entry":    {Form: drawing.Box, Fill: drawing.Canvas},
+		heading:    {Form: drawing.Box, Fill: shade},
+		entry:      {Form: drawing.Box, Fill: drawing.Canvas},
 	},
 }
 
@@ -186,11 +196,11 @@ func Lay(r Register, version string) *drawing.Page {
 	}}
 	who := table.Table{Widths: []int{170, 90, 560}}
 	for _, f := range r.who() {
-		who.Rows = append(who.Rows, []table.Cell{{Kind: "heading", Says: f.name, Bold: true}, {Kind: "heading", Says: f.article}, {Kind: "entry", Says: f.says}})
+		who.Rows = append(who.Rows, []table.Cell{{Kind: heading, Says: f.name, Bold: true}, {Kind: heading, Says: f.article}, {Kind: entry, Says: f.says}})
 	}
 	top := who.Draw(b, "controller", 0, 0)
 	uses := table.Table{Widths: []int{100}}
-	names, articles := []table.Cell{{Kind: "heading", Says: "Activity", Bold: true}}, []table.Cell{{Kind: "heading"}}
+	names, articles := []table.Cell{{Kind: heading, Says: "Activity", Bold: true}}, []table.Cell{{Kind: heading}}
 	skip := func(f field) bool { return f.article == basisArticle && r.Activities[0].Basis == "" }
 	if len(r.Activities) > 0 {
 		for _, f := range r.Activities[0].fields() {
@@ -198,23 +208,27 @@ func Lay(r Register, version string) *drawing.Page {
 				continue
 			}
 			uses.Widths = append(uses.Widths, 135)
-			names = append(names, table.Cell{Kind: "heading", Says: f.name, Bold: true})
-			articles = append(articles, table.Cell{Kind: "heading", Says: f.article})
+			names = append(names, table.Cell{Kind: heading, Says: f.name, Bold: true})
+			articles = append(articles, table.Cell{Kind: heading, Says: f.article})
 		}
 	}
 	uses.Rows = append(uses.Rows, names, articles)
 	for _, a := range r.Activities {
-		row := []table.Cell{{Kind: "entry", Says: a.Name, Bold: true}}
+		row := []table.Cell{{Kind: entry, Says: a.Name, Bold: true}}
 		for _, f := range a.fields() {
 			if !skip(f) {
-				row = append(row, table.Cell{Kind: "entry", Says: f.says})
+				row = append(row, table.Cell{Kind: entry, Says: f.says})
 			}
 		}
 		uses.Rows = append(uses.Rows, row)
 	}
 	all := uses.Draw(b, "activities", 0, top.Bottom()+20)
-	b.Page.W, b.Page.H = max(top.W, all.W), all.Bottom()
-	b.Page.Notes = []string{"The numbers are the articles of the GDPR, Regulation (EU) 2016/679, that ask for each field."}
+	b.W, b.H = max(top.W, all.W), all.Bottom()
+	b.Notes = []string{"The numbers are the articles of the " + r.law() + " that ask for each field."}
 	b.Dress()
 	return b.Page
 }
+
+// law names the law that asks for the record. That of the UK has the same
+// Article 30(1).
+func (r Register) law() string { return cmp.Or(r.Law, "GDPR, Regulation (EU) 2016/679,") }

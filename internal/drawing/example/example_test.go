@@ -83,10 +83,10 @@ func TestDepositExample(t *testing.T) {
 			if err := drawing.Verify(file.SVG); err != nil {
 				t.Error(err)
 			}
-			if !bytes.Contains(file.SVG, []byte(`data-version="example"`)) || !bytes.Contains(file.SVG, []byte("Drawn from the ontology at example.")) {
+			if !bytes.Contains(file.SVG, []byte(`data-version="`+Version+`"`)) || !bytes.Contains(file.SVG, []byte("Drawn from the ontology at "+Version+".")) {
 				t.Error("the drawing doesn't say which version it is from")
 			}
-			if !strings.Contains(file.Text, "Drawn from the ontology at example.") {
+			if !strings.Contains(file.Text, "Drawn from the ontology at "+Version+".") {
 				t.Error("the text doesn't say which version it is from")
 			}
 			golden(t, k.Name+".txt", []byte(file.Text))
@@ -204,11 +204,11 @@ func TestStylingIsChecked(t *testing.T) {
 func TestCourtArrowPointsToTheCourt(t *testing.T) {
 	t.Parallel()
 	for _, r := range Software().Relations {
-		if r.From == "court" {
+		if r.From == "county-court" {
 			t.Errorf("the court does nothing with the app: %v", r)
 		}
 	}
-	if !slices.ContainsFunc(Software().Relations, func(r c4.Relation) bool { return r.From == "app" && r.To == "court" }) {
+	if !slices.ContainsFunc(Software().Relations, func(r c4.Relation) bool { return r.From == "case-app" && r.To == "county-court" }) {
 		t.Error("the app makes the claim pack for the court, and no arrow says so")
 	}
 }

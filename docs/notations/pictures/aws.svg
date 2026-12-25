@@ -1,97 +1,89 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d8bfad834" viewBox="0 0 1082 940" width="1082" height="940" role="img" aria-label="Deposit back on AWS. 7 services and 9 links; the text form names each." data-notation="aws" data-version="example" data-seal="874c48fbf5cbeae55cf2104872786f5e67ad9e02b4bb9d2c03c7b81a2d1529fb">
+<svg xmlns="http://www.w3.org/2000/svg" class="da00199be" viewBox="0 0 702 875" width="702" height="875" role="img" aria-label="Deposit back on AWS. 6 services and 9 links; the text form names each." data-notation="aws" data-version="5be0205d1b4a" data-seal="0c87c5748b54d4a122ac555c0e7bf8e8e2f9f6e7730ecf70fe4ac42cb5dff2e7">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>Deposit back on AWS</title>
-<desc>7 services and 9 links; the text form names each.</desc>
+<desc>6 services and 9 links; the text form names each.</desc>
 <style>
-.d8bfad834 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d8bfad834 .f-canvas{fill:#ffffff}.d8bfad834 .s-canvas{stroke:#ffffff}
-.d8bfad834 .f-squid{fill:#232f3e}.d8bfad834 .s-squid{stroke:#232f3e}
-.d8bfad834 .f-teal{fill:#007a7a}.d8bfad834 .s-teal{stroke:#007a7a}
-.d8bfad834 .f-purple{fill:#8c4fff}.d8bfad834 .s-purple{stroke:#8c4fff}
-.d8bfad834 .f-green{fill:#5a8a12}.d8bfad834 .s-green{stroke:#5a8a12}
-.d8bfad834 .f-ink{fill:#000000}.d8bfad834 .s-ink{stroke:#000000}
-.d8bfad834 .f-soft{fill:#4a5260}.d8bfad834 .s-soft{stroke:#4a5260}
+.da00199be text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.da00199be .f-canvas{fill:#ffffff}.da00199be .s-canvas{stroke:#ffffff}
+.da00199be .f-squid{fill:#232f3e}.da00199be .s-squid{stroke:#232f3e}
+.da00199be .f-teal{fill:#007a7a}.da00199be .s-teal{stroke:#007a7a}
+.da00199be .f-purple{fill:#8c4fff}.da00199be .s-purple{stroke:#8c4fff}
+.da00199be .f-ink{fill:#000000}.da00199be .s-ink{stroke:#000000}
+.da00199be .f-soft{fill:#4a5260}.da00199be .s-soft{stroke:#4a5260}
 @media screen and (prefers-color-scheme:dark){
-.d8bfad834 .f-canvas{fill:#14181f}.d8bfad834 .s-canvas{stroke:#14181f}
-.d8bfad834 .f-squid{fill:#d5dbdb}.d8bfad834 .s-squid{stroke:#d5dbdb}
-.d8bfad834 .f-teal{fill:#2fc4bd}.d8bfad834 .s-teal{stroke:#2fc4bd}
-.d8bfad834 .f-purple{fill:#b08aff}.d8bfad834 .s-purple{stroke:#b08aff}
-.d8bfad834 .f-green{fill:#9cce4a}.d8bfad834 .s-green{stroke:#9cce4a}
-.d8bfad834 .f-ink{fill:#f2f4f7}.d8bfad834 .s-ink{stroke:#f2f4f7}
-.d8bfad834 .f-soft{fill:#b4bdca}.d8bfad834 .s-soft{stroke:#b4bdca}
+.da00199be .f-canvas{fill:#14181f}.da00199be .s-canvas{stroke:#14181f}
+.da00199be .f-squid{fill:#d5dbdb}.da00199be .s-squid{stroke:#d5dbdb}
+.da00199be .f-teal{fill:#2fc4bd}.da00199be .s-teal{stroke:#2fc4bd}
+.da00199be .f-purple{fill:#b08aff}.da00199be .s-purple{stroke:#b08aff}
+.da00199be .f-ink{fill:#f2f4f7}.da00199be .s-ink{stroke:#f2f4f7}
+.da00199be .f-soft{fill:#b4bdca}.da00199be .s-soft{stroke:#b4bdca}
 }
 </style>
-<rect width="1082" height="940" class="f-canvas"/>
-<rect x="196" y="64" width="860" height="620" class="s-squid" fill="none" stroke-width="1.5"/>
-<rect x="216" y="124" width="820" height="540" class="s-teal" fill="none" stroke-width="1.5" stroke-dasharray="2 4"/>
-<rect x="236" y="184" width="780" height="280" class="s-purple" fill="none" stroke-width="1.5"/>
-<rect x="256" y="244" width="200" height="200" class="s-green" fill="none" stroke-width="1.5"/>
-<rect x="516" y="244" width="480" height="200" class="s-teal" fill="none" stroke-width="1.5"/>
-<path d="M106 344L316 344" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M306 349L316 344L306 339" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M396 344L536 344" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M526 349L536 344L526 339" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M616 344L686 344" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M676 349L686 344L676 339" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M576 424L576 524" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M571 514L576 524L581 514" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M616 364L666 364L666 544L686 544" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M676 549L686 544L676 539" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M726 644L726 744" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M721 734L726 744L731 734" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M906 524L906 424" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M911 434L906 424L901 434" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M866 344L766 344" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M776 339L766 344L776 349" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M886 424L886 504L746 504L746 524" class="s-ink" fill="none" stroke-width="1.3"/>
-<path d="M741 514L746 524L751 514" class="s-ink" fill="none" stroke-width="1.3"/>
-<rect x="42" y="320" width="48" height="48" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="702" y="760" width="48" height="48" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="324" y="312" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="544" y="312" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="874" y="312" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="694" y="312" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="544" y="532" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="694" y="532" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<rect x="874" y="532" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
-<text x="206" y="85" font-size="12" font-weight="bold" class="f-ink">AWS Cloud</text>
-<text x="226" y="145" font-size="12" font-weight="bold" class="f-ink">Region: eu-west-2</text>
-<text x="246" y="205" font-size="12" font-weight="bold" class="f-ink">Virtual private cloud (VPC)</text>
-<text x="266" y="265" font-size="12" font-weight="bold" class="f-ink">Public subnet</text>
-<text x="526" y="265" font-size="12" font-weight="bold" class="f-ink">Private subnet</text>
-<text x="66" y="349" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">user</text>
-<text x="66" y="400" font-size="12" text-anchor="middle" class="f-ink">Tenant</text>
-<text x="726" y="789" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">user</text>
-<text x="726" y="840" font-size="12" text-anchor="middle" class="f-ink">Landlord</text>
-<text x="356" y="349" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">ALB</text>
-<text x="356" y="400" font-size="12" text-anchor="middle" class="f-ink">Application Load Balancer</text>
-<text x="576" y="349" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">ECS</text>
-<text x="576" y="400" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon ECS</text>
-<text x="576" y="415" font-size="12" text-anchor="middle" class="f-ink">Case app</text>
-<text x="906" y="349" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">ECS</text>
-<text x="906" y="400" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon ECS</text>
-<text x="906" y="415" font-size="12" text-anchor="middle" class="f-ink">Daily jobs</text>
-<text x="726" y="349" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">RDS</text>
-<text x="726" y="400" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon RDS</text>
-<text x="726" y="415" font-size="12" text-anchor="middle" class="f-ink">Case records</text>
-<text x="576" y="569" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">S3</text>
-<text x="576" y="620" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon S3</text>
-<text x="576" y="635" font-size="12" text-anchor="middle" class="f-ink">Evidence</text>
-<text x="726" y="569" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">SES</text>
-<text x="726" y="620" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon SES</text>
-<text x="726" y="635" font-size="12" text-anchor="middle" class="f-ink">Letters</text>
-<text x="906" y="569" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">EB</text>
-<text x="906" y="620" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon EventBridge</text>
-<text x="906" y="635" font-size="12" text-anchor="middle" class="f-ink">Every morning</text>
-<text x="171" y="335" font-size="12" text-anchor="middle" class="f-ink">HTTPS</text>
-<text x="651" y="335" font-size="12" text-anchor="middle" class="f-ink">SQL</text>
-<text x="582" y="484" font-size="12" class="f-ink">photos</text>
-<text x="660" y="434" font-size="12" text-anchor="end" class="f-ink">letter</text>
-<text x="732" y="704" font-size="12" class="f-ink">e-mail</text>
-<text x="912" y="484" font-size="12" class="f-ink">starts</text>
-<text x="816" y="335" font-size="12" text-anchor="middle" class="f-ink">SQL</text>
-<text x="846" y="495" font-size="12" text-anchor="middle" class="f-ink">warning</text>
+<rect width="702" height="875" class="f-canvas"/>
+<rect x="26" y="64" width="650" height="540" class="s-squid" fill="none" stroke-width="1.5"/>
+<rect x="46" y="124" width="610" height="460" class="s-teal" fill="none" stroke-width="1.5" stroke-dasharray="2 4"/>
+<rect x="286" y="184" width="350" height="380" class="s-purple" fill="none" stroke-width="1.5"/>
+<path d="M536 664L536 544" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M541 554L536 544L531 554" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M496 464L386 464" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M396 459L386 464L396 469" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M366 424L366 384L516 384L516 364" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M521 374L516 364L511 374" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M306 464L176 464" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M186 459L176 464L186 469" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M136 544L136 664" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M131 654L136 664L141 654" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M176 484L266 484L266 684L496 684" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M486 689L496 684L486 679" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M176 284L306 284" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M296 289L306 284L296 279" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M386 284L496 284" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M486 289L496 284L486 279" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M326 364L326 404L156 404L156 424" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M151 414L156 424L161 414" class="s-ink" fill="none" stroke-width="1.3"/>
+<rect x="512" y="680" width="48" height="48" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="112" y="680" width="48" height="48" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="504" y="432" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="314" y="432" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="314" y="252" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="504" y="252" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="104" y="432" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="104" y="252" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<text x="36" y="85" font-size="12" font-weight="bold" class="f-ink">AWS Cloud</text>
+<text x="56" y="145" font-size="12" font-weight="bold" class="f-ink">Region: eu-west-2</text>
+<text x="296" y="205" font-size="12" font-weight="bold" class="f-ink">Virtual private cloud (VPC)</text>
+<text x="536" y="709" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">user</text>
+<text x="536" y="760" font-size="12" text-anchor="middle" class="f-ink">Tenant</text>
+<text x="136" y="709" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">user</text>
+<text x="136" y="760" font-size="12" text-anchor="middle" class="f-ink">Landlord</text>
+<text x="536" y="469" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">ALB</text>
+<text x="536" y="520" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Application Load Balancer</text>
+<text x="346" y="469" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">ECS</text>
+<text x="346" y="520" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon ECS</text>
+<text x="346" y="535" font-size="12" text-anchor="middle" class="f-ink">Case app</text>
+<text x="346" y="289" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">ECS</text>
+<text x="346" y="340" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon ECS</text>
+<text x="346" y="355" font-size="12" text-anchor="middle" class="f-ink">Daily jobs</text>
+<text x="536" y="289" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">RDS</text>
+<text x="536" y="340" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon RDS</text>
+<text x="536" y="355" font-size="12" text-anchor="middle" class="f-ink">Case records</text>
+<text x="136" y="469" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">SES</text>
+<text x="136" y="520" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon SES</text>
+<text x="136" y="535" font-size="12" text-anchor="middle" class="f-ink">Letters and warnings</text>
+<text x="136" y="281" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Event</text>
+<text x="136" y="296" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Bridge</text>
+<text x="136" y="340" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon EventBridge</text>
+<text x="136" y="355" font-size="12" text-anchor="middle" class="f-ink">Every night</text>
+<text x="542" y="624" font-size="12" class="f-ink">HTTPS</text>
+<text x="431" y="375" font-size="12" text-anchor="middle" class="f-ink">SQL</text>
+<text x="241" y="455" font-size="12" text-anchor="middle" class="f-ink">letter</text>
+<text x="142" y="624" font-size="12" class="f-ink">letter</text>
+<text x="272" y="659" font-size="12" class="f-ink">warning</text>
+<text x="241" y="275" font-size="12" text-anchor="middle" class="f-ink">starts</text>
+<text x="441" y="275" font-size="12" text-anchor="middle" class="f-ink">SQL</text>
+<text x="251" y="395" font-size="12" text-anchor="middle" class="f-ink">warning</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Deposit back on AWS</text>
-<text x="24" y="898" font-size="12" class="f-soft">A service in a plain box has no icon here: AWS doesn't let others pass its icons on. Give thopus the package from aws.amazon.com/architecture/icons to draw with them.</text>
-<text x="24" y="917" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="818" font-size="12" class="f-soft">A service in a plain box has no icon here: AWS doesn't let others pass its icons on.</text>
+<text x="24" y="833" font-size="12" class="f-soft">Give thopus the package from aws.amazon.com/architecture/icons to draw with them.</text>
+<text x="24" y="852" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dcc9212e8" viewBox="0 0 886 360" width="886" height="360" role="img" aria-label="Record of processing activities of Deposit back. 1 activities; the text form has each." data-notation="gdpr-register" data-version="example" data-seal="">
+<svg xmlns="http://www.w3.org/2000/svg" class="d4f7930d4" viewBox="0 0 886 360" width="886" height="360" role="img" aria-label="Record of processing activities. 1 activities; the text form has each." data-notation="gdpr-register" data-version="an example made to be wrong" data-seal="">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
-<title>Record of processing activities of Deposit back</title>
+<title>Record of processing activities</title>
 <desc>1 activities; the text form has each.</desc>
 <style>
-.dcc9212e8 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.dcc9212e8 .f-canvas{fill:#ffffff}.dcc9212e8 .s-canvas{stroke:#ffffff}
-.dcc9212e8 .f-ink{fill:#000000}.dcc9212e8 .s-ink{stroke:#000000}
-.dcc9212e8 .f-shade{fill:#e8ebf0}.dcc9212e8 .s-shade{stroke:#e8ebf0}
-.dcc9212e8 .f-soft{fill:#4a5260}.dcc9212e8 .s-soft{stroke:#4a5260}
-.dcc9212e8 .f-warning{fill:#b3261e}.dcc9212e8 .s-warning{stroke:#b3261e}
+.d4f7930d4 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d4f7930d4 .f-canvas{fill:#ffffff}.d4f7930d4 .s-canvas{stroke:#ffffff}
+.d4f7930d4 .f-ink{fill:#000000}.d4f7930d4 .s-ink{stroke:#000000}
+.d4f7930d4 .f-shade{fill:#e8ebf0}.d4f7930d4 .s-shade{stroke:#e8ebf0}
+.d4f7930d4 .f-soft{fill:#4a5260}.d4f7930d4 .s-soft{stroke:#4a5260}
+.d4f7930d4 .f-warning{fill:#b3261e}.d4f7930d4 .s-warning{stroke:#b3261e}
 @media screen and (prefers-color-scheme:dark){
-.dcc9212e8 .f-canvas{fill:#14181f}.dcc9212e8 .s-canvas{stroke:#14181f}
-.dcc9212e8 .f-ink{fill:#f2f4f7}.dcc9212e8 .s-ink{stroke:#f2f4f7}
-.dcc9212e8 .f-shade{fill:#2b3442}.dcc9212e8 .s-shade{stroke:#2b3442}
-.dcc9212e8 .f-soft{fill:#b4bdca}.dcc9212e8 .s-soft{stroke:#b4bdca}
-.dcc9212e8 .f-warning{fill:#ff8a80}.dcc9212e8 .s-warning{stroke:#ff8a80}
+.d4f7930d4 .f-canvas{fill:#14181f}.d4f7930d4 .s-canvas{stroke:#14181f}
+.d4f7930d4 .f-ink{fill:#f2f4f7}.d4f7930d4 .s-ink{stroke:#f2f4f7}
+.d4f7930d4 .f-shade{fill:#2b3442}.d4f7930d4 .s-shade{stroke:#2b3442}
+.d4f7930d4 .f-soft{fill:#b4bdca}.d4f7930d4 .s-soft{stroke:#b4bdca}
+.d4f7930d4 .f-warning{fill:#ff8a80}.d4f7930d4 .s-warning{stroke:#ff8a80}
 }
 </style>
 <rect width="886" height="360" class="f-canvas"/>
@@ -117,8 +117,8 @@
 <text x="512" y="261" font-size="12" class="f-ink">none</text>
 <text x="617" y="261" font-size="12" class="f-ink">as long as necessary</text>
 <text x="750" y="261" font-size="12" class="f-ink">encrypted in transit</text>
-<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Record of processing activities of Deposit back</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Record of processing activities</text>
 <text x="24" y="318" font-size="12" class="f-soft">The numbers are the articles of the GDPR, Regulation (EU) 2016/679, that ask for each field.</text>
-<text x="24" y="337" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="337" font-size="12" class="f-soft">Drawn from the ontology at an example made to be wrong. Don't edit it: change the ontology and draw it again.</text>
 <text x="862" y="40" font-size="20" font-weight="bold" text-anchor="end" class="f-warning">WRONG</text>
 </svg>

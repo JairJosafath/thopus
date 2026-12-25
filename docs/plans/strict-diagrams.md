@@ -28,6 +28,7 @@ flowchart LR
 | The page, its checks, SVG, the seal | `internal/drawing` |
 | Placing boxes, routing lines, placing labels | `internal/drawing/layout` |
 | One notation: its model, rules, looks, text | `internal/drawing/<notation>` |
+| From the ontology to every model, and the gaps | `internal/drawing/view` |
 | The rules and styling, with a right and a wrong example | `docs/notations/` |
 
 A notation imports the shared part and no other notation, so each can land and
@@ -43,6 +44,7 @@ change alone.
 | Letters measured as Arial | the reader's font | AWS asks for Arial, and Helvetica, Liberation Sans and Arimo are exactly as wide, so nothing is cut off |
 | A drawing with a gap isn't made | draw it with a question mark | A strict drawing with a hole isn't strict. The gap names what is missing; the easy view is always there |
 | Kubernetes icons are in the package | | Apache-2.0 allows it |
+| What only a notation asks stands in a table in a file's text | new keys in the engine's vocabulary | A key is added only when the engine answers differently because of it, and here it doesn't. A table reads well for people too |
 | AWS icons come from the owner's own copy of AWS's package | in the package | AWS allows them *in diagrams*; nothing it says allows passing on the set. Without the copy the drawing is made without icons, and says so |
 
 ## Steps

@@ -1,27 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dbd192e69" viewBox="0 0 608 552" width="608" height="552" role="img" aria-label="Container diagram for Deposit back. 3 elements and 2 relations; the text form names each." data-notation="c4-container" data-version="example" data-seal="">
+<svg xmlns="http://www.w3.org/2000/svg" class="de0ac383f" viewBox="0 0 608 567" width="608" height="567" role="img" aria-label="Container diagram for Deposit back. 3 elements and 2 relations; the text form names each." data-notation="c4-container" data-version="an example made to be wrong" data-seal="">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>Container diagram for Deposit back</title>
 <desc>3 elements and 2 relations; the text form names each.</desc>
 <style>
-.dbd192e69 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.dbd192e69 .f-canvas{fill:#ffffff}.dbd192e69 .s-canvas{stroke:#ffffff}
-.dbd192e69 .f-inside{fill:#0f5ca8}.dbd192e69 .s-inside{stroke:#0f5ca8}
-.dbd192e69 .f-soft{fill:#4a5260}.dbd192e69 .s-soft{stroke:#4a5260}
-.dbd192e69 .f-person{fill:#256b12}.dbd192e69 .s-person{stroke:#256b12}
-.dbd192e69 .f-outside{fill:#5b6470}.dbd192e69 .s-outside{stroke:#5b6470}
-.dbd192e69 .f-ink{fill:#000000}.dbd192e69 .s-ink{stroke:#000000}
-.dbd192e69 .f-warning{fill:#b3261e}.dbd192e69 .s-warning{stroke:#b3261e}
+.de0ac383f text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.de0ac383f .f-canvas{fill:#ffffff}.de0ac383f .s-canvas{stroke:#ffffff}
+.de0ac383f .f-inside{fill:#0f5ca8}.de0ac383f .s-inside{stroke:#0f5ca8}
+.de0ac383f .f-soft{fill:#4a5260}.de0ac383f .s-soft{stroke:#4a5260}
+.de0ac383f .f-person{fill:#256b12}.de0ac383f .s-person{stroke:#256b12}
+.de0ac383f .f-elsewhere{fill:#eceef1}.de0ac383f .s-elsewhere{stroke:#eceef1}
+.de0ac383f .f-outside{fill:#5b6470}.de0ac383f .s-outside{stroke:#5b6470}
+.de0ac383f .f-ink{fill:#000000}.de0ac383f .s-ink{stroke:#000000}
+.de0ac383f .f-warning{fill:#b3261e}.de0ac383f .s-warning{stroke:#b3261e}
 @media screen and (prefers-color-scheme:dark){
-.dbd192e69 .f-canvas{fill:#14181f}.dbd192e69 .s-canvas{stroke:#14181f}
-.dbd192e69 .f-inside{fill:#82bdf7}.dbd192e69 .s-inside{stroke:#82bdf7}
-.dbd192e69 .f-soft{fill:#b4bdca}.dbd192e69 .s-soft{stroke:#b4bdca}
-.dbd192e69 .f-person{fill:#86d471}.dbd192e69 .s-person{stroke:#86d471}
-.dbd192e69 .f-outside{fill:#b2bbc7}.dbd192e69 .s-outside{stroke:#b2bbc7}
-.dbd192e69 .f-ink{fill:#f2f4f7}.dbd192e69 .s-ink{stroke:#f2f4f7}
-.dbd192e69 .f-warning{fill:#ff8a80}.dbd192e69 .s-warning{stroke:#ff8a80}
+.de0ac383f .f-canvas{fill:#14181f}.de0ac383f .s-canvas{stroke:#14181f}
+.de0ac383f .f-inside{fill:#82bdf7}.de0ac383f .s-inside{stroke:#82bdf7}
+.de0ac383f .f-soft{fill:#b4bdca}.de0ac383f .s-soft{stroke:#b4bdca}
+.de0ac383f .f-person{fill:#86d471}.de0ac383f .s-person{stroke:#86d471}
+.de0ac383f .f-elsewhere{fill:#2b313b}.de0ac383f .s-elsewhere{stroke:#2b313b}
+.de0ac383f .f-outside{fill:#b2bbc7}.de0ac383f .s-outside{stroke:#b2bbc7}
+.de0ac383f .f-ink{fill:#f2f4f7}.de0ac383f .s-ink{stroke:#f2f4f7}
+.de0ac383f .f-warning{fill:#ff8a80}.de0ac383f .s-warning{stroke:#ff8a80}
 }
 </style>
-<rect width="608" height="552" class="f-canvas"/>
+<rect width="608" height="567" class="f-canvas"/>
 <rect x="334" y="244" width="220" height="160" rx="8" class="s-inside" fill="none" stroke-width="1.5"/>
 <path d="M444 184L444 215M444 234L444 255" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
 <path d="M444 264L439 253L449 253Z" class="f-soft"/>
@@ -30,10 +32,10 @@
 <rect x="354" y="100" width="180" height="84" rx="24" class="f-canvas s-person" stroke-width="3"/>
 <circle cx="444" cy="84" r="19" class="f-canvas s-person" stroke-width="3"/>
 <rect x="354" y="264" width="180" height="80" rx="6" class="f-canvas s-inside" stroke-width="3"/>
-<rect x="54" y="264" width="180" height="80" rx="6" class="f-canvas s-outside" stroke-width="3"/>
+<rect x="54" y="264" width="180" height="80" rx="6" class="f-elsewhere s-outside" stroke-width="3"/>
 <circle cx="46" cy="454" r="5.5" class="f-canvas s-person" stroke-width="3"/>
 <path d="M35 471V466Q35 460 46 460Q57 460 57 466V471Z" class="f-canvas s-person" stroke-width="3"/>
-<rect x="139" y="449" width="44" height="22" rx="6" class="f-canvas s-outside" stroke-width="3"/>
+<rect x="139" y="449" width="44" height="22" rx="6" class="f-elsewhere s-outside" stroke-width="3"/>
 <rect x="336" y="449" width="44" height="22" rx="6" class="s-inside" fill="none" stroke-width="1.5"/>
 <rect x="24" y="479" width="44" height="22" rx="6" class="f-canvas s-inside" stroke-width="3"/>
 <path d="M246 490L281 490" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
@@ -57,6 +59,7 @@
 <text x="388" y="464" font-size="12" class="f-ink">What is in the software system</text>
 <text x="76" y="494" font-size="12" class="f-ink">Container: an app that runs</text>
 <text x="298" y="494" font-size="12" class="f-ink">What one does with the other</text>
-<text x="24" y="529" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="529" font-size="12" class="f-soft">Drawn from the ontology at an example made to be</text>
+<text x="24" y="544" font-size="12" class="f-soft">wrong. Don't edit it: change the ontology and draw it again.</text>
 <text x="584" y="40" font-size="20" font-weight="bold" text-anchor="end" class="f-warning">WRONG</text>
 </svg>

@@ -1,5 +1,5 @@
 Deposit back in Kubernetes
-Drawn from the ontology at example.
+Drawn from the ontology at 5be0205d1b4a.
 
 Namespace deposit-back
 - Ingress/deposit-back
@@ -14,7 +14,7 @@ Namespace deposit-back
 
 Outside the cluster
 - Tenant
-- Mail server
+- Landlord
 
 Links
 - Tenant -> Ingress/deposit-back: HTTPS
@@ -26,5 +26,8 @@ Links
 - CronJob/warn-deadlines -> Service/deposit-back-db: SQL
 - CronJob/delete-old-cases -> Service/deposit-back-db: SQL
 - Deployment/deposit-back-app -> Secret/deposit-back-secrets: reads
-- CronJob/warn-deadlines -> Mail server: SMTP
-- Deployment/deposit-back-app -> Mail server: SMTP
+- StatefulSet/deposit-back-postgres -> Secret/deposit-back-secrets: reads
+- CronJob/warn-deadlines -> Secret/deposit-back-secrets: reads
+- CronJob/delete-old-cases -> Secret/deposit-back-secrets: reads
+- Deployment/deposit-back-app -> Landlord: SMTP
+- CronJob/warn-deadlines -> Tenant: SMTP

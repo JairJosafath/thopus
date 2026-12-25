@@ -21,6 +21,7 @@ package dmn
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
@@ -109,7 +110,7 @@ func Check(t Table) []drawing.Broken {
 		for k, e := range r.Out {
 			if strings.TrimSpace(e) == "" || e == "-" {
 				add("entries", at, "it doesn't say what %q becomes", t.Outputs[k].Name)
-			} else if v := t.Outputs[k].Values; len(v) > 0 && !has(v, e) {
+			} else if v := t.Outputs[k].Values; len(v) > 0 && !slices.Contains(v, e) {
 				add("values", at, "%q is no value that %q can have", e, t.Outputs[k].Name)
 			}
 		}
@@ -131,15 +132,6 @@ func Check(t Table) []drawing.Broken {
 		out = append(out, t.cover()...)
 	}
 	return out
-}
-
-func has(all []string, s string) bool {
-	for _, a := range all {
-		if a == s {
-			return true
-		}
-	}
-	return false
 }
 
 // Title is the drawing's title.

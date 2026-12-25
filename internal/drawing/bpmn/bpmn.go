@@ -118,7 +118,7 @@ func Check(p Process) []drawing.Broken {
 
 func (c *checker) pools() {
 	if c.p.Name == "" {
-		c.add("pool", "", "the pool has no name")
+		c.add(poolKind, "", "the pool has no name")
 	}
 	for i, l := range c.p.Lanes {
 		if l == "" || slices.Contains(c.p.Lanes[:i], l) {
@@ -137,7 +137,7 @@ func (c *checker) symbols() {
 	count := map[Kind]int{}
 	for _, n := range c.p.Nodes {
 		if _, twice := c.nodes[n.ID]; twice || n.ID == "" {
-			c.add("name", n.ID, "two symbols have this id, or it is empty")
+			c.add(nameKind, n.ID, "two symbols have this id, or it is empty")
 		}
 		c.nodes[n.ID] = n
 		count[n.Kind]++
@@ -145,7 +145,7 @@ func (c *checker) symbols() {
 			c.add("symbols", n.ID, "%q is no symbol that is drawn here", n.Kind)
 		}
 		if n.Name == "" && !isGateway(n.Kind) {
-			c.add("name", n.ID, "%s says what happens", drawing.An(string(n.Kind)))
+			c.add(nameKind, n.ID, "%s says what happens", drawing.An(string(n.Kind)))
 		}
 		if !slices.Contains(c.p.Lanes, n.Lane) {
 			c.add("lane", n.ID, "nobody does it: it is in no lane")
@@ -237,7 +237,7 @@ func (c *checker) gateway(n Node) {
 		c.add("condition", n.ID, "it has %d default ways", defaults)
 	}
 	if n.Kind == Exclusive && n.Name == "" {
-		c.add("name", n.ID, "the gateway doesn't say what is decided")
+		c.add(nameKind, n.ID, "the gateway doesn't say what is decided")
 	}
 }
 

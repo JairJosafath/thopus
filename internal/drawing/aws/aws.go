@@ -30,6 +30,12 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing"
 )
 
+// The load balancers have rules of their own.
+const (
+	loadBalancer    = "Application Load Balancer"
+	networkBalancer = "Network Load Balancer"
+)
+
 // A Place is a kind of group.
 type Place string
 
@@ -103,11 +109,11 @@ var (
 		"Amazon CloudWatch", "Amazon Cognito", "Amazon API Gateway", "Amazon Elastic Container Registry", "AWS Secrets Manager",
 		"AWS Key Management Service", "AWS Step Functions",
 	}
-	network = []string{"Amazon RDS", "Amazon Aurora", "Amazon EC2", "Amazon ElastiCache", "Application Load Balancer", "Network Load Balancer", "Elastic Load Balancing"}
+	network = []string{"Amazon RDS", "Amazon Aurora", "Amazon EC2", "Amazon ElastiCache", loadBalancer, networkBalancer, "Elastic Load Balancing"}
 )
 
 // unnamed are the services that AWS names without itself in front.
-var unnamed = []string{"Elastic Load Balancing", "Application Load Balancer", "Network Load Balancer", "NAT gateway", "Internet gateway"}
+var unnamed = []string{"Elastic Load Balancing", loadBalancer, networkBalancer, "NAT gateway", "Internet gateway"}
 
 type checker struct {
 	a      Architecture

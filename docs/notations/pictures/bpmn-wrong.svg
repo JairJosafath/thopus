@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d7c9365f9" viewBox="0 0 608 441" width="608" height="441" role="img" aria-label="Process of Deposit back. 2 lanes, 4 symbols and 1 messages; the text form names each." data-notation="bpmn" data-version="example" data-seal="">
+<svg xmlns="http://www.w3.org/2000/svg" class="d80bad83c" viewBox="0 0 608 456" width="608" height="456" role="img" aria-label="Process of Deposit back. 2 lanes, 4 symbols and 1 messages; the text form names each." data-notation="bpmn" data-version="an example made to be wrong" data-seal="">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>Process of Deposit back</title>
 <desc>2 lanes, 4 symbols and 1 messages; the text form names each.</desc>
 <style>
-.d7c9365f9 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d7c9365f9 .f-canvas{fill:#ffffff}.d7c9365f9 .s-canvas{stroke:#ffffff}
-.d7c9365f9 .f-ink{fill:#000000}.d7c9365f9 .s-ink{stroke:#000000}
-.d7c9365f9 .f-soft{fill:#4a5260}.d7c9365f9 .s-soft{stroke:#4a5260}
-.d7c9365f9 .f-warning{fill:#b3261e}.d7c9365f9 .s-warning{stroke:#b3261e}
+.d80bad83c text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d80bad83c .f-canvas{fill:#ffffff}.d80bad83c .s-canvas{stroke:#ffffff}
+.d80bad83c .f-ink{fill:#000000}.d80bad83c .s-ink{stroke:#000000}
+.d80bad83c .f-soft{fill:#4a5260}.d80bad83c .s-soft{stroke:#4a5260}
+.d80bad83c .f-warning{fill:#b3261e}.d80bad83c .s-warning{stroke:#b3261e}
 @media screen and (prefers-color-scheme:dark){
-.d7c9365f9 .f-canvas{fill:#14181f}.d7c9365f9 .s-canvas{stroke:#14181f}
-.d7c9365f9 .f-ink{fill:#f2f4f7}.d7c9365f9 .s-ink{stroke:#f2f4f7}
-.d7c9365f9 .f-soft{fill:#b4bdca}.d7c9365f9 .s-soft{stroke:#b4bdca}
-.d7c9365f9 .f-warning{fill:#ff8a80}.d7c9365f9 .s-warning{stroke:#ff8a80}
+.d80bad83c .f-canvas{fill:#14181f}.d80bad83c .s-canvas{stroke:#14181f}
+.d80bad83c .f-ink{fill:#f2f4f7}.d80bad83c .s-ink{stroke:#f2f4f7}
+.d80bad83c .f-soft{fill:#b4bdca}.d80bad83c .s-soft{stroke:#b4bdca}
+.d80bad83c .f-warning{fill:#ff8a80}.d80bad83c .s-warning{stroke:#ff8a80}
 }
 </style>
-<rect width="608" height="441" class="f-canvas"/>
+<rect width="608" height="456" class="f-canvas"/>
 <rect x="34" y="64" width="540" height="320" class="f-canvas s-ink" stroke-width="1.5"/>
 <rect x="64" y="64" width="510" height="160" class="s-ink" fill="none" stroke-width="1.5"/>
 <rect x="64" y="224" width="510" height="160" class="s-ink" fill="none" stroke-width="1.5"/>
@@ -49,6 +49,7 @@
 <text x="474" y="315" font-size="12" text-anchor="middle" class="f-ink">Tell the tenant</text>
 <text x="379" y="295" font-size="11" text-anchor="middle" class="f-ink">letter</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Process of Deposit back</text>
-<text x="24" y="418" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="418" font-size="12" class="f-soft">Drawn from the ontology at an example made to be</text>
+<text x="24" y="433" font-size="12" class="f-soft">wrong. Don't edit it: change the ontology and draw it again.</text>
 <text x="584" y="40" font-size="20" font-weight="bold" text-anchor="end" class="f-warning">WRONG</text>
 </svg>

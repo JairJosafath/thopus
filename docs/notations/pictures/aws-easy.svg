@@ -1,83 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d2ab40ced" viewBox="0 0 702 621" width="702" height="621" role="img" aria-label="What Deposit back uses at Amazon. 9 boxes, 9 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="4ee97e912d5fb61b194eae2ea5a10b777866affa2f1fabdd572f62e39058a781">
+<svg xmlns="http://www.w3.org/2000/svg" class="ddd8efd75" viewBox="0 0 752 481" width="752" height="481" role="img" aria-label="What Deposit back uses at Amazon. 8 boxes, 9 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="5be0205d1b4a" data-seal="f49cd4e616248f27c0ae2b63844579495fc91cd552af48e85301d0d7c6a0fc74">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>What Deposit back uses at Amazon</title>
-<desc>9 boxes, 9 arrows and 0 sentences; the text form has each.</desc>
+<desc>8 boxes, 9 arrows and 0 sentences; the text form has each.</desc>
 <style>
-.d2ab40ced text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d2ab40ced .f-canvas{fill:#ffffff}.d2ab40ced .s-canvas{stroke:#ffffff}
-.d2ab40ced .f-soft{fill:#4a5260}.d2ab40ced .s-soft{stroke:#4a5260}
-.d2ab40ced .f-person{fill:#e2f4d9}.d2ab40ced .s-person{stroke:#e2f4d9}
-.d2ab40ced .f-part{fill:#dcebfb}.d2ab40ced .s-part{stroke:#dcebfb}
-.d2ab40ced .f-ink{fill:#000000}.d2ab40ced .s-ink{stroke:#000000}
+.ddd8efd75 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.ddd8efd75 .f-canvas{fill:#ffffff}.ddd8efd75 .s-canvas{stroke:#ffffff}
+.ddd8efd75 .f-soft{fill:#4a5260}.ddd8efd75 .s-soft{stroke:#4a5260}
+.ddd8efd75 .f-person{fill:#e2f4d9}.ddd8efd75 .s-person{stroke:#e2f4d9}
+.ddd8efd75 .f-part{fill:#dcebfb}.ddd8efd75 .s-part{stroke:#dcebfb}
+.ddd8efd75 .f-ink{fill:#000000}.ddd8efd75 .s-ink{stroke:#000000}
 @media screen and (prefers-color-scheme:dark){
-.d2ab40ced .f-canvas{fill:#14181f}.d2ab40ced .s-canvas{stroke:#14181f}
-.d2ab40ced .f-soft{fill:#b4bdca}.d2ab40ced .s-soft{stroke:#b4bdca}
-.d2ab40ced .f-person{fill:#24401a}.d2ab40ced .s-person{stroke:#24401a}
-.d2ab40ced .f-part{fill:#1d3a5a}.d2ab40ced .s-part{stroke:#1d3a5a}
-.d2ab40ced .f-ink{fill:#f2f4f7}.d2ab40ced .s-ink{stroke:#f2f4f7}
+.ddd8efd75 .f-canvas{fill:#14181f}.ddd8efd75 .s-canvas{stroke:#14181f}
+.ddd8efd75 .f-soft{fill:#b4bdca}.ddd8efd75 .s-soft{stroke:#b4bdca}
+.ddd8efd75 .f-person{fill:#24401a}.ddd8efd75 .s-person{stroke:#24401a}
+.ddd8efd75 .f-part{fill:#1d3a5a}.ddd8efd75 .s-part{stroke:#1d3a5a}
+.ddd8efd75 .f-ink{fill:#f2f4f7}.ddd8efd75 .s-ink{stroke:#f2f4f7}
 }
 </style>
-<rect width="702" height="621" class="f-canvas"/>
-<path d="M606 274L606 300M606 319L606 335" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M606 344L601 333L611 333Z" class="f-soft"/>
-<path d="M536 384L485 384" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M476 384L487 379L487 389Z" class="f-soft"/>
-<path d="M406 344L406 324M406 305L406 293" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M406 284L411 295L401 295Z" class="f-soft"/>
-<path d="M406 424L406 445M406 464L406 475" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M406 484L401 473L411 473Z" class="f-soft"/>
-<path d="M336 384L279 384M244 384L195 384" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M186 384L197 379L197 389Z" class="f-soft"/>
-<path d="M116 424L116 450M116 469L116 485" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M116 494L111 483L121 483Z" class="f-soft"/>
-<path d="M116 144L116 165M116 184L116 195" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M116 204L111 193L121 193Z" class="f-soft"/>
-<path d="M186 244L213 244M310 244L327 244" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M336 244L325 249L325 239Z" class="f-soft"/>
-<path d="M116 284L116 305M116 324L116 335" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M116 344L111 333L121 333Z" class="f-soft"/>
-<rect x="546" y="214" width="120" height="60" rx="14" class="f-person s-soft" stroke-width="1.5"/>
-<rect x="56" y="494" width="120" height="60" rx="14" class="f-person s-soft" stroke-width="1.5"/>
-<rect x="536" y="344" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="336" y="344" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="46" y="204" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="336" y="204" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="346" y="484" width="120" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="46" y="344" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="26" y="64" width="180" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<text x="606" y="239" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
-<text x="606" y="256" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenant</text>
-<text x="116" y="519" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
-<text x="116" y="536" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
-<text x="606" y="370" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="606" y="387" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Application</text>
-<text x="606" y="405" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Load Balancer</text>
-<text x="406" y="371" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="406" y="388" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case app</text>
-<text x="406" y="404" font-size="12" text-anchor="middle" class="f-ink">with Amazon ECS</text>
-<text x="116" y="231" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="116" y="248" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Daily jobs</text>
-<text x="116" y="264" font-size="12" text-anchor="middle" class="f-ink">with Amazon ECS</text>
-<text x="406" y="231" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="406" y="248" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case records</text>
-<text x="406" y="264" font-size="12" text-anchor="middle" class="f-ink">with Amazon RDS</text>
-<text x="406" y="511" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="406" y="528" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Evidence</text>
-<text x="406" y="544" font-size="12" text-anchor="middle" class="f-ink">with Amazon S3</text>
-<text x="116" y="371" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="116" y="388" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Letters</text>
-<text x="116" y="404" font-size="12" text-anchor="middle" class="f-ink">with Amazon SES</text>
-<text x="116" y="91" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
-<text x="116" y="108" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Every morning</text>
-<text x="116" y="124" font-size="12" text-anchor="middle" class="f-ink">with Amazon EventBridge</text>
-<text x="606" y="314" font-size="12" text-anchor="middle" class="f-ink">opens</text>
-<text x="406" y="319" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
-<text x="406" y="459" font-size="12" text-anchor="middle" class="f-ink">photos</text>
-<text x="261" y="389" font-size="12" text-anchor="middle" class="f-ink">letter</text>
-<text x="116" y="464" font-size="12" text-anchor="middle" class="f-ink">e-mail</text>
-<text x="116" y="179" font-size="12" text-anchor="middle" class="f-ink">starts</text>
-<text x="261" y="249" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
-<text x="116" y="319" font-size="12" text-anchor="middle" class="f-ink">warning</text>
+<rect width="752" height="481" class="f-canvas"/>
+<path d="M326 104L267 104M226 104L175 104" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M166 104L177 99L177 109Z" class="f-soft"/>
+<path d="M96 144L96 195" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M96 204L91 193L101 193Z" class="f-soft"/>
+<path d="M96 284L96 305M96 324L96 335" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M96 344L91 333L101 333Z" class="f-soft"/>
+<path d="M166 244L214 244M249 244L287 244" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M296 244L285 249L285 239Z" class="f-soft"/>
+<path d="M476 244L509 244M544 244L567 244" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M576 244L565 249L565 239Z" class="f-soft"/>
+<path d="M386 204L386 179M386 160L386 143" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 134L391 145L381 145Z" class="f-soft"/>
+<path d="M546 384L520 384M482 384L465 384" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M456 384L467 379L467 389Z" class="f-soft"/>
+<path d="M316 384L290 384M193 384L175 384" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M166 384L177 379L177 389Z" class="f-soft"/>
+<path d="M386 344L386 324M386 305L386 293" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M386 284L391 295L381 295Z" class="f-soft"/>
+<rect x="326" y="74" width="120" height="60" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="576" y="214" width="120" height="60" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="26" y="64" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="26" y="204" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="316" y="344" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="26" y="344" width="140" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="296" y="204" width="180" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="546" y="344" width="180" height="80" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<text x="386" y="99" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="386" y="116" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenant</text>
+<text x="636" y="239" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="636" y="256" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
+<text x="96" y="90" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="96" y="107" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Application</text>
+<text x="96" y="125" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Load Balancer</text>
+<text x="96" y="231" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="96" y="248" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case app</text>
+<text x="96" y="264" font-size="12" text-anchor="middle" class="f-ink">with Amazon ECS</text>
+<text x="386" y="371" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="386" y="388" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Daily jobs</text>
+<text x="386" y="404" font-size="12" text-anchor="middle" class="f-ink">with Amazon ECS</text>
+<text x="96" y="371" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="96" y="388" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case records</text>
+<text x="96" y="404" font-size="12" text-anchor="middle" class="f-ink">with Amazon RDS</text>
+<text x="386" y="231" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="386" y="248" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Letters and warnings</text>
+<text x="386" y="264" font-size="12" text-anchor="middle" class="f-ink">with Amazon SES</text>
+<text x="636" y="371" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">runs at Amazon</text>
+<text x="636" y="388" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Every night</text>
+<text x="636" y="404" font-size="12" text-anchor="middle" class="f-ink">with Amazon EventBridge</text>
+<text x="246" y="109" font-size="12" text-anchor="middle" class="f-ink">opens</text>
+<text x="96" y="319" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
+<text x="231" y="249" font-size="12" text-anchor="middle" class="f-ink">letter</text>
+<text x="526" y="249" font-size="12" text-anchor="middle" class="f-ink">letter</text>
+<text x="386" y="174" font-size="12" text-anchor="middle" class="f-ink">warning</text>
+<text x="501" y="389" font-size="12" text-anchor="middle" class="f-ink">starts</text>
+<text x="241" y="389" font-size="12" text-anchor="middle" class="f-ink">reads and writes</text>
+<text x="386" y="319" font-size="12" text-anchor="middle" class="f-ink">warning</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What Deposit back uses at Amazon</text>
-<text x="24" y="598" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="458" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

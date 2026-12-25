@@ -32,9 +32,11 @@ The rules of the page, which hold for every notation, are in [the index](README.
 
 ## Source
 
-[Article 30(1) of Regulation (EU) 2016/679](https://eur-lex.europa.eu/eli/reg/2016/679/oj), read at [gdpr-info.eu](https://gdpr-info.eu/art-30-gdpr/) on 2026-12-25.
+[Article 30(1) of Regulation (EU) 2016/679](https://eur-lex.europa.eu/eli/reg/2016/679/oj), as published
+at [gdpr-info.eu](https://gdpr-info.eu/art-30-gdpr/) on 2026-12-25.
 
-The law asks for the content and leaves the look free. It asks for erasure times and security "where possible"; we always ask, so that a missing one shows up. The lawful basis isn't part of Article 30, but people in the field look for it. An answer such as "as long as necessary" is refused: nobody can check it. This page is no legal advice.
+The UK GDPR has the same article; the ontology says which law holds. The law
+asks for the content and leaves the look free. It asks for erasure times and security "where possible"; we always ask, so that a missing one shows up. The lawful basis isn't part of Article 30, but people in the field look for it. An answer such as "as long as necessary" is refused: nobody can check it. This page is no legal advice.
 
 ## Wrong
 

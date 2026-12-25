@@ -24,6 +24,13 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing/table"
 )
 
+// The kinds of shapes and texts that are named more than once.
+const (
+	hitPolicy  = "hit policy"
+	annotation = "annotation"
+	entry      = "entry"
+)
+
 const (
 	nameSize = 13
 	column   = 150
@@ -42,12 +49,12 @@ var Sheet = drawing.Sheet{
 		table.Edge:      {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15},
 		table.Rule:      {Form: drawing.Rule, Stroke: drawing.Black, Width: 10},
 		"decision name": {Form: drawing.Box, Fill: drawing.Canvas, Stroke: drawing.Black, Width: 15},
-		"hit policy":    {Form: drawing.Box, Fill: drawing.Canvas},
+		hitPolicy:       {Form: drawing.Box, Fill: drawing.Canvas},
 		"input":         {Form: drawing.Box, Fill: inputs},
 		"output":        {Form: drawing.Box, Fill: outputs},
-		"annotation":    {Form: drawing.Box, Fill: drawing.Canvas},
+		annotation:      {Form: drawing.Box, Fill: drawing.Canvas},
 		"rule number":   {Form: drawing.Box, Fill: drawing.Canvas},
-		"entry":         {Form: drawing.Box, Fill: drawing.Canvas},
+		entry:           {Form: drawing.Box, Fill: drawing.Canvas},
 	},
 }
 
@@ -71,8 +78,8 @@ func Lay(t Table, version string) *drawing.Page {
 		values = values || len(c.Values) > 0
 	}
 	grid := table.Table{Widths: []int{30}, DoubleAfterRow: []int{0}, DoubleAfterColumn: []int{len(t.Inputs)}}
-	head := []table.Cell{{Kind: "hit policy", Says: string(t.Hit), Bold: true, Middle: true}}
-	allowed := []table.Cell{{Kind: "hit policy"}}
+	head := []table.Cell{{Kind: hitPolicy, Says: string(t.Hit), Bold: true, Middle: true}}
+	allowed := []table.Cell{{Kind: hitPolicy}}
 	clause := func(kind string, c Clause) {
 		grid.Widths = append(grid.Widths, column)
 		head = append(head, table.Cell{Kind: kind, Says: c.Name, Bold: true, Middle: true})
@@ -87,8 +94,8 @@ func Lay(t Table, version string) *drawing.Page {
 	if notes {
 		grid.DoubleAfterColumn = append(grid.DoubleAfterColumn, len(t.Inputs)+len(t.Outputs))
 		grid.Widths = append(grid.Widths, noteWide)
-		head = append(head, table.Cell{Kind: "annotation", Says: "Why", Bold: true, Middle: true})
-		allowed = append(allowed, table.Cell{Kind: "annotation"})
+		head = append(head, table.Cell{Kind: annotation, Says: "Why", Bold: true, Middle: true})
+		allowed = append(allowed, table.Cell{Kind: annotation})
 	}
 	grid.Rows = append(grid.Rows, head)
 	if values {
@@ -97,10 +104,12 @@ func Lay(t Table, version string) *drawing.Page {
 	for i, r := range t.Rules {
 		row := []table.Cell{{Kind: "rule number", Says: fmt.Sprint(i + 1), Middle: true}}
 		for _, e := range append(append([]string{}, r.In...), r.Out...) {
-			row = append(row, table.Cell{Kind: "entry", Says: e, Middle: true})
+			// The examples of the standard have words in italics, and tests of numbers not.
+			t, err := parse(e)
+			row = append(row, table.Cell{Kind: entry, Says: e, Middle: true, Italic: err != nil || len(t.words) > 0})
 		}
 		if notes {
-			row = append(row, table.Cell{Kind: "entry", Says: r.Note})
+			row = append(row, table.Cell{Kind: entry, Says: r.Note})
 		}
 		grid.Rows = append(grid.Rows, row)
 	}
@@ -113,8 +122,8 @@ func Lay(t Table, version string) *drawing.Page {
 	b.Shape("decision name", "decision", name, "")
 	b.Write([]string{t.Name}, 6, drawing.Text{Kind: "name", X: 12, Anchor: drawing.AtStart, Size: nameSize, Bold: true, Ink: drawing.Black, In: "decision"})
 	whole := grid.Draw(b, "decision table", 0, name.H)
-	b.Page.W, b.Page.H = max(whole.W, name.W), whole.Bottom()
-	b.Page.Notes = []string{hits[t.Hit] + " A dash: any value."}
+	b.W, b.H = max(whole.W, name.W), whole.Bottom()
+	b.Notes = []string{hits[t.Hit] + " A dash: any value."}
 	b.Dress()
 	return b.Page
 }

@@ -25,10 +25,21 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing/logos"
 )
 
+// The kinds of shapes and texts that are named more than once.
+const (
+	personKind      = "person"
+	systemKind      = "system"
+	otherSystemKind = "other system"
+	containerKind   = "container"
+	webKind         = "web container"
+	storeKind       = "store container"
+	boundaryKind    = "boundary"
+)
+
 // The colours. C4 prescribes none, and asks that they mean the same everywhere
 // and survive a black and white printer: so each element says its type too.
 var (
-	green = drawing.Ink{Name: "person", Light: "#256b12", Dark: "#86d471"}
+	green = drawing.Ink{Name: personKind, Light: "#256b12", Dark: "#86d471"}
 	blue  = drawing.Ink{Name: "inside", Light: "#0f5ca8", Dark: "#82bdf7"}
 	grey  = drawing.Ink{Name: "outside", Light: "#5b6470", Dark: "#b2bbc7"}
 )
@@ -45,32 +56,35 @@ const (
 
 var arrow = drawing.Look{Stroke: drawing.Soft, Width: 15, Dash: drawing.Dashed, End: drawing.Filled}
 
+// elsewhere fills what isn't ours, so that it differs without colour too.
+var elsewhere = drawing.Ink{Name: "elsewhere", Light: "#eceef1", Dark: "#2b313b"}
+
 // Sheet is how a C4 diagram looks here.
 var Sheet = drawing.Sheet{
 	Legend: true,
 	Plain:  []string{"logo"},
 	Shapes: map[string]drawing.Look{
-		"person":          {Form: drawing.Person, Fill: drawing.Canvas, Stroke: green, Width: bold, Radius: 24},
-		"system":          {Form: drawing.Box, Fill: drawing.Canvas, Stroke: blue, Width: bold, Radius: 6},
-		"other system":    {Form: drawing.Box, Fill: drawing.Canvas, Stroke: grey, Width: bold, Radius: 6},
-		"container":       {Form: drawing.Box, Fill: drawing.Canvas, Stroke: blue, Width: bold, Radius: 6},
-		"web container":   {Form: drawing.Browser, Fill: drawing.Canvas, Stroke: blue, Width: bold, Radius: 6},
-		"store container": {Form: drawing.Cylinder, Fill: drawing.Canvas, Stroke: blue, Width: bold},
+		personKind:        {Form: drawing.Person, Fill: drawing.Canvas, Stroke: green, Width: bold, Radius: 24},
+		systemKind:        {Form: drawing.Box, Fill: drawing.Canvas, Stroke: blue, Width: bold, Radius: 6},
+		otherSystemKind:   {Form: drawing.Box, Fill: elsewhere, Stroke: grey, Width: bold, Radius: 6},
+		containerKind:     {Form: drawing.Box, Fill: drawing.Canvas, Stroke: blue, Width: bold, Radius: 6},
+		webKind:           {Form: drawing.Browser, Fill: drawing.Canvas, Stroke: blue, Width: bold, Radius: 6},
+		storeKind:         {Form: drawing.Cylinder, Fill: drawing.Canvas, Stroke: blue, Width: bold},
 		"queue container": {Form: drawing.Pipe, Fill: drawing.Canvas, Stroke: blue, Width: bold},
-		"boundary":        {Form: drawing.Box, Stroke: blue, Width: 15, Radius: 8},
+		boundaryKind:      {Form: drawing.Box, Stroke: blue, Width: 15, Radius: 8},
 		"logo":            {Form: drawing.Picture},
 	},
 	Lines: map[string]drawing.Look{"relation": arrow},
 }
 
 var meanings = []drawing.Meaning{
-	{"person", "Person"},
-	{"system", "Software system in scope"},
-	{"other system", "Other software system"},
-	{"boundary", "What is in the software system"},
-	{"container", "Container: an app that runs"},
-	{"web container", "Container: pages in a browser"},
-	{"store container", "Container: a data store"},
+	{personKind, "Person"},
+	{systemKind, "Software system in scope"},
+	{otherSystemKind, "Other software system"},
+	{boundaryKind, "What is in the software system"},
+	{containerKind, "Container: an app that runs"},
+	{webKind, "Container: a web application"},
+	{storeKind, "Container: a data store"},
 	{"queue container", "Container: a queue"},
 	{"relation", "What one does with the other"},
 }
@@ -78,15 +92,15 @@ var meanings = []drawing.Meaning{
 func kindOf(d Diagram, e Element) string {
 	switch {
 	case e.Kind == Person:
-		return "person"
+		return personKind
 	case e.Kind == System && e.ID == d.System.ID:
-		return "system"
+		return systemKind
 	case e.Kind == System:
-		return "other system"
+		return otherSystemKind
 	case e.Form != App:
 		return string(e.Form) + " container"
 	}
-	return "container"
+	return containerKind
 }
 
 // block is an element's text, broken into lines, and the size it asks for.
@@ -109,11 +123,11 @@ func measure(d Diagram, e Element) block {
 	}
 	b.typed = drawing.Wrap(kindText(e), kindSize, false, textRoom-len(b.logos)*(logoSize+4))
 	switch b.kind {
-	case "person":
+	case personKind:
 		b.top += 40
-	case "web container":
+	case webKind:
 		b.top += 14
-	case "store container":
+	case storeKind:
 		b.top += 14
 	}
 	w := max(drawing.Widest(b.name, nameSize, true), drawing.Widest(b.typed, kindSize, false)+len(b.logos)*(logoSize+4), drawing.Widest(b.says, saysSize, false))
@@ -148,15 +162,18 @@ func Lay(d Diagram, version string) (*drawing.Page, error) {
 	if d.Level == Context {
 		elements = append([]Element{d.System}, elements...)
 	} else {
-		graph.Groups = []layout.Group{{ID: "boundary", Name: layout.NameBelow, Pad: 20, NameH: 40,
+		graph.Groups = []layout.Group{{ID: boundaryKind, Name: layout.NameBelow, Pad: 20, NameH: 40,
 			NameW: drawing.TextWidth(d.System.Name, nameSize, true) + 20}}
 	}
 	for _, e := range elements {
 		b := measure(d, e)
 		blocks[e.ID] = b
 		n := layout.Node{ID: e.ID, W: b.w, H: b.h}
+		if e.Kind == Person {
+			n.Head = drawing.PersonHead
+		}
 		if e.Kind == Program {
-			n.In = "boundary"
+			n.In = boundaryKind
 		}
 		// Who starts things stands on top, where the reader starts.
 		if e.Kind != Person || receives(d, e.ID) {
@@ -209,9 +226,9 @@ func Lay(d Diagram, version string) (*drawing.Page, error) {
 }
 
 func boundary(b drawing.Builder, d Diagram, res *layout.Result) {
-	name := res.Names["boundary"]
-	b.Frame("boundary", "boundary", res.Groups["boundary"], "")
-	t := drawing.Text{Kind: "name", X: name.X + 12, Anchor: drawing.AtStart, Size: nameSize, Bold: true, Ink: blue, In: "boundary"}
+	name := res.Names[boundaryKind]
+	b.Frame(boundaryKind, boundaryKind, res.Groups[boundaryKind], "")
+	t := drawing.Text{Kind: "name", X: name.X + 12, Anchor: drawing.AtStart, Size: nameSize, Bold: true, Ink: blue, In: boundaryKind}
 	y := b.Write([]string{d.System.Name}, name.Y, t)
 	t.Size, t.Bold = kindSize, false
 	b.Write([]string{"[Software System]"}, y-2, t)

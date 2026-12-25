@@ -66,14 +66,16 @@ type placer struct {
 	ends    [][2][2]int // room for cost to work in
 }
 
+// A placing is a cell for every box, and what is wrong with it.
+type placing struct {
+	cells []cell
+	cost  int
+}
+
 // arrange gives the best arrangements it finds, best first.
-func (g *Graph) arrange(want int) [][]cell {
+func (g *Graph) arrange(want, starts int) []placing {
 	p := g.placer()
-	type found struct {
-		cells []cell
-		cost  int
-	}
-	var all []found
+	var all []placing
 	random := uint64(811)
 	next := func(n int) int {
 		random = random*lcgMultiplier + lcgIncrement
@@ -90,16 +92,12 @@ func (g *Graph) arrange(want int) [][]cell {
 			}
 		}
 		cost := p.improve(cells)
-		if !slices.ContainsFunc(all, func(f found) bool { return slices.Equal(f.cells, cells) }) {
-			all = append(all, found{cells, cost})
+		if !slices.ContainsFunc(all, func(f placing) bool { return slices.Equal(f.cells, cells) }) {
+			all = append(all, placing{cells, cost})
 		}
 	}
-	slices.SortStableFunc(all, func(a, b found) int { return cmp.Compare(a.cost, b.cost) })
-	var out [][]cell
-	for _, f := range all[:min(want, len(all))] {
-		out = append(out, f.cells)
-	}
-	return out
+	slices.SortStableFunc(all, func(a, b placing) int { return cmp.Compare(a.cost, b.cost) })
+	return all[:min(want, len(all))]
 }
 
 func (g *Graph) placer() *placer {

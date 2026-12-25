@@ -1,96 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="d7ec417d0" viewBox="0 0 862 581" width="862" height="581" role="img" aria-label="What Deposit back is made of. 8 boxes, 8 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="c3bb169af8fd7e0ba6b8533ac27f706e7307f76281315956c0a07ab335f2b1f8">
+<svg xmlns="http://www.w3.org/2000/svg" class="d91548a4a" viewBox="0 0 882 571" width="882" height="571" role="img" aria-label="What Deposit back is made of. 8 boxes, 8 arrows and 0 sentences; the text form has each." data-notation="easy" data-version="5be0205d1b4a" data-seal="553e9166ae10ff5157dd67bfc209f91c03a46e6aa96bd9394cc716994fc077b7">
 <!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
 <title>What Deposit back is made of</title>
 <desc>8 boxes, 8 arrows and 0 sentences; the text form has each.</desc>
 <style>
-.d7ec417d0 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
-.d7ec417d0 .f-canvas{fill:#ffffff}.d7ec417d0 .s-canvas{stroke:#ffffff}
-.d7ec417d0 .f-soft{fill:#4a5260}.d7ec417d0 .s-soft{stroke:#4a5260}
-.d7ec417d0 .f-person{fill:#e2f4d9}.d7ec417d0 .s-person{stroke:#e2f4d9}
-.d7ec417d0 .f-outside{fill:#eceef1}.d7ec417d0 .s-outside{stroke:#eceef1}
-.d7ec417d0 .f-part{fill:#dcebfb}.d7ec417d0 .s-part{stroke:#dcebfb}
-.d7ec417d0 .f-thing{fill:#f0e4fa}.d7ec417d0 .s-thing{stroke:#f0e4fa}
-.d7ec417d0 .f-ink{fill:#000000}.d7ec417d0 .s-ink{stroke:#000000}
+.d91548a4a text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d91548a4a .f-canvas{fill:#ffffff}.d91548a4a .s-canvas{stroke:#ffffff}
+.d91548a4a .f-soft{fill:#4a5260}.d91548a4a .s-soft{stroke:#4a5260}
+.d91548a4a .f-outside{fill:#eceef1}.d91548a4a .s-outside{stroke:#eceef1}
+.d91548a4a .f-person{fill:#e2f4d9}.d91548a4a .s-person{stroke:#e2f4d9}
+.d91548a4a .f-part{fill:#dcebfb}.d91548a4a .s-part{stroke:#dcebfb}
+.d91548a4a .f-thing{fill:#f0e4fa}.d91548a4a .s-thing{stroke:#f0e4fa}
+.d91548a4a .f-ink{fill:#000000}.d91548a4a .s-ink{stroke:#000000}
 @media screen and (prefers-color-scheme:dark){
-.d7ec417d0 .f-canvas{fill:#14181f}.d7ec417d0 .s-canvas{stroke:#14181f}
-.d7ec417d0 .f-soft{fill:#b4bdca}.d7ec417d0 .s-soft{stroke:#b4bdca}
-.d7ec417d0 .f-person{fill:#24401a}.d7ec417d0 .s-person{stroke:#24401a}
-.d7ec417d0 .f-outside{fill:#343b46}.d7ec417d0 .s-outside{stroke:#343b46}
-.d7ec417d0 .f-part{fill:#1d3a5a}.d7ec417d0 .s-part{stroke:#1d3a5a}
-.d7ec417d0 .f-thing{fill:#3e2a52}.d7ec417d0 .s-thing{stroke:#3e2a52}
-.d7ec417d0 .f-ink{fill:#f2f4f7}.d7ec417d0 .s-ink{stroke:#f2f4f7}
+.d91548a4a .f-canvas{fill:#14181f}.d91548a4a .s-canvas{stroke:#14181f}
+.d91548a4a .f-soft{fill:#b4bdca}.d91548a4a .s-soft{stroke:#b4bdca}
+.d91548a4a .f-outside{fill:#343b46}.d91548a4a .s-outside{stroke:#343b46}
+.d91548a4a .f-person{fill:#24401a}.d91548a4a .s-person{stroke:#24401a}
+.d91548a4a .f-part{fill:#1d3a5a}.d91548a4a .s-part{stroke:#1d3a5a}
+.d91548a4a .f-thing{fill:#3e2a52}.d91548a4a .s-thing{stroke:#3e2a52}
+.d91548a4a .f-ink{fill:#f2f4f7}.d91548a4a .s-ink{stroke:#f2f4f7}
 }
 </style>
-<rect width="862" height="581" class="f-canvas"/>
-<path d="M206 294L220 294M343 294L357 294" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M366 294L355 299L355 289Z" class="f-soft"/>
-<path d="M186 144L264 144M339 144L346 144L346 254L357 254" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M366 254L355 259L355 249Z" class="f-soft"/>
-<path d="M526 294L558 294M645 294L667 294" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M676 294L665 299L665 289Z" class="f-soft"/>
-<path d="M756 164L756 187M756 221L756 235" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M756 244L751 233L761 233Z" class="f-soft"/>
-<path d="M446 234L446 209M446 190L446 173" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M446 164L451 175L441 175Z" class="f-soft"/>
-<path d="M676 114L665 114M548 114L535 114" class="s-soft" fill="none" stroke-width="1.8"/>
+<rect width="882" height="571" class="f-canvas"/>
+<path d="M196 144L326 144L326 172M326 206L326 254L347 254" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M356 254L345 259L345 249Z" class="f-soft"/>
+<path d="M436 164L436 177M436 211L436 225" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M436 234L431 223L441 223Z" class="f-soft"/>
+<path d="M356 294L333 294M250 294L235 294" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M226 294L237 289L237 299Z" class="f-soft"/>
+<path d="M436 354L436 375M436 394L436 405" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M436 414L431 403L441 403Z" class="f-soft"/>
+<path d="M516 334L569 334M673 334L676 334L676 434L697 434" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M706 434L695 439L695 429Z" class="f-soft"/>
+<path d="M696 114L685 114M548 114L535 114" class="s-soft" fill="none" stroke-width="1.8"/>
 <path d="M526 114L537 109L537 119Z" class="f-soft"/>
-<path d="M446 354L446 377M446 411L446 425" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M446 434L441 423L451 423Z" class="f-soft"/>
-<path d="M526 334L656 334L656 350M656 369L656 444L667 444" class="s-soft" fill="none" stroke-width="1.8"/>
-<path d="M676 444L665 449L665 439Z" class="f-soft"/>
-<rect x="26" y="244" width="180" height="100" rx="14" class="f-person s-soft" stroke-width="1.5"/>
-<rect x="46" y="64" width="140" height="100" rx="14" class="f-person s-soft" stroke-width="1.5"/>
-<rect x="366" y="64" width="160" height="100" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
-<rect x="376" y="434" width="140" height="80" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
-<rect x="676" y="424" width="160" height="100" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
-<rect x="366" y="234" width="160" height="120" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="676" y="64" width="160" height="100" rx="14" class="f-part s-soft" stroke-width="1.5"/>
-<rect x="676" y="244" width="160" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
-<text x="116" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
-<text x="116" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenant</text>
-<text x="116" y="307" font-size="12" text-anchor="middle" class="f-ink">Rents a home in England</text>
-<text x="116" y="322" font-size="12" text-anchor="middle" class="f-ink">and wants the deposit back.</text>
-<text x="116" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
-<text x="116" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Housing lawyer</text>
-<text x="116" y="127" font-size="12" text-anchor="middle" class="f-ink">Checks that the</text>
-<text x="116" y="142" font-size="12" text-anchor="middle" class="f-ink">legal texts are right.</text>
-<text x="446" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody else's</text>
-<text x="446" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Mail server</text>
-<text x="446" y="127" font-size="12" text-anchor="middle" class="f-ink">Delivers e-mail to the</text>
-<text x="446" y="142" font-size="12" text-anchor="middle" class="f-ink">tenant and the landlord.</text>
-<text x="446" y="461" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody else's</text>
-<text x="446" y="478" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">County court</text>
-<text x="446" y="494" font-size="12" text-anchor="middle" class="f-ink">Decides on a claim.</text>
-<text x="756" y="454" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody else's</text>
-<text x="756" y="471" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deposit scheme</text>
-<text x="756" y="487" font-size="12" text-anchor="middle" class="f-ink">Protects deposits and</text>
-<text x="756" y="502" font-size="12" text-anchor="middle" class="f-ink">settles disputes for free.</text>
-<text x="446" y="266" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a part of it</text>
-<text x="446" y="283" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case app</text>
-<text x="446" y="299" font-size="12" text-anchor="middle" class="f-ink">Keeps the case, works</text>
-<text x="446" y="314" font-size="12" text-anchor="middle" class="f-ink">out what is owed and</text>
-<text x="446" y="329" font-size="12" text-anchor="middle" class="f-ink">writes the letter.</text>
-<text x="756" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a part of it</text>
-<text x="756" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Daily jobs</text>
-<text x="756" y="127" font-size="12" text-anchor="middle" class="f-ink">Warns before a deadline,</text>
-<text x="756" y="142" font-size="12" text-anchor="middle" class="f-ink">and deletes old cases.</text>
-<text x="756" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">where things are kept</text>
-<text x="756" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case records</text>
-<text x="756" y="307" font-size="12" text-anchor="middle" class="f-ink">Cases, letters, evidence</text>
-<text x="756" y="322" font-size="12" text-anchor="middle" class="f-ink">and the legal rules.</text>
-<text x="281" y="291" font-size="12" text-anchor="middle" class="f-ink">describes the case</text>
-<text x="281" y="306" font-size="12" text-anchor="middle" class="f-ink">and records replies in</text>
-<text x="301" y="141" font-size="12" text-anchor="middle" class="f-ink">corrects the</text>
-<text x="301" y="156" font-size="12" text-anchor="middle" class="f-ink">legal texts in</text>
-<text x="601" y="291" font-size="12" text-anchor="middle" class="f-ink">reads and</text>
-<text x="601" y="306" font-size="12" text-anchor="middle" class="f-ink">writes cases in</text>
-<text x="756" y="201" font-size="12" text-anchor="middle" class="f-ink">reads deadlines from,</text>
-<text x="756" y="216" font-size="12" text-anchor="middle" class="f-ink">and deletes cases in</text>
-<text x="446" y="204" font-size="12" text-anchor="middle" class="f-ink">sends the letter with</text>
-<text x="606" y="119" font-size="12" text-anchor="middle" class="f-ink">sends warnings with</text>
-<text x="446" y="391" font-size="12" text-anchor="middle" class="f-ink">makes the</text>
-<text x="446" y="406" font-size="12" text-anchor="middle" class="f-ink">claim pack for</text>
-<text x="656" y="364" font-size="12" text-anchor="middle" class="f-ink">prepares the dispute for</text>
+<path d="M516 294L563 294M650 294L687 294" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M696 294L685 299L685 289Z" class="f-soft"/>
+<path d="M776 164L776 187M776 221L776 235" class="s-soft" fill="none" stroke-width="1.8"/>
+<path d="M776 244L771 233L781 233Z" class="f-soft"/>
+<rect x="26" y="244" width="200" height="100" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
+<rect x="346" y="414" width="180" height="100" rx="14" class="f-outside s-soft" stroke-width="1.5" stroke-dasharray="8 5"/>
+<rect x="56" y="64" width="140" height="100" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="706" y="414" width="140" height="100" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="346" y="64" width="180" height="100" rx="14" class="f-person s-soft" stroke-width="1.5"/>
+<rect x="356" y="234" width="160" height="120" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="696" y="64" width="160" height="100" rx="14" class="f-part s-soft" stroke-width="1.5"/>
+<rect x="696" y="244" width="160" height="100" rx="14" class="f-thing s-soft" stroke-width="1.5"/>
+<text x="126" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody else's</text>
+<text x="126" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">County court</text>
+<text x="126" y="307" font-size="12" text-anchor="middle" class="f-ink">Takes claims in its online</text>
+<text x="126" y="322" font-size="12" text-anchor="middle" class="f-ink">service, and decides on them.</text>
+<text x="436" y="444" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">somebody else's</text>
+<text x="436" y="461" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Deposit scheme</text>
+<text x="436" y="477" font-size="12" text-anchor="middle" class="f-ink">Takes disputes in its portal,</text>
+<text x="436" y="492" font-size="12" text-anchor="middle" class="f-ink">and settles them for free.</text>
+<text x="126" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="126" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Housing lawyer</text>
+<text x="126" y="127" font-size="12" text-anchor="middle" class="f-ink">Checks that the</text>
+<text x="126" y="142" font-size="12" text-anchor="middle" class="f-ink">legal texts are right.</text>
+<text x="776" y="444" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="776" y="461" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Landlord</text>
+<text x="776" y="477" font-size="12" text-anchor="middle" class="f-ink">Keeps the deposit,</text>
+<text x="776" y="492" font-size="12" text-anchor="middle" class="f-ink">and gets the letter.</text>
+<text x="436" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a person</text>
+<text x="436" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Tenant</text>
+<text x="436" y="127" font-size="12" text-anchor="middle" class="f-ink">Rents a home in England</text>
+<text x="436" y="142" font-size="12" text-anchor="middle" class="f-ink">and wants the deposit back.</text>
+<text x="436" y="266" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a part of it</text>
+<text x="436" y="283" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case app</text>
+<text x="436" y="299" font-size="12" text-anchor="middle" class="f-ink">Keeps the case, works</text>
+<text x="436" y="314" font-size="12" text-anchor="middle" class="f-ink">out what is owed and</text>
+<text x="436" y="329" font-size="12" text-anchor="middle" class="f-ink">writes the letter.</text>
+<text x="776" y="94" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">a part of it</text>
+<text x="776" y="111" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Daily jobs</text>
+<text x="776" y="127" font-size="12" text-anchor="middle" class="f-ink">Warns before a deadline,</text>
+<text x="776" y="142" font-size="12" text-anchor="middle" class="f-ink">and deletes old cases.</text>
+<text x="776" y="274" font-size="11" font-style="italic" text-anchor="middle" class="f-ink">where things are kept</text>
+<text x="776" y="291" font-size="14" font-weight="bold" text-anchor="middle" class="f-ink">Case records</text>
+<text x="776" y="307" font-size="12" text-anchor="middle" class="f-ink">Cases, letters, evidence</text>
+<text x="776" y="322" font-size="12" text-anchor="middle" class="f-ink">and the legal rules.</text>
+<text x="326" y="186" font-size="12" text-anchor="middle" class="f-ink">corrects the</text>
+<text x="326" y="201" font-size="12" text-anchor="middle" class="f-ink">legal texts in</text>
+<text x="436" y="191" font-size="12" text-anchor="middle" class="f-ink">describes the case</text>
+<text x="436" y="206" font-size="12" text-anchor="middle" class="f-ink">and records replies in</text>
+<text x="291" y="291" font-size="12" text-anchor="middle" class="f-ink">makes the</text>
+<text x="291" y="306" font-size="12" text-anchor="middle" class="f-ink">claim pack for</text>
+<text x="436" y="389" font-size="12" text-anchor="middle" class="f-ink">prepares the dispute for</text>
+<text x="621" y="339" font-size="12" text-anchor="middle" class="f-ink">sends the letter to</text>
+<text x="616" y="119" font-size="12" text-anchor="middle" class="f-ink">warns before a deadline</text>
+<text x="606" y="291" font-size="12" text-anchor="middle" class="f-ink">reads and</text>
+<text x="606" y="306" font-size="12" text-anchor="middle" class="f-ink">writes cases in</text>
+<text x="776" y="201" font-size="12" text-anchor="middle" class="f-ink">reads deadlines from,</text>
+<text x="776" y="216" font-size="12" text-anchor="middle" class="f-ink">and deletes cases in</text>
 <text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What Deposit back is made of</text>
-<text x="24" y="558" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="24" y="548" font-size="12" class="f-soft">Drawn from the ontology at 5be0205d1b4a. Don't edit it: change the ontology and draw it again.</text>
 </svg>

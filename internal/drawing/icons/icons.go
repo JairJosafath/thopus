@@ -20,6 +20,7 @@ package icons
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/JairJosafath/thopus/internal/drawing"
 	"github.com/JairJosafath/thopus/internal/drawing/layout"
@@ -39,13 +40,14 @@ type Item struct {
 	Short string
 	Size  int      // of the icon
 	Room  int      // of the square around it, that the lines touch
-	Name  []string // the first line is bold when there are more
+	Name  []string // the first line is bold, unless Plain
+	Plain bool
 }
 
 func (i Item) widest() int {
 	w := 0
 	for n, l := range i.Name {
-		w = max(w, drawing.TextWidth(l, size, n == 0 && len(i.Name) > 1))
+		w = max(w, drawing.TextWidth(l, size, n == 0 && !i.Plain))
 	}
 	return w
 }
@@ -72,7 +74,7 @@ func (i Item) Draw(b drawing.Builder, r drawing.Rect) {
 	b.Shape("name", under(i.ID), drawing.Rect{X: r.X, Y: at.Bottom(), W: r.W, H: r.Bottom() - at.Bottom()}, "")
 	y := at.Bottom() + nameGap
 	for n, l := range i.Name {
-		y = b.Write([]string{l}, y, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: size, Bold: n == 0 && len(i.Name) > 1, Ink: drawing.Black, In: under(i.ID)})
+		y = b.Write([]string{l}, y, drawing.Text{Kind: "name", X: r.Center().X, Anchor: drawing.AtMiddle, Size: size, Bold: n == 0 && !i.Plain, Ink: drawing.Black, In: under(i.ID)})
 	}
 }
 
@@ -82,6 +84,12 @@ func (i Item) short() []string {
 	lines := drawing.Wrap(i.Short, size, true, i.Size-6)
 	if len(lines) <= 2 && drawing.Widest(lines, size, true) <= i.Size-6 {
 		return lines
+	}
+	// One long word such as EventBridge breaks where a capital stands in it.
+	if n := strings.LastIndexFunc(i.Short, unicode.IsUpper); len(lines) == 1 && n > 1 && unicode.IsLower(rune(i.Short[n-1])) {
+		if lines = []string{i.Short[:n], i.Short[n:]}; drawing.Widest(lines, size, true) <= i.Size-6 {
+			return lines
+		}
 	}
 	return []string{strings.Map(func(r rune) rune {
 		if r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {

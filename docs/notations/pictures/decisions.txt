@@ -1,11 +1,12 @@
-Decision table: What the tenant can do next, in DMN
-Drawn from the ontology at example.
+Decision table: What the tenant can do, in DMN
+Drawn from the ontology at 5be0205d1b4a.
 
 Hit policy U (unique): exactly one rule holds.
 
-| U | in: Landlord's answer | in: Days until the deposit was protected | in: Landlord takes part in a dispute | out: Next step | out: Penalty to ask for | note |
+| U | in: Landlord's answer | in: Deposit protected | in: Landlord joins a dispute | out: Next step | out: Penalty to ask for | note |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | agrees | - | - | wait for the money | none | The case closes when the money is back. |
-| 2 | not(agrees) | <= 30 | yes | scheme dispute | none | The scheme's dispute is free, and both sides must agree to it. |
-| 3 | not(agrees) | <= 30 | no | court claim | none | If one side refuses, only the court is left. |
-| 4 | not(agrees) | > 30 | - | court claim | 1 to 3 times the deposit | Housing Act 2004, sections 213 and 214. |
+| 1 | agrees | in time | - | wait for the money | none | The case closes when the money is back. |
+| 2 | agrees | not(in time) | - | wait for the money | 1 to 3 times the deposit | Agreeing to pay back does not undo the penalty. |
+| 3 | not(agrees) | in time | yes | scheme dispute | none | Free, and both sides must agree to it. |
+| 4 | not(agrees) | in time | no | court claim | none | If one side refuses, only the court is left. |
+| 5 | not(agrees) | not(in time) | - | court claim | 1 to 3 times the deposit | Housing Act 2004, sections 213 and 214. |
