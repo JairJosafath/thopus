@@ -129,7 +129,7 @@ func TestCodexWithoutATurn(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "codex")
 	body := "#!/bin/sh\ncat >/dev/null\necho '{\"type\":\"thread.started\",\"thread_id\":\"t\"}'\n"
-	if err := os.WriteFile(script, []byte(body), 0o700); err != nil { //nolint:gosec // a test's own script
+	if err := writeScript(script, body); err != nil {
 		t.Fatal(err)
 	}
 	_, usage, err := CodexAgent{Command: []string{script}}.RunReportingUsage(context.Background(), dir, "p")
