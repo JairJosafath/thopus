@@ -114,6 +114,8 @@ type ProblemWorkspace struct {
 	// Environments are the namespace's TestEnvironments, which an issue asks
 	// for with env/<name> (docs/plans/done/test-environments.md, T13).
 	Environments []WorkspaceEnvironment
+	// AWSAccount says a DeployTarget of the namespace ships to an AWS account.
+	AWSAccount bool
 	// Autopilot is the Problem's mode, which gates a reshape; Reshapes are
 	// the reshapes rounds proposed (reshape.go).
 	Autopilot string
@@ -293,6 +295,12 @@ func renderProblem(ws ProblemWorkspace) string {
 	}
 	b.WriteString(renderPreferences(ws.Preferences))
 	fmt.Fprintf(&b, "\n## Git provider\n\nEvery new Unit names `gitProviderRef: {name: %s}`.\n", ws.GitProvider)
+	b.WriteString("\n## Where it can run\n\nThe cluster the factory runs in. ")
+	if ws.AWSAccount {
+		b.WriteString("AWS too: the project ships to an account there, so it needs no yes for one.\n")
+	} else {
+		b.WriteString("AWS only when the person says yes to an account: the project has no DeployTarget there (rule 21).\n")
+	}
 	b.WriteString(renderParallel(ws))
 	b.WriteString(renderReshapes(ws))
 	b.WriteString(renderCadence(ws))

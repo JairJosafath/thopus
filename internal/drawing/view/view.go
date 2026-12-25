@@ -134,10 +134,14 @@ func All(g *ontology.Graph, icons *aws.Icons) []View {
 	out = append(out, view("register", version, r, gaps, register.Title, register.Check, register.Draw, register.Text, easy.Privacy))
 	cloud, gaps := OnAWS(g)
 	cluster, clusterGaps := Cluster(g)
-	if len(cluster.Objects) > 0 || len(cloud.Services) == 0 {
+	// With no table at all the choices say which drawing is asked for, and
+	// without a choice it is the cluster's.
+	onAWS, _ := routed(g, ontology.RouteAWS)
+	inCluster, chosen := routed(g, ontology.RouteKubernetes)
+	if len(cluster.Objects) > 0 || inCluster || len(cloud.Services) == 0 && !chosen {
 		out = append(out, view("kubernetes", version, cluster, clusterGaps, kubernetes.Title, kubernetes.Check, kubernetes.Draw, kubernetes.Text, easy.Running))
 	}
-	if len(cloud.Services) > 0 {
+	if len(cloud.Services) > 0 || onAWS {
 		draw := func(a aws.Architecture, version string, t drawing.Theme) (*drawing.File, []drawing.Broken, error) {
 			return aws.Draw(a, icons, version, t)
 		}

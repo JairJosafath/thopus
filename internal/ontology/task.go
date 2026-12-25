@@ -40,6 +40,10 @@ type Rule struct {
 	ID, Text string
 	// OK are examples that pass and No examples that fail.
 	OK, No []string
+	// Picks is what a choice picks, and Over what it was chosen over, each with
+	// why not. A rule that is no choice has neither.
+	Picks string
+	Over  []string
 }
 
 // A Cut is what the builder of a task has to be told: the rules, what nobody
@@ -92,6 +96,9 @@ func (g *Graph) Cut(t Task) (Cut, error) {
 
 func (g *Graph) rule(it *Item) Rule {
 	r := Rule{ID: it.ID, Text: oneLine(it.Text(textField))}
+	if choosing(it) {
+		r.Picks, r.Over = oneLine(it.Text(picksField)), it.List(overField)
+	}
 	for _, from := range append([]*Item{it}, g.pinned[it.ID]...) {
 		if from != it && from.Kind != cutting.Example {
 			continue
@@ -183,12 +190,28 @@ func (g *Graph) hold(h *holding, part string, p *Item) {
 	if parts := p.List(unitsField); part != "" && len(parts) > 0 && !slices.Contains(parts, part) || p.is(fromElsewhere) {
 		return
 	}
-	for _, id := range g.withPin(nil, p.ID) {
+	for _, id := range g.stuck(p) {
 		h.items[id] = true
 		if k := g.byID[id].Kind; (k == cutting.Rule || k == cutting.Asks) && !slices.Contains(h.told, id) {
 			h.told = append(h.told, id)
 		}
 	}
+}
+
+// stuck is a pin with what is stuck on it and what it rests on. Of what a choice
+// rests on, only the facts and questions count: while its pick stays, another
+// rule or choice under it changes nothing for who builds it (#812).
+func (g *Graph) stuck(p *Item) []string {
+	if !choosing(p) {
+		return g.withPin(nil, p.ID)
+	}
+	list := []string{p.ID}
+	for _, ref := range refs(p) {
+		if it := g.byID[ref]; it != nil && it.Class == Pin && it.Kind != cutting.Rule {
+			list = g.withPin(list, ref)
+		}
+	}
+	return g.pinsOn(list, p.ID)
 }
 
 // parts are the Units that do an action or keep a thing.
@@ -484,7 +507,7 @@ func (g *Graph) renamed(names map[string]string) *Graph {
 			it.About[j] = follow(it.About[j], names)
 		}
 		for _, d := range fieldsOf(it.Class, it.Kind) {
-			if d.Refs != "" {
+			if len(d.Refs) > 0 || len(d.ChoiceRefs) > 0 {
 				for j, ref := range it.List(d.Name) {
 					it.List(d.Name)[j] = follow(ref, names)
 				}

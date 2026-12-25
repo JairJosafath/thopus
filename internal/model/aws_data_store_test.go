@@ -77,7 +77,7 @@ var awsConnectorPlans = map[string]struct {
 // plan in namespace, against the chart's catalog.
 func checkConnectorPlan(t *testing.T, namespace, model string) []Refusal {
 	t.Helper()
-	current := CurrentModel{Namespace: namespace, Problem: namespace, Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: namespace, Problem: namespace, Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	plan, err := ParsePlan(map[string]string{
 		PlanModelFile:   model,
 		PlanChoicesFile: "- the Unit keeps its data through a Connector\n",

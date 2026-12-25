@@ -84,6 +84,11 @@ for the double line between inputs, outputs and note.
 | Service/shop | Deployment/shop | |
 ```
 
+**Where a Unit runs** is a choice's to say, when there is one (`decides: [route web]`,
+[design](../design.md#how-it-is-built)): it puts the Unit in the one drawing or the other, and a table
+that says otherwise is the gap `route`. The table may stand in the choice itself, so
+that both change together.
+
 **From a cluster to AWS.** An arrow may end at a Unit that runs on the other side,
 by the name of its file. [The price watch example](../../internal/drawing/example/prices)
 has one Unit in a cluster and one on AWS. Each side's note says its half: the

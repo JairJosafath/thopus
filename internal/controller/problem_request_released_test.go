@@ -161,7 +161,7 @@ var _ = Describe("Problem requests shipped", func() {
 			"- {request: %[1]s#%[2]d, answer: take, issues: [1]}\n- {request: %[1]s#%[3]d, answer: take, issues: [2]}\n"+
 				"- {request: %[1]s#%[4]d, answer: take, issues: [3]}\n- {request: %[1]s#%[5]d, answer: take, issues: [4, 5]}\n",
 			repository, theme, early, byHand, split)}
-		became := takeAll(ns, tr, []int{theme, early, byHand, split}, plan)
+		became := takeAll(ns, tr, []int{theme, early, byHand, split}, apart(plan, "server"))
 		Expect(became[split]).To(HaveLen(2))
 		Expect(became[split][1]).To(HavePrefix("server#"))
 

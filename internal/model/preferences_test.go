@@ -68,7 +68,8 @@ func TestLayOutPlacesNewUnits504(t *testing.T) {
 	current.Objects = append(current.Objects, PlanObject{Kind: KindUnit, Name: "orders", Problem: "shop",
 		Type: TypeService, GitProvider: shopGit, Framework: "go-service", Standard: "go-standard",
 		Place: &PlanPlace{Repository: "shop-core", Path: "orders"}})
-	files := map[string]string{PlanChoicesFile: "- More\n", PlanModelFile: happyModel +
+	files := map[string]string{PlanChoicesFile: "- More\n", "plan/context/web-part.md": strings.NewReplacer(
+		"[unit web]", "[unit web, unit stock, unit lone]", "units: [web]", "units: [web, stock, lone]").Replace(webPart), PlanModelFile: happyModel +
 		unitDoc("orders", "  standardRef: {name: go-standard}\n") +
 		unitDoc("stock", "  standardRef: {name: go-standard}\n") +
 		unitDoc("lone", "")}

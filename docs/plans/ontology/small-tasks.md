@@ -114,6 +114,9 @@ rank 0 and followed the newer criterion. All four would say so in the pull reque
 
 ## Limits
 
+- **After the last run** #812's choices were merged: the guide got its rule 21 and a line that a Unit's first issue names
+  the Unit, and an issue shows what was chosen. This was tested without a model, and the trial was not run again.
+
 - One idea, one plan in the run that counts, and one model for the builders.
 - The line about which text wins was written after seeing the questions. Another ontology may leave others.
 - An agent that says it can start may still build the wrong thing. #820 runs whole builds.

@@ -702,6 +702,12 @@ type CurrentModel struct {
 	// PersonPaths are the paths its Git host takes from no agent
 	// (CI.PersonPaths): only a by-hand issue asks for a change to them.
 	PersonPaths []string
+	// Said is what the person wrote: the idea and every prompt still kept. A
+	// choice may quote it; what somebody else asked for isn't in it.
+	Said []string
+	// AWSAccount says a DeployTarget of the project ships to an AWS account, so
+	// that the person said yes to one.
+	AWSAccount bool
 	// Released are the existing Units whose Crew has made a release.
 	Released []string
 	// NewPrompt says the round takes a new prompt, or the idea no round
@@ -844,7 +850,9 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 	checkChecks(plan, current, refuse)
 	checkOperations(plan, current, refuse)
 	checkDomains(plan, current, refuse)
-	checkPlanContext(plan, current, refuse)
+	if after, ok := checkPlanContext(plan, current, refuse); ok {
+		checkChoices(plan, current, after, refuse)
+	}
 	checkLayout(plan, current, refuse)
 	checkPreferences(plan, current, refuse)
 	checkReshapes(plan, current, refuse)

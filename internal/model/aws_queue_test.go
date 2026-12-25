@@ -83,7 +83,7 @@ func TestPlannerGuideStatesTheAWSQueueCue(t *testing.T) {
 
 func TestWorkerPlansOnAWSQueueTS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanChoicesFile: "- stock-updates consumes an SQS queue, so it is a worker on aws-queue-ts\n",
 		PlanSummaryFile: "Planned a stock consumer on SQS.\n",

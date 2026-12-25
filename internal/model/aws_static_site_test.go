@@ -78,7 +78,7 @@ func TestPlannerGuideStatesTheStaticSiteOnAWSCue(t *testing.T) {
 
 func TestStaticSitePlansOnAWSStaticSiteTS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "bakery", Problem: "bakery", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "bakery", Problem: "bakery", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanChoicesFile: "- bakery-site is a website on CloudFront, so it is a static-site on aws-static-site-ts\n",
 		PlanSummaryFile: "Planned the bakery's website on AWS.\n",

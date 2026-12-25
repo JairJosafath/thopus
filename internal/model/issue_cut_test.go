@@ -177,3 +177,20 @@ func TestThePlannerSeesTheIssuesAChangeTouches813(t *testing.T) {
 		t.Errorf("an empty list is there:\n%s", text)
 	}
 }
+
+// A choice has no example: the issue says what was chosen and what wasn't (#812).
+func TestAChoiceInACutIssue813(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{"context/api-route.md": "---\nkind: Choice\ncore: rule\nname: api-route\ndecides: [route api]\n" +
+		"picks: kubernetes\nover: [\"aws: nobody has an account\"]\nsaid: in our cluster\nunits: [api]\n---\nIt runs beside the pages.\n"}
+	got, err := readCutShop(files).CutIssue(PlanIssue{Unit: "api", Body: cutIssueBody, About: []string{"api"}, Check: "x"}, "shop", "c")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"- [ ] Built as `api-route` below chose\n",
+		"- **api-route**: It runs beside the pages.\n  - Chosen: kubernetes\n  - Not: aws: nobody has an account\n"} {
+		if !strings.Contains(got.Body, want) {
+			t.Errorf("no %q in\n%s", want, got.Body)
+		}
+	}
+}

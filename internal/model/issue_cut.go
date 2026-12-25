@@ -119,6 +119,8 @@ func (r ContextReading) CutIssue(issue PlanIssue, problem, commit string) (PlanI
 	for _, rule := range shown {
 		line := fmt.Sprintf("- [ ] Keeps the rule `%s` below", rule.ID)
 		switch {
+		case rule.Picks != "":
+			line = fmt.Sprintf("- [ ] Built as `%s` below chose", rule.ID)
 		case len(rule.OK) > 0 && len(rule.No) > 0:
 			line += ": what is right passes and what is wrong doesn't"
 		case len(rule.No) > 0:
@@ -163,6 +165,12 @@ func (c IssueCut) rules() (shown []ontology.Rule, others []string) {
 func ruleText(r ontology.Rule) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "- **%s**: %s\n", r.ID, r.Text)
+	if r.Picks != "" {
+		fmt.Fprintf(&b, "  - Chosen: %s\n", r.Picks)
+	}
+	for _, over := range r.Over {
+		fmt.Fprintf(&b, "  - Not: %s\n", oneLine(over))
+	}
 	for _, ok := range r.OK {
 		fmt.Fprintf(&b, "  - Right: %s\n", ok)
 	}

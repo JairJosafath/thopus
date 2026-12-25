@@ -286,3 +286,45 @@ func TestTouchedFollowsARename813(t *testing.T) {
 		t.Errorf("an action that is gone: %v", touched)
 	}
 }
+
+// A choice reaches the builder of its Unit with what it picked, and touches the
+// work only when that or what it assumes changes (#812, #813).
+func TestCutHoldsAChoice813(t *testing.T) {
+	at := func(picks, over, rests, assume string) *Graph {
+		return opened(t, Files{
+			"context/route.md": "---\nkind: Choice\ncore: rule\nname: route\ndecides: [route api]\npicks: " + picks +
+				"\nover: [\"" + over + "\"]\nbecause: [apart]\nassumes: [people]\nunits: [api]\n---\nIt runs beside the page.\n",
+			"context/apart.md": "---\nkind: Choice\ncore: rule\nname: apart\ndecides: [unit api]\npicks: a part\n" +
+				"over: [\"web: no\"]\nsaid: two parts\nunits: [api]\n---\n" + rests + "\n",
+			"context/people.md": "---\nkind: Question\ncore: question\nname: people\nabout: [api]\nassume: " + assume +
+				"\n---\nHow many people at once?\n",
+		})
+	}
+	old := at("kubernetes", "aws: no account", "Apart.", "100")
+	cut, err := old.Cut(Task{Unit: "api", About: []string{"api"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(cut.Rules, func(r Rule) bool { return r.ID == "route" })
+	if i < 0 || cut.Rules[i].Picks != "kubernetes" || !slices.Equal(cut.Rules[i].Over, []string{"aws: no account"}) {
+		t.Fatalf("rules %+v", cut.Rules)
+	}
+	if len(cut.Asked) != 1 || cut.Asked[0].Assume != "100" {
+		t.Errorf("asked %+v", cut.Asked)
+	}
+	// An issue about the choice alone, so that the Unit's other choices are apart from it.
+	task := []Task{{Unit: "api", About: []string{"route"}}}
+	for name, c := range map[string]struct {
+		now     *Graph
+		touched bool
+	}{
+		"another pick":        {at("aws", "aws: no account", "Apart.", "100"), true},
+		"another assumption":  {at("kubernetes", "aws: no account", "Apart.", "900"), true},
+		"another alternative": {at("kubernetes", "device: no screen", "Apart.", "100"), false},
+		"a choice under it":   {at("kubernetes", "aws: no account", "Still apart.", "100"), false},
+	} {
+		if touches, _ := c.now.Touched(old, task); (len(touches) > 0) != c.touched {
+			t.Errorf("%s: %+v", name, touches)
+		}
+	}
+}

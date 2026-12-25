@@ -156,7 +156,7 @@ func (s setup) refusals(i idea, files map[string]string) []string {
 	var out []string
 	for _, r := range model.CheckPlan(plan, model.CurrentModel{Namespace: project, Problem: i.ID, Catalog: s.catalog,
 		GitProvider: s.gitProvider, NewPrompt: true, Round: 1, Autopilot: model.AutopilotMode(""),
-		Layout: model.Layout("", "")}) {
+		Layout: model.Layout("", ""), Said: []string{i.Idea}}) {
 		out = append(out, r.String())
 	}
 	return out

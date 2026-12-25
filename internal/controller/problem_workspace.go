@@ -343,6 +343,9 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 	if ws.Environments, err = projectEnvironments(ctx, r.Client, problem.Namespace); err != nil {
 		return ws, err
 	}
+	if ws.AWSAccount, err = r.shipsToAWS(ctx, problem.Namespace); err != nil {
+		return ws, err
+	}
 	if ws.Preferences, err = r.problemPreferences(ctx, problem); err != nil {
 		return ws, err
 	}

@@ -81,7 +81,7 @@ func TestPlannerGuideStatesTheAWSServiceCue(t *testing.T) {
 
 func TestServicePlansOnAWSFargateTS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	files := map[string]string{
 		PlanChoicesFile: "- orders-api runs on ECS on Fargate, so it is a service on aws-fargate-ts\n",
 		PlanSummaryFile: "Planned an orders API on Fargate.\n",
@@ -172,7 +172,7 @@ func TestAWSFrameworksDeployThemselves(t *testing.T) {
 
 func TestPlanRefusesADeploymentForAWSFargateTS(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea", AWSAccount: true}
 	for name, refs := range map[string]string{
 		"a Compute":    "  computeRef: {name: small}\n",
 		"a Deployment": "  deploymentRef: {name: k8s-manifests}\n",

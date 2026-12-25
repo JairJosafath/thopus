@@ -143,7 +143,7 @@ var _ = Describe("Problem release cadence", func() {
 		plan[model.PlanModelFile] = scaffold.File{Data: []byte(linterDocs + engineUnit("web", "Web"))}
 		plan["plan/issues/02-web.md"] = scaffold.File{Data: []byte(strings.Replace(linterIssue(2), "Lint rule 2",
 			"Show the lint", 1))}
-		planRoundOf(ns, 1, "", plan)
+		planRoundOf(ns, 1, "", apart(plan, "web"))
 
 		By("leaving the linter's Crew, which a person made, with its own")
 		Expect(linterCrew(Default, ns).Spec).To(Equal(orig.Spec))
