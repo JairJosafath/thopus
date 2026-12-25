@@ -1,0 +1,232 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"fmt"
+	"maps"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/agentrunner"
+	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/scaffold"
+)
+
+// typed is a typed context file of a plan, for the linter.
+func typed(name, front string) scaffold.File {
+	return scaffold.File{Data: []byte("---\nname: " + name + "\nunits: [linter]\n" + front + "\n---\nAbout " + name + ".\n")}
+}
+
+// typedPlan is the linter's plan with typed files that leave something unsaid.
+func typedPlan() scaffold.Tree {
+	plan := linterPlan(1)
+	plan["plan/context/clean-rules.md"] = typed("clean-rules", "kind: Goal\ncore: goal")
+	plan["plan/context/rule-file.md"] = typed("rule-file", "kind: Record\ncore: thing")
+	plan["plan/context/lint.md"] = typed("lint", "kind: Step\ncore: action\nlinks: [{to: rule-file, as: changes}]")
+	return plan
+}
+
+// with is a plan with other files, or files written anew.
+func with(plan scaffold.Tree, files scaffold.Tree) scaffold.Tree {
+	out := maps.Clone(plan)
+	maps.Copy(out, files)
+	return out
+}
+
+// foundBy is the findings.json of a reader who finds story and is told all but the cost.
+func foundBy(story string) scaffold.Tree {
+	return scaffold.Tree{model.PlanFindingsFile: {Data: []byte(fmt.Sprintf(`{"told": {"what": "a linter", "people": "ten",
+"place": "our cluster", "address": "none"}, "findings": [{"places": ["rule-file"], "kind": "wrong", "story": %q,
+"change": "Keep it for a year."}]}`, story))}}
+}
+
+// passRun plays a step of round 1's passes on its try, and returns the Task's name.
+func passRun(ns string, step model.PassStep, try int, files scaffold.Tree) string {
+	GinkgoHelper()
+	task := "cel-lens-plan-1-" + string(step)
+	sandbox := fmt.Sprintf("%s-r%d-plan", task, try)
+	Eventually(func(g Gomega) { sandboxExists(g, ns, sandbox) }).Should(Succeed())
+	result := &agentrunner.Result{Role: "plan", Summary: "Done.", CostMilliUSD: new(planCost), Tokens: new(planTokens)}
+	if files == nil {
+		result.Error = "the agent gave up"
+	} else {
+		result.Commit = gitFake.PushPlanTo(ns, problemRepo, model.PassBranch(1, step), files)
+	}
+	finishSandbox(ns, sandbox, task, result, "")
+	return task
+}
+
+// planTasks are the names of the Problem's Plan Tasks.
+func planTasks(g Gomega, ns string) []string {
+	var tasks factoryv1beta1.TaskList
+	g.Expect(k8sClient.List(ctx, &tasks, client.InNamespace(ns))).To(Succeed())
+	var out []string
+	for _, t := range tasks.Items {
+		if t.Spec.Kind == factoryv1beta1.TaskPlan {
+			out = append(out, t.Name)
+		}
+	}
+	return out
+}
+
+// The passes over a round's typed files (docs/design.md, "At most three passes").
+var _ = Describe("Problem passes", func() {
+	var ns string
+	BeforeEach(func() {
+		ns = newProjectNamespace()
+		createFactory(ns)
+	})
+
+	applied := func() *factoryv1beta1.Problem {
+		GinkgoHelper()
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+		}, orderWait).Should(Succeed())
+		return getProblem(Default, ns)
+	}
+
+	It("stops after the third pass with an agent that always finds something, and goes on with assumptions (#809)", func() {
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
+		plan := typedPlan()
+		planRound(ns, 1, 1, plan)
+
+		By("having the planner close what is missing first, from the accepted plan")
+		Eventually(func(g Gomega) {
+			g.Expect(sandboxEnv(g, ns, "cel-lens-plan-1-close-r1-plan")).To(ContainElements(
+				map[string]any{"name": agentrunner.EnvPlanStep, "value": "close"},
+				map[string]any{"name": agentrunner.EnvPlanFrom, "value": "plan/1"},
+				map[string]any{"name": agentrunner.EnvBranch, "value": "plan/1-close"}))
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanning))
+		}).Should(Succeed())
+		Expect(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{})).To(Satisfy(apierrors.IsNotFound), "nothing is applied yet")
+		state, err := model.ReadPassState(planFiles(plan))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(state.Gaps()).NotTo(BeEmpty())
+		gap := state.Gaps()[0]
+		plan = with(plan, scaffold.Tree{"plan/context/who-lints.md": typed("who-lints", fmt.Sprintf(
+			"kind: Question\ncore: question\nabout: [%q]\nassume: Everybody.\ncloses: [%q]", gap.About, gap.Key))})
+		passRun(ns, model.StepClose, 1, plan)
+
+		By("having it read afresh, and refusing a reader who changes the plan")
+		found := with(plan, foundBy("Ann loses her rule."))
+		passRun(ns, model.StepRead, 1, with(found, scaffold.Tree{"plan/issues/01-linter.md": {Data: []byte(linterIssue(2))}}))
+		Eventually(func(g Gomega) {
+			g.Expect(getTask(g, ns, "cel-lens-plan-1-read").Status.Feedback).To(ContainSubstring("a reader changes no file"))
+		}).Should(Succeed())
+		passRun(ns, model.StepRead, 2, found)
+
+		By("refusing a last pass that leaves something out")
+		fixed := with(found, scaffold.Tree{
+			"plan/context/rule-file.md": {Data: append(typed("rule-file", "kind: Record\ncore: thing").Data, "Kept for a year.\n"...)},
+			"plan/issues/01-linter.md":  {Data: []byte(linterIssue(1) + "- [ ] A rule is kept for a year\n")},
+			model.PlanAnswersFile:       {Data: []byte("- {to: \"1\", did: fixed, in: [plan/context/rule-file.md, plan/issues/01-linter.md]}\n")}})
+		passRun(ns, model.StepAsk, 1, fixed)
+		Eventually(func(g Gomega) {
+			g.Expect(getTask(g, ns, "cel-lens-plan-1-ask").Status.Feedback).To(ContainSubstring("cost: has no answer"))
+		}).Should(Succeed())
+		fixed[model.PlanAnswersFile] = scaffold.File{Data: append(fixed[model.PlanAnswersFile].Data, "- {to: cost, did: no, why: it is free}\n"...)}
+		passRun(ns, model.StepAsk, 2, fixed)
+
+		By("reading once more what that changed, and stopping there though the reader finds something again")
+		passRun(ns, model.StepReadAgain, 1, with(fixed, foundBy("Bob loses his rule.")))
+		problem := applied()
+		Expect(problem.Status.Passes.Over).To(Equal("three passes are the most"))
+		Expect(problem.Status.Passes.Steps).To(HaveLen(4))
+		Expect(problem.Status.Passes.Steps[0]).To(And(HaveField("Step", "close"), HaveField("Closed", int32(1))))
+		Expect(problem.Status.Passes.Steps[3]).To(And(HaveField("Step", "read-again"), HaveField("Pass", int32(model.MaxPasses)),
+			HaveField("Found", int32(2))))
+		Expect(planTasks(Default, ns)).To(ConsistOf("cel-lens-plan-1", "cel-lens-plan-1-close", "cel-lens-plan-1-read",
+			"cel-lens-plan-1-ask", "cel-lens-plan-1-read-again"))
+
+		By("counting every pass in the round's cost")
+		Expect(problem.Status.History).To(HaveLen(1))
+		Expect(problem.Status.History[0]).To(And(HaveField("Passes", int32(3)), HaveField("CostMilliUSD", 7*planCost)))
+		Expect(problem.Status.CostMilliUSD).To(Equal(7 * planCost))
+
+		By("building what the passes left, with the last finding as a question on an assumption")
+		main := gitFake.MainFiles(ns, problemRepo)
+		Expect(string(main["context/rule-file.md"].Data)).To(ContainSubstring("Kept for a year."))
+		Expect(string(main["context/read-1-1.md"].Data)).To(And(ContainSubstring("standing: assumed"),
+			ContainSubstring("assume: Keep it for a year."), ContainSubstring("Bob loses his rule.")))
+		Expect(string(main["slices/linter.md"].Data)).To(ContainSubstring("Bob loses his rule."))
+		Expect(gitFake.OpenIssues(ns, "linter")).To(ConsistOf(HaveField("Body", ContainSubstring("A rule is kept for a year"))))
+
+		By("listing the open questions for the person, while the round is over and nothing waits")
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.NeedsYou).To(ContainElements(
+				And(HaveField("Kind", model.AttentionQuestion), HaveField("Name", "who-lints"), HaveField("Recommend", "We go on with: Everybody.")),
+				And(HaveField("Kind", model.AttentionQuestion), HaveField("Name", "read-1-1"))))
+		}).Should(Succeed())
+	})
+
+	It("takes no pass for a plan without a typed file (#809)", func() {
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
+		plan := linterPlan(1)
+		plan["plan/context/rules.md"] = scaffold.File{Data: []byte(rulesContext)}
+		planRound(ns, 1, 1, plan)
+		problem := applied()
+		Expect(problem.Status.Passes).To(BeNil())
+		Expect(problem.Status.Questions).To(BeEmpty())
+		Expect(problem.Status.CostMilliUSD).To(Equal(planCost))
+		Expect(planTasks(Default, ns)).To(ConsistOf("cel-lens-plan-1"))
+	})
+
+	It("goes on with the plan as it was when a pass fails (#809)", func() {
+		problemAgents(ns, 1)
+		mustCreate(newProblem(ns, "cel-lens"))
+		planRound(ns, 1, 1, typedPlan())
+		passRun(ns, model.StepClose, 1, nil)
+		problem := applied()
+		Expect(problem.Status.Passes).To(And(HaveField("Branch", "plan/1"), HaveField("Over", ContainSubstring("pass 1 failed"))))
+		Expect(problem.Status.History[0]).To(And(HaveField("Outcome", model.ReasonApplied), HaveField("CostMilliUSD", 2*planCost)))
+		Expect(gitFake.MainFiles(ns, problemRepo)).To(HaveKey("context/clean-rules.md"))
+	})
+
+	It("doesn't wait for the next day with a pass that is refused as the budget runs out (#809)", func() {
+		problemAgents(ns, 3)
+		problem := newProblem(ns, "cel-lens")
+		problem.Spec.DailyBudgetUSD = 1
+		mustCreate(problem)
+		planRoundCosting(ns, 1, 1, typedPlan(), new(int64(900)))
+		broken := typedPlan()
+		delete(broken, model.PlanModelFile)
+		task := passRun(ns, model.StepClose, 1, broken)
+		problem = applied()
+		Expect(problem.Status.Passes).To(And(HaveField("Branch", "plan/1"), HaveField("Over", "the day's budget is spent")))
+		Expect(problem.Status.History[0].CostMilliUSD).To(Equal(900 + planCost))
+		Eventually(func(g Gomega) { g.Expect(planTasks(g, ns)).NotTo(ContainElement(task)) }).Should(Succeed())
+	})
+
+	It("starts no pass once the day's budget is spent, and applies the plan (#809)", func() {
+		problemAgents(ns, 3)
+		problem := newProblem(ns, "cel-lens")
+		problem.Spec.DailyBudgetUSD = 1
+		mustCreate(problem)
+		planRoundCosting(ns, 1, 1, typedPlan(), new(int64(1500)))
+		problem = applied()
+		Expect(problem.Status.Passes.Over).To(Equal("the day's budget is spent"))
+		Expect(planTasks(Default, ns)).To(ConsistOf("cel-lens-plan-1"))
+	})
+})

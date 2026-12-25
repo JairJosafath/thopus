@@ -264,6 +264,8 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 	att = model.WithNeedsYou(att, behind)
 	// A learned preference waits for the person's yes whatever the mode.
 	att = model.WithNeedsYou(att, waitingPreferences(problem))
+	// A question a plan went ahead on an answer to waits too, and stops nothing.
+	att = model.WithNeedsYou(att, openQuestions(problem))
 	held, err := r.heldTargets(ctx, problem)
 	if err != nil {
 		return att, time.Time{}, err
@@ -378,7 +380,7 @@ func (r *ProblemReconciler) tendRound(ctx context.Context, problem, orig *factor
 // by the Problem's mode, and last the plan merged into main.
 func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factoryv1beta1.Problem, task *factoryv1beta1.Task) (
 	ctrl.Result, error) {
-	tree, ok, err := r.readPlan(ctx, problem, task.Status.Commit)
+	tree, ok, err := r.readPlan(ctx, problem, model.PlanBranch(int(problem.Status.Round)), task.Status.Commit)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -419,7 +421,7 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, problem, orig, answers); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "answering the failed issues", err)
 	}
-	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
+	if err := r.mergePlan(ctx, problem, model.PlanBranch(int(problem.Status.Round)), task.Status.Commit); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	r.tendApplied(ctx, problem, task, plan, answers, run.refused)

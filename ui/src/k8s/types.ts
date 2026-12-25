@@ -1395,8 +1395,8 @@ export interface ProblemRequest {
 /** Whether a Problem tends its handed-back work by itself: Off, Ask (decides and asks you) or On (applies). */
 export type ProblemAutopilot = 'Off' | 'Ask' | 'On'
 
-/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, a preference the planner learned, or the Problem itself, its daily budget spent. */
-export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape' | 'Problem'
+/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, a preference the planner learned, the Problem itself, its daily budget spent, or a question the plan went ahead on an assumption for. */
+export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape' | 'Problem' | 'Question'
 
 /** A preference the planner inferred from what the person accepted, rejected and re-prompted. */
 export interface ProblemPreference {

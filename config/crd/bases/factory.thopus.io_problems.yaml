@@ -1416,6 +1416,13 @@ spec:
                       - RoundFailed
                       - Tended
                       type: string
+                    passes:
+                      description: |-
+                        passes is how many passes over the plan's typed files the round took, at
+                        most three; their cost is in costMilliUSD.
+                      format: int32
+                      maximum: 3
+                      type: integer
                     round:
                       description: round is the round's number, from 1.
                       format: int32
@@ -1584,7 +1591,9 @@ spec:
                   properties:
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
+                        Problem or Question. A Question is one the plan went ahead on an assumption
+                        for; a prompt answers it, and nothing waits for it. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
@@ -1598,6 +1607,7 @@ spec:
                       - Preference
                       - Reshape
                       - Problem
+                      - Question
                       type: string
                     name:
                       description: |-
@@ -1654,6 +1664,139 @@ spec:
                 description: parallelRound is the round whose prompt gave parallel.
                 format: int32
                 type: integer
+              passes:
+                description: passes are those of the last round that had any.
+                properties:
+                  branch:
+                    description: |-
+                      branch and commit are the plan the round goes on with: the last one the
+                      operator accepted.
+                    maxLength: 100
+                    type: string
+                  commit:
+                    description: commit is the head of branch.
+                    maxLength: 64
+                    type: string
+                  over:
+                    description: over says why the passes stopped, once they did.
+                    maxLength: 300
+                    type: string
+                  round:
+                    description: round is the round they are of.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  running:
+                    description: running is the step running now.
+                    enum:
+                    - close
+                    - look-up
+                    - read
+                    - ask
+                    - read-again
+                    type: string
+                  steps:
+                    description: steps are the steps that are over, in order.
+                    items:
+                      description: ProblemPassStep is one step of a round's passes.
+                      properties:
+                        changed:
+                          description: changed says it changed a typed file.
+                          type: boolean
+                        closed:
+                          description: closed is how many gaps it closed.
+                          format: int32
+                          type: integer
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost, in thousandths
+                            of a US dollar.
+                          format: int64
+                          type: integer
+                        failed:
+                          description: failed says it ran out of tries, and the plan
+                            before it stays.
+                          type: boolean
+                        found:
+                          description: found is how many things the reader found or
+                            wasn't told.
+                          format: int32
+                          type: integer
+                        pass:
+                          description: pass is the pass the step is of.
+                          format: int32
+                          maximum: 3
+                          minimum: 1
+                          type: integer
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs whose agent
+                            didn't report what they cost.
+                          format: int32
+                          type: integer
+                        step:
+                          description: |-
+                            step is what was done: close what is missing, look-up what a source can
+                            answer, read all of it afresh, ask the person, or read-again what that changed.
+                          enum:
+                          - close
+                          - look-up
+                          - read
+                          - ask
+                          - read-again
+                          type: string
+                        tokens:
+                          description: tokens is what its runs used.
+                          properties:
+                            cacheRead:
+                              description: cacheRead are the prompt tokens read from
+                                the cache.
+                              format: int64
+                              type: integer
+                            cacheWrite:
+                              description: cacheWrite are the prompt tokens written
+                                to the cache.
+                              format: int64
+                              type: integer
+                            input:
+                              description: |-
+                                input are the prompt tokens that were neither read from nor written to
+                                the cache.
+                              format: int64
+                              type: integer
+                            largestSession:
+                              description: |-
+                                largestSession is how large the largest agent session got: the prompt
+                                of its biggest turn, in tokens.
+                              format: int64
+                              type: integer
+                            output:
+                              description: output are the tokens the agents wrote.
+                              format: int64
+                              type: integer
+                            runsWithout:
+                              description: |-
+                                runsWithout counts the agent runs whose agent didn't report their
+                                tokens; the other fields leave them out.
+                              format: int32
+                              type: integer
+                            sessionHandoffs:
+                              description: |-
+                                sessionHandoffs counts the agent sessions that handed their work to a
+                                fresh session.
+                              format: int32
+                              type: integer
+                          type: object
+                      required:
+                      - pass
+                      - step
+                      type: object
+                    maxItems: 5
+                    type: array
+                    x-kubernetes-list-type: atomic
+                required:
+                - branch
+                - commit
+                - round
+                type: object
               phase:
                 description: |-
                   phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
@@ -1711,6 +1854,66 @@ spec:
                   the prompts after them wait for the next round.
                 format: int32
                 type: integer
+              questions:
+                description: |-
+                  questions are the open questions for the person the context holds, each
+                  with what is built meanwhile: the first seven. needsYou lists them too, and
+                  nothing waits for an answer.
+                items:
+                  description: |-
+                    ProblemNeedsYou is an item only the person can decide: the question, what the
+                    Problem would do and why. A prompt answers it.
+                  properties:
+                    kind:
+                      description: |-
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
+                        Problem or Question. A Question is one the plan went ahead on an assumption
+                        for; a prompt answers it, and nothing waits for it. A
+                        Request is answered in spec.releases[].requests or
+                        spec.requestSources, and a Unit whose Standard files an update left
+                        out on the Unit, not by a prompt. A Preference is a preference the
+                        planner learned, answered yes or no in a prompt.
+                      enum:
+                      - Issue
+                      - Task
+                      - Crew
+                      - Unit
+                      - Request
+                      - Preference
+                      - Reshape
+                      - Problem
+                      - Question
+                      type: string
+                    name:
+                      description: |-
+                        name of the item; unit#number for an issue, owner/name#number for
+                        a request, or source:key for a request source's item.
+                      maxLength: 320
+                      type: string
+                    question:
+                      description: question says in one sentence what needs the person.
+                      maxLength: 1000
+                      type: string
+                    recommend:
+                      description: recommend is what the Problem would do.
+                      maxLength: 1000
+                      type: string
+                    since:
+                      description: since when the item needs the person.
+                      format: date-time
+                      type: string
+                    why:
+                      description: why the Problem would do it.
+                      maxLength: 1000
+                      type: string
+                  required:
+                  - kind
+                  - name
+                  - question
+                  type: object
+                maxItems: 7
+                type: array
+                x-kubernetes-list-type: atomic
               refusedPreferences:
                 description: |-
                   refusedPreferences are the proposals the person said no to, newest

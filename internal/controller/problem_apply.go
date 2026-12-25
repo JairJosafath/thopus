@@ -105,13 +105,13 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	if tending(&problem.Status) {
 		return r.applyTend(ctx, problem, orig, task)
 	}
-	tree, ok, err := r.readPlan(ctx, problem, task.Status.Commit)
+	branch, commit := roundPlan(&problem.Status, task)
+	tree, ok, err := r.readPlan(ctx, problem, branch, commit)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	if !ok {
-		return ctrl.Result{}, fmt.Errorf("branch %s moved past the accepted plan %s",
-			model.PlanBranch(int(problem.Status.Round)), task.Status.Commit)
+		return ctrl.Result{}, fmt.Errorf("branch %s moved past the accepted plan %s", branch, commit)
 	}
 	plan, err := model.ParsePlan(planFiles(tree))
 	if err != nil {
@@ -185,7 +185,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	// filed: a Unit's first Task reads its status.context once, when it
 	// makes its sandbox (#502, the flaky #501 spec). Merging again on a
 	// later reconcile changes nothing.
-	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
+	if err := r.mergePlan(ctx, problem, branch, commit); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(created, plan.Issues), created, plan.Issues)
@@ -722,7 +722,7 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 // plan main already holds is merged. Then each of the Problem's Units names
 // its slice in its status, and the Problem's status holds the context's
 // form for the UI.
-func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) error {
+func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, branch, commit string) error {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
 		return err
@@ -731,13 +731,12 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
 	dir := []string{model.PlanDir + "/"}
-	plan, sha, err := provider.ReadFiles(gitCtx, repo, model.PlanBranch(int(problem.Status.Round)), dir)
+	plan, sha, err := provider.ReadFiles(gitCtx, repo, branch, dir)
 	if err != nil {
 		return err
 	}
 	if sha != commit {
-		return fmt.Errorf("branch %s is at %s, not the accepted plan %s", model.PlanBranch(int(problem.Status.Round)),
-			sha, commit)
+		return fmt.Errorf("branch %s is at %s, not the accepted plan %s", branch, sha, commit)
 	}
 	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
 		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/"})
@@ -750,6 +749,7 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	}
 	// The round's status write records it with the rest of the round.
 	recordContextGraph(&problem.Status, merged)
+	recordQuestions(&problem.Status, merged, r.now())
 	maps.Copy(writes, plan)
 	for p := range onMain {
 		if _, ok := plan[p]; !ok && strings.HasPrefix(p, model.PlanDir+"/") {
