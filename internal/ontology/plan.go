@@ -467,7 +467,7 @@ func (p page) ids(from string, at []int) string {
 
 // linkList says which links a page has, for one that names another.
 func (p page) linkList() string {
-	var out []string
+	out := make([]string, 0, len(p.links()))
 	for _, l := range p.links() {
 		out = append(out, fmt.Sprintf("{to: %s, as: %s}", textOf(valueOf(l, toKey)), textOf(valueOf(l, asKey))))
 	}
@@ -536,7 +536,7 @@ func (d *draft) unlink(pg page, p Proposal) (page, error) {
 		return pg, fmt.Errorf("the file has no such link; it has: %s", pg.linkList())
 	case 1:
 	default:
-		return pg, fmt.Errorf("the file has %d such links: %s; add what tells them apart, such as effect: ...", len(fits),
+		return pg, fmt.Errorf("the file has %d such links: %s; add the key that tells them apart, such as effect", len(fits),
 			pg.ids(p.On, fits))
 	}
 	i := fits[0]
