@@ -1,0 +1,136 @@
+{
+  "commit": "1b64ab47f",
+  "date": "2026-12-25",
+  "plannerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "scoring": "fe87811ab1f6",
+  "checklists": {
+    "countdown": "6e14be4b6175"
+  },
+  "passes": true,
+  "runs": [
+    {
+      "idea": "countdown",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- One Unit, since the idea is a single page with nothing to keep on a server and no other system to call.\n- A static site, because people open it in a browser and pick a date on screen; all the counting happens in the browser.\n- React with TypeScript built by Vite, a simple and well-known way to build a small interactive page.\n- It runs in the factory's own cluster as a small container, since it needs no AWS account and is light.\n- No data store: the page only counts from today to the date you pick.\n- One issue to start, building the date picker and the count, with tests for the tricky dates (today, the past, leap days, daylight-saving changes).\n- No Domain, since none of the installed ones fits a countdown page.\n- No releases: it is a page people visit, not something they download.\n",
+        "plan/issues/01-countdown.md": "---\ntitle: Show the days left until a picked date\nlabels: [kind/feature]\n---\nThe page has a date picker; once a date is picked, it shows how many days are left until it. Days are counted in whole calendar days in the browser's local time zone, from today to the picked date, so the time of day never changes the number.\n\nPut the counting in a pure module (a function taking today's date and the picked date and returning the number of days) with unit tests, and keep the page itself thin.\n\n## Acceptance criteria\n\n- [ ] The page has a date input and, before a date is picked, asks for one\n- [ ] Picking a date 10 days from today shows \"10 days left\"\n- [ ] Picking tomorrow shows \"1 day left\" (singular)\n- [ ] Picking today shows that the day is today, not \"0 days left\"\n- [ ] Picking a date in the past shows how many days ago it was, such as \"3 days ago\"\n- [ ] The day count is a pure function with unit tests for future, tomorrow, today, past, a leap day (Feb 29) and a span across a daylight-saving change\n- [ ] The README says what the page does and how to run it locally\n- [ ] `make check` passes\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: countdown\nspec:\n  displayName: Countdown\n  description: A page in the browser where you pick a date and see how many days are left until it.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n",
+        "plan/summary.md": "Planned Countdown, a web page where you pick a date and see how many days are left until it: one Unit and one issue. No Domains picked, since none fits.\n"
+      },
+      "usd": 0.337,
+      "minutes": 0.27457775993333333,
+      "calls": [
+        {
+          "usd": 0.337,
+          "minutes": 0.27457775993333333,
+          "said": "I wrote the plan in `plan/` for Countdown, a web page where you pick a date and see how many days are left until it. I haven't committed or pushed anything; thopus-agent pushes it to `plan/1`.\n\n- **One Unit, `countdown`:** a static site built in React and TypeScript with Vite, running in the factory's own cluster. It's one Unit because the idea is a single page with nothing to keep on a server and no outside system to call. It has no data store and needs no AWS account.\n- **One issue:** it adds a date picker and the day count. The counting goes in a small module of its own with tests for future dates, tomorrow (\"1 day left\", singular), today, past dates (\"3 days ago\"), a leap day and a daylight-saving change. Days are counted as whole calendar days in your local time zone, so the time of day doesn't change the number. The issue also asks for a README.\n- **Left out on purpose:** no Domain (the only installed one is for webshops), no releases (people visit the page rather than download i…"
+        }
+      ],
+      "over": "the plan writes no typed file",
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "One Unit, since the idea is a single page with nothing to keep on a server and no other system to call."
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Picking today shows that the day is today, not \"0 days left\""
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Days are counted in whole calendar days in the browser's local time zone, from today to the picked date, so the time of day never changes the number."
+            }
+          ],
+          "usd": 0.015058
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "One Unit, since the idea is a single page with nothing to keep on a server and no other system to call."
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Picking today shows that the day is today, not \"0 days left\""
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Days are counted in whole calendar days in the browser's local time zone, from today to the picked date, so the time of day never changes the number."
+            }
+          ],
+          "usd": 0.005405500000000001
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.015364000000000001
+      }
+    },
+    {
+      "idea": "countdown",
+      "run": 2,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit, because the idea is a single page with no service, no stored data and no other system behind it.\n- It is a static site, since people open the page in a browser and pick a date there; the count is worked out in the browser, so no server is needed.\n- React with Vite builds the page, with the TypeScript standard for its checks, a small container and plain Kubernetes manifests to serve it in the factory's cluster.\n- It runs in the factory's cluster rather than on AWS: the page is tiny and the project has no AWS account.\n- No data store: the picked date only lives in the page.\n- No Domain is picked: the only installed one, webshop, has nothing to do with a countdown.\n- One issue builds the whole feature, including how past dates, today and tomorrow are shown, since it is one sitting's work.\n- No context files: the idea is small and the issue's criteria hold every rule.\n- No releases: the page is served from the cluster, and nobody asked for versions.\n",
+        "plan/issues/01-countdown.md": "---\ntitle: Show the days left until a picked date\nlabels: [kind/feature]\n---\nThe page has a date picker. Once a date is picked, it shows how many whole days are left from today (in the visitor's local time zone) until that date.\n\n## Acceptance criteria\n\n- [ ] The page has a date input, and picking a date shows the number of days left until it, e.g. \"10 days left\" for a date ten days after today\n- [ ] Days are counted between calendar dates in the visitor's local time zone, so the count does not change with the time of day and is correct across daylight-saving changes\n- [ ] Picking tomorrow shows \"1 day left\" (singular), and picking today shows \"Today is the day\"\n- [ ] Picking a date in the past shows how many days ago it was, e.g. \"3 days ago\", instead of a negative number\n- [ ] Before any date is picked, the page asks the visitor to pick a date and shows no number\n- [ ] The day count is computed by a function that takes today's date and the picked date, with unit tests for the future, tomorrow, today, past and daylight-saving cases, and `make check` passes\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: countdown\nspec:\n  displayName: Countdown\n  description: A web page where you pick a date and see how many days are left until it. It runs entirely in the browser and keeps nothing on a server.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n",
+        "plan/summary.md": "Planned Countdown, a web page that shows how many days are left until a date you pick: one Unit and one issue. No Domains were picked.\n"
+      },
+      "usd": 0.331,
+      "minutes": 0.29302061653333333,
+      "calls": [
+        {
+          "usd": 0.331,
+          "minutes": 0.29302061653333333,
+          "said": "I've written the plan in `plan/` and haven't committed or pushed it. I didn't run any checker on it, so the operator's check is its first test.\n\n**The app.** Countdown is a single web page. You pick a date and it shows how many days are left until it. The count happens in the browser, so there's no server, no saved data and no outside service. The page is built with React and Vite and served from the factory's own cluster, not AWS, because the project has no AWS account.\n\n**The work.** One issue builds the whole page. Its acceptance criteria cover:\n- **Normal dates:** \"10 days left\".\n- **Tomorrow:** \"1 day left\".\n- **Today:** \"Today is the day\".\n- **Past dates:** \"3 days ago\", never a negative number.\n- **No date picked yet:** the page asks for one and shows no number.\n- **Correct counts:** days are counted in the visitor's own time zone, so the number doesn't change with the time of day or around a daylight-saving change.\n- **Tests:** unit tests cover each of these cases.\n\n**What I le…"
+        }
+      ],
+      "over": "the plan writes no typed file",
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "The round starts with one Unit, because the idea is a single page with no service, no stored data and no other system behind it."
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Picking tomorrow shows \"1 day left\" (singular), and picking today shows \"Today is the day\""
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Days are counted between calendar dates in the visitor's local time zone, so the count does not change with the time of day and is correct across daylight-saving changes"
+            }
+          ],
+          "usd": 0.012976600000000001
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.015374
+      }
+    }
+  ]
+}
