@@ -2100,7 +2100,8 @@ that builds it rewrites that rule there.
 The engine is a Go library that reads a Problem's context as one graph: why,
 who, what happens, what exists, what we build. It says what is wrong, what is
 missing and what a change touches. It decides nothing. It lives in
-`internal/ontology`, below `internal/model`, and uses nothing else of ours.
+`internal/ontology`, below `internal/model`, and uses nothing else of ours,
+which `make lint` holds.
 Agents ask it through a subcommand of `thopus-agent`, which every sandbox has;
 the UI runs the same code as WebAssembly.
 
@@ -2293,6 +2294,10 @@ yes is for one commit, so guides that change ask again.
 | | | borrow, or no | our own core, as written here |
 | #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
 | | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
+
+The first sign from #804: today's planner already wrote 8 of 10 tested domain
+rules into its plan, for each of three ideas. So the room for extra facts looks
+small. The builds decide.
 
 No typed file is written before #802 and #803 are in. After the first release
 that reads them, words are only added.

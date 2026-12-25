@@ -102,7 +102,7 @@ them. The steps are cut so that none has to, except where the table says so.
 
 | Path | Instead |
 | --- | --- |
-| `.golangci.yml` | The engine's imports are held by a `TestImports` in its package, as `internal/taskfacts` does. The owner can add the lint rule |
+| `.golangci.yml` | Nothing: #807a adds the rule for the engine's imports. The owner allowed it for this work on 2026-12-25 |
 | `internal/agentrunner/` | The operator keeps the slice within the runner's own 16 KiB, so the runner stays as it is |
 | `hack/agent/` | The command is a subcommand of `thopus-agent`, which the image has |
 | `dist/chart/` | The UI needs no new right, as it reads and patches Problems already. **#814 needs the owner:** the operator's new right reaches the chart's copy of its role. So does any step that changes a CRD, by its generated copy |
