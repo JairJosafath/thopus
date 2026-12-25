@@ -1,0 +1,26 @@
+sitting: gitlab
+check: folder-release, A tag cli/v1.2.3 releases that folder's files and no others
+issues: #748 #369
+result: pass
+date: 2026-12-25T04:44:23Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-test, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+
+=== RUN   TestUnitFolderReleaseIntegration
+    gitlab_unit_integration_test.go:370: pushed 56 rendered files to http://203.0.113.1:443/thopus-test/thopus-manual-units/thopus-manual-shop
+    gitlab_unit_integration_test.go:372: job release of cli/v1.2.3: success
+    gitlab_unit_integration_test.go:372: job build-image of cli/v1.2.3: success
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has thopus-manual-orders_windows_arm64.exe, 1643520 bytes
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has thopus-manual-orders_windows_amd64.exe, 1741824 bytes
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has thopus-manual-orders_linux_arm64, 1573024 bytes
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has thopus-manual-orders_linux_amd64, 1593504 bytes
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has thopus-manual-orders_darwin_arm64, 1655714 bytes
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has thopus-manual-orders_darwin_amd64, 1708288 bytes
+    gitlab_unit_integration_test.go:372: release cli/v1.2.3 has SHA256SUMS, 608 bytes
+--- PASS: TestUnitFolderReleaseIntegration (59.63s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	59.635s
+ok   TestUnitFolderReleaseIntegration against GitLab

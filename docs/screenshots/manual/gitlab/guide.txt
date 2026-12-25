@@ -1,0 +1,140 @@
+sitting: gitlab
+check: guide, The guide's path, to the first merge request that thopus merged
+issues: #369
+result: pass
+date: 2026-12-25T04:45:38Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-test, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+cluster: thopus/operator:ci
+
+This will be made:
+  subgroup http://203.0.113.1:443/thopus-test/thopus-manual-guide
+This will be made:
+  Secret and GitProvider thopus-manual-gitlab in webshop on kind-gitlab, with the token
+secret/thopus-manual-gitlab created
+gitprovider.factory.thopus.io/thopus-manual-gitlab created
+This will be made:
+  Problem thopus-manual-core, Unit and Crew thopus-manual-orders in webshop, from config/samples/first-app
+  project http://203.0.113.1:443/thopus-test/thopus-manual-guide/thopus-manual-orders
+  one Task, whose agents spend from the cluster's model account
+problem.factory.thopus.io/thopus-manual-core created
+unit.factory.thopus.io/thopus-manual-orders created
+crew.factory.thopus.io/thopus-manual-orders created
+ok   unit/thopus-manual-orders is Scaffolded
+     Scaffolded: True Scaffolded Pushed the initial commit with 35 files
+ok   the crew waits for an issue
+ok   filed http://203.0.113.1:443/thopus-test/thopus-manual-guide/thopus-manual-orders/-/work_items/1
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+task.factory.thopus.io/thopus-manual-orders-1
+ok   the crew started a Task
+ok   Task thopus-manual-orders-1 ended
+NAME                     UNIT                   ISSUE   PHASE    ROUND   CHECKS    REVIEW    VERIFIED   PR                                                                                               KIND        PROBLEM   DECISION   AGE
+thopus-manual-orders-1   thopus-manual-orders   1       Merged   1       success   approve              http://203.0.113.1:443/thopus-test/thopus-manual-guide/thopus-manual-orders/-/merge_requests/1   Implement                        49s
+apiVersion: factory.thopus.io/v1beta1
+kind: Unit
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"factory.thopus.io/v1beta1","kind":"Unit","metadata":{"annotations":{},"name":"thopus-manual-orders","namespace":"webshop"},"spec":{"checks":"EveryChange","deploymentRef":{"name":"gitea-release"},"description":"A command-line tool for the shop's staff to work with orders.","displayName":"Orders CLI","frameworkRef":{"name":"go-cli"},"gitProviderRef":{"name":"thopus-manual-gitlab"},"problemRef":{"name":"thopus-manual-core"},"standardRef":{"name":"go-standard"},"type":"cli"}}
+  creationTimestamp: "2026-12-25T04:43:35Z"
+  generation: 1
+  labels:
+    factory.thopus.io/problem: thopus-manual-core
+    factory.thopus.io/project: webshop
+  name: thopus-manual-orders
+  namespace: webshop
+  ownerReferences:
+  - apiVersion: factory.thopus.io/v1beta1
+    blockOwnerDeletion: true
+    controller: true
+    kind: Problem
+    name: thopus-manual-core
+    uid: 3680caf7-fa54-4301-baf4-508bc1d6fbf2
+  resourceVersion: "1455"
+  uid: e620bc6c-5689-4069-bbeb-2012d44ed54f
+spec:
+  checks: EveryChange
+  deploymentRef:
+    name: gitea-release
+  description: A command-line tool for the shop's staff to work with orders.
+  displayName: Orders CLI
+  frameworkRef:
+    name: go-cli
+  gitProviderRef:
+    name: thopus-manual-gitlab
+  problemRef:
+    name: thopus-manual-core
+  standardRef:
+    name: go-standard
+  type: cli
+status:
+  activeSessions: 0
+  checks:
+    commit: 9e7ff32dc8dbc3ab61f2af3eef8cb04b1bf570b3
+    state: success
+  conditions:
+  - lastTransitionTime: "2026-12-25T04:43:35Z"
+    message: ""
+    observedGeneration: 1
+    reason: EveryChange
+    status: "True"
+    type: ChecksApplied
+  - lastTransitionTime: "2026-12-25T04:43:35Z"
+    message: ""
+    observedGeneration: 1
+    reason: Resolved
+    status: "True"
+    type: ReferencesResolved
+  - lastTransitionTime: "2026-12-25T04:43:35Z"
+    message: ""
+    observedGeneration: 1
+    reason: Valid
+    status: "True"
+    type: ChoicesValid
+  - lastTransitionTime: "2026-12-25T04:43:46Z"
+    message: Pushed the initial commit with 35 files
+    observedGeneration: 1
+    reason: Scaffolded
+    status: "True"
+    type: Scaffolded
+  - lastTransitionTime: "2026-12-25T04:43:45Z"
+    message: Repository http://203.0.113.1:443/thopus-test/thopus-manual-guide/thopus-manual-orders
+    observedGeneration: 1
+    reason: Created
+    status: "True"
+    type: RepositoryCreated
+  - lastTransitionTime: "2026-12-25T04:44:46Z"
+    message: go-standard is at v1.20.0
+    observedGeneration: 1
+    reason: UpToDate
+    status: "True"
+    type: StandardUpdated
+  observedGeneration: 1
+  phase: Ready
+  repositoryURL: http://203.0.113.1:443/thopus-test/thopus-manual-guide/thopus-manual-orders
+  scaffoldedFrom:
+  - go-cli@v1.4.0
+  - go-standard@v1.20.0
+  - gitea-release@v1.19.0
+  scaffoldedPlace:
+    repository: thopus-manual-orders
+  standard:
+    checks: EveryChange
+    ciImages:
+      base: ghcr.io/jairjosafath/thopus/base:0.33.2
+      go: ghcr.io/jairjosafath/thopus/go:0.33.2
+    name: go-standard
+    ref: v1.20.0
+ok   the Task's phase: Merged
+     http://203.0.113.1:443/thopus-test/thopus-manual-guide/thopus-manual-orders/-/merge_requests/1, merged at 2026-12-25T04:45:31.211Z at 3e7cb96f52df633a68f6bff497604d303a15a39f
+ok   the required check in GitLab CI: success
+ok   the implementer's summary: STAND-IN.md
+ok   the review: Stand-in review: fine.

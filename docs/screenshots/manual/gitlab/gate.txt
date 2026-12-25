@@ -1,0 +1,27 @@
+sitting: gitlab
+check: gate, The required check runs in GitLab CI and holds the merge, and a merge holds to its head
+issues: #369
+result: pass
+date: 2026-12-25T04:42:22Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-test, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+
+This will be made:
+  subgroup http://203.0.113.1:443/thopus-test/thopus-manual-units, with a private project per kind of app, rendered from this checkout's templates
+  pipelines on the group's runners, which use its compute minutes
+=== RUN   TestUnitGateIntegration
+    gitlab_unit_integration_test.go:149: pushed 32 rendered files to http://203.0.113.1:443/thopus-test/thopus-manual-units/thopus-manual-cli
+    gitlab_unit_integration_test.go:168: include: local takes in .gitlab/workflows/check.yaml, .gitlab/workflows/release.yaml
+    gitlab_unit_integration_test.go:190: opened http://203.0.113.1:443/thopus-test/thopus-manual-units/thopus-manual-cli/-/merge_requests/1
+    gitlab_unit_integration_test.go:205: GitLab holds the merge before the check passed: HTTP 405, ci_still_running
+    gitlab_unit_integration_test.go:210: the adapter holds it too: gitlab: merging merge request !1 of thopus-test/thopus-manual-units/thopus-manual-cli is refused by the rule of main: no check matching check* has passed on 5fc20540b5ae57d3604979c404e5b319fae658a6
+    gitlab_unit_integration_test.go:224: GitLab CI ran the check on 5fc20540b5ae57d3604979c404e5b319fae658a6, green after 11s
+    gitlab_unit_integration_test.go:233: a merge at a head that moved is refused: gitlab: merging merge request !1 of thopus-test/thopus-manual-units/thopus-manual-cli failed (HTTP 409): SHA does not match HEAD of source branch: 5fc20540b5ae57d3604979c404e5b319fae658a6
+    gitlab_unit_integration_test.go:241: merged as a628b9e3ca09f2e9f705aa1329f1ff6889dcc3a4
+--- PASS: TestUnitGateIntegration (28.62s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	28.630s
+ok   TestUnitGateIntegration against GitLab

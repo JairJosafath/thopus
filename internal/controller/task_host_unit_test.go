@@ -386,3 +386,24 @@ func TestTheOperatorIsNoPerson369(t *testing.T) {
 		t.Error("a login not read yet makes a person the factory")
 	}
 }
+
+// #369: a host's answer is written to the Task's status again only when it
+// says something else, not when a port, a time or a request's ID differs.
+func TestSameWords369(t *testing.T) {
+	t.Parallel()
+	const refused = "opening a merge request failed (HTTP 403): insufficient_scope"
+	for _, c := range []struct {
+		a, b string
+		same bool
+	}{
+		{refused, refused, true},
+		{"read tcp 10.0.0.5:43210->10.0.0.9:443: connection reset", "read tcp 10.0.0.5:51234->10.0.0.9:443: connection reset", true},
+		{"server error, request 01MANJ4ES3M7", "server error, request 01MANJ4F00B4", true},
+		{refused, "opening a merge request failed (HTTP 401): insufficient_scope", false},
+		{refused, "opening a merge request failed (HTTP 403): forbidden", false},
+	} {
+		if got := sameWords(c.a, c.b); got != c.same {
+			t.Errorf("sameWords(%q, %q) = %v, want %v", c.a, c.b, got, c.same)
+		}
+	}
+}

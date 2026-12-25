@@ -1,0 +1,17 @@
+sitting: gitlab
+check: token-refused, A plan without project access tokens is refused in words a Task repeats
+issues: #751
+result: pass
+date: 2026-12-25T04:45:05Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-refused, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+
+=== RUN   TestAgentTokenRefusalIntegration
+    gitlab_unit_integration_test.go:468: NeedsProjectAccessTokens: GitLab made no project access token for thopus-refused/thopus-manual-az5qygk64e/agents (HTTP 400: 400 Bad request - User does not have permission to create project access token): the agents' credentials are project access tokens, which a self-managed GitLab makes on every tier and gitlab.com from Premium, and the GitProvider's token must be of a maintainer of the project
+--- PASS: TestAgentTokenRefusalIntegration (1.01s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	1.023s
+ok   TestAgentTokenRefusalIntegration against GitLab
