@@ -517,6 +517,86 @@ func TestARefusedIssueRecordFilesTheIssueOnce(t *testing.T) {
 	}
 }
 
+// #791: a tending round whose last status write is refused is applied again.
+// The answer it gave is not given twice: the issue's next Task may have failed
+// meanwhile, and another retry would try the issue once more than the plan
+// says, and forget that the round answered it. An answer that is remembered
+// but didn't reach the Git host is still given.
+func TestATendingRoundAppliedAgainRetriesOnce791(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		// failed is what the second try lists, comments how many retries say so.
+		failed   []factoryv1beta1.ProblemFailedIssue
+		comments int
+	}{
+		"the issue failed again after the list was read": {nil, 1},
+		"the list has the issue's second failure": {
+			[]factoryv1beta1.ProblemFailedIssue{{Unit: "linter", Number: 1, Tries: 2}}, 1},
+		"the issue had no new Task, so the answer didn't get through": {
+			[]factoryv1beta1.ProblemFailedIssue{{Unit: "linter", Number: 1, Tries: 1}}, 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			c, r, git, key, _, _ := issueRound(t, interceptor.Funcs{})
+			ctx := context.Background()
+			git.AddIssue(key.Namespace, "linter", "Lint rule 1", "Lint rule 1.", []string{model.LabelNeedsHuman})
+			answer := func(failed []factoryv1beta1.ProblemFailedIssue) {
+				t.Helper()
+				p := readProblem(t, c, key)
+				orig := p.DeepCopy()
+				p.Status.Failed = failed
+				if _, _, _, err := r.answerFailedRemembering(ctx, p, orig, []model.FailedAnswer{
+					{Unit: "linter", Issue: 1, Answer: model.AnswerRetry, Why: "It can now."}}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			// The first try ends without its last status write.
+			answer([]factoryv1beta1.ProblemFailedIssue{{Unit: "linter", Number: 1, Tries: 1}})
+			if got := git.Issue(key.Namespace, "linter", 1).Labels; !slices.Contains(got, model.LabelReady) {
+				t.Fatalf("labels = %v, want the issue ready for its next Task", got)
+			}
+			if err := errors.Join(git.RemoveIssueLabel(ctx, ports.Repository{Owner: key.Namespace, Name: "linter"}, 1,
+				model.LabelReady), git.LabelIssue(key.Namespace, "linter", 1, model.LabelNeedsHuman)); err != nil {
+				t.Fatal(err)
+			}
+			answer(tc.failed)
+			if got := git.Issue(key.Namespace, "linter", 1).Comments; len(got) != tc.comments {
+				t.Errorf("comments = %q, want %d", got, tc.comments)
+			}
+			tended := readProblem(t, c, key).Status.Tended
+			if len(tended) != 1 || tended[0].Tries != 1 || tended[0].Round != 1 {
+				t.Errorf("tended = %+v, want the answer remembered with the one try it was given at", tended)
+			}
+		})
+	}
+}
+
+// #791: a round on a stale Problem answers no failed issue, as it files none
+// (#199).
+func TestARoundOnAStaleProblemAnswersNoFailedIssue791(t *testing.T) {
+	t.Parallel()
+	c, r, git, key, _, _ := issueRound(t, interceptor.Funcs{})
+	ctx := context.Background()
+	git.AddIssue(key.Namespace, "linter", "Lint rule 1", "Lint rule 1.", []string{model.LabelNeedsHuman})
+	stale := readProblem(t, c, key)
+	newer := readProblem(t, c, key)
+	newer.Status.NeedsYouWaiting = 1
+	if err := c.Status().Update(ctx, newer); err != nil {
+		t.Fatal(err)
+	}
+	orig := stale.DeepCopy()
+	stale.Status.Failed = []factoryv1beta1.ProblemFailedIssue{{Unit: "linter", Number: 1, Tries: 1}}
+	_, _, _, err := r.answerFailedRemembering(ctx, stale, orig,
+		[]model.FailedAnswer{{Unit: "linter", Issue: 1, Answer: model.AnswerRetry, Why: "It can now."}})
+	if !errors.Is(err, errStaleProblem) {
+		t.Fatalf("answerFailedRemembering on a stale Problem = %v, want errStaleProblem", err)
+	}
+	if issue := git.Issue(key.Namespace, "linter", 1); !slices.Contains(issue.Labels, model.LabelNeedsHuman) ||
+		len(issue.Comments) != 0 {
+		t.Errorf("issue = %+v, want it left as it was", issue)
+	}
+}
+
 // heldProblem is a Problem whose reconcile put the finalizer on (holdForBot), which
 // moves problem's version on and not orig's.
 func heldProblem(t *testing.T, objs ...client.Object) (c client.Client, r *ProblemReconciler, problem,

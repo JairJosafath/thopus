@@ -416,7 +416,7 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	}
 	answers := model.TendAnswers(problem.Spec.Autopilot, plan.FailedAnswers,
 		model.ProblemAttention(facts, r.now()).Due, true)
-	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, problem, answers); err != nil {
+	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, problem, orig, answers); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "answering the failed issues", err)
 	}
 	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
@@ -426,10 +426,13 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	return ctrl.Result{}, nil
 }
 
-// answerFailedRemembering answers the failed issues as answerFailed does and
-// remembers every answer in status.tended, so an answered issue is raised
-// again only when it changed.
-func (r *ProblemReconciler) answerFailedRemembering(ctx context.Context, problem *factoryv1beta1.Problem,
+// answerFailedRemembering remembers every answer in status.tended, so an
+// answered issue is raised again only when it changed, and then answers the
+// failed issues as answerFailed does. The status is written first: when a
+// later write of the round is refused, the try after it knows which answers
+// were given, and an issue whose next Task failed meanwhile isn't tried once
+// more. A Problem found stale answers nothing.
+func (r *ProblemReconciler) answerFailedRemembering(ctx context.Context, problem, orig *factoryv1beta1.Problem,
 	answers []model.FailedAnswer) (retried, closed int, refused []string, err error) {
 	if len(answers) == 0 {
 		return 0, 0, nil, nil
@@ -439,7 +442,17 @@ func (r *ProblemReconciler) answerFailedRemembering(ctx context.Context, problem
 	for _, f := range status.Failed {
 		failed = append(failed, model.FailedIssue{Unit: f.Unit, Number: int(f.Number), Tries: int(f.Tries)})
 	}
-	status.Tended = apiTended(model.Tended(modelTended(status.Tended), answers, failed, int(status.Round), r.now()))
+	round, tended := int(status.Round), modelTended(status.Tended)
+	answers = model.AnswersLeft(answers, tended, failed, round)
+	if len(answers) == 0 {
+		return 0, 0, nil, nil
+	}
+	status.Tended = apiTended(model.Tended(tended, answers, failed, round, r.now()))
+	if err := r.patchStatusLocked(ctx, problem, orig); err != nil {
+		return 0, 0, nil, err
+	}
+	*orig = *problem.DeepCopy()
+	r.emitHeldEvents(ctx, problem) // what this write records
 	return r.answerFailed(ctx, problem, answers)
 }
 
@@ -452,7 +465,7 @@ func (r *ProblemReconciler) tendApplied(ctx context.Context, problem *factoryv1b
 	summary := model.TendSummary(problem.Spec.Autopilot, plan.Summary, answers)
 	recordRound(status, task, factoryv1beta1.ProblemRound{Outcome: model.ReasonTended, Summary: summary})
 	retried, closed, waited, asked := model.TendCounts(answers)
-	r.event(problem, corev1.EventTypeNormal, eventTended, "Tend",
+	r.eventAfterStatusWrite(ctx, problem, corev1.EventTypeNormal, eventTended, "Tend",
 		fmt.Sprintf("Tending round %d retried %d, closed %d, waits on %d and asks you about %d failed issues, "+
 			"and filed %d issues%s. %s", status.Round, retried, closed-len(refused), waited, asked, len(plan.Issues),
 			model.CloseRefused(refused), summary))

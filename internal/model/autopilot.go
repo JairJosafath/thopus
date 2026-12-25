@@ -557,14 +557,36 @@ func TendAnswers(mode string, answers []FailedAnswer, due []FailedIssue, tending
 	return out
 }
 
+// AnswersLeft are the answers of round that are still to be given. One that
+// tended remembers from round was given by an earlier try of the round, once
+// its issue is no longer failed or was handed back after another Task: giving
+// it again would try the issue once more than the plan says.
+func AnswersLeft(answers []FailedAnswer, tended []TendedIssue, failed []FailedIssue, round int) []FailedAnswer {
+	var left []FailedAnswer
+	for _, a := range answers {
+		given := a.Applies() && slices.ContainsFunc(tended, func(t TendedIssue) bool {
+			return t.Unit == a.Unit && t.Issue == a.Issue && t.Round == round && t.Answer == a.Answer &&
+				!slices.ContainsFunc(failed, func(f FailedIssue) bool {
+					return f.Unit == t.Unit && f.Number == t.Issue && f.Tries <= t.Tries
+				})
+		})
+		if !given {
+			left = append(left, a)
+		}
+	}
+	return left
+}
+
 // Tended is the Problem's memory of answered issues after a round answered
 // answers at at: each answer replaces the issue's earlier one, with the tries
-// the issue has now; an issue no longer failed is forgotten.
+// the issue has now; an issue no longer failed is forgotten, unless round
+// itself answered it.
 func Tended(earlier []TendedIssue, answers []FailedAnswer, failed []FailedIssue, round int, at time.Time) []TendedIssue {
 	var out []TendedIssue
 	for _, t := range earlier {
-		if slices.ContainsFunc(failed, func(f FailedIssue) bool { return f.Unit == t.Unit && f.Number == t.Issue }) &&
-			!slices.ContainsFunc(answers, func(a FailedAnswer) bool { return a.Unit == t.Unit && a.Issue == t.Issue }) {
+		stays := t.Round == round ||
+			slices.ContainsFunc(failed, func(f FailedIssue) bool { return f.Unit == t.Unit && f.Number == t.Issue })
+		if stays && !slices.ContainsFunc(answers, func(a FailedAnswer) bool { return a.Unit == t.Unit && a.Issue == t.Issue }) {
 			out = append(out, t)
 		}
 	}
