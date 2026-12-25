@@ -83,7 +83,7 @@ The Python templates have the code. The address is in the environment, never in 
 ```python
 from app.aws_functions import AWSFunction
 
-answer = AWSFunction.from_env("receipts").request("GET", "/items")
+answer = AWSFunction.from_env("receipts").request("GET", "/items/1")
 ```
 
 The part may open connections to its own namespace and to port 443, and no others. If it needs
