@@ -45,7 +45,7 @@ change alone.
 | A drawing with a gap isn't made | draw it with a question mark | A strict drawing with a hole isn't strict. The gap names what is missing; the easy view is always there |
 | Kubernetes icons are in the package | | Apache-2.0 allows it |
 | What only a notation asks stands in a table in a file's text | new keys in the engine's vocabulary | A key is added only when the engine answers differently because of it, and here it doesn't. A table reads well for people too |
-| AWS icons come from the owner's own copy of AWS's package | in the package | AWS allows them *in diagrams*; nothing it says allows passing on the set. Without the copy the drawing is made without icons, and says so |
+| The AWS icons that thopus can bring are in it, unchanged; `-aws-icons` gives another package | only a user's own copy | At first nothing seemed to allow passing them on. AWS gives CC BY-ND 2.0 for them in [aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml#license-summary), so a drawing has them without a download |
 
 ## Steps
 

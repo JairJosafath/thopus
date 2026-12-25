@@ -1,0 +1,21 @@
+# The name as people write it = the file, without .svg.
+# With ", dark" there is a second file for a dark page, NAME-dark.svg.
+GitHub = github, dark
+GitLab = gitlab
+Gitea = gitea
+AWS = aws, dark
+Kubernetes = kubernetes
+Docker = docker
+Python = python
+Django = django
+TypeScript = typescript
+React = react
+Go = go, dark
+FastAPI = fastapi
+PostgreSQL = postgresql
+SQLite = sqlite
+Stripe = stripe
+Slack = slack
+Apache Kafka = kafka, dark
+Kafka = kafka, dark
+Vite = vite
