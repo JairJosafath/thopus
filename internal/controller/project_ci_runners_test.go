@@ -335,6 +335,24 @@ var _ = Describe("CI runner pool", func() {
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(MatchError(apierrors.IsNotFound, "IsNotFound"))
 	})
 
+	It("takes the pool down with its namespace, while the Project is still there (#361)", func() {
+		ns := newProjectNamespace()
+		newCIProvider(ns)
+		Eventually(func() []corev1.Pod { return livePoolPods(ns) }).Should(HaveLen(2))
+		ended := livePoolPods(ns)[0]
+		setPodPhase(&ended, corev1.PodSucceeded)
+		Eventually(func(g Gomega) {
+			record := poolPod(ns, ended.Name)
+			g.Expect(record).NotTo(BeNil())
+			g.Expect(record.DeletionTimestamp).NotTo(BeNil())
+		}).Should(Succeed())
+
+		By("deleting the namespace: Kubernetes 1.33 and later delete its Project only once no pod is left")
+		Expect(k8sClient.Delete(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}})).To(Succeed())
+		Eventually(func() []corev1.Pod { return poolPods(ns) }).Should(BeEmpty())
+		Expect(k8sClient.Get(ctx, key(ns, ns), &factoryv1beta1.Project{})).To(Succeed())
+	})
+
 	It("refuses a pool that builds images, keeps the others, and says so (#685)", func() {
 		ns := newProjectNamespace()
 		provider := newCIProvider(ns)

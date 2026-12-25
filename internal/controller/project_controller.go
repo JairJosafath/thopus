@@ -32,9 +32,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -117,6 +119,17 @@ type ProjectReconciler struct {
 // +kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders;frameworks;standards;computes;deployments;connectors;domains;bundles;agents,verbs=get;list;watch;update;patch
 
+// namespaceDeleting is whether the namespace's deletion was asked, from the
+// cache that watches namespaces' metadata.
+func (r *ProjectReconciler) namespaceDeleting(ctx context.Context, name string) (bool, error) {
+	ns := &metav1.PartialObjectMetadata{}
+	ns.SetGroupVersionKind(corev1.SchemeGroupVersion.WithKind("Namespace"))
+	if err := r.Get(ctx, client.ObjectKey{Name: name}, ns); err != nil {
+		return false, client.IgnoreNotFound(err)
+	}
+	return !ns.DeletionTimestamp.IsZero(), nil
+}
+
 // Reconcile adopts the Project's direct children and updates the roll-up.
 func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
@@ -136,6 +149,16 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	if err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	// A namespace on its way out takes no new object, and Kubernetes 1.33 and
+	// later delete the Project in it only once no pod is left: the pool goes
+	// now, or its kept records hold both for as long as they are kept (#361).
+	deleting, err := r.namespaceDeleting(ctx, project.Namespace)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if deleting {
+		return ctrl.Result{}, r.dropPool(ctx, project.Namespace)
 	}
 	status := project.Status.DeepCopy()
 
@@ -312,7 +335,7 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
-			}), labelChanged(factoryv1beta1.LabelSharedSecrets)).
+			}), builder.WithPredicates(predicate.Or(labelChanged(factoryv1beta1.LabelSharedSecrets), deletionStarted()))).
 		WatchesRawSource(r.Fence.Source(func(ctx context.Context) []reconcile.Request {
 			var projects factoryv1beta1.ProjectList
 			if err := mgr.GetClient().List(ctx, &projects); err != nil {

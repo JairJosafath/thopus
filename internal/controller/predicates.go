@@ -241,15 +241,27 @@ func podFinished() builder.WatchesOption {
 
 // labelChanged passes only updates that change one label's value, and
 // creations that carry the label, such as a namespace made already labeled.
-func labelChanged(label string) builder.WatchesOption {
-	return builder.WithPredicates(predicate.Funcs{
+func labelChanged(label string) predicate.Predicate {
+	return predicate.Funcs{
 		CreateFunc: func(e event.CreateEvent) bool { return e.Object.GetLabels()[label] != "" },
 		UpdateFunc: func(e event.UpdateEvent) bool {
 			return e.ObjectOld.GetLabels()[label] != e.ObjectNew.GetLabels()[label]
 		},
 		DeleteFunc:  func(event.DeleteEvent) bool { return false },
 		GenericFunc: func(event.GenericEvent) bool { return false },
-	})
+	}
+}
+
+// deletionStarted passes only the update that starts an object's deletion.
+func deletionStarted() predicate.Predicate {
+	return predicate.Funcs{
+		CreateFunc: func(event.CreateEvent) bool { return false },
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			return e.ObjectOld.GetDeletionTimestamp().IsZero() && !e.ObjectNew.GetDeletionTimestamp().IsZero()
+		},
+		DeleteFunc:  func(event.DeleteEvent) bool { return false },
+		GenericFunc: func(event.GenericEvent) bool { return false },
+	}
 }
 
 // problemSpecOrOperatorWait passes a Problem's creation, deletion and spec

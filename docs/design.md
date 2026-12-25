@@ -961,8 +961,10 @@ operator keeps in the project's namespace, one pool per label the project's
 GitProvider `ci` block names, registered `--ephemeral` to the project's Git
 organization so each pod takes one job and ends. The operator deletes an
 ended pod and starts a fresh one; the pool goes with the Project: once the
-Project is gone, the operator deletes every pool pod and lets the kept
-records go at once, since no Task is left to read them (#1697). The pool
+Project is gone, or its namespace is being deleted, the operator deletes every
+pool pod and lets the kept records go at once, since no Task is left to read
+them (#1697). It can't wait for the Project then: Kubernetes 1.33 and later
+delete a namespace's pods before anything else in it (#361). The pool
 follows its `ci` block: an idle pod above a lowered `size`, or built from
 another `image` than the block now says, is replaced, a busy one once its
 job ends, and a dropped block takes the pool's Secret, ConfigMap and
