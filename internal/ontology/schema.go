@@ -253,6 +253,13 @@ var computedNeeds = []needDef{
 	{If: isComputed, Never: []string{changes, keptBy}, Say: "is computed, so nothing changes or keeps it"},
 }
 
+// The kinds a caller tells apart: a note is a file without a core, and a
+// question one nobody else's question may be about.
+const (
+	NoteKind     = "note"
+	QuestionKind = "question"
+)
+
 // The words the tables below use more than once.
 const (
 	goal   = "goal"
@@ -262,7 +269,7 @@ const (
 	unit   = "unit"
 	// note is a file without core: a box on no layer. Its links are free
 	// words, which prove nothing and carry no change.
-	note = "note"
+	note = NoteKind
 
 	wants        = "wants"
 	does         = "does"
@@ -280,7 +287,7 @@ const (
 
 	rule     = "rule"
 	fact     = "fact"
-	question = "question"
+	question = QuestionKind
 	exampled = "example"
 
 	kindField    = "kind"
@@ -438,12 +445,14 @@ var pins = []pinDef{
 		OnPins: []string{rule, question}, Loose: true,
 	},
 	{
-		// assume is what we go on until there is an answer. One whose origin is
+		// assume is what we go on until there is an answer, and ask who can give
+		// it: the person, or the world, where it can be looked up. One whose origin is
 		// outside says that the gaps it names aren't ours to fill. looked says when
 		// it was looked up and what came of it. One worth looking up says where the
 		// answer has to hold, what of the build it decides, such as unit web, route
 		// web or rule late-claim, and what is built when assume is wrong.
-		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: "assume"}, {Name: "looked"},
+		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: assumeField},
+			{Name: askWorld.Field, OneOf: []string{"person", askWorld.Value}}, {Name: "looked"},
 			{Name: "where"}, {Name: fieldField, OneOf: professions}, {Name: "decides", Type: listType}, {Name: "otherwise"},
 			{Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{Key: answerField, Sort: SortQuestion, Any: []proof{{Fields: []string{answerField}}}}},
@@ -460,7 +469,11 @@ const (
 	noField     = "no"
 	sourceField = "source"
 	answerField = "answer"
+	assumeField = "assume"
 )
+
+// askWorld marks a question that can be looked up.
+var askWorld = is{"ask", world}
 
 // unplanned is something seen that has no box or link of its own.
 const unplanned = "unplanned"

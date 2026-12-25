@@ -434,6 +434,10 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		if run.goal != "" {
 			env = append(env, corev1.EnvVar{Name: agentrunner.EnvGoal, Value: run.goal})
 		}
+		if step := task.Labels[factoryv1beta1.LabelProblemStep]; step != "" {
+			env = append(env, corev1.EnvVar{Name: agentrunner.EnvPlanStep, Value: step},
+				corev1.EnvVar{Name: agentrunner.EnvPlanFrom, Value: task.Annotations[factoryv1beta1.AnnotationPlanFrom]})
+		}
 		return append(env,
 			corev1.EnvVar{Name: agentrunner.EnvProject, Value: task.Namespace},
 			corev1.EnvVar{Name: agentrunner.EnvTask, Value: task.Name},

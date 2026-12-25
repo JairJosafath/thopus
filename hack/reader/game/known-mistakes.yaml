@@ -1,0 +1,88 @@
+# The mistakes in the game example that were known before #809 ran a reader on it: what the
+# first fresh agent found after its second round (docs/plans/ontology/online-game/reader.json).
+# Frozen on 2026-12-25, before any run; ../README.md says when one counts as caught. Don't
+# change it: add another file.
+- id: G01
+  sort: wrong
+  places: ["rule-s-r6", "question-p-q-out", "score-entry", "put-a-score-on-the-list/tells/player", "see-how-you-rank-against-others"]
+  mistake: "A player finishes with a score good for 87th place. Rule rule-s-r6 (and its example), the message 'their own points and rank' and the measure of 'compare' promise them '87'. But entries below the ten best are not kept, and question-p-q-out says they see 'not in the ten best' without a rank. Nothing stored can produce 87."
+- id: G02
+  sort: wrong
+  places: ["rule-p-r-name", "check-a-sent-score", "check-a-sent-score/tells/player", "check-a-sent-score/leads to/put-a-score-on-the-list", "put-a-score-on-the-list"]
+  mistake: "A changed game sends a possible score with the name sam.jones@example.com. check-a-sent-score goes on to submit 'when the score is possible' and refuses only 'when the score is refused', so the address goes on the public list. The rule that the service refuses such names, and the three-letter limit in question-q2, are kept by no step."
+- id: G03
+  sort: wrong
+  places: ["put-a-score-on-the-list/changes/score-entry", "score-entry", "put-a-score-on-the-list/changes/high-score-list"]
+  mistake: "The list is full and a player sends a score below the tenth. submit always makes an entry in state 'shown' and sets the order; the only automatic erasing is 'when a better score pushes it out', which never happens to an entry that was never in. So an 11th entry is kept, against 'kept while it is among the ten best'."
+- id: G04
+  sort: wrong
+  places: ["rule-p-r-less", "rule-s-r2", "score-entry"]
+  mistake: "A builder follows rule-p-r-less ('only name, points and date', example ZAP, 1200, 2026-12-25) and stores no round id. The reply is lost, the game sends again, and the service cannot see it is the same round: two entries, against rule-s-r2. The Score entry itself does list a round id."
+- id: G05
+  sort: wrong
+  places: ["rule-s-r2", "take-an-entry-off-the-list", "put-a-score-on-the-list/changes/score-entry", "rule-p-r-erase", "score-entry"]
+  mistake: "An entry is stored but the reply is lost. The host then takes it off, or a better score pushes it out. The player presses Try again: the round id was erased with the entry, so the service takes it as new. A removed name is back on the list, though rule-s-r2 says a repeated round id adds nothing."
+- id: G06
+  sort: wrong
+  places: ["rule-s-r6", "score-entry", "rule-p-r-less"]
+  mistake: "Two players both score 500 on the same day. The earlier entry must rank higher, but the entry keeps only a date (example 2026-12-25), so nothing tells which came first; at the tenth place this decides who is erased."
+- id: G07
+  sort: wrong
+  places: ["check-a-sent-score/reads/round", "put-a-score-on-the-list/reads/round", "round/kept by/browser-game", "browser-game/uses/online-score-service", "round"]
+  mistake: "A builder makes the service's check read the Round. But the Round lives in the browser page and never reaches the service; the service only has what the browser sent, which can be made up. The connection 'carries scores and the list' does not mention the name or the round id, which the service needs."
+- id: G08
+  sort: missing
+  places: ["check-a-sent-score", "rule-s-r1", "question-q1", "question-q4"]
+  mistake: "A script sends 999999 points. The service must refuse scores 'above the most a round can give', but no box holds that limit, no one sets it, and the question about what the game is doesn't ask for it. The builder invents a number, and may refuse an honest record."
+- id: G09
+  sort: missing
+  places: ["take-an-entry-off-the-list", "whoever-runs-the-game/does/take-an-entry-off-the-list", "take-an-entry-off-the-list/performed by/online-score-service", "question-s-q1", "online-score-service"]
+  mistake: "The service performs the removal, but nothing says only the host may order it. A builder makes a removal request on the public service and any visitor empties the list. question-s-q1 instead says fakes are deleted by hand in the stored data, a second way to do the same thing."
+- id: G10
+  sort: missing
+  places: ["round", "rule-s-r2", "round/yields/score-entry"]
+  mistake: "Two players on different computers both play their first round, and the game numbers rounds 1, 2, 3. Both send round id 1; the service takes the second as a repeat and drops a real score. Nothing says who makes the round id or that it is unique across players."
+- id: G11
+  sort: missing
+  places: ["take-an-entry-off-the-list", "nobody-stays-on-the-list-against-their-will", "rule-p-r-erase", "take-an-entry-off-the-list/tells/anyone-who-opens-the-list", "question-p-q-host"]
+  mistake: "A mail says 'take ZAP off', and three entries are called ZAP. take-an-entry-off-the-list reads nothing, so nothing says how the host finds the right one. The request and the day it came in are kept nowhere either, so 'done and answered within one month' can't be kept track of or measured."
+- id: G12
+  sort: missing
+  places: ["question-s-q2", "put-a-score-on-the-list", "show-the-high-score-list", "check-a-sent-score"]
+  mistake: "The service is down. The assumption promises the points and a Try again button, but no step or link does it: the only bad news a player gets is a refusal by the service that is down. A visitor opening the list then has no described outcome at all."
+- id: G13
+  sort: unclear
+  places: ["put-a-score-on-the-list", "check-a-sent-score", "play-a-round/leads to/check-a-sent-score", "put-a-score-on-the-list/performed by/online-score-service", "player/does/put-a-score-on-the-list", "rule-p-r-notice"]
+  mistake: "The round ends. submit starts when the player types a name and presses, yet check-a-sent-score comes before submit and starts when the game sends the score. So is the name typed before or after the check? And submit is performed by the service, while the name box and its notice belong on the page. A builder could check first and ask the name later, or let the name skip the check."
+- id: G14
+  sort: missing
+  places: ["play-a-round", "player", "rule-p-r-choice", "question-s-q2"]
+  mistake: "A player finishes a round and doesn't want to go on the list. The rule's example says the score shows on their own screen, but play tells the player nothing; points are told only by submit, which they never reach."
+- id: G15
+  sort: missing
+  places: ["rule-p-r-read", "show-the-high-score-list", "score-entry", "show-the-high-score-list/reads/score-entry"]
+  mistake: "After sending, the list opens and the player's own row should say 'you'. view reads only the list and the entries, there are no accounts, and two rows can both say ZAP. Nothing tells the page which row is theirs, or whether it should still know tomorrow."
+- id: G16
+  sort: unclear
+  places: ["take-an-entry-off-the-list", "high-score-list", "question-q3", "score-entry", "rule-s-r6"]
+  mistake: "The list is full, and an 11th-best score was turned away yesterday. Today the host removes a fake. The list drops to nine, and the next poor score gets in although a better one was refused, so it is no longer 'the ten best of all time'."
+- id: G17
+  sort: unclear
+  places: ["pause-the-round/leads to/play-a-round", "play-a-round/changes/round", "play-a-round", "pause-the-round"]
+  mistake: "A player comes back to the tab and chooses to go on. Pausing leads to 'Play a round', whose trigger is 'the player starts a round' and which always makes a new Round. A builder could start a new round and lose the points, against rule-s-r4."
+- id: G18
+  sort: unclear
+  places: ["nobody-stays-on-the-list-against-their-will", "rule-p-r-erase", "question-p-q-host"]
+  mistake: "Someone asks to remove another player's record. The rule erases for 'someone with a ground', the goal's measure says every request is done, and question-p-q-host erases without proof of who asks. The host doesn't know whether refusing is allowed, and one joker can have all ten entries erased by mail."
+- id: G19
+  sort: missing
+  places: ["rule-p-r-notice", "whoever-runs-the-game"]
+  mistake: "The builder writes the notice by the name box and must state the legal ground for showing the name. No rule or question picks one, so the text is left out or made up."
+- id: G20
+  sort: missing
+  places: ["high-score-list", "put-a-score-on-the-list/changes/high-score-list", "question-q3"]
+  mistake: "On the first day a visitor opens the list before anyone has scored. The list is 'made', but no step makes it, nothing sets its 'length', and nothing says what an empty list shows."
+- id: G21
+  sort: missing
+  places: ["show-the-high-score-list/tells/player", "anyone-who-opens-the-list", "show-the-high-score-list"]
+  mistake: "A visitor who never plays opens the list. They do 'view', but view tells only the player, so by the links the visitor sees nothing, nor how to ask for a removal."

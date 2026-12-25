@@ -22,6 +22,9 @@ import (
 	"strings"
 )
 
+// OpenFiles is OpenPartly for files in memory, by path.
+func OpenFiles(files Files, units []Unit) (*Graph, Errors) { return load(files, units) }
+
 // load is OpenPartly for files in memory, whose errors name them by their
 // whole path.
 func load(files Files, units []Unit) (*Graph, Errors) {
@@ -85,3 +88,14 @@ func Professions() []string { return slices.Clone(professions) }
 
 // NobodyYet is what professional says of a fact no professional has looked at.
 const NobodyYet = nobodyYet
+
+// TypedNames are the names of the files that say what they are with a core.
+func TypedNames(files Files) []string {
+	var out []string
+	for _, p := range sortedKeys(files) {
+		if pg, err := readPage(files[p]); err == nil && pg.typed() {
+			out = append(out, nameOf(p))
+		}
+	}
+	return out
+}

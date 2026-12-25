@@ -20,9 +20,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -69,35 +71,98 @@ func holdsTools(agent Agent) bool {
 	return ok && h.holdsTools()
 }
 
-// expert looks the job's question up and reports what came of it. It clones
-// nothing and pushes nothing.
-func expert(ctx context.Context, job Job, agent Agent, dir string, held bool, result Result) Result {
-	today := job.tuning.clock().UTC().Format(time.DateOnly)
-	approach, _ := model.ApproachOf(job.Approach)
-	if why := cantLookUp(held, approach); why != "" {
-		slog.Warn("Could not look the question up", "question", job.Question.Name, "reason", why)
-		answer := job.Question.Unknown(today, model.UnknownNotReachable)
-		result.Answer, result.Summary = &answer, why
-		return result
-	}
-	pages := job.tuning.pages
-	if pages == nil {
-		pages = WebPages(nil)
-	}
-	// An empty folder: no guide, setting or server of a repository loads.
-	empty, err := os.MkdirTemp(dir, "expert-")
-	if err != nil {
+// lookUpPass answers the questions of a round that a pass looks up, and pushes
+// the plan with the answers in it. No session of it sees the clone, which is gone
+// meanwhile, or is told what it works on: it gets a question and the web.
+func lookUpPass(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress, result Result) Result {
+	fail := func(err error) Result {
 		result.Error = err.Error()
 		return result
 	}
-	defer func() { _ = os.RemoveAll(empty) }()
-	answer, told, err := LookUp(ctx, agent, pages, empty, *job.Question, today)
+	files, err := r.passFiles(ctx, job, job.PlanFrom)
+	if err != nil {
+		return fail(err)
+	}
+	state, err := model.ReadPassState(files)
+	if err != nil {
+		return fail(err)
+	}
+	lookups := state.Lookups()
+	if len(lookups) == 0 {
+		return fail(errors.New("the plan has no question to look up"))
+	}
+	// A run that is stopped starts over, as there is no clone to keep.
+	prog.repo = nil
+	if err := emptyDir(r.dir); err != nil {
+		return fail(err)
+	}
+	answers, told, err := answerLookups(withBareEnviron(ctx), job, agent, prog.held, r.dir, state, lookups)
 	result.Summary = shorten(told, maxPlanSummary)
 	if err != nil {
 		return agentFailed(job, result, err)
 	}
-	result.Answer = &answer
-	return result
+	after, applied, refused := model.ApplyLookups(state.After, state.Units, lookups, answers)
+	folded, err := model.FoldLookups(files, after, applied, refused)
+	if err != nil {
+		return fail(err)
+	}
+	if r, err = planAgain(ctx, job, r.dir); err != nil {
+		return fail(err)
+	}
+	for name, text := range folded {
+		if !strings.HasPrefix(name, model.PlanDir+"/") || files[name] == text {
+			continue
+		}
+		at := filepath.Join(r.dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(at), 0o750); err != nil {
+			return fail(err)
+		}
+		//nolint:gosec // in the checkout
+		if err := os.WriteFile(at, []byte(text), 0o644); err != nil {
+			return fail(err)
+		}
+	}
+	return pushPlan(ctx, job, r, result)
+}
+
+// answerLookups has each question answered on its own. The error is an agent
+// that couldn't run. told starts with the outcomes.
+func answerLookups(ctx context.Context, job Job, agent Agent, held bool, dir string, state model.PassState,
+	lookups []model.Lookup) (answers []model.LookupAnswer, told string, err error) {
+	today := job.tuning.clock().UTC().Format(time.DateOnly)
+	approach, _ := model.ApproachOf(job.Approach)
+	cant := cantLookUp(held, approach)
+	pages := job.tuning.pages
+	if pages == nil {
+		pages = WebPages(nil)
+	}
+	var outcomes, log strings.Builder
+	if cant != "" {
+		fmt.Fprintf(&outcomes, "%s.\n", cant)
+	}
+	for _, l := range lookups {
+		q, err := state.ExpertQuestion(l.Question)
+		if err != nil {
+			return nil, log.String(), err
+		}
+		answer := q.Unknown(today, model.UnknownNotReachable)
+		if cant == "" {
+			var account string
+			answer, account, err = LookUp(ctx, agent, pages, dir, q, today)
+			fmt.Fprintf(&log, "%s:\n%s", q.Name, account)
+			if err != nil {
+				return nil, outcomes.String() + log.String(), err
+			}
+		}
+		fmt.Fprintf(&outcomes, "%s: %s %s\n", q.Name, answer.State, answer.Reason)
+		one, err := model.AnswerLookup(q, answer, state.After)
+		if err != nil {
+			return nil, outcomes.String() + log.String(), err
+		}
+		answers = append(answers, one)
+	}
+	slog.Info("Looked the questions of a round up", "outcomes", outcomes.String(), "account", log.String())
+	return answers, outcomes.String() + log.String(), nil
 }
 
 // cantLookUp says why an Agent can't open a source, and what would change it.
@@ -105,7 +170,7 @@ func cantLookUp(held bool, approach model.Approach) string {
 	if !held {
 		return "this Agent's harness can't be held to the web alone, so it looks nothing up; spec.harness claude-code can"
 	}
-	if classes, narrowed := approach.ToolsFor(model.RoleExpert); narrowed && !slices.Contains(classes, model.ToolsWeb) {
+	if classes, narrowed := approach.ToolsFor(model.RolePlanner); narrowed && !slices.Contains(classes, model.ToolsWeb) {
 		return fmt.Sprintf("the approach %s gives no role the web, so nothing can be looked up; spec.approach %s does",
 			approach.Name, model.ApproachDefault)
 	}

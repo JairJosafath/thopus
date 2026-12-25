@@ -108,6 +108,8 @@ const (
 	AttentionTask  = "Task"
 	AttentionCrew  = "Crew"
 	AttentionUnit  = "Unit"
+	// AttentionQuestion is an open question of the context (pass.go).
+	AttentionQuestion = "Question"
 )
 
 // The reasons ProblemAttention reads.

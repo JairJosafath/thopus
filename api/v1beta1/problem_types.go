@@ -789,12 +789,14 @@ type ProblemContextLink struct {
 // ProblemNeedsYou is an item only the person can decide: the question, what the
 // Problem would do and why. A prompt answers it.
 type ProblemNeedsYou struct {
-	// kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+	// kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
+	// Problem or Question. A Question is one the plan went ahead on an assumption
+	// for; a prompt answers it, and nothing waits for it. A
 	// Request is answered in spec.releases[].requests or
 	// spec.requestSources, and a Unit whose Standard files an update left
 	// out on the Unit, not by a prompt. A Preference is a preference the
 	// planner learned, answered yes or no in a prompt.
-	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape;Problem
+	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape;Problem;Question
 	// +required
 	Kind string `json:"kind"`
 
@@ -1173,6 +1175,12 @@ type ProblemRound struct {
 	// +optional
 	Tokens *TokenUsage `json:"tokens,omitempty"`
 
+	// passes is how many passes over the plan's typed files the round took, at
+	// most three; their cost is in costMilliUSD.
+	// +kubebuilder:validation:Maximum=3
+	// +optional
+	Passes int32 `json:"passes,omitempty"`
+
 	// outcome is how the round ended: Applied, PlannerNeedsInput or
 	// RoundFailed; Tended for a tending round that applied.
 	// +kubebuilder:validation:Enum=Applied;PlannerNeedsInput;RoundFailed;Tended
@@ -1183,6 +1191,86 @@ type ProblemRound struct {
 	// +kubebuilder:validation:MaxLength=1000
 	// +optional
 	NeedsInput string `json:"needsInput,omitempty"`
+}
+
+// ProblemPasses are the passes that make a round's typed files better before its
+// plan is applied (docs/design.md, "At most three passes"). The operator
+// counts them. A round whose plan writes no typed file has none.
+type ProblemPasses struct {
+	// round is the round they are of.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// running is the step running now.
+	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again
+	// +optional
+	Running string `json:"running,omitempty"`
+
+	// steps are the steps that are over, in order.
+	// +kubebuilder:validation:MaxItems=5
+	// +listType=atomic
+	// +optional
+	Steps []ProblemPassStep `json:"steps,omitempty"`
+
+	// branch and commit are the plan the round goes on with: the last one the
+	// operator accepted.
+	// +kubebuilder:validation:MaxLength=100
+	// +required
+	Branch string `json:"branch"`
+
+	// commit is the head of branch.
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	Commit string `json:"commit"`
+
+	// over says why the passes stopped, once they did.
+	// +kubebuilder:validation:MaxLength=300
+	// +optional
+	Over string `json:"over,omitempty"`
+}
+
+// ProblemPassStep is one step of a round's passes.
+type ProblemPassStep struct {
+	// step is what was done: close what is missing, look-up what a source can
+	// answer, read all of it afresh, ask the person, or read-again what that changed.
+	// +kubebuilder:validation:Enum=close;look-up;read;ask;read-again
+	// +required
+	Step string `json:"step"`
+
+	// pass is the pass the step is of.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=3
+	// +required
+	Pass int32 `json:"pass"`
+
+	// closed is how many gaps it closed.
+	// +optional
+	Closed int32 `json:"closed,omitempty"`
+
+	// found is how many things the reader found or wasn't told.
+	// +optional
+	Found int32 `json:"found,omitempty"`
+
+	// changed says it changed a typed file.
+	// +optional
+	Changed bool `json:"changed,omitempty"`
+
+	// failed says it ran out of tries, and the plan before it stays.
+	// +optional
+	Failed bool `json:"failed,omitempty"`
+
+	// costMilliUSD is what its runs cost, in thousandths of a US dollar.
+	// +optional
+	CostMilliUSD int64 `json:"costMilliUSD,omitempty"`
+
+	// runsWithoutCost counts its runs whose agent didn't report what they cost.
+	// +optional
+	RunsWithoutCost int32 `json:"runsWithoutCost,omitempty"`
+
+	// tokens is what its runs used.
+	// +optional
+	Tokens *TokenUsage `json:"tokens,omitempty"`
 }
 
 // ProblemDailySpend is what the agent runs of a Problem's app cost in one UTC
@@ -1272,6 +1360,18 @@ type ProblemStatus struct {
 	// roundPrompts is how many of spec.prompts the running or last round took.
 	// +optional
 	RoundPrompts int32 `json:"roundPrompts,omitempty"`
+
+	// passes are those of the last round that had any.
+	// +optional
+	Passes *ProblemPasses `json:"passes,omitempty"`
+
+	// questions are the open questions for the person the context holds, each
+	// with what is built meanwhile: the first seven. needsYou lists them too, and
+	// nothing waits for an answer.
+	// +kubebuilder:validation:MaxItems=7
+	// +listType=atomic
+	// +optional
+	Questions []ProblemNeedsYou `json:"questions,omitempty"`
 
 	// roundRequests are the requests the running or last round took, by
 	// owner/name#number, or source:key for a request source's item, as

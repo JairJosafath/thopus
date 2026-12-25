@@ -640,6 +640,12 @@ func (g *Git) PushBranchHead(owner, name, branch, sha string) {
 // would: branch plan/<round> is main without its plan/ and with files instead.
 // It returns the branch's head.
 func (g *Git) PushPlan(owner, name string, round int, files scaffold.Tree) string {
+	return g.PushPlanTo(owner, name, model.PlanBranch(round), files)
+}
+
+// PushPlanTo is PushPlan to another branch: a step of the round's passes has
+// its own (model.PassBranch).
+func (g *Git) PushPlanTo(owner, name, branch string, files scaffold.Tree) string {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	key := owner + "/" + name
@@ -656,7 +662,6 @@ func (g *Git) PushPlan(owner, name string, round int, files scaffold.Tree) strin
 	}
 	sha := g.s.newSHA()
 	s := g.s.agentState()
-	branch := model.PlanBranch(round)
 	s.branches[key+"@"+branch] = sha
 	s.edits[key+"@"+branch] = edits
 	return sha

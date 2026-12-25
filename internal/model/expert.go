@@ -38,9 +38,6 @@ import (
 // fact, and how an answer reaches the context. The runner opens the pages and
 // runs the two agents (internal/agentrunner/expert.go).
 
-// RoleExpert is the role of a run that looks one question up.
-const RoleExpert = "expert"
-
 // Bounds of what an expert returns, in bytes: the answer travels in the pod's
 // termination message, so all of it has to fit there.
 const (
@@ -135,6 +132,9 @@ func ExpertQuestionOf(name string, context []ContextFile, units []string) (Exper
 	i := slices.IndexFunc(context, func(f ContextFile) bool { return f.Name == name })
 	if i < 0 || ontology.Key(context[i].Text, "core") != "question" {
 		return ExpertQuestion{}, fmt.Errorf("%s is no question in the context", name)
+	}
+	if ontology.Key(context[i].Text, "ask") != "world" {
+		return ExpertQuestion{}, fmt.Errorf("%s is for the person: it doesn't say ask: world", name)
 	}
 	text := context[i].Text
 	q := ExpertQuestion{Name: name, Ask: flat(ontology.Body(text)), Where: flat(ontology.Key(text, "where")),
@@ -513,12 +513,11 @@ func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading,
 	return out
 }
 
-// ExpertAsk is an answer as a change to the context: a file for each fact,
-// and on the question what came of it. It changes nothing else, and never
-// writes over a file or an answer that is there: two answers to one question
-// are refused with both, for whoever asked twice to choose.
-func ExpertAsk(q ExpertQuestion, a ExpertAnswer, context []ContextFile) (ontology.Ask, error) {
-	ask := ontology.Ask{Files: ontology.Files{}}
+// AnswerLookup is an answer in the form a pass works in: a file for each fact,
+// and what the question's own file then says. A question with nothing confirmed
+// changes nothing: the pass then tells why. Nothing is written over (#805).
+func AnswerLookup(q ExpertQuestion, a ExpertAnswer, context []ContextFile) (LookupAnswer, error) {
+	ask := LookupAnswer{Question: q.Name}
 	if a.Question != q.Name {
 		return ask, fmt.Errorf("the answer is to %q, and the question is %q", a.Question, q.Name)
 	}
@@ -541,6 +540,10 @@ func ExpertAsk(q ExpertQuestion, a ExpertAnswer, context []ContextFile) (ontolog
 	if was := ontology.Key(text, "answer"); was != "" {
 		return ask, fmt.Errorf("%s is answered already: %q. This one is %s: %q", q.Name, was, a.State, answer)
 	}
+	if len(a.Facts) == 0 {
+		ask.Unknown = string(a.Reason)
+		return ask, nil
+	}
 	names := make([]string, len(a.Facts))
 	for i, n := 0, 1; i < len(names); n++ {
 		name := q.Name + "-fact"
@@ -561,11 +564,15 @@ func ExpertAsk(q ExpertQuestion, a ExpertAnswer, context []ContextFile) (ontolog
 		if err != nil {
 			return ask, err
 		}
-		ask.Files[ContextFilePath(names[i])] = file
+		one, err := ParseContextFile(ContextFilePath(names[i]), file)
+		if err != nil {
+			return ask, err
+		}
+		ask.Files = append(ask.Files, one)
 	}
 	why := "looked up on " + a.Date
 	set := func(key, value string) {
-		ask.Proposals = append(ask.Proposals, ontology.Proposal{Verb: ontology.Set, On: q.Name, Key: key, Why: why,
+		ask.Changes = append(ask.Changes, ontology.Proposal{Verb: ontology.Set, On: q.Name, Key: key, Why: why,
 			Value: &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Style: yaml.DoubleQuotedStyle, Value: value}})
 	}
 	if a.State == ExpertKnown {

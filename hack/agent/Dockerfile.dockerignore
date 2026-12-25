@@ -6,6 +6,7 @@
 # when one is missing here.
 !features/src/**
 !internal/model/planner.md
+!internal/model/reader.md
 !go.mod
 !go.sum
 # The harness CLIs' lockfile, which npm ci installs from.

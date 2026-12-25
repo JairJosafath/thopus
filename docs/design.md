@@ -2253,18 +2253,47 @@ typed file as a note, since it skips the keys it doesn't know.
 - **A round answers for what it brings.** What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
   stop a Problem that works.
-- **At most three passes, then stop** (#809): close what is missing; look it up
-  and let one fresh agent read it all; ask the person once. *Pass*, because a
-  *round* is already the planner's. All of them happen inside one round, and
-  the operator counts them. An open question waits under `status.needsYou`
-  (kind `Question`) with the assumption the plan went ahead on, and blocks
-  nothing.
+- **At most three passes, then stop** (#809), inside one round, before its plan is
+  applied. The operator counts them; *pass*, because a *round* is already the planner's:
+
+  | Pass | Who | Only when |
+  | --- | --- | --- |
+  | 1. Close what is missing | The planner gets each gap the round brings, with its three ways out | there is one |
+  | 2. Look it up | Experts answer the questions that say `ask: world`, at most three (#810). The answers go in one after the other; one that says otherwise than an earlier one is left out and named | there is one |
+  | &nbsp;&nbsp;&nbsp;and read it | A fresh agent reads all the typed files for sense | always |
+  | 3. Ask the person | The planner works in what was found, in the plan's issues too, and leaves at most seven questions | something was found |
+  | &nbsp;&nbsp;&nbsp;and read again | A fresh agent reads what that changed | it changed a typed file |
+
+  - **They stop earlier** when the first pass closes nothing, when the reader finds
+    nothing a builder would trip over, when one fails, or when the day's budget is
+    spent. The plan as it was before that is applied: a pass can only improve a plan.
+  - **A plan without a typed file has no passes.** A tiny idea costs what it did.
+  - **Each run is a Plan Task of the round,** so its cost is the round's and counts
+    in the daily budget. It pushes the whole plan to a branch of its own
+    (`plan/<round>-<step>`), and the round applies the last one the operator accepted.
+    `status.passes` keeps what was decided, so neither a restart nor a new day decides
+    again. A step that would have to wait for tomorrow's budget is dropped.
+  - **The operator looks, and believes no agent about its own work:** it counts the closed gaps itself.
+    It refuses a reader who changes the plan, and a last pass that leaves a finding without an answer,
+    says *fixed* where nothing changed, or stops for input.
+  - **The fresh reader gets the typed files and the Units' names and uses, and
+    nothing else:** no idea, prompt, Problem name, note, choice, issue, gap or earlier finding.
+    A finding names its places, the story in which it goes wrong and one change.
+    The reader also says what the software is, for whom, what it may cost,
+    where it runs and at which address. What the files don't tell is something to ask, as no
+    check can miss it.
+  - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
+    question that goes on the reader's change, in the slice of the Units it is about.
+  - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
+    autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
+    answers it.
 
 ### Looking something up
 
-An expert run (role `expert`) answers one question about the world (#810).
+The second pass answers the round's questions about the world (#810), in one
+Plan Task (`plan/<round>-look-up`) of the planner's Agent. Each question is looked up on its own.
 
-- **Only a question whose answer changes the build** is looked up. Its file says
+- **Only a question whose answer changes the build** is looked up. Its file says `ask: world`,
   what the answer `decides` (`unit web`, `route web` or `rule late-claim`, which
   must exist), what we `assume` until then, and what is built `otherwise`.
   When one is missing, or both are the same, nobody is called.
@@ -2277,8 +2306,8 @@ An expert run (role `expert`) answers one question about the world (#810).
   whether the facts answer all of it. What fell goes back to the first, twice at most.
 - **Unknown is an answer.** Only facts that were all confirmed, and hold for
   everything that was asked, fill in `answer`. Otherwise the question stays open
-  on its assumption, and `looked` says when and why. Facts that were
-  confirmed stay.
+  on its assumption. Facts that were confirmed stay, and `looked` says when and why
+  the rest is open. With none, the last pass is told why (`plan/lookups.json`).
 - **When authorities disagree, a person chooses.** Each fact names the others in
   `against`, and no run settles it by leaving one out.
 - **Law, medicine and money** are a fact's `field`. Such a fact always says
@@ -2287,16 +2316,18 @@ An expert run (role `expert`) answers one question about the world (#810).
 - **A page is data.** Its text reaches the second session only between marks it
   can't know, and the context only as a quote. Why something is unknown is
   one of a few fixed sentences, never an agent's words about a page.
-- **Nobody checks their own work.** A plan that newly says `checked`, or
-  rewords a fact that says it, is refused, and so is one that names a professional.
+- **Nobody checks their own work.** The operator takes a new `checked` only from the
+  look-up, where thopus-agent writes it. A planner's plan or pass that says it, or
+  rewords a fact that does, is refused, and so is one that names a professional.
 - **Nothing is written over.** An answer to a question that has one is refused,
   with both.
-- **The run reaches no more than others do.** It has no Git credential and
-  clones nothing. The fence lets a sandbox reach public HTTPS, and thopus-agent
+- **The run reaches no more than others do.** Its sessions have no shell and no
+  file, the clone is gone while they work, and nothing tells them the Problem or
+  its repository. The fence lets a sandbox reach public HTTPS, and thopus-agent
   opens nothing on a private network. An Agent with `approach: lean`, or on
   another harness than `claude-code`, can't look things up: the answer is
   "unknown, source not reachable", and the run says which setting changes it.
-- **Both sessions are one run's,** so both count in its cost.
+- **Both sessions are one run's,** so both count in the round's cost and the daily budget.
 
 It can't read a PDF or a page that is empty without scripts. Both sessions are
 the same model, so the second is fresh, not independent. What the rules rest

@@ -22,7 +22,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -209,7 +208,7 @@ func (a ClaudeAgent) runSession(ctx context.Context, dir, prompt string, guard *
 	cmd := exec.CommandContext(sessionCtx, command[0], command[1:]...) //nolint:gosec // the Agent's command; running it is the runner's job
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(prompt)
-	cmd.Env = append(os.Environ(), a.Env...)
+	cmd.Env = append(agentEnviron(ctx), a.Env...)
 	cmd.WaitDelay = stopWait
 	// Ending the session ends what its tools started, such as a check that
 	// would go on changing the working tree under the next session.

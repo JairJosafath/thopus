@@ -574,7 +574,7 @@ Say in `choices.md` how many Units the round starts with and why.
     your own work, and the plan is refused. A `fact` about law, medicine or
     money has `field: law`, `medicine` or `money`, and `professional: nobody yet`.
     When the answer to a `question` about the world would change what you
-    build, say so in its file: `decides: [unit web]` (or `route web`, `rule
+    build, say so in its file: `ask: world`, `decides: [unit web]` (or `route web`, `rule
     late-claim`), what you `assume`, what is built `otherwise`, and `where` it
     has to hold. No other question is looked up.
 19. **Follow the person's preferences, and propose what you learn.** The

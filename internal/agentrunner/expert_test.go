@@ -217,39 +217,20 @@ func TestAPageGivesNoOrders(t *testing.T) {
 	}
 }
 
-func expertJob(approach string) Job {
-	q := depositQuestion()
-	return Job{Role: RoleExpert, Approach: approach, Question: &q, tuning: tuning{pages: webOf{lawPage: lawText},
-		now: func() time.Time { return time.Date(2026, 12, 25, 9, 0, 0, 0, time.UTC) }}}
-}
-
-// An expert needs its question, and no credential comes near the session that
-// meets the web.
-func TestAnExpertsJobHasNoCredential(t *testing.T) {
-	t.Parallel()
-	question, err := json.Marshal(depositQuestion())
-	if err != nil {
-		t.Fatal(err)
-	}
-	job, err := JobFromEnv(env(map[string]string{EnvRole: RoleExpert, EnvQuestion: string(question), EnvRepoURL: "", EnvBranch: "",
-		EnvGoal: "", EnvUnit: "", EnvGitCredentialsDir: "/git", EnvGitReadDir: "/read", EnvNpmToken: gitToken, EnvPyPIToken: gitToken}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if job.Question == nil || job.Question.Ask != depositQuestion().Ask {
-		t.Errorf("the question is %+v", job.Question)
-	}
-	if kept := job.Username + job.Token + job.CredentialsDir + job.ReadDir + job.NpmToken + job.PyPIToken; kept != "" {
-		t.Error("the job keeps a credential")
-	}
-	home := t.TempDir()
-	if err := errors.Join(WriteNetrc(home, job), WriteNpmrc(home, job), SetUpReadAccess(t.Context(), home, job)); err != nil {
-		t.Error(err)
-	}
-	if files, _ := os.ReadDir(home); len(files) > 0 {
-		t.Errorf("its home has %d files", len(files))
-	}
-}
+const depositQuestionFile = `---
+name: deposit-deadline
+units: [bakery]
+kind: Question
+core: question
+ask: world
+about: [loaf]
+assume: ASSUMED 30 days
+decides: [unit bakery]
+otherwise: OTHERWISE another day
+where: England
+---
+Within how many days must a landlord protect a deposit?
+`
 
 // shellAgent can't be held to any tools.
 type shellAgent struct{ t *testing.T }
@@ -259,36 +240,74 @@ func (a shellAgent) Run(context.Context, string, string) (string, error) {
 	return "", nil
 }
 
-func TestRunAnExpert(t *testing.T) {
+// bareExpert says so when a session is told what it works on.
+type bareExpert struct{ *scriptedExpert }
+
+func (a bareExpert) RunReportingUsage(ctx context.Context, dir, prompt string) (string, Usage, error) {
+	if ctx.Value(bareEnviron{}) == nil {
+		a.t.Error("the session's environment names the Problem and its repository")
+	}
+	return a.scriptedExpert.RunReportingUsage(ctx, dir, prompt)
+}
+
+// #810: the look-up of a round's passes puts what was confirmed in the plan,
+// and why the rest is unknown. No session of it sees the clone or the idea.
+func TestRunPassLookUp(t *testing.T) {
 	t.Parallel()
-	agent := &scriptedExpert{t: t, answers: []string{foundFacts(lawFact()), reads("yes")}}
-	r := Run(t.Context(), expertJob(model.ApproachDefault), agent, t.TempDir())
-	if r.Error != "" || r.Answer == nil || r.Answer.State != model.ExpertKnown || r.Answer.Facts[0].Date != "2026-12-25" {
-		t.Fatalf("Run() = %+v", r)
+	url := passFixture(t, map[string]map[string]string{"plan/1": {"plan/context/deposit-deadline.md": depositQuestionFile}})
+	look := func(agent Agent, change func(*Job)) (Result, map[string]string) {
+		t.Helper()
+		job := passJob(t, url, model.StepLookUp, "plan/1")
+		job.tuning = tuning{pages: webOf{lawPage: lawText}, now: func() time.Time { return time.Date(2026, 12, 25, 9, 0, 0, 0, time.UTC) }}
+		change(&job)
+		result := Run(t.Context(), job, agent, t.TempDir())
+		if result.Error != "" || result.Commit != branchHead(t, url, "plan/1-look-up") {
+			t.Fatalf("Run() = %+v", result)
+		}
+		return result, planFiles(t, url, "plan/1-look-up")
 	}
-	if r.CostMilliUSD == nil || *r.CostMilliUSD != 2000 {
-		t.Errorf("the run cost %v, want both sessions'", r.CostMilliUSD)
-	}
+	before := planFiles(t, url, "plan/1")
+
 	for name, tc := range map[string]struct {
-		agent    Agent
-		approach string
-		setting  string
+		agent   Agent
+		change  func(*Job)
+		setting string
 	}{
-		"lean has no web":              {&scriptedExpert{t: t}, model.ApproachLean, "spec.approach default"},
-		"a harness that can't be held": {shellAgent{t}, model.ApproachDefault, "spec.harness claude-code"},
+		"lean has no web":              {&scriptedExpert{t: t}, func(j *Job) { j.Approach = model.ApproachLean }, "spec.approach default"},
+		"a harness that can't be held": {shellAgent{t}, func(*Job) {}, "spec.harness claude-code"},
+		"the stand-in":                 {FakeAgent{Role: RolePlan, Step: model.StepLookUp}, func(*Job) {}, "unknown"},
 	} {
-		r := Run(t.Context(), expertJob(tc.approach), tc.agent, t.TempDir())
-		if r.Error != "" || r.Answer == nil || r.Answer.State != model.ExpertUnknown || r.Answer.Reason != model.UnknownNotReachable {
-			t.Errorf("%s: Run() = %+v, want unknown, source not reachable", name, r)
+		result, after := look(tc.agent, tc.change)
+		want := string(model.UnknownNotReachable)
+		if name == "the stand-in" {
+			want = string(model.UnknownNoSource)
 		}
-		if !strings.Contains(r.Summary, tc.setting) {
-			t.Errorf("%s: the summary is %q, want the setting %q in it", name, r.Summary, tc.setting)
+		if !strings.Contains(result.Summary, tc.setting) || !strings.Contains(after[model.PlanLookupsFile], want) || len(after) != len(before)+1 {
+			t.Errorf("%s: %q leaves %q, want %q and %q", name, result.Summary, after[model.PlanLookupsFile], tc.setting, want)
 		}
 	}
-	job := expertJob(model.ApproachDefault)
-	job.Harness = HarnessStandIn
-	if r := Run(t.Context(), job, FakeAgent{Role: RoleExpert}, t.TempDir()); r.Answer == nil || r.Answer.State != model.ExpertUnknown {
-		t.Errorf("the stand-in: Run() = %+v", r)
+
+	expert := &scriptedExpert{t: t, answers: []string{foundFacts(lawFact()), reads("yes")}}
+	result, after := look(bareExpert{expert}, func(*Job) {})
+	if result.CostMilliUSD == nil || *result.CostMilliUSD != 2000 {
+		t.Errorf("the run cost %v, want both sessions'", result.CostMilliUSD)
+	}
+	for _, call := range expert.calls {
+		for _, not := range []string{"SECRET IDEA", "bakery", "ASSUMED", "OTHERWISE", url} {
+			if strings.Contains(call.prompt, not) {
+				t.Errorf("a session is told %q", not)
+			}
+		}
+	}
+	fact := after["plan/context/deposit-deadline-fact.md"]
+	if !strings.Contains(fact, "standing: checked") || !strings.Contains(fact, "professional: nobody yet") || !strings.Contains(fact, lawQuote) {
+		t.Errorf("the fact is\n%s", fact)
+	}
+	if q := after["plan/context/deposit-deadline.md"]; !strings.Contains(q, `answer: "A deposit has to be protected within 30 days`) {
+		t.Errorf("the question has no answer:\n%s", q)
+	}
+	if len(after) != len(before)+1 {
+		t.Errorf("the plan has %d files, want one more than %d", len(after), len(before))
 	}
 }
 
@@ -335,28 +354,6 @@ func TestHeldSessionsOfClaudeCode(t *testing.T) {
 		}
 		if h.Name != HarnessStandIn && holdsTools(h.Agent(Job{}, own, "")) {
 			t.Errorf("a command in place of %s may not know the flags, and is said to be held", h.Name)
-		}
-	}
-}
-
-// The answer travels in the pod's termination message.
-func TestAnAnswerFitsTheTerminationMessage(t *testing.T) {
-	t.Parallel()
-	for name, char := range map[string]string{"plain": "a", "escaped": `"`} {
-		f := model.ExpertFact{Claim: strings.Repeat(char, 300), Quote: strings.Repeat(char, 300), Source: "https://law.example/" + strings.Repeat("a", 230),
-			Where: strings.Repeat(char, 120), Field: "medicine", Date: "2026-12-25"}
-		if why := f.Problem(); why != "" {
-			t.Fatal(why)
-		}
-		data := Result{Role: RoleExpert, Summary: strings.Repeat("told ", 700), Answer: &model.ExpertAnswer{Question: "q", State: model.ExpertKnown,
-			Facts: slices.Repeat([]model.ExpertFact{f}, model.MaxExpertFacts), Date: "2026-12-25"}}.Encode()
-		var r Result
-		if err := json.Unmarshal(data, &r); err != nil || len(data) > 4000 || r.Answer == nil {
-			t.Fatalf("%s: %d bytes, %v", name, len(data), err)
-		}
-		whole := len(r.Answer.Facts) == model.MaxExpertFacts
-		if whole != (r.Answer.State == model.ExpertKnown) || name == "plain" && !whole {
-			t.Errorf("%s: %d facts as %s", name, len(r.Answer.Facts), r.Answer.State)
 		}
 	}
 }

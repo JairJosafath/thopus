@@ -98,6 +98,58 @@ func (p Proposal) String() string {
 	return fmt.Sprintf("%s %s", p.Verb, p.On)
 }
 
+// ValueText is what it says beside the names: a Set's value, or what a link
+// says besides, as YAML on one line.
+func (p Proposal) ValueText() string {
+	n := p.Value
+	if p.Verb != Set {
+		n = &yaml.Node{Kind: yaml.MappingNode, Content: p.More}
+	}
+	if n == nil {
+		return ""
+	}
+	flat := *n
+	flat.Style |= yaml.FlowStyle
+	raw, err := encode(&flat)
+	if err != nil {
+		return ""
+	}
+	return oneLine(raw)
+}
+
+// WriteProposals is a list of proposals as ParseProposals reads it.
+func WriteProposals(all []Proposal) (string, error) {
+	list := &yaml.Node{Kind: yaml.SequenceNode}
+	for _, p := range all {
+		n := &yaml.Node{Kind: yaml.MappingNode}
+		add := func(key string, value *yaml.Node) {
+			n.Content = append(n.Content, scalar(key), value)
+		}
+		add(string(p.Verb), scalar(p.On))
+		switch p.Verb {
+		case Set:
+			add("key", scalar(p.Key))
+			value := p.Value
+			if value == nil {
+				value = &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!null", Value: "null"}
+			}
+			add("value", value)
+		case AddLink, Unlink:
+			add(toKey, scalar(p.To))
+			add(asKey, scalar(p.As))
+			n.Content = append(n.Content, p.More...)
+		case Rename:
+			add(toKey, scalar(p.To))
+		}
+		add(whyField, scalar(p.Why))
+		list.Content = append(list.Content, n)
+	}
+	if len(list.Content) == 0 {
+		return "", nil
+	}
+	return encode(list)
+}
+
 // ParseProposals reads a list of proposals, such as plan/changes.yaml. It is
 // strict, and says everything that is wrong at once. An empty text proposes
 // nothing.

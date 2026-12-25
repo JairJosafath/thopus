@@ -255,6 +255,7 @@ func TestSettleExpert(t *testing.T) {
 const depositQuestionFile = `---
 kind: Question
 core: question
+ask: world
 name: deposit-deadline
 about: [claims-api]
 assume: 30 days
@@ -280,18 +281,21 @@ func answered(state string, reason ExpertReason, facts ...ExpertFact) ExpertAnsw
 
 // #810: a fact has its quote, source, date and place, says that no
 // professional looked at it, and lands in a file apart from any decision.
-func TestExpertAsk(t *testing.T) {
+func TestAnswerLookup(t *testing.T) {
 	t.Parallel()
 	units := []ontology.Unit{{Name: "claims-api"}}
 	main := ontology.Files{"context/deposit-deadline.md": depositQuestionFile,
 		"context/deposit-deadline-fact.md": "---\nkind: Note\nname: deposit-deadline-fact\n---\nSomebody else's.\n"}
 	land := func(a ExpertAnswer) ontology.Outcome {
 		t.Helper()
-		ask, err := ExpertAsk(depositQuestion(), a, contextOf(t, main))
+		ask, err := AnswerLookup(depositQuestion(), a, contextOf(t, main))
 		if err != nil {
 			t.Fatal(err)
 		}
-		o := ontology.Plan(main, units, ask)
+		if ask.Unknown != "" {
+			t.Fatalf("it is unknown: %s", ask.Unknown)
+		}
+		o := ontology.Plan(main, units, contextAsk(ask.Files, ask.Changes))
 		if len(o.Broken) > 0 {
 			t.Fatalf("the engine refuses it: %v", o.Broken)
 		}
@@ -331,10 +335,15 @@ A landlord has to protect a deposit within 30 days of receiving it.
 		t.Errorf("it changes %d files, want the question and one new fact", len(o.Files))
 	}
 
-	o = land(answered(ExpertUnknown, UnknownNoSource))
-	if got := after(o, "deposit-deadline"); len(o.Files) != 1 || strings.Contains(got, "answer:") ||
-		!strings.Contains(got, `looked: "2026-12-25: unknown, no good source found"`) {
-		t.Errorf("an unknown leaves\n%s", got)
+	if ask, err := AnswerLookup(depositQuestion(), answered(ExpertUnknown, UnknownNoSource), contextOf(t, main)); err != nil ||
+		ask.Unknown != string(UnknownNoSource) || len(ask.Files)+len(ask.Changes) > 0 {
+		t.Errorf("an unknown comes back as %+v, %v, want why and nothing else", ask, err)
+	}
+
+	o = land(answered(ExpertUnknown, UnknownPartly, depositFact()))
+	if got := after(o, "deposit-deadline"); len(o.Files) != 2 || strings.Contains(got, "answer:") ||
+		!strings.Contains(got, `looked: "2026-12-25: unknown, only part of what was found could be confirmed"`) {
+		t.Errorf("half an answer leaves\n%s", got)
 	}
 
 	other := depositFact()
@@ -350,29 +359,28 @@ A landlord has to protect a deposit within 30 days of receiving it.
 }
 
 // #805: two experts side by side overwrote each other without a word.
-func TestExpertAskOverwritesNothing(t *testing.T) {
+func TestAnswerLookupOverwritesNothing(t *testing.T) {
 	t.Parallel()
 	main := contextOf(t, ontology.Files{"context/deposit-deadline.md": strings.Replace(depositQuestionFile, "assume: 30 days", "answer: 14 days", 1)})
-	_, err := ExpertAsk(depositQuestion(), answered(ExpertKnown, "", depositFact()), main)
+	_, err := AnswerLookup(depositQuestion(), answered(ExpertKnown, "", depositFact()), main)
 	if err == nil || !strings.Contains(err.Error(), "14 days") || !strings.Contains(err.Error(), "30 days") {
-		t.Errorf("ExpertAsk() on an answered question = %v, want both answers named", err)
+		t.Errorf("AnswerLookup() on an answered question = %v, want both answers named", err)
 	}
-	if _, err := ExpertAsk(depositQuestion(), answered(ExpertKnown, "", depositFact()), nil); err == nil {
-		t.Error("ExpertAsk() answers a question nobody has")
+	if _, err := AnswerLookup(depositQuestion(), answered(ExpertKnown, "", depositFact()), nil); err == nil {
+		t.Error("AnswerLookup() answers a question nobody has")
 	}
 }
 
 // #810 (R9 of #799): a fact that its own writer marks as checked is refused.
 func TestAPlanCantCheckItsOwnFacts(t *testing.T) {
 	t.Parallel()
-	ask, err := ExpertAsk(depositQuestion(), answered(ExpertKnown, "", depositFact()), contextOf(t, ontology.Files{
+	ask, err := AnswerLookup(depositQuestion(), answered(ExpertKnown, "", depositFact()), contextOf(t, ontology.Files{
 		"context/deposit-deadline.md": depositQuestionFile}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	const at = "context/deposit-deadline-fact.md"
-	fact := ask.Files[at]
-	confirmed := contextOf(t, ask.Files)
+	fact, confirmed := ask.Files[0].Text, ask.Files
 	for name, tc := range map[string]struct {
 		main, round string
 		changes     string
@@ -414,5 +422,22 @@ func TestAPlanCantCheckItsOwnFacts(t *testing.T) {
 				t.Errorf("refusals = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// #810: of the questions for the world, only those whose answer changes the
+// build are looked up, and no other takes the place of one.
+func TestLookupsAreWorthIt(t *testing.T) {
+	t.Parallel()
+	worth := strings.Replace(depositQuestionFile, "assume: 30 days\n", "assume: 30 days\ndecides: [unit claims-api]\notherwise: another deadline\n", 1)
+	state := PassState{Units: []ontology.Unit{{Name: "claims-api"}}, After: contextOf(t, ontology.Files{
+		"context/deposit-deadline.md": worth,
+		"context/c-idle.md":           strings.Replace(depositQuestionFile, "name: deposit-deadline", "name: c-idle", 1),
+		"context/a-curious.md":        strings.NewReplacer("name: deposit-deadline", "name: a-curious", "unit claims-api", "unit nobody").Replace(worth),
+		"context/b-person.md":         strings.NewReplacer("name: deposit-deadline", "name: b-person", "ask: world", "ask: person").Replace(worth),
+	})}
+	got := state.Lookups()
+	if len(got) != 1 || got[0].Question != "deposit-deadline" {
+		t.Errorf("Lookups() = %+v, want deposit-deadline alone", got)
 	}
 }

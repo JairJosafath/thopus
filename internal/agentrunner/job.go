@@ -40,8 +40,7 @@ import (
 // round: it plans a Problem in the Problem's repository. Triage is a Triage
 // Task's run: it reads the issue and the repository, and pushes nothing.
 // Score is a Score Task's run: it judges a finished change against a
-// Scorer's criteria, and pushes nothing. Expert looks one question up on the
-// web: it clones nothing and pushes nothing (expert.go).
+// Scorer's criteria, and pushes nothing.
 const (
 	RoleImplement = "implement"
 	RoleReview    = "review"
@@ -49,7 +48,6 @@ const (
 	RolePlan      = "plan"
 	RoleTriage    = "triage"
 	RoleScore     = model.RoleScorer
-	RoleExpert    = model.RoleExpert
 )
 
 // triageBranch is the local branch a triage run reads the base on; it is
@@ -147,6 +145,11 @@ const (
 	EnvContextPath       = "THOPUS_CONTEXT_PATH"
 	// EnvProblem is the Problem a plan run plans.
 	EnvProblem = "THOPUS_PROBLEM"
+	// EnvPlanStep is the step of a round's passes a plan run does
+	// (model.PassStep), unset for the round's plan itself; EnvPlanFrom is the
+	// branch that holds the plan it starts from (#809).
+	EnvPlanStep = "THOPUS_PLAN_STEP"
+	EnvPlanFrom = "THOPUS_PLAN_FROM"
 	// EnvGoRegistry is the owner's Go package registry, where GoProxy sends
 	// the factory's module paths.
 	EnvGoRegistry = "THOPUS_GO_REGISTRY"
@@ -186,9 +189,6 @@ const (
 	// model.ChecksBeforeRelease when CI runs only the light check on a
 	// change; unset when CI runs the full check on every change (#555).
 	EnvChecks = "THOPUS_CHECKS"
-	// EnvQuestion is the question an expert run looks up, a JSON object
-	// (model.ExpertQuestion).
-	EnvQuestion = "THOPUS_QUESTION"
 )
 
 // TestEnvironment is a test environment a run leased, as the prompt names it.
@@ -278,6 +278,9 @@ type Job struct {
 	ContextPath       string
 	// Problem is the Problem a plan run plans; its repository is RepoURL.
 	Problem string
+	// PlanStep and PlanFrom are EnvPlanStep's and EnvPlanFrom's.
+	PlanStep model.PassStep
+	PlanFrom string
 	// GoRegistry is the owner's Go package registry; empty: no GoProxy.
 	GoRegistry string
 	// NpmScope and NpmRegistry are the owner's npm scope and the registry
@@ -303,8 +306,6 @@ type Job struct {
 	// Issues are a triage run's view of the repository's other issues,
 	// open and recently closed; empty for any other role.
 	Issues []model.TriageOther
-	// Question is what an expert run looks up; nil for any other role.
-	Question *model.ExpertQuestion
 
 	// tuning is the run's waits, clock and Claude Code config directory;
 	// the zero value is the defaults (tuning.go).
@@ -377,14 +378,6 @@ func parseLists(getenv func(string) string, job *Job) error {
 			return fmt.Errorf("%s is not a JSON array of issues: %w", EnvIssues, err)
 		}
 	}
-	if question := getenv(EnvQuestion); question != "" {
-		if err := json.Unmarshal([]byte(question), &job.Question); err != nil {
-			return fmt.Errorf("%s is not a question: %w", EnvQuestion, err)
-		}
-	}
-	if (job.Role == RoleExpert) != (job.Question != nil) {
-		return fmt.Errorf("the role %s and %s go together", RoleExpert, EnvQuestion)
-	}
 	return nil
 }
 
@@ -410,6 +403,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		Model:          getenv(EnvModel),
 		Approach:       getenv(EnvApproach),
 		Problem:        getenv(EnvProblem),
+		PlanStep:       model.PassStep(getenv(EnvPlanStep)),
+		PlanFrom:       getenv(EnvPlanFrom),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
 		NpmRegistry:    getenv(EnvNpmRegistry),
@@ -511,20 +506,20 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 
 // check refuses a job that misses what its role needs, and sets a plan's branch.
 func (job *Job) check() error {
-	if job.Role == RoleExpert {
-		// It reads the web and no repository: whatever credential its pod
-		// carries is written nowhere.
-		job.Username, job.Token, job.CredentialsDir, job.ReadDir, job.NpmToken, job.PyPIToken = "", "", "", "", "", ""
-		return nil
-	}
 	if job.Role == RolePlan {
 		// A round's plan always goes to its own branch.
 		if job.Branch == "" {
-			job.Branch = model.PlanBranch(job.Round)
+			job.Branch = model.PassBranch(job.Round, job.PlanStep)
 		}
-		if job.Branch != model.PlanBranch(job.Round) {
+		if job.Branch != model.PassBranch(job.Round, job.PlanStep) {
 			return fmt.Errorf("%s=%q: a plan of round %d goes to %s", EnvBranch, job.Branch, job.Round,
-				model.PlanBranch(job.Round))
+				model.PassBranch(job.Round, job.PlanStep))
+		}
+		if job.PlanStep != "" && !job.PlanStep.ByAgent() {
+			return fmt.Errorf("%s=%q is no step an agent does", EnvPlanStep, job.PlanStep)
+		}
+		if (job.PlanStep == "") != (job.PlanFrom == "") {
+			return fmt.Errorf("%s and %s go together", EnvPlanStep, EnvPlanFrom)
 		}
 	}
 	if job.Role == RoleTriage {
@@ -559,8 +554,8 @@ func (job *Job) check() error {
 		return fmt.Errorf("missing %s", strings.Join(sortedCopy(missing), ", "))
 	}
 	if !slices.Contains([]string{RoleImplement, RoleReview, RoleVerify, RolePlan, RoleTriage, RoleScore}, job.Role) {
-		return fmt.Errorf("%s=%q: want %s, %s, %s, %s, %s, %s or %s", EnvRole, job.Role, RoleImplement, RoleReview,
-			RoleVerify, RolePlan, RoleTriage, RoleScore, RoleExpert)
+		return fmt.Errorf("%s=%q: want %s, %s, %s, %s, %s or %s", EnvRole, job.Role, RoleImplement, RoleReview,
+			RoleVerify, RolePlan, RoleTriage, RoleScore)
 	}
 	if job.Branch == job.Base {
 		return errors.New("the work branch must not be the base branch")

@@ -37,7 +37,10 @@ import (
 // alone (model.StandInPlan); triaging, it decides from the issue's text
 // (model.StandInTriage); writing a spec, it writes model.StandInSpec.
 type FakeAgent struct {
-	Role  string
+	Role string
+	// Step is a plan run's step of the round's passes: the stand-in reader
+	// finds nothing, and the other steps leave the plan as it is (#809).
+	Step  model.PassStep
 	Round int
 	// Goal is the job's goal: for a triage, the issue's title and body.
 	Goal string
@@ -104,12 +107,18 @@ func (a FakeAgent) RunReportingUsage(ctx context.Context, dir, prompt string) (s
 func (a FakeAgent) holdsTools() bool { return true }
 
 // Run does the scripted work.
-func (a FakeAgent) Run(_ context.Context, dir, _ string) (string, error) {
+func (a FakeAgent) Run(ctx context.Context, dir, _ string) (string, error) {
+	if _, held := onlyTools(ctx); held {
+		return `{"unknown": "the stand-in looks nothing up"}`, nil
+	}
+	if a.Step.ReadsFresh() {
+		return "Read it all.", os.WriteFile(filepath.Join(dir, model.FindingsFile), []byte(model.StandInFindings), 0o600)
+	}
+	if a.Step != "" {
+		return "Left the plan as it is.", nil
+	}
 	if a.Role == RolePlan {
 		return a.plan(dir)
-	}
-	if a.Role == RoleExpert {
-		return `{"unknown": "the stand-in looks nothing up"}`, nil
 	}
 	if a.Role == RoleScore {
 		return "Read the change.\n" + model.StandInScore(a.Criteria), nil

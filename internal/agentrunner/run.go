@@ -86,8 +86,6 @@ type Result struct {
 	Triage *model.Triage `json:"triage,omitempty"`
 	// Score is a judge run's verdicts, one per criterion.
 	Score []model.ScoreCriterion `json:"score,omitempty"`
-	// Answer is what came of an expert run's question.
-	Answer *model.ExpertAnswer `json:"answer,omitempty"`
 	// Unavailable means the agent's service couldn't work (a limit, an overload,
 	// bad credentials); RetryAt is when it said it is back.
 	Unavailable bool       `json:"unavailable,omitempty"`
@@ -154,44 +152,6 @@ const (
 	maxTriageText = 600
 )
 
-// shortenAnswer takes the least that matters out of an expert run's result,
-// and says whether there was something to take. What was found goes before the
-// account of it. Escaped characters can make even short facts too long; part
-// of an answer isn't one, so it then says so.
-func (r *Result) shortenAnswer() bool {
-	if r.Answer == nil {
-		return false
-	}
-	if r.Summary != "" {
-		r.Summary = ""
-		return true
-	}
-	if len(r.Answer.Facts) == 0 {
-		return false
-	}
-	a := *r.Answer
-	a.Facts = a.Facts[:len(a.Facts)-1]
-	if a.State == model.ExpertKnown {
-		a.State, a.Reason = model.ExpertUnknown, model.UnknownPartly
-	}
-	r.Answer = &a
-	return true
-}
-
-// shortTriage is a triage whose texts are no longer than their bounds.
-func shortTriage(triage *model.Triage) *model.Triage {
-	if triage == nil {
-		return nil
-	}
-	t := *triage
-	t.Reason, t.Question = shortenWords(t.Reason, maxTriageText), shortenWords(t.Question, maxTriageText)
-	t.Criteria = slices.Clone(t.Criteria)
-	for i, c := range t.Criteria {
-		t.Criteria[i] = shortenWords(c, maxFollowUpCriterion)
-	}
-	return &t
-}
-
 // Encode returns the Result as JSON of at most MaxResultBytes, shortening the
 // follow-ups, the proposal's reason, the summary and the error when needed.
 func (r Result) Encode() []byte {
@@ -214,14 +174,21 @@ func (r Result) Encode() []byte {
 		p := *r.Proposal
 		r.Proposal = &p
 	}
-	r.Triage = shortTriage(r.Triage)
+	if r.Triage != nil {
+		t := *r.Triage
+		t.Reason, t.Question = shortenWords(t.Reason, maxTriageText), shortenWords(t.Question, maxTriageText)
+		t.Criteria = slices.Clone(t.Criteria)
+		for i, c := range t.Criteria {
+			t.Criteria[i] = shortenWords(c, maxFollowUpCriterion)
+		}
+		r.Triage = &t
+	}
 	for stage := 0; ; {
 		data, _ := json.Marshal(r)
 		if len(data) <= MaxResultBytes {
 			return data
 		}
 		switch {
-		case r.shortenAnswer():
 		case (len(r.FollowUps) > 0 || len(r.Open) > 0) && r.Verdict != VerdictApprove:
 			// Follow-ups and open criteria are filed only on merge; a summary asking
 			// for changes matters more.
@@ -432,9 +399,6 @@ func stoppedWithin(ctx context.Context, d time.Duration) bool {
 
 func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgress) Result {
 	result := Result{Role: job.Role}
-	if job.Role == RoleExpert {
-		return expert(ctx, job, agent, dir, prog.held, result)
-	}
 	r, err := clone(ctx, job, dir)
 	if err != nil {
 		result.Error = err.Error()

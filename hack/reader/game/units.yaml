@@ -1,0 +1,4 @@
+- name: browser-game
+  uses: [online-score-service]
+- name: online-score-service
+  uses: []

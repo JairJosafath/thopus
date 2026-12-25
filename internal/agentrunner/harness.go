@@ -140,7 +140,7 @@ var standIn = Harness{
 	Agent: func(job Job, env func(string) string, _ string) Agent {
 		changesFirst, _ := strconv.ParseBool(env(EnvAgentFakeChangesFirst))
 		followUp, _ := strconv.ParseBool(env(EnvAgentFakeFollowUp))
-		return FakeAgent{Role: job.Role, Round: job.Round, Goal: job.Goal, Issue: job.Issue,
+		return FakeAgent{Role: job.Role, Step: job.PlanStep, Round: job.Round, Goal: job.Goal, Issue: job.Issue,
 			Criteria: job.Criteria, Spec: job.SpecPath, ChangesFirst: changesFirst, FollowUp: followUp,
 			UnitPath: job.UnitPath}
 	},

@@ -19,7 +19,6 @@ package agentrunner
 import (
 	"bytes"
 	"context"
-	"os"
 	"os/exec"
 	"strings"
 	"syscall"
@@ -39,7 +38,7 @@ func runCLI(ctx context.Context, dir string, command, env []string, prompt strin
 	cmd := exec.CommandContext(ctx, command[0], command[1:]...) //nolint:gosec // the Agent's command; running it is the runner's job
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(prompt)
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(agentEnviron(ctx), env...)
 	cmd.WaitDelay = stopWait
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }

@@ -41,7 +41,7 @@ internal/ontology/                 The ontology engine: a library on its own tha
 internal/method/                   The operator's work order to an external Agent (#308): its text, rendered from the model
 internal/sessionclient/            The Session client's logic: register, heartbeat, delete
 internal/chatbot/                  thopus-chat's logic: news to threads, posts and the updates digest; commands sent impersonating the person; its state ConfigMap
-internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report; expert.go looks one question up with two sessions, and pages.go opens its sources (#810)
+internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report; expert.go looks a question up with two sessions, and pages.go opens its sources (#810)
 internal/modelproxy/               The model proxy's handler: drop the client's credential, add the Secret's, forward unbuffered
 internal/oci/                      Images in OCI registries: push a layout archive as a stream, resolve a tag, copy by digest
 internal/oci/ocitest/              Test archives: the OCI layout tar of a two-platform index with an attestation
@@ -78,6 +78,7 @@ hack/env-godot/                    The godot test environment's image: the Godot
 hack/gh-runner/                    Self-hosted GitHub Actions runners for this repository (make gh-runner RUNNERS=N)
 hack/render/                       Renders templates locally, the way the operator scaffolds
 hack/baseline/                     Runs the planner on the same eleven ideas and scores the plans, to compare one step with the next (#820); its README.md, ideas and saved results
+hack/reader/                       Has the planning round's fresh reader read examples with known mistakes and counts what it finds (#809); its README.md, examples and saved results
 hack/on-github.sh                  What the jobs of the On GitHub workflow do between a rendered workflow's own steps (docs/dev/testenv.md)
 hack/job-action/                   Makes a job of a rendered GitHub workflow an action, so GitHub's runner runs the file's own steps
 hack/github-standin/               The fake GitHub of the adapter's tests as an Enterprise Server for one job, so a release run makes no release

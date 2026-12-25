@@ -1,0 +1,84 @@
+# The mistakes in the deposit example that were known before #809 ran a reader on it: what
+# the research's first fresh agent found when the check said 0 gaps, and its author then corrected
+# (docs/ontology-research/prototype/corrections.js at 69493c1). Frozen on 2026-12-25,
+# before any run; ../README.md says when one counts as caught. Don't change it: add another file.
+- id: M01
+  sort: wrong
+  places: ["landlord-replies", "landlord-replies/leads to/open-a-scheme-dispute", "landlord-replies/leads to/prepare-a-court-claim", "open-a-scheme-dispute", "prepare-a-court-claim"]
+  mistake: "If the landlord refuses and the deposit was never protected, both next steps apply, but a dispute is impossible because no scheme holds the deposit."
+- id: M02
+  sort: wrong
+  places: ["landlord-replies/leads to/prepare-a-court-claim", "rule-1", "rule-2"]
+  mistake: "The road to court opens only when the deposit was never protected, but rule-1 and rule-2 also give a penalty when it was protected late or the information was not given."
+- id: M03
+  sort: wrong
+  places: ["prepare-a-court-claim", "prepare-a-court-claim/changes/case", "county-court", "rule-5"]
+  mistake: "Preparing the pack already sets the case to 'in court', yet the tenant still has to file it; no step files, and County court has no links at all."
+- id: M04
+  sort: wrong
+  places: ["describe-the-case/leads to/check-what-is-owed", "describe-the-case/leads to/look-up-protection", "look-up-protection/leads to/check-what-is-owed", "look-up-protection", "check-what-is-owed"]
+  mistake: "Describe the case leads straight to Check what is owed as well as through the lookup, so the check can run before anyone knows if the deposit is protected."
+- id: M05
+  sort: wrong
+  places: ["case", "money-comes-back", "money-comes-back/changes/case", "question-2"]
+  mistake: "A case closes only when money comes back, so cases that are lost, dropped or owed nothing never close, and their personal data is never deleted."
+- id: M06
+  sort: wrong
+  places: ["landlord-replies", "landlord/does/landlord-replies", "landlord-replies/performed by/case-app", "question-1"]
+  mistake: "The graph says the landlord enters the reply in Case app, but the assumption for question-1 says the tenant types it in."
+- id: M07
+  sort: missing
+  places: ["send-the-letter", "landlord-replies", "letter", "deadline"]
+  mistake: "Nothing happens when the landlord never replies: Letter has a reply-by date, but no step or deadline uses it."
+- id: M08
+  sort: missing
+  places: ["open-a-scheme-dispute", "prepare-a-court-claim", "rule-3", "prepare-a-court-claim/changes/case"]
+  mistake: "rule-3 sends the tenant to court when the landlord won't join the scheme process, and the states allow it, but no link leads from dispute to claim."
+- id: M09
+  sort: missing
+  places: ["open-a-scheme-dispute", "prepare-a-court-claim", "money-comes-back", "landlord-replies/leads to/money-comes-back"]
+  mistake: "Money comes back only follows from the landlord agreeing; no scheme decision or court result is recorded or leads to it."
+- id: M10
+  sort: missing
+  places: ["check-what-is-owed", "deposit", "case", "rule-1", "rule-2"]
+  mistake: "All sums are about the penalty: nothing covers the common dispute over deductions for damage or rent, or how much of the deposit itself is owed."
+- id: M11
+  sort: missing
+  places: ["check-what-is-owed", "case", "write-the-letter/reads/case", "rule-2"]
+  mistake: "No step fills in 'amount owed' on Case although the letter reads it, and one amount can't hold rule-2's range of one to three times the deposit."
+- id: M12
+  sort: missing
+  places: ["deposit", "rule-1", "look-up-protection"]
+  mistake: "Deposit can't show if or when the required information was given, so half of rule-1 can't be checked."
+- id: M13
+  sort: unclear
+  places: ["look-up-protection", "deposit", "deposit-scheme", "look-up-protection/performed by/rules-checker", "deposit-scheme/does/look-up-protection"]
+  mistake: "Both Deposit scheme and Rules checker carry out the lookup, no way to do it is given, and an empty 'protected on' could mean not found or not checked yet."
+- id: M14
+  sort: missing
+  places: ["check-what-is-owed", "check-what-is-owed/changes/deadline", "tenancy", "rule-4"]
+  mistake: "Check what is owed makes the deadline, which rule-4 counts from the end of the tenancy, but it doesn't read Tenancy."
+- id: M15
+  sort: missing
+  places: ["legal-rule", "rule-4", "deadline"]
+  mistake: "Only one scheme's time limit is given, from one leaflet, and Legal rule can't say which scheme it is for or hold a number."
+- id: M16
+  sort: missing
+  places: ["prepare-a-court-claim", "deadline", "rule-4"]
+  mistake: "There is no last day for going to court, so the app can't warn a tenant whose right to claim is running out."
+- id: M17
+  sort: unclear
+  places: ["warn-before-a-deadline", "warn-before-a-deadline/leads to/open-a-scheme-dispute", "open-a-scheme-dispute/changes/case", "open-a-scheme-dispute"]
+  mistake: "A warning leads to a dispute in every case, even when no letter was sent, the landlord agreed or the case is closed, but a dispute can only start from 'asked'."
+- id: M18
+  sort: missing
+  places: ["tenant", "landlord", "case", "send-the-letter", "warn-before-a-deadline"]
+  mistake: "Letters and warnings must reach people, but no box holds contact details, and nothing says how a tenant signs in to private evidence."
+- id: M19
+  sort: missing
+  places: ["legal-rule", "question-3"]
+  mistake: "question-3 assumes a lawyer checks the texts before launch and every six months, but there is no such person or step, so nothing stops unchecked text from being sent."
+- id: M20
+  sort: missing
+  places: ["describe-the-case", "tenancy", "deposit-back", "rule-1"]
+  mistake: "Nothing checks that the home is in England and that the tenancy is of a kind these rules cover, so others could get wrong advice."

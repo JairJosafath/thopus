@@ -347,6 +347,9 @@ const (
 	// LabelProblemRoundKind on a Plan Task is "tend" when its round is a tending
 	// round: no new prompt, it decides the Problem's failed issues.
 	LabelProblemRoundKind = "factory.thopus.io/problem-round-kind"
+	// LabelProblemStep on a Plan Task is the step of its round's passes it does
+	// (ProblemPassStep's step); the Task that makes the round's plan has none.
+	LabelProblemStep = "factory.thopus.io/problem-step"
 )
 
 // ProblemRoundKindTend is LabelProblemRoundKind's value on a tending round's Plan Task.
@@ -370,6 +373,9 @@ const (
 	// AnnotationPlanRefusals are the Problem's reasons for refusing the checked
 	// plan; absent when it accepted it.
 	AnnotationPlanRefusals = "factory.thopus.io/plan-refusals"
+	// AnnotationPlanFrom is the branch that holds the plan a pass's Plan Task
+	// starts from.
+	AnnotationPlanFrom = "factory.thopus.io/plan-from"
 )
 
 // AnnotationPausedBy on a Crew says who paused it: PausedByProblem when its

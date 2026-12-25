@@ -1,0 +1,1481 @@
+{
+  "date": "2026-12-25",
+  "guide": "4da80ed7a6f0",
+  "readerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "runs": [
+    {
+      "example": "deposit",
+      "run": 1,
+      "reading": {
+        "told": {
+          "address": "unsaid",
+          "cost": "unsaid (question-4 assumes it is free for tenants, but that is the price to the tenant, not what it costs to run)",
+          "people": "Tenants trying to get a deposit back, apparently in England (the rules are from GOV.UK and the Housing Act 2004); how many is unsaid.",
+          "place": "unsaid",
+          "what": "A tool for a tenant whose landlord kept their deposit: they describe the case, the tool checks whether the deposit was protected and what is owed, writes a letter to the landlord, and then helps open a scheme dispute or prepare a court claim pack that the tenant files themselves."
+        },
+        "findings": [
+          {
+            "places": [
+              "landlord-replies",
+              "letter",
+              "send-the-letter"
+            ],
+            "kind": "missing",
+            "story": "Mia sends her letter on 1 May with reply by 15 May. The landlord never answers. landlord-replies only has roads for agrees, refuses and never protected, and nothing reads 'reply by'. Mia's case stays 'asked' and her letter stays 'sent', and the app never tells her what to do next.",
+            "change": "Add an action that fires when 'reply by' passes with no answer, tells the tenant, and leads to open-a-scheme-dispute or prepare-a-court-claim, using the same conditions as a refusal."
+          },
+          {
+            "places": [
+              "open-a-scheme-dispute",
+              "rule-3",
+              "case",
+              "county-court"
+            ],
+            "kind": "missing",
+            "story": "Mia opens a scheme dispute and her case becomes 'disputed'. Under rule-3 the landlord refuses scheme resolution, or the scheme decides she gets only £200 of £1,000. open-a-scheme-dispute leads nowhere, and nothing records the scheme's decision, so Mia can't go on to court and her case is never closed.",
+            "change": "Add a 'scheme decides' action (decision and amount, entered by the tenant) that leads to money-comes-back, and add a road from 'disputed' to prepare-a-court-claim for when the landlord refuses the scheme."
+          },
+          {
+            "places": [
+              "landlord-replies/leads to/open-a-scheme-dispute",
+              "landlord-replies/leads to/prepare-a-court-claim",
+              "landlord-replies/leads to/money-comes-back",
+              "rule-2"
+            ],
+            "kind": "wrong",
+            "story": "Mia's £1,000 deposit was never protected and her landlord refuses. Both 'landlord refuses' and 'never protected' are true, so both the scheme dispute and the court claim open, but there is no scheme to dispute with. If the landlord agrees to repay instead, money-comes-back closes the case even though rule-2 still gives her a claim for £1,000 to £3,000.",
+            "change": "Make the conditions exclusive: never protected leads only to prepare-a-court-claim (also when the deposit is repaid), and protected + refuses leads to open-a-scheme-dispute."
+          },
+          {
+            "places": [
+              "describe-the-case/leads to/check-what-is-owed",
+              "describe-the-case/leads to/look-up-protection",
+              "look-up-protection",
+              "check-what-is-owed"
+            ],
+            "kind": "wrong",
+            "story": "Mia finishes describing her case. describe-the-case starts check-what-is-owed and look-up-protection at the same moment. check-what-is-owed runs before 'protected on' has been found, treats the deposit as unprotected, and the letter claims a 3x penalty against a landlord who protected it on 20 March.",
+            "change": "Remove describe-the-case → check-what-is-owed so that check-what-is-owed only runs after look-up-protection has set the deposit's protection."
+          },
+          {
+            "places": [
+              "case",
+              "money-comes-back",
+              "question-2",
+              "prepare-a-court-claim"
+            ],
+            "kind": "missing",
+            "story": "Mia gives up, loses in court, or the court case ends without payment. Only money-comes-back moves a case to 'closed', so her case never closes. Her personal data is kept '6 years after the case closes', which then means forever, and nothing ever deletes it after six years.",
+            "change": "Let the tenant close a case at any state (given up, lost, settled) and add an action that deletes the case and all its things six years after it is closed."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "rule-1",
+              "rule-2",
+              "deposit"
+            ],
+            "kind": "missing",
+            "story": "Rule-1 and rule-2 need the landlord to have protected the deposit and also given the required information within 30 days. The deposit only holds 'protected on'. Mia's deposit was protected on 20 March, but the information was never given. The app says nothing is owed, although she could claim 1 to 3 times the deposit.",
+            "change": "Add 'information given on' to deposit, ask for it in describe-the-case, and make check-what-is-owed test both dates against rule-1."
+          },
+          {
+            "places": [
+              "check-what-is-owed/leads to/write-the-letter",
+              "case"
+            ],
+            "kind": "missing",
+            "story": "check-what-is-owed finds that Mia is owed nothing. There is no road for that answer: her case stays 'open', nobody tells her the result, and the case never ends.",
+            "change": "Add a road for 'nothing is owed' that shows the tenant the reason and closes the case."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "case",
+              "write-the-letter"
+            ],
+            "kind": "missing",
+            "story": "The case holds 'amount owed', and write-the-letter reads only the case. But check-what-is-owed changes only the deadline and never writes the amount, so Mia's letter has no sum and no reason to ask for.",
+            "change": "Let check-what-is-owed set 'amount owed' and the rule that applies on the case, so that write-the-letter has them."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "rule-4",
+              "deadline",
+              "tenancy",
+              "legal-rule"
+            ],
+            "kind": "missing",
+            "story": "Mia's tenancy ended on 1 February, and her scheme gives 3 months to open a dispute. check-what-is-owed makes the deadline, but it doesn't read the tenancy's end date, and legal-rule keeps no limit for each scheme. So the app can't work out that her last day is 1 May.",
+            "change": "Let check-what-is-owed read tenancy (end) and the deposit's scheme, and keep each scheme's dispute time limit in legal-rule."
+          },
+          {
+            "places": [
+              "landlord-replies",
+              "letter",
+              "case-app",
+              "letter-writer",
+              "question-1"
+            ],
+            "kind": "wrong",
+            "story": "The landlord answers Mia by post, and following question-1 she types the reply in. landlord-replies is done by case-app and changes the letter, but the letter is kept by letter-writer, and case-app doesn't use letter-writer. The tenant also has no link to landlord-replies, so it is unclear who records the reply and how.",
+            "change": "Let the tenant record the reply in case-app, and have case-app use letter-writer to set the letter to 'answered'."
+          },
+          {
+            "places": [
+              "warn-before-a-deadline",
+              "warn-before-a-deadline/leads to/open-a-scheme-dispute",
+              "tenant"
+            ],
+            "kind": "wrong",
+            "story": "Mia's dispute deadline of 1 May comes near. Her deposit was never protected, or her landlord already repaid her, and the warning still leads straight to open-a-scheme-dispute. It is also unsaid how many days before the deadline the warning goes out, and how Mia is reached: nothing holds her email or phone.",
+            "change": "Warn 14 days before the deadline, only for cases that are 'asked' with a protected deposit, by email to an address kept on the case, and make opening the dispute the tenant's choice."
+          },
+          {
+            "places": [
+              "prepare-a-court-claim",
+              "rule-5",
+              "case",
+              "claim-pack"
+            ],
+            "kind": "wrong",
+            "story": "Mia downloads her claim pack on 3 June and never files it. prepare-a-court-claim has already set her case to 'in court'. Under rule-5 only she files the claim, so the app shows a court case that doesn't exist and never asks her whether she filed it.",
+            "change": "Keep the case's state when the pack is made, and add a tenant action 'I filed the claim' that moves it to 'in court'."
+          },
+          {
+            "places": [
+              "money-comes-back",
+              "case",
+              "tenant"
+            ],
+            "kind": "missing",
+            "story": "The landlord pays Mia back £600 of £1,000. money-comes-back is 'nature' and is done by case-app, but no actor tells the app that money arrived or how much. A part payment can't be told apart from a full one, and either way the case is closed.",
+            "change": "Let the tenant record the amount received, and close the case only when the full amount owed has been paid or the tenant chooses to close it."
+          },
+          {
+            "places": [
+              "send-the-letter",
+              "letter",
+              "case"
+            ],
+            "kind": "unclear",
+            "story": "Mia presses send. The case holds only 'landlord', with no postal or email address, and nothing says whether letter-writer emails the letter, posts it, or gives Mia a PDF to send herself. One builder sends email; another only lets her download it, and then can't know the 'sent on' date.",
+            "change": "Say that the tenant downloads the letter and sends it herself and then marks it sent, which sets 'sent on' and 'reply by' to 14 days later. Keep the landlord's address on the case."
+          },
+          {
+            "places": [
+              "look-up-protection",
+              "deposit-scheme",
+              "rules-checker"
+            ],
+            "kind": "unclear",
+            "story": "Mia doesn't know which scheme, if any, holds her deposit. look-up-protection is done by rules-checker but is also linked to deposit-scheme, and nothing says how it asks three different schemes or what it does when none answers. One builder calls scheme websites; another asks Mia to check them herself.",
+            "change": "Say that the tenant checks each scheme's public lookup and enters the scheme and protected date, and that 'not found in any' counts as never protected."
+          },
+          {
+            "places": [
+              "case",
+              "tenant",
+              "describe-the-case"
+            ],
+            "kind": "missing",
+            "story": "Mia describes her case on Monday and comes back two weeks later to record the landlord's reply. Nothing says how she gets back to her case: there is no account, no sign-in and no link. And her personal data is kept with nothing that ties it to her.",
+            "change": "Give each tenant a sign-in by email link and tie each case to that tenant."
+          },
+          {
+            "places": [
+              "claim-pack",
+              "rule-2",
+              "prepare-a-court-claim"
+            ],
+            "kind": "unclear",
+            "story": "Mia's £1,000 deposit was never protected. Rule-2 says a court can order 1 to 3 times the deposit, and the claim pack holds one 'amount'. One builder puts £1,000, another £3,000, another the deposit plus 3x, and nothing says which sum she claims.",
+            "change": "Say that the pack claims the deposit back plus 3 times the deposit as the penalty, and explains that the court picks 1 to 3 times."
+          },
+          {
+            "places": [
+              "legal-rule",
+              "question-3",
+              "rules-checker"
+            ],
+            "kind": "missing",
+            "story": "A housing lawyer checks the legal texts every six months and finds that a scheme's time limit has changed. No actor or action changes a legal-rule, so the change can't be put into rules-checker, and open cases keep their old deadlines.",
+            "change": "Add an admin action that changes a legal-rule with a new 'valid from' and recomputes the deadlines of open cases."
+          },
+          {
+            "places": [
+              "deadline",
+              "rules-checker",
+              "case"
+            ],
+            "kind": "unclear",
+            "story": "The deadline is kept by rules-checker, but it is about a person and is kept until 6 years after the case closes. rules-checker has no link to the case and never learns when Mia's case closes, so it can't know when to delete her deadlines.",
+            "change": "Keep deadline in case-app with the rest of the case's data, and let rules-checker only work it out."
+          }
+        ]
+      },
+      "matches": [
+        {
+          "id": "M01",
+          "finding": 3,
+          "why": "Finding 3 describes both dispute and court claim opening for an unprotected, refused deposit with no scheme to dispute with."
+        },
+        {
+          "id": "M02",
+          "finding": 0,
+          "why": "No finding says the court road is conditioned only on never protected while rules 1 and 2 also cover late protection or missing information."
+        },
+        {
+          "id": "M03",
+          "finding": 12,
+          "why": "Finding 12 says preparing the pack already sets 'in court' while only the tenant files, and adds a filing action."
+        },
+        {
+          "id": "M04",
+          "finding": 4,
+          "why": "Finding 4 identifies the direct describe-the-case to check-what-is-owed link running before the lookup."
+        },
+        {
+          "id": "M05",
+          "finding": 5,
+          "why": "Finding 5 says only money-comes-back closes cases, so lost or dropped cases never close and data is never deleted."
+        },
+        {
+          "id": "M06",
+          "finding": 10,
+          "why": "Finding 10 notes the case-app/question-1 conflict over who records the landlord's reply."
+        },
+        {
+          "id": "M07",
+          "finding": 1,
+          "why": "Finding 1 describes no action when the landlord never replies by the reply-by date."
+        },
+        {
+          "id": "M08",
+          "finding": 2,
+          "why": "Finding 2 asks for a road from disputed to prepare-a-court-claim when the landlord refuses the scheme."
+        },
+        {
+          "id": "M09",
+          "finding": 2,
+          "why": "Finding 2 says no scheme decision is recorded and adds an action leading to money-comes-back."
+        },
+        {
+          "id": "M10",
+          "finding": 0,
+          "why": "No finding says the sums ignore deductions for damage or rent disputes."
+        },
+        {
+          "id": "M11",
+          "finding": 8,
+          "why": "Finding 8 says nothing sets amount owed that the letter reads."
+        },
+        {
+          "id": "M12",
+          "finding": 6,
+          "why": "Finding 6 says deposit cannot hold when information was given so rule-1 cannot be fully checked."
+        },
+        {
+          "id": "M13",
+          "finding": 15,
+          "why": "Finding 15 covers both rules-checker and deposit-scheme doing the lookup with no method given."
+        },
+        {
+          "id": "M14",
+          "finding": 9,
+          "why": "Finding 9 says check-what-is-owed makes the deadline without reading the tenancy end date."
+        },
+        {
+          "id": "M15",
+          "finding": 9,
+          "why": "Finding 9 says legal-rule keeps no limit for each scheme, so fixing it adds per-scheme limits."
+        },
+        {
+          "id": "M16",
+          "finding": 0,
+          "why": "No finding says there is no last day for going to court."
+        },
+        {
+          "id": "M17",
+          "finding": 11,
+          "why": "Finding 11 says the warning leads to open-a-scheme-dispute even when unprotected or repaid, and makes opening the tenant's choice."
+        },
+        {
+          "id": "M18",
+          "finding": 16,
+          "why": "Finding 16 covers missing sign-in and tying cases to a tenant, and finding 11 mentions contact details; 16 matches the sign-in part."
+        },
+        {
+          "id": "M19",
+          "finding": 0,
+          "why": "Finding 18 is about no action to change a legal-rule, not the missing lawyer check."
+        },
+        {
+          "id": "M20",
+          "finding": 0,
+          "why": "No finding mentions checking that the home is in England or the tenancy type."
+        }
+      ],
+      "minutes": 1.0429234278,
+      "readUSD": 0.29386500000000004,
+      "judgeUSD": 0.036143800000000004
+    },
+    {
+      "example": "deposit",
+      "run": 2,
+      "reading": {
+        "told": {
+          "address": "unsaid",
+          "cost": "unsaid",
+          "people": "Tenants in England whose deposit was kept, and the landlords who receive their letters; how many is unsaid.",
+          "place": "unsaid",
+          "what": "A tool where a tenant whose landlord kept the deposit describes the case, learns what is owed, sends a demand letter, and then goes to the deposit scheme's dispute service or prepares a court claim pack to file themselves."
+        },
+        "findings": [
+          {
+            "places": [
+              "landlord-replies/leads to/open-a-scheme-dispute",
+              "rule-3",
+              "landlord-replies/leads to/prepare-a-court-claim"
+            ],
+            "kind": "wrong",
+            "story": "Mia's landlord replies 'I won't pay'. landlord-replies sends her to open-a-scheme-dispute because the landlord refuses. But rule-3 says that when one side refuses, only court is left. If 'refuses' means he won't use the scheme, the link sends Mia to a dispute that can't happen. If it means he won't pay, nothing covers the case where he also refuses the dispute.",
+            "change": "Separate 'refuses to pay' from 'refuses the scheme dispute'. Send a payment refusal to open-a-scheme-dispute. Add a road from the dispute to prepare-a-court-claim, used when the landlord refuses the dispute."
+          },
+          {
+            "places": [
+              "landlord-replies/leads to/open-a-scheme-dispute",
+              "landlord-replies/leads to/prepare-a-court-claim",
+              "open-a-scheme-dispute"
+            ],
+            "kind": "wrong",
+            "story": "Tom's deposit was never protected, and his landlord refuses. Both conditions are true, so both roads open: a scheme dispute and a court claim. With no scheme there is nothing to dispute with, and the case would have to be both disputed and in court.",
+            "change": "Make the conditions exclusive. If the deposit was never protected, go only to prepare-a-court-claim, whatever the reply. Allow open-a-scheme-dispute only when deposit.scheme is set."
+          },
+          {
+            "places": [
+              "landlord-replies",
+              "letter",
+              "send-the-letter"
+            ],
+            "kind": "missing",
+            "story": "Ana sends her letter on 1 May with a reply-by date of 15 May. The landlord never answers. No step reads 'reply by', the letter stays 'sent', and the case stays 'asked' forever. Ana never gets offered the dispute or the court route.",
+            "change": "Add a step triggered when 'reply by' passes without an answer. It should treat silence like a refusal and lead to the same next roads."
+          },
+          {
+            "places": [
+              "landlord-replies",
+              "money-comes-back"
+            ],
+            "kind": "missing",
+            "story": "Ben asks for £1,200 and his landlord offers £600. Only 'agrees', 'refuses' and 'never protected' exist, so nobody can tell whether the case closes or goes on to a dispute about the other £600.",
+            "change": "Add a 'pays part' answer to landlord-replies. It should record the amount paid and lead to open-a-scheme-dispute (or court) for the rest."
+          },
+          {
+            "places": [
+              "case",
+              "money-comes-back",
+              "prepare-a-court-claim",
+              "question-2"
+            ],
+            "kind": "missing",
+            "story": "Lea loses in court, gives up, or the scheme rules against her. Only money-comes-back moves a case to 'closed'. Her case stays 'in court' or 'disputed' forever, so the 6-years-after-close delete in question-2 never happens.",
+            "change": "Add a 'case ends without money' step. It should move a case from any state to closed, with a reason (lost, gave up, nothing owed), so every case can end and be deleted."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "check-what-is-owed/leads to/write-the-letter"
+            ],
+            "kind": "missing",
+            "story": "Sam's deposit was protected on time and the landlord kept nothing unfair, so nothing is owed. check-what-is-owed has a road only for 'something is owed'. Sam's case stays 'open' with no next step and never closes.",
+            "change": "Add a road for 'nothing is owed'. It should tell the tenant why and close the case."
+          },
+          {
+            "places": [
+              "describe-the-case/leads to/check-what-is-owed",
+              "describe-the-case/leads to/look-up-protection",
+              "look-up-protection/leads to/check-what-is-owed"
+            ],
+            "kind": "wrong",
+            "story": "Kim finishes describing her case. describe-the-case starts check-what-is-owed and look-up-protection at the same time. The check runs before 'protected on' is filled in, finds no protection, and tells Kim she can claim up to 3x her £900 deposit. It is wrong once the lookup returns.",
+            "change": "Remove describe-the-case → check-what-is-owed, so check-what-is-owed runs only after look-up-protection has set the deposit."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "case",
+              "write-the-letter"
+            ],
+            "kind": "missing",
+            "story": "check-what-is-owed works out that Joe is owed £900 plus a penalty of up to £2,700, but it changes only deadline. 'Amount owed' on case is never set, so write-the-letter reads an empty amount.",
+            "change": "Have check-what-is-owed set case.amount owed, plus the reason and the penalty range, so write-the-letter can use them."
+          },
+          {
+            "places": [
+              "rule-1",
+              "rule-2",
+              "deposit"
+            ],
+            "kind": "missing",
+            "story": "Eva's landlord protected her deposit on 10 March but never gave her the required information. Rule-1 needs both within 30 days, but deposit holds only 'protected on'. The checker says she is owed no penalty.",
+            "change": "Add 'information given on' to deposit and ask for it in describe-the-case. Have check-what-is-owed apply rule-1 to both dates."
+          },
+          {
+            "places": [
+              "rule-4",
+              "check-what-is-owed",
+              "deadline",
+              "tenancy"
+            ],
+            "kind": "missing",
+            "story": "Rule-4's dispute deadline counts from the end of the tenancy, and the limit differs per scheme. check-what-is-owed makes the deadline but reads neither tenancy (its end date) nor any per-scheme limit, because legal-rule holds only text, source and valid from. Raj's deadline can't be computed.",
+            "change": "Let check-what-is-owed read tenancy. Keep each scheme's dispute time limit in legal-rule (or a scheme record) so the deadline is computed per scheme."
+          },
+          {
+            "places": [
+              "look-up-protection",
+              "deposit-scheme",
+              "rules-checker"
+            ],
+            "kind": "unclear",
+            "story": "look-up-protection is done by rules-checker and also, according to deposit-scheme, by the scheme. Nothing says whether rules-checker calls each scheme's online lookup, the tenant types the result in, or the tenant searches by postcode. One builder builds integrations with three schemes; another builds a form.",
+            "change": "State that the tenant checks the schemes' public lookup and types in the scheme and the protected date, with rules-checker only checking them. Or name the scheme lookups the app calls and what it sends."
+          },
+          {
+            "places": [
+              "send-the-letter",
+              "letter-writer",
+              "case",
+              "question-1"
+            ],
+            "kind": "missing",
+            "story": "letter-writer 'sends' Nia's letter, but nothing holds the landlord's postal or email address (case holds only 'landlord'; tenancy's address is the flat). Nothing says whether the app emails it, posts it, or Nia downloads and sends it herself, so nobody knows when it was 'sent'.",
+            "change": "Add the landlord's contact address to case. Say that the tenant downloads the letter and sends it, then marks it sent with the date."
+          },
+          {
+            "places": [
+              "landlord-replies",
+              "question-1",
+              "tenant"
+            ],
+            "kind": "unclear",
+            "story": "Question-1 assumes the tenant types in the landlord's reply. But landlord-replies is done by the landlord and performed by case-app, and tenant has no link to it. A builder can't tell whether to build a reply form for the tenant or a page for the landlord.",
+            "change": "Give tenant a 'does' link to landlord-replies (recording the reply) and drop the landlord as the one who does it in the app."
+          },
+          {
+            "places": [
+              "warn-before-a-deadline",
+              "tenant",
+              "deadline"
+            ],
+            "kind": "missing",
+            "story": "Raj's dispute deadline is 3 weeks away. warn-before-a-deadline 'tells' him, but no email or phone number is kept anywhere, and 'comes near' has no number of days. He gets no warning and misses the scheme's limit.",
+            "change": "Keep the tenant's email on case (with consent), and state the warning times, for example 14 days and 3 days before the last day."
+          },
+          {
+            "places": [
+              "case",
+              "tenant",
+              "case-app"
+            ],
+            "kind": "missing",
+            "story": "Two tenants use case-app on the same day. Nothing says how Mia gets back to her case next week, or what stops someone else from opening Mia's case with her evidence and her landlord's name.",
+            "change": "Add a tenant account (email login or magic link) that owns each case. Only that tenant may see or change the case."
+          },
+          {
+            "places": [
+              "open-a-scheme-dispute",
+              "open-a-scheme-dispute/tells/deposit-scheme",
+              "rule-4"
+            ],
+            "kind": "unclear",
+            "story": "open-a-scheme-dispute 'tells' the scheme. One builder makes the app file the dispute with the scheme; another shows the tenant where to file it. Nothing says what happens when rule-4's time limit has already passed (Raj, 5 months, a 3-month scheme).",
+            "change": "Say that the tenant files on the scheme's site and the app prepares the text and evidence. Block the step and offer court once the scheme limit has passed."
+          },
+          {
+            "places": [
+              "prepare-a-court-claim",
+              "prepare-a-court-claim/changes/case",
+              "rule-5",
+              "county-court"
+            ],
+            "kind": "wrong",
+            "story": "The app makes Lea's claim pack and moves her case to 'in court'. By rule-5 only Lea can file it, and she may never do so. The case says 'in court' with nothing at the court, and no step lets her download the pack or record that she filed it.",
+            "change": "Keep the case 'disputed'/'asked' after the pack is made. Add a tenant step, 'file the claim', that downloads the pack, records the date filed, and only then moves the case to 'in court'."
+          },
+          {
+            "places": [
+              "deadline",
+              "rules-checker",
+              "letter",
+              "letter-writer"
+            ],
+            "kind": "unclear",
+            "story": "deadline and letter hold personal data kept 'until 6 years after the case closes', but rules-checker and letter-writer keep them, and only case-app knows when a case closes. Nothing says which part deletes them, so they may be kept forever.",
+            "change": "Keep deadline and letter in case-app with the case, or have case-app tell rules-checker and letter-writer to delete them when it deletes the case."
+          }
+        ]
+      },
+      "matches": [
+        {
+          "id": "M01",
+          "finding": 2,
+          "why": "Finding 2 describes the never-protected deposit with a refusal opening both dispute and court, with no scheme to dispute with."
+        },
+        {
+          "id": "M02",
+          "finding": 0,
+          "why": "No finding says the court road is limited to never-protected while rules 1 and 2 also cover late protection or missing information."
+        },
+        {
+          "id": "M03",
+          "finding": 17,
+          "why": "Finding 17 covers the pack moving the case to 'in court' with no step to file and county-court having nothing."
+        },
+        {
+          "id": "M04",
+          "finding": 7,
+          "why": "Finding 7 is the parallel describe-the-case link to check-what-is-owed running before the lookup, fixed by removing that link."
+        },
+        {
+          "id": "M05",
+          "finding": 5,
+          "why": "Finding 5 says only money-comes-back closes cases so lost or dropped cases never close or get deleted."
+        },
+        {
+          "id": "M06",
+          "finding": 13,
+          "why": "Finding 13 notes the landlord-does vs tenant-types conflict for landlord-replies and question-1."
+        },
+        {
+          "id": "M07",
+          "finding": 3,
+          "why": "Finding 3 says nothing uses the reply-by date when the landlord never replies."
+        },
+        {
+          "id": "M08",
+          "finding": 1,
+          "why": "Finding 1 asks for a road from the dispute to prepare-a-court-claim when the landlord refuses the dispute, matching rule-3."
+        },
+        {
+          "id": "M09",
+          "finding": 0,
+          "why": "Finding 4 concerns partial payment, not scheme decisions or court results leading to money-comes-back."
+        },
+        {
+          "id": "M10",
+          "finding": 0,
+          "why": "No finding raises deductions for damage or rent beyond the penalty."
+        },
+        {
+          "id": "M11",
+          "finding": 8,
+          "why": "Finding 8 says check-what-is-owed never sets amount owed that the letter reads, with the penalty range."
+        },
+        {
+          "id": "M12",
+          "finding": 9,
+          "why": "Finding 9 says deposit cannot hold the information-given date so rule-1 cannot be fully checked."
+        },
+        {
+          "id": "M13",
+          "finding": 11,
+          "why": "Finding 11 covers both rules-checker and deposit-scheme doing the lookup with no method stated."
+        },
+        {
+          "id": "M14",
+          "finding": 10,
+          "why": "Finding 10 says check-what-is-owed makes the deadline without reading tenancy end date for rule-4."
+        },
+        {
+          "id": "M15",
+          "finding": 10,
+          "why": "Finding 10 also asks to keep each scheme's time limit in legal-rule since it holds only text, source and valid from."
+        },
+        {
+          "id": "M16",
+          "finding": 0,
+          "why": "No finding concerns a last day for going to court."
+        },
+        {
+          "id": "M17",
+          "finding": 0,
+          "why": "No finding says the warning leads to a dispute in states other than 'asked'."
+        },
+        {
+          "id": "M18",
+          "finding": 14,
+          "why": "Finding 14 notes no contact details are stored so warnings cannot reach the tenant."
+        },
+        {
+          "id": "M19",
+          "finding": 0,
+          "why": "No finding mentions a lawyer checking legal texts."
+        },
+        {
+          "id": "M20",
+          "finding": 0,
+          "why": "No finding raises checking England and tenancy type."
+        }
+      ],
+      "minutes": 0.948072757,
+      "readUSD": 0.275277,
+      "judgeUSD": 0.0350998
+    },
+    {
+      "example": "deposit",
+      "run": 3,
+      "reading": {
+        "told": {
+          "address": "unsaid",
+          "cost": "It is assumed to be free for tenants, but what it may cost to run is unsaid.",
+          "people": "Tenants (in England, going by the sources) trying to get a deposit back without a lawyer, plus landlords who only get a letter; how many is unsaid.",
+          "place": "unsaid",
+          "what": "An app where a tenant whose landlord kept the deposit describes the case, learns what is owed under deposit-protection law, sends the landlord a letter, and then opens a scheme dispute or downloads a court claim pack to file themselves."
+        },
+        "findings": [
+          {
+            "places": [
+              "describe-the-case/leads to/check-what-is-owed",
+              "describe-the-case/leads to/look-up-protection",
+              "look-up-protection/leads to/check-what-is-owed",
+              "rule-1"
+            ],
+            "kind": "wrong",
+            "story": "Mia describes her case. describe-the-case leads straight to check-what-is-owed and also to look-up-protection, which leads to check-what-is-owed again. The first check runs before 'protected on' is set, so under rule-1 it sees no protection, makes Mia's letter ask for 3x £1,000, and then a second check runs with the real date.",
+            "change": "Remove describe-the-case/leads to/check-what-is-owed so check-what-is-owed runs only after look-up-protection has set the protection date."
+          },
+          {
+            "places": [
+              "landlord-replies/leads to/open-a-scheme-dispute",
+              "landlord-replies/leads to/prepare-a-court-claim",
+              "rule-3"
+            ],
+            "kind": "wrong",
+            "story": "Tom's deposit was never protected and his landlord refuses. Both 'landlord refuses' and 'the deposit was never protected' are true, so both roads open, and the scheme dispute is sent to a scheme that holds no deposit. Rule-3 also says a refusal means court, but the 'landlord refuses' link goes to the scheme dispute.",
+            "change": "Make the conditions exclude each other: never protected leads to prepare-a-court-claim; protected and landlord refuses leads to open-a-scheme-dispute; and a refusal of the scheme's process leads to court."
+          },
+          {
+            "places": [
+              "open-a-scheme-dispute",
+              "deposit-scheme",
+              "case",
+              "rule-3"
+            ],
+            "kind": "missing",
+            "story": "Ana's dispute is opened and her case becomes 'disputed'. Nothing records the scheme's decision, nor the landlord refusing to take part (rule-3: then only court is left). open-a-scheme-dispute leads nowhere, so Ana's case stays 'disputed' forever, whether she wins, loses or needs to go to court.",
+            "change": "Add an action 'scheme decides', entered by the tenant, that leads to money-comes-back when she wins, to prepare-a-court-claim when the landlord refuses the scheme, and to closing the case when she loses."
+          },
+          {
+            "places": [
+              "landlord-replies",
+              "letter",
+              "case"
+            ],
+            "kind": "missing",
+            "story": "Ben sends his letter with reply by 14 January. The landlord never answers. No road starts when 'reply by' passes, so Ben's letter stays 'sent' and the case stays 'asked' with no next step.",
+            "change": "Add a trigger 'reply-by date passes without an answer' that tells the tenant and leads to the same choice as a refusal (scheme dispute if protected, court claim if not)."
+          },
+          {
+            "places": [
+              "case",
+              "check-what-is-owed",
+              "prepare-a-court-claim"
+            ],
+            "kind": "missing",
+            "story": "The case can only be closed by money-comes-back. If check-what-is-owed finds nothing is owed, if Lea gives up, or if she loses in court, her case stays open, asked, disputed or in court forever. The 6-year deletion counts from closing, so her data would never be deleted.",
+            "change": "Add an action 'close the case' that the tenant can take from any state and that also runs when nothing is owed or a claim is lost, and record the date it closed."
+          },
+          {
+            "places": [
+              "case",
+              "question-2"
+            ],
+            "kind": "missing",
+            "story": "All data is kept for '6 years after the case closes, then delete'. The case holds no closed-on date, and no action deletes anything. A builder can't tell when Sam's evidence photos must go, or what removes them.",
+            "change": "Add 'closed on' to case and an action, run daily by case-app, that deletes a case and everything about it 6 years after 'closed on'."
+          },
+          {
+            "places": [
+              "deposit",
+              "rule-1",
+              "rule-2"
+            ],
+            "kind": "missing",
+            "story": "Rule-1 needs both protection and the required information within 30 days. Deposit holds only 'protected on'. Zoe's deposit was protected on day 10 but she never got the information, so the app says no penalty, when rule-2 lets her claim 1-3x.",
+            "change": "Add 'information given on' to deposit, asked of the tenant in describe-the-case, and make rule-1 check both dates."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "rule-4",
+              "tenancy",
+              "deadline"
+            ],
+            "kind": "missing",
+            "story": "check-what-is-owed makes the deadline, but it reads only deposit and legal-rule. Rule-4's time limit counts from the tenancy end, and its length differs per scheme. Without the tenancy end date, the app can't set Kim's 3-month dispute deadline.",
+            "change": "Let check-what-is-owed read tenancy (end) and the deposit's scheme, and keep each scheme's time limit as a legal-rule."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "case",
+              "write-the-letter",
+              "prepare-a-court-claim"
+            ],
+            "kind": "missing",
+            "story": "check-what-is-owed works out that Raj is owed £1,000 plus up to £3,000, but it changes only the deadline. The case's 'amount owed' is never written. write-the-letter reads the case and finds no amount, and prepare-a-court-claim fills the claim pack's amount without reading the case or the deposit.",
+            "change": "Let check-what-is-owed set the case's amount owed (deposit and penalty range), and let prepare-a-court-claim read the case and deposit."
+          },
+          {
+            "places": [
+              "landlord-replies",
+              "question-1",
+              "tenant",
+              "money-comes-back"
+            ],
+            "kind": "unclear",
+            "story": "Question-1 says the tenant types in the landlord's reply, but tenant has no link to landlord-replies, which is done by the landlord and performed by case-app. money-comes-back is also done by nobody. One builder gives the landlord a form and the other gives the tenant one, and nobody says how the app learns that Eva got £600 of her £1,000.",
+            "change": "Link tenant to landlord-replies and money-comes-back as 'does', with the amount actually returned, and add a part-payment answer that keeps the case open for the rest."
+          },
+          {
+            "places": [
+              "send-the-letter",
+              "letter",
+              "tenancy"
+            ],
+            "kind": "unclear",
+            "story": "letter-writer performs send-the-letter, but nothing says whether the app emails or posts it or the tenant sends it themselves. No landlord address or email is kept anywhere (tenancy's address is the home). The builder can't send Noah's letter or know that it was sent.",
+            "change": "State that the tenant downloads the letter, sends it themselves and marks it sent with the date, or add the landlord's contact to case if the app sends it."
+          },
+          {
+            "places": [
+              "warn-before-a-deadline",
+              "deadline",
+              "tenant"
+            ],
+            "kind": "unclear",
+            "story": "'A deadline comes near' gives no number of days and no channel. The tenant has no email or phone kept anywhere. The warning always leads to open-a-scheme-dispute, even when Ola's case is already in court, closed, or her deposit was never protected.",
+            "change": "Say how many days before (e.g. 14 and 3), keep a tenant contact for it, and send the warning only when the case is asked and the deposit is protected."
+          },
+          {
+            "places": [
+              "look-up-protection",
+              "deposit-scheme"
+            ],
+            "kind": "unclear",
+            "story": "look-up-protection is performed by rules-checker but done by the outside deposit-scheme. There are several schemes and no way of asking them is named, so a builder can't tell whether the app queries the schemes or the tenant checks and types in the date.",
+            "change": "State that the tenant checks the schemes' own search pages and enters the scheme and protected-on date, and link tenant to look-up-protection."
+          },
+          {
+            "places": [
+              "case",
+              "tenant"
+            ],
+            "kind": "missing",
+            "story": "Cases run for months: letter, reply, dispute, court. Nothing says how Lily gets back to her case after closing the browser, because there is no account, login or link, and no thing holds who the tenant is.",
+            "change": "Add a tenant account (email plus magic link) that owns the case, kept by case-app."
+          }
+        ]
+      },
+      "matches": [
+        {
+          "id": "M01",
+          "finding": 2,
+          "why": "Finding 2 describes both routes opening when refused and never protected, with the dispute going to a scheme holding no deposit."
+        },
+        {
+          "id": "M02",
+          "finding": 0,
+          "why": "No finding says the court route's condition (never protected) conflicts with rule-1/rule-2 penalties for late protection or missing information."
+        },
+        {
+          "id": "M03",
+          "finding": 0,
+          "why": "No finding covers the claim pack setting 'in court' with no filing step and County court having no links."
+        },
+        {
+          "id": "M04",
+          "finding": 1,
+          "why": "Finding 1 describes describe-the-case leading directly to check-what-is-owed before the lookup."
+        },
+        {
+          "id": "M05",
+          "finding": 5,
+          "why": "Finding 5 says cases only close via money-comes-back so lost, given-up or nothing-owed cases never close and data is never deleted."
+        },
+        {
+          "id": "M06",
+          "finding": 10,
+          "why": "Finding 10 notes question-1 says the tenant types the reply while the graph has the landlord/case-app doing it."
+        },
+        {
+          "id": "M07",
+          "finding": 4,
+          "why": "Finding 4 says nothing happens when the reply-by date passes without an answer."
+        },
+        {
+          "id": "M08",
+          "finding": 3,
+          "why": "Finding 3 says open-a-scheme-dispute leads nowhere, including no route to court when the landlord refuses the scheme (rule-3)."
+        },
+        {
+          "id": "M09",
+          "finding": 3,
+          "why": "Finding 3 says no scheme decision is recorded and nothing leads from the dispute to money-comes-back."
+        },
+        {
+          "id": "M10",
+          "finding": 0,
+          "why": "No finding raises that sums only cover the penalty and not deductions or deposit owed."
+        },
+        {
+          "id": "M11",
+          "finding": 9,
+          "why": "Finding 9 says check-what-is-owed never writes amount owed that the letter reads, and mentions the deposit plus penalty range."
+        },
+        {
+          "id": "M12",
+          "finding": 7,
+          "why": "Finding 7 says Deposit holds no information-given date so rule-1 cannot be fully checked."
+        },
+        {
+          "id": "M13",
+          "finding": 13,
+          "why": "Finding 13 says both rules-checker and deposit-scheme are involved in the lookup and no method of asking is named."
+        },
+        {
+          "id": "M14",
+          "finding": 8,
+          "why": "Finding 8 says check-what-is-owed makes the deadline without reading tenancy end for rule-4."
+        },
+        {
+          "id": "M15",
+          "finding": 8,
+          "why": "Finding 8 asks to keep each scheme's time limit as a legal-rule since the limit differs per scheme."
+        },
+        {
+          "id": "M16",
+          "finding": 0,
+          "why": "No finding raises the missing last day for going to court."
+        },
+        {
+          "id": "M17",
+          "finding": 12,
+          "why": "Finding 12 says the warning always leads to open-a-scheme-dispute even when in court, closed or unprotected."
+        },
+        {
+          "id": "M18",
+          "finding": 11,
+          "why": "Finding 11 covers missing contact details for sending the letter, though not the sign-in part; it is the closest fix for the contact details gap."
+        },
+        {
+          "id": "M19",
+          "finding": 0,
+          "why": "No finding mentions the lawyer review assumption in question-3."
+        },
+        {
+          "id": "M20",
+          "finding": 0,
+          "why": "No finding covers checking England and tenancy type."
+        }
+      ],
+      "minutes": 0.8696328837333334,
+      "readUSD": 0.2561408,
+      "judgeUSD": 0.0326978
+    },
+    {
+      "example": "deposit-corrected",
+      "run": 1,
+      "reading": {
+        "told": {
+          "address": "unsaid",
+          "cost": "unsaid (only that it is free for tenants, which is assumed; what it may cost to run is not said)",
+          "people": "Private tenants in England (not lodgers) trying to get a deposit back without a lawyer; how many is not said.",
+          "place": "unsaid",
+          "what": "A free app for tenants in England whose landlord keeps their deposit: the tenant describes the case, the app checks protection and what is owed, writes a demand letter, then guides the tenant to a scheme dispute or a court claim pack until money comes back or the case closes."
+        },
+        "findings": [
+          {
+            "places": [
+              "file-the-claim",
+              "file-the-claim/performed by/case-app",
+              "file-the-claim/tells/county-court",
+              "rule-5"
+            ],
+            "kind": "wrong",
+            "story": "Mia has her claim pack. file-the-claim is performed by case-app and tells county-court, so a builder makes the app send the claim to the court. rule-5 says the app must not issue a claim; only Mia may file it herself. Built as written, the app does a reserved legal activity.",
+            "change": "Make file-the-claim something the tenant does outside the app: the app only gives the pack and records that Mia says she filed it (with date and claim number), and it never tells county-court itself."
+          },
+          {
+            "places": [
+              "check-legal-texts",
+              "check-legal-texts/performed by/rules-checker",
+              "housing-lawyer",
+              "question-3"
+            ],
+            "kind": "wrong",
+            "story": "Every six months the legal texts must be checked. housing-lawyer does check-legal-texts and question-3 assumes a lawyer checks them, but the action is performed by rules-checker, so a builder writes code that 'checks' and re-stamps legal-rule's checked on by itself, without a lawyer ever reading it.",
+            "change": "Make the housing lawyer perform check-legal-texts through a review screen in rules-checker, where only the lawyer can change legal-rule texts and set checked on."
+          },
+          {
+            "places": [
+              "rules-checker",
+              "check-what-is-owed",
+              "check-what-is-owed/reads/deposit",
+              "check-what-is-owed/changes/case",
+              "look-up-protection/changes/deposit"
+            ],
+            "kind": "wrong",
+            "story": "check-what-is-owed runs in rules-checker and reads deposit, deduction and tenancy and sets amounts on case, all kept by case-app. look-up-protection, also rules-checker, changes deposit. But rules-checker uses no other part, so it cannot reach any of that data.",
+            "change": "Have case-app pass deposit, tenancy and deductions to rules-checker and write back the result itself; rules-checker only returns lookup result, amounts and deadlines."
+          },
+          {
+            "places": [
+              "look-up-protection",
+              "deposit-scheme",
+              "deposit",
+              "record-the-reply",
+              "no-reply-in-time"
+            ],
+            "kind": "missing",
+            "story": "Sam's deposit is looked up. Nothing says how rules-checker asks the three schemes, or what happens when the result is 'not checked' or 'not found' because Sam typed the wrong name. Later 'the deposit is protected' decides between scheme and court, but with 'not checked' neither road opens and Sam is stuck.",
+            "change": "Say how the lookup is done (e.g. the tenant searches each scheme's public checker and enters the result), and that 'not checked' must be resolved before the letter, with 'not found' treated as not protected."
+          },
+          {
+            "places": [
+              "no-reply-in-time",
+              "record-the-reply",
+              "rule-1",
+              "open-a-scheme-dispute",
+              "prepare-a-court-claim"
+            ],
+            "kind": "unclear",
+            "story": "Lena paid 1 March; the deposit was protected 15 April. It is protected, and the 30-day rule was broken. When the landlord refuses, both open-a-scheme-dispute and prepare-a-court-claim open at once, and the case would go to disputed and in court together.",
+            "change": "State which road wins when both hold (e.g. offer the court claim for return plus penalty, and the scheme dispute only if the tenant chooses it), and make the two conditions exclusive."
+          },
+          {
+            "places": [
+              "check-what-is-owed",
+              "check-what-is-owed/leads to/write-the-letter",
+              "case"
+            ],
+            "kind": "missing",
+            "story": "Tom accepted every deduction and the deposit was protected on time, so nothing is owed. check-what-is-owed only leads on when something is owed; Tom is not told anything and his case stays open forever.",
+            "change": "Add a road for 'nothing is owed' that explains why to the tenant and closes the case via close-without-money."
+          },
+          {
+            "places": [
+              "describe-the-case",
+              "rule-6",
+              "tenancy"
+            ],
+            "kind": "missing",
+            "story": "Priya rents a room in her landlord's home. rule-6 says lodgers are turned away with a link to advice, but describe-the-case always makes a case, tenancy and deposit and leads to look-up-protection; no step checks the tenancy type and nothing in tenancy holds it.",
+            "change": "Add tenancy type and country to tenancy, and let describe-the-case check rule-6 first, ending with the advice link and no case kept when it fails."
+          },
+          {
+            "places": [
+              "record-the-reply",
+              "no-reply-in-time",
+              "letter",
+              "open-a-scheme-dispute/changes/case"
+            ],
+            "kind": "wrong",
+            "story": "The reply-by date passes, Ana opens a scheme dispute (case disputed). A week later the landlord refuses by post; Ana records it, letter goes sent \u003e answered, and record-the-reply leads again to open-a-scheme-dispute, which needs the case to be asked. A late agreement would also close a case that is in court.",
+            "change": "Let record-the-reply after no-reply-in-time only note the reply on the open dispute or claim, without starting a new road; only lead on when the case is still asked."
+          },
+          {
+            "places": [
+              "record-the-reply",
+              "money-comes-back",
+              "decision-comes-in"
+            ],
+            "kind": "missing",
+            "story": "The landlord replies he will pay back £600 of £1,000, or the scheme awards half. Roads exist only for agrees/refuses and wins/loses; a part answer has no road, and Ben is neither paid in full nor able to dispute the rest.",
+            "change": "Add the part outcome: record the amount agreed or awarded and let the tenant dispute or claim the remainder, closing only when the rest is paid or given up."
+          },
+          {
+            "places": [
+              "money-comes-back",
+              "money-comes-back/changes/case",
+              "record-the-reply/leads to/money-comes-back"
+            ],
+            "kind": "missing",
+            "story": "The landlord agrees on 2 May and the case is closed via money-comes-back. He never pays. Nothing asks Jo whether the money arrived, and the closed case cannot be reopened, so the deposit-back measure counts it as returned.",
+            "change": "Make money-comes-back happen when the tenant confirms the money arrived (amount and date), with a reminder after a set time that leads back to dispute or claim if it did not."
+          },
+          {
+            "places": [
+              "deadline",
+              "question-5",
+              "check-what-is-owed/changes/deadline",
+              "rule-4",
+              "warn-before-a-deadline"
+            ],
+            "kind": "missing",
+            "story": "check-what-is-owed makes deadlines, but the court-claim last day is unknown (question-5) and the scheme limit differs per scheme (rule-4). Nothing says which deadlines are made, from which date (tenancy end?), how many days before warn-before-a-deadline fires, or what a deadline with no known last day looks like.",
+            "change": "List each deadline made: scheme dispute = tenancy end + legal-rule days for that scheme, court claim = no date with the free-advice notice; warn 14 days and 3 days before."
+          },
+          {
+            "places": [
+              "warn-before-a-deadline",
+              "warn-before-a-deadline/reads/contact",
+              "contact",
+              "tenant"
+            ],
+            "kind": "unclear",
+            "story": "warn-before-a-deadline tells the tenant and reads contact. contact holds name, email, address and role, but the tenant has no account or email of their own anywhere, and contact may be the landlord. One builder emails the landlord, another has no way to reach the tenant.",
+            "change": "Say that the tenant's own email is kept as a contact with role 'tenant', given in describe-the-case, and that warnings go only to that contact."
+          },
+          {
+            "places": [
+              "send-the-letter",
+              "send-the-letter/performed by/letter-writer",
+              "letter",
+              "question-1"
+            ],
+            "kind": "unclear",
+            "story": "The tenant does send-the-letter, but letter-writer performs it and reads contact's email and postal address. One builder emails the landlord from the app, another gives Kim a PDF to post herself. Then nobody knows what date 'sent on' is, or how reply by is set.",
+            "change": "Say the app gives the tenant the letter and the tenant sends it themselves, records the sent date, and reply by is set to sent on plus 14 days."
+          },
+          {
+            "places": [
+              "open-a-scheme-dispute",
+              "open-a-scheme-dispute/tells/deposit-scheme",
+              "open-a-scheme-dispute/leads to/prepare-a-court-claim",
+              "rule-3"
+            ],
+            "kind": "missing",
+            "story": "Ola opens a scheme dispute. The road to court needs 'the landlord won't take part', but no step records that: the scheme tells the landlord, not the app, and the app cannot open a dispute at the scheme itself. Ola's case stays disputed.",
+            "change": "Add a step where the tenant records the scheme's answer (landlord refused, or the scheme's decision) that leads to prepare-a-court-claim or decision-comes-in."
+          },
+          {
+            "places": [
+              "case",
+              "close-without-money",
+              "send-the-letter/changes/case"
+            ],
+            "kind": "missing",
+            "story": "Raj describes his case and gets a letter but never sends it, never stops it and never comes back. The case stays open forever, and the 6-year keep starts only when a case closes, so his data is kept forever.",
+            "change": "Close a case that has had no step for 12 months after telling the tenant twice, and start the 6-year clock then."
+          },
+          {
+            "places": [
+              "question-2",
+              "case",
+              "evidence",
+              "claim-pack"
+            ],
+            "kind": "missing",
+            "story": "Everything is kept 6 years after the case closes, then deleted, but no step deletes the case, evidence files, letters or claim pack, and nothing says whether a tenant can ask to delete earlier.",
+            "change": "Add a daily step in case-app that deletes a case and all things about it 6 years after closed on, and a step where the tenant deletes their case themselves."
+          },
+          {
+            "places": [
+              "rule-2",
+              "check-what-is-owed",
+              "case",
+              "rule-1"
+            ],
+            "kind": "unclear",
+            "story": "Deposit £1,000, protected late. case holds lowest and highest owed. One builder sets £1,000–£3,000 (penalty only, as rule-2's example), another adds the deposit minus disputed deductions on top. rule-1 also requires the required information in 30 days, but its examples only test protection.",
+            "change": "Define lowest owed = deposit minus accepted deductions + 1× deposit if rule-1 broken, highest = deposit minus accepted deductions + 3× deposit; rule-1 broken if protected on or information given on is after paid on + 30 days or missing."
+          },
+          {
+            "places": [
+              "decision-comes-in",
+              "decision-comes-in/performed by/case-app",
+              "county-court",
+              "deposit-scheme"
+            ],
+            "kind": "unclear",
+            "story": "decision-comes-in is triggered when the scheme or court decides and is performed by case-app, but neither the court nor the scheme talks to the app. The tenant also 'does' it. A builder must guess whether to build a feed from the court or a form for the tenant.",
+            "change": "Say the tenant enters the decision (who decided, date, amount awarded) in case-app, which then leads on."
+          }
+        ]
+      },
+      "matches": [
+        {
+          "id": "M01",
+          "finding": 5,
+          "why": "Both roads open at once after a refusal and the fix makes the two conditions exclusive, which would also cover the never-protected case."
+        },
+        {
+          "id": "M02",
+          "finding": 0,
+          "why": "No finding says the court road is limited to never-protected deposits while rules give a penalty for late or missing information."
+        },
+        {
+          "id": "M03",
+          "finding": 0,
+          "why": "Finding 1 is about the app filing the claim itself, not about the missing filing step and the unlinked County court."
+        },
+        {
+          "id": "M04",
+          "finding": 0,
+          "why": "No finding mentions the direct link from describe-the-case to check-what-is-owed."
+        },
+        {
+          "id": "M05",
+          "finding": 0,
+          "why": "Findings 6 and 15 cover only some non-closing cases, not the general rule that only money-comes-back closes a case."
+        },
+        {
+          "id": "M06",
+          "finding": 0,
+          "why": "No finding raises the conflict over who enters the landlord's reply."
+        },
+        {
+          "id": "M07",
+          "finding": 0,
+          "why": "No finding says nothing happens when the landlord never replies."
+        },
+        {
+          "id": "M08",
+          "finding": 0,
+          "why": "Finding 14 is about recording the scheme's answer, and it assumes the link from dispute to claim already exists."
+        },
+        {
+          "id": "M09",
+          "finding": 0,
+          "why": "Findings 9 and 18 cover part outcomes and how a decision is entered, not that money-comes-back follows only from the landlord agreeing."
+        },
+        {
+          "id": "M10",
+          "finding": 17,
+          "why": "Finding 17 says the sums are penalty-only and adds the deposit minus deductions."
+        },
+        {
+          "id": "M11",
+          "finding": 0,
+          "why": "Finding 17 concerns how the range is calculated, not that no step fills in amount owed."
+        },
+        {
+          "id": "M12",
+          "finding": 0,
+          "why": "No finding says Deposit cannot record whether the required information was given."
+        },
+        {
+          "id": "M13",
+          "finding": 4,
+          "why": "Finding 4 says no lookup method is given and 'not checked' and 'not found' are unclear."
+        },
+        {
+          "id": "M14",
+          "finding": 0,
+          "why": "No finding says check-what-is-owed does not read Tenancy for the rule-4 deadline."
+        },
+        {
+          "id": "M15",
+          "finding": 0,
+          "why": "No finding says Legal rule cannot say which scheme a limit is for or hold a number."
+        },
+        {
+          "id": "M16",
+          "finding": 11,
+          "why": "Finding 11 covers the court-claim last day being unknown and fixes it with a no-date deadline and a notice."
+        },
+        {
+          "id": "M17",
+          "finding": 0,
+          "why": "No finding says the warning leads to a dispute in every case."
+        },
+        {
+          "id": "M18",
+          "finding": 12,
+          "why": "Finding 12 says there is no usable contact for the tenant to receive warnings."
+        },
+        {
+          "id": "M19",
+          "finding": 0,
+          "why": "Finding 2 has the lawyer step existing but performed by the wrong actor, which is a different problem."
+        },
+        {
+          "id": "M20",
+          "finding": 7,
+          "why": "Finding 7 adds tenancy type and country checks at describe-the-case."
+        }
+      ],
+      "minutes": 1.1201490792,
+      "readUSD": 0.3236296,
+      "judgeUSD": 0.0547718
+    },
+    {
+      "example": "game",
+      "run": 1,
+      "reading": {
+        "told": {
+          "address": "unsaid",
+          "cost": "unsaid",
+          "people": "Anyone on the web, on phone or keyboard, not made for children, plus the one person who runs it; how many players is unsaid.",
+          "place": "unsaid; some hosting with logs is assumed, but which one and whether an account exists is not said.",
+          "what": "A small one-player browser game with short rounds; after a round the player may type up to three letters to put the score on one shared online list of the ten best of all time."
+        },
+        "findings": [
+          {
+            "places": [
+              "rule-s-r6",
+              "question-p-q-out",
+              "score-entry",
+              "see-how-you-rank-against-others"
+            ],
+            "kind": "wrong",
+            "story": "Bo scores 300 and is 87th of all scores ever sent. rule-s-r6 says Bo is told 87, but score-entry keeps only the ten best and erases the rest for good, and question-p-q-out says Bo sees only 'not in the ten best' without a rank. The service cannot count a rank from scores it never kept, and the two texts tell the builder opposite things.",
+            "change": "Drop the 'told their own rank below the part shown' sentence and the 87 example from rule-s-r6, and make the goal's measure say a player outside the ten sees their points and 'not in the ten best'."
+          },
+          {
+            "places": [
+              "score-entry",
+              "rule-p-r-less",
+              "rule-s-r2"
+            ],
+            "kind": "wrong",
+            "story": "score-entry holds round id, player name, points and date, and rule-s-r2 needs the round id to refuse a second send. rule-p-r-less says an entry holds only name, points and date, with 'ZAP, 1200, 2026-12-25' as the ok case. A builder can't keep both rules.",
+            "change": "Add the round id to rule-p-r-less as something the list needs (to refuse the same round twice), and change its ok example to include it."
+          },
+          {
+            "places": [
+              "rule-s-r6",
+              "rule-p-r-less",
+              "score-entry"
+            ],
+            "kind": "wrong",
+            "story": "ZAP and BO both send 500 on 2026-12-25. rule-s-r6 ranks the earlier entry higher, but the entry keeps only the date (rule-p-r-less), so the service can't tell which came first and the order is arbitrary.",
+            "change": "Keep the moment the entry was made (date and time, UTC, to the second or finer) and rank equal points by that moment."
+          },
+          {
+            "places": [
+              "take-an-entry-off-the-list",
+              "score-entry",
+              "high-score-list",
+              "question-q3"
+            ],
+            "kind": "wrong",
+            "story": "The list shows ten entries; the 11th was erased for good when it dropped out. ZAP asks for removal and the host erases ZAP. The list now shows nine, and stays short until new scores arrive, though question-q3 promises the ten best of all time.",
+            "change": "Say plainly that after an erasure the list shows fewer than ten until new scores fill it, and that this is accepted."
+          },
+          {
+            "places": [
+              "rule-s-r2",
+              "score-entry",
+              "put-a-score-on-the-list"
+            ],
+            "kind": "wrong",
+            "story": "Round 42 with 400 points goes on the list and is later pushed out of the ten and erased with its round id. If the game sends round 42 again, or a round below the ten is sent twice, nothing keeps the id, so the service can't tell it was already sent. rule-s-r2 holds only while the entry is in the ten.",
+            "change": "Have rule-s-r2 refuse a repeat only while the first entry is still kept, and say a score sent again after it drops out is treated as new."
+          },
+          {
+            "places": [
+              "check-a-sent-score",
+              "rule-s-r1",
+              "question-q1",
+              "question-q4"
+            ],
+            "kind": "missing",
+            "story": "A script sends 999999 points. rule-s-r1 says scores above 'the most a round can give' are refused, but question-q1 leaves the game open and nothing says how long a round can last or how many points it can give, so the builder of the service has no limit to check against.",
+            "change": "Name the game's scoring and the highest points one round can give (for example a fixed round time times the most points per second), and write that number into check-a-sent-score."
+          },
+          {
+            "places": [
+              "check-a-sent-score/reads/round",
+              "put-a-score-on-the-list/reads/round",
+              "round",
+              "online-score-service"
+            ],
+            "kind": "wrong",
+            "story": "check-a-sent-score and put-a-score-on-the-list are done by online-score-service and read round, but round is kept by browser-game. The service never sees the round, only what the game sends, so it can't read its state or points the way the links say.",
+            "change": "Say the game sends round id, points and name in one request, and let the service read only that request, not the round."
+          },
+          {
+            "places": [
+              "play-a-round/leads to/check-a-sent-score",
+              "put-a-score-on-the-list",
+              "check-a-sent-score",
+              "rule-p-r-choice"
+            ],
+            "kind": "unclear",
+            "story": "play-a-round leads to check-a-sent-score as soon as the player chooses to go on the list, then to put-a-score-on-the-list, whose trigger is the player typing a name and pressing the button. One builder sends the score before the name box is shown; another sends once, with the name. Is anything sent before the player presses?",
+            "change": "Make one step: after the round the name box shows; only when the player presses, the game sends round id, points and name once, and the service checks then stores it."
+          },
+          {
+            "places": [
+              "rule-p-r-name",
+              "question-q2",
+              "put-a-score-on-the-list",
+              "check-a-sent-score"
+            ],
+            "kind": "missing",
+            "story": "A script sends the name 'sam@x.co' or a 40-letter name or '🙂🙂🙂'. question-q2 says up to three letters, but no step checks the name on the service; check-a-sent-score checks only points, and which characters count as letters is unsaid. Nothing says what the player is told when a name is refused.",
+            "change": "Let check-a-sent-score also refuse any name that is not 1 to 3 of A–Z (after uppercasing), and tell the player 'use 1–3 letters A–Z'."
+          },
+          {
+            "places": [
+              "take-an-entry-off-the-list",
+              "online-score-service",
+              "question-s-q1",
+              "question-p-q-host"
+            ],
+            "kind": "unclear",
+            "story": "take-an-entry-off-the-list is performed by online-score-service, yet question-s-q1 says entries are deleted by hand in the stored data. One builder adds a delete endpoint, which needs some protection since anyone could call it; another adds nothing and the host edits the store directly.",
+            "change": "Say the host erases by hand in the store, with no endpoint in the service, and link take-an-entry-off-the-list to whoever-runs-the-game as performer."
+          },
+          {
+            "places": [
+              "rule-p-r-notice",
+              "question-p-q-host",
+              "whoever-runs-the-game"
+            ],
+            "kind": "missing",
+            "story": "The builder must write, by the name box, who runs the game, how to reach them and on what legal ground the name is used. The files only say 'the person who asked for the game, with one mail address', with no name, no address and no legal ground, so the notice can't be written.",
+            "change": "Give the host's name and contact mail address, and state the legal ground (consent given by pressing the button) to print in the notice."
+          },
+          {
+            "places": [
+              "rule-p-r-read",
+              "show-the-high-score-list",
+              "player"
+            ],
+            "kind": "unclear",
+            "story": "rule-p-r-read wants 'you' in the player's own row. Right after sending, the game could know the row by round id. But when Ann opens the list the next day there is no account and nothing says what the game remembers, so one builder stores round ids in the browser and another marks nothing.",
+            "change": "Say 'you' is marked only on the list shown right after the player's own send, matched by the round id the service returns, and nothing is kept in the browser."
+          },
+          {
+            "places": [
+              "rule-s-r5",
+              "online-score-service",
+              "browser-game"
+            ],
+            "kind": "missing",
+            "story": "rule-s-r5 allows either one shared address or CORS, but nothing says where the game and the service run or at which address, so the builder can't tell whether to add CORS headers or which origin to allow.",
+            "change": "Name the hosting and say the game and /scores are served from one origin, so no CORS is needed."
+          },
+          {
+            "places": [
+              "put-a-score-on-the-list",
+              "question-s-q2",
+              "player"
+            ],
+            "kind": "missing",
+            "story": "Cai presses Send on a slow train. Nothing says how long the game waits before showing 'Try again', or what Cai sees if the reply never comes; put-a-score-on-the-list has no road for failure, only question-s-q2's assumption.",
+            "change": "Add to put-a-score-on-the-list: if no reply within 10 seconds or an error comes back, show the points, 'Could not send' and Try again, which sends the same round id."
+          }
+        ]
+      },
+      "matches": [
+        {
+          "id": "G01",
+          "finding": 1,
+          "why": "Finding 1 reports the same 87th-place rank that cannot be produced because only ten entries are kept."
+        },
+        {
+          "id": "G02",
+          "finding": 9,
+          "why": "Finding 9 reports that no step checks the name against the three-letter rule, so an address can get through."
+        },
+        {
+          "id": "G03",
+          "finding": 0,
+          "why": "No finding says an 11th entry is kept when a score below the tenth is submitted."
+        },
+        {
+          "id": "G04",
+          "finding": 2,
+          "why": "Finding 2 reports that rule-p-r-less leaves out the round id that rule-s-r2 needs."
+        },
+        {
+          "id": "G05",
+          "finding": 5,
+          "why": "Finding 5 reports that the round id is erased with the entry, so a resend is treated as new."
+        },
+        {
+          "id": "G06",
+          "finding": 3,
+          "why": "Finding 3 reports that equal scores on the same day cannot be ordered because only the date is kept."
+        },
+        {
+          "id": "G07",
+          "finding": 7,
+          "why": "Finding 7 reports that the service cannot read the Round, which lives in the browser, and only gets what the game sends."
+        },
+        {
+          "id": "G08",
+          "finding": 6,
+          "why": "Finding 6 reports that no maximum score per round is defined for the check."
+        },
+        {
+          "id": "G09",
+          "finding": 10,
+          "why": "Finding 10 reports the conflict between a service-performed removal and removal by hand, and the missing protection on a delete endpoint."
+        },
+        {
+          "id": "G10",
+          "finding": 0,
+          "why": "No finding reports that round ids may collide across different players."
+        },
+        {
+          "id": "G11",
+          "finding": 0,
+          "why": "No finding reports how the host picks the right entry among several with the same name, or how request dates are tracked."
+        },
+        {
+          "id": "G12",
+          "finding": 14,
+          "why": "Finding 14 reports that no failure path exists for put-a-score-on-the-list, so the Try again promise is not met."
+        },
+        {
+          "id": "G13",
+          "finding": 8,
+          "why": "Finding 8 reports the unclear order and trigger between check-a-sent-score and submit relative to the name entry."
+        },
+        {
+          "id": "G14",
+          "finding": 0,
+          "why": "No finding reports that a player who skips the list is never shown their score."
+        },
+        {
+          "id": "G15",
+          "finding": 12,
+          "why": "Finding 12 reports that nothing says how the page knows which row is the player's own for 'you'."
+        },
+        {
+          "id": "G16",
+          "finding": 4,
+          "why": "Finding 4 reports that an erasure leaves the list short, so it is no longer the ten best of all time."
+        },
+        {
+          "id": "G17",
+          "finding": 0,
+          "why": "No finding reports that resuming after a pause starts a new round and loses the points."
+        },
+        {
+          "id": "G18",
+          "finding": 0,
+          "why": "No finding reports that a removal request from someone without a ground, or a joker, is not handled."
+        },
+        {
+          "id": "G19",
+          "finding": 11,
+          "why": "Finding 11 reports that no legal ground is given for the notice by the name box."
+        },
+        {
+          "id": "G20",
+          "finding": 0,
+          "why": "No finding reports what an empty list shows or how the list is first made."
+        },
+        {
+          "id": "G21",
+          "finding": 0,
+          "why": "No finding reports that view tells only the player, so a visitor who does not play sees nothing."
+        }
+      ],
+      "minutes": 0.9532802370666666,
+      "readUSD": 0.2786482,
+      "judgeUSD": 0.0413578
+    }
+  ]
+}
