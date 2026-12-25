@@ -118,6 +118,9 @@ type ProblemWorkspace struct {
 	Environments []WorkspaceEnvironment
 	// AWSAccount says a DeployTarget of the namespace ships to an AWS account.
 	AWSAccount bool
+	// ClusterPeople is how many people at the same moment the cluster is good
+	// for (--cluster-people); 0 means DefaultClusterPeople.
+	ClusterPeople int
 	// Autopilot is the Problem's mode, which gates a reshape; Reshapes are
 	// the reshapes rounds proposed (reshape.go).
 	Autopilot string
@@ -288,12 +291,15 @@ func renderProblem(ws ProblemWorkspace) string {
 	}
 	b.WriteString(renderPreferences(ws.Preferences))
 	fmt.Fprintf(&b, "\n## Git provider\n\nEvery new Unit names `gitProviderRef: {name: %s}`.\n", ws.GitProvider)
-	b.WriteString("\n## Where it can run\n\nThe cluster the factory runs in. ")
+	people, aws := clusterPeople(ws.ClusterPeople), ""
+	fmt.Fprintf(&b, "\n## Where it can run\n\nThe cluster the factory runs in, good for about %d people at the same moment. ", people)
 	if ws.AWSAccount {
+		aws = " -aws"
 		b.WriteString("AWS too: the project ships to an account there, so it needs no yes for one.\n")
 	} else {
 		b.WriteString("AWS only when the person says yes to an account: the project has no DeployTarget there (rule 21).\n")
 	}
+	fmt.Fprintf(&b, "What the questions point at: `thopus-agent context route%s -people %d TYPE`.\n", aws, people)
 	if ws.TemplateDrafts {
 		b.WriteString(needsTemplateText)
 	}
