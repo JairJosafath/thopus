@@ -85,6 +85,10 @@ type ProjectReconciler struct {
 	// let port 53 out to (--cluster-dns, ClusterDNSPeers); nil means
 	// DefaultClusterDNS, kube-dns in kube-system (#1257).
 	ClusterDNS []networkingv1.NetworkPolicyPeer
+	// ClosedRanges are the address blocks the agent, CI and test environment
+	// fences keep HTTPS from besides model.PrivateRanges (--closed-range,
+	// model.ClosedRanges); nil adds none (#756).
+	ClosedRanges []string
 	// RunnerRecordKept is how long an ended pool pod stays readable;
 	// DefaultRunnerRecordKept when zero.
 	RunnerRecordKept time.Duration

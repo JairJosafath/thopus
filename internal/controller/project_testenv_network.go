@@ -40,7 +40,7 @@ func (r *ProjectReconciler) ensureTestEnvironmentNetwork(ctx context.Context, pr
 		Name: model.TestEnvNetworkPolicy, Namespace: project.Namespace}}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, policy, func() error {
 		policy.Labels = projectLabels(project.Namespace)
-		policy.Spec = testEnvPolicySpec(r.ClusterDNS)
+		policy.Spec = testEnvPolicySpec(r.ClusterDNS, r.ClosedRanges)
 		return controllerutil.SetControllerReference(project, policy, r.Scheme)
 	})
 	return err
@@ -52,8 +52,8 @@ func (r *ProjectReconciler) ensureTestEnvironmentNetwork(ctx context.Context, pr
 // host nor the model. CI runs on an environment's image itself (T8), so no
 // CI pod calls one. Each lease's own token keeps one Task's run from
 // another's lease, so the policy stays one per project.
-func testEnvPolicySpec(dns []networkingv1.NetworkPolicyPeer) networkingv1.NetworkPolicySpec {
-	spec := fencePolicySpec(map[string]string{labelComponent: model.TestEnvComponent}, fenceEgress(dns, nil))
+func testEnvPolicySpec(dns []networkingv1.NetworkPolicyPeer, closed []string) networkingv1.NetworkPolicySpec {
+	spec := fencePolicySpec(map[string]string{labelComponent: model.TestEnvComponent}, fenceEgress(dns, closed, nil))
 	tcp := corev1.ProtocolTCP
 	port := intstr.FromInt32(model.TestEnvPort)
 	spec.Ingress = []networkingv1.NetworkPolicyIngressRule{{

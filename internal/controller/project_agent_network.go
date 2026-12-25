@@ -49,7 +49,7 @@ func (r *ProjectReconciler) ensureAgentNetwork(ctx context.Context, project *fac
 		return err
 	}
 	gitNamespaces := gitNamespacesOf(providers.Items)
-	egress := fenceEgress(r.ClusterDNS, gitNamespaces)
+	egress := fenceEgress(r.ClusterDNS, r.ClosedRanges, gitNamespaces)
 	// The project's own test environment pods, on thopus-env's port: a run
 	// reaches the one it leased with its lease's token
 	// (docs/plans/done/test-environments.md, T5). The CI runners' policy has no

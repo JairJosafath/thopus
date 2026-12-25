@@ -551,6 +551,23 @@ func TestCheckPlan(t *testing.T) {
 			p.Issues[0].Body = "## Goal\n\nA note for the agents.\n\n## Acceptance criteria\n\n" +
 				"- [ ] `docs/project-notes.md` says CI runs `make check` with Go 1.24\n"
 		}, "", ""},
+		// #756: GitHub takes no agent's change to a workflow.
+		{"an agents' issue titled to change a workflow on GitHub", func(p *Plan, c *CurrentModel) {
+			c.PersonPaths = []string{".github/workflows/"}
+			p.Issues[0].Title = "Run .github/workflows/check.yaml nightly"
+		}, "plan/issues/01-web.md", "names .github/workflows/check.yaml in its title, a file the Git host lets no " +
+			"agent change: ask for it in an issue of its own labelled kind/by-hand"},
+		{"an agents' issue whose criteria name a workflow on GitHub", func(p *Plan, c *CurrentModel) {
+			c.PersonPaths = []string{".github/workflows/"}
+			p.Issues[1].Body += "- [ ] `.github/workflows/nightly.yaml` runs the slow tests\n"
+		}, "plan/issues/02-api.md", "names .github/workflows/nightly.yaml in its acceptance criteria"},
+		{"a by-hand issue for a workflow on GitHub", func(p *Plan, c *CurrentModel) {
+			c.PersonPaths = []string{".github/workflows/"}
+			p.Issues[0].Title, p.Issues[0].Labels = "Run .github/workflows/check.yaml nightly", []string{LabelByHand}
+		}, "", ""},
+		{"an issue for a workflow on a host that takes it", func(p *Plan, _ *CurrentModel) {
+			p.Issues[0].Title = "Run .github/workflows/check.yaml nightly"
+		}, "", ""},
 		{"an issue without acceptance criteria", func(p *Plan, _ *CurrentModel) {
 			p.Issues[0].Body = "## Goal\n\nA page lists the orders."
 		}, "plan/issues/01-web.md", "MissingAcceptanceCriteria"},

@@ -109,7 +109,7 @@ func main() {
 	var retiredSandboxGoCache, retiredCIGoCache string
 	var goCacheClass, goCacheSize, goCacheAccessMode string
 	var goProxy string
-	var clusterDNS stringList
+	var clusterDNS, closedRanges stringList
 	var sessionFeature, sessionBinaryURL string
 	var sharedSecrets, sharedPullSecrets stringList
 	var uiServiceAccount string
@@ -195,6 +195,10 @@ func main() {
 		"Where cluster DNS runs, which the agent and CI fences let port 53 out to: namespace/key=value[,key=value] "+
 			"(a namespace and pod labels) or an address block inside the private ranges (169.254.20.10/32 for "+
 			"NodeLocal DNSCache; a bare address means /32). Repeatable. Default "+controller.DefaultClusterDNS+".")
+	flag.Var(&closedRanges, "closed-range",
+		"An IPv4 address block to close to agents, CI jobs and test environments over HTTPS, besides "+
+			strings.Join(model.PrivateRanges(), ", ")+", which are always closed: such as 100.64.0.0/10. "+
+			"A block with public addresses is refused. Repeatable. Default none; the chart passes its closedRanges.")
 	flag.StringVar(&goProxy, "go-proxy", controller.DefaultGoProxy,
 		"The Go proxy asked whether go get finds a released Go module whose path is outside thopus.local/; "+
 			"off asks none, and the Crew's own GitHub source tag is the answer.")
@@ -287,6 +291,11 @@ func main() {
 	clusterDNSPeers, err := controller.ClusterDNSPeers(clusterDNS)
 	if err != nil {
 		setupLog.Error(err, "Invalid --cluster-dns")
+		os.Exit(1)
+	}
+	closed, err := model.ClosedRanges(closedRanges)
+	if err != nil {
+		setupLog.Error(err, "Invalid --closed-range")
 		os.Exit(1)
 	}
 
@@ -532,6 +541,7 @@ func main() {
 		Git:               gitClient{},
 		GoCache:           goCache,
 		ClusterDNS:        clusterDNSPeers,
+		ClosedRanges:      closed,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "project")
 		os.Exit(1)
@@ -556,8 +566,9 @@ func main() {
 		model.DeployMemberCloudFormation: cloudformation.New(nil)}
 	// Each TestEnvironment member's provider, by the member's name.
 	testEnvProviders := ports.TestEnvironmentProviders{
-		model.TestEnvMemberLocal:      localenv.New(mgr.GetClient(), testEnvToolsImage),
-		model.TestEnvMemberAWS:        awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL),
+		model.TestEnvMemberLocal: localenv.New(mgr.GetClient(), testEnvToolsImage),
+		model.TestEnvMemberAWS: awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL).
+			WithClosedRanges(closed),
 		model.TestEnvMemberDeviceFarm: awsenv.NewDeviceFarm(nil)}
 	if err := (&controller.UnitReconciler{
 		Client:          mgr.GetClient(),

@@ -94,6 +94,9 @@ type sandboxRun struct {
 	contextRepo, contextPath string
 	// protectedPaths are the paths the agent must not change.
 	protectedPaths []string
+	// personPaths are those the Git host takes from no agent, so that only a
+	// person changes them (model.CI's PersonPaths, #756).
+	personPaths []string
 	// allowedPaths are the protected paths a Standard change lets this Task
 	// change, and nothing else; from spec.allowedProtectedPaths, for both roles.
 	allowedPaths []string
@@ -459,6 +462,9 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		secretEnv(agentrunner.EnvGitUsername, run.gitSecret, "username"),
 		secretEnv(agentrunner.EnvGitToken, run.gitSecret, "token"),
 		{Name: agentrunner.EnvGitCredentialsDir, Value: agentrunner.GitCredentialsDir},
+	}
+	if len(run.personPaths) > 0 {
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvPersonPaths, Value: strings.Join(run.personPaths, ",")})
 	}
 	if run.unit.Path() != "" {
 		// #270: the shared repository's GNUmakefile runs the Standard's

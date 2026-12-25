@@ -83,9 +83,26 @@ kubectl delete namespace fence-check
 
 #### Close another range
 
-To close another range, deny TCP port 443 **to that range** with a rule of your network
-plugin, for the pods with each label below. One more NetworkPolicy doesn't help: those only
-allow more.
+Agents, CI jobs and test environments never reach `10.0.0.0/8`, `172.16.0.0/12`,
+`192.168.0.0/16` and `169.254.0.0/16`. `closedRanges` in the chart's values adds more:
+
+```yaml {filename="values.yaml"}
+closedRanges:
+  - 100.64.0.0/10 # the default; your list replaces it, so keep it
+  - 198.18.0.0/15
+```
+
+The cluster's DNS, the model proxy and a Git host in the cluster stay reachable: they have
+rules of their own.
+
+> [!IMPORTANT]
+> `100.64.0.0/10` is closed since this value exists. If your Git host or a registry is
+> **outside** the cluster at such an address, as with Tailscale, agents can't reach it any
+> more. Set `closedRanges: []` to open that range again.
+
+The chart takes only blocks without public sites. To close a public range of your own, deny
+TCP port 443 **to that range** with a rule of your network plugin, for the pods with each
+label below. One more NetworkPolicy doesn't help: those only allow more.
 
 | Plugin | The rule |
 | --- | --- |

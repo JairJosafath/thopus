@@ -70,9 +70,55 @@ func AgentProtectedPaths(ci CI, standard []string) []string {
 
 // PrivateRanges are the addresses the fences keep agents and CI jobs from over
 // HTTPS: the cluster's pods, services and nodes, and anything else on a
-// private network (docs/design.md, "The fence" and "The CI fence").
-func PrivateRanges() []string {
-	return []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"}
+// private network (docs/design.md, "The fence" and "The CI fence"). more are
+// the install's own (--closed-range, ClosedRanges), which only ever add: the
+// four are always there, first (#756).
+func PrivateRanges(more ...string) []string {
+	ranges := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"}
+	for _, r := range more {
+		if !slices.Contains(ranges, r) {
+			ranges = append(ranges, r)
+		}
+	}
+	return ranges
+}
+
+// closableRanges are the blocks an install may close besides PrivateRanges,
+// each whole or in part: the IPv4 blocks the internet doesn't route, which
+// clusters and private networks use when the four run out. The chart's
+// thopus.closedRanges helper holds the same list (hack/chart-closed-ranges_test.sh).
+var closableRanges = []string{"100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24",
+	"203.0.113.0/24", "240.0.0.0/4"}
+
+// ClosedRanges checks the ranges an install closes besides PrivateRanges
+// (--closed-range, #756): each an IPv4 address block written from its first
+// address, inside a block no public site is in. A public one is refused: it
+// would cut the agents off from sites they need, with nothing private behind
+// it. One inside PrivateRanges is closed already and changes nothing.
+func ClosedRanges(entries []string) ([]string, error) {
+	allowed := PrivateRanges(closableRanges...)
+	for _, entry := range entries {
+		block, err := netip.ParsePrefix(entry)
+		if err != nil || !block.Addr().Is4() {
+			return nil, fmt.Errorf("closed range %q: not an IPv4 address block, such as 100.64.0.0/10", entry)
+		}
+		if first := block.Masked(); first != block {
+			return nil, fmt.Errorf("closed range %q: the block starts at another address; write %s", entry, first)
+		}
+		if !blockInsideAny(allowed, block) {
+			return nil, fmt.Errorf("closed range %q: reaches public addresses; want a block inside %s", entry,
+				strings.Join(allowed, ", "))
+		}
+	}
+	return slices.Clone(entries), nil
+}
+
+// blockInsideAny reports whether block lies whole inside one of ranges.
+func blockInsideAny(ranges []string, block netip.Prefix) bool {
+	return slices.ContainsFunc(ranges, func(r string) bool {
+		outer := netip.MustParsePrefix(r)
+		return outer.Bits() <= block.Bits() && outer.Contains(block.Addr())
+	})
 }
 
 // PrivateBlock reports whether cidr is an address block (10.96.0.10/32,
@@ -83,20 +129,67 @@ func PrivateBlock(cidr string) bool {
 	if err != nil {
 		return false
 	}
-	return slices.ContainsFunc(PrivateRanges(), func(r string) bool {
-		private := netip.MustParsePrefix(r)
-		return private.Bits() <= block.Bits() && private.Contains(block.Addr())
-	})
+	return blockInsideAny(PrivateRanges(), block)
 }
 
 // neverPathsCode is AgentNeverPaths as prose, each path in backticks.
-func neverPathsCode() string {
-	quoted := make([]string, len(AgentNeverPaths))
-	for i, p := range AgentNeverPaths {
+func neverPathsCode() string { return pathsCode(AgentNeverPaths) }
+
+// pathsCode is paths as prose, each in backticks.
+func pathsCode(paths []string) string {
+	quoted := make([]string, len(paths))
+	for i, p := range paths {
 		quoted[i] = "`" + p + "`"
 	}
 	return joinAnd(quoted)
 }
+
+// PersonPathsTouched are the changed paths under person, the paths the Git
+// host takes from no agent (CI.PersonPaths, #756).
+func PersonPathsTouched(changed, person []string) []string {
+	var out []string
+	for _, p := range changed {
+		if coveredByAny(person, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// PersonPathsNote is the blocked note of a round whose change touches files
+// only a person can push: which files, why the issue needs them in the
+// agent's words, and what to do. The Task ends on it at once, since no more
+// rounds can push them.
+func PersonPathsNote(touched []string, reason string) string {
+	note := fmt.Sprintf("a person must change %s on main: the Git host takes no change to it from an agent, so "+
+		"nothing of this round was kept. Make that change, then give the issue back to the agents.", pathsCode(touched))
+	if room := MaxBlockedNote - len(note) - len(personPathsWhy); room > 0 {
+		if reason = ClipSentences(strings.Join(strings.Fields(reason), " "), room); reason != "" {
+			note += personPathsWhy + reason
+		}
+	}
+	return note
+}
+
+const personPathsWhy = " Why the issue needs it, in the agent's words: "
+
+// renderPersonPaths is problem.md's section on the paths only a person can
+// change on the Problem's Git host (#756); nothing on a host with none.
+func renderPersonPaths(person []string) string {
+	if len(person) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("\n## What only a person can change\n\nThe Problem's Git host takes no change to %s from an "+
+		"agent. So no agents' issue asks for one, and none names such a file in its title or acceptance "+
+		"criteria: a Task on it ends at once, and waits for a person. When the work needs one, make it an issue "+
+		"of its own labelled `%s` that names each file and says exactly what to change in it, and plan the "+
+		"agents' issues so that their work merges and passes its checks without it. Say in `%s` that the "+
+		"person has it to do.\n", pathsCode(person), LabelByHand, PlanSummaryFile)
+}
+
+// PersonPathNamed returns the first path under person that text names, as
+// NeverPathNamed does for AgentNeverPaths.
+func PersonPathNamed(text string, person []string) string { return pathNamed(text, person) }
 
 // renderNeverPaths is problem.md's section on the paths no issue may change
 // (docs/plans/done/out-of-reach-asks.md, decision 2).
@@ -116,8 +209,12 @@ func renderNeverPaths() string {
 // as a word (AGENTS.md, docs/agents/reviewer.md, .thopus.yaml, with or
 // without backticks), as written, or "" when it names none. A file of the
 // same name elsewhere (pkg/AGENTS.md) is not under them.
-func NeverPathNamed(text string) string {
-	if spans := neverPathSpans(text); len(spans) > 0 {
+func NeverPathNamed(text string) string { return pathNamed(text, AgentNeverPaths) }
+
+// pathNamed returns the first of paths, or path under one of them, that text
+// names as a word, as written, or "".
+func pathNamed(text string, paths []string) string {
+	if spans := pathSpans(text, paths); len(spans) > 0 {
 		return text[spans[0][0]:spans[0][1]]
 	}
 	return ""
@@ -126,7 +223,7 @@ func NeverPathNamed(text string) string {
 // withoutNeverPaths is text with each path under AgentNeverPaths it names
 // put as "a protected file", so a stand-in title asks for no such change.
 func withoutNeverPaths(text string) string {
-	spans := neverPathSpans(text)
+	spans := pathSpans(text, AgentNeverPaths)
 	for _, s := range slices.Backward(spans) {
 		start, end := s[0], s[1]
 		if start > 0 && end < len(text) && text[start-1] == '`' && text[end] == '`' {
@@ -137,12 +234,12 @@ func withoutNeverPaths(text string) string {
 	return text
 }
 
-// neverPathSpans finds each path under AgentNeverPaths that text names as a
+// pathSpans finds each path under paths that text names as a
 // word, ordered by where it starts, with the "./" written before it; a
 // directory's span runs to the end of the path written under it.
-func neverPathSpans(text string) [][2]int {
+func pathSpans(text string, paths []string) [][2]int {
 	var spans [][2]int
-	for _, p := range AgentNeverPaths {
+	for _, p := range paths {
 		base := strings.TrimSuffix(p, "/")
 		dir := base != p
 		for from := 0; ; {

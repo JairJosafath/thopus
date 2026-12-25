@@ -275,11 +275,13 @@ func runnerPodFate(pod *corev1.Pod) string {
 // fenceEgress is what a fenced pod may reach: cluster DNS (the peers of
 // --cluster-dns, ClusterDNSPeers; none means DefaultClusterDNS, never every
 // address), the in-cluster Git hosts in gitNamespaces, and HTTPS to public
-// addresses (the model API, package registries). The Kubernetes API and every
+// addresses (the model API, package registries), those outside
+// model.PrivateRanges and closed, the install's own ranges
+// (--closed-range, #756). The Kubernetes API and every
 // other in-cluster service stay out of reach. The agent sandboxes' and the CI
 // runners' policies share it. The DNS peers are copied, so a policy edited in
 // place never changes the reconciler's configuration.
-func fenceEgress(dns []networkingv1.NetworkPolicyPeer, gitNamespaces []string) []networkingv1.NetworkPolicyEgressRule {
+func fenceEgress(dns []networkingv1.NetworkPolicyPeer, closed, gitNamespaces []string) []networkingv1.NetworkPolicyEgressRule {
 	if len(dns) == 0 {
 		dns, _ = ClusterDNSPeers(nil) // the default parses
 	}
@@ -297,7 +299,7 @@ func fenceEgress(dns []networkingv1.NetworkPolicyPeer, gitNamespaces []string) [
 		},
 		networkingv1.NetworkPolicyEgressRule{
 			To: []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{
-				CIDR: "0.0.0.0/0", Except: model.PrivateRanges()}}},
+				CIDR: "0.0.0.0/0", Except: model.PrivateRanges(closed...)}}},
 			Ports: []networkingv1.NetworkPolicyPort{{Protocol: &tcp, Port: &https}},
 		})
 	for _, ns := range gitNamespaces {

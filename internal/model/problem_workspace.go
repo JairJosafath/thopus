@@ -75,6 +75,9 @@ type ProblemWorkspace struct {
 	Domains []string
 	// GitProvider is the Problem's, which every new Unit names.
 	GitProvider string
+	// PersonPaths are the paths its Git host takes from no agent
+	// (CI.PersonPaths).
+	PersonPaths []string
 	// Objects are the Problem's Units.
 	Objects []PlanObject
 	// Catalog is every installed catalog entry.
@@ -285,6 +288,7 @@ func renderProblem(ws ProblemWorkspace) string {
 	b.WriteString(renderReshapes(ws))
 	b.WriteString(renderCadence(ws))
 	b.WriteString(renderNeverPaths())
+	b.WriteString(renderPersonPaths(ws.PersonPaths))
 	if len(ws.Releases) > 0 {
 		b.WriteString("\n## Releases\n\nThe person asked for these Units' releases. Name each in " +
 			"`plan/releases.yaml`; plan the Unit under that name if it isn't in the model yet.\n\n" +

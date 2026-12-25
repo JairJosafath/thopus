@@ -56,6 +56,10 @@ var _ = Describe("A running sandbox's token on GitHub (#418)", func() {
 		}
 		Expect(dir).To(Equal(agentrunner.GitCredentialsDir))
 
+		By("telling the agent which files GitHub lets no agent change (#756)")
+		Expect(pod.Containers[0].Env).To(ContainElement(corev1.EnvVar{Name: agentrunner.EnvPersonPaths,
+			Value: ".github/workflows/"}))
+
 		By("minting the token again once the run's is near its end, the sandbox running on")
 		var secret corev1.Secret
 		Expect(k8sClient.Get(ctx, key(ns, agentGitSecret("orders-api")), &secret)).To(Succeed())
