@@ -1761,6 +1761,25 @@ unprepared release, once per target ref (`status.standard.failureIssue`),
 linking the pull request and the run (#1491). A check a Standard tightens
 says in its message what to write.
 
+**The catalog without the chart's Gitea (#779).** `gitea.projects` get the
+catalog from the seed, each template a repository of its own in the chart's
+Gitea (`templates/go-cli` at `v1.4.0`). `catalog.projects`, namespaces that
+exist, get the same entries and bundles on any Git host, with Gitea or
+without: there the templates are tags of one repository,
+`catalog.templates.url`, named `<name>/<version>` (`go-cli/v1.4.0`), each
+holding that template's files alone. A fetch reads a ref's whole tree into the
+operator's memory, so a template is a small tag, not a folder of a thopus
+release, whose tree is over 200 MB; and a pin moves when its template does,
+not with every release. The default is the public thopus repository, where
+Release pushes the tags before the chart; `push-templates`, in the seed image,
+pushes the same tags, with the same commits, to a repository a person made.
+It pushes tags only and moves none. Job `thopus-catalog` applies the entries
+after every install and upgrade. It leaves an entry of the same kind and name
+alone when it lacks the label `app.kubernetes.io/managed-by: thopus-chart`,
+so a person's own is never overwritten; and it fails without changing
+anything when the repository lacks a tag it needs, so the pins that work stay.
+It holds no token, so it can't check a private repository, and says so.
+
 **The templates** live in `templates/`; [templates.md](templates.md) lists
 them, and [dev/templates-tested.md](dev/templates-tested.md) scores each. They are the catalog the chart seeds, not all there can be: any Git
 repository at a pinned ref is a template, and a project installs one with a
@@ -2856,6 +2875,7 @@ its images on GHCR. The release installs:
 | UI | release namespace | `ui.enabled`, on by default; actions off |
 | Gitea and its CI runners `base` and `go` | `gitea.namespace` | `gitea.enabled`, on by default; secrets generated in the cluster, never rendered by Helm |
 | Seed job | Gitea's namespace | after every install and upgrade: templates, a GitProvider and Project per `gitea.projects` entry, the catalog and Agents applied in place |
+| Catalog job | the release's namespace | with `catalog.projects`, after every install and upgrade: the catalog applied in place in each, a person's own entries left alone |
 | Gitea's single sign-on | Gitea's namespace | `gitea.auth.oidc`, off by default: Gitea's pod adds or updates its OpenID Connect sign-in on every start, people are signed up on first sign-in and never with a password, and the seed makes the teams `groupTeamMap` names. One issuer for the UI and Gitea, a client each ([operations](getting-started/operations.md#single-sign-on)) |
 | Project namespaces | each of `gitea.projects` | made when missing, labeled `factory.thopus.io/shared-secrets: "true"`, kept on uninstall |
 | thopus-chat | release namespace | `chat.enabled`, off by default; the operator image, its own ServiceAccount, and the operator's `--chat-homeserver` |

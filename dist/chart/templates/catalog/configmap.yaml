@@ -1,0 +1,18 @@
+{{- with include "thopus.catalogProjects" . | fromJsonArray }}
+{{- $url := include "thopus.catalogTemplatesURL" $ }}
+# The catalog entries and bundles of catalog.projects, which Job catalog
+# (apply.yaml) applies. Not release objects, as ConfigMap thopus-gitproviders'
+# are not: on an install their kinds exist only once the release's CRDs do.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: thopus-project-catalog
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.giteaLabels" (dict "name" "catalog" "context" $) | nindent 4 }}
+data:
+  objects.yaml: |
+    {{- range . }}
+    {{- include "thopus.projectCatalog" (dict "context" $ "project" . "url" $url) | trim | nindent 4 }}
+    {{- end }}
+{{- end }}

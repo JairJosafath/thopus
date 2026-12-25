@@ -119,6 +119,14 @@ what it did. The tag must be the `version` of `dist/chart/Chart.yaml`, or
 [getting-started](../getting-started.md) too, so the guide at a tag installs
 that release (`make check` holds the two together).
 
+Before the images and the chart it pushes each template of
+`templates/versions.txt` that has no tag yet to this repository, as
+`<name>/<version>` with that template's files alone (`go-cli/v1.4.0`,
+`hack/seed/push-templates.sh`, #779): the default of the chart's
+`catalog.templates.url`. A tag is never moved. "WARNING: ... with other files"
+in that step means a template changed without a new version: bump it in the
+next release. The tags stay when the release fails, and a rerun finds them.
+
 A release builds on the self-hosted runners' Docker, whose build cache a rerun
 reuses, so a step that leaves a broken layer fails every rerun too. Every
 image it builds starts from bases pinned by version and digest

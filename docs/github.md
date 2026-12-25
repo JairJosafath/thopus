@@ -154,8 +154,53 @@ not protected, and let them only read:
 | Put `username` and `token` in a Secret, and list the host with `provider: gitea` | [`gitProviders`](../dist/chart/README.md#git-providers) |
 | Let its webhooks reach thopus | [Git events](../dist/chart/README.md#git-events) |
 
-With `gitea.enabled=false` the chart makes no project, catalog or Agents. Apply your
-own, and push [the templates](../templates/) to your host, one tagged repository each.
+With `gitea.enabled=false` the chart makes no project or Agents: apply your own.
+
+## The catalog
+
+Name the project, whose namespace must exist, and it gets the
+[whole catalog](templates.md), on any host. This needs a release after v0.33.2:
+
+```yaml {filename="values.yaml"}
+gitea:
+  enabled: false
+catalog:
+  projects: [webshop]
+```
+
+```bash
+kubectl -n webshop get frameworks,standards,bundles
+```
+
+Each entry names a tag of the public thopus repository, such as `go-cli/v1.4.0`. An
+entry that you made yourself stays yours, also when the chart has one of that name.
+
+### Keep the templates on your own host
+
+Do this when the cluster can't reach github.com, or when you want to hold a copy. Make an
+empty repository, for example with `gh repo create YOUR-ORG/thopus-templates --private`,
+and push the templates of your release (`X.Y.Z`) to it:
+
+```bash
+printf 'Git token: '; read -rs GIT_TOKEN; echo; export GIT_TOKEN
+docker run --rm -e GIT_TOKEN --entrypoint push-templates \
+  ghcr.io/jairjosafath/thopus/seed:X.Y.Z https://github.com/YOUR-ORG/thopus-templates
+unset GIT_TOKEN
+```
+
+```yaml {filename="values.yaml"}
+catalog:
+  projects: [webshop]
+  templates:
+    url: https://github.com/YOUR-ORG/thopus-templates   # or https://gitlab.com/your-group/thopus-templates
+```
+
+A private repository works on the host of the project's `GitProvider`: thopus reads it
+with that token. On any other host it must be readable without one.
+
+**Before each upgrade,** run the same command with the new release. It adds the new
+versions and moves none. **To move to your copy later,** change `url` first, without
+upgrading in the same step: a Standard's update reads its old version too.
 
 ## See that it worked
 
@@ -179,6 +224,7 @@ name its namespace too, and use an address it reaches.
 | `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | Repair `appId` and `privateKey` in the Secret. |
 | No Task gets a token, though `AgentAccess` is `Available` | Install the App on *All repositories*. |
 | `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes. |
+| `helm` says the `thopus-catalog` Job failed | Its log names the tags that `catalog.templates.url` lacks. Push them, then run `helm upgrade` again. The entries are as they were. |
 | GitLab: no run starts, and the Task's `Progressing` says `NeedsProjectAccessTokens` | Check the plan and that the account is a maintainer. |
 
 ## Disconnect
