@@ -1,0 +1,102 @@
+[
+ {
+  "sort": "gap",
+  "about": "t-ruleset",
+  "text": "Nothing brings it to \"in force\""
+ },
+ {
+  "sort": "gap",
+  "about": "t-ruleset",
+  "text": "Nothing brings it to \"superseded\""
+ },
+ {
+  "sort": "gap",
+  "about": "t-competition",
+  "text": "Nothing brings it to \"approved\""
+ },
+ {
+  "sort": "gap",
+  "about": "t-competition",
+  "text": "Nothing brings it to \"running\""
+ },
+ {
+  "sort": "gap",
+  "about": "t-competition",
+  "text": "Nothing brings it to \"finished\""
+ },
+ {
+  "sort": "gap",
+  "about": "t-article",
+  "text": "Nothing brings it to \"in review\""
+ },
+ {
+  "sort": "gap",
+  "about": "t-article",
+  "text": "Nothing brings it to \"published\""
+ },
+ {
+  "sort": "question",
+  "about": "q1",
+  "text": "Who appoints and pays scorers, and may a team's own staff score its match?"
+ },
+ {
+  "sort": "question",
+  "about": "q2",
+  "text": "Who registers teams and players, and collects guardian consent for minors?"
+ },
+ {
+  "sort": "question",
+  "about": "q3",
+  "text": "Should fans see a provisional table built from live, unverified scores?"
+ },
+ {
+  "sort": "question",
+  "about": "q4",
+  "text": "How long is the dispute window, and who sets it per competition?"
+ },
+ {
+  "sort": "reality",
+  "about": "l3",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l11",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l14",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l15",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l43",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l46",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l56",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l62",
+  "text": "Planned, but not seen running"
+ },
+ {
+  "sort": "reality",
+  "about": "l84",
+  "text": "Behaves differently from the plan"
+ }
+]

@@ -102,6 +102,7 @@ declare -A readers=(
   [dist]="internal/model internal/scaffold test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
+  [internal/ontology/testdata]="cmd/onto"
   [internal/adapters/cloudformation/testdata]="internal/model"
   [ui/src/model/testdata]="internal/model cmd/thopus-session hack/results"
   ['*.go']="internal/ports"

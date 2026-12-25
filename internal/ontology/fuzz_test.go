@@ -1,0 +1,48 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package ontology
+
+import (
+	"testing"
+	"testing/fstest"
+)
+
+// FuzzOpen feeds the reader files nobody would write: it refuses them, and
+// whatever it opens can be asked everything.
+func FuzzOpen(f *testing.F) {
+	for _, seed := range []string{shop, "", "# nothing\n", "null", "nodes: [a, null, [b], {? [c] : d}]", "nodes: {a: b}", "pins: [{id: p, kind: rule, about: {a: b}, text: x}]"} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, text string) {
+		g, err := Open(fstest.MapFS{"f.yaml": {Data: []byte(text)}})
+		if err != nil {
+			return
+		}
+		g.Gaps(View{})
+		for _, it := range g.Ontology().Items {
+			g.Line(it.ID)
+			g.TraceText(g.Trace(it.ID, Breaks, 0))
+			g.Trace(it.ID, Rests, 0)
+			if s, err := g.Slice(it.ID, 500); err == nil && !s.Over && len(s.Text) > 500 {
+				t.Errorf("a slice of %d bytes in a budget of 500", len(s.Text))
+			}
+		}
+		if c := g.Compare(g); len(c) > 0 {
+			t.Errorf("it differs from itself: %v", c)
+		}
+	})
+}
