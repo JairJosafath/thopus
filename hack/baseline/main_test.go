@@ -22,6 +22,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +33,13 @@ import (
 // TestMain lets the test binary stand in for the judge: Claude Code's
 // answer, without a model.
 func TestMain(m *testing.M) {
+	if os.Getenv(envFakePlanner) != "" && !slices.Contains(os.Args, "--json-schema") {
+		if err := fakePlanner(); err != nil {
+			_, _ = os.Stderr.WriteString(err.Error())
+			os.Exit(1)
+		}
+		return
+	}
 	if os.Getenv(envFakeJudge) != "" {
 		fakeJudge()
 		return
@@ -343,7 +351,7 @@ func TestCompare(t *testing.T) {
 func TestMixes(t *testing.T) {
 	t.Parallel()
 	r := saved(nil)
-	r.Commit, r.Planner = "abc", "m"
+	r.Commit, r.Planner, r.Passes = "abc", "m", true
 	for name, tc := range map[string]struct {
 		todo    work
 		model   string
@@ -358,6 +366,9 @@ func TestMixes(t *testing.T) {
 		if err := r.mixes(tc.todo, options{planner: tc.model}, tc.head); (err != nil) != tc.refused {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+	if err := r.mixes(work{plans: 1}, options{planner: "m", oneCall: true}, "abc"); err == nil {
+		t.Error("a plan made in one call joined plans with their passes")
 	}
 }
 

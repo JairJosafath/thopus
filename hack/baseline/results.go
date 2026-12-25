@@ -93,7 +93,17 @@ type results struct {
 	// Scoring is a sum of what the judge is told.
 	Scoring    string            `json:"scoring"`
 	Checklists map[string]string `json:"checklists"`
-	Runs       []*planned        `json:"runs"`
+	// Passes says a plan was made with its passes (#809), not in one planning call.
+	Passes bool       `json:"passes,omitempty"`
+	Runs   []*planned `json:"runs"`
+}
+
+// way says how the plans were made.
+func (r *results) way() string {
+	if r.Passes {
+		return "with their passes"
+	}
+	return "in one planning call"
 }
 
 // planned is one plan of one idea, and what was made of it.
@@ -104,6 +114,11 @@ type planned struct {
 	Files   map[string]string `json:"files,omitempty"`
 	USD     float64           `json:"usd"`
 	Minutes float64           `json:"minutes"`
+	// First are the plan's files before its passes, nil when it had none; Calls
+	// what each step did, and Over why no other came.
+	First map[string]string `json:"first,omitempty"`
+	Calls []call            `json:"calls,omitempty"`
+	Over  string            `json:"over,omitempty"`
 	// Refused is why thopus would not apply the plan; Failed why there is none.
 	Refused []string `json:"refused,omitempty"`
 	Failed  string   `json:"failed,omitempty"`
@@ -113,6 +128,18 @@ type planned struct {
 	// Second is the scoring against the second checklist.
 	Second  *score   `json:"second,omitempty"`
 	Reading *reading `json:"reading,omitempty"`
+}
+
+// beforePasses makes p what the round's first planning call left, at its price.
+func (p *planned) beforePasses() {
+	if p.First != nil {
+		p.Files = p.First
+	}
+	if len(p.Calls) > 0 {
+		first := p.Calls[0]
+		p.USD, p.Minutes, p.Calls = first.USD, first.Minutes, []call{first}
+	}
+	p.First, p.Over = nil, ""
 }
 
 func readResults(path string) (*results, error) {
@@ -181,7 +208,7 @@ type size struct{ Parts, Issues, Notes, Files, Questions int }
 
 func (p *planned) size() size {
 	var s size
-	for name, text := range p.Files {
+	for name, text := range withoutOwn(p.Files) {
 		s.Files++
 		switch {
 		case isNote(name):

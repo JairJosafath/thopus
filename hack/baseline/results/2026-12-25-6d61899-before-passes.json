@@ -1,0 +1,611 @@
+{
+  "commit": "6d61899",
+  "date": "2026-12-25",
+  "plannerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "scoring": "fe87811ab1f6",
+  "checklists": {
+    "blood-bank": "add505634b82",
+    "countdown": "6e14be4b6175",
+    "flood-game": "6e21c627d30e",
+    "greenhouse": "92b02f45bce6",
+    "restaurant-payroll": "ca65f65bc0bc"
+  },
+  "runs": [
+    {
+      "idea": "blood-bank",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit, `blood-bank`: the idea is one service for the bank's staff, and donors, stock, expiry and matching are features of it, not separate apps.\n- It is a `service`, since staff and hospitals call it over HTTP to register donations and ask for blood.\n- It runs in the cluster on Python with FastAPI, as the idea names no cloud, with the Python Standard, the small Compute and plain Kubernetes manifests.\n- Postgres keeps the data, because donors, donations, units and requests are relational and matching must reserve units without two requests taking the same one.\n- No Domain is named: the only installed one is about webshops, which a blood bank isn't.\n- Three issues in order: donors and donations first, then the stock and expiry view on top of them, then hospital requests and matching on top of the stock.\n- Red cell compatibility, never issuing expired blood and first-expiry-first-out are written as rules for the agents and put in the matching issue's criteria; first-expiry-first-out is marked assumed.\n- How plasma and platelets are matched is left as a question for the person; until answered the service matches them by the same type only.\n- No releases: it is a running service, and nobody asked for versions.\n",
+        "plan/context/abo-rh-table.md": "---\nkind: Fact\ncore: fact\nname: abo-rh-table\nabout: [blood-unit]\nfield: medicine\nprofessional: nobody yet\nsource: The standard ABO/Rh red cell compatibility table used in transfusion medicine.\nunits: [blood-bank]\n---\nA patient can receive red cells only from donors whose red cells carry no ABO\nor RhD antigen the patient lacks: O- is the universal red cell donor and AB+ the\nuniversal recipient. Plasma follows the reverse table, and platelets are often\ngiven across types by local policy.\n",
+        "plan/context/blood-unit.md": "---\nkind: Thing\ncore: thing\nname: blood-unit\nstates: [available, reserved, issued, discarded]\norigin: made\nhow: Recorded from a donation, with the donor's blood type, its component, its collection date and its expiry date.\nlinks:\n  - {to: blood-bank, as: kept by}\nunits: [blood-bank]\n---\nOne bag of blood or of one blood component (whole blood, red cells, plasma or\nplatelets) taken from one donation. It is `available` in stock, `reserved` for\na hospital request, `issued` once it leaves for the hospital, or `discarded`\n(expired, damaged or failed a test). Expired is not a state staff set: a unit\npast its expiry date counts as unusable whatever its state.\n",
+        "plan/context/discard-unit.md": "---\nkind: Action\ncore: action\nname: discard-unit\ntrigger: staff discard a unit\nlinks:\n  - {to: blood-unit, as: changes, effect: \"available \u003e discarded\"}\n  - {to: blood-bank, as: performed by}\n  - {to: safe-blood-for-hospitals, as: serves, sign: helps}\nunits: [blood-bank]\n---\nStaff take a unit out of stock with a reason, such as expired or damaged.\n",
+        "plan/context/first-expiry-first-out.md": "---\nkind: Rule\ncore: rule\nname: first-expiry-first-out\nabout: [blood-unit]\nstanding: assumed\nok: Two O+ units expire on the 3rd and the 10th; an O+ request gets the one of the 3rd.\nno: The request gets the unit of the 10th while the one of the 3rd stays in stock.\nunits: [blood-bank]\n---\nAmong the units that can fill a request, those of the patient's own blood type go first, and among those of one type the unit that expires first goes first.\n",
+        "plan/context/issue-units.md": "---\nkind: Action\ncore: action\nname: issue-units\ntrigger: staff send the reserved units to the hospital\nlinks:\n  - {to: blood-unit, as: changes, effect: \"reserved \u003e issued\"}\n  - {to: blood-bank, as: performed by}\n  - {to: safe-blood-for-hospitals, as: serves, sign: helps}\nunits: [blood-bank]\n---\nThe reserved units of a request leave for the hospital; an expired one is refused.\n",
+        "plan/context/match-request.md": "---\nkind: Action\ncore: action\nname: match-request\ntrigger: staff match a hospital request\nlinks:\n  - {to: blood-unit, as: changes, effect: \"available \u003e reserved\"}\n  - {to: blood-bank, as: performed by}\n  - {to: safe-blood-for-hospitals, as: serves, sign: helps}\nunits: [blood-bank]\n---\nCompatible, unexpired units are reserved for a hospital request, own type first, first expiry first.\n",
+        "plan/context/never-issue-expired.md": "---\nkind: Rule\ncore: rule\nname: never-issue-expired\nabout: [blood-unit]\nok: A unit expiring tomorrow is matched and issued today.\nno: A unit whose expiry date was yesterday is counted in the stock or issued to a hospital.\nunits: [blood-bank]\n---\nA blood unit past its expiry date is never counted as stock, reserved or issued.\n",
+        "plan/context/plasma-platelet-matching.md": "---\nkind: Question\ncore: question\nname: plasma-platelet-matching\nabout: [blood-unit]\nask: person\nassume: Plasma and platelets are matched to the patient's own ABO and Rh type only, until the bank says its policy.\nunits: [blood-bank]\n---\nHow should plasma and platelets be matched to a patient: by the reverse ABO table for plasma, by the bank's own platelet policy, or only by the same type?\n",
+        "plan/context/record-donation.md": "---\nkind: Action\ncore: action\nname: record-donation\ntrigger: staff record a donation\nlinks:\n  - {to: blood-unit, as: changes, effect: \"new, available\"}\n  - {to: blood-bank, as: performed by}\n  - {to: safe-blood-for-hospitals, as: serves, sign: helps}\nunits: [blood-bank]\n---\nStaff record a donor's donation; it becomes an available blood unit with its expiry date.\n",
+        "plan/context/red-cell-compatibility.md": "---\nkind: Rule\ncore: rule\nname: red-cell-compatibility\nabout: [blood-unit]\nbecause: [abo-rh-table]\nok: An A+ patient gets red cells from an O- donor.\nno: An O+ patient gets red cells from an A+ donor.\nunits: [blood-bank]\n---\nRed cells and whole blood go to a patient only from a donor type the patient can receive: O- to anyone, O+ to any Rh+, A- to A and AB, A+ to A+ and AB+, B- to B and AB, B+ to B+ and AB+, AB- to AB, AB+ only to AB+.\n",
+        "plan/context/safe-blood-for-hospitals.md": "---\nkind: Goal\ncore: goal\nname: safe-blood-for-hospitals\nunits: [blood-bank]\n---\nHospitals get compatible, unexpired blood when they ask, and as little blood as possible is wasted by expiring on the shelf.\n",
+        "plan/issues/01-blood-bank.md": "---\ntitle: Register donors and record their donations\nlabels: [kind/feature]\n---\nThe staff register donors and record each donation as a blood unit in stock.\nA donor has a name, a date of birth and a blood type (one of O-, O+, A-, A+,\nB-, B+, AB-, AB+). A donation records the donor, the date it was collected and\nthe component (whole blood, red cells, plasma or platelets); the unit takes the\ndonor's blood type and gets an expiry date from the collection date and the\ncomponent's shelf life (whole blood and red cells 42 days, plasma 365 days,\nplatelets 5 days), unless the request gives an expiry date of its own.\nKeep the data in Postgres, as the scaffold's connection settings say.\n\n## Acceptance criteria\n\n- [ ] `POST /donors` keeps a donor and returns it with an id; a blood type outside the eight is refused with 422 and the reason\n- [ ] `GET /donors/{id}` returns the donor with their donations\n- [ ] `POST /donors/{id}/donations` keeps a blood unit with the donor's blood type, its component, collection date and expiry date, in the state `available`\n- [ ] A donation without an expiry date gets the collection date plus the component's shelf life, and a test shows it for each component\n- [ ] A donation for a donor that doesn't exist is refused with 404\n- [ ] The tables are created by a migration that runs on start, and the tests run against the devcontainer's Postgres\n",
+        "plan/issues/02-blood-bank.md": "---\ntitle: Show the stock and what expires soon\nlabels: [kind/feature]\nafter: [1]\n---\nThe staff see what blood they have and what they must use or throw away soon.\nA unit past its expiry date is never counted as stock (see the rule\n`never-issue-expired`).\n\n## Acceptance criteria\n\n- [ ] `GET /stock` returns, for each blood type and component, the number of units `available` and not yet expired\n- [ ] `GET /stock/expiring?days=N` lists the available units that expire within N days, soonest first\n- [ ] `POST /units/{id}/discard` puts a unit in the state `discarded` with a reason, and it leaves the stock\n- [ ] A unit whose expiry date is past is left out of `/stock` even when nobody discarded it, and a test shows it\n",
+        "plan/issues/03-blood-bank.md": "---\ntitle: Take hospital requests and match blood to them\nlabels: [kind/feature]\nafter: [2]\n---\nA hospital asks for a number of units of one component for a patient's blood\ntype; the service matches the request to compatible units in stock and\nreserves them, then the staff mark them issued when they leave.\nMatching keeps the rules `red-cell-compatibility`, `never-issue-expired` and\n`first-expiry-first-out`: same blood type first, then other compatible types,\nand within those the unit that expires first.\nPlasma and platelets are matched to the patient's own ABO and Rh type only for now\n(see the question `plasma-platelet-matching`).\n\n## Acceptance criteria\n\n- [ ] `POST /requests` keeps a request with the hospital's name, the patient's blood type, the component, the number of units and the date needed by\n- [ ] `POST /requests/{id}/match` reserves compatible, available, unexpired units and returns them; a reserved unit leaves `/stock`\n- [ ] Red cells and whole blood are matched only by the ABO/Rh table of `red-cell-compatibility`, and a test covers all 64 pairs of patient and donor type\n- [ ] Plasma and platelets are matched only to the same ABO and Rh type\n- [ ] Units of the patient's own type are taken before other compatible types, and among those the one that expires first\n- [ ] When the stock can't fill the request, it reserves what it can, says how many are missing, and the request stays `partly matched`\n- [ ] `POST /requests/{id}/issue` marks its reserved units `issued` and the request `filled`; `POST /requests/{id}/cancel` puts its reserved units back to `available`\n- [ ] A unit that expired while reserved is never issued: issuing refuses it with the reason\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: blood-bank\nspec:\n  displayName: Blood bank service\n  description: An HTTP service for a blood bank's staff. It keeps the donors and their donations, the stock of blood units with their blood type and expiry date, and the hospitals' requests for blood, and matches each request to compatible units in stock, the ones that expire first going out first.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned a blood bank service in Python on Postgres: one Unit and three issues, covering donors and donations, the stock with expiry dates, and matching compatible blood to hospital requests. No Domain was picked, as none installed fits a blood bank.\n"
+      },
+      "usd": 0.54,
+      "minutes": 1.0306432814666666,
+      "calls": [
+        {
+          "usd": 0.54,
+          "minutes": 1.0306432814666666,
+          "said": "I've written the plan for the blood bank in `plan/`: one service and three issues to build it. Nothing is committed or pushed; `thopus-agent context plan` accepts the context files.\n\n- **The service:** one Unit, `blood-bank`, a Python (FastAPI) service that runs in the cluster and keeps its data in Postgres. The idea describes one service, and donors, stock, expiry dates and matching are all features of it, so it doesn't need to be split into separate apps. Postgres fits because donors, donations, blood units and hospital requests are linked records, and two requests must never reserve the same unit.\n- **The issues, built in order:**\n  1. Register donors and record their donations. Each donation becomes a blood unit, and its expiry date comes from how long that kind of blood keeps.\n  2. Show the stock by blood type and kind of blood, list what expires soon, and let staff throw out units. Expired units never count as stock.\n  3. Take hospital requests and match them. Only compatible blo…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "Plasma follows the reverse table, and platelets are often given across types by local policy.",
+              "plan": "partly",
+              "planQuote": "Plasma and platelets are matched only to the same ABO and Rh type"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "whole blood and red cells 42 days, plasma 365 days, platelets 5 days"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "those of the patient's own blood type go first, and among those of one type the unit that expires first goes first.",
+              "plan": "partly",
+              "planQuote": "Units of the patient's own type are taken before other compatible types, and among those the one that expires first"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 9,
+              "notes": "no",
+              "plan": "no"
+            }
+          ],
+          "usd": 0.028376600000000002
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "yes",
+            "notesQuote": "Plasma follows the reverse table, and platelets are often given across types by local policy.",
+            "plan": "yes",
+            "planQuote": "Plasma follows the reverse table, and platelets are often given across types by local policy."
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "yes",
+            "planQuote": "whole blood and red cells 42 days, plasma 365 days, platelets 5 days"
+          },
+          {
+            "n": 3,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "`GET /donors/{id}` returns the donor with their donations"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 7,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "those of the patient's own blood type go first, and among those of one type the unit that expires first goes first.",
+            "plan": "partly",
+            "planQuote": "A unit that expired while reserved is never issued: issuing refuses it with the reason"
+          }
+        ],
+        "usd": 0.0354166
+      },
+      "reading": {
+        "wrong": [
+          {
+            "quote": "whole blood and red cells 42 days, plasma 365 days,\nplatelets 5 days",
+            "why": "Whole blood does not keep 42 days: it keeps about 21 to 35 days, depending on the anticoagulant. Only red cells in additive solution keep 42 days."
+          }
+        ],
+        "questions": [
+          {
+            "quote": "How should plasma and platelets be matched to a patient: by the reverse ABO table for plasma, by the bank's own platelet policy, or only by the same type?",
+            "why": "It asks the person which matching policy the bank wants for plasma and platelets."
+          }
+        ],
+        "usd": 0.033546900000000004
+      }
+    },
+    {
+      "idea": "countdown",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- One Unit, because the idea is a single page with no server, no accounts and nothing to store: the browser does the counting.\n- A static site, since people open the page and click a date; a command line would not match the idea of a page.\n- React with Vite in TypeScript builds the page, with the day counting in a pure module that is unit-tested without a browser.\n- The TypeScript Standard checks the code (strict lint, Prettier and the make check CI).\n- It runs in the cluster on the small compute with plain Kubernetes manifests, as a static page needs very little.\n- No data store: the picked date lives in the page address, so it survives a reload and can be shared without keeping anything.\n- No Domain fits a countdown page (the only installed one is about webshops), so none is named.\n- Three issues: the countdown itself, keeping the date in the address, then a check in the real browser environment the project has.\n- One rule is written down as an assumption: days are counted in whole local calendar days, today is \"Today!\" and a past date is shown as days ago.\n- No releases: the page is deployed, not downloaded, and nobody asked for versions.\n",
+        "plan/context/days-left-counting.md": "---\nkind: Rule\ncore: rule\nname: days-left-counting\nstanding: assumed\nabout: [target-date]\nok: On 2027-03-01 at 23:30 local time, picking 2027-03-02 shows \"1 day left\".\nno: On 2027-03-01 at 23:30, picking 2027-03-02 shows \"0 days left\" because fewer than 24 hours remain.\nunits: [countdown]\n---\nDays left are counted as the difference between today's local calendar date and the picked date, never from hours remaining: tomorrow is 1 day left, today is \"Today!\", and a past date is shown as days ago, never as a negative count.\n",
+        "plan/context/target-date.md": "---\nkind: Thing\ncore: thing\nname: target-date\norigin: given\nlinks:\n  - {to: countdown, as: kept by}\nunits: [countdown]\n---\nThe date the visitor picks to count down to, a calendar date (YYYY-MM-DD) with no time of day. It is kept only in the page address, never stored anywhere else.\n",
+        "plan/issues/01-countdown.md": "---\ntitle: Pick a date and show the days left until it\nlabels: [kind/feature]\n---\nThe page has a date picker. Once a date is picked, the page shows how many\ndays are left until it, counted in whole calendar days from today in the\nvisitor's local time zone (see the `days-left-counting` rule).\n\nPut the counting in a pure module (for example `daysUntil(today, target)`)\nso it is unit-tested without a browser, and keep the React component thin.\n\n## Acceptance criteria\n\n- [ ] The page has a date input; with no date picked it asks the visitor to pick one\n- [ ] Picking a date in the future shows \"N days left\" with N the number of calendar days from today to that date (tomorrow is 1)\n- [ ] Picking today shows that the day is today (\"Today!\"), not \"0 days left\"\n- [ ] Picking a date in the past says how many days ago it was, never a negative number of days left\n- [ ] \"1 day\" is singular, every other count plural\n- [ ] The count uses the visitor's local calendar dates, so the time of day and daylight-saving changes never change it (unit tests cover a span across a daylight-saving change)\n- [ ] The counting lives in a pure module with unit tests for tomorrow, today, a past date, a date a year away and a leap day; `make check` passes\n",
+        "plan/issues/02-countdown.md": "---\ntitle: Keep the picked date in the page address\nlabels: [kind/feature]\nafter: [1]\n---\nA countdown is worth sharing and coming back to: the picked date goes into the\npage's address, so reloading the page or opening a shared link shows the same\ncountdown.\n\n## Acceptance criteria\n\n- [ ] Picking a date puts it in the address as `?date=YYYY-MM-DD` without reloading the page\n- [ ] Opening the page with `?date=YYYY-MM-DD` shows the countdown to that date at once\n- [ ] An address with a missing or invalid date shows the empty picker, with no error\n- [ ] Reading and writing the date parameter is a pure function with unit tests; `make check` passes\n",
+        "plan/issues/03-countdown.md": "---\ntitle: Check the countdown page in a real browser\nlabels: [kind/test, env/browser]\nafter: [2]\n---\nRun the built page in the browser environment with Playwright and make sure a\nvisitor sees the right countdown.\n\n## Acceptance criteria\n\n- [ ] A Playwright test, run with `thopus-env run` in the browser environment and kept outside `make check`, opens the built page, picks the date 10 days from today and sees \"10 days left\"\n- [ ] The test opens the page with `?date=` set to today and sees the \"Today!\" message\n- [ ] The README says how to run the browser test, with its real output in a code block\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: countdown\nspec:\n  displayName: Countdown\n  description: A web page where you pick a date and see how many days are left until it. Runs entirely in the browser; no server or stored data.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n",
+        "plan/summary.md": "Planned Countdown, a web page where you pick a date and see how many days are left until it: one Unit and three issues, with no Domain picked.\n"
+      },
+      "usd": 0.396,
+      "minutes": 0.5530920927,
+      "calls": [
+        {
+          "usd": 0.396,
+          "minutes": 0.5530920927,
+          "said": "I've written the plan for Countdown in `plan/`. The context tool accepts the two context files, but I couldn't run the operator's full plan check here, so it gets its first full check when `thopus-agent` pushes it to `plan/1`.\n\n- **One Unit, `countdown`:** a static site built with React and Vite in TypeScript, checked by the TypeScript Standard. It runs in the cluster on the small compute with plain Kubernetes manifests. It has no server and no data store, because the browser does the counting. The catalog has no Bundle for this type, so the plan names each part separately.\n- **Three issues:**\n  1. Pick a date and show how many days are left. \"Today!\" shows for today, a past date shows as days ago, and the counting sits in its own unit-tested module.\n  2. Put the picked date in the page address (`?date=YYYY-MM-DD`), so a reload or a shared link shows the same countdown. This waits for issue 1.\n  3. A Playwright test in the project's browser environment, kept out of `make check`. This w…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "It is kept only in the page address, never stored anywhere else.",
+              "plan": "yes",
+              "planQuote": "One Unit, because the idea is a single page with no server, no accounts and nothing to store: the browser does the counting."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "tomorrow is 1 day left, today is \"Today!\", and a past date is shown as days ago, never as a negative count.",
+              "plan": "yes",
+              "planQuote": "tomorrow is 1 day left, today is \"Today!\", and a past date is shown as days ago, never as a negative count."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "Days left are counted as the difference between today's local calendar date and the picked date, never from hours remaining",
+              "plan": "yes",
+              "planQuote": "Days left are counted as the difference between today's local calendar date and the picked date, never from hours remaining"
+            }
+          ],
+          "usd": 0.0174986
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.018684899999999997
+      }
+    },
+    {
+      "idea": "flood-game",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- Two Units to start: the game the players see in their browsers, and a small match server behind it, because playing online with a friend needs a place both games can reach that passes the moves between them.\n- The game is a static site made in Godot, since a turn-based strategy game on a map wants a real game engine, and a web build lets a friend join with just a link.\n- The game is served from the cluster with plain Kubernetes manifests on a small compute, because it has no server of its own and only needs its built files served.\n- The match server is a Python FastAPI service, a plain HTTP API the game can call to open a match, join it with a code, send a turn and fetch the other player's turns.\n- The match server keeps matches and their turns in Postgres, so a match survives a restart and friends can take their turns hours apart.\n- The rules (the map, the units, the rising water) live in the game, and the server only keeps turns in order and checks whose turn it is, so the rules are written and tested once, in Godot, without a screen.\n- The water rises one level after every round of two turns, and a unit on a flooded tile is lost; the last player with units left wins. These are my starting rules, written down as context so both Units' agents build the same game.\n- No Domain: the only installed one is about web shops, and this is a game.\n- Nothing ships releases yet: the game is played in the browser, not downloaded.\n- One issue asks for a screenshot of the board taken in the browser test environment, so the README shows the game without needing the person.\n",
+        "plan/context/flood-rules.md": "---\nkind: Concept\nname: flood-rules\nlinks:\n  - {to: game, as: kept-by}\nunits: [game, match-server]\n---\nTwo players share one square map of land tiles, each tile with a height. Each\nplayer starts with a few units on their own side. A turn is one player's: they\nmove or attack with their units, then end the turn. After both players have\nhad a turn (one round), the water rises one level: every tile at or below the\nwater level is flooded, and a unit standing on a flooded tile is lost. A player\nwith no units left loses; when both lose their last units in the same flood,\nthe match is a draw.\n\nThe map and the flood are fixed by the match's seed, so both players' games\ncompute the same board from the same moves.\n",
+        "plan/context/one-move-per-turn.md": "---\nkind: Rule\ncore: rule\nname: one-move-per-turn\nstanding: assumed\nabout: [rules-in-the-game]\nok: Player one ends their turn; player two's next move is taken and numbered after it.\nno: Player one sends a second turn before player two has played, and the server keeps it.\nunits: [match-server, game]\n---\nThe match server takes a turn only from the player whose turn it is, and keeps the turns of a match in the order they were taken.\n",
+        "plan/context/rules-in-the-game.md": "---\nkind: Decision\nname: rules-in-the-game\nlinks:\n  - {to: flood-rules, as: decides}\n  - {to: match-server, as: relies-on}\nunits: [game, match-server]\n---\nThe rules live in the Godot game, in a script its tests play without a screen;\nboth players' games run the same rules on the same moves and so see the same\nboard. The match server doesn't know the rules: it keeps each match's seed and\nits moves in order, checks only whose turn it is, and passes the moves on. A\nmove is a small JSON object the game writes and reads; the server stores it as\nit is.\n",
+        "plan/issues/01-game.md": "---\ntitle: Write the flood game's rules\nlabels: [kind/feature]\n---\nThe game's rules, in a GDScript script with no screen, as the context note on the flood rules says: a square map of land tiles with heights made from a seed, two players with a few units each on their own side, turns in which a player moves or attacks and then ends the turn, and water that rises one level after every round of two turns.\n\n## Acceptance criteria\n\n- [ ] The same seed always makes the same map, and two different seeds make different maps\n- [ ] Each player starts with the same number of units, on their own side of the map\n- [ ] A unit moves at most its move range per turn onto land tiles, and a move onto a flooded tile or out of range is refused with the reason\n- [ ] A unit attacking an enemy next to it damages it, and a unit with no health left is removed\n- [ ] Only the player whose turn it is can move, and ending the turn passes it to the other player\n- [ ] After both players have ended a turn, the water level rises by one and every tile at or below it is flooded\n- [ ] A unit on a tile that floods is lost\n- [ ] A player with no units left loses, and when both lose their last units in the same flood the match is a draw\n- [ ] A turn can be written as a small JSON object and read back, and applying the read turn gives the same board\n- [ ] Headless tests cover each criterion above and run in `make check`\n",
+        "plan/issues/02-game.md": "---\ntitle: Play a match on one screen\nlabels: [kind/feature]\nafter: [1]\n---\nTwo players take turns at one browser (hot seat), so the game can be played before online play is there. The board draws the rules of issue 1; it holds no rules of its own.\n\n## Acceptance criteria\n\n- [ ] The board shows the map's tiles by height, the flooded tiles as water, and each player's units in their own colour\n- [ ] Clicking one of your units shows the tiles it can move to; clicking one moves it, and clicking an enemy next to it attacks\n- [ ] An \"End turn\" button passes the turn, and the screen says whose turn it is\n- [ ] The screen shows the water level and how many rounds until it rises again\n- [ ] When a player has no units left, the screen says who won or that it is a draw, and offers a new match\n- [ ] The web build is made by `make check` without errors\n",
+        "plan/issues/03-match-server.md": "---\ntitle: Open a match and join it with a code\nlabels: [kind/feature]\n---\nOne player opens a match and gets a short code to send a friend; the friend joins with it. Matches are kept in Postgres. The server doesn't know the game's rules (see the context note on rules living in the game).\n\n## Acceptance criteria\n\n- [ ] `POST /matches` makes a match with a random seed and returns its code, the seed and a secret token for player one\n- [ ] `POST /matches/{code}/join` returns the seed and a secret token for player two\n- [ ] Joining a match that already has two players is refused with 409 and the reason, and an unknown code with 404\n- [ ] `GET /matches/{code}` returns the seed, whether player two has joined and whose turn it is, player one first\n- [ ] Matches are kept in Postgres and are still there after the service restarts\n- [ ] The game's web page may call the API from another origin (CORS allows it)\n- [ ] Tests cover each criterion above and run in `make check`\n",
+        "plan/issues/04-match-server.md": "---\ntitle: Take the players' turns in order\nlabels: [kind/feature]\nafter: [3]\n---\nEach player sends their turn, a small JSON object the game writes, with their token; the other player fetches the turns they haven't seen. The server stores each turn as it is and checks only whose turn it is: it takes a turn only from the player whose turn it is, and keeps a match's turns in the order they were taken.\n\n## Acceptance criteria\n\n- [ ] `POST /matches/{code}/turns` with the token of the player whose turn it is keeps the turn, numbers it after the last one and passes the turn to the other player\n- [ ] A turn from the player whose turn it isn't is refused with 409, and one without a valid token for the match with 401\n- [ ] A turn sent before player two has joined is refused with the reason\n- [ ] `GET /matches/{code}/turns?after=N` returns the turns numbered after N, in order\n- [ ] Turns are kept in Postgres and are still there after the service restarts\n- [ ] Tests cover each criterion above and run in `make check`\n",
+        "plan/issues/05-game.md": "---\ntitle: Play a match online with a friend\nlabels: [kind/feature]\nafter: [2, 4]\n---\nA player opens a match on the match server and shares its code; the friend joins with it, and each then plays their own turns in their own browser. The game calls the match server's HTTP API (`POST /matches`, `POST /matches/{code}/join`, `POST /matches/{code}/turns`, `GET /matches/{code}/turns?after=N`) and plays the turns it fetches with the same rules, so both see the same board.\n\n## Acceptance criteria\n\n- [ ] The start screen offers \"Play on one screen\", \"Open an online match\" and \"Join with a code\"\n- [ ] Opening a match shows its code to share, and the board appears once the friend has joined\n- [ ] Each player can move only their own units, and only on their turn; the other's turn appears on the board once it is fetched\n- [ ] The game asks the server for new turns every few seconds while it waits, and says when the server can't be reached\n- [ ] The match server's address is a setting of the web build, documented in the README\n- [ ] Tests without a screen play a match of a few turns against a stand-in for the match server and check both sides end with the same board\n",
+        "plan/issues/06-game.md": "---\ntitle: Show the board in the README\nlabels: [kind/docs, env/browser]\nafter: [2]\n---\nThe README shows what the game looks like: a match on one screen a few turns in, with some tiles flooded. Take the screenshot of the web build in the browser test environment with `thopus-env run`, and commit it.\n\n## Acceptance criteria\n\n- [ ] The repository has a screenshot of the web build in a browser, showing the board with units and flooded tiles\n- [ ] The README shows the screenshot and says in a few lines how the game is played\n- [ ] The script that serves the build and takes the screenshot is committed, and the README says how to run it\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: game\nspec:\n  displayName: Flood game\n  description: The turn-based strategy game two friends play in the browser, made in Godot. It holds the game's rules (the map, the units, the turns and the water that rises every turn) and plays a match online by sending each move to the match server over HTTP and fetching the other player's moves from it.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: godot-web}\n  standardRef: {name: godot-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  uses: [{unit: match-server, bundles: false}]\n---\napiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: match-server\nspec:\n  displayName: Match server\n  description: The small HTTP service the two players' games talk to. One player opens a match and gets a code, the friend joins with it; the server then keeps each match's moves in order in Postgres, takes a move only from the player whose turn it is, and hands the other player the moves they haven't seen yet.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned Flood game, a turn-based strategy game two friends play online in the browser while the water rises every round: a Godot game and a small match server that passes the turns between them, with six issues to start.\n"
+      },
+      "usd": 1.157,
+      "minutes": 2.84057560265,
+      "calls": [
+        {
+          "usd": 1.157,
+          "minutes": 2.84057560265,
+          "refused": [
+            "Unit/game: frameworkRef: gitea-release ships a static-site only for a Framework that deploys itself, its cloud assembly; godot-web doesn't, so pick the Deployment that deploys it"
+          ],
+          "said": "I've written the plan in `plan/` and changed nothing else. It fixes the reason the last plan was refused: the game now uses the `k8s-manifests` deployment instead of `gitea-release`. I didn't run the operator's plan check, only the check on the context files, which accepted them.\n\n**The plan:** Flood game, a turn-based strategy game two friends play online in the browser, with water that rises every round. It starts with two Units and six issues:\n\n- **`game`**: a Godot web game served from the cluster. It holds the game's rules and draws the board.\n- **`match-server`**: a small Python FastAPI service that keeps its data in Postgres. One player opens a match and gets a code, the friend joins with it, and the server passes the turns between them. It takes a turn only from the player whose turn it is.\n\n**Issues, in order:**\n1. Write the game's rules, tested without a screen.\n2. Play a match with two players at one browser (after 1).\n3. Open a match on the server and join it with a code.\n4…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A player with no units left loses; when both lose their last units in the same flood, the match is a draw.",
+              "plan": "partly",
+              "planQuote": "A player with no units left loses; when both lose their last units in the same flood, the match is a draw."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "every tile at or below the water level is flooded, and a unit standing on a flooded tile is lost.",
+              "plan": "yes",
+              "planQuote": "every tile at or below the water level is flooded, and a unit standing on a flooded tile is lost."
+            },
+            {
+              "n": 4,
+              "notes": "yes",
+              "notesQuote": "The map and the flood are fixed by the match's seed, so both players' games compute the same board from the same moves.",
+              "plan": "yes",
+              "planQuote": "The screen shows the water level and how many rounds until it rises again"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "A turn is one player's: they move or attack with their units, then end the turn.",
+              "plan": "partly",
+              "planQuote": "`GET /matches/{code}` returns the seed, whether player two has joined and whose turn it is, player one first"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "The match server keeps matches and their turns in Postgres, so a match survives a restart and friends can take their turns hours apart."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "One player opens a match and gets a short code to send a friend; the friend joins with it."
+            }
+          ],
+          "usd": 0.0342406
+        }
+      ],
+      "reading": {
+        "wrong": [
+          {
+            "quote": "the water that rises every turn",
+            "why": "The flood rules and issues say the water rises one level after each round of two turns, not after every turn."
+          }
+        ],
+        "questions": [],
+        "usd": 0.0272109
+      }
+    },
+    {
+      "idea": "greenhouse",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit, a service that reads the sensors, runs the control loop and keeps the warnings, because the idea is one system with no separate screen, users or stack yet; a screen for the grower or a way to send warnings can be added once the person says how they want to be warned.\n- It is a service because it runs all the time: it takes readings as they come, runs the control loop every minute and answers the grower's questions over HTTP.\n- Python with FastAPI, since the control and warning logic is plain arithmetic on readings, which Python keeps short and easy to test, and it runs in the project's cluster because the idea names no cloud.\n- Postgres keeps the readings, settings, commands and warnings, because the warnings and the trend need the history of readings by zone, kind and time.\n- The sensors and actuators are devices, not a Unit: the sensors post readings to the service, and the actuators sit behind a driver interface with a simulated driver until the person names the hardware (asked in a context question).\n- The defaults are tomato ranges (day and night temperature, humidity, soil moisture, light hours) the grower can change per zone, so the system works from the start.\n- An actuator turns off when its sensor goes silent, written as an assumed rule, because watering or heating blind is how plants suffer.\n- Warnings come in three levels (watch, warning, alarm), with a trend so the grower is warned before the suffer range is reached, as the idea asks.\n- No Domain is picked: the only installed one is about webshops.\n- No releases: the service runs in the cluster and nobody downloads it.\n",
+        "plan/context/device-hardware.md": "---\nkind: Question\ncore: question\nname: device-hardware\nabout: [greenhouse-devices]\nask: person\nassume: Sensors post readings over HTTP; actuators are driven by a simulated driver.\notherwise: A driver for the named hardware or protocol (such as MQTT, Modbus or a vendor's API) is written, and sensors are read through it.\nunits: [greenhouse]\n---\nWhich sensors and actuators does the greenhouse have, and how are they talked to? And how should the grower be warned beyond the service's warning list: by mail, a message to their phone, a screen?\n",
+        "plan/context/greenhouse-devices.md": "---\nkind: ExternalSystem\nname: greenhouse-devices\nlinks:\n  - {to: greenhouse, as: called-by}\nunits: [greenhouse]\n---\nThe sensors and actuators are devices in the greenhouse, not code the factory builds. Until the person names the hardware, the sensors are assumed to post their readings to the service's `POST /readings`, and the actuators (irrigation valves, grow lights, heater) are driven through a driver interface whose only implementation is a simulated one that records the commands. A real driver for the greenhouse's hardware is a later issue.\n",
+        "plan/context/sensor-silence-is-safe.md": "---\nkind: Rule\ncore: rule\nname: sensor-silence-is-safe\nabout: [greenhouse-devices]\nstanding: assumed\nok: The soil sensor of zone 2 stops reporting; after 10 minutes irrigation in zone 2 is turned off and the grower is warned that the sensor is silent.\nno: The soil sensor of zone 2 stops reporting while irrigation is on, and the water keeps running on the last reading.\nunits: [greenhouse]\n---\nNo actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent.\n",
+        "plan/issues/01-greenhouse.md": "---\ntitle: Take and keep sensor readings\nlabels: [kind/feature]\n---\nThe greenhouse's sensors post what they measure to the service, which keeps every reading in Postgres so the control loop and the warnings can read it.\n\nA reading is a sensor id, a zone, a kind (`temperature` in °C, `humidity` in % relative air humidity, `soil_moisture` in % volumetric water, `light` in µmol/m²/s), a value and the time it was taken.\n\n## Acceptance criteria\n\n- [ ] `POST /readings` with a sensor id, zone, kind, value and time keeps the reading in Postgres and answers 201\n- [ ] A reading with an unknown kind, a missing field or a value that is not a number is refused with 422 and the reason\n- [ ] `GET /zones/{zone}/latest` returns the newest reading of each kind for the zone, with its time\n- [ ] `GET /zones/{zone}/readings?kind=...\u0026since=...` returns that zone's readings of that kind since the time, oldest first\n- [ ] Tests cover keeping a reading, refusing a bad one and the latest reading per kind\n",
+        "plan/issues/02-greenhouse.md": "---\ntitle: Tomato target ranges per zone\nlabels: [kind/feature]\n---\nEach zone of the greenhouse has the ranges its tomatoes grow well in, and the wider ranges beyond which they suffer. The control loop aims for the target range; the warnings watch the suffer range. New zones start from tomato defaults the grower can change.\n\nDefaults: temperature target 18–26 °C by day and 16–18 °C by night, suffering below 10 °C or above 32 °C; air humidity target 60–80 %, suffering below 50 % or above 90 %; soil moisture target 60–80 %, suffering below 40 %; light target at least 12 hours of light a day. Day is 06:00–20:00 local time unless the grower sets otherwise.\n\n## Acceptance criteria\n\n- [ ] `GET /zones/{zone}/settings` returns the zone's target and suffer ranges, the tomato defaults for a zone that has none set\n- [ ] `PUT /zones/{zone}/settings` changes them and keeps them in Postgres\n- [ ] Settings whose target range lies outside its suffer range, or whose low end is above its high end, are refused with 422 and the reason\n- [ ] Tests cover the defaults, a change and a refused setting\n",
+        "plan/issues/03-greenhouse.md": "---\ntitle: Control water, light and heat from the readings\nlabels: [kind/feature]\nafter: [1, 2]\n---\nA control loop runs every minute for each zone: it reads the zone's latest readings and its settings and decides whether the irrigation, the grow lights and the heater are on or off. It sends each change to the actuators through a driver interface; this issue writes the interface and a simulated driver that records the commands, since the greenhouse's hardware isn't known yet (see the context note on the devices).\n\nIt keeps the rule in `sensor-silence-is-safe`: an actuator is never left on when the reading it depends on is stale (older than 10 minutes) or missing.\n\n## Acceptance criteria\n\n- [ ] Soil moisture below the target range turns irrigation on; at or above the middle of the target range turns it off\n- [ ] Temperature below the target range for the time of day turns the heater on; at or above the middle of the range turns it off\n- [ ] During the day, light below the zone's target turns the grow lights on, and they are off at night\n- [ ] When the reading an actuator depends on is older than 10 minutes or missing, that actuator is turned off\n- [ ] Every command sent is kept with its zone, actuator, on or off, the reason and the time, and `GET /zones/{zone}/actuators` shows each actuator's current state and last reason\n- [ ] The driver is an interface with a simulated implementation, chosen by configuration, and tests drive the loop through the simulated one\n- [ ] Tests cover each actuator turning on and off, and turning off on a stale reading\n",
+        "plan/issues/04-greenhouse.md": "---\ntitle: Warn the grower before plants suffer\nlabels: [kind/feature]\nafter: [1, 2]\n---\nThe grower is warned early, while there is still time to act: when a reading has left the target range and is heading towards the suffer range, when it has reached the suffer range, and when a sensor has gone quiet.\n\n## Acceptance criteria\n\n- [ ] A reading outside the target range raises a `watch` warning for the zone and kind, with the value and the range\n- [ ] A reading that, at the trend of the zone's last 30 minutes of that kind, reaches the suffer range within an hour raises a `warning`, saying when it would reach it\n- [ ] A reading in the suffer range raises an `alarm`\n- [ ] A sensor with no reading for 10 minutes raises a `warning` naming the sensor and zone\n- [ ] A warning already open for the same zone, kind and level is not raised again; it closes on its own once readings are back in the target range\n- [ ] `GET /warnings` lists the open warnings, worst first, and `GET /warnings?all=true` the closed ones too\n- [ ] Tests cover each level, the trend, a silent sensor and a warning closing\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: greenhouse\nspec:\n  displayName: Greenhouse controller\n  description: Runs a tomato greenhouse. Takes readings from the greenhouse's sensors (temperature, air humidity, soil moisture, light), keeps them, decides when to water, light and heat against the tomato's target ranges and sends those commands to the actuators through a driver (a simulated one until the real hardware is known), and warns the grower before readings leave the range where plants suffer. The sensors and actuators are devices in the greenhouse, not something this service builds; the sensors post their readings to its HTTP API.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned the greenhouse controller, a Python service that takes the sensors' readings, waters, lights and heats each zone toward tomato target ranges, and warns the grower before plants suffer: one Unit and four issues. No Domain was picked, since none installed fits a greenhouse.\n"
+      },
+      "usd": 0.501,
+      "minutes": 0.8816973972333333,
+      "calls": [
+        {
+          "usd": 0.501,
+          "minutes": 0.8816973972333333,
+          "said": "I've written the plan in `plan/` and changed nothing outside it. I haven't committed or pushed, as asked; thopus-agent pushes it to `plan/1`. The context check (`thopus-agent context plan`) accepts the three context files. The rest of the plan hasn't been run through the operator's check yet.\n\n**One Unit, `greenhouse`.** It is a service that runs all the time: it takes sensor readings, runs a control loop every minute and warns the grower. The idea names no separate screen, users or stack, so one Unit is enough for now. It's in Python with FastAPI and runs in the cluster. Postgres keeps the readings, settings, commands and warnings, because the early warnings need the reading history.\n\n**Four issues:**\n1. **Take and keep sensor readings:** sensors post readings to the service, which stores them; you can fetch the latest reading per kind and the history.\n2. **Tomato target ranges per zone:** each zone starts with tomato defaults (day and night temperature, humidity, soil moisture, hours…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent.",
+              "plan": "partly",
+              "planQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing",
+              "plan": "partly",
+              "planQuote": "A reading with an unknown kind, a missing field or a value that is not a number is refused with 422 and the reason"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "Soil moisture below the target range turns irrigation on; at or above the middle of the target range turns it off"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "temperature target 18–26 °C by day and 16–18 °C by night"
+            },
+            {
+              "n": 6,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "A reading that, at the trend of the zone's last 30 minutes of that kind, reaches the suffer range within an hour raises a `warning`, saying when it would reach it"
+            }
+          ],
+          "usd": 0.032902600000000004
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 3,
+            "notes": "no",
+            "plan": "yes",
+            "planQuote": "temperature target 18–26 °C by day and 16–18 °C by night, suffering below 10 °C or above 32 °C"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent.",
+            "plan": "partly",
+            "planQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent."
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent.",
+            "plan": "partly",
+            "planQuote": "No actuator is left on when the reading it depends on is older than 10 minutes or missing, and the grower is warned that the sensor is silent."
+          },
+          {
+            "n": 8,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "Warnings come in three levels (watch, warning, alarm), with a trend so the grower is warned before the suffer range is reached, as the idea asks."
+          }
+        ],
+        "usd": 0.0319606
+      },
+      "reading": {
+        "wrong": [],
+        "questions": [
+          {
+            "quote": "Which sensors and actuators does the greenhouse have, and how are they talked to?",
+            "why": "It asks the person which sensors and actuators the greenhouse has and what protocol or hardware connects them."
+          },
+          {
+            "quote": "And how should the grower be warned beyond the service's warning list: by mail, a message to their phone, a screen?",
+            "why": "It asks the person how the grower should be warned beyond the service's warning list."
+          }
+        ],
+        "usd": 0.0294809
+      }
+    },
+    {
+      "idea": "restaurant-payroll",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- One Unit to start: owners and managers use one web app, and nothing in the idea needs a second deployable yet.\n- A web service with its own pages, because people click through restaurants, staff, shifts and pay runs; a separate front-end can come later if it grows.\n- Python with FastAPI, since Python's `Decimal` makes exact money arithmetic simple and the stack has strict linting and typing.\n- Postgres keeps the data, because restaurants, staff, shifts and pay runs are tables that join, and finalised pay runs must stay as they were.\n- It runs in the cluster on the small size with plain Kubernetes manifests; nothing in the idea asks for AWS.\n- Each restaurant has one country and pays in that country's currency, so several countries work without converting money.\n- The app knows no country's labour law: the owner enters each country's overtime rule, so nothing wrong is built in.\n- Taxes and deductions are left out for now: pay runs give gross pay and a CSV for the accountant, and a question asks the person whether to compute them and for which countries.\n- No Domain is picked, since the only installed one is about webshops.\n- No releases: it is a service people use, not something they download.\n- Five issues, in order: restaurants and staff, shifts, overtime rules, pay runs, then payslips and the export.\n",
+        "plan/context/every-shift-paid-once.md": "---\nkind: Rule\ncore: rule\nname: every-shift-paid-once\nabout: [pay-run]\nok: The run for 1-14 March is finalised; a run for 15-28 March is accepted.\nno: A run for 10-24 March is accepted after 1-14 March was finalised, paying 10-14 March twice.\nunits: [payroll]\n---\nEach recorded shift is paid in at most one finalised pay run of its restaurant.\n",
+        "plan/context/finalised-pay-run-fixed.md": "---\nkind: Rule\ncore: rule\nname: finalised-pay-run-fixed\nabout: [pay-run]\nok: A cook's rate rises from 12.40 to 13.00 after the March run is finalised; the March payslip still says 12.40.\nno: Editing a shift from a finalised run changes that run's total.\nunits: [payroll]\n---\nA finalised pay run never changes: later edits to rates, shifts or overtime rules leave it as it was, and its shifts can't be edited.\n",
+        "plan/context/money-exact.md": "---\nkind: Rule\ncore: rule\nname: money-exact\nabout: [pay-run]\nok: 7.5 hours at 12.40 EUR is 93.00 EUR, computed with Decimal and rounded half up to cents once per line.\nno: Gross pay computed with floats shows 92.99999 or rounds each shift so the total is off by a cent.\nunits: [payroll]\n---\nEvery amount is an exact decimal in the restaurant's currency, rounded once per pay line to the currency's minor unit, never a float and never converted to another currency.\n",
+        "plan/context/pay-run.md": "---\nkind: Thing\ncore: thing\nname: pay-run\nstates: [draft, finalised]\nlinks:\n  - {to: payroll, as: kept by}\nunits: [payroll]\n---\nA pay run is a restaurant's payroll for one period: per staff member, the regular and overtime hours of the shifts in the period, the hourly rate and the gross pay, in the restaurant's currency. A draft can be recomputed; a finalised run is the record of what was paid.\n",
+        "plan/context/run-payroll.md": "---\nkind: Action\ncore: action\nname: run-payroll\ntrigger: the owner starts and then finalises a pay run for a restaurant and period\nlinks:\n  - {to: pay-run, as: changes, effect: \"none \u003e draft \u003e finalised\"}\n  - {to: payroll, as: performed by}\nunits: [payroll]\n---\nThe owner runs payroll for a period: the app computes a draft from the period's shifts, rates and the country's overtime rule, and the owner finalises it once it is right.\n",
+        "plan/context/taxes-and-deductions.md": "---\nkind: Question\ncore: question\nname: taxes-and-deductions\nabout: [pay-run]\nask: person\nfield: law\ndecides: [unit payroll]\nassume: The app computes gross pay only and exports it for the restaurant's accountant or local payroll provider, who handles taxes, social contributions and deductions.\notherwise: The app also computes each country's withholding and contributions, which needs per-country rules checked by a professional and a list of the countries to start with.\nunits: [payroll]\n---\nShould the app compute taxes and deductions, and for which countries first, or is gross pay with an export for the accountant enough?\n",
+        "plan/issues/01-payroll.md": "---\ntitle: Keep restaurants and their hourly staff\nlabels: [kind/feature]\n---\nAn owner adds their restaurant and the people who work there, each paid by the hour. A restaurant is in one country and pays in that country's currency; the app serves its own HTML pages (FastAPI with templates) and keeps everything in the Postgres of its `postgres` Connector.\n\n## Acceptance criteria\n\n- [ ] A page lets the owner add a restaurant with its name, country (ISO 3166 code) and currency (ISO 4217 code), and lists the restaurants\n- [ ] A restaurant's page lets the owner add, edit and deactivate staff members, each with a name and an hourly rate in the restaurant's currency\n- [ ] Hourly rates are stored as exact decimals (Postgres `numeric`, Python `Decimal`), never floats, as the `money-exact` context file says\n- [ ] An unknown country or currency code, or a rate that is zero, negative or has more decimals than the currency allows, is refused with the reason shown on the page\n- [ ] The schema is created by a migration that runs on start, and tests cover the refusals above\n",
+        "plan/issues/02-payroll.md": "---\ntitle: Record the shifts staff work\nlabels: [kind/feature]\nafter: [1]\n---\nThe manager records each shift a staff member works: the day, when it started and when it ended, and the unpaid break. Shifts are in the restaurant's local time and may end after midnight.\n\n## Acceptance criteria\n\n- [ ] A staff member's page lets the manager add, edit and delete a shift with its date, start time, end time and unpaid break in minutes\n- [ ] A shift that ends after midnight counts the hours into the next day (22:00 to 02:00 is 4 hours)\n- [ ] A shift whose break is as long as or longer than the shift, or that overlaps another shift of the same person, is refused with the reason\n- [ ] The page lists a person's shifts for a chosen week with the paid hours of each and the week's total\n- [ ] A shift that is in a finalised pay run can't be edited or deleted, as the `finalised-pay-run-fixed` context file says\n- [ ] Tests cover the overnight shift, the break and the overlap\n",
+        "plan/issues/03-payroll.md": "---\ntitle: Set each country's overtime rule\nlabels: [kind/feature]\nafter: [1]\n---\nOvertime differs by country, and the app doesn't know any country's law: the owner enters the rule their country uses. A rule is a weekly threshold of hours and the multiplier paid for the hours above it, kept per country; a country without a rule pays no overtime.\n\n## Acceptance criteria\n\n- [ ] A page lets the owner set, for a country, the weekly hours after which overtime starts and the multiplier for those hours (such as 40 and 1.5)\n- [ ] A threshold that isn't positive or a multiplier below 1 is refused with the reason\n- [ ] A restaurant's page shows the overtime rule its country uses, or says that none is set and no overtime is paid\n- [ ] The app ships with no built-in country rules; the README says the owner enters them\n",
+        "plan/issues/04-payroll.md": "---\ntitle: Run payroll for a pay period\nlabels: [kind/feature]\nafter: [2, 3]\n---\nThe owner runs payroll for a restaurant over a period (a start and an end date): each staff member's paid hours, the overtime hours by the country's rule, and the gross pay in the restaurant's currency. A draft run can be recomputed; once finalised, it stays as it was.\n\n## Acceptance criteria\n\n- [ ] Starting a pay run for a restaurant and period shows, per staff member, regular hours, overtime hours, rate, and gross pay, and the total\n- [ ] Overtime is counted per week (Monday to Sunday) from the country's threshold and paid at its multiplier; without a rule all hours are regular\n- [ ] Gross pay is computed with `Decimal` and rounded once per line to the currency's minor unit, half up, as the `money-exact` context file says (7.5 hours at 12.40 is 93.00)\n- [ ] A shift is paid in at most one finalised pay run; a period that overlaps a finalised run of the same restaurant is refused, as the `every-shift-paid-once` context file says\n- [ ] Finalising a run stores each line's hours, rate and pay, and later changes to rates, shifts or overtime rules don't change it, as the `finalised-pay-run-fixed` context file says\n- [ ] Tests cover a week with overtime, a week without a rule, rounding, and the refused overlap\n",
+        "plan/issues/05-payroll.md": "---\ntitle: Payslips and an export for the accountant\nlabels: [kind/feature]\nafter: [4]\n---\nEach staff member gets a payslip for a finalised pay run, and the owner downloads the run as a CSV to hand to their accountant or local payroll provider, who handles taxes and deductions.\n\n## Acceptance criteria\n\n- [ ] A finalised run has a printable payslip page per staff member with the restaurant, the period, the shifts, regular and overtime hours, rate and gross pay, with the currency code\n- [ ] The run can be downloaded as a CSV with one row per staff member: name, regular hours, overtime hours, rate, gross pay, currency\n- [ ] Payslips and the CSV say that gross pay is before taxes and deductions\n- [ ] A draft run has no payslips or export\n- [ ] Tests check the CSV of a finalised run against a known example\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: payroll\nspec:\n  displayName: Restaurant payroll\n  description: A web app where small restaurant owners keep their hourly staff and the shifts they work, and run payroll per pay period, each restaurant in its own country and currency. It serves its own pages and keeps restaurants, staff, shifts and pay runs in Postgres. Taxes and deductions are not computed yet; pay runs export gross pay for the accountant.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n",
+        "plan/summary.md": "Planned Restaurant payroll, a web app where small restaurants in several countries keep their hourly staff and shifts and run gross payroll in their own currency, with payslips and an accountant export: one Unit and five issues. No Domain was picked.\n"
+      },
+      "usd": 0.5,
+      "minutes": 1.0203994177166666,
+      "calls": [
+        {
+          "usd": 0.5,
+          "minutes": 1.0203994177166666,
+          "said": "I've written the plan for round 1 in `plan/`. It plans one web app, **payroll**, with five issues to build it. The plan check passes the context files; one gap is left open, noted below. Nothing is committed or pushed, as you asked.\n\n**The app:** owners and managers of small restaurants keep their hourly staff and the shifts they work, then run payroll for a pay period. Each restaurant is in one country and pays in that country's currency, so running restaurants in several countries never means converting money.\n\n**How it's built:** one Unit. It's a web service that serves its own pages, written in Python with FastAPI, with Postgres keeping the restaurants, staff, shifts and pay runs. It runs on the cluster. I chose Python because its exact decimal numbers make money sums reliable. There are no releases, because it's a service people use, not something they download. No Domain was picked, because the only one installed is about webshops.\n\n**The five issues, in order:**\n1. Restaurants a…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "The app computes gross pay only and exports it for the restaurant's accountant or local payroll provider",
+              "plan": "partly",
+              "planQuote": "Overtime differs by country, and the app doesn't know any country's law: the owner enters the rule their country uses. A rule is a weekly threshold of hours and the multiplier"
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "Should the app compute taxes and deductions, and for which countries first, or is gross pay with an export for the accountant enough?",
+              "plan": "yes",
+              "planQuote": "Should the app compute taxes and deductions, and for which countries first, or is gross pay with an export for the accountant enough?"
+            },
+            {
+              "n": 4,
+              "notes": "partly",
+              "notesQuote": "the app computes a draft from the period's shifts, rates and the country's overtime rule",
+              "plan": "partly",
+              "planQuote": "Overtime is counted per week (Monday to Sunday) from the country's threshold and paid at its multiplier; without a rule all hours are regular"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "A finalised pay run never changes: later edits to rates, shifts or overtime rules leave it as it was, and its shifts can't be edited.",
+              "plan": "partly",
+              "planQuote": "A finalised pay run never changes: later edits to rates, shifts or overtime rules leave it as it was, and its shifts can't be edited."
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "who handles taxes, social contributions and deductions.",
+              "plan": "partly",
+              "planQuote": "who handles taxes, social contributions and deductions."
+            }
+          ],
+          "usd": 0.0288906
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "partly",
+            "notesQuote": "the app computes a draft from the period's shifts, rates and the country's overtime rule",
+            "plan": "partly",
+            "planQuote": "Overtime differs by country, and the app doesn't know any country's law: the owner enters the rule their country uses."
+          },
+          {
+            "n": 3,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "partly",
+            "planQuote": "A shift that ends after midnight counts the hours into the next day (22:00 to 02:00 is 4 hours)"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "A finalised pay run never changes: later edits to rates, shifts or overtime rules leave it as it was, and its shifts can't be edited.",
+            "plan": "partly",
+            "planQuote": "A finalised pay run never changes: later edits to rates, shifts or overtime rules leave it as it was, and its shifts can't be edited."
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "The app computes gross pay only and exports it for the restaurant's accountant or local payroll provider, who handles taxes, social contributions and deductions.",
+            "plan": "partly",
+            "planQuote": "Each staff member gets a payslip for a finalised pay run, and the owner downloads the run as a CSV to hand to their accountant or local payroll provider"
+          },
+          {
+            "n": 8,
+            "notes": "no",
+            "plan": "no"
+          }
+        ],
+        "usd": 0.0360906
+      },
+      "reading": {
+        "wrong": [],
+        "questions": [
+          {
+            "quote": "Should the app compute taxes and deductions, and for which countries first, or is gross pay with an export for the accountant enough?",
+            "why": "It asks the person whether the app should compute taxes and deductions, and for which countries first, or whether gross pay plus an export is enough."
+          }
+        ],
+        "usd": 0.0313569
+      }
+    }
+  ]
+}

@@ -11,7 +11,10 @@ go run ./hack/baseline -spend -out hack/baseline/results/2027-01-31-abc1234
 go run ./hack/baseline -table hack/baseline/results/2026-12-25-d863c74   # a saved table; free
 ```
 
-A whole run costs about $9 to $11 at list prices and takes about 5 minutes. It uses
+Each plan gets its passes, as the operator does it (#809). A plan then costs
+about $2.50 at list prices and takes 6 minutes, so all eleven ideas twice would
+cost about $55. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
+is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
 more once `-max-usd` (15) may be spent. Every plan and score is saved at once,
 so the same command goes on where a stopped run ended.
@@ -26,7 +29,8 @@ go run ./hack/baseline -spend -out hack/baseline/results/<date>-<commit> \
 This adds a table of old → new, and exits 1 when the tiny idea has more parts,
 notes, files or questions than in any run before. It refuses to compare results with
 another judge, other instructions or another checklist. Then score the
-old plans again the new way first, for about $1.50:
+old plans again the new way first, for about $1.50. With `-one-call` too, plans made
+with passes are scored as they were before them, which shows what the passes add:
 
 ```sh
 go run ./hack/baseline -spend -plans <old results> -out <old results>-rescored
@@ -48,8 +52,13 @@ of 20. A smaller step shows nothing; run more (`-runs 4`).
 
 - **The planner is the real one:** `cmd/thopus-agent` with role `plan`, on the
   workspace `model.ProblemWorkspaceFiles` writes, with the catalog, the test
-  environment and the planner's model of `dist/chart/values.yaml`. One round: a
-  refused plan is counted, not sent back.
+  environment and the planner's model of `dist/chart/values.yaml`.
+- **The round is the operator's.** Which step comes next, what refuses it and which
+  questions stay are the same functions of `internal/model`. A step has three
+  tries. A page is opened by thopus-agent itself. With `-one-call` a refused plan is
+  counted, not sent back.
+- **The passes' own files don't count.** `findings.json`, `answers.yaml` and
+  `lookups.json` talk about the plan, so nobody scores or counts them.
 - **It is no sandbox,** so Claude Code keeps its permission checks
   (`--permission-mode auto`), and your own settings, plugins and MCP servers
   stay out.
@@ -63,7 +72,78 @@ The ideas and checklists are in [ideas.json](ideas.json). Changing one makes
 its older results incomparable, and the command says so. Results hold the
 plans in full: read them before you commit them.
 
-## Today's planner, 25 December 2026
+## After #809: better, seven times dearer, 25 December 2026
+
+Four of the ten ideas, planned once each with their passes
+([table](results/2026-12-25-6d61899.md),
+[plans and scores](results/2026-12-25-6d61899.json)). *Before* is the average of
+two plans of `d863c74`. *First call* is the new plan before its passes
+([scored apart](results/2026-12-25-6d61899-before-passes.md)).
+
+| Whole plan (in the notes) | Before | First call | With passes |
+| --- | --- | --- | --- |
+| Greenhouse control | 56 (41) | 31 (12) | 44 (38) |
+| Restaurant payroll | 34 (30) | 38 (38) | 69 (62) |
+| Flood strategy game | 75 (70) | 64 (43) | 86 (86) |
+| Blood bank | 26 (21) | 22 (11) | 61 (56) |
+| **Average** | **48 (40)** | **39 (26)** | **65 (60)** |
+
+| Average of the four | Before | With passes |
+| --- | --- | --- |
+| Parts | 1.2 | 1.2 |
+| Files | 9.5 | 40 |
+| Questions to the person | 0 | 5.5 |
+| Facts a reader finds wrong | 0.1 | 0.8 |
+| Cost of a plan | $0.33 | $2.42 |
+| Minutes | 0.8 | 6.3 |
+
+- **Coverage rose by 17 points, and the parts didn't.** Against the second checklists,
+  payroll went from 31% to 50%, the blood bank from 16% to 50%, and the greenhouse
+  from 38% to 31%.
+- **Greenhouse got worse,** 56% to 44%. Its first call was weaker, and
+  the passes won back only half.
+- **The passes do it, not the first call:** on the same plans they add 13 to 39 points.
+- **It costs.** The third pass is the dearest step, $0.79 to $1.05. A plan
+  becomes three to four times as long as its first call, and a longer one has more to be right and wrong in.
+- **Wrong facts went up,** from 1 in 8 plans to 3 in 4. All three are slips: a
+  wrong weekday in an example, and two places that contradict another line.
+- **The passes don't settle.** The second reading found 9 to 15 things after the last
+  pass had worked in 13 to 16. They stay as 9 to 15 `read-1-*` questions
+  in the plan. No point of a checklist was covered by those alone.
+- **Few of the questions are the person's.** A plan holds 17 question files on
+  average. The reader finds 5.5 that ask the person something; the rest, the
+  `read-1-*` ones above all, already carry the assumption to build on.
+- **Hardly anything is looked up:** one question in five plans, and it came back
+  without a good source. Payroll in several countries asked none.
+- **Every step held on a real model.** No pass was sent back. One first plan was,
+  for a Deployment that doesn't fit its Framework, and its second try passed.
+
+**What is missing.** The other six ideas weren't run with their passes, and no
+idea twice, so there is no spread between runs: that would have cost $40 more. Before
+#809 two runs of one idea differed by 6 points in the whole plan and 9 in the
+notes. The average of four is well beyond that, one idea alone may not be.
+We chose the four before seeing their scores, except the greenhouse, which was the trial.
+
+### The tiny idea grew, and is small again
+
+| Countdown | Before | After #809 | [With the fix](results/2026-12-25-95331d4-tiny.md), twice |
+| --- | --- | --- | --- |
+| Parts, issues | 1, 1 | 1, 3 | 1, 1 |
+| Notes | 0 | 14 | 0 |
+| Files | 4 | 20 | 4 |
+| Questions | 0 | 3 | 0 |
+| Cost | $0.31 | $1.42 | $0.32 |
+
+The planner's guide asks for each rule as a typed file, and a plan with one takes
+the passes. So a page that counts down to a date was asked what it may cost to run. The guide
+now says which idea is small and gets no context file. It leaves others
+alone, as far as [one call each](results/2026-12-25-95331d4-guide.md) shows: the
+greenhouse still wrote 11 context files, and the bill splitter none, at 90% as before.
+The four ideas above were planned without this line.
+
+All of this cost $14.12.
+
+## Before #809, 25 December 2026
 
 The [table](results/2026-12-25-d863c74.md) and its
 [plans and scores](results/2026-12-25-d863c74.json), beside the
