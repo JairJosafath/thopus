@@ -43,6 +43,9 @@ type tuning struct {
 	claudeConfig string
 	// pages opens an expert's sources; nil: the web (WebPages).
 	pages Pages
+	// proofAsSelf runs a draft's commands as the test's own user: only root
+	// can become another.
+	proofAsSelf bool
 }
 
 func (t tuning) retries() []time.Duration {

@@ -64,6 +64,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/adapters/linear"
 	"github.com/JairJosafath/thopus/internal/adapters/localenv"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix"
+	"github.com/JairJosafath/thopus/internal/adapters/sharedlist"
 	"github.com/JairJosafath/thopus/internal/adapters/slack"
 	"github.com/JairJosafath/thopus/internal/buildinfo"
 	"github.com/JairJosafath/thopus/internal/controller"
@@ -700,6 +701,7 @@ func main() {
 		Scheme:          mgr.GetScheme(),
 		APIReader:       mgr.GetAPIReader(),
 		Git:             gitClient{},
+		SharedList:      sharedlist.Get,
 		Issues:          trackers,
 		Recorder:        mgr.GetEventRecorder("problem"),
 		GitEvents:       gitEvents,

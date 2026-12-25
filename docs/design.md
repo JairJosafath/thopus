@@ -1865,10 +1865,9 @@ A draft is code and instructions from an agent. So:
   person, never counted as proven.
 
 `hack/parts` says for each part of a plan what is installed, what is missing
-and what would have to be made (`model.CheckParts`). Neither command changes
-what a round does: one whose idea no Framework fits still ends in
-`needs-input.md`. The agent that drafts the missing template is a later step
-([plans/template-agent.md](plans/template-agent.md), #814).
+and what would have to be made (`model.CheckParts`). The operator writes the same
+in the Problem's `status.parts` for each round's plan. What a round does with a
+part that no Framework fits is *A template that agents drafted*, below.
 
 ## Shared templates
 
@@ -1891,7 +1890,17 @@ with the result, date and commit of its proof.
 - A withdrawn version stays on the list with its reason, and
   `thopus templates used` says so to a project that has it.
 - `factory.thopus.io/template-list` on a Project names another list, or
-  `none`. The operator reads no list.
+  `none`.
+- **A round looks here before it drafts** (*A template that agents drafted*,
+  below). The operator reads the list and the template, at the commit that was
+  proven, without a credential; no agent does, so none gets a reach for it. It
+  asks only when a round lacks a Framework and `spec.templateDrafts` is on. With
+  `none` no request goes out. A file is on a person's machine, so the operator
+  leaves it out. A list that can't be read holds nothing up: an agent drafts.
+- **What fits** is decided by the entry's own words (`templatelist.For`): the
+  part's type, and one of the entry's words in what the plan asked for. A
+  withdrawn or unproven version never fits, nor one with more than a Framework
+  and its Standard, or with a name the project has.
 
 ## Problems: an idea in plain words
 
@@ -2584,16 +2593,75 @@ round files an issue about the same.
 
 ### A template that agents drafted
 
+A plan that lacks a Framework says so in two files: `plan/needs-input.md`, the
+question it would stop with, and `plan/needs-template.yaml`, the Framework it wants,
+for which part, and why each installed one won't do. The operator checks the second
+against the catalog, and starts a drafting instead of asking:
+
 | Step | Who | |
 | --- | --- | --- |
-| Draft | an agent | in a repository of its own; no Unit can name it yet |
-| Proof | CI, with no credential | it renders, builds and passes its check, and the check **fails** for at least two planted mistakes |
-| Yes | the autopilot, as for a reshape; **always a person** when it brings or changes guides | `status.needsYou`, kind `Template` |
-| Entry | the operator | tags the proven commit and creates the catalog object in the Problem's namespace; never changes one that exists |
+| Look | the operator | an entry of [the project's list](#shared-templates) that fits is put on `plan/<round>-shared` and goes straight to the proof: no agent runs. None, and an agent drafts |
+| Draft | the planner's Agent, in a Plan Task of the round | writes `plan/draft/` on a branch of its own (`plan/<round>-draft-<n>`): one Framework, one Standard for it alone, `proof.yaml` and `catalog.yaml`. No Unit can name it yet |
+| Check | the operator | it renders, has a workflow for the Problem's Git host, and the API server would take both entries (a dry run) |
+| Proof | `thopus-agent`, in a sandbox where **no agent runs** | it renders, builds and passes its check, and the check **fails** for at least two planted mistakes |
+| Check | the operator | the files are those it accepted, and the record is of them |
+| Yes | **always a person** | `status.needsYou`, kind `Template`; what to read is `plan/template-review.txt` on `plan/<round>-template` |
+| Entry | the operator | a repository of its own (`template-<framework>`), the tag `v0.1.0`, and the Framework and Standard in the Problem's namespace, their `ref` the tagged commit; never changes one that exists. The next round starts by itself |
 
 Guides are what agents follow: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`,
 `docs/agents/`, `docs/style/`, a Domain's text and a Standard's `schedules`. The
-yes is for one commit, so guides that change ask again.
+yes is for the digest of all the files, so whatever changes asks again.
+
+- **At most three tries** (`model.MaxDraftTries`), each a draft and its proof. A refusal is what
+  the next try is told. With none proven the round ends with the plan's question, and why
+  no template came of it. Every run is a Plan Task, so it counts in the daily
+  budget and waits when that is spent.
+- **On unless a project turns it off** (`spec.templateDrafts: Off`). It runs only
+  where a round would have stopped anyway, installs nothing without a yes, and an idea that the
+  installed Frameworks fit costs nothing more.
+- **Always a person, not the autopilot.** Every draft brings a Standard, and with it an
+  `AGENTS.md` or a check that agents work by. The answer is `spec.templateAnswer`: a digest,
+  and Yes or No. The admission policy `template-answers-by-a-person` refuses one from any
+  ServiceAccount or node: the operator, an agent, and the UI and a GitOps controller too when
+  they write as themselves.
+- **After a no** nothing is installed, and the same Framework isn't drafted again while that answer
+  stands. A later yes to the same digest still counts.
+- **A listed template is a stranger's.** It is proven again here, since the list proved it on
+  another machine. The question and the review say which entry of which list it is, and
+  that nobody of the project wrote it. After the yes its entries are at the commit the list
+  proved, as `thopus templates add` writes them, so `thopus templates used` tells when it is
+  withdrawn; it gets no repository here. When its proof fails, or after a no, an agent drafts from the plan alone:
+  it isn't given the listed files, which no person has read. That failed proof is the first of the three tries.
+- **Offering one back is a person's.** An accepted draft has `proof/SHARE.md` in its repository: the
+  entry for the project's list and the steps. Nothing is sent. With `none` there is no page.
+- **One draft at a time.** A later round that lacks another Framework replaces one nobody answered.
+- **The operator's right** is `create` on Frameworks and Standards, in its generated
+  role. No agent gets any of it.
+
+**Why the record can be trusted, and how far.** An agent could write any
+`proof.json` by hand, so where it comes from has to settle it:
+
+- a draft step that brings a `proof/` is refused, and the runner drops one before it pushes;
+- the proof is a run of its own, whose pod gets no model credential and starts no agent. The draft's
+  commands run there as another user, which can't read the Git token, on a copy without the clone;
+- the operator takes the commit from that run, not from the branch, so a push by
+  someone else doesn't count;
+- it works out itself all that the files say: the digests, the render, and which steps
+  a proof of this `proof.yaml` takes. It takes from the record only how each command ended;
+- it compares the digest at each step, and once more after the yes.
+
+What is left, said plainly:
+
+- The agent writes the check and the mistakes as well. A weak check with two easy
+  mistakes is proven. The review says so to the person.
+- The draft's own code runs beside the prover, in one container. The other user keeps it
+  from the prover's files and token, but a hole in the kernel or in the image would
+  let it forge the record.
+- That run is behind the same fence as every agent's, so the draft's code reaches what
+  they reach, the model proxy's address included.
+
+So a proof says that the template works by its own rules, and a person decides
+whether to trust it.
 
 ### What can still change this
 

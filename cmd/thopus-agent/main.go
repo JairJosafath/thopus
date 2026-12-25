@@ -18,13 +18,16 @@ limitations under the License.
 // environment, does it with the agent, and writes one JSON result to the
 // termination message file, where the operator reads it. It exits 0 when it
 // could report; the result says whether the work succeeded. Its subcommand
-// context answers an agent's questions about the Problem's context.
+// context answers an agent's questions about the Problem's context, and prove
+// tries a drafted template.
 package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -46,6 +49,12 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == contextCommand {
 		os.Exit(contextMain(os.Args[2:], os.Stdout, os.Stderr))
 	}
+	if len(os.Args) > 1 && os.Args[1] == agentrunner.ProveCommand {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		code := agentrunner.ProveMain(ctx, os.Args[2:], os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
+	}
 	resultPath := flag.String("result", "/dev/termination-log", "where to write the JSON result")
 	workdir := flag.String("workdir", "/workspace/repo", "where to clone the repository")
 	flag.Parse()
@@ -53,6 +62,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// The kubelet lets anybody write the result. A drafted template's commands
+	// run here as another user, and theirs would be taken for thopus-agent's.
+	if err := os.Chmod(*resultPath, 0o600); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.Error("Failed to keep the result to thopus-agent", "path", *resultPath, "error", err)
+	}
 	result := run(ctx, *workdir)
 	slog.Info("Finished job", "role", result.Role, "commit", result.Commit, "verdict", result.Verdict,
 		"paused", result.Paused, "error", result.Error)
@@ -72,6 +86,10 @@ func run(ctx context.Context, workdir string) agentrunner.Result {
 		"round", job.Round)
 	if err := os.MkdirAll(workdir, 0o750); err != nil {
 		return agentrunner.Result{Role: job.Role, Error: err.Error()}
+	}
+	if job.PlanStep.Proves() {
+		// No agent runs, and the draft's commands must find no credential.
+		return agentrunner.Run(ctx, job, agentFor(job), workdir)
 	}
 	// For an Agent whose own GOPROXY names the Git host's registry, and for
 	// uv's installs from the owner's index.

@@ -391,7 +391,7 @@ var _ = BeforeSuite(func() {
 
 	By("installing the admission policies")
 	for _, file := range []string{"project_name_policy.yaml", "task_chat_annotations_policy.yaml",
-		"chat_people_policy.yaml", "external_agent_policy.yaml"} {
+		"chat_people_policy.yaml", "external_agent_policy.yaml", "template_answer_policy.yaml"} {
 		Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "policy", file))).To(Succeed())
 	}
 
@@ -548,7 +548,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 		&ProblemReconciler{Client: planProblems.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
 			Recorder: mgr.GetEventRecorder("problem"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
 			BotDeleteTimeout: testBotDeleteTimeout, SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace,
-			ModelProxyURL: testModelProxyURL,
+			ModelProxyURL: testModelProxyURL, SharedList: readTestList,
 			Issues: ports.IssueTrackers{model.TrackerGitHub: trackerFakes, model.TrackerLinear: trackerFakes,
 				model.TrackerJira: trackerFakes}, Now: problemNow, GitEvents: gitEvents},
 		&CrewReconciler{Client: c, Scheme: s, APIReader: secretReader{mgr.GetAPIReader()}, Git: fakeGitClient{gitFake}, PollInterval: time.Second,

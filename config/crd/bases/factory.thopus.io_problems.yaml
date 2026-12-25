@@ -892,15 +892,37 @@ spec:
                     && (b.jira.site.lowerAscii() == a.jira.site.lowerAscii() || b.jira.cloudID.lowerAscii()
                     == a.jira.cloudID.lowerAscii()) && b.jira.project.lowerAscii()
                     == a.jira.project.lowerAscii()))
+              templateAnswer:
+                description: |-
+                  templateAnswer is a person's answer to the template in status.draft: may
+                  it be installed, its agent guides included. Only a person writes it; the
+                  admission policy refuses every ServiceAccount. An answer to another
+                  digest than status.draft's counts for nothing.
+                properties:
+                  answer:
+                    description: answer is Yes to install it, or No.
+                    enum:
+                    - "Yes"
+                    - "No"
+                    type: string
+                  digest:
+                    description: 'digest is status.draft.digest: the files the answer
+                      is to.'
+                    pattern: ^sha256:[0-9a-f]{64}$
+                    type: string
+                required:
+                - answer
+                - digest
+                type: object
             type: object
             x-kubernetes-validations:
             - message: 'idea is set at creation or never: a Problem is planned or
                 written by hand for good'
               rule: has(self.idea) == has(oldSelf.idea)
-            - message: 'prompts, releases, requestSources and contextChanges need
-                an idea: a Problem written by hand has no planner'
+            - message: 'prompts, releases, requestSources, templateAnswer and contextChanges
+                need an idea: a Problem written by hand has no planner'
               rule: has(self.idea) || !(has(self.prompts) || has(self.releases) ||
-                has(self.requestSources) || has(self.contextChanges))
+                has(self.requestSources) || has(self.contextChanges) || has(self.templateAnswer))
             - message: 'prompts are append-only: an earlier prompt can''t change or
                 go'
               rule: '!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)'
@@ -1532,6 +1554,247 @@ spec:
                   type: string
                 type: array
                 x-kubernetes-list-type: set
+              draft:
+                description: |-
+                  draft is the last template a round had drafted because nothing
+                  installed fit.
+                properties:
+                  acceptedRound:
+                    description: |-
+                      acceptedRound is the last round when it was installed, which the next
+                      one goes on from.
+                    format: int32
+                    type: integer
+                  branch:
+                    description: |-
+                      branch of the Problem's repository the next step starts from, and once it is
+                      proven the one that has it for a person to read.
+                    maxLength: 100
+                    type: string
+                  commit:
+                    description: commit is the head of branch once it is proven.
+                    maxLength: 64
+                    type: string
+                  digest:
+                    description: |-
+                      digest names the files the operator accepted from the last draft step. An
+                      answer is to this.
+                    maxLength: 80
+                    type: string
+                  entries:
+                    description: entries are the catalog entries it brings, such as
+                      Framework shell-cli.
+                    items:
+                      type: string
+                    maxItems: 2
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  forAPerson:
+                    description: forAPerson is what no proof can show; the first 20.
+                    items:
+                      description: ProblemDraftCheck is something only a person can
+                        check of a drafted template.
+                      properties:
+                        needs:
+                          description: needs is cluster, account, device or person.
+                          maxLength: 20
+                          type: string
+                        what:
+                          description: what to check.
+                          maxLength: 300
+                          type: string
+                      required:
+                      - needs
+                      - what
+                      type: object
+                    maxItems: 20
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  framework:
+                    description: framework is the name of the Framework it brings.
+                    maxLength: 63
+                    type: string
+                  guides:
+                    description: |-
+                      guides are its files that agents follow, by where they land in a
+                      repository; the first 20.
+                    items:
+                      maxLength: 255
+                      type: string
+                    maxItems: 20
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  listed:
+                    description: listed is the shared template it is, or that was
+                      looked at first (#816).
+                    properties:
+                      commit:
+                        description: commit is the one the list proved.
+                        maxLength: 64
+                        type: string
+                      list:
+                        description: list is the address of the list.
+                        maxLength: 1000
+                        type: string
+                      path:
+                        description: path is its folder there, empty for the root.
+                        maxLength: 255
+                        type: string
+                      refused:
+                        description: refused is why it wasn't taken, and one is drafted
+                          instead; empty while it is.
+                        maxLength: 1000
+                        type: string
+                      repository:
+                        description: repository is where its files are from.
+                        maxLength: 1000
+                        type: string
+                      template:
+                        description: template is its name and version on the list,
+                          such as browser-game@v1.2.0.
+                        maxLength: 320
+                        type: string
+                      wanted:
+                        description: wanted is the Framework the plan asked for, which
+                          this one stands in for.
+                        maxLength: 63
+                        type: string
+                    required:
+                    - commit
+                    - list
+                    - repository
+                    - template
+                    - wanted
+                    type: object
+                  part:
+                    description: part is the part of the plan that needs it.
+                    maxLength: 63
+                    type: string
+                  ref:
+                    description: ref is the tag of the accepted version.
+                    maxLength: 255
+                    type: string
+                  repository:
+                    description: repository is where the operator keeps an accepted
+                      one, and ref the tag it gave it.
+                    maxLength: 1000
+                    type: string
+                  round:
+                    description: round is the round that lacked it.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  running:
+                    description: 'running is the step running now: draft-N writes
+                      try N, and prove-N proves it.'
+                    pattern: ^(draft|prove)-[1-3]$
+                    type: string
+                  since:
+                    description: since is when it got into its state.
+                    format: date-time
+                    type: string
+                  state:
+                    description: state is how far it is.
+                    enum:
+                    - Drafting
+                    - Waiting
+                    - Accepted
+                    - Declined
+                    - Unproven
+                    type: string
+                  steps:
+                    description: steps are the steps that are over, in order.
+                    items:
+                      description: ProblemDraftStep is a step of a drafting that is
+                        over.
+                      properties:
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost, in thousandths
+                            of a US dollar.
+                          format: int64
+                          type: integer
+                        failed:
+                          description: failed says the operator refused it, or it
+                            couldn't run.
+                          type: boolean
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs whose agent
+                            didn't report what they cost.
+                          format: int32
+                          type: integer
+                        step:
+                          description: step is draft-N or prove-N.
+                          pattern: ^(draft|prove)-[1-3]$
+                          type: string
+                        tokens:
+                          description: tokens is what its runs used.
+                          properties:
+                            cacheRead:
+                              description: cacheRead are the prompt tokens read from
+                                the cache.
+                              format: int64
+                              type: integer
+                            cacheWrite:
+                              description: cacheWrite are the prompt tokens written
+                                to the cache.
+                              format: int64
+                              type: integer
+                            input:
+                              description: |-
+                                input are the prompt tokens that were neither read from nor written to
+                                the cache.
+                              format: int64
+                              type: integer
+                            largestSession:
+                              description: |-
+                                largestSession is how large the largest agent session got: the prompt
+                                of its biggest turn, in tokens.
+                              format: int64
+                              type: integer
+                            output:
+                              description: output are the tokens the agents wrote.
+                              format: int64
+                              type: integer
+                            runsWithout:
+                              description: |-
+                                runsWithout counts the agent runs whose agent didn't report their
+                                tokens; the other fields leave them out.
+                              format: int32
+                              type: integer
+                            sessionHandoffs:
+                              description: |-
+                                sessionHandoffs counts the agent sessions that handed their work to a
+                                fresh session.
+                              format: int32
+                              type: integer
+                          type: object
+                        why:
+                          description: why it failed, which the next try is told.
+                          maxLength: 2000
+                          type: string
+                      required:
+                      - step
+                      type: object
+                    maxItems: 6
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  type:
+                    description: type is the part's.
+                    maxLength: 63
+                    type: string
+                  why:
+                    description: |-
+                      why it isn't further: why no try was proven, or an accepted one isn't
+                      installed yet.
+                    maxLength: 1000
+                    type: string
+                required:
+                - framework
+                - part
+                - round
+                - state
+                - type
+                type: object
               failed:
                 description: |-
                   failed are the issues handed back to a person in the repositories of
@@ -1854,12 +2117,13 @@ spec:
                     kind:
                       description: |-
                         kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
-                        Problem or Question. A Question is one the plan went ahead on an assumption
+                        Problem, Question or Template. A Question is one the plan went ahead on an assumption
                         for; a prompt answers it, and nothing waits for it. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
-                        planner learned, answered yes or no in a prompt.
+                        planner learned, answered yes or no in a prompt. A Template is one an
+                        agent drafted, or a shared one, answered in spec.templateAnswer.
                       enum:
                       - Issue
                       - Task
@@ -1870,6 +2134,7 @@ spec:
                       - Reshape
                       - Problem
                       - Question
+                      - Template
                       type: string
                     name:
                       description: |-
@@ -1926,6 +2191,64 @@ spec:
                 description: parallelRound is the round whose prompt gave parallel.
                 format: int32
                 type: integer
+              parts:
+                description: |-
+                  parts are the parts of the last plan that says any, each with what is
+                  installed for it, what is missing and what would have to be made.
+                items:
+                  description: ProblemPart is a part of a plan, and what it needs.
+                  properties:
+                    name:
+                      description: name of the part, the Unit's.
+                      maxLength: 63
+                      type: string
+                    needs:
+                      description: needs are what it takes to build it.
+                      items:
+                        description: ProblemPartNeed is one thing a part needs.
+                        properties:
+                          for:
+                            description: for is what the part needs it for, such as
+                              first code.
+                            maxLength: 100
+                            type: string
+                          make:
+                            description: make is what would have to be made, when
+                              it is missing.
+                            maxLength: 300
+                            type: string
+                          status:
+                            description: status is exists, missing, to choose, unknown
+                              or not needed.
+                            enum:
+                            - exists
+                            - missing
+                            - to choose
+                            - unknown
+                            - not needed
+                            type: string
+                          what:
+                            description: what is what exists, or what is wrong.
+                            maxLength: 300
+                            type: string
+                        required:
+                        - for
+                        - status
+                        type: object
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    type:
+                      description: type of the Unit.
+                      maxLength: 63
+                      type: string
+                  required:
+                  - name
+                  - type
+                  type: object
+                maxItems: 40
+                type: array
+                x-kubernetes-list-type: atomic
               passes:
                 description: passes are those of the last round that had any.
                 properties:
@@ -2129,12 +2452,13 @@ spec:
                     kind:
                       description: |-
                         kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
-                        Problem or Question. A Question is one the plan went ahead on an assumption
+                        Problem, Question or Template. A Question is one the plan went ahead on an assumption
                         for; a prompt answers it, and nothing waits for it. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
-                        planner learned, answered yes or no in a prompt.
+                        planner learned, answered yes or no in a prompt. A Template is one an
+                        agent drafted, or a shared one, answered in spec.templateAnswer.
                       enum:
                       - Issue
                       - Task
@@ -2145,6 +2469,7 @@ spec:
                       - Reshape
                       - Problem
                       - Question
+                      - Template
                       type: string
                     name:
                       description: |-

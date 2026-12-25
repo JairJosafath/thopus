@@ -49,10 +49,13 @@ const (
 	roleChatPeople = "test-chat-people"
 	roleTaskWord   = "test-task-word"
 	roleAgentWrite = "test-agent-write"
+	// roleProblemWrite may write Problems.
+	roleProblemWrite = "test-problem-write"
 )
 
 // personRoles is the resource each person role grants its verbs on.
-var personRoles = map[string]string{roleChatPeople: "chats", roleTaskWord: "tasks", roleAgentWrite: "agents"}
+var personRoles = map[string]string{roleChatPeople: "chats", roleTaskWord: "tasks", roleAgentWrite: "agents",
+	roleProblemWrite: "problems"}
 
 // personVerbs are the verbs each person role grants.
 var personVerbs = []string{"get", "list", "watch", "create", "update", "patch"}

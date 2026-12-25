@@ -150,6 +150,7 @@ export const DECISION_WORDS: Readonly<Record<string, Noun>> = {
   failedIssue: { one: 'Failed issue', many: 'Failed issues' },
   preference: { one: 'Preference', many: 'Preferences' },
   reshape: { one: 'Reshape', many: 'Reshapes' },
+  template: { one: 'Template', many: 'Templates' },
   request: { one: 'Request', many: 'Requests' },
   problemItem: { one: 'Question', many: 'Other questions' },
   trouble: { one: 'To fix', many: 'To fix' },

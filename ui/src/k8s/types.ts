@@ -1397,9 +1397,9 @@ export interface ProblemRequest {
 /** Whether a Problem tends its handed-back work by itself: Off, Ask (decides and asks you) or On (applies). */
 export type ProblemAutopilot = 'Off' | 'Ask' | 'On'
 
-/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, a preference the planner learned, the Problem itself, its daily budget spent, or a question the plan went ahead on an assumption for. */
+/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, a preference the planner learned, the Problem itself, its daily budget spent, or a question the plan went ahead on an assumption for, or a template an agent drafted. */
 export type ProblemItemKind =
-  'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape' | 'Problem' | 'Question'
+  'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape' | 'Problem' | 'Question' | 'Template'
 
 /** A preference the planner inferred from what the person accepted, rejected and re-prompted. */
 export interface ProblemPreference {
@@ -1418,6 +1418,24 @@ export interface ProblemHealing {
   reason?: string
   /** When the Problem acts if it hasn't healed; unset when it acts only once the item changes. */
   actsAt?: string
+}
+
+/** A template agents drafted for a part nothing installed fits, as far as a page shows it. */
+export interface ProblemDraft {
+  framework: string
+  state: 'Drafting' | 'Waiting' | 'Accepted' | 'Declined' | 'Unproven'
+  /** The branch of the Problem's repository a person reads it on. */
+  branch?: string
+  /** The files a yes is to. */
+  digest?: string
+  /** Its files that other agents follow. */
+  guides?: string[]
+  /** What no proof can show. */
+  forAPerson?: { needs: string; what: string }[]
+  /** Why an accepted one isn't installed yet, or none was proven. */
+  why?: string
+  /** The entry of the list of shared templates it is, unless that one was refused and an agent drafted it (#816). */
+  listed?: { template: string; list: string; repository: string; refused?: string }
 }
 
 /** An item only the person can decide: the question, what the Problem would do and why. */
@@ -1513,6 +1531,8 @@ export interface Problem extends K8sObject {
     attention?: ProblemHealing[]
     /** What only the person can decide, oldest first, at most 50; empty while autopilot is Off. */
     needsYou?: ProblemNeedsYou[]
+    /** The last template agents drafted because nothing installed fit (#814). */
+    draft?: ProblemDraft
     /** How many items need the person in all; can exceed the listed ones. */
     needsYouWaiting?: number
     /** What its agent runs cost today, while spec.dailyBudgetUSD is set. */

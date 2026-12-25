@@ -27,6 +27,7 @@ const ACTIONS: Record<Exclude<DecisionKind, 'deploy' | 'trouble'>, { primary: st
   failedIssue: { primary: 'Retry', secondary: 'Close' },
   preference: { primary: 'Yes', secondary: 'Not yet' },
   reshape: { primary: 'Yes', secondary: 'Not yet' },
+  template: { primary: 'Read it' },
   request: { primary: 'Accept', secondary: 'Decline' },
   problemItem: { primary: 'Answer' },
 }

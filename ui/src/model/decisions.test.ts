@@ -147,6 +147,50 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       fields: ['The plan', 'Why'],
     },
     {
+      name: 'a template an agent drafted (#814)',
+      data: () =>
+        demo((d) => {
+          const status = problem(d, 'webshop').status!
+          status.needsYou!.push({
+            kind: 'Template',
+            name: 'godot-web',
+            question: 'May it be installed?',
+            why: 'Other agents will follow what it brings.',
+          })
+          status.draft = { framework: 'godot-web', state: 'Waiting', branch: 'plan/2-template', guides: ['AGENTS.md'] }
+        }),
+      subject: ['Problem', 'webshop'],
+      want: { kind: 'template', title: 'Read a drafted template: godot-web' },
+      fields: ['What it is', 'Why it waits'],
+    },
+    {
+      name: 'a template from the shared list (#816)',
+      data: () =>
+        demo((d) => {
+          const status = problem(d, 'webshop').status!
+          status.needsYou!.push({
+            kind: 'Template',
+            name: 'godot-web',
+            question: 'May it be installed?',
+            why: 'Other agents will follow what it brings.',
+          })
+          status.draft = {
+            framework: 'godot-web',
+            state: 'Waiting',
+            branch: 'plan/2-template',
+            guides: ['AGENTS.md'],
+            listed: {
+              template: 'browser-game@v1',
+              list: 'https://git.example/list.yaml',
+              repository: 'https://git.example/games',
+            },
+          }
+        }),
+      subject: ['Problem', 'webshop'],
+      want: { kind: 'template', title: 'Read a shared template: godot-web' },
+      fields: ['What it is', 'Written in', 'Why it waits'],
+    },
+    {
       name: 'a request from a tracker',
       data: () => demo(),
       subject: ['Problem', 'product-feedback'],
