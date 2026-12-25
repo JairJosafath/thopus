@@ -545,6 +545,21 @@ out=$("$CHECK" "$T/wf" 2>&1)
 check "real-model.yml on the hosted runner without the script fails (#601)" "$(grep -c 'real-model.yml: job real-model runs on ubuntu-latest' <<<"$out")" 1
 rm -f "$T/required-checks"
 
+# #816: shared-templates.yml runs strangers' templates on GitHub's hosted
+# runner, never on a device, and only while it holds nothing.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/shared-templates.yml" "$T/wf/"
+printf 'shared-templates.yml Shared templates\n' >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "shared-templates.yml on the hosted runner passes (#816)" "$?" 0
+for edit in 's|contents: read|contents: write|' 's|BASE: .*|BASE: ${{ secrets.X }}|' 's|BASE: .*|BASE: ${{ github.token }}|' \
+  's|go run ./shared-templates|make help|'; do
+  sed "$edit" "$REPO/.github/workflows/shared-templates.yml" >"$T/wf/shared-templates.yml"
+  out=$("$CHECK" "$T/wf" 2>&1)
+  check "shared-templates.yml after $edit fails (#816)" \
+    "$(grep -c 'shared-templates.yml: job shared-templates runs on ubuntu-latest' <<<"$out")" 1
+done
+rm -f "$T/required-checks"
+
 # #361: a job named by its matrix is a check per row, each on the list.
 rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/cluster-checks.yml" "$T/wf/"
 grep '^cluster-checks.yml ' "$REPO/.github/required-checks" >"$T/required-checks"

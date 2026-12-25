@@ -14,7 +14,7 @@ they ran on and what it tells agents; and hears when it is withdrawn.
 2. The proof of an entry: `go run ./shared-templates`, on top of `hack/prove`.
 3. `thopus templates`, `add` and `used`.
 4. The operator holds an entry to the yes it has: `GuidesNotAccepted`.
-5. The proof in CI: the owner's, see "Left for the owner".
+5. The proof in CI: see "The CI job".
 6. The template agent looks here first and offers a proven draft back: waits
    for step 3 of #814.
 
@@ -61,24 +61,17 @@ they ran on and what it tells agents; and hears when it is withdrawn.
     each line gets a prefix, so it can neither hide text in a terminal nor
     give CI a command.
 
-## Left for the owner
+## The CI job
 
-The proof in CI needs a workflow, a line in `.github/required-checks` and an
-exception in `hack/check-workflows.sh`, all three on paths reserved to the
-owner. They are ready as a patch, with their tests:
+`.github/workflows/shared-templates.yml` proves what a change adds to the list,
+on pull requests and on main, and every version once a week. A template is a
+stranger's code, so the job always runs on GitHub's own runner, with
+`contents: read`, no secret, no token left in the clone, no cache and no
+`pull_request_target`. `hack/check-workflows.sh` refuses the job when one of
+its rights, secrets or steps changes.
 
-```sh
-git apply docs/plans/share-templates/ci.patch
-hack/check-workflows.sh && hack/check-workflows_test.sh
-git rm docs/plans/share-templates/ci.patch
-```
-
-What the job does: it runs on pull requests, on main and each week, always on
-GitHub's own runner, with `contents: read`, no secret, no token left in the
-clone and no cache. No `pull_request_target`. If a ruleset on main requires
-checks by name, add *Shared templates* to it.
-
-Until it is in, whoever reviews a new entry runs `go run ./shared-templates`.
+If a ruleset on main requires checks by name, the owner adds *Shared templates*
+to it. That is a repository setting.
 
 ## What waits
 

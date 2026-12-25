@@ -1,0 +1,71 @@
+name: Shared templates
+
+# Proves the templates of shared-templates/list.yaml (#816): on a pull request
+# and on main what it changed, and each week every version, so one that a new
+# release breaks shows. The run fails when the list doesn't say what the proof
+# says; it writes nothing back.
+#
+# A template is a stranger's code. hack/prove runs it in a container that gets
+# nothing of the runner's, and this job holds nothing worth taking: the literal
+# ubuntu-latest whatever vars.RUNS_ON says, never a device, no permission but
+# contents: read, no secret, no token left in the clone and no cache
+# (hack/check-workflows.sh). What a template prints can't command the runner.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'shared-templates/**'
+      - 'hack/prove/**'
+      - '.github/workflows/shared-templates.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'shared-templates/**'
+      - 'hack/prove/**'
+      - '.github/workflows/shared-templates.yml'
+  schedule:
+    - cron: '23 4 * * 2'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  shared-templates:
+    permissions:
+      contents: read
+    name: Shared templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # An empty BASE proves every version. The first commit that has the list
+      # has no earlier one, which is every version too.
+      - name: Prove the templates
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          token=$(openssl rand -hex 16)
+          args=()
+          if [ -n "$BASE" ] && git show "$BASE:shared-templates/list.yaml" >"$RUNNER_TEMP/base.yaml"; then
+            args=(-base "$RUNNER_TEMP/base.yaml")
+          fi
+          echo "::stop-commands::$token"
+          result=0
+          go run ./shared-templates "${args[@]}" || result=$?
+          echo "::$token::"
+          exit "$result"
