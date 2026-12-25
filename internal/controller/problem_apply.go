@@ -229,6 +229,11 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 // (docs/plans/done/reshape.md). It returns the Units the round made.
 func (r *ProblemReconciler) applyUnits(ctx context.Context, run *roundApply, plan model.Plan,
 	current model.CurrentModel) ([]string, error) {
+	// A stale Problem's round may be over, and a Unit's checks set by hand
+	// since: applying it again would write over them (#813).
+	if err := r.checkProblemCurrent(ctx, run); err != nil {
+		return nil, err
+	}
 	if err := r.recordReshapes(ctx, run, plan, current); err != nil {
 		return nil, err
 	}
@@ -679,8 +684,8 @@ func problemIssueLabels(issues []model.PlanIssue) []ports.Label {
 }
 
 // checkProblemCurrent returns errStaleProblem when the API server's Problem is
-// newer than the run's, before the round files anything from it: an issue
-// filed from a stale copy could not be recorded, and if the newer status
+// newer than the run's, before the round changes a Unit or files anything from
+// it: an issue filed from a stale copy could not be recorded, and if the newer status
 // ended or cancelled the round, it would stay open and ready, unrecorded
 // (#199). Every write this reconcile made to the Problem (holdForBot,
 // startRound, recordIssue) moved the run's version with it, so only another

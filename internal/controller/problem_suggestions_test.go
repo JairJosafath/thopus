@@ -159,8 +159,10 @@ var _ = Describe("Problem suggestions", func() {
 		Expect(skipped.Comments).To(ConsistOf(And(ContainSubstring("not taken"),
 			ContainSubstring("The planner: The prompt skips the rest."), ContainSubstring("> "+prompt))))
 		Expect(gitFake.Issue(ns, "linter", 4).State).To(Equal("open"), "a person's issue is the person's")
-		Expect(problemEventNotes(Default, ns, eventPlanned)).To(ContainElement(
-			ContainSubstring("took 1 and skipped 1 reviewers' suggestions")))
+		Eventually(func(g Gomega) { // The Event follows the status write.
+			g.Expect(problemEventNotes(g, ns, eventPlanned)).To(ContainElement(
+				ContainSubstring("took 1 and skipped 1 reviewers' suggestions")))
+		}).Should(Succeed())
 	})
 
 	// #1008: the close marks a skipped suggestion answered, so one the host
