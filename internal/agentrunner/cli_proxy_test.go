@@ -37,8 +37,8 @@ import (
 	"github.com/JairJosafath/thopus/internal/modelproxy"
 )
 
-// envHarnessCLIs is the folder with the real opencode and gemini programs, the
-// node_modules/.bin of hack/agent/harnesses. The Recordings workflow sets it;
+// envHarnessCLIs is the folder with the real opencode and gemini programs, as
+// npm installs the ones the agent image pins. The Recordings workflow sets it;
 // the test runs only then.
 const envHarnessCLIs = "THOPUS_TEST_HARNESS_CLIS"
 
