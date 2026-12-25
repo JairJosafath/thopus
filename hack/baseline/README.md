@@ -12,12 +12,14 @@ go run ./hack/baseline -table hack/baseline/results/2026-12-25-d863c74   # a sav
 ```
 
 Each plan gets its passes, as the operator does it (#809). A plan then costs
-about $2.80 at list prices, a correction included, and takes 6 minutes, so all
-eleven ideas twice would cost about $62. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
+$1.42 to $4.70 at list prices and takes 3 to 12 minutes, going by six plans. The command
+counts on $4.70, so it says $103 for all eleven ideas twice. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
 is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
-more once `-max-usd` (15) may be spent. That is looked at before each plan and each score,
-not between a plan's passes, so one plan can go over it. Every plan and score is saved at once,
+more once `-max-usd` (15) may be spent. It looks before each plan and score, and before each try
+of a plan's steps, and tells Claude Code what is left as its `--max-budget-usd`. A plan it
+stops keeps what was made, and says before which step it stopped. A look-up has several
+sessions, each with that whole budget, so it alone could still go over. Every plan and score is saved at once,
 so the same command goes on where a stopped run ended.
 
 ## Compare a step with the one before
@@ -168,7 +170,7 @@ What stays:
 - **A wrong sentence is corrected now,** in a short run after the second reading, only
   when that found something `wrong`: 6 of its 54 findings, in 4 of the 5 plans, and none in the
   countdown's. Nobody reads the correction again.
-  In the trial below it cost $0.97 with two tries, so three may cost about $1.50.
+  In the trial below it cost $0.97 with two tries, and two is now the most.
 - **A question the last pass writes isn't looked up,** as its answer would reach no issue. It
   now says so, and isn't put to the person.
 - **The first reading wasn't kept,** so nobody can say how much of the second one is new.
@@ -214,10 +216,16 @@ $4.70, which was over the run's limit of $4. So whether the plan got better isn'
 - **The first plan is where much of it starts.** It has two Units and nine issues, not one and
   five, and cost $1.11, not $0.50. One run can't say whether the fixes did that or chance.
 - **The correction worked, but left ends.** It corrected three sentences, was sent back once
-  for writing too much, and cost $0.97. Two of the three it called *fixed* aren't quite:
+  for writing too much, and cost $0.97. Two of the three it called *fixed* weren't quite:
   `actuator-command.md` still has the gateway go by `until`, as no finding named that file, and
   dry substrate still has no harm line. What is called *fixed* is no question any more, so
-  the plan doesn't say so.
+  the plan doesn't say so. Since then what still has the old words stays a question: on
+  this plan's files that names `actuator-command.md` and `commands-message.md`.
+- **Where the words are from.** The first plan has 30 typed files with 2308 words, against 3 with
+  263. The passes added 970, against 1556. Between the two runs the guide also began
+  to ask for a file for each action, message and choice (#812, #813), so what asked for which file is
+  unknown. The rule of #820 asked for at least the two questions about tomatoes, 169 words, whose
+  numbers three rules say again. It now asks for each thing once.
 
 ## Before #809, 25 December 2026
 

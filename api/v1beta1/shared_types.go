@@ -382,6 +382,10 @@ const (
 	// AnnotationPlanRefusals are the Problem's reasons for refusing the checked
 	// plan; absent when it accepted it.
 	AnnotationPlanRefusals = "factory.thopus.io/plan-refusals"
+	// AnnotationPlanTries is how many tries a pass's Plan Task has, when that is
+	// fewer than its Agent's maxRounds.
+	AnnotationPlanTries = "factory.thopus.io/plan-tries"
+
 	// AnnotationPlanFrom is the branch that holds the plan a pass's Plan Task
 	// starts from.
 	AnnotationPlanFrom = "factory.thopus.io/plan-from"

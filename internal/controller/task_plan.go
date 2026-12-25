@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strconv"
@@ -85,6 +86,16 @@ func (r *TaskReconciler) reconcilePlan(ctx context.Context, task *factoryv1beta1
 	return r.tickKind(ctx, turn)
 }
 
+// planTries is how often a Plan Task may try: its Agent's maxRounds, or fewer
+// where its Problem says so.
+func planTries(task *factoryv1beta1.Task, agent *factoryv1beta1.Agent) int32 {
+	most := cmp.Or(agent.Spec.MaxRounds, 3)
+	if n, err := strconv.ParseInt(task.Annotations[factoryv1beta1.AnnotationPlanTries], 10, 32); err == nil && n > 0 {
+		return min(most, int32(n))
+	}
+	return most
+}
+
 // planFacts gathers what a Plan Task's next step depends on, with run the
 // planner's run, which the engine's Task tick read through the Task's
 // Workers.
@@ -93,15 +104,12 @@ func (r *TaskReconciler) planFacts(ctx context.Context, task *factoryv1beta1.Tas
 	facts := model.TaskFacts{
 		Phase:     string(status.Phase),
 		Round:     int(status.Round),
-		MaxRounds: int(agent.Spec.MaxRounds),
+		MaxRounds: int(planTries(task, agent)),
 		Reruns:    int(status.Reruns),
 		Resumes:   int(status.Resumes),
 		Feedback:  status.Feedback,
 		Plan:      true,
 		Run:       run,
-	}
-	if facts.MaxRounds == 0 {
-		facts.MaxRounds = 3
 	}
 	// A verdict counts only for the plan this try pushed.
 	if checked := task.Annotations[factoryv1beta1.AnnotationPlanChecked]; checked != "" && checked == status.Commit {

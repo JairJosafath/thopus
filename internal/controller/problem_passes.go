@@ -89,8 +89,11 @@ func (r *ProblemReconciler) passRound(ctx context.Context, problem, orig *factor
 			Commit: task.Status.Commit}
 	}
 	passes = passes.DeepCopy()
+	var before map[string]string
 	if running {
-		step, err := r.passStepOver(ctx, problem, passes, task)
+		var step factoryv1beta1.ProblemPassStep
+		var err error
+		step, before, err = r.passStepOver(ctx, problem, passes, task)
 		if err != nil {
 			return false, err
 		}
@@ -119,7 +122,7 @@ func (r *ProblemReconciler) passRound(ctx context.Context, problem, orig *factor
 	if err != nil {
 		return false, err
 	}
-	facts, reading, err := r.passFacts(ctx, problem, passes, state, now)
+	facts, reading, err := r.passFacts(ctx, problem, passes, state, before, now)
 	if err != nil {
 		return false, err
 	}
@@ -209,49 +212,50 @@ func (t *passTree) files() map[string]string {
 func (t *passTree) state() (model.PassState, error) { return model.ReadPassState(t.files()) }
 
 // passStepOver is a step that is over, as the operator sees it: what an agent
-// says of its own work counts for nothing.
+// says of its own work counts for nothing. was are the plan's files before it.
 func (r *ProblemReconciler) passStepOver(ctx context.Context, problem *factoryv1beta1.Problem, passes *factoryv1beta1.ProblemPasses,
-	task *factoryv1beta1.Task) (factoryv1beta1.ProblemPassStep, error) {
+	task *factoryv1beta1.Task) (out factoryv1beta1.ProblemPassStep, files map[string]string, err error) {
 	step := model.PassStep(passes.Running)
-	out := factoryv1beta1.ProblemPassStep{Step: string(step), Pass: int32(model.PassOf(step)),
+	out = factoryv1beta1.ProblemPassStep{Step: string(step), Pass: int32(model.PassOf(step)),
 		CostMilliUSD: task.Status.CostMilliUSD, RunsWithoutCost: task.Status.RunsWithoutCost,
 		Tokens: task.Status.Tokens.DeepCopy()}
 	if task.Status.Phase != factoryv1beta1.TaskMerged {
 		out.Failed = true
-		return out, nil
+		return out, files, nil
 	}
 	before, err := r.passTree(ctx, problem, passes.Branch, passes.Commit)
 	if err != nil {
-		return out, err
+		return out, files, err
 	}
+	files = before.files()
 	was, err := before.state()
 	if err != nil {
-		return out, err
+		return out, files, err
 	}
 	after, err := r.passTree(ctx, problem, planTaskBranch(task, int(passes.Round)), task.Status.Commit)
 	if err != nil {
-		return out, err
+		return out, files, err
 	}
 	is, err := after.state()
 	if err != nil {
-		return out, err
+		return out, files, err
 	}
 	done := model.PassDone(step, was, is)
 	out.Closed, out.Changed = int32(done.Closed), done.Changed
 	if step.ReadsFresh() {
 		items, _, err := is.Items(after.files())
 		if err != nil {
-			return out, err
+			return out, files, err
 		}
 		out.Found = int32(len(items))
 	}
-	return out, nil
+	return out, files, nil
 }
 
 // passFacts is what the next step depends on, and what is left of the last
 // reading while no pass has worked it in.
 func (r *ProblemReconciler) passFacts(ctx context.Context, problem *factoryv1beta1.Problem, passes *factoryv1beta1.ProblemPasses,
-	state model.PassState, now *passTree) (facts model.PassFacts, reading model.Reading, err error) {
+	state model.PassState, before map[string]string, now *passTree) (facts model.PassFacts, reading model.Reading, err error) {
 	facts = model.PassFacts{Typed: true, Gaps: len(state.Gaps()), Lookups: len(state.Lookups())}
 	unread, corrected := false, false
 	for _, s := range passes.Steps {
@@ -269,7 +273,7 @@ func (r *ProblemReconciler) passFacts(ctx context.Context, problem *factoryv1bet
 		facts.Items, facts.Wrong = len(items), len(model.WrongItems(reading))
 	}
 	if corrected {
-		if reading, err = state.LeftAfterCorrection(now.files()); err != nil {
+		if reading, err = state.LeftAfterCorrection(before, now.files()); err != nil {
 			return facts, reading, err
 		}
 	}

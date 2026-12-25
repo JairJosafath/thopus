@@ -116,7 +116,7 @@ func TestLeftAfterCorrection820(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	left, err := state.LeftAfterCorrection(files)
+	left, err := state.LeftAfterCorrection(correctionPlan(t), files)
 	if err != nil || len(left.Findings) != 2 || left.Findings[0].Kind != "missing" || left.Findings[1].Places[0] != "oven" {
 		t.Errorf("left are %+v, %v; want what is missing, and the oven", left.Findings, err)
 	}
@@ -146,7 +146,7 @@ func TestCorrectOnlyWhatIsWrong820(t *testing.T) {
 	if len(items) != 1 || items[0].ID != "2" {
 		t.Errorf("to correct are %+v, want only the second finding, by its number", items)
 	}
-	if prompt := PassPrompt(StepCorrect, nil, items); !strings.Contains(prompt, "# Pass 3 of at most 3") || !strings.Contains(prompt, "- **2**: wrong") {
+	if prompt := PassPrompt(StepCorrect, nil, items); !strings.Contains(prompt, "`left:`") || !strings.Contains(prompt, "# Pass 3 of at most 3") || !strings.Contains(prompt, "- **2**: wrong") {
 		t.Errorf("the prompt lacks the finding:\n%s", prompt)
 	}
 }
@@ -179,5 +179,69 @@ func TestQuestionNobodyLookedUp820(t *testing.T) {
 	asked, all := QuestionsForPerson(state.After, state.Units)
 	if all != 1 || len(asked) != 1 || asked[0].Name != "taste" {
 		t.Errorf("the person is asked %+v, want only taste", asked)
+	}
+}
+
+// The trial's own case (#820): the gateway no longer goes by `until`, and
+// another file still says that it does. Called fixed, it was no question any
+// more. Now what still says the old thing stays one that names the files.
+func TestCorrectionLeavesNoLooseEnd820(t *testing.T) {
+	t.Parallel()
+	const dir = PlanContextDir + "/"
+	base := correctionPlan(t)
+	_, unit, _ := strings.Cut(base[dir+"loaf.md"], "units: [")
+	unit, _, _ = strings.Cut(unit, "]")
+	file := func(name, front, text string) {
+		base[dir+name+".md"] = "---\nname: " + name + "\nunits: [" + unit + "]\n" + front + "\n---\n" + text + "\n"
+	}
+	file("gateway", "kind: Actor\ncore: actor\norigin: outside\nwhy: It is the grower's.",
+		"When a fetched command's `until` passes without a new one, it goes to the safe state.")
+	file("command", "kind: Thing\ncore: thing",
+		"The wanted state of one actuator, with `until`, the time after which the gateway goes to the safe state.")
+	file("command-expires", "kind: Rule\ncore: rule\nabout: [command]\nok: a\nno: b",
+		"Every command has an `until` 2 minutes after it was decided, so a silent controller is noticed.")
+	file("lamp", "kind: Thing\ncore: thing", "It has an `until` of its own, and nothing to do with this.")
+	base[PlanFindingsFile] = `{"told": {}, "findings": [{"places": ["command-expires", "gateway"], "kind": "wrong",
+"story": "The two clocks differ.", "change": "Count from the fetch."}]}`
+	corrected := maps.Clone(base)
+	corrected[dir+"gateway.md"] = strings.Replace(base[dir+"gateway.md"], "When a fetched command's `until` passes without a new one, it",
+		"When it has fetched nothing for 2 minutes, it", 1)
+	corrected[dir+"command-expires.md"] = strings.Replace(base[dir+"command-expires.md"], "so a silent controller is noticed", "to notice it", 1)
+	const fixed = "- {to: \"1\", did: fixed, in: [plan/context/gateway.md, plan/context/command-expires.md]"
+	for _, tc := range []struct {
+		name, answers string
+		files         map[string]string
+		story         []string // of each question that stays
+	}{
+		{"another file says the old thing", fixed + "}\n", nil, []string{"may still be in `context/command.md`."}},
+		{"every file says the new thing", fixed + "}\n", map[string]string{
+			dir + "command.md": strings.Replace(base[dir+"command.md"], ", with `until`, the time after which the gateway goes to the safe state", "", 1)}, nil},
+		{"it says itself what is left", fixed + ", left: Dry soil has no limit.}\n", nil,
+			[]string{"Still open: Dry soil has no limit. The two clocks differ.", "`context/command.md`."}},
+	} {
+		after := maps.Clone(corrected)
+		maps.Copy(after, tc.files)
+		after[PlanAnswersFile] = tc.answers
+		state, err := ReadPassState(after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		left, err := state.LeftAfterCorrection(base, after)
+		if err != nil || len(left.Findings) != len(tc.story) {
+			t.Errorf("%s: left are %+v, %v; want %d", tc.name, left.Findings, err, len(tc.story))
+			continue
+		}
+		for i, want := range tc.story {
+			if !strings.Contains(left.Findings[i].Story, want) {
+				t.Errorf("%s: question %d says %q, want %q", tc.name, i+1, left.Findings[i].Story, want)
+			}
+		}
+		if len(tc.story) == 0 {
+			continue
+		}
+		last := state.Leftovers(left, 1)
+		if text := last[len(tc.story)-1].Text; !strings.Contains(text, "command, ") && !strings.Contains(text, "about: [command") {
+			t.Errorf("%s: the question isn't about the file: %s", tc.name, text)
+		}
 	}
 }

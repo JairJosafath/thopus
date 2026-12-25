@@ -201,6 +201,17 @@ spec:
                 x-kubernetes-list-map-keys:
                 - id
                 x-kubernetes-list-type: map
+              correctionTries:
+                description: |-
+                  correctionTries is how often the planner may try to correct what the last
+                  reading of a round's plan found wrong, the first try among them. More cost
+                  more; what it can't correct goes along as a question. A plan in which
+                  nothing is wrong takes none. Unset is the operator's default, 2. The
+                  planner's maxRounds is the most either way.
+                format: int32
+                maximum: 5
+                minimum: 1
+                type: integer
               crewDefaults:
                 description: |-
                   crewDefaults are the approval rules and the task budget of the Crews the

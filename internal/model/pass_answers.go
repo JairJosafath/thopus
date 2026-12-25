@@ -82,6 +82,8 @@ type PassAnswer struct {
 	// Question is the file that asks it, for asked.
 	Question string `yaml:"question"`
 	Why      string `yaml:"why"`
+	// Left is what a correction leaves of a finding, in a sentence (#820).
+	Left string `yaml:"left"`
 }
 
 // ParsePassAnswers reads plan/answers.yaml.

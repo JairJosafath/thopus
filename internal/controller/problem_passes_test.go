@@ -281,6 +281,12 @@ var _ = Describe("Problem passes", func() {
 		again := with(fixed, foundBy("A year and a day can't both be."))
 		passRun(ns, model.StepReadAgain, 1, again)
 
+		By("giving the correction two tries, not the Agent's three")
+		Eventually(func(g Gomega) {
+			g.Expect(getTask(g, ns, "cel-lens-plan-1-correct").Annotations).
+				To(HaveKeyWithValue(factoryv1beta1.AnnotationPlanTries, "2"))
+		}).Should(Succeed())
+
 		By("refusing a correction that writes something new")
 		corrected := with(again, scaffold.Tree{"plan/context/rule-file.md": rule("Kept for a year.\n"),
 			model.PlanAnswersFile: {Data: []byte("- {to: \"1\", did: fixed, in: [plan/context/rule-file.md]}\n")}})

@@ -114,6 +114,11 @@ type PassFacts struct {
 	NoMoney bool
 }
 
+// DefaultCorrectionTries is how often the planner may try to correct what the
+// last reading found wrong, where nobody set it: once, and once more when the
+// operator refused that.
+const DefaultCorrectionTries = 2
+
 // NextPassStep is the step a round takes next, or "" when its passes are over,
 // and then why.
 func NextPassStep(f PassFacts) (step PassStep, over string) {

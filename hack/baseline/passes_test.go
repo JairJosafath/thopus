@@ -157,14 +157,14 @@ func TestPasses820(t *testing.T) {
 	t.Setenv(envFakePlanner, "true")
 	t.Setenv(envPlannerLog, log)
 	w, big, small := passWorker(t)
-	tiny := w.plan(t.Context(), small, 1)
+	tiny := w.plan(t.Context(), small, 1, &hold{})
 	if tiny.Failed != "" || len(tiny.Calls) != 1 || tiny.First != nil || tiny.Over != "the plan writes no typed file" {
 		t.Errorf("the tiny idea took a pass: %+v", tiny)
 	}
 	if err := os.Remove(log); err != nil {
 		t.Fatal(err)
 	}
-	p := w.plan(t.Context(), big, 1)
+	p := w.plan(t.Context(), big, 1, &hold{})
 	if p.Failed != "" || len(p.Refused) > 0 {
 		t.Fatalf("failed %q, refused %q", p.Failed, p.Refused)
 	}
@@ -175,7 +175,7 @@ func TestPasses820(t *testing.T) {
 
 	// One planning call stays what it was: no pass, and nothing sent back.
 	w.o.oneCall = true
-	if one := w.plan(t.Context(), big, 1); one.Failed != "" || len(one.Calls) != 1 || one.Over != "" {
+	if one := w.plan(t.Context(), big, 1, &hold{}); one.Failed != "" || len(one.Calls) != 1 || one.Over != "" {
 		t.Errorf("one call: %+v", one)
 	}
 }
@@ -189,7 +189,7 @@ func TestPassesCorrectWhatIsWrong820(t *testing.T) {
 	t.Setenv(envPlannerLog, log)
 	t.Setenv(envFindsWrong, "true")
 	w, big, _ := passWorker(t)
-	p := w.plan(t.Context(), big, 1)
+	p := w.plan(t.Context(), big, 1, &hold{})
 	if p.Failed != "" || len(p.Calls) != 7 {
 		t.Fatalf("failed %q after %d calls: %+v", p.Failed, len(p.Calls), p.Calls)
 	}
@@ -202,6 +202,31 @@ func TestPassesCorrectWhatIsWrong820(t *testing.T) {
 	}
 	if text, there := p.Files["plan/context/read-1-1.md"]; there {
 		t.Errorf("what was corrected is still a question: %q", text)
+	}
+}
+
+// TestPassesStopAtTheLimit820 gives a plan too little for all its steps: it
+// stops before the one that may go over, keeps what was made and says where.
+func TestPassesStopAtTheLimit820(t *testing.T) {
+	t.Setenv(envFakePlanner, "true")
+	t.Setenv(envPlannerLog, filepath.Join(t.TempDir(), "planner.log"))
+	w, big, _ := passWorker(t)
+	// The stand-in's tries cost $0.10 each. The plan, the gaps, the look-up and
+	// the reading fit, and so does the last pass's first try, not its second.
+	w.o.maxUSD, w.used = 15, 15-0.4-1.10
+	h := &hold{}
+	p := w.plan(t.Context(), big, 1, h)
+	if p.Failed != "" || p.Files == nil || len(p.Refused) > 0 {
+		t.Fatalf("failed %q, refused %q", p.Failed, p.Refused)
+	}
+	if p.Over != "-max-usd was reached before try 2 of ask" || p.Calls[len(p.Calls)-1].Step != model.StepAsk {
+		t.Errorf("over: %q after %d calls", p.Over, len(p.Calls))
+	}
+	if w.used > w.o.maxUSD {
+		t.Errorf("$%.2f spent of $%.2f", w.used, w.o.maxUSD)
+	}
+	if _, there := p.Files["plan/context/read-1-1.md"]; !there {
+		t.Error("what the reading found is lost")
 	}
 }
 

@@ -165,6 +165,16 @@ type ProblemSpec struct {
 	// +optional
 	Parallel int32 `json:"parallel,omitempty"`
 
+	// correctionTries is how often the planner may try to correct what the last
+	// reading of a round's plan found wrong, the first try among them. More cost
+	// more; what it can't correct goes along as a question. A plan in which
+	// nothing is wrong takes none. Unset is the operator's default, 2. The
+	// planner's maxRounds is the most either way.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=5
+	// +optional
+	CorrectionTries int32 `json:"correctionTries,omitempty"`
+
 	// paused stops the Problem's work in one step (docs/plans/done/upgrade-in-place.md):
 	// while true, the Problem pauses every Crew it made, marking each with
 	// factory.thopus.io/paused-by: problem, starts no new round (a new prompt waits)

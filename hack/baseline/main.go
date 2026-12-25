@@ -94,7 +94,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	flags.IntVar(&o.twice, "twice", 1, "of how many runs of each idea the plan is scored twice, "+
 		"to show how steady scoring is")
 	flags.IntVar(&o.parallel, "parallel", maxParallel, fmt.Sprintf("model runs side by side, at most %d", maxParallel))
-	flags.Float64Var(&o.maxUSD, "max-usd", 15, "start no more plans or scores once this much may be spent; a plan begun is finished")
+	flags.Float64Var(&o.maxUSD, "max-usd", 15, "stop before a call, or a try of one, that may take the run over this")
 	flags.StringVar(&o.planner, "planner-model", "", "the planner's model (default: the chart's)")
 	flags.StringVar(&o.judge, "judge-model", "claude-sonnet-5-5", "the model that scores and reads the plans")
 	flags.StringVar(&o.command, "planner-command", plannerCommand, "what thopus-agent runs as Claude Code")

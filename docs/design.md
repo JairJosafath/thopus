@@ -2353,7 +2353,11 @@ typed file as a note, since it skips the keys it doesn't know.
   - **What is wrong is corrected first** (#820), in one short run that nobody reads again. So
     the operator refuses it when it adds a file or a line, touches a file no finding
     names other than an issue, or adds more words to a file than the change proposed for it has. It can't see
-    whether the new sentence is right. A finding it answers with *no*, or one the run
+    whether the new sentence is right. Nothing is settled by *fixed* alone: what the run says
+    it left (`left:`), and a file around the corrected ones that still has a name, an amount or a run of five words
+    the correction took out, stays a question that names those files. That compares words, so it may name a file
+    that is fine, and miss one that says the same in other words. The run gets two tries,
+    or `spec.correctionTries`, and never more than the planner's `maxRounds`. A finding it answers with *no*, or one the run
     fails on, goes along as a question, which says that it holds and the file doesn't.
   - **A question about the world is never put to the person.** The last pass writes some
     after the look-ups, and an answer would then reach no issue. So one that nobody looked up says

@@ -39,6 +39,14 @@ import (
 // answer, each time with what was wrong.
 const planTries = 3
 
+// triesOf is how often a step may try, as in the operator.
+func triesOf(step model.PassStep) int {
+	if step == model.StepCorrect {
+		return model.DefaultCorrectionTries
+	}
+	return planTries
+}
+
 // call is a step of a round: the plan itself, whose Step is empty, or a pass's.
 type call struct {
 	Step    model.PassStep `json:"step,omitempty"`
@@ -75,7 +83,7 @@ func withoutOwn(files map[string]string) map[string]string {
 }
 
 // passes takes the round's passes over its accepted plan.
-func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) error {
+func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned, h *hold) error {
 	files, from := p.Files, model.PlanBranch(1)
 	state, err := model.ReadPassState(files)
 	if err != nil {
@@ -104,7 +112,7 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 		case model.StepCorrect:
 			c.Items = facts.Wrong
 		}
-		after, err := w.step(ctx, i, origin, from, &c, func(after map[string]string) (string, error) {
+		after, err := w.step(ctx, i, origin, from, &c, h, func(after map[string]string) (string, error) {
 			confirmed := files
 			if step == model.StepLookUp {
 				confirmed = after
@@ -114,6 +122,16 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 			}
 			return model.RefusePass(step, files, after)
 		})
+		if errors.Is(err, errBudget) {
+			// What is made so far is a plan, so it is kept.
+			if len(c.Refused) > 0 {
+				c.Failed = err.Error()
+				p.add(c)
+			}
+			p.Over = fmt.Sprintf("-max-usd was reached before try %d of %s", len(c.Refused)+1, step)
+			say(w.log, "%s, run %d: stopped, as %s", i.ID, p.Run, p.Over)
+			break
+		}
 		if err != nil {
 			return err
 		}
@@ -124,10 +142,11 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 				return err
 			}
 			done = model.PassDone(step, state, is)
+			before := files
 			state, files, from = is, after, model.PassBranch(1, step)
 			facts.Items, facts.Wrong, left = 0, 0, model.Reading{}
 			if step == model.StepCorrect {
-				if left, err = state.LeftAfterCorrection(files); err != nil {
+				if left, err = state.LeftAfterCorrection(before, files); err != nil {
 					return err
 				}
 			}
@@ -172,12 +191,19 @@ func (p *planned) add(c call) {
 
 // step runs thopus-agent until refuse takes what it pushed, at most
 // planTries times, and returns the plan's files. c.Failed says it never did.
-// The error is one of this command, or its end.
-func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
+// The error is one of this command, or its end, or errBudget when -max-usd
+// leaves no room for another try.
+func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call, h *hold,
 	refuse func(files map[string]string) (string, error)) (map[string]string, error) {
 	feedback := ""
 	for try := 1; ; try++ {
-		said, why := w.agentRun(ctx, i, origin, from, feedback, c)
+		most, err := w.room(h, tryPrices[c.Step])
+		if err != nil {
+			return nil, err
+		}
+		cost := c.USD
+		said, why := w.agentRun(ctx, i, origin, from, feedback, most, c)
+		w.paid(h, c.USD-cost)
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -198,7 +224,7 @@ func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
 		switch {
 		case why == "":
 			return files, nil
-		case try == planTries || w.o.oneCall:
+		case try == triesOf(c.Step) || w.o.oneCall:
 			c.Failed = why
 			return files, nil
 		}
@@ -207,8 +233,10 @@ func (w *worker) step(ctx context.Context, i idea, origin, from string, c *call,
 }
 
 // agentRun is one run of thopus-agent, in a folder of its own, away from the
-// repository, and why it pushed nothing. It adds what it cost to c.
-func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback string, c *call) (said, failed string) {
+// repository, and why it pushed nothing. It adds what it cost to c. most is what
+// Claude Code may spend in one session of it: a look-up has several.
+func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback string, most float64,
+	c *call) (said, failed string) {
 	dir, err := os.MkdirTemp(w.dir, "run-")
 	if err != nil {
 		return "", err.Error()
@@ -225,12 +253,17 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	// The Git identity is made up: the repository is a folder, and takes any.
 	extra := []string{agentrunner.EnvRole + "=" + agentrunner.RolePlan, agentrunner.EnvRepoURL + "=" + origin,
 		agentrunner.EnvProblem + "=" + i.ID, agentrunner.EnvProject + "=" + project,
-		agentrunner.EnvRound + "=1", fmt.Sprintf("%s=%d", agentrunner.EnvMaxRounds, planTries),
+		agentrunner.EnvRound + "=1", fmt.Sprintf("%s=%d", agentrunner.EnvMaxRounds, triesOf(c.Step)),
 		agentrunner.EnvGitUsername + "=" + project, agentrunner.EnvGitToken + "=none",
 		agentrunner.EnvModel + "=" + w.o.planner}
 	if c.Step != "" {
 		task += "-" + string(c.Step)
 		extra = append(extra, agentrunner.EnvPlanStep+"="+string(c.Step), agentrunner.EnvPlanFrom+"="+from)
+	}
+	command := w.o.command
+	if claudeCode(command) {
+		// A try that turns out dearer than the last ones ends here itself.
+		command = fmt.Sprintf("%s --max-budget-usd %.2f", command, most)
 	}
 	if feedback != "" {
 		extra = append(extra, agentrunner.EnvFeedback+"="+feedback)
@@ -238,13 +271,13 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	if c.Step == model.StepLookUp {
 		// thopus-agent looks nothing up with a command it doesn't know, as it can't
 		// tell whether that can be held to the web. So this one is called claude.
-		bin, err := w.heldClaude(dir)
+		bin, err := heldClaude(dir, command)
 		if err != nil {
 			return "", err.Error()
 		}
 		path = bin + string(os.PathListSeparator) + path
 	} else {
-		extra = append(extra, agentrunner.EnvAgentCommand+"="+w.o.command)
+		extra = append(extra, agentrunner.EnvAgentCommand+"="+command)
 	}
 	if w.o.standIn {
 		extra = append(extra, agentrunner.EnvAgentFake+"=true")
@@ -269,11 +302,17 @@ func (w *worker) agentRun(ctx context.Context, i idea, origin, from, feedback st
 	return r.Summary, tail(r.Error)
 }
 
+// claudeCode says whether a command is Claude Code, which takes --max-budget-usd.
+func claudeCode(command string) bool {
+	words := strings.Fields(command)
+	return len(words) > 0 && filepath.Base(words[0]) == "claude"
+}
+
 // heldClaude writes a program named claude in dir that runs the planner's
 // command with the flags thopus-agent gives Claude Code, but for the one that
 // skips its permission checks: this machine is no sandbox.
-func (w *worker) heldClaude(dir string) (string, error) {
-	words := strings.Fields(w.o.command)
+func heldClaude(dir, command string) (string, error) {
+	words := strings.Fields(command)
 	path, err := exec.LookPath(words[0])
 	if err != nil {
 		return "", err

@@ -114,6 +114,10 @@ wrong thing. Write ` + "`plan/answers.yaml`" + ` anew, which answers each findin
 - {to: "5", did: no, why: "it needs a new rule"}
 ` + "```" + `
 
+Say **fixed** only when nothing of the finding is left. When a part of it is, or another file you may not
+change still says the old thing, add ` + "`left:`" + ` with one sentence on what is left and where: it goes along
+as a question, and nobody hears of it otherwise.
+
 Say **no** when it isn't wrong, or takes more than correcting a sentence. It then goes along as a question
 that says so, which is a good answer.
 

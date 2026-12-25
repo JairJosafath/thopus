@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -129,14 +130,16 @@ func correctable(f Finding, file string) bool {
 }
 
 // LeftAfterCorrection is what the last reading found and the correction of it
-// didn't settle, from the files the correction left. thopus-agent wrote the
-// findings as they were read, so their numbers are those of the answers.
-func (s PassState) LeftAfterCorrection(files map[string]string) (Reading, error) {
+// didn't settle, from the plan's files before and after it. An answer that says
+// fixed isn't enough: what it says it left, and what other files still say of
+// the old sentence, goes along too. thopus-agent wrote the findings as they were
+// read, so their numbers are those of the answers.
+func (s PassState) LeftAfterCorrection(before, after map[string]string) (Reading, error) {
 	var r Reading
-	if err := json.Unmarshal([]byte(files[PlanFindingsFile]), &r); err != nil {
+	if err := json.Unmarshal([]byte(after[PlanFindingsFile]), &r); err != nil {
 		return Reading{}, fmt.Errorf("%s: %w", PlanFindingsFile, err)
 	}
-	answers, err := ParsePassAnswers(files[PlanAnswersFile])
+	answers, err := ParsePassAnswers(after[PlanAnswersFile])
 	if err != nil {
 		return Reading{}, err
 	}
@@ -146,16 +149,160 @@ func (s PassState) LeftAfterCorrection(files map[string]string) (Reading, error)
 	}
 	all := r.Findings
 	r.Findings = nil
-	for i, f := range all {
-		if slices.ContainsFunc(answers, func(a PassAnswer) bool { return a.To == strconv.Itoa(i+1) && a.Did == passFixed }) {
-			continue
-		}
+	keep := func(f Finding) {
 		// A correction may have taken away the link it was about.
 		if f, reason := findingOf(f, graph); reason == "" {
 			r.Findings = append(r.Findings, f)
 		}
 	}
+	for i, f := range all {
+		n := slices.IndexFunc(answers, func(a PassAnswer) bool { return a.To == strconv.Itoa(i+1) && a.Did == passFixed })
+		if n < 0 {
+			keep(f)
+			continue
+		}
+		a := answers[n]
+		if left := strings.TrimSpace(a.Left); left != "" {
+			// First what is left, as a long story is cut at its end.
+			f.Story = "Only a part of this was corrected. Still open: " + left + " " + f.Story
+			keep(f)
+		}
+		if stale := s.stillSays(graph, f, a.In, before, after); len(stale) > 0 {
+			keep(staleFinding(f, a.In, stale))
+		}
+	}
 	return r, nil
+}
+
+// staleFinding is what is left of a finding whose sentence was corrected in
+// some files and not in others.
+func staleFinding(f Finding, corrected, stale []string) Finding {
+	names := func(files []string) string {
+		out := make([]string, len(files))
+		for i, file := range files {
+			out[i] = "`" + strings.TrimPrefix(file, PlanDir+"/") + "`"
+		}
+		return strings.Join(out, ", ")
+	}
+	var places []string
+	for _, file := range slices.Concat(stale, corrected) {
+		if name, ok := strings.CutPrefix(file, PlanContextDir+"/"); ok {
+			places = append(places, strings.TrimSuffix(name, ".md"))
+		}
+	}
+	return Finding{Kind: findingWrong, Places: append(places, f.Places...),
+		Story:  fmt.Sprintf("A sentence was corrected in %s. What it said before may still be in %s.", names(corrected), names(stale)),
+		Change: fmt.Sprintf("Build what %s says now, also where %s says otherwise.", names(corrected), names(stale))}
+}
+
+// stillSays are the files that may still rest on what a correction took away:
+// those around the corrected ones and the finding's own, and the issues of
+// its Units, that still have a name, an amount or a run of words that a
+// corrected file has no longer. The operator can't tell what a sentence
+// means, so this may name a file that is fine, and miss one that says the
+// same in other words.
+func (s PassState) stillSays(graph *ontology.Graph, f Finding, corrected []string, before, after map[string]string) []string {
+	gone := map[string]bool{}
+	from := slices.Clone(f.Places)
+	for _, file := range corrected {
+		is := marksOf(after[file])
+		for mark := range marksOf(before[file]) {
+			if !is[mark] {
+				gone[mark] = true
+			}
+		}
+		if name, ok := strings.CutPrefix(file, PlanContextDir+"/"); ok {
+			from = append(from, strings.TrimSuffix(name, ".md"))
+		}
+	}
+	var out []string
+	look := func(file string) {
+		text, there := after[file]
+		if !there || slices.Contains(corrected, file) || slices.Contains(out, file) {
+			return
+		}
+		for mark := range marksOf(text) {
+			if gone[mark] {
+				out = append(out, file)
+				return
+			}
+		}
+	}
+	for _, name := range around(graph, from) {
+		look(PlanContextDir + "/" + name + ".md")
+	}
+	units := leftoverUnits(leftoverAbout(from, graph), graph, s.Units)
+	for _, i := range s.Plan.Issues {
+		if slices.Contains(units, i.Unit) {
+			look(i.File)
+		}
+	}
+	return out
+}
+
+// around are the things of a graph and those one link or pin away, a rule's
+// neighbours on the same thing among them. A Unit is around everything it
+// does, so none is followed.
+func around(graph *ontology.Graph, from []string) []string {
+	var out []string
+	add := func(id string) bool {
+		it, ok := graph.Get(id)
+		if !ok || it.Kind == ontology.UnitKind {
+			return false
+		}
+		if it.Class != ontology.Link && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+		return true
+	}
+	pins := func(id string) {
+		for _, p := range graph.Pins(id) {
+			add(p.ID)
+		}
+	}
+	for _, id := range from {
+		if !add(id) {
+			continue
+		}
+		it, _ := graph.Get(id)
+		pins(id)
+		for _, on := range append(slices.Clone(it.About), it.From, it.To) {
+			if on != "" && add(on) {
+				pins(on)
+			}
+		}
+		for _, l := range graph.Links(id) {
+			add(l.From)
+			add(l.To)
+		}
+	}
+	return out
+}
+
+// staleWords is how many words in a row are too many to be the same by chance.
+const staleWords = 5
+
+var (
+	markName   = regexp.MustCompile("`[^`\n]+`")
+	markAmount = regexp.MustCompile(`\d+(?:[.,]\d+)? ?(?:%|°?\pL+)`)
+	markWord   = regexp.MustCompile(`[\pL\d]+`)
+)
+
+// marksOf are what tells one sentence of a file from another: the names in
+// code quotes, the amounts with their unit and each run of staleWords words.
+func marksOf(text string) map[string]bool {
+	text = strings.ToLower(strings.Join(strings.Fields(text), " "))
+	out := map[string]bool{}
+	for _, re := range []*regexp.Regexp{markName, markAmount} {
+		for _, m := range re.FindAllString(text, -1) {
+			out[strings.ReplaceAll(m, " ", "")] = true
+		}
+	}
+	words := markWord.FindAllString(text, -1)
+	for i := range len(words) - staleWords + 1 {
+		out[strings.Join(words[i:i+staleWords], " ")] = true
+	}
+	return out
 }
 
 // notLookedUp is what a question about the world says when its round ends and

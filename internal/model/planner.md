@@ -630,7 +630,8 @@ refused (rule 21).
     issues, ask what somebody who works in it would miss in your plan:
     what does harm there, what depends on what, which cases they know and the idea
     doesn't name. Write what decides the build as a `fact`, a `rule` or a
-    `question`, and put it in the issues. A question that a law, a standard or a
+    `question`, and put it in the issues. Only what decides the build: say each thing in one
+    file, and leave out what is only good to know. A question that a law, a standard or a
     handbook answers is `ask: world`, not the person's, also when you believe you know:
     how long an invoice has to be kept, how deep a stair may be. Write it in this
     first plan: a later pass adds questions, and nobody looks those up. What
