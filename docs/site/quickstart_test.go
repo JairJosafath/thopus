@@ -134,6 +134,13 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 		}
 	}
 
+	// The install takes the wait's minutes too, when they are more than its least.
+	wait := one(t, script, `(?m)^  WAIT_MINUTES=(\d+)$`)
+	least := one(t, script, `--wait --timeout "\$\(\(WAIT_MINUTES > (\d+) \? WAIT_MINUTES : \d+\)\)m"`)
+	if len(wait) < len(least) || wait < least {
+		t.Fatalf("the script waits %s minutes by default, and %s at least for the install", wait, least)
+	}
+
 	// The names an agent looks for, and proves its work by.
 	setup := text(t, repo, agentSetup)
 	for _, want := range []string{
@@ -143,8 +150,7 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 		"-n " + defaults["THOPUS_PROJECT"] + " get tasks",
 		strings.Replace(defaults["THOPUS_HOME"], "$HOME", "~", 1) + "/kubeconfig",
 		"-u THOPUS_MODEL_KEY",
-		"waits up to " + one(t, script, `--wait --timeout (\d+)m`) + " minutes for the install, " +
-			one(t, script, `(?m)^  WAIT_MINUTES=(\d+)$`) + " for the plan",
+		"waits up to " + wait + " minutes for the install, " + wait + " for the plan",
 	} {
 		if !strings.Contains(setup, want) {
 			t.Errorf("%s doesn't say %q, as the script has it", agentSetup, want)

@@ -1,0 +1,9 @@
+{"type":"init","timestamp":"2026-12-25T02:15:16.000Z","session_id":"e5a5d483-0854-457a-82b7-21b4fec02e01","model":"contract-model"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.001Z","role":"user","content":"the prompt"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.002Z","role":"assistant","content":"Running the ","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.003Z","role":"assistant","content":"tests first.","delta":true}
+{"type":"tool_use","timestamp":"2026-12-25T02:15:16.004Z","tool_name":"run_shell_command","tool_id":"t1","parameters":{"command":"make test"}}
+{"type":"tool_result","timestamp":"2026-12-25T02:15:16.005Z","tool_id":"t1","status":"success","output":"ok"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.006Z","role":"assistant","content":"Added the handler","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.007Z","role":"assistant","content":" and its test.","delta":true}
+{"type":"result","timestamp":"2026-12-25T02:15:16.099Z","status":"success","stats":{"total_tokens":49373,"input_tokens":48757,"output_tokens":516,"cached":40000}}

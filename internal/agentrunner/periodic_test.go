@@ -328,7 +328,14 @@ func TestPauseGuardAllowsWhenTheCheckpointAskFails(t *testing.T) {
 	dir := t.TempDir()
 	// A socket that never answers: the kernel takes the connection, nobody
 	// accepts it.
-	silent := filepath.Join(dir, "silent.sock")
+	// Not in dir: with this test's name in it, the path is longer than a Mac
+	// allows a socket's to be, 103 bytes (#366).
+	sockDir, err := os.MkdirTemp("", "c4ck-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
+	silent := filepath.Join(sockDir, "silent.sock")
 	ln, err := net.Listen("unix", silent)
 	if err != nil {
 		t.Fatal(err)

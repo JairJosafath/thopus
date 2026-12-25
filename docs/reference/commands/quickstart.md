@@ -30,7 +30,7 @@ Set one before the command, as in `THOPUS_UI_PORT=8090 bash quickstart.sh`.
 | `THOPUS_UI_PORT` | the UI's port on localhost | `8080` |
 | `THOPUS_REGISTRY` | where the chart and images are | `ghcr.io/jairjosafath/thopus` |
 | `THOPUS_MODEL_KEY` | the model key, instead of asking for it; set, it means `--key` |  |
-| `THOPUS_WAIT_MINUTES` | how long it waits for the plan and for the merge | 20, and 45 with a model key: a real planner takes 10 to 30 |
+| `THOPUS_WAIT_MINUTES` | how long it waits for the images, the plan and the merge, each | 20, and 45 with a model key: a real planner takes 10 to 30 |
 | `GHCR_USER`, `GHCR_TOKEN` | a user and a token for `THOPUS_REGISTRY`'s host, only for a registry of your own that wants a login (the published packages on GHCR need none): they log helm in and become the pull secret (`docs/getting-started/dedicated.md`) |  |
 
 ## What it does

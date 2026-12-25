@@ -61,7 +61,8 @@ memory or MCP servers in the image), but the harness is untuned:
 
 - read-only roles (triager, reviewer, verifier, judge) can edit files;
 - every role carries every tool's schema, an estimated 15-25k tokens of
-  system prompt and tools that no run has measured;
+  system prompt and tools that no run had measured (since measured on a small
+  model: *Not tested, and who can*);
 - three roles get no role guide from any Standard, and the spec reviewer
   gets the code reviewer's;
 - the planner inlines a 45 KB guide, all of it even on a tending round;
@@ -723,36 +724,44 @@ merge takes main in. That is a small conflict, not a reason to wait.
 
 ## Not tested, and who can
 
-No agent runs a real model or a cluster. Everything here is held by the
-stand-in, stream-json fixtures and envtest.
+No agent runs a cluster. The steps were held by the stand-in, stream-json
+fixtures and envtest; #601 then ran the pinned Claude Code (2.1.354 by then)
+through the runner on a small open model
+([the run](../../screenshots/601-real-model.txt),
+[how](../../dev/testenv.md#a-real-model)).
 
-- **The `--tools` flag.** Whether the pinned Claude Code (2.1.333) honours
-  `--tools` and `--setting-sources` as documented is held by its
-  documentation until a person runs a lean Task. Step 2 records which flag
-  it used and why.
-- **The real overhead.** The size of Claude Code's real system prompt and
-  tools, the 15-25k #546 estimated, is a number only a person's run gives.
-  Step 1 makes every run give it.
+- **The `--tools` flag: settled.** `--tools`, `--setting-sources project` and
+  `--strict-mcp-config` do what decision 4 needs: each lean role is offered its
+  own tools and no more, and no MCP server, user or local settings or user's
+  agent loads, where the same run under `default` loads them all.
+  `Skill` offers Claude Code's own bundled skills too, not only the
+  repository's.
+- **The real overhead: measured on that model.** About 12.5k tokens for a
+  `default` triager, 3.8k for a lean one, 10.8k for a lean reviewer and 11.6k
+  for a lean implementer, by that model's tokenizer: under #546's 15-25k. Lean saves most where a role
+  has few tools; the schemas of Bash, the subagents and the skills are most of
+  the implementer's. Not shown: the number on a Claude model, which counts
+  tokens its own way and may be offered other tools. Step 1 makes every run
+  give it.
 - **The numbers that would flip the default.** A person with a cluster and
   a key runs `config/samples/webshop/benchmark-approaches.yaml` at a cost.
   Its result is what decision 11 waits for.
 
 ## Left for a person
 
-Every step is merged. These checks need a real model, a key or a cluster,
-so they are filed under #361, the manual-testing tracker, as #601:
+Every step is merged. Two checks needed a real model and were filed as #601.
+Neither needs a person: `make test-real-model` makes both, and the *Real
+model* workflow repeats them when the runner or Claude Code's pin changes.
 
-- **A real model run under `lean` (#550).** A lean Task on the pinned
-  Claude Code: its `init` line offers only the role's tools, no MCP
-  servers and no user settings, and its run records the real first turn
-  and overhead (#549). This settles *The `--tools` flag* and *The real
-  overhead* above.
+- **A real model run under `lean` (#550).** Its `init` line offers only the
+  role's tools, no MCP servers and no user settings, and its run records the
+  real first turn and overhead (#549).
 - **A resumed session keeps its context (#553).** A lean fix or send-back
-  session resumes the round's finished `-p` session with `--resume` and
-  holds the issue and its earlier work, without the "no conversation
-  found" fallback.
+  session resumes the round's finished `-p` session with `--resume`, and its
+  first request holds every turn of that session, without the "no
+  conversation found" fallback.
 
-Also by hand, from the steps' pull requests, not filed under #361 since
+By hand, from the steps' pull requests, not filed under #361 since
 each is a read, not a run: a few renders of #554's role guides read for
 accuracy about their stack (aws-ec2-ts, python-fastapi, go-kubebuilder);
 and *The numbers that would flip the default* above, the sample Benchmark

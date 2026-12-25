@@ -29,8 +29,12 @@ import (
 const (
 	HarnessClaudeCode = "claude-code"
 	HarnessStandIn    = "stand-in"
-	// HarnessCodex is OpenAI's Codex CLI, experimental (codex.go).
+	// HarnessCodex is OpenAI's Codex CLI (codex.go).
 	HarnessCodex = "codex"
+	// HarnessOpenCode is OpenCode 2 (opencode.go).
+	HarnessOpenCode = "opencode"
+	// HarnessGeminiCLI is Google's Gemini CLI (gemini.go).
+	HarnessGeminiCLI = "gemini-cli"
 )
 
 // What thopus-agent reads besides the job, to pick and set up its agent.
@@ -91,7 +95,7 @@ func HarnessApproaches() map[string][]string {
 // harnesses is every harness, the default first. A new one is an entry
 // here, a value in Agent.spec.harness's enum, and a case of the contract
 // test (harness_test.go), which fails until all three agree.
-var harnesses = []Harness{claudeCode, standIn, codex}
+var harnesses = []Harness{claudeCode, standIn, codex, openCode, geminiCLI}
 
 // claudeCode is Claude Code, headless: the job's model, and with its own
 // command a session ID per session, which a checkpoint records and a resume

@@ -208,7 +208,7 @@ If set, the metrics endpoint is served securely via HTTPS. Use `--metrics-secure
 
 value
 
-A model's price, `<model>=<input>,<output>[,<cache read>,<cache write>]` in US dollars per million tokens: a run whose agent reports tokens and no cost, on that model, gets a cost worked out from them, marked estimated. Repeatable. None: such a run counts as one without a cost.
+A model's price, `<model>=<input>,<output>[,<cache read>,<cache write>]` in US dollars per million tokens: a run whose agent reports tokens, on that model, gets a cost worked out from them, marked estimated, in place of one the agent reports. Repeatable. None: a run that reports no cost counts as one without.
 
 ### `-model-proxy-url`
 

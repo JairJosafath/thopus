@@ -1,0 +1,109 @@
+Cluster Checks on pull request #793, commit d4acc0dc3, on GitHub's runners (Ubuntu 26.04), 2026-12-25:
+https://github.com/JairJosafath/thopus/actions/runs/51716959423
+Each cluster is a Kind cluster of its own with the code built as release 0.33.3 (hack/checkout-release.sh).
+The lines are hack/cluster-checks.sh's own. restore failed here, on a bug of deploy/dedicated/lib.sh that
+the next commit fixes (#361); the last part here is the run after it, where restore passes.
+
+== Requests, an outside agent, approval, chat, uninstall
+ok   request ENG-412 waits for a person
+ok   request ENG-413 waits for a person
+ok   Accept is saved, with the label as it was
+ok   Decline is saved, with the label as it was
+ok   the accepted request is planned
+ok   the declined item is closed in the tracker, with a comment
+requests: ok
+ok   the Unit names the account
+ok   the operator offers issue 6 to the account
+ok   Task stand-in-demo-6, done outside, is merged
+ok   main has the outside change
+outside: ok
+ok   the Unit names the account
+ok   the operator offers issue 9 to the account
+Claude Code 2.1.354
+ok   Claude Code called thopus_next
+ok   Claude Code called thopus_claim
+ok   Claude Code called thopus_done
+ok   Task stand-in-demo-9, done outside, is merged
+ok   main has the outside change
+outside-claude: ok
+ok   the app is planned
+ok   the new part's Crew has the app's rule
+ok   the change waits for a person
+ok   it is still open
+ok   the person's approval merges it
+approval: ok
+ok   the Chat is Ready
+ok   you sign in with your password
+ok   you are in the room general
+ok   the room answers status
+matrix: ok
+ok   the project is gone
+ok   no Sandbox is left
+ok   no CRD is left
+ok   no namespace is left, or Terminating
+ok   no cluster role or policy is left
+uninstall: ok
+
+== An image runner, and a backup restored on a new cluster
+ok   Unit orders-api is Ready
+ok   without a runner the Unit says NoImageRunner
+ok   with the guide's runner it says RunnerRegistered
+ok   the tag's image is built and on the release
+image-runner: ok
+ok   the Chat is Ready
+ok   you sign in with your password
+ok   you are in the room general
+ok   the room answers status
+ok   it holds the objects and Gitea
+ok   and the chat homeserver
+ok   which runs again
+backup: ok
+ok   thopus 0.33.3 is installed
+FAIL restore.sh failed: restore.sh: Restoring backup (2026-12-25T03:50:10Z, thopus-0.33.3) onto context kind-cluster-checks-move
+
+== Shared storage on three nodes
+ok   thopus 0.33.3 is installed
+ok   Gitea went from cluster-checks-nodes-worker to cluster-checks-nodes-worker2
+ok   with every repository
+gitea-moves: ok
+ok   claim c4-go-cache-sandbox is Bound
+ok   claim c4-go-cache-ci is Bound
+ok   the app is planned
+ok   its first change merges
+ok   a second change merges
+ok   on cluster-checks-nodes-worker2, not cluster-checks-nodes-worker
+ok   Pod Security refused no pod
+go-cache: ok
+ok   no cache claim is left
+ok   no volume is bound to the project
+project-gone: ok
+
+== Upgrade and roll back
+ok   0.33.2 is upgraded to 0.33.3
+ok   the Agent designer stays
+ok   the guide's command deletes it
+upgrade: ok
+ok   the operator is 0.33.2's again
+ok   an app is planned after it
+ok   and its change merges
+rollback: ok
+
+== An upgrade across an API break is refused
+ok   helm refuses 0.32.0 to 0.33.3, across v0.33.0
+ok   and 0.32.0 is still installed
+ok   upgrade.crossedBreak=v0.33.0: the guard no longer refuses; helm ends with: Project webshop: organization webshop in Gitea, GitProvider gitea in namespace webshop.
+across-break: ok
+
+== The restore again, after the fix
+Commit 40ca898eb: https://github.com/JairJosafath/thopus/actions/runs/51723632231, where every check passed.
+ok   thopus 0.33.3 is installed
+ok   it says Restored
+ok   every repository is back
+ok   with main's commit and every issue from before the backup (6 looked up)
+ok   Unit stand-in-demo is Ready
+ok   a Crew merges a change on the new cluster
+ok   the Chat is Ready
+ok   you sign in with your password
+ok   you are in the room general
+ok   the room answers status
+restore: ok

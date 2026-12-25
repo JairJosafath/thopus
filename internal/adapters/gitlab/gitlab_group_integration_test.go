@@ -203,13 +203,14 @@ func (e groupEnv) fresh(t *testing.T) *host {
 	return e.hostOf(t, e.group+"/"+name)
 }
 
-// setStatus reports a commit status as a CI job does.
+// setStatus reports a commit status, through the adapter: right after a
+// project's first push GitLab may refuse one (#369).
 func (e groupEnv) setStatus(t *testing.T, repo ports.Repository, commit, name, state string) {
 	t.Helper()
-	status := map[string]string{ports.CheckSuccess: glSuccess, ports.CheckFailure: glFailed,
-		ports.CheckPending: "running"}[state]
-	e.call(t, http.MethodPost, projectPath(repo)+"/statuses/"+commit,
-		map[string]string{"state": status, "name": name}, nil, http.StatusCreated)
+	if err := e.hostOf(t, repo.Owner).SetCommitStatus(t.Context(), repo, commit,
+		ports.CommitStatus{Context: name, State: state}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // release makes the release of tag at commit with one asset, as a release

@@ -37,7 +37,7 @@
 #   THOPUS_UI_PORT       the UI's port on localhost (default 8080)
 #   THOPUS_REGISTRY      where the chart and images are (default ghcr.io/jairjosafath/thopus)
 #   THOPUS_MODEL_KEY     the model key, instead of asking for it; set, it means --key
-#   THOPUS_WAIT_MINUTES  how long it waits for the plan and for the merge (default
+#   THOPUS_WAIT_MINUTES  how long it waits for the images, the plan and the merge, each (default
 #                        20, and 45 with a model key: a real planner takes 10 to 30)
 #   GHCR_USER, GHCR_TOKEN  a user and a token for THOPUS_REGISTRY's host, only
 #                       for a registry of your own that wants a login (the
@@ -451,10 +451,14 @@ up() {
   local kind kubectl helm sets clusters name task agents total p open broken host
   p=$(platform) || exit 1
   # Releases before 0.34.0 have amd64 images alone (#780); THOPUS_VERSION can
-  # still name one.
-  case ${p#*-}:$VERSION in
-    arm64:0.[0-9].* | arm64:0.[12][0-9].* | arm64:0.3[0-3].*)
-      printf "quickstart: the images of thopus %s are for amd64 only. Nobody has shown that they run on this arm64 machine; from 0.34.0 on they are for arm64 too.\n" "$VERSION" >&2 ;;
+  # still name one. On Linux, with QEMU for them, the UI of 0.33.2 kept crashing
+  # and no change merged in 40 minutes (#365). On a Mac Docker Desktop may run
+  # them with Rosetta, which nobody has shown.
+  case $p:$VERSION in
+    *-arm64:0.[0-9].* | *-arm64:0.[12][0-9].* | *-arm64:0.3[0-3].*)
+      [ "$p" != linux-arm64 ] ||
+        die "the images of thopus $VERSION are for amd64 only and don't work on this arm64 machine; nothing was made. From 0.34.0 on they are for arm64 too: THOPUS_VERSION picks a release"
+      printf "quickstart: the images of thopus %s are for amd64 only. Nobody has shown that they run on an arm64 Mac; from 0.34.0 on they are for arm64 too.\n" "$VERSION" >&2 ;;
   esac
   command -v docker >/dev/null 2>&1 || die "needs Docker: install Docker Desktop or Docker Engine, start it, and run this again"
   [ -n "$DRY" ] || docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user may not use it: start it and run this again"
@@ -540,7 +544,7 @@ up() {
 
   say "thopus $VERSION: the operator, the UI, Gitea and its runners (a few minutes on a first run)"
   run $helm upgrade --install thopus "oci://$REGISTRY/charts/thopus" --version "$VERSION" \
-    -n thopus-system --wait --timeout 15m --set "$sets"
+    -n thopus-system --wait --timeout "$((WAIT_MINUTES > 15 ? WAIT_MINUTES : 15))m" --set "$sets"
 
   mark chart
 

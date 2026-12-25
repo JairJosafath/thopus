@@ -58,7 +58,9 @@ commit it.
 
 `hack/manual.sh run harnesses` records real runs of Codex, OpenCode and the Gemini CLI
 ([#787](https://github.com/JairJosafath/thopus/issues/787)), which thopus's parsers are written and tested
-from. One of the three is enough: what you don't have is named and left out.
+from. CI has recorded all three on a small model that runs on GitHub's runner (the *Recordings* workflow), so the
+format is known. Yours adds what only a key shows: a vendor's own model and server. One of the three is enough: what
+you don't have is named and left out.
 
 1. **Install what you want to record.** Node.js 20 or later, then:
 

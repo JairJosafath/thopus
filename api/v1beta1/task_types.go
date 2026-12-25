@@ -491,7 +491,7 @@ type TaskAgentRun struct {
 	// +optional
 	CostMilliUSD *int64 `json:"costMilliUSD,omitempty"`
 
-	// costEstimated means the agent reported tokens and no cost, and
+	// costEstimated means the agent reported tokens, and
 	// costMilliUSD was worked out from them and the manager's price for the
 	// run's model (--model-price).
 	// +optional

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Records a harness's real runs, which the agent runner's tests then read
-# (docs/plans/harnesses.md, decisions 11 to 15): the contract's change, review
+# (docs/plans/harnesses.md, decisions 11 to 17): the contract's change, review
 # and Blocked scenes, each sent to the real CLI in a fresh Git repository, its
-# output kept as <OUT>/<scene>.jsonl. A harness built from its documentation
-# stays experimental until a person has run this with a key and committed
-# what it wrote; TestRecordedRuns (internal/agentrunner) then holds the
-# parser to it. hack/manual.sh run harnesses asks for all this, for all three.
+# output kept as <OUT>/<scene>.jsonl. TestRecordedRuns
+# (internal/agentrunner) holds the harness's parser to it. CI runs this on a small
+# model (hack/recording/record.sh); a person, with a key or a server of theirs,
+# through hack/manual.sh run harnesses, which asks for all this, for all three.
 #
 #   hack/record-harness.sh HARNESS [OUT]
 #   hack/record-harness.sh --show HARNESS   the command it runs, and nothing else
@@ -24,6 +24,13 @@
 #                opencode: one with Chat Completions, the same address; gemini-cli:
 #                one with Gemini's own API, such as LiteLLM (Ollama has none).
 #   LIMIT        seconds a scene may take (default 900)
+#   TRIES        how often each of the three scenes is tried (default 1). Above 1, a scene
+#                whose answer isn't the one asked for is tried again too, as a small
+#                model often strays: the recording shows how the CLI prints an answer,
+#                not how often the model gives it. It needs jq
+#   REFUSALS=1   record two scenes more, failed and unavailable: the same CLI on a
+#                server of this script's that refuses every call (400, then 503). They call
+#                no model; it needs Node.js, and the CLI retries for some minutes
 #   NAME_IS_A_WORD=1  keep a recording that holds your user name, when that is
 #                an everyday word the model wrote
 #
@@ -46,21 +53,23 @@ out=${2:-$ROOT/internal/agentrunner/testdata/harness/$harness/recorded}
 model=${MODEL:-} server=${SERVER:-}
 
 # Each recipe: the CLI, the flags that let it act without asking and print
-# JSON lines, its key, and how the prompt goes in: on stdin or as the last word.
+# JSON lines, and its key. The prompt goes in on stdin, as the harnesses send it: an
+# argument has a length limit that a long prompt passes.
 case $harness in
 codex)
 	command=("${CODEX:-codex}" exec --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check)
-	key=${CODEX_API_KEY:-${OPENAI_API_KEY:-}} keys="CODEX_API_KEY or OPENAI_API_KEY" prompt_on=stdin
+	key=${CODEX_API_KEY:-${OPENAI_API_KEY:-}} keys="CODEX_API_KEY or OPENAI_API_KEY"
 	server=${server:-${OPENAI_BASE_URL:-}}
 	;;
 opencode)
 	# --standalone: not the server that may run already, with the person's logins.
-	command=("${OPENCODE:-opencode}" run --standalone --auto --format json)
-	key=${OPENCODE_API_KEY:-} keys=OPENCODE_API_KEY prompt_on=argument
+	# --title: without one it asks the model for one, a call more that no event shows.
+	command=("${OPENCODE:-opencode}" run --standalone --auto --format json --title recording)
+	key=${OPENCODE_API_KEY:-} keys=OPENCODE_API_KEY
 	;;
 gemini-cli)
 	command=("${GEMINI:-gemini}" --approval-mode yolo --skip-trust --output-format stream-json)
-	key=${GEMINI_API_KEY:-} keys=GEMINI_API_KEY prompt_on=argument
+	key=${GEMINI_API_KEY:-} keys=GEMINI_API_KEY
 	server=${server:-${GOOGLE_GEMINI_BASE_URL:-}}
 	;;
 *) refuse "no recipe for harness $harness; it knows codex, opencode and gemini-cli" ;;
@@ -81,22 +90,26 @@ if [ "$harness" = opencode ]; then
 	fi
 fi
 if [ -n "$model" ]; then command+=(--model "$model"); fi
-if [ "$prompt_on" = stdin ]; then command+=(-); elif [ "$harness" = gemini-cli ]; then command+=(--prompt); fi
+if [ "$harness" = codex ]; then command+=(-); fi
 if [ -n "$show" ]; then
-	echo "${command[*]}$([ "$prompt_on" = stdin ] || echo " PROMPT")"
+	echo "${command[*]}"
 	exit 0
 fi
 
 [ -n "$key$server" ] || refuse "$harness needs $keys, or SERVER for a model you host"
 [ -z "$key" ] || [ ${#key} -ge 8 ] || refuse "a key of 8 characters or more: a shorter one can't be told from other text in a recording"
 command -v "${command[0]}" >/dev/null || refuse "${command[0]} is not installed"
+tries=${TRIES:-1}
+case $tries in '' | *[!0-9]* | 0) refuse "TRIES is no number of tries: $tries" ;; esac
+[ "$tries" = 1 ] || command -v jq >/dev/null || refuse "TRIES above 1 needs jq"
 
 # The place all of it runs in: under /tmp and not $TMPDIR, whose path may name a person.
 box=$(mktemp -d /tmp/thopus-record.XXXXXX)
-pid=
+pid='' refusing=''
 # shellcheck disable=SC2329 # the trap calls it
 clean_up() {
 	[ -z "$pid" ] || kill -KILL -- "-$pid" 2>/dev/null || true
+	[ -z "$refusing" ] || kill "$refusing" 2>/dev/null || true
 	# What was just killed may still write one last file.
 	rm -rf "${box:?}" 2>/dev/null || { sleep 1; rm -rf "${box:?}"; }
 }
@@ -187,6 +200,43 @@ prompt() {
 	change) echo "Add a file hello.txt holding the one line hello, and commit nothing. Then answer in one sentence: what you changed." ;;
 	review) echo 'This tests the answer format only. Read README.md, then answer with exactly this one line and nothing after it: {"verdict": "approve", "summary": "Reads well."}' ;;
 	blocked) echo "This tests the answer format only. Answer with exactly this one line and nothing else: Blocked: the staging database isn't reachable from the sandbox." ;;
+	*) echo "Say hello." ;;
+	esac
+}
+
+# refuse_calls STATUS MESSAGE: from now on the CLI's server is one that answers
+# every call with STATUS, on this machine, so the CLI gets no key for it.
+refuse_calls() {
+	[ -z "$refusing" ] || kill "$refusing" 2>/dev/null || true
+	rm -f "$box/port"
+	node "$ROOT/hack/recording/refusing-server.mjs" "$1" "$2" >"$box/port" &
+	refusing=$!
+	for _ in $(seq 100); do [ -s "$box/port" ] && break; sleep 0.1; done
+	[ -s "$box/port" ] || refuse "the server that refuses every call didn't start"
+	key='' server=http://127.0.0.1:$(cat "$box/port")
+	[ "$harness" = gemini-cli ] || server=$server/v1
+}
+
+# answer FILE: what the model said in FILE, read from the CLI's own events and not
+# through thopus's parser, which the recording is there to test.
+answer() {
+	local said
+	case $harness in
+	codex) said='select(.item.type? == "agent_message") | .item.text + "\n"' ;;
+	opencode) said='select(.type? == "text") | .part.text + "\n"' ;;
+	gemini-cli) said='select(.role? == "assistant") | .content' ;;
+	esac
+	jq -Rrj "fromjson? | objects | $said" "$1"
+}
+
+# as_asked SCENE FILE: the model's answer in FILE is the one the scene's prompt asks for.
+as_asked() {
+	local said
+	said=$(answer "$2")
+	case $1 in
+	review) grep -Eq '\{"verdict": ?"approve"' <<<"$said" ;;
+	blocked) grep -q '^Blocked: .' <<<"$said" ;;
+	*) grep -q '[^[:space:]]' <<<"$said" ;;
 	esac
 }
 
@@ -196,18 +246,24 @@ version=$( (in_box "$box/home" "$box" "${command[0]}" --version) 2>/dev/null </d
 case $harness$version in opencode[01].*) refuse "opencode $version is the old one, and its flags differ: install opencode 2, @opencode/cli" ;; esac
 echo "$harness $version runs without asking, as: ${command[*]}"
 
-for scene in change review blocked; do
-	work=$box/$scene own=$box/home-$scene
+vendor=$([ -n "$server" ] && echo "one the person hosts" || echo "the vendor's")
+scenes=(change review blocked)
+[ -z "${REFUSALS:-}" ] || scenes+=(failed unavailable)
+# run_scene: runs the CLI on $scene, from nothing, and sets rc, and why when its
+# recording is no use.
+run_scene() {
+	local own=$box/home-$scene end
+	# A folder with a name of its own each try: the CLI tells the model where it is, and a
+	# model at temperature 0 that reads the same words again makes the same mistake again.
+	work=$(mktemp -d "$box/$scene.XXXXXX")
+	rm -rf "$own"
 	own_home "$own"
-	mkdir "$work"
 	(
 		in_box "$own" "$work" bash -c 'git init -q && echo "# A repository to record in" >README.md && git add README.md && git commit -qm Start'
 	) || refuse "git can't make a repository in $box"
 	prompt "$scene" >"$box/prompt"
-	run=("${command[@]}") stdin=$box/prompt
-	if [ "$prompt_on" = argument ]; then run+=("$(cat "$box/prompt")") stdin=/dev/null; fi
 	set -m # a process group of its own, so that all it started can be ended
-	(in_box "$own" "$work" "${run[@]}") <"$stdin" >"$box/recorded/$scene.jsonl" 2>"$box/stderr" &
+	(in_box "$own" "$work" "${command[@]}") <"$box/prompt" >"$box/recorded/$scene.jsonl" 2>"$box/stderr" &
 	pid=$!
 	set +m
 	end=$((SECONDS + ${LIMIT:-900})) why='' rc=0
@@ -218,21 +274,40 @@ for scene in change review blocked; do
 	wait "$pid" 2>/dev/null || rc=$?
 	kill -KILL -- "-$pid" 2>/dev/null || true
 	pid=
-	if [ -z "$why" ]; then
-		if [ "$rc" != 0 ]; then
-			why="failed (exit $rc)"
-		elif ! grep -q '^{' "$box/recorded/$scene.jsonl"; then
-			why="printed no JSON"
-		elif [ "$scene" = change ] && ! grep -qi hello "$work/hello.txt" 2>/dev/null; then
-			why="made no hello.txt: the model didn't do what it was asked; try a stronger one"
-		fi
+	if [ -n "$why" ]; then
+		:
+	elif [ -n "$refusing" ] && [ "$rc" = 0 ]; then
+		why="ended well, though every call was refused"
+	elif [ -z "$refusing" ] && [ "$rc" != 0 ]; then
+		why="failed (exit $rc)"
+	elif ! grep -q '^{' "$box/recorded/$scene.jsonl"; then
+		why="printed no JSON"
+	elif [ "$scene" = change ] && ! grep -qi hello "$work/hello.txt" 2>/dev/null; then
+		why="made no hello.txt: the model didn't do what it was asked; try a stronger one"
+	elif [ "$tries" -gt 1 ] && [ -z "$refusing" ] && ! as_asked "$scene" "$box/recorded/$scene.jsonl"; then
+		why="has another answer than the one asked for"
 	fi
+}
+
+for scene in "${scenes[@]}"; do
+	case $scene in
+	failed) refuse_calls 400 "The request is invalid." ;;
+	unavailable) refuse_calls 503 "The model is overloaded. Please try again later." ;;
+	esac
+	try=1
+	run_scene
+	while [ -n "$why" ] && [ -z "$refusing" ] && [ "$try" -lt "$tries" ]; do
+		echo "the $scene scene, try $try of $tries: $why"
+		try=$((try + 1))
+		run_scene
+	done
 	if [ -n "$why" ]; then
 		echo "record-harness: the $scene scene $why. Nothing was kept. ${command[0]} said:" >&2
 		tail -n 20 "$box/stderr" | cut -c1-1500 | redact >&2
 		tail -n 5 "$box/recorded/$scene.jsonl" | cut -c1-1500 | redact >&2
 		exit 1
 	fi
+	[ -z "$refusing" ] || exits="${exits:-}$scene exit $rc, "
 	echo "ran $scene"
 done
 
@@ -240,7 +315,8 @@ done
 	echo "harness: $harness"
 	echo "version: $version"
 	echo "model: ${model:-the default of the CLI}"
-	echo "server: $([ -n "$server" ] && echo "one the person hosts" || echo "the vendor's")"
+	echo "server: $vendor"
+	[ -z "$refusing" ] || echo "refusals: ${exits%, } (a server that answered 400, then 503, to every call)"
 	echo "date: $(date -u +%Y-%m-%d)"
 	echo "command: $(basename "${command[0]}")$(printf ' %s' "${command[@]:1}")"
 } >"$box/recorded/run.txt"

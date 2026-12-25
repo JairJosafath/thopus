@@ -90,15 +90,15 @@ check "codex takes OPENAI_API_KEY too, and names no model" "$rc $(grep -c -- --m
 
 record OPENCODE_API_KEY="$key" MODEL=anthropic/some-model opencode
 check "opencode: records" "$rc" 0
-check "  headless, a private server, the prompt last" \
-  "$(grep -c '^opencode run --standalone --auto --format json --model anthropic/some-model [AT]' "$T/args")" 3
+check "  headless, a private server, a title, so that no call makes one, the prompt on stdin" \
+  "$(grep -c '^opencode run --standalone --auto --format json --title recording --model anthropic/some-model$' "$T/args")" 3
 holds "  its settings name the key's variable" "$(cat "$T/settings")" '"anthropic": {"settings": {"apiKey": "{env:THOPUS_RECORD_KEY}"}}'
 check "  which holds the key, and no file does" "$(grep -c "^THOPUS_RECORD_KEY=$key$" "$T/env") $(grep -c "$key" "$T/settings")" "3 0"
 
 record GEMINI_API_KEY="$key" gemini-cli
 check "gemini-cli: records" "$rc" 0
-check "  headless, the prompt last" \
-  "$(grep -c '^gemini --approval-mode yolo --skip-trust --output-format stream-json --prompt [AT]' "$T/args")" 3
+check "  headless, the prompt on stdin" \
+  "$(grep -c '^gemini --approval-mode yolo --skip-trust --output-format stream-json$' "$T/args")" 3
 check "  without Gemini's own sandbox" "$(grep -c '^GEMINI_SANDBOX=false$' "$T/env")" 3
 
 # A server of the person's own, which needs no key.
@@ -136,6 +136,44 @@ check "  which does" "$rc" 0
 does="$DOES; echo '{\"text\": \"adalovelace\"}'" record CODEX_API_KEY="$key" codex
 check "the name inside another word is no name" "$rc" 0
 
+# REFUSALS: two scenes more, on a server that refuses every call.
+refused='case $prompt in *"Say hello"*) curl -s --noproxy "*" "$(sed -n "s/^base_url = \"\(.*\)\"/\1/p" "$HOME/.codex/config.toml")" >>"$at/refused"; echo "{\"type\":\"error\"}"; exit 7 ;; esac'
+if command -v node >/dev/null; then
+  rm -f "$T/refused"
+  does="$DOES; $refused" record REFUSALS=1 CODEX_API_KEY="$key" codex
+  check "REFUSALS: records the refused scenes too" "$rc $(kept)" "0 blocked.jsonl change.jsonl failed.jsonl review.jsonl run.txt unavailable.jsonl "
+  check "  refused with 400, then 503" "$(grep -o '"code":[0-9]*' "$T/refused" | tr '\n' ' ')" '"code":400 "code":503 '
+  holds "  run.txt says how the CLI ended" "$(cat "$T/out/run.txt")" "refusals: failed exit 7, unavailable exit 7"
+  holds "  and that the other scenes were the vendor's" "$(cat "$T/out/run.txt")" "server: the vendor's"
+  check "  the CLI gets the key for those alone" "$(grep -c "^CODEX_API_KEY=$key$" "$T/env")" 3
+  record REFUSALS=1 CODEX_API_KEY="$key" codex
+  check "  a CLI that ends well when refused: no recording" "$rc $(kept)" "1 "
+fi
+
+# TRIES: a scene is tried again until its answer, as each CLI prints it, is the one asked for.
+says='[ -z "$prompt" ] || { n=$(cat "$at/n" 2>/dev/null || echo 0); echo $((n+1)) >"$at/n"; }
+said=$(printf "%s" "$prompt" | sed "s/.*nothing \(after it\|else\): //; s/ [^ ]*$//"); [ "$n" != 1 ] || said="Got it."
+case $(basename "$0") in
+codex) jq -nc --arg t "$said" "{type: \"item.completed\", item: {type: \"agent_message\", text: \$t}}" ;;
+opencode) jq -nc --arg t "$said" "{type: \"text\", part: {text: \$t}}" ;;
+gemini) for part in "${said:0:5}" "${said:5}"; do jq -nc --arg t "$part" "{role: \"assistant\", content: \$t, delta: true}"; done ;;
+esac'
+for h in codex:CODEX_API_KEY opencode:OPENCODE_API_KEY gemini-cli:GEMINI_API_KEY; do
+  rm -f "$T/n"
+  does="$DOES; $says" record TRIES=2 MODEL=a/b "${h#*:}=$key" "${h%%:*}"
+  check "${h%%:*} with TRIES: the scene with another answer is tried again" "$rc $(wc -l <"$T/args" | tr -d ' ') $(cat "$T/n")" "0 4 4"
+  holds "  and it says so" "$log" "the review scene, try 1 of 2: has another answer than the one asked for"
+  check "  in a folder of its own, so that the model reads other words" "$(sort -u "$T/places" | wc -l | tr -d ' ')" 4
+  check "  and only the last try is kept" "$(cat "$T/out/review.jsonl" | grep -c "Got it")" 0
+done
+rm -f "$T/n"
+does="$DOES; $says" record CODEX_API_KEY="$key" codex
+check "without TRIES any answer is kept" "$rc $(grep -c "Got it" "$T/out/review.jsonl")" "0 1"
+does="$DOES" record TRIES=3 CODEX_API_KEY="$key" codex
+check "a model that never answers: no recording" "$rc $(kept)$(wc -l <"$T/args" | tr -d ' ')" "1 3"
+record TRIES=x CODEX_API_KEY="$key" codex
+check "TRIES that is no number: refused" "$rc" 2
+
 does=: record CODEX_API_KEY="$key" codex
 check "a model that changed nothing: no recording" "$rc $(kept)" "1 "
 holds "  and it says so" "$log" "made no hello.txt"
@@ -149,5 +187,5 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$(cat "$T/child")" 2>/dev/null || bre
 check "  with what it started" "$(ps -o stat= -p "$(cat "$T/child")" | grep -vc '^Z')" 0
 
 check "--show prints the command, and needs no key" \
-  "$("$SH" "$ROOT/hack/record-harness.sh" --show opencode)" "opencode run --standalone --auto --format json PROMPT"
+  "$("$SH" "$ROOT/hack/record-harness.sh" --show opencode)" "opencode run --standalone --auto --format json --title recording"
 exit $fail

@@ -47,7 +47,8 @@ esac
 echo "curl \$*" >>"$T/log"
 case " \$* " in *"/quickstart.sh ") cat "$QUICK" ;; esac
 FAKE
-printf '#!/usr/bin/env bash\n[ "$1" = -m ] && cat "%s/machine" || echo Linux\n' "$T" >"$T/fakes/uname"
+printf '#!/usr/bin/env bash\n[ "$1" = -m ] && cat "%s/machine" || cat "%s/system"\n' "$T" "$T" >"$T/fakes/uname"
+echo Linux >"$T/system"
 echo x86_64 >"$T/machine"
 # helm reads what it is piped, as helm registry login --password-stdin does.
 # A stand-in that exits without reading leaves the script's printf writing to
@@ -172,7 +173,7 @@ check "and turns its leader election off, as the guide does" \
 check "it makes the release's and Gitea's namespaces" \
   "$(grep -c "^kubectl $kubeconfig create namespace \(thopus-system\|gitea\) --dry-run=client -o yaml$" "$T/log")" 2
 check "it installs the chart's own version from GHCR, with the project" \
-  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,$RUNNERS$" "$T/log")" 1
+  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 20m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,$RUNNERS$" "$T/log")" 1
 check "it waits for the Problem's plan" \
   "$(grep -c "^kubectl $kubeconfig -n webshop get problem/stand-in-demo -o jsonpath={.status.phase}$" "$T/log")" 1
 check "and then for a merged change (#610)" \
@@ -221,10 +222,20 @@ check "#685:   and its address isn't given" "$(grep -c 'The UI on http\|Open  *h
 check "#685:   it says so, with kubectl's words and the command" \
   "$(grep -c '^quickstart: the UI does not answer on http://localhost:8080\|^error: unable to listen\|port-forward svc/thopus-ui 8090:8080, then' "$T/out")" 6
 rm -f "$T/noforward"
+for w in 40:40 5:15; do
+  THOPUS_WAIT_MINUTES=${w%:*} quick
+  check "#365: with ${w%:*} minutes to wait, the images get ${w#*:}" "$? $(grep -c -- "--wait --timeout ${w#*:}m " "$T/log")" "0 1"
+done
 echo aarch64 >"$T/machine"
 THOPUS_VERSION=0.33.2 quick
-check "#685: on arm64 it warns of a release without arm64 images before it starts, and goes on" \
-  "$? $(sed -n 1p "$T/out")" "0 quickstart: the images of thopus 0.33.2 are for amd64 only. Nobody has shown that they run on this arm64 machine; from 0.34.0 on they are for arm64 too."
+check "#365: on arm64 Linux a release without arm64 images ends the script" \
+  "$? $(grep -c "^quickstart: the images of thopus 0.33.2 are for amd64 only and don't work on this arm64 machine; nothing was made. From 0.34.0 on" "$T/out")" "1 1"
+check "#365:   before anything is made or asked for" "$(wc -l <"$T/log" | tr -d ' ')" 0
+echo Darwin >"$T/system"
+THOPUS_VERSION=0.33.2 quick
+check "#685: on an arm64 Mac it warns of one before it starts, and goes on" \
+  "$? $(sed -n 1p "$T/out")" "0 quickstart: the images of thopus 0.33.2 are for amd64 only. Nobody has shown that they run on an arm64 Mac; from 0.34.0 on they are for arm64 too."
+echo Linux >"$T/system"
 for v in 0.34.0 0.40.1 1.0.0; do
   THOPUS_VERSION=$v quick
   check "#780: on arm64 it says nothing of the machine for $v" "$? $(grep -c 'amd64 only' "$T/out")" "0 0"

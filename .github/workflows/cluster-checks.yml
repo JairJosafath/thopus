@@ -1,0 +1,394 @@
+name: Cluster Checks
+
+# What a person would else check by hand on a throwaway cluster (#361, #363,
+# #370, #371): hack/cluster-checks.sh's checks, on Kind clusters of their own.
+# The agents are the stand-in, the tracker and the model behind the real Claude
+# Code are fakes, and the job holds no key and no permission but to read the
+# code. What needs a real model, account or screen is a sitting (hack/manual.sh).
+#
+# Given a tag it checks that published release. Without one it checks the code
+# it is on, as the release that would come next: Images builds that release
+# once, into a registry the jobs hand on as an artifact, and each job serves it
+# on its own machine (hack/checkout-release.sh). Nothing is published.
+#
+# Each row of the matrix makes one cluster, and runs its checks in turn; one
+# that fails stops none after it. A check the release has nothing for says
+# "skip". "move" makes a second, new cluster and restores the first one's
+# backup there.
+#
+# It runs on pull requests that change the checks, every Monday on main, and
+# from Verify Release for a published release, beside its own checks, which it
+# holds up only when a row here is the longest. By hand: Actions → Cluster
+# Checks → Run workflow, or `gh workflow run cluster-checks.yml -f tag=vX.Y.Z`.
+# A failure files no issue: the run is the report, and its evidence the run's
+# artifact. Agents never dispatch it.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/cluster-checks.yml
+      - hack/cluster-checks.sh
+      - hack/checkout-release.sh
+      - hack/lib/cluster.sh
+      - hack/fake-linear/**
+      - hack/fake-model/**
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to check, e.g. v0.33.2; empty, the code itself
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+# One run per pull request (a new push replaces it) and per release checked.
+concurrency:
+  group: cluster-checks-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+# bash by name, which GitHub runs with pipefail: a check's exit code comes
+# through tee.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The next release of the code, in a registry's folder, as one artifact.
+  images:
+    if: ${{ !inputs.tag }}
+    permissions:
+      contents: read
+    name: Build the code as a release
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Name the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(hack/checkout-release.sh version)
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+          echo "VERSION=${tag#v}" >>"$GITHUB_ENV"
+
+      - name: Install Helm
+        run: |
+          make install-helm
+          echo "$PWD/bin" >>"$GITHUB_PATH"
+
+      - name: Build and push to a registry of this job's own
+        run: |
+          hack/checkout-release.sh serve "$RUNNER_TEMP/registry"
+          SSL_CERT_FILE=$RUNNER_TEMP/registry/ca.pem hack/checkout-release.sh publish
+          docker rm -f checkout-release
+          tar -C "$RUNNER_TEMP/registry" -cf "$RUNNER_TEMP/store.tar" store
+          ls -l "$RUNNER_TEMP/store.tar"
+
+      - name: Hand it to the checks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkout-release
+          path: ${{ runner.temp }}/store.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  cluster-checks:
+    needs: images
+    if: ${{ !cancelled() && (inputs.tag || needs.images.result == 'success') }}
+    permissions:
+      contents: read
+    name: ${{ matrix.name }}
+    # On self-hosted runners (make gh-runner) only runner 1 of a device carries
+    # thopus-kind, so a device makes one Kind cluster at a time.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON == 'self-hosted' && fromJSON('["self-hosted", "thopus-kind"]') || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ vars.RUNS_ON && 1 || 5 }}
+      matrix:
+        include:
+          - cluster: use
+            name: Requests, an outside agent, approval, chat, uninstall
+            checks: requests outside outside-claude approval matrix uninstall
+          - cluster: move
+            name: An image runner, and a backup restored on a new cluster
+            checks: image-runner backup
+          - cluster: nodes
+            name: Shared storage on three nodes
+            checks: gitea-moves go-cache project-gone
+          - cluster: versions
+            name: Upgrade and roll back
+            checks: upgrade rollback
+          - cluster: break
+            name: An upgrade across an API break is refused
+            checks: across-break
+    env:
+      CLUSTER: ${{ matrix.cluster }}
+      CHECKS: ${{ matrix.checks }}
+      KIND_CLUSTER_NAME: cluster-checks-${{ matrix.cluster }}
+      THOPUS_CLUSTER_NAME: cluster-checks-${{ matrix.cluster }}
+      # The release checked: the tag given, or the code's own next one.
+      TAG: ${{ inputs.tag || needs.images.outputs.tag }}
+      CHECKOUT: ${{ !inputs.tag }}
+    steps:
+      - name: Clone the checks
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Its samples, its guides and its deploy/dedicated; without a tag, the code's.
+      - name: Clone the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          path: release
+          persist-credentials: false
+
+      # THOPUS_HOME holds the cluster's kubeconfig (hack/quickstart.sh), so
+      # nothing here reads or writes the runner's own.
+      - name: Name the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a release tag: $TAG" >&2; exit 1 ;; esac
+          home=$RUNNER_TEMP/thopus
+          mkdir -p "$home/bin" "$RUNNER_TEMP/work" "$RUNNER_TEMP/shared" "$RUNNER_TEMP/evidence"
+          {
+            echo "VERSION=${TAG#v}"
+            echo "THOPUS_VERSION=${TAG#v}"
+            echo "THOPUS_HOME=$home"
+            echo "KUBECONFIG=$home/kubeconfig"
+            echo "TREE=$GITHUB_WORKSPACE/release"
+            echo "WORK=$RUNNER_TEMP/work"
+            echo "SHARED=$RUNNER_TEMP/shared"
+            echo "EVIDENCE=$RUNNER_TEMP/evidence"
+          } >>"$GITHUB_ENV"
+          echo "$home/bin" >>"$GITHUB_PATH"
+          if [ "$CLUSTER" = break ]; then
+            # The newest break at or below the release, and the release under it.
+            brk=$(grep -oE '^v[0-9]+\.[0-9]+\.[0-9]+' test/compat/breaks.txt | sort -V |
+              while read -r b; do [ "$(printf '%s\n' "$b" "$TAG" | sort -V | tail -1)" != "$TAG" ] || echo "$b"; done | tail -1)
+            if [ -n "$brk" ]; then
+              from=$(hack/previous-release.sh "$brk")
+              echo "FROM=${from#v}" >>"$GITHUB_ENV"
+            else
+              echo "::notice::no API break up to $TAG"
+              echo "CHECKS=" >>"$GITHUB_ENV"
+            fi
+          fi
+          if [ "$CLUSTER" = versions ]; then
+            from=$(hack/previous-release.sh "$TAG")
+            if [ -z "$from" ]; then
+              why="$TAG is the first release"
+            elif brk=$(hack/upgrade-break.sh "$from" "$TAG") && [ -n "$brk" ]; then
+              why="$TAG has no upgrade path from $from (test/compat/breaks.txt)"
+            fi
+            if [ -n "${why:-}" ]; then
+              echo "::notice::$why: nothing to upgrade or roll back"
+              echo "CHECKS=" >>"$GITHUB_ENV"
+            fi
+            echo "FROM=${from#v}" >>"$GITHUB_ENV"
+          fi
+
+      - name: Set up Go
+        if: matrix.cluster == 'use'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Free disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # What docs/operate/gitea.md asks of a node on Ubuntu 24.04 and later that
+      # runs the image runner. Only on GitHub's own machine, which is thrown
+      # away after the job; a self-hosted one is its owner's to set.
+      - name: Allow user namespaces, as the image runner's guide says
+        if: matrix.cluster == 'move' && runner.environment == 'github-hosted'
+        run: |
+          key=kernel.apparmor_restrict_unprivileged_userns
+          if [ -e "/proc/sys/${key//.//}" ]; then sudo sysctl -w "$key=0"; fi
+
+      # kind and Helm as Verify Release has them: the runner's, else pinned.
+      - name: Install Helm
+        run: |
+          if ! command -v helm >/dev/null; then
+            case $(uname -m) in
+              x86_64) arch=amd64 ;;
+              aarch64 | arm64) arch=arm64 ;;
+              *) echo "::error::no pinned Helm for $(uname -m)"; exit 1 ;;
+            esac
+            version=$(sed -n 's/^HELM_VERSION ?= //p' Makefile)
+            sum=$(sed -n "s/^HELM_SHA256_linux-$arch = //p" Makefile)
+            curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/helm.tgz" "https://get.helm.sh/helm-$version-linux-$arch.tar.gz"
+            echo "$sum  $RUNNER_TEMP/helm.tgz" | sha256sum -c -
+            tar -xzOf "$RUNNER_TEMP/helm.tgz" "linux-$arch/helm" >"$THOPUS_HOME/bin/helm"
+            chmod +x "$THOPUS_HOME/bin/helm"
+          fi
+          kind version
+          kubectl version --client
+          helm version
+
+      - name: Get the code's release
+        if: env.CHECKOUT == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checkout-release
+          path: ${{ runner.temp }}/registry
+
+      # THOPUS_REGISTRY and REGISTRY name where its chart is (hack/quickstart.sh,
+      # hack/cluster-checks.sh); SSL_CERT_FILE makes helm trust it.
+      - name: Serve the code's release
+        if: env.CHECKOUT == 'true'
+        run: |
+          tar -C "$RUNNER_TEMP/registry" -xf "$RUNNER_TEMP/registry/store.tar"
+          rm "$RUNNER_TEMP/registry/store.tar"
+          hack/checkout-release.sh serve "$RUNNER_TEMP/registry"
+          {
+            echo "THOPUS_REGISTRY=localhost:5001/jairjosafath/thopus"
+            echo "REGISTRY=localhost:5001/jairjosafath/thopus"
+            echo "SSL_CERT_FILE=$RUNNER_TEMP/registry/ca.pem"
+          } >>"$GITHUB_ENV"
+
+      # new-cluster: an empty cluster in place of the job's last one, from the
+      # Kind configuration on stdin, or Kind's own.
+      - name: Say how a cluster is made
+        run: |
+          cat >"$THOPUS_HOME/bin/new-cluster" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          kind delete cluster --name "$KIND_CLUSTER_NAME"
+          { [ $# -eq 0 ] && printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\n' || cat "$1"; } >"$WORK/kind.yaml"
+          [ "$CHECKOUT" != true ] || hack/checkout-release.sh kind-patch >>"$WORK/kind.yaml"
+          kind create cluster --name "$KIND_CLUSTER_NAME" --config "$WORK/kind.yaml" --wait 120s
+          [ "$CHECKOUT" != true ] || hack/checkout-release.sh mirror "$RUNNER_TEMP/registry" "$KIND_CLUSTER_NAME"
+          SH
+          chmod +x "$THOPUS_HOME/bin/new-cluster"
+
+      # One node as a person gets it: the release's own hack/quickstart.sh, up
+      # to a merged change of stand-in-demo. It uses the cluster of its name that
+      # is there, whose nodes know the code's release.
+      - name: Make the cluster with the quickstart
+        if: matrix.cluster == 'use' || matrix.cluster == 'move'
+        run: |
+          if [ "$CHECKOUT" = true ]; then new-cluster; else kind delete cluster --name "$KIND_CLUSTER_NAME"; fi
+          release/hack/quickstart.sh
+
+      - name: Make a cluster of three nodes that share a folder
+        if: matrix.cluster == 'nodes'
+        run: |
+          hack/cluster-checks.sh kind-config >"$WORK/nodes.yaml"
+          new-cluster "$WORK/nodes.yaml"
+          hack/cluster-checks.sh shared-class
+          hack/cluster-checks.sh install --set gitea.persistence.storageClassName=shared --set goCache.storageClass=shared
+
+      - name: Make an empty cluster
+        if: (matrix.cluster == 'versions' || matrix.cluster == 'break') && env.CHECKS != ''
+        run: new-cluster
+
+      - name: Get the release's thopus client
+        if: matrix.cluster == 'use'
+        run: |
+          if [ "$CHECKOUT" = true ]; then
+            CGO_ENABLED=0 go build -trimpath -ldflags="-s -X=github.com/JairJosafath/thopus/internal/buildinfo.Version=$VERSION" -o "$WORK/thopus" ./cmd/thopus
+            echo "THOPUS=$WORK/thopus" >>"$GITHUB_ENV"
+            exit 0
+          fi
+          case $(uname -m) in x86_64) arch=amd64 ;; *) arch=arm64 ;; esac
+          url=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG
+          curl -fsSL --retry 5 --retry-all-errors -o "$WORK/thopus-linux-$arch" "$url/thopus-linux-$arch"
+          curl -fsSL --retry 5 --retry-all-errors -o "$WORK/SHA256SUMS" "$url/SHA256SUMS"
+          (cd "$WORK" && grep " \*\{0,1\}thopus-linux-$arch\$" SHA256SUMS | sha256sum -c -)
+          chmod +x "$WORK/thopus-linux-$arch"
+          echo "THOPUS=$WORK/thopus-linux-$arch" >>"$GITHUB_ENV"
+
+      # What clicks in the UI for requests, and the Claude Code outside-claude
+      # runs: the version the agents' image pins, from the same lockfile.
+      - name: Get a browser and Claude Code
+        if: matrix.cluster == 'use'
+        run: |
+          (cd ui && npm ci --no-audit --no-fund && npx playwright install chromium-headless-shell)
+          cp -R hack/agent/harnesses "$WORK/harnesses"
+          npm ci --prefix "$WORK/harnesses" --no-audit --no-fund
+          "$WORK/harnesses/node_modules/.bin/claude" --version
+          echo "CLAUDE=$WORK/harnesses/node_modules/.bin/claude" >>"$GITHUB_ENV"
+
+      - name: Check
+        id: check
+        run: |
+          failed=
+          echo "## $TAG$([ "$CHECKOUT" != true ] || echo ", built from ${GITHUB_SHA:0:9},") on cluster $CLUSTER" >>"$GITHUB_STEP_SUMMARY"
+          for check in $CHECKS; do
+            echo "::group::$check"
+            start=$SECONDS
+            if hack/cluster-checks.sh "$check" 2>&1 | tee "$EVIDENCE/$check.txt"; then said=ok; else said=FAILED; failed="$failed $check"; fi
+            echo "::endgroup::"
+            echo "$check: $said"
+            {
+              echo "### $check: $said, $(((SECONDS - start) / 60)) minutes"
+              echo '```'
+              grep -E '^(ok|FAIL|skip) ' "$EVIDENCE/$check.txt" || true
+              echo '```'
+            } >>"$GITHUB_STEP_SUMMARY"
+          done
+          [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
+
+      # A new cluster in place of the old one, which the runner has no room
+      # beside. A failed check before it still shows whether the restore works.
+      - name: Restore the backup on a new cluster
+        if: matrix.cluster == 'move' && (success() || failure() && steps.check.outcome == 'failure')
+        run: |
+          new-cluster
+          hack/cluster-checks.sh install
+          hack/cluster-checks.sh restore 2>&1 | tee "$EVIDENCE/restore.txt"
+          { echo "### restore: ok"; echo '```'; grep '^ok ' "$EVIDENCE/restore.txt"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+
+      # Never a Secret, and no log of a pod that prints one.
+      - name: Collect the evidence
+        if: always()
+        run: |
+          [ -f "$KUBECONFIG" ] || exit 0
+          {
+            kubectl get nodes,pods -A -o wide
+            kubectl get events -A --sort-by=.lastTimestamp | tail -200
+            helm list -A
+          } >"$EVIDENCE/cluster.txt" 2>&1 || true
+          kubectl get problems,units,crews,tasks,agents,chats -A -o yaml >"$EVIDENCE/objects.yaml" 2>/dev/null || true
+          kubectl -n thopus-system logs deployment/thopus-controller-manager --tail=5000 >"$EVIDENCE/operator.log" 2>&1 || true
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cluster-checks-${{ env.TAG }}-${{ matrix.cluster }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: ignore
+
+      - name: Delete kind cluster
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          kind delete cluster --name "$KIND_CLUSTER_NAME"
+          docker rm -f checkout-release

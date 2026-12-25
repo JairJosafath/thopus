@@ -22,7 +22,8 @@
 # cluster (#54).
 # Only scorecard.yml, running Scorecard and not on pull requests, may run on
 # the literal ubuntu-latest (#51), and quickstart.yml, running
-# hack/quickstart.sh (#610), and on-github.yml, whose jobs only read (#369).
+# hack/quickstart.sh (#610), recordings.yml, which holds nothing (#787), and
+# on-github.yml, whose jobs only read (#369).
 # Run: hack/check-workflows_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -164,7 +165,9 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,gitlab,backup,templates,docs-check,on-github,codex-cli}.yml "$T/r/wf/"
+  # The workflows the list names, so a new one needs no line here.
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" &&
+    sed -n 's/^\([^# ]*\.yml\) .*/\1/p' "$REPO/.github/required-checks" | sort -u | while read -r f; do cp "$REPO/.github/workflows/$f" "$T/r/wf/"; done
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -524,6 +527,54 @@ printf 'quickstart.yml Quickstart\n' >"$T/required-checks"
 sed 's|PATH=$path hack/quickstart.sh|make help|' "$REPO/.github/workflows/quickstart.yml" >"$T/wf/quickstart.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
+
+# #601: real-model.yml runs a model on GitHub's hosted runner's CPUs, never on
+# a device's; another workflow may not, nor real-model.yml without the script.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/real-model.yml" "$T/wf/"
+printf 'real-model.yml Real model\n' >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "real-model.yml on the hosted runner passes (#601)" "$?" 0
+cp "$T/wf/real-model.yml" "$T/wf/other.yml" && rm "$T/wf/real-model.yml"
+printf 'other.yml Real model\n' >"$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "another workflow on the hosted runner fails (#601)" "$(grep -c 'other.yml: job real-model runs on ubuntu-latest' <<<"$out")" 1
+rm -rf "$T/wf" && mkdir "$T/wf"
+printf 'real-model.yml Real model\n' >"$T/required-checks"
+sed 's|hack/real-model.sh 2>&1|make help 2>\&1|' "$REPO/.github/workflows/real-model.yml" >"$T/wf/real-model.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "real-model.yml on the hosted runner without the script fails (#601)" "$(grep -c 'real-model.yml: job real-model runs on ubuntu-latest' <<<"$out")" 1
+rm -f "$T/required-checks"
+
+# #361: a job named by its matrix is a check per row, each on the list.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/cluster-checks.yml" "$T/wf/"
+grep '^cluster-checks.yml ' "$REPO/.github/required-checks" >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "cluster-checks.yml with each of its rows on the list passes (#361)" "$?" 0
+sed -i.bak '/Upgrade and roll back/d' "$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "a row that isn't on the list fails (#361)" "$(grep -c "job cluster-checks (Upgrade and roll back) runs on pull requests but isn't in" <<<"$out")" 1
+rm -f "$T/required-checks" "$T/required-checks.bak"
+# #787: recordings.yml runs agent CLIs that act without asking, so on GitHub's
+# hosted runner and never on a device, and only while it holds nothing.
+# recordings NAME SED: it, edited, as NAME.yml alone in a directory; into $out.
+recordings() {
+  rm -rf "$T/wf" && mkdir "$T/wf" && sed "$2" "$REPO/.github/workflows/recordings.yml" >"$T/wf/$1.yml"
+  : >"$T/required-checks" # it runs on demand, so it gates nothing
+  out=$("$CHECK" "$T/wf" 2>&1)
+}
+recordings recordings ''
+check "recordings.yml on the hosted runner passes (#787)" "$out" ""
+off='job recordings runs on ubuntu-latest'
+recordings other ''
+check "another workflow with its job fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/contents: read/contents: write/'
+check "recordings.yml that may write fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^      contents: read/&\n      actions: read/'
+check "recordings.yml with one more permission fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^          LIMIT: .*/          A_KEY: ${{ secrets.A_KEY }}/'
+check "recordings.yml with a secret fails (#787)" "$(grep -c "$off" <<<"$out")" 1
+recordings recordings 's/^    runs-on: .*/    runs-on: self-hosted/'
+check "recordings.yml on a device fails (#787)" "$(grep -c 'job recordings runs on self-hosted' <<<"$out")" 1
 rm -f "$T/required-checks"
 
 # #369: gitlab.yml gives a GitLab Runner the machine's Docker, so its jobs run
@@ -540,6 +591,7 @@ cp "$REPO/.github/workflows/gitlab.yml" "$T/wf/other.yml" && rm "$T/wf/gitlab.ym
 printf 'other.yml GitLab\nother.yml GitLab on a cluster\n' >"$T/required-checks"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "another workflow with that GitLab on the hosted runner fails (#369)" "$(grep -c 'other.yml: job .* runs on ubuntu-latest' <<<"$out")" 2
+
 # #369: on-github.yml shows what GitHub's hosted runner makes of a rendered
 # workflow, so its jobs run on the literal ubuntu-latest, and none may write.
 # One required check stands in for the matrix's rows.
@@ -587,6 +639,24 @@ check "#780 the images job on another arm64 runner fails" "$(grep -c 'job images
 imageswf images "      contents: read" "$arm" && mv "$T/wf/release.yml" "$T/wf/other.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "#780 another workflow's images job on it fails" "$(grep -c 'other.yml: job images runs on' <<<"$out")" 1
+
+# #361: machines.yml runs the machine sitting on GitHub's WSL and arm64
+# machines, which no device is; no other workflow or machine may.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/machines.yml" "$T/wf/"
+grep '^machines.yml ' "$REPO/.github/required-checks" >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "machines.yml on GitHub's WSL and arm64 passes (#361)" "$?" 0
+sed 's/runs-on: windows-2025/runs-on: ubuntu-latest/' "$REPO/.github/workflows/machines.yml" >"$T/wf/machines.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "machines.yml on another machine fails (#361)" "$(grep -c 'machines.yml: job wsl runs on ubuntu-latest' <<<"$out")" 1
+sed 's/hack\/manual.sh run machine/make help/' "$REPO/.github/workflows/machines.yml" >"$T/wf/machines.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "machines.yml without the sitting fails (#361)" "$(grep -c 'machines.yml: job arm64 runs on ubuntu-24.04-arm' <<<"$out")" 1
+rm "$T/wf/machines.yml" && cp "$REPO/.github/workflows/machines.yml" "$T/wf/other.yml"
+sed 's/^machines.yml/other.yml/' "$REPO/.github/required-checks" | grep '^other.yml ' >"$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "another workflow on arm64 fails (#361)" "$(grep -c 'other.yml: job arm64 runs on ubuntu-24.04-arm' <<<"$out")" 1
+rm -f "$T/required-checks"
 
 # Scorecard Pinned-Dependencies (alerts 34, 35, 46): an action by tag, or a
 # download piped into a shell, fails; an action by SHA and a local one pass.

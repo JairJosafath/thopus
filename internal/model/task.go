@@ -133,7 +133,7 @@ type RunResult struct {
 	// CostReported; the agent didn't say otherwise.
 	CostMilliUSD int64
 	CostReported bool
-	// CostEstimated means the agent reported tokens and no cost, and the cost
+	// CostEstimated means the agent reported tokens, and the cost
 	// was worked out from them and its model's price (RunState.Priced).
 	CostEstimated bool
 	// Tokens is what the run's agent sessions used; nil when the agent didn't

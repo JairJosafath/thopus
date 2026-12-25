@@ -49,8 +49,8 @@ bash -c '(exec 3<>/dev/tcp/localhost/8080) 2>/dev/null && echo "8080 taken" || e
 | What you find | What to do |
 | --- | --- |
 | Not Linux or macOS | Stop. On Windows, ask the person to start you inside WSL. |
-| macOS or WSL | Say in the plan that the runs on record are on Linux. |
-| `arm64` or `aarch64` | Needs 0.34.0 or later. Say in the plan that no run on arm64 is on record. |
+| macOS | Say in the plan that the runs on record are on Linux and WSL. |
+| `arm64` or `aarch64` | Needs 0.34.0 or later. On a Mac, say in the plan that the runs on record are on arm64 Linux. |
 | No `docker`, or `docker info` fails | Stop, and say why. |
 | Docker's address is `tcp://` or `ssh://` to another machine | Stop. The script can't reach a cluster there. |
 | `kind` before 0.24 or `helm` before 3.8 | Stop: the script would use it. None is fine: it downloads its own. |
@@ -106,7 +106,7 @@ Report each new step:
 grep -E '^(==>|quickstart:|exit code)' quickstart.log
 ```
 
-It waits up to 15 minutes for the install, 20 for the plan and 20 for the first
+It waits up to 20 minutes for the install, 20 for the plan and 20 for the first
 merge. It has ended when `exit code` appears. If that is
 missing and `pgrep -f 'quickstart[.]sh'` finds nothing, it was killed: ask, run
 `--down`, and start again. Never run two at once.

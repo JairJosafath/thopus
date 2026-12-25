@@ -239,7 +239,7 @@ func (r *ProblemReconciler) applyUnits(ctx context.Context, run *roundApply, pla
 // records its answers to the round's requests, saying where it stopped.
 func (r *ProblemReconciler) answerFailedAndRequests(ctx context.Context, run *roundApply, plan model.Plan) error {
 	var err error
-	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, run.problem,
+	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, run.problem, run.orig,
 		plan.FailedAnswers); err != nil {
 		return r.applyFailed(ctx, run.problem, "answering the failed issues", err)
 	}

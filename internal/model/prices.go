@@ -95,11 +95,14 @@ func (p Prices) Estimate(model string, tokens TokenUsage) (int64, bool) {
 }
 
 // Priced is s with a cost worked out from its tokens when its agent reported
-// tokens and no cost and the model it ran on has a price; the result says so
-// (RunResult.CostEstimated). Any other run is s as it was: a reported cost
-// stands, and a run with no tokens or no price stays one without a cost.
+// tokens and the model it ran on has a price; the result says so
+// (RunResult.CostEstimated). The price wins over a cost the agent reported:
+// Claude Code reports one it made up for a model it doesn't know, a free one
+// too, which would count toward a budget (#601). Any other run is s as it
+// was: with no price a reported cost stands, and one that reported neither
+// stays a run without a cost.
 func (s RunState) Priced(p Prices) RunState {
-	if !s.Started || s.Result == nil || s.Result.CostReported || s.Result.Tokens == nil {
+	if !s.Started || s.Result == nil || s.Result.Tokens == nil {
 		return s
 	}
 	milli, ok := p.Estimate(s.Config.Model, *s.Result.Tokens)

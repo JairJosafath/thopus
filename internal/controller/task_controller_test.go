@@ -446,7 +446,7 @@ var _ = Describe("Task", func() {
 		}
 	})
 
-	It("works out a run's cost from its tokens when its agent reported none and its model has a price (#58)", func() {
+	It("works out a run's cost from its tokens when its model has a price (#58, #601)", func() {
 		ns := newProjectNamespace()
 		readyUnit(ns)
 		agent := newAgent(ns, 3)
@@ -469,7 +469,7 @@ var _ = Describe("Task", func() {
 			g.Expect(task.Status.Runs[0].CostEstimated).To(BeTrue())
 		}).Should(Succeed())
 
-		By("leaving a reported cost as the agent said it, not estimated")
+		By("taking the price over a cost the agent reported, which it may have made up")
 		gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-review-a1") }).Should(Succeed())
 		finishSandbox(ns, "add-crop-r1-review-a1", "add-crop",
@@ -477,10 +477,10 @@ var _ = Describe("Task", func() {
 				CostMilliUSD: new(int64(7)), Tokens: &model.TokenUsage{Input: 1_000_000}}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.CostMilliUSD).To(Equal(int64(2007)))
+			g.Expect(task.Status.CostMilliUSD).To(Equal(int64(3000)))
 			g.Expect(task.Status.Runs).To(HaveLen(2))
-			g.Expect(task.Status.Runs[1].CostMilliUSD).To(Equal(new(int64(7))))
-			g.Expect(task.Status.Runs[1].CostEstimated).To(BeFalse())
+			g.Expect(task.Status.Runs[1].CostMilliUSD).To(Equal(new(int64(1000))))
+			g.Expect(task.Status.Runs[1].CostEstimated).To(BeTrue())
 		}).Should(Succeed())
 	})
 

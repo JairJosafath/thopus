@@ -133,6 +133,12 @@ test-synapse: ## Run the Matrix adapter's integration tests, the ChatHost contra
 	go test -count=1 -v -timeout 10m ./internal/adapters/matrix/ -run Integration && \
 	hack/synapse-local.sh remove
 
+# The real, pinned Claude Code on a real model, which Ollama serves on this
+# machine (hack/real-model.sh, #601): no key, no cluster.
+.PHONY: test-real-model
+test-real-model: ## Run thopus-agent with the real Claude Code on a small model served here (Linux on x86-64; downloads about 4 GB once; no key, no Kubernetes).
+	@hack/real-model.sh
+
 # The six contract suites against a real GitHub organization (#82,
 # docs/dev/testenv.md "A real GitHub organization"): a person runs it with a
 # test organization of their own, as test-gitea needs a Gitea. Agents never

@@ -453,6 +453,37 @@ func TestTended(t *testing.T) {
 	}
 }
 
+// #791: a round applied again gives only the answers an earlier try of it
+// didn't, and remembers the ones that try gave.
+func TestAnswersLeft791(t *testing.T) {
+	t.Parallel()
+	retry := fa("cli", 1, AnswerRetry, "It can now.", "")
+	given := TendedIssue{Unit: "cli", Issue: 1, Answer: AnswerRetry, Tries: 1, At: t0, Round: 2}
+	earlier, asked := given, given
+	earlier.Round, asked.Answer = 1, AnswerAsk
+	for name, tc := range map[string]struct {
+		answer FailedAnswer
+		tended []TendedIssue
+		failed []FailedIssue
+		left   bool
+	}{
+		"nothing remembered":                  {retry, nil, []FailedIssue{{Unit: "cli", Number: 1, Tries: 1}}, true},
+		"given, and no longer failed":         {retry, []TendedIssue{given}, nil, false},
+		"given, and failed again":             {retry, []TendedIssue{given}, []FailedIssue{{Unit: "cli", Number: 1, Tries: 2}}, false},
+		"remembered, with no Task since":      {retry, []TendedIssue{given}, []FailedIssue{{Unit: "cli", Number: 1, Tries: 1}}, true},
+		"given by an earlier round":           {retry, []TendedIssue{earlier}, nil, true},
+		"another answer remembered":           {retry, []TendedIssue{asked}, nil, true},
+		"an ask changes nothing on its issue": {fa("cli", 1, AnswerAsk, "Why?", ""), []TendedIssue{asked}, nil, true},
+	} {
+		if got := len(AnswersLeft([]FailedAnswer{tc.answer}, tc.tended, tc.failed, 2)) == 1; got != tc.left {
+			t.Errorf("%s: left = %v, want %v", name, got, tc.left)
+		}
+	}
+	if got := Tended([]TendedIssue{given}, nil, nil, 2, t0); !reflect.DeepEqual(got, []TendedIssue{given}) {
+		t.Errorf("Tended = %+v, want what the round itself answered kept", got)
+	}
+}
+
 func TestProblemWorkspaceTending(t *testing.T) {
 	t.Parallel()
 	failed := []FailedIssue{{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1, Body: "Add a CLI.\n"},

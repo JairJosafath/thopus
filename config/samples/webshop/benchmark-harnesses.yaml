@@ -2,8 +2,8 @@
 # builds the same goals from one commit with the chart's implementer, Claude
 # Code, and with implementer-codex, OpenAI's Codex CLI on the same agent
 # image, three times each; the chart's reviewer reviews both, so only the
-# implementer's harness and model differ. Codex is experimental until a
-# person records a real run (hack/record-harness.sh codex). Its Agent is on
+# implementer's harness and model differ. No Task has run on
+# Codex yet: what it prints is recorded on a small model only. Its Agent is on
 # the shared Secret: add OPENAI_API_KEY to it, and the model proxy's openai
 # upstream sends the key. Codex reports tokens and no dollars, so its
 # variant's cost is known only with a price for its model in the chart's

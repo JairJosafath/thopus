@@ -224,6 +224,10 @@ umask 077
 # dump beside what it holds, and no more after that. What was there waits as
 # DIR.thopus-old until the last step is done: a step that fails puts it back,
 # and so does the next run when this one was killed (#694).
+# The chart's Gitea keeps its data at WORK itself, the root of its volume,
+# which nothing can rename (#361). There the whole new tree is made first,
+# repositories and app.ini in it, and each entry of the root moves by itself,
+# as MATRIX_LOAD_SCRIPT's do; what was there waits in WORK/.thopus-old.
 # shellcheck disable=SC2016 # expanded by the sh that runs it
 GITEA_LOAD_SCRIPT='set -eu
 work=$1 ini=$2
@@ -237,34 +241,77 @@ ini_get() {
         if (key == k) { v = substr(line, n + 1); sub(/^[[:space:]]*/, \"\", v); sub(/[[:space:]]*\$/, \"\", v); print v; exit } }
     }" "$3"
 }
-tmp=$work/.thopus-restore
-data=$(ini_get server APP_DATA_PATH "$ini")
+tmp=$work/.thopus-restore old=$work/.thopus-old
+# A load that was killed may have left the old app.ini where the old entries wait.
+from=$ini
+if [ -f "$old${ini#"$work"}" ]; then from=$old${ini#"$work"}; fi
+data=$(ini_get server APP_DATA_PATH "$from")
 data=${data:-$work/data}
-repos=$(ini_get repository ROOT "$ini")
+data=${data%/}
+repos=$(ini_get repository ROOT "$from")
 repos=${repos:-$data/gitea-repositories}
+# move FROM TO: every entry of FROM into TO.
+move() {
+  for f in "$1"/* "$1"/.[!.]*; do
+    case ${f##*/} in lost+found | .thopus-restore | .thopus-old) continue ;; esac
+    if [ -e "$f" ] || [ -L "$f" ]; then mv "$f" "$2/"; fi
+  done
+}
 # The repositories may be inside the data, so they go back first.
 undo() {
+  if [ -e "$old" ]; then
+    if [ -e "$tmp/moved" ]; then
+      for f in "$work"/* "$work"/.[!.]*; do
+        case ${f##*/} in lost+found | .thopus-restore | .thopus-old) ;; *) rm -rf "$f" ;; esac
+      done
+      rm "$tmp/moved"
+    fi
+    move "$old" "$work"
+    rmdir "$old"
+  fi
   if [ -e "$repos.thopus-old" ]; then rm -rf "$repos"; mv "$repos.thopus-old" "$repos"; fi
   if [ -e "$data.thopus-old" ]; then rm -rf "$data"; mv "$data.thopus-old" "$data"; fi
 }
 [ -e "$tmp/loaded" ] || undo
-rm -rf "$repos.thopus-old" "$data.thopus-old" "$tmp"
+rm -rf "$repos.thopus-old" "$data.thopus-old" "$old"
+rm -rf "$tmp"
 mkdir -p "$tmp"
 tar -xzf - -C "$tmp"
 [ -f "$tmp/app.ini" ] || { echo "gitea-load: the dump holds no app.ini" >&2; exit 1; }
 trap "undo; echo \"gitea-load: failed, and put back what was in $data and $repos\" >&2" EXIT
-mkdir -p "$(dirname "$data")" "$(dirname "$ini")"
-if [ -e "$data" ]; then mv "$data" "$data.thopus-old"; fi
-if [ -d "$tmp/data" ]; then mv "$tmp/data" "$data"; else mkdir "$data"; fi
-mkdir -p "$(dirname "$repos")"
-if [ -e "$repos" ]; then mv "$repos" "$repos.thopus-old"; fi
-if [ -d "$tmp/repos" ]; then mv "$tmp/repos" "$repos"; else mkdir "$repos"; fi
-# app.ini last: a run again reads the paths from it.
-cp "$tmp/app.ini" "$ini.thopus-new"
-touch "$tmp/loaded"
-mv "$ini.thopus-new" "$ini"
+swap_repos() {
+  mkdir -p "$(dirname "$repos")"
+  if [ -e "$repos" ]; then mv "$repos" "$repos.thopus-old"; fi
+  if [ -d "$tmp/repos" ]; then mv "$tmp/repos" "$repos"; else mkdir "$repos"; fi
+}
+if [ "$data" = "$work" ]; then
+  new=$tmp/data
+  mkdir -p "$new$(dirname "${ini#"$work"}")"
+  cp "$tmp/app.ini" "$new${ini#"$work"}"
+  case $repos in
+    "$work"/*)
+      rm -rf "$new${repos#"$work"}"
+      mkdir -p "$tmp/repos" "$new$(dirname "${repos#"$work"}")"
+      mv "$tmp/repos" "$new${repos#"$work"}" ;;
+    *) swap_repos ;;
+  esac
+  mkdir "$old"
+  move "$work" "$old"
+  touch "$tmp/moved"
+  move "$new" "$work"
+  touch "$tmp/loaded"
+else
+  mkdir -p "$(dirname "$data")" "$(dirname "$ini")"
+  if [ -e "$data" ]; then mv "$data" "$data.thopus-old"; fi
+  if [ -d "$tmp/data" ]; then mv "$tmp/data" "$data"; else mkdir "$data"; fi
+  swap_repos
+  # app.ini last: a run again reads the paths from it.
+  cp "$tmp/app.ini" "$ini.thopus-new"
+  touch "$tmp/loaded"
+  mv "$ini.thopus-new" "$ini"
+fi
 trap - EXIT
-rm -rf "$repos.thopus-old" "$data.thopus-old"
+rm -rf "$repos.thopus-old" "$data.thopus-old" "$old"
 db=$(ini_get database DB_TYPE "$ini")
 case ${db:-sqlite3} in
   sqlite3) ;;

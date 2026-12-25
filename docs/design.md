@@ -724,14 +724,17 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   resume runs its step again with no rerun spent. A Task still waiting past
   when its agent was due back is a needs-you item, as before.
 - **Roles get their own model and guide.** An Agent has a `harness` and a
-  `model`. The harness is `claude-code`, `codex` (OpenAI's Codex CLI,
-  experimental until a person records a real run with
-  `hack/record-harness.sh`) or `stand-in`, one table in
+  `model`. The harness is `claude-code`, `codex` (OpenAI's Codex CLI),
+  `opencode` (OpenCode 2, which needs a `model`), `gemini-cli` (Google's
+  Gemini CLI) or `stand-in`, one table in
   `internal/agentrunner` that the API's enum must match; the one agent image
   carries every harness's CLI, pinned. A sandbox on the shared key gets the
   model proxy's URL as `THOPUS_MODEL_BASE_URL`, and the harness turns it into
-  its CLI's setting: Codex goes to the proxy's `openai` upstream with a
-  placeholder key. An Agent's `upstream` names another of the proxy's
+  its CLI's setting: Codex and OpenCode go to the proxy's `openai` upstream and
+  the Gemini CLI to `gemini`, with a placeholder key where the CLI asks for
+  one. The parsers of the three are held to recorded runs of the real CLIs on a
+  small model, which CI makes without a key (`hack/recording/record.sh`): they
+  show the CLIs' format, not what a vendor's server answers. An Agent's `upstream` names another of the proxy's
   upstreams, such as a model served in the cluster (`THOPUS_MODEL_UPSTREAM`);
   only a harness that calls a model may name one, and the operator doesn't
   check the name against the proxy's. Only Claude Code keeps sessions: the others run one
@@ -768,7 +771,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   Each prompt names the style files `AGENTS.md`'s *Style guides* section
   lists on the base branch, its language's, its framework's and
   `principles.md`, never all of `docs/style/`. Under a harness that loads
-  `AGENTS.md` by itself (Codex), the prompt says it is loaded instead of
+  `AGENTS.md` by itself (Codex, OpenCode), the prompt says it is loaded instead of
   asking for the read; for a Unit in a folder, whose guide it doesn't load,
   the prompt asks. aws-standard still states its rules for a person
   working without the operator, marked as such.
@@ -800,8 +803,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   context, with its path, to the reviewer, the verifier and the judge,
   where `default` quotes 16 KB to every role. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
-  `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
-  shows how to narrow Codex, and on an external Agent, which the factory
+  `stand-in`; the Agent's CEL refuses it on `codex`, `opencode` and
+  `gemini-cli`, until a plan says how to narrow them, and on an external Agent, which the factory
   doesn't run. Under `lean`, a fix or send-back session resumes the
   round's session (Claude Code's `--resume`) and is told only the failure,
   since that session holds the round's prompt and the issue already (#25);
@@ -835,11 +838,12 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `docs/agents/` and `.claude/agents/`).
 - **A Task keeps its record:** `status.history`, `status.runs` per agent run,
   the cost (`status.costMilliUSD`) and tokens (`status.tokens`, with
-  `largestSession`) its agents reported. A run whose agent reported tokens
-  and no cost, on a model the manager has a price for (the chart's
+  `largestSession`) its agents reported. A run whose agent reported tokens,
+  on a model the manager has a price for (the chart's
   `manager.modelPrices`, US dollars per million tokens), gets a cost worked
-  out from them, marked `costEstimated` on the run; a run on a model with no
-  price counts in `status.runsWithoutCost`. The chart ships no prices
+  out from them, marked `costEstimated` on the run, in place of one its agent
+  reported: Claude Code makes one up for a model it doesn't know (#601). A run
+  with no reported cost on a model with no price counts in `status.runsWithoutCost`. The chart ships no prices
   ([plans/harnesses.md](plans/harnesses.md), decision 7). `WaitingForSlot` says it waits for
   an agent slot, `WaitingForEnvironment` for a test environment (*Test
   environments*), and `BaseRed` that it waits for `main`'s checks to pass. Cost & performance charts the runs against their Agent's
@@ -961,8 +965,10 @@ operator keeps in the project's namespace, one pool per label the project's
 GitProvider `ci` block names, registered `--ephemeral` to the project's Git
 organization so each pod takes one job and ends. The operator deletes an
 ended pod and starts a fresh one; the pool goes with the Project: once the
-Project is gone, the operator deletes every pool pod and lets the kept
-records go at once, since no Task is left to read them (#1697). The pool
+Project is gone, or its namespace is being deleted, the operator deletes every
+pool pod and lets the kept records go at once, since no Task is left to read
+them (#1697). It can't wait for the Project then: Kubernetes 1.33 and later
+delete a namespace's pods before anything else in it (#361). The pool
 follows its `ci` block: an idle pod above a lowered `size`, or built from
 another `image` than the block now says, is replaced, a busy one once its
 job ends, and a dropped block takes the pool's Secret, ConfigMap and
@@ -1581,12 +1587,15 @@ be judged by numbers the factory keeps itself.
 
   The first turn is measured; the harness's own share of it, its system
   prompt and tool schemas, is `firstTurnTokens` less `promptBytes`/4, an
-  estimate (`model.RunContext.Overhead`), so a page says "about". Only the
+  estimate (`model.RunContext.Overhead`), so a page says "about". A server
+  that estimates the tokens on its stream's first line, as Ollama does, makes
+  the first turn an estimate too (1-4% low in #601's runs). Only the
   run's first session counts: a fix session, a session after a handoff, a
   resumed session and a run that went on from a checkpoint report none of
   their own, since their first turn is not the role's fixed overhead. A run
   whose agent said none of it has no `context`, never one of zeros. Codex
-  reports usage per `exec`, not per model call, so its runs have none; the
+  and the Gemini CLI report usage per session, not per model call, and OpenCode's
+  steps are not read for it, so their runs have none; the
   stand-in reports a scripted one (18000 tokens of overhead, 12 tools,
   version `stand-in`) and a first turn that grows with its prompt.
 - **A release publishes the numbers** (#66, [plans/done/results-report.md](plans/done/results-report.md)).
@@ -3010,6 +3019,7 @@ pulled by the node that runs it, and a node drained under a running Task
 | envtest (`make test`) | Reconcilers on a real API server under the generated RBAC role: status, ownerReferences, the admission policy, every CEL rule's failing case, the reaction to faked Sandbox and pod status. |
 | Components (`make test-gitea`, `make seed-local`) | The Gitea API, the seed and Actions, against the Gitea binary the cluster runs. |
 | A throwaway Synapse (`make test-synapse`) | The Matrix API: the ChatHost contract and what an invite is answered (#254). |
+| A real model (`make test-real-model`) | The pinned Claude Code under the runner's own flags, on a small open model that Ollama serves on the machine's CPUs, with no key: what a lean session is offered and loads, what its run records, and that a resumed session holds the one before it (#601). Not how well a model works. |
 | Kind (`make e2e`, a human only) | The whole loop on stand-in agents: a page scaffolded, planned from a Problem, a Task through two rounds to a merge, a Standard bump carried to main. |
 
 The Kind environment, the `config/samples/webshop/` story and the e2e fixture

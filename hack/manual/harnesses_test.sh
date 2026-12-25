@@ -94,7 +94,7 @@ check "the one CLI there is records" "$(told opencode)" pass
 check "  and no other has a result" "$(told codex)$(told gemini-cli)$(told codex-parser)" ""
 check "  its recording is in the repository" "$(ls "$R")" opencode
 holds "  the flags are said before the yes" "$out" "WITHOUT ASKING YOU, as your user:
-    opencode run --standalone --auto --format json --model anthropic/claude-sonnet-5-5 PROMPT"
+    opencode run --standalone --auto --format json --title recording --model anthropic/claude-sonnet-5-5"
 holds "  the pull request is of this issue" "$out" "git switch -c test/787-manual-harnesses"
 holds "  and adds the recording" "$out" "git add docs/screenshots/manual/harnesses internal/agentrunner/testdata/harness/opencode/recorded"
 lacks "  the key is in no output or file" "$out$(cat "$T/ran"; find "$T/repo" -type f -exec cat {} +)" "$KEY"

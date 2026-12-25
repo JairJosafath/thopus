@@ -1,0 +1,9 @@
+# The agent image's settings for Codex: no check for an update, no metrics, and
+# no plugins, whose list it downloads at every start.
+check_for_update_on_startup = false
+
+[analytics]
+enabled = false
+
+[features]
+plugins = false

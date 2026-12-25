@@ -1,0 +1,6 @@
+{"type":"init","timestamp":"2026-12-25T02:15:16.000Z","session_id":"e5a5d483-0854-457a-82b7-21b4fec02e03","model":"contract-model"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.001Z","role":"user","content":"the prompt"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.002Z","role":"assistant","content":"Blocked","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.003Z","role":"assistant","content":": the staging database isn't","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.004Z","role":"assistant","content":" reachable from the sandbox.","delta":true}
+{"type":"result","timestamp":"2026-12-25T02:15:16.099Z","status":"success","stats":{"total_tokens":11599,"input_tokens":11557,"output_tokens":42,"cached":0}}

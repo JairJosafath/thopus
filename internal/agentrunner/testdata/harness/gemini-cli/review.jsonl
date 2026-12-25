@@ -1,0 +1,8 @@
+{"type":"init","timestamp":"2026-12-25T02:15:16.000Z","session_id":"e5a5d483-0854-457a-82b7-21b4fec02e02","model":"contract-model"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.001Z","role":"user","content":"the prompt"}
+{"type":"message","timestamp":"2026-12-25T02:15:16.002Z","role":"assistant","content":"{\"","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.003Z","role":"assistant","content":"verdict","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.004Z","role":"assistant","content":"\": \"approve\", ","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.005Z","role":"assistant","content":"\"summary\": \"Reads","delta":true}
+{"type":"message","timestamp":"2026-12-25T02:15:16.006Z","role":"assistant","content":" well.\"}","delta":true}
+{"type":"result","timestamp":"2026-12-25T02:15:16.099Z","status":"success","stats":{"total_tokens":11616,"input_tokens":11564,"output_tokens":52,"cached":0}}

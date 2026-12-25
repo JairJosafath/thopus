@@ -21,6 +21,8 @@ for you, [report it](../help/support.md).
 | Versions | What goes wrong | What to do |
 | --- | --- | --- |
 | v0.33.0 to v0.33.2 | TypeScript, Python and AWS parts in a shared repository fail their own checks | [Read before your first app](../getting-started/troubleshooting.md#parts-fail-their-checks-on-v0330-to-v0332) |
+| v0.33.2 and older | [Restoring a backup](../operate/backup.md) of the built-in Gitea stops with `can't rename '/var/lib/gitea'`; what was there stays | Keep the backup, and restore it with the next release's `restore.sh` |
+| v0.33.2 and older | On Kubernetes 1.33 and later, [deleting a project's namespace](../install/uninstall.md) can hang for up to two hours | Wait: it ends by itself |
 
 ## The loop
 
@@ -30,8 +32,9 @@ for you, [report it](../help/support.md).
 | Idea to release `v0.1.0`: plan, scaffold, build, review, merge, release on Gitea | Run with stand-ins | A new Kind cluster, each minor release |
 | The [quickstart](../getting-started/quickstart.md) without a key | Run with stand-ins | GitHub's Linux runner, weekly and each checked release |
 | The quickstart with `--key` | Not tested | No run |
-| The quickstart in WSL | Run with stand-ins, 0.32.0 | One Windows 11 machine, by hand |
-| The quickstart on macOS | Not tested | No run |
+| The quickstart in WSL | Run with stand-ins | One Windows 11 machine by hand, and GitHub's Windows machine, weekly |
+| The quickstart on ARM Linux, from 0.34.0 | Run with stand-ins | GitHub's ARM machine, weekly, on images built from the code |
+| The quickstart on macOS | Tested in parts | On GitHub's Intel Mac: its dry run, and what it says when port 8080 is taken. No cluster yet |
 | [Specs](../guides/write-issues.md#3-ask-for-a-spec-when-the-shape-is-open), triage and the verifier | Tested against fakes | A test API server, a fake Git host |
 | [Approval rules](../getting-started/approvals.md) | Tested against fakes | The same |
 | [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues), [schedules](../getting-started/schedules.md), [Benchmarks and Scorers](../guides/benchmarks.md) | Tested against fakes | The same |
@@ -44,10 +47,9 @@ checks run. Nothing is deployed.
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | Claude Code | Run for real, 0.3.0 | The run above |
-| [Codex](../guides/models.md#codex-instead-of-claude-code-experimental) | Tested against fakes, experimental | Its output was written after Codex's documentation, not recorded |
-| [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server |
+| [Codex, OpenCode, Gemini CLI](../guides/models.md#codex-opencode-or-the-gemini-cli) | Tested against fakes | The real CLIs, recorded in CI on a small free model. None has called its vendor's own service or done a Task |
+| [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server. The agent's own program also ran on a small model on Ollama, in CI: no Task on a cluster yet |
 | [Agents outside the cluster](../external-agents.md) | Tested against fakes | No real agent has done a Task this way |
-| OpenCode, Gemini CLI | Not built | |
 
 ## Git hosts
 
@@ -62,9 +64,9 @@ checks run. Nothing is deployed.
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
-| [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | No real workspace yet |
+| [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | On a real cluster, accepted and declined in the UI, from a fake Linear. No real workspace yet |
 | [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
-| [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. No real project yet, and not the chart's own homeserver |
+| [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. On the chart's own homeserver: you sign in, join, and `status` is answered. No real project yet |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 
 ## Releases, deploys and test environments
@@ -87,13 +89,13 @@ checks run. Nothing is deployed.
 | Install on a managed cluster, such as EKS or GKE | Not tested | No run is on record |
 | A node drained while an agent works | Run with stand-ins | Each minor release: the Task goes on |
 | [Upgrade](../install/upgrade.md) from the release before | Run with stand-ins | Each minor release, except across an API break |
-| [Roll back](../install/upgrade.md#roll-back) | Not tested | |
+| [Roll back](../install/upgrade.md#roll-back) | Run with stand-ins | Once, from the code before 0.33.3 to 0.33.2 |
 | Monitoring with Prometheus | Not tested | |
-| An image runner for the built-in Gitea | Not tested | |
-| An upgrade across an API break | Not tested | That the chart refuses it is, on a test API server |
+| An image runner for the built-in Gitea | Run with stand-ins | Once, on Kind: a tag's image was built and put on its release |
+| An upgrade across an API break | Not tested | That the chart refuses it is, on a real cluster |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
-| [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea, a real chat homeserver and a test API server. No whole restore is on record |
-| [Uninstall](../install/uninstall.md) | Not tested | Written from the code |
+| [Back up and restore](../operate/backup.md) | Run with stand-ins, after 0.33.2 | A backup of one Kind cluster restored on a new one: every repository, `main`'s commit, the issues and the chat. Then a crew merged a change there |
+| [Uninstall](../install/uninstall.md) | Run with stand-ins | Once, on Kind: nothing was left |
 | Nodes with ARM processors | Not tested | From 0.34.0. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
 
 ## Example: read a row

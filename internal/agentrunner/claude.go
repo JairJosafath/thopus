@@ -83,8 +83,8 @@ var DefaultClaudeCommand = []string{
 }
 
 // claudeTools are Claude Code's built-in tools by tool class. The names are
-// those of --tools in the pinned CLI (2.1.333), whose init line, with
-// --tools naming them, offers exactly these; it reports Agent as Task.
+// those of --tools in the pinned CLI, whose init line, with --tools naming
+// them, offers exactly these; it reports Agent as Task (test/realmodel, #601).
 // Monitor and TaskStop watch and stop the commands Bash starts in the
 // background, and Skill runs the repository's skills, as Agent its subagents.
 var claudeTools = map[model.ToolClass][]string{
@@ -344,7 +344,7 @@ type claudeLine struct {
 // streamed when the output was a stream that ended without a result.
 func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 	var whole claudeLine
-	if json.Unmarshal(stdout, &whole) == nil && (whole.Type == "" || whole.Type == "result") {
+	if json.Unmarshal(stdout, &whole) == nil && (whole.Type == "" || whole.Type == eventResult) {
 		return whole.claudeResult, true, false
 	}
 	found := false
@@ -376,7 +376,7 @@ func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 				turns[orDefault(line.Message.ID, strconv.Itoa(n))] = *u
 			}
 			for _, c := range line.Message.Content {
-				if line.ParentToolUseID == "" && c.Type == "text" && strings.TrimSpace(c.Text) != "" {
+				if line.ParentToolUseID == "" && c.Type == eventText && strings.TrimSpace(c.Text) != "" {
 					lastText = c.Text
 				}
 			}
