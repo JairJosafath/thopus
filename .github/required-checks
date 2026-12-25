@@ -23,3 +23,4 @@ cluster-checks.yml An image runner, and a backup restored on a new cluster
 cluster-checks.yml Shared storage on three nodes
 cluster-checks.yml Upgrade and roll back
 cluster-checks.yml An upgrade across an API break is refused
+codex-cli.yml Codex CLI
