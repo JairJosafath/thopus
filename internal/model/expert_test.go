@@ -413,9 +413,12 @@ func TestAPlanCantCheckItsOwnFacts(t *testing.T) {
 				}
 				plan.Context = []ContextFile{round}
 			}
-			if plan.ContextChanges, err = ontology.ParseProposals(PlanChangesFile, tc.changes); err != nil {
+			// Its own err: the subtests run at the same time.
+			changes, err := ontology.ParseProposals(PlanChangesFile, tc.changes)
+			if err != nil {
 				t.Fatal(err)
 			}
+			plan.ContextChanges = changes
 			var got []string
 			checkPlanContext(plan, current, func(subject, format string, args ...any) {
 				got = append(got, Refusal{subject, fmt.Sprintf(format, args...)}.String())
