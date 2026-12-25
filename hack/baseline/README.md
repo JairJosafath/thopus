@@ -262,6 +262,43 @@ checklist and no more of the second.** It is one run, so chance may explain eith
   is unknown. A next run can tell for #813 by counting actions and things. #820's rule now asks
   for each thing once: three rules say the numbers of its two questions again.
 
+## All eleven ideas with the fixes: the marks
+
+Written before the run and not changed after it. All plans are made by thopus at
+`1b64ab47f`, each idea once and the tiny one twice, for $55 at most with the scores.
+"Before" is [`d863c74`](results/2026-12-25-d863c74.md), before #809: the same planner's
+model, judge and checklists, two runs an idea.
+
+| For the whole | Before | Better |
+| --- | --- | --- |
+| Whole plan, first checklist, average of the ten | 52% | 62% or more |
+| Whole plan, second checklist, average of greenhouse, payroll and blood bank | 28% | 38% or more |
+| Facts a reader finds wrong, in the ten plans | 1 in 20 plans | 2 or fewer |
+| Cost of a plan, average of the ten | $0.35 | $2.80 or less, the greenhouse trial's mark |
+| The tiny idea, each of its two runs | 1 part, 1 issue, no note, 4 files, no question | no more of any |
+
+Ten points is what we ask, not what chance leaves: ten plans against twenty differ by about 4
+by chance, going by the spread above.
+
+| Idea, whole plan | Before | With the first passes (`6d61899`) | Worse at |
+| --- | --- | --- | --- |
+| Vulnerability response | 53% | | 43% or less |
+| Live sports | 53% | | 43% or less |
+| Real-time fact checker | 41% | | 31% or less |
+| Bill splitter | 90% | | 80% or less |
+| Greenhouse control | 56% | 44% | 46% or less |
+| Restaurant payroll | 34% | 69% | 24% or less |
+| Flood strategy game | 75% | 86% | 65% or less |
+| Dig recorder | 50% | | 40% or less |
+| Clean-energy batch jobs | 38% | | 28% or less |
+| Blood bank | 26% | 61% | 16% or less |
+
+One plan of one idea says little: two runs of an idea differed by 6 points on average. So an
+idea counts as better or worse only from 10 points on, and none may be worse.
+
+The run stops early when the tiny idea grows, when the average of payroll, blood bank and bill
+splitter isn't above their 50%, or when a plan fails for a reason in our code.
+
 ## Before #809, 25 December 2026
 
 The [table](results/2026-12-25-d863c74.md) and its
