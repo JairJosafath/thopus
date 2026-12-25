@@ -7,9 +7,8 @@ name: Recordings
 # recordings are the run's artifact; a person or an agent looks at them and
 # commits them, as the CLIs printed them, and make test holds the parsers to
 # those on every change. It runs on demand, such as on the branch of a CLI's
-# bump, and gates nothing: a scene needs the small model's right answer, which
-# it doesn't always give in the time there is, so a red run may say nothing of
-# the change.
+# bump, and gates nothing: a scene needs the small model's right answer, so a
+# red run may say nothing of the change.
 #
 # The CLIs act without asking, so it runs on the literal ubuntu-latest,
 # whatever vars.RUNS_ON says, and holds no permission but contents: read

@@ -158,8 +158,8 @@ on the same work.
     and `qwen3:1.7b` didn't with Codex. At its default temperature it
     sometimes never stopped, so it runs at 0. Two more scenes need no model: a
     server that answers every call 400 (`failed`), or 503 (`unavailable`).
-    It runs on demand and gates nothing: with the same pins, two of its first
-    four runs were red because the model was slow or wrong.
+    It runs on demand, such as for a CLI's new pin, and gates nothing: a scene
+    needs a small model's right answer.
     This shows **the CLI's format, not what OpenAI's or Google's own servers
     answer**, so it replaces decision 11's condition for writing a parser and
     ends "experimental", which meant a parser nobody had held to the CLI; the
@@ -169,10 +169,9 @@ on the same work.
     the verdict. So a scene whose answer isn't the one its prompt asks for is run
     again, five times at most, each in a new folder: the CLI tells the model where
     it is, and at temperature 0 Codex's change scene went wrong the same way each
-    time in one folder (5 of 5), and right in new ones (19 of 19). The recordings show how a CLI prints an answer,
-    and nothing about how often such a model gives it. They are committed as they
-    came. The workflow
-    runs when a CLI's pin or the recorder changes.
+    time in one folder (5 of 5), and right in new ones (19 of 19). The
+    recordings show how a CLI prints an answer, and nothing about how often such
+    a model gives it. They are committed as they came.
 18. **OpenCode gets the proxy as a provider in its configuration**,
     `OPENCODE_CONFIG_CONTENT`: provider `thopus`, OpenAI-compatible, with the
     Agent's one model. So an Agent's `model` is the upstream's name for it on
