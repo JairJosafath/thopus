@@ -164,12 +164,21 @@ func (g *Git) PackageUploadToken(owner, ecosystem, name, version string) string 
 	return g.s.releaseState().packageTokens[owner+":"+ecosystem+"/"+name+"@"+version]
 }
 
+// imageKey names repo's images in the fake's maps: its name, and the folder
+// of a Unit in one.
+func imageKey(repo ports.Repository) string {
+	if repo.Folder == "" {
+		return repo.Name
+	}
+	return repo.Name + "/" + repo.Folder
+}
+
 // PublishImage gives the outcome SetImage gave the release, after the
 // failures FailImagePushes asked for and the hold HoldImagePushes put on it;
 // a Published image's digest lands in the registry.
 func (g *Git) PublishImage(ctx context.Context, repo ports.Repository, tag string) (
 	ports.Image, error) {
-	key := repo.Owner + "/" + repo.Name
+	key := repo.Owner + "/" + imageKey(repo)
 	g.s.mu.Lock()
 	g.s.releaseState().imagePushes[key+"@"+tag]++
 	hold := g.s.releaseState().imageHolds[key]
@@ -204,7 +213,7 @@ func (g *Git) PublishImage(ctx context.Context, repo ports.Repository, tag strin
 func (g *Git) ImageDigest(_ context.Context, repo ports.Repository, tag string) (string, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
-	return g.s.releaseState().registry[repo.Owner+"/"+repo.Name+"@"+tag], nil
+	return g.s.releaseState().registry[repo.Owner+"/"+imageKey(repo)+"@"+tag], nil
 }
 
 // ImageCopier copies image digest of repo, from the owner's registry, to
@@ -245,7 +254,8 @@ func (g *Git) ImageCopy(ref string) string {
 	return g.s.releaseState().imageCopies[ref]
 }
 
-// SetImage makes PublishImage of owner/name's release of tag give img.
+// SetImage makes PublishImage of owner/name's release of tag give img; name
+// is <repository>/<folder> for a Unit in a folder.
 func (g *Git) SetImage(owner, name, tag string, img ports.Image) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
