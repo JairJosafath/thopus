@@ -577,6 +577,12 @@ Say in `choices.md` how many Units the round starts with and why.
     context plan` shows what the files in `plan/` would do to `context/`, or
     why they can't.
 
+    **A small idea gets no context file at all.** An idea is small when one Unit
+    does one job for one kind of person, keeps nothing on a server and
+    needs no other system. Its issues' acceptance criteria hold every rule, and
+    its agents read those. What follows is for an idea whose rules, people and
+    things depend on each other.
+
     A Unit's agents build what the plan says and seldom what it leaves out,
     so a rule nobody wrote down is a rule nobody builds. Write each rule of
     the problem that decides whether the result is right, such as when money

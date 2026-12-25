@@ -2227,7 +2227,10 @@ or an issue made from an accepted plan.
 
 A file in `context/` as today, with one more key. The planner writes one only
 when it helps: a Problem with none has no gaps, no passes and no questions, so a
-small idea stays as small as now.
+small idea stays as small as now. Its guide says which idea is small: one Unit that
+does one job for one kind of person, keeps nothing on a server and needs no other
+system. Its issues' criteria hold its rules. Without that line, the guide's "each rule as a
+file" took a page that counts down to a date through all three passes (#820).
 
 ```markdown
 ---

@@ -28,9 +28,10 @@ import (
 // price is what one plan and one call of the judge cost, in US dollars.
 type price struct{ plan, judge float64 }
 
-// measured is what the first runs cost on average at list prices, rounded up (results/),
-// and measuredPasses is a plan with its passes. An earlier results file named with -before or -plans, or gone on with at
-// -out, gives its own averages instead.
+// measured is what the first run cost on average at list prices, rounded up
+// (results/), and measuredPasses is a plan with its passes. An earlier results
+// file named with -before or -plans, or gone on with at -out, gives its own
+// averages instead, when its plans were made the same way.
 var measured = price{plan: 0.40, judge: 0.03}
 
 const measuredPasses = 1.50
