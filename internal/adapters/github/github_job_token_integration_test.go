@@ -157,7 +157,7 @@ func (j jobReads) release(t *testing.T) {
 	}
 	data, err := io.ReadAll(body)
 	_ = body.Close()
-	if err != nil || int64(len(data)) != size || !strings.Contains(string(data), "quickstart.sh") {
+	if err != nil || int64(len(data)) != size || !strings.Contains(string(data), "thopus-linux-amd64") {
 		t.Errorf("SHA256SUMS is %d bytes of %d, %v: %s", len(data), size, err, data)
 	}
 	if rel, err := j.h.GetRelease(ctx, j.repo, missingRef); err != nil || rel != nil {

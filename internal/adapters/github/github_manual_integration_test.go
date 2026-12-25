@@ -335,7 +335,7 @@ func TestPublishesArchive375(t *testing.T) {
 
 // TestManualPublishIntegration pushes the archive GitHub's runner built to
 // GitHub's container registry: the operator's, or that of the repository
-// THOPUS_GITHUB_IMAGE_REPOSITORY names (hack/on-github.sh).
+// THOPUS_GITHUB_IMAGE_REPOSITORY names, as On GitHub does.
 func TestManualPublishIntegration(t *testing.T) {
 	t.Parallel()
 	e := newOrgEnv(t)

@@ -60,6 +60,24 @@ gitc() { git -c user.name=on-github -c user.email=on-github@example.com -c commi
 
 # --- the bundle ----------------------------------------------------------------
 
+# lagging DIR: the templates of a commit after a release can ask for a newer
+# Go than the release's toolchain image has, which a check then refuses: the
+# next release brings both. Until then the render's go.mod asks for the
+# image's, and nothing else of the render changes.
+lagging() {
+  local image has mod wants
+  image=$("$BIN/job-action" -workflow "$1/.github/workflows/check.yaml" -job check -out "$T/check.yml")
+  has=$(docker buildx imagetools inspect "$image" --format '{{json .Image}}' |
+    jq -r '[.. | objects | .Env? // empty | .[] | select(startswith("GOLANG_VERSION="))][0] // "" | ltrimstr("GOLANG_VERSION=")')
+  [ -n "$has" ] || return 0
+  while read -r mod; do
+    wants=$(sed -n 's/^go //p' "$mod")
+    [ "$(printf '%s\n' "$has" "$wants" | sort -V | tail -1)" != "$has" ] || continue
+    go mod edit -go="${has%.*}.0" "$mod"
+    echo "${mod#"$T/"} asks for Go $wants, and $image has $has: go ${has%.*}.0 for this run" >&2
+  done < <(find "$1" -name go.mod)
+}
+
 # actions DIR: each job of DIR's workflows as an action under DIR/.git/thopus,
 # and a line "job image" on stdout for each job of check.yaml.
 actions() {
@@ -92,6 +110,7 @@ bundle() {
     dir=$T/$name
     # shellcheck disable=SC2086 # the flags and the layers are words
     "$BIN/render" -out "$dir" -ci githubActions $flags $layers >&2
+    lagging "$dir"
     git -C "$dir" init -q -b main
     git -C "$dir" add -A
     gitc -C "$dir" commit -q -m Scaffold
