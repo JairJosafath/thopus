@@ -665,6 +665,7 @@ describe('needs', () => {
     it.each([
       ['NotFound', 'Standard go-standard was not found'],
       ['UnpinnedRef', 'Standard go-standard: template ref "main" is a branch, not a tag or commit'],
+      ['GuidesNotAccepted', 'Standard go-standard: what its template tells agents was not accepted'],
       ['TemplatePathNotFound', 'Standard go-standard: path "go" is not in the template at v1.2.0'],
       ['Failed', 'Could not render the Standard go-standard: template: Makefile:3: unexpected }}'],
     ])('lists the Unit on %s, in the condition’s words, with nothing to open (#183)', (reason, message) => {
@@ -683,7 +684,7 @@ describe('needs', () => {
       expect(items[0].command).toBe(undefined)
     })
 
-    it.each(['NotFound', 'UnpinnedRef', 'TemplatePathNotFound', 'Failed'])(
+    it.each(['NotFound', 'UnpinnedRef', 'GuidesNotAccepted', 'TemplatePathNotFound', 'Failed'])(
       'lists no Unit on %s whose Standard is recorded: an update’s rules answer (#183)',
       (reason) => {
         const c = adopting(reason, 'the operator’s words')

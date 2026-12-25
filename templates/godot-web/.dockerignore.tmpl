@@ -1,0 +1,13 @@
+{{- if eq .Deployment "k8s-manifests" -}}
+# Keep the build context to what the image needs; the image fetches Godot and
+# builds the site itself.
+.git
+.devcontainer
+.godot
+.tools
+build
+dist
+deploy/k8s
+docs
+tests
+{{- end }}

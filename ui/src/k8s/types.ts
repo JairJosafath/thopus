@@ -556,6 +556,8 @@ export interface CatalogEntry extends K8sObject {
     deploysItself?: boolean
     /** A Framework only: its template renders infra/operations.ts from a Unit's spec.operations. */
     readsOperations?: boolean
+    /** A Framework only: it takes signed requests alone, and its stack makes a role for each Unit in a cluster that uses it. */
+    signedCalls?: boolean
   }
 }
 

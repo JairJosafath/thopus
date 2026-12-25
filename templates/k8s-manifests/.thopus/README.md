@@ -25,6 +25,12 @@ says how to ship them yourself, with Argo CD, Flux, a pipeline or by hand.
   again every TTL; the finished Job and its pod stay, with their logs, until
   the next release replaces them. Argo CD reads a completed Job as Healthy
   and a failed one as Degraded.
+- **A Unit that uses functions on AWS** (since v1.17.0, #817) runs as a
+  ServiceAccount of its own, `<unit>`, with a token for `sts.amazonaws.com`
+  that lasts an hour and no Kubernetes token. `deploy/k8s/aws-functions.yaml`
+  has the ServiceAccount, a ConfigMap `<unit>-aws-functions` with the empty
+  address, role and region of each function, which thopus fills in at the
+  deploy, and an egress NetworkPolicy: DNS, port 443 and its own namespace.
 - **Expects from other layers:** `deploy/k8s/compute.yaml` from the Compute layer (a
   patch listed under `patches`), and `deploy/k8s/connector-<name>.yaml` from each
   Connector (listed under `resources`). The Deployment, or the Job, loads a

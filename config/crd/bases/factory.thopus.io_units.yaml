@@ -547,6 +547,14 @@ spec:
                   type: string
                 type: array
                 x-kubernetes-list-type: set
+              awsFunctions:
+                description: |-
+                  awsFunctions are the functions on AWS, among the Units this one uses,
+                  that the scaffold wrote the login and the configuration to call for.
+                items:
+                  type: string
+                type: array
+                x-kubernetes-list-type: set
               bundle:
                 description: |-
                   bundle is what spec.bundleRef expanded to, by entry name: afresh at each
@@ -574,6 +582,53 @@ spec:
                 - framework
                 - name
                 type: object
+              callers:
+                description: |-
+                  callers are the Units in a cluster that the repository's
+                  infra/operations.ts was last rendered with, each let in to call this one:
+                  those that use it, at each argoCD target of theirs with a tokenIssuer.
+                items:
+                  description: |-
+                    UnitCaller is a Unit in a cluster that a function on AWS lets call it from
+                    one place: the ServiceAccount its pods run as there.
+                  properties:
+                    id:
+                      description: |-
+                        id names the caller in the function's stack: its role's output is
+                        CallerRole<id>.
+                      type: string
+                    issuer:
+                      description: issuer is that DeployTarget's argoCD.tokenIssuer.
+                      type: string
+                    namespace:
+                      description: namespace and serviceAccount are what the caller's
+                        token says it is.
+                      type: string
+                    serviceAccount:
+                      type: string
+                    tier:
+                      description: |-
+                        tier is the tier of the caller's DeployTarget: only the function's stack
+                        of the same tier lets it call.
+                      enum:
+                      - development
+                      - production
+                      type: string
+                    unit:
+                      description: unit is the calling Unit.
+                      type: string
+                  required:
+                  - id
+                  - issuer
+                  - namespace
+                  - serviceAccount
+                  - tier
+                  - unit
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
               checks:
                 description: |-
                   checks is the latest CI result on the default branch. Only Units with a
@@ -595,7 +650,8 @@ spec:
                   conditions: ReferencesResolved, ChoicesValid, RepositoryCreated, Scaffolded
                   and, for a Unit with a Standard, StandardUpdated and ChecksApplied;
                   once scaffolded, OperationsApplied; with spec.deploy, Deployed; with
-                  status.image, ImagePublished.
+                  status.image, ImagePublished; when it uses functions on AWS from a
+                  cluster, AWSFunctionsConnected.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -682,6 +738,27 @@ spec:
                 items:
                   description: UnitDeployStatus is what runs at one of a Unit's targets.
                   properties:
+                    callerRoles:
+                      description: |-
+                        callerRoles are the IAM roles the running release's stack made for the
+                        Units in a cluster that call this one, by the caller's id.
+                      items:
+                        description: UnitCallerRole is the IAM role of one caller.
+                        properties:
+                          id:
+                            description: id is the caller's.
+                            type: string
+                          roleARN:
+                            description: roleARN is the role the caller logs in as.
+                            type: string
+                        required:
+                        - id
+                        - roleARN
+                        type: object
+                      type: array
+                      x-kubernetes-list-map-keys:
+                      - id
+                      x-kubernetes-list-type: map
                     health:
                       description: health is what the target's tool reports of what
                         runs there.
@@ -911,6 +988,52 @@ spec:
                     description: branch is the update's branch, and commit the one
                       commit on it.
                     type: string
+                  callers:
+                    description: |-
+                      callers are the Units in a cluster the pull request lets call this one,
+                      as status.callers records them.
+                    items:
+                      description: |-
+                        UnitCaller is a Unit in a cluster that a function on AWS lets call it from
+                        one place: the ServiceAccount its pods run as there.
+                      properties:
+                        id:
+                          description: |-
+                            id names the caller in the function's stack: its role's output is
+                            CallerRole<id>.
+                          type: string
+                        issuer:
+                          description: issuer is that DeployTarget's argoCD.tokenIssuer.
+                          type: string
+                        namespace:
+                          description: namespace and serviceAccount are what the caller's
+                            token says it is.
+                          type: string
+                        serviceAccount:
+                          type: string
+                        tier:
+                          description: |-
+                            tier is the tier of the caller's DeployTarget: only the function's stack
+                            of the same tier lets it call.
+                          enum:
+                          - development
+                          - production
+                          type: string
+                        unit:
+                          description: unit is the calling Unit.
+                          type: string
+                      required:
+                      - id
+                      - issuer
+                      - namespace
+                      - serviceAccount
+                      - tier
+                      - unit
+                      type: object
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - id
+                    x-kubernetes-list-type: map
                   commit:
                     type: string
                   mergeCommit:
@@ -1095,6 +1218,11 @@ spec:
                     pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$
                     type: string
                 type: object
+              signedCalls:
+                description: |-
+                  signedCalls is true for a Unit scaffolded from a Framework with
+                  signedCalls: its stack makes a role for each of its callers.
+                type: boolean
               standard:
                 description: |-
                   standard says which ref of its Standard the repository's Standard files are

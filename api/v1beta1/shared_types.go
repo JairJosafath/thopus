@@ -183,6 +183,12 @@ const (
 	// last rendered with; False with reason Updating while the pull request
 	// that renders a changed block waits for CI, or with why it stopped.
 	ConditionOperationsApplied = "OperationsApplied"
+	// ConditionAWSFunctionsConnected is True when a Ready Unit in a cluster has,
+	// at each argoCD target it ships to, the address and the role of every
+	// function on AWS it uses; False with why it can't call one yet, or at all
+	// (the reasons are internal/model's AWSFunctionsCondition). Absent when it
+	// uses none.
+	ConditionAWSFunctionsConnected = "AWSFunctionsConnected"
 	// ConditionDeployed is True when each entry of a Ready Unit's
 	// spec.deploy runs its wanted version; False with the first reason that
 	// holds, in the order of internal/model's DeployedCondition.
@@ -280,6 +286,9 @@ const (
 	// index the Standards' guides point at.
 	ReasonDomainNoReadme = "DomainNoReadme"
 	ReasonUnpinnedRef    = "UnpinnedRef"
+	// ReasonGuidesNotAccepted: a shared template's agent guides are not the
+	// ones a person said yes to; the message names the entry (#816).
+	ReasonGuidesNotAccepted = "GuidesNotAccepted"
 	// ReasonTemplatePathNotFound: a catalog entry's template.path is no
 	// directory of its repository at the pinned ref; the message names the
 	// path and the ref (#35).
@@ -414,6 +423,24 @@ const (
 	ReasonReleaseTargetDiffers      = "DiffersFromProblem"
 	ReasonTargetDiffersFromProblem  = "TargetDiffersFromProblem"
 )
+
+// The annotations of a catalog entry that came from a list of shared
+// templates, as thopus templates add writes them (#816).
+const (
+	// AnnotationSharedTemplate is the template and version it is of, as
+	// name@ref.
+	AnnotationSharedTemplate = "factory.thopus.io/shared-template"
+	// AnnotationSharedList is the list it was installed from.
+	AnnotationSharedList = "factory.thopus.io/shared-list"
+	// AnnotationGuidesAccepted is the digest of the agent guides a person said
+	// yes to. The operator copies nothing of an entry that has it, or
+	// AnnotationSharedTemplate, once its template's guides are others.
+	AnnotationGuidesAccepted = "factory.thopus.io/guides-accepted"
+)
+
+// AnnotationTemplateList on a Project is the list of shared templates it
+// reads: an https address or a file, or "none". Unset is the public one.
+const AnnotationTemplateList = "factory.thopus.io/template-list"
 
 // AnnotationRetry, set or changed on a Failed Unit, makes the operator try
 // to scaffold it again: after emptying its repository, for example.

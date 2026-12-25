@@ -1,0 +1,27 @@
+Deposit back on AWS
+Drawn from the ontology at 5be0205d1b4a.
+
+- AWS Cloud
+  - Region: eu-west-2
+    - Amazon SES, Letters and warnings
+    - Amazon EventBridge, Every night
+    - Virtual private cloud (VPC)
+      - Application Load Balancer
+      - Amazon ECS, Case app
+      - Amazon ECS, Daily jobs
+      - Amazon RDS, Case records
+
+Outside AWS
+- Tenant
+- Landlord
+
+Links
+- Tenant -> Application Load Balancer: HTTPS
+- Application Load Balancer -> Amazon ECS, Case app
+- Amazon ECS, Case app -> Amazon RDS, Case records: SQL
+- Amazon ECS, Case app -> Amazon SES, Letters and warnings: letter
+- Amazon SES, Letters and warnings -> Landlord: letter
+- Amazon SES, Letters and warnings -> Tenant: warning
+- Amazon EventBridge, Every night -> Amazon ECS, Daily jobs: starts
+- Amazon ECS, Daily jobs -> Amazon RDS, Case records: SQL
+- Amazon ECS, Daily jobs -> Amazon SES, Letters and warnings: warning

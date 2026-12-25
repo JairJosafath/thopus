@@ -26,6 +26,8 @@ import path from 'node:path';
 
 import { Alarms } from './alarms';
 import { Backups } from './backups';
+import { Callers } from './callers';
+import type { Caller } from './callers';
 import { DATA_STORES } from './connectors';
 import type { Connect, ConnectorStore } from './connectors';
 import { TIER_RULES } from './standard';
@@ -163,6 +165,8 @@ export interface ApiStackProps extends StackProps {
   readonly operations: Operations;
   /** The data stores it connects the function to: `DATA_STORES` unless a test names others. */
   readonly dataStores?: readonly (readonly [string, Connect])[];
+  /** The Units in a cluster that may call the API: `CALLERS`; none when left out. */
+  readonly callers?: readonly Caller[];
 }
 
 /**
@@ -284,6 +288,13 @@ export class ApiStack extends Stack {
       integration: new HttpLambdaIntegration('Items', handler),
     });
     this.url = api.apiEndpoint;
+    // A stack in one tier answers that tier's callers, never the other's.
+    new Callers(
+      this,
+      'Callers',
+      api,
+      (props.callers ?? []).filter(({ tier }) => tier === props.tier),
+    );
 
     // Each alarm fires on the first bad five minutes: a server error, a
     // failed or throttled call, or calls near their time limit.

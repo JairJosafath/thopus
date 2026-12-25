@@ -67,6 +67,22 @@ if [ "$kinds" != "Deployment " ]; then
 	echo "payments-worker's kustomize build has kinds ${kinds:-none}, want only a Deployment" >&2
 	exit 1
 fi
+# A worker that calls a function on AWS: its identity, the function's address
+# and its network rules beside the Deployment, and no Secret: it has no key to
+# keep (#817).
+rm -rf "$OUT/price-watcher"
+go run ./hack/render -out "$OUT/price-watcher" -type worker -unit price-watcher -display-name "Price watcher" \
+	-aws-function price-fn Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests >/dev/null
+"$KUSTOMIZE" build "$OUT/price-watcher/deploy/k8s" >"$OUT/price-watcher.yaml"
+kinds=$(sed -n 's/^kind: //p' "$OUT/price-watcher.yaml" | sort | tr '\n' ' ')
+if [ "$kinds" != "ConfigMap Deployment NetworkPolicy ServiceAccount " ]; then
+	echo "price-watcher's kustomize build has kinds ${kinds:-none}, want a ConfigMap, a Deployment, a NetworkPolicy and a ServiceAccount" >&2
+	exit 1
+fi
+if grep -i 'secretKeyRef\|secretRef\|secretName' "$OUT/price-watcher.yaml" >&2; then
+	echo "price-watcher's kustomize build reads a Secret, want none: it logs in to AWS without a key" >&2
+	exit 1
+fi
 # A python-cli job: a Job and nothing else, annotated for Argo CD to recreate
 # it at each release, with small's patch on it (#1587).
 rm -rf "$OUT/nightly-sync"

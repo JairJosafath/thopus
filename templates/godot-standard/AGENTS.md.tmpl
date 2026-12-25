@@ -1,0 +1,101 @@
+# Agent guide
+
+This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}, the `{{ .Unit }}` game of {{ .Problem }}: a Godot 4.7
+game in GDScript that runs in the browser, scaffolded by thopus with the
+`{{ .Standard }}` Standard. Build it to the rules below. What the game is, and
+what it must never do, is in the issue you were given and the system's needs:
+follow those.
+
+## The one rule
+
+`make check` must pass before every commit. It loads every script, scene and
+resource, runs the tests in `tests/` without a screen, and builds the site. A
+script that doesn't compile fails it, used or not, and so does any error Godot
+prints. CI runs the same command, and nothing reaches `main` without it passing
+and a review. Never commit red.
+
+{{ if .Domains -}}
+## The domains
+
+This system is about {{ range $i, $d := .Domains }}{{ if $i }}, {{ end }}{{ $d }}{{ end }}. Before you plan a
+change, read each domain's guide and the topic files it names for the part
+you touch:
+
+{{ range .Domains }}- `docs/agents/domain/{{ . }}/README.md`
+{{ end }}
+Follow their practices, and where they list a choice, make theirs unless the
+issue says otherwise. Like `AGENTS.md`, they belong to the factory and never
+change here.
+
+{{ end -}}
+## Workflow
+
+1. Read the issue, its acceptance criteria, and your role guide:
+   the file in `docs/agents/` named after your role.
+2. Read the code you are about to change and match it.
+3. Write a failing test first: one per acceptance criterion, or one that shows the bug.
+4. Make the smallest change that meets every criterion. One concern per commit.
+5. `make check`, then commit with a Conventional Commit message
+   (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`).
+6. Your task prompt lists the protected files, and says how one changes and
+   which never do. `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`,
+   `CLAUDE.md` and `.mcp.json` configure the agents that check a change. `.devcontainer/`, `.thopus.yaml` and `{{ .CI.Dir }}` belong to the platform.
+   `Makefile`, `tools/godot.sh`, `tools/load_all.gd`, `tools/run_tests.gd`,
+   `.editorconfig`, `AGENTS.md`, `docs/style/`, `docs/agents/` and
+   `.claude/agents/` belong to the Standard and change with its release. A person
+   changes `CLAUDE.md`, `.mcp.json` and the rest of `.claude/`; no Standard ships
+   them. The `[debug]` section of `project.godot` decides what is an error: don't
+   loosen it.
+
+## Lints
+
+- Godot's own warnings are the lint. Two are errors, a declaration without a
+  type and an unused variable; fix every other one Godot prints too.
+- `@warning_ignore` is a last resort for a false positive: one warning, with the
+  reason in a comment.
+- Godot is 4.7.2, pinned in `tools/godot.sh`, for agents, CI and the
+  `env-godot` test environment alike. Don't use another.
+- Prefer what Godot has. An addon goes in `addons/` only when the issue asks for
+  one, whole, at a fixed version, with a license that fits.
+
+## Review rules (lint can't check these)
+
+1. **Rules apart from scenes:** what the game decides (moving, hitting,
+   scoring, winning) is in scripts that extend `RefCounted` or `Resource` and
+   need no scene. Scenes read input, call the rules and draw the result.
+2. **Time comes in:** rules take `delta` as an argument and never read a clock.
+   A speed is per second. A slow frame gives the same game as two fast ones.
+3. **Chance comes in:** one `RandomNumberGenerator` whose seed is an argument, so
+   a test can play the same game twice.
+4. **Types:** every variable, argument and result has one, arrays too
+   (`Array[Vector2]`).
+5. **Nodes:** signals up, calls down. A node knows its children, never its
+   parent. What is made while playing is freed.
+6. **Tests:** each change of a rule comes with a test in `tests/`: a `test_*`
+   function that returns `""` when it passes, else what is wrong.
+7. **Numbers have names:** speeds, sizes and limits are constants with a unit in
+   the name or a comment.
+8. **The browser:** no threads, no native addons, no sockets but HTTP and
+   WebSocket. Sound and full screen start from a key or a click. Saves go in
+   `user://`, and may be gone the next time.
+9. **Size:** the player downloads everything first. Compress images and sound,
+   and leave out what the game doesn't show.
+10. **No secrets:** everyone can unpack the game. A score a player sends is a
+    claim; a server that matters checks it.
+11. **Assets:** each has a source and a license the project may use, named in
+    `README.md`.
+12. **No dead code:** no commented-out code, speculative options or "for later"
+    features; no TODO without an issue number.
+
+## Style guides
+
+Offline digests (read the one for what you are touching):
+
+- `docs/style/gdscript.md`: Godot's GDScript style guide and what a browser
+  allows
+- `docs/style/principles.md`: cross-language principles, with sources
+- `docs/style/SOURCES.md`: every source URL, with the date it was read
+
+Online (canonical):
+https://docs.godotengine.org/en/4.7/tutorials/scripting/gdscript/gdscript_styleguide.html ·
+https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html

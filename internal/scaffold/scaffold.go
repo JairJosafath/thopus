@@ -125,6 +125,11 @@ type Input struct {
 	// sorted; their Markdown lands under docs/agents/domain/<name>/, so a
 	// Standard's agent guide can point the implementer at it.
 	Domains []string
+	// AWSFunctions are the functions on AWS, among the Units this one uses,
+	// that it calls from a cluster, sorted (#817): a Deployment renders the
+	// login and model.AWSFunctionsFile for them, a Framework the code that
+	// calls them. Empty for a Unit without a Deployment.
+	AWSFunctions []string
 	// Checks is when CI runs the full check: EveryChange or BeforeRelease, as
 	// model.EffectiveChecks decides. Empty reads as EveryChange.
 	Checks string
@@ -571,6 +576,9 @@ var funcs = template.FuncMap{
 	"lower":      strings.ToLower,
 	"dart":       dartString,
 	"ts":         tsString,
+	// awsFunctionEnv starts the names of the settings of a function on AWS:
+	// {{ awsFunctionEnv "orders-api" }}_URL is AWS_FUNCTION_ORDERS_API_URL.
+	"awsFunctionEnv": model.AWSFunctionEnv,
 	// buildsImage says a release of the Unit builds an image the
 	// operator pushes: {{ buildsImage .Deployment .Framework .Type }}. The
 	// templates rendering are the ones scaffolded, so they count as current.

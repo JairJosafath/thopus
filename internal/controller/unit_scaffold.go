@@ -48,14 +48,16 @@ type GitClient interface {
 }
 
 // templateFailure is the permanent reason a template fetch failed with, an
-// unpinned ref or a path the ref doesn't have; false for an error a retry
-// may clear.
+// unpinned ref, a path the ref doesn't have or agent guides nobody accepted;
+// false for an error a retry may clear.
 func templateFailure(err error) (string, bool) {
 	switch {
 	case errors.Is(err, ports.ErrUnpinnedRef):
 		return factoryv1beta1.ReasonUnpinnedRef, true
 	case errors.Is(err, ports.ErrTemplatePathNotFound):
 		return factoryv1beta1.ReasonTemplatePathNotFound, true
+	case errors.Is(err, modelfacts.ErrGuidesNotAccepted):
+		return factoryv1beta1.ReasonGuidesNotAccepted, true
 	}
 	return "", false
 }
@@ -102,6 +104,12 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 			return ctrl.Result{}, err
 		}
 	}
+
+	functions, err := r.awsFunctionNames(ctx, unit, res.Choices)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	view.Status.AWSFunctions = functions
 
 	// Git calls get a deadline of their own, so the status writes after them still land.
 	gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
@@ -208,6 +216,9 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 		if err := r.showScaffolding(ctx, unit, status); err != nil {
 			return ctrl.Result{}, err
 		}
+	}
+	if err := r.recordScaffoldedCalls(ctx, unit, status, render, modelfacts.FrameworkEntry(res.Entries)); err != nil {
+		return ctrl.Result{}, err
 	}
 	result := render.Result
 	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
@@ -414,7 +425,9 @@ func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 	if readsOperations {
 		status.Operations = operationsStatus(specOperations(unit))
 	}
-	r.reportOperationsApplied(unit, status)
+	// A scaffold renders no callers: they come by the first operations update.
+	status.Callers = nil
+	r.reportOperationsApplied(unit, status, "")
 	r.condition(unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionTrue,
 		factoryv1beta1.ReasonScaffolded, message)
 	// With Ready, so no reader sees one without the other (#806); the Bundle

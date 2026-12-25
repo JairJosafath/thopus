@@ -113,6 +113,9 @@ when the problem shows more of itself.
   a Unit; everything else is one Unit's code, however many features it has.
 - **Add Domains, test environments and `uses` only when the idea or a later
   round shows a need,** never just because the catalog has them.
+  A `service`, `worker` or `job` in a cluster that calls a `function` on AWS
+  names it in `uses` from the start: its first commit holds the login, and
+  a later `uses` adds none. A `static-site` can't call one; its service does.
 - **Grow in later rounds:** a prompt, a request or a lesson in `context/`
   that shows a new part is a new Unit then, not a guess now.
 - **The two reference sizes.** "A command-line tool for the shop's staff to

@@ -323,6 +323,14 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 	if err == nil {
 		nextFiles, err = u.r.Git.FetchTemplate(gitCtx, standard.Spec.Template.URL, to.Ref, standard.Spec.Template.Path, creds)
 	}
+	if err == nil {
+		err = checkStandardGuides(standard, to.Ref, nextFiles)
+	}
+	if errors.Is(err, modelfacts.ErrGuidesNotAccepted) {
+		// Not stopped: a person's yes changes no spec, so the next pass looks again.
+		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonGuidesNotAccepted, fmt.Sprintf("Standard %s: %v", name, err))
+		return
+	}
 	stopped := func(reason string) *factoryv1beta1.StandardUpdateStatus {
 		return &factoryv1beta1.StandardUpdateStatus{Ref: to.Ref, Checks: factoryv1beta1.ChecksMode(to.Checks), Stopped: reason}
 	}
@@ -552,12 +560,26 @@ func (u *standardUpdate) renders(ctx, gitCtx context.Context, git *gitAccess,
 	in.StandardFiles = u.files
 	return &standardRenders{
 		fetch: func(ctx context.Context, ref string) (scaffold.Tree, error) {
-			return u.r.Git.FetchTemplate(ctx, standard.Spec.Template.URL, ref, standard.Spec.Template.Path, creds)
+			files, err := u.r.Git.FetchTemplate(ctx, standard.Spec.Template.URL, ref, standard.Spec.Template.Path, creds)
+			if err != nil {
+				return nil, err
+			}
+			return files, checkStandardGuides(standard, ref, files)
 		},
 		in:       in,
 		standard: standard.Name,
 		trees:    map[string]scaffold.Tree{},
 	}, nil
+}
+
+// checkStandardGuides refuses a shared Standard's files at the ref it names
+// now when nobody accepted their agent guides (#816). An older ref, which a
+// Unit already has, was accepted before it.
+func checkStandardGuides(standard *factoryv1beta1.Standard, ref string, files scaffold.Tree) error {
+	if ref != standard.Spec.Template.Ref {
+		return nil
+	}
+	return modelfacts.CheckGuides(modelfacts.CatalogEntry(model.SideStandard, standard), files)
 }
 
 // frameworkNotFoundError is a Unit's Framework that doesn't exist.
@@ -691,6 +713,8 @@ func (u *standardUpdate) renderFailed(ctx context.Context, err error) {
 		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonUnpinnedRef, fmt.Sprintf("Standard %s: %v", name, err))
 	case errors.Is(err, ports.ErrTemplatePathNotFound):
 		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonTemplatePathNotFound, fmt.Sprintf("Standard %s: %v", name, err))
+	case errors.Is(err, modelfacts.ErrGuidesNotAccepted):
+		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonGuidesNotAccepted, fmt.Sprintf("Standard %s: %v", name, err))
 	case errors.As(err, new(*renderError)):
 		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonFailed,
 			fmt.Sprintf("Could not render the Standard %s %v", name, err))
