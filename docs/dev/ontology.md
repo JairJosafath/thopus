@@ -80,7 +80,7 @@ Units, with what they use of each other, and decides what its answer means:
 
 `OpenTexts` is `OpenPartly` for files in memory. The slices the operator writes
 (`context_slice.go`) are still by today's rule, whole files and not the engine's
-**Slice**: what the graph finds besides waits for #804. No work kind may reach any of
+**Slice**, as builders get no added facts (#804). No work kind may reach any of
 this, and a test walks their calls (`TestWorkKindsReadNoProblemNorItsContext`).
 
 ## Changing the vocabulary

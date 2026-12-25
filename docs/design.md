@@ -1846,6 +1846,30 @@ tools and envtest) run every check without a cluster.
   alarms and the steps particular to them, which a change to the stack
   updates in the same pull request (#276).
 
+## Proving a draft template
+
+A template is proven when it renders, builds, passes its own check, and fails
+that check for at least two mistakes planted on purpose, each with the words
+its failure prints. `hack/prove` shows it, from what the draft's `proof.yaml`
+says (`scaffold.ProofSpec`), and keeps the record and the output in the
+draft's `proof/`, with a digest of each layer. A mistake in the Standard's own
+files is refused: a broken check fails for anything.
+
+A draft is code and instructions from an agent. So:
+
+- its commands run in a container that gets no credential, no variable and no
+  file of whoever runs the proof;
+- its agent guides (`agentGuides` in the record) reach no other agent before a
+  person says yes to them;
+- what needs a cluster, an account, a device or a person's eye is listed for a
+  person, never counted as proven.
+
+`hack/parts` says for each part of a plan what is installed, what is missing
+and what would have to be made (`model.CheckParts`). Neither command changes
+what a round does: one whose idea no Framework fits still ends in
+`needs-input.md`. The agent that drafts the missing template is a later step
+([plans/template-agent.md](plans/template-agent.md), #814).
+
 ## Problems: an idea in plain words
 
 A Problem is what the Units solve. With `spec.idea` it lets a person give
@@ -2311,10 +2335,10 @@ other boxes of a file.
 1. what was left out, by path, first, so that an approach that quotes less
    still shows it (`lean` gives a reviewer 4 KiB);
 2. the files that name the Unit in `units`, typed or not, then what those link
-   to: today's rule;
-3. with #804's yes, what the graph finds besides, **as short sentences** and not
-   as YAML: what the Unit does and keeps, with their rules, facts and examples.
-   Never the whole graph.
+   to: today's rule.
+
+Nothing more: builders get no added facts from the graph (#804,
+[facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 A slice that fits the budget is what it was before there was one, byte for byte.
 When not all files fit, those that name the Unit go before those only linked to,
@@ -2342,14 +2366,12 @@ yes is for one commit, so guides that change ask again.
 
 ### What can still change this
 
-| Waits for | Lines that wait | If it says | Then |
-| --- | --- | --- | --- |
-| #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
-| | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
-
-The first sign from #804: today's planner already wrote 8 of 10 tested domain
-rules into its plan, for each of three ideas. So the room for extra facts looks
-small. The builds decide.
+Nothing waits any more. #804 was the last: a sheet of true facts gained builders
+13.3 points on hidden domain tests, under the 15 set beforehand. So **builders
+get no more facts than today**, and the engine serves scope (which Units, issues,
+criteria and questions) and steering (seeing and correcting). The gain was only
+on rules that the plan didn't hold fully
+([facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 The words and the format are settled (#802, #803). After the first release that
 reads typed files, words are only added.
@@ -2926,7 +2948,9 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   Unit's reconcile (#1572); a ship waits while it runs. Each
   ship's `Shipment.Image` is `<repository>@<digest>` of the version shipped,
   a pin's resolved in the registry. The image of a Unit in a folder is
-  `<repository>/<path>` there. On GitLab the release's own job pushes the
+  `<repository>/<path>` there. A `k8s-manifests` Unit whose main has no
+  `Dockerfile` says `ImageBuildable=False`, `NoDockerfile`, until one is
+  there (#806). On GitLab the release's own job pushes the
   image and attaches no archive: the operator then reports the one the tag
   names in the project's registry as `Published`, without platforms (#753).
 - **GitHub targets** (#1070, [plans/done/github-deploy.md](plans/done/github-deploy.md)):
