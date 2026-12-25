@@ -21,6 +21,8 @@ for you, [report it](../help/support.md).
 | Versions | What goes wrong | What to do |
 | --- | --- | --- |
 | v0.33.0 to v0.33.2 | TypeScript, Python and AWS parts in a shared repository fail their own checks | [Read before your first app](../getting-started/troubleshooting.md#parts-fail-their-checks-on-v0330-to-v0332) |
+| v0.33.2 and older | [Restoring a backup](../operate/backup.md) of the built-in Gitea stops with `can't rename '/var/lib/gitea'`; what was there stays | Keep the backup, and restore it with the next release's `restore.sh` |
+| v0.33.2 and older | On Kubernetes 1.33 and later, [deleting a project's namespace](../install/uninstall.md) can hang for up to two hours | Wait: it ends by itself |
 
 ## The loop
 
@@ -61,9 +63,9 @@ checks run. Nothing is deployed.
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
-| [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | No real workspace yet |
+| [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | On a real cluster, accepted and declined in the UI, from a fake Linear. No real workspace yet |
 | [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
-| [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. No real project yet, and not the chart's own homeserver |
+| [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. On the chart's own homeserver: you sign in, join, and `status` is answered. No real project yet |
 | [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 
 ## Releases, deploys and test environments
@@ -86,13 +88,13 @@ checks run. Nothing is deployed.
 | Install on a managed cluster, such as EKS or GKE | Not tested | No run is on record |
 | A node drained while an agent works | Run with stand-ins | Each minor release: the Task goes on |
 | [Upgrade](../install/upgrade.md) from the release before | Run with stand-ins | Each minor release, except across an API break |
-| [Roll back](../install/upgrade.md#roll-back) | Not tested | |
+| [Roll back](../install/upgrade.md#roll-back) | Run with stand-ins | Once, from the code before 0.33.3 to 0.33.2 |
 | Monitoring with Prometheus | Not tested | |
-| An image runner for the built-in Gitea | Not tested | |
-| An upgrade across an API break | Not tested | That the chart refuses it is, on a test API server |
+| An image runner for the built-in Gitea | Run with stand-ins | Once, on Kind: a tag's image was built and put on its release |
+| An upgrade across an API break | Not tested | That the chart refuses it is, on a real cluster |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea, a real chat homeserver and a test API server. No whole restore is on record |
-| [Uninstall](../install/uninstall.md) | Not tested | Written from the code |
+| [Uninstall](../install/uninstall.md) | Run with stand-ins | Once, on Kind: nothing was left |
 | Nodes with ARM processors | Not tested | From 0.34.0. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
 
 ## Example: read a row

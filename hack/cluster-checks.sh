@@ -90,6 +90,17 @@ problem() { # NAME [SPEC]: the stand-in's sample Problem under another name, SPE
 }
 repositories() { gitea GET "/orgs/$PROJECT/repos?limit=50" | jq -r '.[] | "\(.name) \(.empty)"' | sort; }
 
+# remembered: what the project's repositories hold, a line for each main's
+# commit and each issue with who wrote it.
+remembered() {
+  local repo
+  for repo in $(gitea GET "/orgs/$PROJECT/repos?limit=50" | jq -r '.[] | select(.empty | not) | .name'); do
+    gitea GET "/repos/$PROJECT/$repo/branches/main" | jq -r --arg r "$repo" '"commit \($r) \(.commit.id)"'
+    gitea GET "/repos/$PROJECT/$repo/issues?state=all&type=issues&limit=50" |
+      jq -r --arg r "$repo" '.[] | "issue \($r) \(.number) \(.user.login) \(.title)"'
+  done
+}
+
 # --- one node ----------------------------------------------------------------
 
 requests() {
@@ -296,6 +307,7 @@ backup() {
   fi
   git_forward || die "Gitea does not answer"
   repositories >"$WORK/repositories"
+  remembered >"$WORK/remembered"
   said=$("$TREE/deploy/dedicated/backup.sh" --to "$WORK/backup" 2>&1) || die "backup.sh failed: $said"
   echo "$said"
   case $said in
@@ -405,7 +417,7 @@ install() {
 }
 
 restore() {
-  local said n
+  local said n kinds kind repo what lost=
   [ -f "$WORK/backup/objects.json" ] || die "there is no backup in $WORK/backup"
   said=$("$TREE/deploy/dedicated/restore.sh" --from "$WORK/backup" 2>&1) || die "restore.sh failed: $said"
   echo "$said"
@@ -413,6 +425,20 @@ restore() {
   git_forward || die "Gitea does not answer"
   repositories >"$WORK/repositories.after"
   if diff "$WORK/repositories" "$WORK/repositories.after"; then ok "every repository is back"; else bad "the repositories differ, above"; fi
+  # By content. The operator is back too, so there may be more than before.
+  remembered >"$WORK/remembered.after"
+  kinds=$(cut -d' ' -f1 "$WORK/remembered" | sort -u | tr '\n' ' ')
+  while read -r kind repo what; do
+    case $kind in
+      commit) gitea GET "/repos/$PROJECT/$repo/git/commits/$what" 2>/dev/null | jq -e --arg c "$what" '.sha == $c' >/dev/null ;;
+      *) grep -qxF "$kind $repo $what" "$WORK/remembered.after" ;;
+    esac || { lost=1; echo "lost: $kind $repo $what"; }
+  done <"$WORK/remembered"
+  if [ "$kinds" = "commit issue " ] && [ -z "$lost" ]; then
+    ok "with main's commit and every issue from before the backup ($(wc -l <"$WORK/remembered" | tr -d ' ') looked up)"
+  else
+    bad "commits or issues from before the backup are missing (there were: ${kinds:-none})"
+  fi
   within 10 "Unit stand-in-demo is Ready" is "unit.$G/stand-in-demo" .status.phase Ready
   k -n gitea rollout status deployment --timeout=10m
   n=$(issue stand-in-demo "A change after the restore")

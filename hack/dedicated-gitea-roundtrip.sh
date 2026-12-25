@@ -10,8 +10,16 @@
 # new cluster's Gitea has the old one's paths: the dump is taken while the
 # first runs, the first is moved away, and the second is set up in its place
 # (migrated, its admin made, as the chart's setup container does) before the
-# dump is loaded and it starts.
+# dump is loaded and it starts. It runs twice: with Gitea's data in the work
+# directory itself, the root of the volume, as the chart's image has it (#361),
+# and in data/ under it.
 set -euo pipefail
+
+if [ -z "${LAYOUT:-}" ]; then
+  LAYOUT=root "$0"
+  LAYOUT=data "$0"
+  exit
+fi
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PROG=dedicated-gitea-roundtrip
@@ -35,6 +43,9 @@ check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got [$2] 
 
 work=$T/gitea
 ini=$work/custom/conf/app.ini
+# The database is where the chart's GITEA__database__PATH has it in both: the
+# dump keeps the data folder's own tree, so at the root it is data/data/.
+case $LAYOUT in root) data=$work db=data/data/gitea ;; *) data=$work/data db=data/gitea ;; esac
 port=$((14000 + RANDOM % 1000))
 url=http://127.0.0.1:$port
 admin=restore-admin
@@ -50,7 +61,7 @@ RUN_USER = $(id -un)
 HTTP_ADDR = 127.0.0.1
 HTTP_PORT = $port
 ROOT_URL = $url/
-APP_DATA_PATH = $work/data
+APP_DATA_PATH = $data
 DISABLE_SSH = true
 OFFLINE_MODE = true
 [database]
@@ -94,17 +105,19 @@ curl -fsS -u "$admin:$password" -X PUT --upload-file "$T/tool.txt" \
   "$url/api/packages/acme/generic/tool/1.0.0/tool.txt" >/dev/null
 head=$(api "$url/api/v1/repos/acme/shop/branches/main" | jq -r .commit.id)
 
-echo "Dumping it while it runs, as backup.sh does"
+echo "With its data in $LAYOUT: dumping it while it runs, as backup.sh does"
 "$GITEA" --config "$ini" --work-path "$work" "${GITEA_DUMP_ARGS[@]}" >"$T/gitea-dump.tar.gz" 2>"$T/dump.log"
 stop
 check "the dump holds the database, the data and the repositories" \
-  "$(tar -tzf "$T/gitea-dump.tar.gz" | grep -c '^\(app\.ini\|gitea-db\.sql\|data/gitea\.db\|repos/acme/shop\.git/HEAD\)$')" 4
+  "$(tar -tzf "$T/gitea-dump.tar.gz" | grep -c "^\(app\.ini\|gitea-db\.sql\|$db\.db\|repos/acme/shop\.git/HEAD\)\$")" 4
 
 echo "A new Gitea in its place, loaded as restore.sh loads it"
 mv "$work" "$T/old"
 setup
 sh -c "$GITEA_LOAD_SCRIPT" gitea-load "$work" "$ini" <"$T/gitea-dump.tar.gz" >"$T/load.log"
-check "the load says where it put the data" "$(grep -c "^gitea-load: data in $work/data, repositories in $work/git/repositories$" "$T/load.log")" 1
+check "the load says where it put the data" "$(grep -c "^gitea-load: data in $data, repositories in $work/git/repositories$" "$T/load.log")" 1
+check "the database is where the chart's app.ini reads it" "$([ -s "$work/data/gitea.db" ] && echo yes)" yes
+check "nothing of the load is left" "$(find "$work" -name '*thopus*')" ""
 check "SQLite needs no database step" "$(grep -c '^database ' "$T/load.log")" 0
 "$GITEA" --config "$ini" --work-path "$work" admin regenerate hooks >/dev/null 2>&1
 start
@@ -122,4 +135,4 @@ if [ "$fail" != 0 ]; then
   echo "--- Gitea's log"; tail -30 "$T/web.log"
   exit 1
 fi
-echo "dedicated-gitea-roundtrip: a dumped Gitea restored into a fresh one is the same"
+echo "dedicated-gitea-roundtrip: with its data in $LAYOUT, a dumped Gitea restored into a fresh one is the same"
