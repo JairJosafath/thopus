@@ -1,0 +1,87 @@
+The Godot game of issue #815, checked on 2026-12-25 on Linux x86_64 with Godot 4.7.2.
+Rendered with:
+  go run ./hack/render -type static-site -unit star-catcher -display-name "Star Catcher" \
+    Framework=godot-web Standard=godot-standard Compute=small Deployment=k8s-manifests
+
+== make check, in the toolchain image CI uses (ghcr.io/jairjosafath/thopus/base:0.33.2)
+sh tools/godot.sh --import
+Fetching Godot_v4.7.2-stable_linux.x86_64.zip
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+sh tools/godot.sh --script res://tools/load_all.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+6 files load, 0 don't
+sh tools/godot.sh --script res://tools/run_tests.gd
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+ok   test_catching_a_star_scores
+ok   test_missing_a_star_costs_a_life
+ok   test_the_game_ends_and_stays_ended
+3 tests, 0 failed
+rm -rf build
+mkdir -p build/web
+touch build/.gdignore
+sh tools/godot.sh --export-release Web build/web/index.html
+Fetching Godot_v4.7.2-stable_export_templates.tpz, bytes 1053533745-1063755633
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+test -s build/web/index.html && test -s build/web/index.js && test -s build/web/index.wasm && test -s build/web/index.pck
+exit 0
+
+== make check outside that image, with a wrong rule planted: score += 2 in src/game.gd
+FAIL test_catching_a_star_scores: score 2 lives 3
+ok   test_missing_a_star_costs_a_life
+ok   test_the_game_ends_and_stays_ended
+3 tests, 1 failed
+make: *** [Makefile:28: test] Error 1
+exit 2
+
+== The same with a script no scene names that doesn't compile: src/boss.gd
+              [0] _init (res://tools/load_all.gd:13)
+SCRIPT ERROR: Parse Error: Cannot return value of type "String" because the function return type is "int".
+          at: GDScript::reload (res://src/boss.gd:4)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/load_all.gd:13)
+ERROR: Failed to load script "res://src/boss.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/load_all.gd:13)
+FAIL res://src/boss.gd doesn't load
+6 files load, 1 don't
+make: *** [Makefile:25: load] Error 1
+exit 2
+
+== The same with another SHA-256 for the export file in tools/godot.sh
+Fetching Godot_v4.7.2-stable_export_templates.tpz, bytes 1053533745-1063755633
+tools/godot.sh: Godot_v4.7.2-stable_export_templates.tpz isn't the file this repository pins: its SHA-256 is 50cb55e3c4316952cb41e5941da15c18f9db7b8aeb0777f16a5ad73f16aaf24d, not 00cb55e3c4316952cb41e5941da15c18f9db7b8aeb0777f16a5ad73f16aaf24d
+make: *** [Makefile:34: build] Error 1
+exit 2
+
+== docker build, then docker run --user 101 --cap-drop ALL --security-opt no-new-privileges -p 18000:8000
+$ curl -i localhost:18000/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.29.8
+Date: Fri, 25 Dec 2026 07:41:20 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+ok
+
+$ curl -I -H "Accept-Encoding: gzip" localhost:18000/index.wasm
+HTTP/1.1 200 OK
+Server: nginx/1.29.8
+Date: Fri, 25 Dec 2026 07:41:20 GMT
+Content-Type: application/wasm
+Content-Length: 10084297
+Last-Modified: Fri, 25 Dec 2026 07:41:04 GMT
+Connection: keep-alive
+ETag: "6b2e1e10-99dfc9"
+Content-Encoding: gzip
+Cache-Control: no-cache
+Accept-Ranges: bytes
+
+
+== docker buildx build --platform linux/amd64,linux/arm64: exit 0
+
+== The game in Chromium 159 (godot-game.png), from make serve and from the image
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility
+No console error. The left arrow, held for 1.5 seconds, moved the bar to the left edge.

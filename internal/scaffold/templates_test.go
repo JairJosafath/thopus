@@ -112,6 +112,17 @@ var templateCombos = []struct {
 		{model.SideCompute, "small"},
 		{model.SideDeployment, "k8s-manifests"},
 	}},
+	{"godot game on kubernetes", "static-site", []side{
+		{model.SideFramework, "godot-web"},
+		{model.SideStandard, "godot-standard"},
+		{model.SideCompute, "small"},
+		{model.SideDeployment, "k8s-manifests"},
+	}},
+	{"godot game", "static-site", []side{
+		{model.SideFramework, "godot-web"},
+		{model.SideStandard, "godot-standard"},
+		{model.SideDeployment, "gitea-release"},
+	}},
 	{"node cli", "cli", []side{
 		{model.SideFramework, "node-cli"},
 		{model.SideStandard, "ts-standard"},
@@ -377,6 +388,12 @@ func TestK8sManifestsFollowsTheFramework(t *testing.T) {
 			[]string{"npm ci", "npm run build", "nginxinc/nginx-unprivileged", "/app/dist", "USER 101", "EXPOSE 8080"},
 			[]string{"node_modules", "dist", "coverage"},
 			[]string{"containerPort: 8080", "path: /\n"}, nil},
+		// #815: godot-web brings its own Dockerfile, which serves what the
+		// manifests ask of a Framework they don't know.
+		{"godot-web", "static-site", "godot-standard", "",
+			[]string{"sh tools/godot.sh --export-release Web", "deploy/nginx.conf", "USER 101", "EXPOSE 8000"},
+			[]string{".tools", ".godot", "build", "deploy/k8s"},
+			[]string{"containerPort: 8000", "path: /healthz"}, []string{"envFrom"}},
 		// #1468: a python-cli worker runs python -m app, serves nothing and
 		// has no probes.
 		{"python-cli", "worker", "python-standard", "",

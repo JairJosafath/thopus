@@ -12,8 +12,10 @@ factory-self v1.5.0
 vscode-extension v1.4.0
 react-vite v1.3.0
 node-cli v1.4.0
+godot-web v1.0.0
 python-cli v1.4.0
 ts-standard v1.18.0
+godot-standard v1.0.0
 aws-lambda-ts v1.8.0
 aws-ec2-ts v1.7.0
 aws-event-ts v1.6.0

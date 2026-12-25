@@ -1,0 +1,9 @@
+# Godot's import cache
+.godot/
+
+# Godot itself and its export files, which tools/godot.sh fetches
+.tools/
+
+# Build output
+build/
+dist/
