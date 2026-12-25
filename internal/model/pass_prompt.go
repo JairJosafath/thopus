@@ -79,7 +79,14 @@ Work in each one, and write ` + "`plan/answers.yaml`" + `, which answers every o
 - **asked** names an open question file, which has an ` + "`assume:`" + `.
 - **outside** isn't ours to settle, and **no** isn't so. Both say why.
 
-Don't make a new contradiction: before you finish, read each file you changed next to what links to it.
+Fix it with the least that settles it: a sentence in a file that is there beats a new file, and a simpler
+way that takes the trouble away beats one more state, step or key. A finding about something this software
+doesn't need gets **no** or **outside**. What you add, somebody has to build.
+
+Don't make a new contradiction: before you finish, read each file you changed next to what links to it. Play
+what you added through, as the reader will: who starts it, what ends it, what if it fails, comes twice or
+never comes. Then hold each ` + "`ok:` and `no:`" + ` example against every rule and state it touches: do they use
+the same words for the same case?
 
 Then leave **one short list of questions**: at most %d for the person in all, those that would change the most.
 Join what belongs together, and decide the rest yourself. Each is one question in plain words with an ` + "`assume:`" + `

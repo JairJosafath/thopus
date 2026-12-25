@@ -221,6 +221,10 @@ func LeftoverQuestions(context []ContextFile, units []ontology.Unit, findings []
 			name = fmt.Sprintf("%s%d-%d", leftoverPrefix, round, n)
 		}
 		taken[name] = true
+		holds := ""
+		if f.Kind == findingWrong {
+			holds = " Where a file it is about says otherwise, that file is wrong and `assume` holds."
+		}
 		front, err := yaml.Marshal(struct {
 			Kind     string   `yaml:"kind"`
 			Core     string   `yaml:"core"`
@@ -234,7 +238,7 @@ func LeftoverQuestions(context []ContextFile, units []ontology.Unit, findings []
 			continue // strings and lists of them always marshal
 		}
 		file, err := ParseContextFile(PlanContextDir+"/"+name+".md",
-			"---\n"+string(front)+"---\n"+f.Story+"\n\nA fresh reader found this after the last pass. Build what `assume` says.\n")
+			"---\n"+string(front)+"---\n"+f.Story+"\n\nA fresh reader found this after the last pass. Build what `assume` says."+holds+"\n")
 		if err != nil {
 			continue // the form above is right for any text
 		}

@@ -625,6 +625,17 @@ refused (rule 21).
     builder. When a closed one's work is no longer right, file an issue `about:`
     the same file.
 
+    **Write down what the subject demands.** The person rarely says it, and no
+    later reader can miss it for you, as they see only your files. Before you cut the
+    issues, ask what somebody who works in it would miss in your plan:
+    what does harm there, what depends on what, which cases they know and the idea
+    doesn't name. Write what decides the build as a `fact`, a `rule` or a
+    `question`, and put it in the issues. A question that a law, a standard or a
+    handbook answers is `ask: world`, not the person's, also when you believe you know:
+    how long an invoice has to be kept, how deep a stair may be. Write it in this
+    first plan: a later pass adds questions, and nobody looks those up. What
+    this person wants or has stays theirs.
+
     Say it the same in both. An agent that meets a contradiction picks a side,
     not always the true one, and doesn't tell. So before you finish, read the
     issues against every rule and note that names their Unit, those already on

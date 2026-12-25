@@ -55,6 +55,8 @@ type call struct {
 	Items    int `json:"items,omitempty"`
 	Closed   int `json:"closed,omitempty"`
 	Found    int `json:"found,omitempty"`
+	// Findings are what a reader found: the plan keeps only the last reading's.
+	Findings []model.Finding `json:"findings,omitempty"`
 	// Said is the start of the agent's own account.
 	Said string `json:"said,omitempty"`
 }
@@ -128,6 +130,7 @@ func (w *worker) passes(ctx context.Context, i idea, origin string, p *planned) 
 					return err
 				}
 				facts.Items, left = len(items), reading
+				c.Findings = reading.Findings
 				c.Found = len(reading.Findings) + len(reading.Unsaid())
 			}
 		}

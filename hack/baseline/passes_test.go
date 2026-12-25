@@ -203,6 +203,9 @@ func checkPasses(t *testing.T, p *planned) {
 		!strings.Contains(ask.Refused[0], "has no answer") {
 		t.Errorf("the last pass: %+v", ask)
 	}
+	if first := p.Calls[3]; first.Step != model.StepRead || len(first.Findings) != 1 {
+		t.Errorf("the first reading isn't kept (#820): %+v", first)
+	}
 	if text := p.Files["plan/context/read-1-1.md"]; !strings.Contains(text, "assume: Stop at ten litres.") {
 		t.Errorf("the last reading's finding is no question: %q", text)
 	}
