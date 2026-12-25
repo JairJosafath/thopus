@@ -1,0 +1,72 @@
+name: Codex CLI
+
+# Runs the Codex CLI at the version the agent image pins, as the codex harness
+# runs it, through the model proxy to a stand-in for OpenAI (make
+# test-codex-cli, #789). Codex once stopped reading the variable that named
+# the proxy, and only the real CLI showed it: so a bump of the pin runs this,
+# and a change to the harness or the proxy. It needs no key.
+on:
+  push:
+    branches: [main]
+    paths:
+      - hack/agent/harnesses/**
+      - hack/testenv.mk
+      - internal/agentrunner/codex*.go
+      - internal/modelproxy/**
+      - .github/workflows/codex-cli.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - hack/agent/harnesses/**
+      - hack/testenv.mk
+      - internal/agentrunner/codex*.go
+      - internal/modelproxy/**
+      - .github/workflows/codex-cli.yml
+  workflow_dispatch:
+
+# One group per branch or pull request: on main a running one finishes, so
+# main keeps getting a verdict; on a pull request a new push cancels the run
+# in progress (hack/check-workflows.sh, docs/dev/testenv.md).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  codex-cli:
+    permissions:
+      contents: read
+    name: Codex CLI
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # A self-hosted runner keeps its Go caches on a volume (make gh-runner).
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          # A self-hosted runner keeps its npm cache on a volume (make gh-runner).
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          cache-dependency-path: hack/agent/harnesses/package-lock.json
+
+      # In the job's temporary folder, which the runner empties by itself.
+      - name: Install the pinned CLI
+        run: |
+          mkdir "$RUNNER_TEMP/harnesses"
+          cp hack/agent/harnesses/package.json hack/agent/harnesses/package-lock.json "$RUNNER_TEMP/harnesses/"
+          npm ci --prefix "$RUNNER_TEMP/harnesses" --fetch-retries=5 --no-audit --no-fund
+
+      - name: Run it through the model proxy
+        run: make test-codex-cli CODEX="$RUNNER_TEMP/harnesses/node_modules/.bin/codex"

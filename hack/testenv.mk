@@ -133,6 +133,14 @@ test-synapse: ## Run the Matrix adapter's integration tests, the ChatHost contra
 	go test -count=1 -v -timeout 10m ./internal/adapters/matrix/ -run Integration && \
 	hack/synapse-local.sh remove
 
+# The real Codex CLI, run as the codex harness runs it, through the model
+# proxy to a stand-in for OpenAI (#789). It needs no key and no network. CODEX
+# is the CLI at the version hack/agent/harnesses pins (docs/dev/testenv.md).
+.PHONY: test-codex-cli
+test-codex-cli: ## Run the Codex CLI at CODEX=<path> through the model proxy to a stand-in for OpenAI (no key, no Kubernetes).
+	@[ -x "$(CODEX)" ] || { echo "CODEX names no Codex CLI: make test-codex-cli CODEX=<path> (docs/dev/testenv.md)" >&2; exit 2; }
+	THOPUS_TEST_CODEX_CLI="$(abspath $(CODEX))" go test -count=1 -v ./internal/agentrunner/ -run '^TestCodexCLIThroughTheModelProxy$$'
+
 # The six contract suites against a real GitHub organization (#82,
 # docs/dev/testenv.md "A real GitHub organization"): a person runs it with a
 # test organization of their own, as test-gitea needs a Gitea. Agents never
