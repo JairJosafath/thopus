@@ -74,7 +74,8 @@ const (
 For every known mistake, give the number of the one finding that tells the same failure, or 0 when none does.
 It is the same failure only when whoever fixes the finding also fixes the known mistake. The same place with another
 problem is not the same, and neither is a finding that only touches the subject. When you hesitate, answer 0.
-One finding may match several known mistakes. Say why in one sentence, also for 0. Answer each once, in the list's order.`
+One finding may match several known mistakes. Say why in one sentence, also for 0. Answer each once, in the
+list's order.`
 	judgeSchema = `{"type":"object","additionalProperties":false,"required":["known"],"properties":` +
 		`{"known":{"type":"array","items":` +
 		`{"type":"object","additionalProperties":false,"required":["id","finding","why"],"properties":` +
