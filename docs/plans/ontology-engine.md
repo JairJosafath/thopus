@@ -141,6 +141,7 @@ them. The steps are cut so that none has to, except where the table says so.
 | `gaps.md` only when it has something to say | always | a small idea would get a file about nothing |
 | Rules first when a slice is full, then small files | by name | #804's first half: builders kept 72 of 72 rules the plan held, and 3 of 18 it lacked or had wrong |
 | The planner is told to write each deciding rule as a `core: rule` with an example that passes and one that fails | the whole vocabulary in its guide | the same finding. The other words are one command away, `thopus-agent context words` |
+| The planner is told to read its issues against the rules before it finishes | a check by the operator | #804's builders picked a side when two files differed and said nothing. The operator refuses what a typed file says against itself; two sentences it can't judge |
 | `gaps` and `wrong` on each file of `status.context`, and one count | a second list | the UI shows them where the file is, and `gaps.md` has them all |
 
 ## Not in this plan

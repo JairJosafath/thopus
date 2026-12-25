@@ -560,6 +560,11 @@ Say in `choices.md` how many Units the round starts with and why.
     `standing: assumed`, and what only the person can say as a file with
     `core: question`.
 
+    Say it the same in both. An agent that meets a contradiction picks a side,
+    not always the true one, and doesn't tell. So before you finish, read the
+    issues against every rule and note that names their Unit, those already on
+    main too, and where two of them differ, put the wrong one right or ask.
+
     With `core:` a file says what it is: `goal`, `actor`, `action`, `thing`,
     `rule`, `fact`, `question` or `example`. Its keys and links then have fixed
     words, which `thopus-agent context words` lists, and the operator checks
