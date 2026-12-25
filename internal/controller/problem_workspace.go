@@ -390,13 +390,14 @@ func (r *ProblemReconciler) unitIssues(ctx context.Context, problem *factoryv1be
 	var out []model.WorkspaceUnit
 	var suggestions []model.Suggestion
 	var failed []model.FailedIssue
+	changed := changedIssues(problem)
 	for _, c := range units.Items {
 		if c.Status.RepositoryURL == "" {
 			continue
 		}
 		mine := c.Labels[factoryv1beta1.LabelProblem] == problem.Name
 		entry := model.WorkspaceUnit{Name: c.Name, Repository: c.Status.RepositoryURL,
-			Released: released[c.Name], Checks: string(c.Spec.Checks)}
+			Released: released[c.Name], Checks: string(c.Spec.Checks), Changed: changed[c.Name]}
 		issues, err := r.openIssues(ctx, providers, &c)
 		if err != nil {
 			logf.FromContext(ctx).Info("Could not read a Unit's issues", "unit", c.Name, "error", err.Error())

@@ -165,8 +165,10 @@ var _ = Describe("Problem autopilot", func() {
 		Expect(issue.Comments).To(ContainElement(And(
 			ContainSubstring("Tried again by Problem `cel-lens` in tending round 2, with no prompt"),
 			ContainSubstring("The planner: The checker it needs is merged now."))))
-		Expect(problemEventNotes(Default, ns, eventTended)).To(ContainElement(
-			ContainSubstring("Tending round 2 retried 1, closed 0, waits on 0 and asks you about 0 failed issues")))
+		Eventually(func(g Gomega) { // The Event follows the status write.
+			g.Expect(problemEventNotes(g, ns, eventTended)).To(ContainElement(
+				ContainSubstring("Tending round 2 retried 1, closed 0, waits on 0 and asks you about 0 failed issues")))
+		}).Should(Succeed())
 		Expect(getProblem(Default, ns).Status.PromptsPlanned).To(BeZero(), "a tending round plans no prompt")
 
 		By("the Crew starting the issue's next Task, which it does only for a status/ready issue")

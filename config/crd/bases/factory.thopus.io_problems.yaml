@@ -1986,6 +1986,49 @@ spec:
                 items:
                   description: ProblemIssue is an issue a Problem filed.
                   properties:
+                    cut:
+                      description: |-
+                        cut says what of the context the issue was cut from, when the plan said
+                        what it is about.
+                      properties:
+                        about:
+                          description: |-
+                            about lists the context files, links and Units the issue is about, by
+                            the names they have now.
+                          items:
+                            maxLength: 500
+                            type: string
+                          maxItems: 10
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        changed:
+                          description: |-
+                            changed lists the first changes since to what it rests on, open or
+                            done; the issue itself has them all.
+                          items:
+                            maxLength: 500
+                            type: string
+                          maxItems: 3
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        compared:
+                          description: |-
+                            compared is the last commit of main the issue was held against, to see
+                            whether what it rests on changed.
+                          maxLength: 64
+                          type: string
+                        context:
+                          description: context is the commit of the Problem repository's
+                            main it was cut from.
+                          maxLength: 64
+                          type: string
+                        unit:
+                          description: unit is the Unit the issue is for.
+                          maxLength: 253
+                          type: string
+                      required:
+                      - unit
+                      type: object
                     "n":
                       description: n is the issue's number in its round's plan, as
                         in its marker.

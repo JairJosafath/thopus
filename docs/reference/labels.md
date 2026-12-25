@@ -45,6 +45,7 @@ Your own labels work in `routes` and rules.
 | `kind/onboarding` | Writes `AGENTS.md` in an [adopted repository](../adopt.md) |
 | `kind/by-hand` | No agent can check it: it's yours |
 | `kind/improvement` | Proposed by a [Scorer](../guides/benchmarks.md#have-it-propose-a-fix) |
+| `ontology/changed` | What it was planned from has changed since, whether it is open or done. Its text lists the changes. The next planning round looks at it |
 | `source/monitor` | Came from an [alert](../alerts.md) or an unwell deploy |
 
 ## A bug that can't wait

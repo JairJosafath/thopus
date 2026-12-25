@@ -10,6 +10,8 @@ round's changes with it, and a person's, and says what a context lacks
 ```sh
 go run ./cmd/thopus-agent context -in FOLDER gaps
 go run ./cmd/thopus-agent context plan     # what plan/changes.yaml and plan/context/ would do
+go run ./cmd/thopus-agent context tasks    # a way to cut the work, and what no issue is about
+go run ./cmd/thopus-agent context task UNIT NAME...  # what an issue about those would be told
 go run ./cmd/thopus-agent context -h       # every command
 go run ./cmd/thopus-agent context words    # every core, link, key and gap a file may name
 ```
@@ -72,6 +74,15 @@ is left out and a wrong file counts as a note, so one bad file stops nothing.
 - **Compare** lists what differs between two versions, by name. A version is a
   hash of the content.
 
+- **Cut** gives what one piece of work has to be told: a `Task` is a Unit and what it is
+  `About`, and its `Cut` has the rules with their examples, the questions, and the parts
+  whose exchange with it is written nowhere (`Unsaid`).
+- **Tasks** proposes a cut of the whole graph, in an order that works, and **Uncut** lists
+  what none of some tasks is about.
+- **Touched** compares two versions for a list of tasks: which are touched, by what, and
+  the names their files have now. What doesn't count, such as a source or a date, is in
+  the table `cutting` of `schema.go`.
+
 What was seen running is a `Sighting`, which the caller gives to `New`. The files
 in `seen/` that will hold them come with #819.
 
@@ -116,6 +127,11 @@ what they use of each other. What its answer means:
 
 `person_change.go` holds a person's change (`spec.contextChanges`) to the same: it is
 refused for a mistake it makes and not for one main had.
+
+`issue_cut.go` turns a `Cut` into the text of an issue, and a `Touched` into its mark
+([design.md](../design.md#small-tasks), #813). `internal/controller/problem_issue_cut.go`
+writes the mark: each issue's `status.issues[].cut.compared` is the commit it was last
+held against, so a restart or a Git host that is away loses none.
 
 `OpenTexts` is `OpenPartly` for files in memory. The slices the operator writes
 (`context_slice.go`) are still by today's rule, whole files and not the engine's

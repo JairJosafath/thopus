@@ -78,6 +78,9 @@ type roundApply struct {
 	// back (#161).
 	answers  []model.RequestAnswer
 	requests []model.Request
+	// context is main's, with the round's changes in it, which the issues are
+	// cut from (#813).
+	context model.ContextReading
 }
 
 // roundTook are the requests the running round took.
@@ -192,7 +195,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	// filed: a Unit's first Task reads its status.context once, when it
 	// makes its sandbox (#502, the flaky #501 spec). Merging again on a
 	// later reconcile changes nothing.
-	if err := r.mergePlan(ctx, problem, branch, commit, model.PlanContextUnits(plan, current)); err != nil {
+	if run.context, err = r.mergePlan(ctx, problem, branch, commit, model.PlanContextUnits(plan, current)); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(created, plan.Issues), created, plan.Issues)
@@ -228,6 +231,11 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 // (docs/plans/done/reshape.md). It returns the Units the round made.
 func (r *ProblemReconciler) applyUnits(ctx context.Context, run *roundApply, plan model.Plan,
 	current model.CurrentModel) ([]string, error) {
+	// A stale Problem's round may be over, and a Unit's checks set by hand
+	// since: applying it again would write over them (#813).
+	if err := r.checkProblemCurrent(ctx, run); err != nil {
+		return nil, err
+	}
 	if err := r.recordReshapes(ctx, run, plan, current); err != nil {
 		return nil, err
 	}
@@ -573,6 +581,10 @@ func (r *ProblemReconciler) fileIssue(ctx context.Context, run *roundApply, repo
 	}
 	problem, round := run.problem, int(run.problem.Status.Round)
 	provider, repo := ir.provider, ir.repo
+	issue, err := run.context.CutIssue(issue, problem.Name, problem.Status.ContextCommit)
+	if err != nil {
+		return err
+	}
 	byHand := model.IsByHand(issue.Labels)
 	// Filed, but not recorded before a restart: found by its marker.
 	i := slices.IndexFunc(ir.open, func(o ports.Issue) bool {
@@ -635,7 +647,7 @@ func (r *ProblemReconciler) fileIssue(ctx context.Context, run *roundApply, repo
 				"round", round, "blockers", len(buildsOn), "uses", len(uses.packages))
 		}
 	}
-	return r.recordIssue(ctx, run, repo.Owner+"/"+repo.Name, issue.N, filed)
+	return r.recordIssue(ctx, run, repo.Owner+"/"+repo.Name, issue, filed)
 }
 
 // issueMilestone is the ID of the milestone the round files issue of
@@ -674,8 +686,8 @@ func problemIssueLabels(issues []model.PlanIssue) []ports.Label {
 }
 
 // checkProblemCurrent returns errStaleProblem when the API server's Problem is
-// newer than the run's, before the round files anything from it: an issue
-// filed from a stale copy could not be recorded, and if the newer status
+// newer than the run's, before the round changes a Unit or files anything from
+// it: an issue filed from a stale copy could not be recorded, and if the newer status
 // ended or cancelled the round, it would stay open and ready, unrecorded
 // (#199). Every write this reconcile made to the Problem (holdForBot,
 // startRound, recordIssue) moved the run's version with it, so only another
@@ -700,17 +712,22 @@ func (r *ProblemReconciler) checkProblemCurrent(ctx context.Context, run *roundA
 // recordIssue adds a filed issue to the Problem's status, once, with its round
 // and number in the plan, and writes the status at once, so a later reconcile
 // never files it again, even once it is closed.
-func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, repository string, n int,
-	issue ports.Issue) error {
+func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, repository string,
+	planned model.PlanIssue, issue ports.Issue) error {
 	status := &run.problem.Status
 	if slices.ContainsFunc(status.Issues, func(i factoryv1beta1.ProblemIssue) bool {
 		return i.Repository == repository && int(i.Number) == issue.Number
 	}) {
 		return nil
 	}
+	var cut *factoryv1beta1.ProblemIssueCut
+	if len(planned.About) > 0 {
+		cut = &factoryv1beta1.ProblemIssueCut{Unit: planned.Unit, About: planned.About,
+			Context: status.ContextCommit, Compared: status.ContextCommit}
+	}
 	status.Issues = model.KeepNewest(append(status.Issues, factoryv1beta1.ProblemIssue{
 		Repository: repository, Number: int32(issue.Number), URL: issue.URL, Title: model.Clip(issue.Title, 255),
-		Round: status.Round, N: int32(n),
+		Round: status.Round, N: int32(planned.N), Cut: cut,
 	}), 500)
 	// Locked, as every status write: a stale copy's patch would carry the rest
 	// of what this reconcile computed over a newer status, and hand on a
@@ -728,12 +745,14 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 // Unit's slice of it: one commit by the operator, pushed without force. A
 // plan main already holds is merged. Then each of the Problem's Units names
 // its slice in its status, and the Problem's status holds the context's
-// form for the UI. The units are those the context may name.
+// form for the UI. The units are those the context may name. It returns the
+// context as main has it then.
 func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, branch, commit string,
-	units []ontology.Unit) error {
+	units []ontology.Unit) (model.ContextReading, error) {
+	var none model.ContextReading
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
-		return err
+		return none, err
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
@@ -741,19 +760,19 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	dir := []string{model.PlanDir + "/"}
 	plan, sha, err := provider.ReadFiles(gitCtx, repo, branch, dir)
 	if err != nil {
-		return err
+		return none, err
 	}
 	if sha != commit {
-		return fmt.Errorf("branch %s is at %s, not the accepted plan %s", branch, sha, commit)
+		return none, fmt.Errorf("branch %s is at %s, not the accepted plan %s", branch, sha, commit)
 	}
 	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
 		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/", model.ContextGapsFile})
 	if err != nil {
-		return err
+		return none, err
 	}
 	writes, removes, unitSlices, merged, whys, err := contextChanges(problem.Name, plan, onMain)
 	if err != nil {
-		return err
+		return none, err
 	}
 	// The round's status write records it with the rest of the round.
 	reading := model.ReadContext(merged, units)
@@ -778,13 +797,13 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	case errors.Is(err, ports.ErrEmptyChange):
 		problem.Status.ContextCommit = head
 	case err != nil:
-		return err
+		return none, err
 	default:
 		problem.Status.ContextCommit = pushed
 		logf.FromContext(ctx).Info("Merged Problem plan", "round", problem.Status.Round, "commit", commit,
 			"slices", len(unitSlices))
 	}
-	return r.recordContexts(ctx, problem, unitSlices)
+	return reading, r.recordContexts(ctx, problem, unitSlices)
 }
 
 // roundApplied records an applied round: its history entry, the choices, the
