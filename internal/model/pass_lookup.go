@@ -98,7 +98,10 @@ func contextGraph(context []ContextFile, units []ontology.Unit) *ontology.Graph 
 }
 
 // A LookupRefusal is an answer that didn't go in, and why.
-type LookupRefusal struct{ Question, Reason string }
+type LookupRefusal struct {
+	Question string `json:"question"`
+	Reason   string `json:"reason"`
+}
 
 func (r LookupRefusal) String() string {
 	return fmt.Sprintf("the answer to %s was left out: %s", r.Question, r.Reason)

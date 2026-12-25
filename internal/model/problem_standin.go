@@ -37,6 +37,12 @@ var (
 	problemDomains     = regexp.MustCompile(`(?m)^` + DomainsLine + ` `)
 )
 
+// StandInFindings is what the stand-in reader writes: it is told everything and
+// finds nothing, so a round on the stand-in ends after one reading (#809).
+const StandInFindings = `{"told": {"what": "the stand-in's software", "people": "whoever tries the factory", "cost": "nothing",
+"place": "the factory's own cluster", "address": "none"}, "findings": []}
+`
+
 // StandInTendSummary is the stand-in planner's summary of a tending round.
 const StandInTendSummary = "The stand-in planner decides no failed issue: each waits for the person."
 

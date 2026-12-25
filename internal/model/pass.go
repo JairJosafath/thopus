@@ -73,6 +73,9 @@ func PassOf(step PassStep) int {
 	return 0
 }
 
+// ByAgent reports whether a step is one run of the planner's Agent.
+func (s PassStep) ByAgent() bool { return s == StepClose || s == StepAsk || s.ReadsFresh() }
+
 // ReadsFresh reports whether a step is the fresh reader's.
 func (s PassStep) ReadsFresh() bool { return s == StepRead || s == StepReadAgain }
 

@@ -32,6 +32,9 @@ const maxPlanSummary = 1000
 // plan runs the planner on the problem repository and pushes what it wrote in
 // plan/, and nothing else, to the round's branch.
 func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress, result Result) Result {
+	if job.PlanStep.ReadsFresh() {
+		return readFresh(ctx, job, agent, r, prog, result)
+	}
 	guide := r.showBase(ctx, job.Base, model.PlannerGuide)
 	problem := r.showBase(ctx, job.Base, model.ProblemFile)
 	for name, data := range map[string]string{model.PlannerGuide: guide, model.ProblemFile: problem} {
@@ -48,12 +51,31 @@ func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress,
 			return result
 		}
 	}
-	summary, err := prog.session(ctx, agent, r.dir, PlanPrompt(job, guide, problem))
+	prompt := PlanPrompt(job, guide, problem)
+	if job.PlanStep != "" {
+		more, err := startPass(ctx, job, r, prog.from == nil)
+		if err != nil {
+			result.Error = err.Error()
+			return result
+		}
+		prompt += more
+	}
+	summary, err := prog.session(ctx, agent, r.dir, prompt)
 	result.Summary = shorten(summary, maxPlanSummary)
 	if err != nil {
 		return agentFailed(job, result, err)
 	}
+	return pushPlan(ctx, job, r, result)
+}
+
+// pushPlan commits what the working tree has in plan/, and nothing else, and
+// pushes it to the job's branch.
+func pushPlan(ctx context.Context, job Job, r *repo, result Result) Result {
 	message := fmt.Sprintf("Plan round %d of problem %s\n\nTask %s.", job.Round, job.Problem, job.Task)
+	if job.PlanStep != "" {
+		message = fmt.Sprintf("Pass %d over the plan of round %d of problem %s: %s\n\nTask %s.", model.PassOf(job.PlanStep),
+			job.Round, job.Problem, job.PlanStep, job.Task)
+	}
 	if err := r.commitAll(ctx, message); err != nil {
 		result.Error = err.Error()
 		return result

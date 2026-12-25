@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -34,6 +35,9 @@ import (
 
 // PlanAnswersFile holds the last pass's answers, on its branch.
 const PlanAnswersFile = "plan/answers.yaml"
+
+// PlanLookupsFile holds the answers the look-up left out, and why.
+const PlanLookupsFile = "plan/lookups.json"
 
 // A PassItem is one thing the last pass has to work in.
 type PassItem struct {
@@ -310,7 +314,10 @@ func leftoverUnits(about []string, graph *ontology.Graph, units []ontology.Unit)
 // plan the round applies holds them: a new file goes in plan/context/, a file
 // the plan writes is written with its change, and a change to a file of main
 // goes in plan/changes.yaml. after is the context ApplyLookups left.
-func FoldLookups(files map[string]string, after []ContextFile, applied []LookupAnswer) (map[string]string, error) {
+//
+// Answers that were left out go in PlanLookupsFile, for the last pass.
+func FoldLookups(files map[string]string, after []ContextFile, applied []LookupAnswer, refused []LookupRefusal) (
+	map[string]string, error) {
 	out := map[string]string{}
 	maps.Copy(out, files)
 	text := func(name string) string {
@@ -343,6 +350,13 @@ func FoldLookups(files map[string]string, after []ContextFile, applied []LookupA
 			before += "\n"
 		}
 		out[PlanChangesFile] = before + more
+	}
+	if len(refused) > 0 {
+		raw, err := json.MarshalIndent(refused, "", "  ")
+		if err != nil {
+			return nil, err
+		}
+		out[PlanLookupsFile] = string(raw) + "\n"
 	}
 	return out, nil
 }

@@ -357,9 +357,12 @@ func TestFoldLookups809(t *testing.T) {
 	if len(refused) > 0 {
 		t.Fatal(refused)
 	}
-	folded, err := FoldLookups(files, after, applied)
+	folded, err := FoldLookups(files, after, applied, []LookupRefusal{{"limits", "no source"}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(folded[PlanLookupsFile], "no source") {
+		t.Errorf("the last pass isn't told what was left out: %v", folded[PlanLookupsFile])
 	}
 	plan := Plan{}
 	if err := parsePlanContextAndPreferences(folded, &plan); err != nil {

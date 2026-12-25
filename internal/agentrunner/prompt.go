@@ -494,6 +494,12 @@ plain sentences.
 `, model.WorkspaceFailedFile, model.PlanFailedFile, model.PlanSummaryFile, model.PlanDir, job.Branch)
 		return b.String()
 	}
+	if job.PlanStep != "" {
+		// What to do comes after this (model.PassPrompt).
+		fmt.Fprintf(&b, "\nDo not commit or push: thopus-agent pushes %s/ to %s. End your reply with a short summary of what "+
+			"you changed, in a few plain sentences.\n", model.PlanDir, job.Branch)
+		return b.String()
+	}
 	fmt.Fprintf(&b, `
 Write the whole plan in %[1]s/, as the guide says: %[2]s, one file per issue in
 %[1]s/issues/, %[3]s and %[6]s. Only when you cannot go on without the person, write
