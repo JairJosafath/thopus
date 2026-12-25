@@ -78,9 +78,11 @@ hack/gh-runner/                    Self-hosted GitHub Actions runners for this r
 hack/render/                       Renders templates locally, the way the operator scaffolds
 hack/gta/                          The Go packages a change affects, selected by digitalocean/gta: what make test and make check test, vet and lint
 hack/synapse-local.sh, hack/synapse/  The throwaway Synapses of make test-synapse, and the pins of their Python packages
+hack/real-model.sh                 The pinned Ollama, model and Claude Code of make test-real-model
 hack/check.sh                      make check's steps, each run only when the change can have broken it, and the block that says what ran
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
 test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
+test/realmodel/                    thopus-agent with the real, pinned Claude Code on a real model that Ollama serves (make test-real-model, #601), and the tests of what it judges a run by (make test)
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)
 test/invalid/                      YAML that validation must refuse

@@ -164,7 +164,7 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check,real-model}.yml "$T/r/wf/"
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -524,6 +524,22 @@ printf 'quickstart.yml Quickstart\n' >"$T/required-checks"
 sed 's|PATH=$path hack/quickstart.sh|make help|' "$REPO/.github/workflows/quickstart.yml" >"$T/wf/quickstart.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
+
+# #601: real-model.yml runs a model on GitHub's hosted runner's CPUs, never on
+# a device's; another workflow may not, nor real-model.yml without the script.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/real-model.yml" "$T/wf/"
+printf 'real-model.yml Real model\n' >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "real-model.yml on the hosted runner passes (#601)" "$?" 0
+cp "$T/wf/real-model.yml" "$T/wf/other.yml" && rm "$T/wf/real-model.yml"
+printf 'other.yml Real model\n' >"$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "another workflow on the hosted runner fails (#601)" "$(grep -c 'other.yml: job real-model runs on ubuntu-latest' <<<"$out")" 1
+rm -rf "$T/wf" && mkdir "$T/wf"
+printf 'real-model.yml Real model\n' >"$T/required-checks"
+sed 's|hack/real-model.sh 2>&1|make help 2>\&1|' "$REPO/.github/workflows/real-model.yml" >"$T/wf/real-model.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "real-model.yml on the hosted runner without the script fails (#601)" "$(grep -c 'real-model.yml: job real-model runs on ubuntu-latest' <<<"$out")" 1
 rm -f "$T/required-checks"
 
 # #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a

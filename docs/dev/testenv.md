@@ -20,6 +20,7 @@ Test a rule at the lowest tier that can see it ([design](../design.md#test-tiers
 | 2. Offline YAML | `make validate-yaml`, in `make check` | samples, e2e fixtures, kustomize builds, the chart, rendered manifests, against the CRDs: valid YAML passes their create-time CEL rules |
 | 3. Local Gitea | `make test-gitea`, `make seed-local` | the Gitea API's real behaviour, the seed, template tags |
 | 3a. A throwaway Synapse | `make test-synapse` | the Matrix API's real behaviour: the ChatHost contract and what an invite is answered |
+| 3d. A real model | `make test-real-model`, the *Real model* workflow | what the pinned Claude Code does with the runner's flags: the tools, MCP servers and settings a lean role gets, and a resumed session that keeps its context |
 | 3b. A real GitHub organization | `make test-github`, only a person with a test organization | the GitHub API's real behaviour: the six contract suites the fake GitHub passes in `make test` |
 | 3c. A real GitLab group | `make test-gitlab`, only a person with a test group | GitLab's real behaviour, GitLab CI on rendered repositories included: what the fake GitLab passes in `make test` |
 | 4. envtest | `make test` | reconcilers, status, ownerReferences, the admission policy, every CEL rule's failing case (create-time and on `oldSelf`), the reaction to faked Sandbox and pod status, the generated RBAC, for the calls the specs make: the reconcilers run as the operator's ServiceAccount bound to `config/rbac/role.yaml`, so a call no spec makes is not checked |
@@ -422,12 +423,51 @@ tests.
 The Tests workflow runs it when the change reaches the adapter, the script or the pins. It has
 no schedule: the versions are pinned, so a weekly run would repeat the last one.
 
+## A real model
+
+`make test-real-model` runs `thopus-agent` with the real, pinned Claude Code on a real model
+(#601), with no key, no Kubernetes and no person. `hack/real-model.sh`:
+
+- downloads Ollama, a small open model and the agent image's Claude Code into `bin/real-model/`
+  (gitignored, about 4 GB), each checked against its pin: a sha256, the model's manifest digest,
+  and `hack/agent/harnesses/package-lock.json`;
+- serves the model on this machine's CPUs, at temperature 0, and stops it when the tests end;
+- runs `test/realmodel`. A run goes the way a sandbox's does: the runner, Claude Code, thopus's
+  own model proxy with a named upstream, then Ollama, with a recorder before Ollama that keeps
+  each request. Only two things differ from a sandbox: the model doesn't think first, and a session
+  ends after 25 turns, since a small model can go round in circles.
+
+It needs Linux on x86-64, 4 CPUs, 8 GB of memory, `zstd`, `jq` and `npm`, and takes about half an
+hour. To run a part, name it: `hack/real-model.sh -run 'Integration/a_triager$'`.
+
+The tests hold what thopus and Claude Code do, never what the model makes of its Task:
+
+| What | How it is judged |
+| --- | --- |
+| A lean role gets only its tools, no MCP server and no settings but the repository's | The `init` line of each session. The user's settings, an agent and MCP servers are planted, and the same run under `default` must load them, so a plant that never worked can't pass |
+| The run records its context | `context` is what the stream said: the first turn, tools, MCP servers and version |
+| A fix session, and one a `Blocked:` answer is sent back to, goes on with the session before it | The same session id, and its first request to the model holds every turn of the session before it, that session's answer, and the new prompt last |
+
+A small model may not get as far as a check needs, such as to a `Blocked:` line: that run is tried
+again, four times at most. The log also says whether the resumed session used a code word it was
+told only once. That depends on the model, so it fails nothing.
+
+It says nothing on how well a lean Agent works, nor on what a Claude model does: Claude Code may
+offer another model other tools and another system prompt, tokens are the model's own tokenizer's,
+and Ollama's stream estimates the first turn's tokens (the log has the server's exact count too).
+
+To take another version or model, change the pins at the top of the script. A new Claude Code comes
+with the agent image's lockfile, and the *Real model* workflow then runs, as it does for a change
+to the runner or the model proxy.
+
 ## What CI runs
 
 Lint, Tests, UI and Vulnerabilities run on pull requests to main and after a
 merge to main, each only when its paths change, or on demand; the jobs a pull
 request waits for are listed in `.github/required-checks`. A change to the docs
-runs *Docs site* ([docs/site/README.md](../site/README.md)). No
+runs *Docs site* ([docs/site/README.md](../site/README.md)), and one to the
+runner, the model proxy or Claude Code's pin *Real model*
+([A real model](#a-real-model)), on GitHub's own runner. No
 workflow starts a Kind cluster on its own: *Test Chart* and *E2E Tests* run
 only when a human dispatches them, and *Verify Release* when a human does or
 *Release* has published a minor. A pushed tag runs *Release*, which runs

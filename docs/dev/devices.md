@@ -604,6 +604,11 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   05:41 UTC, so a change to `hack/` that only GNU or Linux accepts shows up
   within the week. `hack/check-workflows.sh` lets a job run on a `macos-`
   label and fails one that makes a Kind cluster there.
+- **A real model runs on GitHub's runner.** *Real model* (`real-model.yml`)
+  runs `make test-real-model` ([Tests](testenv.md#a-real-model)) on the literal
+  `ubuntu-latest`, off `vars.RUNS_ON`, since a model takes all of a machine's
+  CPUs for a while (#601). It runs on pull requests that change the runner, the
+  model proxy, the CLI's pin or the test, and on demand.
 - Jobs use the device's Docker through its socket, on the host's network, so
   `docker build` and Kind work and a Kind cluster a job makes answers on
   127.0.0.1. The socket is root on the device, which is acceptable for a
