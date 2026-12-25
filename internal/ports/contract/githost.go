@@ -86,7 +86,8 @@ var (
 
 // GitHost states what the controllers rely on of every GitHost: a repository
 // made once and empty; the initial push, refused on a branch that exists;
-// ReadFiles of files, directories and missing paths; PushBranch and
+// ReadFiles of files, directories and missing paths, and ReadMainAt of a
+// commit main had, never another branch's; PushBranch and
 // PushDefaultBranch, a moved base refused and ErrEmptyChange; branches and
 // tags; branch rules; the credential's own login; a named account's access
 // given, read and removed (#306); pull requests, opened
@@ -105,6 +106,7 @@ var gitHostTests = []subtest[suite]{
 	{"makes a repository once, empty", suite.makesRepository},
 	{"pushes the initial commit once", suite.pushesInitialCommit},
 	{"reads files, directories and missing paths", suite.readsFiles},
+	{"reads the default branch as it was", suite.readsMainAt},
 	{"pushes a branch", suite.pushesBranch},
 	{"pushes the default branch", suite.pushesDefaultBranch},
 	{"creates and deletes branches", suite.createsBranches},
@@ -198,6 +200,23 @@ func (s suite) readsFiles(t *testing.T) {
 	if _, _, err := h.ReadFiles(s.ctx, repo, "no-such-branch", []string{readme}); !errors.Is(err,
 		ports.ErrBranchNotFound) {
 		t.Errorf("ReadFiles() of a missing branch = %v, want ErrBranchNotFound", err)
+	}
+}
+
+func (s suite) readsMainAt(t *testing.T) {
+	h, repo, first := s.seeded(t)
+	branch := must(h.PushBranch(s.ctx, repo, first, "task/a", scaffold.Tree{newTxt: {Data: []byte("new\n")}}, nil,
+		"Add new.txt", contractAuthor))(t)
+	second := must(h.PushDefaultBranch(s.ctx, repo, first, scaffold.Tree{readme: {Data: []byte("changed\n")}},
+		[]string{docsA}, "Change", contractAuthor))(t)
+	paths := []string{readme, docsDir, missingTxt}
+	wantTree(t, must(h.ReadMainAt(s.ctx, repo, first, paths))(t), pick(seedFiles, readme, docsA, docsB))
+	wantTree(t, must(h.ReadMainAt(s.ctx, repo, second, paths))(t),
+		scaffold.Tree{readme: {Data: []byte("changed\n")}, docsB: seedFiles[docsB]})
+	for what, commit := range map[string]string{"another branch's": branch, "no": strings.Repeat("d", 40)} {
+		if _, err := h.ReadMainAt(s.ctx, repo, commit, paths); !errors.Is(err, ports.ErrCommitNotFound) {
+			t.Errorf("ReadMainAt() of %s commit = %v, want ErrCommitNotFound", what, err)
+		}
 	}
 }
 
