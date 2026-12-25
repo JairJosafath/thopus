@@ -1,0 +1,42 @@
+[
+ {
+  "sort": "question",
+  "about": "q1",
+  "text": "Which inventory is the source of truth for criticality and owner?"
+ },
+ {
+  "sort": "question",
+  "about": "q2",
+  "text": "Who may claim a control the mapper cannot observe, like an app filter?"
+ },
+ {
+  "sort": "question",
+  "about": "q3",
+  "text": "What priority buckets and response deadlines does the organization commit to?"
+ },
+ {
+  "sort": "question",
+  "about": "q4",
+  "text": "Does an expired exception just reopen, or also notify the owner?"
+ },
+ {
+  "sort": "reality",
+  "about": "l30",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l66",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l72",
+  "text": "Behaves differently from the plan"
+ },
+ {
+  "sort": "reality",
+  "about": "l76",
+  "text": "Planned, but not seen running"
+ }
+]
