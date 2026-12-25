@@ -12,8 +12,8 @@ go run ./hack/baseline -table hack/baseline/results/2026-12-25-d863c74   # a sav
 ```
 
 Each plan gets its passes, as the operator does it (#809). A plan then costs
-about $2.80 at list prices, a correction included, and takes 6 minutes, so all eleven ideas twice would
-cost about $55. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
+about $2.80 at list prices, a correction included, and takes 6 minutes, so all
+eleven ideas twice would cost about $62. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
 is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
 more once `-max-usd` (15) may be spent. Every plan and score is saved at once,
@@ -173,6 +173,25 @@ What stays:
   now says so, and isn't put to the person.
 - **The first reading wasn't kept,** so nobody can say how much of the second one is new.
   The results keep it from now on.
+
+### What would count as better, written before the trial
+
+One plan of the greenhouse, with the fixes. It is one run, and two runs of one idea
+differed by up to 6 points before #809, so it shows whether the causes
+are gone, not how much better plans get.
+
+| | Old run (`6d61899`) | Better |
+| --- | --- | --- |
+| Whole plan (in the notes) | 44% (38%) | 56% or more, what it had before #809; 45 to 55% says nothing |
+| Point 6, humidity and disease | no | partly or yes: the cause we fixed |
+| Second checklist | 31% | 38% or more, what it had before #809 |
+| Wrong facts | 1 | 0 |
+| Findings that stay as questions | 15 | 10 or fewer |
+| `wrong` ones that stay | 3 | 0 |
+| Questions looked up | 0 | 1 or more |
+| Findings the last pass answers with *no* or *outside* | 0 of 11 | 1 or more |
+| Words in the typed files, without those questions | 1819 | fewer |
+| Cost of the plan | $2.28 | $2.80 or less |
 
 ## Before #809, 25 December 2026
 
