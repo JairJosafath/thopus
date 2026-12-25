@@ -44,7 +44,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/modelproxy"
 )
 
-// What hack/real-model.sh sets: without it the integration test is skipped.
+// What make test-real-model sets: without it the integration test is skipped.
 const (
 	envOllama = "THOPUS_REAL_MODEL_URL"    // the Ollama that serves the model
 	envModel  = "THOPUS_REAL_MODEL"        // the model's name there
@@ -313,7 +313,7 @@ func (b *bench) run(t *testing.T, j job) run {
 	cmd.WaitDelay = time.Minute
 	cmd.Env = []string{
 		"PATH=" + b.bin + ":" + os.Getenv("PATH"), "HOME=" + home, "LOG=" + logs, "REAL_CLAUDE=" + b.claude,
-		// The agent image's own (hack/agent/Dockerfile).
+		// The agent image's own.
 		"IS_SANDBOX=1", "DISABLE_AUTOUPDATER=1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1", "DISABLE_TELEMETRY=1",
 		// The one thing no sandbox has: a small model that thinks first takes
 		// minutes a turn on a few CPUs.

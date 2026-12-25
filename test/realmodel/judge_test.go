@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package realmodel runs thopus-agent, the program of an agent's sandbox, with
 // the real, pinned Claude Code on a real model that a local Ollama serves
-// (#601): make test-real-model (hack/real-model.sh). No key, no person and no
+// (#601): make test-real-model. No key, no person and no
 // cluster. What it judges a run by is tested here without a model, in make
 // test.
 package realmodel
