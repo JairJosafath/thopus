@@ -64,6 +64,14 @@ type AgentAccessChecker interface {
 	CheckAgentAccess() error
 }
 
+// OperatorOpensPullRequests is an AgentAccess that can say whether its
+// agents' credentials open no pull request, so the operator's account opens
+// a Task's in the agent's place (#369). An AgentAccess that is none gives
+// credentials that open them. Find it with a type assertion.
+type OperatorOpensPullRequests interface {
+	OperatorOpensPullRequests() bool
+}
+
 // ReadAccess is an optional capability of AgentAccess, of a host whose agent
 // credential reaches one repository, such as a GitHub App's installation
 // token: a second credential that reads repos and does nothing else, so a

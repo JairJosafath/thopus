@@ -72,6 +72,8 @@ case "$method $path" in
     printf '[%s]' "$sent" | jq . >"$T/lab/issues" || answer 422 '{}'
     answer 201 '{"web_url": "https://gitlab.com/x/-/issues/1"}' ;;
   "GET /projects/"*/merge_requests) answer 200 '[{"iid": 2, "web_url": "https://gitlab.com/x/-/merge_requests/2", "merged_at": "2026-12-24", "sha": "abc"}]' ;;
+  "GET /projects/"*/merge_requests/2) answer 200 '{"description": "Added round 1 to STAND-IN.md."}' ;;
+  "GET /projects/"*/merge_requests/2/notes) answer 200 "[{\"system\": true, \"body\": \"approved\"}, {\"system\": false, \"body\": \"${LAB_REVIEW:-Stand-in review: fine.}\"}]" ;;
   "GET /projects/"*/merge_requests/2/pipelines) answer 200 "[{\"status\": \"${LAB_PIPELINE:-success}\"}]" ;;
   *) echo "the fake GitLab has no $method $path" >&2; answer 404 '{}' ;;
 esac
@@ -193,6 +195,12 @@ check "the guide's path passes on a paid plan" "$(told guide)" pass
 [ "$(told guide)" = pass ] || printf '%s\n' "$out"
 LAB_PIPELINE=failed sit 'y\n' run gitlab guide
 check "  not without a green pipeline" "$(told guide)" fail
+GITLAB_AGENT=stand-in sit '' run gitlab guide
+check "the stand-in's path passes with nobody to look" "$(told guide)" pass
+[ "$(told guide)" = pass ] || printf '%s\n' "$out"
+lacks "  and doesn't say that somebody did" "$(cat "$T/evidence/gitlab/guide.txt")" "seen by a person"
+LAB_REVIEW='Not yet.' GITLAB_AGENT=stand-in sit '' run gitlab guide
+check "  not without its review" "$(told guide)" fail
 KUBE_TASK=Failed sit 'n\n' run gitlab guide
 check "  nor with a Task that failed" "$(told guide)" fail
 

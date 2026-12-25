@@ -30,6 +30,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -296,6 +297,10 @@ func tagged(t *testing.T, h *host, repo ports.Repository, prefix string, from in
 	for _, j := range jobs {
 		t.Logf("job %s of %s: %s", j.Name, tag, j.Status)
 		passed = passed || j.Name == job && j.Status == glSuccess
+		if j.Status == glFailed {
+			trace, err := h.CheckLog(ctx, repo, "/-/jobs/"+strconv.FormatInt(j.ID, 10))
+			t.Logf("the end of its log (%v):\n%s", err, trace[max(0, len(trace)-6000):])
+		}
 	}
 	if !passed {
 		t.Fatalf("no job %s passed for %s: %s", job, tag, run.URL)

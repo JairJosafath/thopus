@@ -366,6 +366,18 @@ func (u unitView) CheckAgentAccess() error {
 	return nil
 }
 
+// OperatorOpensPullRequests is the host's own
+// (ports.OperatorOpensPullRequests), which the embedded Provider hides: on
+// a host that doesn't say, agents open them (#369).
+func (u unitView) OperatorOpensPullRequests() bool { return operatorOpensPullRequests(u.Provider) }
+
+// operatorOpensPullRequests reports whether host's agents can't open a
+// pull request, so the operator's account does.
+func operatorOpensPullRequests(host any) bool {
+	h, ok := host.(ports.OperatorOpensPullRequests)
+	return ok && h.OperatorOpensPullRequests()
+}
+
 // readAccess is host's ports.ReadAccess, and whether it has one, seen
 // through a folder Unit's view of it, which hides it (#685).
 func readAccess(host any) (ports.ReadAccess, bool) {

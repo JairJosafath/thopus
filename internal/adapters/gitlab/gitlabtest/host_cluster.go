@@ -47,7 +47,7 @@ import (
 //	GET, PUT .../releases/:tag; GET, POST .../releases  a release with its links
 //	GET, HEAD, PUT .../packages/generic/:name/:version/:file  the generic package registry
 //	GET .../repository/archive.zip?sha=      git archive's zip, one top directory
-//	GET .../pipelines?sha=&ref=, .../pipelines/:id/jobs, POST .../pipelines/:id/retry, GET .../jobs/:id/trace
+//	GET .../pipelines?sha=&ref=, without tag and the times; .../pipelines/:id with them; .../pipelines/:id/jobs, POST .../pipelines/:id/retry, GET .../jobs/:id/trace
 //	GET, POST .../hooks, PUT, DELETE .../hooks/:id  a project's webhooks, and a group's at /groups/:id/hooks
 //
 // A protected branch holds a push in the repository's pre-receive hook: an
@@ -94,6 +94,22 @@ type projectToken struct {
 	scopes    []string
 	expiresAt string
 	revoked   bool
+}
+
+// scopeAPI is the scope that every call of the API is in.
+const scopeAPI = "api"
+
+// inScope reports whether user's token takes a call of method: a project
+// access token without the scope api reads the API with read_api, and
+// changes nothing by it, whatever its role (#369).
+func (h *Host) inScope(user, method string) bool {
+	for _, t := range h.projectTokens {
+		if t.user == user {
+			return slices.Contains(t.scopes, scopeAPI) ||
+				method == http.MethodGet && slices.Contains(t.scopes, "read_api")
+		}
+	}
+	return true
 }
 
 // hostRelease is a release of a project.
@@ -271,6 +287,46 @@ func (h *Host) NoGroupHooks() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.groupHooksOff = true
+}
+
+// BranchesLate makes the next n merge requests of branches that are there
+// refused, as GitLab does while it still works off the push of one.
+func (h *Host) BranchesLate(n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.lateBranches = n
+}
+
+// SlowMergeRequests makes each merge request opened from now on stay in
+// preparation, with no list of files, until it was read n times.
+func (h *Host) SlowMergeRequests(n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.slowMergeRequests = n
+}
+
+// LockRebases makes the next n rebases refused, as GitLab does while it
+// works on the merge request.
+func (h *Host) LockRebases(n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.lockedRebases = n
+}
+
+// LateConflicts makes a merge request say that it conflicts only once a
+// rebase of it failed, as GitLab does until it looks at it again.
+func (h *Host) LateConflicts() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.lateConflicts = true
+}
+
+// ProtectsItself makes GitLab's own rule of a branch land just before each of
+// the next n that are asked for, as it does for a new default branch.
+func (h *Host) ProtectsItself(n int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.ownRules = n
 }
 
 // NoProjectTokens makes the instance refuse to make project access tokens,
@@ -649,7 +705,7 @@ func (h *Host) archive(w http.ResponseWriter, r *http.Request, p *hostProject) {
 }
 
 func (h *Host) pipelineJSON(pl *hostPipeline) map[string]any {
-	out := map[string]any{"id": pl.id, keySHA: pl.sha, keyRef: pl.ref, "tag": pl.tag, "source": pl.source,
+	out := map[string]any{"id": pl.id, keySHA: pl.sha, keyRef: pl.ref, keyTag: pl.tag, "source": pl.source,
 		keyStatus: pl.status, keyWebURL: h.URL() + "/" + pl.projectPath + "/-/pipelines/" + strconv.FormatInt(pl.id, 10),
 		"started_at": pl.startedAt.Format(time.RFC3339)}
 	if !pl.finishedAt.IsZero() {
@@ -676,9 +732,20 @@ func (h *Host) pipelinesAPI(w http.ResponseWriter, r *http.Request, p *hostProje
 			if q.Get(keySHA) != "" && q.Get(keySHA) != pl.sha || q.Get(keyRef) != "" && q.Get(keyRef) != pl.ref {
 				continue
 			}
-			out = append(out, h.pipelineJSON(pl))
+			item := h.pipelineJSON(pl)
+			for _, k := range []string{"tag", "started_at", "finished_at"} {
+				delete(item, k)
+			}
+			out = append(out, item)
 		}
 		page(w, r, out)
+	case r.Method == http.MethodGet && len(rest) == 1:
+		pl := find(rest[0])
+		if pl == nil {
+			reply(w, http.StatusNotFound, msg("404 Not found"))
+			return
+		}
+		reply(w, http.StatusOK, h.pipelineJSON(pl))
 	case r.Method == http.MethodGet && len(rest) == 2 && rest[1] == "jobs":
 		pl := find(rest[0])
 		if pl == nil {
@@ -927,8 +994,8 @@ func (h *Host) held(p *hostProject, user string) string {
 			lines = append(lines, "noforce refs/heads/"+name)
 		}
 	}
-	for _, t := range p.protectedTags {
-		if level < roleMaintainer {
+	for t, access := range p.protectedTags {
+		if !slices.ContainsFunc(access, func(a tagAccess) bool { return a.AccessLevel > 0 && level >= a.AccessLevel }) {
 			lines = append(lines, "deny refs/tags/"+t)
 		}
 	}

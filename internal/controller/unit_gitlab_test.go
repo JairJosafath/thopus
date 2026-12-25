@@ -26,9 +26,13 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/adapters/git"
 	"github.com/JairJosafath/thopus/internal/adapters/gitlab"
+	"github.com/JairJosafath/thopus/internal/agentrunner"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // GitLab as a cluster's Git host (#299): a GitProvider of provider gitlab
@@ -172,6 +176,58 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 			task.Annotations = map[string]string{"test.thopus.io/poke": "token"}
 		})).To(Succeed())
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
+	})
+
+	It("takes a Task to a merged merge request, which the operator opens: the agents' token may not (#369)", func() {
+		ns := newProjectNamespace()
+		service := factoryv1beta1.UnitTypeService
+		unit := newUnit(ns, "orders-api", "webshop-core", service)
+		unit.Spec.GitProviderRef = factoryv1beta1.LocalRef{Name: "gitlab"}
+		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
+		mustCreate(gitlabProvider(ns), newStandard(ns, "python-strict", "python-fastapi"),
+			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
+				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)},
+			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
+				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
+			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.16.0", service)},
+			newHandProblem(ns, "webshop-core"), unit)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
+
+		By("opening a merge request for the branch the agent pushed with its own token")
+		var secret corev1.Secret
+		Expect(k8sClient.Get(ctx, key(ns, agentGitSecret("orders-api")), &secret)).To(Succeed())
+		h := gitlabHostOf(ns)
+		repo := h.Repository("orders-api")
+		base, err := h.BranchCommit(ctx, repo, ports.DefaultBranch)
+		Expect(err).NotTo(HaveOccurred())
+		agent := ports.Credentials{Username: string(secret.Data["username"]), Token: string(secret.Data["token"])}
+		Expect(agent.Token).NotTo(Equal(gitlabHostToken), "never the operator's token")
+		sha, err := git.PushBranch(ctx, repo.CloneURL, &agent, base, "task/add-crop",
+			scaffold.Tree{"crop.py": {Data: []byte("def crop():\n    pass\n")}}, nil, "Add crop",
+			ports.Signature{Name: agent.Username, Email: model.AgentEmail(agent.Username), When: time.Now()})
+		Expect(err).NotTo(HaveOccurred())
+		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
+			&agentrunner.Result{Role: "implement", Commit: sha, Summary: "Added crop."}, "")
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, "add-crop")
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
+			g.Expect(task.Status.PullRequest).NotTo(BeZero())
+		}).Should(Succeed())
+
+		By("reviewing once GitLab CI's check passed, and merging")
+		gitlabHostFake.SetStatus(ns+"/orders-api", sha, "check", "success")
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-review-a1") }).Should(Succeed())
+		finishSandbox(ns, "add-crop-r1-review-a1", "add-crop",
+			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Complete."}, "")
+		Eventually(func(g Gomega) {
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
+		}).Should(Succeed())
+		files, _, err := h.ReadFiles(ctx, repo, ports.DefaultBranch, []string{"crop.py"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(files).To(HaveKey("crop.py"), "main holds the agent's change")
 	})
 
 	It("is a kind the CRD takes, and bitbucket is not", func() {

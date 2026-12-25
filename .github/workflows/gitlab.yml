@@ -1,0 +1,216 @@
+name: GitLab
+
+# The GitLab sitting (hack/manual/gitlab.sh, #369, #748, #751) on a real
+# GitLab, with nobody's account and no key: hack/gitlab-local.sh starts GitLab
+# Community Edition, pinned by digest, and a runner in Docker, and makes the
+# accounts, the groups and the tokens, which go with the machine. Each job has
+# one of its own, and answers the sitting's questions from a file:
+#
+#   GitLab            the adapter's contract suites, the required check, a
+#                     release, a folder's release, an image built with Docker
+#                     in Docker, and a group that refuses project access tokens
+#   GitLab on a cluster
+#                     the guide's path in a Kind cluster: thopus and the images
+#                     of this checkout, a Unit on GitLab, an issue that the
+#                     stand-in Agent works, and the merge; then the group that
+#                     refuses the agents' tokens, and what the Task says
+#
+# Community Edition has project access tokens and tells no plan. The refusal is
+# a group whose setting turns them off, which is what a person's
+# self-managed GitLab can do; gitlab.com's free tier, which answers in words of
+# its own, stays a person's to check.
+#
+# It runs on pull requests that change the GitLab adapter, a template's GitLab
+# CI, the sitting or this workflow, every Sunday, and on demand. It runs on the
+# literal ubuntu-latest whatever vars.RUNS_ON says: GitLab's runner gets the
+# machine's Docker and starts privileged jobs, which no device may give
+# (hack/check-workflows.sh). A check that fails says why in the log and in the
+# run's artifact, the evidence that docs/dev/manual-checks.md describes.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - internal/adapters/gitlab/**
+      - templates/**/gitlabCI/**
+      - hack/gitlab-local.sh
+      - hack/manual.sh
+      - hack/lib/manual.sh
+      - hack/manual/gitlab.sh
+      - .github/workflows/gitlab.yml
+  schedule:
+    - cron: '41 4 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: gitlab-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  gitlab:
+    permissions:
+      contents: read
+    name: GitLab
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CHECKS: contracts gate release folder-release image token-refused
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - &disk
+        name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # The templates are this checkout's, and can need a newer Go than the last
+      # release's toolchain image has: their jobs run in this checkout's.
+      - name: Start GitLab and build the toolchain image
+        run: |
+          docker build -q -t thopus/go:ci --provenance=false hack/toolchain-go >"$RUNNER_TEMP/build.log" 2>&1 &
+          hack/gitlab-local.sh start
+          wait $! || { cat "$RUNNER_TEMP/build.log"; exit 1; }
+          hack/gitlab-local.sh image thopus/go:ci
+
+      # The token is in this step's environment alone, and hidden in the log.
+      - name: hack/manual.sh run gitlab
+        run: |
+          set -a; eval "$(hack/gitlab-local.sh env | sed "s/=\(.*\)/='\1'/")"; set +a
+          THOPUS_GITLAB_TOKEN=$(hack/gitlab-local.sh token)
+          echo "::add-mask::$THOPUS_GITLAB_TOKEN"
+          export THOPUS_GITLAB_TOKEN MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence
+          for i in $(seq 100); do echo y; done >"$MANUAL_TTY"
+          hack/manual.sh run gitlab ${CHECKS% token-refused}
+          THOPUS_GITLAB_GROUP=thopus-refused hack/manual.sh run gitlab token-refused
+
+      - &verdict
+        name: Every check passed
+        run: |
+          for id in $CHECKS; do
+            echo "$id: $(sed -n 's/^result: //p' "$RUNNER_TEMP/evidence/gitlab/$id.txt" 2>/dev/null || true)"
+          done | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/results"
+          [ "$(grep -c ': pass$' "$RUNNER_TEMP/results")" = "$(wc -w <<<"$CHECKS")" ]
+
+      - &logs
+        name: What GitLab said
+        if: failure()
+        run: hack/gitlab-local.sh logs
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitlab
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: ignore
+
+  cluster:
+    permissions:
+      contents: read
+    name: GitLab on a cluster
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CHECKS: guide guide-refused
+      AGENT_SANDBOX: https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.4/sandbox.yaml
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - *disk
+
+      # All of this checkout: a released seed, chart or agent image doesn't
+      # match its templates.
+      - name: Start GitLab and build the images
+        run: |
+          build() { docker build -t "$@" --provenance=false >>"$RUNNER_TEMP/build.log" 2>&1; }
+          {
+            build thopus/go:ci hack/toolchain-go &&
+              build thopus/agent-go:ci --build-arg BASE=thopus/go:ci -f hack/agent/Dockerfile . &&
+              build thopus/operator:ci . &&
+              build thopus/seed:ci -f hack/seed/Dockerfile .
+          } &
+          hack/gitlab-local.sh start
+          wait $! || { tail -n 100 "$RUNNER_TEMP/build.log"; exit 1; }
+          hack/gitlab-local.sh image thopus/go:ci
+          df -h /
+
+      # The runner's own kind and kubectl. The Units are on GitLab and its
+      # runner, so Gitea, which holds the catalog's templates, needs none.
+      - name: thopus on a Kind cluster
+        run: |
+          kind create cluster --name gitlab --wait 120s
+          for image in operator seed agent-go; do kind load docker-image --name gitlab "thopus/$image:ci"; done
+          kubectl apply -f "$AGENT_SANDBOX"
+          # A CRD applied a moment ago may have no status.conditions yet, and
+          # wait fails on it at once instead of waiting; try again until it has.
+          for i in $(seq 30); do
+            kubectl wait --for=condition=Established crd --all --timeout=60s && break
+            [ "$i" -lt 30 ] || exit 1
+            sleep 2
+          done
+          make helm-deploy IMG=thopus/operator:ci HELM_EXTRA_ARGS="--timeout 10m \
+            --set gitea.seed.image.repository=thopus/seed --set gitea.seed.image.tag=ci \
+            --set agents.image.repository=thopus/agent-go --set agents.image.tag=ci \
+            --set agentSandboxes.perNode=0 --set agentSandboxes.max=4 --set agentSandboxes.workspaceMemory=3Gi \
+            --set ui.enabled=false --set runners.base.enabled=false --set runners.go.enabled=false \
+            --set runners.image.enabled=false --set runners.base.pool.size=0 --set runners.go.pool.size=0 \
+            --set gitea.projects={webshop}"
+          kubectl -n webshop get agents,frameworks,standards,deployments.factory.thopus.io
+
+      # The first group's things go before the second's come: both have the same
+      # names on the cluster. The token is in this step's environment alone.
+      - name: hack/manual.sh run gitlab
+        run: |
+          set -a; eval "$(hack/gitlab-local.sh env | sed "s/=\(.*\)/='\1'/")"; set +a
+          THOPUS_GITLAB_TOKEN=$(hack/gitlab-local.sh token)
+          echo "::add-mask::$THOPUS_GITLAB_TOKEN"
+          export THOPUS_GITLAB_TOKEN MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence
+          export MANUAL_CONTEXT=kind-gitlab GITLAB_PROJECT=webshop GITLAB_AGENT=stand-in
+          for i in $(seq 100); do echo y; done >"$MANUAL_TTY"
+          hack/manual.sh run gitlab guide
+          # clean would take what the next steps show of a guide that failed.
+          grep -qx 'result: pass' "$MANUAL_EVIDENCE/gitlab/guide.txt"
+          hack/manual.sh clean gitlab
+          THOPUS_GITLAB_GROUP=thopus-refused hack/manual.sh run gitlab guide-refused
+
+      - *verdict
+
+      - name: The factory's state
+        if: failure() || cancelled()
+        run: |
+          kubectl -n webshop get problems,units,crews,tasks,gitproviders -o wide || true
+          kubectl -n webshop get units,crews,tasks -o yaml | grep -vE '^ +(uid|resourceVersion):' | tail -n 400 || true
+          kubectl get pods -A -o wide || true
+          for pod in $(kubectl -n webshop get pods -o name); do
+            echo "== $pod"
+            kubectl -n webshop logs "$pod" --all-containers --tail=60 || true
+          done
+          kubectl get events -A --sort-by=.lastTimestamp | tail -n 60 || true
+          kubectl -n thopus-system logs -l control-plane=controller-manager --tail=200 || true
+      - *logs
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitlab-cluster
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: ignore

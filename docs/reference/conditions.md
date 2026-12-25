@@ -273,6 +273,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `Running` | An agent works. |
 | `Waiting` | The message says for what, such as its turn or `main`'s checks. |
 | `Checking`, `WaitingForChecks` | CI runs. |
+| `GitHostUnavailable` | The Git host refused the step or didn't answer. The message has its words. Tries again. |
 | `RerunningChecks` | The runner failed; reruns, at most twice a round. |
 | `UpdatingBranch`, `BranchMoved` | `main` or branch moved: checks rerun. |
 | `ResolvingConflicts` | Conflicts with `main`; the implementer merges it, no round lost. |

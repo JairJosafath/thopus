@@ -1,0 +1,19 @@
+sitting: gitlab
+check: image, build-image builds with Docker-in-Docker and pushes both platforms
+issues: #369
+result: pass
+date: 2026-12-25T04:45:03Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-test, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+
+=== RUN   TestUnitImageIntegration
+    gitlab_unit_integration_test.go:384: pushed 43 rendered files to http://203.0.113.1:443/thopus-test/thopus-manual-units/thopus-manual-service
+    gitlab_unit_integration_test.go:386: job build-image of v0.1.0: success
+    gitlab_unit_integration_test.go:405: the project's registry has thopus-manual-service:v0.1.0, sha256:d67b717e389fedaa0f7ca8f0401d62ac6e4c21f864305e2551cd33ac363c943b, for linux/amd64, linux/arm64
+--- PASS: TestUnitImageIntegration (39.18s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	39.217s
+ok   TestUnitImageIntegration against GitLab

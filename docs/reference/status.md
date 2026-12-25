@@ -55,7 +55,7 @@ checks run. Nothing is deployed.
 | --- | --- | --- |
 | Gitea, installed by the chart | Run for real, 0.3.0 | Also against the real Gitea program |
 | [GitHub](../github.md) | Tested against fakes | No real organization yet |
-| [GitLab](../github.md#use-gitlab-as-the-git-host) | Tested against fakes | No real group yet |
+| [GitLab](../github.md#use-gitlab-as-the-git-host) | Run with stand-ins, after 0.33.2 | GitLab 19.7 Community Edition on GitHub's Linux runner, weekly. gitlab.com: not tested |
 | [Adopting a repository](../adopt.md) | Tested against fakes | Not on a real cluster |
 
 ## Requests, chat and alerts

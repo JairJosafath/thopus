@@ -36,6 +36,13 @@ hack/manual.sh clean github       # delete what the sitting made
 5. **Clean up.** `clean` lists what it will delete and asks. It touches only names that start with
    `thopus-manual`.
 
+## A sitting that GitHub runs
+
+The *GitLab* workflow (`.github/workflows/gitlab.yml`) runs the `gitlab` sitting on a GitLab of its own,
+with the answers in a file (`MANUAL_TTY`) and the stand-in Agent on the cluster (`GITLAB_AGENT`). Its
+evidence is the run's artifact, and says `seen by a person` nowhere. You run the sitting for what is
+left: gitlab.com, and a change by a real model.
+
 ## Your secrets
 
 | What | Where it goes |

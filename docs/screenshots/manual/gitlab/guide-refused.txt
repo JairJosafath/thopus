@@ -1,0 +1,41 @@
+sitting: gitlab
+check: guide-refused, On the cluster, a Task says the plan has no project access tokens
+issues: #751
+result: pass
+date: 2026-12-25T04:47:05Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-refused, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+cluster: thopus/operator:ci
+
+This will be made:
+  subgroup http://203.0.113.1:443/thopus-refused/thopus-manual-guide
+This will be made:
+  Secret and GitProvider thopus-manual-gitlab in webshop on kind-gitlab, with the token
+secret/thopus-manual-gitlab created
+gitprovider.factory.thopus.io/thopus-manual-gitlab created
+This will be made:
+  Problem thopus-manual-core, Unit and Crew thopus-manual-orders in webshop, from config/samples/first-app
+  project http://203.0.113.1:443/thopus-refused/thopus-manual-guide/thopus-manual-orders
+  one Task that no agent starts, so it spends nothing
+problem.factory.thopus.io/thopus-manual-core created
+unit.factory.thopus.io/thopus-manual-orders created
+crew.factory.thopus.io/thopus-manual-orders created
+ok   unit/thopus-manual-orders is Scaffolded
+     Scaffolded: True Scaffolded Pushed the initial commit with 35 files
+ok   the crew waits for an issue
+ok   filed http://203.0.113.1:443/thopus-refused/thopus-manual-guide/thopus-manual-orders/-/work_items/1
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+Error from server (NotFound): tasks.factory.thopus.io "thopus-manual-orders-1" not found
+task.factory.thopus.io/thopus-manual-orders-1
+ok   the crew started a Task
+ok   the Task says why it waits
+     Progressing: False NeedsProjectAccessTokens GitProvider thopus-manual-gitlab gives agents no credential, so no run starts: GitLab made no project access token for thopus-refused/thopus-manual-guide/thopus-manual-orders (HTTP 400: 400 Bad request - User does not have permission to create project access token): the agents' credentials are project access tokens, which a self-managed GitLab makes on every tier and gitlab.com from Premium, and the GitProvider's token must be of a maintainer of the project
+ok   the Task's words: GitProvider thopus-manual-gitlab gives agents no credential
+ok     with the project: thopus-refused/thopus-manual-guide/thopus-manual-orders

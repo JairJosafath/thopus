@@ -21,6 +21,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -416,6 +417,86 @@ func TestAgentAccessContractIntegration(t *testing.T) {
 	})
 }
 
+// TestTaskByOperatorContractIntegration takes an agent's work through GitLab
+// as a Task does (#369): the agent's token pushes the branch, and GitLab
+// refuses it the merge request and an approval; the operator, which may,
+// opens it, approves its own and merges it by main's rule.
+//
+//nolint:paralleltest // the contract suites share one test group's rate limit: they run in turn
+func TestTaskByOperatorContractIntegration(t *testing.T) {
+	e := newGroupEnv(t)
+	if why := e.noAgentToken(t); why != "" {
+		t.Skip(why)
+	}
+	ctx, h := t.Context(), e.fresh(t)
+	repo, err := h.EnsureRepository(ctx, "task", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := h.PushInitialCommit(ctx, repo, scaffold.Tree{"README.md": {Data: []byte("a\n")}}, "Scaffold",
+		manualAuthor())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.ProtectBranch(ctx, repo, ports.DefaultBranch, ports.BranchRule{StatusContexts: []string{"check"}}); err != nil {
+		t.Fatal(err)
+	}
+	creds, err := h.EnsureAgentAccess(ctx, repo, "dev-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, err := git.PushBranch(ctx, repo.CloneURL, &creds, base, "task/a", scaffold.Tree{"a.txt": {Data: []byte("a\n")}},
+		nil, "By the agent", manualAuthor())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	agent := *h
+	agent.token = creds.Token
+	_, err = agent.OpenPullRequest(ctx, repo, "task/a", ports.DefaultBranch, "A", "")
+	refusedScope(t, "a merge request", err)
+	if !h.OperatorOpensPullRequests() {
+		t.Fatal("the adapter leaves opening the merge request to the agent")
+	}
+	pr, err := h.OpenPullRequest(ctx, repo, "task/a", ports.DefaultBranch, "A", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refusedScope(t, "an approval", agent.ReviewPullRequest(ctx, repo, pr.Number, head, ports.ReviewApprove, ""))
+
+	if err := h.ReviewPullRequest(ctx, repo, pr.Number, head, ports.ReviewApprove, "Fine."); err != nil {
+		t.Fatalf("the operator's approval of its own merge request: %v", err)
+	}
+	reviews, err := h.PullRequestReviews(ctx, repo, pr.Number)
+	if err != nil || len(reviews) != 1 || reviews[0].User != e.login {
+		t.Fatalf("the approvals are %+v, %v; want %s's, whom the controller knows for the factory's", reviews, err, e.login)
+	}
+	if err := h.MergePullRequest(ctx, repo, pr.Number, head, "A", ""); err == nil {
+		t.Fatal("main's rule let a merge through before its check passed")
+	}
+	e.setStatus(t, repo, head, "check", ports.CheckSuccess)
+	await(t, 3*time.Minute, "GitLab calls the merge request mergeable", func() bool {
+		return e.held(t, repo, pr.Number) == "mergeable"
+	})
+	if err := h.MergePullRequest(ctx, repo, pr.Number, head, "A", ""); err != nil {
+		t.Fatal(err)
+	}
+	if merged, err := h.GetPullRequest(ctx, repo, pr.Number); err != nil || !merged.Merged {
+		t.Fatalf("after the merge the merge request is %+v, %v", merged, err)
+	}
+	t.Logf("the agent pushed %s, and the operator %s opened, approved and merged !%d", head, e.login, pr.Number)
+}
+
+// refusedScope fails t unless err is GitLab's refusal of a token's scopes.
+func refusedScope(t *testing.T, what string, err error) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), "insufficient_scope") {
+		t.Errorf("%s with the agent's token = %v, want insufficient_scope", what, err)
+		return
+	}
+	t.Logf("GitLab refuses the agent's token %s: %v", what, err)
+}
+
 // TestRegistryContractIntegration runs the Registry contract on the test
 // group: a Go module is served from its project, and nothing is uploaded.
 //
@@ -489,14 +570,20 @@ func TestEventsContractIntegration(t *testing.T) {
 	})
 }
 
-// projectHook ensures a project's own webhook twice.
+// projectHook ensures a project's own webhook twice, and has GitLab deliver a
+// new issue to it when the environment names a port that GitLab reaches.
 func (e groupEnv) projectHook(t *testing.T) {
 	h := e.fresh(t)
 	repo, err := h.EnsureRepository(t.Context(), "hooked", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	hook := ports.EventHook{URL: "https://example.com/git-events/contract", Secret: rand.Text(),
+	base, port := "https://example.com", setting("THOPUS_GITLAB_HOOK_PORT")
+	var heard *listener
+	if bases := strings.Fields(setting("THOPUS_GITLAB_HOOK_BASES")); len(bases) == 2 && port != "" {
+		base, heard = bases[0], listenOn(t, port, [2]string{bases[0], bases[1]})
+	}
+	hook := ports.EventHook{URL: base + "/git-events/contract", Secret: rand.Text(),
 		Repositories: []string{repo.Name}}
 	for i, want := range []bool{true, false} {
 		if changed, err := h.EnsureEventHook(t.Context(), hook); err != nil || changed != want {
@@ -506,6 +593,31 @@ func (e groupEnv) projectHook(t *testing.T) {
 	if urls, _ := e.hooks(t, projectPath(repo)); len(urls) != 1 || !strings.HasPrefix(urls[0], hook.URL) {
 		t.Errorf("the project's hooks = %q, want one to %s", urls, hook.URL)
 	}
+	if heard == nil {
+		t.Log("no delivery was looked for: THOPUS_GITLAB_HOOK_BASES and THOPUS_GITLAB_HOOK_PORT name no address")
+		return
+	}
+	issue, err := h.CreateIssue(t.Context(), repo, "An issue", "", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 60 {
+		for _, d := range heard.received() {
+			event, err := h.ParseEvent(d.Header, d.Body, []byte(hook.Secret))
+			if err != nil {
+				t.Fatalf("a delivery to %s: %v", d.URL, err)
+			}
+			if _, err := h.ParseEvent(d.Header, d.Body, []byte(rand.Text())); !errors.Is(err, ports.ErrBadSignature) {
+				t.Errorf("the delivery checked with another secret gave %v, want ErrBadSignature", err)
+			}
+			if event.Repository == repo.Name && event.Number == issue.Number {
+				t.Logf("GitLab delivered issue #%d to %s, signed", issue.Number, d.URL)
+				return
+			}
+		}
+		integrationWait(time.Second)
+	}
+	t.Errorf("GitLab delivered no event of issue #%d within a minute", issue.Number)
 }
 
 // listenOn listens on port for what the public bases forward, until t ends.

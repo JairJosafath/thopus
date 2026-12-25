@@ -18,6 +18,7 @@ package gitlab
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -51,6 +52,8 @@ type mergeRequestBody struct {
 	SquashCommitSHA     *string `json:"squash_commit_sha"`
 	ChangesCount        string  `json:"changes_count"`
 	DivergedCommitCount int     `json:"diverged_commits_count"`
+	RebaseInProgress    bool    `json:"rebase_in_progress"`
+	MergeError          string  `json:"merge_error"`
 }
 
 // GitLab's states of a merge request.
@@ -101,14 +104,60 @@ func (h *host) OpenPullRequest(ctx context.Context, repo ports.Repository, head,
 	if len(open) > 0 {
 		return h.GetPullRequest(ctx, repo, open[0].IID)
 	}
-	var made mergeRequestBody
-	if _, err := h.call(ctx, "opening a merge request of "+head+" in "+repo.Owner+"/"+repo.Name, http.MethodPost,
-		projectPath(repo)+"/merge_requests", map[string]any{"source_branch": head, "target_branch": base,
-			keyTitle: title, keyDescription: body, "remove_source_branch": true, "squash": true}, &made,
-		http.StatusCreated); err != nil {
-		return ports.PullRequest{}, err
+	for tries := 1; ; tries++ {
+		var made mergeRequestBody
+		a, err := h.call(ctx, "opening a merge request of "+head+" in "+repo.Owner+"/"+repo.Name, http.MethodPost,
+			projectPath(repo)+"/merge_requests", map[string]any{"source_branch": head, "target_branch": base,
+				keyTitle: title, keyDescription: body, "remove_source_branch": true, "squash": true}, &made,
+			http.StatusCreated)
+		if err == nil {
+			return h.GetPullRequest(ctx, repo, made.IID)
+		}
+		if a.status != http.StatusBadRequest || tries == settleTries {
+			return ports.PullRequest{}, err
+		}
+		if pushed, readErr := h.hasBranches(ctx, repo, head, base); readErr != nil || !pushed {
+			return ports.PullRequest{}, errors.Join(err, readErr)
+		}
+		if waitErr := settle(ctx); waitErr != nil {
+			return ports.PullRequest{}, errors.Join(err, waitErr)
+		}
 	}
-	return h.GetPullRequest(ctx, repo, made.IID)
+}
+
+// GitLab answers a push or a new merge request before it has worked it off
+// (#369). For a moment a merge request of a branch that is there is refused,
+// HTTP 400, "source_branch does not exist"; a new one lists no files; and
+// one that GitLab works on refuses a rebase, HTTP 409, "Resource lock". The
+// adapter asks again, settleTries times in all and settleWait apart.
+const (
+	settleTries = 20
+	settleWait  = 500 * time.Millisecond
+)
+
+// settle waits settleWait, or until ctx ends.
+func settle(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(settleWait):
+		return nil
+	}
+}
+
+// OperatorOpensPullRequests says that an agent's token opens no merge
+// request: GitLab has no scope for that short of api, which would let the
+// agent change issues, comments and pipelines too (#369).
+func (h *host) OperatorOpensPullRequests() bool { return true }
+
+// hasBranches reports whether repo has every one of branches.
+func (h *host) hasBranches(ctx context.Context, repo ports.Repository, branches ...string) (bool, error) {
+	for _, b := range branches {
+		if ok, err := h.HasBranch(ctx, repo, b); err != nil || !ok {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 // GetPullRequest reads merge request number; ErrPullRequestNotFound when
@@ -255,8 +304,9 @@ func (h *host) pipelineMustSucceed(ctx context.Context, repo ports.Repository, o
 	return err
 }
 
-// UpdatePullRequest rebases merge request number's branch on its base,
-// which GitLab does in the background; ErrConflict when they conflict.
+// UpdatePullRequest rebases merge request number's branch on its base;
+// ErrConflict when they conflict. GitLab rebases in the background, so it
+// waits for the end of that, as far as settleTries goes.
 func (h *host) UpdatePullRequest(ctx context.Context, repo ports.Repository, number int) error {
 	var m mergeRequestBody
 	if _, err := h.call(ctx, "reading merge request !"+strconv.Itoa(number), http.MethodGet,
@@ -266,36 +316,151 @@ func (h *host) UpdatePullRequest(ctx context.Context, repo ports.Repository, num
 	if m.HasConflicts {
 		return ports.ErrConflict
 	}
-	_, err := h.call(ctx, "rebasing merge request !"+strconv.Itoa(number), http.MethodPut,
-		mergeRequestPath(repo, number)+"/rebase", nil, nil, http.StatusAccepted)
-	return err
+	for tries := 1; ; tries++ {
+		a, err := h.call(ctx, "rebasing merge request !"+strconv.Itoa(number), http.MethodPut,
+			mergeRequestPath(repo, number)+"/rebase", nil, nil, http.StatusAccepted)
+		if err == nil {
+			return h.awaitRebase(ctx, repo, number, m.SHA)
+		}
+		if a.status != http.StatusConflict || tries == settleTries {
+			return err
+		}
+		if waitErr := settle(ctx); waitErr != nil {
+			return errors.Join(err, waitErr)
+		}
+	}
+}
+
+// rebaseConflict is how GitLab's merge_error of a rebase that met a conflict
+// starts. has_conflicts says it only once GitLab has looked at the merge
+// request again after its base moved (#369).
+const rebaseConflict = "Rebase failed: Rebase locally, resolve all conflicts"
+
+// awaitRebase follows the rebase of merge request number, whose head was
+// sha, to its end. A head that stays behind its base is a rebase that
+// failed, for the reason in merge_error; one GitLab still works on after
+// settleTries is left to it.
+func (h *host) awaitRebase(ctx context.Context, repo ports.Repository, number int, sha string) error {
+	for range settleTries {
+		var m mergeRequestBody
+		if _, err := h.call(ctx, "following the rebase of merge request !"+strconv.Itoa(number), http.MethodGet,
+			mergeRequestPath(repo, number)+"?include_rebase_in_progress=true&include_diverged_commits_count=true", nil, &m,
+			http.StatusOK); err != nil {
+			return err
+		}
+		switch {
+		case m.RebaseInProgress:
+		case m.SHA != sha || m.DivergedCommitCount == 0:
+			return nil
+		case m.HasConflicts || strings.HasPrefix(m.MergeError, rebaseConflict):
+			return ports.ErrConflict
+		case m.MergeError != "":
+			return fmt.Errorf("gitlab: rebasing merge request !%d of %s/%s: %s", number, repo.Owner, repo.Name, m.MergeError)
+		}
+		if err := settle(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // PullRequestFiles lists the paths merge request number changes, the old
-// path of a renamed or deleted file too.
+// path of a renamed or deleted file too. The rule of a protected branch and
+// the operator's own merges read them, so it answers only with a list it
+// knows is whole (#369), as many files as GitLab counts, and else fails:
+// ErrTooManyFiles when GitLab says it doesn't list them all.
 func (h *host) PullRequestFiles(ctx context.Context, repo ports.Repository, number int) ([]string, error) {
-	what := "listing the files of merge request !" + strconv.Itoa(number)
-	items, err := h.list(ctx, what, mergeRequestPath(repo, number)+"/diffs", nil)
+	for tries := 1; ; tries++ {
+		files, err := h.filesNow(ctx, repo, number)
+		if !errors.Is(err, errFilesNotReady) || tries == settleTries {
+			return files, err
+		}
+		if waitErr := settle(ctx); waitErr != nil {
+			return nil, errors.Join(err, waitErr)
+		}
+	}
+}
+
+// errFilesNotReady is a list of files that GitLab may still be making:
+// PullRequestFiles asks again.
+var errFilesNotReady = errors.New("GitLab has no whole list of its files yet")
+
+// changedFile is a file of a diff.
+type changedFile struct {
+	OldPath string `json:"old_path"`
+	NewPath string `json:"new_path"`
+}
+
+// filesNow is PullRequestFiles as GitLab has it now. GitLab lists the files
+// of a merge request it still prepares as none, and counts none for one that
+// changes nothing, so an empty list is taken only from Git's own comparison
+// of its two commits.
+func (h *host) filesNow(ctx context.Context, repo ports.Repository, number int) ([]string, error) {
+	name := "merge request !" + strconv.Itoa(number)
+	var m struct {
+		// PreparedAt is null until GitLab has prepared it, and absent from a
+		// GitLab too old to say.
+		PreparedAt   json.RawMessage `json:"prepared_at"`
+		ChangesCount string          `json:"changes_count"`
+		DiffRefs     struct {
+			BaseSHA string `json:"base_sha"`
+			HeadSHA string `json:"head_sha"`
+		} `json:"diff_refs"`
+	}
+	if _, err := h.call(ctx, "reading "+name, http.MethodGet, mergeRequestPath(repo, number), nil, &m,
+		http.StatusOK); err != nil {
+		return nil, err
+	}
+	notReady := fmt.Errorf("gitlab: %s of %s/%s: %w", name, repo.Owner, repo.Name, errFilesNotReady)
+	if string(m.PreparedAt) == "null" {
+		return nil, notReady
+	}
+	if strings.HasSuffix(m.ChangesCount, "+") {
+		return nil, fmt.Errorf("gitlab: %s changes %s files: %w", name, m.ChangesCount, ports.ErrTooManyFiles)
+	}
+	items, err := h.list(ctx, "listing the files of "+name, mergeRequestPath(repo, number)+"/diffs", nil)
 	if err != nil {
 		return nil, err
 	}
-	type diff struct {
-		OldPath string `json:"old_path"`
-		NewPath string `json:"new_path"`
-	}
-	diffs, err := decode[diff](items, what)
+	files, err := decode[changedFile](items, "listing the files of "+name)
 	if err != nil {
 		return nil, err
+	}
+	if m.ChangesCount != strconv.Itoa(len(files)) {
+		if m.ChangesCount != "" || len(files) > 0 || m.DiffRefs.BaseSHA == "" || m.DiffRefs.HeadSHA == "" {
+			return nil, notReady
+		}
+		same, err := h.sameFiles(ctx, repo, m.DiffRefs.BaseSHA, m.DiffRefs.HeadSHA)
+		if err != nil {
+			return nil, err
+		}
+		if !same {
+			return nil, notReady
+		}
 	}
 	var out []string
-	for _, d := range diffs {
-		for _, p := range []string{d.NewPath, d.OldPath} {
-			if p != "" && !slices.Contains(out, p) {
+	for _, f := range files {
+		if f.NewPath == "" || f.OldPath == "" {
+			return nil, fmt.Errorf("gitlab: listing the files of %s: a file has no path", name)
+		}
+		for _, p := range []string{f.NewPath, f.OldPath} {
+			if !slices.Contains(out, p) {
 				out = append(out, p)
 			}
 		}
 	}
 	return out, nil
+}
+
+// sameFiles reports whether Git finds no difference between two commits.
+func (h *host) sameFiles(ctx context.Context, repo ports.Repository, from, to string) (bool, error) {
+	var c struct {
+		Diffs   *[]changedFile `json:"diffs"`
+		Timeout bool           `json:"compare_timeout"`
+	}
+	_, err := h.call(ctx, "comparing "+from+" with "+to, http.MethodGet, projectPath(repo)+"/repository/compare?"+
+		url.Values{"from": {from}, "to": {to}, "straight": {"true"}}.Encode(), nil, &c, http.StatusOK)
+	return err == nil && c.Diffs != nil && len(*c.Diffs) == 0 && !c.Timeout, err
 }
 
 // PullRequestCommits lists merge request number's commits.

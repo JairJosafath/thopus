@@ -47,10 +47,12 @@ import (
 //	GET    /namespaces/:id                  a group or a user's namespace, 404 without it
 //	POST   /projects; GET, PUT /projects/:id make a project in a namespace; read one, 404 without it; set merge settings
 //	GET, POST, DELETE .../repository/branches[/:branch]  a branch; make one once (400 when it exists); delete
+//	GET    .../repository/compare?from=&to= the files two commits differ in
 //	GET    .../repository/commits/:ref      the commit a SHA, a branch or a tag names, 404 without it
 //	GET    .../repository/commits/:sha/statuses, POST .../statuses/:sha  a commit's statuses, oldest first; set one
 //	GET, POST .../repository/tags[/:tag]    a tag; make one once
-//	POST, DELETE .../protected_branches[/:name], POST .../protected_tags (409 when there)
+//	POST, DELETE .../protected_branches[/:name], POST .../protected_tags (422 when there)
+//	GET    .../protected_tags/:name         a protected tag, 404 without it
 //
 // and, in host_merges.go, merge requests with their diffs, commits, notes,
 // approvals and merges, and, in host_issues.go, labels, issues with their
@@ -86,6 +88,15 @@ type Host struct {
 	projectTokensOff bool
 	// projectTokensRefused are the groups it refuses them for.
 	projectTokensRefused map[string]bool
+	// lateBranches is how many merge requests BranchesLate still refuses.
+	lateBranches int
+	// slowMergeRequests and lockedRebases are SlowMergeRequests' and
+	// LockRebases'.
+	slowMergeRequests, lockedRebases int
+	// lateConflicts is LateConflicts'.
+	lateConflicts bool
+	// ownRules is how many protected branches ProtectsItself still takes.
+	ownRules int
 	// registry is the container registry's host, "" for none.
 	registry string
 	// pushes are what TakePushes takes.
@@ -99,7 +110,7 @@ type hostProject struct {
 	description         string
 	onlyIfPipelinePass  bool
 	protectedBranches   map[string]protectedBranch
-	protectedTags       []string
+	protectedTags       map[string][]tagAccess
 	statuses            map[string][]hostStatus
 	labels              []*hostLabel
 	issues              []*hostIssue
@@ -119,6 +130,15 @@ type protectedBranch struct {
 	PushAccessLevel int    `json:"push_access_level"`
 	MergeAccess     int    `json:"merge_access_level"`
 	AllowForcePush  bool   `json:"allow_force_push"`
+}
+
+// tagAccess is who may create a protected tag: a role, or, beside it, a
+// user, a group or a deploy key.
+type tagAccess struct {
+	AccessLevel int    `json:"access_level"`
+	UserID      *int64 `json:"user_id"`
+	GroupID     *int64 `json:"group_id"`
+	DeployKeyID *int64 `json:"deploy_key_id"`
 }
 
 type hostStatus struct {
@@ -152,6 +172,8 @@ const (
 	valueTrue            = "true"
 	segStatuses          = "statuses"
 	segProtectedBranches = "protected_branches"
+	segProtectedTags     = "protected_tags"
+	keyTag               = "tag"
 )
 
 // NewHost starts a fake GitLab whose user username holds token, an
@@ -278,6 +300,12 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.acting = user
+	if !h.inScope(user, r.Method) {
+		reply(w, http.StatusForbidden, map[string]string{"error": "insufficient_scope",
+			"error_description": "The request requires higher privileges than provided by the access token.",
+			"scope":             scopeAPI})
+		return
+	}
 	seg := strings.Split(api, "/")
 	for i, s := range seg {
 		if u, err := url.PathUnescape(s); err == nil {
@@ -575,7 +603,7 @@ func (h *Host) project(w http.ResponseWriter, r *http.Request, p *hostProject, r
 		h.archive(w, r, p)
 	case n >= 2 && rest[0] == segRepositoryH || n == 2 && rest[0] == segStatuses:
 		h.repository(w, r, p, rest)
-	case n >= 1 && (rest[0] == segProtectedBranches || rest[0] == "protected_tags"):
+	case n >= 1 && (rest[0] == segProtectedBranches || rest[0] == segProtectedTags):
 		h.protections(w, r, p, rest)
 	case n >= 1 && rest[0] == "merge_requests":
 		h.mergeRequests(w, r, p, rest[1:])
@@ -609,6 +637,8 @@ func (h *Host) repository(w http.ResponseWriter, r *http.Request, p *hostProject
 		h.setStatus(w, r, p, rest[1])
 	case n >= 2 && rest[0] == segRepositoryH && rest[1] == segTags:
 		h.tags(w, r, p, rest[2:])
+	case get && n == 2 && rest[0] == segRepositoryH && rest[1] == "compare":
+		h.compare(w, r, p)
 	case get && n == 4 && rest[0] == segRepositoryH && rest[1] == "files" && rest[3] == "raw":
 		h.rawFile(w, r, p, rest[2])
 	default:
@@ -630,6 +660,14 @@ func (h *Host) protections(w http.ResponseWriter, r *http.Request, p *hostProjec
 			reply(w, http.StatusConflict, msg("Protected branch '"+body.Name+"' already exists"))
 			return
 		}
+		if h.ownRules > 0 {
+			// GitLab's own rule lands first.
+			h.ownRules--
+			p.protectedBranches[body.Name] = protectedBranch{Name: body.Name, PushAccessLevel: roleMaintainer,
+				MergeAccess: roleMaintainer}
+			reply(w, http.StatusConflict, msg("Protected branch '"+body.Name+"' already exists"))
+			return
+		}
 		p.protectedBranches[body.Name] = body
 		reply(w, http.StatusCreated, body)
 	case del && n == 2 && rest[0] == segProtectedBranches:
@@ -639,23 +677,46 @@ func (h *Host) protections(w http.ResponseWriter, r *http.Request, p *hostProjec
 		}
 		delete(p.protectedBranches, rest[1])
 		w.WriteHeader(http.StatusNoContent)
-	case post && n == 1 && rest[0] == "protected_tags":
+	case post && n == 1 && rest[0] == segProtectedTags:
 		var body struct {
-			Name string `json:"name"`
+			Name    string      `json:"name"`
+			Level   *int        `json:"create_access_level"`
+			Allowed []tagAccess `json:"allowed_to_create"`
 		}
-		if !decodeBody(r, &body) || body.Name == "" {
-			reply(w, http.StatusBadRequest, msg("name is missing"))
+		if !decodeBody(r, &body) {
+			reply(w, http.StatusBadRequest, msg("unreadable body"))
 			return
 		}
-		if slices.Contains(p.protectedTags, body.Name) {
-			reply(w, http.StatusConflict, msg("Protected tag '"+body.Name+"' already exists"))
+		if body.Name == "" {
+			reply(w, http.StatusUnprocessableEntity, map[string][]string{keyMessage: {"Name can't be blank"}})
 			return
 		}
-		p.protectedTags = append(p.protectedTags, body.Name)
-		reply(w, http.StatusCreated, map[string]string{keyName: body.Name})
+		if _, ok := p.protectedTags[body.Name]; ok {
+			reply(w, http.StatusUnprocessableEntity, map[string][]string{keyMessage: {"Name has already been taken"}})
+			return
+		}
+		level := roleMaintainer
+		if body.Level != nil {
+			level = *body.Level
+		}
+		if p.protectedTags == nil {
+			p.protectedTags = map[string][]tagAccess{}
+		}
+		p.protectedTags[body.Name] = append([]tagAccess{{AccessLevel: level}}, body.Allowed...)
+		reply(w, http.StatusCreated, protectedTagJSON(p, body.Name))
+	case r.Method == http.MethodGet && n == 2 && rest[0] == segProtectedTags:
+		if _, ok := p.protectedTags[rest[1]]; !ok {
+			reply(w, http.StatusNotFound, msg("404 Not found"))
+			return
+		}
+		reply(w, http.StatusOK, protectedTagJSON(p, rest[1]))
 	default:
 		h.notServed(w, r)
 	}
+}
+
+func protectedTagJSON(p *hostProject, name string) map[string]any {
+	return map[string]any{keyName: name, "create_access_levels": p.protectedTags[name]}
 }
 
 func (h *Host) branches(w http.ResponseWriter, r *http.Request, p *hostProject, rest []string) {
@@ -790,7 +851,7 @@ func (h *Host) setStatus(w http.ResponseWriter, r *http.Request, p *hostProject,
 		}
 	}
 	h.emit(p, "Pipeline Hook", map[string]any{keyObjectKind: "pipeline",
-		keyObjectAttributes: map[string]any{keyRef: ref, keySHA: sha, "tag": false, keyStatus: body.State}})
+		keyObjectAttributes: map[string]any{keyRef: ref, keySHA: sha, keyTag: false, keyStatus: body.State}})
 	reply(w, http.StatusCreated, s)
 }
 

@@ -1,0 +1,25 @@
+sitting: gitlab
+check: release, A tag's job makes a release and uploads its files with its own token
+issues: #369
+result: pass
+date: 2026-12-25T04:43:22Z
+thopus: 0a6d3bb
+system: Linux 7.0.0-1024-azure x86_64
+gitlab: http://203.0.113.1:443 19.7.0, group thopus-test, plan unknown
+git version 2.56.1
+go version go1.27.5 linux/amd64
+
+=== RUN   TestUnitReleaseIntegration
+    gitlab_unit_integration_test.go:359: job release of v0.1.0: success
+    gitlab_unit_integration_test.go:359: job build-image of v0.1.0: success
+    gitlab_unit_integration_test.go:359: release v0.1.0 has thopus-manual-cli_windows_arm64.exe, 1643008 bytes
+    gitlab_unit_integration_test.go:359: release v0.1.0 has thopus-manual-cli_windows_amd64.exe, 1741824 bytes
+    gitlab_unit_integration_test.go:359: release v0.1.0 has thopus-manual-cli_linux_arm64, 1573024 bytes
+    gitlab_unit_integration_test.go:359: release v0.1.0 has thopus-manual-cli_linux_amd64, 1593504 bytes
+    gitlab_unit_integration_test.go:359: release v0.1.0 has thopus-manual-cli_darwin_arm64, 1655714 bytes
+    gitlab_unit_integration_test.go:359: release v0.1.0 has thopus-manual-cli_darwin_amd64, 1708288 bytes
+    gitlab_unit_integration_test.go:359: release v0.1.0 has SHA256SUMS, 590 bytes
+--- PASS: TestUnitReleaseIntegration (58.65s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	58.660s
+ok   TestUnitReleaseIntegration against GitLab

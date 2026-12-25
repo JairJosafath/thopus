@@ -19,6 +19,7 @@ package gitlab
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -51,17 +52,12 @@ func (h *host) ProtectBranch(ctx context.Context, repo ports.Repository, branch 
 	if err := h.keepBranchRule(ctx, repo, branch, rule); err != nil {
 		return err
 	}
-	if _, err := h.call(ctx, what, http.MethodDelete, projectPath(repo)+"/protected_branches/"+url.PathEscape(branch),
-		nil, nil, http.StatusNoContent, http.StatusNotFound); err != nil {
-		return err
-	}
 	push := accessNoOne
 	if rule.OperatorPushes {
 		push = accessMaintainer
 	}
-	if _, err := h.call(ctx, what, http.MethodPost, projectPath(repo)+"/protected_branches",
-		map[string]any{keyName: branch, "push_access_level": push, "merge_access_level": accessMaintainer,
-			"allow_force_push": false}, nil, http.StatusCreated); err != nil {
+	if err := h.replaceBranchRule(ctx, repo, branch, what, map[string]any{keyName: branch, "push_access_level": push,
+		"merge_access_level": accessMaintainer, "allow_force_push": false}); err != nil {
 		return err
 	}
 	if len(rule.StatusContexts) == 0 {
@@ -72,13 +68,92 @@ func (h *host) ProtectBranch(ctx context.Context, repo ports.Repository, branch 
 	return err
 }
 
+// replaceBranchRule makes rule the one of branch, in place of any there. After
+// a project's first push GitLab protects its default branch by itself, in the
+// background, and its rule can land between the two calls (#369): the POST is
+// then refused, and both are made again, settleTries times in all. Only
+// GitLab's 201 to this POST is success. ctx ends the tries, never a DELETE's
+// POST: giving up leaves the rule that stood in the way, never none by this
+// call's doing.
+func (h *host) replaceBranchRule(ctx context.Context, repo ports.Repository, branch, what string,
+	rule map[string]any) error {
+	at := projectPath(repo) + "/protected_branches"
+	replace := func() (answer, error) {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), restoreTimeout)
+		defer cancel()
+		if a, err := h.call(ctx, what, http.MethodDelete, at+"/"+url.PathEscape(branch), nil, nil,
+			http.StatusNoContent, http.StatusNotFound); err != nil {
+			return a, err
+		}
+		return h.call(ctx, what, http.MethodPost, at, rule, nil, http.StatusCreated)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	for tries := 1; ; tries++ {
+		a, err := replace()
+		if err == nil || !ruleThere(a) || tries == settleTries {
+			return err
+		}
+		if waitErr := settle(ctx); waitErr != nil {
+			return errors.Join(err, waitErr)
+		}
+	}
+}
+
+// ruleThere reports whether a refuses a branch's rule because it has one:
+// HTTP 409, or 422 when two are made at the same moment.
+func ruleThere(a answer) bool {
+	return a.status == http.StatusConflict ||
+		a.status == http.StatusUnprocessableEntity && strings.Contains(string(a.data), "has already been taken")
+}
+
 // ProtectTags lets only maintainers create the tags pattern matches. It is
-// safe to repeat: GitLab's 409 is the rule already there.
+// safe to repeat (#369): GitLab answers 422 for a rule already there, as it
+// does for one it can't hold, so only a read that shows this very rule
+// makes a 422 a success.
 func (h *host) ProtectTags(ctx context.Context, repo ports.Repository, pattern string) error {
-	_, err := h.call(ctx, "protecting tags "+pattern+" of "+repo.Owner+"/"+repo.Name, http.MethodPost,
-		projectPath(repo)+"/protected_tags", map[string]any{keyName: pattern, "create_access_level": accessMaintainer},
-		nil, http.StatusCreated, http.StatusConflict)
-	return err
+	what := "protecting tags " + pattern + " of " + repo.Owner + "/" + repo.Name
+	a, err := h.call(ctx, what, http.MethodPost, projectPath(repo)+"/protected_tags",
+		map[string]any{keyName: pattern, "create_access_level": accessMaintainer}, nil, http.StatusCreated)
+	if err == nil || a.status != http.StatusUnprocessableEntity {
+		return err
+	}
+	var rule protectedTag
+	read, readErr := h.call(ctx, "reading the rule of tags "+pattern+" of "+repo.Owner+"/"+repo.Name, http.MethodGet,
+		projectPath(repo)+"/protected_tags/"+url.PathEscape(pattern), nil, &rule, http.StatusOK, http.StatusNotFound)
+	switch {
+	case readErr != nil:
+		return errors.Join(err, readErr)
+	case read.status == http.StatusNotFound:
+		return err
+	case !rule.maintainersOnly(pattern):
+		return fmt.Errorf("%w; the rule there lets others than the maintainers create them", err)
+	}
+	return nil
+}
+
+// protectedTag is a protected tag as GitLab's API has it.
+type protectedTag struct {
+	Name   string `json:"name"`
+	Create []struct {
+		AccessLevel int    `json:"access_level"`
+		UserID      *int64 `json:"user_id"`
+		GroupID     *int64 `json:"group_id"`
+		DeployKeyID *int64 `json:"deploy_key_id"`
+	} `json:"create_access_levels"`
+}
+
+// maintainersOnly reports whether t is the rule ProtectTags makes for
+// pattern: its tags are the maintainers' to create, and no lower role's,
+// user's, group's or deploy key's.
+func (t protectedTag) maintainersOnly(pattern string) bool {
+	for _, c := range t.Create {
+		if c.AccessLevel != accessMaintainer || c.UserID != nil || c.GroupID != nil || c.DeployKeyID != nil {
+			return false
+		}
+	}
+	return t.Name == pattern && len(t.Create) > 0
 }
 
 // The rule a merge is held to (#299). GitLab's protected branch holds who
