@@ -379,6 +379,12 @@ var _ = Describe("A Task outside the cluster", func() {
 		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, &factoryv1beta1.GitProvider{
 			ObjectMeta: objectMeta(ns, unit.Spec.GitProviderRef.Name)})).To(Succeed())
+		// The operator reads the GitProvider from its cache: while that still
+		// holds it, the Unit's deletion takes the access away as it should.
+		Eventually(func() bool {
+			return apierrors.IsNotFound(managerClient.Get(ctx, key(ns, unit.Spec.GitProviderRef.Name),
+				&factoryv1beta1.GitProvider{}))
+		}).Should(BeTrue())
 		Expect(k8sClient.Delete(ctx, unit)).To(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Unit{}))).

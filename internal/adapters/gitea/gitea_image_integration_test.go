@@ -106,6 +106,30 @@ func TestGiteaImageIntegration(t *testing.T) {
 	if err != nil || again.Outcome != ports.ImagePublished || again.Digest != digest {
 		t.Fatalf("PublishImage() again = %+v, %v; want Published %s", again, err, digest)
 	}
+
+	// #753: a Unit in a folder of the repository has its own image, a nested
+	// container package linked to the same repository.
+	folder := repo
+	folder.Folder = "services/orders"
+	nested := repoName + "/" + folder.Folder
+	t.Cleanup(func() {
+		packageCall(t, context.Background(), http.MethodDelete,
+			base+"/api/v1/packages/webshop/container/"+url.PathEscape(nested)+"/v0.1.0", creds)
+	})
+	id = createRelease(t, base, creds.Token, repo, "services/orders/v0.1.0", commit)
+	archive, digest = ocitest.TwoPlatforms(t)
+	uploadAsset(t, base, creds.Token, repo, id, repoName+"-services-orders-v0.1.0.oci.tar", string(archive))
+	got, err = p.PublishImage(ctx, folder, "v0.1.0")
+	if err != nil || got.Outcome != ports.ImagePublished || got.Digest != digest ||
+		got.Repository != repo.ImageRegistry+"/"+nested {
+		t.Fatalf("PublishImage() of a folder = %+v, %v; want Published %s at %s/%s", got, err, digest, repo.ImageRegistry, nested)
+	}
+	if d, err := p.ImageDigest(ctx, folder, "v0.1.0"); err != nil || d != digest {
+		t.Errorf("ImageDigest() of a folder = %q, %v; want %s", d, err, digest)
+	}
+	if linked := packageRepository(ctx, t, base, nested, creds); linked != repoName {
+		t.Errorf("the folder's container package is linked to %q, want %s", linked, repoName)
+	}
 }
 
 // packageRepository is the repository webshop's container package name is
