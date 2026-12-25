@@ -229,3 +229,61 @@ func TestStandinRegistry375(t *testing.T) {
 		t.Error("the registry got the credential")
 	}
 }
+
+// TestStandinServesWhileAFileDownloads375: thopus pushes an image while it
+// still reads the archive from the release, so a file no one has read to its
+// end holds up no other call. On GitHub's runner one held up every call.
+func TestStandinServesWhileAFileDownloads375(t *testing.T) {
+	t.Parallel()
+	s := start(t)
+	auth := "Bearer " + s.token
+	call := func(method, url, body string, want int, into any) {
+		t.Helper()
+		status, data := s.call(t, method, url, auth, body)
+		if status != want {
+			t.Fatalf("%s %s = %d, want %d", method, url, status, want)
+		}
+		if err := json.Unmarshal(data, into); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var made struct {
+		Upload string `json:"upload_url"`
+	}
+	call(http.MethodPost, api+"/releases", `{"tag_name": "v0.1.0"}`, http.StatusCreated, &made)
+	upload, _, _ := strings.Cut(made.Upload, "{")
+	var file struct {
+		ID int64 `json:"id"`
+	}
+	// More than the connections between them hold.
+	call(http.MethodPost, upload+"?name=image.oci.tar", strings.Repeat("x", 64<<20), http.StatusCreated, &file)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet,
+		api+"/releases/assets/"+strconv.FormatInt(file.ID, 10), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", auth)
+	req.Header.Set("Accept", "application/octet-stream")
+	resp, err := s.http.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK || resp.ContentLength != 64<<20 {
+		t.Fatalf("the file: %d, %d bytes", resp.StatusCode, resp.ContentLength)
+	}
+
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	other, err := http.NewRequestWithContext(ctx, http.MethodGet, api+"/releases/tags/v0.1.0", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other.Header.Set("Authorization", auth)
+	answer, err := s.http.Do(other)
+	if err != nil {
+		t.Fatalf("a call while the file downloads: %v", err)
+	}
+	_ = answer.Body.Close()
+}

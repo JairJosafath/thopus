@@ -29,6 +29,10 @@ with nothing but the job's short-lived token and `contents: read`. What is left 
 | The image of a Python Unit can't be built for arm64: the build stage copied the target platform's `uv` | #375 | `k8s-manifests` v1.16.0, `TestDockerfilesRunOnlyOnTheBuildPlatform` |
 | `ListClosedIssues` returned none where the newest closed ones are all pull requests, so a triager saw no closed issue | #362 | The GitHub adapter, `TestIssuesOnGitHub`, "closed issues are found behind newer closed pull requests" |
 | A page of issues over 1 MiB was cut off, so listing the issues of a repository with long ones failed | #362 | The GitHub adapter's `maxBody`, as GitLab's; `TestIssuesOnGitHub`, "a page of long issues is read whole" |
+| The fake GitHub answered no call while a release file was still being read, so thopus, which reads the archive as it pushes the image, waited for ever. Now it redirects to the file, as GitHub does | #375 | `githubtest`, `TestStandinServesWhileAFileDownloads375` |
+
+Beside these, a run of the repository's own tests found a failed issue's Event told twice when the status that lists it
+met a conflict: it waits for that status now, as the round's own Events do (#532, `TestIssueFailedEventOnce`).
 
 GitHub's answers for a repository that is missing or out of sight are the ones thopus assumes: 404 with a token it
 takes, 401 with one it refuses, and 401 to Git without one (#372).

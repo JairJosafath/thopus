@@ -195,7 +195,7 @@ asset() {
   local id
   id=$(assets "$1" | awk -v n="$2" '$1 == n { print $2 }')
   [ -n "$id" ] || die "the release has no $2"
-  api -H "Accept: application/octet-stream" -o "$3" "$API/repos/$1/releases/assets/$id"
+  api -L -H "Accept: application/octet-stream" -o "$3" "$API/repos/$1/releases/assets/$id"
 }
 keep_assets() { assets "$1" >"$TEMP/assets"; echo "the release has: $(cut -d' ' -f1 "$TEMP/assets" | tr '\n' ' ')"; }
 

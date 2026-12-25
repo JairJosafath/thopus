@@ -278,7 +278,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveGit(w, r, m[1], m[2])
 		return
 	}
-	if s.serveLog(w, r) {
+	if s.serveLog(w, r) || s.serveFile(w, r) {
 		return
 	}
 	s.mu.Lock()
