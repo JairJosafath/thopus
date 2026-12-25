@@ -99,14 +99,14 @@ function Details({
           : `context/${node.name}.md, in the app’s repository.`}
       </p>
       {item?.core ? (
-        <p className="small">
+        <p className="muted small">
           Typed: {[item.core, item.standing, item.scope && `in ${item.scope}`].filter(Boolean).join(', ')}.
         </p>
       ) : null}
       {item?.wrong ? (
         <>
           <h4 className="ctx-details-section">What is wrong</h4>
-          <p className="small">{item.wrong}</p>
+          <p>{item.wrong}</p>
         </>
       ) : null}
       {item?.gaps?.length ? (
