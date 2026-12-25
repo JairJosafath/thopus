@@ -635,6 +635,11 @@ ships and runs as one, so a type of its own would change the API and nothing els
   archive. Not on AWS: a Unit has one Framework, and `aws-static-site-ts` holds the
   CDK app.
 - Logging, Auth: n/a: a static site.
+- Shared: `templates/proof.yaml` and `templates/catalog.yaml` make this Framework and
+  its Standard an entry for the list of shared templates (#816). `go run ./hack/prove
+  templates` proves them in the image CI uses: three planted mistakes, a misspelled
+  call in `src/main.gd` among them. `TestTheBrowserGame816` holds both files to the
+  game and to the chart's catalog, so change `catalog.yaml` with the chart's entry.
 
 ### godot-standard
 

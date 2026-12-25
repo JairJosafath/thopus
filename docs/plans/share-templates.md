@@ -77,8 +77,9 @@ to it. That is a repository setting.
 
 - For #814's agent: looking here before it drafts, and offering a proven draft
   back. `templatelist.Parse`, `Pick` and `Entries` are what it needs to look.
-- The list starts empty. The Godot template (#815) can be the first entry
-  once it is on main, with a `proof.yaml` and a `catalog.yaml`.
+- The first entry, the browser game of #815. Its `proof.yaml` and
+  `catalog.yaml` are in `templates/`, beside the two folders they name. The
+  entry names a commit of main that has them, so it is a change of its own.
 
 ## Done when
 
