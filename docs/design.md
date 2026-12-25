@@ -2288,14 +2288,20 @@ other boxes of a file.
   on main as it is when it writes. If a file it touches has changed since it was
   read, or it would now open or close other gaps, it is refused with the
   difference. What else it reaches is a forecast, so that alone refuses nothing.
-- **From the UI:** `spec.contextChanges` holds at most 20, each an `id` and a
+- **From the UI:** `spec.contextChanges` holds at most 20, each an `id`, the
+  commit of main it was `read` at (`status.contextCommit`) and a
   text of at most 4 KiB in the form above. It is text so that `v1beta1` doesn't
-  freeze a young format. `status.contextChanges` says applied, or refused and
+  freeze a young format. One that was sent never changes: another try has an `id`
+  of its own. `status.contextChanges` says applied, or refused and
   why, and the UI drops answered ones when it appends, as it does with prompts. A
-  change waits while a round is being planned, so that it can't spoil a paid run.
-  It is one of the *UI actions*, so off by default.
+  change waits while a round is being planned, so that it can't spoil a paid run,
+  and is made while the Problem is paused, as it costs nothing. It writes
+  `context/` and `slices/` and nothing else: no round, Unit, Crew, Task or deploy
+  comes of it. It is one of the *UI actions*, so off by default.
 - **The history is Git's:** one commit per plan or change, with the why and who
-  sent it. That name is what the client says, and nothing is decided on it.
+  sent it. That name is what the client says, and nothing is decided on it. The
+  commit also names the change, so an operator that stopped before it wrote the
+  answer finds it made.
 
 ### What a Unit's agents get
 
@@ -2549,6 +2555,7 @@ field, and by RBAC for anything else:
 | --- | --- | --- |
 | Problem | `POST` | a new Problem |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
+| Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |

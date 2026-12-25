@@ -161,7 +161,7 @@ func contextUnits(objects []PlanObject, former []string) []ontology.Unit {
 func ContextWhys(changes []ontology.Proposal) string {
 	var b strings.Builder
 	for _, p := range changes {
-		fmt.Fprintf(&b, "- %s: %s\n", p, p.Why)
+		fmt.Fprintf(&b, "- %s: %s\n", oneLine(p.String()), p.Why)
 	}
 	return b.String()
 }

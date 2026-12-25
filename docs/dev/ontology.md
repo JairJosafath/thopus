@@ -4,7 +4,8 @@
 answers questions about it. It is a library: no network, no storage, nothing of
 thopus or Kubernetes ([../architecture.md](../architecture.md) has the rule).
 Agents ask it through `thopus-agent context`. The operator checks and makes a
-round's changes with it (`internal/model/context_change.go`).
+round's changes with it (`internal/model/context_change.go`), and a person's
+(`person_change.go`, `spec.contextChanges`).
 
 ```sh
 go run ./cmd/thopus-agent context -in FOLDER gaps

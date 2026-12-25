@@ -761,12 +761,14 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	if whys != "" {
 		message += "\nChanged in the context:\n" + whys
 	}
-	_, err = provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, message, problemAuthor())
+	pushed, err := provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, message, problemAuthor())
 	switch {
 	case errors.Is(err, ports.ErrEmptyChange):
+		problem.Status.ContextCommit = head
 	case err != nil:
 		return err
 	default:
+		problem.Status.ContextCommit = pushed
 		logf.FromContext(ctx).Info("Merged Problem plan", "round", problem.Status.Round, "commit", commit,
 			"slices", len(unitSlices))
 	}
