@@ -344,9 +344,10 @@ var ErrRepositoryNotFound = errors.New("repository not found")
 
 // ErrGitCredentialRefused is History's error for a host that refuses the
 // credential it was given: HTTP 401 (no credential it takes) or 403 (a
-// credential it takes that may not read the repository) (#319). It assumes
-// a host answers 404, not 401 or 403, for a repository it doesn't have when
-// the credential is valid; #372 checks that on GitHub.
+// credential it takes that may not read the repository) (#319). It rests on
+// a host answering 404, not 401 or 403, for a repository it doesn't have when
+// the credential is valid. GitHub does, for one out of the credential's sight
+// too: On GitHub asks it (docs/dev/testenv.md, #372).
 var ErrGitCredentialRefused = errors.New("the host refused the credential")
 
 // GitHost is the Git host port (docs/architecture.md, "Ports"): repositories,

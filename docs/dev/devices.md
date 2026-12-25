@@ -604,6 +604,11 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   05:41 UTC, so a change to `hack/` that only GNU or Linux accepts shows up
   within the week. `hack/check-workflows.sh` lets a job run on a `macos-`
   label and fails one that makes a Kind cluster there.
+- **On GitHub runs on GitHub's runner.** *On GitHub* (`on-github.yml`) runs on the literal `ubuntu-latest`, never a device,
+  since what it shows is what that runner makes of a scaffolded repository's workflows
+  ([On GitHub](testenv.md#on-github), #369). `hack/check-workflows.sh` lets it, as long as no job of it may write, and lets
+  its job *On GitHub* stand in for the others in `.github/required-checks`: it needs each one, runs whatever they did, and
+  fails unless all passed.
 - Jobs use the device's Docker through its socket, on the host's network, so
   `docker build` and Kind work and a Kind cluster a job makes answers on
   127.0.0.1. The socket is root on the device, which is acceptable for a

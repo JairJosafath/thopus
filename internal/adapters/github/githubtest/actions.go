@@ -95,7 +95,7 @@ func (s *Server) AddJob(owner, name string, runID int64, jobName, status, conclu
 		j.completed = time.Now().UTC().Truncate(time.Second)
 	}
 	r.jobs = append(r.jobs, j)
-	page := s.srv.URL + "/" + owner + "/" + name + "/actions/runs/" + strconv.FormatInt(r.id, 10) + "/job/" +
+	page := s.address + "/" + owner + "/" + name + "/actions/runs/" + strconv.FormatInt(r.id, 10) + "/job/" +
 		strconv.FormatInt(j.id, 10)
 	check := checkRun{Name: jobName, Status: status, HTMLURL: page}
 	if conclusion != "" {
@@ -189,7 +189,7 @@ func (s *Server) actionsAPI(w http.ResponseWriter, r *http.Request, kept *repo, 
 			reply(w, http.StatusNotFound, message("Not Found"))
 		} else {
 			// The log is elsewhere, at an address that needs no token.
-			http.Redirect(w, r, s.srv.URL+"/_logs/"+strconv.FormatInt(id, 10), http.StatusFound)
+			http.Redirect(w, r, s.address+"/_logs/"+strconv.FormatInt(id, 10), http.StatusFound)
 		}
 	default:
 		return false
@@ -263,12 +263,12 @@ func (s *Server) runJSON(kept *repo, r *run) runJSON {
 	return runJSON{ID: r.id, Path: ".github/workflows/" + r.workflow, Event: r.event,
 		HeadBranch: r.branch, HeadSHA: r.sha, Status: status, Conclusion: conclusion,
 		RunAttempt: r.attempt, RunStartedAt: r.created.Format(time.RFC3339), PullRequests: r.pulls(),
-		HTMLURL: s.srv.URL + "/" + kept.owner + "/" + kept.name + "/actions/runs/" + strconv.FormatInt(r.id, 10)}
+		HTMLURL: s.address + "/" + kept.owner + "/" + kept.name + "/actions/runs/" + strconv.FormatInt(r.id, 10)}
 }
 
 func (s *Server) jobJSON(kept *repo, r *run, j *job) jobJSON {
 	out := jobJSON{ID: j.id, RunID: r.id, RunAttempt: j.attempt, Name: j.name, Status: j.status,
-		HTMLURL: s.srv.URL + "/" + kept.owner + "/" + kept.name + "/actions/runs/" + strconv.FormatInt(r.id, 10) +
+		HTMLURL: s.address + "/" + kept.owner + "/" + kept.name + "/actions/runs/" + strconv.FormatInt(r.id, 10) +
 			"/job/" + strconv.FormatInt(j.id, 10)}
 	if j.conclusion != "" {
 		out.Conclusion = &j.conclusion

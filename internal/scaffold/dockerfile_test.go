@@ -96,6 +96,15 @@ FROM alpine AS base
 FROM base
 RUN true
 `, []string{`line 4: RUN in stage 2 (FROM base), not built on $BUILDPLATFORM`}},
+		{"a program of the target platform's in a build stage (#375)", `
+FROM --platform=$BUILDPLATFORM ghcr.io/astral-sh/uv:1 AS uv
+FROM --platform=$BUILDPLATFORM python:3 AS build
+COPY --from=uv /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:1 /uv /bin/uv
+FROM python:3
+COPY --from=busybox:1 /bin/busybox /bin/busybox
+`, []string{`line 5: COPY --from=ghcr.io/astral-sh/uv:1 takes the target platform's files into ` +
+			`FROM --platform=$BUILDPLATFORM python:3 AS build; make the image a stage of $BUILDPLATFORM`}},
 		{"a fixed platform", `
 FROM --platform=linux/amd64 alpine
 RUN true
@@ -117,7 +126,8 @@ RUN true
 
 // runsOnTargetPlatform returns an error for each RUN in a stage that isn't
 // built on $BUILDPLATFORM: one FROM --platform=$BUILDPLATFORM, or FROM a
-// stage that is.
+// stage that is. And one for each COPY from an image into a stage that is,
+// whose programs would be the target's (#375: uv, "Exec format error").
 func runsOnTargetPlatform(dockerfile string) []error {
 	var errs []error
 	onBuild := map[string]bool{} // stage name → built on $BUILDPLATFORM
@@ -155,6 +165,15 @@ func runsOnTargetPlatform(dockerfile string) []error {
 			}
 			if len(args) == 3 && strings.EqualFold(args[1], "AS") {
 				onBuild[strings.ToLower(args[2])] = build
+			}
+		case "COPY":
+			// From an image, COPY takes the target platform's files.
+			for _, arg := range fields[1:] {
+				image, ok := strings.CutPrefix(arg, "--from=")
+				if _, stage := onBuild[strings.ToLower(image)]; ok && build && !stage {
+					errs = append(errs, fmt.Errorf("line %d: COPY --from=%s takes the target platform's files into %s; "+
+						"make the image a stage of $BUILDPLATFORM", start, image, from))
+				}
 			}
 		case "RUN":
 			if !build {

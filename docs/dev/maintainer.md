@@ -69,7 +69,8 @@ AgentAccess, Registry and Events) against the fake GitHub
 runs the same suites against GitHub itself (#82 built it; the run is #362), so what the fake encodes is
 checked against GitHub's own answers. A person runs it with an organization
 of their own; agents never hold a GitHub credential, and no pull request
-waits for it.
+waits for it. What a token that only reads can show runs by itself, in this
+repository's own Actions: [On GitHub](testenv.md#on-github).
 
 `hack/manual.sh run github` ([Checks by hand](manual-checks.md)) runs it for you, with the other checks that
 need GitHub itself: releases, the required check, adoption and the guide's path. On its own:
