@@ -47,8 +47,8 @@ const cliModel, cliAnswer = "some-model", "Done, said the stand-in."
 // TestCLIsThroughTheModelProxy runs what the opencode and gemini-cli harnesses
 // build, on the real CLIs, through the real model proxy, to a stand-in for the
 // vendor's API (#787): the CLI reaches the upstream the Agent names, every call
-// arrives with the proxy's key and never the placeholder, and the answer and
-// the tokens come back. A CLI that takes its address another way fails here,
+// arrives with the proxy's key and never the placeholder, the CLI's home keeps
+// no key, and the answer and the tokens come back. A CLI that takes its address another way fails here,
 // as Codex once did (#789).
 //
 //nolint:paralleltest // it sets the environment the CLI inherits
@@ -101,7 +101,8 @@ func TestCLIsThroughTheModelProxy(t *testing.T) {
 			defer front.Close()
 
 			// A home of its own, no key, and no way out but the loopback.
-			t.Setenv("HOME", t.TempDir())
+			home := t.TempDir()
+			t.Setenv("HOME", home)
 			for _, v := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", envGeminiAPIKey} {
 				t.Setenv(v, "")
 			}
@@ -141,6 +142,9 @@ func TestCLIsThroughTheModelProxy(t *testing.T) {
 				if strings.TrimPrefix(got, "Bearer ") != key {
 					t.Errorf("%s came with another key than the proxy's", paths[i])
 				}
+			}
+			if file := fileWith(t, home, key); file != "" {
+				t.Errorf("the CLI's home holds the proxy's key, in %s", file)
 			}
 		})
 	}
