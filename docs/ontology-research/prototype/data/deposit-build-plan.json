@@ -1,0 +1,798 @@
+{
+ "choices": [
+  {
+   "id": "C1",
+   "about": [
+    "app",
+    "rules",
+    "writer",
+    "e5",
+    "e6",
+    "g14"
+   ],
+   "choice": "One web app with three modules: cases, rules, letters",
+   "why": "Case app and Letter writer use each other and change each other's records, so splitting them only adds network calls for a small team.",
+   "instead_of": "Three Deployments, as the k8s view draws",
+   "depends_on": []
+  },
+  {
+   "id": "C2",
+   "about": [
+    "case",
+    "tenancy",
+    "deposit",
+    "evidence",
+    "letter",
+    "rule",
+    "deadline",
+    "pack",
+    "h17",
+    "g05"
+   ],
+   "choice": "One Postgres database; each module writes only its own tables",
+   "why": "Case links to every other record, and Look up protection and Landlord replies cross part borders, so one transaction must cover them.",
+   "instead_of": "Three databases",
+   "depends_on": []
+  },
+  {
+   "id": "C3",
+   "about": [
+    "app",
+    "tenant",
+    "rule",
+    "Q3"
+   ],
+   "choice": "Python with Django, pages made on the server",
+   "why": "Sign-in, forms and an admin page for the lawyer to edit legal rules come built in; the language is a guess, the graph leaves it open.",
+   "instead_of": "A separate front end and API",
+   "depends_on": [
+    "Q3"
+   ]
+  },
+  {
+   "id": "C4",
+   "about": [
+    "evidence",
+    "g13",
+    "Q2"
+   ],
+   "choice": "Evidence files stored in Postgres, with a size limit (10 MB, a guess)",
+   "why": "A case and its files are then deleted together when the keep time ends.",
+   "instead_of": "Object storage or a shared volume",
+   "depends_on": [
+    "Q2"
+   ]
+  },
+  {
+   "id": "C5",
+   "about": [
+    "look",
+    "deposit",
+    "scheme",
+    "h16",
+    "h18"
+   ],
+   "choice": "The tenant checks each scheme's own site and types in the answer: protected on a date, not found, or not checked",
+   "why": "The graph names no way for software to ask a scheme, and 'not checked' must never count as 'never protected'.",
+   "instead_of": "Automatic calls to the schemes",
+   "depends_on": []
+  },
+  {
+   "id": "C6",
+   "about": [
+    "rule",
+    "assess",
+    "R1",
+    "R2",
+    "R4"
+   ],
+   "choice": "Rule wording, source, valid-from date and numbers are data; the sums are plain tested code",
+   "why": "Rules change by date and by scheme, and each rule comes with a right and a wrong example to test against.",
+   "instead_of": "A rules engine or a language model",
+   "depends_on": [
+    "Q3"
+   ]
+  },
+  {
+   "id": "C7",
+   "about": [
+    "write",
+    "letter",
+    "rule",
+    "Q3"
+   ],
+   "choice": "Letters are filled in from fixed templates",
+   "why": "A housing lawyer can check a fixed template before launch, but not free text made fresh each time.",
+   "instead_of": "Text written by a language model",
+   "depends_on": [
+    "Q3"
+   ]
+  },
+  {
+   "id": "C8",
+   "about": [
+    "send",
+    "b2",
+    "h01",
+    "landlord"
+   ],
+   "choice": "The tenant presses send and the app emails the landlord, or the tenant prints it and marks it posted",
+   "why": "Tenant does the sending and Letter writer performs it; the graph names no channel, so both are a guess.",
+   "instead_of": "A postal service integration",
+   "depends_on": []
+  },
+  {
+   "id": "C9",
+   "about": [
+    "reply",
+    "landlord",
+    "h02",
+    "h06",
+    "Q1"
+   ],
+   "choice": "No landlord page; the tenant types in the reply",
+   "why": "This is the stated assumption for Q1.",
+   "instead_of": "A landlord login or answer link",
+   "depends_on": [
+    "Q1"
+   ]
+  },
+  {
+   "id": "C10",
+   "about": [
+    "dispute",
+    "scheme",
+    "h07",
+    "R3"
+   ],
+   "choice": "The app prepares the dispute text and evidence list; the tenant hands it to the scheme and records whether the landlord agreed to take part",
+   "why": "No scheme interface is given, and the scheme can only decide when both sides agree.",
+   "instead_of": "Filing the dispute automatically",
+   "depends_on": []
+  },
+  {
+   "id": "C11",
+   "about": [
+    "claim",
+    "pack",
+    "court",
+    "g07",
+    "R5"
+   ],
+   "choice": "The app makes a pack to download; provisionally, the case becomes 'in court' only when the tenant confirms filing",
+   "why": "R5 says the tenant files, so making the pack alone does not put a case in court; this departs from g07 and is reported as a finding.",
+   "instead_of": "Moving to 'in court' when the pack is made",
+   "depends_on": []
+  },
+  {
+   "id": "C12",
+   "about": [
+    "warn",
+    "deadline",
+    "h23",
+    "h24"
+   ],
+   "choice": "A daily scheduled job emails the tenant about near deadlines",
+   "why": "Deadlines are whole days, so one run a day is enough; warning 14 days ahead is a guess.",
+   "instead_of": "A message queue and worker",
+   "depends_on": []
+  },
+  {
+   "id": "C13",
+   "about": [
+    "case",
+    "paid",
+    "g08",
+    "Q2"
+   ],
+   "choice": "A daily job deletes a case and everything in it six years after closing; provisionally the tenant can close a case without money",
+   "why": "Q2 assumes six years then delete, and a case that never closes would be kept forever; the extra way to close is reported as a finding.",
+   "instead_of": "Deleting by hand",
+   "depends_on": [
+    "Q2"
+   ]
+  },
+  {
+   "id": "C14",
+   "about": [
+    "g3",
+    "tenant",
+    "Q4"
+   ],
+   "choice": "No payment part",
+   "why": "Q4 assumes the service is free for tenants.",
+   "instead_of": "Paid plans",
+   "depends_on": [
+    "Q4"
+   ]
+  }
+ ],
+ "tasks": [
+  {
+   "id": "T1",
+   "title": "App base with sign-in and cluster files",
+   "part": "app",
+   "needs": [
+    "app",
+    "tenant",
+    "case",
+    "e1"
+   ],
+   "after": [],
+   "done_when": "A test shows a signed-in tenant can open their own page and gets 'not found' for another tenant's case, and the cluster files pass an offline schema check."
+  },
+  {
+   "id": "T2",
+   "title": "Case, tenancy and deposit records with allowed state moves",
+   "part": "app",
+   "needs": [
+    "case",
+    "tenancy",
+    "deposit",
+    "e1",
+    "e2",
+    "e3",
+    "f1",
+    "f2",
+    "d9",
+    "g06",
+    "g07",
+    "g08"
+   ],
+   "after": [
+    "T1"
+   ],
+   "done_when": "Tests show each move in the Case state view succeeds and every other move is refused."
+  },
+  {
+   "id": "T3",
+   "title": "Describe the case form with evidence upload",
+   "part": "app",
+   "needs": [
+    "tell",
+    "evidence",
+    "b1",
+    "b3",
+    "d1",
+    "d2",
+    "d3",
+    "g12",
+    "g13",
+    "h08"
+   ],
+   "after": [
+    "T2"
+   ],
+   "done_when": "A test submits the form with one photo and finds one linked case, tenancy, deposit and evidence record."
+  },
+  {
+   "id": "T4",
+   "title": "Legal rule store with first rules and lawyer edit page",
+   "part": "rules",
+   "needs": [
+    "rule",
+    "h09",
+    "R1",
+    "R2",
+    "R4",
+    "Q3"
+   ],
+   "after": [
+    "T1"
+   ],
+   "done_when": "A test asks for the rule in force on a given date and gets the right version with its text and source."
+  },
+  {
+   "id": "T5",
+   "title": "Record the protection lookup",
+   "part": "rules",
+   "needs": [
+    "look",
+    "deposit",
+    "scheme",
+    "h14",
+    "h16",
+    "h17",
+    "h18"
+   ],
+   "after": [
+    "T3"
+   ],
+   "done_when": "Tests show 'protected on a date', 'not found' and 'not checked' are stored as three different answers."
+  },
+  {
+   "id": "T6",
+   "title": "Check what is owed and set deadlines",
+   "part": "rules",
+   "needs": [
+    "assess",
+    "deposit",
+    "tenancy",
+    "rule",
+    "deadline",
+    "d4",
+    "d5",
+    "h15",
+    "h19",
+    "h20",
+    "h21",
+    "R1",
+    "R2",
+    "R4"
+   ],
+   "after": [
+    "T4",
+    "T5"
+   ],
+   "done_when": "Tests pass for the right and wrong examples of R1, R2 and R4, and a scheme with no known limit gives a 'check with the scheme' note, not a date."
+  },
+  {
+   "id": "T7",
+   "title": "Write the letter from a template",
+   "part": "writer",
+   "needs": [
+    "write",
+    "letter",
+    "case",
+    "b5",
+    "c2",
+    "d6",
+    "d8",
+    "e4",
+    "f3"
+   ],
+   "after": [
+    "T6"
+   ],
+   "done_when": "A test case with £1,000 never protected gives a draft letter with £1,000 to £3,000 and the rule's source, and a case with nothing owed gives no letter."
+  },
+  {
+   "id": "T8",
+   "title": "Send the letter",
+   "part": "writer",
+   "needs": [
+    "send",
+    "letter",
+    "landlord",
+    "b2",
+    "h01",
+    "c3",
+    "d7",
+    "d9"
+   ],
+   "after": [
+    "T7"
+   ],
+   "done_when": "A test with a fake mail server shows one email goes out, the letter becomes 'sent' with a reply-by date and the case becomes 'asked'."
+  },
+  {
+   "id": "T9",
+   "title": "Record the landlord's reply and show the next step",
+   "part": "app",
+   "needs": [
+    "reply",
+    "letter",
+    "h02",
+    "g05",
+    "c5",
+    "c6",
+    "g11",
+    "Q1"
+   ],
+   "after": [
+    "T8"
+   ],
+   "done_when": "Tests show the letter becomes 'answered', and agree, refuse with protected deposit, and never protected each show the matching next step."
+  },
+  {
+   "id": "T10",
+   "title": "Record money back and close the case",
+   "part": "app",
+   "needs": [
+    "paid",
+    "case",
+    "h05",
+    "g08",
+    "g15",
+    "g1"
+   ],
+   "after": [
+    "T9"
+   ],
+   "done_when": "Tests show a case closes from 'asked', 'disputed' and 'in court', with its closing date stored."
+  },
+  {
+   "id": "T11",
+   "title": "Prepare the scheme dispute",
+   "part": "app",
+   "needs": [
+    "dispute",
+    "scheme",
+    "evidence",
+    "deadline",
+    "h03",
+    "h07",
+    "h11",
+    "g06",
+    "R3",
+    "R4"
+   ],
+   "after": [
+    "T9"
+   ],
+   "done_when": "Tests show the download lists all evidence, a passed time limit is refused with the reason, and a landlord who won't take part leads to the court step."
+  },
+  {
+   "id": "T12",
+   "title": "Make the court claim pack",
+   "part": "app",
+   "needs": [
+    "claim",
+    "pack",
+    "evidence",
+    "tenancy",
+    "h04",
+    "h10",
+    "h12",
+    "h26",
+    "h27",
+    "h28",
+    "g07",
+    "R2",
+    "R5"
+   ],
+   "after": [
+    "T9",
+    "T11"
+   ],
+   "done_when": "A test downloads a pack with facts, amount and evidence list, and shows the app has no action that files the claim."
+  },
+  {
+   "id": "T13",
+   "title": "Daily deadline warning",
+   "part": "app",
+   "needs": [
+    "warn",
+    "deadline",
+    "tenant",
+    "h22",
+    "h23",
+    "h24",
+    "R4"
+   ],
+   "after": [
+    "T6",
+    "T8"
+   ],
+   "done_when": "A test runs the job twice for one near deadline and exactly one email is sent, and none is sent for a closed case."
+  },
+  {
+   "id": "T14",
+   "title": "Daily deletion of old cases",
+   "part": "app",
+   "needs": [
+    "case",
+    "tenancy",
+    "deposit",
+    "evidence",
+    "letter",
+    "deadline",
+    "pack",
+    "Q2"
+   ],
+   "after": [
+    "T10",
+    "T12"
+   ],
+   "done_when": "A test with a case closed six years and a day ago finds none of its records or files left, while one closed a day less than six years ago is untouched."
+  }
+ ],
+ "k8s": [
+  {
+   "kind": "Ingress",
+   "name": "deposit-back",
+   "for": [
+    "app"
+   ],
+   "talks_to": [
+    "deposit-back-web"
+   ]
+  },
+  {
+   "kind": "Service",
+   "name": "deposit-back-web",
+   "for": [
+    "app"
+   ],
+   "talks_to": [
+    "deposit-back-app"
+   ]
+  },
+  {
+   "kind": "Deployment",
+   "name": "deposit-back-app",
+   "for": [
+    "app",
+    "rules",
+    "writer"
+   ],
+   "talks_to": [
+    "deposit-back-db",
+    "outside mail server"
+   ]
+  },
+  {
+   "kind": "CronJob",
+   "name": "warn-deadlines",
+   "for": [
+    "app"
+   ],
+   "talks_to": [
+    "deposit-back-db",
+    "outside mail server"
+   ]
+  },
+  {
+   "kind": "CronJob",
+   "name": "delete-old-cases",
+   "for": [
+    "app"
+   ],
+   "talks_to": [
+    "deposit-back-db"
+   ]
+  },
+  {
+   "kind": "Service",
+   "name": "deposit-back-db",
+   "for": [
+    "app",
+    "rules",
+    "writer"
+   ],
+   "talks_to": [
+    "deposit-back-postgres"
+   ]
+  },
+  {
+   "kind": "StatefulSet",
+   "name": "deposit-back-postgres",
+   "for": [
+    "app",
+    "rules",
+    "writer"
+   ],
+   "talks_to": []
+  },
+  {
+   "kind": "Secret",
+   "name": "deposit-back-secrets",
+   "for": [
+    "app"
+   ],
+   "talks_to": []
+  }
+ ],
+ "findings": [
+  {
+   "severity": "wrong",
+   "ids": [
+    "reply",
+    "c6",
+    "g11",
+    "dispute",
+    "claim"
+   ],
+   "what": "If the landlord refuses and the deposit was never protected, both next steps apply, but a dispute is impossible because no scheme holds the deposit.",
+   "change": "Change the condition on c6 to 'only when the landlord refuses and the deposit is protected'."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "g11",
+    "R1",
+    "R2"
+   ],
+   "what": "The road to court opens only when the deposit was never protected, but R1 and R2 also give a penalty when it was protected late or the information was not given.",
+   "change": "Change the condition on g11 to 'only when the 30-day rule was broken'."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "claim",
+    "g07",
+    "court",
+    "R5"
+   ],
+   "what": "Preparing the pack already sets the case to 'in court', yet the tenant still has to file it; no step files, and County court has no links at all.",
+   "change": "Add a step 'File the claim', done by Tenant, that tells County court and takes over the state change g07."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "c1",
+    "h14",
+    "h15",
+    "look",
+    "assess"
+   ],
+   "what": "Describe the case leads straight to Check what is owed as well as through the lookup, so the check can run before anyone knows if the deposit is protected.",
+   "change": "Remove link c1."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "case",
+    "paid",
+    "g08",
+    "Q2"
+   ],
+   "what": "A case closes only when money comes back, so cases that are lost, dropped or owed nothing never close, and their personal data is never deleted.",
+   "change": "Add a step 'Close without money' that moves Case from any state to closed."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "reply",
+    "h06",
+    "h02",
+    "Q1"
+   ],
+   "what": "The graph says the landlord enters the reply in Case app, but the assumption for Q1 says the tenant types it in.",
+   "change": "Add a step 'Record the reply', done by Tenant and performed by Case app, and move h02 to it."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "send",
+    "reply",
+    "letter",
+    "deadline"
+   ],
+   "what": "Nothing happens when the landlord never replies: Letter has a reply-by date, but no step or deadline uses it.",
+   "change": "Add a step 'No reply in time', triggered by the reply-by date, that leads to the same next steps as a refusal."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "dispute",
+    "claim",
+    "R3",
+    "g07"
+   ],
+   "what": "R3 sends the tenant to court when the landlord won't join the scheme process, and the states allow it, but no link leads from dispute to claim.",
+   "change": "Add link dispute leads to claim, only when the landlord won't take part or the scheme's time limit has passed."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "dispute",
+    "claim",
+    "paid",
+    "c5"
+   ],
+   "what": "Money comes back only follows from the landlord agreeing; no scheme decision or court result is recorded or leads to it.",
+   "change": "Add a step 'Decision comes in' after dispute and claim that leads to paid when the tenant wins."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "assess",
+    "deposit",
+    "case",
+    "R1",
+    "R2"
+   ],
+   "what": "All sums are about the penalty: nothing covers the common dispute over deductions for damage or rent, or how much of the deposit itself is owed.",
+   "change": "Add a thing 'Deduction' (reason, amount, accepted or not) that Check what is owed reads."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "assess",
+    "case",
+    "d8",
+    "R2"
+   ],
+   "what": "No step fills in 'amount owed' on Case although the letter reads it, and one amount can't hold R2's range of one to three times the deposit.",
+   "change": "Add link assess changes Case, setting amount owed as a lowest and highest amount."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "deposit",
+    "R1",
+    "look"
+   ],
+   "what": "Deposit can't show if or when the required information was given, so half of R1 can't be checked.",
+   "change": "Add property 'information given on' to Deposit."
+  },
+  {
+   "severity": "unclear",
+   "ids": [
+    "look",
+    "deposit",
+    "scheme",
+    "h16",
+    "h18"
+   ],
+   "what": "Both Deposit scheme and Rules checker carry out the lookup, no way to do it is given, and an empty 'protected on' could mean not found or not checked yet.",
+   "change": "Add property 'lookup result' (not checked, found, not found) to Deposit."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "assess",
+    "h19",
+    "tenancy",
+    "R4"
+   ],
+   "what": "Check what is owed makes the deadline, which R4 counts from the end of the tenancy, but it doesn't read Tenancy.",
+   "change": "Add link assess reads Tenancy."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "rule",
+    "R4",
+    "deadline"
+   ],
+   "what": "Only one scheme's time limit is given, from one leaflet, and Legal rule can't say which scheme it is for or hold a number.",
+   "change": "Add properties 'scheme' and 'days' to Legal rule."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "claim",
+    "deadline",
+    "R4"
+   ],
+   "what": "There is no last day for going to court, so the app can't warn a tenant whose right to claim is running out.",
+   "change": "Add a question 'What is the last day to file each kind of court claim?' to claim."
+  },
+  {
+   "severity": "unclear",
+   "ids": [
+    "warn",
+    "h25",
+    "g06",
+    "dispute"
+   ],
+   "what": "A warning leads to a dispute in every case, even when no letter was sent, the landlord agreed or the case is closed, but a dispute can only start from 'asked'.",
+   "change": "Add the condition 'only when the case is asked and the deposit is protected' to h25."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "tenant",
+    "landlord",
+    "case",
+    "send",
+    "warn"
+   ],
+   "what": "Letters and warnings must reach people, but no box holds contact details, and nothing says how a tenant signs in to private evidence.",
+   "change": "Add a thing 'Contact' (name, email, postal address, role) linked to Case."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "rule",
+    "Q3"
+   ],
+   "what": "Q3 assumes a lawyer checks the texts before launch and every six months, but there is no such person or step, so nothing stops unchecked text from being sent.",
+   "change": "Add a step 'Check legal texts', done by a housing lawyer, that sets 'checked on' on Legal rule."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "tell",
+    "tenancy",
+    "g1",
+    "R1"
+   ],
+   "what": "Nothing checks that the home is in England and that the tenancy is of a kind these rules cover, so others could get wrong advice.",
+   "change": "Add a rule on tell that says which tenancies are covered."
+  }
+ ],
+ "enough": "Enough to choose the parts, records, cluster setup and task order, but not enough to build the main flow safely: the steps after the landlord's reply contradict the rules, and ordinary deductions are missing. I had to guess the language, file size limit, sending channel, sign-in, reply and warning times, and how the scheme lookup works; load, cost and backups are not mentioned at all."
+}

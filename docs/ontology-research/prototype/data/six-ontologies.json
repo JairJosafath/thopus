@@ -1,0 +1,7588 @@
+[
+ {
+  "key": "fact-checker",
+  "title": "Real-time fact checker",
+  "idea": "A real-time fact checker. When someone watches a YouTube video, it checks whether the statements are true. The data is also stored, so it can easily be retrieved when other videos are watched.",
+  "scopes": [
+   {
+    "id": "s-watch",
+    "name": "Watching"
+   },
+   {
+    "id": "s-claims",
+    "name": "Claims and verdicts"
+   },
+   {
+    "id": "s-disputes",
+    "name": "Disputes and corrections"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "g-timely",
+    "plane": "why",
+    "name": "Flags while watching",
+    "measure": "Flag appears within 10 seconds of the quote",
+    "scope": "s-watch",
+    "standing": "stated"
+   },
+   {
+    "id": "g-honest",
+    "plane": "why",
+    "name": "Honest inspectable verdicts",
+    "measure": "Every flag opens to quote, sources and reasoning",
+    "scope": "s-claims",
+    "standing": "stated"
+   },
+   {
+    "id": "g-reuse",
+    "plane": "why",
+    "name": "Reuse checked claims",
+    "measure": "Share of claims answered from the store",
+    "scope": "s-claims",
+    "standing": "stated"
+   },
+   {
+    "id": "g-correct",
+    "plane": "why",
+    "name": "Fair and correctable",
+    "measure": "Disputes answered before their reply deadline",
+    "scope": "s-disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-viewer",
+    "plane": "who",
+    "name": "Viewer",
+    "outside": false,
+    "scope": "s-watch",
+    "standing": "stated"
+   },
+   {
+    "id": "w-youtube",
+    "plane": "who",
+    "name": "YouTube",
+    "outside": true,
+    "scope": "s-watch",
+    "standing": "stated"
+   },
+   {
+    "id": "w-llm",
+    "plane": "who",
+    "name": "Language model service",
+    "outside": true,
+    "scope": "s-claims",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-reviewer",
+    "plane": "who",
+    "name": "Reviewer",
+    "outside": false,
+    "scope": "s-disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-disputant",
+    "plane": "who",
+    "name": "Creator or named person",
+    "outside": true,
+    "scope": "s-disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-collect",
+    "plane": "happens",
+    "name": "Collect captions",
+    "trigger": "Viewer opens a YouTube video",
+    "scope": "s-watch",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-agree",
+    "plane": "happens",
+    "name": "Agree transcript",
+    "trigger": "A new caption copy arrives",
+    "scope": "s-watch",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-extract",
+    "plane": "happens",
+    "name": "Extract statements",
+    "trigger": "Transcript becomes agreed",
+    "scope": "s-claims",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-match",
+    "plane": "happens",
+    "name": "Match stored claim",
+    "trigger": "New statement extracted",
+    "scope": "s-claims",
+    "standing": "stated"
+   },
+   {
+    "id": "h-verify",
+    "plane": "happens",
+    "name": "Verify claim",
+    "trigger": "Claim has no current verdict",
+    "scope": "s-claims",
+    "standing": "stated"
+   },
+   {
+    "id": "h-show",
+    "plane": "happens",
+    "name": "Show flags",
+    "trigger": "Playback reaches a flagged timestamp",
+    "scope": "s-watch",
+    "standing": "stated"
+   },
+   {
+    "id": "h-dispute",
+    "plane": "happens",
+    "name": "File dispute",
+    "trigger": "Someone taps Dispute on a flag",
+    "scope": "s-disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-review",
+    "plane": "happens",
+    "name": "Review verdict",
+    "trigger": "Dispute filed or sensitive verdict made",
+    "scope": "s-disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-stale",
+    "plane": "happens",
+    "name": "Verdict goes stale",
+    "trigger": "Freshness window for the topic passes",
+    "nature": true,
+    "scope": "s-claims",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-video",
+    "plane": "exists",
+    "name": "Video",
+    "props": [
+     "video id",
+     "title",
+     "channel",
+     "language",
+     "length"
+    ],
+    "origin": "outside",
+    "scope": "s-watch",
+    "standing": "stated"
+   },
+   {
+    "id": "t-transcript",
+    "plane": "exists",
+    "name": "Transcript",
+    "props": [
+     "caption track",
+     "language",
+     "origin (auto/creator)",
+     "agreeing viewers"
+    ],
+    "states": [
+     "submitted",
+     "agreed"
+    ],
+    "origin": "made",
+    "scope": "s-watch",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-statement",
+    "plane": "exists",
+    "name": "Statement",
+    "props": [
+     "exact quote",
+     "timestamp",
+     "kind",
+     "attribution",
+     "match type"
+    ],
+    "origin": "made",
+    "scope": "s-claims",
+    "standing": "stated"
+   },
+   {
+    "id": "t-claim",
+    "plane": "exists",
+    "name": "Claim",
+    "props": [
+     "standalone wording",
+     "claim date",
+     "time frame",
+     "topic"
+    ],
+    "origin": "made",
+    "scope": "s-claims",
+    "standing": "checked"
+   },
+   {
+    "id": "t-speaker",
+    "plane": "exists",
+    "name": "Speaker",
+    "props": [
+     "name",
+     "role",
+     "public figure"
+    ],
+    "origin": "made",
+    "scope": "s-claims",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-verdict",
+    "plane": "exists",
+    "name": "Verdict",
+    "props": [
+     "label",
+     "rationale",
+     "confidence",
+     "as-of date",
+     "version"
+    ],
+    "states": [
+     "preliminary",
+     "reviewed",
+     "under review",
+     "corrected",
+     "stale"
+    ],
+    "origin": "made",
+    "scope": "s-claims",
+    "standing": "checked"
+   },
+   {
+    "id": "t-source",
+    "plane": "exists",
+    "name": "Source",
+    "props": [
+     "publisher",
+     "primary or secondary",
+     "published date",
+     "link",
+     "fetched at"
+    ],
+    "origin": "given",
+    "scope": "s-claims",
+    "standing": "checked"
+   },
+   {
+    "id": "t-dispute",
+    "plane": "exists",
+    "name": "Dispute",
+    "props": [
+     "filer role",
+     "verified identity",
+     "reason",
+     "reply deadline"
+    ],
+    "states": [
+     "filed",
+     "resolved"
+    ],
+    "origin": "made",
+    "scope": "s-disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-panel",
+    "plane": "build",
+    "name": "Viewer side panel",
+    "scope": "s-watch",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-transcripts",
+    "plane": "build",
+    "name": "Transcript service",
+    "scope": "s-watch",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-checker",
+    "plane": "build",
+    "name": "Claim checker",
+    "scope": "s-claims",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-review",
+    "plane": "build",
+    "name": "Review console",
+    "scope": "s-disputes",
+    "standing": "assumed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "kind": "influences",
+    "from": "g-reuse",
+    "to": "g-timely",
+    "sign": "helps",
+    "when": "Same claim already checked in another video",
+    "standing": "assumed"
+   },
+   {
+    "id": "l2",
+    "kind": "influences",
+    "from": "g-timely",
+    "to": "g-honest",
+    "sign": "hurts",
+    "when": "Flag shown before any human has looked",
+    "standing": "checked"
+   },
+   {
+    "id": "l3",
+    "kind": "influences",
+    "from": "g-correct",
+    "to": "g-honest",
+    "sign": "helps",
+    "when": "Disputes answered before their reply deadline",
+    "standing": "assumed"
+   },
+   {
+    "id": "l4",
+    "kind": "influences",
+    "from": "g-reuse",
+    "to": "g-correct",
+    "sign": "hurts",
+    "when": "A wrong verdict is reused across many videos",
+    "breaks": "One mistake spreads everywhere at once",
+    "standing": "assumed"
+   },
+   {
+    "id": "l5",
+    "kind": "wants",
+    "from": "w-viewer",
+    "to": "g-timely",
+    "standing": "stated"
+   },
+   {
+    "id": "l6",
+    "kind": "wants",
+    "from": "w-viewer",
+    "to": "g-honest",
+    "standing": "assumed"
+   },
+   {
+    "id": "l7",
+    "kind": "wants",
+    "from": "w-disputant",
+    "to": "g-correct",
+    "standing": "assumed"
+   },
+   {
+    "id": "l8",
+    "kind": "wants",
+    "from": "w-reviewer",
+    "to": "g-honest",
+    "standing": "assumed"
+   },
+   {
+    "id": "l9",
+    "kind": "does",
+    "from": "w-viewer",
+    "to": "h-collect",
+    "when": "Viewer has the side panel installed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l10",
+    "kind": "does",
+    "from": "w-youtube",
+    "to": "h-collect",
+    "when": "Video has a caption track",
+    "breaks": "No captions means nothing to check",
+    "standing": "checked"
+   },
+   {
+    "id": "l11",
+    "kind": "does",
+    "from": "w-llm",
+    "to": "h-extract",
+    "when": "Transcript language is supported",
+    "standing": "assumed"
+   },
+   {
+    "id": "l12",
+    "kind": "does",
+    "from": "w-llm",
+    "to": "h-verify",
+    "when": "Claim is not already stored with a verdict",
+    "standing": "assumed"
+   },
+   {
+    "id": "l13",
+    "kind": "does",
+    "from": "w-viewer",
+    "to": "h-dispute",
+    "when": "Viewer thinks a flag is wrong",
+    "standing": "assumed"
+   },
+   {
+    "id": "l14",
+    "kind": "does",
+    "from": "w-disputant",
+    "to": "h-dispute",
+    "when": "Their words or name appear in a flag",
+    "standing": "assumed"
+   },
+   {
+    "id": "l15",
+    "kind": "does",
+    "from": "w-reviewer",
+    "to": "h-review",
+    "when": "Verdict touches health, elections, law or a named person",
+    "standing": "assumed"
+   },
+   {
+    "id": "l16",
+    "kind": "performs",
+    "from": "p-panel",
+    "to": "h-collect",
+    "standing": "assumed"
+   },
+   {
+    "id": "l17",
+    "kind": "performs",
+    "from": "p-transcripts",
+    "to": "h-agree",
+    "standing": "assumed"
+   },
+   {
+    "id": "l18",
+    "kind": "performs",
+    "from": "p-checker",
+    "to": "h-extract",
+    "standing": "assumed"
+   },
+   {
+    "id": "l19",
+    "kind": "performs",
+    "from": "p-checker",
+    "to": "h-match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l20",
+    "kind": "performs",
+    "from": "p-checker",
+    "to": "h-verify",
+    "standing": "assumed"
+   },
+   {
+    "id": "l21",
+    "kind": "performs",
+    "from": "p-panel",
+    "to": "h-show",
+    "standing": "assumed"
+   },
+   {
+    "id": "l22",
+    "kind": "performs",
+    "from": "p-panel",
+    "to": "h-dispute",
+    "standing": "assumed"
+   },
+   {
+    "id": "l23",
+    "kind": "performs",
+    "from": "p-review",
+    "to": "h-review",
+    "standing": "assumed"
+   },
+   {
+    "id": "l24",
+    "kind": "leads to",
+    "from": "h-collect",
+    "to": "h-agree",
+    "standing": "assumed"
+   },
+   {
+    "id": "l25",
+    "kind": "leads to",
+    "from": "h-agree",
+    "to": "h-extract",
+    "when": "Transcript just became agreed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l26",
+    "kind": "leads to",
+    "from": "h-extract",
+    "to": "h-match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l27",
+    "kind": "leads to",
+    "from": "h-match",
+    "to": "h-verify",
+    "when": "No stored claim means the same thing",
+    "standing": "assumed"
+   },
+   {
+    "id": "l28",
+    "kind": "leads to",
+    "from": "h-match",
+    "to": "h-show",
+    "when": "Matched claim has a current verdict",
+    "standing": "stated"
+   },
+   {
+    "id": "l29",
+    "kind": "leads to",
+    "from": "h-verify",
+    "to": "h-show",
+    "when": "Verdict confidence clears the show threshold",
+    "standing": "assumed"
+   },
+   {
+    "id": "l30",
+    "kind": "leads to",
+    "from": "h-dispute",
+    "to": "h-review",
+    "standing": "assumed"
+   },
+   {
+    "id": "l31",
+    "kind": "leads to",
+    "from": "h-stale",
+    "to": "h-verify",
+    "when": "Claim still appears in watched videos",
+    "breaks": "Old facts keep showing as current",
+    "standing": "assumed"
+   },
+   {
+    "id": "l32",
+    "kind": "leads to",
+    "from": "h-review",
+    "to": "h-show",
+    "when": "Reviewer changed the label",
+    "standing": "assumed"
+   },
+   {
+    "id": "l33",
+    "kind": "serves",
+    "from": "h-collect",
+    "to": "g-timely",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l34",
+    "kind": "serves",
+    "from": "h-agree",
+    "to": "g-honest",
+    "sign": "helps",
+    "breaks": "One edited caption could plant a fake quote",
+    "standing": "assumed"
+   },
+   {
+    "id": "l35",
+    "kind": "serves",
+    "from": "h-agree",
+    "to": "g-timely",
+    "sign": "hurts",
+    "when": "Video has fewer than three viewers so far",
+    "standing": "assumed"
+   },
+   {
+    "id": "l36",
+    "kind": "serves",
+    "from": "h-extract",
+    "to": "g-honest",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l37",
+    "kind": "serves",
+    "from": "h-match",
+    "to": "g-reuse",
+    "sign": "helps",
+    "when": "Claim already checked in another video",
+    "standing": "stated"
+   },
+   {
+    "id": "l38",
+    "kind": "serves",
+    "from": "h-match",
+    "to": "g-honest",
+    "sign": "hurts",
+    "when": "Near-identical wording differs in number or date",
+    "standing": "checked"
+   },
+   {
+    "id": "l39",
+    "kind": "serves",
+    "from": "h-verify",
+    "to": "g-honest",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l40",
+    "kind": "serves",
+    "from": "h-show",
+    "to": "g-timely",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l41",
+    "kind": "serves",
+    "from": "h-dispute",
+    "to": "g-correct",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l42",
+    "kind": "serves",
+    "from": "h-review",
+    "to": "g-correct",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l43",
+    "kind": "serves",
+    "from": "h-review",
+    "to": "g-honest",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l44",
+    "kind": "serves",
+    "from": "h-stale",
+    "to": "g-honest",
+    "sign": "helps",
+    "when": "Facts on the topic change over time",
+    "standing": "assumed"
+   },
+   {
+    "id": "l45",
+    "kind": "reads",
+    "from": "h-agree",
+    "to": "t-transcript",
+    "standing": "assumed"
+   },
+   {
+    "id": "l46",
+    "kind": "reads",
+    "from": "h-extract",
+    "to": "t-transcript",
+    "standing": "assumed"
+   },
+   {
+    "id": "l47",
+    "kind": "reads",
+    "from": "h-match",
+    "to": "t-statement",
+    "standing": "assumed"
+   },
+   {
+    "id": "l48",
+    "kind": "reads",
+    "from": "h-match",
+    "to": "t-claim",
+    "standing": "stated"
+   },
+   {
+    "id": "l49",
+    "kind": "reads",
+    "from": "h-match",
+    "to": "t-verdict",
+    "standing": "stated"
+   },
+   {
+    "id": "l50",
+    "kind": "reads",
+    "from": "h-verify",
+    "to": "t-claim",
+    "standing": "assumed"
+   },
+   {
+    "id": "l51",
+    "kind": "reads",
+    "from": "h-verify",
+    "to": "t-source",
+    "when": "Source already recorded for a related claim",
+    "standing": "assumed"
+   },
+   {
+    "id": "l52",
+    "kind": "reads",
+    "from": "h-show",
+    "to": "t-statement",
+    "standing": "assumed"
+   },
+   {
+    "id": "l53",
+    "kind": "reads",
+    "from": "h-show",
+    "to": "t-verdict",
+    "standing": "stated"
+   },
+   {
+    "id": "l54",
+    "kind": "reads",
+    "from": "h-show",
+    "to": "t-source",
+    "standing": "assumed"
+   },
+   {
+    "id": "l55",
+    "kind": "reads",
+    "from": "h-dispute",
+    "to": "t-verdict",
+    "standing": "assumed"
+   },
+   {
+    "id": "l56",
+    "kind": "reads",
+    "from": "h-review",
+    "to": "t-dispute",
+    "standing": "assumed"
+   },
+   {
+    "id": "l57",
+    "kind": "reads",
+    "from": "h-review",
+    "to": "t-source",
+    "standing": "assumed"
+   },
+   {
+    "id": "l58",
+    "kind": "changes",
+    "from": "h-collect",
+    "to": "t-video",
+    "effect": "makes it",
+    "when": "First time anyone opens this video",
+    "standing": "assumed"
+   },
+   {
+    "id": "l59",
+    "kind": "changes",
+    "from": "h-collect",
+    "to": "t-transcript",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l60",
+    "kind": "changes",
+    "from": "h-agree",
+    "to": "t-transcript",
+    "effect": "submitted > agreed",
+    "when": "Three independent viewers' copies match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l61",
+    "kind": "changes",
+    "from": "h-extract",
+    "to": "t-statement",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l62",
+    "kind": "changes",
+    "from": "h-extract",
+    "to": "t-speaker",
+    "effect": "makes it",
+    "when": "Speaker is named in captions or title",
+    "standing": "assumed"
+   },
+   {
+    "id": "l63",
+    "kind": "changes",
+    "from": "h-match",
+    "to": "t-statement",
+    "effect": "sets property",
+    "standing": "assumed"
+   },
+   {
+    "id": "l64",
+    "kind": "changes",
+    "from": "h-match",
+    "to": "t-claim",
+    "effect": "makes it",
+    "when": "No stored claim means the same thing",
+    "standing": "assumed"
+   },
+   {
+    "id": "l65",
+    "kind": "changes",
+    "from": "h-verify",
+    "to": "t-source",
+    "effect": "makes it",
+    "when": "Publisher page fetched at check time",
+    "standing": "assumed"
+   },
+   {
+    "id": "l66",
+    "kind": "changes",
+    "from": "h-verify",
+    "to": "t-verdict",
+    "effect": "makes it",
+    "standing": "stated"
+   },
+   {
+    "id": "l67",
+    "kind": "changes",
+    "from": "h-dispute",
+    "to": "t-dispute",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l68",
+    "kind": "changes",
+    "from": "h-dispute",
+    "to": "t-verdict",
+    "effect": "reviewed > under review",
+    "when": "Filer is the verified creator or named person",
+    "standing": "assumed"
+   },
+   {
+    "id": "l69",
+    "kind": "changes",
+    "from": "h-review",
+    "to": "t-verdict",
+    "effect": "preliminary > reviewed",
+    "when": "Verdict touches health, elections, law or a named person",
+    "standing": "assumed"
+   },
+   {
+    "id": "l70",
+    "kind": "changes",
+    "from": "h-review",
+    "to": "t-verdict",
+    "effect": "under review > corrected",
+    "when": "Reviewer changes the label",
+    "standing": "assumed"
+   },
+   {
+    "id": "l71",
+    "kind": "changes",
+    "from": "h-review",
+    "to": "t-dispute",
+    "effect": "filed > resolved",
+    "standing": "assumed"
+   },
+   {
+    "id": "l72",
+    "kind": "changes",
+    "from": "h-stale",
+    "to": "t-verdict",
+    "effect": "reviewed > stale",
+    "when": "As-of date passes the topic's freshness window",
+    "standing": "assumed"
+   },
+   {
+    "id": "l73",
+    "kind": "owns",
+    "from": "p-transcripts",
+    "to": "t-video",
+    "standing": "assumed"
+   },
+   {
+    "id": "l74",
+    "kind": "owns",
+    "from": "p-transcripts",
+    "to": "t-transcript",
+    "standing": "assumed"
+   },
+   {
+    "id": "l75",
+    "kind": "owns",
+    "from": "p-checker",
+    "to": "t-statement",
+    "standing": "assumed"
+   },
+   {
+    "id": "l76",
+    "kind": "owns",
+    "from": "p-checker",
+    "to": "t-claim",
+    "standing": "assumed"
+   },
+   {
+    "id": "l77",
+    "kind": "owns",
+    "from": "p-checker",
+    "to": "t-speaker",
+    "standing": "assumed"
+   },
+   {
+    "id": "l78",
+    "kind": "owns",
+    "from": "p-checker",
+    "to": "t-verdict",
+    "standing": "assumed"
+   },
+   {
+    "id": "l79",
+    "kind": "owns",
+    "from": "p-checker",
+    "to": "t-source",
+    "standing": "assumed"
+   },
+   {
+    "id": "l80",
+    "kind": "owns",
+    "from": "p-review",
+    "to": "t-dispute",
+    "standing": "assumed"
+   },
+   {
+    "id": "l81",
+    "kind": "uses",
+    "from": "p-panel",
+    "to": "p-transcripts",
+    "carries": "Caption copies from viewers",
+    "standing": "assumed"
+   },
+   {
+    "id": "l82",
+    "kind": "uses",
+    "from": "p-transcripts",
+    "to": "p-checker",
+    "carries": "Agreed transcripts",
+    "standing": "assumed"
+   },
+   {
+    "id": "l83",
+    "kind": "uses",
+    "from": "p-panel",
+    "to": "p-checker",
+    "carries": "Statements and verdicts for one video",
+    "when": "Viewer opens a video",
+    "standing": "assumed"
+   },
+   {
+    "id": "l84",
+    "kind": "uses",
+    "from": "p-panel",
+    "to": "p-review",
+    "carries": "Disputes from viewers",
+    "standing": "assumed"
+   },
+   {
+    "id": "l85",
+    "kind": "uses",
+    "from": "p-review",
+    "to": "p-checker",
+    "carries": "Reviewed and corrected verdicts",
+    "when": "Reviewer finishes a review",
+    "standing": "assumed"
+   },
+   {
+    "id": "l86",
+    "kind": "relates",
+    "from": "t-transcript",
+    "to": "t-video",
+    "verb": "transcribes",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l87",
+    "kind": "relates",
+    "from": "t-statement",
+    "to": "t-video",
+    "verb": "is spoken in",
+    "many": "n-1",
+    "standing": "stated"
+   },
+   {
+    "id": "l88",
+    "kind": "relates",
+    "from": "t-statement",
+    "to": "t-transcript",
+    "verb": "is quoted from",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l89",
+    "kind": "relates",
+    "from": "t-statement",
+    "to": "t-speaker",
+    "verb": "is said by",
+    "many": "n-1",
+    "when": "Speaker can be identified",
+    "breaks": "Quoted words get pinned on the wrong person",
+    "standing": "assumed"
+   },
+   {
+    "id": "l90",
+    "kind": "relates",
+    "from": "t-statement",
+    "to": "t-claim",
+    "verb": "asserts",
+    "many": "n-1",
+    "breaks": "Nothing can be reused across videos",
+    "standing": "checked"
+   },
+   {
+    "id": "l91",
+    "kind": "relates",
+    "from": "t-verdict",
+    "to": "t-claim",
+    "verb": "judges",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l92",
+    "kind": "relates",
+    "from": "t-verdict",
+    "to": "t-source",
+    "verb": "cites",
+    "many": "n-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l93",
+    "kind": "relates",
+    "from": "t-dispute",
+    "to": "t-verdict",
+    "verb": "challenges",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l94",
+    "kind": "relates",
+    "from": "t-dispute",
+    "to": "t-statement",
+    "verb": "points to",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l95",
+    "kind": "relates",
+    "from": "t-claim",
+    "to": "t-speaker",
+    "verb": "names",
+    "many": "n-n",
+    "standing": "assumed"
+   },
+   {
+    "id": "l-tells",
+    "kind": "tells",
+    "from": "h-show",
+    "to": "w-viewer",
+    "standing": "stated",
+    "breaks": "the viewer never sees a verdict"
+   }
+  ],
+  "pins": [
+   {
+    "id": "r-match",
+    "kind": "rule",
+    "about": [
+     "h-match",
+     "l38"
+    ],
+    "text": "Different number, date, person or negation never inherits a verdict.",
+    "ok": "'GDP grew 3%' reuses the verdict for 'GDP rose three percent'",
+    "no": "'Grew 3% in 2022' reuses the verdict for 'in 2023'"
+   },
+   {
+    "id": "r-unsupported",
+    "kind": "rule",
+    "about": [
+     "h-verify",
+     "l66"
+    ],
+    "text": "No evidence found means Unsupported, never False.",
+    "ok": "No source found: label 'Unsupported, nothing found'",
+    "no": "No source found: label 'False'"
+   },
+   {
+    "id": "r-attribution",
+    "kind": "rule",
+    "about": [
+     "h-extract",
+     "l89"
+    ],
+    "text": "Quoted or satirical words are never rated as the speaker's own.",
+    "ok": "Host reads a critic's quote: attributed to the critic",
+    "no": "Host reads a critic's quote: host flagged as lying"
+   },
+   {
+    "id": "r-dispute",
+    "kind": "rule",
+    "about": [
+     "h-dispute",
+     "l68"
+    ],
+    "text": "A dispute only queues review; it never changes a verdict's label.",
+    "ok": "500 disputes filed: label unchanged, state 'under review'",
+    "no": "500 disputes filed: label flips to 'True'"
+   },
+   {
+    "id": "r-sensitive",
+    "kind": "rule",
+    "about": [
+     "h-review",
+     "l69"
+    ],
+    "text": "Health, election, legal or named-person verdicts show as preliminary until reviewed.",
+    "ok": "Vaccine claim shows 'Preliminary' badge until a reviewer signs",
+    "no": "Vaccine claim shows 'Reviewed: False' straight from the model"
+   },
+   {
+    "id": "q-first",
+    "kind": "question",
+    "about": [
+     "h-agree",
+     "l35",
+     "g-timely"
+    ],
+    "text": "Does the first viewer of a new video get flags before captions agree?",
+    "blocks": "l35"
+   },
+   {
+    "id": "q-privacy",
+    "kind": "question",
+    "about": [
+     "h-collect",
+     "l9"
+    ],
+    "text": "May we record which viewer watched which video to count agreeing copies?",
+    "blocks": "l60"
+   },
+   {
+    "id": "q-speaker",
+    "kind": "question",
+    "about": [
+     "t-speaker",
+     "l89"
+    ],
+    "text": "How are speakers identified when captions and title don't name them?",
+    "blocks": "l62"
+   },
+   {
+    "id": "q-fresh",
+    "kind": "question",
+    "about": [
+     "h-stale",
+     "l72"
+    ],
+    "text": "How long does a verdict stay fresh for each kind of topic?",
+    "blocks": "l72"
+   }
+  ],
+  "facts": [
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l60",
+    "seen": "confirmed",
+    "value": "3 of 3 copies matched",
+    "because": "Test videos watched by three staff accounts"
+   },
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l29",
+    "seen": "confirmed",
+    "value": "Flag 6 s after quote",
+    "because": "Single test video, empty queue"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l37",
+    "seen": "confirmed",
+    "value": "41% of claims from store",
+    "because": "Test set reused the same news clips"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l38",
+    "seen": "unexpected",
+    "value": "2 wrong reuses in 200",
+    "because": "'2022' claim inherited the '2023' verdict"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l62",
+    "seen": "missing",
+    "value": "",
+    "because": "Interview captions never named who was talking"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l66",
+    "seen": "confirmed",
+    "value": "Median 4.2 s per claim",
+    "because": "Timed across 200 test claims"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l35",
+    "seen": "unexpected",
+    "value": "68% of videos never reach 3 copies",
+    "because": "Most videos have few panel viewers"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l60",
+    "seen": "unexpected",
+    "value": "Copies of one video disagree",
+    "because": "Auto-captions differ slightly between fetches"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l37",
+    "seen": "confirmed",
+    "value": "12% of claims from store",
+    "because": "Live topics far more varied than test set"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l29",
+    "seen": "confirmed",
+    "value": "Flag 19 s after quote",
+    "because": "Verification queue backs up at evening peak"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l68",
+    "seen": "missing",
+    "value": "",
+    "because": "No identity check for creators built yet"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l65",
+    "seen": "unexpected",
+    "value": "9% of source links paywalled",
+    "because": "Fetch returned a login page, not the article"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l11",
+    "seen": "missing",
+    "value": "",
+    "because": "Spanish and Hindi videos produced no statements"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l72",
+    "seen": "confirmed",
+    "value": "310 verdicts went stale",
+    "because": "Inflation figures update monthly"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l31",
+    "seen": "missing",
+    "value": "",
+    "because": "Stale verdicts never re-verified; trigger not wired"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l71",
+    "seen": "confirmed",
+    "value": "Median 3 days to resolve",
+    "because": "Review console timestamps, last 30 days"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l4",
+    "seen": "unexpected",
+    "value": "One wrong verdict shown in 140 videos",
+    "because": "Reused before any reviewer saw it"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l38",
+    "seen": "confirmed",
+    "value": "0 wrong reuses in 1,000 sampled",
+    "because": "Number, date and negation check added"
+   }
+  ],
+  "change": {
+   "ask": "Let creators attach their own context note to a flag.",
+   "ops": [
+    {
+     "op": "add node",
+     "node": {
+      "id": "t-note",
+      "plane": "exists",
+      "name": "Creator note",
+      "props": [
+       "text",
+       "author",
+       "verified identity",
+       "posted at"
+      ],
+      "origin": "made",
+      "scope": "s-disputes",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add node",
+     "node": {
+      "id": "h-note",
+      "plane": "happens",
+      "name": "Post creator note",
+      "trigger": "Creator taps Add context on a flag",
+      "scope": "s-disputes",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l96",
+      "kind": "does",
+      "from": "w-disputant",
+      "to": "h-note",
+      "when": "Their own video carries a flag",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l97",
+      "kind": "changes",
+      "from": "h-note",
+      "to": "t-note",
+      "effect": "makes it",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l98",
+      "kind": "relates",
+      "from": "t-note",
+      "to": "t-statement",
+      "verb": "answers",
+      "many": "n-1",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l99",
+      "kind": "serves",
+      "from": "h-note",
+      "to": "g-correct",
+      "sign": "helps",
+      "standing": "assumed"
+     }
+    }
+   ]
+  },
+  "story": [
+   {
+    "pick": "g-honest",
+    "say": "Every flag must show the quote, the sources and why, so viewers can judge it."
+   },
+   {
+    "pick": "t-claim",
+    "say": "A claim is the standalone fact behind many quotes, checked once and reused everywhere."
+   },
+   {
+    "pick": "h-match",
+    "say": "Matching links a new quote to a stored claim, but never across different numbers or dates."
+   },
+   {
+    "pick": "p-checker",
+    "say": "The claim checker extracts, matches and verifies, and owns everything the store remembers."
+   },
+   {
+    "pick": "h-agree",
+    "say": "Open question: do first viewers of a new video get flags before three captions agree?"
+   }
+  ]
+ },
+ {
+  "key": "vuln-response",
+  "title": "Vulnerability response",
+  "idea": "An intelligent vulnerability response system. It gets scan results and scores the CVEs against the context around them: the environment they run in, the network around the application that contains them, and so on. It then gives engineers a true view of the threat they are facing and how to mitigate it.",
+  "scopes": [
+   {
+    "id": "s-triage",
+    "name": "Triage"
+   },
+   {
+    "id": "s-context",
+    "name": "Context"
+   },
+   {
+    "id": "s-response",
+    "name": "Response"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "g-real-risk",
+    "plane": "why",
+    "name": "See real risk",
+    "measure": "Act-now list matches what attackers can actually reach",
+    "scope": "s-triage",
+    "standing": "stated"
+   },
+   {
+    "id": "g-less-noise",
+    "plane": "why",
+    "name": "Cut noise safely",
+    "measure": "Fewer urgent findings, none lowered without evidence",
+    "scope": "s-triage",
+    "standing": "assumed"
+   },
+   {
+    "id": "g-clear-fix",
+    "plane": "why",
+    "name": "Clear fix guidance",
+    "measure": "Every urgent finding shows a sourced fix or none",
+    "scope": "s-response",
+    "standing": "stated"
+   },
+   {
+    "id": "g-defensible",
+    "plane": "why",
+    "name": "Defensible decisions",
+    "measure": "Any priority can be replayed from its evidence",
+    "scope": "s-response",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-scanner",
+    "plane": "who",
+    "name": "Vulnerability scanner",
+    "outside": true,
+    "scope": "s-triage",
+    "standing": "stated"
+   },
+   {
+    "id": "w-inventory",
+    "plane": "who",
+    "name": "Asset inventory or orchestrator",
+    "outside": true,
+    "scope": "s-context",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-intel",
+    "plane": "who",
+    "name": "Threat intelligence feeds",
+    "outside": true,
+    "scope": "s-context",
+    "standing": "checked"
+   },
+   {
+    "id": "w-engineer",
+    "plane": "who",
+    "name": "Application engineer",
+    "outside": false,
+    "scope": "s-response",
+    "standing": "stated"
+   },
+   {
+    "id": "w-security",
+    "plane": "who",
+    "name": "Security reviewer",
+    "outside": false,
+    "scope": "s-response",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-ingest",
+    "plane": "happens",
+    "name": "Ingest scan results",
+    "trigger": "Scanner delivers a report",
+    "scope": "s-triage",
+    "standing": "stated"
+   },
+   {
+    "id": "h-sync",
+    "plane": "happens",
+    "name": "Sync workload inventory",
+    "trigger": "Inventory changes or hourly poll",
+    "scope": "s-context",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-map",
+    "plane": "happens",
+    "name": "Map network exposure",
+    "trigger": "Workload or network config changes",
+    "scope": "s-context",
+    "standing": "stated"
+   },
+   {
+    "id": "h-intel",
+    "plane": "happens",
+    "name": "Gather threat intelligence",
+    "trigger": "A feed publishes an update",
+    "scope": "s-context",
+    "standing": "checked"
+   },
+   {
+    "id": "h-score",
+    "plane": "happens",
+    "name": "Score finding in context",
+    "trigger": "Any input to a finding changes",
+    "scope": "s-triage",
+    "standing": "stated"
+   },
+   {
+    "id": "h-propose",
+    "plane": "happens",
+    "name": "Propose mitigation options",
+    "trigger": "Finding scored as urgent",
+    "scope": "s-response",
+    "standing": "stated"
+   },
+   {
+    "id": "h-accept",
+    "plane": "happens",
+    "name": "Accept risk",
+    "trigger": "Engineer requests an exception",
+    "scope": "s-response",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-verify",
+    "plane": "happens",
+    "name": "Verify fix by rescan",
+    "trigger": "Covering rescan arrives",
+    "scope": "s-response",
+    "standing": "assumed"
+   },
+   {
+    "id": "h-expire",
+    "plane": "happens",
+    "name": "Exception expires",
+    "trigger": "Expiry date passes",
+    "nature": true,
+    "scope": "s-response",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-vuln",
+    "plane": "exists",
+    "name": "Vulnerability",
+    "props": [
+     "CVE and aliases",
+     "base severity",
+     "flaw class",
+     "severity source"
+    ],
+    "origin": "outside",
+    "scope": "s-triage",
+    "standing": "stated"
+   },
+   {
+    "id": "t-component",
+    "plane": "exists",
+    "name": "Software Component",
+    "props": [
+     "package identity",
+     "version",
+     "image or host",
+     "distro patch level"
+    ],
+    "origin": "outside",
+    "scope": "s-triage",
+    "standing": "checked"
+   },
+   {
+    "id": "t-finding",
+    "plane": "exists",
+    "name": "Finding",
+    "props": [
+     "priority bucket",
+     "reason codes",
+     "evidence trail",
+     "fix options",
+     "owning team"
+    ],
+    "states": [
+     "new",
+     "scored",
+     "risk accepted",
+     "fixed",
+     "reopened"
+    ],
+    "origin": "made",
+    "scope": "s-triage",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-workload",
+    "plane": "exists",
+    "name": "Running Workload",
+    "props": [
+     "environment",
+     "business criticality",
+     "data sensitivity",
+     "owner"
+    ],
+    "states": [
+     "running",
+     "gone"
+    ],
+    "origin": "outside",
+    "scope": "s-context",
+    "standing": "stated"
+   },
+   {
+    "id": "t-path",
+    "plane": "exists",
+    "name": "Network Path",
+    "props": [
+     "origin",
+     "hops",
+     "direction",
+     "coverage gaps"
+    ],
+    "origin": "made",
+    "scope": "s-context",
+    "standing": "stated"
+   },
+   {
+    "id": "t-control",
+    "plane": "exists",
+    "name": "Compensating Control",
+    "props": [
+     "type",
+     "flaw classes blocked",
+     "enforcement evidence",
+     "expiry"
+    ],
+    "states": [
+     "seen",
+     "enforced",
+     "lapsed"
+    ],
+    "origin": "given",
+    "scope": "s-context",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-signal",
+    "plane": "exists",
+    "name": "Exploitation Signal",
+    "props": [
+     "source",
+     "kind",
+     "observed date",
+     "confidence"
+    ],
+    "origin": "outside",
+    "scope": "s-context",
+    "standing": "checked"
+   },
+   {
+    "id": "t-advisory",
+    "plane": "exists",
+    "name": "Advisory",
+    "props": [
+     "issuer",
+     "fixed version",
+     "workaround",
+     "revision"
+    ],
+    "origin": "outside",
+    "scope": "s-response",
+    "standing": "checked"
+   },
+   {
+    "id": "t-exception",
+    "plane": "exists",
+    "name": "Risk Exception",
+    "props": [
+     "scope",
+     "justification",
+     "approver",
+     "expiry",
+     "facts relied on"
+    ],
+    "states": [
+     "requested",
+     "approved",
+     "expired"
+    ],
+    "origin": "made",
+    "scope": "s-response",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-intake",
+    "plane": "build",
+    "name": "Scan intake",
+    "scope": "s-triage",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-context",
+    "plane": "build",
+    "name": "Context mapper",
+    "scope": "s-context",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-engine",
+    "plane": "build",
+    "name": "Risk engine",
+    "scope": "s-triage",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-console",
+    "plane": "build",
+    "name": "Response console",
+    "scope": "s-response",
+    "standing": "assumed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "kind": "influences",
+    "from": "g-real-risk",
+    "to": "g-less-noise",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l2",
+    "kind": "influences",
+    "from": "g-less-noise",
+    "to": "g-defensible",
+    "sign": "hurts",
+    "when": "noise is cut without sourced evidence",
+    "standing": "assumed"
+   },
+   {
+    "id": "l3",
+    "kind": "influences",
+    "from": "g-real-risk",
+    "to": "g-clear-fix",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l4",
+    "kind": "leads to",
+    "from": "h-ingest",
+    "to": "h-score",
+    "standing": "stated"
+   },
+   {
+    "id": "l5",
+    "kind": "leads to",
+    "from": "h-sync",
+    "to": "h-map",
+    "standing": "assumed"
+   },
+   {
+    "id": "l6",
+    "kind": "leads to",
+    "from": "h-map",
+    "to": "h-score",
+    "when": "a path or control state changed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l7",
+    "kind": "leads to",
+    "from": "h-intel",
+    "to": "h-score",
+    "when": "new signal or advisory for a CVE in use",
+    "standing": "assumed"
+   },
+   {
+    "id": "l8",
+    "kind": "leads to",
+    "from": "h-score",
+    "to": "h-propose",
+    "when": "priority is act-now or this sprint",
+    "standing": "assumed"
+   },
+   {
+    "id": "l9",
+    "kind": "leads to",
+    "from": "h-propose",
+    "to": "h-accept",
+    "when": "engineer cannot ship a fix in time",
+    "standing": "assumed"
+   },
+   {
+    "id": "l10",
+    "kind": "leads to",
+    "from": "h-expire",
+    "to": "h-score",
+    "standing": "assumed"
+   },
+   {
+    "id": "l11",
+    "kind": "leads to",
+    "from": "h-verify",
+    "to": "h-score",
+    "when": "rescan still sees the vulnerable version",
+    "standing": "assumed"
+   },
+   {
+    "id": "l12",
+    "kind": "relates",
+    "from": "t-vuln",
+    "to": "t-component",
+    "verb": "affects",
+    "many": "n-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l13",
+    "kind": "relates",
+    "from": "t-finding",
+    "to": "t-vuln",
+    "verb": "names",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l14",
+    "kind": "relates",
+    "from": "t-finding",
+    "to": "t-component",
+    "verb": "is found in",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l15",
+    "kind": "relates",
+    "from": "t-component",
+    "to": "t-workload",
+    "verb": "runs in",
+    "many": "n-n",
+    "standing": "stated"
+   },
+   {
+    "id": "l16",
+    "kind": "relates",
+    "from": "t-path",
+    "to": "t-workload",
+    "verb": "reaches",
+    "many": "n-1",
+    "standing": "stated"
+   },
+   {
+    "id": "l17",
+    "kind": "relates",
+    "from": "t-control",
+    "to": "t-path",
+    "verb": "blocks",
+    "many": "n-n",
+    "when": "control's flaw classes match the finding's flaw class",
+    "breaks": "a WAF gets credit for flaws it cannot stop",
+    "standing": "assumed"
+   },
+   {
+    "id": "l18",
+    "kind": "relates",
+    "from": "t-signal",
+    "to": "t-vuln",
+    "verb": "reports attacks on",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l19",
+    "kind": "relates",
+    "from": "t-advisory",
+    "to": "t-vuln",
+    "verb": "gives fix for",
+    "many": "n-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l20",
+    "kind": "relates",
+    "from": "t-exception",
+    "to": "t-finding",
+    "verb": "accepts risk of",
+    "many": "1-n",
+    "standing": "assumed"
+   },
+   {
+    "id": "l21",
+    "kind": "relates",
+    "from": "t-exception",
+    "to": "t-control",
+    "verb": "relies on",
+    "many": "n-n",
+    "breaks": "exception outlives the control it depended on",
+    "standing": "assumed"
+   },
+   {
+    "id": "l22",
+    "kind": "uses",
+    "from": "p-intake",
+    "to": "p-engine",
+    "carries": "matched findings and rescan results",
+    "standing": "assumed"
+   },
+   {
+    "id": "l23",
+    "kind": "uses",
+    "from": "p-context",
+    "to": "p-engine",
+    "carries": "workloads, paths, control states, signals, advisories",
+    "standing": "assumed"
+   },
+   {
+    "id": "l24",
+    "kind": "uses",
+    "from": "p-console",
+    "to": "p-engine",
+    "carries": "scored findings and exception decisions",
+    "standing": "assumed"
+   },
+   {
+    "id": "l25",
+    "kind": "wants",
+    "from": "w-engineer",
+    "to": "g-clear-fix",
+    "standing": "stated"
+   },
+   {
+    "id": "l26",
+    "kind": "wants",
+    "from": "w-engineer",
+    "to": "g-less-noise",
+    "standing": "assumed"
+   },
+   {
+    "id": "l27",
+    "kind": "wants",
+    "from": "w-security",
+    "to": "g-defensible",
+    "standing": "assumed"
+   },
+   {
+    "id": "l28",
+    "kind": "wants",
+    "from": "w-security",
+    "to": "g-real-risk",
+    "standing": "stated"
+   },
+   {
+    "id": "l29",
+    "kind": "does",
+    "from": "w-scanner",
+    "to": "h-ingest",
+    "standing": "stated"
+   },
+   {
+    "id": "l30",
+    "kind": "does",
+    "from": "w-scanner",
+    "to": "h-verify",
+    "when": "rescan covers the same image or host",
+    "breaks": "a partial scan marks unscanned findings fixed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l31",
+    "kind": "does",
+    "from": "w-inventory",
+    "to": "h-sync",
+    "standing": "assumed"
+   },
+   {
+    "id": "l32",
+    "kind": "does",
+    "from": "w-intel",
+    "to": "h-intel",
+    "standing": "checked"
+   },
+   {
+    "id": "l33",
+    "kind": "does",
+    "from": "w-security",
+    "to": "h-accept",
+    "when": "approving, never their own request",
+    "standing": "assumed"
+   },
+   {
+    "id": "l34",
+    "kind": "does",
+    "from": "w-engineer",
+    "to": "h-accept",
+    "when": "requesting, not approving",
+    "standing": "assumed"
+   },
+   {
+    "id": "l35",
+    "kind": "performs",
+    "from": "p-intake",
+    "to": "h-ingest",
+    "standing": "assumed"
+   },
+   {
+    "id": "l36",
+    "kind": "performs",
+    "from": "p-intake",
+    "to": "h-verify",
+    "standing": "assumed"
+   },
+   {
+    "id": "l37",
+    "kind": "performs",
+    "from": "p-context",
+    "to": "h-sync",
+    "standing": "assumed"
+   },
+   {
+    "id": "l38",
+    "kind": "performs",
+    "from": "p-context",
+    "to": "h-map",
+    "standing": "assumed"
+   },
+   {
+    "id": "l39",
+    "kind": "performs",
+    "from": "p-context",
+    "to": "h-intel",
+    "standing": "assumed"
+   },
+   {
+    "id": "l40",
+    "kind": "performs",
+    "from": "p-engine",
+    "to": "h-score",
+    "standing": "assumed"
+   },
+   {
+    "id": "l41",
+    "kind": "performs",
+    "from": "p-engine",
+    "to": "h-propose",
+    "standing": "assumed"
+   },
+   {
+    "id": "l42",
+    "kind": "performs",
+    "from": "p-engine",
+    "to": "h-expire",
+    "standing": "assumed"
+   },
+   {
+    "id": "l43",
+    "kind": "performs",
+    "from": "p-console",
+    "to": "h-accept",
+    "standing": "assumed"
+   },
+   {
+    "id": "l44",
+    "kind": "serves",
+    "from": "h-score",
+    "to": "g-real-risk",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l45",
+    "kind": "serves",
+    "from": "h-score",
+    "to": "g-less-noise",
+    "sign": "helps",
+    "when": "lowered only on fresh, sourced evidence",
+    "breaks": "real threats hidden behind guessed context",
+    "standing": "assumed"
+   },
+   {
+    "id": "l46",
+    "kind": "serves",
+    "from": "h-propose",
+    "to": "g-clear-fix",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l47",
+    "kind": "serves",
+    "from": "h-accept",
+    "to": "g-less-noise",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l48",
+    "kind": "serves",
+    "from": "h-accept",
+    "to": "g-real-risk",
+    "sign": "hurts",
+    "when": "exception approved on stale facts",
+    "standing": "assumed"
+   },
+   {
+    "id": "l49",
+    "kind": "serves",
+    "from": "h-verify",
+    "to": "g-defensible",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l50",
+    "kind": "serves",
+    "from": "h-map",
+    "to": "g-real-risk",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l51",
+    "kind": "serves",
+    "from": "h-ingest",
+    "to": "g-defensible",
+    "sign": "helps",
+    "when": "no scanner record is silently dropped",
+    "standing": "assumed"
+   },
+   {
+    "id": "l52",
+    "kind": "reads",
+    "from": "h-score",
+    "to": "t-workload",
+    "standing": "stated"
+   },
+   {
+    "id": "l53",
+    "kind": "reads",
+    "from": "h-score",
+    "to": "t-path",
+    "standing": "stated"
+   },
+   {
+    "id": "l54",
+    "kind": "reads",
+    "from": "h-score",
+    "to": "t-control",
+    "when": "control is enforced, not merely seen",
+    "standing": "assumed"
+   },
+   {
+    "id": "l55",
+    "kind": "reads",
+    "from": "h-score",
+    "to": "t-signal",
+    "standing": "checked"
+   },
+   {
+    "id": "l56",
+    "kind": "reads",
+    "from": "h-score",
+    "to": "t-exception",
+    "when": "exception is approved and unexpired",
+    "standing": "assumed"
+   },
+   {
+    "id": "l57",
+    "kind": "reads",
+    "from": "h-propose",
+    "to": "t-advisory",
+    "standing": "checked"
+   },
+   {
+    "id": "l58",
+    "kind": "reads",
+    "from": "h-propose",
+    "to": "t-path",
+    "when": "no fixed version exists yet",
+    "standing": "assumed"
+   },
+   {
+    "id": "l59",
+    "kind": "reads",
+    "from": "h-map",
+    "to": "t-workload",
+    "standing": "assumed"
+   },
+   {
+    "id": "l60",
+    "kind": "reads",
+    "from": "h-accept",
+    "to": "t-finding",
+    "standing": "assumed"
+   },
+   {
+    "id": "l61",
+    "kind": "reads",
+    "from": "h-verify",
+    "to": "t-component",
+    "standing": "assumed"
+   },
+   {
+    "id": "l62",
+    "kind": "changes",
+    "from": "h-ingest",
+    "to": "t-finding",
+    "effect": "makes it",
+    "when": "component and flaw pair not seen before",
+    "standing": "assumed"
+   },
+   {
+    "id": "l63",
+    "kind": "changes",
+    "from": "h-ingest",
+    "to": "t-vuln",
+    "effect": "makes it",
+    "when": "CVE and its aliases not yet known",
+    "standing": "assumed"
+   },
+   {
+    "id": "l64",
+    "kind": "changes",
+    "from": "h-ingest",
+    "to": "t-component",
+    "effect": "makes it",
+    "when": "package identity not yet known",
+    "standing": "assumed"
+   },
+   {
+    "id": "l65",
+    "kind": "changes",
+    "from": "h-sync",
+    "to": "t-workload",
+    "effect": "running > gone",
+    "when": "inventory confirms removal",
+    "breaks": "findings vanish because a sync briefly failed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l66",
+    "kind": "changes",
+    "from": "h-map",
+    "to": "t-path",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l67",
+    "kind": "changes",
+    "from": "h-map",
+    "to": "t-control",
+    "effect": "seen > enforced",
+    "when": "enforcement observed in traffic or live config",
+    "standing": "assumed"
+   },
+   {
+    "id": "l68",
+    "kind": "changes",
+    "from": "h-map",
+    "to": "t-control",
+    "effect": "enforced > lapsed",
+    "when": "enforcement no longer observed or expiry passed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l69",
+    "kind": "changes",
+    "from": "h-intel",
+    "to": "t-signal",
+    "effect": "makes it",
+    "standing": "checked"
+   },
+   {
+    "id": "l70",
+    "kind": "changes",
+    "from": "h-intel",
+    "to": "t-advisory",
+    "effect": "makes it",
+    "standing": "checked"
+   },
+   {
+    "id": "l71",
+    "kind": "changes",
+    "from": "h-score",
+    "to": "t-finding",
+    "effect": "new > scored",
+    "standing": "stated"
+   },
+   {
+    "id": "l72",
+    "kind": "changes",
+    "from": "h-accept",
+    "to": "t-exception",
+    "effect": "requested > approved",
+    "when": "approver is not the requester",
+    "standing": "assumed"
+   },
+   {
+    "id": "l73",
+    "kind": "changes",
+    "from": "h-accept",
+    "to": "t-finding",
+    "effect": "scored > risk accepted",
+    "standing": "assumed"
+   },
+   {
+    "id": "l74",
+    "kind": "changes",
+    "from": "h-verify",
+    "to": "t-finding",
+    "effect": "scored > fixed",
+    "when": "covering rescan shows the fixed version",
+    "standing": "assumed"
+   },
+   {
+    "id": "l75",
+    "kind": "changes",
+    "from": "h-expire",
+    "to": "t-exception",
+    "effect": "approved > expired",
+    "standing": "assumed"
+   },
+   {
+    "id": "l76",
+    "kind": "changes",
+    "from": "h-expire",
+    "to": "t-finding",
+    "effect": "risk accepted > reopened",
+    "when": "its only exception expired",
+    "standing": "assumed"
+   },
+   {
+    "id": "l77",
+    "kind": "changes",
+    "from": "h-propose",
+    "to": "t-finding",
+    "effect": "sets property",
+    "standing": "assumed"
+   },
+   {
+    "id": "l78",
+    "kind": "changes",
+    "from": "h-ingest",
+    "to": "t-finding",
+    "effect": "fixed > reopened",
+    "when": "a later scan sees the flaw again",
+    "standing": "assumed"
+   },
+   {
+    "id": "l79",
+    "kind": "owns",
+    "from": "p-engine",
+    "to": "t-finding",
+    "standing": "assumed"
+   },
+   {
+    "id": "l80",
+    "kind": "owns",
+    "from": "p-context",
+    "to": "t-path",
+    "standing": "assumed"
+   },
+   {
+    "id": "l81",
+    "kind": "owns",
+    "from": "p-console",
+    "to": "t-exception",
+    "standing": "assumed"
+   }
+  ],
+  "pins": [
+   {
+    "id": "r1",
+    "kind": "rule",
+    "about": [
+     "h-score",
+     "l45"
+    ],
+    "text": "Priority drops only on fresh, sourced evidence; missing context means worst case.",
+    "ok": "Lowered: path proven internal-only, observed two hours ago.",
+    "no": "Lowered: no network data exists for this cluster."
+   },
+   {
+    "id": "r2",
+    "kind": "rule",
+    "about": [
+     "h-verify",
+     "l74",
+     "l30"
+    ],
+    "text": "Fixed only when a covering rescan shows the fixed version.",
+    "ok": "Rescan of same image shows openssl 3.0.15.",
+    "no": "Finding absent because the rescan skipped that host."
+   },
+   {
+    "id": "r3",
+    "kind": "rule",
+    "about": [
+     "h-accept",
+     "l72"
+    ],
+    "text": "Exception needs scope, reason, expiry, and an approver other than requester.",
+    "ok": "Requested by app engineer, approved by security, expires March.",
+    "no": "Engineer requests and approves own exception, no expiry."
+   },
+   {
+    "id": "r4",
+    "kind": "rule",
+    "about": [
+     "h-intel",
+     "l55"
+    ],
+    "text": "Absence from known-exploited lists never lowers priority.",
+    "ok": "Raised: CVE added to exploited list today.",
+    "no": "Lowered: CVE not on exploited list."
+   },
+   {
+    "id": "r5",
+    "kind": "rule",
+    "about": [
+     "h-map",
+     "t-path"
+    ],
+    "text": "Any network segment not observed counts as open to the internet.",
+    "ok": "VPC without flow logs treated as internet-reachable.",
+    "no": "VPC without flow logs treated as internal."
+   },
+   {
+    "id": "q1",
+    "kind": "question",
+    "about": [
+     "w-inventory",
+     "t-workload"
+    ],
+    "text": "Which inventory is the source of truth for criticality and owner?",
+    "blocks": "Scoring business impact and routing findings to teams"
+   },
+   {
+    "id": "q2",
+    "kind": "question",
+    "about": [
+     "t-control",
+     "h-map"
+    ],
+    "text": "Who may claim a control the mapper cannot observe, like an app filter?",
+    "blocks": "Lowering priority for unobservable controls"
+   },
+   {
+    "id": "q3",
+    "kind": "question",
+    "about": [
+     "h-score",
+     "t-finding"
+    ],
+    "text": "What priority buckets and response deadlines does the organization commit to?",
+    "blocks": "Showing due dates on mitigation options"
+   },
+   {
+    "id": "q4",
+    "kind": "question",
+    "about": [
+     "h-expire",
+     "t-exception"
+    ],
+    "text": "Does an expired exception just reopen, or also notify the owner?",
+    "blocks": "Expiry handling in the response console"
+   }
+  ],
+  "facts": [
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l29",
+    "seen": "confirmed",
+    "value": "312 records from 1 report",
+    "because": "Staging image scan report parsed fully"
+   },
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l62",
+    "seen": "confirmed",
+    "value": "290 findings made",
+    "because": "22 duplicates merged by CVE alias"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l71",
+    "seen": "confirmed",
+    "value": "290 scored, 41 act-now",
+    "because": "All findings had workload and path data"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l17",
+    "seen": "missing",
+    "value": "",
+    "because": "WAF rules not exported to the mapper"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l45",
+    "seen": "unexpected",
+    "value": "12 lowered without path data",
+    "because": "Default treated unknown segments as internal"
+   },
+   {
+    "at": 3,
+    "where": "test",
+    "about": "l45",
+    "seen": "confirmed",
+    "value": "0 lowered without evidence",
+    "because": "Unknown segments now count as open"
+   },
+   {
+    "at": 3,
+    "where": "test",
+    "about": "l31",
+    "seen": "confirmed",
+    "value": "64 workloads",
+    "because": "Staging cluster only"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l31",
+    "seen": "confirmed",
+    "value": "1,920 workloads",
+    "because": "Orchestrator API sync across three clusters"
+   },
+   {
+    "at": 3,
+    "where": "test",
+    "about": "l66",
+    "seen": "confirmed",
+    "value": "100% path coverage",
+    "because": "Staging has flow logs everywhere"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l66",
+    "seen": "unexpected",
+    "value": "38% paths with gaps",
+    "because": "Two production VPCs lack flow logs"
+   },
+   {
+    "at": 3,
+    "where": "test",
+    "about": "l76",
+    "seen": "confirmed",
+    "value": "3 reopened",
+    "because": "Expiry clock forced forward in test"
+   },
+   {
+    "at": 3,
+    "where": "test",
+    "about": "l72",
+    "seen": "confirmed",
+    "value": "self-approval refused",
+    "because": "Separation check exercised in test script"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l67",
+    "seen": "confirmed",
+    "value": "112 controls enforced",
+    "because": "Network policies observed in live config"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l17",
+    "seen": "confirmed",
+    "value": "WAF blocks 3 flaw classes",
+    "because": "WAF export added after test gap"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l55",
+    "seen": "confirmed",
+    "value": "6 CVEs raised in under 1h",
+    "because": "Exploited-list feed update reached scoring"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l74",
+    "seen": "confirmed",
+    "value": "1,140 fixed this month",
+    "because": "Covering rescans matched fixed versions"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l30",
+    "seen": "unexpected",
+    "value": "9% rescans not covering",
+    "because": "Base image tag changed between scans"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l76",
+    "seen": "missing",
+    "value": "",
+    "because": "No live exception has expired yet"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l72",
+    "seen": "unexpected",
+    "value": "4 self-approved exceptions",
+    "because": "Admin role bypassed separation check"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l45",
+    "seen": "confirmed",
+    "value": "61% fewer urgent findings",
+    "because": "Every lowered finding cites fresh evidence"
+   }
+  ],
+  "change": {
+   "ask": "Let engineers claim controls the mapper can't see, like app-level filters.",
+   "ops": [
+    {
+     "op": "add node",
+     "node": {
+      "id": "h-claim",
+      "plane": "happens",
+      "name": "Claim compensating control",
+      "trigger": "Engineer documents an unobservable control",
+      "scope": "s-context",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l82",
+      "kind": "does",
+      "from": "w-engineer",
+      "to": "h-claim",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l83",
+      "kind": "performs",
+      "from": "p-console",
+      "to": "h-claim",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l84",
+      "kind": "changes",
+      "from": "h-claim",
+      "to": "t-control",
+      "effect": "makes it",
+      "when": "type, flaw classes, scope and expiry given",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l85",
+      "kind": "leads to",
+      "from": "h-claim",
+      "to": "h-score",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "set",
+     "id": "t-control",
+     "field": "states",
+     "value": [
+      "claimed",
+      "seen",
+      "enforced",
+      "lapsed"
+     ]
+    },
+    {
+     "op": "set",
+     "id": "t-control",
+     "field": "origin",
+     "value": "made"
+    }
+   ]
+  },
+  "story": [
+   {
+    "pick": "g-real-risk",
+    "say": "The point: engineers see which vulnerabilities attackers can actually reach, not raw severity scores."
+   },
+   {
+    "pick": "t-finding",
+    "say": "A finding is one flaw in one component, carrying its priority and the evidence behind it."
+   },
+   {
+    "pick": "h-score",
+    "say": "Scoring weighs workload, network paths, enforced controls and live exploitation; missing context means worst case."
+   },
+   {
+    "pick": "p-engine",
+    "say": "The risk engine owns findings and turns every context change into a fresh, replayable priority."
+   },
+   {
+    "pick": "q2",
+    "say": "Open: who may vouch for controls the mapper cannot observe, and should that lower priority?"
+   }
+  ]
+ },
+ {
+  "key": "live-sports",
+  "title": "Live sports",
+  "idea": "A sports web app that tracks sports in a country and lets viewers follow updates in real time. Sports in the country are not popular yet, so people who are hired or work with a team enter the data while watching the match live. The system also organizes the tournaments, leaderboards, news, articles and so on.",
+  "scopes": [
+   {
+    "id": "s-comp",
+    "name": "Competitions and results"
+   },
+   {
+    "id": "s-live",
+    "name": "Live match coverage"
+   },
+   {
+    "id": "s-news",
+    "name": "News and visibility"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "g-live",
+    "plane": "why",
+    "name": "Follow matches live",
+    "measure": "Events reach fans within ten seconds",
+    "scope": "s-live",
+    "standing": "stated"
+   },
+   {
+    "id": "g-organized",
+    "plane": "why",
+    "name": "Self-updating competitions",
+    "measure": "Tables right with no hand edits",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "g-trust",
+    "plane": "why",
+    "name": "Trustworthy results",
+    "measure": "Few verified results later changed",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "g-visibility",
+    "plane": "why",
+    "name": "Lasting sport visibility",
+    "measure": "Returning visitors grow each season",
+    "scope": "s-news",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-scorer",
+    "plane": "who",
+    "name": "Match scorer (hired or team staff)",
+    "outside": false,
+    "scope": "s-live",
+    "standing": "stated"
+   },
+   {
+    "id": "w-organizer",
+    "plane": "who",
+    "name": "Competition organizer (federation or league)",
+    "outside": true,
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-teamadmin",
+    "plane": "who",
+    "name": "Team admin",
+    "outside": true,
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-editor",
+    "plane": "who",
+    "name": "Editor",
+    "outside": false,
+    "scope": "s-news",
+    "standing": "assumed"
+   },
+   {
+    "id": "w-fan",
+    "plane": "who",
+    "name": "Fan",
+    "outside": true,
+    "scope": "s-live",
+    "standing": "stated"
+   },
+   {
+    "id": "ac-ruleset",
+    "plane": "happens",
+    "name": "Adopt rule set",
+    "trigger": "Before a competition is approved",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "ac-setup",
+    "plane": "happens",
+    "name": "Set up competition",
+    "trigger": "New season or tournament announced",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "ac-record",
+    "plane": "happens",
+    "name": "Record match event",
+    "trigger": "Something happens on the field",
+    "scope": "s-live",
+    "standing": "stated"
+   },
+   {
+    "id": "ac-close",
+    "plane": "happens",
+    "name": "Close match",
+    "trigger": "Final whistle",
+    "scope": "s-live",
+    "standing": "assumed"
+   },
+   {
+    "id": "ac-flag",
+    "plane": "happens",
+    "name": "Dispute match event",
+    "trigger": "Team spots a wrong event",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "ac-window",
+    "plane": "happens",
+    "name": "Dispute window closes",
+    "trigger": "Set time after final whistle passes",
+    "nature": true,
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "ac-verify",
+    "plane": "happens",
+    "name": "Verify match result",
+    "trigger": "Match final or dispute raised",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "ac-rank",
+    "plane": "happens",
+    "name": "Recompute standings",
+    "trigger": "A result is verified",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "ac-publish",
+    "plane": "happens",
+    "name": "Publish article",
+    "trigger": "Editor finishes a story or match ends",
+    "scope": "s-news",
+    "standing": "stated"
+   },
+   {
+    "id": "t-sport",
+    "plane": "exists",
+    "name": "Sport",
+    "props": [
+     "scoring family",
+     "periods or sets",
+     "event types",
+     "variant"
+    ],
+    "origin": "given",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "t-ruleset",
+    "plane": "exists",
+    "name": "Rule Set",
+    "props": [
+     "table points",
+     "tiebreaker order",
+     "forfeit policy",
+     "effective-from round"
+    ],
+    "states": [
+     "draft",
+     "in force",
+     "superseded"
+    ],
+    "origin": "made",
+    "scope": "s-comp",
+    "standing": "checked"
+   },
+   {
+    "id": "t-competition",
+    "plane": "exists",
+    "name": "Competition",
+    "props": [
+     "season",
+     "format",
+     "organizer",
+     "dispute window length"
+    ],
+    "states": [
+     "proposed",
+     "approved",
+     "running",
+     "finished"
+    ],
+    "origin": "made",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "t-team",
+    "plane": "exists",
+    "name": "Team",
+    "props": [
+     "name",
+     "club",
+     "home venue",
+     "staff"
+    ],
+    "origin": "given",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "t-player",
+    "plane": "exists",
+    "name": "Player",
+    "props": [
+     "name",
+     "birth year",
+     "minor status",
+     "guardian consent"
+    ],
+    "origin": "given",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "t-match",
+    "plane": "exists",
+    "name": "Match",
+    "props": [
+     "kickoff time",
+     "venue",
+     "score",
+     "coverage level",
+     "assigned scorer"
+    ],
+    "states": [
+     "scheduled",
+     "live",
+     "final",
+     "disputed",
+     "verified"
+    ],
+    "origin": "made",
+    "scope": "s-live",
+    "standing": "stated"
+   },
+   {
+    "id": "t-event",
+    "plane": "exists",
+    "name": "Match Event",
+    "props": [
+     "event type",
+     "match time",
+     "entered by",
+     "sequence number"
+    ],
+    "states": [
+     "recorded",
+     "flagged",
+     "voided"
+    ],
+    "origin": "made",
+    "scope": "s-live",
+    "standing": "stated"
+   },
+   {
+    "id": "t-standings",
+    "plane": "exists",
+    "name": "Standings Table",
+    "props": [
+     "positions",
+     "points",
+     "tiebreak results",
+     "point deductions",
+     "as-of time"
+    ],
+    "origin": "made",
+    "scope": "s-comp",
+    "standing": "stated"
+   },
+   {
+    "id": "t-article",
+    "plane": "exists",
+    "name": "Article",
+    "props": [
+     "headline",
+     "author",
+     "automated label",
+     "publish date"
+    ],
+    "states": [
+     "draft",
+     "in review",
+     "published"
+    ],
+    "origin": "made",
+    "scope": "s-news",
+    "standing": "stated"
+   },
+   {
+    "id": "p-comp",
+    "plane": "build",
+    "name": "Competition manager",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-scoring",
+    "plane": "build",
+    "name": "Live scoring console and feed",
+    "scope": "s-live",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-results",
+    "plane": "build",
+    "name": "Results and standings engine",
+    "scope": "s-comp",
+    "standing": "assumed"
+   },
+   {
+    "id": "p-site",
+    "plane": "build",
+    "name": "Fan site and newsroom",
+    "scope": "s-news",
+    "standing": "assumed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "kind": "influences",
+    "from": "g-live",
+    "to": "g-visibility",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l2",
+    "kind": "influences",
+    "from": "g-trust",
+    "to": "g-organized",
+    "sign": "helps",
+    "breaks": "tables built on scores nobody believes",
+    "standing": "assumed"
+   },
+   {
+    "id": "l3",
+    "kind": "influences",
+    "from": "g-live",
+    "to": "g-trust",
+    "sign": "hurts",
+    "when": "scorers rush entries during fast play",
+    "standing": "assumed"
+   },
+   {
+    "id": "l4",
+    "kind": "wants",
+    "from": "w-fan",
+    "to": "g-live",
+    "standing": "stated"
+   },
+   {
+    "id": "l5",
+    "kind": "wants",
+    "from": "w-organizer",
+    "to": "g-organized",
+    "standing": "assumed"
+   },
+   {
+    "id": "l6",
+    "kind": "wants",
+    "from": "w-teamadmin",
+    "to": "g-trust",
+    "standing": "assumed"
+   },
+   {
+    "id": "l7",
+    "kind": "wants",
+    "from": "w-editor",
+    "to": "g-visibility",
+    "standing": "assumed"
+   },
+   {
+    "id": "l8",
+    "kind": "wants",
+    "from": "w-scorer",
+    "to": "g-live",
+    "standing": "assumed"
+   },
+   {
+    "id": "l9",
+    "kind": "does",
+    "from": "w-organizer",
+    "to": "ac-setup",
+    "standing": "assumed"
+   },
+   {
+    "id": "l10",
+    "kind": "does",
+    "from": "w-organizer",
+    "to": "ac-ruleset",
+    "when": "competition has no rule set in force",
+    "standing": "assumed"
+   },
+   {
+    "id": "l11",
+    "kind": "does",
+    "from": "w-scorer",
+    "to": "ac-record",
+    "when": "assigned to this match and watching live",
+    "breaks": "anyone could type scores for any match",
+    "standing": "stated"
+   },
+   {
+    "id": "l12",
+    "kind": "does",
+    "from": "w-scorer",
+    "to": "ac-close",
+    "when": "assigned to this match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l13",
+    "kind": "does",
+    "from": "w-teamadmin",
+    "to": "ac-flag",
+    "when": "their team played in the match",
+    "breaks": "outsiders flooding matches with disputes",
+    "standing": "assumed"
+   },
+   {
+    "id": "l14",
+    "kind": "does",
+    "from": "w-organizer",
+    "to": "ac-verify",
+    "when": "organizer has no team in that match",
+    "breaks": "a club grading its own result",
+    "standing": "assumed"
+   },
+   {
+    "id": "l15",
+    "kind": "does",
+    "from": "w-editor",
+    "to": "ac-publish",
+    "standing": "assumed"
+   },
+   {
+    "id": "l16",
+    "kind": "performs",
+    "from": "p-comp",
+    "to": "ac-setup",
+    "standing": "assumed"
+   },
+   {
+    "id": "l17",
+    "kind": "performs",
+    "from": "p-comp",
+    "to": "ac-ruleset",
+    "standing": "assumed"
+   },
+   {
+    "id": "l18",
+    "kind": "performs",
+    "from": "p-scoring",
+    "to": "ac-record",
+    "standing": "assumed"
+   },
+   {
+    "id": "l19",
+    "kind": "performs",
+    "from": "p-scoring",
+    "to": "ac-close",
+    "standing": "assumed"
+   },
+   {
+    "id": "l20",
+    "kind": "performs",
+    "from": "p-results",
+    "to": "ac-flag",
+    "standing": "assumed"
+   },
+   {
+    "id": "l21",
+    "kind": "performs",
+    "from": "p-results",
+    "to": "ac-verify",
+    "standing": "assumed"
+   },
+   {
+    "id": "l22",
+    "kind": "performs",
+    "from": "p-results",
+    "to": "ac-window",
+    "breaks": "disputes stay open forever",
+    "standing": "assumed"
+   },
+   {
+    "id": "l23",
+    "kind": "performs",
+    "from": "p-results",
+    "to": "ac-rank",
+    "standing": "stated"
+   },
+   {
+    "id": "l24",
+    "kind": "performs",
+    "from": "p-site",
+    "to": "ac-publish",
+    "when": "automated summary or editor submits",
+    "standing": "assumed"
+   },
+   {
+    "id": "l25",
+    "kind": "leads to",
+    "from": "ac-ruleset",
+    "to": "ac-setup",
+    "standing": "assumed"
+   },
+   {
+    "id": "l26",
+    "kind": "leads to",
+    "from": "ac-setup",
+    "to": "ac-record",
+    "when": "match belongs to an approved competition",
+    "breaks": "pickup games appearing as official matches",
+    "standing": "assumed"
+   },
+   {
+    "id": "l27",
+    "kind": "leads to",
+    "from": "ac-record",
+    "to": "ac-close",
+    "standing": "assumed"
+   },
+   {
+    "id": "l28",
+    "kind": "leads to",
+    "from": "ac-close",
+    "to": "ac-flag",
+    "when": "inside the dispute window",
+    "standing": "assumed"
+   },
+   {
+    "id": "l29",
+    "kind": "leads to",
+    "from": "ac-flag",
+    "to": "ac-verify",
+    "standing": "assumed"
+   },
+   {
+    "id": "l30",
+    "kind": "leads to",
+    "from": "ac-window",
+    "to": "ac-verify",
+    "standing": "assumed"
+   },
+   {
+    "id": "l31",
+    "kind": "leads to",
+    "from": "ac-close",
+    "to": "ac-publish",
+    "when": "automated summaries enabled for the competition",
+    "standing": "assumed"
+   },
+   {
+    "id": "l32",
+    "kind": "leads to",
+    "from": "ac-verify",
+    "to": "ac-rank",
+    "breaks": "tables lag behind verified results",
+    "standing": "assumed"
+   },
+   {
+    "id": "l33",
+    "kind": "serves",
+    "from": "ac-record",
+    "to": "g-live",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l34",
+    "kind": "serves",
+    "from": "ac-verify",
+    "to": "g-trust",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l35",
+    "kind": "serves",
+    "from": "ac-flag",
+    "to": "g-trust",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l36",
+    "kind": "serves",
+    "from": "ac-rank",
+    "to": "g-organized",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l37",
+    "kind": "serves",
+    "from": "ac-publish",
+    "to": "g-visibility",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l38",
+    "kind": "serves",
+    "from": "ac-setup",
+    "to": "g-organized",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l39",
+    "kind": "serves",
+    "from": "ac-ruleset",
+    "to": "g-trust",
+    "sign": "helps",
+    "when": "rules fixed before the first round",
+    "standing": "assumed"
+   },
+   {
+    "id": "l40",
+    "kind": "serves",
+    "from": "ac-window",
+    "to": "g-organized",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l41",
+    "kind": "reads",
+    "from": "ac-setup",
+    "to": "t-sport",
+    "standing": "assumed"
+   },
+   {
+    "id": "l42",
+    "kind": "reads",
+    "from": "ac-setup",
+    "to": "t-team",
+    "when": "team has entered the competition",
+    "standing": "assumed"
+   },
+   {
+    "id": "l43",
+    "kind": "reads",
+    "from": "ac-record",
+    "to": "t-player",
+    "when": "player is on the match team sheet",
+    "breaks": "goals credited to unregistered players",
+    "standing": "assumed"
+   },
+   {
+    "id": "l44",
+    "kind": "reads",
+    "from": "ac-record",
+    "to": "t-sport",
+    "breaks": "scorer can enter events the sport lacks",
+    "standing": "assumed"
+   },
+   {
+    "id": "l45",
+    "kind": "reads",
+    "from": "ac-verify",
+    "to": "t-event",
+    "standing": "assumed"
+   },
+   {
+    "id": "l46",
+    "kind": "reads",
+    "from": "ac-rank",
+    "to": "t-match",
+    "when": "match is verified",
+    "breaks": "unverified live scores moving the table",
+    "standing": "assumed"
+   },
+   {
+    "id": "l47",
+    "kind": "reads",
+    "from": "ac-rank",
+    "to": "t-ruleset",
+    "when": "rule set in force for that round",
+    "standing": "checked"
+   },
+   {
+    "id": "l48",
+    "kind": "reads",
+    "from": "ac-publish",
+    "to": "t-match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l49",
+    "kind": "reads",
+    "from": "ac-flag",
+    "to": "t-competition",
+    "breaks": "nobody knows when disputes must stop",
+    "standing": "assumed"
+   },
+   {
+    "id": "l50",
+    "kind": "reads",
+    "from": "ac-ruleset",
+    "to": "t-sport",
+    "standing": "assumed"
+   },
+   {
+    "id": "l51",
+    "kind": "changes",
+    "from": "ac-ruleset",
+    "to": "t-ruleset",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l52",
+    "kind": "changes",
+    "from": "ac-setup",
+    "to": "t-competition",
+    "effect": "makes it",
+    "standing": "stated"
+   },
+   {
+    "id": "l53",
+    "kind": "changes",
+    "from": "ac-setup",
+    "to": "t-match",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l54",
+    "kind": "changes",
+    "from": "ac-record",
+    "to": "t-event",
+    "effect": "makes it",
+    "standing": "stated"
+   },
+   {
+    "id": "l55",
+    "kind": "changes",
+    "from": "ac-record",
+    "to": "t-match",
+    "effect": "scheduled > live",
+    "when": "first event of the match is recorded",
+    "standing": "assumed"
+   },
+   {
+    "id": "l56",
+    "kind": "changes",
+    "from": "ac-close",
+    "to": "t-match",
+    "effect": "live > final",
+    "standing": "assumed"
+   },
+   {
+    "id": "l57",
+    "kind": "changes",
+    "from": "ac-flag",
+    "to": "t-event",
+    "effect": "recorded > flagged",
+    "standing": "assumed"
+   },
+   {
+    "id": "l58",
+    "kind": "changes",
+    "from": "ac-flag",
+    "to": "t-match",
+    "effect": "final > disputed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l59",
+    "kind": "changes",
+    "from": "ac-verify",
+    "to": "t-match",
+    "effect": "final > verified",
+    "when": "no open flags on the match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l60",
+    "kind": "changes",
+    "from": "ac-verify",
+    "to": "t-event",
+    "effect": "flagged > voided",
+    "when": "organizer upholds the dispute",
+    "standing": "assumed"
+   },
+   {
+    "id": "l61",
+    "kind": "changes",
+    "from": "ac-verify",
+    "to": "t-match",
+    "effect": "disputed > verified",
+    "when": "every flag on the match is ruled on",
+    "standing": "assumed"
+   },
+   {
+    "id": "l62",
+    "kind": "changes",
+    "from": "ac-window",
+    "to": "t-match",
+    "effect": "sets property",
+    "standing": "assumed"
+   },
+   {
+    "id": "l63",
+    "kind": "changes",
+    "from": "ac-rank",
+    "to": "t-standings",
+    "effect": "makes it",
+    "standing": "stated"
+   },
+   {
+    "id": "l64",
+    "kind": "changes",
+    "from": "ac-publish",
+    "to": "t-article",
+    "effect": "makes it",
+    "standing": "stated"
+   },
+   {
+    "id": "l65",
+    "kind": "owns",
+    "from": "p-comp",
+    "to": "t-ruleset",
+    "standing": "assumed"
+   },
+   {
+    "id": "l66",
+    "kind": "owns",
+    "from": "p-comp",
+    "to": "t-competition",
+    "standing": "assumed"
+   },
+   {
+    "id": "l67",
+    "kind": "owns",
+    "from": "p-scoring",
+    "to": "t-match",
+    "standing": "assumed"
+   },
+   {
+    "id": "l68",
+    "kind": "owns",
+    "from": "p-scoring",
+    "to": "t-event",
+    "standing": "assumed"
+   },
+   {
+    "id": "l69",
+    "kind": "owns",
+    "from": "p-results",
+    "to": "t-standings",
+    "standing": "assumed"
+   },
+   {
+    "id": "l70",
+    "kind": "owns",
+    "from": "p-site",
+    "to": "t-article",
+    "standing": "assumed"
+   },
+   {
+    "id": "l71",
+    "kind": "relates",
+    "from": "t-competition",
+    "to": "t-sport",
+    "verb": "is a contest of",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l72",
+    "kind": "relates",
+    "from": "t-competition",
+    "to": "t-ruleset",
+    "verb": "is governed by",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l73",
+    "kind": "relates",
+    "from": "t-ruleset",
+    "to": "t-sport",
+    "verb": "applies to",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l74",
+    "kind": "relates",
+    "from": "t-competition",
+    "to": "t-match",
+    "verb": "schedules",
+    "many": "1-n",
+    "standing": "stated"
+   },
+   {
+    "id": "l75",
+    "kind": "relates",
+    "from": "t-match",
+    "to": "t-team",
+    "verb": "is played between",
+    "many": "n-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l76",
+    "kind": "relates",
+    "from": "t-event",
+    "to": "t-match",
+    "verb": "happens in",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l77",
+    "kind": "relates",
+    "from": "t-event",
+    "to": "t-player",
+    "verb": "is credited to",
+    "many": "n-1",
+    "when": "the event concerns one player",
+    "standing": "assumed"
+   },
+   {
+    "id": "l78",
+    "kind": "relates",
+    "from": "t-player",
+    "to": "t-team",
+    "verb": "plays for",
+    "many": "n-n",
+    "when": "registered for that season",
+    "standing": "checked"
+   },
+   {
+    "id": "l79",
+    "kind": "relates",
+    "from": "t-standings",
+    "to": "t-competition",
+    "verb": "ranks teams in",
+    "many": "n-1",
+    "standing": "stated"
+   },
+   {
+    "id": "l80",
+    "kind": "relates",
+    "from": "t-article",
+    "to": "t-match",
+    "verb": "reports on",
+    "many": "n-n",
+    "standing": "stated"
+   },
+   {
+    "id": "l81",
+    "kind": "relates",
+    "from": "t-team",
+    "to": "t-competition",
+    "verb": "enters",
+    "many": "n-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l82",
+    "kind": "uses",
+    "from": "p-comp",
+    "to": "p-scoring",
+    "carries": "fixtures and team sheets",
+    "standing": "assumed"
+   },
+   {
+    "id": "l83",
+    "kind": "uses",
+    "from": "p-scoring",
+    "to": "p-results",
+    "carries": "final scores and event log",
+    "standing": "assumed"
+   },
+   {
+    "id": "l84",
+    "kind": "uses",
+    "from": "p-scoring",
+    "to": "p-site",
+    "carries": "live event stream",
+    "when": "match is live",
+    "breaks": "fans refresh a page that never changes",
+    "standing": "assumed"
+   },
+   {
+    "id": "l85",
+    "kind": "uses",
+    "from": "p-results",
+    "to": "p-site",
+    "carries": "standings tables",
+    "standing": "assumed"
+   }
+  ],
+  "pins": [
+   {
+    "id": "r1",
+    "kind": "rule",
+    "about": [
+     "ac-record",
+     "l54"
+    ],
+    "text": "Events are only appended; a correction voids the original and adds a new one.",
+    "ok": "Goal at 34' voided, new goal at 35' added",
+    "no": "Goal time edited from 34' to 35' in place"
+   },
+   {
+    "id": "r2",
+    "kind": "rule",
+    "about": [
+     "l11"
+    ],
+    "text": "Only the scorer assigned to a match may record its events.",
+    "ok": "Assigned scorer enters a yellow card",
+    "no": "Home team fan enters a goal from the stands"
+   },
+   {
+    "id": "r3",
+    "kind": "rule",
+    "about": [
+     "l14",
+     "ac-verify"
+    ],
+    "text": "Nobody verifies a match their own team played in.",
+    "ok": "Neutral league official verifies Lions v Hawks",
+    "no": "Federation verifies a match its own club played"
+   },
+   {
+    "id": "r4",
+    "kind": "rule",
+    "about": [
+     "l46",
+     "t-standings"
+    ],
+    "text": "Official standings count only verified matches.",
+    "ok": "Table shows three verified wins only",
+    "no": "A live 2-0 lead added to the table"
+   },
+   {
+    "id": "r5",
+    "kind": "rule",
+    "about": [
+     "ac-publish",
+     "l80"
+    ],
+    "text": "Every article links to at least one match, team or player.",
+    "ok": "Cup final recap linked to the match",
+    "no": "Unlinked opinion piece published"
+   },
+   {
+    "id": "q1",
+    "kind": "question",
+    "about": [
+     "w-scorer",
+     "l11"
+    ],
+    "text": "Who appoints and pays scorers, and may a team's own staff score its match?",
+    "blocks": [
+     "l11",
+     "r2"
+    ]
+   },
+   {
+    "id": "q2",
+    "kind": "question",
+    "about": [
+     "t-team",
+     "t-player"
+    ],
+    "text": "Who registers teams and players, and collects guardian consent for minors?",
+    "blocks": [
+     "ac-setup",
+     "l43"
+    ]
+   },
+   {
+    "id": "q3",
+    "kind": "question",
+    "about": [
+     "l46",
+     "g-live"
+    ],
+    "text": "Should fans see a provisional table built from live, unverified scores?",
+    "blocks": [
+     "l46",
+     "r4"
+    ]
+   },
+   {
+    "id": "q4",
+    "kind": "question",
+    "about": [
+     "ac-window",
+     "t-competition"
+    ],
+    "text": "How long is the dispute window, and who sets it per competition?",
+    "blocks": [
+     "ac-window",
+     "ac-flag"
+    ]
+   }
+  ],
+  "facts": [
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l54",
+    "seen": "confirmed",
+    "value": "214 events saved",
+    "because": "demo match entered on a laptop"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l84",
+    "seen": "confirmed",
+    "value": "2 s delay",
+    "because": "staging feed to fan page on office wifi"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l11",
+    "seen": "confirmed",
+    "value": "1 scorer per match",
+    "because": "assignment check refused second login"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l46",
+    "seen": "confirmed",
+    "value": "table updates after verify",
+    "because": "verified test match moved two positions"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l43",
+    "seen": "confirmed",
+    "value": "0 unknown players",
+    "because": "team sheets loaded before kickoff"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l56",
+    "seen": "confirmed",
+    "value": "all 6 closed",
+    "because": "testers pressed final whistle every time"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l55",
+    "seen": "confirmed",
+    "value": "live on first event",
+    "because": "kickoff event flipped match state"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l84",
+    "seen": "unexpected",
+    "value": "45 s delay",
+    "because": "stadium mobile signal drops; events queued"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l11",
+    "seen": "unexpected",
+    "value": "2 scorers, same match",
+    "because": "home and away staff both entered goals"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l46",
+    "seen": "missing",
+    "value": "",
+    "because": "organizers verified 3 of 12 matches in week one"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l43",
+    "seen": "unexpected",
+    "value": "4 goals to unknown players",
+    "because": "late signings not on team sheets"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l56",
+    "seen": "unexpected",
+    "value": "3 matches live next day",
+    "because": "scorers left without closing the match"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l62",
+    "seen": "missing",
+    "value": "",
+    "because": "no window length set; timer never fired"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l3",
+    "seen": "unexpected",
+    "value": "6 voided events per match",
+    "because": "scorers type fast during play, fix later"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l58",
+    "seen": "confirmed",
+    "value": "2 disputes",
+    "because": "both raised by away team admins"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l60",
+    "seen": "confirmed",
+    "value": "1 event voided",
+    "because": "offside goal disputed and upheld"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l14",
+    "seen": "unexpected",
+    "value": "1 self-verified match",
+    "because": "federation also runs a team in the league"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l31",
+    "seen": "confirmed",
+    "value": "18 auto summaries",
+    "because": "posted within a minute of final whistle"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l15",
+    "seen": "missing",
+    "value": "1 article in a month",
+    "because": "only one part-time editor"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l85",
+    "seen": "confirmed",
+    "value": "tables on homepage",
+    "because": "most visited page after live matches"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l4",
+    "seen": "confirmed",
+    "value": "1,900 peak viewers",
+    "because": "cup final live page analytics"
+   }
+  ],
+  "change": {
+   "ask": "Let fans see a provisional table while matches are still live.",
+   "ops": [
+    {
+     "op": "add node",
+     "node": {
+      "id": "ac-provisional",
+      "plane": "happens",
+      "name": "Show provisional table",
+      "trigger": "A live score changes",
+      "scope": "s-comp",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l86",
+      "kind": "performs",
+      "from": "p-results",
+      "to": "ac-provisional",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l87",
+      "kind": "reads",
+      "from": "ac-provisional",
+      "to": "t-match",
+      "when": "match is live or final, not yet verified",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l88",
+      "kind": "serves",
+      "from": "ac-provisional",
+      "to": "g-live",
+      "sign": "helps",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l89",
+      "kind": "serves",
+      "from": "ac-provisional",
+      "to": "g-trust",
+      "sign": "hurts",
+      "when": "fans mistake provisional positions for official ones",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "set",
+     "id": "l46",
+     "field": "when",
+     "value": "match is verified (official table only)"
+    },
+    {
+     "op": "remove",
+     "id": "q3"
+    }
+   ]
+  },
+  "story": [
+   {
+    "pick": "g-live",
+    "say": "The point: fans of a small sport follow every match live, as it happens."
+   },
+   {
+    "pick": "t-match",
+    "say": "Everything hangs on the Match: scheduled, live, final, then disputed or verified."
+   },
+   {
+    "pick": "ac-record",
+    "say": "A scorer watching courtside appends each event; corrections void, never overwrite."
+   },
+   {
+    "pick": "p-scoring",
+    "say": "The scoring console and feed is the heart of version one."
+   },
+   {
+    "pick": "q1",
+    "say": "Unanswered: who appoints scorers, and may team staff score their own match?"
+   }
+  ]
+ },
+ {
+  "key": "blood-bank",
+  "title": "Blood bank",
+  "idea": "A service for a blood bank: donors, stock, expiry dates, and matching blood to hospital requests.",
+  "scopes": [
+   {
+    "id": "s1",
+    "name": "Donation and screening"
+   },
+   {
+    "id": "s2",
+    "name": "Stock and expiry"
+   },
+   {
+    "id": "s3",
+    "name": "Hospital requests"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "g1",
+    "plane": "why",
+    "name": "Little expired waste",
+    "measure": "Under 2% of units discarded as expired monthly",
+    "scope": "s2",
+    "standing": "assumed"
+   },
+   {
+    "id": "g2",
+    "plane": "why",
+    "name": "Requests filled fast",
+    "measure": "Urgent requests answered within one hour",
+    "scope": "s3",
+    "standing": "assumed"
+   },
+   {
+    "id": "g3",
+    "plane": "why",
+    "name": "Safe compatible transfusions",
+    "measure": "Zero incompatible units issued",
+    "scope": "s3",
+    "standing": "checked"
+   },
+   {
+    "id": "g4",
+    "plane": "why",
+    "name": "Steady donor supply",
+    "measure": "Every blood type above five days of stock",
+    "scope": "s1",
+    "standing": "assumed"
+   },
+   {
+    "id": "a1",
+    "plane": "who",
+    "name": "Blood bank staff",
+    "outside": false,
+    "scope": "s2",
+    "standing": "assumed"
+   },
+   {
+    "id": "a2",
+    "plane": "who",
+    "name": "Hospital",
+    "outside": true,
+    "scope": "s3",
+    "standing": "stated"
+   },
+   {
+    "id": "a3",
+    "plane": "who",
+    "name": "Screening lab",
+    "outside": true,
+    "scope": "s1",
+    "standing": "assumed"
+   },
+   {
+    "id": "h1",
+    "plane": "happens",
+    "name": "Register donor",
+    "trigger": "New donor arrives at a session",
+    "scope": "s1",
+    "standing": "assumed"
+   },
+   {
+    "id": "h2",
+    "plane": "happens",
+    "name": "Record donation",
+    "trigger": "Blood collected from a donor",
+    "scope": "s1",
+    "standing": "stated"
+   },
+   {
+    "id": "h3",
+    "plane": "happens",
+    "name": "Record screening result",
+    "trigger": "Lab returns test results",
+    "scope": "s1",
+    "standing": "checked"
+   },
+   {
+    "id": "h4",
+    "plane": "happens",
+    "name": "Receive hospital request",
+    "trigger": "Hospital sends an order",
+    "scope": "s3",
+    "standing": "stated"
+   },
+   {
+    "id": "h5",
+    "plane": "happens",
+    "name": "Match units to request",
+    "trigger": "New request is logged",
+    "scope": "s3",
+    "standing": "stated"
+   },
+   {
+    "id": "h6",
+    "plane": "happens",
+    "name": "Issue units",
+    "trigger": "Staff approve a proposed match",
+    "scope": "s3",
+    "standing": "assumed"
+   },
+   {
+    "id": "h7",
+    "plane": "happens",
+    "name": "Unit expires",
+    "trigger": "Expiry date passes",
+    "nature": true,
+    "scope": "s2",
+    "standing": "stated"
+   },
+   {
+    "id": "h8",
+    "plane": "happens",
+    "name": "Discard unit",
+    "trigger": "Unit expired or failed screening",
+    "scope": "s2",
+    "standing": "checked"
+   },
+   {
+    "id": "h9",
+    "plane": "happens",
+    "name": "Flag low stock",
+    "trigger": "A blood type falls below minimum",
+    "scope": "s2",
+    "standing": "assumed"
+   },
+   {
+    "id": "t1",
+    "plane": "exists",
+    "name": "Donor",
+    "props": [
+     "name",
+     "blood type",
+     "last donation date",
+     "deferral"
+    ],
+    "origin": "made",
+    "scope": "s1",
+    "standing": "stated"
+   },
+   {
+    "id": "t2",
+    "plane": "exists",
+    "name": "Donation",
+    "props": [
+     "donor",
+     "date",
+     "volume",
+     "session"
+    ],
+    "origin": "made",
+    "scope": "s1",
+    "standing": "assumed"
+   },
+   {
+    "id": "t3",
+    "plane": "exists",
+    "name": "Blood unit",
+    "props": [
+     "unit number",
+     "blood type",
+     "component",
+     "expiry date"
+    ],
+    "states": [
+     "quarantined",
+     "available",
+     "reserved",
+     "issued",
+     "expired",
+     "discarded"
+    ],
+    "origin": "made",
+    "scope": "s2",
+    "standing": "stated"
+   },
+   {
+    "id": "t4",
+    "plane": "exists",
+    "name": "Screening result",
+    "props": [
+     "unit number",
+     "test",
+     "outcome",
+     "date"
+    ],
+    "origin": "outside",
+    "scope": "s1",
+    "standing": "checked"
+   },
+   {
+    "id": "t5",
+    "plane": "exists",
+    "name": "Hospital request",
+    "props": [
+     "hospital",
+     "blood type",
+     "component",
+     "units needed",
+     "urgency"
+    ],
+    "states": [
+     "open",
+     "matched",
+     "filled",
+     "cancelled"
+    ],
+    "origin": "outside",
+    "scope": "s3",
+    "standing": "stated"
+   },
+   {
+    "id": "t6",
+    "plane": "exists",
+    "name": "Match",
+    "props": [
+     "request",
+     "units",
+     "proposed at",
+     "approved by"
+    ],
+    "origin": "made",
+    "scope": "s3",
+    "standing": "assumed"
+   },
+   {
+    "id": "t7",
+    "plane": "exists",
+    "name": "Compatibility rule",
+    "props": [
+     "recipient type",
+     "allowed donor types",
+     "component"
+    ],
+    "origin": "given",
+    "scope": "s3",
+    "standing": "checked"
+   },
+   {
+    "id": "t8",
+    "plane": "exists",
+    "name": "Stock threshold",
+    "props": [
+     "blood type",
+     "component",
+     "minimum units"
+    ],
+    "origin": "given",
+    "scope": "s2",
+    "standing": "assumed"
+   },
+   {
+    "id": "p1",
+    "plane": "build",
+    "name": "Donor registry",
+    "scope": "s1",
+    "standing": "assumed"
+   },
+   {
+    "id": "p2",
+    "plane": "build",
+    "name": "Inventory service",
+    "scope": "s2",
+    "standing": "assumed"
+   },
+   {
+    "id": "p3",
+    "plane": "build",
+    "name": "Matching service",
+    "scope": "s3",
+    "standing": "assumed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "kind": "influences",
+    "from": "g4",
+    "to": "g2",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l2",
+    "kind": "influences",
+    "from": "g1",
+    "to": "g2",
+    "sign": "hurts",
+    "when": "stock is kept lean to avoid expiry",
+    "standing": "assumed"
+   },
+   {
+    "id": "l3",
+    "kind": "influences",
+    "from": "g3",
+    "to": "g2",
+    "sign": "hurts",
+    "when": "compatible units for a rare type are scarce",
+    "standing": "assumed"
+   },
+   {
+    "id": "l4",
+    "kind": "leads to",
+    "from": "h1",
+    "to": "h2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l5",
+    "kind": "leads to",
+    "from": "h2",
+    "to": "h3",
+    "breaks": "unscreened blood could reach patients",
+    "standing": "checked"
+   },
+   {
+    "id": "l6",
+    "kind": "leads to",
+    "from": "h4",
+    "to": "h5",
+    "standing": "assumed"
+   },
+   {
+    "id": "l7",
+    "kind": "leads to",
+    "from": "h5",
+    "to": "h6",
+    "when": "staff approve the proposed units",
+    "standing": "assumed"
+   },
+   {
+    "id": "l8",
+    "kind": "leads to",
+    "from": "h7",
+    "to": "h8",
+    "standing": "checked"
+   },
+   {
+    "id": "l9",
+    "kind": "leads to",
+    "from": "h6",
+    "to": "h9",
+    "when": "issuing drops a type below its minimum",
+    "standing": "assumed"
+   },
+   {
+    "id": "l10",
+    "kind": "leads to",
+    "from": "h3",
+    "to": "h8",
+    "when": "any screening test is positive",
+    "standing": "checked"
+   },
+   {
+    "id": "l11",
+    "kind": "relates",
+    "from": "t2",
+    "to": "t3",
+    "verb": "yields",
+    "many": "1-n",
+    "breaks": "components like plasma and platelets go untracked",
+    "standing": "checked"
+   },
+   {
+    "id": "l12",
+    "kind": "relates",
+    "from": "t1",
+    "to": "t2",
+    "verb": "gives",
+    "many": "1-n",
+    "standing": "assumed"
+   },
+   {
+    "id": "l13",
+    "kind": "relates",
+    "from": "t4",
+    "to": "t3",
+    "verb": "clears",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l14",
+    "kind": "relates",
+    "from": "t6",
+    "to": "t5",
+    "verb": "answers",
+    "many": "n-1",
+    "when": "a request is filled in several batches",
+    "standing": "assumed"
+   },
+   {
+    "id": "l15",
+    "kind": "relates",
+    "from": "t6",
+    "to": "t3",
+    "verb": "reserves",
+    "many": "1-n",
+    "standing": "assumed"
+   },
+   {
+    "id": "l16",
+    "kind": "relates",
+    "from": "t7",
+    "to": "t6",
+    "verb": "judges",
+    "many": "n-n",
+    "breaks": "incompatible blood could be proposed",
+    "standing": "checked"
+   },
+   {
+    "id": "l17",
+    "kind": "uses",
+    "from": "p3",
+    "to": "p2",
+    "carries": "available units by type and expiry",
+    "standing": "assumed"
+   },
+   {
+    "id": "l18",
+    "kind": "uses",
+    "from": "p2",
+    "to": "p1",
+    "carries": "donor and donation ids",
+    "standing": "assumed"
+   },
+   {
+    "id": "l19",
+    "kind": "wants",
+    "from": "a1",
+    "to": "g1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l20",
+    "kind": "wants",
+    "from": "a2",
+    "to": "g2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l21",
+    "kind": "wants",
+    "from": "a2",
+    "to": "g3",
+    "standing": "checked"
+   },
+   {
+    "id": "l22",
+    "kind": "wants",
+    "from": "a1",
+    "to": "g4",
+    "standing": "assumed"
+   },
+   {
+    "id": "l23",
+    "kind": "does",
+    "from": "a1",
+    "to": "h1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l24",
+    "kind": "does",
+    "from": "a1",
+    "to": "h2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l25",
+    "kind": "does",
+    "from": "a3",
+    "to": "h3",
+    "when": "lab sends results for each unit number",
+    "standing": "assumed"
+   },
+   {
+    "id": "l26",
+    "kind": "does",
+    "from": "a2",
+    "to": "h4",
+    "standing": "stated"
+   },
+   {
+    "id": "l27",
+    "kind": "does",
+    "from": "a1",
+    "to": "h6",
+    "breaks": "no human check before blood leaves",
+    "standing": "assumed"
+   },
+   {
+    "id": "l28",
+    "kind": "does",
+    "from": "a1",
+    "to": "h8",
+    "standing": "checked"
+   },
+   {
+    "id": "l29",
+    "kind": "performs",
+    "from": "p1",
+    "to": "h1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l30",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l31",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h3",
+    "when": "results arrive as a file or feed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l32",
+    "kind": "performs",
+    "from": "p3",
+    "to": "h5",
+    "standing": "assumed"
+   },
+   {
+    "id": "l33",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h9",
+    "when": "thresholds exist for that type",
+    "standing": "assumed"
+   },
+   {
+    "id": "l34",
+    "kind": "serves",
+    "from": "h5",
+    "to": "g3",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l35",
+    "kind": "serves",
+    "from": "h5",
+    "to": "g2",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l36",
+    "kind": "serves",
+    "from": "h6",
+    "to": "g2",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l37",
+    "kind": "serves",
+    "from": "h7",
+    "to": "g1",
+    "sign": "hurts",
+    "standing": "checked"
+   },
+   {
+    "id": "l38",
+    "kind": "serves",
+    "from": "h9",
+    "to": "g4",
+    "sign": "helps",
+    "when": "staff call donors after the alert",
+    "standing": "assumed"
+   },
+   {
+    "id": "l39",
+    "kind": "reads",
+    "from": "h5",
+    "to": "t3",
+    "when": "unit is available and not yet expired",
+    "standing": "assumed"
+   },
+   {
+    "id": "l40",
+    "kind": "reads",
+    "from": "h5",
+    "to": "t7",
+    "breaks": "incompatible units proposed",
+    "standing": "checked"
+   },
+   {
+    "id": "l41",
+    "kind": "reads",
+    "from": "h5",
+    "to": "t5",
+    "standing": "assumed"
+   },
+   {
+    "id": "l42",
+    "kind": "reads",
+    "from": "h2",
+    "to": "t1",
+    "when": "checking donor is not deferred",
+    "breaks": "ineligible donor's blood enters stock",
+    "standing": "checked"
+   },
+   {
+    "id": "l43",
+    "kind": "reads",
+    "from": "h9",
+    "to": "t8",
+    "standing": "assumed"
+   },
+   {
+    "id": "l44",
+    "kind": "reads",
+    "from": "h3",
+    "to": "t4",
+    "standing": "checked"
+   },
+   {
+    "id": "l45",
+    "kind": "changes",
+    "from": "h1",
+    "to": "t1",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l46",
+    "kind": "changes",
+    "from": "h2",
+    "to": "t2",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l47",
+    "kind": "changes",
+    "from": "h2",
+    "to": "t3",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l48",
+    "kind": "changes",
+    "from": "h3",
+    "to": "t3",
+    "effect": "quarantined > available",
+    "when": "every screening test is negative",
+    "standing": "checked"
+   },
+   {
+    "id": "l49",
+    "kind": "changes",
+    "from": "h5",
+    "to": "t3",
+    "effect": "available > reserved",
+    "standing": "assumed"
+   },
+   {
+    "id": "l50",
+    "kind": "changes",
+    "from": "h5",
+    "to": "t6",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l51",
+    "kind": "changes",
+    "from": "h5",
+    "to": "t5",
+    "effect": "open > matched",
+    "when": "enough compatible units are found",
+    "standing": "assumed"
+   },
+   {
+    "id": "l52",
+    "kind": "changes",
+    "from": "h6",
+    "to": "t3",
+    "effect": "reserved > issued",
+    "standing": "assumed"
+   },
+   {
+    "id": "l53",
+    "kind": "changes",
+    "from": "h6",
+    "to": "t5",
+    "effect": "matched > filled",
+    "when": "all requested units are issued",
+    "standing": "assumed"
+   },
+   {
+    "id": "l54",
+    "kind": "changes",
+    "from": "h4",
+    "to": "t5",
+    "effect": "sets property",
+    "when": "request is entered with status open",
+    "standing": "assumed"
+   },
+   {
+    "id": "l55",
+    "kind": "changes",
+    "from": "h7",
+    "to": "t3",
+    "effect": "available > expired",
+    "when": "unit was not issued before its expiry date",
+    "standing": "checked"
+   },
+   {
+    "id": "l56",
+    "kind": "changes",
+    "from": "h8",
+    "to": "t3",
+    "effect": "expired > discarded",
+    "standing": "checked"
+   },
+   {
+    "id": "l57",
+    "kind": "changes",
+    "from": "h8",
+    "to": "t3",
+    "effect": "quarantined > discarded",
+    "when": "a screening test is positive",
+    "standing": "checked"
+   },
+   {
+    "id": "l58",
+    "kind": "owns",
+    "from": "p1",
+    "to": "t1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l59",
+    "kind": "owns",
+    "from": "p1",
+    "to": "t2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l60",
+    "kind": "owns",
+    "from": "p2",
+    "to": "t3",
+    "standing": "assumed"
+   },
+   {
+    "id": "l61",
+    "kind": "owns",
+    "from": "p3",
+    "to": "t6",
+    "standing": "assumed"
+   }
+  ],
+  "pins": [
+   {
+    "id": "r1",
+    "kind": "rule",
+    "about": [
+     "h5",
+     "t7",
+     "l40"
+    ],
+    "text": "Only units compatible with the recipient's blood type may be matched",
+    "ok": "O negative red cells matched to an A positive patient",
+    "no": "A positive red cells matched to an O negative patient"
+   },
+   {
+    "id": "r2",
+    "kind": "rule",
+    "about": [
+     "l48",
+     "t4"
+    ],
+    "text": "A unit leaves quarantine only when every screening test is negative",
+    "ok": "All tests negative, unit becomes available",
+    "no": "One test still pending, unit released anyway"
+   },
+   {
+    "id": "r3",
+    "kind": "rule",
+    "about": [
+     "h5",
+     "l39"
+    ],
+    "text": "Propose the compatible unit closest to expiry first",
+    "ok": "Unit expiring Friday chosen over one expiring next month",
+    "no": "Fresh unit chosen while an older compatible one sits"
+   },
+   {
+    "id": "r4",
+    "kind": "rule",
+    "about": [
+     "l42",
+     "t1"
+    ],
+    "text": "Donors must wait the minimum interval between whole blood donations",
+    "ok": "Last whole blood donation 60 days ago, accepted",
+    "no": "Last whole blood donation 30 days ago, accepted"
+   },
+   {
+    "id": "q1",
+    "kind": "question",
+    "about": [
+     "a3",
+     "l25",
+     "l31"
+    ],
+    "text": "Do lab results arrive electronically, or are they typed in by staff?",
+    "blocks": "How and how fast units leave quarantine"
+   },
+   {
+    "id": "q2",
+    "kind": "question",
+    "about": [
+     "h6",
+     "l27"
+    ],
+    "text": "Must staff approve every issue, even for emergency requests?",
+    "blocks": "Whether matching can issue units on its own"
+   },
+   {
+    "id": "q3",
+    "kind": "question",
+    "about": [
+     "a2",
+     "h4",
+     "t5"
+    ],
+    "text": "How do hospitals send requests today: phone, fax, or their own system?",
+    "blocks": "Request intake design"
+   },
+   {
+    "id": "q4",
+    "kind": "question",
+    "about": [
+     "t8",
+     "h9"
+    ],
+    "text": "Who sets the minimum stock level for each blood type?",
+    "blocks": "Low stock alerts"
+   }
+  ],
+  "facts": [
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l45",
+    "seen": "confirmed",
+    "value": "40 donors",
+    "because": "seeded test donors registered"
+   },
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l47",
+    "seen": "confirmed",
+    "value": "120 units",
+    "because": "units created from test donations"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l48",
+    "seen": "confirmed",
+    "value": "118 released",
+    "because": "negative results moved units to available"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l49",
+    "seen": "confirmed",
+    "value": "match in 2 s",
+    "because": "matching timer on 30 test requests"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l39",
+    "seen": "confirmed",
+    "value": "oldest first 30/30",
+    "because": "every proposal picked nearest expiry"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l55",
+    "seen": "confirmed",
+    "value": "6 expired",
+    "because": "nightly check caught past-date units"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l33",
+    "seen": "confirmed",
+    "value": "alert at 5 units",
+    "because": "seeded thresholds fired on schedule"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l57",
+    "seen": "confirmed",
+    "value": "2 discarded",
+    "because": "planted positive results discarded"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l31",
+    "seen": "missing",
+    "value": "",
+    "because": "lab still faxes; staff type results"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l48",
+    "seen": "unexpected",
+    "value": "3-day release delay",
+    "because": "release waits on manual result entry"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l54",
+    "seen": "unexpected",
+    "value": "40% phoned in",
+    "because": "urgent orders phoned, entered after issue"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l49",
+    "seen": "confirmed",
+    "value": "match in 3 s",
+    "because": "production logs over first week"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l55",
+    "seen": "unexpected",
+    "value": "9 reserved units expired",
+    "because": "cancelled requests never freed their units"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l33",
+    "seen": "missing",
+    "value": "",
+    "because": "no thresholds entered for any type"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l55",
+    "seen": "confirmed",
+    "value": "2.4% expired",
+    "because": "monthly waste report, after manual unreserving"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l36",
+    "seen": "confirmed",
+    "value": "median 48 min",
+    "because": "urgent request to issue timestamps"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l42",
+    "seen": "unexpected",
+    "value": "2 deferrals overridden",
+    "because": "staff bypassed check for rare type"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l57",
+    "seen": "confirmed",
+    "value": "4 discarded",
+    "because": "positive results led to discard records"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l11",
+    "seen": "unexpected",
+    "value": "1 unit per donation",
+    "because": "plasma and platelets not recorded separately"
+   }
+  ],
+  "change": {
+   "ask": "Let hospitals cancel a request so its reserved units go back to stock.",
+   "ops": [
+    {
+     "op": "add node",
+     "node": {
+      "id": "h10",
+      "plane": "happens",
+      "name": "Cancel request",
+      "trigger": "Hospital withdraws an order",
+      "scope": "s3",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l62",
+      "kind": "does",
+      "from": "a2",
+      "to": "h10",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l63",
+      "kind": "performs",
+      "from": "p3",
+      "to": "h10",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l64",
+      "kind": "changes",
+      "from": "h10",
+      "to": "t5",
+      "effect": "matched > cancelled",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l65",
+      "kind": "changes",
+      "from": "h10",
+      "to": "t3",
+      "effect": "reserved > available",
+      "when": "unit has not yet been issued",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l66",
+      "kind": "serves",
+      "from": "h10",
+      "to": "g1",
+      "sign": "helps",
+      "standing": "assumed"
+     }
+    }
+   ]
+  },
+  "story": [
+   {
+    "pick": "g3",
+    "say": "Above all, every unit issued must be compatible with the patient who receives it."
+   },
+   {
+    "pick": "t3",
+    "say": "The blood unit is the heart: it moves from quarantine to available, reserved, issued, or expired."
+   },
+   {
+    "pick": "h5",
+    "say": "Matching picks compatible units closest to expiry, so requests are filled and less blood is wasted."
+   },
+   {
+    "pick": "p2",
+    "say": "The inventory service tracks every unit, its expiry date, and warns when a type runs low."
+   },
+   {
+    "pick": "a3",
+    "say": "Biggest open question: lab results arrive by fax, so release depends on manual typing."
+   }
+  ]
+ },
+ {
+  "key": "restaurant-payroll",
+  "title": "Restaurant payroll",
+  "idea": "Payroll for small restaurants with hourly staff, in more than one country.",
+  "scopes": [
+   {
+    "id": "time",
+    "name": "Hours worked"
+   },
+   {
+    "id": "pay",
+    "name": "Paying staff"
+   },
+   {
+    "id": "compliance",
+    "name": "Country rules and filings"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "g1",
+    "plane": "why",
+    "name": "Staff paid correctly",
+    "measure": "pay corrections under 1% of payslips",
+    "scope": "pay",
+    "standing": "stated"
+   },
+   {
+    "id": "g2",
+    "plane": "why",
+    "name": "Pay on time",
+    "measure": "every payslip out by payday",
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "g3",
+    "plane": "why",
+    "name": "Legal in each country",
+    "measure": "zero late filings or fines",
+    "scope": "compliance",
+    "standing": "checked"
+   },
+   {
+    "id": "g4",
+    "plane": "why",
+    "name": "Little owner time",
+    "measure": "under 30 minutes per pay run",
+    "scope": "time",
+    "standing": "assumed"
+   },
+   {
+    "id": "a1",
+    "plane": "who",
+    "name": "Restaurant owner",
+    "outside": false,
+    "scope": "pay",
+    "standing": "stated"
+   },
+   {
+    "id": "a2",
+    "plane": "who",
+    "name": "Hourly staff member",
+    "outside": false,
+    "scope": "time",
+    "standing": "stated"
+   },
+   {
+    "id": "a3",
+    "plane": "who",
+    "name": "Tax authority",
+    "outside": true,
+    "scope": "compliance",
+    "standing": "checked"
+   },
+   {
+    "id": "a4",
+    "plane": "who",
+    "name": "Bank",
+    "outside": true,
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "a5",
+    "plane": "who",
+    "name": "Point-of-sale system",
+    "outside": true,
+    "scope": "time",
+    "standing": "assumed"
+   },
+   {
+    "id": "h1",
+    "plane": "happens",
+    "name": "Clock in and out",
+    "trigger": "staff starts or ends a shift",
+    "scope": "time",
+    "standing": "assumed"
+   },
+   {
+    "id": "h2",
+    "plane": "happens",
+    "name": "Approve timesheets",
+    "trigger": "timesheet submitted at period end",
+    "scope": "time",
+    "standing": "assumed"
+   },
+   {
+    "id": "h3",
+    "plane": "happens",
+    "name": "Pay period ends",
+    "trigger": "calendar reaches period end date",
+    "nature": true,
+    "scope": "time",
+    "standing": "checked"
+   },
+   {
+    "id": "h4",
+    "plane": "happens",
+    "name": "Calculate gross pay",
+    "trigger": "all timesheets approved",
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "h5",
+    "plane": "happens",
+    "name": "Withhold taxes and contributions",
+    "trigger": "gross pay calculated",
+    "scope": "compliance",
+    "standing": "checked"
+   },
+   {
+    "id": "h6",
+    "plane": "happens",
+    "name": "Approve pay run",
+    "trigger": "draft pay run ready",
+    "scope": "pay",
+    "standing": "assumed"
+   },
+   {
+    "id": "h7",
+    "plane": "happens",
+    "name": "Send payments",
+    "trigger": "pay run approved",
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "h8",
+    "plane": "happens",
+    "name": "Prepare tax filing",
+    "trigger": "filing deadline approaches",
+    "scope": "compliance",
+    "standing": "checked"
+   },
+   {
+    "id": "h9",
+    "plane": "happens",
+    "name": "Tax rates change",
+    "trigger": "authority publishes new rates",
+    "nature": true,
+    "scope": "compliance",
+    "standing": "checked"
+   },
+   {
+    "id": "t1",
+    "plane": "exists",
+    "name": "Shift record",
+    "props": [
+     "staff",
+     "start",
+     "end",
+     "break minutes",
+     "location"
+    ],
+    "origin": "made",
+    "scope": "time",
+    "standing": "assumed"
+   },
+   {
+    "id": "t2",
+    "plane": "exists",
+    "name": "Timesheet",
+    "props": [
+     "staff",
+     "period",
+     "total hours",
+     "overtime hours"
+    ],
+    "states": [
+     "open",
+     "submitted",
+     "approved"
+    ],
+    "origin": "made",
+    "scope": "time",
+    "standing": "checked"
+   },
+   {
+    "id": "t3",
+    "plane": "exists",
+    "name": "Employee profile",
+    "props": [
+     "name",
+     "country",
+     "hourly rate",
+     "tax id",
+     "bank account"
+    ],
+    "origin": "given",
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "t4",
+    "plane": "exists",
+    "name": "Country rule set",
+    "props": [
+     "country",
+     "minimum wage",
+     "overtime threshold",
+     "tax bands",
+     "valid from"
+    ],
+    "origin": "outside",
+    "scope": "compliance",
+    "standing": "stated"
+   },
+   {
+    "id": "t5",
+    "plane": "exists",
+    "name": "Pay run",
+    "props": [
+     "country",
+     "period",
+     "total gross",
+     "total net"
+    ],
+    "states": [
+     "draft",
+     "approved",
+     "paid"
+    ],
+    "origin": "made",
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "t6",
+    "plane": "exists",
+    "name": "Payslip",
+    "props": [
+     "staff",
+     "gross",
+     "deductions",
+     "tips",
+     "net"
+    ],
+    "origin": "made",
+    "scope": "pay",
+    "standing": "checked"
+   },
+   {
+    "id": "t7",
+    "plane": "exists",
+    "name": "Tip pool",
+    "props": [
+     "service date",
+     "total tips",
+     "split method"
+    ],
+    "origin": "outside",
+    "scope": "pay",
+    "standing": "assumed"
+   },
+   {
+    "id": "t8",
+    "plane": "exists",
+    "name": "Tax filing",
+    "props": [
+     "country",
+     "period",
+     "amount due",
+     "due date"
+    ],
+    "states": [
+     "drafted",
+     "submitted",
+     "accepted"
+    ],
+    "origin": "made",
+    "scope": "compliance",
+    "standing": "checked"
+   },
+   {
+    "id": "p1",
+    "plane": "build",
+    "name": "Time tracker",
+    "scope": "time",
+    "standing": "assumed"
+   },
+   {
+    "id": "p2",
+    "plane": "build",
+    "name": "Pay engine",
+    "scope": "pay",
+    "standing": "assumed"
+   },
+   {
+    "id": "p3",
+    "plane": "build",
+    "name": "Country rules module",
+    "scope": "compliance",
+    "standing": "assumed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "kind": "influences",
+    "from": "g1",
+    "to": "g3",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l2",
+    "kind": "influences",
+    "from": "g4",
+    "to": "g1",
+    "sign": "hurts",
+    "when": "owner skips reviewing timesheets to save time",
+    "standing": "assumed"
+   },
+   {
+    "id": "l3",
+    "kind": "wants",
+    "from": "a1",
+    "to": "g4",
+    "standing": "assumed"
+   },
+   {
+    "id": "l4",
+    "kind": "wants",
+    "from": "a2",
+    "to": "g1",
+    "standing": "checked"
+   },
+   {
+    "id": "l5",
+    "kind": "wants",
+    "from": "a2",
+    "to": "g2",
+    "standing": "checked"
+   },
+   {
+    "id": "l6",
+    "kind": "wants",
+    "from": "a3",
+    "to": "g3",
+    "standing": "checked"
+   },
+   {
+    "id": "l7",
+    "kind": "does",
+    "from": "a2",
+    "to": "h1",
+    "when": "restaurant uses our app to clock in",
+    "standing": "assumed"
+   },
+   {
+    "id": "l8",
+    "kind": "does",
+    "from": "a1",
+    "to": "h2",
+    "breaks": "unchecked hours flow straight into pay",
+    "standing": "assumed"
+   },
+   {
+    "id": "l9",
+    "kind": "does",
+    "from": "a1",
+    "to": "h6",
+    "breaks": "money leaves without a human check",
+    "standing": "assumed"
+   },
+   {
+    "id": "l10",
+    "kind": "does",
+    "from": "a4",
+    "to": "h7",
+    "standing": "checked"
+   },
+   {
+    "id": "l11",
+    "kind": "does",
+    "from": "a5",
+    "to": "h1",
+    "when": "restaurant clocks staff in on its POS",
+    "standing": "assumed"
+   },
+   {
+    "id": "l12",
+    "kind": "performs",
+    "from": "p1",
+    "to": "h1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l13",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h4",
+    "standing": "assumed"
+   },
+   {
+    "id": "l14",
+    "kind": "performs",
+    "from": "p3",
+    "to": "h5",
+    "standing": "assumed"
+   },
+   {
+    "id": "l15",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h7",
+    "when": "bank accepts batch payment files",
+    "breaks": "owner pays each person by hand",
+    "standing": "assumed"
+   },
+   {
+    "id": "l16",
+    "kind": "performs",
+    "from": "p3",
+    "to": "h8",
+    "standing": "assumed"
+   },
+   {
+    "id": "l17",
+    "kind": "leads to",
+    "from": "h3",
+    "to": "h2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l18",
+    "kind": "leads to",
+    "from": "h2",
+    "to": "h4",
+    "when": "every timesheet in the period is approved",
+    "standing": "assumed"
+   },
+   {
+    "id": "l19",
+    "kind": "leads to",
+    "from": "h4",
+    "to": "h5",
+    "standing": "checked"
+   },
+   {
+    "id": "l20",
+    "kind": "leads to",
+    "from": "h5",
+    "to": "h6",
+    "standing": "assumed"
+   },
+   {
+    "id": "l21",
+    "kind": "leads to",
+    "from": "h6",
+    "to": "h7",
+    "when": "approved at least two banking days before payday",
+    "standing": "assumed"
+   },
+   {
+    "id": "l22",
+    "kind": "leads to",
+    "from": "h7",
+    "to": "h8",
+    "when": "country requires reporting after each payment",
+    "standing": "assumed"
+   },
+   {
+    "id": "l24",
+    "kind": "serves",
+    "from": "h2",
+    "to": "g1",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l25",
+    "kind": "serves",
+    "from": "h5",
+    "to": "g3",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l26",
+    "kind": "serves",
+    "from": "h7",
+    "to": "g2",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l27",
+    "kind": "serves",
+    "from": "h8",
+    "to": "g3",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l28",
+    "kind": "serves",
+    "from": "h2",
+    "to": "g4",
+    "sign": "hurts",
+    "when": "many shifts lack a clock-out",
+    "standing": "assumed"
+   },
+   {
+    "id": "l29",
+    "kind": "serves",
+    "from": "h6",
+    "to": "g2",
+    "sign": "hurts",
+    "when": "owner approves after the bank cutoff",
+    "standing": "assumed"
+   },
+   {
+    "id": "l30",
+    "kind": "reads",
+    "from": "h4",
+    "to": "t2",
+    "standing": "checked"
+   },
+   {
+    "id": "l31",
+    "kind": "reads",
+    "from": "h4",
+    "to": "t3",
+    "breaks": "wrong rate or wrong country applied",
+    "standing": "checked"
+   },
+   {
+    "id": "l32",
+    "kind": "reads",
+    "from": "h4",
+    "to": "t7",
+    "when": "tips are paid through payroll",
+    "standing": "assumed"
+   },
+   {
+    "id": "l33",
+    "kind": "reads",
+    "from": "h5",
+    "to": "t4",
+    "breaks": "deductions use another country's rates",
+    "standing": "checked"
+   },
+   {
+    "id": "l34",
+    "kind": "reads",
+    "from": "h8",
+    "to": "t6",
+    "standing": "checked"
+   },
+   {
+    "id": "l35",
+    "kind": "reads",
+    "from": "h2",
+    "to": "t1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l36",
+    "kind": "reads",
+    "from": "h4",
+    "to": "t4",
+    "when": "overtime or minimum wage applies",
+    "standing": "checked"
+   },
+   {
+    "id": "l37",
+    "kind": "changes",
+    "from": "h1",
+    "to": "t1",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l38",
+    "kind": "changes",
+    "from": "h1",
+    "to": "t2",
+    "effect": "makes it",
+    "when": "first shift of the pay period",
+    "standing": "assumed"
+   },
+   {
+    "id": "l39",
+    "kind": "changes",
+    "from": "h3",
+    "to": "t2",
+    "effect": "open > submitted",
+    "standing": "assumed"
+   },
+   {
+    "id": "l40",
+    "kind": "changes",
+    "from": "h2",
+    "to": "t2",
+    "effect": "submitted > approved",
+    "standing": "assumed"
+   },
+   {
+    "id": "l41",
+    "kind": "changes",
+    "from": "h4",
+    "to": "t5",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l42",
+    "kind": "changes",
+    "from": "h5",
+    "to": "t6",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l43",
+    "kind": "changes",
+    "from": "h6",
+    "to": "t5",
+    "effect": "draft > approved",
+    "standing": "assumed"
+   },
+   {
+    "id": "l44",
+    "kind": "changes",
+    "from": "h7",
+    "to": "t5",
+    "effect": "approved > paid",
+    "when": "bank confirms every payment",
+    "standing": "assumed"
+   },
+   {
+    "id": "l45",
+    "kind": "changes",
+    "from": "h8",
+    "to": "t8",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l46",
+    "kind": "changes",
+    "from": "h9",
+    "to": "t4",
+    "effect": "sets property",
+    "breaks": "pay runs use last year's rates",
+    "standing": "checked"
+   },
+   {
+    "id": "l47",
+    "kind": "relates",
+    "from": "t2",
+    "to": "t1",
+    "verb": "groups",
+    "many": "1-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l48",
+    "kind": "relates",
+    "from": "t5",
+    "to": "t6",
+    "verb": "contains",
+    "many": "1-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l49",
+    "kind": "relates",
+    "from": "t4",
+    "to": "t5",
+    "verb": "governs",
+    "many": "1-n",
+    "when": "rule set valid on the period end date",
+    "standing": "assumed"
+   },
+   {
+    "id": "l50",
+    "kind": "relates",
+    "from": "t3",
+    "to": "t6",
+    "verb": "receives",
+    "many": "1-n",
+    "standing": "checked"
+   },
+   {
+    "id": "l51",
+    "kind": "relates",
+    "from": "t8",
+    "to": "t5",
+    "verb": "reports",
+    "many": "1-n",
+    "when": "filing period spans several pay runs",
+    "standing": "assumed"
+   },
+   {
+    "id": "l52",
+    "kind": "uses",
+    "from": "p2",
+    "to": "p1",
+    "carries": "approved hours",
+    "standing": "assumed"
+   },
+   {
+    "id": "l53",
+    "kind": "uses",
+    "from": "p2",
+    "to": "p3",
+    "carries": "rates and deductions",
+    "standing": "assumed"
+   },
+   {
+    "id": "l54",
+    "kind": "owns",
+    "from": "p1",
+    "to": "t1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l55",
+    "kind": "owns",
+    "from": "p1",
+    "to": "t2",
+    "standing": "assumed"
+   },
+   {
+    "id": "l56",
+    "kind": "owns",
+    "from": "p2",
+    "to": "t5",
+    "standing": "assumed"
+   },
+   {
+    "id": "l57",
+    "kind": "owns",
+    "from": "p2",
+    "to": "t6",
+    "standing": "assumed"
+   },
+   {
+    "id": "l58",
+    "kind": "owns",
+    "from": "p3",
+    "to": "t8",
+    "standing": "assumed"
+   }
+  ],
+  "pins": [
+   {
+    "id": "r1",
+    "kind": "rule",
+    "about": [
+     "h4",
+     "l18",
+     "l40"
+    ],
+    "text": "Pay runs include only approved timesheets.",
+    "ok": "Timesheet approved Friday, included in Monday's run",
+    "no": "Submitted but unapproved timesheet pulled into the run"
+   },
+   {
+    "id": "r2",
+    "kind": "rule",
+    "about": [
+     "t5",
+     "t4",
+     "l49"
+    ],
+    "text": "Each pay run covers exactly one country.",
+    "ok": "Lisbon run with only Portugal-based staff",
+    "no": "One run mixing Madrid and Lisbon staff"
+   },
+   {
+    "id": "r3",
+    "kind": "rule",
+    "about": [
+     "h4",
+     "l36"
+    ],
+    "text": "Hourly pay never falls below that country's minimum wage.",
+    "ok": "Rate above the Portuguese minimum is accepted",
+    "no": "Profile rate below Spanish minimum blocks the run"
+   },
+   {
+    "id": "r4",
+    "kind": "rule",
+    "about": [
+     "l44",
+     "t5"
+    ],
+    "text": "A paid pay run cannot be edited; corrections go into the next run.",
+    "ok": "Missed hour added as adjustment next period",
+    "no": "Editing hours on a run marked paid"
+   },
+   {
+    "id": "q1",
+    "kind": "question",
+    "about": [
+     "h8",
+     "t8",
+     "l45"
+    ],
+    "text": "Who submits tax filings: the owner, their accountant, or us directly?",
+    "blocks": "Moving filings past drafted"
+   },
+   {
+    "id": "q2",
+    "kind": "question",
+    "about": [
+     "t7",
+     "l32"
+    ],
+    "text": "Are tips paid through payroll or handed out in cash nightly?",
+    "blocks": "Tips on payslips and their taxes"
+   },
+   {
+    "id": "q3",
+    "kind": "question",
+    "about": [
+     "t4",
+     "h9",
+     "p3"
+    ],
+    "text": "Which countries come first, and who keeps their rules current?",
+    "blocks": "Scope of the country rules module"
+   },
+   {
+    "id": "q4",
+    "kind": "question",
+    "about": [
+     "l7",
+     "l11",
+     "p1"
+    ],
+    "text": "Do staff clock in on the restaurant's POS or on our app?",
+    "blocks": "Time tracker design"
+   }
+  ],
+  "facts": [
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l41",
+    "seen": "confirmed",
+    "value": "draft run in 4 s",
+    "because": "pay engine built run from sample data"
+   },
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l52",
+    "seen": "confirmed",
+    "value": "38 timesheets",
+    "because": "time tracker handed over approved hours"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l36",
+    "seen": "confirmed",
+    "value": "overtime on 12 of 38",
+    "because": "threshold applied per country rule set"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l32",
+    "seen": "missing",
+    "value": "",
+    "because": "sample data had no tip pool"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l15",
+    "seen": "confirmed",
+    "value": "batch file accepted",
+    "because": "sandbox bank returned success"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l11",
+    "seen": "missing",
+    "value": "",
+    "because": "test used app clock-ins only"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l28",
+    "seen": "confirmed",
+    "value": "9 min review",
+    "because": "every test shift had a clock-out"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l46",
+    "seen": "confirmed",
+    "value": "rates updated",
+    "because": "tester loaded new rates by hand"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l11",
+    "seen": "unexpected",
+    "value": "61% of shifts",
+    "because": "staff clock in on POS, not app"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l15",
+    "seen": "unexpected",
+    "value": "2 of 41 rejected",
+    "because": "bank refused two invalid account numbers"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l28",
+    "seen": "unexpected",
+    "value": "52 min review",
+    "because": "14 shifts missing a clock-out"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l32",
+    "seen": "unexpected",
+    "value": "€1,840 unassigned",
+    "because": "POS tip pool had no staff split"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l40",
+    "seen": "confirmed",
+    "value": "median 2 days",
+    "because": "owners approve timesheets after weekend"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l36",
+    "seen": "confirmed",
+    "value": "overtime on 9%",
+    "because": "matched owner's own spreadsheet"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l15",
+    "seen": "confirmed",
+    "value": "41 of 41 paid",
+    "because": "account numbers fixed before next run"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l26",
+    "seen": "confirmed",
+    "value": "6 of 6 paydays",
+    "because": "bank confirmations arrived before payday"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l44",
+    "seen": "confirmed",
+    "value": "6 runs paid",
+    "because": "all runs reached paid state"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l45",
+    "seen": "missing",
+    "value": "",
+    "because": "3 filings drafted, none ever submitted"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l46",
+    "seen": "unexpected",
+    "value": "January contribution rate",
+    "because": "new Portugal rate not loaded live"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l29",
+    "seen": "unexpected",
+    "value": "1 run late",
+    "because": "owner approved after bank cutoff"
+   }
+  ],
+  "change": {
+   "ask": "Can tips be split automatically by hours worked each pay period?",
+   "ops": [
+    {
+     "op": "add node",
+     "node": {
+      "id": "h10",
+      "plane": "happens",
+      "name": "Split tip pool",
+      "trigger": "pay period ends",
+      "scope": "pay",
+      "standing": "stated"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l59",
+      "kind": "performs",
+      "from": "p2",
+      "to": "h10",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l60",
+      "kind": "reads",
+      "from": "h10",
+      "to": "t7",
+      "standing": "stated"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l61",
+      "kind": "reads",
+      "from": "h10",
+      "to": "t2",
+      "when": "timesheets approved for the period",
+      "standing": "stated"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l62",
+      "kind": "leads to",
+      "from": "h10",
+      "to": "h4",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "set",
+     "id": "l32",
+     "field": "when",
+     "value": "after tip pool is split by hours"
+    }
+   ]
+  },
+  "story": [
+   {
+    "pick": "g1",
+    "say": "Everything serves one goal: every hourly worker paid correctly under their own country's rules."
+   },
+   {
+    "pick": "t5",
+    "say": "The pay run is the heart: one country, one period, moving from draft to paid."
+   },
+   {
+    "pick": "h4",
+    "say": "Calculating gross pay turns approved hours, rates, overtime and tips into money owed."
+   },
+   {
+    "pick": "p2",
+    "say": "The pay engine builds runs and payslips, borrowing hours and country rules from other parts."
+   },
+   {
+    "pick": "h8",
+    "say": "Nobody knows yet who submits tax filings, and live data shows none were ever sent."
+   }
+  ]
+ },
+ {
+  "key": "greenhouse",
+  "title": "Greenhouse control",
+  "idea": "A system that runs a tomato greenhouse: it reads the sensors, controls water, light and heat, and warns the grower before plants suffer.",
+  "scopes": [
+   {
+    "id": "climate",
+    "name": "Climate: heat and light"
+   },
+   {
+    "id": "water",
+    "name": "Water: irrigation"
+   },
+   {
+    "id": "warnings",
+    "name": "Warnings: plant risk and grower alerts"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "g1",
+    "plane": "why",
+    "name": "Healthy tomato plants",
+    "measure": "fewer stressed plants found on weekly crop walk",
+    "scope": "warnings",
+    "standing": "stated"
+   },
+   {
+    "id": "g2",
+    "plane": "why",
+    "name": "Steady growing climate",
+    "measure": "temperature inside target band 95% of hours",
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "g3",
+    "plane": "why",
+    "name": "Right water per plant",
+    "measure": "daily drain percentage within target range",
+    "scope": "water",
+    "standing": "assumed"
+   },
+   {
+    "id": "g4",
+    "plane": "why",
+    "name": "Early grower warning",
+    "measure": "warning arrives before damage is visible",
+    "scope": "warnings",
+    "standing": "stated"
+   },
+   {
+    "id": "a1",
+    "plane": "who",
+    "name": "Grower",
+    "outside": false,
+    "scope": "warnings",
+    "standing": "stated"
+   },
+   {
+    "id": "a2",
+    "plane": "who",
+    "name": "Greenhouse sensors",
+    "outside": true,
+    "scope": "climate",
+    "standing": "stated"
+   },
+   {
+    "id": "a3",
+    "plane": "who",
+    "name": "Weather service",
+    "outside": true,
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "h1",
+    "plane": "happens",
+    "name": "Read sensors",
+    "trigger": "every minute",
+    "nature": false,
+    "scope": "climate",
+    "standing": "stated"
+   },
+   {
+    "id": "h2",
+    "plane": "happens",
+    "name": "Adjust heating",
+    "trigger": "air temperature leaves target band",
+    "nature": false,
+    "scope": "climate",
+    "standing": "stated"
+   },
+   {
+    "id": "h3",
+    "plane": "happens",
+    "name": "Switch grow lights",
+    "trigger": "daily light sum behind target",
+    "nature": false,
+    "scope": "climate",
+    "standing": "stated"
+   },
+   {
+    "id": "h4",
+    "plane": "happens",
+    "name": "Start irrigation cycle",
+    "trigger": "radiation sum reaches watering threshold",
+    "nature": false,
+    "scope": "water",
+    "standing": "stated"
+   },
+   {
+    "id": "h5",
+    "plane": "happens",
+    "name": "Warn grower",
+    "trigger": "a risk rule fires",
+    "nature": false,
+    "scope": "warnings",
+    "standing": "stated"
+   },
+   {
+    "id": "h6",
+    "plane": "happens",
+    "name": "Acknowledge warning",
+    "trigger": "grower opens the alert",
+    "nature": false,
+    "scope": "warnings",
+    "standing": "assumed"
+   },
+   {
+    "id": "h7",
+    "plane": "happens",
+    "name": "Set climate targets",
+    "trigger": "grower changes the growing plan",
+    "nature": false,
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "h8",
+    "plane": "happens",
+    "name": "Sensor goes silent",
+    "trigger": "no reading for ten minutes",
+    "nature": true,
+    "scope": "warnings",
+    "standing": "assumed"
+   },
+   {
+    "id": "h9",
+    "plane": "happens",
+    "name": "Publish weather forecast",
+    "trigger": "every hour",
+    "nature": false,
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "t1",
+    "plane": "exists",
+    "name": "Sensor reading",
+    "props": [
+     "sensor",
+     "value",
+     "unit",
+     "taken at"
+    ],
+    "origin": "outside",
+    "scope": "climate",
+    "standing": "stated"
+   },
+   {
+    "id": "t2",
+    "plane": "exists",
+    "name": "Greenhouse zone",
+    "props": [
+     "name",
+     "area",
+     "crop stage",
+     "variety"
+    ],
+    "origin": "given",
+    "scope": "climate",
+    "standing": "checked"
+   },
+   {
+    "id": "t3",
+    "plane": "exists",
+    "name": "Climate target",
+    "props": [
+     "day temperature",
+     "night temperature",
+     "humidity range",
+     "light sum target"
+    ],
+    "origin": "made",
+    "scope": "climate",
+    "standing": "checked"
+   },
+   {
+    "id": "t4",
+    "plane": "exists",
+    "name": "Irrigation cycle",
+    "props": [
+     "zone",
+     "start time",
+     "volume",
+     "drain percent"
+    ],
+    "states": [
+     "planned",
+     "running",
+     "done"
+    ],
+    "origin": "made",
+    "scope": "water",
+    "standing": "checked"
+   },
+   {
+    "id": "t5",
+    "plane": "exists",
+    "name": "Equipment command",
+    "props": [
+     "device",
+     "target value",
+     "sent at",
+     "result"
+    ],
+    "states": [
+     "queued",
+     "sent",
+     "confirmed"
+    ],
+    "origin": "made",
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "t6",
+    "plane": "exists",
+    "name": "Warning",
+    "props": [
+     "zone",
+     "risk",
+     "severity",
+     "raised at"
+    ],
+    "states": [
+     "raised",
+     "seen",
+     "resolved"
+    ],
+    "origin": "made",
+    "scope": "warnings",
+    "standing": "stated"
+   },
+   {
+    "id": "t7",
+    "plane": "exists",
+    "name": "Daily light sum",
+    "props": [
+     "zone",
+     "date",
+     "mol per m2",
+     "lamp hours"
+    ],
+    "origin": "made",
+    "scope": "climate",
+    "standing": "checked"
+   },
+   {
+    "id": "t8",
+    "plane": "exists",
+    "name": "Weather forecast",
+    "props": [
+     "hours ahead",
+     "outside temperature",
+     "solar radiation",
+     "wind"
+    ],
+    "origin": "outside",
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "t9",
+    "plane": "exists",
+    "name": "Risk rule",
+    "props": [
+     "name",
+     "condition",
+     "threshold",
+     "severity"
+    ],
+    "origin": "given",
+    "scope": "warnings",
+    "standing": "assumed"
+   },
+   {
+    "id": "p1",
+    "plane": "build",
+    "name": "Sensor reader",
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "p2",
+    "plane": "build",
+    "name": "Climate controller",
+    "scope": "climate",
+    "standing": "assumed"
+   },
+   {
+    "id": "p3",
+    "plane": "build",
+    "name": "Alert service",
+    "scope": "warnings",
+    "standing": "assumed"
+   },
+   {
+    "id": "p4",
+    "plane": "build",
+    "name": "Grower app",
+    "scope": "warnings",
+    "standing": "assumed"
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "kind": "influences",
+    "from": "g2",
+    "to": "g1",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l2",
+    "kind": "influences",
+    "from": "g3",
+    "to": "g1",
+    "sign": "helps",
+    "standing": "checked"
+   },
+   {
+    "id": "l3",
+    "kind": "influences",
+    "from": "g4",
+    "to": "g1",
+    "sign": "helps",
+    "when": "grower acts on the warning in time",
+    "standing": "assumed"
+   },
+   {
+    "id": "l4",
+    "kind": "leads to",
+    "from": "h1",
+    "to": "h2",
+    "when": "temperature outside target band",
+    "standing": "assumed"
+   },
+   {
+    "id": "l5",
+    "kind": "leads to",
+    "from": "h1",
+    "to": "h3",
+    "when": "light sum behind target for time of day",
+    "standing": "assumed"
+   },
+   {
+    "id": "l6",
+    "kind": "leads to",
+    "from": "h1",
+    "to": "h4",
+    "when": "radiation sum since last cycle reaches threshold",
+    "standing": "checked"
+   },
+   {
+    "id": "l7",
+    "kind": "leads to",
+    "from": "h1",
+    "to": "h5",
+    "when": "a risk rule condition is met",
+    "standing": "assumed"
+   },
+   {
+    "id": "l8",
+    "kind": "leads to",
+    "from": "h8",
+    "to": "h5",
+    "breaks": "a blind zone goes unnoticed",
+    "standing": "assumed"
+   },
+   {
+    "id": "l9",
+    "kind": "leads to",
+    "from": "h5",
+    "to": "h6",
+    "when": "grower receives the notification",
+    "breaks": "warnings pile up unseen",
+    "standing": "assumed"
+   },
+   {
+    "id": "l10",
+    "kind": "leads to",
+    "from": "h7",
+    "to": "h2",
+    "when": "new target differs from current temperature",
+    "standing": "assumed"
+   },
+   {
+    "id": "l11",
+    "kind": "relates",
+    "from": "t1",
+    "to": "t2",
+    "verb": "measured in",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l12",
+    "kind": "relates",
+    "from": "t3",
+    "to": "t2",
+    "verb": "governs",
+    "many": "1-1",
+    "when": "one variety per zone",
+    "standing": "assumed"
+   },
+   {
+    "id": "l13",
+    "kind": "relates",
+    "from": "t4",
+    "to": "t2",
+    "verb": "waters",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l14",
+    "kind": "relates",
+    "from": "t5",
+    "to": "t2",
+    "verb": "acts on",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l15",
+    "kind": "relates",
+    "from": "t6",
+    "to": "t2",
+    "verb": "concerns",
+    "many": "n-1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l16",
+    "kind": "relates",
+    "from": "t9",
+    "to": "t6",
+    "verb": "raises",
+    "many": "1-n",
+    "standing": "assumed"
+   },
+   {
+    "id": "l17",
+    "kind": "relates",
+    "from": "t7",
+    "to": "t2",
+    "verb": "adds up for",
+    "many": "n-1",
+    "standing": "checked"
+   },
+   {
+    "id": "l18",
+    "kind": "uses",
+    "from": "p2",
+    "to": "p1",
+    "carries": "latest readings per zone",
+    "breaks": "controller acts on stale values",
+    "standing": "assumed"
+   },
+   {
+    "id": "l19",
+    "kind": "uses",
+    "from": "p3",
+    "to": "p1",
+    "carries": "latest readings and silence events",
+    "standing": "assumed"
+   },
+   {
+    "id": "l20",
+    "kind": "uses",
+    "from": "p4",
+    "to": "p2",
+    "carries": "climate targets",
+    "standing": "assumed"
+   },
+   {
+    "id": "l21",
+    "kind": "uses",
+    "from": "p4",
+    "to": "p3",
+    "carries": "warnings and acknowledgements",
+    "standing": "assumed"
+   },
+   {
+    "id": "l22",
+    "kind": "wants",
+    "from": "a1",
+    "to": "g1",
+    "standing": "stated"
+   },
+   {
+    "id": "l23",
+    "kind": "wants",
+    "from": "a1",
+    "to": "g4",
+    "standing": "stated"
+   },
+   {
+    "id": "l24",
+    "kind": "does",
+    "from": "a2",
+    "to": "h1",
+    "when": "sensor is powered and connected",
+    "standing": "stated"
+   },
+   {
+    "id": "l25",
+    "kind": "does",
+    "from": "a1",
+    "to": "h7",
+    "standing": "assumed"
+   },
+   {
+    "id": "l26",
+    "kind": "does",
+    "from": "a1",
+    "to": "h6",
+    "standing": "assumed"
+   },
+   {
+    "id": "l27",
+    "kind": "does",
+    "from": "a3",
+    "to": "h9",
+    "standing": "assumed"
+   },
+   {
+    "id": "l28",
+    "kind": "performs",
+    "from": "p1",
+    "to": "h1",
+    "standing": "stated"
+   },
+   {
+    "id": "l29",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h2",
+    "standing": "stated"
+   },
+   {
+    "id": "l30",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h3",
+    "standing": "stated"
+   },
+   {
+    "id": "l31",
+    "kind": "performs",
+    "from": "p2",
+    "to": "h4",
+    "standing": "stated"
+   },
+   {
+    "id": "l32",
+    "kind": "performs",
+    "from": "p3",
+    "to": "h5",
+    "standing": "stated"
+   },
+   {
+    "id": "l33",
+    "kind": "performs",
+    "from": "p4",
+    "to": "h6",
+    "standing": "assumed"
+   },
+   {
+    "id": "l34",
+    "kind": "performs",
+    "from": "p4",
+    "to": "h7",
+    "standing": "assumed"
+   },
+   {
+    "id": "l35",
+    "kind": "serves",
+    "from": "h2",
+    "to": "g2",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l36",
+    "kind": "serves",
+    "from": "h3",
+    "to": "g2",
+    "sign": "helps",
+    "when": "natural light is short, mostly winter",
+    "standing": "assumed"
+   },
+   {
+    "id": "l37",
+    "kind": "serves",
+    "from": "h4",
+    "to": "g3",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l38",
+    "kind": "serves",
+    "from": "h5",
+    "to": "g4",
+    "sign": "helps",
+    "standing": "stated"
+   },
+   {
+    "id": "l39",
+    "kind": "serves",
+    "from": "h8",
+    "to": "g4",
+    "sign": "hurts",
+    "when": "silence lasts more than ten minutes",
+    "standing": "assumed"
+   },
+   {
+    "id": "l40",
+    "kind": "serves",
+    "from": "h6",
+    "to": "g4",
+    "sign": "helps",
+    "standing": "assumed"
+   },
+   {
+    "id": "l41",
+    "kind": "reads",
+    "from": "h2",
+    "to": "t1",
+    "standing": "stated"
+   },
+   {
+    "id": "l42",
+    "kind": "reads",
+    "from": "h2",
+    "to": "t3",
+    "breaks": "heating has nothing to aim for",
+    "standing": "assumed"
+   },
+   {
+    "id": "l43",
+    "kind": "reads",
+    "from": "h2",
+    "to": "t8",
+    "when": "forecast less than three hours old",
+    "breaks": "heating overshoots on sunny mornings",
+    "standing": "assumed"
+   },
+   {
+    "id": "l44",
+    "kind": "reads",
+    "from": "h3",
+    "to": "t7",
+    "standing": "checked"
+   },
+   {
+    "id": "l45",
+    "kind": "reads",
+    "from": "h4",
+    "to": "t1",
+    "when": "radiation sensor is reporting",
+    "breaks": "plants dry out or drown",
+    "standing": "checked"
+   },
+   {
+    "id": "l46",
+    "kind": "reads",
+    "from": "h5",
+    "to": "t9",
+    "standing": "assumed"
+   },
+   {
+    "id": "l47",
+    "kind": "reads",
+    "from": "h5",
+    "to": "t1",
+    "standing": "assumed"
+   },
+   {
+    "id": "l48",
+    "kind": "reads",
+    "from": "h6",
+    "to": "t6",
+    "standing": "assumed"
+   },
+   {
+    "id": "l49",
+    "kind": "changes",
+    "from": "h1",
+    "to": "t7",
+    "effect": "makes it",
+    "when": "first light reading of each day",
+    "standing": "assumed"
+   },
+   {
+    "id": "l50",
+    "kind": "changes",
+    "from": "h2",
+    "to": "t5",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l51",
+    "kind": "changes",
+    "from": "h3",
+    "to": "t5",
+    "effect": "makes it",
+    "when": "lights must change state",
+    "standing": "assumed"
+   },
+   {
+    "id": "l52",
+    "kind": "changes",
+    "from": "h4",
+    "to": "t4",
+    "effect": "makes it",
+    "standing": "stated"
+   },
+   {
+    "id": "l53",
+    "kind": "changes",
+    "from": "h5",
+    "to": "t6",
+    "effect": "makes it",
+    "when": "no open warning for same zone and risk",
+    "breaks": "grower drowns in duplicate alerts",
+    "standing": "assumed"
+   },
+   {
+    "id": "l54",
+    "kind": "changes",
+    "from": "h6",
+    "to": "t6",
+    "effect": "raised > seen",
+    "standing": "assumed"
+   },
+   {
+    "id": "l55",
+    "kind": "changes",
+    "from": "h7",
+    "to": "t3",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l56",
+    "kind": "changes",
+    "from": "h9",
+    "to": "t8",
+    "effect": "makes it",
+    "standing": "assumed"
+   },
+   {
+    "id": "l57",
+    "kind": "owns",
+    "from": "p1",
+    "to": "t7",
+    "standing": "assumed"
+   },
+   {
+    "id": "l58",
+    "kind": "owns",
+    "from": "p2",
+    "to": "t3",
+    "standing": "assumed"
+   },
+   {
+    "id": "l59",
+    "kind": "owns",
+    "from": "p2",
+    "to": "t4",
+    "standing": "assumed"
+   },
+   {
+    "id": "l60",
+    "kind": "owns",
+    "from": "p2",
+    "to": "t5",
+    "breaks": "nobody knows if a heater really switched",
+    "standing": "assumed"
+   },
+   {
+    "id": "l61",
+    "kind": "owns",
+    "from": "p3",
+    "to": "t6",
+    "standing": "assumed"
+   }
+  ],
+  "pins": [
+   {
+    "id": "r1",
+    "kind": "rule",
+    "about": [
+     "h4",
+     "l45"
+    ],
+    "text": "No irrigation at night unless the grower allows it",
+    "ok": "Cycle at 11:00 after radiation threshold",
+    "no": "Cycle at 02:00 with no grower override"
+   },
+   {
+    "id": "r2",
+    "kind": "rule",
+    "about": [
+     "h2",
+     "t3",
+     "l42"
+    ],
+    "text": "Heating setpoint always stays inside the grower's target band",
+    "ok": "Night target 17°C, heating set to 17.5°C",
+    "no": "Night target 17°C, heating set to 24°C"
+   },
+   {
+    "id": "r3",
+    "kind": "rule",
+    "about": [
+     "h5",
+     "t6"
+    ],
+    "text": "Every warning names a zone and what to check",
+    "ok": "Zone 3: humidity 94%, check leaves for mould",
+    "no": "Something is wrong in the greenhouse"
+   },
+   {
+    "id": "r4",
+    "kind": "rule",
+    "about": [
+     "h8",
+     "l8"
+    ],
+    "text": "A silent sensor raises a warning within ten minutes",
+    "ok": "Probe 7 silent 10 minutes, warning sent",
+    "no": "Probe 7 silent two hours, nothing shown"
+   },
+   {
+    "id": "r5",
+    "kind": "rule",
+    "about": [
+     "h3",
+     "t7"
+    ],
+    "text": "Grow lights switch off once the daily light sum is reached",
+    "ok": "Target 20 mol reached at 15:00, lamps off",
+    "no": "Target reached, lamps still on at 22:00"
+   },
+   {
+    "id": "q1",
+    "kind": "question",
+    "about": [
+     "t5",
+     "l60",
+     "p2"
+    ],
+    "text": "Do we switch heaters and valves directly, or advise your existing climate computer?",
+    "blocks": "Climate controller design and safety testing"
+   },
+   {
+    "id": "q2",
+    "kind": "question",
+    "about": [
+     "t9",
+     "l16"
+    ],
+    "text": "Who writes and changes the risk rules: you, an advisor, or us?",
+    "blocks": "Warn grower going live"
+   },
+   {
+    "id": "q3",
+    "kind": "question",
+    "about": [
+     "t6"
+    ],
+    "text": "When is a warning resolved, and who decides that?",
+    "blocks": "Warning life after seen"
+   },
+   {
+    "id": "q4",
+    "kind": "question",
+    "about": [
+     "a3",
+     "t8"
+    ],
+    "text": "Which weather service do you trust, and will you pay for it?",
+    "blocks": "Forecast-aware heating"
+   }
+  ],
+  "facts": [
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l28",
+    "seen": "confirmed",
+    "value": "48 probes",
+    "because": "all bench probes reporting every minute"
+   },
+   {
+    "at": 1,
+    "where": "test",
+    "about": "l52",
+    "seen": "confirmed",
+    "value": "6 cycles",
+    "because": "simulated sunny day triggered cycles"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l43",
+    "seen": "confirmed",
+    "value": "40 min old",
+    "because": "forecast fetched over office network"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l50",
+    "seen": "confirmed",
+    "value": "212 commands",
+    "because": "heater simulator accepted every command"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l8",
+    "seen": "confirmed",
+    "value": "10 min",
+    "because": "unplugged probe 7 on bench"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l9",
+    "seen": "confirmed",
+    "value": "2 min",
+    "because": "tester acknowledged every warning promptly"
+   },
+   {
+    "at": 2,
+    "where": "test",
+    "about": "l45",
+    "seen": "confirmed",
+    "value": "0 night cycles",
+    "because": "bench had no grow lamps"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l43",
+    "seen": "missing",
+    "value": "",
+    "because": "farm firewall blocks the forecast feed"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l8",
+    "seen": "unexpected",
+    "value": "31 warnings/day",
+    "because": "loose probe in zone 2 keeps dropping out"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l45",
+    "seen": "unexpected",
+    "value": "cycles at 02:00",
+    "because": "radiation sensor counts lamp light as sun"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l52",
+    "seen": "unexpected",
+    "value": "14 cycles zone 3",
+    "because": "same lamp light error, slabs overwatered"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l9",
+    "seen": "missing",
+    "value": "",
+    "because": "grower's phone silences alerts at night"
+   },
+   {
+    "at": 3,
+    "where": "live",
+    "about": "l50",
+    "seen": "confirmed",
+    "value": "heaters respond",
+    "because": "pipe temperature followed setpoint within minutes"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l43",
+    "seen": "confirmed",
+    "value": "25 min old",
+    "because": "firewall rule opened for forecast feed"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l45",
+    "seen": "confirmed",
+    "value": "0 night cycles",
+    "because": "lamp hours now excluded from radiation sum"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l8",
+    "seen": "confirmed",
+    "value": "2 warnings/day",
+    "because": "zone 2 probe replaced"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l9",
+    "seen": "unexpected",
+    "value": "3 h",
+    "because": "grower acknowledges warnings in one morning batch"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l12",
+    "seen": "unexpected",
+    "value": "2 targets zone 4",
+    "because": "zone 4 split between two varieties"
+   },
+   {
+    "at": 4,
+    "where": "live",
+    "about": "l44",
+    "seen": "confirmed",
+    "value": "18 mol/m2",
+    "because": "lamps stopped when daily target reached"
+   }
+  ],
+  "change": {
+   "ask": "Add CO2 dosing so the tomatoes get more CO2 on sunny days.",
+   "ops": [
+    {
+     "op": "add node",
+     "node": {
+      "id": "h10",
+      "plane": "happens",
+      "name": "Dose CO2",
+      "trigger": "sun is up and vents mostly closed",
+      "nature": false,
+      "scope": "climate",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add node",
+     "node": {
+      "id": "t10",
+      "plane": "exists",
+      "name": "CO2 dose",
+      "props": [
+       "zone",
+       "start time",
+       "target ppm",
+       "amount used"
+      ],
+      "origin": "made",
+      "scope": "climate",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l62",
+      "kind": "performs",
+      "from": "p2",
+      "to": "h10",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l63",
+      "kind": "changes",
+      "from": "h10",
+      "to": "t10",
+      "effect": "makes it",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l64",
+      "kind": "reads",
+      "from": "h10",
+      "to": "t1",
+      "when": "CO2 sensor in the zone is reporting",
+      "breaks": "CO2 wasted or dosed to unsafe levels",
+      "standing": "assumed"
+     }
+    },
+    {
+     "op": "add link",
+     "link": {
+      "id": "l65",
+      "kind": "serves",
+      "from": "h10",
+      "to": "g1",
+      "sign": "helps",
+      "standing": "checked"
+     }
+    }
+   ]
+  },
+  "story": [
+   {
+    "pick": "g1",
+    "say": "Everything here exists to keep tomato plants healthy, judged on the weekly crop walk."
+   },
+   {
+    "pick": "t1",
+    "say": "Sensor readings from every zone are the raw truth all decisions start from."
+   },
+   {
+    "pick": "h5",
+    "say": "Warning the grower before plants suffer is the promise that makes this worth buying."
+   },
+   {
+    "pick": "p2",
+    "say": "The climate controller turns readings and targets into heating, lighting and watering."
+   },
+   {
+    "pick": "t5",
+    "say": "Open question: do we switch equipment ourselves, or only advise the existing climate computer?"
+   }
+  ]
+ }
+]

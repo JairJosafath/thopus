@@ -1,0 +1,1108 @@
+{
+ "key": "restaurant-payroll",
+ "title": "Restaurant payroll",
+ "idea": "Payroll for small restaurants with hourly staff, in more than one country.",
+ "scopes": [
+  {
+   "id": "time",
+   "name": "Hours worked"
+  },
+  {
+   "id": "pay",
+   "name": "Paying staff"
+  },
+  {
+   "id": "compliance",
+   "name": "Country rules and filings"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g1",
+   "plane": "why",
+   "name": "Staff paid correctly",
+   "measure": "pay corrections under 1% of payslips",
+   "scope": "pay",
+   "standing": "stated"
+  },
+  {
+   "id": "g2",
+   "plane": "why",
+   "name": "Pay on time",
+   "measure": "every payslip out by payday",
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "g3",
+   "plane": "why",
+   "name": "Legal in each country",
+   "measure": "zero late filings or fines",
+   "scope": "compliance",
+   "standing": "checked"
+  },
+  {
+   "id": "g4",
+   "plane": "why",
+   "name": "Little owner time",
+   "measure": "under 30 minutes per pay run",
+   "scope": "time",
+   "standing": "assumed"
+  },
+  {
+   "id": "a1",
+   "plane": "who",
+   "name": "Restaurant owner",
+   "outside": false,
+   "scope": "pay",
+   "standing": "stated"
+  },
+  {
+   "id": "a2",
+   "plane": "who",
+   "name": "Hourly staff member",
+   "outside": false,
+   "scope": "time",
+   "standing": "stated"
+  },
+  {
+   "id": "a3",
+   "plane": "who",
+   "name": "Tax authority",
+   "outside": true,
+   "scope": "compliance",
+   "standing": "checked"
+  },
+  {
+   "id": "a4",
+   "plane": "who",
+   "name": "Bank",
+   "outside": true,
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "a5",
+   "plane": "who",
+   "name": "Point-of-sale system",
+   "outside": true,
+   "scope": "time",
+   "standing": "assumed"
+  },
+  {
+   "id": "h1",
+   "plane": "happens",
+   "name": "Clock in and out",
+   "trigger": "staff starts or ends a shift",
+   "scope": "time",
+   "standing": "assumed"
+  },
+  {
+   "id": "h2",
+   "plane": "happens",
+   "name": "Approve timesheets",
+   "trigger": "timesheet submitted at period end",
+   "scope": "time",
+   "standing": "assumed"
+  },
+  {
+   "id": "h3",
+   "plane": "happens",
+   "name": "Pay period ends",
+   "trigger": "calendar reaches period end date",
+   "nature": true,
+   "scope": "time",
+   "standing": "checked"
+  },
+  {
+   "id": "h4",
+   "plane": "happens",
+   "name": "Calculate gross pay",
+   "trigger": "all timesheets approved",
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "h5",
+   "plane": "happens",
+   "name": "Withhold taxes and contributions",
+   "trigger": "gross pay calculated",
+   "scope": "compliance",
+   "standing": "checked"
+  },
+  {
+   "id": "h6",
+   "plane": "happens",
+   "name": "Approve pay run",
+   "trigger": "draft pay run ready",
+   "scope": "pay",
+   "standing": "assumed"
+  },
+  {
+   "id": "h7",
+   "plane": "happens",
+   "name": "Send payments",
+   "trigger": "pay run approved",
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "h8",
+   "plane": "happens",
+   "name": "Prepare tax filing",
+   "trigger": "filing deadline approaches",
+   "scope": "compliance",
+   "standing": "checked"
+  },
+  {
+   "id": "h9",
+   "plane": "happens",
+   "name": "Tax rates change",
+   "trigger": "authority publishes new rates",
+   "nature": true,
+   "scope": "compliance",
+   "standing": "checked"
+  },
+  {
+   "id": "t1",
+   "plane": "exists",
+   "name": "Shift record",
+   "props": [
+    "staff",
+    "start",
+    "end",
+    "break minutes",
+    "location"
+   ],
+   "origin": "made",
+   "scope": "time",
+   "standing": "assumed"
+  },
+  {
+   "id": "t2",
+   "plane": "exists",
+   "name": "Timesheet",
+   "props": [
+    "staff",
+    "period",
+    "total hours",
+    "overtime hours"
+   ],
+   "states": [
+    "open",
+    "submitted",
+    "approved"
+   ],
+   "origin": "made",
+   "scope": "time",
+   "standing": "checked"
+  },
+  {
+   "id": "t3",
+   "plane": "exists",
+   "name": "Employee profile",
+   "props": [
+    "name",
+    "country",
+    "hourly rate",
+    "tax id",
+    "bank account"
+   ],
+   "origin": "given",
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "t4",
+   "plane": "exists",
+   "name": "Country rule set",
+   "props": [
+    "country",
+    "minimum wage",
+    "overtime threshold",
+    "tax bands",
+    "valid from"
+   ],
+   "origin": "outside",
+   "scope": "compliance",
+   "standing": "stated"
+  },
+  {
+   "id": "t5",
+   "plane": "exists",
+   "name": "Pay run",
+   "props": [
+    "country",
+    "period",
+    "total gross",
+    "total net"
+   ],
+   "states": [
+    "draft",
+    "approved",
+    "paid"
+   ],
+   "origin": "made",
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "t6",
+   "plane": "exists",
+   "name": "Payslip",
+   "props": [
+    "staff",
+    "gross",
+    "deductions",
+    "tips",
+    "net"
+   ],
+   "origin": "made",
+   "scope": "pay",
+   "standing": "checked"
+  },
+  {
+   "id": "t7",
+   "plane": "exists",
+   "name": "Tip pool",
+   "props": [
+    "service date",
+    "total tips",
+    "split method"
+   ],
+   "origin": "outside",
+   "scope": "pay",
+   "standing": "assumed"
+  },
+  {
+   "id": "t8",
+   "plane": "exists",
+   "name": "Tax filing",
+   "props": [
+    "country",
+    "period",
+    "amount due",
+    "due date"
+   ],
+   "states": [
+    "drafted",
+    "submitted",
+    "accepted"
+   ],
+   "origin": "made",
+   "scope": "compliance",
+   "standing": "checked"
+  },
+  {
+   "id": "p1",
+   "plane": "build",
+   "name": "Time tracker",
+   "scope": "time",
+   "standing": "assumed"
+  },
+  {
+   "id": "p2",
+   "plane": "build",
+   "name": "Pay engine",
+   "scope": "pay",
+   "standing": "assumed"
+  },
+  {
+   "id": "p3",
+   "plane": "build",
+   "name": "Country rules module",
+   "scope": "compliance",
+   "standing": "assumed"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "kind": "influences",
+   "from": "g1",
+   "to": "g3",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l2",
+   "kind": "influences",
+   "from": "g4",
+   "to": "g1",
+   "sign": "hurts",
+   "when": "owner skips reviewing timesheets to save time",
+   "standing": "assumed"
+  },
+  {
+   "id": "l3",
+   "kind": "wants",
+   "from": "a1",
+   "to": "g4",
+   "standing": "assumed"
+  },
+  {
+   "id": "l4",
+   "kind": "wants",
+   "from": "a2",
+   "to": "g1",
+   "standing": "checked"
+  },
+  {
+   "id": "l5",
+   "kind": "wants",
+   "from": "a2",
+   "to": "g2",
+   "standing": "checked"
+  },
+  {
+   "id": "l6",
+   "kind": "wants",
+   "from": "a3",
+   "to": "g3",
+   "standing": "checked"
+  },
+  {
+   "id": "l7",
+   "kind": "does",
+   "from": "a2",
+   "to": "h1",
+   "when": "restaurant uses our app to clock in",
+   "standing": "assumed"
+  },
+  {
+   "id": "l8",
+   "kind": "does",
+   "from": "a1",
+   "to": "h2",
+   "breaks": "unchecked hours flow straight into pay",
+   "standing": "assumed"
+  },
+  {
+   "id": "l9",
+   "kind": "does",
+   "from": "a1",
+   "to": "h6",
+   "breaks": "money leaves without a human check",
+   "standing": "assumed"
+  },
+  {
+   "id": "l10",
+   "kind": "does",
+   "from": "a4",
+   "to": "h7",
+   "standing": "checked"
+  },
+  {
+   "id": "l11",
+   "kind": "does",
+   "from": "a5",
+   "to": "h1",
+   "when": "restaurant clocks staff in on its POS",
+   "standing": "assumed"
+  },
+  {
+   "id": "l12",
+   "kind": "performs",
+   "from": "p1",
+   "to": "h1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l13",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h4",
+   "standing": "assumed"
+  },
+  {
+   "id": "l14",
+   "kind": "performs",
+   "from": "p3",
+   "to": "h5",
+   "standing": "assumed"
+  },
+  {
+   "id": "l15",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h7",
+   "when": "bank accepts batch payment files",
+   "breaks": "owner pays each person by hand",
+   "standing": "assumed"
+  },
+  {
+   "id": "l16",
+   "kind": "performs",
+   "from": "p3",
+   "to": "h8",
+   "standing": "assumed"
+  },
+  {
+   "id": "l17",
+   "kind": "leads to",
+   "from": "h3",
+   "to": "h2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l18",
+   "kind": "leads to",
+   "from": "h2",
+   "to": "h4",
+   "when": "every timesheet in the period is approved",
+   "standing": "assumed"
+  },
+  {
+   "id": "l19",
+   "kind": "leads to",
+   "from": "h4",
+   "to": "h5",
+   "standing": "checked"
+  },
+  {
+   "id": "l20",
+   "kind": "leads to",
+   "from": "h5",
+   "to": "h6",
+   "standing": "assumed"
+  },
+  {
+   "id": "l21",
+   "kind": "leads to",
+   "from": "h6",
+   "to": "h7",
+   "when": "approved at least two banking days before payday",
+   "standing": "assumed"
+  },
+  {
+   "id": "l22",
+   "kind": "leads to",
+   "from": "h7",
+   "to": "h8",
+   "when": "country requires reporting after each payment",
+   "standing": "assumed"
+  },
+  {
+   "id": "l24",
+   "kind": "serves",
+   "from": "h2",
+   "to": "g1",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l25",
+   "kind": "serves",
+   "from": "h5",
+   "to": "g3",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l26",
+   "kind": "serves",
+   "from": "h7",
+   "to": "g2",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l27",
+   "kind": "serves",
+   "from": "h8",
+   "to": "g3",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l28",
+   "kind": "serves",
+   "from": "h2",
+   "to": "g4",
+   "sign": "hurts",
+   "when": "many shifts lack a clock-out",
+   "standing": "assumed"
+  },
+  {
+   "id": "l29",
+   "kind": "serves",
+   "from": "h6",
+   "to": "g2",
+   "sign": "hurts",
+   "when": "owner approves after the bank cutoff",
+   "standing": "assumed"
+  },
+  {
+   "id": "l30",
+   "kind": "reads",
+   "from": "h4",
+   "to": "t2",
+   "standing": "checked"
+  },
+  {
+   "id": "l31",
+   "kind": "reads",
+   "from": "h4",
+   "to": "t3",
+   "breaks": "wrong rate or wrong country applied",
+   "standing": "checked"
+  },
+  {
+   "id": "l32",
+   "kind": "reads",
+   "from": "h4",
+   "to": "t7",
+   "when": "tips are paid through payroll",
+   "standing": "assumed"
+  },
+  {
+   "id": "l33",
+   "kind": "reads",
+   "from": "h5",
+   "to": "t4",
+   "breaks": "deductions use another country's rates",
+   "standing": "checked"
+  },
+  {
+   "id": "l34",
+   "kind": "reads",
+   "from": "h8",
+   "to": "t6",
+   "standing": "checked"
+  },
+  {
+   "id": "l35",
+   "kind": "reads",
+   "from": "h2",
+   "to": "t1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l36",
+   "kind": "reads",
+   "from": "h4",
+   "to": "t4",
+   "when": "overtime or minimum wage applies",
+   "standing": "checked"
+  },
+  {
+   "id": "l37",
+   "kind": "changes",
+   "from": "h1",
+   "to": "t1",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l38",
+   "kind": "changes",
+   "from": "h1",
+   "to": "t2",
+   "effect": "makes it",
+   "when": "first shift of the pay period",
+   "standing": "assumed"
+  },
+  {
+   "id": "l39",
+   "kind": "changes",
+   "from": "h3",
+   "to": "t2",
+   "effect": "open > submitted",
+   "standing": "assumed"
+  },
+  {
+   "id": "l40",
+   "kind": "changes",
+   "from": "h2",
+   "to": "t2",
+   "effect": "submitted > approved",
+   "standing": "assumed"
+  },
+  {
+   "id": "l41",
+   "kind": "changes",
+   "from": "h4",
+   "to": "t5",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l42",
+   "kind": "changes",
+   "from": "h5",
+   "to": "t6",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l43",
+   "kind": "changes",
+   "from": "h6",
+   "to": "t5",
+   "effect": "draft > approved",
+   "standing": "assumed"
+  },
+  {
+   "id": "l44",
+   "kind": "changes",
+   "from": "h7",
+   "to": "t5",
+   "effect": "approved > paid",
+   "when": "bank confirms every payment",
+   "standing": "assumed"
+  },
+  {
+   "id": "l45",
+   "kind": "changes",
+   "from": "h8",
+   "to": "t8",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l46",
+   "kind": "changes",
+   "from": "h9",
+   "to": "t4",
+   "effect": "sets property",
+   "breaks": "pay runs use last year's rates",
+   "standing": "checked"
+  },
+  {
+   "id": "l47",
+   "kind": "relates",
+   "from": "t2",
+   "to": "t1",
+   "verb": "groups",
+   "many": "1-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l48",
+   "kind": "relates",
+   "from": "t5",
+   "to": "t6",
+   "verb": "contains",
+   "many": "1-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l49",
+   "kind": "relates",
+   "from": "t4",
+   "to": "t5",
+   "verb": "governs",
+   "many": "1-n",
+   "when": "rule set valid on the period end date",
+   "standing": "assumed"
+  },
+  {
+   "id": "l50",
+   "kind": "relates",
+   "from": "t3",
+   "to": "t6",
+   "verb": "receives",
+   "many": "1-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l51",
+   "kind": "relates",
+   "from": "t8",
+   "to": "t5",
+   "verb": "reports",
+   "many": "1-n",
+   "when": "filing period spans several pay runs",
+   "standing": "assumed"
+  },
+  {
+   "id": "l52",
+   "kind": "uses",
+   "from": "p2",
+   "to": "p1",
+   "carries": "approved hours",
+   "standing": "assumed"
+  },
+  {
+   "id": "l53",
+   "kind": "uses",
+   "from": "p2",
+   "to": "p3",
+   "carries": "rates and deductions",
+   "standing": "assumed"
+  },
+  {
+   "id": "l54",
+   "kind": "owns",
+   "from": "p1",
+   "to": "t1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l55",
+   "kind": "owns",
+   "from": "p1",
+   "to": "t2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l56",
+   "kind": "owns",
+   "from": "p2",
+   "to": "t5",
+   "standing": "assumed"
+  },
+  {
+   "id": "l57",
+   "kind": "owns",
+   "from": "p2",
+   "to": "t6",
+   "standing": "assumed"
+  },
+  {
+   "id": "l58",
+   "kind": "owns",
+   "from": "p3",
+   "to": "t8",
+   "standing": "assumed"
+  }
+ ],
+ "pins": [
+  {
+   "id": "r1",
+   "kind": "rule",
+   "about": [
+    "h4",
+    "l18",
+    "l40"
+   ],
+   "text": "Pay runs include only approved timesheets.",
+   "ok": "Timesheet approved Friday, included in Monday's run",
+   "no": "Submitted but unapproved timesheet pulled into the run"
+  },
+  {
+   "id": "r2",
+   "kind": "rule",
+   "about": [
+    "t5",
+    "t4",
+    "l49"
+   ],
+   "text": "Each pay run covers exactly one country.",
+   "ok": "Lisbon run with only Portugal-based staff",
+   "no": "One run mixing Madrid and Lisbon staff"
+  },
+  {
+   "id": "r3",
+   "kind": "rule",
+   "about": [
+    "h4",
+    "l36"
+   ],
+   "text": "Hourly pay never falls below that country's minimum wage.",
+   "ok": "Rate above the Portuguese minimum is accepted",
+   "no": "Profile rate below Spanish minimum blocks the run"
+  },
+  {
+   "id": "r4",
+   "kind": "rule",
+   "about": [
+    "l44",
+    "t5"
+   ],
+   "text": "A paid pay run cannot be edited; corrections go into the next run.",
+   "ok": "Missed hour added as adjustment next period",
+   "no": "Editing hours on a run marked paid"
+  },
+  {
+   "id": "q1",
+   "kind": "question",
+   "about": [
+    "h8",
+    "t8",
+    "l45"
+   ],
+   "text": "Who submits tax filings: the owner, their accountant, or us directly?",
+   "blocks": "Moving filings past drafted"
+  },
+  {
+   "id": "q2",
+   "kind": "question",
+   "about": [
+    "t7",
+    "l32"
+   ],
+   "text": "Are tips paid through payroll or handed out in cash nightly?",
+   "blocks": "Tips on payslips and their taxes"
+  },
+  {
+   "id": "q3",
+   "kind": "question",
+   "about": [
+    "t4",
+    "h9",
+    "p3"
+   ],
+   "text": "Which countries come first, and who keeps their rules current?",
+   "blocks": "Scope of the country rules module"
+  },
+  {
+   "id": "q4",
+   "kind": "question",
+   "about": [
+    "l7",
+    "l11",
+    "p1"
+   ],
+   "text": "Do staff clock in on the restaurant's POS or on our app?",
+   "blocks": "Time tracker design"
+  }
+ ],
+ "facts": [
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l41",
+   "seen": "confirmed",
+   "value": "draft run in 4 s",
+   "because": "pay engine built run from sample data"
+  },
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l52",
+   "seen": "confirmed",
+   "value": "38 timesheets",
+   "because": "time tracker handed over approved hours"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l36",
+   "seen": "confirmed",
+   "value": "overtime on 12 of 38",
+   "because": "threshold applied per country rule set"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l32",
+   "seen": "missing",
+   "value": "",
+   "because": "sample data had no tip pool"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l15",
+   "seen": "confirmed",
+   "value": "batch file accepted",
+   "because": "sandbox bank returned success"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l11",
+   "seen": "missing",
+   "value": "",
+   "because": "test used app clock-ins only"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l28",
+   "seen": "confirmed",
+   "value": "9 min review",
+   "because": "every test shift had a clock-out"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l46",
+   "seen": "confirmed",
+   "value": "rates updated",
+   "because": "tester loaded new rates by hand"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l11",
+   "seen": "unexpected",
+   "value": "61% of shifts",
+   "because": "staff clock in on POS, not app"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l15",
+   "seen": "unexpected",
+   "value": "2 of 41 rejected",
+   "because": "bank refused two invalid account numbers"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l28",
+   "seen": "unexpected",
+   "value": "52 min review",
+   "because": "14 shifts missing a clock-out"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l32",
+   "seen": "unexpected",
+   "value": "€1,840 unassigned",
+   "because": "POS tip pool had no staff split"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l40",
+   "seen": "confirmed",
+   "value": "median 2 days",
+   "because": "owners approve timesheets after weekend"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l36",
+   "seen": "confirmed",
+   "value": "overtime on 9%",
+   "because": "matched owner's own spreadsheet"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l15",
+   "seen": "confirmed",
+   "value": "41 of 41 paid",
+   "because": "account numbers fixed before next run"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l26",
+   "seen": "confirmed",
+   "value": "6 of 6 paydays",
+   "because": "bank confirmations arrived before payday"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l44",
+   "seen": "confirmed",
+   "value": "6 runs paid",
+   "because": "all runs reached paid state"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l45",
+   "seen": "missing",
+   "value": "",
+   "because": "3 filings drafted, none ever submitted"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l46",
+   "seen": "unexpected",
+   "value": "January contribution rate",
+   "because": "new Portugal rate not loaded live"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l29",
+   "seen": "unexpected",
+   "value": "1 run late",
+   "because": "owner approved after bank cutoff"
+  }
+ ],
+ "change": {
+  "ask": "Can tips be split automatically by hours worked each pay period?",
+  "ops": [
+   {
+    "op": "add node",
+    "node": {
+     "id": "h10",
+     "plane": "happens",
+     "name": "Split tip pool",
+     "trigger": "pay period ends",
+     "scope": "pay",
+     "standing": "stated"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l59",
+     "kind": "performs",
+     "from": "p2",
+     "to": "h10",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l60",
+     "kind": "reads",
+     "from": "h10",
+     "to": "t7",
+     "standing": "stated"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l61",
+     "kind": "reads",
+     "from": "h10",
+     "to": "t2",
+     "when": "timesheets approved for the period",
+     "standing": "stated"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l62",
+     "kind": "leads to",
+     "from": "h10",
+     "to": "h4",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "set",
+    "id": "l32",
+    "field": "when",
+    "value": "after tip pool is split by hours"
+   }
+  ]
+ },
+ "story": [
+  {
+   "pick": "g1",
+   "say": "Everything serves one goal: every hourly worker paid correctly under their own country's rules."
+  },
+  {
+   "pick": "t5",
+   "say": "The pay run is the heart: one country, one period, moving from draft to paid."
+  },
+  {
+   "pick": "h4",
+   "say": "Calculating gross pay turns approved hours, rates, overtime and tips into money owed."
+  },
+  {
+   "pick": "p2",
+   "say": "The pay engine builds runs and payslips, borrowing hours and country rules from other parts."
+  },
+  {
+   "pick": "h8",
+   "say": "Nobody knows yet who submits tax filings, and live data shows none were ever sent."
+  }
+ ]
+}

@@ -1,0 +1,1351 @@
+{
+ "key": "vuln-response",
+ "title": "Vulnerability response",
+ "idea": "An intelligent vulnerability response system. It gets scan results and scores the CVEs against the context around them: the environment they run in, the network around the application that contains them, and so on. It then gives engineers a true view of the threat they are facing and how to mitigate it.",
+ "scopes": [
+  {
+   "id": "s-triage",
+   "name": "Triage"
+  },
+  {
+   "id": "s-context",
+   "name": "Context"
+  },
+  {
+   "id": "s-response",
+   "name": "Response"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g-real-risk",
+   "plane": "why",
+   "name": "See real risk",
+   "measure": "Act-now list matches what attackers can actually reach",
+   "scope": "s-triage",
+   "standing": "stated"
+  },
+  {
+   "id": "g-less-noise",
+   "plane": "why",
+   "name": "Cut noise safely",
+   "measure": "Fewer urgent findings, none lowered without evidence",
+   "scope": "s-triage",
+   "standing": "assumed"
+  },
+  {
+   "id": "g-clear-fix",
+   "plane": "why",
+   "name": "Clear fix guidance",
+   "measure": "Every urgent finding shows a sourced fix or none",
+   "scope": "s-response",
+   "standing": "stated"
+  },
+  {
+   "id": "g-defensible",
+   "plane": "why",
+   "name": "Defensible decisions",
+   "measure": "Any priority can be replayed from its evidence",
+   "scope": "s-response",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-scanner",
+   "plane": "who",
+   "name": "Vulnerability scanner",
+   "outside": true,
+   "scope": "s-triage",
+   "standing": "stated"
+  },
+  {
+   "id": "w-inventory",
+   "plane": "who",
+   "name": "Asset inventory or orchestrator",
+   "outside": true,
+   "scope": "s-context",
+   "standing": "assumed"
+  },
+  {
+   "id": "w-intel",
+   "plane": "who",
+   "name": "Threat intelligence feeds",
+   "outside": true,
+   "scope": "s-context",
+   "standing": "checked"
+  },
+  {
+   "id": "w-engineer",
+   "plane": "who",
+   "name": "Application engineer",
+   "outside": false,
+   "scope": "s-response",
+   "standing": "stated"
+  },
+  {
+   "id": "w-security",
+   "plane": "who",
+   "name": "Security reviewer",
+   "outside": false,
+   "scope": "s-response",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-ingest",
+   "plane": "happens",
+   "name": "Ingest scan results",
+   "trigger": "Scanner delivers a report",
+   "scope": "s-triage",
+   "standing": "stated"
+  },
+  {
+   "id": "h-sync",
+   "plane": "happens",
+   "name": "Sync workload inventory",
+   "trigger": "Inventory changes or hourly poll",
+   "scope": "s-context",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-map",
+   "plane": "happens",
+   "name": "Map network exposure",
+   "trigger": "Workload or network config changes",
+   "scope": "s-context",
+   "standing": "stated"
+  },
+  {
+   "id": "h-intel",
+   "plane": "happens",
+   "name": "Gather threat intelligence",
+   "trigger": "A feed publishes an update",
+   "scope": "s-context",
+   "standing": "checked"
+  },
+  {
+   "id": "h-score",
+   "plane": "happens",
+   "name": "Score finding in context",
+   "trigger": "Any input to a finding changes",
+   "scope": "s-triage",
+   "standing": "stated"
+  },
+  {
+   "id": "h-propose",
+   "plane": "happens",
+   "name": "Propose mitigation options",
+   "trigger": "Finding scored as urgent",
+   "scope": "s-response",
+   "standing": "stated"
+  },
+  {
+   "id": "h-accept",
+   "plane": "happens",
+   "name": "Accept risk",
+   "trigger": "Engineer requests an exception",
+   "scope": "s-response",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-verify",
+   "plane": "happens",
+   "name": "Verify fix by rescan",
+   "trigger": "Covering rescan arrives",
+   "scope": "s-response",
+   "standing": "assumed"
+  },
+  {
+   "id": "h-expire",
+   "plane": "happens",
+   "name": "Exception expires",
+   "trigger": "Expiry date passes",
+   "nature": true,
+   "scope": "s-response",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-vuln",
+   "plane": "exists",
+   "name": "Vulnerability",
+   "props": [
+    "CVE and aliases",
+    "base severity",
+    "flaw class",
+    "severity source"
+   ],
+   "origin": "outside",
+   "scope": "s-triage",
+   "standing": "stated"
+  },
+  {
+   "id": "t-component",
+   "plane": "exists",
+   "name": "Software Component",
+   "props": [
+    "package identity",
+    "version",
+    "image or host",
+    "distro patch level"
+   ],
+   "origin": "outside",
+   "scope": "s-triage",
+   "standing": "checked"
+  },
+  {
+   "id": "t-finding",
+   "plane": "exists",
+   "name": "Finding",
+   "props": [
+    "priority bucket",
+    "reason codes",
+    "evidence trail",
+    "fix options",
+    "owning team"
+   ],
+   "states": [
+    "new",
+    "scored",
+    "risk accepted",
+    "fixed",
+    "reopened"
+   ],
+   "origin": "made",
+   "scope": "s-triage",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-workload",
+   "plane": "exists",
+   "name": "Running Workload",
+   "props": [
+    "environment",
+    "business criticality",
+    "data sensitivity",
+    "owner"
+   ],
+   "states": [
+    "running",
+    "gone"
+   ],
+   "origin": "outside",
+   "scope": "s-context",
+   "standing": "stated"
+  },
+  {
+   "id": "t-path",
+   "plane": "exists",
+   "name": "Network Path",
+   "props": [
+    "origin",
+    "hops",
+    "direction",
+    "coverage gaps"
+   ],
+   "origin": "made",
+   "scope": "s-context",
+   "standing": "stated"
+  },
+  {
+   "id": "t-control",
+   "plane": "exists",
+   "name": "Compensating Control",
+   "props": [
+    "type",
+    "flaw classes blocked",
+    "enforcement evidence",
+    "expiry"
+   ],
+   "states": [
+    "seen",
+    "enforced",
+    "lapsed"
+   ],
+   "origin": "given",
+   "scope": "s-context",
+   "standing": "assumed"
+  },
+  {
+   "id": "t-signal",
+   "plane": "exists",
+   "name": "Exploitation Signal",
+   "props": [
+    "source",
+    "kind",
+    "observed date",
+    "confidence"
+   ],
+   "origin": "outside",
+   "scope": "s-context",
+   "standing": "checked"
+  },
+  {
+   "id": "t-advisory",
+   "plane": "exists",
+   "name": "Advisory",
+   "props": [
+    "issuer",
+    "fixed version",
+    "workaround",
+    "revision"
+   ],
+   "origin": "outside",
+   "scope": "s-response",
+   "standing": "checked"
+  },
+  {
+   "id": "t-exception",
+   "plane": "exists",
+   "name": "Risk Exception",
+   "props": [
+    "scope",
+    "justification",
+    "approver",
+    "expiry",
+    "facts relied on"
+   ],
+   "states": [
+    "requested",
+    "approved",
+    "expired"
+   ],
+   "origin": "made",
+   "scope": "s-response",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-intake",
+   "plane": "build",
+   "name": "Scan intake",
+   "scope": "s-triage",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-context",
+   "plane": "build",
+   "name": "Context mapper",
+   "scope": "s-context",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-engine",
+   "plane": "build",
+   "name": "Risk engine",
+   "scope": "s-triage",
+   "standing": "assumed"
+  },
+  {
+   "id": "p-console",
+   "plane": "build",
+   "name": "Response console",
+   "scope": "s-response",
+   "standing": "assumed"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "kind": "influences",
+   "from": "g-real-risk",
+   "to": "g-less-noise",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l2",
+   "kind": "influences",
+   "from": "g-less-noise",
+   "to": "g-defensible",
+   "sign": "hurts",
+   "when": "noise is cut without sourced evidence",
+   "standing": "assumed"
+  },
+  {
+   "id": "l3",
+   "kind": "influences",
+   "from": "g-real-risk",
+   "to": "g-clear-fix",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l4",
+   "kind": "leads to",
+   "from": "h-ingest",
+   "to": "h-score",
+   "standing": "stated"
+  },
+  {
+   "id": "l5",
+   "kind": "leads to",
+   "from": "h-sync",
+   "to": "h-map",
+   "standing": "assumed"
+  },
+  {
+   "id": "l6",
+   "kind": "leads to",
+   "from": "h-map",
+   "to": "h-score",
+   "when": "a path or control state changed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l7",
+   "kind": "leads to",
+   "from": "h-intel",
+   "to": "h-score",
+   "when": "new signal or advisory for a CVE in use",
+   "standing": "assumed"
+  },
+  {
+   "id": "l8",
+   "kind": "leads to",
+   "from": "h-score",
+   "to": "h-propose",
+   "when": "priority is act-now or this sprint",
+   "standing": "assumed"
+  },
+  {
+   "id": "l9",
+   "kind": "leads to",
+   "from": "h-propose",
+   "to": "h-accept",
+   "when": "engineer cannot ship a fix in time",
+   "standing": "assumed"
+  },
+  {
+   "id": "l10",
+   "kind": "leads to",
+   "from": "h-expire",
+   "to": "h-score",
+   "standing": "assumed"
+  },
+  {
+   "id": "l11",
+   "kind": "leads to",
+   "from": "h-verify",
+   "to": "h-score",
+   "when": "rescan still sees the vulnerable version",
+   "standing": "assumed"
+  },
+  {
+   "id": "l12",
+   "kind": "relates",
+   "from": "t-vuln",
+   "to": "t-component",
+   "verb": "affects",
+   "many": "n-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l13",
+   "kind": "relates",
+   "from": "t-finding",
+   "to": "t-vuln",
+   "verb": "names",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l14",
+   "kind": "relates",
+   "from": "t-finding",
+   "to": "t-component",
+   "verb": "is found in",
+   "many": "n-1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l15",
+   "kind": "relates",
+   "from": "t-component",
+   "to": "t-workload",
+   "verb": "runs in",
+   "many": "n-n",
+   "standing": "stated"
+  },
+  {
+   "id": "l16",
+   "kind": "relates",
+   "from": "t-path",
+   "to": "t-workload",
+   "verb": "reaches",
+   "many": "n-1",
+   "standing": "stated"
+  },
+  {
+   "id": "l17",
+   "kind": "relates",
+   "from": "t-control",
+   "to": "t-path",
+   "verb": "blocks",
+   "many": "n-n",
+   "when": "control's flaw classes match the finding's flaw class",
+   "breaks": "a WAF gets credit for flaws it cannot stop",
+   "standing": "assumed"
+  },
+  {
+   "id": "l18",
+   "kind": "relates",
+   "from": "t-signal",
+   "to": "t-vuln",
+   "verb": "reports attacks on",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l19",
+   "kind": "relates",
+   "from": "t-advisory",
+   "to": "t-vuln",
+   "verb": "gives fix for",
+   "many": "n-n",
+   "standing": "checked"
+  },
+  {
+   "id": "l20",
+   "kind": "relates",
+   "from": "t-exception",
+   "to": "t-finding",
+   "verb": "accepts risk of",
+   "many": "1-n",
+   "standing": "assumed"
+  },
+  {
+   "id": "l21",
+   "kind": "relates",
+   "from": "t-exception",
+   "to": "t-control",
+   "verb": "relies on",
+   "many": "n-n",
+   "breaks": "exception outlives the control it depended on",
+   "standing": "assumed"
+  },
+  {
+   "id": "l22",
+   "kind": "uses",
+   "from": "p-intake",
+   "to": "p-engine",
+   "carries": "matched findings and rescan results",
+   "standing": "assumed"
+  },
+  {
+   "id": "l23",
+   "kind": "uses",
+   "from": "p-context",
+   "to": "p-engine",
+   "carries": "workloads, paths, control states, signals, advisories",
+   "standing": "assumed"
+  },
+  {
+   "id": "l24",
+   "kind": "uses",
+   "from": "p-console",
+   "to": "p-engine",
+   "carries": "scored findings and exception decisions",
+   "standing": "assumed"
+  },
+  {
+   "id": "l25",
+   "kind": "wants",
+   "from": "w-engineer",
+   "to": "g-clear-fix",
+   "standing": "stated"
+  },
+  {
+   "id": "l26",
+   "kind": "wants",
+   "from": "w-engineer",
+   "to": "g-less-noise",
+   "standing": "assumed"
+  },
+  {
+   "id": "l27",
+   "kind": "wants",
+   "from": "w-security",
+   "to": "g-defensible",
+   "standing": "assumed"
+  },
+  {
+   "id": "l28",
+   "kind": "wants",
+   "from": "w-security",
+   "to": "g-real-risk",
+   "standing": "stated"
+  },
+  {
+   "id": "l29",
+   "kind": "does",
+   "from": "w-scanner",
+   "to": "h-ingest",
+   "standing": "stated"
+  },
+  {
+   "id": "l30",
+   "kind": "does",
+   "from": "w-scanner",
+   "to": "h-verify",
+   "when": "rescan covers the same image or host",
+   "breaks": "a partial scan marks unscanned findings fixed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l31",
+   "kind": "does",
+   "from": "w-inventory",
+   "to": "h-sync",
+   "standing": "assumed"
+  },
+  {
+   "id": "l32",
+   "kind": "does",
+   "from": "w-intel",
+   "to": "h-intel",
+   "standing": "checked"
+  },
+  {
+   "id": "l33",
+   "kind": "does",
+   "from": "w-security",
+   "to": "h-accept",
+   "when": "approving, never their own request",
+   "standing": "assumed"
+  },
+  {
+   "id": "l34",
+   "kind": "does",
+   "from": "w-engineer",
+   "to": "h-accept",
+   "when": "requesting, not approving",
+   "standing": "assumed"
+  },
+  {
+   "id": "l35",
+   "kind": "performs",
+   "from": "p-intake",
+   "to": "h-ingest",
+   "standing": "assumed"
+  },
+  {
+   "id": "l36",
+   "kind": "performs",
+   "from": "p-intake",
+   "to": "h-verify",
+   "standing": "assumed"
+  },
+  {
+   "id": "l37",
+   "kind": "performs",
+   "from": "p-context",
+   "to": "h-sync",
+   "standing": "assumed"
+  },
+  {
+   "id": "l38",
+   "kind": "performs",
+   "from": "p-context",
+   "to": "h-map",
+   "standing": "assumed"
+  },
+  {
+   "id": "l39",
+   "kind": "performs",
+   "from": "p-context",
+   "to": "h-intel",
+   "standing": "assumed"
+  },
+  {
+   "id": "l40",
+   "kind": "performs",
+   "from": "p-engine",
+   "to": "h-score",
+   "standing": "assumed"
+  },
+  {
+   "id": "l41",
+   "kind": "performs",
+   "from": "p-engine",
+   "to": "h-propose",
+   "standing": "assumed"
+  },
+  {
+   "id": "l42",
+   "kind": "performs",
+   "from": "p-engine",
+   "to": "h-expire",
+   "standing": "assumed"
+  },
+  {
+   "id": "l43",
+   "kind": "performs",
+   "from": "p-console",
+   "to": "h-accept",
+   "standing": "assumed"
+  },
+  {
+   "id": "l44",
+   "kind": "serves",
+   "from": "h-score",
+   "to": "g-real-risk",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l45",
+   "kind": "serves",
+   "from": "h-score",
+   "to": "g-less-noise",
+   "sign": "helps",
+   "when": "lowered only on fresh, sourced evidence",
+   "breaks": "real threats hidden behind guessed context",
+   "standing": "assumed"
+  },
+  {
+   "id": "l46",
+   "kind": "serves",
+   "from": "h-propose",
+   "to": "g-clear-fix",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l47",
+   "kind": "serves",
+   "from": "h-accept",
+   "to": "g-less-noise",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l48",
+   "kind": "serves",
+   "from": "h-accept",
+   "to": "g-real-risk",
+   "sign": "hurts",
+   "when": "exception approved on stale facts",
+   "standing": "assumed"
+  },
+  {
+   "id": "l49",
+   "kind": "serves",
+   "from": "h-verify",
+   "to": "g-defensible",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l50",
+   "kind": "serves",
+   "from": "h-map",
+   "to": "g-real-risk",
+   "sign": "helps",
+   "standing": "stated"
+  },
+  {
+   "id": "l51",
+   "kind": "serves",
+   "from": "h-ingest",
+   "to": "g-defensible",
+   "sign": "helps",
+   "when": "no scanner record is silently dropped",
+   "standing": "assumed"
+  },
+  {
+   "id": "l52",
+   "kind": "reads",
+   "from": "h-score",
+   "to": "t-workload",
+   "standing": "stated"
+  },
+  {
+   "id": "l53",
+   "kind": "reads",
+   "from": "h-score",
+   "to": "t-path",
+   "standing": "stated"
+  },
+  {
+   "id": "l54",
+   "kind": "reads",
+   "from": "h-score",
+   "to": "t-control",
+   "when": "control is enforced, not merely seen",
+   "standing": "assumed"
+  },
+  {
+   "id": "l55",
+   "kind": "reads",
+   "from": "h-score",
+   "to": "t-signal",
+   "standing": "checked"
+  },
+  {
+   "id": "l56",
+   "kind": "reads",
+   "from": "h-score",
+   "to": "t-exception",
+   "when": "exception is approved and unexpired",
+   "standing": "assumed"
+  },
+  {
+   "id": "l57",
+   "kind": "reads",
+   "from": "h-propose",
+   "to": "t-advisory",
+   "standing": "checked"
+  },
+  {
+   "id": "l58",
+   "kind": "reads",
+   "from": "h-propose",
+   "to": "t-path",
+   "when": "no fixed version exists yet",
+   "standing": "assumed"
+  },
+  {
+   "id": "l59",
+   "kind": "reads",
+   "from": "h-map",
+   "to": "t-workload",
+   "standing": "assumed"
+  },
+  {
+   "id": "l60",
+   "kind": "reads",
+   "from": "h-accept",
+   "to": "t-finding",
+   "standing": "assumed"
+  },
+  {
+   "id": "l61",
+   "kind": "reads",
+   "from": "h-verify",
+   "to": "t-component",
+   "standing": "assumed"
+  },
+  {
+   "id": "l62",
+   "kind": "changes",
+   "from": "h-ingest",
+   "to": "t-finding",
+   "effect": "makes it",
+   "when": "component and flaw pair not seen before",
+   "standing": "assumed"
+  },
+  {
+   "id": "l63",
+   "kind": "changes",
+   "from": "h-ingest",
+   "to": "t-vuln",
+   "effect": "makes it",
+   "when": "CVE and its aliases not yet known",
+   "standing": "assumed"
+  },
+  {
+   "id": "l64",
+   "kind": "changes",
+   "from": "h-ingest",
+   "to": "t-component",
+   "effect": "makes it",
+   "when": "package identity not yet known",
+   "standing": "assumed"
+  },
+  {
+   "id": "l65",
+   "kind": "changes",
+   "from": "h-sync",
+   "to": "t-workload",
+   "effect": "running > gone",
+   "when": "inventory confirms removal",
+   "breaks": "findings vanish because a sync briefly failed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l66",
+   "kind": "changes",
+   "from": "h-map",
+   "to": "t-path",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l67",
+   "kind": "changes",
+   "from": "h-map",
+   "to": "t-control",
+   "effect": "seen > enforced",
+   "when": "enforcement observed in traffic or live config",
+   "standing": "assumed"
+  },
+  {
+   "id": "l68",
+   "kind": "changes",
+   "from": "h-map",
+   "to": "t-control",
+   "effect": "enforced > lapsed",
+   "when": "enforcement no longer observed or expiry passed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l69",
+   "kind": "changes",
+   "from": "h-intel",
+   "to": "t-signal",
+   "effect": "makes it",
+   "standing": "checked"
+  },
+  {
+   "id": "l70",
+   "kind": "changes",
+   "from": "h-intel",
+   "to": "t-advisory",
+   "effect": "makes it",
+   "standing": "checked"
+  },
+  {
+   "id": "l71",
+   "kind": "changes",
+   "from": "h-score",
+   "to": "t-finding",
+   "effect": "new > scored",
+   "standing": "stated"
+  },
+  {
+   "id": "l72",
+   "kind": "changes",
+   "from": "h-accept",
+   "to": "t-exception",
+   "effect": "requested > approved",
+   "when": "approver is not the requester",
+   "standing": "assumed"
+  },
+  {
+   "id": "l73",
+   "kind": "changes",
+   "from": "h-accept",
+   "to": "t-finding",
+   "effect": "scored > risk accepted",
+   "standing": "assumed"
+  },
+  {
+   "id": "l74",
+   "kind": "changes",
+   "from": "h-verify",
+   "to": "t-finding",
+   "effect": "scored > fixed",
+   "when": "covering rescan shows the fixed version",
+   "standing": "assumed"
+  },
+  {
+   "id": "l75",
+   "kind": "changes",
+   "from": "h-expire",
+   "to": "t-exception",
+   "effect": "approved > expired",
+   "standing": "assumed"
+  },
+  {
+   "id": "l76",
+   "kind": "changes",
+   "from": "h-expire",
+   "to": "t-finding",
+   "effect": "risk accepted > reopened",
+   "when": "its only exception expired",
+   "standing": "assumed"
+  },
+  {
+   "id": "l77",
+   "kind": "changes",
+   "from": "h-propose",
+   "to": "t-finding",
+   "effect": "sets property",
+   "standing": "assumed"
+  },
+  {
+   "id": "l78",
+   "kind": "changes",
+   "from": "h-ingest",
+   "to": "t-finding",
+   "effect": "fixed > reopened",
+   "when": "a later scan sees the flaw again",
+   "standing": "assumed"
+  },
+  {
+   "id": "l79",
+   "kind": "owns",
+   "from": "p-engine",
+   "to": "t-finding",
+   "standing": "assumed"
+  },
+  {
+   "id": "l80",
+   "kind": "owns",
+   "from": "p-context",
+   "to": "t-path",
+   "standing": "assumed"
+  },
+  {
+   "id": "l81",
+   "kind": "owns",
+   "from": "p-console",
+   "to": "t-exception",
+   "standing": "assumed"
+  }
+ ],
+ "pins": [
+  {
+   "id": "r1",
+   "kind": "rule",
+   "about": [
+    "h-score",
+    "l45"
+   ],
+   "text": "Priority drops only on fresh, sourced evidence; missing context means worst case.",
+   "ok": "Lowered: path proven internal-only, observed two hours ago.",
+   "no": "Lowered: no network data exists for this cluster."
+  },
+  {
+   "id": "r2",
+   "kind": "rule",
+   "about": [
+    "h-verify",
+    "l74",
+    "l30"
+   ],
+   "text": "Fixed only when a covering rescan shows the fixed version.",
+   "ok": "Rescan of same image shows openssl 3.0.15.",
+   "no": "Finding absent because the rescan skipped that host."
+  },
+  {
+   "id": "r3",
+   "kind": "rule",
+   "about": [
+    "h-accept",
+    "l72"
+   ],
+   "text": "Exception needs scope, reason, expiry, and an approver other than requester.",
+   "ok": "Requested by app engineer, approved by security, expires March.",
+   "no": "Engineer requests and approves own exception, no expiry."
+  },
+  {
+   "id": "r4",
+   "kind": "rule",
+   "about": [
+    "h-intel",
+    "l55"
+   ],
+   "text": "Absence from known-exploited lists never lowers priority.",
+   "ok": "Raised: CVE added to exploited list today.",
+   "no": "Lowered: CVE not on exploited list."
+  },
+  {
+   "id": "r5",
+   "kind": "rule",
+   "about": [
+    "h-map",
+    "t-path"
+   ],
+   "text": "Any network segment not observed counts as open to the internet.",
+   "ok": "VPC without flow logs treated as internet-reachable.",
+   "no": "VPC without flow logs treated as internal."
+  },
+  {
+   "id": "q1",
+   "kind": "question",
+   "about": [
+    "w-inventory",
+    "t-workload"
+   ],
+   "text": "Which inventory is the source of truth for criticality and owner?",
+   "blocks": "Scoring business impact and routing findings to teams"
+  },
+  {
+   "id": "q2",
+   "kind": "question",
+   "about": [
+    "t-control",
+    "h-map"
+   ],
+   "text": "Who may claim a control the mapper cannot observe, like an app filter?",
+   "blocks": "Lowering priority for unobservable controls"
+  },
+  {
+   "id": "q3",
+   "kind": "question",
+   "about": [
+    "h-score",
+    "t-finding"
+   ],
+   "text": "What priority buckets and response deadlines does the organization commit to?",
+   "blocks": "Showing due dates on mitigation options"
+  },
+  {
+   "id": "q4",
+   "kind": "question",
+   "about": [
+    "h-expire",
+    "t-exception"
+   ],
+   "text": "Does an expired exception just reopen, or also notify the owner?",
+   "blocks": "Expiry handling in the response console"
+  }
+ ],
+ "facts": [
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l29",
+   "seen": "confirmed",
+   "value": "312 records from 1 report",
+   "because": "Staging image scan report parsed fully"
+  },
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l62",
+   "seen": "confirmed",
+   "value": "290 findings made",
+   "because": "22 duplicates merged by CVE alias"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l71",
+   "seen": "confirmed",
+   "value": "290 scored, 41 act-now",
+   "because": "All findings had workload and path data"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l17",
+   "seen": "missing",
+   "value": "",
+   "because": "WAF rules not exported to the mapper"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l45",
+   "seen": "unexpected",
+   "value": "12 lowered without path data",
+   "because": "Default treated unknown segments as internal"
+  },
+  {
+   "at": 3,
+   "where": "test",
+   "about": "l45",
+   "seen": "confirmed",
+   "value": "0 lowered without evidence",
+   "because": "Unknown segments now count as open"
+  },
+  {
+   "at": 3,
+   "where": "test",
+   "about": "l31",
+   "seen": "confirmed",
+   "value": "64 workloads",
+   "because": "Staging cluster only"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l31",
+   "seen": "confirmed",
+   "value": "1,920 workloads",
+   "because": "Orchestrator API sync across three clusters"
+  },
+  {
+   "at": 3,
+   "where": "test",
+   "about": "l66",
+   "seen": "confirmed",
+   "value": "100% path coverage",
+   "because": "Staging has flow logs everywhere"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l66",
+   "seen": "unexpected",
+   "value": "38% paths with gaps",
+   "because": "Two production VPCs lack flow logs"
+  },
+  {
+   "at": 3,
+   "where": "test",
+   "about": "l76",
+   "seen": "confirmed",
+   "value": "3 reopened",
+   "because": "Expiry clock forced forward in test"
+  },
+  {
+   "at": 3,
+   "where": "test",
+   "about": "l72",
+   "seen": "confirmed",
+   "value": "self-approval refused",
+   "because": "Separation check exercised in test script"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l67",
+   "seen": "confirmed",
+   "value": "112 controls enforced",
+   "because": "Network policies observed in live config"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l17",
+   "seen": "confirmed",
+   "value": "WAF blocks 3 flaw classes",
+   "because": "WAF export added after test gap"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l55",
+   "seen": "confirmed",
+   "value": "6 CVEs raised in under 1h",
+   "because": "Exploited-list feed update reached scoring"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l74",
+   "seen": "confirmed",
+   "value": "1,140 fixed this month",
+   "because": "Covering rescans matched fixed versions"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l30",
+   "seen": "unexpected",
+   "value": "9% rescans not covering",
+   "because": "Base image tag changed between scans"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l76",
+   "seen": "missing",
+   "value": "",
+   "because": "No live exception has expired yet"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l72",
+   "seen": "unexpected",
+   "value": "4 self-approved exceptions",
+   "because": "Admin role bypassed separation check"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l45",
+   "seen": "confirmed",
+   "value": "61% fewer urgent findings",
+   "because": "Every lowered finding cites fresh evidence"
+  }
+ ],
+ "change": {
+  "ask": "Let engineers claim controls the mapper can't see, like app-level filters.",
+  "ops": [
+   {
+    "op": "add node",
+    "node": {
+     "id": "h-claim",
+     "plane": "happens",
+     "name": "Claim compensating control",
+     "trigger": "Engineer documents an unobservable control",
+     "scope": "s-context",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l82",
+     "kind": "does",
+     "from": "w-engineer",
+     "to": "h-claim",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l83",
+     "kind": "performs",
+     "from": "p-console",
+     "to": "h-claim",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l84",
+     "kind": "changes",
+     "from": "h-claim",
+     "to": "t-control",
+     "effect": "makes it",
+     "when": "type, flaw classes, scope and expiry given",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l85",
+     "kind": "leads to",
+     "from": "h-claim",
+     "to": "h-score",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "set",
+    "id": "t-control",
+    "field": "states",
+    "value": [
+     "claimed",
+     "seen",
+     "enforced",
+     "lapsed"
+    ]
+   },
+   {
+    "op": "set",
+    "id": "t-control",
+    "field": "origin",
+    "value": "made"
+   }
+  ]
+ },
+ "story": [
+  {
+   "pick": "g-real-risk",
+   "say": "The point: engineers see which vulnerabilities attackers can actually reach, not raw severity scores."
+  },
+  {
+   "pick": "t-finding",
+   "say": "A finding is one flaw in one component, carrying its priority and the evidence behind it."
+  },
+  {
+   "pick": "h-score",
+   "say": "Scoring weighs workload, network paths, enforced controls and live exploitation; missing context means worst case."
+  },
+  {
+   "pick": "p-engine",
+   "say": "The risk engine owns findings and turns every context change into a fresh, replayable priority."
+  },
+  {
+   "pick": "q2",
+   "say": "Open: who may vouch for controls the mapper cannot observe, and should that lower priority?"
+  }
+ ]
+}

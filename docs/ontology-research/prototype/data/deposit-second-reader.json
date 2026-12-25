@@ -1,0 +1,249 @@
+{
+ "tasks": [
+  {
+   "id": "T6",
+   "ready": "yes, with stated assumptions",
+   "must_ask": [],
+   "assumed": [
+    "The one to three times in R2 is a penalty on top of the deposit itself, kept as its own figure so the R2 example (£1,000 to £3,000) still holds",
+    "Lowest owed = deposit minus accepted deductions, plus 1x if the 30-day rule was broken; highest = the same plus 3x",
+    "Lookup result 'not checked' gives no penalty and a note to check first",
+    "Blank 'information given on' is asked again and never counted as a broken rule by itself",
+    "Last day to protect = paid on + 30 days; scheme limit = tenancy end + calendar months, although the rule holds only 'days'",
+    "No deadline is made for court claims (Q5), only the 'unknown, get free advice' note"
+   ]
+  },
+  {
+   "id": "T9",
+   "ready": "yes, with stated assumptions",
+   "must_ask": [],
+   "assumed": [
+    "Built around the step 'Record the reply' (record, i12-i18); the task's ids g05, c5, c6 and g11 no longer exist",
+    "Letter gets two extra fields: the answer (agrees or refuses) and answered on",
+    "A part agreement counts as a refusal for the rest",
+    "'Agrees' shows 'confirm when the money arrives' and does not close the case",
+    "Protected late shows both next steps; 'not checked' sends the tenant back to the lookup"
+   ]
+  },
+  {
+   "id": "T12",
+   "ready": "yes, with stated assumptions",
+   "must_ask": [],
+   "assumed": [
+    "The pack is a plain document, not a filled-in court form",
+    "It also reads Case, Deposit, Deduction, Contact and Letter, which the graph does not link to this step",
+    "Amount shows the deposit part and the penalty range from Case separately",
+    "It says the last day to file is unknown and points to free advice (Q5)",
+    "Making the pack leaves the case state alone; the id g07 no longer exists, and only 'File the claim' moves it to in court"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "severity": "wrong",
+   "ids": [
+    "R2",
+    "case",
+    "assess",
+    "i38"
+   ],
+   "what": "R2's example says to ask for £1,000 to £3,000 on a £1,000 deposit, which leaves out the deposit itself, and nothing says how deductions and the penalty make up the lowest and highest amount owed.",
+   "change": "State the sum on assess (deposit minus accepted deductions, plus 1 to 3 times the deposit if the 30-day rule was broken) and correct R2's example to match, for the lawyer to check."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "file",
+    "i04",
+    "i06",
+    "R5"
+   ],
+   "what": "'Case app performs File the claim' and that step telling the County court read as the app filing the claim, exactly what R5 forbids.",
+   "change": "Remove i06 and add a step 'Confirm the claim is filed' (Tenant does, Case app performs) that moves Case to in court."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "paid",
+    "i16",
+    "i29",
+    "g08",
+    "h05"
+   ],
+   "what": "Landlord agrees or tenant wins leads straight to 'Money comes back', which closes the case, but nobody does that step and a landlord who agrees and then doesn't pay has no path.",
+   "change": "Add 'Tenant does Money comes back' with trigger 'the tenant confirms the money arrived', and a step 'Money did not arrive' leading back to dispute or claim."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "dispute",
+    "i17",
+    "i22",
+    "i26",
+    "g06",
+    "R4"
+   ],
+   "what": "A case past the scheme's time limit is still sent to 'Open a scheme dispute', which marks it disputed before sending it on to court.",
+   "change": "Add 'and the scheme's time limit has not passed' to i17 and i22, add links from record and silence to claim for when it has passed, and drop that condition from i26."
+  },
+  {
+   "severity": "wrong",
+   "ids": [
+    "rule",
+    "R4",
+    "deadline"
+   ],
+   "what": "Legal rule holds a limit only in days, but the scheme limit is three months, so the last day comes out wrong by up to a few days.",
+   "change": "Replace the property 'days' on rule with 'limit' and 'unit (days or months)'."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "look",
+    "h16",
+    "h18"
+   ],
+   "what": "The graph says the scheme does the lookup and the Rules checker performs it, but gives no way for software to ask a scheme and no part for the tenant.",
+   "change": "Replace h18 with 'Tenant does Look up protection' (checks each scheme's site and types in the answer)."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "record",
+    "silence",
+    "i17",
+    "i18",
+    "i22",
+    "i23",
+    "deposit"
+   ],
+   "what": "After a refusal or silence there is no next step when the lookup result is still 'not checked'.",
+   "change": "Add links from record and silence to look, only when the lookup result is not checked."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "record",
+    "letter",
+    "i15",
+    "i16"
+   ],
+   "what": "The landlord's answer is stored nowhere, and a part agreement has no branch.",
+   "change": "Add 'answer (agrees, agrees in part, refuses), amount offered, answered on' to letter and a link for the part agreement."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "i17",
+    "i18",
+    "i22",
+    "i23",
+    "g08",
+    "R2"
+   ],
+   "what": "A deposit protected late meets both the dispute and the claim condition, with no order given, and money from the dispute closes the case with the penalty never claimed.",
+   "change": "Say on i17/i18 and i22/i23 that the tenant chooses when both apply, and what happens to the penalty after a dispute."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "dispute",
+    "i26",
+    "R3"
+   ],
+   "what": "R3 needs the landlord's consent to a scheme dispute, but no record or step holds it, so i26 can't be decided.",
+   "change": "Add a Dispute record holding scheme, opened on and landlord takes part (waiting, yes, no), and a step that records the landlord's choice."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "claim",
+    "pack",
+    "write"
+   ],
+   "what": "The claim step reads only Tenancy and Evidence and the letter step only Case, so neither gets the deposit, deductions, names and addresses it must state.",
+   "change": "Add reads links from claim to case, deposit, deduct, contact and letter, and from write to tenancy, deposit, deduct, contact and rule."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "tell",
+    "evidence",
+    "deposit",
+    "tenancy"
+   ],
+   "what": "Facts, evidence and deductions are only made in 'Describe the case', so a tenant can't add or correct anything later and have the amount checked again.",
+   "change": "Add a step 'Update the case' (Tenant does) that changes these records and leads to assess."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "deposit",
+    "R1"
+   ],
+   "what": "'Information given on' can't tell 'never given' from 'don't know', and that decides whether a penalty is claimed.",
+   "change": "Add 'information given (yes, no, don't know)' to deposit."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "R1",
+    "rule"
+   ],
+   "what": "R1 doesn't say whether the day of payment counts as day one, so a deposit protected a day late may be judged on time.",
+   "change": "Add a boundary example to R1, such as the last allowed day for a deposit paid on 1 March, checked by the lawyer."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "assess",
+    "c2",
+    "g2"
+   ],
+   "what": "When nothing is owed there is no next step, and no link says the result is shown to the tenant at all.",
+   "change": "Add 'assess tells Tenant' and a link from assess to drop, only when nothing is owed."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "case",
+    "Q2",
+    "drop"
+   ],
+   "what": "No step deletes a case after six years, and a case the tenant abandons never closes so it is kept forever.",
+   "change": "Add a step 'Delete old cases' (Case app performs) and a rule that closes a case after a set time without activity."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "case",
+    "g1",
+    "paid",
+    "drop"
+   ],
+   "what": "Closed cases don't say whether or how much money came back, so the measure of the main goal can't be computed.",
+   "change": "Add 'outcome' and 'amount returned' to case, set by paid and drop."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "decide",
+    "i29",
+    "i30",
+    "paid"
+   ],
+   "what": "A decision is only win or lose, but a scheme or court can award part of the money.",
+   "change": "Add 'amount awarded' to case and make i29 apply when any money is awarded and i30 when none is."
+  },
+  {
+   "severity": "missing",
+   "ids": [
+    "R6",
+    "tenancy",
+    "tell"
+   ],
+   "what": "R6 turns away some homes, but Tenancy doesn't hold the kind of let or country, and no step or branch turns anyone away.",
+   "change": "Add 'kind of let' and 'in England' to tenancy, and a step 'Turn away with advice' from tell, only when R6 isn't met."
+  }
+ ]
+}

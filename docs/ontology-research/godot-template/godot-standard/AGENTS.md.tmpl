@@ -1,0 +1,5 @@
+# Working on {{ .Unit }}
+
+- `make check` must pass before you push. It loads every script, runs the tests without a screen and builds the game.
+- Rules of the game go in `src/game.gd`, never in a scene. Each change there comes with a test in `tests/`.
+- Every variable has a type. How the game looks and feels is for a person to judge.

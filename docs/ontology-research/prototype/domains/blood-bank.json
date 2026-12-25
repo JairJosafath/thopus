@@ -1,0 +1,1119 @@
+{
+ "key": "blood-bank",
+ "title": "Blood bank",
+ "idea": "A service for a blood bank: donors, stock, expiry dates, and matching blood to hospital requests.",
+ "scopes": [
+  {
+   "id": "s1",
+   "name": "Donation and screening"
+  },
+  {
+   "id": "s2",
+   "name": "Stock and expiry"
+  },
+  {
+   "id": "s3",
+   "name": "Hospital requests"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g1",
+   "plane": "why",
+   "name": "Little expired waste",
+   "measure": "Under 2% of units discarded as expired monthly",
+   "scope": "s2",
+   "standing": "assumed"
+  },
+  {
+   "id": "g2",
+   "plane": "why",
+   "name": "Requests filled fast",
+   "measure": "Urgent requests answered within one hour",
+   "scope": "s3",
+   "standing": "assumed"
+  },
+  {
+   "id": "g3",
+   "plane": "why",
+   "name": "Safe compatible transfusions",
+   "measure": "Zero incompatible units issued",
+   "scope": "s3",
+   "standing": "checked"
+  },
+  {
+   "id": "g4",
+   "plane": "why",
+   "name": "Steady donor supply",
+   "measure": "Every blood type above five days of stock",
+   "scope": "s1",
+   "standing": "assumed"
+  },
+  {
+   "id": "a1",
+   "plane": "who",
+   "name": "Blood bank staff",
+   "outside": false,
+   "scope": "s2",
+   "standing": "assumed"
+  },
+  {
+   "id": "a2",
+   "plane": "who",
+   "name": "Hospital",
+   "outside": true,
+   "scope": "s3",
+   "standing": "stated"
+  },
+  {
+   "id": "a3",
+   "plane": "who",
+   "name": "Screening lab",
+   "outside": true,
+   "scope": "s1",
+   "standing": "assumed"
+  },
+  {
+   "id": "h1",
+   "plane": "happens",
+   "name": "Register donor",
+   "trigger": "New donor arrives at a session",
+   "scope": "s1",
+   "standing": "assumed"
+  },
+  {
+   "id": "h2",
+   "plane": "happens",
+   "name": "Record donation",
+   "trigger": "Blood collected from a donor",
+   "scope": "s1",
+   "standing": "stated"
+  },
+  {
+   "id": "h3",
+   "plane": "happens",
+   "name": "Record screening result",
+   "trigger": "Lab returns test results",
+   "scope": "s1",
+   "standing": "checked"
+  },
+  {
+   "id": "h4",
+   "plane": "happens",
+   "name": "Receive hospital request",
+   "trigger": "Hospital sends an order",
+   "scope": "s3",
+   "standing": "stated"
+  },
+  {
+   "id": "h5",
+   "plane": "happens",
+   "name": "Match units to request",
+   "trigger": "New request is logged",
+   "scope": "s3",
+   "standing": "stated"
+  },
+  {
+   "id": "h6",
+   "plane": "happens",
+   "name": "Issue units",
+   "trigger": "Staff approve a proposed match",
+   "scope": "s3",
+   "standing": "assumed"
+  },
+  {
+   "id": "h7",
+   "plane": "happens",
+   "name": "Unit expires",
+   "trigger": "Expiry date passes",
+   "nature": true,
+   "scope": "s2",
+   "standing": "stated"
+  },
+  {
+   "id": "h8",
+   "plane": "happens",
+   "name": "Discard unit",
+   "trigger": "Unit expired or failed screening",
+   "scope": "s2",
+   "standing": "checked"
+  },
+  {
+   "id": "h9",
+   "plane": "happens",
+   "name": "Flag low stock",
+   "trigger": "A blood type falls below minimum",
+   "scope": "s2",
+   "standing": "assumed"
+  },
+  {
+   "id": "t1",
+   "plane": "exists",
+   "name": "Donor",
+   "props": [
+    "name",
+    "blood type",
+    "last donation date",
+    "deferral"
+   ],
+   "origin": "made",
+   "scope": "s1",
+   "standing": "stated"
+  },
+  {
+   "id": "t2",
+   "plane": "exists",
+   "name": "Donation",
+   "props": [
+    "donor",
+    "date",
+    "volume",
+    "session"
+   ],
+   "origin": "made",
+   "scope": "s1",
+   "standing": "assumed"
+  },
+  {
+   "id": "t3",
+   "plane": "exists",
+   "name": "Blood unit",
+   "props": [
+    "unit number",
+    "blood type",
+    "component",
+    "expiry date"
+   ],
+   "states": [
+    "quarantined",
+    "available",
+    "reserved",
+    "issued",
+    "expired",
+    "discarded"
+   ],
+   "origin": "made",
+   "scope": "s2",
+   "standing": "stated"
+  },
+  {
+   "id": "t4",
+   "plane": "exists",
+   "name": "Screening result",
+   "props": [
+    "unit number",
+    "test",
+    "outcome",
+    "date"
+   ],
+   "origin": "outside",
+   "scope": "s1",
+   "standing": "checked"
+  },
+  {
+   "id": "t5",
+   "plane": "exists",
+   "name": "Hospital request",
+   "props": [
+    "hospital",
+    "blood type",
+    "component",
+    "units needed",
+    "urgency"
+   ],
+   "states": [
+    "open",
+    "matched",
+    "filled",
+    "cancelled"
+   ],
+   "origin": "outside",
+   "scope": "s3",
+   "standing": "stated"
+  },
+  {
+   "id": "t6",
+   "plane": "exists",
+   "name": "Match",
+   "props": [
+    "request",
+    "units",
+    "proposed at",
+    "approved by"
+   ],
+   "origin": "made",
+   "scope": "s3",
+   "standing": "assumed"
+  },
+  {
+   "id": "t7",
+   "plane": "exists",
+   "name": "Compatibility rule",
+   "props": [
+    "recipient type",
+    "allowed donor types",
+    "component"
+   ],
+   "origin": "given",
+   "scope": "s3",
+   "standing": "checked"
+  },
+  {
+   "id": "t8",
+   "plane": "exists",
+   "name": "Stock threshold",
+   "props": [
+    "blood type",
+    "component",
+    "minimum units"
+   ],
+   "origin": "given",
+   "scope": "s2",
+   "standing": "assumed"
+  },
+  {
+   "id": "p1",
+   "plane": "build",
+   "name": "Donor registry",
+   "scope": "s1",
+   "standing": "assumed"
+  },
+  {
+   "id": "p2",
+   "plane": "build",
+   "name": "Inventory service",
+   "scope": "s2",
+   "standing": "assumed"
+  },
+  {
+   "id": "p3",
+   "plane": "build",
+   "name": "Matching service",
+   "scope": "s3",
+   "standing": "assumed"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "kind": "influences",
+   "from": "g4",
+   "to": "g2",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l2",
+   "kind": "influences",
+   "from": "g1",
+   "to": "g2",
+   "sign": "hurts",
+   "when": "stock is kept lean to avoid expiry",
+   "standing": "assumed"
+  },
+  {
+   "id": "l3",
+   "kind": "influences",
+   "from": "g3",
+   "to": "g2",
+   "sign": "hurts",
+   "when": "compatible units for a rare type are scarce",
+   "standing": "assumed"
+  },
+  {
+   "id": "l4",
+   "kind": "leads to",
+   "from": "h1",
+   "to": "h2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l5",
+   "kind": "leads to",
+   "from": "h2",
+   "to": "h3",
+   "breaks": "unscreened blood could reach patients",
+   "standing": "checked"
+  },
+  {
+   "id": "l6",
+   "kind": "leads to",
+   "from": "h4",
+   "to": "h5",
+   "standing": "assumed"
+  },
+  {
+   "id": "l7",
+   "kind": "leads to",
+   "from": "h5",
+   "to": "h6",
+   "when": "staff approve the proposed units",
+   "standing": "assumed"
+  },
+  {
+   "id": "l8",
+   "kind": "leads to",
+   "from": "h7",
+   "to": "h8",
+   "standing": "checked"
+  },
+  {
+   "id": "l9",
+   "kind": "leads to",
+   "from": "h6",
+   "to": "h9",
+   "when": "issuing drops a type below its minimum",
+   "standing": "assumed"
+  },
+  {
+   "id": "l10",
+   "kind": "leads to",
+   "from": "h3",
+   "to": "h8",
+   "when": "any screening test is positive",
+   "standing": "checked"
+  },
+  {
+   "id": "l11",
+   "kind": "relates",
+   "from": "t2",
+   "to": "t3",
+   "verb": "yields",
+   "many": "1-n",
+   "breaks": "components like plasma and platelets go untracked",
+   "standing": "checked"
+  },
+  {
+   "id": "l12",
+   "kind": "relates",
+   "from": "t1",
+   "to": "t2",
+   "verb": "gives",
+   "many": "1-n",
+   "standing": "assumed"
+  },
+  {
+   "id": "l13",
+   "kind": "relates",
+   "from": "t4",
+   "to": "t3",
+   "verb": "clears",
+   "many": "n-1",
+   "standing": "checked"
+  },
+  {
+   "id": "l14",
+   "kind": "relates",
+   "from": "t6",
+   "to": "t5",
+   "verb": "answers",
+   "many": "n-1",
+   "when": "a request is filled in several batches",
+   "standing": "assumed"
+  },
+  {
+   "id": "l15",
+   "kind": "relates",
+   "from": "t6",
+   "to": "t3",
+   "verb": "reserves",
+   "many": "1-n",
+   "standing": "assumed"
+  },
+  {
+   "id": "l16",
+   "kind": "relates",
+   "from": "t7",
+   "to": "t6",
+   "verb": "judges",
+   "many": "n-n",
+   "breaks": "incompatible blood could be proposed",
+   "standing": "checked"
+  },
+  {
+   "id": "l17",
+   "kind": "uses",
+   "from": "p3",
+   "to": "p2",
+   "carries": "available units by type and expiry",
+   "standing": "assumed"
+  },
+  {
+   "id": "l18",
+   "kind": "uses",
+   "from": "p2",
+   "to": "p1",
+   "carries": "donor and donation ids",
+   "standing": "assumed"
+  },
+  {
+   "id": "l19",
+   "kind": "wants",
+   "from": "a1",
+   "to": "g1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l20",
+   "kind": "wants",
+   "from": "a2",
+   "to": "g2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l21",
+   "kind": "wants",
+   "from": "a2",
+   "to": "g3",
+   "standing": "checked"
+  },
+  {
+   "id": "l22",
+   "kind": "wants",
+   "from": "a1",
+   "to": "g4",
+   "standing": "assumed"
+  },
+  {
+   "id": "l23",
+   "kind": "does",
+   "from": "a1",
+   "to": "h1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l24",
+   "kind": "does",
+   "from": "a1",
+   "to": "h2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l25",
+   "kind": "does",
+   "from": "a3",
+   "to": "h3",
+   "when": "lab sends results for each unit number",
+   "standing": "assumed"
+  },
+  {
+   "id": "l26",
+   "kind": "does",
+   "from": "a2",
+   "to": "h4",
+   "standing": "stated"
+  },
+  {
+   "id": "l27",
+   "kind": "does",
+   "from": "a1",
+   "to": "h6",
+   "breaks": "no human check before blood leaves",
+   "standing": "assumed"
+  },
+  {
+   "id": "l28",
+   "kind": "does",
+   "from": "a1",
+   "to": "h8",
+   "standing": "checked"
+  },
+  {
+   "id": "l29",
+   "kind": "performs",
+   "from": "p1",
+   "to": "h1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l30",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l31",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h3",
+   "when": "results arrive as a file or feed",
+   "standing": "assumed"
+  },
+  {
+   "id": "l32",
+   "kind": "performs",
+   "from": "p3",
+   "to": "h5",
+   "standing": "assumed"
+  },
+  {
+   "id": "l33",
+   "kind": "performs",
+   "from": "p2",
+   "to": "h9",
+   "when": "thresholds exist for that type",
+   "standing": "assumed"
+  },
+  {
+   "id": "l34",
+   "kind": "serves",
+   "from": "h5",
+   "to": "g3",
+   "sign": "helps",
+   "standing": "checked"
+  },
+  {
+   "id": "l35",
+   "kind": "serves",
+   "from": "h5",
+   "to": "g2",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l36",
+   "kind": "serves",
+   "from": "h6",
+   "to": "g2",
+   "sign": "helps",
+   "standing": "assumed"
+  },
+  {
+   "id": "l37",
+   "kind": "serves",
+   "from": "h7",
+   "to": "g1",
+   "sign": "hurts",
+   "standing": "checked"
+  },
+  {
+   "id": "l38",
+   "kind": "serves",
+   "from": "h9",
+   "to": "g4",
+   "sign": "helps",
+   "when": "staff call donors after the alert",
+   "standing": "assumed"
+  },
+  {
+   "id": "l39",
+   "kind": "reads",
+   "from": "h5",
+   "to": "t3",
+   "when": "unit is available and not yet expired",
+   "standing": "assumed"
+  },
+  {
+   "id": "l40",
+   "kind": "reads",
+   "from": "h5",
+   "to": "t7",
+   "breaks": "incompatible units proposed",
+   "standing": "checked"
+  },
+  {
+   "id": "l41",
+   "kind": "reads",
+   "from": "h5",
+   "to": "t5",
+   "standing": "assumed"
+  },
+  {
+   "id": "l42",
+   "kind": "reads",
+   "from": "h2",
+   "to": "t1",
+   "when": "checking donor is not deferred",
+   "breaks": "ineligible donor's blood enters stock",
+   "standing": "checked"
+  },
+  {
+   "id": "l43",
+   "kind": "reads",
+   "from": "h9",
+   "to": "t8",
+   "standing": "assumed"
+  },
+  {
+   "id": "l44",
+   "kind": "reads",
+   "from": "h3",
+   "to": "t4",
+   "standing": "checked"
+  },
+  {
+   "id": "l45",
+   "kind": "changes",
+   "from": "h1",
+   "to": "t1",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l46",
+   "kind": "changes",
+   "from": "h2",
+   "to": "t2",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l47",
+   "kind": "changes",
+   "from": "h2",
+   "to": "t3",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l48",
+   "kind": "changes",
+   "from": "h3",
+   "to": "t3",
+   "effect": "quarantined > available",
+   "when": "every screening test is negative",
+   "standing": "checked"
+  },
+  {
+   "id": "l49",
+   "kind": "changes",
+   "from": "h5",
+   "to": "t3",
+   "effect": "available > reserved",
+   "standing": "assumed"
+  },
+  {
+   "id": "l50",
+   "kind": "changes",
+   "from": "h5",
+   "to": "t6",
+   "effect": "makes it",
+   "standing": "assumed"
+  },
+  {
+   "id": "l51",
+   "kind": "changes",
+   "from": "h5",
+   "to": "t5",
+   "effect": "open > matched",
+   "when": "enough compatible units are found",
+   "standing": "assumed"
+  },
+  {
+   "id": "l52",
+   "kind": "changes",
+   "from": "h6",
+   "to": "t3",
+   "effect": "reserved > issued",
+   "standing": "assumed"
+  },
+  {
+   "id": "l53",
+   "kind": "changes",
+   "from": "h6",
+   "to": "t5",
+   "effect": "matched > filled",
+   "when": "all requested units are issued",
+   "standing": "assumed"
+  },
+  {
+   "id": "l54",
+   "kind": "changes",
+   "from": "h4",
+   "to": "t5",
+   "effect": "sets property",
+   "when": "request is entered with status open",
+   "standing": "assumed"
+  },
+  {
+   "id": "l55",
+   "kind": "changes",
+   "from": "h7",
+   "to": "t3",
+   "effect": "available > expired",
+   "when": "unit was not issued before its expiry date",
+   "standing": "checked"
+  },
+  {
+   "id": "l56",
+   "kind": "changes",
+   "from": "h8",
+   "to": "t3",
+   "effect": "expired > discarded",
+   "standing": "checked"
+  },
+  {
+   "id": "l57",
+   "kind": "changes",
+   "from": "h8",
+   "to": "t3",
+   "effect": "quarantined > discarded",
+   "when": "a screening test is positive",
+   "standing": "checked"
+  },
+  {
+   "id": "l58",
+   "kind": "owns",
+   "from": "p1",
+   "to": "t1",
+   "standing": "assumed"
+  },
+  {
+   "id": "l59",
+   "kind": "owns",
+   "from": "p1",
+   "to": "t2",
+   "standing": "assumed"
+  },
+  {
+   "id": "l60",
+   "kind": "owns",
+   "from": "p2",
+   "to": "t3",
+   "standing": "assumed"
+  },
+  {
+   "id": "l61",
+   "kind": "owns",
+   "from": "p3",
+   "to": "t6",
+   "standing": "assumed"
+  }
+ ],
+ "pins": [
+  {
+   "id": "r1",
+   "kind": "rule",
+   "about": [
+    "h5",
+    "t7",
+    "l40"
+   ],
+   "text": "Only units compatible with the recipient's blood type may be matched",
+   "ok": "O negative red cells matched to an A positive patient",
+   "no": "A positive red cells matched to an O negative patient"
+  },
+  {
+   "id": "r2",
+   "kind": "rule",
+   "about": [
+    "l48",
+    "t4"
+   ],
+   "text": "A unit leaves quarantine only when every screening test is negative",
+   "ok": "All tests negative, unit becomes available",
+   "no": "One test still pending, unit released anyway"
+  },
+  {
+   "id": "r3",
+   "kind": "rule",
+   "about": [
+    "h5",
+    "l39"
+   ],
+   "text": "Propose the compatible unit closest to expiry first",
+   "ok": "Unit expiring Friday chosen over one expiring next month",
+   "no": "Fresh unit chosen while an older compatible one sits"
+  },
+  {
+   "id": "r4",
+   "kind": "rule",
+   "about": [
+    "l42",
+    "t1"
+   ],
+   "text": "Donors must wait the minimum interval between whole blood donations",
+   "ok": "Last whole blood donation 60 days ago, accepted",
+   "no": "Last whole blood donation 30 days ago, accepted"
+  },
+  {
+   "id": "q1",
+   "kind": "question",
+   "about": [
+    "a3",
+    "l25",
+    "l31"
+   ],
+   "text": "Do lab results arrive electronically, or are they typed in by staff?",
+   "blocks": "How and how fast units leave quarantine"
+  },
+  {
+   "id": "q2",
+   "kind": "question",
+   "about": [
+    "h6",
+    "l27"
+   ],
+   "text": "Must staff approve every issue, even for emergency requests?",
+   "blocks": "Whether matching can issue units on its own"
+  },
+  {
+   "id": "q3",
+   "kind": "question",
+   "about": [
+    "a2",
+    "h4",
+    "t5"
+   ],
+   "text": "How do hospitals send requests today: phone, fax, or their own system?",
+   "blocks": "Request intake design"
+  },
+  {
+   "id": "q4",
+   "kind": "question",
+   "about": [
+    "t8",
+    "h9"
+   ],
+   "text": "Who sets the minimum stock level for each blood type?",
+   "blocks": "Low stock alerts"
+  }
+ ],
+ "facts": [
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l45",
+   "seen": "confirmed",
+   "value": "40 donors",
+   "because": "seeded test donors registered"
+  },
+  {
+   "at": 1,
+   "where": "test",
+   "about": "l47",
+   "seen": "confirmed",
+   "value": "120 units",
+   "because": "units created from test donations"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l48",
+   "seen": "confirmed",
+   "value": "118 released",
+   "because": "negative results moved units to available"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l49",
+   "seen": "confirmed",
+   "value": "match in 2 s",
+   "because": "matching timer on 30 test requests"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l39",
+   "seen": "confirmed",
+   "value": "oldest first 30/30",
+   "because": "every proposal picked nearest expiry"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l55",
+   "seen": "confirmed",
+   "value": "6 expired",
+   "because": "nightly check caught past-date units"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l33",
+   "seen": "confirmed",
+   "value": "alert at 5 units",
+   "because": "seeded thresholds fired on schedule"
+  },
+  {
+   "at": 2,
+   "where": "test",
+   "about": "l57",
+   "seen": "confirmed",
+   "value": "2 discarded",
+   "because": "planted positive results discarded"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l31",
+   "seen": "missing",
+   "value": "",
+   "because": "lab still faxes; staff type results"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l48",
+   "seen": "unexpected",
+   "value": "3-day release delay",
+   "because": "release waits on manual result entry"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l54",
+   "seen": "unexpected",
+   "value": "40% phoned in",
+   "because": "urgent orders phoned, entered after issue"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l49",
+   "seen": "confirmed",
+   "value": "match in 3 s",
+   "because": "production logs over first week"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l55",
+   "seen": "unexpected",
+   "value": "9 reserved units expired",
+   "because": "cancelled requests never freed their units"
+  },
+  {
+   "at": 3,
+   "where": "live",
+   "about": "l33",
+   "seen": "missing",
+   "value": "",
+   "because": "no thresholds entered for any type"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l55",
+   "seen": "confirmed",
+   "value": "2.4% expired",
+   "because": "monthly waste report, after manual unreserving"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l36",
+   "seen": "confirmed",
+   "value": "median 48 min",
+   "because": "urgent request to issue timestamps"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l42",
+   "seen": "unexpected",
+   "value": "2 deferrals overridden",
+   "because": "staff bypassed check for rare type"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l57",
+   "seen": "confirmed",
+   "value": "4 discarded",
+   "because": "positive results led to discard records"
+  },
+  {
+   "at": 4,
+   "where": "live",
+   "about": "l11",
+   "seen": "unexpected",
+   "value": "1 unit per donation",
+   "because": "plasma and platelets not recorded separately"
+  }
+ ],
+ "change": {
+  "ask": "Let hospitals cancel a request so its reserved units go back to stock.",
+  "ops": [
+   {
+    "op": "add node",
+    "node": {
+     "id": "h10",
+     "plane": "happens",
+     "name": "Cancel request",
+     "trigger": "Hospital withdraws an order",
+     "scope": "s3",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l62",
+     "kind": "does",
+     "from": "a2",
+     "to": "h10",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l63",
+     "kind": "performs",
+     "from": "p3",
+     "to": "h10",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l64",
+     "kind": "changes",
+     "from": "h10",
+     "to": "t5",
+     "effect": "matched > cancelled",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l65",
+     "kind": "changes",
+     "from": "h10",
+     "to": "t3",
+     "effect": "reserved > available",
+     "when": "unit has not yet been issued",
+     "standing": "assumed"
+    }
+   },
+   {
+    "op": "add link",
+    "link": {
+     "id": "l66",
+     "kind": "serves",
+     "from": "h10",
+     "to": "g1",
+     "sign": "helps",
+     "standing": "assumed"
+    }
+   }
+  ]
+ },
+ "story": [
+  {
+   "pick": "g3",
+   "say": "Above all, every unit issued must be compatible with the patient who receives it."
+  },
+  {
+   "pick": "t3",
+   "say": "The blood unit is the heart: it moves from quarantine to available, reserved, issued, or expired."
+  },
+  {
+   "pick": "h5",
+   "say": "Matching picks compatible units closest to expiry, so requests are filled and less blood is wasted."
+  },
+  {
+   "pick": "p2",
+   "say": "The inventory service tracks every unit, its expiry date, and warns when a type runs low."
+  },
+  {
+   "pick": "a3",
+   "say": "Biggest open question: lab results arrive by fax, so release depends on manual typing."
+  }
+ ]
+}

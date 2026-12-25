@@ -1,0 +1,4 @@
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
+
+A Godot 4.5 game that runs in the browser. `make check` tests it, `make dist` builds `dist/`.
+The rules of the game are in `src/game.gd`, without a scene, so tests can play it.
