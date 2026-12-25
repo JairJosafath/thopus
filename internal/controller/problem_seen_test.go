@@ -79,8 +79,8 @@ func linterMerged(ns string, n int32, commit, head string) {
 }
 
 // seenProblem plans the linter with typed files, or free notes, and gives the
-// numbers of its two issues; the first is about lint.
-func seenProblem(ns string, typed bool) (first, second int32) {
+// number of its first issue, the one about lint.
+func seenProblem(ns string, typed bool) int32 {
 	GinkgoHelper()
 	createFactory(ns)
 	problemAgents(ns, 3)
@@ -104,14 +104,13 @@ func seenProblem(ns string, typed bool) (first, second int32) {
 	Eventually(func(g Gomega) {
 		g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 	}, orderWait).Should(Succeed())
+	var first int32
 	for _, issue := range getProblem(Default, ns).Status.Issues {
 		if issue.N == 1 {
 			first = issue.Number
-		} else {
-			second = issue.Number
 		}
 	}
-	return first, second
+	return first
 }
 
 func seenOf(status factoryv1beta1.ProblemStatus, about, seen string) *factoryv1beta1.ProblemContextSighting {
@@ -126,7 +125,7 @@ func seenOf(status factoryv1beta1.ProblemStatus, about, seen string) *factoryv1b
 var _ = Describe("What was seen working", func() {
 	It("comes from a run on main, goes with a change, and asks once when it fails twice (#819)", func() {
 		ns := newProjectNamespace()
-		first, _ := seenProblem(ns, true)
+		first := seenProblem(ns, true)
 		Expect(getProblem(Default, ns).Status.ContextSeen).To(BeEmpty(), "a plan can't say something was seen")
 		Expect(gitFake.MainFiles(ns, problemRepo)).NotTo(HaveKey(linterSeenAt))
 
@@ -214,7 +213,7 @@ var _ = Describe("What was seen working", func() {
 
 	It("counts a pull request's run for a merge that skipped main's, and lists what nobody planned (#819)", func() {
 		ns := newProjectNamespace()
-		first, _ := seenProblem(ns, true)
+		first := seenProblem(ns, true)
 		merged := landed(ns, "lint.py")
 		linterChecks(ns, merged, "success")
 		gitFake.SetCommitTree(ns, "linter", merged, "tree-1")
@@ -249,7 +248,7 @@ var _ = Describe("What was seen working", func() {
 
 	It("costs a Problem with free notes nothing (#819)", func() {
 		ns := newProjectNamespace()
-		first, _ := seenProblem(ns, false)
+		first := seenProblem(ns, false)
 		merged := landed(ns, "lint.py")
 		linterChecks(ns, merged, "success", ciRun(1, "success", time.Now()))
 		linterMerged(ns, first, merged, "")

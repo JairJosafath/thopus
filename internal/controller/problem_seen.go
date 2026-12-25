@@ -251,11 +251,7 @@ func (r *ProblemReconciler) lookAtMain(ctx context.Context, problem *factoryv1be
 				return nil
 			}
 			concluded = true
-			counts, err := l.fails(gitCtx, provider, repo, look, runs)
-			if err != nil {
-				return err
-			}
-			if !counts {
+			if !l.fails(gitCtx, provider, repo, look, runs) {
 				return nil
 			}
 			l.news.Fails = look
@@ -334,7 +330,7 @@ func checkRuns(ctx context.Context, provider ports.CI, repo ports.Repository, co
 // fails reports whether a failure counts: one flaky run asks nobody anything,
 // so the failed jobs run again once first.
 func (l *unitLook) fails(ctx context.Context, provider ports.CI, repo ports.Repository, look model.CommitLook,
-	runs []model.WorkflowRun) (bool, error) {
+	runs []model.WorkflowRun) bool {
 	if at := slices.IndexFunc(l.others, func(c factoryv1beta1.ProblemContextCheck) bool { return c.Commit == look.Commit }); at >= 0 &&
 		l.check.Commit != look.Commit {
 		// Another Unit in the same repository ran it again already.
@@ -345,14 +341,14 @@ func (l *unitLook) fails(ctx context.Context, provider ports.CI, repo ports.Repo
 	case seenFailing:
 		// Nothing passed since, so another failure is no flaky run.
 		l.found(look, seenFailing)
-		return true, nil
+		return true
 	case seenRerunning:
 		if l.check.Commit == look.Commit {
 			if since := l.check.Since; since != nil && !model.RerunEnded(runs, since.Time) && l.now.Sub(since.Time) < seenRerunWait {
-				return false, nil
+				return false
 			}
 			l.found(look, seenFailing)
-			return true, nil
+			return true
 		}
 	}
 	for _, id := range look.Failed {
@@ -360,12 +356,12 @@ func (l *unitLook) fails(ctx context.Context, provider ports.CI, repo ports.Repo
 			// A host that doesn't run it again leaves the one result there is.
 			logf.FromContext(ctx).Info("Could not run main's failed check again", "unit", l.unit.Name, "run", id, "error", err.Error())
 			l.found(look, seenFailing)
-			return true, nil
+			return true
 		}
 	}
 	l.found(look, seenRerunning)
 	logf.FromContext(ctx).Info("Ran main's failed check again before it counts", "unit", l.unit.Name, "commit", look.Commit)
-	return false, nil
+	return false
 }
 
 // works are the merged issues that commit i of history has, and whether all of

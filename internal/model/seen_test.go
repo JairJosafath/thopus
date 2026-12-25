@@ -26,6 +26,7 @@ import (
 )
 
 func TestLookAt819(t *testing.T) {
+	t.Parallel()
 	required := []string{"check / check (*"}
 	run := func(workflow, event, status, conclusion string) WorkflowRun {
 		return WorkflowRun{ID: 7, Workflow: workflow, Event: event, Status: status, Conclusion: conclusion, URL: "run"}
@@ -53,6 +54,7 @@ func TestLookAt819(t *testing.T) {
 		{"another workflow failed", green, []WorkflowRun{pass, run("deploy.yaml", "push", "completed", "failure")}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := LookAt("abc", required, "", tc.contexts, tc.runs); got.State != tc.want {
 				t.Errorf("got %+v, want %q", got, tc.want)
 			}
@@ -92,6 +94,7 @@ func seenAs(seen []ontology.Sighting) string {
 }
 
 func TestSee819(t *testing.T) {
+	t.Parallel()
 	files, units := seenContext(t)
 	r := ReadContext(files, units)
 	noon := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
@@ -111,18 +114,21 @@ func TestSee819(t *testing.T) {
 	}
 
 	t.Run("nothing new is no change", func(t *testing.T) {
+		t.Parallel()
 		soon := noon.Add(time.Hour)
 		if got := r.See(first, SeenNews{Unit: "linter", Passed: passed("b", soon), Done: done}, soon); seenAs(got) != seenAs(first) {
 			t.Error(seenAs(got))
 		}
 	})
 	t.Run("a day later it is seen again", func(t *testing.T) {
+		t.Parallel()
 		next := noon.Add(25 * time.Hour)
 		if got := seenAs(r.See(first, SeenNews{Unit: "linter", Passed: passed("b", next)}, next)); strings.Count(got, " b ") != 2 {
 			t.Error(got)
 		}
 	})
 	t.Run("work without what it is about covers nothing", func(t *testing.T) {
+		t.Parallel()
 		if got := r.See(nil, SeenNews{Unit: "linter", Passed: passed("a", noon)}, noon); len(got) != 0 {
 			t.Error(got)
 		}
@@ -130,6 +136,7 @@ func TestSee819(t *testing.T) {
 
 	lost := r.See(first, SeenNews{Unit: "linter", Passed: passed("a", noon), Fails: failed("b", noon.Add(time.Hour))}, noon.Add(2*time.Hour))
 	t.Run("a failure keeps when it worked", func(t *testing.T) {
+		t.Parallel()
 		if len(lost) != 4 || strings.Count(seenAs(lost), "confirmed a") != 2 || strings.Count(seenAs(lost), "missing b") != 2 {
 			t.Fatal(seenAs(lost))
 		}
@@ -145,11 +152,13 @@ func TestSee819(t *testing.T) {
 		}
 	})
 	t.Run("the same failure again is no change", func(t *testing.T) {
+		t.Parallel()
 		if got := r.See(lost, SeenNews{Unit: "linter", Fails: failed("c", noon.Add(3*time.Hour))}, noon.Add(3*time.Hour)); seenAs(got) != seenAs(lost) {
 			t.Error(seenAs(got))
 		}
 	})
 	t.Run("and once it passes nothing is lost", func(t *testing.T) {
+		t.Parallel()
 		at := noon.Add(4 * time.Hour)
 		got := r.See(lost, SeenNews{Unit: "linter", Passed: passed("d", at)}, at)
 		if len(got) != 2 || strings.Count(seenAs(got), "confirmed d") != 2 {
@@ -157,6 +166,7 @@ func TestSee819(t *testing.T) {
 		}
 	})
 	t.Run("files hold it, by Unit", func(t *testing.T) {
+		t.Parallel()
 		out, err := SeenFiles(lost)
 		if err != nil || len(out) != 1 {
 			t.Fatal(out, err)
@@ -167,6 +177,7 @@ func TestSee819(t *testing.T) {
 		}
 	})
 	t.Run("a link that changes loses it, in a round or by a person", func(t *testing.T) {
+		t.Parallel()
 		changes, err := ontology.ParseProposals("plan/changes.yaml", "- {set: "+lintChanges+", key: effect, value: dropped, why: w}")
 		if err != nil {
 			t.Fatal(err)
@@ -178,6 +189,7 @@ func TestSee819(t *testing.T) {
 }
 
 func TestUnplannedSeen819(t *testing.T) {
+	t.Parallel()
 	files, units := seenContext(t)
 	r := ReadContext(files, units)
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
@@ -208,6 +220,7 @@ func TestUnplannedSeen819(t *testing.T) {
 
 // Free notes have nothing to see, and get no file.
 func TestNotesHaveNothingSeen819(t *testing.T) {
+	t.Parallel()
 	notes := ReadContextDir(map[string]string{ContextDir + "/idea.md": "---\nkind: Concept\nname: idea\n---\nAn idea.\n"}, ContextDir)
 	r := ReadContext(notes, nil)
 	if r.CanBeSeen() || r.GapsFile("p") != "" {

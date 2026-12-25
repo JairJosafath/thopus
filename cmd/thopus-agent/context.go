@@ -206,15 +206,22 @@ func seenWorking(in string, units []ontology.Unit, args []string, warnings io.Wr
 	}
 	warn(warnings, in, wrong)
 	files := ontology.Files{}
+	folder, err := os.OpenRoot(from)
+	if errors.Is(err, os.ErrNotExist) {
+		return g.SeenText(), nil
+	} else if err != nil {
+		return "", errQuestion{err}
+	}
+	defer func() { _ = folder.Close() }()
 	entries, err := os.ReadDir(from)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err != nil {
 		return "", errQuestion{err}
 	}
 	for _, e := range entries {
 		if e.IsDir() || filepath.Ext(e.Name()) != ".yaml" {
 			continue
 		}
-		text, err := os.ReadFile(filepath.Join(from, e.Name()))
+		text, err := folder.ReadFile(e.Name())
 		if err != nil {
 			return "", errQuestion{err}
 		}

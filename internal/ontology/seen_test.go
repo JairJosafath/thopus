@@ -47,6 +47,7 @@ func readShop(t *testing.T, files Files, units []Unit) *Graph {
 }
 
 func TestCovers(t *testing.T) {
+	t.Parallel()
 	g := readShop(t, withWeb, webUnits)
 	for _, tc := range []struct {
 		name, unit string
@@ -63,6 +64,7 @@ func TestCovers(t *testing.T) {
 		{"nor does a rule or a note", "orders-api", []string{"fifteen-minutes", "checkout", "gone"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := g.Covers(Task{Unit: tc.unit, About: tc.about})
 			slices.Sort(got)
 			slices.Sort(tc.want)
@@ -78,6 +80,7 @@ func saw(about, seen, where, at string) Sighting {
 }
 
 func TestProved(t *testing.T) {
+	t.Parallel()
 	ci := func(seen, at string) Sighting { return saw(reserve, seen, "ci/orders-api", at) }
 	for _, tc := range []struct {
 		name          string
@@ -95,6 +98,7 @@ func TestProved(t *testing.T) {
 		}, FailsNow, "2026-12-01", "2026-12-02"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			g := readShop(t, shopFiles, shopUnits).WithSeen(tc.seen)
 			p, worked, fails := g.Proved(reserve)
 			if p != tc.want || worked.At != tc.worked || fails.At != tc.fails {
@@ -110,6 +114,7 @@ func TestProved(t *testing.T) {
 
 // A link that changes loses its "seen", and one that doesn't keeps it.
 func TestCarryAfterAChange(t *testing.T) {
+	t.Parallel()
 	seen := []Sighting{saw(reserve, Confirmed, "ci/orders-api", "2026-12-01"), saw(doneBy, Confirmed, "ci/orders-api", "2026-12-01")}
 	other := "context/other-stock.md"
 	for _, tc := range []struct {
@@ -125,6 +130,7 @@ func TestCarryAfterAChange(t *testing.T) {
 		{"a box's name", "- rename: stock\n  to: shelf\n  why: their word\n", nil, []string{"reserve-stock/changes/shelf", doneBy}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			o := Plan(with(tc.files), shopUnits, Ask{Proposals: proposals(t, tc.text)})
 			if len(o.Broken) > 0 {
 				t.Fatal(o.Broken)
@@ -143,6 +149,7 @@ func TestCarryAfterAChange(t *testing.T) {
 }
 
 func TestSeenFile(t *testing.T) {
+	t.Parallel()
 	odd := NewUnplanned("web-31", "Issue #31 was merged", "orders-api")
 	odd.Where, odd.At, odd.Commit = "ci/web", "2026-12-02T10:00:00Z", "abc"
 	want := []Sighting{saw(reserve, Confirmed, "ci/orders-api", "2026-12-01T09:00:00Z"), odd}
@@ -180,6 +187,7 @@ func TestSeenFile(t *testing.T) {
 // What nobody planned stays open until a rule or question closes it, and a
 // plan can close it though the files don't say it was seen.
 func TestUnplanned(t *testing.T) {
+	t.Parallel()
 	odd := NewUnplanned("orders-api-31", "Issue #31 “Gift cards” was merged", "orders-api")
 	odd.Where, odd.At = "ci/orders-api", "2026-12-02"
 	g := readShop(t, shopFiles, shopUnits).WithSeen([]Sighting{odd})
@@ -202,6 +210,7 @@ func TestUnplanned(t *testing.T) {
 
 // Free notes have nothing that can be seen.
 func TestSeenTextOfNotes(t *testing.T) {
+	t.Parallel()
 	g := readShop(t, Files{"context/idea.md": "---\nkind: Concept\nname: idea\n---\n"}, nil)
 	if got := g.SeenText(); got != "It has no link that a check can see work.\n" {
 		t.Error(got)

@@ -343,9 +343,9 @@ func checkUnplanned(was, is ContextReading, known []string, refuse func(string, 
 // MainFails is the question for the person when a Unit's main fails and
 // links that worked fail with it. Nothing in the context is changed for it.
 func MainFails(unit, commit, run string, lost []string, since time.Time) NeedsYou {
-	names := make([]string, min(len(lost), 3))
-	for i := range names {
-		names[i] = "`" + lost[i] + "`"
+	names := make([]string, 0, 3)
+	for _, id := range lost[:min(len(lost), 3)] {
+		names = append(names, "`"+id+"`")
 	}
 	what := strings.Join(names, ", ")
 	if more := len(lost) - len(names); more > 0 {
