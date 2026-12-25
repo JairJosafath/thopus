@@ -25,6 +25,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
@@ -252,5 +253,54 @@ var _ = Describe("Problem context", func() {
 			g.Expect(status.Context[0].Wrong).To(BeEmpty())
 			g.Expect(gitFake.MainFiles(ns, problemRepo)).NotTo(HaveKey(model.ContextGapsFile))
 		}).Should(Succeed())
+	})
+
+	It("takes away, renames and edits context a round says in plan/changes.yaml, once and with the why (#808)", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
+		first := linterPlan(1)
+		first["plan/context/lint-findings.md"] = scaffold.File{Data: []byte(lintFindings)}
+		first["plan/context/rules.md"] = scaffold.File{Data: []byte(rulesContext)}
+		first["plan/context/style.md"] = scaffold.File{Data: []byte("---\nkind: Decision\nname: style\n---\nTabs.\n")}
+		planRoundOf(ns, 1, "", first)
+		Expect(gitFake.MainFiles(ns, problemRepo)).To(HaveKey("context/style.md"))
+
+		By("refusing a removal of what a file still links to, with the link")
+		problem := getProblem(Default, ns)
+		Expect(patch(problem, func() { problem.Spec.Prompts = append(problem.Spec.Prompts, "forget the style") })).To(Succeed())
+		bad := linterPlan(2)
+		bad[model.PlanChangesFile] = scaffold.File{Data: []byte("- {remove: rules, why: nobody reads them}\n")}
+		planRound(ns, 2, 1, bad)
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, "cel-lens-plan-2")
+			g.Expect(task.Status.Round).To(Equal(int32(2)))
+			g.Expect(task.Status.Feedback).To(ContainSubstring(
+				"plan/changes.yaml:1: remove rules: rules is still named by lint-findings ({to: rules, as: about})"))
+		}).Should(Succeed())
+
+		By("making the changes of a plan that holds")
+		good := linterPlan(2)
+		good[model.PlanChangesFile] = scaffold.File{Data: []byte("- {remove: style, why: the linter decides it}\n" +
+			"- {rename: rules, to: checks, why: the word the person uses}\n")}
+		planRound(ns, 2, 2, good)
+		Eventually(func(g Gomega) {
+			b := getProblem(g, ns)
+			g.Expect(b.Status.Round).To(Equal(int32(2)))
+			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+			g.Expect(b.Status.ContextFiles).To(Equal(int32(2)))
+		}).Should(Succeed())
+		main := gitFake.MainFiles(ns, problemRepo)
+		Expect(main).NotTo(Or(HaveKey("context/style.md"), HaveKey("context/rules.md")))
+		Expect(string(main["context/checks.md"].Data)).To(Equal(strings.Replace(rulesContext, "name: rules", "name: checks", 1)))
+		Expect(string(main["context/lint-findings.md"].Data)).To(ContainSubstring("{to: checks, as: about}"))
+		Expect(string(main["slices/linter.md"].Data)).To(ContainSubstring("## context/checks.md"))
+
+		By("telling the history who changed what, and why")
+		commits, err := gitFake.History(ctx, ports.Repository{Owner: ns, Name: problemRepo}, 50)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(commits).To(ContainElement(HaveField("Message", And(HavePrefix("Plan round 2 of Problem cel-lens"),
+			ContainSubstring("- remove style: the linter decides it"),
+			ContainSubstring("- rename rules to checks: the word the person uses")))))
 	})
 })

@@ -215,24 +215,6 @@ func contextPaths(files map[string]string, dir string) []string {
 	return paths
 }
 
-// MergeContext is main's context with a round's files over it: a round
-// adds a file or rewrites one of the same name. Sorted by name.
-func MergeContext(main, round []ContextFile) []ContextFile {
-	byName := map[string]ContextFile{}
-	for _, f := range main {
-		byName[f.Name] = f
-	}
-	for _, f := range round {
-		byName[f.Name] = f
-	}
-	out := make([]ContextFile, 0, len(byName))
-	for _, f := range byName {
-		out = append(out, f)
-	}
-	slices.SortFunc(out, func(a, b ContextFile) int { return strings.Compare(a.Name, b.Name) })
-	return out
-}
-
 // CheckContext checks the form of a Problem's whole context, with units its
 // Units: links name a context file or a Unit, units name Units, and no
 // context file takes a Unit's name. It checks nothing about a kind.

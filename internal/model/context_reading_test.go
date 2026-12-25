@@ -120,17 +120,25 @@ func TestCheckPlanAnswersForWhatItBrings(t *testing.T) {
 		round map[string]string
 		units []PlanObject
 		want  []string
+		say   string // plan/changes.yaml
 	}{
-		{"a round that writes nothing", nil, shopObjects(), nil},
-		{"a round that adds a name near the unknown one", map[string]string{"plan/context/stock.md": stockContext}, shopObjects(), nil},
+		{"a round that writes nothing", nil, shopObjects(), nil, ""},
+		{"a round that adds a name near the unknown one", map[string]string{"plan/context/stock.md": stockContext}, shopObjects(), nil, ""},
 		{"a link to a file that can't be read", map[string]string{"plan/context/new.md": "---\nkind: Concept\nname: new\nlinks: [{to: broken}]\n---\n"},
-			shopObjects(), nil},
-		{"the mistake written anew", map[string]string{"plan/context/reserve.md": bad}, shopObjects(), []string{"plan/context/reserve.md:10: "}},
+			shopObjects(), nil, ""},
+		{"the mistake written anew", map[string]string{"plan/context/reserve.md": bad}, shopObjects(), []string{"plan/context/reserve.md:10: "}, ""},
 		{"the same mistake in another file", map[string]string{"plan/context/newer.md": fmt.Sprintf(note, "newer")}, shopObjects(),
-			[]string{"plan/context/newer.md: units: "}},
-		{"a file put right", map[string]string{"plan/context/reserve.md": reserveContext, "plan/context/stock.md": stockContext}, shopObjects(), nil},
+			[]string{"plan/context/newer.md: units: "}, ""},
+		{"a file put right", map[string]string{"plan/context/reserve.md": reserveContext, "plan/context/stock.md": stockContext}, shopObjects(), nil,
+			"- {unlink: reserve, to: stock, as: chnges, why: no such word}\n"},
+		{"a file put right in place (#808)", map[string]string{"plan/context/stock.md": stockContext}, shopObjects(), nil,
+			"- {unlink: reserve, to: stock, as: chnges, why: no such word}\n- {link: reserve, to: stock, as: changes, why: w}\n"},
+		{"another change to a file that was wrong (#808)", nil, shopObjects(), nil, "- {set: reserve, key: trigger, value: x, why: w}\n"},
+		{"a file that was wrong gets another name (#808)", nil, shopObjects(), nil, "- {rename: reserve, to: hold, why: w}\n"},
+		{"a change that is a mistake itself (#808)", nil, shopObjects(), []string{"context/reserve.md:"},
+			"- {set: reserve, key: triger, value: x, why: w}\n"},
 		{"a Unit named like a file of main", nil, append(shopObjects(), PlanObject{Kind: KindUnit, Name: "old"}),
-			[]string{"context/old.md: is named like Unit old"}},
+			[]string{"context/old.md: is named like Unit old"}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -138,8 +146,13 @@ func TestCheckPlanAnswersForWhatItBrings(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := planRefusals(Plan{Objects: tc.units, Context: round},
-				CurrentModel{Objects: shopObjects(), Context: ReadContextDir(main, ContextDir)})
+			changes, err := ontology.ParseProposals(PlanChangesFile, tc.say)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := planRefusals(Plan{Objects: tc.units, Context: round, ContextChanges: changes},
+				// reserve.md says standing: stated, so only a new prompt may change it.
+				CurrentModel{Objects: shopObjects(), Context: ReadContextDir(main, ContextDir), NewPrompt: true})
 			if len(got) != len(tc.want) {
 				t.Fatalf("refusals = %q, want %q", got, tc.want)
 			}
@@ -157,7 +170,11 @@ func TestCheckPlanRefusesWhatItBreaksInAnotherFile(t *testing.T) {
 	t.Parallel()
 	round := contextFile(t, "plan/context/stock.md", strings.Replace(strings.Replace(stockContext, "core: thing", "core: goal", 1),
 		"links: [{to: orders-api, as: kept by}]\n", "", 1))
-	got := planRefusals(Plan{Objects: shopObjects(), Context: []ContextFile{round}},
+	changes, err := ontology.ParseProposals(PlanChangesFile, "- {unlink: stock, to: orders-api, as: kept by, why: w}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := planRefusals(Plan{Objects: shopObjects(), Context: []ContextFile{round}, ContextChanges: changes},
 		CurrentModel{Objects: shopObjects(), Context: ReadContextDir(typedContext(), ContextDir)})
 	if len(got) != 1 || !strings.HasPrefix(got[0], "context/reserve.md:10: ") {
 		t.Errorf("refusals = %q", got)

@@ -129,8 +129,13 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if current.Context, err = r.mainContext(ctx, problem); err != nil {
+	var merged bool
+	if current.Context, merged, err = r.mainContext(ctx, problem, tree); err != nil {
 		return ctrl.Result{}, err
+	}
+	if merged {
+		// An earlier reconcile of this round made them.
+		plan.ContextChanges = nil
 	}
 	if missing := model.MissingCatalog(plan, current); len(missing) > 0 {
 		return ctrl.Result{}, errNeedsInput{fmt.Sprintf("The plan of round %d needs %s, missing in namespace %s: "+
@@ -741,7 +746,7 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return err
 	}
-	writes, removes, unitSlices, merged, err := contextChanges(problem.Name, plan, onMain)
+	writes, removes, unitSlices, merged, whys, err := contextChanges(problem.Name, plan, onMain)
 	if err != nil {
 		return err
 	}
@@ -759,6 +764,9 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	}
 	slices.Sort(removes)
 	message := fmt.Sprintf("Plan round %d of Problem %s\n", problem.Status.Round, problem.Name)
+	if whys != "" {
+		message += "\nChanged in the context:\n" + whys
+	}
 	_, err = provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, message, problemAuthor())
 	switch {
 	case errors.Is(err, ports.ErrEmptyChange):

@@ -102,30 +102,6 @@ func ReadContext(context []ContextFile, units []ontology.Unit) ContextReading {
 	return r
 }
 
-// checkPlanContext checks the context a plan leaves: the round's files over
-// main's, against the plan's Units. A round answers for the files it writes,
-// and for what it makes wrong in others; what was wrong on main already
-// refuses nothing.
-func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, string, ...any)) {
-	if n := len(plan.Context); n > MaxPlanContextFiles {
-		refuse(PlanContextDir+"/", "has %d files; a round writes at most %d, so keep the rest for a later round",
-			n, MaxPlanContextFiles)
-	}
-	known := map[string]bool{}
-	for _, m := range ReadContext(current.Context, contextUnits(current.Objects, formerUnits(current))).wrong {
-		known[m.same] = true
-	}
-	written := map[string]bool{}
-	for _, f := range plan.Context {
-		written[f.Name] = true
-	}
-	for _, m := range ReadContext(MergeContext(current.Context, plan.Context), PlanContextUnits(plan, current)).wrong {
-		if written[m.name] || !known[m.same] {
-			refuse(m.Subject, "%s", m.Reason)
-		}
-	}
-}
-
 // PlanContextUnits are the Units the context of a plan may name: the plan's,
 // and those a merge took or takes away, whose code lives on in the one it went
 // into.
@@ -213,7 +189,7 @@ func (r ContextReading) GapsFile(problem string) string {
 		}
 	}
 	section("Wrong", "These were on main already. What is wrong in a file isn't used, and the rest is. "+
-		"Write the file anew to put it right.", wrong)
+		"Put it right in "+PlanChangesFile+": set a wrong key; unlink a wrong link and link the right one.", wrong)
 	section("Missing", "Nobody has said these yet.", missing)
 	section("Not answered", "Questions that wait for an answer.", questions)
 	section("Asked, or not ours", "These need nothing now.", settled)

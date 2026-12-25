@@ -17,8 +17,11 @@ limitations under the License.
 package controller
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"maps"
+	"path"
 	"strings"
 
 	"k8s.io/apimachinery/pkg/api/equality"
@@ -40,38 +43,87 @@ import (
 // and the Problem's status, and starts or stops nothing.
 
 // mainContext reads the open context on the Problem repository's main, files
-// that are wrong too.
-func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1beta1.Problem) ([]model.ContextFile, error) {
+// that are wrong too, and whether main holds the plan already.
+func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1beta1.Problem, plan scaffold.Tree) (
+	files []model.ContextFile, merged bool, err error) {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	tree, _, err := provider.ReadFiles(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)),
-		ports.DefaultBranch, []string{model.ContextDir + "/"})
+		ports.DefaultBranch, []string{model.ContextDir + "/", model.PlanDir + "/"})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return model.ReadContextDir(planFiles(tree), model.ContextDir), nil
+	return model.ReadContextDir(planFiles(tree), model.ContextDir), planMerged(plan, tree), nil
+}
+
+// planMerged reports whether main holds the plan already: an earlier
+// reconcile merged it, and with it made the round's context changes, which
+// can't be made twice.
+func planMerged(plan, main scaffold.Tree) bool {
+	return maps.EqualFunc(plan, planTree(main), func(a, b scaffold.File) bool { return bytes.Equal(a.Data, b.Data) })
+}
+
+func planTree(main scaffold.Tree) scaffold.Tree {
+	out := scaffold.Tree{}
+	for p, f := range main {
+		if strings.HasPrefix(p, model.PlanDir+"/") {
+			out[p] = f
+		}
+	}
+	return out
 }
 
 // contextChanges are what a round's merge writes and removes of the open
-// context on main besides its plan: the round's context files and every
-// Unit's slice, and the slices no Unit has any more. It returns the slices
-// by Unit, and the whole context as main holds it after the merge.
+// context on main besides its plan: the files the round writes, edits,
+// renames and takes away, every Unit's slice, and the slices no Unit has any
+// more. It returns the slices by Unit, the whole context as main holds it
+// after the merge, and what the round says of its changes.
 func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.Tree, removes []string,
-	unitSlices map[string]string, merged []model.ContextFile, err error) {
+	unitSlices map[string]string, merged []model.ContextFile, whys string, err error) {
 	round, err := model.ParseContextDir(planFiles(plan), model.PlanContextDir)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, "", err
 	}
 	onMain := model.ReadContextDir(planFiles(main), model.ContextDir)
-	writes = scaffold.Tree{}
-	for _, f := range round {
-		writes[model.ContextFilePath(f.Name)] = scaffold.File{Data: []byte(f.Text)}
+	var changes []ontology.Proposal
+	if !planMerged(plan, main) {
+		changes, err = ontology.ParseProposals(model.PlanChangesFile, string(plan[model.PlanChangesFile].Data))
+		if err != nil {
+			return nil, nil, nil, nil, "", err
+		}
 	}
-	merged = model.MergeContext(onMain, round)
+	merged, refusals := model.ContextAfter(onMain, round, changes)
+	if len(refusals) > 0 {
+		return nil, nil, nil, nil, "", errors.New(model.RefusalText(refusals))
+	}
+	writes, removes, unitSlices = contextWrites(problem, merged, main)
+	return writes, removes, unitSlices, merged, model.ContextWhys(changes), nil
+}
+
+// contextWrites are what makes main's context/ and slices/ those of a
+// context.
+func contextWrites(problem string, merged []model.ContextFile, main scaffold.Tree) (writes scaffold.Tree,
+	removes []string, unitSlices map[string]string) {
+	writes = scaffold.Tree{}
+	kept := map[string]bool{}
+	for _, f := range merged {
+		// Not by its name: main may hold a file whose name is what is wrong.
+		p := model.ContextDir + "/" + path.Base(f.Path)
+		kept[p] = true
+		if string(main[p].Data) != f.Text {
+			writes[p] = scaffold.File{Data: []byte(f.Text)}
+		}
+	}
+	for p := range main {
+		if !kept[p] && path.Dir(p) == model.ContextDir && path.Ext(p) == ".md" &&
+			!strings.HasPrefix(path.Base(p), ".") {
+			removes = append(removes, p)
+		}
+	}
 	unitSlices = model.UnitSlices(problem, merged)
 	for unit, text := range unitSlices {
 		writes[model.SlicePath(unit)] = scaffold.File{Data: []byte(text)}
@@ -83,7 +135,7 @@ func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.T
 			}
 		}
 	}
-	return writes, removes, unitSlices, merged, nil
+	return writes, removes, unitSlices
 }
 
 // gapsChange is what makes main's gaps.md say what a context lacks: a write,
