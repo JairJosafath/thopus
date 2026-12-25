@@ -15,8 +15,9 @@ they ran on and what it tells agents; and hears when it is withdrawn.
 3. `thopus templates`, `add` and `used`.
 4. The operator holds an entry to the yes it has: `GuidesNotAccepted`.
 5. The proof in CI: see "The CI job".
-6. The template agent looks here first and offers a proven draft back: waits
-   for step 3 of #814.
+6. The template agent looks here first and offers a proven draft back. The
+   rules are in `internal/templatelist/choose.go`: `For`, `Fill` and `Offer`.
+   The place that calls them waits for step 3 of #814.
 
 ## Decisions, and why
 
@@ -72,6 +73,22 @@ they ran on and what it tells agents; and hears when it is withdrawn.
     a commit of somebody's fork under the original's address too; one that no
     branch or tag reaches is still refused. A host that can't send a part is
     cloned, as before.
+14. **The list's own words decide what fits a part.** An entry says which types
+    of app it makes (`types`, checked against its `catalog.yaml`) and the words
+    a plan uses for one (`about`). `For` compares them with the part, and says
+    for each other template why not. Matching names is crude, but no agent reads
+    a stranger's text before a person did, nothing is fetched to find out, and
+    a wrong match costs one look: a person says yes to the instructions anyway.
+    A list of another language's words simply doesn't match, and a draft
+    follows, as without a list.
+15. **`Fill` is asked again after the fetch.** What the template's
+    `catalog.yaml` brings has to hold a Framework and a Standard for the part,
+    under names that the project doesn't have.
+16. **A draft is offered back as a page, not as a request.** `Offer` writes the
+    entry and a person's steps: read it, publish it, choose a licence, prove
+    it, open the pull request. The factory sends it nowhere, because a draft
+    may hold what is private to a project and only a person can judge that. A
+    project whose list is `none` gets no page.
 
 ## The CI job
 
@@ -87,8 +104,8 @@ to it. That is a repository setting.
 
 ## What waits
 
-- For #814's agent: looking here before it drafts, and offering a proven draft
-  back. `templatelist.Parse`, `Pick` and `Entries` are what it needs to look.
+- For #814's agent: calling `For` before it drafts and `Offer` after a yes, and
+  fetching the project's list, which is the operator's to do and no agent's.
 - The first entry, the browser game of #815. Its `proof.yaml` and
   `catalog.yaml` are in `templates/`, beside the two folders they name. The
   entry names a commit of main that has them, so it is a change of its own.

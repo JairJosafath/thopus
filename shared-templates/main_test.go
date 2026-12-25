@@ -172,7 +172,7 @@ const (
 func listFile(t *testing.T, proof string) string {
 	t.Helper()
 	text := "templates:\n  - name: shell\n    description: Shell.\n    repository: https://git.example.com/t\n" +
-		"    license: MIT\n    needs: []\n    versions:\n      - ref: v1\n" + proof
+		"    license: MIT\n    needs: []\n    types: [cli]\n    about: [shell]\n    versions:\n      - ref: v1\n" + proof
 	file := filepath.Join(t.TempDir(), "list.yaml")
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
