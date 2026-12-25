@@ -33,6 +33,8 @@ Holds the items for 15 minutes, then lets them go.
 
 - **A rule, fact, question or example** starts no links. Its `about:` lists the
   files, Units or links it is on, and a rule's `because:` the facts it rests on.
+- **A fact** about law, medicine or money (`field`) has to say who of that
+  profession looked at it: `professional: nobody yet`, until a person names one.
 - **A Unit has no file.** The caller gives the Units, and `performed by` and
   `kept by` go to them.
 - **A link is named by its ends and its word,** as in `reserve-stock/changes/stock`.
@@ -84,6 +86,10 @@ that does. It writes nothing itself.
   another than the one that was planned.
 - **`Outcome.Carry`** is what was seen, after the change: it follows a rename and
   drops what is about a link that is gone, so a rewired link starts unseen.
+
+- **`Outcome.Vouched`** lists what newly says that somebody looked at it: a
+  `standing: checked`, a `professional`, or other words under one that was there.
+  Whether somebody did is for the caller to know.
 
 A change edits only the lines it is about, so comments and order stay. When a file
 has two links with the same ends and word, `unlink` takes the key that tells

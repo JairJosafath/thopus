@@ -51,7 +51,7 @@ rule it replaces in `design.md`, and the page
 | #808b | `spec.contextChanges`, its status and the UI server's action | a test shows that only the operator writes `context/` |
 | #809 | The passes, the fresh reader, `Question` under `needsYou`. Each pass is the planner's cost, so the daily budget counts it | an agent that always finds something stops after pass 3 |
 | #820 | The ten ideas and a tiny one, in one command that says its price first | it ran once on main before #809, and after it |
-| #810 | Experts: `fact` files, opened by a second agent | a question without a good source comes back unknown |
+| #810 | Experts: `fact` files, opened by a second agent ([the trial](ontology/experts.md)) | a question without a good source comes back unknown |
 | #811 | Diagrams as text, by script | the same data gives the same bytes; a broken rule is refused |
 | #812 | Choices as `rule` files, `because` of facts; Kubernetes or AWS for each Unit, so an app can have both | one idea with one other fact takes another route |
 | #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |

@@ -192,7 +192,7 @@ func TestParseSourceReading(t *testing.T) {
 		t.Fatal(err)
 	}
 	reasons := []ExpertReason{r.Checks[0].Reason(), r.Checks[1].Reason(), r.Checks[2].Reason()}
-	if reasons[0] != "" || reasons[1] != ReasonNotBacked || reasons[2] == "" || r.Field != "money" || !r.Whole {
+	if reasons[0] != "" || reasons[1] != UnknownNotBacked || reasons[2] == "" || r.Field != "money" || !r.Whole {
 		t.Errorf("reasons = %q, field %q: only a yes is a yes, and silence is none", reasons, r.Field)
 	}
 	for _, bad := range []string{"All fine.", `{"facts": []}`, `{"facts": [{"fact": 4, "follows": "yes"}]}`,
@@ -216,27 +216,27 @@ func TestSettleExpert(t *testing.T) {
 		reason ExpertReason
 		facts  int
 	}{
-		"nothing found": {ExpertFindings{Unknown: "only blogs"}, SourceReading{}, ExpertUnknown, ReasonNoSource, 0},
+		"nothing found": {ExpertFindings{Unknown: "only blogs"}, SourceReading{}, ExpertUnknown, UnknownNoSource, 0},
 		"confirmed":     {facts(2), yesTo(2), ExpertKnown, "", 2},
-		"nobody looked": {facts(1), SourceReading{}, ExpertUnknown, ReasonNotBacked, 0},
+		"nobody looked": {facts(1), SourceReading{}, ExpertUnknown, UnknownNotBacked, 0},
 		"it doesn't follow": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Checks[0].Follows = false }),
-			ExpertUnknown, ReasonNotBacked, 0},
+			ExpertUnknown, UnknownNotBacked, 0},
 		"it holds elsewhere": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Checks[0].Holds = false }),
-			ExpertUnknown, ReasonNotBacked, 0},
+			ExpertUnknown, UnknownNotBacked, 0},
 		"a poor source": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Checks[0].Good = false }),
-			ExpertUnknown, ReasonNoSource, 0},
+			ExpertUnknown, UnknownNoSource, 0},
 		"beside the question": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Checks[0].Answers = false }),
-			ExpertUnknown, ReasonNoAnswer, 0},
-		"not reachable": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Checks[0].Refused = ReasonNotReachable }),
-			ExpertUnknown, ReasonNotReachable, 0},
+			ExpertUnknown, UnknownNoAnswer, 0},
+		"not reachable": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Checks[0].Refused = UnknownNotReachable }),
+			ExpertUnknown, UnknownNotReachable, 0},
 		"one of two fell": {facts(2), but(yesTo(2), func(r *SourceReading) { r.Checks[1].Follows = false }),
-			ExpertUnknown, ReasonPartly, 1},
+			ExpertUnknown, UnknownPartly, 1},
 		// The trial of 2026-12-25: asked for any country, the figure of one came back as known.
 		"one country of many": {facts(1), but(yesTo(1), func(r *SourceReading) { r.Whole = false }),
-			ExpertUnknown, ReasonNotWhole, 1},
-		"the expert saw them disagree": {ExpertFindings{Facts: facts(2).Facts, Disagree: true}, yesTo(2), ExpertDisagree, ReasonDisagree, 2},
+			ExpertUnknown, UnknownNotWhole, 1},
+		"the expert saw them disagree": {ExpertFindings{Facts: facts(2).Facts, Disagree: true}, yesTo(2), ExpertDisagree, UnknownDisagree, 2},
 		"the second reader did": {facts(2), but(yesTo(2), func(r *SourceReading) { r.Disagree = true }),
-			ExpertDisagree, ReasonDisagree, 2},
+			ExpertDisagree, UnknownDisagree, 2},
 	} {
 		a := SettleExpert(depositQuestion(), tc.found, tc.read, "2026-12-25")
 		if a.State != tc.state || a.Reason != tc.reason || len(a.Facts) != tc.facts || a.Date != "2026-12-25" {
@@ -331,7 +331,7 @@ A landlord has to protect a deposit within 30 days of receiving it.
 		t.Errorf("it changes %d files, want the question and one new fact", len(o.Files))
 	}
 
-	o = land(answered(ExpertUnknown, ReasonNoSource))
+	o = land(answered(ExpertUnknown, UnknownNoSource))
 	if got := after(o, "deposit-deadline"); len(o.Files) != 1 || strings.Contains(got, "answer:") ||
 		!strings.Contains(got, `looked: "2026-12-25: unknown, no good source found"`) {
 		t.Errorf("an unknown leaves\n%s", got)
@@ -339,7 +339,7 @@ A landlord has to protect a deposit within 30 days of receiving it.
 
 	other := depositFact()
 	other.Claim, other.Source = "A landlord has to protect a deposit within 14 days.", "https://other.example/"
-	o = land(answered(ExpertDisagree, ReasonDisagree, depositFact(), other))
+	o = land(answered(ExpertDisagree, UnknownDisagree, depositFact(), other))
 	if got := after(o, "deposit-deadline"); strings.Contains(got, "answer:") || !strings.Contains(got, "authorities disagree") {
 		t.Errorf("a disagreement is for a person, and leaves\n%s", got)
 	}

@@ -570,6 +570,13 @@ Say in `choices.md` how many Units the round starts with and why.
     `core:` that says `standing: stated`: the person said that. `thopus-agent
     context plan` shows what the files in `plan/` would do to `context/`, or
     why they can't.
+    Never write `standing: checked` or name a `professional`: you can't check
+    your own work, and the plan is refused. A `fact` about law, medicine or
+    money has `field: law`, `medicine` or `money`, and `professional: nobody yet`.
+    When the answer to a `question` about the world would change what you
+    build, say so in its file: `decides: [unit web]` (or `route web`, `rule
+    late-claim`), what you `assume`, what is built `otherwise`, and `where` it
+    has to hold. No other question is looked up.
 19. **Follow the person's preferences, and propose what you learn.** The
     `stated` and `learned` sentences of `model/preferences.yaml` are the
     person's: follow them as you follow a prompt. Lay new Units out as its

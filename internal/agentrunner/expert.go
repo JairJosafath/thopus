@@ -76,7 +76,7 @@ func expert(ctx context.Context, job Job, agent Agent, dir string, held bool, re
 	approach, _ := model.ApproachOf(job.Approach)
 	if why := cantLookUp(held, approach); why != "" {
 		slog.Warn("Could not look the question up", "question", job.Question.Name, "reason", why)
-		answer := job.Question.Unknown(today, model.ReasonNotReachable)
+		answer := job.Question.Unknown(today, model.UnknownNotReachable)
 		result.Answer, result.Summary = &answer, why
 		return result
 	}
@@ -119,7 +119,7 @@ func cantLookUp(held bool, approach model.Approach) string {
 func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.ExpertQuestion, today string) (
 	answer model.ExpertAnswer, told string, err error) {
 	var log strings.Builder
-	best := q.Unknown(today, model.ReasonNoSource)
+	best := q.Unknown(today, model.UnknownNoSource)
 	opened := map[string]openedPage{}
 	again := ""
 	// Once somebody saw authorities disagree, leaving one of them out doesn't
@@ -134,7 +134,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		if err != nil {
 			fmt.Fprintf(&log, "Try %d: %v.\n", try, err)
 			if try == 1 {
-				best = q.Unknown(today, model.ReasonForm)
+				best = q.Unknown(today, model.UnknownForm)
 			}
 			again = againPrompt(output, []string{err.Error()}, "")
 			continue
@@ -170,11 +170,11 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 			c := reading.Checks[i]
 			reason := orDefault(string(c.Reason()), "confirmed")
 			fmt.Fprintf(&log, "Try %d, fact %d: %s. %s (%s) %s\n", try, i+1, reason, f.Claim, f.Source, c.Why)
-			if c.Reason() == "" || c.Reason() == model.ReasonNoAnswer && len(settled.Facts) > 0 {
+			if c.Reason() == "" || c.Reason() == model.UnknownNoAnswer && len(settled.Facts) > 0 {
 				continue
 			}
 			wrong = append(wrong, fmt.Sprintf("Fact %d: %s. %s", i+1, reason, c.Why))
-			if c.Refused == model.ReasonNotOnPage {
+			if c.Refused == model.UnknownNotOnPage {
 				page := opened[f.Source].text
 				shown.WriteString(untrusted("the page "+f.Source, model.Around(page, longestShared(page, f.Quote), maxPageShown/2)))
 			}
@@ -182,7 +182,7 @@ func LookUp(ctx context.Context, agent Agent, pages Pages, dir string, q model.E
 		if len(settled.Facts) > 0 || len(best.Facts) == 0 {
 			best = settled
 		}
-		if settled.Reason == model.ReasonNotWhole {
+		if settled.Reason == model.UnknownNotWhole {
 			fmt.Fprintf(&log, "Try %d: %s.\n", try, settled.Reason)
 			wrong = append(wrong, "All of it was confirmed, and it holds for only part of what was asked. Add what holds for the "+
 				"rest, or, when that differs by place, a fact of an authority that says otherwise, and set disagree")
@@ -204,7 +204,7 @@ type openedPage struct {
 // returns is refused, or still to be made by the second session.
 func openSource(ctx context.Context, pages Pages, opened map[string]openedPage, f model.ExpertFact) model.SourceCheck {
 	if why := f.Problem(); why != "" {
-		return model.SourceCheck{Refused: model.ReasonForm, Why: why}
+		return model.SourceCheck{Refused: model.UnknownForm, Why: why}
 	}
 	page, been := opened[f.Source]
 	if !been {
@@ -212,10 +212,10 @@ func openSource(ctx context.Context, pages Pages, opened map[string]openedPage, 
 		opened[f.Source] = page
 	}
 	if page.err != nil {
-		return model.SourceCheck{Refused: model.ReasonNotReachable, Why: shorten(page.err.Error(), 200)}
+		return model.SourceCheck{Refused: model.UnknownNotReachable, Why: shorten(page.err.Error(), 200)}
 	}
 	if !model.QuotedOn(page.text, f.Quote) {
-		return model.SourceCheck{Refused: model.ReasonNotOnPage, Why: "copy one unbroken piece of the page, letter for letter"}
+		return model.SourceCheck{Refused: model.UnknownNotOnPage, Why: "copy one unbroken piece of the page, letter for letter"}
 	}
 	return model.SourceCheck{}
 }
@@ -241,7 +241,7 @@ func readSources(ctx context.Context, agent Agent, dir string, q model.ExpertQue
 		fmt.Fprintf(log, "The second reader: %v.\n", err)
 		read.Checks = make([]model.SourceCheck, len(facts))
 		for i := range read.Checks {
-			read.Checks[i].Refused, read.Checks[i].Why = model.ReasonNotBacked, "the second reader gave no answer in the form"
+			read.Checks[i].Refused, read.Checks[i].Why = model.UnknownNotBacked, "the second reader gave no answer in the form"
 		}
 	}
 	for n, i := range ready {

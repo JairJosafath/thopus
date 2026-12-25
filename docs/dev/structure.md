@@ -41,7 +41,7 @@ internal/ontology/                 The ontology engine: a library on its own tha
 internal/method/                   The operator's work order to an external Agent (#308): its text, rendered from the model
 internal/sessionclient/            The Session client's logic: register, heartbeat, delete
 internal/chatbot/                  thopus-chat's logic: news to threads, posts and the updates digest; commands sent impersonating the person; its state ConfigMap
-internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report
+internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report; expert.go looks one question up with two sessions, and pages.go opens its sources (#810)
 internal/modelproxy/               The model proxy's handler: drop the client's credential, add the Secret's, forward unbuffered
 internal/oci/                      Images in OCI registries: push a layout archive as a stream, resolve a tag, copy by digest
 internal/oci/ocitest/              Test archives: the OCI layout tar of a two-platform index with an attestation
@@ -88,6 +88,7 @@ hack/check.sh                      make check's steps, each run only when the ch
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
 test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
 test/realmodel/                    thopus-agent with the real, pinned Claude Code on a real model that Ollama serves (make test-real-model, #601), and the tests of what it judges a run by (make test)
+test/experts/                      A trial of the experts on a real model and the real web, for a person (its README.md, #810); make test holds its questions and its judging
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)
 test/invalid/                      YAML that validation must refuse

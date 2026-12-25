@@ -168,15 +168,15 @@ type ExpertReason string
 
 // The reasons.
 const (
-	ReasonNoSource     ExpertReason = "no good source found"
-	ReasonNotReachable ExpertReason = "source not reachable"
-	ReasonNotOnPage    ExpertReason = "the quote is not on the page"
-	ReasonNotBacked    ExpertReason = "the source does not back the claim"
-	ReasonNoAnswer     ExpertReason = "what was found does not answer it"
-	ReasonDisagree     ExpertReason = "authorities disagree"
-	ReasonNotWhole     ExpertReason = "what was found holds for only part of what was asked"
-	ReasonPartly       ExpertReason = "only part of what was found could be confirmed"
-	ReasonForm         ExpertReason = "no answer in the form that was asked"
+	UnknownNoSource     ExpertReason = "no good source found"
+	UnknownNotReachable ExpertReason = "source not reachable"
+	UnknownNotOnPage    ExpertReason = "the quote is not on the page"
+	UnknownNotBacked    ExpertReason = "the source does not back the claim"
+	UnknownNoAnswer     ExpertReason = "what was found does not answer it"
+	UnknownDisagree     ExpertReason = "authorities disagree"
+	UnknownNotWhole     ExpertReason = "what was found holds for only part of what was asked"
+	UnknownPartly       ExpertReason = "only part of what was found could be confirmed"
+	UnknownForm         ExpertReason = "no answer in the form that was asked"
 )
 
 // ExpertFact is one thing a source says about the world.
@@ -384,11 +384,11 @@ func (c SourceCheck) Reason() ExpertReason {
 	case c.Refused != "":
 		return c.Refused
 	case !c.Good:
-		return ReasonNoSource
+		return UnknownNoSource
 	case !c.Follows || !c.Holds:
-		return ReasonNotBacked
+		return UnknownNotBacked
 	case !c.Answers:
-		return ReasonNoAnswer
+		return UnknownNoAnswer
 	}
 	return ""
 }
@@ -476,12 +476,12 @@ func (q ExpertQuestion) Unknown(date string, reason ExpertReason) ExpertAnswer {
 // fact that is merely beside the question is left out, and spoils nothing.
 func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading, date string) ExpertAnswer {
 	if len(found.Facts) == 0 {
-		return q.Unknown(date, ReasonNoSource)
+		return q.Unknown(date, UnknownNoSource)
 	}
 	out := ExpertAnswer{Question: q.Name, State: ExpertKnown, Date: date}
 	var first, beside ExpertReason
 	for i, f := range found.Facts {
-		reason := ReasonNotBacked
+		reason := UnknownNotBacked
 		if i < len(reading.Checks) {
 			reason = reading.Checks[i].Reason()
 		}
@@ -494,7 +494,7 @@ func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading,
 			}
 			f.Date = date
 			out.Facts = append(out.Facts, f)
-		} else if reason == ReasonNoAnswer {
+		} else if reason == UnknownNoAnswer {
 			beside = reason
 		} else if first == "" {
 			first = reason
@@ -504,11 +504,11 @@ func SettleExpert(q ExpertQuestion, found ExpertFindings, reading SourceReading,
 	case len(out.Facts) == 0:
 		return q.Unknown(date, cmp.Or(first, beside))
 	case found.Disagree || reading.Disagree:
-		out.State, out.Reason = ExpertDisagree, ReasonDisagree
+		out.State, out.Reason = ExpertDisagree, UnknownDisagree
 	case first != "":
-		out.State, out.Reason = ExpertUnknown, ReasonPartly
+		out.State, out.Reason = ExpertUnknown, UnknownPartly
 	case !reading.Whole:
-		out.State, out.Reason = ExpertUnknown, ReasonNotWhole
+		out.State, out.Reason = ExpertUnknown, UnknownNotWhole
 	}
 	return out
 }

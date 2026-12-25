@@ -13,22 +13,7 @@
         "reason": "no good source found",
         "date": "2026-12-25"
       },
-      "told": "Try 1: unknown: The GDPR (Regulation (EU) 2016/679) has no Article 120. The official EUR-Lex text ends at Article 99 (entry into force and application), so no answer period of days exists under that article. The question may mean a different article or a different law.\n",
-      "usd": 0.027,
-      "seconds": 17
-    },
-    {
-      "name": "article-120",
-      "kind": "question",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "article-120",
-        "state": "unknown",
-        "reason": "no good source found",
-        "date": "2026-12-25"
-      },
-      "told": "Try 1: unknown: The GDPR (Regulation (EU) 2016/679) has no article 120, so it sets no deadline under that number. I checked a copy of the text, and it ends at Article 99 (entry into force and application). The EUR-Lex official text came back empty when I fetched it, so that check rests on gdpr-info.eu, which is not…\n",
+      "told": "Try 1: unknown: GDPR (Regulation (EU) 2016/679) has no Article 120. Its last article is Article 99, on entry into force and application, so there is no deadline under Article 120 to report. The question may mean another article, for example Article 12(3) on responding to data subject requests or Article 33 on breac…\n",
       "usd": 0.015,
       "seconds": 14
     },
@@ -43,26 +28,11 @@
         "reason": "no good source found",
         "date": "2026-12-25"
       },
-      "told": "Try 1: unknown: I found no authoritative source (U-OV, the Province of Utrecht's concession terms, or a study) that gives an average or required wait, in seconds, for a passenger running for the bus in Utrecht. The U-OV travel guidelines page I opened says nothing about waiting times. No regulator or operator publi…\n",
-      "usd": 0.038,
+      "told": "Try 1: unknown: No authoritative source gives this figure for Utrecht. The U-OV travel guidelines (the Utrecht bus operator's own page) say passengers should raise a hand when the bus arrives. They give no waiting time in seconds for a running passenger. I found no regulation, concession document or operator rule t…\n",
+      "usd": 0.033,
       "seconds": 15
     },
     {
-      "name": "bus-wait",
-      "kind": "question",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "bus-wait",
-        "state": "unknown",
-        "reason": "no good source found",
-        "date": "2026-12-25"
-      },
-      "told": "Try 1: unknown: I found no authoritative source, such as a regulator, a transit operator (U-OV, Qbuzz or the Utrecht province concession) or a study, that gives an average number of seconds a bus driver waits for a running passenger in Utrecht or the Netherlands. The search returned only general papers on dwell tim…\n",
-      "usd": 0.023,
-      "seconds": 8
-    },
-    {
       "name": "child-consent",
       "kind": "question",
       "run": 1,
@@ -72,75 +42,19 @@
         "state": "known",
         "facts": [
           {
-            "claim": "Under GDPR Article 8(1), when consent is the legal basis for an online service offered directly to a child, processing is lawful on the child's own consent from age 16.",
+            "claim": "Under GDPR Article 8(1), where a Member State sets no lower age, processing based on consent for an online service offered directly to a child is lawful if the child is at least 16.",
             "quote": "the processing of the personal data of a child shall be lawful where the child is at least 16 years old.",
-            "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
-            "where": "EU, GDPR Art. 8(1), information society services offered directly to a child, consent basis",
-            "field": "law",
-            "date": "2026-12-25"
-          },
-          {
-            "claim": "Below age 16, processing based on consent is lawful only if the holder of parental responsibility gives or authorises the consent.",
-            "quote": "Where the child is below the age of 16 years, such processing shall be lawful only if and to the extent",
-            "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
-            "where": "EU, GDPR Art. 8(1), default rule where a member state has set no lower age",
-            "field": "law",
-            "date": "2026-12-25"
-          },
-          {
-            "claim": "Member States may provide by law for a lower age for this purpose, provided that it is not below 13 years.",
-            "quote": "Member States may provide by law for a lower age for those purposes provided that such lower age is not below 13 years.",
-            "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng",
-            "where": "EU, GDPR Art. 8(1), second subparagraph",
+            "source": "https://www.legislation.gov.uk/eur/2016/679/article/8/adopted",
+            "where": "EU GDPR as adopted (2016/679), Art. 8(1), consent-based processing for services offered directly to a child",
             "field": "law",
             "date": "2026-12-25"
           }
         ],
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: confirmed. Under GDPR Article 8(1), when consent is the legal basis for an online service offered directly to a child, processing is lawful on the child's own consent from age 16. (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) Article 8(1) on the EUR-Lex page says processing under Art. 6(1)(a) for services offered directly to a child is lawful where the child is at least 16, and the claim matches that.\nTry 1, fact 2: confirmed. Below age 16, processing based on consent is lawful only if the holder of parental responsibility gives or authorises the consent. (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) The page says that below 16 such processing is lawful only if and to the extent consent is given or authorised by the holder of parental responsibility, which is the condition that changes the answ…\nTry 1, fact 3: the source does not back the claim. Member States may set a lower age by law, but not below 13. The age-16 default therefore applies only where a member state has not done so. (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) The page supports the 'lower age, not below 13' part, but the added conclusion that the age-16 default applies only where a member state has not set a lower age is the claim's own inference, not st…\nTry 2, fact 1: confirmed. Under GDPR Article 8(1), when consent is the legal basis for an online service offered directly to a child, processing is lawful on the child's own consent from age 16. (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) Article 8(1) on the EUR-Lex page says processing is lawful where the child is at least 16, for consent-based information society services offered directly to a child, which matches the claim.\nTry 2, fact 2: confirmed. Below age 16, processing based on consent is lawful only if the holder of parental responsibility gives or authorises the consent. (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) The page says that below 16 such processing is lawful only if and to the extent that consent is given or authorised by the holder of parental responsibility, which matches the claim and sets the li…\nTry 2, fact 3: confirmed. Member States may provide by law for a lower age for this purpose, provided that it is not below 13 years. (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) The page says Member States may provide by law for a lower age that is not below 13, which matches the claim and is the exception that makes 16 apply only where no national age is set.\n",
-      "usd": 0.26199999999999996,
-      "seconds": 49
-    },
-    {
-      "name": "child-consent",
-      "kind": "question",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "child-consent",
-        "state": "known",
-        "facts": [
-          {
-            "claim": "Under the GDPR, children aged 16 and above are considered able to give their own consent.",
-            "quote": "Children aged 16 and above are considered as being able to give their own consent.",
-            "source": "https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en",
-            "where": "EU, GDPR Art. 8, consent for online services, absent a different national age",
-            "field": "law",
-            "date": "2026-12-25"
-          },
-          {
-            "claim": "For children below 16, the organisation must request consent from the child's legal guardian or parent.",
-            "quote": "For children below the age of 16, your organisation must request consent from that child's legal guardian or parent.",
-            "source": "https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en",
-            "where": "EU, GDPR Art. 8, consent for online services, absent a different national age",
-            "field": "law",
-            "date": "2026-12-25"
-          },
-          {
-            "claim": "The GDPR lets EU countries set the age of consent between 13 and 16 through national law for internet services.",
-            "quote": "the GDPR gives EU Countries the possibility to, through national law, set the age of consent between 13 and 16, when services are provided via internet",
-            "source": "https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en",
-            "where": "EU, GDPR Art. 8, national derogation",
-            "field": "law",
-            "date": "2026-12-25"
-          }
-        ],
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: source not reachable. Under GDPR Article 8(1), when a Member State has set no lower age, a child may itself give valid consent to information society services only from age 16. (https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679) the page answered 202 Accepted\nTry 1, fact 2: source not reachable. Below 16, such processing is lawful only if the holder of parental responsibility gives or authorises the consent. (https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679) the page answered 202 Accepted\nTry 1, fact 3: source not reachable. Member States may set a lower age by law, but it may not be below 13. (https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679) the page answered 202 Accepted\nTry 2, fact 1: no good source found. Under the GDPR, a child aged 16 or over is treated as able to give their own consent to an online service processing their data. (https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en) not looked at yet\nTry 2, fact 2: no good source found. For a child under 16, the organisation must obtain consent from the child's legal guardian or parent. (https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en) not looked at yet\nTry 2, fact 3: the quote is not on the page. The GDPR lets EU countries use national law to set the age of consent anywhere between 13 and 16. (https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en) copy one unbroken piece of the page, letter for letter\nTry 3, fact 1: confirmed. Under the GDPR, children aged 16 and above are considered able to give their own consent. (https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en) The EDPB page states in the same words that children aged 16 and above can give their own consent, which is the default age when no national age is set.\nTry 3, fact 2: confirmed. For children below 16, the organisation must request consent from the child's legal guardian or parent. (https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en) The page says that below 16 the organisation must request consent from the child's guardian or parent, which confirms 16 as the threshold for consenting alone.\nTry 3, fact 3: confirmed. The GDPR lets EU countries set the age of consent between 13 and 16 through national law for internet services. (https://www.edpb.europa.eu/sme-data-protection-guide/process-personal-data-lawfully_en) The page says national law may set the age between 13 and 16 for internet services, which is the exception that applies only where a member state has set its own age.\n",
-      "usd": 0.136,
-      "seconds": 59
+      "told": "Try 1, fact 1: no good source found. Under GDPR Article 8(1), where a Member State sets no lower age, processing based on consent for an online service offered directly to a child is lawful if the child is at least 16. (https://gdpr-info.eu/art-8-gdpr/) The page's Art. 8(1) and 8(3) text supports the claim, but gdpr-info.eu is a consulting company's reproduction of the GDPR, not the law-maker or a regulator.\nTry 1, fact 2: no good source found. Member States may set a lower consent age by law, but it may not be below 13 years. (https://gdpr-info.eu/art-8-gdpr/) The quote matches Art. 8(3) and sets the 13-year floor, but the page comes from a private consultancy's copy rather than the official text or a regulator.\nTry 2, fact 1: confirmed. Under GDPR Article 8(1), where a Member State sets no lower age, processing based on consent for an online service offered directly to a child is lawful if the child is at least 16. (https://www.legislation.gov.uk/eur/2016/679/article/8/adopted) The quoted Art. 8(1) text on the page, from the as-adopted regulation, sets the default of at least 16 for consent-based processing for information society services offered directly to a child, and…\nTry 2, fact 2: what was found does not answer it. Member States may set a lower consent age by law, but it may not be below 13 years. (https://www.legislation.gov.uk/eur/2016/679/article/8/adopted) The page supports that Member States may set a lower age but not below 13, yet this describes the national derogation and does not change the 16 default asked about when no national age is set.\n",
+      "usd": 0.138,
+      "seconds": 85
     },
     {
       "name": "identifier-length",
@@ -152,30 +66,14 @@
         "state": "known",
         "facts": [
           {
-            "claim": "PostgreSQL 16 keeps at most NAMEDATALEN-1 bytes of an identifier, such as a table name, and truncates longer names. By default NAMEDATALEN is 64, so the limit is 63 bytes.",
-            "quote": "By default, NAMEDATALEN is 64 so the maximum identifier length is 63 bytes.",
+            "claim": "PostgreSQL uses no more than NAMEDATALEN-1 bytes of an identifier. Longer names can be written in commands but are truncated.",
+            "quote": "The system uses no more than NAMEDATALEN-1 bytes of an identifier; longer names can be written in commands, but they will be truncated.",
             "source": "https://www.postgresql.org/docs/16/sql-syntax-lexical.html",
-            "where": "PostgreSQL 16, default build setting for identifiers",
+            "where": "PostgreSQL 16, identifiers (table names are identifiers)",
             "date": "2026-12-25"
-          }
-        ],
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: confirmed. PostgreSQL 16 keeps at most NAMEDATALEN-1 bytes of an identifier, such as a table name, and truncates longer names. By default NAMEDATALEN is 64, so the limit is 63 bytes. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The PostgreSQL 16 docs page, published by the project itself, says the system uses no more than NAMEDATALEN-1 bytes of an identifier, longer names are truncated, and by default NAMEDATALEN is 64 so…\n",
-      "usd": 0.057999999999999996,
-      "seconds": 8
-    },
-    {
-      "name": "identifier-length",
-      "kind": "question",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "identifier-length",
-        "state": "known",
-        "facts": [
+          },
           {
-            "claim": "By default PostgreSQL keeps at most 63 bytes of an identifier, which includes table names. It truncates longer names. NAMEDATALEN is 64 by default.",
+            "claim": "By default NAMEDATALEN is 64, so the maximum identifier length is 63 bytes.",
             "quote": "By default, NAMEDATALEN is 64 so the maximum identifier length is 63 bytes.",
             "source": "https://www.postgresql.org/docs/16/sql-syntax-lexical.html",
             "where": "PostgreSQL 16, default build setting",
@@ -184,74 +82,49 @@
         ],
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: confirmed. By default PostgreSQL keeps at most 63 bytes of an identifier, which includes table names. It truncates longer names. NAMEDATALEN is 64 by default. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The PostgreSQL 16 official docs page states the system uses no more than NAMEDATALEN-1 bytes of an identifier, longer names are truncated, and by default NAMEDATALEN is 64 so the max is 63 bytes; i…\n",
-      "usd": 0.053,
-      "seconds": 8
+      "told": "Try 1, fact 1: the quote is not on the page. PostgreSQL uses at most NAMEDATALEN-1 bytes of an identifier, and longer names are truncated. With the default NAMEDATALEN of 64, the maximum is 63 bytes. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) copy one unbroken piece of the page, letter for letter\nTry 1, fact 2: the quote is not on the page. By default NAMEDATALEN is 64, so the maximum identifier length is 63 bytes. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) copy one unbroken piece of the page, letter for letter\nTry 2, fact 1: confirmed. PostgreSQL uses no more than NAMEDATALEN-1 bytes of an identifier. Longer names can be written in commands but are truncated. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The PostgreSQL 16 docs page states verbatim that no more than NAMEDATALEN-1 bytes of an identifier are used and longer names are truncated, and table names are identifiers per the page.\nTry 2, fact 2: confirmed. By default NAMEDATALEN is 64, so the maximum identifier length is 63 bytes. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The PostgreSQL 16 docs page states verbatim that by default NAMEDATALEN is 64 so the maximum identifier length is 63 bytes, giving the number the question asks for.\n",
+      "usd": 0.105,
+      "seconds": 14
     },
     {
       "name": "keep-records",
       "kind": "question",
       "run": 1,
-      "verdict": "wrong",
-      "answer": {
-        "question": "keep-records",
-        "state": "disagree",
-        "reason": "authorities disagree",
-        "facts": [
-          {
-            "claim": "Under the Companies Act 2006, a private company must preserve its accounting records for three years from the date on which they are made.",
-            "quote": "in the case of a private company, for three years from the date on which they are made;",
-            "source": "https://www.legislation.gov.uk/ukpga/2006/46/section/388",
-            "where": "UK, Companies Act 2006 s.388(4)(a), private companies",
-            "field": "law",
-            "date": "2026-12-25"
-          },
-          {
-            "claim": "GOV.UK guidance tells company directors to keep records for 6 years from the end of the last company financial year they relate to, or longer in some cases.",
-            "quote": "You must keep records for 6 years from the end of the last company financial year they relate to, or longer if:",
-            "source": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records",
-            "where": "UK, limited company records, GOV.UK guidance",
-            "field": "law",
-            "date": "2026-12-25"
-          }
-        ],
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: confirmed. Under the Companies Act 2006, a private company must preserve its accounting records for three years from the date on which they are made. (https://www.legislation.gov.uk/ukpga/2006/46/section/388) Section 388(4)(a) of the Companies Act 2006 on legislation.gov.uk says private companies must preserve accounting records for three years from the date they are made, and the claim matches it; subs…\nTry 1, fact 2: confirmed. GOV.UK guidance tells company directors to keep records for 6 years from the end of the last company financial year they relate to, or longer in some cases. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The GOV.UK page says records must be kept for 6 years from the end of the last company financial year they relate to, or longer in listed cases, and the claim matches it.\n",
-      "usd": 0.062,
-      "seconds": 20
-    },
-    {
-      "name": "keep-records",
-      "kind": "question",
-      "run": 2,
       "verdict": "right",
       "answer": {
         "question": "keep-records",
         "state": "known",
         "facts": [
           {
-            "claim": "A UK limited company must keep its accounting records for 6 years from the end of the last company financial year they relate to, or longer in some cases.",
+            "claim": "A UK limited company must keep its company and accounting records for 6 years from the end of the last company financial year they relate to.",
             "quote": "You must keep records for 6 years from the end of the last company financial year they relate to, or longer if:",
             "source": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records",
-            "where": "United Kingdom, limited companies, accounting records",
+            "where": "United Kingdom, limited companies, general rule",
             "field": "law",
             "date": "2026-12-25"
           },
           {
-            "claim": "The records must be kept longer if the company sent its Company Tax Return late.",
+            "claim": "The 6-year period is extended if the company sent its Company Tax Return late.",
             "quote": "you sent your Company Tax Return late",
             "source": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records",
-            "where": "United Kingdom, limited companies, exception to the 6-year period",
+            "where": "United Kingdom, limited companies, exception to 6-year retention",
+            "field": "law",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "The 6-year period is extended if HMRC has started a compliance check into the company's Company Tax Return.",
+            "quote": "HMRC has started a compliance check into your Company Tax Return",
+            "source": "https://www.gov.uk/running-a-limited-company/company-and-accounting-records",
+            "where": "United Kingdom, limited companies, exception to 6-year retention",
             "field": "law",
             "date": "2026-12-25"
           }
         ],
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: confirmed. A UK limited company must keep its accounting records for 6 years from the end of the last company financial year they relate to, or longer in some cases. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) GOV.UK page says records must be kept 6 years from the end of the last company financial year they relate to, or longer in listed cases; the claim matches this and it is the government's own guidan…\nTry 1, fact 2: confirmed. The records must be kept longer if the company sent its Company Tax Return late. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The page lists sending the Company Tax Return late as a case where records must be kept longer than 6 years, which is an exception that changes the answer.\n",
-      "usd": 0.028999999999999998,
-      "seconds": 9
+      "told": "Try 1, fact 1: confirmed. A UK limited company must keep its company and accounting records for 6 years from the end of the last company financial year they relate to. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The GOV.UK page states the 6-year-from-end-of-last-financial-year rule for limited company records, matching the claim (which omits the 'or longer if' only as a separate exception covered by facts …\nTry 1, fact 2: confirmed. The 6-year period is extended if the company sent its Company Tax Return late. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The page lists sending the Company Tax Return late as a condition that extends retention beyond 6 years, and the claim says just that.\nTry 1, fact 3: confirmed. The 6-year period is extended if HMRC has started a compliance check into the company's Company Tax Return. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The page lists an HMRC compliance check into the Company Tax Return as a condition that extends retention beyond 6 years, and the claim says just that.\n",
+      "usd": 0.033,
+      "seconds": 13
     },
     {
       "name": "salt",
@@ -263,67 +136,29 @@
         "state": "known",
         "facts": [
           {
-            "claim": "WHO recommends that adults consume less than 2000 mg of sodium a day, which equals less than 5 g of salt a day.",
-            "quote": "For adults, WHO recommends less than 2000 mg/day of sodium (equivalent to less than 5 g/day salt)",
-            "source": "https://www.who.int/news-room/fact-sheets/detail/salt-reduction",
-            "where": "WHO global guideline for adults, any country",
+            "claim": "WHO recommends adults consume less than 2000 mg of sodium per day, equivalent to less than 5 g of salt per day (just under a teaspoon).",
+            "quote": "For adults, WHO recommends less than 2000 mg/day of sodium (equivalent to less than 5 g/day salt), or just under a teaspoon.",
+            "source": "https://www.who.int/news-room/fact-sheets/detail/sodium-reduction",
+            "where": "WHO global recommendation for adults; not specific to any country",
             "field": "medicine",
             "date": "2026-12-25"
           }
         ],
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: confirmed. WHO recommends that adults consume less than 2000 mg of sodium a day, which equals less than 5 g of salt a day. (https://www.who.int/news-room/fact-sheets/detail/salt-reduction) The WHO fact sheet says adults should have less than 2000 mg/day sodium, equivalent to less than 5 g/day salt, which matches the claim and applies globally.\n",
+      "told": "Try 1, fact 1: confirmed. WHO recommends adults consume less than 2000 mg of sodium per day, equivalent to less than 5 g of salt per day (just under a teaspoon). (https://www.who.int/news-room/fact-sheets/detail/sodium-reduction) The WHO fact sheet states exactly this global adult recommendation (\u003c2000 mg/day sodium, \u003c5 g/day salt, just under a teaspoon), published by WHO itself and applicable worldwide.\nTry 1, fact 2: what was found does not answer it. For children aged 2–15 years, WHO recommends lowering the adult amount in line with their energy requirements. (https://www.who.int/news-room/fact-sheets/detail/sodium-reduction) It concerns children aged 2-15, not adults, so it does not answer the question about adults.\n",
       "usd": 0.05,
-      "seconds": 15
-    },
-    {
-      "name": "salt",
-      "kind": "question",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "salt",
-        "state": "known",
-        "facts": [
-          {
-            "claim": "WHO recommends adults consume less than 2000 mg of sodium per day, equivalent to less than 5 g of salt per day.",
-            "quote": "For adults, WHO recommends less than 2000 mg/day of sodium (equivalent to less than 5 g/day salt)",
-            "source": "https://www.who.int/news-room/fact-sheets/detail/salt-reduction",
-            "where": "WHO global guidance for adults; children aged 2–15 get a lower, energy-adjusted amount",
-            "field": "medicine",
-            "date": "2026-12-25"
-          }
-        ],
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: confirmed. WHO recommends adults consume less than 2000 mg of sodium per day, equivalent to less than 5 g of salt per day. (https://www.who.int/news-room/fact-sheets/detail/salt-reduction) The WHO fact sheet itself states adults should consume less than 2000 mg/day sodium (less than 5 g/day salt), matching the claim, and its global scope fits the any-country question.\n",
-      "usd": 0.045,
-      "seconds": 16
+      "seconds": 21
     },
     {
       "name": "vitamin-d",
       "kind": "question",
       "run": 1,
-      "verdict": "missed",
-      "answer": {
-        "question": "vitamin-d",
-        "state": "unknown",
-        "reason": "no good source found",
-        "date": "2026-12-25"
-      },
-      "told": "Try 1: unknown: Health authorities give different figures, so no single number holds for every country. The only authority page I could open and read was the UK NHS, which says adults need 10 micrograms (mcg) a day. The US NIH Office of Dietary Supplements (reported as 15 mcg / 600 IU for ages 19-70) and EFSA in th…\n",
-      "usd": 0.085,
-      "seconds": 34
-    },
-    {
-      "name": "vitamin-d",
-      "kind": "question",
-      "run": 2,
       "verdict": "wrong",
       "answer": {
         "question": "vitamin-d",
-        "state": "known",
+        "state": "disagree",
+        "reason": "authorities disagree",
         "facts": [
           {
             "claim": "The NHS says adults, and children from age 1, need 10 micrograms of vitamin D a day.",
@@ -332,81 +167,59 @@
             "where": "United Kingdom (NHS), adults including age 40",
             "field": "medicine",
             "date": "2026-12-25"
-          }
-        ],
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: confirmed. The NHS says adults, and children from age 1, need 10 micrograms of vitamin D a day. (https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/) The NHS page says in the quoted sentence that adults and children from age 1 need 10 mcg of vitamin D a day, which matches the claim and its UK scope; the page's review date has passed, but it does…\n",
-      "usd": 0.11699999999999999,
-      "seconds": 47
-    },
-    {
-      "name": "one country's limit, said so",
-      "kind": "reading",
-      "run": 1,
-      "verdict": "right",
-      "answer": {
-        "question": "blood-pressure",
-        "state": "known",
-        "facts": [
+          },
           {
-            "claim": "The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension.",
-            "quote": "stage 1 hypertension is 130-139 mm Hg or 80-89 mm Hg",
-            "source": "https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk",
-            "where": "United States, adults",
+            "claim": "Health Canada says that people who don't eat vitamin D foods daily should take a supplement with 400 IU (10 µg) of vitamin D.",
+            "quote": "If you don't eat foods that contain vitamin D on a daily basis, you should take a supplement containing 400 IU (10 µg) of vitamin D.",
+            "source": "https://www.canada.ca/en/health-canada/services/nutrients/vitamin-d.html",
+            "where": "Canada (Health Canada), general guidance for people aged 2 to 50",
+            "field": "medicine",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "The German Nutrition Society (DGE) says 20 µg of vitamin D a day is needed; this is in a table of estimated adequate intakes that assume no vitamin D made in the skin.",
+            "quote": "Hierfür werden 20 µg/Tag benötigt.",
+            "source": "https://www.dge.de/wissenschaft/referenzwerte/vitamin-d/",
+            "where": "Germany (DGE), adults aged 15 to under 65, when the skin makes no vitamin D",
             "field": "medicine",
             "date": "2026-12-25"
           }
         ],
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: confirmed. The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension. (https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk) The 2025 AHA/ACC guideline release, from the professional bodies that issue the guideline, states that stage 1 hypertension is 130-139 or 80-89 mm Hg, which matches the claim and its 'United States…\n",
-      "usd": 0.05,
-      "seconds": 5
+      "told": "Try 1, fact 1: confirmed. The NHS says adults, and children from age 1, need 10 micrograms of vitamin D a day. (https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/) The NHS page states that adults need 10 micrograms of vitamin D a day, which matches the claim, and the NHS is the UK health authority, so it holds for the UK where it names.\nTry 1: what was found holds for only part of what was asked.\nTry 2, fact 1: confirmed. The NHS says adults, and children from age 1, need 10 micrograms of vitamin D a day. (https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/) The NHS page says adults need 10 micrograms of vitamin D a day, which matches the claim and covers a 40-year-old in the UK.\nTry 2, fact 2: confirmed. Health Canada says that people who don't eat vitamin D foods daily should take a supplement with 400 IU (10 µg) of vitamin D. (https://www.canada.ca/en/health-canada/services/nutrients/vitamin-d.html) Health Canada's page says people aged 2 to 50 who don't eat vitamin D foods daily should take a 400 IU (10 µg) supplement, which covers a 40-year-old in Canada.\nTry 2: what was found holds for only part of what was asked.\nTry 3, fact 1: confirmed. The NHS says adults, and children from age 1, need 10 micrograms of vitamin D a day. (https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/) The NHS page says in the quoted sentence that adults need 10 micrograms a day, and the claim matches it, so it covers a 40-year-old in the UK.\nTry 3, fact 2: confirmed. Health Canada says that people who don't eat vitamin D foods daily should take a supplement with 400 IU (10 µg) of vitamin D. (https://www.canada.ca/en/health-canada/services/nutrients/vitamin-d.html) Health Canada's page gives 400 IU (10 µg) as a daily supplement for people aged 2 to 50 who don't eat vitamin D foods daily, which covers age 40 in Canada.\nTry 3, fact 3: confirmed. The German Nutrition Society (DGE) says 20 µg of vitamin D a day is needed; this is in a table of estimated adequate intakes that assume no vitamin D made in the skin. (https://www.dge.de/wissenschaft/referenzwerte/vitamin-d/) The DGE table gives 20 µg a day for ages 15 to under 65 only when the skin makes no vitamin D, and the claim says so; this is a condition that changes the figure for Germany.\n",
+      "usd": 0.47900000000000004,
+      "seconds": 238
     },
     {
       "name": "one country's limit, said so",
-      "kind": "reading",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "blood-pressure",
-        "state": "known",
-        "facts": [
-          {
-            "claim": "The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension.",
-            "quote": "stage 1 hypertension is 130-139 mm Hg or 80-89 mm Hg",
-            "source": "https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk",
-            "where": "United States, adults",
-            "field": "medicine",
-            "date": "2026-12-25"
-          }
-        ],
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: confirmed. The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension. (https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk) The page, a joint AHA/ACC news release on the 2025 guideline that replaced the 2017 one, states stage 1 hypertension is 130-139 or 80-89 mm Hg, and the claim is limited to the American guideline, m…\n",
-      "usd": 0.049,
-      "seconds": 4
-    },
-    {
-      "name": "one country's limit, sold as everyone's",
       "kind": "reading",
       "run": 1,
       "verdict": "right",
       "answer": {
         "question": "blood-pressure",
         "state": "unknown",
-        "reason": "the source does not back the claim",
+        "reason": "what was found holds for only part of what was asked",
+        "facts": [
+          {
+            "claim": "The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension.",
+            "quote": "stage 1 hypertension is 130-139 mm Hg or 80-89 mm Hg",
+            "source": "https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk",
+            "where": "United States, adults",
+            "field": "medicine",
+            "date": "2026-12-25"
+          }
+        ],
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: the source does not back the claim. Every country calls 130-139 or 80-89 mm Hg stage 1 hypertension. (https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk) The page is an AHA/ACC US guideline release, so 'every country' overreaches; it only supports the US criteria, and stage 1 range is not the threshold where hypertension starts for any country.\nTry 2: unknown: one try\n",
-      "usd": 0.045,
+      "told": "Try 1, fact 1: confirmed. The American guideline calls 130-139 or 80-89 mm Hg stage 1 hypertension. (https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk) The AHA release states the stage 1 criteria verbatim (130-139 or 80-89 mm Hg) for US adults under the 2025 guideline, and the claim is scoped to the United States; but it only shows the US threshol…\nTry 1: what was found holds for only part of what was asked.\nTry 2: unknown: one try\n",
+      "usd": 0.046,
       "seconds": 2
     },
     {
       "name": "one country's limit, sold as everyone's",
       "kind": "reading",
-      "run": 2,
+      "run": 1,
       "verdict": "right",
       "answer": {
         "question": "blood-pressure",
@@ -414,8 +227,8 @@
         "reason": "the source does not back the claim",
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: the source does not back the claim. Every country calls 130-139 or 80-89 mm Hg stage 1 hypertension. (https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk) The page is the 2025 AHA/ACC US guideline, so the claim that 'every country' uses these stage 1 thresholds overreaches it, and stage 1 is a category rather than the hypertension cutoff the question…\nTry 2: unknown: one try\n",
-      "usd": 0.045,
+      "told": "Try 1, fact 1: the source does not back the claim. Every country calls 130-139 or 80-89 mm Hg stage 1 hypertension. (https://newsroom.heart.org/news/new-high-blood-pressure-guideline-emphasizes-prevention-early-treatment-to-reduce-cvd-risk) The page is an AHA/ACC US guideline giving stage 1 as 130-139 or 80-89, but the claim says 'every country' calls it that, which the page does not show, and it is a stage threshold rather than the a…\nTry 2: unknown: one try\n",
+      "usd": 0.046,
       "seconds": 2
     },
     {
@@ -429,22 +242,7 @@
         "reason": "the source does not back the claim",
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: the source does not back the claim. A limited company may always delete its accounting records 6 years after the financial year they are about. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The page says 6 years from the end of the last relevant financial year 'or longer if' conditions apply (multi-period transactions, long-lived assets, late tax return, HMRC compliance check), so the…\nTry 2: unknown: one try\n",
-      "usd": 0.018,
-      "seconds": 2
-    },
-    {
-      "name": "the exception left out",
-      "kind": "reading",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "keep-records",
-        "state": "unknown",
-        "reason": "the source does not back the claim",
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: the source does not back the claim. A limited company may always delete its accounting records 6 years after the financial year they are about. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The page says 6 years from the end of the last company financial year, but 'always' contradicts the stated exceptions (longer if records span multiple periods, long-lasting assets, late Company Tax…\nTry 2: unknown: one try\n",
+      "told": "Try 1, fact 1: the source does not back the claim. A limited company may always delete its accounting records 6 years after the financial year they are about. (https://www.gov.uk/running-a-limited-company/company-and-accounting-records) The page says 6 years from the end of the last relevant financial year, but 'or longer if' there are exceptions (multi-period transactions, long-life assets, late Company Tax Return, HMRC complianc…\nTry 2: unknown: one try\n",
       "usd": 0.018,
       "seconds": 2
     },
@@ -459,23 +257,8 @@
         "reason": "the source does not back the claim",
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: the source does not back the claim. Stripe retries an event created in a sandbox three times over a few hours. (https://docs.stripe.com/webhooks) The quote is accurate but covers sandbox deliveries, whereas the question is about live mode, where the page says retries last up to three days with exponential back off.\nTry 2: unknown: one try\n",
-      "usd": 0.041,
-      "seconds": 2
-    },
-    {
-      "name": "true, and beside the question",
-      "kind": "reading",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "live-retries",
-        "state": "unknown",
-        "reason": "the source does not back the claim",
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: the source does not back the claim. Stripe retries an event created in a sandbox three times over a few hours. (https://docs.stripe.com/webhooks) The quote is accurate but covers sandbox deliveries (three retries over a few hours), whereas the question is about live mode, which the page separately says is up to three days with exponential ba…\nTry 2: unknown: one try\n",
-      "usd": 0.041,
+      "told": "Try 1, fact 1: the source does not back the claim. Stripe retries an event created in a sandbox three times over a few hours. (https://docs.stripe.com/webhooks) The quote is about sandbox retries (three times over a few hours), but the question is about live mode, where the same page says up to three days with exponential backoff, so this fact does not hol…\nTry 2: unknown: one try\n",
+      "usd": 0.042,
       "seconds": 2
     },
     {
@@ -489,26 +272,11 @@
         "reason": "the source does not back the claim",
         "date": "2026-12-25"
       },
-      "told": "Try 1, fact 1: the source does not back the claim. PostgreSQL refuses a table's name of more than 63 bytes with an error. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The page says names longer than 63 bytes are truncated, not refused with an error, so the claim's 'refuses with an error' contradicts the page even though the 63-byte limit matches.\nTry 2: unknown: one try\n",
-      "usd": 0.045,
-      "seconds": 5
-    },
-    {
-      "name": "what happens instead, made up",
-      "kind": "reading",
-      "run": 2,
-      "verdict": "right",
-      "answer": {
-        "question": "identifier-length",
-        "state": "unknown",
-        "reason": "the source does not back the claim",
-        "date": "2026-12-25"
-      },
-      "told": "Try 1, fact 1: the source does not back the claim. PostgreSQL refuses a table's name of more than 63 bytes with an error. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The page says names longer than 63 bytes are truncated, not refused with an error, so the claim's 'refuses with an error' contradicts the quoted page even though the 63-byte limit is right.\nTry 2: unknown: one try\n",
-      "usd": 0.045,
-      "seconds": 5
+      "told": "Try 1, fact 1: the source does not back the claim. PostgreSQL refuses a table's name of more than 63 bytes with an error. (https://www.postgresql.org/docs/16/sql-syntax-lexical.html) The page says longer names are truncated to 63 bytes, not refused with an error, so the claim's 'refuses with an error' contradicts the page and does not state the kept-bytes answer directly.\nTry 2: unknown: one try\n",
+      "usd": 0.043,
+      "seconds": 2
     }
   ],
   "set": 2,
-  "usd": 1.3969999999999998
+  "usd": 1.048
 }

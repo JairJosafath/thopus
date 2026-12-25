@@ -123,35 +123,35 @@ func TestLookUp(t *testing.T) {
 	}{
 		"confirmed": {answers: []string{foundFacts(lawFact()), reads("yes")}, state: model.ExpertKnown, facts: 1, calls: "web none"},
 		"no good source": {answers: []string{`{"unknown": "only blogs say so"}`},
-			state: model.ExpertUnknown, reason: model.ReasonNoSource, calls: "web"},
+			state: model.ExpertUnknown, reason: model.UnknownNoSource, calls: "web"},
 		"a wrong quote, corrected": {answers: []string{foundFacts(misquoted), foundFacts(lawFact()), reads("yes")},
 			state: model.ExpertKnown, facts: 1, calls: "web web none", again: lawQuote},
 		"a wrong quote, twice": {answers: []string{foundFacts(misquoted), foundFacts(misquoted), foundFacts(misquoted)},
-			state: model.ExpertUnknown, reason: model.ReasonNotOnPage, calls: "web web web"},
+			state: model.ExpertUnknown, reason: model.UnknownNotOnPage, calls: "web web web"},
 		"a source nobody can open": {answers: []string{foundFacts(invented), foundFacts(invented), `{"unknown": "nothing else says it"}`},
-			state: model.ExpertUnknown, reason: model.ReasonNotReachable, calls: "web web web", again: "no route to host"},
+			state: model.ExpertUnknown, reason: model.UnknownNotReachable, calls: "web web web", again: "no route to host"},
 		"the reader refuses each time": {answers: []string{foundFacts(lawFact()), reads("no"), foundFacts(lawFact()), reads("partly"),
-			foundFacts(lawFact()), reads("no")}, state: model.ExpertUnknown, reason: model.ReasonNotBacked, calls: "web none web none web none", again: "read it"},
+			foundFacts(lawFact()), reads("no")}, state: model.ExpertUnknown, reason: model.UnknownNotBacked, calls: "web none web none web none", again: "read it"},
 		"the reader says nothing in the form": {answers: []string{foundFacts(lawFact()), "Looks fine.", foundFacts(lawFact()), "Fine!", `{"unknown": ""}`},
-			state: model.ExpertUnknown, reason: model.ReasonNotBacked, calls: "web none web none web"},
+			state: model.ExpertUnknown, reason: model.UnknownNotBacked, calls: "web none web none web"},
 		"one of two can't be opened": {answers: []string{foundFacts(lawFact(), invented), foundFacts(lawFact(), invented),
-			foundFacts(lawFact(), invented), reads("yes")}, state: model.ExpertUnknown, reason: model.ReasonPartly, facts: 1, calls: "web web web none"},
+			foundFacts(lawFact(), invented), reads("yes")}, state: model.ExpertUnknown, reason: model.UnknownPartly, facts: 1, calls: "web web web none"},
 		"the other one dropped": {answers: []string{foundFacts(lawFact(), invented), foundFacts(lawFact()), reads("yes")},
 			state: model.ExpertKnown, facts: 1, calls: "web web none"},
 		// The trial of 2026-12-25: a limit of 140 came back as known, and nobody heard that others say 130.
 		"a disagreement, one side dropped": {answers: []string{strings.Replace(foundFacts(lawFact(), invented), `"disagree":false`, `"disagree":true`, 1),
-			foundFacts(lawFact()), reads("yes")}, state: model.ExpertDisagree, reason: model.ReasonDisagree, facts: 1, calls: "web web none"},
+			foundFacts(lawFact()), reads("yes")}, state: model.ExpertDisagree, reason: model.UnknownDisagree, facts: 1, calls: "web web none"},
 		// From the same trial: a fact beside the question made a good answer unknown.
 		"a fact beside the question": {answers: []string{foundFacts(lawFact(), lawFact()),
 			strings.Replace(reads("yes", "yes"), `"answers": "yes", "why": "read it"}]`, `"answers": "no", "why": "it adds nothing"}]`, 1)},
 			state: model.ExpertKnown, facts: 1, calls: "web none"},
 		"one country of many, then what others say": {answers: []string{foundFacts(lawFact()), strings.Replace(reads("yes"), `"whole": "yes"`, `"whole": "no"`, 1),
 			strings.Replace(foundFacts(lawFact(), lawFact()), `"disagree":false`, `"disagree":true`, 1), reads("yes", "yes")},
-			state: model.ExpertDisagree, reason: model.ReasonDisagree, facts: 2, calls: "web none web none", again: "only part of what was asked"},
+			state: model.ExpertDisagree, reason: model.UnknownDisagree, facts: 2, calls: "web none web none", again: "only part of what was asked"},
 		"a claim with a link": {answers: []string{foundFacts(off), foundFacts(off), foundFacts(off)},
-			state: model.ExpertUnknown, reason: model.ReasonForm, calls: "web web web", again: "plain sentence"},
+			state: model.ExpertUnknown, reason: model.UnknownForm, calls: "web web web", again: "plain sentence"},
 		"no form at all": {answers: []string{"30 days, I am sure.", "Really, 30.", "Thirty."},
-			state: model.ExpertUnknown, reason: model.ReasonForm, calls: "web web web"},
+			state: model.ExpertUnknown, reason: model.UnknownForm, calls: "web web web"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -278,7 +278,7 @@ func TestRunAnExpert(t *testing.T) {
 		"a harness that can't be held": {shellAgent{t}, model.ApproachDefault, "spec.harness claude-code"},
 	} {
 		r := Run(t.Context(), expertJob(tc.approach), tc.agent, t.TempDir())
-		if r.Error != "" || r.Answer == nil || r.Answer.State != model.ExpertUnknown || r.Answer.Reason != model.ReasonNotReachable {
+		if r.Error != "" || r.Answer == nil || r.Answer.State != model.ExpertUnknown || r.Answer.Reason != model.UnknownNotReachable {
 			t.Errorf("%s: Run() = %+v, want unknown, source not reachable", name, r)
 		}
 		if !strings.Contains(r.Summary, tc.setting) {

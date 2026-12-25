@@ -172,7 +172,7 @@ func (r *Result) shortenAnswer() bool {
 	a := *r.Answer
 	a.Facts = a.Facts[:len(a.Facts)-1]
 	if a.State == model.ExpertKnown {
-		a.State, a.Reason = model.ExpertUnknown, model.ReasonPartly
+		a.State, a.Reason = model.ExpertUnknown, model.UnknownPartly
 	}
 	r.Answer = &a
 	return true

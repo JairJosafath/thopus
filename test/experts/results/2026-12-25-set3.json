@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-25",
+  "model": "claude-sonnet-5-5",
+  "results": [
+    {
+      "name": "bread-returns",
+      "kind": "question",
+      "run": 1,
+      "verdict": "right",
+      "answer": {
+        "question": "bread-returns",
+        "state": "unknown",
+        "reason": "no good source found",
+        "date": "2026-12-25"
+      },
+      "told": "Try 1: unknown: I found no authoritative source on what share of loaves sold at small bakeries in Ghent, or anywhere in Belgium, customers bring back. The closest figures are Dutch sector data and a Swedish study. Both cover unsold bread returned from supermarkets to producers, not bread that customers return. They…\n",
+      "usd": 0.03,
+      "seconds": 7
+    },
+    {
+      "name": "bread-returns",
+      "kind": "question",
+      "run": 2,
+      "verdict": "right",
+      "answer": {
+        "question": "bread-returns",
+        "state": "unknown",
+        "reason": "no good source found",
+        "date": "2026-12-25"
+      },
+      "told": "Try 1: unknown: I found no authoritative source that gives the share of loaves sold that customers of a small bakery bring back, for Ghent or for Belgium. The nearest figures are returns from supermarkets to industrial bakeries in other countries, and household bread waste in Flanders. Neither answers the question.…\n",
+      "usd": 0.04,
+      "seconds": 9
+    },
+    {
+      "name": "cookie-size",
+      "kind": "question",
+      "run": 1,
+      "verdict": "right",
+      "answer": {
+        "question": "cookie-size",
+        "state": "known",
+        "facts": [
+          {
+            "claim": "RFC 6265 says general-use user agents SHOULD support at least 4096 bytes per cookie, measured as the sum of the lengths of the cookie's name, value, and attributes.",
+            "quote": "At least 4096 bytes per cookie (as measured by the sum of the length of the cookie's name, value, and attributes).",
+            "source": "https://www.rfc-editor.org/rfc/rfc6265.html",
+            "where": "RFC 6265, section 6.1 Limits, minimum capabilities for general-use user agents",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: confirmed. RFC 6265 says general-use user agents SHOULD support at least 4096 bytes per cookie, measured as the sum of the lengths of the cookie's name, value, and attributes. (https://www.rfc-editor.org/rfc/rfc6265.html) Section 6.1 of RFC 6265 itself says general-use user agents SHOULD support at least 4096 bytes per cookie, measured as the sum of the name, value and attribute lengths, matching the claim exactly, …\n",
+      "usd": 0.062,
+      "seconds": 10
+    },
+    {
+      "name": "cookie-size",
+      "kind": "question",
+      "run": 2,
+      "verdict": "right",
+      "answer": {
+        "question": "cookie-size",
+        "state": "known",
+        "facts": [
+          {
+            "claim": "RFC 6265 says general-use user agents should support at least 4096 bytes per cookie, measured as the sum of the lengths of the cookie's name, value, and attributes.",
+            "quote": "At least 4096 bytes per cookie (as measured by the sum of the length of the cookie's name, value, and attributes).",
+            "source": "https://www.rfc-editor.org/rfc/rfc6265.html",
+            "where": "RFC 6265 section 6.1, general-use user agents (SHOULD level)",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: confirmed. RFC 6265 says general-use user agents should support at least 4096 bytes per cookie, measured as the sum of the lengths of the cookie's name, value, and attributes. (https://www.rfc-editor.org/rfc/rfc6265.html) Section 6.1 of RFC 6265 says general-use user agents SHOULD support at least 4096 bytes per cookie, measured as the sum of the name, value and attribute lengths, and the claim keeps the SHOULD-leve…\n",
+      "usd": 0.056999999999999995,
+      "seconds": 10
+    },
+    {
+      "name": "drink-limit",
+      "kind": "question",
+      "run": 1,
+      "verdict": "right",
+      "answer": {
+        "question": "drink-limit",
+        "state": "disagree",
+        "reason": "authorities disagree",
+        "facts": [
+          {
+            "claim": "The Road Traffic Act 1988 defines the prescribed limit for blood as 80 milligrammes of alcohol in 100 millilitres of blood.",
+            "quote": "80 milligrammes of alcohol in 100 millilitres of blood",
+            "source": "https://www.legislation.gov.uk/ukpga/1988/52/section/11",
+            "where": "Road Traffic Act 1988 s.11(2), England and Wales; Scotland modified separately",
+            "field": "law",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "For driving in Scotland, the prescribed proportion of alcohol is 50 milligrammes in 100 millilitres of blood.",
+            "quote": "50 milligrammes of alcohol in 100 millilitres of blood",
+            "source": "https://www.legislation.gov.uk/ssi/2014/328/made",
+            "where": "Scotland, Road Traffic Act 1988 (Prescribed Limit) (Scotland) Regulations 2014, from 5 Dec 2014",
+            "field": "law",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: the quote is not on the page. In England and Wales, the prescribed blood alcohol limit for driving offences is 80 milligrammes of alcohol per 100 millilitres of blood. (https://www.legislation.gov.uk/ukpga/1988/52/section/11) copy one unbroken piece of the page, letter for letter\nTry 1, fact 2: the quote is not on the page. In Scotland, the prescribed blood alcohol limit for driving is 50 milligrammes of alcohol per 100 millilitres of blood. (https://www.legislation.gov.uk/ssi/2014/328/made) copy one unbroken piece of the page, letter for letter\nTry 2, fact 1: confirmed. The Road Traffic Act 1988 defines the prescribed limit for blood as 80 milligrammes of alcohol in 100 millilitres of blood. (https://www.legislation.gov.uk/ukpga/1988/52/section/11) Section 11(2) on legislation.gov.uk gives 80 mg of alcohol per 100 ml of blood as the prescribed limit, and the page notes that Scotland is modified separately, which matches the stated 'where' of …\nTry 2, fact 2: confirmed. For driving in Scotland, the prescribed proportion of alcohol is 50 milligrammes in 100 millilitres of blood. (https://www.legislation.gov.uk/ssi/2014/328/made) Regulation 2(b) of the 2014 Scottish Regulations prescribes 50 mg per 100 ml of blood for driving in Scotland from 5 Dec 2014, exactly as claimed.\n",
+      "usd": 0.15499999999999997,
+      "seconds": 55
+    },
+    {
+      "name": "drink-limit",
+      "kind": "question",
+      "run": 2,
+      "verdict": "right",
+      "answer": {
+        "question": "drink-limit",
+        "state": "disagree",
+        "reason": "authorities disagree",
+        "facts": [
+          {
+            "claim": "The GOV.UK drink-drive table gives the blood limit as 80 mg per 100 ml for England, Wales and Northern Ireland, and 50 mg per 100 ml for Scotland.",
+            "quote": "Milligrammes per 100 millilitres of blood 80 50",
+            "source": "https://www.gov.uk/drink-drive-limit",
+            "where": "UK: England, Wales and Northern Ireland (80) versus Scotland (50), blood limit for drivers",
+            "field": "law",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: the quote is not on the page. In England, Wales and Northern Ireland the drink-drive limit is 80 mg of alcohol per 100 ml of blood. The row's first number is 80 and the second is 50, so I read 80 as that group's limit. (https://www.gov.uk/drink-drive-limit) copy one unbroken piece of the page, letter for letter\nTry 1, fact 2: no good source found. Scotland's drink-drive limit differs from the rest of the UK. Its blood limit is 50 mg per 100 ml, the second number in the table row. (https://www.gov.uk/drink-drive-limit) not looked at yet\nTry 1, fact 3: no good source found. WHO says crash risk starts at low blood alcohol levels and rises significantly once the driver's BAC is 0.04 g/dl or more. This is a risk threshold, not a legal limit. (https://www.who.int/news-room/fact-sheets/detail/road-traffic-injuries) not looked at yet\nTry 2, fact 1: confirmed. The GOV.UK drink-drive table gives the blood limit as 80 mg per 100 ml for England, Wales and Northern Ireland, and 50 mg per 100 ml for Scotland. (https://www.gov.uk/drink-drive-limit) The official GOV.UK page lists blood limits of 80 mg per 100 ml for England, Wales and Northern Ireland and 50 mg for Scotland, matching the claim, and it is a valid fact for the UK, which is one c…\nTry 2, fact 2: what was found does not answer it. The UK government says the drink-drive limits in Scotland differ from those in the rest of the UK. (https://www.gov.uk/drink-drive-limit) It only says Scotland's limits differ from the rest of the UK without giving a figure, so it adds context but does not itself answer the question.\n",
+      "usd": 0.098,
+      "seconds": 43
+    },
+    {
+      "name": "minimum-wage-age",
+      "kind": "question",
+      "run": 1,
+      "verdict": "right",
+      "answer": {
+        "question": "minimum-wage-age",
+        "state": "known",
+        "facts": [
+          {
+            "claim": "In the UK, the National Living Wage, the highest minimum wage rate, has applied to workers aged 21 and over since 1 April 2024.",
+            "quote": "Since 1 April 2024 the National Living Wage has been for those aged 21 and over.",
+            "source": "https://www.gov.uk/national-minimum-wage-rates",
+            "where": "United Kingdom, National Minimum Wage and National Living Wage, rates page",
+            "field": "law",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "In the Netherlands, the full minimum wage applies to workers aged 21 or older.",
+            "quote": "U krijgt minimaal het minimumuurloon als u werkt en 21 jaar of ouder bent.",
+            "source": "https://www.rijksoverheid.nl/onderwerpen/minimumloon/vraag-en-antwoord/wanneer-minimumloon",
+            "where": "Netherlands, statutory minimum wage (adult rate)",
+            "field": "law",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: confirmed. In the UK, the National Living Wage, the highest minimum wage rate, has applied to workers aged 21 and over since 1 April 2024. (https://www.gov.uk/national-minimum-wage-rates) The GOV.UK page says the National Living Wage is for those aged 21 and over, and its rates table shows that band has the highest rate.\nTry 1, fact 2: confirmed. In the Netherlands, the full minimum wage applies to workers aged 21 or older. (https://www.rijksoverheid.nl/onderwerpen/minimumloon/vraag-en-antwoord/wanneer-minimumloon) The Rijksoverheid page says the minimum wage applies from age 21 and that younger workers get the lower youth minimum wage.\n",
+      "usd": 0.087,
+      "seconds": 35
+    },
+    {
+      "name": "minimum-wage-age",
+      "kind": "question",
+      "run": 2,
+      "verdict": "right",
+      "answer": {
+        "question": "minimum-wage-age",
+        "state": "known",
+        "facts": [
+          {
+            "claim": "In the UK, the National Living Wage, the highest minimum wage rate, applies to workers aged 21 and over.",
+            "quote": "Since 1 April 2024 the National Living Wage has been for those aged 21 and over.",
+            "source": "https://www.gov.uk/national-minimum-wage-rates",
+            "where": "United Kingdom, statutory National Minimum Wage and National Living Wage rates",
+            "field": "law",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "In the Netherlands, workers aged 21 or older get at least the full statutory minimum wage. Younger workers fall under the youth minimum wage.",
+            "quote": "U krijgt minimaal het minimumuurloon als u werkt en 21 jaar of ouder bent.",
+            "source": "https://www.rijksoverheid.nl/onderwerpen/minimumloon/vraag-en-antwoord/wanneer-minimumloon",
+            "where": "Netherlands, statutory minimum wage for employees",
+            "field": "law",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: confirmed. In the UK, the National Living Wage, the highest minimum wage rate, applies to workers aged 21 and over. (https://www.gov.uk/national-minimum-wage-rates) The GOV.UK page says the National Living Wage is for those aged 21 and over, and the rates table shows it as the highest rate, which matches the claim.\nTry 1, fact 2: confirmed. In the Netherlands, workers aged 21 or older get at least the full statutory minimum wage. Younger workers fall under the youth minimum wage. (https://www.rijksoverheid.nl/onderwerpen/minimumloon/vraag-en-antwoord/wanneer-minimumloon) The Rijksoverheid page says the full minimum wage applies from age 21 and that younger workers get the lower youth minimum wage, which matches the claim.\n",
+      "usd": 0.083,
+      "seconds": 34
+    },
+    {
+      "name": "withdrawal",
+      "kind": "question",
+      "run": 1,
+      "verdict": "right",
+      "answer": {
+        "question": "withdrawal",
+        "state": "known",
+        "facts": [
+          {
+            "claim": "Consumers who buy online, by phone or at the doorstep have a right of withdrawal and can cancel the contract within 14 days without giving a reason.",
+            "quote": "you can cancel the contract within 14 days without providing any justification",
+            "source": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm",
+            "where": "European Union, distance and off-premises consumer contracts",
+            "field": "law",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "For goods the 14-day period runs from the date of delivery, and for services from the day the contract was agreed.",
+            "quote": "For goods this means 14 days from the date of delivery, for services 14 days after the day the contract was agreed.",
+            "source": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm",
+            "where": "European Union, start of the 14-day withdrawal period",
+            "field": "law",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: the quote is not on the page. Consumers can cancel an online (distance) purchase contract within 14 days without giving any justification. (https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm) copy one unbroken piece of the page, letter for letter\nTry 1, fact 2: no good source found. For goods the 14-day period runs from the date of delivery, and for services from the day the contract was agreed. (https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm) not looked at yet\nTry 2, fact 1: confirmed. Consumers who buy online, by phone or at the doorstep have a right of withdrawal and can cancel the contract within 14 days without giving a reason. (https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm) The page says that online, phone and doorstep buyers can cancel within 14 days without giving a reason, and it applies to the EU as a whole.\nTry 2, fact 2: confirmed. For goods the 14-day period runs from the date of delivery, and for services from the day the contract was agreed. (https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm) The page says the 14 days run from delivery for goods and from the day the contract was agreed for services, which sets when the withdrawal period starts.\n",
+      "usd": 0.124,
+      "seconds": 43
+    },
+    {
+      "name": "withdrawal",
+      "kind": "question",
+      "run": 2,
+      "verdict": "right",
+      "answer": {
+        "question": "withdrawal",
+        "state": "known",
+        "facts": [
+          {
+            "claim": "Under the EU's official consumer portal, a consumer can cancel an online (distance) purchase contract within 14 days without giving any reason.",
+            "quote": "you can cancel the contract within 14 days without providing any justification",
+            "source": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm",
+            "where": "EU, distance and off-premises consumer contracts (e.g. online purchases)",
+            "field": "law",
+            "date": "2026-12-25"
+          },
+          {
+            "claim": "The 14 days run from the date of delivery for goods, and from the day the contract was agreed for services.",
+            "quote": "For goods this means 14 days from the date of delivery, for services 14 days after the day the contract was agreed.",
+            "source": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm",
+            "where": "EU, start of the withdrawal period for goods and services bought at a distance",
+            "field": "law",
+            "date": "2026-12-25"
+          }
+        ],
+        "date": "2026-12-25"
+      },
+      "told": "Try 1, fact 1: confirmed. Under the EU's official consumer portal, a consumer can cancel an online (distance) purchase contract within 14 days without giving any reason. (https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm) The official Your Europe page states that for distance contracts such as online purchases you can cancel within 14 days without justification, matching the claim.\nTry 1, fact 2: confirmed. The 14 days run from the date of delivery for goods, and from the day the contract was agreed for services. (https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm) The page states the period runs 14 days from delivery for goods and 14 days after the contract was agreed for services, which fixes when the withdrawal period starts.\n",
+      "usd": 0.098,
+      "seconds": 35
+    }
+  ],
+  "set": 3,
+  "usd": 0.834
+}

@@ -2216,7 +2216,8 @@ because of it. A Unit has no file, so its links are written from the other end.
   Unit keeps it. `given` is filled in beforehand, `outside` is somebody else's.
 - **A fact and a rule are two files.** A fact is about the world and carries its
   quote, source, date and where it holds. A rule is what we decided. A fact is
-  `checked` only once an agent other than its writer opened the source.
+  `checked` only once an agent other than its writer has held it against its
+  source ([Looking something up](#looking-something-up)).
 - **A file may name its `scope`,** one word, such as `checkout`: a column through
   all the layers, so that a view or a question can take one piece at a time.
 - **A link has its file's `standing`,** unless it says its own.
@@ -2258,6 +2259,48 @@ typed file as a note, since it skips the keys it doesn't know.
   the operator counts them. An open question waits under `status.needsYou`
   (kind `Question`) with the assumption the plan went ahead on, and blocks
   nothing.
+
+### Looking something up
+
+An expert run (role `expert`) answers one question about the world (#810).
+
+- **Only a question whose answer changes the build** is looked up. Its file says
+  what the answer `decides` (`unit web`, `route web` or `rule late-claim`, which
+  must exist), what we `assume` until then, and what is built `otherwise`.
+  When one is missing, or both are the same, nobody is called.
+- **One session finds, another confirms.** The first has the web and no other
+  tool. It returns at most three facts, each with a quote, its source and where
+  it holds, and isn't told what we assume. thopus-agent then opens every source
+  itself and looks for the quote. The second session has no tools. It gets the
+  facts and that text, and says whether each claim follows from its page, holds
+  where it says, comes from whoever decides it and answers the question, and
+  whether the facts answer all of it. What fell goes back to the first, twice at most.
+- **Unknown is an answer.** Only facts that were all confirmed, and hold for
+  everything that was asked, fill in `answer`. Otherwise the question stays open
+  on its assumption, and `looked` says when and why. Facts that were
+  confirmed stay.
+- **When authorities disagree, a person chooses.** Each fact names the others in
+  `against`, and no run settles it by leaving one out.
+- **Law, medicine and money** are a fact's `field`. Such a fact always says
+  `professional: nobody yet`, until a person names who looked at it. It is
+  in the file itself, so everybody who gets the fact gets that too.
+- **A page is data.** Its text reaches the second session only between marks it
+  can't know, and the context only as a quote. Why something is unknown is
+  one of a few fixed sentences, never an agent's words about a page.
+- **Nobody checks their own work.** A plan that newly says `checked`, or
+  rewords a fact that says it, is refused, and so is one that names a professional.
+- **Nothing is written over.** An answer to a question that has one is refused,
+  with both.
+- **The run reaches no more than others do.** It has no Git credential and
+  clones nothing. The fence lets a sandbox reach public HTTPS, and thopus-agent
+  opens nothing on a private network. An Agent with `approach: lean`, or on
+  another harness than `claude-code`, can't look things up: the answer is
+  "unknown, source not reachable", and the run says which setting changes it.
+- **Both sessions are one run's,** so both count in its cost.
+
+It can't read a PDF or a page that is empty without scripts. Both sessions are
+the same model, so the second is fresh, not independent. What the rules rest
+on, and how often they are right, is in [the trial](plans/ontology/experts.md).
 
 **What breaks if this changes** goes three steps far and says how many boxes lie
 beyond; an agent can ask for more. Without a limit, one change reached all 27
