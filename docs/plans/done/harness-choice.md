@@ -737,8 +737,8 @@ through the runner on a small open model
   `Skill` offers Claude Code's own bundled skills too, not only the
   repository's.
 - **The real overhead: measured on that model.** About 12.5k tokens for a
-  `default` triager, 3.9k for a lean one and 11.8k for a lean implementer, by
-  that model's tokenizer: under #546's 15-25k. Lean saves most where a role
+  `default` triager, 3.8k for a lean one, 10.8k for a lean reviewer and 11.6k
+  for a lean implementer, by that model's tokenizer: under #546's 15-25k. Lean saves most where a role
   has few tools; the schemas of Bash, the subagents and the skills are most of
   the implementer's. Not shown: the number on a Claude model, which counts
   tokens its own way and may be offered other tools. Step 1 makes every run

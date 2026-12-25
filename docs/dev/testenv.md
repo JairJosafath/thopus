@@ -439,7 +439,9 @@ no schedule: the versions are pinned, so a weekly run would repeat the last one.
   ends after 20 turns, since a small model can go round in circles.
 
 It needs Linux on x86-64, 4 CPUs, 8 GB of memory, `zstd`, `jq` and `npm`, and takes about half an
-hour. To run a part, name it: `hack/real-model.sh -run 'Integration/a_triager$'`.
+hour. The model runs shell commands as you, with no sandbox round it and the network open, as it
+does on the runner's throwaway machine: use a machine or a container you don't mind it touching. To
+run a part, name it: `hack/real-model.sh -run 'Integration/a_triager$'`.
 
 The tests hold what thopus and Claude Code do, never what the model makes of its Task:
 
