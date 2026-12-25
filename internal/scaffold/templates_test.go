@@ -639,8 +639,9 @@ func TestK8sManifestsBuildsTheTaggedFolder270(t *testing.T) {
 // TestGiteaReleaseBuildsAnOperatorsImage checks that gitea-release's release
 // run, for Gitea Actions, builds an operator's image on the image runner
 // before the release job, which names it by digest on the Git host's
-// registry in make dist's IMG, and that a CLI's release has no image job
-// (#1458).
+// registry in make dist's IMG (#1458). The workflow is the same for every
+// Unit, and the image job runs when the plan job reads "image: true" in the
+// tagged Unit's .thopus.yaml, which a CLI's lacks (#753).
 func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
 	t.Parallel()
 	const workflow = ".gitea/workflows/release.yaml"
@@ -654,12 +655,13 @@ func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
 		t.Fatalf("%s not written for an operator; files: %v", workflow, result.Files.Paths())
 	}
 	assertContains(t, "operator "+workflow, string(f.Data), []string{
-		"runs-on: image", "needs: image", "digest: ${{ steps.build.outputs.digest }}",
+		"runs-on: image", "needs: plan", "needs: [plan, image]", "if: ${{ needs.plan.outputs.image == 'true' }}",
+		"digest: ${{ steps.build.outputs.digest }}",
 		"DIGEST: ${{ needs.image.outputs.digest }}", "buildctl-daemonless.sh build",
-		"platform=linux/amd64,linux/arm64", `${REPOSITORY##*/}-$TAG.oci.tar`,
+		"platform=linux/amd64,linux/arm64", `${REPOSITORY##*/}-$(printf '%s' "$TAG" | tr / -).oci.tar`,
 		"a release that builds an image needs one", `host=${SERVER_URL#*://}`,
 		`repository=$(printf '%s' "$REPOSITORY" | tr A-Z a-z)`,
-		`image="${host%%/*}/$repository@$DIGEST"`, `make dist VERSION="$TAG" IMG="$image"`,
+		`set -- "$@" IMG="${host%%/*}/$repository@$DIGEST"`, `make "$@"`,
 		// #1581: the registry is at the host's root, whatever path ROOT_URL
 		// has, and a digest that is not sha256: plus 64 hex fails the step.
 		`grep -Eq '^sha256:[0-9a-f]{64}$' ||`,
@@ -668,7 +670,7 @@ func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
 		// and names it when it holds one; 404 names the digest just built,
 		// anything else fails the step.
 		`curl -sS -I -o /dev/null -D "$headers" -w '%{http_code}' -u "x:$TOKEN"`,
-		`"${SERVER_URL%%://*}://${host%%/*}/v2/$repository/manifests/$TAG"`,
+		`"${SERVER_URL%%://*}://${host%%/*}/v2/$repository/manifests/$version"`,
 		`held=$(tr -d '\r' < "$headers" | awk 'tolower($1) == "docker-content-digest:" { print $2 }')`,
 		"DIGEST=$held ;;", "404) echo \"The registry does not hold $TAG yet",
 		"*) echo \"Asking the registry for $TAG failed with HTTP $code", "exit 1 ;;",
@@ -676,15 +678,15 @@ func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
 	// #1583: the lookup comes after the digest guard and before make dist,
 	// so make dist runs with the digest the registry holds.
 	for _, pair := range [][2]string{
-		{`grep -Eq '^sha256:[0-9a-f]{64}$' ||`, `/v2/$repository/manifests/$TAG`},
-		{`/v2/$repository/manifests/$TAG`, `DIGEST=$held ;;`},
-		{`DIGEST=$held ;;`, `make dist VERSION="$TAG" IMG="$image"`},
+		{`grep -Eq '^sha256:[0-9a-f]{64}$' ||`, `/v2/$repository/manifests/$version`},
+		{`/v2/$repository/manifests/$version`, `DIGEST=$held ;;`},
+		{`DIGEST=$held ;;`, `make "$@"`},
 	} {
 		if strings.Index(string(f.Data), pair[0]) > strings.Index(string(f.Data), pair[1]) {
 			t.Errorf("operator %s runs %q after %q (#1583)", workflow, pair[0], pair[1])
 		}
 	}
-	if strings.Contains(string(f.Data), `image="${host%/}/`) {
+	if strings.Contains(string(f.Data), `IMG="${host%/}/`) {
 		t.Errorf("operator %s keeps ROOT_URL's path in the image host (#1581)", workflow)
 	}
 	// Gitea's ${{ }} expressions stay; a Go template action would not parse.
@@ -692,42 +694,29 @@ func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
 		t.Errorf("operator %s keeps a template action:\n%s", workflow, f.Data)
 	}
 
-	// #1610: a Fargate service's release builds its image too, before the
-	// release job, and its make dist names none: the stack takes it as a
-	// deploy parameter.
-	_, result = renderCombo(t, "service", []side{
-		{model.SideFramework, model.FrameworkAWSFargate},
-		{model.SideStandard, "aws-standard"},
-		{model.SideDeployment, "gitea-release"},
-	})
-	f, ok = result.Files[workflow]
-	if !ok {
-		t.Fatalf("%s not written for a Fargate service; files: %v", workflow, result.Files.Paths())
-	}
-	assertContains(t, "fargate "+workflow, string(f.Data), []string{
-		"runs-on: image", "needs: image", "buildctl-daemonless.sh build", `${REPOSITORY##*/}-$TAG.oci.tar`,
-		`make dist VERSION="$TAG"`,
-	})
-	for _, never := range []string{"IMG=", "DIGEST:", "/v2/"} {
-		if strings.Contains(string(f.Data), never) {
-			t.Errorf("fargate %s contains %q, an operator's make dist:\n%s", workflow, never, f.Data)
+	// #1610: a Fargate service's release builds its image too. A CLI's does
+	// not. Both have the workflow the operator has, byte for byte (#753).
+	for _, c := range []struct {
+		typ, framework, standard string
+		image                    bool
+	}{
+		{"service", model.FrameworkAWSFargate, "aws-standard", true},
+		{"cli", "go-cli", "go-standard", false},
+	} {
+		_, other := renderCombo(t, c.typ, []side{
+			{model.SideFramework, c.framework},
+			{model.SideStandard, c.standard},
+			{model.SideDeployment, "gitea-release"},
+		})
+		if got := string(other.Files[workflow].Data); got != string(f.Data) {
+			t.Errorf("%s's %s is not the operator's (#753):\n%s", c.framework, workflow, got)
+		}
+		if got := strings.Contains(string(other.Files[IdentityPath].Data), "\nimage: true\n"); got != c.image {
+			t.Errorf("%s's %s says it builds an image: %v, want %v", c.framework, IdentityPath, got, c.image)
 		}
 	}
-
-	_, result = renderCombo(t, "cli", []side{
-		{model.SideFramework, "go-cli"},
-		{model.SideStandard, "go-standard"},
-		{model.SideDeployment, "gitea-release"},
-	})
-	f, ok = result.Files[workflow]
-	if !ok {
-		t.Fatalf("%s not written for a CLI; files: %v", workflow, result.Files.Paths())
-	}
-	assertContains(t, "cli "+workflow, string(f.Data), []string{`make dist VERSION="$TAG"`})
-	for _, never := range []string{"runs-on: image", "needs:", "IMG=", "DIGEST", "buildctl", "/v2/"} {
-		if strings.Contains(string(f.Data), never) {
-			t.Errorf("cli %s contains %q, an operator's image job:\n%s", workflow, never, f.Data)
-		}
+	if !strings.Contains(string(result.Files[IdentityPath].Data), "\nimage: true\n") {
+		t.Errorf("an operator's %s doesn't say it builds an image:\n%s", IdentityPath, result.Files[IdentityPath].Data)
 	}
 }
 
@@ -764,7 +753,7 @@ func TestGiteaReleaseRunsOnGoRelease(t *testing.T) {
 				t.Errorf("%s's release job runs on %q, want go-release", workflow, got)
 			}
 			for name, job := range wf.Jobs {
-				if want := map[string]string{"release": "go-release", "image": "image"}[name]; job.RunsOn != want {
+				if want := map[string]string{"plan": "go-release", "release": "go-release", "image": "image"}[name]; job.RunsOn != want {
 					t.Errorf("%s's job %s runs on %q, want %q", workflow, name, job.RunsOn, want)
 				}
 			}
@@ -881,7 +870,7 @@ func TestGiteaReleaseNamesTheImageAsTheOperatorPushesIt(t *testing.T) {
 			cmd := exec.Command("sh", "-e", "-c", script)
 			cmd.Dir = dir
 			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "TAG=v1.2.3", "TOKEN=t0k3n",
-				"SERVER_URL="+c.serverURL, "REPOSITORY=Owner/Repo", "DIGEST="+c.digest)
+				"SERVER_URL="+c.serverURL, "REPOSITORY=Owner/Repo", "IMAGE=true", "DIGEST="+c.digest)
 			out, err := cmd.CombinedOutput()
 			url, _ := os.ReadFile(asked)
 			if strings.TrimSpace(string(url)) != c.wantAsks {
@@ -1043,7 +1032,7 @@ func TestGiteaReleaseWritesReleasingGuide(t *testing.T) {
 		},
 		"go cli": {
 			want:  []string{"`SHA256SUMS`", "make dist VERSION=v0.0.0-test\n"},
-			never: []string{"pyproject.toml", "package.json", "`image` job", "re-push the image"},
+			never: []string{"pyproject.toml", "package.json", "The `image` job failed", "runner\nlabelled `image`", "re-push the image"},
 		},
 		// #1583: an operator's guide says what the image job failing means,
 		// that make dist failing leaves the image archive attached, and

@@ -136,7 +136,7 @@ var giteaAllowlist = map[string]int{
 	"internal/scaffold/checks_test.go":                  3,
 	"internal/scaffold/ci_test.go":                      29,
 	"internal/scaffold/scaffold.go":                     1,
-	"internal/scaffold/templates_test.go":               107,
+	"internal/scaffold/templates_test.go":               106,
 	"internal/scaffold/update_test.go":                  8,
 	"test/chart/catalog_test.go":                        18,
 	"test/chart/chat_test.go":                           1,

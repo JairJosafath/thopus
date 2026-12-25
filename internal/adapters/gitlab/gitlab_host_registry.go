@@ -55,7 +55,7 @@ func imageRegistryOf(web *url.URL) string {
 }
 
 // imagePlace is repo's image repository as GitLab names it: the registry's
-// host and the path below it.
+// host and the path below it, with the folder of a Unit in one.
 func (h *host) imagePlace(ctx context.Context, repo ports.Repository) (registry, path string, err error) {
 	var p struct {
 		Prefix string `json:"container_registry_image_prefix"`
@@ -69,6 +69,9 @@ func (h *host) imagePlace(ctx context.Context, repo ports.Repository) (registry,
 			repo.Owner, repo.Name)
 	}
 	registry, path, _ = strings.Cut(strings.ToLower(p.Prefix), "/")
+	if repo.Folder != "" {
+		path += "/" + strings.ToLower(repo.Folder)
+	}
 	return registry, path, nil
 }
 
@@ -82,10 +85,12 @@ func (h *host) images(registry string) oci.Registry {
 // PublishImage pushes the image archive of repo's release of tag, its
 // *.oci.tar file, to the project's container registry under tag. A tag is
 // pushed once and never replaced; no archive, a wrong one and a tag that
-// names another image are outcomes, not errors.
+// names another image are outcomes, not errors. A release with no archive
+// whose tag the registry holds is published already, by its own workflow
+// (#753); its Platforms are not read.
 func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag string) (ports.Image, error) {
 	out := ports.Image{Repository: repo.ImageRepository(), Tag: tag}
-	rel, err := h.GetRelease(ctx, repo, tag)
+	rel, err := h.GetRelease(ctx, repo, repo.ImageRelease(tag))
 	if err != nil {
 		return out, err
 	}
@@ -98,10 +103,6 @@ func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag stri
 			}
 		}
 	}
-	if len(archives) == 0 {
-		out.Outcome = ports.ImageNone
-		return out, nil
-	}
 	if len(archives) > 1 {
 		out.Outcome = ports.ImageInvalid
 		out.Reason = fmt.Sprintf("release %s has %d image archives, not one: %s", tag, len(archives),
@@ -113,6 +114,17 @@ func (h *host) PublishImage(ctx context.Context, repo ports.Repository, tag stri
 		return out, err
 	}
 	out.Repository = registry + "/" + path
+	if len(archives) == 0 {
+		// The templates' build-image job pushes the image itself.
+		out.Outcome = ports.ImageNone
+		if out.Digest, err = oci.Resolve(ctx, h.images(registry), path, tag); err != nil {
+			return out, fmt.Errorf("gitlab: %w", err)
+		}
+		if out.Digest != "" {
+			out.Outcome = ports.ImagePublished
+		}
+		return out, nil
+	}
 	body, _, err := h.OpenReleaseAsset(ctx, repo, archives[0])
 	if err != nil {
 		return out, err

@@ -252,9 +252,12 @@ repository's root has it to itself.
   one image workflow builds the folder a `<path>/v*` tag names (v1.14.0),
   and gitea-release's release workflow runs `make dist` there and attaches
   that folder's `dist/` to the release of `<path>/v*` (v1.15.0, with the
-  folder's own Makefile since v1.16.0; a release
-  that builds an image still releases from the root). The stand-in agent
-  keeps to the fence too: its `STAND-IN.md` is in the Unit's folder (#538).
+  folder's own Makefile since v1.16.0). Whether that release builds an image
+  is the folder's own: the workflow reads `image: true` in the
+  `.thopus.yaml` there, which the operator writes from `model.BuildsImage`,
+  so it is the same whichever Unit came first (v1.18.0, #753). A folder's
+  image is `<repository>/<path>:v1.2.0`, from the release `<path>/v1.2.0`.
+  The stand-in agent keeps to the fence too: its `STAND-IN.md` is in the Unit's folder (#538).
 - **The planner** may give a new Unit a `place` in `plan/model.yaml`; a
   round never changes an existing Unit's.
 
@@ -2617,7 +2620,10 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   reconcile its end wakes writes the result, so a slow registry holds no
   Unit's reconcile (#1572); a ship waits while it runs. Each
   ship's `Shipment.Image` is `<repository>@<digest>` of the version shipped,
-  a pin's resolved in the registry.
+  a pin's resolved in the registry. The image of a Unit in a folder is
+  `<repository>/<path>` there. On GitLab the release's own job pushes the
+  image and attaches no archive: the operator then reports the one the tag
+  names in the project's registry as `Published`, without platforms (#753).
 - **GitHub targets** (#1070, [plans/done/github-deploy.md](plans/done/github-deploy.md)):
   a `github` target is how a Unit is published as open source, for
   every type. It ships three things of each release, each by its own rule

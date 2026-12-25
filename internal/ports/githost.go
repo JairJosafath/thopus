@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
@@ -114,18 +115,37 @@ type Repository struct {
 	// settings, else the host's own.
 	PyPIIndex  string
 	PyPIUpload string
+	// Folder is the folder of the Unit the images are of in a repository
+	// Units share, such as "services/orders"; empty for a Unit at the root.
+	// Only the Registry's image methods read it (#753).
+	Folder string
+}
+
+// ImageName is the name of the images of r's releases below their owner:
+// <repository>, or <repository>/<folder> for a Unit in a folder, whose v1.0.0
+// is another image than its neighbour's. It is lower-case, as an OCI
+// reference wants.
+func (r Repository) ImageName() string {
+	name := r.Name
+	if r.Folder != "" {
+		name += "/" + r.Folder
+	}
+	return strings.ToLower(name)
 }
 
 // ImageRepository is the repository of the images of r's releases in the
-// owner's container registry, <ImageRegistry>/<repository>, the repository
-// name lower-case as an OCI reference wants; "" when the host has no
-// registry.
+// owner's container registry, <ImageRegistry>/<ImageName>; "" when the host
+// has no registry.
 func (r Repository) ImageRepository() string {
 	if r.ImageRegistry == "" {
 		return ""
 	}
-	return r.ImageRegistry + "/" + strings.ToLower(r.Name)
+	return r.ImageRegistry + "/" + r.ImageName()
 }
+
+// ImageRelease is the tag on the host of the release whose image has tag:
+// <folder>/<tag> for a Unit in a folder, else tag.
+func (r Repository) ImageRelease(tag string) string { return model.UnitTag(r.Folder, tag) }
 
 // Commit is one commit on the default branch.
 type Commit struct {

@@ -328,6 +328,7 @@ func Build(in Input, layers []Layer, opts Options) (Result, error) {
 		ScaffoldedFrom: result.ScaffoldedFrom,
 		Checks:         scaffoldedChecks(in),
 		License:        in.License.ID,
+		Image:          model.BuildsImage(in.Deployment, in.Framework, in.Type, result.ScaffoldedFrom),
 	}.Marshal()
 	if err != nil {
 		return Result{}, err
