@@ -45,8 +45,8 @@ import (
 	"github.com/JairJosafath/thopus/internal/modelproxy"
 )
 
-// envCodexCLI is the path of the real Codex CLI. make test-codex-cli sets it;
-// the test runs only then.
+// envCodexCLI is the path of the real Codex CLI. The Codex CLI workflow
+// sets it to the version the agent image pins; the test runs only with it.
 const envCodexCLI = "THOPUS_TEST_CODEX_CLI"
 
 // TestCodexCLIThroughTheModelProxy runs what the harness builds, on the real
@@ -60,7 +60,7 @@ const envCodexCLI = "THOPUS_TEST_CODEX_CLI"
 func TestCodexCLIThroughTheModelProxy(t *testing.T) {
 	cli := os.Getenv(envCodexCLI)
 	if cli == "" {
-		t.Skipf("%s names no Codex CLI: make test-codex-cli runs this", envCodexCLI)
+		t.Skipf("%s names no Codex CLI (docs/dev/testenv.md)", envCodexCLI)
 	}
 	for _, tc := range []struct {
 		name     string

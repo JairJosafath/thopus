@@ -1,16 +1,15 @@
 name: Codex CLI
 
 # Runs the Codex CLI at the version the agent image pins, as the codex harness
-# runs it, through the model proxy to a stand-in for OpenAI (make
-# test-codex-cli, #789). Codex once stopped reading the variable that named
-# the proxy, and only the real CLI showed it: so a bump of the pin runs this,
-# and a change to the harness or the proxy. It needs no key.
+# runs it, through the model proxy to a stand-in for OpenAI
+# (TestCodexCLIThroughTheModelProxy, #789). Codex ignored the variable that
+# named the proxy, and only the real CLI showed it: so a bump of the pin runs
+# this, and a change to the harness or the proxy. It needs no key.
 on:
   push:
     branches: [main]
     paths:
       - hack/agent/harnesses/**
-      - hack/testenv.mk
       - internal/agentrunner/codex*.go
       - internal/modelproxy/**
       - .github/workflows/codex-cli.yml
@@ -18,7 +17,6 @@ on:
     branches: [main]
     paths:
       - hack/agent/harnesses/**
-      - hack/testenv.mk
       - internal/agentrunner/codex*.go
       - internal/modelproxy/**
       - .github/workflows/codex-cli.yml
@@ -69,4 +67,6 @@ jobs:
           npm ci --prefix "$RUNNER_TEMP/harnesses" --fetch-retries=5 --no-audit --no-fund
 
       - name: Run it through the model proxy
-        run: make test-codex-cli CODEX="$RUNNER_TEMP/harnesses/node_modules/.bin/codex"
+        run: |
+          THOPUS_TEST_CODEX_CLI="$RUNNER_TEMP/harnesses/node_modules/.bin/codex" \
+            go test -count=1 -v ./internal/agentrunner/ -run '^TestCodexCLIThroughTheModelProxy$'

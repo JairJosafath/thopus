@@ -144,7 +144,7 @@ on the same work.
     proxy keeps passing WebSockets through and does not refuse them to save
     an upstream without them its few seconds: whether it has them is the
     upstream's to say. The real pinned CLI is run in CI
-    (`make test-codex-cli`, the *Codex CLI* workflow) and not in
+    (`TestCodexCLIThroughTheModelProxy`, the *Codex CLI* workflow) and not in
     `make check`, since only the CLI itself shows that it reads its settings
     another way, and a device may not have it.
 
