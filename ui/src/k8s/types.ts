@@ -1434,6 +1434,8 @@ export interface ProblemDraft {
   forAPerson?: { needs: string; what: string }[]
   /** Why an accepted one isn't installed yet, or none was proven. */
   why?: string
+  /** The entry of the list of shared templates it is, unless that one was refused and an agent drafted it (#816). */
+  listed?: { template: string; list: string; repository: string; refused?: string }
 }
 
 /** An item only the person can decide: the question, what the Problem would do and why. */

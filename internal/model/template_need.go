@@ -259,7 +259,10 @@ type WaitingTemplate struct {
 	// Repository is the address of the repository with it, on Branch at Commit.
 	Repository, Branch, Commit string
 	Digest                     string
-	Since                      time.Time
+	// Listed is the entry of the list of shared templates it is, such as
+	// browser-game@v1.2.0, "" for one an agent drafted, and List that list.
+	Listed, List string
+	Since        time.Time
 }
 
 // PlanDraftReviewFile is what the operator writes beside a proven draft: all
@@ -271,6 +274,10 @@ func TemplateNeedsYou(t WaitingTemplate) NeedsYou {
 	n := NeedsYou{Kind: AttentionTemplate, Name: t.Framework, Since: t.Since,
 		Question: fmt.Sprintf("%s needs Framework %s, which nothing installed has. An agent drafted it and its proof holds: may it be installed?",
 			t.Part, t.Framework)}
+	if t.Listed != "" {
+		n.Question = fmt.Sprintf("%s needs a Framework that isn't installed. The shared template %s has one, %s, and its proof holds here too: "+
+			"may it be installed? It is from the list %s, and nobody of this project wrote it.", t.Part, t.Listed, t.Framework, Clip(t.List, 300))
+	}
 	n.Recommend = fmt.Sprintf("Read %s on branch %s of %s (commit %.12s), then say yes, or No for no: "+
 		`kubectl -n %s patch problem %s --type merge -p '{"spec":{"templateAnswer":{"digest":"%s","answer":"Yes"}}}'`,
 		PlanDraftReviewFile, t.Branch, t.Repository, t.Commit, t.Namespace, t.Problem, t.Digest)

@@ -31,6 +31,7 @@ internal/adapters/github/          The GitHub adapter: the release copy, a Probl
 internal/adapters/gitlab/          The GitLab adapter: the Git host ports, GitLab CI, the registries, and the gitlab member of the Deployer; gitlabtest/ is its fake GitLab
 internal/adapters/argocd/          The argoCD member of the Deployer: one Argo CD Application per Unit
 internal/adapters/cloudformation/  The cloudFormation member of the Deployer: a CDK assembly shipped as CloudFormation stacks
+internal/adapters/sharedlist/      Reads a list of shared templates from its https address, for the thopus binary and the operator (#816)
 internal/adapters/git/             Plain Git over HTTPS with go-git, which the host adapters and template fetches share
 internal/adapters/localenv/        The local TestEnvironment provider: a fenced pod per lease, with client-go
 internal/adapters/awsenv/          The aws TestEnvironment provider: a fenced EC2 machine per lease (a Mac's on a kept host; one that runs a CI job in ci.go), and the deviceFarm one's test runs, with the AWS SDK

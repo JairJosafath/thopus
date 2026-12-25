@@ -23,15 +23,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net"
-	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"text/tabwriter"
-	"time"
 
 	"github.com/JairJosafath/thopus/internal/adapters/git"
+	"github.com/JairJosafath/thopus/internal/adapters/sharedlist"
 	"github.com/JairJosafath/thopus/internal/outside"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/templatelist"
@@ -362,42 +359,7 @@ func fetchTemplate(ctx context.Context, d deps, repoURL, ref, dir string) (templ
 	return d.templates.fetch(ctx, repoURL, ref, dir, creds)
 }
 
-// maxList bounds a list's size.
-const maxList = 4 << 20
-
-// getList reads a list over https, or over http from the machine itself, with
-// no credential.
-func getList(ctx context.Context, address string) ([]byte, error) {
-	u, err := url.Parse(address)
-	if err != nil || u.User != nil {
-		return nil, errors.New("its address is no plain URL")
-	}
-	ip := net.ParseIP(u.Hostname())
-	local := u.Hostname() == "localhost" || ip != nil && ip.IsLoopback()
-	if u.Scheme != "https" && (u.Scheme != "http" || !local) {
-		return nil, fmt.Errorf("%s is not an https address", address)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return nil, err
-	}
-	client := http.Client{Timeout: 30 * time.Second, CheckRedirect: sameOrigin}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s answered %s", address, resp.Status)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxList+1))
-	if err == nil && len(data) > maxList {
-		return nil, fmt.Errorf("%s is larger than %d bytes", address, maxList)
-	}
-	return data, err
-}
-
 // realTemplates are main's templatesDeps.
 func realTemplates(terminal func() bool) templatesDeps {
-	return templatesDeps{fetch: git.Client{}.FetchTemplate, list: getList, terminal: terminal}
+	return templatesDeps{fetch: git.Client{}.FetchTemplate, list: sharedlist.Get, terminal: terminal}
 }

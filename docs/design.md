@@ -1890,7 +1890,17 @@ with the result, date and commit of its proof.
 - A withdrawn version stays on the list with its reason, and
   `thopus templates used` says so to a project that has it.
 - `factory.thopus.io/template-list` on a Project names another list, or
-  `none`. The operator reads no list.
+  `none`.
+- **A round looks here before it drafts** (*A template that agents drafted*,
+  below). The operator reads the list and the template, at the commit that was
+  proven, without a credential; no agent does, so none gets a reach for it. It
+  asks only when a round lacks a Framework and `spec.templateDrafts` is on. With
+  `none` no request goes out. A file is on a person's machine, so the operator
+  leaves it out. A list that can't be read holds nothing up: an agent drafts.
+- **What fits** is decided by the entry's own words (`templatelist.For`): the
+  part's type, and one of the entry's words in what the plan asked for. A
+  withdrawn or unproven version never fits, nor one with more than a Framework
+  and its Standard, or with a name the project has.
 
 ## Problems: an idea in plain words
 
@@ -2544,6 +2554,7 @@ against the catalog, and starts a drafting instead of asking:
 
 | Step | Who | |
 | --- | --- | --- |
+| Look | the operator | an entry of [the project's list](#shared-templates) that fits is put on `plan/<round>-shared` and goes straight to the proof: no agent runs. None, and an agent drafts |
 | Draft | the planner's Agent, in a Plan Task of the round | writes `plan/draft/` on a branch of its own (`plan/<round>-draft-<n>`): one Framework, one Standard for it alone, `proof.yaml` and `catalog.yaml`. No Unit can name it yet |
 | Check | the operator | it renders, has a workflow for the Problem's Git host, and the API server would take both entries (a dry run) |
 | Proof | `thopus-agent`, in a sandbox where **no agent runs** | it renders, builds and passes its check, and the check **fails** for at least two planted mistakes |
@@ -2569,6 +2580,14 @@ yes is for the digest of all the files, so whatever changes asks again.
   they write as themselves.
 - **After a no** nothing is installed, and the same Framework isn't drafted again while that answer
   stands. A later yes to the same digest still counts.
+- **A listed template is a stranger's.** It is proven again here, since the list proved it on
+  another machine. The question and the review say which entry of which list it is, and
+  that nobody of the project wrote it. After the yes its entries are at the commit the list
+  proved, as `thopus templates add` writes them, so `thopus templates used` tells when it is
+  withdrawn; it gets no repository here. When its proof fails, or after a no, an agent drafts from the plan alone:
+  it never sees the listed files, which no person has read. That failed proof is the first of the three tries.
+- **Offering one back is a person's.** An accepted draft has `proof/SHARE.md` in its repository: the
+  entry for the project's list and the steps. Nothing is sent. With `none` there is no page.
 - **One draft at a time.** A later round that lacks another Framework replaces one nobody answered.
 - **The operator's right** is `create` on Frameworks and Standards, in its generated
   role. No agent gets any of it.

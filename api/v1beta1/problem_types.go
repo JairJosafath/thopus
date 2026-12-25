@@ -914,7 +914,7 @@ type ProblemNeedsYou struct {
 	// spec.requestSources, and a Unit whose Standard files an update left
 	// out on the Unit, not by a prompt. A Preference is a preference the
 	// planner learned, answered yes or no in a prompt. A Template is one an
-	// agent drafted, answered in spec.templateAnswer.
+	// agent drafted, or a shared one, answered in spec.templateAnswer.
 	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape;Problem;Question;Template
 	// +required
 	Kind string `json:"kind"`
@@ -1451,6 +1451,45 @@ const (
 	DraftUnproven ProblemDraftState = "Unproven"
 )
 
+// ProblemDraftListed is an entry of the project's list of shared templates that
+// fits what a round lacks (docs/design.md, "Shared templates").
+type ProblemDraftListed struct {
+	// template is its name and version on the list, such as browser-game@v1.2.0.
+	// +kubebuilder:validation:MaxLength=320
+	// +required
+	Template string `json:"template"`
+
+	// list is the address of the list.
+	// +kubebuilder:validation:MaxLength=1000
+	// +required
+	List string `json:"list"`
+
+	// repository is where its files are from.
+	// +kubebuilder:validation:MaxLength=1000
+	// +required
+	Repository string `json:"repository"`
+
+	// path is its folder there, empty for the root.
+	// +kubebuilder:validation:MaxLength=255
+	// +optional
+	Path string `json:"path,omitempty"`
+
+	// commit is the one the list proved.
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	Commit string `json:"commit"`
+
+	// wanted is the Framework the plan asked for, which this one stands in for.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Wanted string `json:"wanted"`
+
+	// refused is why it wasn't taken, and one is drafted instead; empty while it is.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Refused string `json:"refused,omitempty"`
+}
+
 // ProblemDraft is a template agents drafted for a part no installed Framework fits
 // (docs/design.md, "A template that agents drafted").
 type ProblemDraft struct {
@@ -1477,6 +1516,10 @@ type ProblemDraft struct {
 	// state is how far it is.
 	// +required
 	State ProblemDraftState `json:"state"`
+
+	// listed is the shared template it is, or that was looked at first (#816).
+	// +optional
+	Listed *ProblemDraftListed `json:"listed,omitempty"`
 
 	// running is the step running now: draft-N writes try N, and prove-N proves it.
 	// +kubebuilder:validation:Pattern=`^(draft|prove)-[1-3]$`

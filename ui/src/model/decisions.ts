@@ -57,7 +57,7 @@ export type DecisionKind =
   | 'preference'
   /** A split, merge or move of a part waits for a yes. */
   | 'reshape'
-  /** A template an agent drafted waits for a yes: other agents would follow it. */
+  /** A template that an agent drafted, or that is from the shared list, waits for a yes: other agents would follow it. */
   | 'template'
   /** A request from a tracker waits to be accepted or declined. */
   | 'request'
@@ -507,14 +507,17 @@ function needsYouDecision(
     case 'Template': {
       const draft = problem.status?.draft
       const branch = draft?.branch ? ` on the branch ${draft.branch}` : ''
+      const listed = draft?.listed && !draft.listed.refused ? draft.listed : undefined
+      const kind = listed ? 'shared' : 'drafted'
       return {
         ...common,
         kind: 'template',
-        title: `Read a drafted template: ${entry.name}`,
+        title: `Read a ${kind} template: ${entry.name}`,
         evidence: {
           links: [],
           fields: [
             ...field('What it is', entry.question),
+            ...field('Written in', listed?.repository),
             ...field('Why it waits', entry.why),
             ...field('Not installed yet', draft?.why),
           ],
@@ -523,7 +526,7 @@ function needsYouDecision(
             { label: 'For you to check', items: (draft?.forAPerson ?? []).map((c) => `${c.needs}: ${c.what}`) },
           ].filter((l) => l.items.length > 0),
         },
-        phrase: `has a drafted template waiting, ${entry.name}`,
+        phrase: `has a ${kind} template waiting, ${entry.name}`,
         verb: 'Read it',
         done: { elsewhere: `Read it in the app's repository${branch}, then answer with the command Advanced shows` },
         advanced: {

@@ -76,3 +76,89 @@ func TestDraftEntries814(t *testing.T) {
 		}
 	}
 }
+
+// A listed template is read as a draft: its folder may hold others beside it
+// (#816).
+func TestListedDraft816(t *testing.T) {
+	t.Parallel()
+	shell := func() Tree {
+		tree, err := scaffold.ReadTree(os.DirFS(filepath.Join("..", "prover", "testdata", "shell")))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tree
+	}
+	alone, err := scaffold.ReadDraft(shell())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := shell()
+	for _, p := range []string{"LICENSE", "go-kubebuilder/main.go", "proof/proof.json"} {
+		tree[p] = scaffold.File{Data: []byte("not of it\n")}
+	}
+	d, framework, err := ListedDraft(tree)
+	if err != nil || framework != "shell-cli" || d.Digest() != alone.Digest() {
+		t.Fatalf("ListedDraft = %v, %q, %v", d.Files().Paths(), framework, err)
+	}
+
+	need := model.TemplateNeed{Template: model.TemplateWanted{Name: framework, For: "greeter"},
+		Parts: []model.Part{{Name: "greeter", Type: model.TypeCLI, Framework: framework}}}
+	commit := strings.Repeat("a", 40)
+	f, s, err := DraftEntries(d, need, factoryv1beta1.TemplateSource{URL: "https://git.example/t", Ref: commit, Path: "templates"}, "webshop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Source(); got.Path != "templates/shell-standard" || got.Ref != commit {
+		t.Errorf("the Standard is from %+v", got)
+	}
+
+	review, err := DraftReview(d, []Entry{f, s}, nil, &Origin{Template: "shell@v1.0.0", List: "https://git.example/list.yaml",
+		Repository: "https://git.example/t\x1b[2J", Path: "templates", Commit: commit})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"shell@v1.0.0", "https://git.example/list.yaml", commit, d.Digest(), "No agent of this project wrote it",
+		"AGENTS.md"} {
+		if !strings.Contains(review, want) {
+			t.Errorf("the review lacks %q:\n%s", want, review)
+		}
+	}
+	if strings.Contains(review, "\x1b") || strings.Contains(review, "an agent drafted") {
+		t.Errorf("the review is\n%s", review)
+	}
+
+	for want, spoil := range map[string]func(Tree){
+		"is missing or names no entry": func(tree Tree) { delete(tree, CatalogFile) },
+		"is no folder of the draft": func(tree Tree) {
+			for p := range tree {
+				if strings.HasPrefix(p, "shell-cli/") {
+					delete(tree, p)
+				}
+			}
+		},
+	} {
+		tree := shell()
+		spoil(tree)
+		if _, _, err := ListedDraft(tree); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("ListedDraft error = %v, want %q", err, want)
+		}
+	}
+}
+
+func TestDraftOffer816(t *testing.T) {
+	t.Parallel()
+	f := &factoryv1beta1.Framework{}
+	f.Name, f.Spec.DisplayName = "shell-cli", "Shell command"
+	f.Spec.SupportedTypes = []factoryv1beta1.UnitType{model.TypeCLI}
+	for list, want := range map[string]string{Public: "shared-templates/list.yaml", "https://git.example/list.yaml": "https://git.example/list.yaml",
+		None: ""} {
+		offer, err := DraftOffer(Entry{Kind: model.SideFramework, Object: f}, "https://git.example/template-shell-cli", "v0.1.0", list)
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, err := offer.Text()
+		if err != nil || (page == "") != (want == "") || !strings.Contains(page, want) {
+			t.Errorf("%s: %v\n%s", list, err, page)
+		}
+	}
+}

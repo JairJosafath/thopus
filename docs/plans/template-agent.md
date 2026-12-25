@@ -113,8 +113,6 @@ Decisions, and why:
 
 ## What is left
 
-- #816: the agent looks at the list of shared templates before it drafts.
-  `draftTemplate` is the place, before its session starts.
 - A button for the yes in the UI. *Decisions* shows the template, and the command
   in Advanced; a page can write the field only as the signed-in person.
 - A run of the whole on a real model and a real node (#361).

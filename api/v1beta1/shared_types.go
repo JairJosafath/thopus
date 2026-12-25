@@ -448,7 +448,8 @@ const (
 )
 
 // AnnotationTemplateList on a Project is the list of shared templates it
-// reads: an https address or a file, or "none". Unset is the public one.
+// reads: an https address or a file, or "none". Unset is the public one. The
+// operator reads it before a round has a template drafted, unless it is a file.
 const AnnotationTemplateList = "factory.thopus.io/template-list"
 
 // AnnotationRetry, set or changed on a Failed Unit, makes the operator try

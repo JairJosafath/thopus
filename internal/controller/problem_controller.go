@@ -52,6 +52,9 @@ type ProblemReconciler struct {
 	// APIReader reads Secrets without caching them.
 	APIReader client.Reader
 	Git       GitClient
+	// SharedList reads a list of shared templates from its https address, before a
+	// round has a template drafted (#816); nil reads none.
+	SharedList func(ctx context.Context, address string) ([]byte, error)
 	// Recorder emits the Problem's Events: Planned, NeedsInput, PlanRefused,
 	// ApplyFailed, BotNotDeleted, BotLeft, Tended, NeedsYou and Requests; nil
 	// emits none.

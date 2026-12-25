@@ -141,3 +141,22 @@ func TestDrafterGuide814(t *testing.T) {
 		t.Error("a CI system the guide doesn't know")
 	}
 }
+
+// A person reads where a shared template is from before a yes (#816).
+func TestTemplateNeedsYou816(t *testing.T) {
+	t.Parallel()
+	w := WaitingTemplate{Part: "game", Framework: "godot-web", Digest: "sha256:1", List: "https://git.example/" + strings.Repeat("l", 2000)}
+	if q := TemplateNeedsYou(w).Question; !strings.Contains(q, "An agent drafted it") {
+		t.Errorf("a draft asks %q", q)
+	}
+	w.Listed = "browser-game@v1.2.0"
+	n := TemplateNeedsYou(w)
+	for _, want := range []string{"browser-game@v1.2.0", "https://git.example/", "nobody of this project wrote it"} {
+		if !strings.Contains(n.Question, want) {
+			t.Errorf("the question %q lacks %q", n.Question, want)
+		}
+	}
+	if strings.Contains(n.Question, "drafted") || len(n.Question) > 1000 {
+		t.Errorf("the question is %q", n.Question)
+	}
+}

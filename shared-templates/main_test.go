@@ -266,3 +266,38 @@ func TestQuote816(t *testing.T) {
 		t.Errorf("quote = %q, want %q", got, want)
 	}
 }
+
+// A round that asks for a browser game gets the one on the list, in the form
+// it proves and shows a person (#816).
+func TestARoundTakesTheBrowserGame816(t *testing.T) {
+	t.Parallel()
+	list, err := readList("list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	looks := list.For(model.TypeStaticSite, "fox-game A 2D game about a fox that runs in the browser.")
+	if len(looks) == 0 || !looks[0].Fits() || looks[0].Template.Name != "browser-game" {
+		t.Fatalf("the list gives %v", looks)
+	}
+	tree, err := scaffold.ReadTree(os.DirFS("../templates"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, framework, err := templatelist.ListedDraft(tree)
+	if err != nil || framework != "godot-web" {
+		t.Fatalf("ListedDraft = %q, %v", framework, err)
+	}
+	ci, err := model.HostCI(string(factoryv1beta1.GitProviderDefault))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := draft.CheckRender(ci); err != nil {
+		t.Error(err)
+	}
+	need := model.TemplateNeed{Template: model.TemplateWanted{Name: framework, For: "fox"},
+		Parts: []model.Part{{Name: "fox", Type: model.TypeStaticSite, Framework: framework}}}
+	src := factoryv1beta1.TemplateSource{URL: looks[0].Template.Repository, Ref: looks[0].Version.Proof.Commit, Path: looks[0].Template.Path}
+	if _, _, err := templatelist.DraftEntries(draft, need, src, "webshop"); err != nil {
+		t.Error(err)
+	}
+}

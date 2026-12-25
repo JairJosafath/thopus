@@ -1624,6 +1624,48 @@ spec:
                     maxItems: 20
                     type: array
                     x-kubernetes-list-type: atomic
+                  listed:
+                    description: listed is the shared template it is, or that was
+                      looked at first (#816).
+                    properties:
+                      commit:
+                        description: commit is the one the list proved.
+                        maxLength: 64
+                        type: string
+                      list:
+                        description: list is the address of the list.
+                        maxLength: 1000
+                        type: string
+                      path:
+                        description: path is its folder there, empty for the root.
+                        maxLength: 255
+                        type: string
+                      refused:
+                        description: refused is why it wasn't taken, and one is drafted
+                          instead; empty while it is.
+                        maxLength: 1000
+                        type: string
+                      repository:
+                        description: repository is where its files are from.
+                        maxLength: 1000
+                        type: string
+                      template:
+                        description: template is its name and version on the list,
+                          such as browser-game@v1.2.0.
+                        maxLength: 320
+                        type: string
+                      wanted:
+                        description: wanted is the Framework the plan asked for, which
+                          this one stands in for.
+                        maxLength: 63
+                        type: string
+                    required:
+                    - commit
+                    - list
+                    - repository
+                    - template
+                    - wanted
+                    type: object
                   part:
                     description: part is the part of the plan that needs it.
                     maxLength: 63
@@ -2038,7 +2080,7 @@ spec:
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
                         planner learned, answered yes or no in a prompt. A Template is one an
-                        agent drafted, answered in spec.templateAnswer.
+                        agent drafted, or a shared one, answered in spec.templateAnswer.
                       enum:
                       - Issue
                       - Task
@@ -2373,7 +2415,7 @@ spec:
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
                         planner learned, answered yes or no in a prompt. A Template is one an
-                        agent drafted, answered in spec.templateAnswer.
+                        agent drafted, or a shared one, answered in spec.templateAnswer.
                       enum:
                       - Issue
                       - Task

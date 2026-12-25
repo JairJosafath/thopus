@@ -19,7 +19,6 @@ import (
 	"strings"
 	"testing"
 
-	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -103,64 +102,6 @@ func TestFor816(t *testing.T) {
 	}
 	if looks := (List{}).For(model.TypeStaticSite, "a game"); len(looks) != 0 {
 		t.Errorf("an empty list gives %v", looks)
-	}
-}
-
-func chosen(t *testing.T, framework string) []Entry {
-	t.Helper()
-	spec := factoryv1beta1.CatalogEntrySpec{SupportedTypes: []factoryv1beta1.UnitType{model.TypeStaticSite}}
-	f, s := &factoryv1beta1.Framework{}, &factoryv1beta1.Standard{}
-	f.Name, f.Spec.CatalogEntrySpec = framework, spec
-	s.Name, s.Spec.CatalogEntrySpec, s.Spec.SupportedFrameworks = "godot-standard", spec, []string{"godot-web"}
-	return []Entry{{Kind: kindBundle, Object: &factoryv1beta1.Bundle{}}, {Kind: model.SideFramework, Object: f},
-		{Kind: model.SideStandard, Object: s}}
-}
-
-// What a chosen template gives a part, and why it can't.
-func TestFill816(t *testing.T) {
-	t.Parallel()
-	deployment := model.CatalogEntry{Side: model.SideDeployment, Name: "k8s-manifests",
-		SupportedTypes: []string{model.TypeStaticSite}}
-	have := model.Installed{Catalog: []model.CatalogEntry{deployment}}
-	part := model.Part{Name: "fox", Type: model.TypeStaticSite, Bundle: "game", Domains: []string{"foxes"}}
-
-	got, with, err := Fill(part, have, chosen(t, "godot-web"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Bundle != "" || got.Framework != "godot-web" || got.Standard != "godot-standard" || got.Domains[0] != "foxes" {
-		t.Errorf("part = %+v", got)
-	}
-	if len(have.Catalog) != 1 || len(with.Catalog) != 3 {
-		t.Errorf("catalog %d then %d, want 1 then 3", len(have.Catalog), len(with.Catalog))
-	}
-	// Only the Domain is still missing.
-	var missing []string
-	for _, n := range model.CheckParts([]model.Part{got}, with)[0].Needs {
-		if n.Status == model.NeedMissing {
-			missing = append(missing, n.What)
-		}
-	}
-	if strings.Join(missing, ";") != "Domain foxes is not installed" {
-		t.Errorf("missing = %q", missing)
-	}
-
-	installed := model.Installed{Catalog: []model.CatalogEntry{{Side: model.SideFramework, Name: "godot-web"}}}
-	cli := part
-	cli.Type = model.TypeCLI
-	for want, tt := range map[string]struct {
-		part    model.Part
-		have    model.Installed
-		entries []Entry
-	}{
-		"has a Framework godot-web already": {part, installed, chosen(t, "godot-web")},
-		"no Framework for a cli":            {cli, have, chosen(t, "godot-web")},
-		"no Standard for other-web":         {part, have, chosen(t, "other-web")},
-	} {
-		if got, _, err := Fill(tt.part, tt.have, tt.entries); err == nil || !strings.Contains(err.Error(), want) ||
-			got.Framework != "" {
-			t.Errorf("Fill = %+v, %v; want %q", got, err, want)
-		}
 	}
 }
 

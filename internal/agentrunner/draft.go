@@ -51,9 +51,8 @@ const (
 var proofPassed = []string{"HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy"}
 
 // draftTemplate has the agent write or mend the draft of the template the
-// round lacks. This is the one place that starts to draft: what may spare the
-// drafting, such as a template on the shared list (#816), comes before the
-// session here.
+// round lacks. The operator looked for one on the shared list before this step
+// (#816), so nothing here reads a list.
 func draftTemplate(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress, result Result) Result {
 	fail := func(err error) Result {
 		result.Error = err.Error()

@@ -82,6 +82,9 @@ func templateAdded(status *factoryv1beta1.ProblemStatus) bool {
 // draftFeedback is what was wrong with the draft the running step goes on from.
 func draftFeedback(draft *factoryv1beta1.ProblemDraft) string {
 	if n := len(draft.Steps); n > 0 && draft.Steps[n-1].Failed {
+		if n == 1 && model.PassStep(draft.Steps[0].Step).Proves() {
+			return "" // a listed template's proof, which no draft went before
+		}
 		return draft.Steps[n-1].Why
 	}
 	return ""
@@ -194,16 +197,16 @@ func (r *ProblemReconciler) draftOrAsk(ctx context.Context, problem, orig *facto
 	answer := problem.Spec.TemplateAnswer
 	switch d := status.Draft; {
 	case d == nil:
-	case d.Round != status.Round && d.State == factoryv1beta1.DraftUnproven, d.Framework != need.Template.Name:
+	case d.Round != status.Round && d.State == factoryv1beta1.DraftUnproven, !draftedFor(d, need.Template.Name):
 	case d.State == factoryv1beta1.DraftUnproven:
 		plan.NeedsInput += fmt.Sprintf(" A template for it was drafted, and no try was proven: %s", d.Why)
 		return false, nil
 	case d.State == factoryv1beta1.DraftWaiting:
-		plan.NeedsInput += fmt.Sprintf(" Framework %s was drafted for it and proven, and waits for your yes: see needsYou.", d.Framework)
+		plan.NeedsInput += fmt.Sprintf(" Framework %s %s and proven, and waits for your yes: see needsYou.", d.Framework, cameFrom(d))
 		return false, nil
 	case d.State == factoryv1beta1.DraftDeclined && answer != nil && answer.Digest == d.Digest:
-		plan.NeedsInput += fmt.Sprintf(" You said no to the Framework %s that was drafted for it; "+
-			"take spec.templateAnswer away and add a prompt to have another one drafted.", d.Framework)
+		plan.NeedsInput += fmt.Sprintf(" You said no to the Framework %s that %s; "+
+			"take spec.templateAnswer away and add a prompt to have another one drafted.", d.Framework, cameFrom(d))
 		return false, nil
 	case d.State == factoryv1beta1.DraftAccepted && d.AcceptedRound == status.Round:
 		// Installed while this round planned: the next one starts from it.
@@ -219,7 +222,16 @@ func (r *ProblemReconciler) draftOrAsk(ctx context.Context, problem, orig *facto
 	next, _ := model.NextDraftStep(nil)
 	draft := &factoryv1beta1.ProblemDraft{Round: status.Round, Framework: need.Template.Name, Part: part.Name, Type: part.Type,
 		State: factoryv1beta1.DraftDrafting, Running: string(next), Branch: model.PlanBranch(int(status.Round)),
-		Since: &metav1.Time{Time: r.now()}}
+		Since: &metav1.Time{Time: r.now()}, Listed: turnedDown(status.Draft)}
+	shared, ok, err := r.takeShared(ctx, problem, *need, draft)
+	if err != nil {
+		return false, err
+	}
+	if ok {
+		logf.FromContext(ctx).Info("Took a shared template to prove", "round", status.Round, "template", shared.Listed.Template,
+			"framework", shared.Framework, "part", shared.Part)
+		return true, r.recordDraft(ctx, problem, orig, shared)
+	}
 	logf.FromContext(ctx).Info("Started drafting a template", "round", status.Round, "framework", draft.Framework, "part", draft.Part)
 	return true, r.recordDraft(ctx, problem, orig, draft)
 }
@@ -263,6 +275,9 @@ func (r *ProblemReconciler) draftRound(ctx context.Context, problem, orig *facto
 		// A refused draft is where the next try starts, its proof's output with it.
 		draft.Branch = planTaskBranch(task, int(draft.Round))
 	}
+	if over.Failed && fromList(draft) != nil {
+		refuseListed(draft, over.Why)
+	}
 	draft.Steps = append(draft.Steps, over)
 	done := make([]model.DraftStepDone, 0, len(draft.Steps))
 	for _, s := range draft.Steps {
@@ -293,7 +308,7 @@ func (r *ProblemReconciler) draftRound(ctx context.Context, problem, orig *facto
 	}
 	if proven {
 		r.event(problem, corev1.EventTypeNormal, eventTemplateWaits, "Draft",
-			fmt.Sprintf("Framework %s was drafted and proven, and waits for a person's yes", draft.Framework))
+			fmt.Sprintf("Framework %s is proven, and waits for a person's yes", draft.Framework))
 	}
 	return next != "", nil
 }
@@ -360,20 +375,33 @@ func (r *ProblemReconciler) refuseDraft(ctx context.Context, problem *factoryv1b
 	if err := draft.CheckRender(ci); err != nil {
 		return err.Error(), nil
 	}
-	return r.refuseEntries(ctx, problem, draftNeed(status), draft)
+	return r.refuseEntries(ctx, problem, status, draft)
+}
+
+// draftSource is where the entries of a template are installed from: the
+// commit the list proved, or the repository a draft gets, at no commit yet.
+func (r *ProblemReconciler) draftSource(ctx context.Context, problem *factoryv1beta1.Problem, status *factoryv1beta1.ProblemDraft) (
+	factoryv1beta1.TemplateSource, error) {
+	if listed := fromList(status); listed != nil {
+		return factoryv1beta1.TemplateSource{URL: listed.Repository, Ref: listed.Commit, Path: listed.Path}, nil
+	}
+	provider, err := r.problemGit(ctx, problem)
+	if err != nil {
+		return factoryv1beta1.TemplateSource{}, err
+	}
+	return factoryv1beta1.TemplateSource{URL: provider.Repository(model.TemplateRepository(status.Framework)).CloneURL,
+		Ref: strings.Repeat("0", 40)}, nil
 }
 
 // refuseEntries says why the catalog wouldn't take a draft's entries, asking
 // the API server without making them.
-func (r *ProblemReconciler) refuseEntries(ctx context.Context, problem *factoryv1beta1.Problem, need model.TemplateNeed,
+func (r *ProblemReconciler) refuseEntries(ctx context.Context, problem *factoryv1beta1.Problem, status *factoryv1beta1.ProblemDraft,
 	draft scaffold.Draft) (string, error) {
-	provider, err := r.problemGit(ctx, problem)
+	source, err := r.draftSource(ctx, problem, status)
 	if err != nil {
 		return "", err
 	}
-	repo := provider.Repository(model.TemplateRepository(need.Template.Name))
-	framework, standard, err := templatelist.DraftEntries(draft, need,
-		factoryv1beta1.TemplateSource{URL: repo.CloneURL, Ref: strings.Repeat("0", 40)}, problem.Namespace)
+	framework, standard, err := templatelist.DraftEntries(draft, draftNeed(status), source, problem.Namespace)
 	if err != nil {
 		return err.Error(), nil
 	}
@@ -410,6 +438,11 @@ func (r *ProblemReconciler) acceptDraft(ctx context.Context, problem *factoryv1b
 	if err != nil {
 		return err
 	}
+	return describeDraft(status, draft, ci)
+}
+
+// describeDraft records which files a draft is and what they bring.
+func describeDraft(status *factoryv1beta1.ProblemDraft, draft scaffold.Draft, ci model.CI) error {
 	checks, err := draft.PersonChecks(ci)
 	if err != nil {
 		return err
@@ -438,7 +471,7 @@ func (r *ProblemReconciler) publishDraft(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return err
 	}
-	provider, err := r.problemGit(ctx, problem)
+	source, err := r.draftSource(ctx, problem, status)
 	if err != nil {
 		return err
 	}
@@ -446,8 +479,7 @@ func (r *ProblemReconciler) publishDraft(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return err
 	}
-	framework, standard, err := templatelist.DraftEntries(draft, draftNeed(status),
-		factoryv1beta1.TemplateSource{URL: provider.Repository(model.TemplateRepository(status.Framework)).CloneURL}, problem.Namespace)
+	framework, standard, err := templatelist.DraftEntries(draft, draftNeed(status), source, problem.Namespace)
 	if err != nil {
 		return err
 	}
@@ -456,7 +488,12 @@ func (r *ProblemReconciler) publishDraft(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return err
 	}
-	review, err := templatelist.DraftReview(draft, []templatelist.Entry{framework, standard}, checks)
+	var origin *templatelist.Origin
+	if listed := fromList(status); listed != nil {
+		origin = &templatelist.Origin{Template: listed.Template, List: listed.List, Repository: listed.Repository,
+			Path: listed.Path, Commit: listed.Commit}
+	}
+	review, err := templatelist.DraftReview(draft, []templatelist.Entry{framework, standard}, checks, origin)
 	if err != nil {
 		return err
 	}
@@ -466,12 +503,27 @@ func (r *ProblemReconciler) publishDraft(ctx context.Context, problem *factoryv1
 			out[p] = f
 		}
 	}
+	branch := model.PassBranch(int(status.Round), "template")
+	status.Commit, err = r.pushPlanBranch(ctx, problem, branch, out,
+		fmt.Sprintf("Template %s, for a person to read\n", status.Framework))
+	status.Branch = branch
+	return err
+}
+
+// pushPlanBranch pushes a branch of the Problem's repository whose plan/ is out
+// and nothing else.
+func (r *ProblemReconciler) pushPlanBranch(ctx context.Context, problem *factoryv1beta1.Problem, branch string, out scaffold.Tree,
+	message string) (string, error) {
+	provider, err := r.problemGit(ctx, problem)
+	if err != nil {
+		return "", err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
 	main, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, []string{model.PlanDir + "/"})
 	if err != nil {
-		return err
+		return "", err
 	}
 	var removes []string
 	for _, p := range main.Paths() {
@@ -479,11 +531,7 @@ func (r *ProblemReconciler) publishDraft(ctx context.Context, problem *factoryv1
 			removes = append(removes, p)
 		}
 	}
-	branch := model.PassBranch(int(status.Round), "template")
-	status.Commit, err = provider.PushBranch(gitCtx, repo, head, branch, out, removes,
-		fmt.Sprintf("Drafted template %s, for a person to read\n", status.Framework), problemAuthor())
-	status.Branch = branch
-	return err
+	return provider.PushBranch(gitCtx, repo, head, branch, out, removes, message, problemAuthor())
 }
 
 // waitingTemplate is the status.needsYou item of a proven draft.
@@ -497,6 +545,9 @@ func waitingTemplate(problem *factoryv1beta1.Problem) []model.NeedsYou {
 		Digest: d.Digest}
 	if d.Since != nil {
 		t.Since = d.Since.Time
+	}
+	if listed := fromList(d); listed != nil {
+		t.Listed, t.List = listed.Template, listed.List
 	}
 	return []model.NeedsYou{model.TemplateNeedsYou(t)}
 }
@@ -518,76 +569,92 @@ func (r *ProblemReconciler) takeTemplateAnswer(ctx context.Context, problem *fac
 		}
 		return nil
 	}
-	repo, err := r.installDraft(ctx, problem, d)
+	repo, ref, err := r.installDraft(ctx, problem, d)
 	if err != nil {
 		d.Why = model.Clip("The template you said yes to isn't installed yet: "+err.Error(), 1000)
 		return err
 	}
 	d.State, d.Since, d.Why = factoryv1beta1.DraftAccepted, &metav1.Time{Time: r.now()}, ""
-	d.Repository, d.Ref, d.AcceptedRound = repo.WebURL, firstTemplateTag, status.Round
-	logf.FromContext(ctx).Info("Installed the accepted template", "framework", d.Framework, "repository", repo.WebURL, "tag", firstTemplateTag)
+	d.Repository, d.Ref, d.AcceptedRound = repo, ref, status.Round
+	logf.FromContext(ctx).Info("Installed the accepted template", "framework", d.Framework, "repository", repo, "tag", ref)
 	r.eventAfterStatusWrite(ctx, problem, corev1.EventTypeNormal, eventTemplateInstalled, "Install",
-		fmt.Sprintf("Installed %s from %s at %s", strings.Join(d.Entries, " and "), repo.WebURL, firstTemplateTag))
+		fmt.Sprintf("Installed %s from %s at %s", strings.Join(d.Entries, " and "), repo, ref))
 	return nil
 }
 
 // installDraft gives an accepted draft a repository of its own and a tag, and
-// adds its two catalog entries at the tagged commit. Each step may have been
-// taken before a restart. Nothing that is there already is changed.
+// adds its two catalog entries at the tagged commit. A listed template keeps
+// its author's repository, as after thopus templates add: its entries are at
+// the commit the list proved. It returns that repository and tag. Each step
+// may have been taken before a restart. Nothing that is there already is changed.
 func (r *ProblemReconciler) installDraft(ctx context.Context, problem *factoryv1beta1.Problem, status *factoryv1beta1.ProblemDraft) (
-	ports.Repository, error) {
-	none := ports.Repository{}
+	repository, ref string, err error) {
 	tree, ok, err := r.readPlan(ctx, problem, status.Branch, status.Commit)
 	if err != nil {
-		return none, err
+		return "", "", err
 	}
 	if !ok {
-		return none, fmt.Errorf("branch %s isn't at commit %s any more", status.Branch, status.Commit)
+		return "", "", fmt.Errorf("branch %s isn't at commit %s any more", status.Branch, status.Commit)
 	}
 	draft, proof, err := draftedFiles(tree)
 	if err != nil {
-		return none, fmt.Errorf("branch %s: %w", status.Branch, err)
+		return "", "", fmt.Errorf("branch %s: %w", status.Branch, err)
 	}
 	ci, err := problemCI(ctx, r.Client, problem)
 	if err != nil {
-		return none, err
+		return "", "", err
 	}
 	// Whoever may push to the branch can't change what a person said yes to.
 	if draft.Digest() != status.Digest {
-		return none, fmt.Errorf("branch %s has other files than you said yes to", status.Branch)
+		return "", "", fmt.Errorf("branch %s has other files than you said yes to", status.Branch)
 	}
 	if err := draft.CheckProof(proof, ci); err != nil {
-		return none, fmt.Errorf("branch %s: %w", status.Branch, err)
+		return "", "", fmt.Errorf("branch %s: %w", status.Branch, err)
+	}
+	source, err := r.draftSource(ctx, problem, status)
+	if err != nil {
+		return "", "", err
+	}
+	// Refused before a repository is made for them.
+	framework, err := r.addEntries(ctx, problem, status, draft, source, false)
+	if err != nil {
+		return "", "", err
+	}
+	if listed := fromList(status); listed != nil {
+		_, ref, _ := strings.Cut(listed.Template, "@")
+		_, err := r.addEntries(ctx, problem, status, draft, source, true)
+		return listed.Repository, ref, err
 	}
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
-		return none, err
+		return "", "", err
 	}
 	name := model.TemplateRepository(status.Framework)
 	if err := r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: name}, &factoryv1beta1.Unit{}); err == nil {
-		return none, fmt.Errorf("the repository %s is that of the Unit of this name", name)
+		return "", "", fmt.Errorf("the repository %s is that of the Unit of this name", name)
 	} else if !apierrors.IsNotFound(err) {
-		return none, err
+		return "", "", err
 	}
-	// Refused before a repository is made for them.
-	source := factoryv1beta1.TemplateSource{URL: provider.Repository(name).CloneURL}
-	if err := r.addEntries(ctx, problem, status, draft, source, false); err != nil {
-		return none, err
+	share, err := r.sharePage(ctx, problem, status, framework, provider.Repository(name))
+	if err != nil {
+		return "", "", err
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo, commit, err := keepTemplate(gitCtx, provider, name, status, draft, proof)
+	repo, commit, err := keepTemplate(gitCtx, provider, name, status, draft, proof, share)
 	if err != nil {
-		return none, err
+		return "", "", err
 	}
 	source.Ref = commit
-	return repo, r.addEntries(ctx, problem, status, draft, source, true)
+	_, err = r.addEntries(ctx, problem, status, draft, source, true)
+	return repo.WebURL, firstTemplateTag, err
 }
 
 // keepTemplate pushes the draft with its proof as the first commit of a
-// repository only the operator pushes to, and tags it.
+// repository only the operator pushes to, and tags it. share is the page on how
+// to share it, "" for none.
 func keepTemplate(ctx context.Context, provider ports.GitHost, name string, status *factoryv1beta1.ProblemDraft,
-	draft scaffold.Draft, proof scaffold.Tree) (repo ports.Repository, commit string, err error) {
+	draft scaffold.Draft, proof scaffold.Tree, share string) (repo ports.Repository, commit string, err error) {
 	repo, err = provider.EnsureRepository(ctx, name, "Template "+status.Framework+", drafted by agents and accepted by a person")
 	if err != nil {
 		return repo, "", err
@@ -605,6 +672,9 @@ func keepTemplate(ctx context.Context, provider ports.GitHost, name string, stat
 	case errors.Is(err, ports.ErrBranchNotFound):
 		for p, f := range proof {
 			want[path.Join(scaffold.ProofDir, p)] = f
+		}
+		if share != "" {
+			want[shareFile] = scaffold.File{Data: []byte(share)}
 		}
 		if commit, err = provider.PushInitialCommit(ctx, repo, want, fmt.Sprintf("Template %s %s\n", status.Framework, firstTemplateTag),
 			problemAuthor()); err != nil {
@@ -633,14 +703,14 @@ func keepTemplate(ctx context.Context, provider ports.GitHost, name string, stat
 }
 
 // addEntries makes the draft's catalog entries, or with make false only says
-// whether one of another's is in the way.
+// whether one of another's is in the way. It returns the Framework's.
 func (r *ProblemReconciler) addEntries(ctx context.Context, problem *factoryv1beta1.Problem, status *factoryv1beta1.ProblemDraft,
-	draft scaffold.Draft, source factoryv1beta1.TemplateSource, create bool) error {
+	draft scaffold.Draft, source factoryv1beta1.TemplateSource, create bool) (templatelist.Entry, error) {
 	framework, standard, err := templatelist.DraftEntries(draft, draftNeed(status), source, problem.Namespace)
 	if err != nil {
-		return err
+		return framework, err
 	}
-	draftedFor := fmt.Sprintf("%s/%d", problem.Name, status.Round)
+	forRound := fmt.Sprintf("%s/%d", problem.Name, status.Round)
 	// The Standard first: a Framework without one could start a Unit with no check.
 	for _, e := range []templatelist.Entry{standard, framework} {
 		obj := e.Object.(client.Object)
@@ -648,26 +718,30 @@ func (r *ProblemReconciler) addEntries(ctx context.Context, problem *factoryv1be
 		if annotations == nil {
 			annotations = map[string]string{}
 		}
-		annotations[factoryv1beta1.AnnotationDraftedFor] = draftedFor
+		annotations[factoryv1beta1.AnnotationDraftedFor] = forRound
+		if listed := fromList(status); listed != nil {
+			annotations[factoryv1beta1.AnnotationSharedTemplate] = listed.Template
+			annotations[factoryv1beta1.AnnotationSharedList] = listed.List
+		}
 		obj.SetAnnotations(annotations)
 		have := obj.DeepCopyObject().(client.Object)
 		err := r.APIReader.Get(ctx, client.ObjectKeyFromObject(obj), have)
 		switch {
-		case err == nil && have.GetAnnotations()[factoryv1beta1.AnnotationDraftedFor] == draftedFor:
+		case err == nil && have.GetAnnotations()[factoryv1beta1.AnnotationDraftedFor] == forRound:
 			continue
 		case err == nil:
-			return fmt.Errorf("the project has another %s: rename or delete it", e.Name())
+			return framework, fmt.Errorf("the project has another %s: rename or delete it", e.Name())
 		case !apierrors.IsNotFound(err):
-			return err
+			return framework, err
 		}
 		if !create {
 			continue
 		}
 		if err := r.Create(ctx, obj); err != nil {
-			return err
+			return framework, err
 		}
 	}
-	return nil
+	return framework, nil
 }
 
 // addDrafting adds what a round's drafting cost and used to its entry in the history.

@@ -20,8 +20,6 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -209,36 +207,6 @@ func TestTemplatesUsage816(t *testing.T) {
 	for _, args := range [][]string{{"add"}, {"remove", "shell"}, {"list", "shell"}, {"list", "-nope"}} {
 		if code, _, stderr := w.templates("", args...); code != 2 || !strings.Contains(stderr, "thopus templates add") {
 			t.Errorf("%v: exit %d, %s", args, code, stderr)
-		}
-	}
-}
-
-func TestGetList816(t *testing.T) {
-	t.Parallel()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/list.yaml":
-			_, _ = w.Write([]byte("templates: []\n"))
-		case "/away":
-			http.Redirect(w, r, "https://other.example.com/list.yaml", http.StatusFound)
-		default:
-			w.WriteHeader(http.StatusNotFound)
-		}
-	}))
-	t.Cleanup(server.Close)
-	ctx := context.Background()
-	if data, err := getList(ctx, server.URL+"/list.yaml"); err != nil || string(data) != "templates: []\n" {
-		t.Errorf("getList = %q, %v", data, err)
-	}
-	for address, want := range map[string]string{
-		server.URL + "/none":                "404",
-		server.URL + "/away":                "redirect",
-		"http://git.example.com/list.yaml":  "not an https address",
-		"file:///etc/passwd":                "not an https address",
-		"https://me:x@git.example.com/list": "no plain URL",
-	} {
-		if _, err := getList(ctx, address); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("getList(%s) error = %v, want %q", address, err, want)
 		}
 	}
 }
