@@ -596,7 +596,7 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   are under the repository's *Security* tab. It needs the network for
   CodeQL's bundle, so it stays out of `make check`.
 - **macOS runs `./dev` on a Mac.** *macOS* (`macos.yml`) runs on GitHub's
-  hosted `macos-latest` runner, the one job off `vars.RUNS_ON`, since no device
+  hosted `macos-latest` runner, off `vars.RUNS_ON`, since no device
   is a Mac: `./dev setup --lite` from Apple's bash 3.2, `make test-hack` and
   the Go tests of `internal/model` and `internal/scaffold` in the project
   environment, then `./dev setup --full` (#54). It runs on pushes to main and
@@ -604,6 +604,12 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   05:41 UTC, so a change to `hack/` that only GNU or Linux accepts shows up
   within the week. `hack/check-workflows.sh` lets a job run on a `macos-`
   label and fails one that makes a Kind cluster there.
+- **Machines runs the quickstart where no device can.** *Machines*
+  (`machines.yml`) runs on GitHub's hosted Windows, in WSL, on its arm64
+  Linux and on its Intel Mac, off `vars.RUNS_ON` too: the [manual sitting](manual-checks.md)
+  `machine`, with its evidence as the run's artifact. A last job runs `make
+  check` on a Mac for the last 8 days' changes. It runs every Saturday at 04:37
+  UTC and on a pull request that changes the sitting or the workflow (#361).
 - Jobs use the device's Docker through its socket, on the host's network, so
   `docker build` and Kind work and a Kind cluster a job makes answers on
   127.0.0.1. The socket is root on the device, which is acceptable for a

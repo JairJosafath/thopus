@@ -67,10 +67,13 @@
 # macos-latest, or another macos- label): it runs on GitHub's hosted runner,
 # which no device stands in for, and makes no Kind cluster (#54).
 # Another is Scorecard's job (scorecard.yml), which publishes its
-# result only from a GitHub-hosted runner, named literally (#51). The last is
+# result only from a GitHub-hosted runner, named literally (#51). Another is
 # the Quickstart's job (quickstart.yml), which times hack/quickstart.sh on
 # GitHub's hosted runner, named literally, since the number README states is
-# that runner's; it runs no code a device would (#610).
+# that runner's; it runs no code a device would (#610). So do the jobs of
+# Machines (machines.yml) that run a manual sitting on windows-2025 and
+# ubuntu-24.04-arm, named literally, since they are there to show what an
+# amd64 Linux device can't (#361).
 # Prints each job or workflow that doesn't and exits 1.
 # hack/check-workflows_test.sh runs it in make check.
 #
@@ -143,6 +146,15 @@ release_images() {
   ' "$1")" = "contents: read" ]
 }
 
+# machines_hosted FILE RUNS_ON: whether the job is one of Machines' exceptions
+# to vars.RUNS_ON (#361): WSL and arm64, which no device is, on GitHub's hosted
+# runners, in a workflow that runs hack/manual.sh's sitting of the machine.
+machines_hosted() {
+  [ "${1##*/}" = machines.yml ] || return 1
+  case $2 in windows-2025 | ubuntu-24.04-arm) ;; *) return 1 ;; esac
+  grep -q 'hack/manual.sh run machine $CHECKS$' "$1"
+}
+
 DIR=${1:-$(cd "$(dirname "$0")/.." && pwd)/.github/workflows}
 LIST=$(dirname "$DIR")/required-checks
 # The required checks, "FILE<TAB>NAME" per line, and the jobs of the workflows
@@ -184,7 +196,7 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         echo "$f: job $job makes a Kind cluster on $runs_on, which has no Docker" >&2
         fail=1
       fi
-    elif quickstart_hosted "$f" "$runs_on"; then
+    elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2

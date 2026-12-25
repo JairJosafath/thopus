@@ -12,6 +12,10 @@ secrets.yml Secrets
 codeql.yml CodeQL Go
 codeql.yml CodeQL TypeScript
 macos.yml macOS
+machines.yml Quickstart in WSL
+machines.yml Quickstart on arm64
+machines.yml Quickstart on macOS
+machines.yml make check on a Mac
 quickstart.yml Quickstart
 backup.yml Backup round trips
 templates.yml Templates

@@ -164,7 +164,7 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,machines,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -550,6 +550,24 @@ check "#780 the images job on another arm64 runner fails" "$(grep -c 'job images
 imageswf images "      contents: read" "$arm" && mv "$T/wf/release.yml" "$T/wf/other.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "#780 another workflow's images job on it fails" "$(grep -c 'other.yml: job images runs on' <<<"$out")" 1
+
+# #361: machines.yml runs the machine sitting on GitHub's WSL and arm64
+# machines, which no device is; no other workflow or machine may.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/machines.yml" "$T/wf/"
+grep '^machines.yml ' "$REPO/.github/required-checks" >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "machines.yml on GitHub's WSL and arm64 passes (#361)" "$?" 0
+sed 's/runs-on: windows-2025/runs-on: ubuntu-latest/' "$REPO/.github/workflows/machines.yml" >"$T/wf/machines.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "machines.yml on another machine fails (#361)" "$(grep -c 'machines.yml: job wsl runs on ubuntu-latest' <<<"$out")" 1
+sed 's/hack\/manual.sh run machine/make help/' "$REPO/.github/workflows/machines.yml" >"$T/wf/machines.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "machines.yml without the sitting fails (#361)" "$(grep -c 'machines.yml: job arm64 runs on ubuntu-24.04-arm' <<<"$out")" 1
+rm "$T/wf/machines.yml" && cp "$REPO/.github/workflows/machines.yml" "$T/wf/other.yml"
+sed 's/^machines.yml/other.yml/' "$REPO/.github/required-checks" | grep '^other.yml ' >"$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "another workflow on arm64 fails (#361)" "$(grep -c 'other.yml: job arm64 runs on ubuntu-24.04-arm' <<<"$out")" 1
+rm -f "$T/required-checks"
 
 # Scorecard Pinned-Dependencies (alerts 34, 35, 46): an action by tag, or a
 # download piped into a shell, fails; an action by SHA and a local one pass.
