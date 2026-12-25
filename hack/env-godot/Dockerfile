@@ -18,8 +18,11 @@ FROM ubuntu:noble-20261120.1@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a
 
 ARG GODOT_VERSION=4.7.2
 # The SHA-256 of the zip godotengine.org's download page served for the
-# version.
+# version, one per platform. Godot lists SHA-512 sums (SHA512-SUMS.txt of the
+# version's release in godotengine/godot-builds): check a new zip against that.
 ARG GODOT_SHA256=cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+ARG GODOT_SHA256_ARM64=5dd0d86405cf7e8adf79fb6377b38ba682a2846cb378ffe5364f38c01ad29b9d
+ARG TARGETARCH
 
 # bash and git for a CI pool's jobs; Xvfb; Vulkan's loader and OpenGL, with
 # Mesa's drivers for a node without a GPU; and what Godot loads for fonts,
@@ -32,11 +35,17 @@ RUN apt-get -o Acquire::Retries=5 update \
        libxkbcommon0 libxrandr2 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/godot.zip \
-       "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64" \
-    && echo "${GODOT_SHA256}  /tmp/godot.zip" | sha256sum -c - \
+# Godot calls amd64 x86_64 in its files and 64 on its download page.
+RUN case $TARGETARCH in \
+      amd64) arch=x86_64 platform=64 sum=$GODOT_SHA256 ;; \
+      arm64) arch=arm64 platform=arm64 sum=$GODOT_SHA256_ARM64 ;; \
+      *) echo "no pinned Godot for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL --retry 5 --retry-all-errors -o /tmp/godot.zip \
+       "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.${arch}.zip&platform=linux.${platform}" \
+    && echo "$sum  /tmp/godot.zip" | sha256sum -c - \
     && unzip -q /tmp/godot.zip -d /tmp/godot \
-    && mv "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot \
+    && mv "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.${arch}" /usr/local/bin/godot \
     && rm -rf /tmp/godot /tmp/godot.zip
 
 # The NVIDIA container runtime mounts the driver's graphics libraries, Vulkan's

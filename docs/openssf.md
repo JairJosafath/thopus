@@ -126,7 +126,7 @@ silver.
 | version_tags_signed | SUGGESTED | **Owner** | the owner pushes the release tags; signing them is the owner's choice of key |
 | dependency_monitoring | MUST | Met | Dependabot (`.github/dependabot.yml`) checks Go, npm, the actions and the Dockerfiles' base images weekly, and opens a security update alone as soon as its advisory comes; `govulncheck` in the *Vulnerabilities* workflow; OpenSSF Scorecard's *Vulnerabilities* and *Dependency-Update-Tool* checks, weekly |
 | updateable_reused_components | MUST | Met | dependencies are named in `go.mod`, `ui/package-lock.json` and the Dockerfiles, pinned by digest, and Dependabot proposes their updates |
-| external_dependencies | MUST | Met | `go.mod`, `ui/package-lock.json`, and each released image's SPDX SBOM, attested on the image and attached to the GitHub release (`sbom-<image>.spdx.json`) |
+| external_dependencies | MUST | Met | `go.mod`, `ui/package-lock.json`, and each released image's SPDX SBOM, attested on the image and attached to the GitHub release (`sbom-<image>-linux-<arch>.spdx.json`) |
 | static_analysis_common_vulnerabilities | MUST | Met | gosec in `make check`, CodeQL's security queries on the Go code and the UI's TypeScript on every pull request that changes them and weekly (the *CodeQL* workflow) |
 
 OpenSSF Scorecard (the *Scorecard* workflow, weekly and on pushes to main)

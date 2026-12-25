@@ -31,7 +31,7 @@ bash quickstart.sh
 
 The script makes a small cluster on your machine and shows an idea become a merged change, at
 <http://localhost:8080>. A script plays the agents, so you need no account and no model key. It takes Docker on
-an `amd64` machine, about 4 CPUs and 8 GiB of memory, and four minutes or more. `bash quickstart.sh --down`
+an `amd64` or `arm64` machine, about 4 CPUs and 8 GiB of memory, and four minutes or more. `bash quickstart.sh --down`
 removes the cluster.
 
 ## A real change

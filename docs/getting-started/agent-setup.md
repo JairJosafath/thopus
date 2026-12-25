@@ -50,7 +50,7 @@ bash -c '(exec 3<>/dev/tcp/localhost/8080) 2>/dev/null && echo "8080 taken" || e
 | --- | --- |
 | Not Linux or macOS | Stop. On Windows, ask the person to start you inside WSL. |
 | macOS or WSL | Say in the plan that the runs on record are on Linux. |
-| `arm64` or `aarch64` | Say in the plan that the images are for amd64 only and may not run here. |
+| `arm64` or `aarch64` | Install 0.34.0 or later: earlier images are for amd64 only. Say in the plan that no run on arm64 is on record. |
 | No `docker`, or `docker info` fails | Stop, and say why. |
 | Docker's address is `tcp://` or `ssh://` to another machine | Stop. The script can't reach a cluster there. |
 | `kind` before 0.24 or `helm` before 3.8 | Stop: the script would use it. None is fine: it downloads its own. |
@@ -175,7 +175,7 @@ helm --kube-context "$CONTEXT" list --all-namespaces
 ```
 
 Go on only with Kubernetes 1.30 or later, `helm` 3.8 or later, a default
-StorageClass, amd64 nodes, about 4 CPUs and 8 GiB free, a `yes` from `can-i`,
+StorageClass, amd64 or arm64 nodes, about 4 CPUs and 8 GiB free, a `yes` from `can-i`,
 and a network plugin that enforces NetworkPolicies, such as Calico or Cilium. If
 you can't tell, ask. Without one the agents have no fence, and thopus doesn't
 notice: stop. If one of the namespaces, the CRD or thopus exists, stop and show

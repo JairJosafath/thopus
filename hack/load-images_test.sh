@@ -25,7 +25,12 @@ FAKE
 }
 fake docker pull
 fake kind load
+# docker image inspect names the platform docker pulled.
+echo '[ "$1 $2" != "image inspect" ] || echo linux/arm64' >>"$T/bin/docker"
 export T
+
+# calls: the log, with the archive's temporary name as ARCHIVE.
+calls() { sed -E 's#(-o |--name [^ ]+ )/[^ ]+#\1ARCHIVE#' "$T/log"; }
 
 # run PULLS LOADS ARG...: the script with the first PULLS pulls and LOADS loads
 # failing; its calls in $T/log, its exit code in $rc, its stderr in $T/err.
@@ -39,11 +44,15 @@ run() {
 }
 
 run 0 0 c img:1 img:2
-check "each image is pulled, loaded and removed" "$(cat "$T/log")" "docker pull img:1
-kind load docker-image --name c img:1
+check "#780: each image is pulled, the platform docker has loaded, and removed" "$(calls)" "docker pull img:1
+docker image inspect --format {{.Os}}/{{.Architecture}} img:1
+docker save --platform linux/arm64 -o ARCHIVE img:1
+kind load image-archive --name c ARCHIVE
 docker rmi img:1
 docker pull img:2
-kind load docker-image --name c img:2
+docker image inspect --format {{.Os}}/{{.Architecture}} img:2
+docker save --platform linux/arm64 -o ARCHIVE img:2
+kind load image-archive --name c ARCHIVE
 docker rmi img:2"
 check "  and it passes" "$rc" 0
 
