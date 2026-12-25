@@ -1,0 +1,6 @@
+- name: case-app
+  uses: [rules-checker, letter-writer]
+- name: rules-checker
+  uses: []
+- name: letter-writer
+  uses: [case-app]
