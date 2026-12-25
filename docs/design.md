@@ -2820,19 +2820,34 @@ file and Unit and a line for each link.
   `POST ui/explorer`, on the `status.context` and the Units that the page sends. The program
   opens no file and no connection, so nobody can read anything through it. Without it
   the tab shows the plain graph and says why.
-- **Every box has a cell.** The stack and the flat view are one grid of columns and
-  rows, seen from two sides, and a name is never wider than its cell. So no name
-  covers another box, at six or at three hundred. What has nothing to do with
-  the picked thing folds to dots when the drawing is higher than the screen.
-- **A plate hides what is under it:** a line is faint where it is behind one.
-- **At rest it has a search box and three buttons:** what is missing, your
-  changes, and flat or stack; with more than one `scope`, also which to show. The rest
-  comes with a pick, in a panel beside the drawing, on a phone a sheet over
-  its foot.
-- **How sure something is shows without colour:** a dashed line is assumed, ✓ is
-  checked, ? misses something and ! has a mistake.
-- **Not only for a mouse:** a finger picks a box or a line, a drag to the side turns the stack
-  and up and down scrolls the page. The arrow keys go from box to box, and
+- **It is a scene in space,** drawn with three.js, because this view is how a
+  person understands what is being built: see-through plates one under the other,
+  a solid of its own shape for each layer's things, and links as cables that leave
+  straight up or down between plates and arc within one, with an arrowhead, a ring
+  where one goes through a plate, and the colour and the word of what it means. A
+  cable is paler where a plate is in front of it. Three.js comes in the explorer's
+  own chunk, loaded when the tab is opened. A browser without WebGL gets a plainer
+  drawing in SVG.
+- **A thing keeps its place.** The scopes are columns through all plates. The flat
+  view is the same scene with the camera straight in front, and a pick moves the
+  camera, never the things. The name of a layer opens that plate from above.
+- **Names are placed like those on a map:** buttons over the scene, the most
+  important first, none over another or over another thing. Where there is no room
+  for all, at three hundred, the rest come as one goes nearer, picks something or
+  opens a layer.
+- **The drawing is the largest thing on the tab.** It fills the window under the
+  tabs, and the tab opens with it in view. At rest there are a search box and
+  three buttons: what is missing, your changes, and flat or stack; with more than
+  one `scope`, also which to show; and two small ones to go nearer or further. The
+  rest comes with a pick, in a panel over the drawing's side, on a phone a short
+  sheet over its foot, and the camera keeps what is picked clear of it.
+- **What breaks goes outward** step by step, from the picked thing. Nothing moves
+  for longer than that takes and five seconds, and nothing for who asked for
+  less motion.
+- **How sure something is shows without colour:** a dashed line and a hollow solid
+  are assumed, ✓ is checked, ? misses something and ! has a mistake.
+- **Not only for a mouse:** a finger picks a box or a line, a drag to the side turns the stack,
+  two fingers zoom, and up and down scrolls the page, as the wheel does without Ctrl. The arrow keys go from box to box, and
   everything is also a list.
 - **A change is a proposal.** It is tried first: the engine says what it reaches,
   closes and opens, or why it can't be made. Sending it appends to `spec.contextChanges`

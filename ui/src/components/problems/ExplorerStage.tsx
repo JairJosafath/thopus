@@ -1,11 +1,12 @@
-// The explorer's drawing (#818): plates and lines in SVG, painted from the
+// The explorer's drawing (#818) for a browser without WebGL, in place of
+// ExplorerSpace.tsx: plates and lines in SVG, painted from the
 // bottom plate up, and the boxes as buttons over them. A line that goes through
 // a plate is faint where the plate is over it. A drag to the side turns the
 // stack, and up and down scrolls the page, as anywhere; Shift with an arrow key
 // turns it too, and the flat view shows the same without any of it.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import type { ExplorerAnswer, ExplorerBox, Lit, Trace } from '../../model/explorer'
+import { boxTitle, type ExplorerAnswer, type Lit, type Trace } from '../../model/explorer'
 import {
   arrowOf,
   between,
@@ -53,20 +54,6 @@ function useMoving(want: Layout, atOnce: boolean): Layout {
     return () => cancelAnimationFrame(frame)
   }, [want, atOnce])
   return atOnce || shown.width !== want.width || shown.boxes.size !== want.boxes.size || still() ? want : shown
-}
-
-/** What a box's looks say, in words. */
-function boxTitle(b: ExplorerBox, layer: string): string {
-  return [
-    b.name,
-    layer,
-    b.standing === 'assumed' ? 'assumed' : b.standing === 'checked' ? 'checked' : '',
-    b.gaps?.length ? `${b.gaps.length} not said yet` : '',
-    b.wrong ? 'has a mistake' : '',
-    b.how ? `${b.how} by your changes` : '',
-  ]
-    .filter(Boolean)
-    .join(', ')
 }
 
 export function ExplorerStage({

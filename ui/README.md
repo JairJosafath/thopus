@@ -48,6 +48,8 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
 - `src/model/` works out what the page says from the resources. No React here, nor in `src/k8s/`.
 - `src/components/` draws it: `objects/` has a page for each kind, `ui/` the dialogs, menus and tabs.
+  `problems/explorerScene.ts` is the explorer's scene, the one file that imports three.js; where things stand
+  in it is `src/model/explorerSpace.ts`, and `problems/ExplorerStage.tsx` draws where there is no WebGL.
 - `src/demo/` has the demo data, and the CRDs' limits it keeps to.
 
 Four rules hold across them:

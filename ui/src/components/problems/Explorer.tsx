@@ -3,11 +3,13 @@
 // between them. Picking a box or a line says what it means, what breaks when it
 // changes and what it rests on; a change is tried here and sent as a proposal,
 // which the operator makes. All that is said comes from the ontology engine
-// (model/explorer.ts); where things stand is model/explorerLayout.ts.
+// (model/explorer.ts). The drawing is a scene in space (ExplorerSpace.tsx), as
+// large as the window lets it be; a browser without WebGL gets the plainer one of
+// ExplorerStage.tsx.
 //
 // At rest it has a search box and three buttons. More comes with a pick, in the
-// panel: beside the drawing where there is room, a sheet over its foot on a
-// phone, so the drawing never moves when something is picked.
+// panel: over the drawing's right side where there is room, over its foot on a
+// phone, and the camera keeps what is picked clear of it.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ProblemWriter } from '../../k8s/problems'
@@ -23,9 +25,12 @@ import {
   type ExplorerChange,
   type Trace,
 } from '../../model/explorer'
+import { MEANS, meaningOf } from '../../model/explorerSpace'
 import { SearchIcon } from '../icons'
 import { Button } from '../ui/kit'
+import { cx } from '../ui/kitClasses'
 import { ExplorerPanel, type PanelView } from './ExplorerPanel'
+import { ExplorerSpace } from './ExplorerSpace'
 import { ExplorerStage } from './ExplorerStage'
 import { Glyph } from './ExplorerGlyph'
 import './explorer.css'
@@ -44,6 +49,8 @@ export interface ExplorerProps {
 
 /** From this width the panel stands beside the drawing. */
 const WIDE = 900
+/** What the panel takes of the drawing's right side there, its margins included. */
+const SIDE = 316
 /** The most names a search lists; typing more narrows it. */
 const FOUND = 8
 
@@ -69,18 +76,20 @@ function useAnswer(problem: Problem, units: Unit[], pick: string | undefined, ch
   return state
 }
 
-/** An element's width, 0 before it is known. */
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+/** An element's width and height, 0 before they are known and when it isn't there. */
+function useSize<T extends HTMLElement>(there = true) {
+  const ref = useRef<T>(null)
+  const [size, setSize] = useState({ width: 0, height: 0 })
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const watch = new ResizeObserver(() => el.offsetWidth && setWidth(el.offsetWidth))
+    const watch = new ResizeObserver(
+      () => el.offsetWidth && setSize({ width: el.offsetWidth, height: el.offsetHeight }),
+    )
     watch.observe(el)
     return () => watch.disconnect()
-  }, [])
-  return [ref, width] as const
+  }, [there])
+  return [ref, size] as const
 }
 
 function Search({ answer, onPick }: { answer: ExplorerAnswer; onPick: (id: string) => void }) {
@@ -213,7 +222,7 @@ function List({ answer, onPick }: { answer: ExplorerAnswer; onPick: (id: string)
 }
 
 /** What the looks mean; nothing to press. */
-function Legend({ answer }: { answer: ExplorerAnswer }) {
+function Legend({ answer, lines }: { answer: ExplorerAnswer; lines: boolean }) {
   return (
     <ul className="exp-legend" aria-label="What the looks mean">
       <li>
@@ -247,6 +256,13 @@ function Legend({ answer }: { answer: ExplorerAnswer }) {
           <Glyph layer={l.id} /> {l.name.toLowerCase()}
         </li>
       ))}
+      {lines
+        ? [...new Set(answer.links.map((l) => meaningOf(l.as)))].map((m) => (
+            <li key={m}>
+              <span className={`exp-key-line exp-key-line-${m}`} /> {MEANS[m]}
+            </li>
+          ))
+        : null}
     </ul>
   )
 }
@@ -261,7 +277,7 @@ export default function Explorer({
   loading,
   plain,
 }: ExplorerProps) {
-  const [root, width] = useWidth()
+  const [root, { width }] = useSize<HTMLDivElement>()
   const pick = pickOf(selected)
   const [changes, setChanges] = useState<ExplorerChange[]>([])
   const { answer, error } = useAnswer(problem, units, pick, changes)
@@ -271,10 +287,9 @@ export default function Explorer({
   const [side, setSide] = useState<'gaps' | 'changes'>()
   // Where the focus goes after a pick: a box keeps it, the panel takes it from a list.
   const [toPanel, setToPanel] = useState(0)
-  const panel = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (toPanel) panel.current?.querySelector('h2')?.focus({ preventScroll: true })
-  }, [toPanel])
+  // Three.js needs WebGL; a browser without it has the drawing in SVG.
+  const [plainly, setPlainly] = useState(false)
+  const [more, setMore] = useState<string>()
 
   const scopes = useMemo(() => [...new Set((answer?.boxes ?? []).flatMap((b) => b.scope ?? []))], [answer])
   const drawn = useMemo(() => {
@@ -288,6 +303,23 @@ export default function Explorer({
   }, [answer, scope, pick])
   const light = useMemo(() => drawn && lit(drawn, pick, trace), [drawn, pick, trace])
   const gaps = useMemo(() => (answer ? openGaps(answer) : []), [answer])
+  const view: PanelView | undefined = side ?? (light ? 'pick' : undefined)
+  const [panel, panelSize] = useSize<HTMLElement>(Boolean(view))
+  useEffect(() => {
+    if (toPanel) panel.current?.querySelector('h2')?.focus({ preventScroll: true })
+  }, [toPanel, panel])
+
+  // The page's head is taller than a phone: the drawing one asked for comes up
+  // under the tabs once, and again when something is picked from below it.
+  const frame = useRef<HTMLDivElement>(null)
+  const drawnOnce = useRef(false)
+  const there = Boolean(answer)
+  useEffect(() => {
+    if (!there || !root.current) return
+    if (!drawnOnce.current) root.current.scrollIntoView({ block: 'start' })
+    else if (view) frame.current?.scrollIntoView({ block: 'nearest' })
+    drawnOnce.current = true
+  }, [there, root, view, pick])
 
   if (!answer) {
     return (
@@ -313,7 +345,6 @@ export default function Explorer({
     if (fromList && id !== undefined) setToPanel((n) => n + 1)
   }
   const fromList = (id: string) => choose(id, true)
-  const view: PanelView | undefined = side ?? (light ? 'pick' : undefined)
   const close = () => {
     setSide(undefined)
     if (!side) choose(undefined)
@@ -328,32 +359,61 @@ export default function Explorer({
     if (side !== what) setToPanel((n) => n + 1)
   }
   const wide = width >= WIDE
-  const legend = <Legend answer={answer} />
+  const legend = <Legend answer={answer} lines={!plainly} />
+  const hint = `${answer.boxes.length} things and ${answer.links.length} links. Pick one to see what it means and what changes with it.`
+  const scopeChoice =
+    scopes.length > 1 ? (
+      <label className="exp-scope">
+        <span className="visually-hidden">Show</span>
+        <select className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
+          <option value="">Everything</option>
+          {scopes.map((s) => (
+            <option key={s} value={s}>
+              {s.replaceAll('-', ' ')}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null
+  const about = (
+    <ExplorerPanel
+      key={view === 'pick' ? pick : view}
+      view={view ?? 'pick'}
+      problem={problem}
+      writer={writer}
+      answer={answer}
+      pick={pick}
+      trace={trace}
+      onTrace={setTrace}
+      gaps={gaps}
+      changes={changes}
+      onChanges={setChanges}
+      onShowChanges={() => setSide('changes')}
+      onPick={fromList}
+      onClose={close}
+      unitHref={unitHref}
+      // On a phone the drawing keeps its room until one asks for more.
+      brief={!wide && !plainly && more !== pick}
+      onMore={() => setMore(pick)}
+    />
+  )
   return (
     // The keys work wherever the focus is in it; what has the focus are its buttons.
-    <div ref={root} className={wide ? 'exp exp-wide' : 'exp'} onKeyDown={onKeyDown}>
+    <div
+      ref={root}
+      className={cx('exp', wide && 'exp-wide', plainly && 'exp-plainly', !width || wide ? '' : 'exp-tight')}
+      onKeyDown={onKeyDown}
+    >
       <div className="exp-bar">
-        {scopes.length > 1 ? (
-          <label className="exp-scope">
-            <span className="visually-hidden">Show</span>
-            <select className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
-              <option value="">Everything</option>
-              {scopes.map((s) => (
-                <option key={s} value={s}>
-                  {s.replaceAll('-', ' ')}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
         <Search answer={answer} onPick={fromList} />
-        <Button variant="secondary" aria-pressed={side === 'gaps'} onClick={() => toggle('gaps')}>
+        {wide || plainly ? scopeChoice : null}
+        <Button variant="secondary" size="s" aria-pressed={side === 'gaps'} onClick={() => toggle('gaps')}>
           Missing {gaps.length}
         </Button>
-        <Button variant="secondary" aria-pressed={side === 'changes'} onClick={() => toggle('changes')}>
+        <Button variant="secondary" size="s" aria-pressed={side === 'changes'} onClick={() => toggle('changes')}>
           Changes{changes.length ? ` ${changes.length}` : ''}
         </Button>
-        <Button variant="secondary" onClick={() => setFlat(!flat)}>
+        <Button variant="secondary" size="s" onClick={() => setFlat(!flat)}>
           {flat ? 'Stack' : 'Flat'}
         </Button>
       </div>
@@ -362,40 +422,46 @@ export default function Explorer({
           The last question has no answer: {error}
         </p>
       ) : null}
-      <div className="exp-body">
-        {drawn && width ? (
-          <ExplorerStage answer={drawn} pick={pick} light={light} trace={trace} flat={flat} onPick={choose} />
-        ) : null}
-        <aside ref={panel} className={view ? 'exp-side exp-side-open' : 'exp-side'} aria-label="What is picked">
-          {view ? (
-            <ExplorerPanel
-              key={view === 'pick' ? pick : view}
-              view={view}
-              problem={problem}
-              writer={writer}
-              answer={answer}
+      {plainly ? (
+        <div className="exp-body">
+          {drawn && width ? (
+            <ExplorerStage answer={drawn} pick={pick} light={light} trace={trace} flat={flat} onPick={choose} />
+          ) : null}
+          <aside ref={panel} className={view ? 'exp-side exp-side-open' : 'exp-side'} aria-label="What is picked">
+            {view ? (
+              about
+            ) : (
+              <>
+                <p className="exp-hint">{hint}</p>
+                {legend}
+              </>
+            )}
+          </aside>
+        </div>
+      ) : (
+        <>
+          <div ref={frame} className="exp-frame">
+            <ExplorerSpace
+              answer={drawn ?? answer}
               pick={pick}
+              light={light}
               trace={trace}
-              onTrace={setTrace}
-              gaps={gaps}
-              changes={changes}
-              onChanges={setChanges}
-              onShowChanges={() => setSide('changes')}
-              onPick={fromList}
-              onClose={close}
-              unitHref={unitHref}
+              flat={flat}
+              pad={{ right: view && wide ? SIDE : 0, bottom: view && !wide ? panelSize.height : 0 }}
+              onPick={choose}
+              onFail={() => setPlainly(true)}
             />
-          ) : (
-            <>
-              <p className="exp-hint">
-                {answer.boxes.length} things and {answer.links.length} links. Pick one to see what it means and what
-                changes with it.
-              </p>
-              {legend}
-            </>
-          )}
-        </aside>
-      </div>
+            {view ? (
+              <aside ref={panel} className="exp-side exp-side-open" aria-label="What is picked">
+                {about}
+              </aside>
+            ) : null}
+          </div>
+          {wide ? null : scopeChoice}
+          <p className="exp-hint small">{hint}</p>
+          {legend}
+        </>
+      )}
       <List answer={drawn ?? answer} onPick={fromList} />
     </div>
   )
