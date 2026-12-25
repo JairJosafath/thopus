@@ -527,3 +527,15 @@ func TestApplyRepairsWhatWasWrong(t *testing.T) {
 		})
 	}
 }
+
+// #808: a file written whole answers for all that is wrong in it, as the
+// operator has it; a change of one line only for what it breaks.
+func TestPlanKeepsNoOldMistakeInAFileWrittenWhole(t *testing.T) {
+	t.Parallel()
+	const old = "context/old.md"
+	text := "---\nkind: Step\ncore: action\nname: old\ntriger: noon\n---\n"
+	o := Plan(with(Files{old: text}), shopUnits, Ask{Files: Files{old: text + "More.\n"}})
+	if !strings.Contains(o.Broken.Error(), `unknown key "triger"`) || len(o.Already) > 0 {
+		t.Errorf("Plan() breaks %v and says %v was wrong already", o.Broken, o.Already)
+	}
+}

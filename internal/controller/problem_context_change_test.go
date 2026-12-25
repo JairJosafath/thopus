@@ -170,6 +170,12 @@ var _ = Describe("Problem context changes", func() {
 		Expect(commits()).To(ContainElement(And(HaveField("Hash", got.Commit), HaveField("Message",
 			And(ContainSubstring("- rename rules to checks: the word we use\n"), ContainSubstring("\nSent by: a person\n"))))))
 
+		By("saying what the context lacks after a change (#807)")
+		send(contextChange("ch-2", got.Commit, "- {set: checks, key: core, value: goal, why: it is what we want}"))
+		Expect(answer("ch-2").State).To(Equal(factoryv1beta1.ContextChangeApplied), answer("ch-2").Message)
+		Expect(gitFake.MainFiles(ns, problemRepo)).To(HaveKey(model.ContextGapsFile))
+		Expect(getProblem(Default, ns).Status.ContextGaps).To(BeNumerically(">", 0))
+
 		Consistently(things, "2s").Should(Equal(before))
 		Expect(gitFake.IssueCount(ns, "linter")).To(Equal(issues))
 		Expect(getProblem(Default, ns).Status.Round).To(Equal(int32(1)))

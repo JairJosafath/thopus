@@ -44,7 +44,7 @@ const contextChangeFile = "change"
 // context they read, and once more on main's as it is now. It gives the
 // context it leaves and what changed, with the whys, or why it is refused, and
 // then nothing is made. A person may change what they stated themselves.
-func ChangeContext(read, main []ContextFile, current CurrentModel, text string) (after []ContextFile, whys, did, refusal string) {
+func ChangeContext(read, main []ContextFile, units []ontology.Unit, text string) (after []ContextFile, whys, did, refusal string) {
 	refuse := func(why string) ([]ContextFile, string, string, string) { return nil, "", "", why }
 	changes, err := ontology.ParseProposals(contextChangeFile, text)
 	if err != nil {
@@ -53,7 +53,6 @@ func ChangeContext(read, main []ContextFile, current CurrentModel, text string) 
 	if len(changes) == 0 {
 		return refuse("it says no change; write a list in the form of " + PlanChangesFile)
 	}
-	units := contextUnits(current.Objects, formerUnits(current))
 	ask := ontology.Ask{Proposals: changes}
 	now := contextTexts(main)
 	outcome, err := ontology.Apply(now, units, ask, ontology.Plan(contextTexts(read), units, ask))
@@ -65,17 +64,7 @@ func ChangeContext(read, main []ContextFile, current CurrentModel, text string) 
 		return refuse(err.Error())
 	}
 	after, refusals := ContextAfter(main, nil, changes)
-	names := make([]string, len(units))
-	for i, u := range units {
-		names[i] = u.Name
-	}
-	// What was wrong on main before refuses nothing.
-	known := CheckContext(main, names)
-	for _, r := range CheckContext(after, names) {
-		if !slices.Contains(known, r) {
-			refusals = append(refusals, r)
-		}
-	}
+	refusals = append(refusals, mistakesOf(ReadContext(main, units), ReadContext(after, units), nil, changes)...)
 	if len(refusals) > 0 {
 		return refuse(RefusalText(refusals))
 	}
@@ -113,5 +102,3 @@ func (c ContextChange) Marker() string {
 func (c ContextChange) MadeBy(message string) bool {
 	return slices.Contains(strings.Split(message, "\n"), c.Marker())
 }
-
-func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }

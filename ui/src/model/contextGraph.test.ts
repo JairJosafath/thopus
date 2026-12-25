@@ -64,6 +64,40 @@ describe('contextGraph', () => {
     expect(links.out).toEqual([])
   })
 
+  it('draws what a typed file says: its links with what they change and when, and what a rule is about (#807)', () => {
+    const g = contextGraph(
+      problem({
+        contextFiles: 3,
+        contextGaps: 4,
+        context: [
+          {
+            kind: 'Rule',
+            name: 'hold',
+            core: 'rule',
+            about: ['reserve/changes/stock', 'reserve', 'orders-api'],
+            gaps: [{ key: 'example', text: 'Rule without an example' }],
+          },
+          {
+            kind: 'Step',
+            name: 'reserve',
+            core: 'action',
+            links: [{ to: 'stock', as: 'changes', effect: 'free > reserved', when: 'it is in stock' }],
+          },
+          { kind: 'Unreadable', name: 'stock', wrong: 'no front matter' },
+        ],
+      }),
+      ['orders-api'],
+    )
+    expect(g.edges.map((e) => [e.from, e.to, e.label, e.note])).toEqual([
+      ['file:hold', 'file:reserve', 'about', undefined],
+      ['file:hold', 'unit:orders-api', 'about', undefined],
+      ['file:reserve', 'file:stock', 'changes', 'free > reserved, when it is in stock'],
+    ])
+    expect(g.nodes.find((n) => n.name === 'hold')!.item!.gaps).toHaveLength(1)
+    expect(g.nodes.find((n) => n.unit)!.item).toBeUndefined()
+    expect([g.gaps, g.wrong]).toEqual([4, 1])
+  })
+
   it('says how many files there are past those the status lists, and drops the edges to them', () => {
     const g = contextGraph(
       problem({ contextFiles: 140, context: [{ kind: 'Concept', name: 'cart', links: [{ to: 'later', as: 'x' }] }] }),

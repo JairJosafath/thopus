@@ -1,0 +1,118 @@
+# The proof and the parts check of #814, run on 2026-12-25 (docs/plans/template-agent.md).
+# The draft is the Godot template of the research, docs/ontology-research/godot-template at 69493c1,
+# with a proof.yaml and a prepare.sh that installs Godot 4.5.1 and its web export template, both by hash.
+# The images are thopus/base:0.33.2 plus the certificate of the network this ran behind, and from
+# the second run on libfontconfig1.
+
+## 1. In the toolchain image CI uses, the draft's check can't pass: Godot misses a library.
+## What ran
+
+In a container of `thopus-base-session-ca:0.33.2`, each step from nothing.
+
+- ok    render (0s)
+- ok    prepare (4s) [output](prepare.log)
+- FAIL  check (4s): it exited with 2 [output](check.log)
+
+## What it is of
+
+- Framework `godot-web`, from the draft: `sha256:e88a44e75ffc9915016b75795c5aec0dafa2920c906997f8a570756a4cfcb891`
+- Standard `godot-standard`, from the draft: `sha256:757059c4772cd7d34da9be92f6596bd940f0ae6a38c858defe9b5b7352b14879`
+$ tail proof/check.log
+ERROR: Unable to load fontconfig, system font support is disabled.
+
+## 2. With the library: a script that does not compile passes the draft's check, when only the scene uses it.
+## What ran
+
+In a container of `thopus-base-fontconfig:0.33.2`, each step from nothing.
+
+- ok    render (0s)
+- ok    prepare (4s) [output](prepare.log)
+- ok    check (8s) [output](check.log)
+- ok    build (7s) [output](build.log)
+- ok    check in a folder of a shared repository (8s) [output](check-shared.log)
+- ok    mistake: a catch scores nothing (4s) [output](mistake-1.log)
+- FAIL  mistake: a script that doesn't compile (8s): the check passed with the mistake in the app [output](mistake-2.log)
+
+## What it is of
+
+- Framework `godot-web`, from the draft: `sha256:e88a44e75ffc9915016b75795c5aec0dafa2920c906997f8a570756a4cfcb891`
+- Standard `godot-standard`, from the draft: `sha256:757059c4772cd7d34da9be92f6596bd940f0ae6a38c858defe9b5b7352b14879`
+
+## 3. The same mistake in the script the tests load is caught, so this proof.yaml is proven.
+Proven: it renders, builds, passes its check, and the check catches every planted mistake.
+
+For a person, since this can't show it:
+- (account) The CI workflows run on a real Git host.
+- (person) CI and the agents need the tools of thopus-base-fontconfig:0.33.2: the images thopus ships are ghcr.io/jairjosafath/thopus/base:0.33.2 and ghcr.io/jairjosafath/thopus/go:0.33.2.
+- (person) CI and the agents need what prepare.sh installs: their images don't have it.
+- (person) Read the agent guides and say yes to them, since other agents follow them: AGENTS.md.
+- (device) The game starts and plays in a real browser.
+- (person) How the game looks and feels.
+
+## What ran
+
+In a container of `thopus-base-fontconfig:0.33.2`, each step from nothing.
+
+- ok    render (0s)
+- ok    prepare (4s) [output](prepare.log)
+- ok    check (8s) [output](check.log)
+- ok    build (8s) [output](build.log)
+- ok    check in a folder of a shared repository (8s) [output](check-shared.log)
+- ok    mistake: a catch scores nothing (4s) [output](mistake-1.log)
+- ok    mistake: a script that doesn't compile (4s) [output](mistake-2.log)
+
+## What it is of
+
+- Framework `godot-web`, from the draft: `sha256:e88a44e75ffc9915016b75795c5aec0dafa2920c906997f8a570756a4cfcb891`
+- Standard `godot-standard`, from the draft: `sha256:757059c4772cd7d34da9be92f6596bd940f0ae6a38c858defe9b5b7352b14879`
+$ tail proof/mistake-1.log
+FAIL test_catching_a_star_scores: score 0 lives 2
+ok   test_missing_a_star_costs_a_life
+ok   test_the_game_ends_and_stays_ended
+3 tests, 1 failed
+make: *** [Makefile:18: test] Error 1
+exit 2
+$ tail proof/mistake-2.log
+SCRIPT ERROR: Parse Error: Identifier "lifes" not declared in the current scope.
+          at: GDScript::reload (res://src/game.gd:21)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://src/main.gd:0)
+ERROR: Failed to load script "res://src/main.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:3041)
+make: *** [Makefile:15: import] Error 1
+exit 2
+
+## 4. The parts of a plan against the chart's catalog: $ go run ./hack/parts -parts parts.yaml WORKSPACE
+star-catcher (static-site)
+  first code                   missing     Framework godot-web is not installed
+                                           to make: a Framework godot-web for a static-site
+  rules and make check         missing     Standard godot-standard is not installed
+                                           to make: a Standard godot-standard for a static-site
+  tools in CI and the sandbox  missing     the base images lack godot; the go images lack godot
+                                           to make: a CI runner image and an agent image with make and godot
+  special ways to test         exists      TestEnvironment godot
+  a way to run and to release  exists      Compute small
+  a way to run and to release  exists      Deployment k8s-manifests
+  data                         not needed  the part names no Connector
+  knowledge of the field       missing     Domain games is not installed
+                                           to make: a Domain games
+scores (service)
+  first code                   exists      Framework python-fastapi
+  rules and make check         exists      Standard python-standard
+  tools in CI and the sandbox  exists      the base images have make and uv
+  special ways to test         not needed  the part names no TestEnvironment
+  a way to run and to release  exists      Compute small
+  a way to run and to release  exists      Deployment k8s-manifests
+  data                         exists      Connector postgres
+  knowledge of the field       not needed  the plan names no Domain
+companion (mobile-app)
+  first code                   missing     no Framework is for a mobile-app
+                                           to make: a Framework for a mobile-app
+  rules and make check         unknown     a Standard fits the Frameworks it lists, and none is chosen
+  tools in CI and the sandbox  unknown     the catalog doesn't say which tools a template runs; the part names none
+  special ways to test         to choose   a phone or an emulator, if one of these has it: browser and godot
+  a way to run and to release  missing     no Deployment is for a mobile-app
+                                           to make: a Deployment for a mobile-app
+  data                         not needed  the part names no Connector
+  knowledge of the field       not needed  the plan names no Domain
+6 missing

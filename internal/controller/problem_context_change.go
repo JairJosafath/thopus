@@ -19,6 +19,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -97,15 +98,16 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	repo := provider.Repository(model.ProblemRepository(problem.Name))
-	dirs := []string{model.ContextDir + "/", model.SlicesDir + "/"}
+	dirs := []string{model.ContextDir + "/", model.SlicesDir + "/", model.ContextGapsFile}
 	tree, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, dirs)
 	if err != nil {
 		return none, err
 	}
-	main, err := model.ParseContextDir(planFiles(tree), model.ContextDir)
+	units, err := r.contextUnits(ctx, problem)
 	if err != nil {
-		return refused("the context on main can't be read: " + err.Error())
+		return none, err
 	}
+	main := model.ReadContextDir(planFiles(tree), model.ContextDir)
 	commits, err := provider.History(gitCtx, repo, contextChangeHistory)
 	if err != nil {
 		return none, err
@@ -113,7 +115,7 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	for _, c := range commits {
 		if change.MadeBy(c.Message) {
 			return factoryv1beta1.ProblemContextChangeStatus{State: factoryv1beta1.ContextChangeApplied,
-				Message: "Made before the operator restarted.", Commit: c.Hash}, r.recordContext(ctx, problem, main, head)
+				Message: "Made before the operator restarted.", Commit: c.Hash}, r.recordContext(ctx, problem, model.ReadContext(main, units), model.UnitSlices(problem.Name, main), head)
 		}
 	}
 	then, err := provider.ReadMainAt(gitCtx, repo, sent.Read, dirs[:1])
@@ -122,20 +124,17 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	} else if err != nil {
 		return none, err
 	}
-	read, err := model.ParseContextDir(planFiles(then), model.ContextDir)
-	if err != nil {
-		return refused("the context at " + sent.Read + " can't be read: " + err.Error())
-	}
-	current := model.CurrentModel{Reshapes: modelReshapes(&problem.Status)}
-	if current.Objects, _, err = problemUnits(ctx, r.Client, problem); err != nil {
-		return none, err
-	}
-	after, whys, did, refusal := model.ChangeContext(read, main, current, sent.Text)
+	read := model.ReadContextDir(planFiles(then), model.ContextDir)
+	after, whys, did, refusal := model.ChangeContext(read, main, units, sent.Text)
 	if refusal != "" {
 		return refused(refusal)
 	}
 	made := factoryv1beta1.ProblemContextChangeStatus{State: factoryv1beta1.ContextChangeApplied, Message: did}
-	writes, removes, _ := contextWrites(problem.Name, after, tree)
+	reading := model.ReadContext(after, units)
+	writes, removes, unitSlices := contextWrites(problem.Name, after, tree)
+	gaps, gone := gapsChange(problem.Name, reading, tree)
+	maps.Copy(writes, gaps)
+	removes = append(removes, gone...)
 	slices.Sort(removes)
 	commit, err := pushContext(gitCtx, provider, repo, head, writes, removes, change.Commit(problem.Name, whys))
 	if err != nil {
@@ -144,7 +143,7 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	if commit != head {
 		made.Commit = commit
 	}
-	return made, r.recordContext(ctx, problem, after, commit)
+	return made, r.recordContext(ctx, problem, reading, unitSlices, commit)
 }
 
 // pushContext commits to main on head, and gives main's commit: head when
@@ -161,8 +160,8 @@ func pushContext(ctx context.Context, provider ports.GitHost, repo ports.Reposit
 // recordContext puts the context main has at a commit in the Problem's status,
 // and each Unit's slice in the Unit's.
 func (r *ProblemReconciler) recordContext(ctx context.Context, problem *factoryv1beta1.Problem,
-	files []model.ContextFile, commit string) error {
-	recordContextGraph(&problem.Status, files)
+	reading model.ContextReading, unitSlices map[string]string, commit string) error {
+	recordContextGraph(ctx, &problem.Status, reading)
 	problem.Status.ContextCommit = commit
-	return r.recordContexts(ctx, problem, model.UnitSlices(problem.Name, files))
+	return r.recordContexts(ctx, problem, unitSlices)
 }

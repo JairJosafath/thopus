@@ -1,0 +1,12 @@
+apiVersion: factory.thopus.io/v1beta1
+kind: Unit
+metadata:
+  name: service
+spec:
+  displayName: Live sports service
+  description: The HTTP service behind the live sports app. People at a match enter what happens (goals, cards, substitutions, volleyball points) and viewers follow the match as it is entered; it also keeps teams, tournaments, matches and group standings for football and volleyball, following IFAB, FIFA and FIVB rules. It keeps its data in files under DATA_DIR and calls no outside system.
+  type: service
+  gitProviderRef: {name: gitea}
+  frameworkRef: {name: python-fastapi}
+  standardRef: {name: python-standard}
+  deploymentRef: {name: k8s-manifests}

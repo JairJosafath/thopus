@@ -1846,6 +1846,30 @@ tools and envtest) run every check without a cluster.
   alarms and the steps particular to them, which a change to the stack
   updates in the same pull request (#276).
 
+## Proving a draft template
+
+A template is proven when it renders, builds, passes its own check, and fails
+that check for at least two mistakes planted on purpose, each with the words
+its failure prints. `hack/prove` shows it, from what the draft's `proof.yaml`
+says (`scaffold.ProofSpec`), and keeps the record and the output in the
+draft's `proof/`, with a digest of each layer. A mistake in the Standard's own
+files is refused: a broken check fails for anything.
+
+A draft is code and instructions from an agent. So:
+
+- its commands run in a container that gets no credential, no variable and no
+  file of whoever runs the proof;
+- its agent guides (`agentGuides` in the record) reach no other agent before a
+  person says yes to them;
+- what needs a cluster, an account, a device or a person's eye is listed for a
+  person, never counted as proven.
+
+`hack/parts` says for each part of a plan what is installed, what is missing
+and what would have to be made (`model.CheckParts`). Neither command changes
+what a round does: one whose idea no Framework fits still ends in
+`needs-input.md`. The agent that drafts the missing template is a later step
+([plans/template-agent.md](plans/template-agent.md), #814).
+
 ## Problems: an idea in plain words
 
 A Problem is what the Units solve. With `spec.idea` it lets a person give
@@ -1894,16 +1918,19 @@ deleting it deletes them.
   or a Unit) and `units` (the Units whose agents need it)
   ([plans/done/ontology.md](plans/done/ontology.md) and [plans/done/open-context.md](plans/done/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
-  the operator checks its form only (the front matter parses, links and
+  the operator checks its form (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
-  like a Unit) and refuses the plan otherwise. Applying the round, the same
-  commit that merges the plan writes those files to `context/` and each
+  like a Unit), and the meaning of a file that says `core:`, and refuses the plan
+  otherwise. What was wrong on main already refuses nothing. Applying the round, the same
+  commit that merges the plan writes those files to `context/`, what the
+  context lacks to `gaps.md` and each
   Unit's slice to `slices/<unit>.md`: the files that name it and what they
-  link to one step away, verbatim. The Problem records the slice in the
+  link to one step away, verbatim, in at most 16 KiB. The Problem records the slice in the
   Unit's `status.context` (`{repository, path}`) and clears it when no file
   names the Unit, and records the context's form in its own
   `status.context` for the UI to draw (each file's kind, name, links and
-  Units, no text; the first 100, with `status.contextFiles` counting all).
+  Units, what a typed one says it is, and what is missing or wrong in it, no text;
+  the first 300, with `status.contextFiles` counting all).
   **A work kind never reads a Problem or a context file**
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
@@ -2094,8 +2121,9 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
-[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
+**Decided. The reading side is built** (#807: the library, `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md), and the operator's use of it: the check of a plan,
+`gaps.md`, the slices and `status.context`) (#799, #801). The steps, and what was found in the code,
 are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
 the rule it replaces holds as the other sections say it, and the pull request
 that builds it rewrites that rule there.
@@ -2166,8 +2194,10 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `scope`, `standing`, a link's `when` and `effect`) and grows from
-  100 files to 300, cut at 256 KiB in all. Still no text.
+  optional keys (`core`, `scope`, `standing`, `about`, `gaps`, `wrong`, a link's `when` and
+  `effect`) and grows from
+  100 files to 300, cut at 256 KiB in all. Still no text. `status.contextGaps` counts
+  every open gap, those about a Unit too, which has no file to show it on.
 - **The work kinds still never read the context.** The test that walks their
   calls takes in the engine's package too.
 
@@ -2249,9 +2279,16 @@ typed file as a note, since it skips the keys it doesn't know.
   `closes`, and one with that origin marks just those as outside, also on a Unit
   or a link. The count is never a score or a target.
   Refusing a plan for its gaps made agents invent links.
-- **A round answers for what it brings.** What was already wrong on main is
+- **A round answers for what it brings:** the files it writes, and what it makes
+  wrong in others. What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
-  stop a Problem that works.
+  stop a Problem that works. A file on main that can't even be read is listed too,
+  and what links to it still finds it.
+- **`gaps.md` is the operator's,** at the root of the Problem's repository: what is
+  wrong, missing, not answered, and asked or not ours. It is written with each
+  plan, and again when a round starts, as a Unit may be gone or a new
+  release may check more. It is there only when it has something to say, so a
+  Problem with free notes has none. Its commit starts nothing.
 - **At most three passes, then stop** (#809): close what is missing; look it up
   and let one fresh agent read it all; ask the person once. *Pass*, because a
   *round* is already the planner's. All of them happen inside one round, and
@@ -2281,7 +2318,8 @@ other boxes of a file.
   planner's, as today. Nobody confirms a removal: naming the file, with a why, is
   the confirmation.
 - **A plan is all or nothing.** One change that can't be made refuses them all.
-  What was wrong on main before refuses none.
+  What was wrong on main before refuses none, except in a file the plan writes
+  whole: the planner has all of it in hand. A single change refuses only a new mistake.
 - **What the person said is the person's.** Only a round with a new prompt, or a
   change from the person, touches a file that main has as `stated`.
 - **Tried again on the newest version.** The operator plans each change once more
@@ -2310,13 +2348,21 @@ other boxes of a file.
 1. what was left out, by path, first, so that an approach that quotes less
    still shows it (`lean` gives a reviewer 4 KiB);
 2. the files that name the Unit in `units`, typed or not, then what those link
-   to: today's rule;
-3. with #804's yes, what the graph finds besides, **as short sentences** and not
-   as YAML: what the Unit does and keeps, with their rules, facts and examples.
-   Never the whole graph.
+   to: today's rule.
 
+Nothing more: builders get no added facts from the graph (#804,
+[facts-for-builders.md](plans/ontology/facts-for-builders.md)).
+
+A slice that fits the budget is what it was before there was one, byte for byte.
+When not all files fit, those that name the Unit go before those only linked to,
+among them the rules first, as builders keep a rule they were given and miss one
+they weren't (#804), and then the smaller ones, so that the most files are there.
+The list names 20 files with their sizes and counts the rest.
 A left-out file is still in the clone that each agent has. A file that alone is
 over the budget is cut, as today, and the slice says so.
+
+The prompt quotes the whole slice. On `lean`, a reviewer, verifier or scorer gets the
+slice's opening and the files that fit in 4 KiB, whole, and the names of the others.
 
 ### A template that agents drafted
 
@@ -2333,14 +2379,12 @@ yes is for one commit, so guides that change ask again.
 
 ### What can still change this
 
-| Waits for | Lines that wait | If it says | Then |
-| --- | --- | --- | --- |
-| #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
-| | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
-
-The first sign from #804: today's planner already wrote 8 of 10 tested domain
-rules into its plan, for each of three ideas. So the room for extra facts looks
-small. The builds decide.
+Nothing waits any more. #804 was the last: a sheet of true facts gained builders
+13.3 points on hidden domain tests, under the 15 set beforehand. So **builders
+get no more facts than today**, and the engine serves scope (which Units, issues,
+criteria and questions) and steering (seeing and correcting). The gain was only
+on rules that the plan didn't hold fully
+([facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 The words and the format are settled (#802, #803). After the first release that
 reads typed files, words are only added.
@@ -2473,8 +2517,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   its edges and lists its links; the same graph is a list for a reader who
   doesn't see it. The UI reads the graph from the Problem's
   `status.context`, which the Problem controller writes each round it applies:
-  each file's kind, name, links and Units, never its text, the first 100 by
-  name, and `status.contextFiles` counts them all. A Unit's page lists the
+  each file's kind, name, links and Units, never its text, the first 300 by
+  name, and `status.contextFiles` counts them all. Of a typed file the panel also says what it
+  is, what nobody has said yet and what is wrong in it. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
   ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*

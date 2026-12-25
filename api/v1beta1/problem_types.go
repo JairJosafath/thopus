@@ -758,7 +758,8 @@ type ProblemPreference struct {
 // draws it: its kind, name, links and the Units it names, never its text
 // (docs/plans/done/ontology.md, "The UI").
 type ProblemContextItem struct {
-	// kind is the file's kind, any one word.
+	// kind is the file's kind, any one word; Unreadable for a file whose form
+	// is wrong.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=63
 	// +required
@@ -782,6 +783,59 @@ type ProblemContextItem struct {
 	// +listType=atomic
 	// +optional
 	Units []string `json:"units,omitempty"`
+
+	// core is what a typed file is, such as goal, actor, action, thing, rule,
+	// fact, question or example; empty for a free note. A later release may
+	// know more.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Core string `json:"core,omitempty"`
+
+	// scope is the part of the Problem a typed file is at home in, one word.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Scope string `json:"scope,omitempty"`
+
+	// standing says how sure a typed file is: stated by the person, assumed
+	// or checked.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Standing string `json:"standing,omitempty"`
+
+	// about are the files and links a rule, fact, question or example is on;
+	// the first 20. A link is named as from/word/to.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=200
+	// +listType=atomic
+	// +optional
+	About []string `json:"about,omitempty"`
+
+	// gaps are what nobody has said yet about it or a link it starts; the
+	// first 20. A gap stops nothing.
+	// +kubebuilder:validation:MaxItems=20
+	// +listType=atomic
+	// +optional
+	Gaps []ProblemContextGap `json:"gaps,omitempty"`
+
+	// wrong says what is wrong in the file. What is wrong isn't used, and
+	// stops nothing else.
+	// +kubebuilder:validation:MaxLength=500
+	// +optional
+	Wrong string `json:"wrong,omitempty"`
+}
+
+// ProblemContextGap is one thing a Problem's context doesn't say yet.
+type ProblemContextGap struct {
+	// key is the word that closes it in a question's closes.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=200
+	// +required
+	Key string `json:"key"`
+
+	// text says it in a sentence.
+	// +kubebuilder:validation:MaxLength=200
+	// +required
+	Text string `json:"text"`
 }
 
 // ProblemContextLink is one link of a context file.
@@ -796,6 +850,16 @@ type ProblemContextLink struct {
 	// +kubebuilder:validation:MaxLength=63
 	// +optional
 	As string `json:"as,omitempty"`
+
+	// when is the condition under which a typed file's link holds.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	When string `json:"when,omitempty"`
+
+	// effect is what a typed file's link changes, such as "free > reserved".
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Effect string `json:"effect,omitempty"`
 }
 
 // ProblemNeedsYou is an item only the person can decide: the question, what the
@@ -1475,16 +1539,16 @@ type ProblemStatus struct {
 	RefusedPreferences []ProblemPreference `json:"refusedPreferences,omitempty"`
 
 	// context is the open context on the Problem repository's main as the
-	// last applied round left it: each file's kind, name, links and Units,
-	// by name, the first 100. The UI draws it as a graph; agents read the
-	// files themselves.
-	// +kubebuilder:validation:MaxItems=100
+	// last round found or left it: each file's kind, name, links and Units,
+	// what a typed file says it is, and what is missing or wrong; by name, the
+	// first 300, and fewer when they hold more than 256 KiB. The UI draws it
+	// as a graph; agents read the files themselves.
+	// +kubebuilder:validation:MaxItems=300
 	// +listType=atomic
 	// +optional
 	Context []ProblemContextItem `json:"context,omitempty"`
 
-	// contextFiles is how many files the context holds, those past the 100
-	// listed too.
+	// contextFiles is how many files the context holds, those not listed too.
 	// +optional
 	ContextFiles int32 `json:"contextFiles,omitempty"`
 
@@ -1502,6 +1566,12 @@ type ProblemStatus struct {
 	// +kubebuilder:validation:MaxItems=40
 	// +optional
 	ContextChanges []ProblemContextChangeStatus `json:"contextChanges,omitempty"`
+
+	// contextGaps is how many things the context doesn't say yet, those about
+	// a Unit too. gaps.md in the Problem's repository lists them. It is no
+	// score: nothing waits for it.
+	// +optional
+	ContextGaps int32 `json:"contextGaps,omitempty"`
 
 	// requests are the GitHub issues of spec.releases repositories and the
 	// items of spec.requestSources taken as requests and still open, oldest

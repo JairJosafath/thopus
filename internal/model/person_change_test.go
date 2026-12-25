@@ -19,9 +19,11 @@ package model
 import (
 	"strings"
 	"testing"
+
+	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
-var shopUnits = CurrentModel{Objects: []PlanObject{{Kind: KindUnit, Name: "storefront"}}}
+var shopUnits = []ontology.Unit{{Name: "storefront"}}
 
 // #808: a person's change is planned on what they read and made on main as it
 // is now, and nothing of it is made when the two differ.

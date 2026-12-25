@@ -19,7 +19,6 @@ package ontology
 import (
 	"path"
 	"slices"
-	"strings"
 )
 
 // load is OpenPartly for files in memory, whose errors name them by their
@@ -41,12 +40,4 @@ func load(files Files, units []Unit) (*Graph, Errors) {
 		errs[i].Place.File = at[e.Place.File]
 	}
 	return g, append(named, errs...)
-}
-
-// gist is what an error says without its line and its advice, which change
-// with what else there is.
-func (e Error) gist() string {
-	text, _, _ := strings.Cut(e.Text, " (did you mean ")
-	text, _, _ = strings.Cut(text, "; ")
-	return e.Place.File + "\n" + text
 }

@@ -1,0 +1,171 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "b7c8be7d22f411fd1884e3f9a7a22c230c34d844",
+   "summary": "Everything in issue #1 is built, and `make check` passes: 125 tests, with ruff, mypy `--strict` and the wheel build all clean. I also ran `python -m app` with `PORT` and `DATA_DIR` set. It answered `POST /apiaries` with 201, answered an unknown route with `{\"error\": \"Not Found\"}`, and wrote `data.json`.\n\n- **Records:** the models are in `app/records.py`, the JSON-file store is in `app/store.py`, and the routes in `app/main.py` stay thin. 422s become 400 with `{\"error\": ...}`.\n- **Advice:** the rules are pure functions in `app/advice.py`, following the `varroa-advice` context.\n- **Persistence:** each write goes through a temporary file and an atomic rename. `test_records_survive_a_restart` reopens the same `DATA_DIR` and finds the apiary, colony, inspection and treatment.\n- **Tests:**\n  - `tests/test_records_api.py` covers the 400/404/201/200 cases, defaults, ordering and restart.\n  - `tests/test_advice.py` covers each rule: thresholds in and out of July\u2013September, a stale count, a count before a treatment ended, a treatment still on, the December\u2013February exception, each queenright case, and each reason supers are refused.\n  - `tests/test_attention_api.py` covers each attention rank and the tie-breaks.\n  - The README sums up the advice rules in plain words.\n- **Auth removed:** the scaffold's OIDC auth (`app/auth.py`, the `pyjwt` dependency and the old `tests/test_main.py`) is gone. The interface says there is no login, and the service would not start without OIDC settings.\n- **Choices where the interface was silent:** a whitespace-only name counts as empty. With no inspection, treatment-options assumes capped brood and no supers. A count taken on the very day a treatment ended still counts as after it. If a day has two inspections, the later-stored one wins.\n\nOpen: `Dockerfile` still runs `app.main:app`, which no longer exists, and `deploy/k8s` still has the OIDC config. I left both alone as out of scope; the image should run `python -m app` with `PORT` and `DATA_DIR`. No Standard change.",
+   "costMilliUSD": 828,
+   "tokens": {
+    "input": 38,
+    "output": 41203,
+    "cacheRead": 1156638,
+    "cacheWrite": 75041,
+    "largestSession": 89972
+   },
+   "context": {
+    "firstTurnTokens": 33252,
+    "promptBytes": 29592,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 273,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "b7c8be7d22f411fd1884e3f9a7a22c230c34d844",
+   "summary": "Good: make check is green (125 tests), the running service binds 127.0.0.1:$PORT, keeps data in $DATA_DIR/data.json with atomic writes, turns 422 into 400 {\"error\"}, parses input strictly, and app/advice.py follows the varroa-advice context faithfully with tests per rule. Criteria: records/healthz/404/400/restart met (tests/test_records_api.py: test_healthz_answers_an_object, test_apiary_and_colony_are_created_and_read, test_bad_apiary_name_is_400, test_body_that_is_not_json_is_400, test_colony_of_unknown_apiary_is_404, test_unknown_ids_are_404, test_records_survive_a_restart); inspections met (test_inspection_answers_every_field_with_defaults, test_inspections_list_oldest_first, test_invalid_inspection_is_400_and_stores_nothing); treatments met (test_treatment_defaults_end_to_null_and_lists_oldest_first, test_invalid_treatment_is_400_and_stores_nothing, test_patch_sets_the_end, test_invalid_patch_is_400_and_changes_nothing); status rules met (tests/test_advice.py threshold/stale/before-end/on/winter/queenright/supers tests, test_status_answer, test_bad_as_of_is_400, README); treatment options met (supers, temperature, apistan, rotation, both rankings, test_bad_high_f_is_400); attention met (test_attention_ranks, test_attention_orders_by_rank_then_infestation_name_and_id, test_attention_ties_break_on_name_then_id, test_attention_of_an_empty_apiary, test_foulbrood_note_says_to_call_the_state_apiarist); top-level 'every endpoint answers as the interface says' NOT met. REQUIRED: status, treatment-options and attention answer \"note\": null when there is no note (seen live: GET /colonies/{id}/status?asOf=2026-05-02 -> {...,\"note\":null}; attention -> {\"colonyId\":...,\"note\":null}), but the interface says note is a string or left out; omit it (e.g. response_model_exclude_none=True on those routes in app/main.py) and add a test asserting the key is absent for a decision-none colony and a rest-rank attention entry. Non-blocking: attention tie-break sort lives in the route in app/main.py instead of app/advice.py (thin-route rule); Store mutates its in-memory dicts before _save, so a failed disk write leaves the record visible until restart; get_store uses a get_ prefix; one commit mixes several concerns.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Keep the store unchanged when writing the data file fails",
+     "body": "Store.add_* and end_treatment update the in-memory dicts before _save; if the write or rename fails (disk full, permissions) the request errors but the record stays visible until restart, breaking 'nothing is stored on an error'.",
+     "criteria": [
+      "A failed _save leaves the in-memory records exactly as before the call.",
+      "A test with a failing write shows the record is absent from later GETs."
+     ]
+    },
+    {
+     "title": "Move the attention ordering into the advice module",
+     "body": "The rank/infestation/name/id sort for GET /apiaries/{id}/attention is done in the route in app/main.py; the context asks for the advice rules to live in one module of pure functions, and routes to stay thin.",
+     "criteria": [
+      "app/advice.py exposes a pure function that orders an apiary's colonies.",
+      "The route only calls it and maps the result to the answer model."
+     ]
+    }
+   ],
+   "introduced": [
+    "Status, treatment-options and attention answers send \"note\": null instead of leaving note out (app/main.py StatusAnswer/OptionAnswer/AttentionAnswer), breaking the interface's 'note is a string, or left out'; no test checks it."
+   ],
+   "costMilliUSD": 585,
+   "tokens": {
+    "input": 16,
+    "output": 7869,
+    "cacheRead": 341552,
+    "cacheWrite": 44963,
+    "largestSession": 59854
+   },
+   "context": {
+    "firstTurnTokens": 33483,
+    "promptBytes": 30032,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 84,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "85c9a7f6d04235caddfceb32c96e98b5108fb76d",
+   "summary": "Status, treatment-options and attention no longer answer `\"note\": null`. When there is no note, the key is left out. `make check` passes (126 tests) and the fix is committed on `task/issue-1` as `85c9a7f`.\n\n- **Fix:** I added `response_model_exclude_none=True` to those three routes in `app/main.py`.\n- **Test:** `test_absent_notes_are_left_out_of_answers` in `tests/test_attention_api.py` checks that `note` is absent for a decision-`none` status and for a rest-rank attention entry. It also checks that any treatment-option that has a `note` key carries a non-null value. I did not re-run the service live to confirm the response bodies.\n- **Not done:** I left the non-blocking items alone to keep this change to the one required fix:\n  - the attention tie-break sort still lives in the route\n  - `Store` still changes its in-memory data before `_save`\n  - `get_store` still has the `get_` prefix\n  - the earlier commit that mixes several concerns is unchanged\n\nAll other acceptance criteria are as in round 1.",
+   "costMilliUSD": 137,
+   "tokens": {
+    "input": 14,
+    "output": 1830,
+    "cacheRead": 233036,
+    "cacheWrite": 23938,
+    "largestSession": 38869
+   },
+   "context": {
+    "firstTurnTokens": 34156,
+    "promptBytes": 31909,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 39,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "85c9a7f6d04235caddfceb32c96e98b5108fb76d",
+   "summary": "Good: complete, correct implementation of every endpoint; advice rules in one module of pure functions (app/advice.py) matching the varroa-advice context, each with dated tests; strict pydantic validation with 422 mapped to 400 {error}; atomic JSON store with a lock; auth correctly removed because the issue says no login; make check green (126 tests); I ran `python -m app` and it serves on 127.0.0.1:$PORT with data under $DATA_DIR. Criteria: binds 127.0.0.1/$PORT/$DATA_DIR NOT MET (works by hand, no test); healthz met (test_healthz_answers_an_object); 201 creates met (test_apiary_and_colony_are_created_and_read); GET colony/404 met (test_unknown_ids_are_404); bad name/body 400 met (test_bad_apiary_name_is_400, test_bad_colony_is_400, test_body_that_is_not_json_is_400); unknown apiaryId 404 met (test_colony_of_unknown_apiary_is_404); restart met (test_records_survive_a_restart); README met; inspections met (test_inspection_*, test_invalid_inspection_is_400_and_stores_nothing, test_unknown_ids_are_404); treatments met (test_treatment_*, test_patch_*, test_invalid_treatment_*, test_invalid_patch_*); status met (test_advice.py threshold/stale/winter/before-end/on/queenright/supers tests, test_status_answer, test_bad_as_of_is_400); treatment-options met (test_advice.py option tests, test_bad_high_f_is_400, test_treatment_options_answer); attention met (test_attention_api.py, test_attention_ranks, test_foulbrood_note_says_to_call_the_state_apiarist); top-level `python -m app` criterion NOT MET (no test of app/__main__.py); restart met; rules tested met. Required: (1) deleting tests/test_main.py also removed the tests of app/logs.py (one JSON line per request, X-Request-Id handling, LOG_LEVEL, uvicorn access log off), which still ships and is used by create_app: restore them against create_app(tmp_path); (2) add a test for app/__main__.py main() that monkeypatches uvicorn.run and checks host 127.0.0.1, int(PORT) and DATA_DIR, plus the exit messages for a missing or non-numeric PORT and a missing DATA_DIR. Non-blocking: Store._save failing (OSError) leaves the new record in memory but not on disk, breaking 'nothing stored on an error' when the disk fails; four parametrize tables lack ids (the two temperature-range tables in test_advice.py, test_bad_high_f_is_400, test_invalid_patch_is_400_and_changes_nothing); get_store uses a get_ prefix on a plain read; every write rewrites the whole file.",
+   "verdict": "changes",
+   "introduced": [
+    "Deleting tests/test_main.py drops every test of app/logs.py (JSON request lines, X-Request-Id sanitising, LOG_LEVEL, uvicorn access log off), which the change keeps and wires into create_app, so that behaviour now ships untested.",
+    "app/__main__.py (bind to 127.0.0.1:$PORT, DATA_DIR, exit messages for missing or bad env) has no test, so the acceptance criteria 'binds to 127.0.0.1 on $PORT' and '`python -m app` starts the service on 127.0.0.1' are not proven by any test."
+   ],
+   "costMilliUSD": 678,
+   "tokens": {
+    "input": 22,
+    "output": 8741,
+    "cacheRead": 519430,
+    "cacheWrite": 49845,
+    "largestSession": 64736
+   },
+   "context": {
+    "firstTurnTokens": 33483,
+    "promptBytes": 30032,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 97,
+   "step": "review-2"
+  },
+  {
+   "role": "implement",
+   "commit": "dcba52912e9eb1ae4de546100b41063ae2b8aa84",
+   "summary": "Both required fixes are in and `make check` passes (135 tests). It's one commit on `task/issue-1`, not pushed.\n\n- **Logging tests restored:** `tests/test_logs.py` runs against `create_app(tmp_path)` and covers these cases:\n  - one JSON line per request, with the query string and header values kept out of it;\n  - `X-Request-Id` kept when it looks like an id and replaced when it doesn't;\n  - `LOG_LEVEL` honoured;\n  - uvicorn's access log off.\n- **Entry-point tests:** `tests/test_entry_point.py` patches `uvicorn.run` and checks host `127.0.0.1`, `int(PORT)` and the app made on `DATA_DIR`. It also checks the exit messages for a missing `PORT`, a missing `DATA_DIR` and a non-numeric `PORT`.\n- **Non-blocking items done:** I added `ids` to the four parametrize tables and renamed `get_store` to `store_of` in `app/main.py`.\n- **Left alone:** `Store._save` still keeps a record in memory when the disk write fails. Every write still rewrites the whole file.\n\nNo new packages and no changes to protected files.",
+   "costMilliUSD": 216,
+   "tokens": {
+    "input": 20,
+    "output": 4777,
+    "cacheRead": 391148,
+    "cacheWrite": 32229,
+    "largestSession": 47160
+   },
+   "context": {
+    "firstTurnTokens": 34250,
+    "promptBytes": 32104,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 54,
+   "step": "build-3"
+  },
+  {
+   "role": "review",
+   "commit": "dcba52912e9eb1ae4de546100b41063ae2b8aa84",
+   "summary": "make check is green (135 tests). I ran about 25 bad and edge-case requests against the app and all answered correctly. Criteria, all met: (1) Apiaries and colonies: binds 127.0.0.1:$PORT with data under $DATA_DIR (test_entry_point::test_main_serves_on_loopback_with_port_and_data_dir, test_main_stores_data_under_data_dir); healthz (test_healthz_answers_an_object); 201 with a service-made id (test_apiary_and_colony_are_created_and_read); 404 for an unknown id (test_unknown_ids_are_404); a bad name or a body that is not an object gives 400 and stores nothing (test_bad_apiary_name_is_400, test_body_that_is_not_json_is_400, test_bad_colony_is_400); unknown apiaryId gives 404 (test_colony_of_unknown_apiary_is_404); restart (test_records_survive_a_restart); README run section. (2) Inspections: defaults (test_inspection_answers_every_field_with_defaults); order and restart (test_inspections_list_oldest_first, test_records_survive_a_restart); 404 (test_unknown_ids_are_404); every invalid case (test_invalid_inspection_is_400_and_stores_nothing). (3) Treatments: defaults and order (test_treatment_defaults_end_to_null_and_lists_oldest_first); PATCH (test_patch_sets_the_end, test_invalid_patch_is_400_and_changes_nothing); invalid POST (test_invalid_treatment_is_400_and_stores_nothing); unknown colony (test_unknown_ids_are_404). (4) Status: test_status_answer, plus test_advice for thresholds by month, stale count, winter exception, count before a treatment ended, treatment on, later records, each queenright case and each reason supers are refused; bad asOf (test_bad_as_of_is_400); README advice summary. (5) Treatment options: supers, temperature ranges, apistan, on or just ended, both rankings (test_advice option tests); bad highF and asOf (test_bad_high_f_is_400, test_bad_as_of_is_400). (6) Attention: every colony once, ranks and tie-breaks, empty apiary, foulbrood note (test_attention_api, test_advice::test_attention_ranks, test_foulbrood_note_says_to_call_the_state_apiarist); bad asOf (test_attention_needs_a_real_as_of). Top-level: python -m app, restart, and a test for each advice rule are all met. Non-blocking: a corrupt data.json raises a raw JSON parse error at start-up without naming the file (app/store.py _load); request bodies have no size limit; every write rewrites the whole data file, fine at this scale.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Name the data file when it cannot be parsed at start-up",
+     "body": "Store._load calls json.load outside its try block, so a corrupt or truncated data.json stops start-up with a bare JSON parse error that does not name the file. Wrap the parse so the message says which file is bad and what to do about it.",
+     "criteria": [
+      "Starting with a non-JSON data.json exits with a message naming the file path.",
+      "A test covers a corrupt data file at start-up."
+     ]
+    }
+   ],
+   "costMilliUSD": 522,
+   "tokens": {
+    "input": 16,
+    "output": 5611,
+    "cacheRead": 328812,
+    "cacheWrite": 43027,
+    "largestSession": 57918
+   },
+   "context": {
+    "firstTurnTokens": 33557,
+    "promptBytes": 30279,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 59,
+   "step": "review-3"
+  }
+ ],
+ "usd": 2.966,
+ "seconds": 606,
+ "approved": true
+}

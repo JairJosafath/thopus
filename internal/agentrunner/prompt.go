@@ -104,7 +104,7 @@ type ContextSlice struct {
 
 // maxSliceInPrompt is the most of a slice a prompt quotes; the agent reads
 // the rest in the file.
-const maxSliceInPrompt = 16 << 10
+const maxSliceInPrompt = model.MaxSliceBytes
 
 // RelatedRepo is a related Unit's repository: where it was cloned, or why
 // it could not be.
@@ -763,15 +763,30 @@ func writeSlice(b *strings.Builder, ws Workspace) {
 		fmt.Fprintf(b, "\nThis application's slice of its problem's context could not be read: %s\n", ws.Slice.Error)
 		return
 	}
-	text := strings.TrimSpace(ws.Slice.Text)
 	limit := maxSliceInPrompt
 	if ws.SliceLimit > 0 && ws.SliceLimit < limit {
 		limit = ws.SliceLimit
 	}
+	text, others := model.QuoteSlice(strings.TrimSpace(ws.Slice.Text), limit)
 	clipped := ""
-	if len(text) > limit {
-		text, clipped = strings.ToValidUTF8(text[:limit], ""), " It is longer than this prompt holds: read the rest there."
+	if len(text) < len(strings.TrimSpace(ws.Slice.Text)) {
+		clipped = " It is longer than this prompt holds: read the rest there." + notQuoted(others)
 	}
 	fmt.Fprintf(b, "\nThe context of this application, read-only, in %s: what the planner knows that names it, "+
 		"and what that links to.%s\n%s\n", ws.Slice.File, clipped, text)
+}
+
+// maxNotQuoted is how many files a prompt names that it doesn't quote.
+const maxNotQuoted = 10
+
+// notQuoted names the files of a slice that the prompt has no room for.
+func notQuoted(paths []string) string {
+	if len(paths) == 0 {
+		return ""
+	}
+	more := ""
+	if n := len(paths) - maxNotQuoted; n > 0 {
+		paths, more = paths[:maxNotQuoted], fmt.Sprintf(" and %d more", n)
+	}
+	return " Not whole below: " + strings.Join(paths, ", ") + more + "."
 }

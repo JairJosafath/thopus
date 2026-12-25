@@ -419,7 +419,11 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, problem, orig, answers); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "answering the failed issues", err)
 	}
-	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
+	units, err := r.contextUnits(ctx, problem)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if err := r.mergePlan(ctx, problem, task.Status.Commit, units); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	r.tendApplied(ctx, problem, task, plan, answers, run.refused)

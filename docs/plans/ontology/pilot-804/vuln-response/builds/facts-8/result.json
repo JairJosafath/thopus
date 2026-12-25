@@ -1,0 +1,188 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "ba9c085d44a7a5949bb575930c3a9241b180a35c",
+   "summary": "The service is built, with every endpoint in the interface, and `make check` passes (156 tests, wheel and sdist build). It's committed on `task/issue-1` as `feat: serve assets, vulnerabilities, scans, ranked threats and upgrade plans`. I ran it with `python -m app` and curl to produce the README's sample answers.\n\n**Criteria**\n- **Foundation.** `app/__main__.py` starts it on `127.0.0.1:$PORT`. `app/store.py` keeps everything in `$DATA_DIR/state.json`, written atomically. `app/main.py` returns `{\"error\": ...}` for 404 and for FastAPI's own validation errors. Tests: `tests/test_assets.py`, including `test_data_survives_a_restart`.\n- **Vulnerabilities and versions.** `app/versions.py` parses, compares and does range checks. Tests: `tests/test_versions.py` and `tests/test_vulnerabilities.py`.\n- **Scans and threat status.** `app/threats.py` decides status on every read. Tests: `tests/test_threats.py`.\n- **Ranking.** `app/scoring.py` holds the weights in one place, `app/ranking.py` builds the explanation and mitigation, and `app/cvss.py` computes scores from vectors. Tests: `tests/test_scoring.py` (no HTTP) and `tests/test_ranking.py`.\n- **Plan.** `app/plan.py`, tested in `tests/test_plan.py`.\n- **README story.** `tests/test_end_to_end.py` runs the same story as the README's curl calls and real answers. The README also explains how threats open, close and rank, and how a target version is picked.\n\n**Where I followed the field-facts notes over the issue's context files**\n- An asset with no network record counts as exposed, not internal.\n- A scanner's silence only clears that scanner's own findings.\n- A logged-in finding is cleared only by a later logged-in scan.\n- The plan avoids every known flaw of the package, not just the open ones.\n- A flaw with no fix doesn't block the upgrade that fixes the rest.\n\n**Choices where the interface was silent**\n- A `PUT` with a bad id in the path returns 422, and a `GET` returns 404.\n- A malformed `cvssVector` is stored and ignored when scoring.\n- A flaw with no score, vector or EPSS gets a fairly high default, so it ranks between the top and bottom.\n\n**Changes beyond the issue**\n- I removed the scaffold's OIDC auth (`app/auth.py`, the `pyjwt` dependency, `/` and `/me`), because the interface says \"No login\" and `python -m app` has no issuer to start with.\n- I added `tests/__init__.py` so mypy can map the shared test builders to a module name.\n\n**Not verified or left open**\n- The ranking weights are my own and have no benchmark.\n- The Dockerfile and `deploy/k8s` still start `uvicorn app.main:app` on `0.0.0.0:8000` with OIDC settings. That doesn't match the loopback-only `python -m app` entry point, so they need a follow-up.\n\nStandard change: none needed.",
+   "costMilliUSD": 1456,
+   "tokens": {
+    "input": 68,
+    "output": 69085,
+    "cacheRead": 3121637,
+    "cacheWrite": 113096,
+    "largestSession": 128027
+   },
+   "context": {
+    "firstTurnTokens": 37802,
+    "promptBytes": 42394,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 479,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "ba9c085d44a7a5949bb575930c3a9241b180a35c",
+   "summary": "Thorough and well-built: make check is green (156 tests); versions, CVSS, scoring (weights in one place), exposure (transitive, cycle-safe, unknown=exposed per domain fact 1), ranking, plan (avoids every known flaw of the package, httpd example gives 2.4.51) and an atomic JSON store that survives restarts. All 17 README curl calls, run against a real `python -m app`, give exactly the answers the README shows. Criteria: health/assets/network/422/404/restart MET (tests/test_assets.py); vulnerabilities and versions MET (tests/test_vulnerabilities.py, tests/test_versions.py); scans and threats MET except the status criterion, which is PARTLY MET (tests/test_threats.py; see the required change); ranking MET (tests/test_scoring.py, tests/test_ranking.py); plan MET (tests/test_plan.py); end-to-end/README MET (tests/test_end_to_end.py, README checked against the real service); top-level `python -m app`/restart/rules-tested MET. REQUIRED: app/threats.py:120-127 `_cleared` only compares thoroughness with the scanner's latest report. So when a logged-in scan at T1 and an unauthenticated scan at T2 both report X, an unauthenticated miss at T3 closes the threat (reproduced: status 'closed'). Domain fact 3 and threat-status say only a later logged-in miss may clear a logged-in finding. Fix: when any report by that scanner was logged in, also require a logged-in miss after the latest logged-in report, and add a test for that sequence. Non-blocking: the scaffold Dockerfile runs `uvicorn app.main:app` with no DATA_DIR, so the image fails at startup with KeyError; every write rewrites the whole state.json (allowed by the issue, but it grows with the number of scans); no limit on request body size; non-UTC offsets are accepted in scannedAt.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Make the container image start with the service's real configuration",
+     "body": "The scaffold Dockerfile still runs `uvicorn app.main:app` on port 8000 without DATA_DIR. The service now needs DATA_DIR, so the image fails at startup.",
+     "criteria": [
+      "The Dockerfile sets DATA_DIR to a volume path and PORT, and starts the service with `python -m app`.",
+      "A built image answers 200 on /healthz."
+     ]
+    },
+    {
+     "title": "Store scans so a write doesn't rewrite all the data",
+     "body": "Every PUT or POST rewrites the whole state.json, so a write costs more as scans accumulate. Moving to SQLite (or appending scans) would keep each write cheap; measure it first with a benchmark on realistic data.",
+     "criteria": [
+      "A benchmark measures POST /scans with 10,000 stored scans and the PR gives the numbers.",
+      "The cost of one write does not grow with the number of stored scans."
+     ]
+    },
+    {
+     "title": "Limit request body size",
+     "body": "Bodies of any size are parsed and stored in full, so a huge scan can exhaust memory and bloat the data file.",
+     "criteria": [
+      "A body over a documented limit answers 413 with an {\"error\": ...} body and stores nothing."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/threats.py:120-127: an unauthenticated scan can close a threat a logged-in scan found once an unauthenticated scan has reported it again (logged-in report at T1, unauthenticated report at T2, unauthenticated miss at T3 gives 'closed'), against domain fact 3 and the threat-status context."
+   ],
+   "costMilliUSD": 992,
+   "tokens": {
+    "input": 26,
+    "output": 14762,
+    "cacheRead": 783179,
+    "cacheWrite": 67539,
+    "largestSession": 82430
+   },
+   "context": {
+    "firstTurnTokens": 38033,
+    "promptBytes": 42834,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 139,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "b1d693d8c1d3a8e94cc3010e3c75a73b9bb713fd",
+   "summary": "I fixed the one required change from the feedback. `make check` passes with 157 tests, and the fix is committed on `task/issue-1` as b1d693d.\n\n**The bug.** `_cleared` in `app/threats.py` compared thoroughness only against the scanner's latest report. So when a logged-in scan at T1 and an unauthenticated scan at T2 both reported a threat, an unauthenticated miss at T3 closed it.\n\n**The fix.** `_cleared` now takes all of that scanner's reports of the threat. A clearing scan must be later than the latest report. If any report was logged in, the clearing scan must also be logged in and later than the latest logged-in report.\n\n**The test.** `test_an_unauthenticated_report_after_a_logged_in_one_still_needs_a_logged_in_miss` in `tests/test_threats.py` runs exactly that sequence. The threat stays open after the unauthenticated miss at T3 and closes after a logged-in miss at T4. I added a `T4` constant for it. I didn't first run the new test against the old code, so I haven't seen it fail.\n\n**Not addressed (the feedback marked these non-blocking):**\n- The scaffold Dockerfile runs `uvicorn app.main:app` with no `DATA_DIR`, so the image fails at startup with `KeyError`.\n- Every write rewrites the whole `state.json`, which grows with the number of scans.\n- Request body size has no limit.\n- Non-UTC offsets are accepted in `scannedAt`.",
+   "costMilliUSD": 158,
+   "tokens": {
+    "input": 12,
+    "output": 2246,
+    "cacheRead": 221426,
+    "cacheWrite": 28326,
+    "largestSession": 43257
+   },
+   "context": {
+    "firstTurnTokens": 38479,
+    "promptBytes": 44231,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 28,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "b1d693d8c1d3a8e94cc3010e3c75a73b9bb713fd",
+   "summary": "Strong, complete implementation: make check is green (157 tests); `uv run --no-sync python -m app` serves on 127.0.0.1:$PORT under $DATA_DIR; every README curl answer was replayed against the running service and matches exactly (no made-up output); bad JSON, empty body, non-ASCII, ids over 64 chars, impossible timestamps, huge versions and bad filters all answer 404/422 with {\"error\":...}. Status logic follows the domain facts (a scanner's silence counts only for itself; a logged-in finding is cleared only by a later logged-in miss; scans are judged by scannedAt). Scoring lives in one pure module with its weights in one place and matches the domain facts (unknown exposure counts as exposed; exploited plus internal plus partial impact 58.3 < unexploited plus internet plus total control 75.7; all-null mid-table at 60.6; impact matched to need kind by kind). Removing JWT auth fits 'no login'. Criteria: assets, network records and the restart test MET (tests/test_assets.py); vulnerabilities and versions MET (test_vulnerabilities.py, test_versions.py); scans and threat status MET (test_threats.py); contextual ranking MET (test_scoring.py, test_ranking.py); plan MET except 'a fixed version that falls in another open vulnerability's range is skipped' NOT MET for one case (below) (test_plan.py); README walk-through and end-to-end test MET (test_end_to_end.py, replay matched); run with PORT/DATA_DIR MET; restart MET; rules left to the implementer tested MET apart from the plan bug. REQUIRED: app/plan.py:47 skips the no-fix range of every open vulnerability even when the installed version is not in it. With V affected=[2.0.0->2.4.1, 2.5.0->null], W affected=[2.0.0->2.5.0] and both reported at 2.3.0, GET /assets/a/plan answers targetVersion '2.5.0', which V still affects: the upgrade lands on a known flaw and does not deal with all vulnIds; it should be null. Fix: skip a no-fix range only when it contains the installed version, and add an HTTP test for this case. Non-blocking: a PUT with an invalid path id is 422, not 404 (documented in the README); module-level `app = create_app()` in app/main.py, and the Dockerfile's `uvicorn app.main:app` sets no DATA_DIR; the whole state.json is rewritten on every write and all threats are recomputed on every read; a malformed cvssVector is stored and silently ignored when scoring.",
+   "verdict": "changes",
+   "introduced": [
+    "app/plan.py:47 skips the no-fix range of every open vulnerability even when the installed version is not in it, so with V=[2.0.0->2.4.1, 2.5.0->null], W=[2.0.0->2.5.0] and the package at 2.3.0 the plan targets 2.5.0, which V still affects, instead of null; skip such a range only when it contains the installed version, and test it through HTTP."
+   ],
+   "costMilliUSD": 1013,
+   "tokens": {
+    "input": 22,
+    "output": 15372,
+    "cacheRead": 659349,
+    "cacheWrite": 71681,
+    "largestSession": 86572
+   },
+   "context": {
+    "firstTurnTokens": 38033,
+    "promptBytes": 42834,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 145,
+   "step": "review-2"
+  },
+  {
+   "role": "implement",
+   "commit": "a8c84306f284f823c3ef8b649c9ea6c948010af8",
+   "summary": "**Summary:** I fixed the one blocking plan bug from round 3. `app/plan.py` now skips a no-fix range of an open vulnerability only when that range contains the installed version.\n\n- **Fix:** with V affected by 2.0.0\u21922.4.1 and 2.5.0\u2192null, W affected by 2.0.0\u21922.5.0, and both reported at 2.3.0, the plan now answers `targetVersion: null`. Before, it answered 2.5.0, which V's open-ended range still affects.\n- **Test:** `test_a_later_unfixed_range_of_an_open_vulnerability_blocks_the_target` in `tests/test_plan.py` covers that case over HTTP.\n- **Criteria:** all other criteria are unchanged and still met, with their existing tests.\n- **Checked:** `make check` passes with 158 tests. The commit is a8c8430 on `task/issue-1`, not pushed.\n- **Not verified:** I did not re-run the README curl replay this round.\n- **Follow-ups (the non-blocking items from the feedback, left alone):**\n  - A `PUT` with an invalid path id answers 422, not 404, as the README documents.\n  - `app = create_app()` is built at module level in `app/main.py`, and the Dockerfile's `uvicorn app.main:app` sets no `DATA_DIR`.\n  - `state.json` is rewritten whole on every write, and all threats are recomputed on every read.\n  - A malformed `cvssVector` is stored and silently ignored when scoring.",
+   "costMilliUSD": 136,
+   "tokens": {
+    "input": 8,
+    "output": 1323,
+    "cacheRead": 137186,
+    "cacheWrite": 27353,
+    "largestSession": 42284
+   },
+   "context": {
+    "firstTurnTokens": 38701,
+    "promptBytes": 44829,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 23,
+   "step": "build-3"
+  },
+  {
+   "role": "review",
+   "commit": "a8c84306f284f823c3ef8b649c9ea6c948010af8",
+   "summary": "Strong, well-tested change: make check is green (158 tests), every README curl answer matches the running service exactly (17/17, checked against python -m app), bad input (impossible dates, bad offsets, broken JSON, 5000-char versions, non-ASCII ids) gives 422 {\"error\"} without crashing, and JWT auth was rightly removed since the interface has no login. Criteria: assets/network all met (tests/test_assets.py, restart in test_data_survives_a_restart); vulnerabilities/versions all met (tests/test_vulnerabilities.py, tests/test_versions.py); scans/threat status all met (tests/test_threats.py: latest version, stable id, auth/unauth clearing, older scan closes nothing, replace closes and reopens, rank listing and filters); ranking all met (tests/test_scoring.py, tests/test_ranking.py); plan all six met (tests/test_plan.py); README walk-through met (tests/test_end_to_end.py, README matches real output); top level: python -m app and restart met; 'rules right for users' NOT met because of this defect. REQUIRED: app/plan.py:47-53 stops a no-fix range from blocking only when its vulnerability is open on this asset. If an unfixed vulnerability X (range 1.0 onwards, no fix) is known but not reported on the asset, every candidate stays blocked and targetVersion is null. Reproduced: asset a reports only A (2.0.0 to fix 2.4.1) at 2.3.0 and gets null, while asset b reports A and X and gets 2.4.1. This contradicts the threat's own mitigation, the README rule and domain fact 18. Fix: skip any no-fix range that holds the installed version whatever the vulnerability's status on the asset, and add an HTTP test for that case. Non-blocking: state.json is rewritten whole on every write and threats/plans are re-derived on every read (cost grows with scans); an invalid cvssVector is accepted and ignored.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Store scans so a write does not rewrite all data",
+     "body": "Every PUT and POST rewrites the whole state.json, and every GET /threats or plan re-derives every threat from all scans. Cost grows linearly per request and quadratically over time as scans pile up; measure it with a benchmark and move to SQLite or an append log if it matters.",
+     "criteria": [
+      "A benchmark posts 10,000 scans and reports the time per POST /scans and GET /threats.",
+      "A POST /scans no longer rewrites data that did not change."
+     ]
+    },
+    {
+     "title": "Refuse or flag a malformed cvssVector",
+     "body": "A cvssVector that is not a valid CVSS 3.1 base vector is stored and quietly ignored when scoring. Answering 422, or saying so in the explanation, would show the person who sent it that their data is wrong.",
+     "criteria": [
+      "A malformed cvssVector either answers 422 or the threat's explanation says the vector was ignored.",
+      "A test covers the chosen behaviour through HTTP."
+     ]
+    }
+   ],
+   "introduced": [
+    "app/plan.py:47-53 lets a no-fix range stop blocking only when its vulnerability is open on the asset, so a known unfixed flaw that was not reported there makes targetVersion null (asset with only A in 2.0.0..2.4.1 at 2.3.0 plus a known unfixed X from 1.0 gets null, while an asset reporting both gets 2.4.1), against the README, the upgrade-plan context and domain fact 18."
+   ],
+   "costMilliUSD": 883,
+   "tokens": {
+    "input": 28,
+    "output": 11165,
+    "cacheRead": 791742,
+    "cacheWrite": 62643,
+    "largestSession": 77534
+   },
+   "context": {
+    "firstTurnTokens": 38107,
+    "promptBytes": 43081,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 121,
+   "step": "review-3"
+  }
+ ],
+ "usd": 4.638,
+ "seconds": 935,
+ "approved": false
+}
