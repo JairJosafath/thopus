@@ -636,7 +636,7 @@ exit 1
 	//nolint:paralleltest // one model
 	t.Run("an implementer that says it is blocked", func(t *testing.T) {
 		j := job{role: agentrunner.RoleImplement, approach: model.ApproachLean, branch: "task/prices", issue: 8, check: red,
-			goal: "List the prices\n\nThis issue waits on issue #3, which is not merged, so it can't be done yet.\n"}
+			goal: "Wait until issue #3 is merged\n\nThis issue waits on issue #3, which is not merged.\n"}
 		r := b.runUntil(t, j, func(r run) bool { return model.BlockedNote(r.sessions[0].answer) != "" })
 		r.report(t, j)
 		r.checkLean(t, j.role)
