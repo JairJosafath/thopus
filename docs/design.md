@@ -2631,7 +2631,7 @@ yes is for the digest of all the files, so whatever changes asks again.
   that nobody of the project wrote it. After the yes its entries are at the commit the list
   proved, as `thopus templates add` writes them, so `thopus templates used` tells when it is
   withdrawn; it gets no repository here. When its proof fails, or after a no, an agent drafts from the plan alone:
-  it never sees the listed files, which no person has read. That failed proof is the first of the three tries.
+  it isn't given the listed files, which no person has read. That failed proof is the first of the three tries.
 - **Offering one back is a person's.** An accepted draft has `proof/SHARE.md` in its repository: the
   entry for the project's list and the steps. Nothing is sent. With `none` there is no page.
 - **One draft at a time.** A later round that lacks another Framework replaces one nobody answered.

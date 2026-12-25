@@ -166,7 +166,7 @@ var _ = Describe("Problem shared templates", func() {
 		passRun(ns, "prove-1", 1, nil)
 		startsFrom("draft-2", "plan/1")
 		Expect(sandboxEnv(Default, ns, "cel-lens-plan-1-draft-2-r1-plan")).NotTo(ContainElement(
-			HaveKeyWithValue("value", ContainSubstring("gave up"))), "a draft that never saw the listed one can't mend it")
+			HaveKeyWithValue("value", ContainSubstring("gave up"))), "the agent isn't told to mend a template it wasn't given")
 		drafting := getProblem(Default, ns).Status.Draft
 		Expect(drafting.Listed.Refused).To(ContainSubstring("gave up"))
 		Expect(drafting.Digest).To(BeEmpty())

@@ -37,7 +37,7 @@ import (
 // templates"). One that fits is put where a draft would be, and from there on it
 // is one: proven in a sandbox without an agent, and installed after a person's
 // yes. The operator reads the list and the template, so no agent gets a reach
-// for it, and no agent reads what a stranger wrote before a person did.
+// for it, and no agent is given what a stranger wrote before a person read it.
 
 const (
 	// sharedBranch is the step a listed template's branch is named after.
@@ -88,7 +88,7 @@ func turnedDown(draft *factoryv1beta1.ProblemDraft) *factoryv1beta1.ProblemDraft
 }
 
 // refuseListed has an agent draft what a listed template, whose proof failed
-// here, was to be. The agent starts from the plan and never sees that template.
+// here, was to be. The agent starts from the plan and isn't given that template.
 func refuseListed(draft *factoryv1beta1.ProblemDraft, why string) {
 	draft.Listed.Refused = model.Clip(why, 1000)
 	draft.Framework, draft.Branch = draft.Listed.Wanted, model.PlanBranch(int(draft.Round))
