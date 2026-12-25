@@ -159,6 +159,20 @@ them. The steps are cut so that none has to, except where the table says so.
 | Each issue keeps the commit it was last compared with | one for the Problem | an issue on a Git host that is away is caught up later, and the others aren't held up |
 | A source, a date, `standing` and a new name touch nothing | any difference | a mark that is mostly noise gets ignored |
 
+## What #818 chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| The engine as a small Go program that the UI's server runs for each question | the engine as WebAssembly in the browser | the page's content security policy would have to allow `wasm-unsafe-eval`, and a phone would download megabytes |
+| | the operator writing every trace in the status | a trace per box is far more than the status holds, and a change can't be tried |
+| | a second engine in TypeScript | the issue rules it out: the two would differ one day |
+| The page sends the context it already has | the server reading the Problem itself | the program needs no right, and what it says is about what is on the screen |
+| `verb`, `affects`, `origin`, `because` and a link's own `standing` in the status | leaving them out | without them what breaks is wrong. They are optional: an older status still draws, and its links claim nothing they can't |
+| Plain SVG and buttons, with a projection of our own | three.js, as in the prototype | no dependency, 11 KB for the whole explorer, names stay sharp, and a button works with a finger, a key and a screen reader |
+| Each box in a cell of a grid | names moved apart after drawing | nothing to move: a name can't cover another box at any size or angle |
+| The page scrolls, and rows without anything related fold to dots | zooming and panning | on a phone a drawing that takes the finger can't be scrolled past, and small names can't be read |
+| The plain graph stays for a context of free notes | the explorer for all | notes have no layers, and nothing breaks |
+
 ## Not in this plan
 
 Live traffic on links, full history with two clocks, a machine-decided

@@ -12,6 +12,7 @@
 //   GET /...              files from dist/
 //
 //   GET /ui/session       whether actions are on, who makes them, who is signed in, and the writes
+//   POST /ui/explorer     a question for the ontology engine about the context the page sends (explorer.mjs)
 //   POST, PATCH /k8s/...  the writes of the action table (see ACTIONS)
 //   GET /ui/login, GET /ui/callback, POST /ui/logout
 //                         sign-in with OIDC, with UI_ACTIONS=oidc (oidc.mjs)
@@ -42,7 +43,8 @@
 //                                   ServiceAccount token and CA
 //   otherwise                       http://127.0.0.1:8001
 //
-// No runtime dependencies: only Node's standard library.
+// No runtime dependencies: only Node's standard library, and the program of
+// explorer.mjs.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -52,6 +54,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { createCredentials, credentialsFromEnv } from './credentials.mjs'
+import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
 
@@ -1323,6 +1326,7 @@ export function createApiHandler({
   gitLinks = gitLinksFromEnv(process.env, log),
   credentials: credentialSettings = credentialsFromEnv(),
   fetch: fetchIssuer = fetch,
+  explorer: program,
 } = {}) {
   const table = actionTable(actions)
   // Sign-in, only with UI_ACTIONS=oidc; without its settings nobody can sign in.
@@ -1331,6 +1335,7 @@ export function createApiHandler({
       ? createOIDC(oidc, { log, fetch: fetchIssuer, send, sendStatus, isCrossSite })
       : undefined
   const health = createHealthHandler({ getJson: (apiPath) => getJson(upstream, apiPath), components, sampleEveryMs })
+  const explorer = createExplorer({ program, log, send, sendStatus, isCrossSite, mediaType, readBody })
   // The model keys, only with OIDC: each write is a person's (credentials.mjs).
   const credentials = actions === 'oidc' ? credentialSettings : undefined
   const keys =
@@ -1386,6 +1391,7 @@ export function createApiHandler({
       send(res, 200, `${JSON.stringify(session(actions, table, signIn?.who(req), gitLinks, credentials))}\n`, JSON_TYPE)
       return true
     }
+    if (explorer(req, res, url)) return true
     if (keys && keys(req, res, url)) return true
     const isProxy = url.pathname === '/k8s' || url.pathname.startsWith('/k8s/')
     const isWatch = url.pathname === '/k8s-watch'

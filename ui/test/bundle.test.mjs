@@ -45,4 +45,17 @@ describe('the build', () => {
     assert.equal(demo.length, 1, `one other chunk holds the fixture: ${demo.join(', ')}`)
     assert.ok(code.includes(demo[0]), 'the main chunk loads it')
   })
+
+  it('keeps the explorer out of the main chunk, and loads it as a chunk of its own (#818)', async () => {
+    const html = await readFile(path.join(dist, 'index.html'), 'utf8')
+    const main = html.match(/<script[^>]+src="\.\/(assets\/[^"]+\.js)"/)?.[1]
+    const code = await readFile(path.join(dist, main), 'utf8')
+    const own = (await readdir(path.join(dist, 'assets'))).filter((f) => /^Explorer-.*\.js$/.test(f))
+    assert.equal(own.length, 1)
+    assert.ok(code.includes(own[0]), 'the main chunk loads it')
+    // A class of the drawing: in its chunk, and not in the main one.
+    assert.ok((await readFile(path.join(dist, 'assets', own[0]), 'utf8')).includes('exp-stage'))
+    assert.ok(!code.includes('exp-stage'))
+    assert.ok(!html.includes(own[0]), 'nor does the page preload it')
+  })
 })

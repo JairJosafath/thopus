@@ -842,6 +842,19 @@ type ProblemContextItem struct {
 	// +optional
 	Standing string `json:"standing,omitempty"`
 
+	// origin says where a typed thing or actor comes from: made, computed, world,
+	// given or outside; empty when the file doesn't say.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Origin string `json:"origin,omitempty"`
+
+	// because are the facts a rule rests on; the first 20.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=63
+	// +listType=atomic
+	// +optional
+	Because []string `json:"because,omitempty"`
+
 	// about are the files and links a rule, fact, question or example is on;
 	// the first 20. A link is named as from/word/to.
 	// +kubebuilder:validation:MaxItems=20
@@ -900,6 +913,28 @@ type ProblemContextLink struct {
 	// +kubebuilder:validation:MaxLength=200
 	// +optional
 	Effect string `json:"effect,omitempty"`
+
+	// verb is the file's own word for a link that relates two things.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Verb string `json:"verb,omitempty"`
+
+	// affects is the end, from or to, that a change of the other touches; only on
+	// a link that relates two things.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Affects string `json:"affects,omitempty"`
+
+	// sign says whether a link to a goal helps or hurts it; empty when the file
+	// doesn't say.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Sign string `json:"sign,omitempty"`
+
+	// standing is the link's own, when it says another than its file.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	Standing string `json:"standing,omitempty"`
 }
 
 // ProblemNeedsYou is an item only the person can decide: the question, what the

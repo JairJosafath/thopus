@@ -158,6 +158,16 @@ folder, without the clone, and its program gets no `THOPUS_` variable.
 After a change to `reader.md`, measure it again:
 [hack/reader/README.md](../../hack/reader/README.md) says how, and what it costs.
 
+## What the UI asks
+
+`internal/explorer` turns a Problem's `status.context` back into files and asks the
+engine (#818). The status has no text, so a placeholder stands where a file says something
+the status leaves out. `TestTheStatusLosesNothing` holds that every trace is the one the files
+themselves give: a key that a new check or trace reads has to go into the
+status too (`ContextItem` in `internal/model/context_reading.go` and `ProblemContextItem`).
+`vocabulary.go` gives the layers and link words of `schema.go` to a program that shows
+them, so the UI has no list of its own.
+
 ## Changing the vocabulary
 
 Every layer, link, kind of pin, key and check is an entry in the tables of

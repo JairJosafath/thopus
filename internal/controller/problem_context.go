@@ -204,7 +204,7 @@ func recordContextGraph(ctx context.Context, status *factoryv1beta1.ProblemStatu
 	status.Context = nil
 	for _, f := range graph.Items {
 		item := factoryv1beta1.ProblemContextItem{Kind: f.Kind, Name: f.Name, Units: f.Units, Core: f.Core,
-			Scope: f.Scope, Standing: f.Standing, About: f.About, Wrong: f.Wrong}
+			Scope: f.Scope, Standing: f.Standing, Origin: f.Origin, About: f.About, Because: f.Because, Wrong: f.Wrong}
 		for _, l := range f.Links {
 			item.Links = append(item.Links, factoryv1beta1.ProblemContextLink(l))
 		}

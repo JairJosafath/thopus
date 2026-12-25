@@ -2216,8 +2216,8 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `scope`, `standing`, `about`, `gaps`, `wrong`, a link's `when` and
-  `effect`) and grows from
+  optional keys (`core`, `scope`, `standing`, `origin`, `about`, `because`, `gaps`, `wrong`, a link's
+  `when`, `effect`, `verb`, `affects` and `standing` where it isn't its file's) and grows from
   100 files to 300, cut at 256 KiB in all. Still no text. `status.contextGaps` counts
   every open gap, those about a Unit too, which has no file to show it on.
 - **The work kinds still never read the context.** The test that walks their
@@ -2732,7 +2732,8 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   `status.context`, which the Problem controller writes each round it applies:
   each file's kind, name, links and Units, never its text, the first 300 by
   name, and `status.contextFiles` counts them all. Of a typed file the panel also says what it
-  is, what nobody has said yet and what is wrong in it. A Unit's page lists the
+  is, what nobody has said yet and what is wrong in it. As soon as one file says what it
+  is (`core`), the tab shows [the explorer](#the-explorer) in the graph's place. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
   ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*
@@ -2799,6 +2800,36 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   only: its homeserver, each room by name with a `https://matrix.to/#/` link
   to its alias (else its ID), and `Ready` with its message; nothing when the
   namespace has no Chat.
+
+### The explorer
+
+The *Context* tab of a Problem whose files say what they are (#818). A plate for
+each layer of the ontology, from *Why* to *What we build*, with a box for each
+file and Unit and a line for each link.
+
+- **The engine says it.** What a link means, what breaks when something changes,
+  what it rests on and what a change would do come from `internal/ontology`. The UI
+  server runs it as a program beside itself (`cmd/thopus-explorer`) for each
+  `POST ui/explorer`, on the `status.context` and the Units that the page sends. The program
+  opens no file and no connection, so nobody can read anything through it. Without it
+  the tab shows the plain graph and says why.
+- **Every box has a cell.** The stack and the flat view are one grid of columns and
+  rows, seen from two sides, and a name is never wider than its cell. So no name
+  covers another box, at six or at three hundred. What has nothing to do with
+  the picked thing folds to dots when the drawing is higher than the screen.
+- **A plate hides what is under it:** a line is faint where it is behind one.
+- **At rest it has a search box and three buttons:** what is missing, your
+  changes, and flat or stack; with more than one `scope`, also which to show. The rest
+  comes with a pick, in a panel beside the drawing, on a phone a sheet over
+  its foot.
+- **How sure something is shows without colour:** a dashed line is assumed, ✓ is
+  checked, ? misses something and ! has a mistake.
+- **Not only for a mouse:** a finger picks a box or a line, a drag to the side turns the stack
+  and up and down scrolls the page. The arrow keys go from box to box, and
+  everything is also a list.
+- **A change is a proposal.** It is tried first: the engine says what it reaches,
+  closes and opens, or why it can't be made. Sending it appends to `spec.contextChanges`
+  ([Changing it](#changing-it)), with actions on.
 
 ### UI actions
 

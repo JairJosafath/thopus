@@ -20,7 +20,7 @@ import type { Trouble } from '../../k8s/sources'
 import { UrlContext } from '../../lib/hooks'
 import { repositoryGroups, unitsOf } from '../../model/units'
 import { ProblemUnits } from '../problems/ProblemUnits'
-import { ContextGraph } from '../problems/ContextGraph'
+import { ContextTab } from '../problems/ContextTab'
 import { describeProblem, type ProblemView } from '../../model/problem'
 import { ProblemBody, PauseMenu, PausedBanner } from '../Problems'
 import { plannerLimit } from './rows'
@@ -74,7 +74,7 @@ export function ProblemPage({
   const spec = problem.spec
   const [pauseError, setPauseError] = useState<WriteError>()
   const groups = useMemo(() => repositoryGroups(problem, units, sessions), [problem, units, sessions])
-  const unitNames = useMemo(() => unitsOf(problem, units).map((u) => u.metadata.name), [problem, units])
+  const own = useMemo(() => unitsOf(problem, units), [problem, units])
   const contextFiles = Math.max(problem.status?.contextFiles ?? 0, problem.status?.context?.length ?? 0)
   // The graph's selected node is the address's node=, so a Unit's page can link to it.
   const url = useContext(UrlContext)
@@ -111,7 +111,7 @@ export function ProblemPage({
           </>
         }
         tabLabels={{ activity: 'Rounds' }}
-        tabCounts={{ units: unitNames.length, context: contextFiles }}
+        tabCounts={{ units: own.length, context: contextFiles }}
         sections={{
           units: (
             <ProblemUnits
@@ -123,9 +123,10 @@ export function ProblemPage({
             />
           ),
           context: (
-            <ContextGraph
+            <ContextTab
               problem={problem}
-              units={unitNames}
+              units={own}
+              writer={writer}
               selected={node}
               onSelect={selectNode}
               unitHref={unitHref}

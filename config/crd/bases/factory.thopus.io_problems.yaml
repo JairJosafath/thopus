@@ -1214,6 +1214,15 @@ spec:
                       maxItems: 20
                       type: array
                       x-kubernetes-list-type: atomic
+                    because:
+                      description: because are the facts a rule rests on; the first
+                        20.
+                      items:
+                        maxLength: 63
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
                     core:
                       description: |-
                         core is what a typed file is, such as goal, actor, action, thing, rule,
@@ -1259,6 +1268,12 @@ spec:
                       items:
                         description: ProblemContextLink is one link of a context file.
                         properties:
+                          affects:
+                            description: |-
+                              affects is the end, from or to, that a change of the other touches; only on
+                              a link that relates two things.
+                            maxLength: 63
+                            type: string
                           as:
                             description: as says how, in a word or a few; empty when
                               the file says nothing.
@@ -1269,10 +1284,26 @@ spec:
                               such as "free > reserved".
                             maxLength: 200
                             type: string
+                          sign:
+                            description: |-
+                              sign says whether a link to a goal helps or hurts it; empty when the file
+                              doesn't say.
+                            maxLength: 63
+                            type: string
+                          standing:
+                            description: standing is the link's own, when it says
+                              another than its file.
+                            maxLength: 63
+                            type: string
                           to:
                             description: to is the context file or Unit it links to.
                             maxLength: 63
                             minLength: 1
+                            type: string
+                          verb:
+                            description: verb is the file's own word for a link that
+                              relates two things.
+                            maxLength: 200
                             type: string
                           when:
                             description: when is the condition under which a typed
@@ -1289,6 +1320,12 @@ spec:
                       description: name is the file's name, context/<name>.md.
                       maxLength: 63
                       minLength: 1
+                      type: string
+                    origin:
+                      description: |-
+                        origin says where a typed thing or actor comes from: made, computed, world,
+                        given or outside; empty when the file doesn't say.
+                      maxLength: 63
                       type: string
                     scope:
                       description: scope is the part of the Problem a typed file is
