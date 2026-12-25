@@ -95,6 +95,9 @@ func Lay(c Cluster, version string) (*drawing.Page, error) {
 		if o.Person {
 			i.Icon = icon("user")
 		}
+		if o.OnAWS {
+			i.Short = "on AWS"
+		}
 		items = append(items, i)
 	}
 	for _, o := range c.Objects {

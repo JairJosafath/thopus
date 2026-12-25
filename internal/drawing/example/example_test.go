@@ -31,6 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/drawing"
 	"github.com/JairJosafath/thopus/internal/drawing/c4"
 	"github.com/JairJosafath/thopus/internal/drawing/easy"
+	"github.com/JairJosafath/thopus/internal/drawing/view"
 )
 
 // The pictures in docs/notations are what the code draws, byte for byte. After
@@ -90,6 +91,55 @@ func TestDepositExample(t *testing.T) {
 				t.Error("the text doesn't say which version it is from")
 			}
 			golden(t, k.Name+".txt", []byte(file.Text))
+		})
+	}
+}
+
+// A part in a cluster calls a function on AWS: both diagrams show the caller,
+// the call and the login (#817).
+func TestClusterCallsAWS(t *testing.T) {
+	t.Parallel()
+	g := Prices()
+	for id, want := range map[string][]string{
+		"kubernetes": {
+			"- Price function, on AWS",
+			"- CronJob/price-watcher -> ServiceAccount/price-watcher: logs in to AWS as",
+			"- CronJob/price-watcher -> Price function: signed HTTPS",
+		},
+		"aws": {
+			"- Price watcher, in Kubernetes",
+			"- Price watcher -> AWS Identity and Access Management: cluster token for a role",
+			"- Price watcher -> Amazon API Gateway: signed HTTPS",
+		},
+	} {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+			all := view.All(g, nil)
+			i := slices.IndexFunc(all, func(v view.View) bool { return v.ID == id })
+			if i < 0 {
+				t.Fatal("no such diagram")
+			}
+			file, err := all[i].Draw(drawing.Auto)
+			if err != nil {
+				t.Fatal(err)
+			}
+			easy, err := all[i].Easy(drawing.Auto)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for name, svg := range map[string][]byte{id + "-across.svg": file.SVG, id + "-across-easy.svg": easy.SVG} {
+				golden(t, name, svg)
+				wellFormed(t, svg)
+				if err := drawing.Verify(svg); err != nil {
+					t.Errorf("%s: %v", name, err)
+				}
+			}
+			golden(t, id+"-across.txt", []byte(file.Text))
+			for _, line := range want {
+				if !strings.Contains(file.Text, line+"\n") {
+					t.Errorf("the text doesn't say %q:\n%s", line, file.Text)
+				}
+			}
 		})
 	}
 }

@@ -32,13 +32,18 @@ import (
 // change opens the deposit example with something else in it.
 func change(t *testing.T, do func(*ontology.Ontology)) *ontology.Graph {
 	t.Helper()
-	o := example.Graph().Ontology()
+	return changed(t, example.Graph(), do)
+}
+
+func changed(t *testing.T, g *ontology.Graph, do func(*ontology.Ontology)) *ontology.Graph {
+	t.Helper()
+	o := g.Ontology()
 	do(&o)
-	g, err := ontology.New(o)
+	out, err := ontology.New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return g
+	return out
 }
 
 func item(o *ontology.Ontology, id string) *ontology.Item {
@@ -148,6 +153,39 @@ func TestGaps(t *testing.T) {
 			}
 			if err := drawing.Verify(file.SVG); err != nil {
 				t.Error(err)
+			}
+		})
+	}
+}
+
+// A Unit in a cluster calls one on AWS: what the call or the login lacks is a
+// gap, on the side that lacks it (#817).
+func TestGapsAcross(t *testing.T) {
+	t.Parallel()
+	const cluster, cloud = "in-the-cluster", "on-aws"
+	noUse := without("price-watcher/uses/price-function")
+	for name, tc := range map[string]struct {
+		change       func(*ontology.Ontology)
+		diagram, gap string
+	}{
+		"no call in the cluster":  {says(cluster, "\n| CronJob/price-watcher | price-function | signed HTTPS |", ""), "kubernetes", "connected: Price watcher -> Price function"},
+		"no login in the cluster": {says(cluster, "\n| CronJob/price-watcher | ServiceAccount/price-watcher | logs in to AWS as |", ""), "kubernetes", "login: CronJob/price-watcher"},
+		"no use in the cluster":   {noUse, "kubernetes", "relation: CronJob/price-watcher -> price-function"},
+		"no call on AWS":          {says(cloud, "\n| price-watcher | api | signed HTTPS |", ""), "aws", "connected: Price watcher -> Price function"},
+		"no login on AWS":         {says(cloud, "\n| price-watcher | iam | cluster token for a role |", ""), "aws", "login: Price watcher"},
+		"no use on AWS":           {noUse, "aws", "relation: price-watcher -> api"},
+		"a Unit on neither side": {func(o *ontology.Ontology) {
+			o.Items = append(o.Items, ontology.Item{Class: ontology.Box, ID: "lost", Kind: "unit", Fields: map[string]any{}})
+		}, "kubernetes", "symbols: Lost"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			v := one(t, changed(t, example.Prices(), tc.change), tc.diagram)
+			if !slices.ContainsFunc(v.Gaps, func(g view.Gap) bool { return strings.HasPrefix(g.String(), tc.gap) }) {
+				t.Errorf("want a gap %q, got %v", tc.gap, v.Gaps)
+			}
+			if _, err := v.Draw(drawing.Auto); !errors.Is(err, view.ErrGaps) {
+				t.Errorf("a strict drawing with a gap: %v", err)
 			}
 		})
 	}

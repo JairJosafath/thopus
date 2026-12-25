@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d5f70aabd" viewBox="0 0 632 615" width="632" height="615" role="img" aria-label="Price watch on AWS. 3 services and 3 links; the text form names each." data-notation="aws" data-version="d336371d01ca" data-seal="16462bd0c4fd848db819bbc4ca1ca36344c74ebd9e13a9a77862c3fd55ebf5dd">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>Price watch on AWS</title>
+<desc>3 services and 3 links; the text form names each.</desc>
+<style>
+.d5f70aabd text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d5f70aabd .f-canvas{fill:#ffffff}.d5f70aabd .s-canvas{stroke:#ffffff}
+.d5f70aabd .f-squid{fill:#232f3e}.d5f70aabd .s-squid{stroke:#232f3e}
+.d5f70aabd .f-teal{fill:#007a7a}.d5f70aabd .s-teal{stroke:#007a7a}
+.d5f70aabd .f-ink{fill:#000000}.d5f70aabd .s-ink{stroke:#000000}
+.d5f70aabd .f-soft{fill:#4a5260}.d5f70aabd .s-soft{stroke:#4a5260}
+@media screen and (prefers-color-scheme:dark){
+.d5f70aabd .f-canvas{fill:#14181f}.d5f70aabd .s-canvas{stroke:#14181f}
+.d5f70aabd .f-squid{fill:#d5dbdb}.d5f70aabd .s-squid{stroke:#d5dbdb}
+.d5f70aabd .f-teal{fill:#2fc4bd}.d5f70aabd .s-teal{stroke:#2fc4bd}
+.d5f70aabd .f-ink{fill:#f2f4f7}.d5f70aabd .s-ink{stroke:#f2f4f7}
+.d5f70aabd .f-soft{fill:#b4bdca}.d5f70aabd .s-soft{stroke:#b4bdca}
+}
+</style>
+<rect width="632" height="615" class="f-canvas"/>
+<rect x="226" y="64" width="380" height="460" class="s-squid" fill="none" stroke-width="1.5"/>
+<rect x="246" y="304" width="340" height="200" class="s-teal" fill="none" stroke-width="1.5" stroke-dasharray="2 4"/>
+<path d="M106 164L296 164" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M286 169L296 164L286 159" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M86 244L86 384L296 384" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M286 389L296 384L286 379" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M376 404L476 404" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M466 409L476 404L466 399" class="s-ink" fill="none" stroke-width="1.3"/>
+<rect x="42" y="140" width="48" height="48" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="304" y="132" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="304" y="372" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<rect x="484" y="372" width="64" height="64" class="f-canvas s-squid" stroke-width="1.5"/>
+<text x="236" y="85" font-size="12" font-weight="bold" class="f-ink">AWS Cloud</text>
+<text x="256" y="325" font-size="12" font-weight="bold" class="f-ink">Region: eu-west-2</text>
+<text x="66" y="161" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">in the</text>
+<text x="66" y="176" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">cluster</text>
+<text x="66" y="220" font-size="12" text-anchor="middle" class="f-ink">Price watcher</text>
+<text x="336" y="169" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">IAM</text>
+<text x="336" y="220" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">AWS Identity and</text>
+<text x="336" y="235" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Access Management</text>
+<text x="336" y="401" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">API</text>
+<text x="336" y="416" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Gateway</text>
+<text x="336" y="460" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Amazon API Gateway</text>
+<text x="516" y="409" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">Lambda</text>
+<text x="516" y="460" font-size="12" font-weight="bold" text-anchor="middle" class="f-ink">AWS Lambda</text>
+<text x="516" y="475" font-size="12" text-anchor="middle" class="f-ink">Price function</text>
+<text x="186" y="140" font-size="12" text-anchor="middle" class="f-ink">cluster token</text>
+<text x="186" y="155" font-size="12" text-anchor="middle" class="f-ink">for a role</text>
+<text x="121" y="402" font-size="12" text-anchor="middle" class="f-ink">signed HTTPS</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Price watch on AWS</text>
+<text x="24" y="558" font-size="12" class="f-soft">A service in a plain box has no icon here: AWS doesn't let others pass its icons on.</text>
+<text x="24" y="573" font-size="12" class="f-soft">Give thopus the package from aws.amazon.com/architecture/icons to draw with them.</text>
+<text x="24" y="592" font-size="12" class="f-soft">Drawn from the ontology at d336371d01ca. Don't edit it: change the ontology and draw it again.</text>
+</svg>

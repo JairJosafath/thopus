@@ -1,0 +1,13 @@
+Price watch in Kubernetes
+Drawn from the ontology at d336371d01ca.
+
+Namespace price-watch
+- CronJob/price-watcher
+- ServiceAccount/price-watcher
+
+Outside the cluster
+- Price function, on AWS
+
+Links
+- CronJob/price-watcher -> ServiceAccount/price-watcher: logs in to AWS as
+- CronJob/price-watcher -> Price function: signed HTTPS
