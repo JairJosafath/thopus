@@ -2150,7 +2150,7 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `standing`, a link's `when` and `effect`) and grows from
+  optional keys (`core`, `scope`, `standing`, a link's `when` and `effect`) and grows from
   100 files to 300, cut at 256 KiB in all. Still no text.
 - **The work kinds still never read the context.** The test that walks their
   calls takes in the engine's package too.
@@ -2190,6 +2190,9 @@ Holds the items for 15 minutes, then lets them go.
 - **A fact and a rule are two files.** A fact is about the world and carries its
   quote, source, date and where it holds. A rule is what we decided. A fact is
   `checked` only once an agent other than its writer opened the source.
+- **A file may name its `scope`,** one word, such as `checkout`: a column through
+  all the layers, so that a view or a question can take one piece at a time.
+- **A link has its file's `standing`,** unless it says its own.
 - **A link is known by where it starts, its word and where it ends.** So a
   rewired link is a new one, and what was seen of the old one doesn't carry over.
   A rename does carry it over.

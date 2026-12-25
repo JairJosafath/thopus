@@ -48,11 +48,11 @@ rule it replaces in `design.md`, and the page
 | #807b | The operator uses it: `core` in a plan, `gaps.md`, the slice's budget, the new keys of `status.context` | a Problem with free notes only gives the same slices, byte for byte, up to the budget's own lines |
 | #808a | `plan` and `apply`; `plan/changes.yaml` | an outdated change, an unsaid removal and a rewired link each have a failing case |
 | #808b | `spec.contextChanges`, its status and the UI server's action | a test shows that only the operator writes `context/` |
-| #809 | The passes, the fresh reader, `Question` under `needsYou` | an agent that always finds something stops after pass 3 |
+| #809 | The passes, the fresh reader, `Question` under `needsYou`. Each pass is the planner's cost, so the daily budget counts it | an agent that always finds something stops after pass 3 |
 | #820 | The ten ideas and a tiny one, in one command that says its price first | it ran once on main before #809, and after it |
 | #810 | Experts: `fact` files, opened by a second agent | a question without a good source comes back unknown |
 | #811 | Diagrams as text, by script | the same data gives the same bytes; a broken rule is refused |
-| #812 | Choices as `rule` files, `because` of facts; Kubernetes, AWS or both for each Unit | one idea with one other fact takes another route |
+| #812 | Choices as `rule` files, `because` of facts; Kubernetes or AWS for each Unit, so an app can have both | one idea with one other fact takes another route |
 | #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |
 | #814 | The template agent, the proof, `Template` under `needsYou`, the operator's `create` on catalog kinds | a draft without its proof, or with guides and no yes, never becomes an entry |
 | #815 | Godot in the browser | a new game starts in a real browser |
