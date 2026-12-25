@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="de692689f" viewBox="0 0 688 441" width="688" height="441" role="img" aria-label="What the tenant can do next. 0 boxes, 0 arrows and 4 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="42b62e3626e5d2684eb2b5073b8c4c908e6cab216ff64d9e4cb517ac83780a75">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>What the tenant can do next</title>
+<desc>0 boxes, 0 arrows and 4 sentences; the text form has each.</desc>
+<style>
+.de692689f text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.de692689f .f-canvas{fill:#ffffff}.de692689f .s-canvas{stroke:#ffffff}
+.de692689f .f-sentence{fill:#f4f5f7}.de692689f .s-sentence{stroke:#f4f5f7}
+.de692689f .f-ink{fill:#000000}.de692689f .s-ink{stroke:#000000}
+.de692689f .f-soft{fill:#4a5260}.de692689f .s-soft{stroke:#4a5260}
+@media screen and (prefers-color-scheme:dark){
+.de692689f .f-canvas{fill:#14181f}.de692689f .s-canvas{stroke:#14181f}
+.de692689f .f-sentence{fill:#262d38}.de692689f .s-sentence{stroke:#262d38}
+.de692689f .f-ink{fill:#f2f4f7}.de692689f .s-ink{stroke:#f2f4f7}
+.de692689f .f-soft{fill:#b4bdca}.de692689f .s-soft{stroke:#b4bdca}
+}
+</style>
+<rect width="688" height="441" class="f-canvas"/>
+<rect x="24" y="62" width="640" height="60" rx="8" class="f-sentence"/>
+<rect x="24" y="132" width="640" height="78" rx="8" class="f-sentence"/>
+<rect x="24" y="220" width="640" height="78" rx="8" class="f-sentence"/>
+<rect x="24" y="308" width="640" height="78" rx="8" class="f-sentence"/>
+<text x="36" y="88" font-size="14" class="f-ink">If &quot;landlord's answer&quot; is agrees, then &quot;next step&quot; is wait for the money and</text>
+<text x="36" y="106" font-size="14" class="f-ink">&quot;penalty to ask for&quot; is none. Why: The case closes when the money is back.</text>
+<text x="36" y="158" font-size="14" class="f-ink">If &quot;landlord's answer&quot; is not agrees, &quot;days until the deposit was protected&quot; is at most 30 and</text>
+<text x="36" y="176" font-size="14" class="f-ink">&quot;landlord takes part in a dispute&quot; is yes, then &quot;next step&quot; is scheme dispute and &quot;penalty to</text>
+<text x="36" y="194" font-size="14" class="f-ink">ask for&quot; is none. Why: The scheme's dispute is free, and both sides must agree to it.</text>
+<text x="36" y="246" font-size="14" class="f-ink">If &quot;landlord's answer&quot; is not agrees, &quot;days until the deposit was protected&quot; is at</text>
+<text x="36" y="264" font-size="14" class="f-ink">most 30 and &quot;landlord takes part in a dispute&quot; is no, then &quot;next step&quot; is court claim</text>
+<text x="36" y="282" font-size="14" class="f-ink">and &quot;penalty to ask for&quot; is none. Why: If one side refuses, only the court is left.</text>
+<text x="36" y="334" font-size="14" class="f-ink">If &quot;landlord's answer&quot; is not agrees and &quot;days until the deposit was protected&quot;</text>
+<text x="36" y="352" font-size="14" class="f-ink">is more than 30, then &quot;next step&quot; is court claim and &quot;penalty to ask for&quot; is 1 to</text>
+<text x="36" y="370" font-size="14" class="f-ink">3 times the deposit. Why: Housing Act 2004, sections 213 and 214.</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What the tenant can do next</text>
+<text x="24" y="418" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+</svg>

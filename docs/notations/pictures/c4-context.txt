@@ -1,0 +1,17 @@
+System Context diagram for Deposit back
+Drawn from the ontology at example.
+
+Elements
+- Deposit back [Software System]: Helps a tenant in England get the deposit back.
+- Tenant [Person]: Rents a home in England and wants the deposit back.
+- Housing lawyer [Person]: Checks that the legal texts are right.
+- Mail server [Software System]: Delivers e-mail to the tenant and the landlord.
+- County court [Software System]: Decides on a claim.
+- Deposit scheme [Software System]: Protects deposits and settles disputes for free.
+
+Relations
+- Tenant -> Deposit back: Describes the case and records replies in
+- Housing lawyer -> Deposit back: Corrects the legal texts in
+- Deposit back -> Mail server: Sends letters and warnings with
+- Deposit back -> County court: Makes the claim pack for
+- Deposit back -> Deposit scheme: Prepares the dispute for

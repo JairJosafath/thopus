@@ -1,0 +1,11 @@
+Decision table: What the tenant can do next, in DMN
+Drawn from the ontology at example.
+
+Hit policy U (unique): exactly one rule holds.
+
+| U | in: Landlord's answer | in: Days until the deposit was protected | in: Landlord takes part in a dispute | out: Next step | out: Penalty to ask for | note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | agrees | - | - | wait for the money | none | The case closes when the money is back. |
+| 2 | not(agrees) | <= 30 | yes | scheme dispute | none | The scheme's dispute is free, and both sides must agree to it. |
+| 3 | not(agrees) | <= 30 | no | court claim | none | If one side refuses, only the court is left. |
+| 4 | not(agrees) | > 30 | - | court claim | 1 to 3 times the deposit | Housing Act 2004, sections 213 and 214. |

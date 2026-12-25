@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d1f68623f" viewBox="0 0 608 471" width="608" height="471" role="img" aria-label="State machine diagram for Case. 3 states and 3 transitions; the text form names each." data-notation="uml-states" data-version="example" data-seal="">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>State machine diagram for Case</title>
+<desc>3 states and 3 transitions; the text form names each.</desc>
+<style>
+.d1f68623f text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d1f68623f .f-canvas{fill:#ffffff}.d1f68623f .s-canvas{stroke:#ffffff}
+.d1f68623f .f-ink{fill:#000000}.d1f68623f .s-ink{stroke:#000000}
+.d1f68623f .f-soft{fill:#4a5260}.d1f68623f .s-soft{stroke:#4a5260}
+.d1f68623f .f-warning{fill:#b3261e}.d1f68623f .s-warning{stroke:#b3261e}
+@media screen and (prefers-color-scheme:dark){
+.d1f68623f .f-canvas{fill:#14181f}.d1f68623f .s-canvas{stroke:#14181f}
+.d1f68623f .f-ink{fill:#f2f4f7}.d1f68623f .s-ink{stroke:#f2f4f7}
+.d1f68623f .f-soft{fill:#b4bdca}.d1f68623f .s-soft{stroke:#b4bdca}
+.d1f68623f .f-warning{fill:#ff8a80}.d1f68623f .s-warning{stroke:#ff8a80}
+}
+</style>
+<rect width="608" height="471" class="f-canvas"/>
+<rect x="174" y="64" width="260" height="350" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M374 254L314 254" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M324 249L314 254L324 259" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M264 274L264 334" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M259 324L264 334L269 324" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M314 154L374 154" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M364 159L374 154L364 149" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M174 64H256V82L248 90H174Z" class="f-canvas s-ink" stroke-width="1.2"/>
+<circle cx="384" cy="254" r="10" class="f-ink"/>
+<rect x="214" y="234" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="214" y="334" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="214" y="134" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="384" cy="154" r="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="384" cy="154" r="6" class="f-ink"/>
+<text x="182" y="82" font-size="13" font-weight="bold" class="f-ink">stm Case</text>
+<text x="264" y="260" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">open</text>
+<text x="264" y="360" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">asked</text>
+<text x="264" y="160" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">closed</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">State machine diagram for Case</text>
+<text x="24" y="448" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+<text x="584" y="40" font-size="20" font-weight="bold" text-anchor="end" class="f-warning">WRONG</text>
+</svg>

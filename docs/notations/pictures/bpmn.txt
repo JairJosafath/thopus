@@ -1,0 +1,51 @@
+Process of Deposit back, in BPMN 2.0
+Drawn from the ontology at example.
+
+Lane Tenant
+- start event: Landlord keeps the deposit
+  - then Describe the case
+- user task: Describe the case
+  - then Look up protection
+- user task: Look up protection
+  - then Check what is owed
+- user task: Send the letter
+  - then wait
+- event-based gateway: wait
+  - then Landlord replies
+  - then The reply-by date passes
+- message intermediate event: Landlord replies
+  - then Record the reply
+- timer intermediate event: The reply-by date passes
+  - then join
+- user task: Record the reply
+  - then join
+- exclusive gateway: join
+  - then What now?
+- exclusive gateway: What now?
+  - if "the landlord agrees", then Money comes back
+  - if "the deposit is protected", then Open a scheme dispute
+  - if "the 30-day rule was broken", then Prepare a court claim
+- end event: Money comes back
+- user task: Open a scheme dispute
+  - then The scheme or the court decides
+- user task: File the claim
+  - then The scheme or the court decides
+- end event: The scheme or the court decides
+
+Lane Case app
+- service task: Check what is owed
+  - then Is something owed?
+- exclusive gateway: Is something owed?
+  - if "no", then Nothing is owed
+  - if "yes", then Write the letter
+- end event: Nothing is owed
+- service task: Write the letter
+  - then Send the letter
+- service task: Prepare a court claim
+  - then File the claim
+
+Messages
+- Send the letter -> Landlord: letter
+- Landlord -> Landlord replies: answer
+- Open a scheme dispute -> Deposit scheme: dispute
+- File the claim -> County court: claim pack

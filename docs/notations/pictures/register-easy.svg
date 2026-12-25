@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="df1130e0a" viewBox="0 0 688 423" width="688" height="423" role="img" aria-label="What Deposit back does with personal data. 0 boxes, 0 arrows and 4 sentences; the text form has each." data-notation="easy" data-version="example" data-seal="746bd0119f2f01e2de1d2466506493187cb9a1fa9143fe32b225b1659752d5ef">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>What Deposit back does with personal data</title>
+<desc>0 boxes, 0 arrows and 4 sentences; the text form has each.</desc>
+<style>
+.df1130e0a text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.df1130e0a .f-canvas{fill:#ffffff}.df1130e0a .s-canvas{stroke:#ffffff}
+.df1130e0a .f-sentence{fill:#f4f5f7}.df1130e0a .s-sentence{stroke:#f4f5f7}
+.df1130e0a .f-ink{fill:#000000}.df1130e0a .s-ink{stroke:#000000}
+.df1130e0a .f-soft{fill:#4a5260}.df1130e0a .s-soft{stroke:#4a5260}
+@media screen and (prefers-color-scheme:dark){
+.df1130e0a .f-canvas{fill:#14181f}.df1130e0a .s-canvas{stroke:#14181f}
+.df1130e0a .f-sentence{fill:#262d38}.df1130e0a .s-sentence{stroke:#262d38}
+.df1130e0a .f-ink{fill:#f2f4f7}.df1130e0a .s-ink{stroke:#f2f4f7}
+.df1130e0a .f-soft{fill:#b4bdca}.df1130e0a .s-soft{stroke:#b4bdca}
+}
+</style>
+<rect width="688" height="423" class="f-canvas"/>
+<rect x="24" y="62" width="640" height="78" rx="8" class="f-sentence"/>
+<rect x="24" y="150" width="640" height="78" rx="8" class="f-sentence"/>
+<rect x="24" y="238" width="640" height="78" rx="8" class="f-sentence"/>
+<rect x="24" y="326" width="640" height="42" rx="8" class="f-sentence"/>
+<text x="36" y="88" font-size="14" class="f-ink">Keep a case: we use the name, email, postal address, tenancy, deposit and evidence of the tenant</text>
+<text x="36" y="106" font-size="14" class="f-ink">and landlord. Why: get the tenant's deposit back. Nobody else gets it. We erase it 6 years after the</text>
+<text x="36" y="124" font-size="14" class="f-ink">case closes. How it is kept safe: encrypted in transit and at rest; only the tenant opens the case.</text>
+<text x="36" y="176" font-size="14" class="f-ink">Send the letter: we use the name, email, postal address and letter of the tenant and</text>
+<text x="36" y="194" font-size="14" class="f-ink">landlord. Why: ask the landlord for the deposit. Who else gets it: landlord and mail</text>
+<text x="36" y="212" font-size="14" class="f-ink">provider. We erase it 6 years after the case closes. How it is kept safe: encrypted in transit.</text>
+<text x="36" y="264" font-size="14" class="f-ink">Open a scheme dispute: we use the case and evidence of the tenant and landlord.</text>
+<text x="36" y="282" font-size="14" class="f-ink">Why: let the scheme decide on the deposit. Who else gets it: deposit scheme. We</text>
+<text x="36" y="300" font-size="14" class="f-ink">erase it 6 years after the case closes. How it is kept safe: encrypted in transit.</text>
+<text x="36" y="352" font-size="14" class="f-ink">Questions about your data: privacy@deposit-back.example.</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">What Deposit back does with personal data</text>
+<text x="24" y="400" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+</svg>

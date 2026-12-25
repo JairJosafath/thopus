@@ -1,0 +1,30 @@
+Deposit back on AWS
+Drawn from the ontology at example.
+
+- AWS Cloud
+  - Region: eu-west-2
+    - Amazon S3, Evidence
+    - Amazon SES, Letters
+    - Amazon EventBridge, Every morning
+    - Virtual private cloud (VPC)
+      - Public subnet
+        - Application Load Balancer
+      - Private subnet
+        - Amazon ECS, Case app
+        - Amazon ECS, Daily jobs
+        - Amazon RDS, Case records
+
+Outside AWS
+- Tenant
+- Landlord
+
+Links
+- Tenant -> Application Load Balancer: HTTPS
+- Application Load Balancer -> Amazon ECS, Case app
+- Amazon ECS, Case app -> Amazon RDS, Case records: SQL
+- Amazon ECS, Case app -> Amazon S3, Evidence: photos
+- Amazon ECS, Case app -> Amazon SES, Letters: letter
+- Amazon SES, Letters -> Landlord: e-mail
+- Amazon EventBridge, Every morning -> Amazon ECS, Daily jobs: starts
+- Amazon ECS, Daily jobs -> Amazon RDS, Case records: SQL
+- Amazon ECS, Daily jobs -> Amazon SES, Letters: warning

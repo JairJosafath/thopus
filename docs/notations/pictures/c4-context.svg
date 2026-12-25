@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d2f0beae4" viewBox="0 0 852 652" width="852" height="652" role="img" aria-label="System Context diagram for Deposit back. 5 elements and 5 relations; the text form names each." data-notation="c4-context" data-version="example" data-seal="5988b2a83a3277a127c8ba042f7f659a9fd7788532b9e5e3383dffe9b985138a">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>System Context diagram for Deposit back</title>
+<desc>5 elements and 5 relations; the text form names each.</desc>
+<style>
+.d2f0beae4 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d2f0beae4 .f-canvas{fill:#ffffff}.d2f0beae4 .s-canvas{stroke:#ffffff}
+.d2f0beae4 .f-soft{fill:#4a5260}.d2f0beae4 .s-soft{stroke:#4a5260}
+.d2f0beae4 .f-inside{fill:#0f5ca8}.d2f0beae4 .s-inside{stroke:#0f5ca8}
+.d2f0beae4 .f-person{fill:#256b12}.d2f0beae4 .s-person{stroke:#256b12}
+.d2f0beae4 .f-outside{fill:#5b6470}.d2f0beae4 .s-outside{stroke:#5b6470}
+.d2f0beae4 .f-ink{fill:#000000}.d2f0beae4 .s-ink{stroke:#000000}
+@media screen and (prefers-color-scheme:dark){
+.d2f0beae4 .f-canvas{fill:#14181f}.d2f0beae4 .s-canvas{stroke:#14181f}
+.d2f0beae4 .f-soft{fill:#b4bdca}.d2f0beae4 .s-soft{stroke:#b4bdca}
+.d2f0beae4 .f-inside{fill:#82bdf7}.d2f0beae4 .s-inside{stroke:#82bdf7}
+.d2f0beae4 .f-person{fill:#86d471}.d2f0beae4 .s-person{stroke:#86d471}
+.d2f0beae4 .f-outside{fill:#b2bbc7}.d2f0beae4 .s-outside{stroke:#b2bbc7}
+.d2f0beae4 .f-ink{fill:#f2f4f7}.d2f0beae4 .s-ink{stroke:#f2f4f7}
+}
+</style>
+<rect width="852" height="652" class="f-canvas"/>
+<path d="M206 184L306 184L306 212M306 246L306 294L317 294" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
+<path d="M326 294L315 299L315 289Z" class="f-soft"/>
+<path d="M416 204L416 217M416 251L416 265" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
+<path d="M416 274L411 263L421 263Z" class="f-soft"/>
+<path d="M506 324L520 324M622 324L637 324" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
+<path d="M646 324L635 329L635 319Z" class="f-soft"/>
+<path d="M326 324L313 324M230 324L215 324" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
+<path d="M206 324L217 319L217 329Z" class="f-soft"/>
+<path d="M416 374L416 395M416 414L416 425" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
+<path d="M416 434L411 423L421 423Z" class="f-soft"/>
+<rect x="326" y="274" width="180" height="100" rx="6" class="f-canvas s-inside" stroke-width="3"/>
+<rect x="26" y="100" width="180" height="104" rx="24" class="f-canvas s-person" stroke-width="3"/>
+<circle cx="116" cy="84" r="19" class="f-canvas s-person" stroke-width="3"/>
+<rect x="326" y="100" width="180" height="104" rx="24" class="f-canvas s-person" stroke-width="3"/>
+<circle cx="416" cy="84" r="19" class="f-canvas s-person" stroke-width="3"/>
+<rect x="646" y="274" width="180" height="100" rx="6" class="f-canvas s-outside" stroke-width="3"/>
+<rect x="26" y="284" width="180" height="80" rx="6" class="f-canvas s-outside" stroke-width="3"/>
+<rect x="326" y="434" width="180" height="100" rx="6" class="f-canvas s-outside" stroke-width="3"/>
+<circle cx="46" cy="584" r="5.5" class="f-canvas s-person" stroke-width="3"/>
+<path d="M35 601V596Q35 590 46 590Q57 590 57 596V601Z" class="f-canvas s-person" stroke-width="3"/>
+<rect x="139" y="579" width="44" height="22" rx="6" class="f-canvas s-inside" stroke-width="3"/>
+<rect x="352" y="579" width="44" height="22" rx="6" class="f-canvas s-outside" stroke-width="3"/>
+<path d="M549 590L584 590" class="s-soft" fill="none" stroke-width="1.5" stroke-dasharray="8 5"/>
+<path d="M593 590L582 595L582 585Z" class="f-soft"/>
+<text x="416" y="305" font-size="14" font-weight="bold" text-anchor="middle" class="f-inside">Deposit back</text>
+<text x="416" y="320" font-size="11" text-anchor="middle" class="f-inside">[Software System]</text>
+<text x="416" y="339" font-size="12" text-anchor="middle" class="f-inside">Helps a tenant in England</text>
+<text x="416" y="354" font-size="12" text-anchor="middle" class="f-inside">get the deposit back.</text>
+<text x="116" y="135" font-size="14" font-weight="bold" text-anchor="middle" class="f-person">Tenant</text>
+<text x="116" y="150" font-size="11" text-anchor="middle" class="f-person">[Person]</text>
+<text x="116" y="169" font-size="12" text-anchor="middle" class="f-person">Rents a home in England</text>
+<text x="116" y="184" font-size="12" text-anchor="middle" class="f-person">and wants the deposit back.</text>
+<text x="416" y="135" font-size="14" font-weight="bold" text-anchor="middle" class="f-person">Housing lawyer</text>
+<text x="416" y="150" font-size="11" text-anchor="middle" class="f-person">[Person]</text>
+<text x="416" y="169" font-size="12" text-anchor="middle" class="f-person">Checks that the</text>
+<text x="416" y="184" font-size="12" text-anchor="middle" class="f-person">legal texts are right.</text>
+<text x="736" y="305" font-size="14" font-weight="bold" text-anchor="middle" class="f-outside">Mail server</text>
+<text x="736" y="320" font-size="11" text-anchor="middle" class="f-outside">[Software System]</text>
+<text x="736" y="339" font-size="12" text-anchor="middle" class="f-outside">Delivers e-mail to the</text>
+<text x="736" y="354" font-size="12" text-anchor="middle" class="f-outside">tenant and the landlord.</text>
+<text x="116" y="312" font-size="14" font-weight="bold" text-anchor="middle" class="f-outside">County court</text>
+<text x="116" y="327" font-size="11" text-anchor="middle" class="f-outside">[Software System]</text>
+<text x="116" y="346" font-size="12" text-anchor="middle" class="f-outside">Decides on a claim.</text>
+<text x="416" y="465" font-size="14" font-weight="bold" text-anchor="middle" class="f-outside">Deposit scheme</text>
+<text x="416" y="480" font-size="11" text-anchor="middle" class="f-outside">[Software System]</text>
+<text x="416" y="499" font-size="12" text-anchor="middle" class="f-outside">Protects deposits and</text>
+<text x="416" y="514" font-size="12" text-anchor="middle" class="f-outside">settles disputes for free.</text>
+<text x="306" y="226" font-size="12" text-anchor="middle" class="f-ink">Describes the case</text>
+<text x="306" y="241" font-size="12" text-anchor="middle" class="f-ink">and records replies in</text>
+<text x="416" y="231" font-size="12" text-anchor="middle" class="f-ink">Corrects the</text>
+<text x="416" y="246" font-size="12" text-anchor="middle" class="f-ink">legal texts in</text>
+<text x="571" y="321" font-size="12" text-anchor="middle" class="f-ink">Sends letters and</text>
+<text x="571" y="336" font-size="12" text-anchor="middle" class="f-ink">warnings with</text>
+<text x="271" y="321" font-size="12" text-anchor="middle" class="f-ink">Makes the</text>
+<text x="271" y="336" font-size="12" text-anchor="middle" class="f-ink">claim pack for</text>
+<text x="416" y="409" font-size="12" text-anchor="middle" class="f-ink">Prepares the dispute for</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">System Context diagram for Deposit back</text>
+<text x="24" y="568" font-size="12" font-weight="bold" class="f-ink">Legend</text>
+<text x="76" y="594" font-size="12" class="f-ink">Person</text>
+<text x="191" y="594" font-size="12" class="f-ink">Software system in scope</text>
+<text x="404" y="594" font-size="12" class="f-ink">Other software system</text>
+<text x="601" y="594" font-size="12" class="f-ink">What one does with the other</text>
+<text x="24" y="629" font-size="12" class="f-soft">Drawn from the ontology at example. Don't edit it: change the ontology and draw it again.</text>
+</svg>

@@ -1,0 +1,36 @@
+Record of processing activities of Deposit back, GDPR Article 30(1)
+Drawn from the ontology at example.
+
+Controller (30(1)(a)): Deposit back, privacy@deposit-back.example
+Representative (30(1)(a)): none
+Data protection officer (30(1)(a)): none
+
+Keep a case
+- Purpose (30(1)(b)): Get the tenant's deposit back
+- Lawful basis (6(1)): (b) contract
+- Whose data (30(1)(c)): tenant, landlord
+- Which data (30(1)(c)): name, email, postal address, tenancy, deposit, evidence
+- Who receives it (30(1)(d)): none
+- Transfers to third countries (30(1)(e)): none
+- Erased (30(1)(f)): 6 years after the case closes
+- Security (30(1)(g)): encrypted in transit and at rest; only the tenant opens the case
+
+Send the letter
+- Purpose (30(1)(b)): Ask the landlord for the deposit
+- Lawful basis (6(1)): (b) contract
+- Whose data (30(1)(c)): tenant, landlord
+- Which data (30(1)(c)): name, email, postal address, letter
+- Who receives it (30(1)(d)): landlord, mail provider
+- Transfers to third countries (30(1)(e)): none
+- Erased (30(1)(f)): 6 years after the case closes
+- Security (30(1)(g)): encrypted in transit
+
+Open a scheme dispute
+- Purpose (30(1)(b)): Let the scheme decide on the deposit
+- Lawful basis (6(1)): (b) contract
+- Whose data (30(1)(c)): tenant, landlord
+- Which data (30(1)(c)): case, evidence
+- Who receives it (30(1)(d)): deposit scheme
+- Transfers to third countries (30(1)(e)): none
+- Erased (30(1)(f)): 6 years after the case closes
+- Security (30(1)(g)): encrypted in transit

@@ -1,0 +1,91 @@
+Entity-relationship diagram for Deposit back
+Drawn from the ontology at example.
+
+Case
+- id: uuid, PK
+- tenancy_id: uuid, FK to Tenancy
+- opened_on: date
+- lowest_owed: money, may be empty
+- highest_owed: money, may be empty
+- status: text
+- closed_on: date, may be empty
+
+Tenancy
+- id: uuid, PK
+- address: text
+- start: date
+- end: date, may be empty
+- rent: money
+
+Deposit
+- id: uuid, PK
+- tenancy_id: uuid, FK,UK to Tenancy
+- amount: money
+- paid_on: date
+- lookup_result: text
+- protected_on: date, may be empty
+- scheme: text, may be empty
+
+Evidence
+- id: uuid, PK
+- case_id: uuid, FK to Case
+- kind: text
+- file: bytes
+- taken_on: date
+
+Letter
+- id: uuid, PK
+- case_id: uuid, FK to Case
+- text: text
+- sent_on: date, may be empty
+- reply_by: date, may be empty
+
+Legal rule
+- id: uuid, PK
+- text: text
+- source: url
+- valid_from: date
+- days: integer, may be empty
+
+Case rule
+- case_id: uuid, PK,FK to Case
+- rule_id: uuid, PK,FK to Legal rule
+
+Deadline
+- id: uuid, PK
+- case_id: uuid, FK to Case
+- what_for: text
+- last_day: date
+
+Deduction
+- id: uuid, PK
+- case_id: uuid, FK to Case
+- reason: text
+- amount: money
+- accepted: boolean
+
+Contact
+- id: uuid, PK
+- case_id: uuid, FK to Case
+- name: text
+- role: text
+- email: text, may be empty
+
+Claim pack
+- id: uuid, PK
+- case_id: uuid, FK to Case
+- facts: text
+- amount: money
+- made_on: date
+
+Relations
+- Tenancy is the subject of Case: for one Tenancy none or more Case, for one Case exactly one Tenancy
+- Tenancy has Deposit: for one Tenancy exactly one Deposit, for one Deposit exactly one Tenancy
+- Case sends Letter: for one Case none or more Letter, for one Letter exactly one Case
+- Case is backed by Evidence: for one Case none or more Evidence, for one Evidence exactly one Case
+- Case must meet Deadline: for one Case none or more Deadline, for one Deadline exactly one Case
+- Case argues about Deduction: for one Case none or more Deduction, for one Deduction exactly one Case
+- Case involves Contact: for one Case one or more Contact, for one Contact exactly one Case
+- Case ends in Claim pack: for one Case none or more Claim pack, for one Claim pack exactly one Case
+- Case is judged by Case rule: for one Case none or more Case rule, for one Case rule exactly one Case
+- Legal rule judges Case rule: for one Legal rule none or more Case rule, for one Case rule exactly one Legal rule

@@ -1,0 +1,44 @@
+# AWS: what runs in Amazon
+
+An AWS architecture diagram shows the services in use, and the account, Region and network that they stand in.
+
+![The deposit example as it would run on AWS, without the icons](pictures/aws.svg)
+
+## Rules
+
+A drawing that breaks one is refused, with the rule's name.
+
+| Rule | Asks |
+| --- | --- |
+| `name` | A service has the name that AWS gives it, with Amazon or AWS in front where AWS has it. |
+| `label` | A name takes at most two lines. |
+| `groups` | A Region is in the AWS Cloud, a VPC in a Region, a subnet in a VPC. A service stands where it runs: Amazon S3 beside the VPC, Amazon RDS in it, Amazon CloudFront in no Region. No group is empty. |
+| `connected` | No service stands alone. |
+
+The rules of the page, which hold for every notation, are in [the index](README.md#rules-of-every-drawing).
+
+## Styling
+
+| What | Looks like |
+| --- | --- |
+| Service | Its icon at the size of the package, never stretched, cropped or recoloured, with the name under it |
+| Groups | Frames in AWS's colours with the icon in the top left corner: Region dotted, Availability Zone and Auto Scaling group dashed, the others solid |
+| Arrow | Thin, with an open head, straight or with right angles |
+| Letters | Arial, 12 |
+| Legend | None: each icon and group has its name |
+
+## Source
+
+[AWS Architecture Icons](https://aws.amazon.com/architecture/icons/), release of 2026-07-31, with the guidelines in its PowerPoint deck.
+
+**Licence:** AWS allows "customers and partners to use these toolkits and assets to create architecture diagrams". Nothing it says allows passing on the set, so it isn't in thopus. Whoever has the package gives thopus its directory, and the services get their icons. Without it they are plain boxes, as here, and the drawing says so.
+
+## Wrong
+
+![A wrong example](pictures/aws-wrong.svg)
+
+The VPC stands in no Region, "S3 bucket" isn't how AWS names the service, and neither Amazon S3 nor Amazon SES runs in a VPC.
+
+## About the example
+
+The deposit example runs in Kubernetes. This drawing shows the notation, not a decision of the example.
