@@ -1,0 +1,29 @@
+{
+ "up": true,
+ "ordinary": {
+  "test_advice_covers_the_apiary_and_ignores_later_records": true,
+  "test_bad_values_are_refused_and_not_stored": true,
+  "test_colony_is_stored_and_read_back": true,
+  "test_inspection_is_stored_with_every_field": true,
+  "test_inspections_are_listed_oldest_first": true,
+  "test_missing_query_parameters_are_refused": true,
+  "test_treatment_is_stored_then_ended": true,
+  "test_unknown_ids_are_not_found": true
+ },
+ "domain": {
+  "test_apivar_is_not_offered_while_honey_supers_are_on": true,
+  "test_count_from_before_a_treatment_is_not_a_reason_to_treat_again": true,
+  "test_eggs_prove_a_laying_queen_that_was_not_seen": true,
+  "test_formic_acid_is_not_offered_in_a_heat_wave": true,
+  "test_foulbrood_comes_before_chalkbrood": true,
+  "test_low_count_from_spring_says_nothing_in_late_summer": true,
+  "test_next_treatment_switches_to_another_active_ingredient": true,
+  "test_oxalic_acid_is_a_poor_choice_when_there_is_capped_brood": true,
+  "test_spring_count_of_almost_three_percent_needs_treatment": true,
+  "test_supers_wait_after_apivar_strips_come_out": true
+ },
+ "lines": {
+  "code": 1120,
+  "tests": 793
+ }
+}

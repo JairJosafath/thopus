@@ -1,0 +1,147 @@
+{
+ "steps": [
+  {
+   "role": "implement",
+   "commit": "51f72b8254fd7399d9681276fcf948bece13ebac",
+   "summary": "The whole contract is built and committed on `task/issue-1`. `make check` passes with 134 tests, and nothing was pushed.\n\nI also ran `python -m app` with `PORT` and `DATA_DIR` set. `/healthz` answered and the data directories were created. A `POST /teams` through curl came back 400 because curl sent no JSON `Content-Type`. I then added a middleware that reads every POST and PUT body as JSON, and covered it with a test. I did not re-run curl after that.\n\n**Summary:** The service runs with `python -m app` on `127.0.0.1:$PORT` and keeps its data as JSON files under `$DATA_DIR`. A match's score, sets, winner and sent-off list are replayed from its events every time. A delete that would break the remaining events is therefore a 409 and changes nothing. Rules follow the `sport-rules` note.\n\n**Criteria, all met:**\n- **Teams and tournaments:** `app/catalog.py` and `app/models.py`, tested in `tests/test_catalog.py`. That file includes `test_data_survives_a_restart` and the 400 tables.\n- **Matches, status and lineups:** `app/matches.py`, tested in `tests/test_matches.py`.\n- **Football events:** `app/football.py` and `app/events.py`, tested in `tests/test_football_events.py`.\n- **Knockouts, extra time, shootout:** also in `app/football.py`, tested in `tests/test_knockout.py`.\n- **Volleyball:** `app/volleyball.py`, tested in `tests/test_volleyball.py`.\n- **Forfeits:** `app/outcomes.py`, tested in `tests/test_forfeits.py`.\n- **Standings:** `app/standings.py`, tested in `tests/test_standings.py`. It covers goal difference, goals scored, head-to-head and set ratio, with team ids sorted so the id tie-break can't pass a test by chance.\n- **README:** explains how to run with `PORT` and `DATA_DIR`.\n\n**Choices where the rules left a gap:**\n- A forfeit is 3-0, unless the other team already led by 3 or more goals.\n- A second yellow counts as 3 card points in total, not 1+3.\n- Shirt numbers must be 0 to 99.\n- A `minute` sent in a shootout is a 400.\n- The 400 checks on an event come before the 409 rule checks, but the live-status 409 comes first.\n- Seq numbers are never reused after a delete.\n\n**Changes outside the issue:**\n- I removed `app/auth.py`, the `pyjwt` dependency and the old `/` and `/me` routes, because the contract has no login and `python -m app` must start with only `PORT` and `DATA_DIR`.\n- `uv.lock` changed to match.\n\n**Not verified:** no performance budget was stated, so I took no measurements.\n\n**Follow-ups:**\n- `Dockerfile` still runs `app.main:app` on `0.0.0.0`, and `deploy/k8s/` still sets OIDC variables. Both need updating, and the 127.0.0.1 binding needs a decision for containers.\n- Football goals by sent-off or substituted players were rejected, but a bench player who never came on can still take events when no lineup was given.\n\nStandard change: none.",
+   "costMilliUSD": 1710,
+   "tokens": {
+    "input": 88,
+    "output": 89267,
+    "cacheRead": 4001033,
+    "cacheWrite": 104381,
+    "largestSession": 136978
+   },
+   "context": {
+    "firstTurnTokens": 32433,
+    "promptBytes": 28222,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 688,
+   "step": "build-1"
+  },
+  {
+   "role": "review",
+   "commit": "51f72b8254fd7399d9681276fcf948bece13ebac",
+   "summary": "make check passes (134 tests). The service code is well layered and covers every endpoint and sport rule in the contract; I also ran it with `python -m app` and probed malformed, non-object, wrong-type, Unicode and bad-date input, all answered 400 with an error body. Criteria: teams/tournaments/ground rules met (tests/test_catalog.py incl. test_data_survives_a_restart, README covers PORT/DATA_DIR); matches/status/lineups met (tests/test_matches.py); live football events met (tests/test_football_events.py); knockouts/extra time/shootout met (tests/test_knockout.py); volleyball met (tests/test_volleyball.py); forfeits met (tests/test_forfeits.py); standings met (tests/test_standings.py); `python -m app` on 127.0.0.1 met (checked by running it); restart persistence met; rules tested met. REQUIRED: the change deletes the module-level `app.main:app` and app/auth.py but leaves Dockerfile:40 running `uvicorn app.main:app` (it now fails with 'Attribute \"app\" not found in module \"app.main\"', so the image the image workflow builds cannot start) and deploy/k8s still wires OIDC auth (auth.yaml, envFrom service-auth, README) with no PORT/DATA_DIR or persistent volume. Fix: make the image run `python -m app` with PORT and DATA_DIR, give the deployment a persistent volume for DATA_DIR, remove the auth config and update deploy/k8s/README.md. Non-blocking: a football forfeit keeps the earlier score when the other team led by exactly 3 (1-4 stays 1-4), though the criterion says 'led by more' and FIFA uses 3-0 unless the goal difference was greater (app/outcomes.py:79); test_a_football_tie_is_decided_head_to_head falls through to the random team-id tiebreak if head-to-head is broken, so it would still pass about half the time without the feature; with lineups set, a bench substitute can't be shown a card (409), though IFAB lets substitutes be cautioned; there is no limit on request body size.",
+   "verdict": "changes",
+   "followUps": [
+    {
+     "title": "Football forfeit with a lead of exactly three goals",
+     "body": "outcomes._forfeited keeps the played score when the winning team led by 3 or more, so 1-4 stays 1-4. The issue says 'led by more', and FIFA uses 3-0 unless the goal difference at the time was greater. Goals scored is a standings tie-break, so this changes tables.",
+     "criteria": [
+      "A forfeit when the other team led 4-1 gives 0-3 or 3-0 for that team, shown by a test",
+      "A forfeit when the other team led 5-1 keeps 5-1, shown by a test"
+     ]
+    },
+    {
+     "title": "Make the head-to-head standings test deterministic",
+     "body": "test_a_football_tie_is_decided_head_to_head can pass through the team-id tiebreak when head-to-head is broken, because ids are random. Run it in both orientations, or arrange it so the team-id order disagrees with the head-to-head result.",
+     "criteria": [
+      "The head-to-head test fails every time when the head-to-head step is removed from _order_football"
+     ]
+    },
+    {
+     "title": "Limit request body size",
+     "body": "Bodies of any size are parsed whole. A huge players or teamIds list could use up memory. Refuse bodies above a sensible limit with a 400 or 413 and an error body.",
+     "criteria": [
+      "A POST body above the limit is refused with an error body and nothing is stored",
+      "The limit is documented in the README"
+     ]
+    }
+   ],
+   "introduced": [
+    "Removing app.main:app and app/auth.py leaves Dockerfile:40 (`uvicorn app.main:app`) unable to start, and deploy/k8s still configures OIDC auth with no PORT, DATA_DIR or persistent volume, so the built image crashes and a deployment would lose its data."
+   ],
+   "costMilliUSD": 845,
+   "tokens": {
+    "input": 28,
+    "output": 13988,
+    "cacheRead": 868159,
+    "cacheWrite": 48903,
+    "largestSession": 81567
+   },
+   "context": {
+    "firstTurnTokens": 32664,
+    "promptBytes": 28662,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 134,
+   "step": "review-1"
+  },
+  {
+   "role": "implement",
+   "commit": "c8d432e168c96fd209e5fa57aac3944aa337f1e7",
+   "summary": "Round 2 fixes are committed (c8d432e), and `make check` passes with 135 tests. I haven't built the image or applied the manifests, because there is no Docker or cluster here.\n\n- **Image:** the Dockerfile now runs `python -m app` with `PORT=8000`, `DATA_DIR=/data` and `HOST=0.0.0.0`. It ships an empty `/data` owned by user 1000, so it can write when no volume is mounted.\n- **Optional `HOST` setting:** this is new. The service only listened on 127.0.0.1, which a pod's probes and Service can't reach. `HOST` defaults to 127.0.0.1, so the contract behaviour is unchanged. `app/config.py`, `app/__main__.py` and the README describe it.\n- **Kubernetes:** I removed `auth.yaml` and the `service-auth` `envFrom`. I added `pvc.yaml` (a 1Gi PersistentVolumeClaim `service-data`) mounted at `/data`. The Deployment gets `HOST`, `PORT` and `DATA_DIR`, `fsGroup: 1000`, and the `Recreate` strategy, since the data is files with a single writer. I updated `deploy/k8s/README.md` to match.\n- **Football forfeit:** the earlier score now stands only when the other team led by more than 3 (`app/outcomes.py`). A 1-4 lead becomes 0-3, and `test_a_football_forfeit_is_3_0_unless_the_other_team_led_by_more` has a new 1-4 case for it.\n\nNot done (you listed these as non-blocking):\n- The head-to-head test can still pass on the team-id tiebreak.\n- A bench substitute can't be shown a card when lineups are set.\n- Request bodies have no size limit.\n\nStandard change: none.",
+   "costMilliUSD": 186,
+   "tokens": {
+    "input": 16,
+    "output": 4417,
+    "cacheRead": 280786,
+    "cacheWrite": 28330,
+    "largestSession": 43261
+   },
+   "context": {
+    "firstTurnTokens": 33170,
+    "promptBytes": 30214,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 87,
+   "step": "build-2"
+  },
+  {
+   "role": "review",
+   "commit": "c8d432e168c96fd209e5fa57aac3944aa337f1e7",
+   "summary": "make check passes (135 tests); I also ran the service with `python -m app` and probed it: malformed bodies, enums, Unicode, a restart, and events of the wrong sport. The code follows AGENTS.md: one-purpose modules, specific chained errors, frozen dataclasses and pydantic models, match ending in assert_never, writes under a lock via temp file and rename, and every match replayed from its events so take-backs are exact. Criteria, all met: (1) Ground rules: healthz, team ids and player order, invalid team incl. duplicate number, non-object body, bad tournament teams, restart, README, in tests/test_catalog.py (test_healthz_answers_200, test_a_team_comes_back_with_ids_and_players_in_order, test_an_invalid_team_is_400_with_an_error, test_a_body_that_is_not_a_json_object_is_400, test_a_tournament_with_a_bad_team_is_400, test_data_survives_a_restart). (2) Matches: creation, misfits as 400, listing and filters, 404, status steps and 409, lineup rules, in tests/test_matches.py. (3) Football events, cards, substitutions, periods and minutes, listing, deletes incl. a delete that breaks later events, in tests/test_football_events.py. (4) Knockouts: extra time and shootout only in knockouts and only when level, kick alternation, early decision and sudden death, winner rules, sixth substitution, in tests/test_knockout.py. (5) Volleyball sets, win by two, fifth set to 15, winner and later point 409, finishing early 409, take-back recompute, in tests/test_volleyball.py. (6) Forfeits in tests/test_forfeits.py. (7) Standings: 404, zero rows, which matches count, points, goal difference, head-to-head, cards then team id, set ratio, point ratio, in tests/test_standings.py. Top-level: python -m app starts the service; persistence holds; the open rules follow sport-rules and are tested. Non-blocking: /healthz returns a bare dict, not a pydantic model (rule 11); football minutes have no upper bound (first_half minute 10^30 accepted); an OSError on write gives a plain-text 500, not {\"error\"}; no limit on body size or list length; without a lineup a carded bench player counts as played and cannot come on.",
+   "verdict": "approve",
+   "followUps": [
+    {
+     "title": "Bound football minutes to plausible values",
+     "body": "A first-half event at minute 10^30 or 450 is accepted. Operators type live, so implausible minutes should be refused per period, allowing for stoppage time.",
+     "criteria": [
+      "A first_half or second_half minute above a documented bound (e.g. 45+30 or 90+30) is a 409 with an error naming the bound.",
+      "An extra_time minute above 120 plus a documented allowance is a 409."
+     ]
+    },
+    {
+     "title": "Answer storage failures and oversized bodies as {\"error\"} JSON",
+     "body": "A failed write under DATA_DIR gives Starlette's plain-text 500, and there is no limit on body size or on the length of players or teamIds. Both should give a JSON error body.",
+     "criteria": [
+      "A failed write under DATA_DIR gives a 500 or 503 with a JSON body {\"error\": string} and changes nothing.",
+      "A request body over a documented size limit is refused with a JSON error body."
+     ]
+    },
+    {
+     "title": "Let cautioned substitutes still come on when no lineup was given",
+     "body": "Without a lineup, any yellow card marks the player as having played, so a substitute who was cautioned on the bench can no longer be brought on.",
+     "criteria": [
+      "Without lineups, a player shown a yellow card before taking part can still come on as a substitute."
+     ]
+    }
+   ],
+   "risk": "It replaces the base branch's OIDC token check with open write access, as the contract's 'no login' requires, so anyone who can reach the Service can enter match data.",
+   "costMilliUSD": 728,
+   "tokens": {
+    "input": 16,
+    "output": 13966,
+    "cacheRead": 434040,
+    "cacheWrite": 45258,
+    "largestSession": 77922
+   },
+   "context": {
+    "firstTurnTokens": 32664,
+    "promptBytes": 28662,
+    "tools": 38,
+    "harnessVersion": "2.1.358"
+   },
+   "seconds": 160,
+   "step": "review-2"
+  }
+ ],
+ "usd": 3.469,
+ "seconds": 1069,
+ "approved": true
+}

@@ -1,0 +1,1 @@
+An intelligent vulnerability response system. It gets scan results and scores the CVEs against the context around them: the environment they run in, the network around the application that contains them, and so on. It then gives engineers a true view of the threat they are facing and how to mitigate it.

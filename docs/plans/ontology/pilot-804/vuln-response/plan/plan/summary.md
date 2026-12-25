@@ -1,0 +1,1 @@
+Planned the vulnerability response service: one Python service that scores scan findings against each asset's environment, network exposure and business needs, ranks the threats and plans upgrades, built in six issues. No Domains were picked, since none is installed.

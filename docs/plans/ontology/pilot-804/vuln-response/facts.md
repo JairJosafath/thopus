@@ -1,0 +1,22 @@
+# Vulnerability response: what holds in the field
+
+1. Unknown exposure means exposed. If nobody recorded what can reach an asset, assume the internet can. "Unknown, so internal" is wrong; only a record that shows no route from the internet makes an asset internal. The same goes for an unrecorded asset in the middle of a route.
+2. A scanner's silence only speaks for that scanner. A finding is gone when the same scanner looks again and no longer sees it; another tool may have no check for it.
+3. What a logged-in scan found is gone only when a later logged-in scan misses it. What a scan without login found can be cleared by either kind.
+4. An upgrade must not land on any known flaw of that package, including flaws the installed version doesn't have. Example: Apache httpd 2.4.48 has CVE-2021-40438, fixed in 2.4.49; but 2.4.49 brought in CVE-2021-41773, and the fix in 2.4.50 was incomplete, so go to 2.4.51. The right version may be the fix of a flaw the asset doesn't have today.
+5. A flaw without a score is unknown, not mild. NVD's practice was to score a flaw without details 10.0; CISA assumes total impact until someone has analysed it. Many flaws, even exploited ones, wait long for a score. If there is a vector but no score, the score can be calculated from the vector.
+6. Evidence of attacks replaces the EPSS prediction, however low that is. This holds all else equal.
+7. Exploitation is not the only thing that counts. CISA's 2026 deadlines: exploited but not exposed, not automatable and with partial impact, 14 days; not known exploited but exposed, automatable and giving total control, 3 days. All else equal, exploited never gets the longer deadline.
+8. EPSS is the chance (0 to 1) of seeing exploitation in the next 30 days. Most scores are tiny: the median is about 0.007, the mean about 0.028, so 0.10 is already high. A missing EPSS is not zero. Don't multiply EPSS by a CVSS score; the product means nothing.
+9. The CVSS base score is severity, not risk. Add exposure, exploitation and what the asset is for.
+10. Exposure matters most for flaws attacked over the network (AV:N). A local flaw (AV:L) needs access to the machine or a user who opens a file, so on an internet-facing asset it is less urgent than an equally severe network flaw. AV:A needs a neighbouring network; AV:P needs hands on the device.
+11. Exposure passes through other assets: attackers take one machine and move on. Internet to proxy to database makes the database exposed, less than the proxy but more than an asset with no route. Follow routes of any length; they may loop.
+12. Flaws that need no login, no user action and no special conditions (PR:N, UI:N, AC:L) are easier to attack at scale, so more urgent than those that do.
+13. Match impact to need, kind by kind; never average the needs. CVSS weighs each impact by 1.5, 1.0 or 0.5 for a high, medium or low need. An impact of "none" stays none, however high the need. Example: a pure outage flaw is urgent where availability is vital and minor where only secrecy matters.
+14. "Development" is no protection: CISA's deadlines look at exposure, exploitation, automation and impact, not at the environment.
+15. Judge a distribution's package by the distribution's own fixed version, not upstream's: fixes are backported to old versions. Example: requests is fixed upstream in 2.31.0, but Red Hat's 2.20.0-3 has the fix, so a scanner that reports it is wrong. If nothing is known for that distribution, upstream's range proves neither safe nor affected; keep the finding open.
+16. "Introduced" is affected, "fixed" is not. A flaw can have several ranges, one per release line; a version in any of them is affected, one between them is not. No fix means that everything from "introduced" on is affected.
+17. A missing Debian revision equals revision 0.
+18. Take the smallest upgrade that is clean, never a downgrade. If one flaw has no fix, no version clears them all: still advise the upgrade that fixes the rest, and mitigate that one.
+19. Without a fix, the options are to disable the feature, block or segment the network, or remove the software. These lower the urgency but don't close the flaw; only a fixed version or removal does. A closed finding that is seen again is open again.
+20. For an exploited flaw that gives total control of an exposed asset, also check for a break-in: patching doesn't remove an attacker who is already inside.
