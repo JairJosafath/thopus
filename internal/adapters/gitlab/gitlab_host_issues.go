@@ -85,7 +85,7 @@ func own(description string) (body, marks string) {
 
 func (i issueBody) issue() ports.Issue {
 	body, _ := own(i.Description)
-	state := "open"
+	state := stateOpen
 	if i.State == stateClosed {
 		state = stateClosed
 	}
