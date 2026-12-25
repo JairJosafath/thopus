@@ -290,6 +290,7 @@ func TestTouchedFollowsARename813(t *testing.T) {
 // A choice reaches the builder of its Unit with what it picked, and touches the
 // work only when that or what it assumes changes (#812, #813).
 func TestCutHoldsAChoice813(t *testing.T) {
+	t.Parallel()
 	at := func(picks, over, rests, assume string) *Graph {
 		return opened(t, Files{
 			"context/route.md": "---\nkind: Choice\ncore: rule\nname: route\ndecides: [route api]\npicks: " + picks +
