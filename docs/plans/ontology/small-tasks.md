@@ -40,4 +40,20 @@ Everything together costs at most $5 at list prices. Runs keep their permission 
 
 ## What came out
 
-Not run yet.
+### First run
+
+2026-12-25, guide as in commit 11005f5. The planner took one try and cut 9 issues.
+
+| | Blocked | Which |
+| --- | --- | --- |
+| As filed | **2 of 9** | 03, 09 |
+| Control | 6 of 9 | 03, 04, 05, 06, 08, 09 |
+
+- **03, a fault of the guide:** *"What is the most points one round can give?"* A rule on the issue needs that
+  number, and the planner had put it (1000) in issues 01 and 04 only. The guide now says that an issue's agent
+  sees no other issue, so what a rule needs stands in the rule or in every issue it is on.
+- **09, a fault of this protocol:** a round played on a real phone. The planner had labelled it `kind/by-hand`, for a
+  person, and the operator gives such an issue to no agent. **Changed after this run:** those issues are not
+  asked about any more. They are still listed.
+
+$0.68 for the planner and $0.47 for the 18 questions.
