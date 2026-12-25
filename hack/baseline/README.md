@@ -24,7 +24,7 @@ go run ./hack/baseline -spend -out hack/baseline/results/<date>-<commit> \
 ```
 
 This adds a table of old → new, and exits 1 when the tiny idea has more parts,
-files or questions than in any run before. It refuses to compare results with
+notes, files or questions than in any run before. It refuses to compare results with
 another judge, other instructions or another checklist. Then score the
 old plans again the new way first, for about $1.50:
 
@@ -135,5 +135,6 @@ less of its lists:
 So a percentage says as much about the list as about the plan: compare it only with
 itself. **Still open:** a person from the field has read none of these lists.
 
-**The tiny idea** gives 1 part, 1 issue, 4 files and no question in both runs.
-That is what later steps are held to.
+**The tiny idea** is the measure of "simple stays simple" (R1 of #799), taken on
+`main` before #809. Both runs gave 1 part, 1 issue, no note, 4 files and no
+question, for $0.30 and $0.31. `-before` holds later steps to it.

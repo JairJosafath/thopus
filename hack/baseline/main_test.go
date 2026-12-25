@@ -316,7 +316,8 @@ func TestCompare(t *testing.T) {
 	if g := grown(saved(big), saved(small)); len(g) > 0 {
 		t.Errorf("a smaller plan grew: %v", g)
 	}
-	want := "countdown went from 1 parts to 2; countdown went from 2 files to 4; countdown went from 0 questions to 1"
+	want := "countdown went from 1 parts to 2; countdown went from 0 notes to 1; " +
+		"countdown went from 2 files to 4; countdown went from 0 questions to 1"
 	if g := strings.Join(grown(saved(small), saved(big)), "; "); g != want {
 		t.Errorf("grown: %s\nwant   %s", g, want)
 	}

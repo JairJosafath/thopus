@@ -296,7 +296,7 @@ func compare(before, after *results) (string, error) {
 }
 
 // grown says what of the tiny ideas is bigger than it was in any run before:
-// their parts, files and questions.
+// their parts, notes, files and questions.
 func grown(before, after *results) []string {
 	var out []string
 	for _, w := range after.rows() {
@@ -310,6 +310,7 @@ func grown(before, after *results) []string {
 			of   func(size) int
 		}{
 			{"parts", func(s size) int { return s.Parts }},
+			{"notes", func(s size) int { return s.Notes }},
 			{"files", func(s size) int { return s.Files }},
 			{"questions", func(s size) int { return s.Questions }},
 		} {
