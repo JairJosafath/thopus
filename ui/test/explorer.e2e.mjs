@@ -317,6 +317,10 @@ describe('the explorer', () => {
         const node = () => new URL(page.url()).searchParams.get('node')
         for (const { x, y } of await where(page, 'cables', id)) {
           await page.touchscreen.tap(x, y)
+          // What a tap picks is in the address a frame later.
+          await page.evaluate(
+            () => new Promise((ok) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(ok))),
+          )
           if (node() === `link:${id}`) break
           if (node()) await page.getByRole('button', { name: 'Close' }).tap()
         }
@@ -563,6 +567,7 @@ describe('the explorer', () => {
         await page.getByRole('button', { name: 'Try it' }).click()
         await page.getByText('this page only reads', { exact: false }).waitFor()
         assert.equal(await page.getByRole('button', { name: /^Send/ }).count(), 0)
+        await page.locator('.exp-verb-removed:visible').first().waitFor()
         assert.equal(await page.locator('.exp-verb-removed:visible').count(), 1)
       },
       { demo: true, node: 'link:gift-card/kept by/gift-cards-api' },
