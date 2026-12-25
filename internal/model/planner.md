@@ -600,7 +600,10 @@ Say in `choices.md` how many Units the round starts with and why.
     and the criteria the rules don't say. `thopus-agent context task api
     take-order` prints what it adds: read that for each issue. Its agent sees no
     other issue, so a number, name or message that a rule there needs, such as the
-    most a round can score, stands in the rule or in every issue it is on. What two Units send each other is a rule
+    most a round can score, stands in the rule or in every issue it is on. Then read
+    it as that agent would: does each rule fit what the issue asks and what the Units
+    send each other, also when something is erased, sent twice or left out? Where you'd
+    have to ask, write the answer in the issue. What two Units send each other is a rule
     `about:` the link between them, such as `web/uses/api`, with a right and a
     wrong message as its examples; without one, each side has to guess. A
     small idea has no such files, and its issues need neither key.

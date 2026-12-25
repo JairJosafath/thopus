@@ -2483,6 +2483,7 @@ other, and adds the rest itself when it files the issue:
 | The rules as short text, each with a right and a wrong example | the `rule` files; at most 8 KiB, the others by name |
 | What was asked and answered, and what to assume where nobody has answered | the `question` files |
 | That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
+| Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
 | The commit of `problem-<name>` it was cut from | the round |
 
 - **No facts are added** (#804), so a question that was looked up in the world

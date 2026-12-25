@@ -60,6 +60,8 @@ func TestAnIssueCutFromTheContext813(t *testing.T) {
 		"  - Right: Paid, then kept.\n  - Wrong: Kept unpaid.\n\n" +
 		"## Assume this\n\n- **how-long**: How long do we keep it? Nobody has answered yet. Go on with: a year\n" +
 		"- What `api` and `web` send each other is written nowhere. Look at what `web` has now, and say in the pull request what you assumed.\n\n" +
+		"Where two lines here don't fit, the rules count first, then the acceptance criteria. Where something is left " +
+		"open, choose the least that keeps both, and say in the pull request what you chose.\n\n" +
 		"Cut from `take-order`, in `context/` of `problem-shop` at commit abc123."
 	if got.Body != want {
 		t.Errorf("got\n%s\nwant\n%s", got.Body, want)

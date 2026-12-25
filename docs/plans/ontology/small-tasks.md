@@ -40,6 +40,18 @@ Everything together costs at most $5 at list prices. Runs keep their permission 
 
 ## What came out
 
+**In short:** by the definition above no issue is blocked with the text as it is now, in two asks of 8 issues each
+(16 of 16). Before that 1 to 2 of 7 to 9 were. It rests on one idea and one plan, and it asked agents how they would
+start: nothing was built. All of it cost $4.71.
+
+| Run | Blocked as filed | Blocked, planner's text alone |
+| --- | --- | --- |
+| 1, first text | 2 of 9 (1 of 8 without the person's) | 6 of 9 |
+| 2, an issue holds what its rules need | 2 of 7 | 3 of 7 |
+| 3, the planner reads each as its agent | 1 of 8 | 4 of 8 |
+| 3 again, with all issues that come before | 2 of 8 | 2 of 8 |
+| 4, the issue says which text wins | **0 of 8, and 0 of 8** | not asked: its text is the same |
+
 ### First run
 
 2026-12-25, guide as in commit 11005f5. The planner took one try and cut 9 issues.
@@ -57,3 +69,53 @@ Everything together costs at most $5 at list prices. Runs keep their permission 
   asked about any more. They are still listed.
 
 $0.68 for the planner and $0.47 for the 18 questions.
+
+### Second run
+
+Guide with the line about numbers. One try, 8 issues, of which one for a person.
+
+| | Blocked | Which |
+| --- | --- | --- |
+| As filed | **2 of 7** | 06, 07 |
+| Control | 3 of 7 | 01, 03, 07 |
+
+- **06:** a rule says a player outside the ten is told their own rank, and the message the planner chose for the
+  same case has no rank. That contradiction is one of the [known mistakes](../../../hack/reader/game/known-mistakes.yaml)
+  in this ontology.
+- **07:** is the round's id forgotten too when an entry is erased? If so, the same score can come back.
+
+Both are two texts that don't fit, which only shows to somebody who reads them together as the builder does. The guide now
+tells the planner to do that.
+
+$0.74 and $0.44.
+
+### Third run
+
+One try, 9 issues, of which one for a person. Blocked: 08 as filed; 02, 03, 06 and 08 in the control. $0.85 and $0.51.
+
+- *"Does 'a player below the ten' include a player who sent a score in an earlier visit?"* The issue says it: *"from
+  the reply to their `POST /scores` this visit"*.
+- *"Which `contactEmail` value does the game use?"* It is in issue 06, which 08 follows by way of 07. The program gave
+  an agent only the issues named in `after:`, and this protocol says all it comes after. **A fault of the program, put right.**
+
+So the same plan was asked again, $0.50. Blocked: 02 and 03, the same two in the control. Both ask what a score that is
+sent twice gets back once its entry has left the list or was erased. Neither had asked that before: with the same words
+an agent stops once and goes on another time.
+
+### Fourth run
+
+In #804 nothing told builders which text wins. Each issue that is cut now ends its rules with one line: the rules count
+first, then the acceptance criteria; what is left open the builder chooses, and says so. The same plan, as only the
+operator's text changed, asked twice: **0 of 8 and 0 of 8.** $0.37 and $0.16.
+
+Did they only guess more quietly? For the two questions of the run before, no: both times 02 kept the first rank, sent the list
+as it is now and stored no copy of the first reply, as that would break a rule. Both times 03 answered
+rank 0 and followed the newer criterion. All four would say so in the pull request.
+
+## Limits
+
+- One idea, one plan in the run that counts, and one model for the builders.
+- The line about which text wins was written after seeing the questions. Another ontology may leave others.
+- An agent that says it can start may still build the wrong thing. #820 runs whole builds.
+- The ontology has 21 known mistakes, left in. What the passes (#809) find would be gone in a real round.
+- The program was thrown away; what it asked is above, and the rest is the operator's own code.

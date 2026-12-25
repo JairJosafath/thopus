@@ -60,6 +60,11 @@ const LabelOntologyChanged = "ontology/changed"
 // OntologyChangedDescription is that label's.
 const OntologyChangedDescription = "What this was cut from has changed since"
 
+// cutPrecedence tells a builder which text wins, as nobody is there to ask and
+// one that isn't told picks a side and doesn't say so (#804).
+const cutPrecedence = "Where two lines here don't fit, the rules count first, then the acceptance criteria. Where " +
+	"something is left open, choose the least that keeps both, and say in the pull request what you chose."
+
 // IssueCut is the cut of an issue: what its builder is told.
 type IssueCut struct {
 	ontology.Cut
@@ -204,6 +209,7 @@ func (c IssueCut) Text() string {
 			fmt.Fprintf(&b, "## %s\n\n%s\n\n", s.title, strings.Join(s.lines, "\n"))
 		}
 	}
+	b.WriteString(cutPrecedence + "\n\n")
 	about := make([]string, len(c.About))
 	for i, id := range c.About {
 		about[i] = "`" + id + "`"
