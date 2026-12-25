@@ -2792,7 +2792,9 @@ teammate's local agent, a cloud session, a hosted agent or a person. For
 its run the operator makes no sandbox. It offers the work on the Git host,
 waits for the agent's push, and from there treats the Task as any other:
 it opens the pull request as the Unit's bot, which it makes before
-the first offer, waits for the checks, runs the reviewer and merges.
+the first offer (on GitLab as its own account: a bot's token there pushes and
+reads, and opening a merge request would take the scope of the whole API,
+#369), waits for the checks, runs the reviewer and merges.
 
 - **The Git host is the only channel.** The operator creates the Task's
   branch and posts the work order on the issue: the Agent and its account,

@@ -96,6 +96,22 @@ type projectToken struct {
 	revoked   bool
 }
 
+// scopeAPI is the scope that every call of the API is in.
+const scopeAPI = "api"
+
+// inScope reports whether user's token takes a call of method: a project
+// access token without the scope api reads the API with read_api, and
+// changes nothing by it, whatever its role (#369).
+func (h *Host) inScope(user, method string) bool {
+	for _, t := range h.projectTokens {
+		if t.user == user {
+			return slices.Contains(t.scopes, scopeAPI) ||
+				method == http.MethodGet && slices.Contains(t.scopes, "read_api")
+		}
+	}
+	return true
+}
+
 // hostRelease is a release of a project.
 type hostRelease struct {
 	tag, name, description string

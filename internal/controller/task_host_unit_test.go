@@ -316,3 +316,54 @@ func fakeAccounts(g *fake.Git) contract.AccountsEnv {
 		},
 	}
 }
+
+// operatorOpens is a host whose agents' credentials open no pull request.
+type operatorOpens struct{ ports.Provider }
+
+func (operatorOpens) OperatorOpensPullRequests() bool { return true }
+
+// #369: GitLab refuses an agent's token a merge request, so the operator's
+// account opens it there, for a Unit in a folder too, whose view of the
+// host embeds it.
+func TestTheOperatorOpensWhatAgentsMayNot369(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		host ports.Provider
+		want bool
+	}{
+		{"a host that doesn't say", nil, false},
+		{"a host whose agents may not", operatorOpens{}, true},
+		{"seen from a folder", unitView{Provider: operatorOpens{}, prefix: "cli/"}, true},
+		{"one that doesn't say, seen from a folder", unitView{}, false},
+	} {
+		if got := operatorOpensPullRequests(c.host); got != c.want {
+			t.Errorf("%s: the operator opens = %v, want %v", c.name, got, c.want)
+		}
+	}
+
+	ctx := context.Background()
+	g := fake.New()
+	h := hostOn(g, "apps")
+	h.agent = nil
+	repo, err := h.EnsureRepository(ctx, "orders-api", "the Task host's test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	author := ports.Signature{Name: "thopus", Email: "thopus@example.com", When: time.Now()}
+	base, err := h.PushInitialCommit(ctx, repo, scaffold.Tree{"a.txt": {Data: []byte("a\n")}}, "Scaffold", author)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.PushBranch(ctx, repo, base, "task/a", scaffold.Tree{"b.txt": {Data: []byte("b\n")}}, nil, "B",
+		author); err != nil {
+		t.Fatal(err)
+	}
+	pr, err := h.OpenPullRequest(ctx, repo, "task/a", ports.DefaultBranch, "B", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := g.PullAuthor("apps", "orders-api", pr.Number); got != "operator" {
+		t.Errorf("pull request author = %q, want the operator", got)
+	}
+}

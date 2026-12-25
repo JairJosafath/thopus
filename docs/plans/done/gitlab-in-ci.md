@@ -21,6 +21,11 @@ and no person. What GitLab does unlike the fake GitLab is fixed in the fake or t
   fake's test (`TestRefusedProjectAccessToken685`) keeps that.
 - **The stand-in Agent works the issue** (`GITLAB_AGENT`), and the sitting reads through the API what it
   would ask a person to look at. It never writes that somebody looked.
+- **The operator opens the merge request.** The guide stopped here on the first real GitLab: an agent's
+  project token, `write_repository` and `read_api`, opens none, and the scope that would, `api`, also lets an
+  agent change issues, comments and pipelines. So the token stays as it is, and the operator's account opens
+  the merge request on GitLab (`ports.OperatorOpensPullRequests`). It is then the author, so where GitLab
+  refuses an author's approval, the review is a comment.
 - **All of the checkout.** The templates can need a newer Go than the last release's images have, so the
   toolchain, agent, seed and operator images are built from it too.
 - **Always GitHub's machine.** The runner gets Docker and starts privileged jobs, which no device may give.
