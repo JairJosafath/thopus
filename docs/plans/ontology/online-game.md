@@ -140,17 +140,21 @@ The agents' own [notes](online-game/notes.md) hold the smaller ones, such as "no
 
 ## What this means for the next issues
 
-| Issue | Proposal |
+The run used the prototype. Meanwhile [the design](../../design.md#the-ontology-engine) and
+[the five domains](five-domains.md) settled two of its troubles: a fact and a rule are now two files, so what a
+source says stands apart from our choice (7), and `computed from` fits a list that is only an order.
+
+| Issue | Still open: our proposal |
 | --- | --- |
-| #807 | A place for a message between parts, a setting, "none or one", where a part runs, and a choice as a kind of its own. A rule keeps its source apart from our choice |
-| #808 | When two plans set the same field, say so instead of letting the last one win |
-| #809 | Ask the facts a route needs (address, account, load, cost) in round 3. After round 3, one more read of only what round 3 changed |
+| #807 | A way to write a message between two parts, a setting, and "none or one" |
+| #808 | When two plans made side by side set the same field, name both values instead of letting the last one win |
+| #809 | Ask the facts a route needs (address, account, load, cost) in the third pass. After it, one more read of only what it changed |
 | #810 | The second look at the sources earns its place: it lowered 4 rules |
 | #811 | Draw from the choices, or don't draw the Kubernetes view before there are any |
-| #812 | Choosing before seeing the catalog worked: 7 of 18 choices then changed how, and none changed a rule |
+| #812 | Let the agent choose before it sees the catalog. Here 7 of 18 choices then changed how, and none changed a rule |
 | #813 | Let a fresh agent try the tasks before they become issues. It found the wrong order and the missing messages |
-| #814 | Ask "may the app write this itself?" first. Only what agents may not touch really needs a template |
-| #815 | This idea doesn't need it. It becomes needed when the answer to question 1 asks for an engine |
+| #814 | Ask "may the app write this itself?" first. Only what agents may not touch really needs a template. `dist/chart/` is the owner's, so a draft can't become a chart entry without a person |
+| #815 | This idea doesn't need it. It does when the answer to question 1 asks for an engine |
 
 ## Read this with care
 
