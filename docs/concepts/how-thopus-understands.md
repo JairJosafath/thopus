@@ -43,7 +43,8 @@ and the page says so. The old order never changes.
 `links` connects it to other notes and parts. `units` names the parts whose agents get
 it. thopus checks that both lead somewhere, and doesn't judge the meaning. A note that says
 `core:`, such as `core: rule`, has fixed words, which thopus does check, and it lists what
-such notes don't say yet in `gaps.md`. To correct a
+such notes don't say yet in `gaps.md`. thopus also remembers which of their links a
+passing check has seen working, and asks you when one of those fails. To correct a
 note, [ask for the change in a sentence](../getting-started/steer.md): the planner can
 rewrite it in the next round.
 

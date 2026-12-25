@@ -4,7 +4,7 @@
 import { useContext, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { SessionContext, useActs } from '../../lib/hooks'
 import type { ProblemWriter } from '../../k8s/problems'
-import type { Problem } from '../../k8s/types'
+import type { Problem, ProblemContextSighting } from '../../k8s/types'
 import type {
   ExplorerAnswer,
   ExplorerBox,
@@ -15,6 +15,8 @@ import type {
   ExplorerWord,
   Trace,
 } from '../../model/explorer'
+import { PROOF_MARK, type ExplorerProof } from '../../model/explorer'
+import { absoluteTime } from '../../model/format'
 import { CrossIcon } from '../icons'
 import { Badge, Button } from '../ui/kit'
 import { FormError } from './PromptForm'
@@ -47,6 +49,57 @@ function Rows({ rows, most = 6 }: { rows: { key: string; row: ReactNode }[]; mos
         </li>
       ) : null}
     </ul>
+  )
+}
+
+/** Where, when and on which commit something was seen, with its run. */
+function Sighting({ of }: { of: ProblemContextSighting }) {
+  const [kind, unit] = [of.where.split('/')[0], of.where.split('/').slice(1).join('/')]
+  return (
+    <>
+      {kind === 'ci' ? `in the checks of ${unit}` : `in ${of.where}`}, {absoluteTime(of.at)}
+      {of.commit ? (
+        <>
+          , commit <code>{of.commit.slice(0, 7)}</code>
+        </>
+      ) : null}
+      {of.run ? (
+        <>
+          {' '}
+          (
+          <a href={of.run} target="_blank" rel="noreferrer">
+            the run
+          </a>
+          )
+        </>
+      ) : null}
+    </>
+  )
+}
+
+/** What was seen of a link. */
+function Proof({ proof }: { proof: ExplorerProof }) {
+  return (
+    <p className="exp-note" data-proof={proof.is}>
+      <span className="exp-proof" aria-hidden="true">
+        {PROOF_MARK[proof.is]}
+      </span>
+      <span>
+        {proof.worked ? (
+          <>
+            {proof.fails ? 'Worked before' : 'Seen working'} <Sighting of={proof.worked} />.
+          </>
+        ) : (
+          'Planned, and nobody has seen it work yet.'
+        )}
+        {proof.fails ? (
+          <>
+            {' '}
+            Fails now <Sighting of={proof.fails} />.
+          </>
+        ) : null}
+      </span>
+    </p>
   )
 }
 
@@ -470,6 +523,19 @@ function Picked({
           {g.text}
         </p>
       ))}
+      {link?.proof ? <Proof proof={link.proof} /> : null}
+      {(answer.unplanned ?? [])
+        .filter((s) => s.near?.includes(it.id))
+        .map((s) => (
+          <p key={s.id} className="exp-note">
+            <span className="exp-mark exp-mark-gap" aria-hidden="true">
+              ?
+            </span>{' '}
+            <span>
+              Seen, and in no plan: {s.say}, <Sighting of={s} />.
+            </span>
+          </p>
+        ))}
       {link && traced?.means?.length ? (
         <ul className="exp-means">
           {traced.means.map((m) => (

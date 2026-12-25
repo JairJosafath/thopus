@@ -83,8 +83,9 @@ is left out and a wrong file counts as a note, so one bad file stops nothing.
   the names their files have now. What doesn't count, such as a source or a date, is in
   the table `cutting` of `schema.go`.
 
-What was seen running is a `Sighting`, which the caller gives to `New`. The files
-in `seen/` that will hold them come with #819.
+What was seen running is a `Sighting`, which the caller gives to `New`, or to `WithSeen`.
+`seen.go` has the rest (#819): `ReadSeen` and `SeenFile` for the files in `seen/`, `Covers` for the
+links that a check on a Unit's work shows, `Proved` for how one link stands, and `SeenText`.
 
 ## Changing a context
 
@@ -133,6 +134,11 @@ refused for a mistake it makes and not for one main had.
 writes the mark: each issue's `status.issues[].cut.compared` is the commit it was last
 held against, so a restart or a Git host that is away loses none.
 
+`seen.go` decides what a Unit's CI says of a commit (`LookAt`), what that has seen (`See`) and what a
+change leaves of it (`CarrySeen`); `internal/controller/problem_seen.go` reads the Git host and writes `seen/`
+([design.md](../design.md#what-was-seen-working), #819). A new source, such as live traffic, is a
+`where` of its own beside `ci/<unit>`: only sightings of the same place replace each other.
+
 `OpenTexts` is `OpenPartly` for files in memory. The slices the operator writes
 (`context_slice.go`) are still by today's rule, whole files and not the engine's
 **Slice**, as builders get no added facts (#804). No work kind may reach any of
@@ -165,7 +171,8 @@ engine (#818). The status has no text, so a placeholder stands where a file says
 the status leaves out. `TestTheStatusLosesNothing` holds that every trace is the one the files
 themselves give: a key that a new check or trace reads has to go into the
 status too (`ContextItem` in `internal/model/context_reading.go` and `ProblemContextItem`).
-`vocabulary.go` gives the layers and link words of `schema.go` to a program that shows
+`status.contextSeen` holds at most 300 sightings, so with more the page never says of a link that
+nobody saw it work. `vocabulary.go` gives the layers and link words of `schema.go` to a program that shows
 them, so the UI has no list of its own.
 
 ## Changing the vocabulary

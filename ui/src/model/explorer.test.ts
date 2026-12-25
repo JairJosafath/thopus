@@ -2,7 +2,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { contextChangePatch } from '../k8s/problems'
 import type { Problem, Unit } from '../k8s/types'
 import { GIFT_CARDS } from '../demo/explorerFixture'
-import { askExplorer, explorerRequest, hasTyped, lit, nodeOf, openGaps, pickOf, type ExplorerAnswer } from './explorer'
+import {
+  askExplorer,
+  explorerRequest,
+  failsAtRest,
+  hasTyped,
+  lit,
+  nodeOf,
+  openGaps,
+  pickOf,
+  wordOn,
+  type ExplorerAnswer,
+} from './explorer'
 
 const problem = (context: unknown) => ({ metadata: { name: 'x' }, spec: {}, status: { context } }) as unknown as Problem
 
@@ -47,7 +58,12 @@ describe('the explorer’s questions (#818)', () => {
       spec: { type: 'web', uses: [{ unit: 'api', bundles: true }] },
     } as unknown as Unit
     const request = explorerRequest(problem(GIFT_CARDS.items), [unit])
-    expect(request).toEqual({ items: GIFT_CARDS.items, units: [{ name: 'web', uses: ['api'] }] })
+    expect(request).toEqual({
+      items: GIFT_CARDS.items,
+      units: [{ name: 'web', uses: ['api'] }],
+      seen: [],
+      seenTotal: 0,
+    })
     const fetched = vi.fn(async () => Response.json({ layers: [], boxes: null, links: null, pins: null, words: null }))
     const got = await askExplorer(request, undefined, fetched as unknown as typeof fetch)
     expect(got.boxes).toEqual([])
@@ -74,6 +90,26 @@ describe('the explorer’s questions (#818)', () => {
     // Not there, such as after a change: nothing is lit, and nothing breaks.
     expect(lights('gone', 'links')).toBeUndefined()
     expect(lights(undefined, 'links')).toBeUndefined()
+  })
+
+  it('tells how a link was seen by a shape, and lists first what fails now and what nobody planned (#819)', () => {
+    const [serves, performed] = answer.links
+    const with_ = (is: 'never seen' | 'seen' | 'fails now') => ({ ...serves, proof: { is } })
+    expect([serves, with_('never seen'), with_('seen'), with_('fails now')].map(wordOn)).toEqual([
+      'serves',
+      '○ serves',
+      '● serves',
+      '! serves',
+    ])
+    const post = { seen: 'unplanned', where: 'ci/c', at: '', id: 'c-7', say: 'A post stamp', near: ['c'] }
+    const gaps = openGaps({ ...answer, links: [with_('fails now'), performed], unplanned: [post] })
+    expect(gaps.slice(0, 2).map((g) => [g.id, g.name, g.text, g.wrong])).toEqual([
+      ['b/serves/a', 'B serves A', 'worked before, and fails now', true],
+      ['c', 'C', 'Seen, and in no plan: A post stamp', false],
+    ])
+    expect([...failsAtRest([with_('seen'), with_('fails now')])]).toEqual(['b/serves/a'])
+    // More than a few would hide the drawing: then only the list and a pick say so.
+    expect(failsAtRest(Array.from({ length: 7 }, (_, i) => ({ ...with_('fails now'), id: `${i}` }))).size).toBe(0)
   })
 
   it('lists what is missing and what is wrong', () => {

@@ -159,6 +159,20 @@ them. The steps are cut so that none has to, except where the table says so.
 | Each issue keeps the commit it was last compared with | one for the Problem | an issue on a Git host that is away is caught up later, and the others aren't held up |
 | A source, a date, `standing` and a new name touch nothing | any difference | a mark that is mostly noise gets ignored |
 
+## What #819 chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| Which links a check covers comes from the issue's `about` | a marker in the test, a coverage file, the test's name | a builder writes those, and would mark its own work. The operator took `about` from the plan before anybody built |
+| A run that passed, on a commit of main | the commit's green status | an agent's Git token can write a status |
+| Files in `seen/`, one a Unit, and a copy in the status | the status only | it has to be there as text (R5), for an agent with a clone too |
+| | a key in the context files | one writer a file: a plan that rewrites a file would drop or forge it |
+| The failed jobs run again once | count every failure, or wait for two commits | one flaky run would ask a person, and a quiet repository has no second commit for weeks |
+| One question a Unit | one a link | a check fails as a whole, and twenty questions say the same |
+| A merged issue that no round filed is what nobody planned | comparing the code with the plan | it is known for sure and costs no model |
+| Only the last time it worked, and since when it fails | every run | Git has the history of the file, and a commit a run would bury it |
+| Up to six failing links have their word at rest | a mark on every link | simple stays simple (R1) |
+
 ## What #818 chose
 
 | Chosen | Over | Because |

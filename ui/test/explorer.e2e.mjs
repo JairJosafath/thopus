@@ -474,6 +474,7 @@ describe('the explorer', () => {
         'What happens',
         'What exists',
         'What we build',
+        'Seen, and in no plan',
         'Rules, facts and questions',
       ])
       const drawn = await page.locator('.exp-name').count()
@@ -498,9 +499,38 @@ describe('the explorer', () => {
       assert.deepEqual(await card.locator('.exp-mark').allTextContents(), ['✓'])
     }))
 
+  it('says of a link where, when and on which commit it was seen, and marks one that fails now at rest (#819)', () =>
+    open(SIX, DESK, async (page) => {
+      const lies = page.locator('.exp-verb:visible', { hasText: '!' })
+      await lies.first().waitFor()
+      assert.equal(await lies.count(), 1, 'at rest only what fails now has its word')
+      const legend = await page.locator('.exp-legend').textContent()
+      for (const says of ['● seen working', '○ planned, and not seen working yet', '! worked before, and fails now'])
+        assert.ok(legend.includes(says), `${says}: ${legend}`)
+      await page.getByRole('button', { name: /^Missing/ }).click()
+      const missing = await page.locator('.exp-side').textContent()
+      assert.match(missing, /worked before, and fails now/)
+      assert.match(missing, /Seen, and in no plan: Send a card by post/)
+      const proofOf = async (link) => {
+        await page.goto(page.url().replace(/&node=[^&]*/, '') + `&node=${encodeURIComponent(`link:${link}`)}`)
+        const proof = page.locator('.exp-side [data-proof]')
+        await proof.waitFor()
+        const wide = await page.locator('.exp-side').evaluate((el) => el.scrollWidth - el.clientWidth)
+        assert.ok(wide <= 0, `the panel is ${wide} px too narrow for ${link}`)
+        return proof.textContent()
+      }
+      const fails = await proofOf('pay-with-a-gift-card/changes/gift-card')
+      assert.match(
+        fails,
+        /! ?Worked before in the checks of gift-cards-api, .*2026.*commit 9c41d7e.*Fails now.*e07b3a1/,
+      )
+      assert.match(await proofOf('buy-a-gift-card/performed by/gift-cards-api'), /● ?Seen working in the checks/)
+      assert.match(await proofOf('gift-card/kept by/gift-cards-api'), /○ ?Planned, and nobody has seen it work yet/)
+    }))
+
   it('tries a change, says what it does, and sends it as a proposal and nothing else', () =>
     open(SIX, DESK, async (page) => {
-      await page.getByRole('button', { name: 'Missing 2' }).click()
+      await page.getByRole('button', { name: 'Missing 4' }).click()
       await page.getByRole('button', { name: /No way to tell when this goal is reached/ }).click()
       await page.getByText('Propose a change').click()
       await page.getByLabel('What it should say').fill('9 in 10 cards are used')

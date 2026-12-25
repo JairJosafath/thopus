@@ -137,8 +137,8 @@ type Answer struct {
 	Words []Word `json:"words"`
 	// Unplanned is what was seen and is in no plan.
 	Unplanned []Sighting `json:"unplanned,omitempty"`
-	Pick  *Pick  `json:"pick,omitempty"`
-	Plan  *Plan  `json:"plan,omitempty"`
+	Pick      *Pick      `json:"pick,omitempty"`
+	Plan      *Plan      `json:"plan,omitempty"`
 }
 
 // A Layer is one plate of the stack.

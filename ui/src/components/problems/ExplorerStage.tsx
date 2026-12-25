@@ -6,7 +6,7 @@
 // turns it too, and the flat view shows the same without any of it.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { boxTitle, type ExplorerAnswer, type Lit, type Trace } from '../../model/explorer'
+import { boxTitle, failsAtRest, wordOn, type ExplorerAnswer, type Lit, type Trace } from '../../model/explorer'
 import {
   arrowOf,
   between,
@@ -102,10 +102,14 @@ export function ExplorerStage({
 
   const byId = useMemo(() => new Map(links.map((l) => [l.id, l])), [links])
   const lines = useMemo(() => linesOf(layout, links, !flat), [layout, links, flat])
+  const fails = useMemo(() => failsAtRest(links), [links])
   const lit = light ? lines.filter((l) => light.links.has(l.id)) : []
   const words = wordsOn(
     layout,
-    (light ? lit : lines.filter((l) => l.id === over)).map((line) => ({ line, text: byId.get(line.id)!.word })),
+    (light ? lit : lines.filter((l) => l.id === over || fails.has(l.id))).map((line) => ({
+      line,
+      text: wordOn(byId.get(line.id)!),
+    })),
   )
 
   // The picked box comes into view once the drawing has folded round it.

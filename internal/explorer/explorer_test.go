@@ -277,6 +277,58 @@ func TestAnOldStatus(t *testing.T) {
 	}
 }
 
+// TestSeen: a link nobody has seen working looks different from one that was,
+// one that worked and fails now says both, and what nobody planned is told (#819).
+func TestSeen(t *testing.T) {
+	t.Parallel()
+	g, _, err := asFiles(shop())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now, _ := ontology.OpenFiles(g, []ontology.Unit{{Name: "web"}, {Name: "orders-api"}})
+	var links []string
+	for _, l := range explore(t, shop()).Links {
+		if is, _, _ := now.Proved(l.ID); is != "" {
+			links = append(links, l.ID)
+		}
+	}
+	if len(links) < 3 {
+		t.Fatalf("only %v can be seen", links)
+	}
+	req := shop()
+	at, later := "2026-06-01T10:00:00Z", "2026-06-02T10:00:00Z"
+	req.Seen = []Sighting{
+		{About: links[0], Seen: "confirmed", Where: "ci/api", At: at, Commit: "a1", Run: "https://git.example.com/1"},
+		{About: links[0], Seen: "missing", Where: "ci/api", At: later, Commit: "b2"},
+		{Seen: "unplanned", Where: "ci/api", At: at, Commit: "a1", ID: "api-7", Say: "A post stamp", Near: []string{"stock"}},
+		{About: links[1], Seen: "confirmed", Where: "ci/api", At: at, Commit: "a1"},
+	}
+	req.SeenTotal = len(req.Seen)
+	of := func(a Answer, id string) *Proof {
+		return find(t, a.Links, func(l Link) bool { return l.ID == id }).Proof
+	}
+	a := explore(t, req)
+	fails := of(a, links[0])
+	if fails == nil || fails.Is != "fails now" || fails.Worked == nil || fails.Worked.Commit != "a1" ||
+		fails.Worked.Run == "" || fails.Fails == nil || fails.Fails.Commit != "b2" || fails.Fails.At != later {
+		t.Errorf("one that fails now: %+v", fails)
+	}
+	if p := of(a, links[1]); p == nil || p.Is != "seen" || p.Worked.Where != "ci/api" || p.Worked.At != at {
+		t.Errorf("a seen one: %+v", p)
+	}
+	if p := of(a, links[2]); p == nil || p.Is != "never seen" || p.Worked != nil {
+		t.Errorf("one nobody saw: %+v", p)
+	}
+	if len(a.Unplanned) != 1 || a.Unplanned[0].ID != "api-7" {
+		t.Errorf("unplanned: %+v", a.Unplanned)
+	}
+	// Of a list that was cut nobody can say that a link was never seen.
+	req.SeenTotal = 400
+	if p := of(explore(t, req), links[2]); p != nil {
+		t.Errorf("one nobody saw, of a list that was cut: %+v", p)
+	}
+}
+
 // TestTheStatusLosesNothing: what the page is told of the deposit example, by way
 // of the Problem's status, is what the engine says of its files.
 func TestTheStatusLosesNothing(t *testing.T) {

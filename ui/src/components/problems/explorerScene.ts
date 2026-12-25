@@ -66,6 +66,8 @@ export interface SceneLink {
   /** It holds only sometimes. */
   when: boolean
   how?: How
+  /** Drawn with its word at rest too, as it worked before and fails now. */
+  fails: boolean
 }
 
 export interface SceneInput {
@@ -525,8 +527,8 @@ export function createScene(host: HTMLElement, events: SceneEvents): ExplorerSce
       between.set(pair, nth + 1)
       const curve = curveOf(link, nth)
       if (!curve) continue
-      // What a proposal does shows at rest too.
-      if (light ? light.links.has(link.id) : link.how) {
+      // What a proposal does shows at rest too, and what stopped working.
+      if (light ? light.links.has(link.id) : link.how || link.fails) {
         cables.set(link.id, cable(link, curve, world, input!.steps?.get(link.id)))
       } else {
         const drawn = { id: link.id, link, curve, parts: [] }

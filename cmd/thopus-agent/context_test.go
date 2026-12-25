@@ -76,6 +76,15 @@ func TestContextAnswers(t *testing.T) {
 			"---\nHow many at once?\n",
 	}) + " "
 
+	seen := filepath.Join(writeContext(t, map[string]string{
+		"till.yaml": "- {about: sell-loaf/performed by/till, seen: confirmed, where: ci/till, " +
+			"at: '2026-06-01T10:00:00Z', commit: 5f0c2a9b}\n" +
+			"- {about: sell-loaf/changes/loaf, seen: confirmed, where: ci/till, " +
+			"at: '2026-06-01T10:00:00Z', commit: 5f0c2a9b}\n" +
+			"- {about: sell-loaf/changes/loaf, seen: missing, where: ci/till, " +
+			"at: '2026-06-02T10:00:00Z', commit: e07b3a1c}\n",
+	}), "") + " "
+
 	for name, c := range map[string]struct {
 		args string
 		code int
@@ -127,6 +136,10 @@ func TestContextAnswers(t *testing.T) {
 		"gaps":                    {shop + "gaps", 0, "gap: sell-loaf: Nothing starts this [trigger]\n"},
 		"gaps say what they hide": {shop + "gaps", 0, "more asked or from outside: gaps -all\n"},
 		"gaps closed":             {shop + "gaps -all", 0, "[measure] asked by price: What does it cost?\n"},
+		"seen by nobody (#819)":   {shop + "seen", 0, "never seen"},
+		"seen (#819)":             {shop + "seen -from " + seen, 0, "ci/till"},
+		"fails now (#819)":        {shop + "seen -from " + seen, 0, "fails now"},
+		"seen what (#819)":        {shop + "seen loaf", 2, `seen takes no "loaf"`},
 		"compare":                 {shop + "compare " + older, 0, "added link baker/wants/sold baker wants sold\n"},
 		"compare with itself":     {alone + "compare " + older, 0, "No difference."},
 		"units are known": {

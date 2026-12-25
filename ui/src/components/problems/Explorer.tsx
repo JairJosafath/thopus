@@ -21,6 +21,8 @@ import {
   nodeOf,
   openGaps,
   pickOf,
+  PROOF_MARK,
+  PROOF_MEANS,
   type ExplorerAnswer,
   type ExplorerChange,
   type Trace,
@@ -189,6 +191,7 @@ function List({ answer, onPick }: { answer: ExplorerAnswer; onPick: (id: string)
                                 <button type="button" className="link-button" onClick={() => onPick(l.id)}>
                                   {l.say}
                                 </button>
+                                {l.proof ? <span className="muted small"> · {PROOF_MEANS[l.proof.is]}</span> : null}
                               </li>
                             ))}
                           </ul>
@@ -200,6 +203,16 @@ function List({ answer, onPick }: { answer: ExplorerAnswer; onPick: (id: string)
               </section>
             )
           })}
+          {answer.unplanned?.length ? (
+            <section>
+              <h3>Seen, and in no plan</h3>
+              <ul>
+                {answer.unplanned.map((s) => (
+                  <li key={s.id}>{s.say}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {answer.pins.length ? (
             <section>
               <h3>Rules, facts and questions</h3>
@@ -251,6 +264,16 @@ function Legend({ answer, lines }: { answer: ExplorerAnswer; lines: boolean }) {
           has a mistake
         </li>
       ) : null}
+      {(['seen', 'never seen', 'fails now'] as const)
+        .filter((is) => answer.links.some((l) => l.proof?.is === is))
+        .map((is) => (
+          <li key={is}>
+            <span className="exp-proof" aria-hidden="true">
+              {PROOF_MARK[is]}
+            </span>{' '}
+            {PROOF_MEANS[is]}
+          </li>
+        ))}
       {answer.layers.map((l) => (
         <li key={l.id}>
           <Glyph layer={l.id} /> {l.name.toLowerCase()}

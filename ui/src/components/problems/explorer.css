@@ -420,6 +420,15 @@
   color: var(--bg-surface);
 }
 
+/* How a link was seen, told by its shape: full, hollow or an exclamation mark. */
+.exp-proof {
+  display: inline-block;
+  width: 16px;
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: center;
+}
+
 .exp-word {
   position: absolute;
   padding: 0 var(--space-4);
