@@ -22,6 +22,9 @@ import (
 	"strings"
 )
 
+// OpenFiles is OpenPartly for files in memory, by path.
+func OpenFiles(files Files, units []Unit) (*Graph, Errors) { return load(files, units) }
+
 // load is OpenPartly for files in memory, whose errors name them by their
 // whole path.
 func load(files Files, units []Unit) (*Graph, Errors) {

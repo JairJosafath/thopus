@@ -399,9 +399,11 @@ var pins = []pinDef{
 		OnPins: []string{rule, question}, Loose: true,
 	},
 	{
-		// assume is what we go on until there is an answer. One whose origin is
+		// assume is what we go on until there is an answer, and ask who can give
+		// it: the person, or the world, where it can be looked up. One whose origin is
 		// outside says that the gaps it names aren't ours to fill.
-		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: "assume"}, {Name: closesField, Type: listType}, ours},
+		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: assumeField},
+			{Name: askWorld.Field, OneOf: []string{"person", askWorld.Value}}, {Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{Key: answerField, Sort: SortQuestion, Any: []proof{{Fields: []string{answerField}}}}},
 		OnPins: []string{rule, fact, exampled}, Closes: StateAsked,
 	},
@@ -416,7 +418,11 @@ const (
 	noField     = "no"
 	sourceField = "source"
 	answerField = "answer"
+	assumeField = "assume"
 )
+
+// askWorld marks a question that can be looked up.
+var askWorld = is{"ask", world}
 
 // unplanned is something seen that has no box or link of its own.
 const unplanned = "unplanned"
