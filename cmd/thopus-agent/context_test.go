@@ -165,3 +165,45 @@ func TestAWrongFileDoesntStopTheRest(t *testing.T) {
 		t.Errorf("got %d:\n%s\n%s", code, &out, &errOut)
 	}
 }
+
+// #808: an agent sees what its changes do before it hands them in.
+func TestContextPlan(t *testing.T) {
+	t.Parallel()
+	shop := writeContext(t, bakery)
+	round := writeContext(t, map[string]string{
+		"good.yaml": "- {set: sell-loaf, key: trigger, value: a customer asks, why: prompt 2}\n",
+		"bad.yaml":  "- {remove: loaf, why: we stop baking}\n",
+		"odd.yaml":  "- {delete: loaf}\n",
+	})
+	fresh := writeContext(t, map[string]string{
+		"tidy.md": "---\n{kind: Step, core: action, name: tidy, links: [{to: broom, as: performed by}]}\n---\n",
+	})
+	for name, c := range map[string]struct {
+		args string
+		code int
+		want string
+	}{
+		"a change": {
+			"-changes " + round + "/good.yaml", 0,
+			"context/sell-loaf.md, changed\n  + trigger: a customer asks\n",
+		},
+		"it closes a gap":       {"-changes " + round + "/good.yaml", 0, "Closed gaps:\n  gap: sell-loaf: Nothing starts this"},
+		"a new file":            {"-files " + fresh, 0, "context/tidy.md, new\n"},
+		"a removal in use":      {"-changes " + round + "/bad.yaml", 1, "loaf is still named by sell-loaf ({to: loaf, as: changes})"},
+		"a change of no kind":   {"-changes " + round + "/odd.yaml", 1, "odd.yaml:1: a change says one of: set, link"},
+		"nothing to plan":       {"-changes " + round + "/none.yaml -files " + round + "/none", 2, "there is nothing to plan"},
+		"something else beside": {"loaf", 2, `plan takes no "loaf"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var out, errOut strings.Builder
+			code := contextMain(strings.Fields("-in "+shop+" plan "+c.args), &out, &errOut)
+			if code != c.code || !strings.Contains(out.String()+errOut.String(), c.want) {
+				t.Errorf("plan %s exits %d with %s%s, want %d with %q", c.args, code, out.String(), errOut.String(), c.code, c.want)
+			}
+		})
+	}
+	if text, err := os.ReadFile(filepath.Join(shop, "sell-loaf.md")); err != nil || string(text) != bakery["sell-loaf.md"] {
+		t.Errorf("plan wrote to the context: %q, %v", text, err)
+	}
+}

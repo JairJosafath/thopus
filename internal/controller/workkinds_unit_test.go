@@ -61,7 +61,7 @@ var problemReaders = map[string]string{
 // contextAPI are the model's names for the open context: a work kind uses
 // none of them. It reads only its Unit's status.context.
 var contextAPI = []string{"ContextDir", "PlanContextDir", "SlicesDir", "ContextFile", "ContextLink",
-	"ParseContextFile", "ParseContextDir", "MergeContext", "CheckContext", "UnitSlices", "ContextFilePath",
+	"ParseContextFile", "ParseContextDir", "ContextAfter", "PlanChangesFile", "CheckContext", "UnitSlices", "ContextFilePath",
 	"SlicePath"}
 
 func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {

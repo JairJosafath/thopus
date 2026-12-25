@@ -3,11 +3,12 @@
 `internal/ontology` reads a Problem's context, with its Units, as one graph and
 answers questions about it. It is a library: no network, no storage, nothing of
 thopus or Kubernetes ([../architecture.md](../architecture.md) has the rule).
-Agents ask it through `thopus-agent context`. The operator doesn't use it yet,
-and it only reads: changing a context is #808.
+Agents ask it through `thopus-agent context`. The operator checks and makes a
+round's changes with it (`internal/model/context_change.go`).
 
 ```sh
 go run ./cmd/thopus-agent context -in FOLDER gaps
+go run ./cmd/thopus-agent context plan     # what plan/changes.yaml and plan/context/ would do
 go run ./cmd/thopus-agent context -h       # every command
 go run ./cmd/thopus-agent context words    # every core, link, key and gap a file may name
 ```
@@ -66,11 +67,34 @@ is left out and a wrong file counts as a note, so one bad file stops nothing.
 What was seen running is a `Sighting`, which the caller gives to `New`. The files
 in `seen/` that will hold them come with #819.
 
+## Changing a context
+
+Only the operator writes a context. Everybody else says what should change, in the
+form of [design.md](../design.md#changing-it), and the engine works out what
+that does. It writes nothing itself.
+
+- **`ParseProposals`** reads a list such as `plan/changes.yaml`, and says all its
+  mistakes at once.
+- **`Plan`** takes the files, the Units and an `Ask`: the changes, and the files
+  that are new or written anew. The changes go first. Its `Outcome` has each file
+  before and after, what that means, the rules it breaks, the gaps it opens and
+  closes and what else it reaches. With a rule in `Broken` nothing can be made. What
+  was wrong before is in `Already`.
+- **`Apply`** plans once more, on the newest files, and refuses when the outcome is
+  another than the one that was planned.
+- **`Outcome.Carry`** is what was seen, after the change: it follows a rename and
+  drops what is about a link that is gone, so a rewired link starts unseen.
+
+A change edits only the lines it is about, so comments and order stay. When a file
+has two links with the same ends and word, `unlink` takes the key that tells
+them apart (`effect` or `verb`) as well. `Stated` lists what the person said
+themselves that would change: who may do that is for the caller to decide.
+
 ## Changing the vocabulary
 
 Every layer, link, kind of pin, key and check is an entry in the tables of
-`schema.go`, and the rest of the package names none of them. Only `read.go` knows
-what a file looks like.
+`schema.go`, and the rest of the package names none of them. Only `read.go` and
+`page.go` know what a file looks like.
 
 The tests hold the engine to the research: the gaps its prototype found in its
 own examples ([testdata/README.md](../../internal/ontology/testdata/README.md)),

@@ -23,6 +23,7 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -71,6 +72,11 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	g, wrong := r.open(units)
+	return g, wrong, nil
+}
+
+func (r *reader) open(units []Unit) (*Graph, Errors) {
 	// The Units go first, so that a file with the name of one is the wrong one.
 	var o Ontology
 	for _, u := range units {
@@ -102,7 +108,7 @@ func OpenPartly(fsys fs.FS, units ...Unit) (*Graph, Errors, error) {
 		o.Items = left
 		found, bad = check(o)
 	}
-	return build(o), wrong, nil
+	return build(o), wrong
 }
 
 // lessOf is what is left of a wrong item: of a typed file a note, of a note one
@@ -136,6 +142,22 @@ func UnitsNamed(fsys fs.FS) ([]Unit, error) {
 	if err != nil {
 		return nil, err
 	}
+	return r.unitsNamed(), nil
+}
+
+// UnitsNamedIn does the same for files in memory: those of several folders
+// that make one context.
+func UnitsNamedIn(all ...Files) []Unit {
+	r := &reader{}
+	for _, files := range all {
+		for _, at := range sortedKeys(files) {
+			r.file(path.Base(at), files[at])
+		}
+	}
+	return r.unitsNamed()
+}
+
+func (r *reader) unitsNamed() []Unit {
 	files, named := map[string]bool{}, map[string]bool{}
 	for _, it := range r.o.Items {
 		files[it.ID] = it.Class != Link
@@ -155,7 +177,7 @@ func UnitsNamed(fsys fs.FS) ([]Unit, error) {
 			out = append(out, Unit{Name: name})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // LinkID is how a link is known: where it starts, its word and where it ends,
