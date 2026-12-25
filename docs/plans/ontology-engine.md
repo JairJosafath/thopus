@@ -5,7 +5,9 @@ Written 2026-12-25 for #801, part of #799. The rules are in
 the code said, and what each choice was chosen over.
 
 **Status:** decided, nothing built. #802 is in
-([five-domains.md](ontology/five-domains.md)). #803 and #804 can still change it.
+([five-domains.md](ontology/five-domains.md)), and so is #803: our own core, with
+ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 can
+still change it.
 
 ## Goal
 
@@ -20,8 +22,6 @@ with the tiny idea no larger.
 
 ```mermaid
 flowchart LR
-  802[#802 domains] --> 807
-  803[#803 OpenSysML] --> 807
   807[#807 read] --> 808[#808 change]
   808 --> 809[#809 three passes]
   808 --> 810[#810 experts]
@@ -69,7 +69,6 @@ The outcomes and the lines they change are in
 
 | Result | The steps |
 | --- | --- |
-| #803 says adopt | #807a and #808a become a wrapper with the same calls and the same tests |
 | #804 gives 15 points or more | #807b also puts what the graph finds in the slice. A failure caused by a wrong fact, in more than 5% of the tests, first limits it to `checked` and `stated` ones |
 | #804 gives under 15 points | that part of #807b is dropped. #813 still cuts issues, but an issue holds its scope and criteria and no added facts. #810 is called only when the answer changes a Unit, a route or a question |
 | #805 breaks somewhere | what broke goes to the step that owns it, most likely #812 or #814 |
@@ -111,6 +110,8 @@ them. The steps are cut so that none has to, except where the table says so.
 
 | Chosen | Over | Because |
 | --- | --- | --- |
+| Our own core | OpenSysML | slice, conditions, "look at it again" and refusing a wrong link are the heart of the engine, and it lacks them. It gave two wrong answers without an error, and weighs 63 MB. Look again at its 1.0 |
+| The gap checks in the package | a file that each Domain brings | no Domain needs one yet, and its format would be one more promise |
 | `core:` beside `kind:` | a fixed list for `kind` | `PLANNER.md` itself suggests `Actor`, so files with it exist and would suddenly be refused |
 | | `type:` | front matter is open, so a planner may have written `type:` already. We found no `core:` anywhere |
 | | a second folder | a link would have to say which folder it means |
@@ -123,7 +124,7 @@ them. The steps are cut so that none has to, except where the table says so.
 | `internal/ontology` | a public package, or a repository | nobody outside imports it, and a public path is a promise. Moving it later is a rename |
 | | `internal/engine` | that is the Crew and Task loops |
 | Conditions as sentences | CEL now | nothing decides a condition yet. When #811 or #819 has to, a key beside `when` holds the expression, and cel-go is allowed in `internal/ontology` alone |
-| Changes as text in the Problem's `spec` | typed fields | `v1beta1` would freeze a format that #803 can still change |
+| Changes as text in the Problem's `spec` | typed fields | `v1beta1` would freeze a format that nobody has used yet |
 | | a prompt | it costs a planner's run, and the planner may read it differently |
 | | a kind of its own | one more object to own and clean up, for a list of at most 20 |
 | The graph in `status.context` | a ConfigMap | the UI would need a new right in the chart, for a second copy |
