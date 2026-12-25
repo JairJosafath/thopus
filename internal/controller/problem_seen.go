@@ -530,6 +530,11 @@ func (r *ProblemReconciler) writeSeen(ctx context.Context, problem *factoryv1bet
 		return err
 	}
 	if len(writes)+len(removes) > 0 {
+		// The status of a stale copy would be dropped, and the newer one may
+		// hold main as read already: Git would say what the status never does.
+		if err := r.checkProblemCurrent(ctx, &roundApply{problem: problem}); err != nil {
+			return err
+		}
 		gaps, gone := gapsChange(problem.Name, reading, main)
 		maps.Copy(writes, gaps)
 		removes = append(removes, gone...)

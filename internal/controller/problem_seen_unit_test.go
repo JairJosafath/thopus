@@ -18,7 +18,9 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -28,6 +30,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
@@ -103,5 +106,107 @@ func TestAReleasesFullCheckIsSeen(t *testing.T) {
 	problem.Status.ContextChecks[0].Issue = 0
 	if asks, err := r.seenFailing(ctx, problem); err != nil || len(asks) != 1 {
 		t.Errorf("a failure without an issue asks %+v, %v; want one question", asks, err)
+	}
+}
+
+// #819: Git and the status say the same of what was seen. A look at a stale
+// copy of the Problem, whose status write would be dropped, leaves seen/ alone,
+// and one whose status write is dropped anyway is made up for by the next look,
+// with no other news.
+func TestWhatWasSeenIsInGitAndTheStatus(t *testing.T) {
+	t.Parallel()
+	const link = "lint/changes/finding"
+	for name, tc := range map[string]struct {
+		check factoryv1beta1.ProblemContextCheck
+		seen  string
+		about []string
+		run   string
+		want  string
+	}{
+		"confirmed": {about: []string{"lint"}, run: "success", want: ontology.Confirmed},
+		"unplanned": {run: "success", want: "unplanned"},
+		"missing": {about: []string{"lint"}, run: "failure", want: ontology.Missing,
+			seen:  "- {about: " + link + ", seen: confirmed, where: ci/linter, at: \"2026-06-01\", commit: c0}\n",
+			check: factoryv1beta1.ProblemContextCheck{State: seenFailing, Commit: "c0"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			c, r, git, key, units, _ := issueRound(t, interceptor.Funcs{})
+			ctx := context.Background()
+			provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, key.Namespace, "git")
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo := model.ProblemRepository(key.Name)
+			for _, name := range []string{"linter", repo} {
+				if _, err := provider.EnsureRepository(ctx, name, ""); err != nil {
+					t.Fatal(err)
+				}
+			}
+			files := scaffold.Tree{"context/lint.md": {Data: []byte(lintAction)}, "context/finding.md": {Data: []byte(findingThing)}}
+			if tc.seen != "" {
+				files[linterSeenAt] = scaffold.File{Data: []byte(tc.seen)}
+			}
+			git.CommitToMain(key.Namespace, repo, files)
+			number := git.AddIssue(key.Namespace, "linter", "Gift cards", "Add them.", nil)
+			git.CommitToMain(key.Namespace, "linter", scaffold.Tree{"lint.py": {Data: []byte("lint")}})
+			commit := git.MainHead(key.Namespace, "linter").Hash
+			git.SetCheckContexts(key.Namespace, "linter", commit, tc.run, map[string]string{"check / check (push)": tc.run})
+			git.SetCommitRuns(key.Namespace, "linter", commit, ciRun(1, tc.run, time.Now()))
+
+			units["linter"].Spec.ProblemRef.Name = key.Name
+			if err := c.Update(ctx, units["linter"]); err != nil {
+				t.Fatal(err)
+			}
+			task := &factoryv1beta1.Task{ObjectMeta: objectMeta(key.Namespace, "linter-1")}
+			task.Spec.UnitRef.Name, task.Spec.Issue = "linter", int32(number)
+			task.Status.Phase, task.Status.MergeCommit = factoryv1beta1.TaskMerged, commit
+			if err := c.Create(ctx, task); err != nil {
+				t.Fatal(err)
+			}
+			problem := readProblem(t, c, key)
+			problem.Spec.GitProviderRef.Name = "git"
+			if err := c.Update(ctx, problem); err != nil {
+				t.Fatal(err)
+			}
+			tc.check.Unit = "linter"
+			problem.Status = factoryv1beta1.ProblemStatus{Round: 1, History: []factoryv1beta1.ProblemRound{{Round: 1}},
+				Context:       []factoryv1beta1.ProblemContextItem{{Kind: "Step", Name: "lint", Core: "action"}},
+				ContextCommit: "c1", ContextChecks: []factoryv1beta1.ProblemContextCheck{tc.check}}
+			if tc.about != nil {
+				problem.Status.Issues = []factoryv1beta1.ProblemIssue{{N: 1, Number: int32(number), Repository: key.Namespace + "/linter",
+					Title: "Lint", Cut: &factoryv1beta1.ProblemIssueCut{Unit: "linter", About: tc.about, Compared: "c1"}}}
+			}
+			if err := c.Status().Update(ctx, problem); err != nil {
+				t.Fatal(err)
+			}
+			stale := readProblem(t, c, key)
+			newer := readProblem(t, c, key)
+			newer.Status.Phase = factoryv1beta1.ProblemPlanned
+			if err := c.Status().Update(ctx, newer); err != nil {
+				t.Fatal(err)
+			}
+			before := git.MainHead(key.Namespace, repo).Hash
+			if err := r.lookAtUnits(ctx, stale); !errors.Is(err, errStaleProblem) {
+				t.Errorf("a look at a stale Problem = %v, want errStaleProblem", err)
+			}
+			if at := git.MainHead(key.Namespace, repo).Hash; at != before {
+				t.Fatalf("a look at a stale Problem wrote seen/:\n%s", git.MainFiles(key.Namespace, repo)[linterSeenAt].Data)
+			}
+
+			// The status of the first of these is dropped, as nobody writes it.
+			for range 2 {
+				problem = readProblem(t, c, key)
+				if err := r.lookAtUnits(ctx, problem); err != nil {
+					t.Fatal(err)
+				}
+				if !slices.ContainsFunc(problem.Status.ContextSeen, func(s factoryv1beta1.ProblemContextSighting) bool { return s.Seen == tc.want }) {
+					t.Errorf("status.contextSeen = %+v, want one that is %s", problem.Status.ContextSeen, tc.want)
+				}
+				if text := string(git.MainFiles(key.Namespace, repo)[linterSeenAt].Data); !strings.Contains(text, "seen: "+tc.want) {
+					t.Errorf("seen/ has no %s:\n%s", tc.want, text)
+				}
+			}
+		})
 	}
 }
