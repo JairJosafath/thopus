@@ -414,3 +414,17 @@ func TestPlannerGuideStartsLean(t *testing.T) {
 		t.Error("PLANNER.md says to start lean after its rules, want it before them")
 	}
 }
+
+// The first rerun of the baseline (#820) had a page that counts down to a date
+// go from 4 files to 20 and take every pass: the guide asked for each rule as
+// a file, and never said that a small idea has none.
+func TestPlannerGuideKeepsASmallIdeaWithoutFiles820(t *testing.T) {
+	t.Parallel()
+	guide := strings.Join(strings.Fields(plannerGuideText), " ")
+	small := strings.Index(guide, "A small idea gets no context file at all")
+	rules := strings.Index(guide, "as a file of its own with `core: rule`")
+	if small < 0 || rules < 0 || small > rules {
+		t.Errorf("the guide says a small idea has no file at %d, and asks for a file for each rule at %d: want the first before the second",
+			small, rules)
+	}
+}
