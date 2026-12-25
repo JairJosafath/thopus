@@ -103,6 +103,10 @@ themselves that would change: who may do that is for the caller to decide.
 | `pass_reader.go`, `reader.md` | What the fresh reader gets and is told, and how its findings are read |
 | `pass_answers.go` | What the last pass answers, and what becomes of a finding nobody works in |
 
+`internal/controller/problem_passes.go` carries them out, and
+`internal/agentrunner/pass.go` is the run of one step: the reader works in an empty
+folder, without the clone, and its program gets no `THOPUS_` variable.
+
 After a change to `reader.md`, measure it again:
 [hack/reader/README.md](../../hack/reader/README.md) says how, and what it costs.
 

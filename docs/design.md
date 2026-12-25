@@ -2268,7 +2268,13 @@ typed file as a note, since it skips the keys it doesn't know.
     spent. The plan as it was before that is applied: a pass can only improve a plan.
   - **A plan without a typed file has no passes.** A tiny idea costs what it did.
   - **Each run is a Plan Task of the round,** so its cost is the round's and counts
-    in the daily budget.
+    in the daily budget. It pushes the whole plan to a branch of its own
+    (`plan/<round>-<step>`), and the round applies the last one the operator accepted.
+    `status.passes` keeps what was decided, so neither a restart nor a new day decides
+    again. A step that would have to wait for tomorrow's budget is dropped.
+  - **The operator looks, and believes no agent about its own work:** it counts the closed gaps itself.
+    It refuses a reader who changes the plan, and a last pass that leaves a finding without an answer,
+    says *fixed* where nothing changed, or stops for input.
   - **The fresh reader gets the typed files and the Units' names and uses, and
     nothing else:** no idea, prompt, Problem name, note, choice, issue, gap or earlier finding.
     A finding names its places, the story in which it goes wrong and one change.
@@ -2277,8 +2283,9 @@ typed file as a note, since it skips the keys it doesn't know.
     check can miss it.
   - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
     question that goes on the reader's change, in the slice of the Units it is about.
-  - **An open question** waits under `status.needsYou` (kind `Question`) with the
-    assumption the plan went ahead on, and blocks nothing.
+  - **An open question** waits under `status.needsYou` (kind `Question`), whatever the
+    autopilot, with the assumption the plan went ahead on, and blocks nothing. A prompt
+    answers it.
 
 **What breaks if this changes** goes three steps far and says how many boxes lie
 beyond; an agent can ask for more. Without a limit, one change reached all 27
