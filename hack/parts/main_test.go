@@ -32,7 +32,7 @@ import (
 // the catalog has nothing for.
 func workspace(t *testing.T) string {
 	t.Helper()
-	files, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{Problem: "shop", GitProvider: "gitea",
+	files, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{Problem: "shop", GitProvider: model.ProviderGitHub,
 		Catalog: []model.CatalogEntry{
 			{Side: model.SideFramework, Name: "react-vite", SupportedTypes: []string{model.TypeStaticSite}},
 			{Side: model.SideStandard, Name: "ts-standard", SupportedTypes: []string{model.TypeStaticSite},

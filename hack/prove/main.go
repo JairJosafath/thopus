@@ -40,6 +40,7 @@ import (
 	"syscall"
 	"time"
 
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -80,6 +81,10 @@ type options struct {
 
 func parse(name string, args []string, stderr io.Writer) (options, error) {
 	var o options
+	ci, err := model.HostCI(string(factoryv1beta1.GitProviderDefault))
+	if err != nil {
+		return o, err
+	}
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
@@ -88,7 +93,7 @@ func parse(name string, args []string, stderr io.Writer) (options, error) {
 	}
 	flags.StringVar(&o.templates, "templates", "templates", "folder with the catalog's templates, for a layer the draft "+
 		"doesn't have")
-	flags.StringVar(&o.ci, "ci", model.CIGiteaActions, "the CI system the app is rendered for")
+	flags.StringVar(&o.ci, "ci", ci.Name, "the CI system the app is rendered for")
 	flags.StringVar(&o.image, "image", "", "the pinned image the commands run in, in place of the draft's own")
 	flags.StringVar(&o.runner.tool, "container-tool", "docker", "the command that runs the container")
 	flags.BoolVar(&o.runner.onHost, "on-host", false, "run the draft's commands here, without a container: only on a "+
