@@ -1,0 +1,35 @@
+The required check of a repository of each template, on GitHub's runner (#369)
+On GitHub, https://github.com/JairJosafath/thopus/actions/runs/51710847650
+commit fb5e5a8, 2026-12-25, each job with its own token and contents: read
+
+success  aws-fargate (check)
+success  aws-fargate (root)
+success  aws-lambda-go (check)
+success  aws-lambda-go (root)
+success  aws-lambda-py (check)
+success  aws-lambda-py (root)
+success  aws-lambda-ts (check)
+success  aws-lambda-ts (root)
+success  go (check)
+success  go-before-release (check)
+success  go-before-release (full)
+success  go-docs-only (check)
+success  go-in-folder (check)
+success  hello (check)
+success  hello-html (check)
+success  node-cli (check)
+success  operator (check)
+success  python (check)
+success  python-cli (check)
+success  react (check)
+success  vscode (check)
+
+go-docs-only, whose change is to docs/ alone:
+Only the changelog, docs/ or images changed; skipping the checks.
+ok   whether the change touches code: false
+
+main's Go templates are ahead of the toolchain image of the last release, so their go.mod was lowered for the run (Render):
+aws-lambda-go/src/go.mod asks for Go 1.27.0, and ghcr.io/jairjosafath/thopus/go:0.33.2 has 1.26.12: go 1.26.0 for this run
+go-before-release/go.mod asks for Go 1.27.0, and ghcr.io/jairjosafath/thopus/go:0.33.2 has 1.26.12: go 1.26.0 for this run
+go-in-folder/sample-app/go.mod asks for Go 1.27.0, and ghcr.io/jairjosafath/thopus/go:0.33.2 has 1.26.12: go 1.26.0 for this run
+go/go.mod asks for Go 1.27.0, and ghcr.io/jairjosafath/thopus/go:0.33.2 has 1.26.12: go 1.26.0 for this run

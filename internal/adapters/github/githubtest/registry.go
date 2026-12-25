@@ -38,7 +38,8 @@ import (
 // fake: Client returns an HTTP client for which containers.<host> and
 // npm.<host> are the instance.
 //
-//	containers.<host>  /v2/...             an OCI registry, go-containerregistry's own, behind Basic auth
+//	containers.<host>  /v2/...             an OCI registry, go-containerregistry's own, behind Basic auth or
+//	                                       the bearer token of /token (releases.go)
 //	npm.<host>         GET /@scope%2Fname  the package's document with its versions, 404 without the package
 //	                   PUT /@scope%2Fname  publish the versions of an npm publish document: 201; 409 for a version
 //	                                       that is there; 403 for a scope that is no account's, as GitHub's registry
@@ -142,11 +143,21 @@ func (s *Server) person(token string) bool {
 func (s *Server) serveRegistries(w http.ResponseWriter, r *http.Request) bool {
 	switch sub, _, _ := strings.Cut(r.Host, "."); sub {
 	case containersHost:
-		if _, password, ok := r.BasicAuth(); !ok || !s.person(password) {
+		_, password, _ := r.BasicAuth()
+		if r.URL.Path == "/token" {
+			if !s.person(password) {
+				reply(w, http.StatusForbidden, ociErrors{[]ociError{{"DENIED", "denied"}}})
+				return true
+			}
+			reply(w, http.StatusOK, registryToken{password})
+			return true
+		}
+		if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+			password = bearer
+		}
+		if !s.person(password) {
 			w.Header().Set("WWW-Authenticate", `Basic realm="GitHub Container Registry"`)
-			reply(w, http.StatusUnauthorized, struct {
-				Errors []ociError `json:"errors"`
-			}{[]ociError{{"UNAUTHORIZED", "authentication required"}}})
+			reply(w, http.StatusUnauthorized, ociErrors{[]ociError{{"UNAUTHORIZED", "authentication required"}}})
 			return true
 		}
 		s.images.ServeHTTP(w, r)
@@ -162,6 +173,17 @@ func (s *Server) serveRegistries(w http.ResponseWriter, r *http.Request) bool {
 type ociError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+}
+
+// ociErrors is the body the container registry refuses with.
+type ociErrors struct {
+	Errors []ociError `json:"errors"`
+}
+
+// registryToken is what the container registry's token endpoint answers. The
+// fake's bearer token is the credential itself.
+type registryToken struct {
+	Token string `json:"token"`
 }
 
 // npmError is an error of the npm registry.

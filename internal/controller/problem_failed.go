@@ -122,7 +122,7 @@ func issueTasks(tasks []factoryv1beta1.Task) map[string][]model.IssueTask {
 // and number; the status holds the first model.MaxFailedIssues. When a
 // repository couldn't be read (partial), found has only the ones the status
 // listed for it, so the count doesn't go down. Each listed issue the status
-// didn't list before gets an IssueFailed Event, and IssuesFailed says the
+// didn't list before gets an IssueFailed Event once that status is written, and IssuesFailed says the
 // first and how many more wait.
 func (r *ProblemReconciler) recordFailed(ctx context.Context, problem *factoryv1beta1.Problem, found []model.FailedIssue,
 	partial bool) {
@@ -146,7 +146,7 @@ func (r *ProblemReconciler) recordFailed(ctx context.Context, problem *factoryv1
 		}) {
 			logf.FromContext(ctx).Info("An issue was handed back to the person", "unit", f.Unit,
 				"number", f.Number, "kind", f.Kind)
-			r.event(problem, corev1.EventTypeWarning, eventIssueFailed, "ListFailedIssue",
+			r.eventAfterStatusWrite(ctx, problem, corev1.EventTypeWarning, eventIssueFailed, "ListFailedIssue",
 				model.FailedMessage([]model.FailedIssue{f}, 1))
 		}
 	}

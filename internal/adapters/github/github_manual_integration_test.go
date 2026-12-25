@@ -17,6 +17,7 @@ limitations under the License.
 package github
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -27,6 +28,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/adapters/git"
 	"github.com/JairJosafath/thopus/internal/adapters/github/githubtest"
 	"github.com/JairJosafath/thopus/internal/oci/ocitest"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -50,7 +52,7 @@ const (
 )
 
 // gitAnswer is the HTTP status the host answers Git's first request to repo,
-// with token as its password.
+// with token as its password, or without a credential for no token.
 func gitAnswer(t *testing.T, h *host, repo ports.Repository, token string) int {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
@@ -59,7 +61,9 @@ func gitAnswer(t *testing.T, h *host, repo ports.Repository, token string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.SetBasicAuth(h.creds.Username, token)
+	if token != "" {
+		req.SetBasicAuth(h.creds.Username, token)
+	}
 	resp, err := h.http.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -68,10 +72,22 @@ func gitAnswer(t *testing.T, h *host, repo ports.Repository, token string) int {
 	return resp.StatusCode
 }
 
+// apiAnswer is the HTTP status the host's API answers for repo.
+func apiAnswer(t *testing.T, h *host, repo ports.Repository) int {
+	t.Helper()
+	status, _, err := h.do(t.Context(), http.MethodGet, h.repoPath(repo), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return status
+}
+
 // answersForRepositories states what ports.ErrGitCredentialRefused rests on
 // (#319, #372): with a credential the host takes, a repository it doesn't
 // have and one the credential can't see are both 404, which History calls
 // missing; a credential the host refuses is 401, which History calls refused.
+// The API answers the same two, by which EnsureRepository makes a repository
+// for a 404 alone. Git without a credential gets 401 for either repository.
 func answersForRepositories(t *testing.T, h *host, missing, unseen ports.Repository) {
 	t.Helper()
 	wrong := *h
@@ -90,11 +106,23 @@ func answersForRepositories(t *testing.T, h *host, missing, unseen ports.Reposit
 		status := gitAnswer(t, tc.h, tc.repo, tc.h.creds.Token)
 		_, err := tc.h.History(t.Context(), tc.repo, 1)
 		t.Logf("%s: HTTP %d, which History reads as: %v", tc.what, status, err)
+		if api := apiAnswer(t, tc.h, tc.repo); api != tc.status {
+			t.Errorf("%s: the API answers HTTP %d, want %d", tc.what, api, tc.status)
+		}
 		if status != tc.status {
 			t.Errorf("%s: HTTP %d, want %d", tc.what, status, tc.status)
 		}
 		if !errors.Is(err, tc.err) {
 			t.Errorf("%s: History() = %v, want %v", tc.what, err, tc.err)
+		}
+	}
+	for _, repo := range []ports.Repository{missing, unseen} {
+		if status := gitAnswer(t, h, repo, ""); status != http.StatusUnauthorized {
+			t.Errorf("%s/%s without a credential: HTTP %d, want %d", repo.Owner, repo.Name, status, http.StatusUnauthorized)
+		}
+		if _, err := git.History(t.Context(), repo.CloneURL, nil, 1); !errors.Is(err, ports.ErrGitCredentialRefused) {
+			t.Errorf("%s/%s without a credential: History() = %v, want %v", repo.Owner, repo.Name, err,
+				ports.ErrGitCredentialRefused)
 		}
 	}
 }
@@ -306,9 +334,10 @@ func TestPublishesArchive375(t *testing.T) {
 }
 
 // TestManualPublishIntegration pushes the archive GitHub's runner built to
-// GitHub's container registry.
+// GitHub's container registry: the operator's, or that of the repository
+// THOPUS_GITHUB_IMAGE_REPOSITORY names, as On GitHub does.
 func TestManualPublishIntegration(t *testing.T) {
 	t.Parallel()
 	e := newOrgEnv(t)
-	publishesArchive(t, e.ops, e.ops.Repository(manualOperatorRepo), manualTag)
+	publishesArchive(t, e.ops, e.ops.Repository(cmp.Or(os.Getenv("THOPUS_GITHUB_IMAGE_REPOSITORY"), manualOperatorRepo)), manualTag)
 }

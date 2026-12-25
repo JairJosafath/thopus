@@ -53,6 +53,10 @@ const GitHubWebURL = "https://github.com"
 // over Git: a personal token's and an installation token's alike.
 const gitUsername = "x-access-token"
 
+// maxBody bounds an answer's body: a page of 100 issues with their bodies,
+// of up to 64 KiB each (#362: 1 MiB cut this repository's own off).
+const maxBody = 32 << 20
+
 // host is the GitHost of one owner, an organization or the token's user, on
 // github.com or a GitHub Enterprise Server.
 type host struct {
@@ -186,7 +190,7 @@ func (h *host) doAs(ctx context.Context, token, method, path string, body any) (
 		return 0, nil, fmt.Errorf("github: %s %s: %w", method, path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
 	if err != nil {
 		return 0, nil, fmt.Errorf("github: %s %s: %w", method, path, err)
 	}
