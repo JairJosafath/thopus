@@ -21,6 +21,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -489,14 +490,20 @@ func TestEventsContractIntegration(t *testing.T) {
 	})
 }
 
-// projectHook ensures a project's own webhook twice.
+// projectHook ensures a project's own webhook twice, and has GitLab deliver a
+// new issue to it when the environment names a port that GitLab reaches.
 func (e groupEnv) projectHook(t *testing.T) {
 	h := e.fresh(t)
 	repo, err := h.EnsureRepository(t.Context(), "hooked", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	hook := ports.EventHook{URL: "https://example.com/git-events/contract", Secret: rand.Text(),
+	base, port := "https://example.com", setting("THOPUS_GITLAB_HOOK_PORT")
+	var heard *listener
+	if bases := strings.Fields(setting("THOPUS_GITLAB_HOOK_BASES")); len(bases) == 2 && port != "" {
+		base, heard = bases[0], listenOn(t, port, [2]string{bases[0], bases[1]})
+	}
+	hook := ports.EventHook{URL: base + "/git-events/contract", Secret: rand.Text(),
 		Repositories: []string{repo.Name}}
 	for i, want := range []bool{true, false} {
 		if changed, err := h.EnsureEventHook(t.Context(), hook); err != nil || changed != want {
@@ -506,6 +513,31 @@ func (e groupEnv) projectHook(t *testing.T) {
 	if urls, _ := e.hooks(t, projectPath(repo)); len(urls) != 1 || !strings.HasPrefix(urls[0], hook.URL) {
 		t.Errorf("the project's hooks = %q, want one to %s", urls, hook.URL)
 	}
+	if heard == nil {
+		t.Log("no delivery was looked for: THOPUS_GITLAB_HOOK_BASES and THOPUS_GITLAB_HOOK_PORT name no address")
+		return
+	}
+	issue, err := h.CreateIssue(t.Context(), repo, "An issue", "", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 60 {
+		for _, d := range heard.received() {
+			event, err := h.ParseEvent(d.Header, d.Body, []byte(hook.Secret))
+			if err != nil {
+				t.Fatalf("a delivery to %s: %v", d.URL, err)
+			}
+			if _, err := h.ParseEvent(d.Header, d.Body, []byte(rand.Text())); !errors.Is(err, ports.ErrBadSignature) {
+				t.Errorf("the delivery checked with another secret gave %v, want ErrBadSignature", err)
+			}
+			if event.Repository == repo.Name && event.Number == issue.Number {
+				t.Logf("GitLab delivered issue #%d to %s, signed", issue.Number, d.URL)
+				return
+			}
+		}
+		integrationWait(time.Second)
+	}
+	t.Errorf("GitLab delivered no event of issue #%d within a minute", issue.Number)
 }
 
 // listenOn listens on port for what the public bases forward, until t ends.

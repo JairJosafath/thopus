@@ -52,6 +52,10 @@ type hostMergeRequest struct {
 	removeSource           bool
 	approvedBy             []string
 	notes                  []*hostNote
+	// unprepared is how many reads it is still in preparation for.
+	unprepared int
+	// mergeError is why its last rebase failed.
+	mergeError string
 }
 
 func (h *Host) mergeRequest(p *hostProject, iid int) *hostMergeRequest {
@@ -100,7 +104,9 @@ func (h *Host) mergeRequestJSON(p *hostProject, m *hostMergeRequest) map[string]
 	if m.state == hostOpened {
 		target, _ := h.branch(p, m.target)
 		if _, clean := h.mergeTree(p, target, m.sha); !clean {
-			status, conflicts = "cannot_be_merged", true
+			if !h.lateConflicts || m.mergeError != "" {
+				status, conflicts = "cannot_be_merged", true
+			}
 		}
 		if out, err := h.gitIn(p, "rev-list", "--count", m.sha+".."+target); err == nil {
 			diverged, _ = strconv.Atoi(out)
@@ -122,13 +128,30 @@ func (h *Host) mergeRequestJSON(p *hostProject, m *hostMergeRequest) map[string]
 		changes = len(strings.Split(out, "\n"))
 	}
 	full := p.namespace + "/" + p.name
-	return map[string]any{keyIID: m.iid, keyTitle: m.title, keyDescription: m.description, "state": m.state,
+	// GitLab counts none, not 0, for one that changes nothing.
+	var prepared, count, refs any
+	if m.unprepared == 0 {
+		prepared = "2026-01-01T00:00:00Z"
+		refs = map[string]string{"base_sha": h.forkPoint(p, m), "head_sha": m.sha}
+		if changes > 0 {
+			count = strconv.Itoa(changes)
+		}
+	}
+	return map[string]any{keyIID: m.iid, "prepared_at": prepared, "merge_error": orNull(m.mergeError), keyTitle: m.title, keyDescription: m.description, "state": m.state,
 		"source_branch": m.source, "target_branch": m.target, keySHA: m.sha, "merge_status": status,
 		"detailed_merge_status": detailed,
 		"has_conflicts":         conflicts, "merge_commit_sha": mergeCommit, "squash_commit_sha": squash,
-		"changes_count": strconv.Itoa(changes), "diverged_commits_count": diverged,
+		"changes_count": count, "diff_refs": refs, "diverged_commits_count": diverged,
 		"author":  map[string]string{keyUsername: m.author},
 		keyWebURL: h.URL() + "/" + full + "/-/merge_requests/" + strconv.Itoa(m.iid)}
+}
+
+// orNull is s, or JSON's null for none.
+func orNull(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
 }
 
 func (h *Host) mergeRequests(w http.ResponseWriter, r *http.Request, p *hostProject, rest []string) {
@@ -170,6 +193,7 @@ func (h *Host) oneMergeRequest(w http.ResponseWriter, r *http.Request, p *hostPr
 	switch {
 	case get && sub == "":
 		reply(w, http.StatusOK, h.mergeRequestJSON(p, m))
+		m.unprepared = max(0, m.unprepared-1)
 	case put && sub == "":
 		var body struct {
 			StateEvent string `json:"state_event"`
@@ -224,8 +248,19 @@ func (h *Host) openMergeRequest(w http.ResponseWriter, r *http.Request, p *hostP
 		return
 	}
 	sha, ok := h.branch(p, body.Source)
-	if _, target := h.branch(p, body.Target); !ok || !target {
-		reply(w, http.StatusBadRequest, msg("Source branch or target branch does not exist"))
+	if ok && h.lateBranches > 0 {
+		h.lateBranches--
+		ok = false
+	}
+	missing := map[string][]string{}
+	if !ok {
+		missing["source_branch"] = []string{"does not exist"}
+	}
+	if _, target := h.branch(p, body.Target); !target {
+		missing["target_branch"] = []string{"does not exist"}
+	}
+	if len(missing) > 0 {
+		reply(w, http.StatusBadRequest, map[string]any{keyMessage: missing})
 		return
 	}
 	for _, m := range p.mergeRequests {
@@ -237,7 +272,8 @@ func (h *Host) openMergeRequest(w http.ResponseWriter, r *http.Request, p *hostP
 	}
 	p.nextMRID++
 	m := &hostMergeRequest{iid: p.nextMRID, title: body.Title, description: body.Description, source: body.Source,
-		target: body.Target, author: h.acting, sha: sha, state: hostOpened, removeSource: body.RemoveSource}
+		target: body.Target, author: h.acting, sha: sha, state: hostOpened, removeSource: body.RemoveSource,
+		unprepared: h.slowMergeRequests}
 	p.mergeRequests = append(p.mergeRequests, m)
 	_ = h.updateRefs(p, "update refs/merge-requests/"+strconv.Itoa(m.iid)+"/head "+sha)
 	h.emit(p, "Merge Request Hook", map[string]any{keyObjectKind: "merge_request",
@@ -335,28 +371,48 @@ func (h *Host) pipelinePassed(p *hostProject, sha string) bool {
 	return true
 }
 
-func (h *Host) diffs(w http.ResponseWriter, r *http.Request, p *hostProject, m *hostMergeRequest) {
-	type diff struct {
-		OldPath string `json:"old_path"`
-		NewPath string `json:"new_path"`
-		NewFile bool   `json:"new_file"`
-		Deleted bool   `json:"deleted_file"`
-	}
-	var out []diff
-	text, err := h.gitIn(p, "diff", "--name-status", "--no-renames", h.forkPoint(p, m), m.sha)
-	if err != nil {
-		reply(w, http.StatusInternalServerError, msg(err.Error()))
-		return
-	}
+type hostDiff struct {
+	OldPath string `json:"old_path"`
+	NewPath string `json:"new_path"`
+	NewFile bool   `json:"new_file"`
+	Deleted bool   `json:"deleted_file"`
+}
+
+// difference lists the files that differ between two commits.
+func (h *Host) difference(p *hostProject, from, to string) ([]hostDiff, error) {
+	text, err := h.gitIn(p, "diff", "--name-status", "--no-renames", from, to)
+	out := []hostDiff{}
 	for line := range strings.SplitSeq(text, "\n") {
 		fields := strings.Split(line, "\t")
 		if len(fields) != 2 {
 			continue
 		}
-		out = append(out, diff{OldPath: fields[1], NewPath: fields[1], NewFile: fields[0] == "A",
+		out = append(out, hostDiff{OldPath: fields[1], NewPath: fields[1], NewFile: fields[0] == "A",
 			Deleted: fields[0] == "D"})
 	}
+	return out, err
+}
+
+func (h *Host) diffs(w http.ResponseWriter, r *http.Request, p *hostProject, m *hostMergeRequest) {
+	if m.unprepared > 0 {
+		page(w, r, []hostDiff{})
+		return
+	}
+	out, err := h.difference(p, h.forkPoint(p, m), m.sha)
+	if err != nil {
+		reply(w, http.StatusInternalServerError, msg(err.Error()))
+		return
+	}
 	page(w, r, out)
+}
+
+func (h *Host) compare(w http.ResponseWriter, r *http.Request, p *hostProject) {
+	out, err := h.difference(p, r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+	if err != nil {
+		reply(w, http.StatusNotFound, msg("404 Not Found"))
+		return
+	}
+	reply(w, http.StatusOK, map[string]any{"diffs": out, "compare_timeout": false})
 }
 
 func (h *Host) mergeCommits(w http.ResponseWriter, r *http.Request, p *hostProject, m *hostMergeRequest) {
@@ -382,9 +438,15 @@ func (h *Host) mergeCommits(w http.ResponseWriter, r *http.Request, p *hostProje
 }
 
 func (h *Host) rebase(w http.ResponseWriter, p *hostProject, m *hostMergeRequest) {
+	if h.lockedRebases > 0 {
+		h.lockedRebases--
+		reply(w, http.StatusConflict, msg("409 Conflict: Resource lock"))
+		return
+	}
 	target, _ := h.branch(p, m.target)
 	tree, clean := h.mergeTree(p, target, m.sha)
 	if !clean {
+		m.mergeError = "Rebase failed: Rebase locally, resolve all conflicts, then push the branch."
 		reply(w, http.StatusAccepted, map[string]bool{"rebase_in_progress": false})
 		return
 	}
@@ -398,7 +460,7 @@ func (h *Host) rebase(w http.ResponseWriter, p *hostProject, m *hostMergeRequest
 		reply(w, http.StatusInternalServerError, msg(err.Error()))
 		return
 	}
-	m.sha = commit
+	m.sha, m.mergeError = commit, ""
 	reply(w, http.StatusAccepted, map[string]bool{"rebase_in_progress": false})
 }
 
