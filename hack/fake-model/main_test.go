@@ -88,8 +88,9 @@ func TestLean(t *testing.T) {
 // #371: next, claim, the work, done with the commit the work showed.
 func TestOutside(t *testing.T) {
 	t.Parallel()
-	messages := make([]message, 0, 9)
-	messages = append(messages, user(outsideGoal+" List the open offers, claim Task demo-7 as session check-1, do it."))
+	messages := make([]message, 0, 13)
+	messages = append(messages, user(outsideGoal+" List the open offers, claim Task demo-7 as session check-1, "+
+		"do its work order in the clone the claim names, in folder apps/demo, commit."))
 	commit := strings.Repeat("0a", 20)
 	const done = "mcp__thopus__thopus_done"
 	for _, want := range []string{"mcp__thopus__thopus_next", "mcp__thopus__thopus_claim", "Bash", done} {
@@ -97,11 +98,14 @@ func TestOutside(t *testing.T) {
 		if b.Name != want {
 			t.Fatalf("got %+v, want %s", b, want)
 		}
+		if want == "Bash" && !strings.HasPrefix(command(t, b), "cd work/demo-7/apps/demo && ") {
+			t.Errorf("the work is %v", b.Input)
+		}
 		if want == done &&
 			(b.Input["commit"] != commit || b.Input["task"] != "demo-7" || b.Input["session"] != "check-1") {
 			t.Errorf("done says %v", b.Input)
 		}
-		messages = append(messages, did(b), got(commit+"\n"))
+		messages = append(messages, did(b), got(commit+"\n"), user("<system-reminder>\nA word.\n</system-reminder>"))
 	}
 	if b := play(asked(messages...)); b.Type != "text" {
 		t.Errorf("it goes on with %+v", b)

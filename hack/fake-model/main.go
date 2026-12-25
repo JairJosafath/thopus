@@ -42,6 +42,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -171,6 +172,7 @@ var (
 	codeword    = regexp.MustCompile(`CODEWORD=([A-Z]{8})\b`)
 	unitFolder  = regexp.MustCompile(`Yours, \S+, is in (\S+)/:`)
 	checkFails  = regexp.MustCompile(`" fails\. `)
+	workFolder  = regexp.MustCompile(`the claim names, in folder (\S+),`)
 	claimed     = regexp.MustCompile(`claim Task (\S+) as session (\S+?),`)
 	commitShown = regexp.MustCompile(`\b[0-9a-f]{40}\b`)
 )
@@ -263,7 +265,11 @@ func outside(prompt string, messages []message, step int) block {
 	case 1:
 		return use("mcp__thopus__thopus_claim", map[string]any{"task": task, "session": session})
 	case 2:
-		return bash("cd work/" + task + " && echo 'Hello, reader.' >HELLO.md && git add HELLO.md && " +
+		folder := "."
+		if m := workFolder.FindStringSubmatch(prompt); m != nil {
+			folder = m[1]
+		}
+		return bash("cd work/" + task + "/" + folder + " && echo 'Hello, reader.' >HELLO.md && git add HELLO.md && " +
 			"git -c user.name=outside -c user.email=outside@example.invalid commit -qm 'Add HELLO.md' && " +
 			"git push -q origin HEAD && git rev-parse HEAD")
 	case 3:
@@ -273,11 +279,14 @@ func outside(prompt string, messages []message, step int) block {
 	return say("The Task is reported done.")
 }
 
-// lastCommit is the commit the newest tool result shows.
+// lastCommit is the commit the newest tool result shows. Claude Code may add
+// a message of its own after it.
 func lastCommit(messages []message) string {
-	for _, b := range messages[len(messages)-1].Content {
-		if b.Type == "tool_result" {
-			return commitShown.FindString(string(b.Content))
+	for _, m := range slices.Backward(messages) {
+		for _, b := range m.Content {
+			if b.Type == "tool_result" {
+				return commitShown.FindString(string(b.Content))
+			}
 		}
 	}
 	return ""

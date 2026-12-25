@@ -10,9 +10,11 @@
 #
 # On one node, after hack/quickstart.sh:
 #   requests      a Linear request with the label R&D is accepted, another
-#                 declined, by the UI server's own write (#370)
+#                 declined, by a click in the UI (#370)
 #   outside       an external Agent takes an issue with the thopus client, from
 #                 the offer to the merge (#371)
+#   outside-claude  the same by the real Claude Code over MCP, on a scripted
+#                 model (hack/fake-model), with no key
 #   approval      a part of an app with crewDefaults waits for a person (#747)
 #   image-runner  the guide's image runner turns ImageRunner True, and a
 #                 release's image is built (#751)
@@ -46,7 +48,9 @@
 #   TREE      a checkout of its tag: its samples, guides and deploy/dedicated
 #   WORK      a folder that lasts from one check to the next
 #   KUBECTL, HELM  the command lines (default kubectl, helm)
-#   THOPUS    the release's thopus client (outside)
+#   THOPUS    the release's thopus client (outside, outside-claude)
+#   CLAUDE    Claude Code (outside-claude; default claude)
+#   EVIDENCE  a folder for the pictures (requests; default $WORK)
 #   FROM      the release before, without v (upgrade, rollback, across-break)
 #   SHARED    the folder of the machine the three nodes share
 set -euo pipefail
@@ -90,7 +94,7 @@ repositories() { gitea GET "/orgs/$PROJECT/repos?limit=50" | jq -r '.[] | "\(.na
 
 requests() {
   has_spec problems requestSources || skip "this release takes no requests from Linear"
-  local port=4010 gateway pid items accepted declined key
+  local port=4010 gateway pid items key
   # The operator reaches the runner through the nodes' network.
   gateway=$(docker network inspect kind | jq -r '[.[0].IPAM.Config[].Gateway | select(. != null and (contains(":") | not))][0] // empty')
   [ -n "$gateway" ] || die "Docker's network kind has no IPv4 gateway"
@@ -113,21 +117,18 @@ requests() {
   within 5 "request ENG-413 waits for a person" stage 413 Waiting
 
   forward thopus-system svc/thopus-ui 8380 8080 /healthz || die "the UI does not answer"
-  # answer FIELD NUMBER: what the page's Accept and Decline send (sourceAnswerPatch in ui/src/k8s/problems.ts).
+  # answer VERB FIELD NUMBER: a person's click on the request's button, in a
+  # browser, and what the page then wrote into the Problem.
   answer() {
-    value "problem.$G/stand-in-demo" . | jq -c --arg f "$1" --argjson n "$2" '.spec.requestSources[0] as $entry
-      | [{op: "test", path: "/spec/requestSources/0", value: $entry},
-         {op: "add", path: "/spec/requestSources/0/\($f)", value: (($entry[$f] // []) + [$n])}]' >"$WORK/answer.json"
-    grep -q 'R&D' "$WORK/answer.json" || die "the answer does not hold the label as the page sends it"
-    curl -sS --noproxy '*' -o "$WORK/answered.json" -w '%{http_code}' -X PATCH \
-      -H 'Content-Type: application/json-patch+json' --data-binary "@$WORK/answer.json" \
-      "http://localhost:8380/k8s/apis/$G/v1beta1/namespaces/$PROJECT/problems/stand-in-demo"
+    node "$ROOT/ui/scripts/screenshot.mjs" "http://localhost:8380/?ns=$PROJECT&kind=Problem&name=stand-in-demo" \
+      "${EVIDENCE:-$WORK}/request-$3.png" --click "button[aria-label=\"$1 product:ENG-$3\"]" --delay 3000 ||
+      die "the page has no button $1 for ENG-$3"
+    # shellcheck disable=SC2317,SC2329
+    saved() { is "problem.$G/stand-in-demo" ".spec.requestSources[0] | .linear.label == \"R&D\" and any(.$2[]?; . == $3)" true; }
+    within 2 "$1 is saved, with the label as it was" saved "$@"
   }
-  accepted=$(answer accepted 412)
-  if [ "$accepted" = 200 ]; then ok "Accept is saved"; else bad "Accept answers $accepted: $(cat "$WORK/answered.json")"; fi
-  declined=$(answer declined 413)
-  if [ "$declined" = 200 ]; then ok "Decline is saved"; else bad "Decline answers $declined: $(cat "$WORK/answered.json")"; fi
-  [ "$failed" = 0 ] || return 0
+  answer Accept accepted 412
+  answer Decline declined 413
   # shellcheck disable=SC2317,SC2329
   planned() { stage 412 Planned || stage 412 Released; }
   within 20 "the accepted request is planned" planned
@@ -138,48 +139,88 @@ requests() {
   jq -r '.[] | "\(.Identifier) \(.State): \([.Comments[].Body] | join(" / "))"' <<<"$items"
 }
 
-outside() {
-  local password token n task dir repo folder commit
+outside() { outside_by outside-check client_works OUTSIDE.md; }
+outside_claude() { outside_by claude-check claude_works HELLO.md; }
+
+# outside_by ACCOUNT HOW FILE: an issue goes to Agent ACCOUNT outside the
+# cluster, HOW does its work, a new FILE, and a Crew merges it. HOW finds
+# $account, $token, $task, $n, $dir and client.
+outside_by() {
+  local account=$1 how=$2 file=$3 password token n task dir repo folder
   [ -x "${THOPUS:-}" ] || die "THOPUS names no thopus client"
   git_forward || die "Gitea does not answer"
   password=$(random)
-  account outside-check "$password"
-  token=$(access_token outside-check "$password" check)
-  [ -n "$token" ] && [ "$token" != null ] || die "Gitea gave outside-check no token"
-  external_agent outside-check outside-check stand-in-demo outside-check
+  account "$account" "$password"
+  token=$(access_token "$account" "$password" check)
+  [ -n "$token" ] && [ "$token" != null ] || die "Gitea gave $account no token"
+  external_agent "$account" "$account" stand-in-demo "$account"
   # shellcheck disable=SC2317,SC2329
-  admitted() { case $(value "unit.$G/stand-in-demo" '.status.outsideAccounts') in *outside-check*) return 0 ;; *) return 1 ;; esac; }
+  admitted() { case $(value "unit.$G/stand-in-demo" '.status.outsideAccounts') in *"$account"*) return 0 ;; *) return 1 ;; esac; }
   within 5 "the Unit names the account" admitted
   value "unit.$G/stand-in-demo" '.status.outsideAccounts'
-  n=$(issue stand-in-demo "A change by an agent outside" outside-check)
-  dir=$WORK/outside
+  n=$(issue stand-in-demo "Add the file $file" "$account")
+  dir=$WORK/$account
   rm -rf "$dir"
   external_folder "$dir"
-  client() { as_outside outside-check "$token" "$THOPUS" "$@"; }
+  client() { as_outside "$account" "$token" "$THOPUS" "$@"; }
   # shellcheck disable=SC2317,SC2329
   offered() {
     task=$(task_of stand-in-demo "$n")
     [ -n "$task" ] && client next -C "$dir" 2>/dev/null | jq -e --arg t "$task" 'any(.offers[]?; .task == $t)' >/dev/null
   }
   within 10 "the operator offers issue $n to the account" offered
-  client claim -C "$dir" -task "$task" -session check-1
-  repo=$dir/work/$task
-  [ -d "$repo/.git" ] || die "the claim cloned nothing into work/$task"
   folder=$(value "unit.$G/stand-in-demo" .spec.place.path)
-  mkdir -p "$repo/${folder:-.}"
-  echo "Written outside the cluster, for issue $n." >"$repo/${folder:-.}/OUTSIDE.md"
-  git -C "$repo" add -A
-  git -C "$repo" -c user.name=outside-check -c user.email=outside-check@example.invalid commit -qm "Add OUTSIDE.md"
-  as_outside outside-check "$token" git -C "$repo" push -q origin HEAD
-  commit=$(git -C "$repo" rev-parse HEAD)
-  client "done" -C "$dir" -task "$task" -session check-1 -commit "$commit" -summary "Added OUTSIDE.md."
+  "$how"
   within 30 "Task $task, done outside, is merged" issue_is stand-in-demo "$n" Merged
   repo=$(repository stand-in-demo)
-  if gitea GET "/repos/$repo/contents/${folder:+$folder/}OUTSIDE.md?ref=main" >/dev/null; then
+  if gitea GET "/repos/$repo/contents/${folder:+$folder/}$file?ref=main" >/dev/null; then
     ok "main has the outside change"
   else
-    bad "main lacks OUTSIDE.md"
+    bad "main lacks $file"
   fi
+}
+# shellcheck disable=SC2317,SC2329
+client_works() {
+  local repo=$dir/work/$task commit
+  client claim -C "$dir" -task "$task" -session check-1
+  [ -d "$repo/.git" ] || die "the claim cloned nothing into work/$task"
+  mkdir -p "$repo/${folder:-.}"
+  echo "Written outside the cluster, for issue $n." >"$repo/${folder:-.}/$file"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name="$account" -c user.email="$account@example.invalid" commit -qm "Add $file"
+  as_outside "$account" "$token" git -C "$repo" push -q origin HEAD
+  commit=$(git -C "$repo" rev-parse HEAD)
+  client "done" -C "$dir" -task "$task" -session check-1 -commit "$commit" -summary "Added $file."
+}
+# claude_works: docs/external-agents.md's MCP server, given to Claude Code for
+# this one run. The script decides which tools are called; that Claude Code
+# finds the server, calls its tools and gets their answers is real.
+# shellcheck disable=SC2317,SC2329
+claude_works() {
+  local port=4020 out=$WORK/claude.jsonl tool
+  (cd "$ROOT" && go build -o "$WORK/fake-model" ./hack/fake-model)
+  "$WORK/fake-model" -listen "127.0.0.1:$port" &
+  FORWARDS="$FORWARDS $!"
+  wait_for 60 curl -fsS --noproxy '*' -m 5 -o /dev/null "http://127.0.0.1:$port/healthz" || die "the scripted model does not answer"
+  jq -n --arg c "$THOPUS" --arg d "$dir" '{mcpServers: {thopus: {command: $c, args: ["mcp", "-C", $d]}}}' >"$dir/mcp.json"
+  # The token is for a server that asks none; Claude Code wants one.
+  (cd "$dir" && CLAUDE_CONFIG_DIR=$WORK/claude ANTHROPIC_BASE_URL=http://127.0.0.1:$port ANTHROPIC_AUTH_TOKEN=$(random) \
+    as_outside "$account" "$token" "${CLAUDE:-claude}" -p "Use the thopus tools. List the open offers, claim Task $task as session \
+check-1, do its work order in the clone the claim names, in folder ${folder:-.}, commit there, push the branch the claim names to \
+origin, then report it done with a one-line summary." --mcp-config "$dir/mcp.json" --strict-mcp-config \
+    --allowedTools 'mcp__thopus,Bash' --output-format stream-json --verbose </dev/null) >"$out" ||
+    { tail -5 "$out"; die "Claude Code failed"; }
+  jq -r 'select(.type == "system" and .subtype == "init") | "Claude Code \(.claude_code_version)"' "$out"
+  for tool in next claim "done"; do
+    if jq -se --arg t "mcp__thopus__thopus_$tool" '
+      [.[].message.content[]? | objects] as $c | [$c[] | select(.type == "tool_use" and .name == $t) | .id] as $ids
+      | any($c[]; .type == "tool_result" and (.is_error | not) and (.tool_use_id as $i | any($ids[]; . == $i)))' "$out" >/dev/null; then
+      ok "Claude Code called thopus_$tool"
+    else
+      bad "thopus_$tool gave Claude Code: $(jq -c 'select(.type == "user") | .message.content' "$out" | cut -c1-600)"
+    fi
+  done
+  [ "$failed" = 0 ] || exit 1
 }
 
 approval() {
@@ -555,7 +596,7 @@ rollback() {
 check=${1:-}
 [ $# -eq 0 ] || shift
 case $check in
-  requests | outside | approval | image-runner | backup | matrix | uninstall | install | restore | kind-config | \
+  requests | outside | outside-claude | approval | image-runner | backup | matrix | uninstall | install | restore | kind-config | \
     shared-class | gitea-moves | go-cache | project-gone | upgrade | rollback | across-break) ;;
   *) sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2 ;;
 esac

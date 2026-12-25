@@ -2,9 +2,9 @@ name: Cluster Checks
 
 # What a person would else check by hand on a throwaway cluster (#361, #363,
 # #370, #371): hack/cluster-checks.sh's checks, on Kind clusters of their own.
-# The agents are the stand-in, the tracker is a fake, and the job holds no key
-# and no permission but to read the code. What needs a real model, account or
-# screen is a sitting (hack/manual.sh).
+# The agents are the stand-in, the tracker and the model behind the real Claude
+# Code are fakes, and the job holds no key and no permission but to read the
+# code. What needs a real model, account or screen is a sitting (hack/manual.sh).
 #
 # Given a tag it checks that published release. Without one it checks the code
 # it is on, as the release that would come next: Images builds that release
@@ -31,6 +31,7 @@ on:
       - hack/checkout-release.sh
       - hack/lib/cluster.sh
       - hack/fake-linear/**
+      - hack/fake-model/**
   schedule:
     - cron: '41 2 * * 1'
   workflow_dispatch:
@@ -129,7 +130,7 @@ jobs:
         include:
           - cluster: use
             name: Requests, an outside agent, approval, chat, uninstall
-            checks: requests outside approval matrix uninstall
+            checks: requests outside outside-claude approval matrix uninstall
           - cluster: move
             name: An image runner, and a backup restored on a new cluster
             checks: image-runner backup
@@ -323,6 +324,17 @@ jobs:
           (cd "$WORK" && grep " \*\{0,1\}thopus-linux-$arch\$" SHA256SUMS | sha256sum -c -)
           chmod +x "$WORK/thopus-linux-$arch"
           echo "THOPUS=$WORK/thopus-linux-$arch" >>"$GITHUB_ENV"
+
+      # What clicks in the UI for requests, and the Claude Code outside-claude
+      # runs: the version the agents' image pins, from the same lockfile.
+      - name: Get a browser and Claude Code
+        if: matrix.cluster == 'use'
+        run: |
+          (cd ui && npm ci --no-audit --no-fund && npx playwright install chromium-headless-shell)
+          cp -R hack/agent/harnesses "$WORK/harnesses"
+          npm ci --prefix "$WORK/harnesses" --no-audit --no-fund
+          "$WORK/harnesses/node_modules/.bin/claude" --version
+          echo "CLAUDE=$WORK/harnesses/node_modules/.bin/claude" >>"$GITHUB_ENV"
 
       - name: Check
         id: check

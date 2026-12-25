@@ -72,7 +72,7 @@ known=" $(sed -n '/^case \$check in/,/;;/p' "$HERE/cluster-checks.sh" | tr '|)' 
 for c in $(sed -n 's/^            checks: //p' "$workflow") $(sed -n 's/.*cluster-checks\.sh \([a-z-]*\).*/\1/p' "$workflow"); do
   [ "$c" = s ] || holds "the workflow's check $c is one of the script's" "$known" " $c "
 done
-for c in across-break requests outside approval matrix uninstall image-runner backup gitea-moves go-cache project-gone upgrade rollback; do
+for c in across-break requests outside outside-claude approval matrix uninstall image-runner backup gitea-moves go-cache project-gone upgrade rollback; do
   holds "the workflow runs $c" "$(sed -n 's/^            checks: \(.*\)/ \1 /p' "$workflow")" " $c "
 done
 
@@ -227,20 +227,34 @@ mv "$T/bin/helm.bak" "$T/bin/helm"; rm "$T/refuse"
 holds "the words are the chart's" "$(cat "$REPO/dist/chart/templates/profile/check/api-break.yaml")" \
   'thopus %s is installed, and %s is across an API break'
 
-# --- requests: the fake Linear is real, and the answer is the page's
-problem='{"spec":{"requestSources":[{"name":"product","linear":{"team":"ENG","label":"R&D"},"credentialsSecretRef":{"name":"linear-check"},"mode":"Ask"}]},"status":{"requests":[{"source":"product","number":412,"stage":"S412"},{"source":"product","number":413,"stage":"Waiting"}]}}'
-new; answers "*' get crd '*) echo '$(crd '"requestSources":{}')' ;;
-  *'get problem'*) s=Waiting; [ ! -f \"\$T/work/patched\" ] || s=Planned; echo '$problem' | sed \"s/S412/\$s/\" ;;" \
-  "*8380*PATCH*|*PATCH*8380*) cat \"\$T/work/answer.json\" >>\"\$T/work/patched\"; printf 200 ;; *8380/healthz*) ;; *) exit 7 ;;"
-run requests
-holds "Accept is saved" "$out" "ok   Accept is saved"
+# --- requests: the fake Linear is real, and the browser a fake that writes what the page would
+cat >"$T/bin/node" <<'SH'
+#!/usr/bin/env bash
+echo "node $*" >>"$T/calls"
+case "$*" in *'"Accept product:ENG-412"'*) : >"$T/work/accepted" ;; *'"Decline product:ENG-413"'*) : >"$T/work/declined" ;; *) exit 1 ;; esac
+SH
+chmod +x "$T/bin/node"
+problem='{"spec":{"requestSources":[{"name":"product","linear":{"team":"ENG","label":"LABEL"},"mode":"Ask"ANSWERS}]},"status":{"requests":[{"source":"product","number":412,"stage":"S412"},{"source":"product","number":413,"stage":"Waiting"}]}}'
+page() {
+  new; answers "*' get crd '*) echo '$(crd '"requestSources":{}')' ;;
+  *'get problem'*) s=Waiting a=; [ ! -f \"\$T/work/accepted\" ] || { s=Planned; a=',\"accepted\":[412]'; }
+    [ ! -f \"\$T/work/declined\" ] || a=\"\$a,\\\"declined\\\":[413]\"
+    echo '$problem' | sed \"s/S412/\$s/; s/ANSWERS/\$a/; s/LABEL/$1/\" ;;" \
+    "*8380/healthz*) ;; *) exit 7 ;;"
+  run requests
+}
+page 'R\\&D'
+holds "Accept is clicked and saved" "$out" "ok   Accept is saved, with the label as it was"
+holds "Decline too" "$out" "ok   Decline is saved, with the label as it was"
+holds "on the app's page" "$(cat "$T/calls")" "http://localhost:8380/?ns=webshop&kind=Problem&name=stand-in-demo"
 holds "the accepted one is planned" "$out" "ok   the accepted request is planned"
 check "the item the operator never closes fails the check" "$code" 1
 holds "and says so" "$out" "FAIL the declined item is closed in the tracker, with a comment: not within"
-holds "Accept tests the whole entry, and adds the number" "$(cat "$T/work/patched")" '"label":"R&D"},"credentialsSecretRef":{"name":"linear-check"},"mode":"Ask"}},{"op":"add","path":"/spec/requestSources/0/accepted","value":[412]}]'
-holds "Decline adds its own" "$(cat "$T/work/patched")" '"path":"/spec/requestSources/0/declined","value":[413]'
 holds "the operator gets the runner's address" "$(cat "$T/calls")" "requests.linear.apiURL=http://172.18.0.1:4010/graphql"
 lacks "the key is on no command line" "$(cat "$T/calls")" "Authorization"
+
+page 'R\\&amp;D'
+holds "a label the page changed fails (#370)" "$out" "FAIL Accept is saved, with the label as it was"
 
 # --- the library: a password goes to curl on stdin, quoted
 (
