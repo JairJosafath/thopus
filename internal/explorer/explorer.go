@@ -39,6 +39,10 @@ import (
 type Request struct {
 	Items []Item `json:"items"`
 	Units []Unit `json:"units"`
+	// Seen is status.contextSeen, and SeenTotal how many there are: of a list
+	// that was cut nobody can say that a link was never seen.
+	Seen      []Sighting `json:"seen,omitempty"`
+	SeenTotal int        `json:"seenTotal,omitempty"`
 	// Pick is the box, link or pin to trace, "" for none.
 	Pick string `json:"pick,omitempty"`
 	// Changes are the proposals to try.
@@ -81,6 +85,28 @@ type Gap struct {
 	Fill string `json:"fill,omitempty"`
 }
 
+// A Sighting is one entry of status.contextSeen.
+type Sighting struct {
+	About  string   `json:"about,omitempty"`
+	Seen   string   `json:"seen"`
+	Where  string   `json:"where"`
+	At     string   `json:"at"`
+	Commit string   `json:"commit,omitempty"`
+	Run    string   `json:"run,omitempty"`
+	ID     string   `json:"id,omitempty"`
+	Say    string   `json:"say,omitempty"`
+	Near   []string `json:"near,omitempty"`
+}
+
+// A Proof is what was seen of a link: when it last worked, and since when it
+// fails.
+type Proof struct {
+	// Is is "never seen", "seen" or "fails now".
+	Is     string    `json:"is"`
+	Worked *Sighting `json:"worked,omitempty"`
+	Fails  *Sighting `json:"fails,omitempty"`
+}
+
 // A Unit is one of the Problem's Units.
 type Unit struct {
 	Name string   `json:"name"`
@@ -109,6 +135,8 @@ type Answer struct {
 	Pins   []Pin   `json:"pins"`
 	// Words are the links a file may start, for each pair of layers.
 	Words []Word `json:"words"`
+	// Unplanned is what was seen and is in no plan.
+	Unplanned []Sighting `json:"unplanned,omitempty"`
 	Pick  *Pick  `json:"pick,omitempty"`
 	Plan  *Plan  `json:"plan,omitempty"`
 }
@@ -150,6 +178,8 @@ type Link struct {
 	// Tell is what tells it from another between the same two.
 	Tell map[string]string `json:"tell,omitempty"`
 	How  string            `json:"how,omitempty"`
+	// Proof is nil for a link no check can see work.
+	Proof *Proof `json:"proof,omitempty"`
 }
 
 // A Pin is a rule, fact, question or example, and what it is about.
@@ -230,7 +260,8 @@ func Explore(req Request) (Answer, error) {
 		return Answer{}, err
 	}
 	now, _ := ontology.OpenFiles(files, units)
-	a := &answerer{items: map[string]Item{}, now: now, shown: now, how: map[string]string{}}
+	now = now.WithSeen(sightings(req.Seen))
+	a := &answerer{items: map[string]Item{}, now: now, shown: now, how: map[string]string{}, cut: req.SeenTotal > len(req.Seen)}
 	for _, it := range req.Items {
 		a.items[it.Name] = it
 	}
@@ -253,6 +284,35 @@ type answerer struct {
 	// now is the context as it is, and shown with the proposals in it.
 	now, shown *ontology.Graph
 	how        map[string]string
+	// cut says that not all that was seen is known here.
+	cut bool
+}
+
+func sightings(seen []Sighting) []ontology.Sighting {
+	out := make([]ontology.Sighting, len(seen))
+	for i, s := range seen {
+		out[i] = ontology.Sighting{About: s.About, Seen: s.Seen, Where: s.Where, At: s.At, Commit: s.Commit, Run: s.Run,
+			ID: s.ID, Say: s.Say, Near: s.Near}
+	}
+	return out
+}
+
+func sighting(s ontology.Sighting) *Sighting {
+	return &Sighting{About: s.About, Seen: s.Seen, Where: s.Where, At: s.At, Commit: s.Commit, Run: s.Run,
+		ID: s.ID, Say: s.Say, Near: s.Near}
+}
+
+func (a *answerer) proof(id string) *Proof {
+	is, worked, fails := a.shown.Proved(id)
+	switch {
+	case is == "", is == ontology.NeverSeen && a.cut:
+		return nil
+	case is == ontology.NeverSeen:
+		return &Proof{Is: string(is)}
+	case is == ontology.SeenWorking:
+		return &Proof{Is: string(is), Worked: sighting(worked)}
+	}
+	return &Proof{Is: string(is), Worked: sighting(worked), Fails: sighting(fails)}
 }
 
 // try works out what the proposals do. When nothing is broken, they are in
@@ -294,6 +354,7 @@ func (a *answerer) try(files ontology.Files, units []ontology.Unit, changes []Ch
 		}
 	}
 	a.shown, _ = ontology.OpenFiles(after, units)
+	a.shown = a.shown.WithSeen(outcome.Carry(a.now.Seen()))
 	for _, c := range outcome.Changes {
 		if c.ID != "" {
 			a.how[c.ID] = c.How
@@ -427,7 +488,7 @@ func (a *answerer) draw() Answer {
 			out.Boxes = append(out.Boxes, box)
 		case ontology.Link:
 			l := Link{ID: it.ID, From: it.From, To: it.To, As: it.Kind, Word: word(it.Kind, it.Text(verbKey), it.Text("sign")),
-				Say: a.say(it), When: oneLine(it.Text("when")), Standing: a.standing(it), How: how}
+				Say: a.say(it), When: oneLine(it.Text("when")), Standing: a.standing(it), How: how, Proof: a.proof(it.ID)}
 			for _, key := range []string{effectKey, verbKey} {
 				if v := it.Text(key); v != "" {
 					l.Tell = map[string]string{key: v}
@@ -450,6 +511,9 @@ func (a *answerer) draw() Answer {
 		}
 	}
 	out.Links = append(out.Links, a.unread(out.Links)...)
+	for _, s := range a.shown.Unplanned() {
+		out.Unplanned = append(out.Unplanned, *sighting(s))
+	}
 	if notes {
 		out.Layers = append(out.Layers, Layer{noteLayer, "Notes"})
 	}

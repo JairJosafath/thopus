@@ -59,6 +59,8 @@ a name.
                                  what no task is about: of the context as plan/ leaves it, and its issues
   task UNIT NAME...              what an issue of UNIT with about: [NAME, ...] tells its builder
   gaps [-all]                    what is missing; -all also what is asked or from outside
+  seen [-from FOLDER]            which links a check saw work, which fail now and which nobody saw yet,
+                                 from what the operator wrote in FOLDER (default: seen, beside the context)
   choices                        how it is built: what was chosen, over what, and what each choice rests on
   route [-aws] [-people N] TYPE  where a Unit of this type, such as service, best runs, by what the
                                  questions with tells: say; -aws when the project ships to an AWS account,
@@ -151,6 +153,8 @@ func answer(args []string, warnings io.Writer) (string, error) {
 		return compare(in, units, args, warnings)
 	case "plan":
 		return plan(in, units, args)
+	case "seen":
+		return seenWorking(in, units, args, warnings)
 	case "tasks", taskCommand:
 		return tasks(".", in, units, command, args, warnings)
 	}
@@ -177,12 +181,48 @@ var commands = map[string]func(*ontology.Graph, []string) (string, error){
 }
 
 func commandNames() []string {
-	names := append(make([]string, 0, 5+len(commands)), "words", "compare", "plan", "tasks", "task")
+	names := append(make([]string, 0, 6+len(commands)), "words", "compare", "plan", "seen", "tasks", "task")
 	for name := range commands {
 		names = append(names, name)
 	}
 	slices.Sort(names)
 	return names
+}
+
+// seenWorking says how each link stands with what was seen. Without a folder of
+// it nothing was seen yet, which is an answer too.
+func seenWorking(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
+	from := filepath.Join(filepath.Dir(filepath.Clean(in)), model.SeenDir)
+	words, err := flags("seen", args, func(fs *flag.FlagSet) { fs.StringVar(&from, "from", from, "") })
+	if err != nil {
+		return "", err
+	}
+	if err := none("seen", words); err != nil {
+		return "", err
+	}
+	g, wrong, err := open(in, units)
+	if err != nil {
+		return "", err
+	}
+	warn(warnings, in, wrong)
+	files := ontology.Files{}
+	entries, err := os.ReadDir(from)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", errQuestion{err}
+	}
+	for _, e := range entries {
+		if e.IsDir() || filepath.Ext(e.Name()) != ".yaml" {
+			continue
+		}
+		text, err := os.ReadFile(filepath.Join(from, e.Name()))
+		if err != nil {
+			return "", errQuestion{err}
+		}
+		files[filepath.Join(from, e.Name())] = string(text)
+	}
+	seen, bad := ontology.ReadSeen(files)
+	warn(warnings, from, bad)
+	return g.WithSeen(seen).SeenText(), nil
 }
 
 func warn(to io.Writer, folder string, wrong ontology.Errors) {
