@@ -150,6 +150,9 @@ const (
 	// branch that holds the plan it starts from (#809).
 	EnvPlanStep = "THOPUS_PLAN_STEP"
 	EnvPlanFrom = "THOPUS_PLAN_FROM"
+	// EnvCI is the CI system a drafted template is proven for, by its name in
+	// internal/model.
+	EnvCI = "THOPUS_CI"
 	// EnvGoRegistry is the owner's Go package registry, where GoProxy sends
 	// the factory's module paths.
 	EnvGoRegistry = "THOPUS_GO_REGISTRY"
@@ -281,6 +284,8 @@ type Job struct {
 	// PlanStep and PlanFrom are EnvPlanStep's and EnvPlanFrom's.
 	PlanStep model.PassStep
 	PlanFrom string
+	// CI is EnvCI's, set for the steps that draft and prove a template.
+	CI string
 	// GoRegistry is the owner's Go package registry; empty: no GoProxy.
 	GoRegistry string
 	// NpmScope and NpmRegistry are the owner's npm scope and the registry
@@ -405,6 +410,7 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		Problem:        getenv(EnvProblem),
 		PlanStep:       model.PassStep(getenv(EnvPlanStep)),
 		PlanFrom:       getenv(EnvPlanFrom),
+		CI:             getenv(EnvCI),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
 		NpmRegistry:    getenv(EnvNpmRegistry),
@@ -515,7 +521,7 @@ func (job *Job) check() error {
 			return fmt.Errorf("%s=%q: a plan of round %d goes to %s", EnvBranch, job.Branch, job.Round,
 				model.PassBranch(job.Round, job.PlanStep))
 		}
-		if job.PlanStep != "" && !job.PlanStep.ByAgent() {
+		if job.PlanStep != "" && !job.PlanStep.ByAgent() && !job.PlanStep.Drafts() && !job.PlanStep.Proves() {
 			return fmt.Errorf("%s=%q is no step an agent does", EnvPlanStep, job.PlanStep)
 		}
 		if (job.PlanStep == "") != (job.PlanFrom == "") {

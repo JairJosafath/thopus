@@ -155,13 +155,7 @@ func planAgain(ctx context.Context, job Job, dir string) (*repo, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := r.git(ctx, r.dir, "rm", "-r", "--quiet", "--ignore-unmatch", "--", model.PlanDir); err != nil {
-		return nil, err
-	}
-	if _, err := r.git(ctx, r.dir, "checkout", "origin/"+job.PlanFrom, "--", model.PlanDir); err != nil {
-		return nil, err
-	}
-	return r, nil
+	return r, r.startFrom(ctx, job.PlanFrom)
 }
 
 // emptyDir takes everything out of a folder, which itself may be a mount.
