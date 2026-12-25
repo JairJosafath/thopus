@@ -16,7 +16,8 @@ about $2.80 at list prices, a correction included, and takes 6 minutes, so all
 eleven ideas twice would cost about $62. Take some with `-ideas` and `-runs 1`. With `-one-call` a plan
 is one planning call, as before #809, and a whole run costs about $10. The command uses
 the Claude Code login the machine has and reads no credential itself. It starts nothing
-more once `-max-usd` (15) may be spent. Every plan and score is saved at once,
+more once `-max-usd` (15) may be spent. That is looked at before each plan and each score,
+not between a plan's passes, so one plan can go over it. Every plan and score is saved at once,
 so the same command goes on where a stopped run ended.
 
 ## Compare a step with the one before
@@ -146,7 +147,7 @@ All of this cost $14.12.
 ### Why, from the plans themselves
 
 Read out of the [same results](results/2026-12-25-6d61899.json). **The fixes below
-have their tests, but no real model has run with them yet.**
+have their tests, and one plan on a real model, not scored yet (below).**
 
 | | Cause | Fix |
 | --- | --- | --- |
@@ -166,9 +167,8 @@ What stays:
 
 - **A wrong sentence is corrected now,** in a short run after the second reading, only
   when that found something `wrong`: 6 of its 54 findings, in 4 of the 5 plans, and none in the
-  countdown's. Nobody reads the correction again. No real model has done it yet either.
-  Closing the gaps, the run most like it, cost $0.28 to $0.32, so expect about $0.30 more
-  a plan, and about $1 at most, when it takes all three tries.
+  countdown's. Nobody reads the correction again.
+  In the trial below it cost $0.97 with two tries, so three may cost about $1.50.
 - **A question the last pass writes isn't looked up,** as its answer would reach no issue. It
   now says so, and isn't put to the person.
 - **The first reading wasn't kept,** so nobody can say how much of the second one is new.
@@ -192,6 +192,32 @@ are gone, not how much better plans get.
 | Findings the last pass answers with *no* or *outside* | 0 of 11 | 1 or more |
 | Words in the typed files, without those questions | 1819 | fewer |
 | Cost of the plan | $2.28 | $2.80 or less |
+
+### What the trial gave
+
+One plan at `622dc11`
+([the plan](results/2026-12-25-622dc11-greenhouse.json)). **It isn't scored**: the plan cost
+$4.70, which was over the run's limit of $4. So whether the plan got better isn't known.
+
+| | Old run | Trial | Better? |
+| --- | --- | --- | --- |
+| Whole plan, second checklist, wrong facts | 44%, 31%, 1 | not scored | unknown |
+| Humidity and disease | no | the files warn at 85% humidity, before mould at 90% | seems so; the judge hasn't said |
+| Findings that stay as questions | 15 | 9 | yes |
+| `wrong` ones that stay | 3 | 1 of 4 | not 0 |
+| Questions looked up | 0 | 2, neither answered: no good source, and sources that disagree | yes, but it gave no fact |
+| Findings the last pass answers with *no* or *outside* | 0 of 11 | not kept: the correction writes the answers anew | unknown |
+| Words in the typed files, without those questions | 1819 | 3278 | no |
+| Cost of the plan | $2.28 | $4.70 | no |
+| Time | 6 minutes | 12 minutes | no |
+
+- **The first plan is where much of it starts.** It has two Units and nine issues, not one and
+  five, and cost $1.11, not $0.50. One run can't say whether the fixes did that or chance.
+- **The correction worked, but left ends.** It corrected three sentences, was sent back once
+  for writing too much, and cost $0.97. Two of the three it called *fixed* aren't quite:
+  `actuator-command.md` still has the gateway go by `until`, as no finding named that file, and
+  dry substrate still has no harm line. What is called *fixed* is no question any more, so
+  the plan doesn't say so.
 
 ## Before #809, 25 December 2026
 
