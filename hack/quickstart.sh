@@ -37,7 +37,7 @@
 #   THOPUS_UI_PORT       the UI's port on localhost (default 8080)
 #   THOPUS_REGISTRY      where the chart and images are (default ghcr.io/jairjosafath/thopus)
 #   THOPUS_MODEL_KEY     the model key, instead of asking for it; set, it means --key
-#   THOPUS_WAIT_MINUTES  how long it waits for the plan and for the merge (default
+#   THOPUS_WAIT_MINUTES  how long it waits for the images, the plan and the merge, each (default
 #                        20, and 45 with a model key: a real planner takes 10 to 30)
 #   GHCR_USER, GHCR_TOKEN  a user and a token for THOPUS_REGISTRY's host, only
 #                       for a registry of your own that wants a login (the
@@ -544,7 +544,7 @@ up() {
 
   say "thopus $VERSION: the operator, the UI, Gitea and its runners (a few minutes on a first run)"
   run $helm upgrade --install thopus "oci://$REGISTRY/charts/thopus" --version "$VERSION" \
-    -n thopus-system --wait --timeout 15m --set "$sets"
+    -n thopus-system --wait --timeout "$((WAIT_MINUTES > 15 ? WAIT_MINUTES : 15))m" --set "$sets"
 
   mark chart
 

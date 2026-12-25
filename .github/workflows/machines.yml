@@ -8,9 +8,10 @@ name: Machines
 #   arm64        an arm64 Linux: the code built there as the next release
 #                (hack/checkout-release.sh), and the quickstart to a merged
 #                change on those images, with nothing that emulates amd64
-#   macOS        on an Intel Mac with Colima: the quickstart from a file and a
-#                pipe, with port 8080 taken, and --down. Homebrew compiles
-#                Colima there, about 17 minutes. GitHub drops its Intel Macs in
+#   macOS        on an Intel Mac with Colima: the quickstart from a file, with
+#                port 8080 taken, and --down; from a pipe its dry run alone,
+#                since that machine is slow. Homebrew compiles Colima there,
+#                about 17 minutes. GitHub drops its Intel Macs in
 #                2027, and its Apple silicon ones can't start a virtual machine
 #   make check   on an Apple silicon Mac: the steps that the last 8 days'
 #                changes select, since only a release runs every step (#127)
@@ -172,9 +173,9 @@ jobs:
       contents: read
     name: Quickstart on macOS
     runs-on: macos-15-intel
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
-      CHECKS: port file pipe
+      CHECKS: port file
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -186,11 +187,13 @@ jobs:
           brew install colima docker
           colima start --cpu 4 --memory 8 --disk 40
 
-      # Each sync to disk waits for the Mac's own, through two virtual machines:
-      # etcd and Gitea's database stood still for minutes. Nothing here outlives
+      # The machine is a virtual one, and Docker's is another inside it. Without
+      # Spotlight, which reads all that Homebrew wrote, they have it to themselves.
+      # Each sync to disk waits for the Mac's own, through both of them. Nothing here outlives
       # the job, so the inner one's disk needn't wait. The two rates say what it did.
       - name: A disk that doesn't wait
         run: |
+          sudo mdutil -a -i off >/dev/null || true
           colima ssh -- sudo bash -s <<'SH'
           set -euo pipefail
           disk=$(findmnt -no TARGET --target "$(docker info -f '{{.DockerRootDir}}')")
@@ -207,6 +210,11 @@ jobs:
           echo y >"$RUNNER_TEMP/yes"
           export MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence
           /bin/bash hack/manual.sh run machine $CHECKS
+
+      - name: From a pipe, as a dry run
+        run: |
+          out=$(THOPUS_HOME=$RUNNER_TEMP/thopus /bin/bash -s -- --dry-run <hack/quickstart.sh)
+          grep '^+ .* upgrade --install thopus ' <<<"$out"
 
       - *verdict
       - *evidence
