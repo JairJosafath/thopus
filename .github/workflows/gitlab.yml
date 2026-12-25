@@ -186,17 +186,23 @@ jobs:
           export MANUAL_CONTEXT=kind-gitlab GITLAB_PROJECT=webshop GITLAB_AGENT=stand-in
           for i in $(seq 100); do echo y; done >"$MANUAL_TTY"
           hack/manual.sh run gitlab guide
+          # clean would take what the next steps show of a guide that failed.
+          grep -qx 'result: pass' "$MANUAL_EVIDENCE/gitlab/guide.txt"
           hack/manual.sh clean gitlab
           THOPUS_GITLAB_GROUP=thopus-refused hack/manual.sh run gitlab guide-refused
 
       - *verdict
 
       - name: The factory's state
-        if: failure()
+        if: failure() || cancelled()
         run: |
           kubectl -n webshop get problems,units,crews,tasks,gitproviders -o wide || true
           kubectl -n webshop get units,crews,tasks -o yaml | grep -vE '^ +(uid|resourceVersion):' | tail -n 400 || true
           kubectl get pods -A -o wide || true
+          for pod in $(kubectl -n webshop get pods -o name); do
+            echo "== $pod"
+            kubectl -n webshop logs "$pod" --all-containers --tail=60 || true
+          done
           kubectl get events -A --sort-by=.lastTimestamp | tail -n 60 || true
           kubectl -n thopus-system logs -l control-plane=controller-manager --tail=200 || true
       - *logs

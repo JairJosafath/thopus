@@ -278,9 +278,10 @@ crewed() {
 task_ended() { phase_is "task/$1" Merged || phase_is "task/$1" Failed; }
 
 check_guide() {
-  local merged number said
+  local merged number said long=3600
+  [ "$IMPLEMENTER" != stand-in ] || long=1200 # no model to wait for
   crewed "one Task, whose agents spend from the cluster's model account"
-  until_true 3600 "Task $TASK ended" task_ended "$TASK" || note "Progressing: $(condition "task/$TASK" Progressing)"
+  until_true "$long" "Task $TASK ended" task_ended "$TASK" || note "Progressing: $(condition "task/$TASK" Progressing)"
   kube get task "$TASK" -o wide
   kube get unit "$UNIT" -o yaml
   same "the Task's phase" "$(kube get task "$TASK" -o 'jsonpath={.status.phase}')" Merged

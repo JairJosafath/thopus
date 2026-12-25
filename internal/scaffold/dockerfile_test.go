@@ -20,6 +20,7 @@ import (
 	"bufio"
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -34,6 +35,8 @@ var crossBuildPending = map[string]string{}
 // k8s-manifests writes one for): the image runner builds linux/amd64 and
 // linux/arm64 with no emulation, so a RUN in a stage not built on
 // $BUILDPLATFORM would fail the release (docs/plans/done/images.md, decision 3).
+// So would a tool that such a stage copies out of another image by name: COPY
+// --from takes the target platform's image, whatever the stage is built on (#369).
 func TestDockerfilesRunOnlyOnTheBuildPlatform(t *testing.T) {
 	t.Parallel()
 	seen := 0
@@ -96,6 +99,20 @@ FROM alpine AS base
 FROM base
 RUN true
 `, []string{`line 4: RUN in stage 2 (FROM base), not built on $BUILDPLATFORM`}},
+		{"a tool of an image's target platform (#369)", `
+FROM --platform=$BUILDPLATFORM python:3 AS build
+COPY --from=ghcr.io/astral-sh/uv:1 /uv /bin/uv
+RUN uv sync
+`, []string{`line 3: COPY --from=ghcr.io/astral-sh/uv:1 in stage 1 takes the target platform's image; ` +
+			`give it a stage FROM --platform=$BUILDPLATFORM`}},
+		{"a tool of an image's build platform", `
+FROM --platform=$BUILDPLATFORM ghcr.io/astral-sh/uv:1 AS uv
+FROM --platform=$BUILDPLATFORM python:3 AS build
+COPY --from=uv /uv /bin/uv
+RUN uv sync
+FROM python:3
+COPY --from=0 /uv /bin/uv
+`, nil},
 		{"a fixed platform", `
 FROM --platform=linux/amd64 alpine
 RUN true
@@ -117,7 +134,7 @@ RUN true
 
 // runsOnTargetPlatform returns an error for each RUN in a stage that isn't
 // built on $BUILDPLATFORM: one FROM --platform=$BUILDPLATFORM, or FROM a
-// stage that is.
+// stage that is. And for each COPY in one that is, from an image no stage names.
 func runsOnTargetPlatform(dockerfile string) []error {
 	var errs []error
 	onBuild := map[string]bool{} // stage name → built on $BUILDPLATFORM
@@ -159,6 +176,18 @@ func runsOnTargetPlatform(dockerfile string) []error {
 		case "RUN":
 			if !build {
 				errs = append(errs, fmt.Errorf("line %d: RUN in stage %d (%s), not built on $BUILDPLATFORM", start, stage, from))
+			}
+		case "COPY":
+			for _, f := range fields[1:] {
+				image, ok := strings.CutPrefix(f, "--from=")
+				if !ok || !build {
+					continue
+				}
+				_, named := onBuild[strings.ToLower(image)]
+				if _, err := strconv.Atoi(image); !named && err != nil {
+					errs = append(errs, fmt.Errorf("line %d: COPY --from=%s in stage %d takes the target platform's image; "+
+						"give it a stage FROM --platform=$BUILDPLATFORM", start, image, stage))
+				}
 			}
 		}
 		instruction = ""
