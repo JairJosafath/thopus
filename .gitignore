@@ -1,6 +1,9 @@
 # The development environment: tools, caches and logins from ./dev setup
 /.dev
 
+# The throwaway GitLab's runner settings (hack/gitlab-local.sh)
+/.gitlab-local/
+
 # Binaries and tools downloaded by the Makefile
 bin/
 # go build ./cmd/thopus, run in the root

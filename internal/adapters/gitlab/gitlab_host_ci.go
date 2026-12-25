@@ -93,14 +93,27 @@ func (p pipelineBody) run() ports.WorkflowRun {
 	return out
 }
 
-// pipelines lists the pipelines query selects, newest first.
+// pipelines lists the pipelines query selects, newest first. GitLab's list
+// says neither whether a pipeline is a tag's nor when it started (#369), so
+// each is read by itself.
 func (h *host) pipelines(ctx context.Context, repo ports.Repository, query url.Values) ([]pipelineBody, error) {
 	what := "listing the pipelines of " + repo.Owner + "/" + repo.Name
 	items, err := h.list(ctx, what, projectPath(repo)+"/pipelines", query)
 	if err != nil {
 		return nil, err
 	}
-	return decode[pipelineBody](items, what)
+	list, err := decode[pipelineBody](items, what)
+	if err != nil {
+		return nil, err
+	}
+	for i, p := range list {
+		id := strconv.FormatInt(p.ID, 10)
+		if _, err := h.call(ctx, "reading pipeline "+id+" of "+repo.Owner+"/"+repo.Name, http.MethodGet,
+			projectPath(repo)+"/pipelines/"+id, nil, &list[i], http.StatusOK); err != nil {
+			return nil, err
+		}
+	}
+	return list, nil
 }
 
 // CommitRuns lists the pipelines of commit.

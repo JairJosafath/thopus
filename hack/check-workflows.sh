@@ -76,6 +76,9 @@
 # amd64 Linux device can't (#361). So does the Recordings'
 # job (recordings.yml), whose agent CLIs act without asking, on a small
 # model: never on a device. It may only read, and names no secret (#787).
+# So do GitLab's jobs
+# (gitlab.yml): they give a GitLab Runner the machine's Docker and privileged
+# jobs, which no device may give, and one makes a Kind cluster there (#369).
 # So do On GitHub's jobs (on-github.yml), which show what GitHub's hosted runner
 # makes of a rendered workflow, and may do nothing but read (#369). A workflow whose jobs come from a
 # matrix lists one job in .github/required-checks that needs every other,
@@ -147,6 +150,15 @@ recordings_hosted() {
   [ "${1##*/}" = recordings.yml ] && [ "$2" = ubuntu-latest ] &&
     grep -q '^        run: hack/recording/record.sh$' "$1" && ! grep -q 'secrets\.' "$1" &&
     grep -qx 'permissions: {}' "$1" && [ "$(grep -E '^ +[a-z-]+: (read|write)' "$1")" = '      contents: read' ]
+}
+
+# gitlab_hosted FILE RUNS_ON: whether the job is one of GitLab's exceptions to
+# vars.RUNS_ON (#369): gitlab.yml runs the GitLab sitting on a GitLab that
+# hack/gitlab-local.sh starts, on the literal ubuntu-latest, a fork's pull
+# request's too, so its privileged runner never gets a device's Docker.
+gitlab_hosted() {
+  [ "${1##*/}" = gitlab.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^          hack/gitlab-local.sh start$' "$1"
 }
 
 # on_github_hosted FILE RUNS_ON: whether the job is one of On GitHub's
@@ -245,7 +257,8 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         fail=1
       fi
     elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" ||
-      recordings_hosted "$f" "$runs_on" || on_github_hosted "$f" "$runs_on"; then
+      recordings_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on" ||
+      on_github_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2

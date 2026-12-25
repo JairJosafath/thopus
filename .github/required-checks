@@ -19,6 +19,8 @@ machines.yml Quickstart on arm64
 machines.yml Quickstart on macOS
 machines.yml make check on a Mac
 quickstart.yml Quickstart
+gitlab.yml GitLab
+gitlab.yml GitLab on a cluster
 backup.yml Backup round trips
 templates.yml Templates
 templates.yml Operator template

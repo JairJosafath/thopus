@@ -258,7 +258,9 @@ func TestCIContract299(t *testing.T) {
 
 // #299: a pipeline reads as a run: a merge request's names GitLab's ref of
 // it, a tag's is among the tag's runs, its jobs name their runner, a
-// retry runs the failed jobs again, and a job's log is its trace.
+// retry runs the failed jobs again, and a job's log is its trace. GitLab's
+// list of pipelines says neither whose tag one is nor when it started, as the
+// fake's doesn't since #369.
 func TestPipelinesAreRuns299(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

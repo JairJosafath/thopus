@@ -561,6 +561,21 @@ recordings recordings 's/^    runs-on: .*/    runs-on: self-hosted/'
 check "recordings.yml on a device fails (#787)" "$(grep -c 'job recordings runs on self-hosted' <<<"$out")" 1
 rm -f "$T/required-checks"
 
+# #369: gitlab.yml gives a GitLab Runner the machine's Docker, so its jobs run
+# on the literal ubuntu-latest; another workflow may not, nor gitlab.yml
+# without a GitLab of its own.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/gitlab.yml" "$T/wf/"
+printf 'gitlab.yml GitLab\ngitlab.yml GitLab on a cluster\n' >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "gitlab.yml on the hosted runner passes (#369)" "$?" 0
+sed 's|hack/gitlab-local.sh start|make help|' "$REPO/.github/workflows/gitlab.yml" >"$T/wf/gitlab.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "gitlab.yml on the hosted runner without its GitLab fails (#369)" "$(grep -c 'gitlab.yml: job .* runs on ubuntu-latest' <<<"$out")" 2
+cp "$REPO/.github/workflows/gitlab.yml" "$T/wf/other.yml" && rm "$T/wf/gitlab.yml"
+printf 'other.yml GitLab\nother.yml GitLab on a cluster\n' >"$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "another workflow with that GitLab on the hosted runner fails (#369)" "$(grep -c 'other.yml: job .* runs on ubuntu-latest' <<<"$out")" 2
+
 # #369: on-github.yml shows what GitHub's hosted runner makes of a rendered
 # workflow, so its jobs run on the literal ubuntu-latest, and none may write.
 # One required check stands in for the matrix's rows.

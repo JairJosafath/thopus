@@ -21,11 +21,15 @@
 #
 # Beside what it asks for, from the environment, each for one part of the
 # contract suites (docs/dev/maintainer.md): THOPUS_GITLAB_OUTSIDE_LOGIN, and
-# THOPUS_GITLAB_HOOK_BASES with THOPUS_GITLAB_HOOK_PORT.
+# THOPUS_GITLAB_HOOK_BASES with THOPUS_GITLAB_HOOK_PORT. And for guide and
+# guide-refused GITLAB_AGENT, an Agent of the project that implements and
+# reviews in place of the chart's two: with stand-in, which needs no model, no
+# person is asked to look, as .github/workflows/gitlab.yml runs them.
 
 KEEP=$MANUAL_NAME-units     # the subgroup of the rendered repositories
 CLUSTERS=$MANUAL_NAME-guide # the subgroup the cluster's GitProvider owns
 UNIT=$MANUAL_NAME-orders PROVIDER=$MANUAL_NAME-gitlab
+IMPLEMENTER=${GITLAB_AGENT:-implementer} REVIEWER=${GITLAB_AGENT:-reviewer}
 
 # --- GitLab ----------------------------------------------------------------------
 
@@ -146,7 +150,7 @@ preflight_cluster() {
   have "cluster $MANUAL_CONTEXT, where these checks run: ${version:-thopus}"
   if kube get project "$GITLAB_PROJECT" -o name >/dev/null 2>&1; then have "project $GITLAB_PROJECT"; else missing "project $GITLAB_PROJECT" "kubectl get projects -A lists them"; fi
   if kube auth can-i create secrets >/dev/null 2>&1; then have "the right to make Secrets there"; else missing "the right to make Secrets in $GITLAB_PROJECT" "use a context that may"; fi
-  if kube get agent implementer reviewer -o name >/dev/null 2>&1; then have "Agents implementer and reviewer"; else missing "Agents implementer and reviewer in $GITLAB_PROJECT" "the chart makes them (docs/getting-started.md)"; fi
+  if kube get agent "$IMPLEMENTER" "$REVIEWER" -o name >/dev/null 2>&1; then have "Agents $IMPLEMENTER and $REVIEWER"; else missing "Agents $IMPLEMENTER and $REVIEWER in $GITLAB_PROJECT" "the chart makes them (docs/getting-started.md)"; fi
 }
 
 versions() {
@@ -257,7 +261,8 @@ crewed() {
     # Without its deploy: the sitting has no DeployTarget.
     sed "s/orders-cli/$UNIT/g; s/webshop-core/$MANUAL_NAME-core/g; /gitProviderRef:/{n;s/name: .*/name: $PROVIDER/;}; /^  deploy:/,\$d" \
       "$samples/story.yaml" | kube apply -f -
-    sed "s/orders-cli/$UNIT/g" "$samples/crew.yaml" | kube apply -f -
+    sed "s/orders-cli/$UNIT/g; s/name: implementer$/name: $IMPLEMENTER/; s/name: reviewer$/name: $REVIEWER/" "$samples/crew.yaml" |
+      kube apply -f -
   fi
   wait_for 600 "unit/$UNIT" Scaffolded
   until_true 600 "the crew waits for an issue" phase_is "crew/$UNIT" Idle || kube get crew "$UNIT" -o yaml
@@ -273,9 +278,10 @@ crewed() {
 task_ended() { phase_is "task/$1" Merged || phase_is "task/$1" Failed; }
 
 check_guide() {
-  local merged number
+  local merged number said long=3600
+  [ "$IMPLEMENTER" != stand-in ] || long=1200 # no model to wait for
   crewed "one Task, whose agents spend from the cluster's model account"
-  until_true 3600 "Task $TASK ended" task_ended "$TASK" || note "Progressing: $(condition "task/$TASK" Progressing)"
+  until_true "$long" "Task $TASK ended" task_ended "$TASK" || note "Progressing: $(condition "task/$TASK" Progressing)"
   kube get task "$TASK" -o wide
   kube get unit "$UNIT" -o yaml
   same "the Task's phase" "$(kube get task "$TASK" -o 'jsonpath={.status.phase}')" Merged
@@ -285,6 +291,13 @@ check_guide() {
   note "$merged, merged at $(body '.[0].merged_at') at $(body '.[0].sha')"
   lab GET "$PROJECT/merge_requests/$number/pipelines"
   same "the required check in GitLab CI" "$(body '.[0].status // "none"')" success
+  if [ "$IMPLEMENTER" = stand-in ]; then
+    said=$(lab GET "$PROJECT/merge_requests/$number"; body '.description // ""')
+    has "the implementer's summary" "$said" "STAND-IN.md"
+    said=$(every "$PROJECT/merge_requests/$number/notes?sort=asc" '.[] | select(.system | not) | .body')
+    has "the review" "$said" "Stand-in review: fine."
+    return
+  fi
   eyes "Read the merged merge request beside the guide, docs/github.md" "$merged" \
     "the implementer's summary, a review, a green pipeline, and nothing that the guide or the first-app page says otherwise"
 }
