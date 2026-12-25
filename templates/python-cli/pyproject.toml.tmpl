@@ -1,10 +1,13 @@
+{{- $calls := and .AWSFunctions (ne .Type "cli") -}}
 [project]
 name = "{{ .Unit }}"
 version = "0.1.0"
 description = {{ printf "%q" .DisplayName }}
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [{{ if $calls }}
+    "botocore>=1.43",
+{{ end }}]
 
 [project.scripts]
 {{ .Unit }} = "app.{{ if eq .Type "cli" }}cli{{ else }}{{ .Type }}{{ end }}:main"
@@ -12,6 +15,9 @@ dependencies = []
 [dependency-groups]
 # The tools a Standard checks with are pinned exactly; uv.lock pins the rest.
 dev = [
+{{- if $calls }}
+    "botocore-stubs>=1.43",
+{{- end }}
     "mypy==2.4.0",
     "pytest==9.1.1",
     "ruff==0.16.10",

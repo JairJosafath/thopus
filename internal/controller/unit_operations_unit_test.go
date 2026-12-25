@@ -80,7 +80,7 @@ func TestReportOperationsApplied(t *testing.T) {
 			unit := &factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{Operations: tt.spec,
 				FrameworkRef: factoryv1beta1.LocalRef{Name: "go-cli"}}}
 			status := &factoryv1beta1.UnitStatus{Phase: tt.phase, Operations: tt.recorded}
-			reported := (&UnitReconciler{}).reportOperationsApplied(unit, status)
+			reported := (&UnitReconciler{}).reportOperationsApplied(unit, status, "")
 			c := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionOperationsApplied)
 			if reported == (tt.want == updates) {
 				t.Fatalf("reportOperationsApplied() = %v, want %v", reported, tt.want != updates)

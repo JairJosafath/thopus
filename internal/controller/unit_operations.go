@@ -59,20 +59,36 @@ func scaffoldedOperations(unit *factoryv1beta1.Unit, status *factoryv1beta1.Unit
 	if status.Operations == nil {
 		return specOperations(unit)
 	}
-	return model.ResolveOperations(operationsChoices(status.Operations))
+	return recordedOperations(status.Operations, status.Callers)
+}
+
+// recordedOperations is a block as status records it, with the callers
+// rendered with it.
+func recordedOperations(block *factoryv1beta1.OperationsSpec, callers []factoryv1beta1.UnitCaller) model.Operations {
+	o := model.ResolveOperations(operationsChoices(block))
+	o.Callers = callerSet(callers)
+	return o
+}
+
+// wantedOperations is what infra/operations.ts should render: spec.operations,
+// the defaults filled in, and the Units in a cluster that may call this one.
+func wantedOperations(unit *factoryv1beta1.Unit, callers model.CallerSet) model.Operations {
+	o := specOperations(unit)
+	o.Callers = callers
+	return o
 }
 
 // reportOperationsApplied sets OperationsApplied where no operations update
 // acts, and reports false where one does: spec.operations, the defaults
-// filled in, changed from the block the repository was last rendered with,
-// or an update hasn't ended. A Unit that isn't scaffolded has no
+// filled in, or the callers changed from what the repository was last rendered
+// with, or an update hasn't ended. A Unit that isn't scaffolded has no
 // condition. One whose Framework doesn't read the block (status.operations
 // is nil: readsOperations isn't set on the Framework, or the Unit was
 // scaffolded before the factory kept the block) has it only once
 // spec.operations says something, and then False, NotReadByFramework: its
 // repository has none of the block, so a Task changes it (#1209).
 func (r *UnitReconciler) reportOperationsApplied(unit *factoryv1beta1.Unit,
-	status *factoryv1beta1.UnitStatus) bool {
+	status *factoryv1beta1.UnitStatus, callers model.CallerSet) bool {
 	if status.Phase != factoryv1beta1.UnitReady {
 		meta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionOperationsApplied)
 		return true
@@ -93,7 +109,7 @@ func (r *UnitReconciler) reportOperationsApplied(unit *factoryv1beta1.Unit,
 			factoryv1beta1.ReasonNotReadByFramework, message)
 		return true
 	}
-	if model.NextOperationsStep(operationsFacts(unit, status)).Action != model.OperationsUpToDate {
+	if model.NextOperationsStep(operationsFacts(unit, status, callers)).Action != model.OperationsUpToDate {
 		return false
 	}
 	r.operationsUpToDate(unit, status)

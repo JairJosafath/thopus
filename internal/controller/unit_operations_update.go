@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -49,6 +50,8 @@ type operationsUpdate struct {
 	r      *UnitReconciler
 	unit   *factoryv1beta1.Unit
 	status *factoryv1beta1.UnitStatus
+	// callers are the Units in a cluster that may call the Unit now.
+	callers model.CallerSet
 	// git reaches the Unit's Git host; it is built on first use.
 	git *gitAccess
 	// failed says the pass ended on a Git error, which the next recheck retries.
@@ -56,19 +59,19 @@ type operationsUpdate struct {
 }
 
 // updateOperations keeps the repository's infra/operations.ts rendered from
-// spec.operations, one step per reconcile, and reports it in OperationsApplied.
+// spec.operations and callers, the Units that may call it, one step per reconcile, and reports it in OperationsApplied.
 // live says whether the cached Unit is the one on the API server: the
 // steps act in Git from the update in status, so they are taken only then. It
 // reports whether the pass ended on a Git error, for the caller to retry.
 func (r *UnitReconciler) updateOperations(ctx context.Context, unit *factoryv1beta1.Unit,
-	status *factoryv1beta1.UnitStatus, live func() bool) bool {
-	if r.reportOperationsApplied(unit, status) || !live() {
+	status *factoryv1beta1.UnitStatus, callers model.CallerSet, live func() bool) bool {
+	if r.reportOperationsApplied(unit, status, callers) || !live() {
 		return false
 	}
 	// Git calls get a deadline of their own, so the status write after them still lands.
 	gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
 	defer cancel()
-	u := &operationsUpdate{r: r, unit: unit, status: status}
+	u := &operationsUpdate{r: r, unit: unit, status: status, callers: callers}
 	u.run(ctx, gitCtx)
 	return u.failed
 }
@@ -94,14 +97,14 @@ func operationsMerged(status *factoryv1beta1.UnitStatus) bool {
 		return false
 	}
 	return u.MergeCommit != "" || (status.Operations != nil &&
-		model.ResolveOperations(operationsChoices(u.Operations)) ==
-			model.ResolveOperations(operationsChoices(status.Operations)))
+		recordedOperations(u.Operations, u.Callers) == recordedOperations(status.Operations, status.Callers))
 }
 
 // operationsFacts are the facts of the Unit's operations update before
 // anything is read. status records the block the repository was rendered with.
-func operationsFacts(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) model.OperationsUpdateFacts {
-	return model.OperationsUpdateFacts{Target: specOperations(unit),
+func operationsFacts(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus,
+	callers model.CallerSet) model.OperationsUpdateFacts {
+	return model.OperationsUpdateFacts{Target: wantedOperations(unit, callers),
 		Recorded: scaffoldedOperations(unit, status), Update: operationsInStatus(status)}
 }
 
@@ -112,7 +115,7 @@ func operationsInStatus(status *factoryv1beta1.UnitStatus) *model.OperationsUpda
 		return nil
 	}
 	return &model.OperationsUpdateInFlight{
-		Operations: model.ResolveOperations(operationsChoices(update.Operations)), Stopped: update.Stopped,
+		Operations: recordedOperations(update.Operations, update.Callers), Stopped: update.Stopped,
 		PullRequest: int(update.PullRequest), PullRequestURL: update.PullRequestURL, Branch: update.Branch,
 		Commit: update.Commit, Merged: operationsMerged(status),
 	}
@@ -123,7 +126,7 @@ func operationsInStatus(status *factoryv1beta1.UnitStatus) *model.OperationsUpda
 func (u *operationsUpdate) run(ctx, gitCtx context.Context) {
 	log := logf.FromContext(ctx)
 	u.keep()
-	f := operationsFacts(u.unit, u.status)
+	f := operationsFacts(u.unit, u.status, u.callers)
 	// mergeCommit is the commit the pull request's merge made, as last read.
 	var mergeCommit string
 	for {
@@ -224,9 +227,10 @@ func (u *operationsUpdate) run(ctx, gitCtx context.Context) {
 func (u *operationsUpdate) plan(ctx, gitCtx context.Context) {
 	log := logf.FromContext(ctx)
 	name := u.unit.Choices().Framework
-	from, to := scaffoldedOperations(u.unit, u.status), specOperations(u.unit)
+	from, to := scaffoldedOperations(u.unit, u.status), wantedOperations(u.unit, u.callers)
 	stopped := func(reason, message string) {
 		u.status.OperationsUpdate = &factoryv1beta1.OperationsUpdateStatus{Operations: operationsStatus(to),
+			Callers: unitCallers(to.Callers),
 			Stopped: reason}
 		u.condition(metav1.ConditionFalse, reason, message)
 	}
@@ -331,7 +335,8 @@ func (u *operationsUpdate) plan(ctx, gitCtx context.Context) {
 		u.gitError(ctx, err)
 		return
 	}
-	u.status.OperationsUpdate = &factoryv1beta1.OperationsUpdateStatus{Operations: operationsStatus(to), Branch: branch,
+	u.status.OperationsUpdate = &factoryv1beta1.OperationsUpdateStatus{Operations: operationsStatus(to),
+		Callers: unitCallers(to.Callers), Branch: branch,
 		Commit: commit, PullRequest: int32(pr.Number), PullRequestURL: pr.URL}
 	u.updating()
 	log.Info("Opened an operations update", "url", pr.URL, "operations", model.OperationsSummary(to))
@@ -340,8 +345,9 @@ func (u *operationsUpdate) plan(ctx, gitCtx context.Context) {
 // alreadyUpToDate records the block to when main's infra/operations.ts, at
 // commit base, already renders it.
 func (u *operationsUpdate) alreadyUpToDate(ctx context.Context, to model.Operations, base string) {
-	u.status.Operations = operationsStatus(to)
+	u.status.Operations, u.status.Callers = operationsStatus(to), unitCallers(to.Callers)
 	u.status.OperationsUpdate = &factoryv1beta1.OperationsUpdateStatus{Operations: operationsStatus(to),
+		Callers:     unitCallers(to.Callers),
 		MergeCommit: base}
 	u.r.operationsUpToDate(u.unit, u.status)
 	logf.FromContext(ctx).Info("Found infra/operations.ts already rendered from spec.operations", "commit", base)
@@ -405,7 +411,7 @@ func (u *operationsUpdate) forceMerge(ctx, gitCtx context.Context) bool {
 		return false
 	}
 	in := modelfacts.ScaffoldInput(u.unit, model.CI{}, scaffoldedConnectors(u.status), scaffoldedDomains(u.status), recordedChecks(u.status),
-		scaffoldedCIImages(u.status), model.ResolveOperations(operationsChoices(update.Operations)), ports.Repository{}, scaffold.License{})
+		scaffoldedCIImages(u.status), recordedOperations(update.Operations, update.Callers), ports.Repository{}, scaffold.License{})
 	title := model.OperationsUpdateTitle()
 	message, _ := strings.CutPrefix(scaffold.OperationsMessage(in, scaffoldedOperations(u.unit, u.status)),
 		title+"\n\n")
@@ -461,7 +467,7 @@ func (u *operationsUpdate) merged(ctx, gitCtx context.Context, mergeCommit strin
 		mergeCommit = u.mainHead(ctx, gitCtx)
 	}
 	update.MergeCommit, update.Stopped = mergeCommit, ""
-	u.status.Operations = update.Operations.DeepCopy()
+	u.status.Operations, u.status.Callers = update.Operations.DeepCopy(), slices.Clone(update.Callers)
 	logf.FromContext(ctx).Info("Recorded a merged operations update", "url", update.PullRequestURL,
 		"commit", update.MergeCommit)
 }

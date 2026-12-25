@@ -183,6 +183,12 @@ const (
 	// last rendered with; False with reason Updating while the pull request
 	// that renders a changed block waits for CI, or with why it stopped.
 	ConditionOperationsApplied = "OperationsApplied"
+	// ConditionAWSFunctionsConnected is True when a Ready Unit in a cluster has,
+	// at each argoCD target it ships to, the address and the role of every
+	// function on AWS it uses; False with why it can't call one yet, or at all
+	// (the reasons are internal/model's AWSFunctionsCondition). Absent when it
+	// uses none.
+	ConditionAWSFunctionsConnected = "AWSFunctionsConnected"
 	// ConditionDeployed is True when each entry of a Ready Unit's
 	// spec.deploy runs its wanted version; False with the first reason that
 	// holds, in the order of internal/model's DeployedCondition.

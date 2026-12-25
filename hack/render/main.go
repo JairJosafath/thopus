@@ -22,7 +22,9 @@ limitations under the License.
 //
 // The Unit's spec.operations is the factory's defaults unless the
 // -retention-days, -copy-to-region, -rpo, -rto or -alert-email flags set a
-// field, as an AWS Framework renders it into infra/operations.ts.
+// field, as an AWS Framework renders it into infra/operations.ts. -caller adds
+// a Unit in a cluster that may call a function on AWS, and -aws-function a
+// function on AWS the Unit calls (docs/plans/kubernetes-aws.md).
 package main
 
 import (
@@ -148,6 +150,9 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags.StringVar(&ops.RPO, "rpo", "", "spec.operations.recovery.rpo")
 	flags.StringVar(&ops.RTO, "rto", "", "spec.operations.recovery.rto")
 	flags.StringVar(&ops.Email, "alert-email", "", "spec.operations.alerts.email")
+	var callers callerFlags
+	flags.Var((*functionFlags)(&in.AWSFunctions), "aws-function", "a function on AWS the Unit uses and may call; repeatable")
+	flags.Var(&callers, "caller", "a Unit in a cluster that may call this function on AWS, as "+callerForm+"; repeatable")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return err
@@ -178,6 +183,7 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("spec.operations: %s", strings.Join(problems, "; "))
 	}
 	in.Operations = model.ResolveOperations(ops)
+	in.Operations.Callers = model.Callers(callers)
 
 	layers := make([]scaffold.Layer, 0, flags.NArg())
 	for _, arg := range flags.Args() {
