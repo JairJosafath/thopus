@@ -1894,16 +1894,19 @@ deleting it deletes them.
   or a Unit) and `units` (the Units whose agents need it)
   ([plans/done/ontology.md](plans/done/ontology.md) and [plans/done/open-context.md](plans/done/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
-  the operator checks its form only (the front matter parses, links and
+  the operator checks its form (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
-  like a Unit) and refuses the plan otherwise. Applying the round, the same
-  commit that merges the plan writes those files to `context/` and each
+  like a Unit), and the meaning of a file that says `core:`, and refuses the plan
+  otherwise. What was wrong on main already refuses nothing. Applying the round, the same
+  commit that merges the plan writes those files to `context/`, what the
+  context lacks to `gaps.md` and each
   Unit's slice to `slices/<unit>.md`: the files that name it and what they
-  link to one step away, verbatim. The Problem records the slice in the
+  link to one step away, verbatim, in at most 16 KiB. The Problem records the slice in the
   Unit's `status.context` (`{repository, path}`) and clears it when no file
   names the Unit, and records the context's form in its own
   `status.context` for the UI to draw (each file's kind, name, links and
-  Units, no text; the first 100, with `status.contextFiles` counting all).
+  Units, what a typed one says it is, and what is missing or wrong in it, no text;
+  the first 300, with `status.contextFiles` counting all).
   **A work kind never reads a Problem or a context file**
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
@@ -2092,8 +2095,9 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
-[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
+**Decided. The reading side is built** (#807: the library, `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md), and the operator's use of it: the check of a plan,
+`gaps.md`, the slices and `status.context`) (#799, #801). The steps, and what was found in the code,
 are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
 the rule it replaces holds as the other sections say it, and the pull request
 that builds it rewrites that rule there.
@@ -2164,8 +2168,10 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `scope`, `standing`, a link's `when` and `effect`) and grows from
-  100 files to 300, cut at 256 KiB in all. Still no text.
+  optional keys (`core`, `scope`, `standing`, `about`, `gaps`, `wrong`, a link's `when` and
+  `effect`) and grows from
+  100 files to 300, cut at 256 KiB in all. Still no text. `status.contextGaps` counts
+  every open gap, those about a Unit too, which has no file to show it on.
 - **The work kinds still never read the context.** The test that walks their
   calls takes in the engine's package too.
 
@@ -2247,9 +2253,16 @@ typed file as a note, since it skips the keys it doesn't know.
   `closes`, and one with that origin marks just those as outside, also on a Unit
   or a link. The count is never a score or a target.
   Refusing a plan for its gaps made agents invent links.
-- **A round answers for what it brings.** What was already wrong on main is
+- **A round answers for what it brings:** the files it writes, and what it makes
+  wrong in others. What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
-  stop a Problem that works.
+  stop a Problem that works. A file on main that can't even be read is listed too,
+  and what links to it still finds it.
+- **`gaps.md` is the operator's,** at the root of the Problem's repository: what is
+  wrong, missing, not answered, and asked or not ours. It is written with each
+  plan, and again when a round starts, as a Unit may be gone or a new
+  release may check more. It is there only when it has something to say, so a
+  Problem with free notes has none. Its commit starts nothing.
 - **At most three passes, then stop** (#809): close what is missing; look it up
   and let one fresh agent read it all; ask the person once. *Pass*, because a
   *round* is already the planner's. All of them happen inside one round, and
@@ -2303,8 +2316,16 @@ other boxes of a file.
    as YAML: what the Unit does and keeps, with their rules, facts and examples.
    Never the whole graph.
 
+A slice that fits the budget is what it was before there was one, byte for byte.
+When not all files fit, those that name the Unit go before those only linked to,
+among them the rules first, as builders keep a rule they were given and miss one
+they weren't (#804), and then the smaller ones, so that the most files are there.
+The list names 20 files with their sizes and counts the rest.
 A left-out file is still in the clone that each agent has. A file that alone is
 over the budget is cut, as today, and the slice says so.
+
+The prompt quotes the whole slice. On `lean`, a reviewer, verifier or scorer gets the
+slice's opening and the files that fit in 4 KiB, whole, and the names of the others.
 
 ### A template that agents drafted
 
@@ -2461,8 +2482,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   its edges and lists its links; the same graph is a list for a reader who
   doesn't see it. The UI reads the graph from the Problem's
   `status.context`, which the Problem controller writes each round it applies:
-  each file's kind, name, links and Units, never its text, the first 100 by
-  name, and `status.contextFiles` counts them all. A Unit's page lists the
+  each file's kind, name, links and Units, never its text, the first 300 by
+  name, and `status.contextFiles` counts them all. Of a typed file the panel also says what it
+  is, what nobody has said yet and what is wrong in it. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
   ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*

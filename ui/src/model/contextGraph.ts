@@ -16,6 +16,8 @@ export interface GraphNode {
   /** The file's kind; "Unit" for a Unit. */
   kind: string
   unit: boolean
+  /** A file as the status has it: what a typed one says it is, and what is missing or wrong. */
+  item?: ProblemContextItem
   /** Which of the kind tones it takes, by its kind's column: an index into the six, for a file; unset for a Unit. */
   tone?: number
   x: number
@@ -27,8 +29,10 @@ export interface GraphEdge {
   id: string
   from: string
   to: string
-  /** The link's `as`; empty for a Unit the file names. */
+  /** The link's `as`, or "about"; empty for a Unit the file names. */
   label: string
+  /** What a typed link says besides: what it changes, and when it holds. */
+  note?: string
   /** A link the file writes, or a Unit it names in `units`. */
   type: 'link' | 'names'
 }
@@ -51,6 +55,9 @@ export interface ContextGraph {
   /** The files the status lists, and how many the context holds in all. */
   shown: number
   total: number
+  /** How many things nobody has said yet, and how many listed files are wrong. */
+  gaps: number
+  wrong: number
 }
 
 /** The tones a kind takes, in order: each a pair of semantic tokens that reads in both themes. */
@@ -92,6 +99,20 @@ export function contextGraph(problem: Problem, units: string[] = []): ContextGra
         from: fileId(item.name),
         to: unit ? unitId(l.to) : fileId(l.to),
         label: l.as ?? '',
+        note: [l.effect, l.when && `when ${l.when}`].filter(Boolean).join(', ') || undefined,
+        type: 'link',
+      })
+    }
+    // What is about a link is drawn to the file the link starts from.
+    for (const name of new Set((item.about ?? []).map((a) => a.split('/')[0]))) {
+      const unit = isUnit(name)
+      if (unit) unitNames.add(name)
+      linked.add(name)
+      edges.push({
+        id: `${item.name}~${name}`,
+        from: fileId(item.name),
+        to: unit ? unitId(name) : fileId(name),
+        label: 'about',
         type: 'link',
       })
     }
@@ -126,7 +147,7 @@ export function contextGraph(problem: Problem, units: string[] = []): ContextGra
   const row = new Map<string, number>()
   const columns: GraphColumn[] = []
   const nodes: GraphNode[] = []
-  const kindOf = new Map(items.map((i) => [fileId(i.name), i.kind]))
+  const byId = new Map(items.map((i) => [fileId(i.name), i]))
   // Each kind takes the next tone, in the columns' order: neighbours never share one, up to six kinds.
   const tones = new Map(kinds.map(([kind], i) => [kind, i % KIND_TONES]))
   let col = -1
@@ -157,8 +178,9 @@ export function contextGraph(problem: Problem, units: string[] = []): ContextGra
         // Rows count across the whole height, so a node sits near what it links to in the columns before.
         row.set(id, y / (NODE_H + ROW_GAP))
         const name = id.slice(id.indexOf(':') + 1)
-        const kind = g.unit ? 'Unit' : (kindOf.get(id) ?? g.kind)
-        nodes.push({ id, name, kind, unit: g.unit, tone: g.unit ? undefined : tones.get(kind), x, y })
+        const item = byId.get(id)
+        const kind = g.unit ? 'Unit' : (item?.kind ?? g.kind)
+        nodes.push({ id, name, kind, unit: g.unit, item, tone: g.unit ? undefined : tones.get(kind), x, y })
         y += NODE_H + ROW_GAP
       })
       used += chunk.length
@@ -169,13 +191,15 @@ export function contextGraph(problem: Problem, units: string[] = []): ContextGra
   const ids = new Set(nodes.map((n) => n.id))
   return {
     nodes,
-    // A link to a file past the status's first 100 has no node to end at.
+    // A link to a file the status doesn't list has no node to end at.
     edges: edges.filter((e) => ids.has(e.from) && ids.has(e.to)),
     columns,
     width: cols ? PAD * 2 + cols * NODE_W + (cols - 1) * COL_GAP : 0,
     height: cols ? bottom + PAD : 0,
     shown: items.length,
     total: Math.max(problem.status?.contextFiles ?? 0, items.length),
+    gaps: problem.status?.contextGaps ?? 0,
+    wrong: items.filter((i) => i.wrong).length,
   }
 }
 

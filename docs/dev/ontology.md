@@ -3,8 +3,9 @@
 `internal/ontology` reads a Problem's context, with its Units, as one graph and
 answers questions about it. It is a library: no network, no storage, nothing of
 thopus or Kubernetes ([../architecture.md](../architecture.md) has the rule).
-Agents ask it through `thopus-agent context`. The operator doesn't use it yet,
-and it only reads: changing a context is #808.
+Agents ask it through `thopus-agent context`, and the operator uses it to check a
+plan and to say what a context lacks ([below](#in-the-operator)). It only reads:
+changing a context is #808.
 
 ```sh
 go run ./cmd/thopus-agent context -in FOLDER gaps
@@ -65,6 +66,22 @@ is left out and a wrong file counts as a note, so one bad file stops nothing.
 
 What was seen running is a `Sighting`, which the caller gives to `New`. The files
 in `seen/` that will hold them come with #819.
+
+## In the operator
+
+`internal/model/context_reading.go` gives the engine the files and the Problem's
+Units, with what they use of each other, and decides what its answer means:
+
+| Answer | What the operator does |
+| --- | --- |
+| a mistake in a file the round writes, or that the round causes in another | refuses the plan, with the file, the line and what is allowed |
+| a mistake main had already | lists it in `gaps.md` and in the file's `wrong` in `status.context`. `Error.Same` tells whether it is the same one |
+| a gap | lists it in `gaps.md` and in the file's `gaps` |
+
+`OpenTexts` is `OpenPartly` for files in memory. The slices the operator writes
+(`context_slice.go`) are still by today's rule, whole files and not the engine's
+**Slice**: what the graph finds besides waits for #804. No work kind may reach any of
+this, and a test walks their calls (`TestWorkKindsReadNoProblemNorItsContext`).
 
 ## Changing the vocabulary
 

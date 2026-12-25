@@ -73,13 +73,18 @@ function Details({
 }) {
   const { out, in: into } = nodeLinks(graph, node.id)
   const href = node.unit ? unitHref(node.name) : undefined
-  const row = (other: GraphNode, word: string, key: string) => (
+  const item = node.item
+  const row = (other: GraphNode, word: string, key: string, note?: string) => (
     <li key={key}>
       {word ? <span className="ctx-detail-word">{word}</span> : null}
       <button type="button" className="link-button mono" onClick={() => onSelect(other.id)}>
         {other.name}
       </button>
-      <span className="muted small"> · {other.unit ? 'Part' : spaced(other.kind)}</span>
+      <span className="muted small">
+        {' '}
+        · {other.unit ? 'Part' : spaced(other.kind)}
+        {note ? ` · ${note}` : ''}
+      </span>
     </li>
   )
   return (
@@ -93,6 +98,27 @@ function Details({
           ? 'A part of this app: its agents get the context files that name it, and what those link to.'
           : `context/${node.name}.md, in the app’s repository.`}
       </p>
+      {item?.core ? (
+        <p className="small">
+          Typed: {[item.core, item.standing, item.scope && `in ${item.scope}`].filter(Boolean).join(', ')}.
+        </p>
+      ) : null}
+      {item?.wrong ? (
+        <>
+          <h4 className="ctx-details-section">What is wrong</h4>
+          <p className="small">{item.wrong}</p>
+        </>
+      ) : null}
+      {item?.gaps?.length ? (
+        <>
+          <h4 className="ctx-details-section">Not said yet</h4>
+          <ul className="ctx-detail-list">
+            {item.gaps.map((g) => (
+              <li key={g.key}>{g.text}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {href ? (
         <p>
           <a href={href}>Open its page</a>
@@ -102,7 +128,7 @@ function Details({
       {(node.unit ? into : out).length ? (
         <ul className="ctx-detail-list">
           {(node.unit ? into : out).map(({ node: other, edge }) =>
-            row(other, edge.type === 'names' ? 'names it' : edge.label, edge.id),
+            row(other, edge.type === 'names' ? 'names it' : edge.label, edge.id, edge.note),
           )}
         </ul>
       ) : (
@@ -112,7 +138,9 @@ function Details({
         <>
           <h4 className="ctx-details-section">Linked from</h4>
           {into.length ? (
-            <ul className="ctx-detail-list">{into.map(({ node: other, edge }) => row(other, edge.label, edge.id))}</ul>
+            <ul className="ctx-detail-list">
+              {into.map(({ node: other, edge }) => row(other, edge.label, edge.id, edge.note))}
+            </ul>
           ) : (
             <p className="muted small">Nothing.</p>
           )}
@@ -185,6 +213,18 @@ export function ContextGraph({
       </div>
       {graph.total > graph.shown ? (
         <Badge tone="neutral">The status lists the first {graph.shown} files by name.</Badge>
+      ) : null}
+      {graph.wrong ? (
+        <Badge tone="waiting">
+          {graph.wrong} {graph.wrong === 1 ? 'file has' : 'files have'} a mistake, which stops nothing else.
+        </Badge>
+      ) : null}
+      {graph.gaps ? (
+        <p className="muted small">
+          {graph.gaps} {graph.gaps === 1 ? 'thing isn’t' : 'things aren’t'} said yet. Nothing waits for{' '}
+          {graph.gaps === 1 ? 'it' : 'them'}; gaps.md in the app’s repository lists{' '}
+          {graph.gaps === 1 ? 'it' : 'them all'}.
+        </p>
       ) : null}
       <Legend graph={graph} />
       <div className={node ? 'ctx-body ctx-body-selected' : 'ctx-body'}>

@@ -4,7 +4,7 @@ Written 2026-12-25 for #801, part of #799. The rules are in
 [design.md](../design.md#the-ontology-engine); this page holds the steps, what
 the code said, and what each choice was chosen over.
 
-**Status:** decided, nothing built. #802 is in
+**Status:** decided. #807 is built. #802 is in
 ([five-domains.md](ontology/five-domains.md)), and so is #803: our own core, with
 ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 can
 still change it.
@@ -129,6 +129,18 @@ them. The steps are cut so that none has to, except where the table says so.
 | | a kind of its own | one more object to own and clean up, for a list of at most 20 |
 | The graph in `status.context` | a ConfigMap | the UI would need a new right in the chart, for a second copy |
 | *Pass* | *round* | a Problem's round is already the planner's |
+
+## What #807b chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| A mistake is known by its file and its text without the line and the advice | the whole text | the names it could have been change with every file that is added, and then an old mistake would refuse a new plan |
+| A file the round writes has to be right, also where main had the same mistake | refusing new mistakes only | the planner has that very file in hand, and it is the one moment to put it right |
+| `gaps.md` is also written when a round starts | with the plan only | a Unit deleted by hand and a stricter release would only show a round late |
+| `gaps.md` only when it has something to say | always | a small idea would get a file about nothing |
+| Rules first when a slice is full, then small files | by name | #804's first half: builders kept 72 of 72 rules the plan held, and 3 of 18 it lacked or had wrong |
+| The planner is told to write each deciding rule as a `core: rule` with an example that passes and one that fails | the whole vocabulary in its guide | the same finding. The other words are one command away, `thopus-agent context words` |
+| `gaps` and `wrong` on each file of `status.context`, and one count | a second list | the UI shows them where the file is, and `gaps.md` has them all |
 
 ## Not in this plan
 
