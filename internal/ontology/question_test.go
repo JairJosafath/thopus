@@ -33,7 +33,7 @@ func TestQuestionsAreThoseNobodyAnswered809(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	var got []string
+	got := make([]string, 0, len(g.Questions()))
 	for _, one := range g.Questions() {
 		s := one.ID + ": " + one.Assume
 		if one.World {

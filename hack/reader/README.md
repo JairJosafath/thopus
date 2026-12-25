@@ -35,3 +35,28 @@ no list is counted, not called wrong. If the reader's text changes after a run, 
 before and after stays in the results, with its text's hash.
 
 All runs together may cost at most $15 at list prices.
+
+## What came out
+
+On 2026-12-25, with the planner's default model reading and `claude-sonnet-5-5` comparing:
+
+| | Deposit, three runs | Control | Game | Cost |
+| --- | --- | --- | --- | --- |
+| [First text](results/2026-12-25-first.md) | 17, **15**, 15 of 20 | 9 of 20 | failed | $1.53 |
+| [Answers in JSON](results/2026-12-25-json.md), the text in use | 15, **14**, 13 of 20 | 6 of 20 | 13 of 21 | $1.63 |
+
+- **The bar is met:** 14 of 20 in the median, where 11 was asked, and 6 on the control.
+- **The control isn't 0.** Some findings on it are about something the correction left open. The judge also
+  counted a few it called different in the same sentence, so take one or two off each number. All
+  14 of the median run were read again by hand: 13 tell the same failure, and M18 tells half of it.
+- **What no run of the text in use found:** rule-1 and rule-2 give a penalty the road to court leaves out (M02), the sums skip
+  deductions (M10), no last day for court (M16), nobody who checks the texts (M19), and nothing
+  that checks the home is in England (M20). M10 was missed by all six runs: a reader finds what clashes better than what is absent.
+- **The first text lost a paid reading** to a colon in a YAML story. The answer is JSON since. Only the
+  form was changed.
+- One reading takes about a minute and $0.30.
+
+```sh
+go run ./hack/reader                        # says what a run does; free
+go run ./hack/reader -spend -out hack/reader/results/<date>-<what>
+```

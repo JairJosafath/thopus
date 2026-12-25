@@ -2252,12 +2252,33 @@ typed file as a note, since it skips the keys it doesn't know.
 - **A round answers for what it brings.** What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
   stop a Problem that works.
-- **At most three passes, then stop** (#809): close what is missing; look it up
-  and let one fresh agent read it all; ask the person once. *Pass*, because a
-  *round* is already the planner's. All of them happen inside one round, and
-  the operator counts them. An open question waits under `status.needsYou`
-  (kind `Question`) with the assumption the plan went ahead on, and blocks
-  nothing.
+- **At most three passes, then stop** (#809), inside one round, before its plan is
+  applied. The operator counts them; *pass*, because a *round* is already the planner's:
+
+  | Pass | Who | Only when |
+  | --- | --- | --- |
+  | 1. Close what is missing | The planner gets each gap the round brings, with its three ways out | there is one |
+  | 2. Look it up | Experts answer the questions that say `ask: world`, at most three (#810). The answers go in one after the other; one that says otherwise than an earlier one is left out and named | there is one |
+  | &nbsp;&nbsp;&nbsp;and read it | A fresh agent reads all the typed files for sense | always |
+  | 3. Ask the person | The planner works in what was found, in the plan's issues too, and leaves at most seven questions | something was found |
+  | &nbsp;&nbsp;&nbsp;and read again | A fresh agent reads what that changed | it changed a typed file |
+
+  - **They stop earlier** when the first pass closes nothing, when the reader finds
+    nothing a builder would trip over, when one fails, or when the day's budget is
+    spent. The plan as it was before that is applied: a pass can only improve a plan.
+  - **A plan without a typed file has no passes.** A tiny idea costs what it did.
+  - **Each run is a Plan Task of the round,** so its cost is the round's and counts
+    in the daily budget.
+  - **The fresh reader gets the typed files and the Units' names and uses, and
+    nothing else:** no idea, prompt, Problem name, note, choice, issue, gap or earlier finding.
+    A finding names its places, the story in which it goes wrong and one change.
+    The reader also says what the software is, for whom, what it may cost,
+    where it runs and at which address. What the files don't tell is something to ask, as no
+    check can miss it.
+  - **What is still open goes along,** marked `assumed`. What the last reading finds becomes a
+    question that goes on the reader's change, in the slice of the Units it is about.
+  - **An open question** waits under `status.needsYou` (kind `Question`) with the
+    assumption the plan went ahead on, and blocks nothing.
 
 **What breaks if this changes** goes three steps far and says how many boxes lie
 beyond; an agent can ask for more. Without a limit, one change reached all 27

@@ -90,6 +90,22 @@ has two links with the same ends and word, `unlink` takes the key that tells
 them apart (`effect` or `verb`) as well. `Stated` lists what the person said
 themselves that would change: who may do that is for the caller to decide.
 
+## The passes over a round's context
+
+`internal/model` decides them, and no agent does (#809;
+[design.md](../design.md#wrong-or-missing)):
+
+| File | Holds |
+| --- | --- |
+| `pass.go` | `NextPassStep`: which step comes next, or why it stops. `RoundGaps`, `QuestionsForPerson` |
+| `pass_prompt.go` | What the planner is asked in the first and the last pass |
+| `pass_lookup.go` | Which questions are looked up, and in which order the answers go in (#810 looks them up) |
+| `pass_reader.go`, `reader.md` | What the fresh reader gets and is told, and how its findings are read |
+| `pass_answers.go` | What the last pass answers, and what becomes of a finding nobody works in |
+
+After a change to `reader.md`, measure it again:
+[hack/reader/README.md](../../hack/reader/README.md) says how, and what it costs.
+
 ## Changing the vocabulary
 
 Every layer, link, kind of pin, key and check is an entry in the tables of

@@ -222,6 +222,13 @@ var computedNeeds = []needDef{
 	{If: isComputed, Never: []string{changes, keptBy}, Say: "is computed, so nothing changes or keeps it"},
 }
 
+// The kinds a caller tells apart: a note is a file without a core, and a
+// question one nobody else's question may be about.
+const (
+	NoteKind     = "note"
+	QuestionKind = "question"
+)
+
 // The words the tables below use more than once.
 const (
 	goal   = "goal"
@@ -231,7 +238,7 @@ const (
 	unit   = "unit"
 	// note is a file without core: a box on no layer. Its links are free
 	// words, which prove nothing and carry no change.
-	note = "note"
+	note = NoteKind
 
 	wants        = "wants"
 	does         = "does"
@@ -249,7 +256,7 @@ const (
 
 	rule     = "rule"
 	fact     = "fact"
-	question = "question"
+	question = QuestionKind
 	exampled = "example"
 
 	kindField    = "kind"

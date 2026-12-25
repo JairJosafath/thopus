@@ -52,14 +52,16 @@ import (
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
+const deposit = "deposit"
+
 // examples are the folders to read: Known holds the list to count against,
 // which for the control is the list of what was corrected in it.
 var examples = []struct {
 	Name, Known string
 	Runs        int
 }{
-	{"deposit", "deposit", 3},
-	{"deposit-corrected", "deposit", 1},
+	{deposit, deposit, 3},
+	{"deposit-corrected", deposit, 1},
 	{"game", "game", 1},
 }
 
@@ -73,8 +75,9 @@ For every known mistake, give the number of the one finding that tells the same 
 It is the same failure only when whoever fixes the finding also fixes the known mistake. The same place with another
 problem is not the same, and neither is a finding that only touches the subject. When you hesitate, answer 0.
 One finding may match several known mistakes. Say why in one sentence, also for 0. Answer each once, in the list's order.`
-	judgeSchema = `{"type":"object","additionalProperties":false,"required":["known"],"properties":{"known":{"type":"array",` +
-		`"items":{"type":"object","additionalProperties":false,"required":["id","finding","why"],"properties":` +
+	judgeSchema = `{"type":"object","additionalProperties":false,"required":["known"],"properties":` +
+		`{"known":{"type":"array","items":` +
+		`{"type":"object","additionalProperties":false,"required":["id","finding","why"],"properties":` +
 		`{"id":{"type":"string"},"finding":{"type":"integer"},"why":{"type":"string"}}}}}}`
 )
 
@@ -175,7 +178,8 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	say := func(format string, a ...any) { _, _ = fmt.Fprintf(stdout, format+"\n", a...) }
-	say("%d readings by %s, each compared with its list by %s, for at most $%.2f at list prices.", len(jobs), o.reader, o.judge, o.maxUSD)
+	say("%d readings by %s, each compared with its list by %s, for at most $%.2f at list prices.",
+		len(jobs), o.reader, o.judge, o.maxUSD)
 	if !o.spend {
 		say("Nothing ran: add -spend -out FILE.")
 		return nil
@@ -184,15 +188,15 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		return errors.New("-out says where the results go")
 	}
 	o.out = strings.TrimSuffix(o.out, ".json")
-	res := results{Date: time.Now().UTC().Format(time.DateOnly), Guide: sum(model.ReaderPrompt("")), Reader: o.reader, Judge: o.judge,
-		Runs: make([]reading, len(jobs))}
+	res := results{Date: time.Now().UTC().Format(time.DateOnly), Guide: sum(model.ReaderPrompt("")),
+		Reader: o.reader, Judge: o.judge, Runs: make([]reading, len(jobs))}
 	var wg sync.WaitGroup
 	for i, j := range jobs {
 		wg.Go(func() {
 			// The ceiling is split evenly, so no run can take another's share.
 			res.Runs[i] = one(ctx, o, j, o.maxUSD/float64(len(jobs)))
-			say("%s, run %d: %d caught, $%.2f %s", j.name, j.run, res.Runs[i].caught(), res.Runs[i].ReadUSD+res.Runs[i].JudgeUSD,
-				res.Runs[i].Failed)
+			r := res.Runs[i]
+			say("%s, run %d: %d caught, $%.2f %s", j.name, j.run, r.caught(), r.ReadUSD+r.JudgeUSD, r.Failed)
 		})
 	}
 	wg.Wait()
@@ -200,7 +204,8 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return errors.Join(os.WriteFile(o.out+".json", append(raw, '\n'), 0o600), os.WriteFile(o.out+".md", []byte(res.table()), 0o600))
+	return errors.Join(os.WriteFile(o.out+".json", append(raw, '\n'), 0o600),
+		os.WriteFile(o.out+".md", []byte(res.table()), 0o600))
 }
 
 // job is one reading to do.
@@ -313,8 +318,8 @@ func one(ctx context.Context, o options, j job, usd float64) reading {
 		return r
 	}
 	r.Reading = read
-	out, err = claude(ctx, dir, judgePrompt(j.known, read.Findings), "--model", o.judge, "--system-prompt", judgeSystem, "--tools", "",
-		"--json-schema", judgeSchema)
+	out, err = claude(ctx, dir, judgePrompt(j.known, read.Findings), "--model", o.judge,
+		"--system-prompt", judgeSystem, "--tools", "", "--json-schema", judgeSchema)
 	r.JudgeUSD = out.USD
 	if err == nil {
 		r.Matches, err = matches(j.known, read.Findings, out.Structured)
@@ -391,7 +396,8 @@ func claude(ctx context.Context, dir, prompt string, args ...string) (answer, er
 	cmd.Dir, cmd.Stdin = dir, strings.NewReader(prompt)
 	cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool {
 		name, _, _ := strings.Cut(kv, "=")
-		return slices.Contains([]string{"CLAUDECODE", "CLAUDE_ADDITIONAL_DIRECTORIES", "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD",
+		return slices.Contains([]string{"CLAUDECODE", "CLAUDE_ADDITIONAL_DIRECTORIES",
+			"CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD",
 			"CLAUDE_EFFORT", "CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_DISABLE_THINKING",
 			"MAX_THINKING_TOKENS", "ANTHROPIC_MODEL"}, name) || strings.HasPrefix(name, "THOPUS_")
 	})
@@ -422,13 +428,15 @@ func sum(s string) string {
 func (r results) table() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Read by %s, compared by %s, on %s. The reader's text: %s.\n\n", r.Reader, r.Judge, r.Date, r.Guide)
-	b.WriteString("| Example | Run | Caught | Findings | On no list | Unsaid | Minutes | Cost |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+	b.WriteString("| Example | Run | Caught | Findings | On no list | Unsaid | Minutes | Cost |\n" +
+		"| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 	total := 0.0
 	for _, run := range r.Runs {
-		total += run.ReadUSD + run.JudgeUSD
+		usd := run.ReadUSD + run.JudgeUSD
+		total += usd
 		if run.Failed != "" {
-			fmt.Fprintf(&b, "| %s | %d | failed: %s | | | | %.1f | $%.2f |\n", run.Example, run.Run, strings.Join(strings.Fields(run.Failed), " "),
-				run.Minutes, run.ReadUSD+run.JudgeUSD)
+			fmt.Fprintf(&b, "| %s | %d | failed: %s | | | | %.1f | $%.2f |\n", run.Example, run.Run,
+				strings.Join(strings.Fields(run.Failed), " "), run.Minutes, usd)
 			continue
 		}
 		listed := map[int]bool{}
@@ -441,8 +449,9 @@ func (r results) table() string {
 		for _, k := range run.Reading.Unsaid() {
 			tells = append(tells, k.Key)
 		}
-		fmt.Fprintf(&b, "| %s | %d | %d of %d | %d | %d | %s | %.1f | $%.2f |\n", run.Example, run.Run, run.caught(), len(run.Matches),
-			len(run.Reading.Findings), len(run.Reading.Findings)-len(listed), strings.Join(tells, ", "), run.Minutes, run.ReadUSD+run.JudgeUSD)
+		found := len(run.Reading.Findings)
+		fmt.Fprintf(&b, "| %s | %d | %d of %d | %d | %d | %s | %.1f | $%.2f |\n", run.Example, run.Run,
+			run.caught(), len(run.Matches), found, found-len(listed), strings.Join(tells, ", "), run.Minutes, usd)
 	}
 	fmt.Fprintf(&b, "\nTogether $%.2f at list prices.\n", total)
 	return b.String()

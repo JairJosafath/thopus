@@ -42,7 +42,7 @@ func gameContext(t *testing.T) []ContextFile {
 // contextFiles are context files by name, each given as its front matter.
 func contextFiles(t *testing.T, fronts map[string]string) []ContextFile {
 	t.Helper()
-	var out []ContextFile
+	out := make([]ContextFile, 0, len(fronts))
 	for name, front := range fronts {
 		out = append(out, contextFile(t, ContextFilePath(name), "---\nname: "+name+"\n"+front+"\n---\nAbout "+name+".\n"))
 	}
@@ -62,7 +62,7 @@ func proposals(t *testing.T, text string) []ontology.Proposal {
 func TestPlanLookupsTakesWhatTheWorldKnows809(t *testing.T) {
 	t.Parallel()
 	context := gameContext(t)
-	all := []string{"law", "limits", "name"}
+	all := append(make([]string, 0, 6), "law", "limits", "name")
 	got := PlanLookups(context, gameUnits, all)
 	if len(got) != 2 || got[0].Question != "law" || got[1].Question != "limits" {
 		t.Fatalf("PlanLookups() = %v, want law, which holds most, then limits, and never the person's", got)
