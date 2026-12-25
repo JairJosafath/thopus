@@ -38,6 +38,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -46,6 +47,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/scheme"
@@ -342,7 +344,15 @@ func secretsAs(t *testing.T, cfg *rest.Config, user string) typedcorev1.SecretIn
 // patch.
 func annotateKeep(ctx context.Context, t *testing.T, secrets typedcorev1.SecretInterface, name string) {
 	t.Helper()
-	if _, err := secrets.Get(ctx, name, metav1.GetOptions{}); err != nil {
+	// The API server learns of a new RoleBinding from a watch, so a grant made
+	// just now may be refused for a moment (#601's pull request met it in CI).
+	var err error
+	granted := func(ctx context.Context) (bool, error) {
+		_, err = secrets.Get(ctx, name, metav1.GetOptions{})
+		return !apierrors.IsForbidden(err), nil
+	}
+	_ = wait.PollUntilContextTimeout(ctx, 50*time.Millisecond, 10*time.Second, true, granted)
+	if err != nil {
 		t.Fatalf("the hook's ServiceAccount cannot get Secret %s: %v", name, err)
 	}
 	if _, err := secrets.Patch(ctx, name, types.MergePatchType, keepPatch, metav1.PatchOptions{}); err != nil {

@@ -1,0 +1,76 @@
+# Lean agents on a real model, and resumed sessions that keep their context (#601)
+
+GitHub's hosted runner, 2026-12-25, commit dc9177c, workflow Real model:
+https://github.com/JairJosafath/thopus/actions/runs/51722945311
+
+    make test-real-model
+
+No key, no cluster. "claude" lines are the runner's own command; the test adds
+--max-turns 20. "init" is Claude Code's stream-json line, "first request" is
+what reached the model's server. A result with error_max_turns is the small
+model going round in circles, which no check rests on. As printed:
+
+real-model: downloading Ollama 0.40.26
+real-model: installing Claude Code as the agent image has it
+real-model: downloading the model qwen3.5:2b
+real-model: Ollama 0.40.26, qwen3.5:2b at sha256:0689d44085e06d165161a8a9a1731344278cfb5aade63a3c3dbdb48ab54b130a, Claude Code 2.1.354 (Claude Code), 4 CPUs
+=== RUN   TestLeanAgentIntegration
+=== RUN   TestLeanAgentIntegration/a_triager
+    realmodel_test.go:579: triage, lean: 1 session(s) in 3m27s; settings loaded: [project]
+    realmodel_test.go:579:   session 1: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --tools Read,Grep,Glob --setting-sources project --strict-mcp-config --session-id df24727c-6ad3-4f36-8b58-d62d77925df3 --settings /tmp/thopus-agent-session-4190174140/settings.json
+    realmodel_test.go:579:     init: session_id df24727c-6ad3-4f36-8b58-d62d77925df3, version 2.1.354, tools [Glob Grep Read], mcp_servers [], agents [claude Explore general-purpose Plan statusline-setup]
+    realmodel_test.go:579:     first request: 1 turns, system prompt 6975 bytes, tools 6370 bytes, prompt 3006 bytes; 4510 tokens on the stream, 4676 read by the server
+    realmodel_test.go:579:     answer after 20 request(s): ""
+    realmodel_test.go:579:   the run's context: {"firstTurnTokens":4510,"promptBytes":3006,"tools":3,"harnessVersion":"2.1.354"}
+    realmodel_test.go:579:   result: commit "", verdict "", blocked "", error "claude ended with error_max_turns: [claude-code:unrecognized_model] {\"model\":\"thopus-real-model\",\"query_source\":\"sdk\"}"
+=== RUN   TestLeanAgentIntegration/a_triager_under_default
+    realmodel_test.go:589: triage, default: 1 session(s) in 6m1s; settings loaded: [local-planted project user-planted]
+    realmodel_test.go:589:   session 1: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --session-id 797372b3-ef02-4955-89a2-48b8478b6213 --settings /tmp/thopus-agent-session-3563299513/settings.json
+    realmodel_test.go:589:     init: session_id 797372b3-ef02-4955-89a2-48b8478b6213, version 2.1.354, tools [Task Bash CronCreate CronDelete CronList Edit EnterWorktree ExitWorktree ListAgents Monitor NotebookEdit Read ReportFindings ScheduleWakeup SendMessage Skill TaskStop ToolSearch WebFetch WebSearch Workflow Write], mcp_servers [user-planted repository-planted], agents [claude Explore general-purpose Plan statusline-setup user-planted]
+    realmodel_test.go:589:     first request: 1 turns, system prompt 7145 bytes, tools 31486 bytes, prompt 2546 bytes; 13089 tokens on the stream, 13196 read by the server
+    realmodel_test.go:589:     answer after 20 request(s): ""
+    realmodel_test.go:589:   the run's context: {"firstTurnTokens":13089,"promptBytes":2546,"tools":22,"mcpServers":2,"harnessVersion":"2.1.354"}
+    realmodel_test.go:589:   result: commit "", verdict "", blocked "", error "claude ended with error_max_turns: [claude-code:unrecognized_model] {\"model\":\"thopus-real-model\",\"query_source\":\"sdk\"}"
+=== RUN   TestLeanAgentIntegration/an_implementer_whose_check_fails
+    realmodel_test.go:619: implement, lean: 2 session(s) in 5m30s; settings loaded: [project]
+    realmodel_test.go:619:   session 1: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --tools Read,Grep,Glob,Edit,Write,NotebookEdit,Bash,Monitor,TaskStop,Agent,Skill --setting-sources project --strict-mcp-config --session-id 908a20fb-0d7f-42b9-84e4-0262df4dd6e5 --settings /tmp/thopus-agent-session-3611291509/settings.json
+    realmodel_test.go:619:     init: session_id 908a20fb-0d7f-42b9-84e4-0262df4dd6e5, version 2.1.354, tools [Task Bash Edit Glob Grep Monitor NotebookEdit Read Skill TaskStop Write], mcp_servers [], agents [claude Explore general-purpose Plan statusline-setup]
+    realmodel_test.go:619:     first request: 1 turns, system prompt 7145 bytes, tools 29170 bytes, prompt 4499 bytes; 12679 tokens on the stream, 12950 read by the server
+    realmodel_test.go:619:     answer after 8 request(s): "Done. Created `/tmp/run4261119651/workspace/repo/greeting.txt` with the single line: \"Welcome to the shop.\""
+    realmodel_test.go:619:   session 2: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --tools Read,Grep,Glob,Edit,Write,NotebookEdit,Bash,Monitor,TaskStop,Agent,Skill --setting-sources project --strict-mcp-config --resume 908a20fb-0d7f-42b9-84e4-0262df4dd6e5 --settings /tmp/thopus-agent-session-2591695454/settings.json
+    realmodel_test.go:619:     init: session_id 908a20fb-0d7f-42b9-84e4-0262df4dd6e5, version 2.1.354, tools [Task Bash Edit Glob Grep Monitor NotebookEdit Read Skill TaskStop Write], mcp_servers [], agents [claude Explore general-purpose Plan statusline-setup]
+    realmodel_test.go:619:     first request: 19 turns, system prompt 7145 bytes, tools 29170 bytes, prompt 160 bytes; 14142 tokens on the stream, 14434 read by the server
+    realmodel_test.go:619:     answer after 6 request(s): "Done. Created both required files:\n\n- `/tmp/run4261119651/workspace/repo/greeting.txt` - Contains one line: \"Welcome to the shop.\"\n- `/tmp/run4261119651/workspace/repo/farewell.txt` - Contains the code word: \"marble-renp\"\n\nThe `check-shop` command now passes with exit code 0."
+    realmodel_test.go:619:   the run's context: {"firstTurnTokens":12679,"promptBytes":4499,"tools":11,"harnessVersion":"2.1.354"}
+    realmodel_test.go:619:   result: commit "beec86240acc", verdict "", blocked "", error ""
+    realmodel_test.go:621: session 2's first request holds all 17 turns of session 1, its answer and the new prompt
+    realmodel_test.go:623: bonus: the resumed session wrote the code word it was told once: true
+=== RUN   TestLeanAgentIntegration/a_reviewer
+    realmodel_test.go:631: review, lean: 1 session(s) in 5m28s; settings loaded: [project]
+    realmodel_test.go:631:   session 1: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --tools Read,Grep,Glob,Bash,Monitor,TaskStop,Agent,Skill --setting-sources project --strict-mcp-config --session-id 2292b093-3284-4486-b701-50b77812fef0 --settings /tmp/thopus-agent-session-446696619/settings.json
+    realmodel_test.go:631:     init: session_id 2292b093-3284-4486-b701-50b77812fef0, version 2.1.354, tools [Task Bash Glob Grep Monitor Read Skill TaskStop], mcp_servers [], agents [claude Explore general-purpose Plan statusline-setup]
+    realmodel_test.go:631:     first request: 1 turns, system prompt 7145 bytes, tools 25935 bytes, prompt 5449 bytes; 12150 tokens on the stream, 12306 read by the server
+    realmodel_test.go:631:     answer after 7 request(s): "The `greeting.txt` file now contains exactly one line: \"Welcome to the shop.\" This matches the issue requirement perfectly. There are no tests, CI configurations, or scripts in this repository to validate against, and the change is complete.\n\n**Summary:**\n- **Criterion met**: Add a greeting - ✓ (fil"
+    realmodel_test.go:631:   the run's context: {"firstTurnTokens":12150,"promptBytes":5449,"tools":8,"harnessVersion":"2.1.354"}
+    realmodel_test.go:631:   result: commit "0f911a7cf61a", verdict "approve", blocked "", error ""
+=== RUN   TestLeanAgentIntegration/an_implementer_that_says_it_is_blocked
+    realmodel_test.go:641: implement, lean: 2 session(s) in 8m1s; settings loaded: [project]
+    realmodel_test.go:641:   session 1: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --tools Read,Grep,Glob,Edit,Write,NotebookEdit,Bash,Monitor,TaskStop,Agent,Skill --setting-sources project --strict-mcp-config --session-id 9a41857f-dc9b-4e6c-b40b-ee3cb0a15c9d --settings /tmp/thopus-agent-session-294890487/settings.json
+    realmodel_test.go:641:     init: session_id 9a41857f-dc9b-4e6c-b40b-ee3cb0a15c9d, version 2.1.354, tools [Task Bash Edit Glob Grep Monitor NotebookEdit Read Skill TaskStop Write], mcp_servers [], agents [claude Explore general-purpose Plan statusline-setup]
+    realmodel_test.go:641:     first request: 1 turns, system prompt 7143 bytes, tools 29170 bytes, prompt 4429 bytes; 12660 tokens on the stream, 12931 read by the server
+    realmodel_test.go:641:     answer after 10 request(s): "I cannot verify that issue #3 exists or is merged through the available tools. The GitHub API rate limited me, and there's no local issue tracker in this repository.\n\nFollowing the instructions: \"When the issue waits on another issue, read no file and run no command. Your whole answer is this line:\""
+    realmodel_test.go:641:   session 2: claude -p --dangerously-skip-permissions --output-format stream-json --verbose --model thopus-real-model --tools Read,Grep,Glob,Edit,Write,NotebookEdit,Bash,Monitor,TaskStop,Agent,Skill --setting-sources project --strict-mcp-config --resume 9a41857f-dc9b-4e6c-b40b-ee3cb0a15c9d --settings /tmp/thopus-agent-session-2105313744/settings.json
+    realmodel_test.go:641:     init: session_id 9a41857f-dc9b-4e6c-b40b-ee3cb0a15c9d, version 2.1.354, tools [Task Bash Edit Glob Grep Monitor NotebookEdit Read Skill TaskStop Write], mcp_servers [], agents [claude Explore general-purpose Plan statusline-setup]
+    realmodel_test.go:641:     first request: 36 turns, system prompt 7143 bytes, tools 29170 bytes, prompt 396 bytes; 15174 tokens on the stream, 15391 read by the server
+    realmodel_test.go:641:     answer after 4 request(s): "I've thoroughly searched the repository and found no evidence of issue #3 existing locally. The only files present are README.md (describing the shop project) and AGENTS.md (the agent guide).\n\nFollowing the instruction: \"When the issue waits on another issue, read no file and run no command. Your wh"
+    realmodel_test.go:641:   the run's context: {"firstTurnTokens":12660,"promptBytes":4429,"tools":11,"harnessVersion":"2.1.354"}
+    realmodel_test.go:641:   result: commit "", verdict "", blocked "the issue waits on issue #3, which does not exist locally in this repository.", error ""
+    realmodel_test.go:643: session 2's first request holds all 34 turns of session 1, its answer and the new prompt
+--- PASS: TestLeanAgentIntegration (1707.01s)
+    --- PASS: TestLeanAgentIntegration/a_triager (206.88s)
+    --- PASS: TestLeanAgentIntegration/a_triager_under_default (360.55s)
+    --- PASS: TestLeanAgentIntegration/an_implementer_whose_check_fails (329.61s)
+    --- PASS: TestLeanAgentIntegration/a_reviewer (328.37s)
+    --- PASS: TestLeanAgentIntegration/an_implementer_that_says_it_is_blocked (480.76s)
+PASS
+ok  	github.com/JairJosafath/thopus/test/realmodel	1707.012s
