@@ -2536,6 +2536,52 @@ over the budget is cut, as today, and the slice says so.
 The prompt quotes the whole slice. On `lean`, a reviewer, verifier or scorer gets the
 slice's opening and the files that fit in 4 KiB, whole, and the names of the others.
 
+### Small tasks
+
+A round's plan is cut into issues, each one sitting's work with only what its
+builder needs (#813). The planner writes them, as before. Two more lines in an issue's
+front matter tie it to the context:
+
+```markdown
+---
+title: Take an order
+about: [take-order]          # the context files, links or Units it is about: at most 10
+check: make check passes with a test that orders something that is gone
+---
+```
+
+The operator refuses an `about` that names nothing and one of the two without the
+other, and adds the rest itself when it files the issue:
+
+| In the issue | From |
+| --- | --- |
+| `Proof:`, and a line for each rule, among the acceptance criteria | `check`, and the rules on what the issue is about |
+| The rules as short text, each with a right and a wrong example | the `rule` files; at most 8 KiB, the others by name |
+| A choice (#812) the same way, with what was chosen and what wasn't and why | a `rule` file that `decides`, in the issue that is `about` its Unit |
+| What was asked and answered, and what to assume where nobody has answered | the `question` files |
+| That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
+| Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
+| The commit of `problem-<name>` it was cut from | the round |
+
+- **No facts are added** (#804), so a question that was looked up in the world
+  isn't in the issue either. The rule that rests on it is.
+- **What two parts send each other is a `rule`** `about` their link, such as
+  `web/uses/orders-api`. Both sides' issues get it. There is no second format.
+- **An issue without the two lines is what it was,** to the byte, so a small idea
+  with no typed file gets nothing more (#820).
+- **`thopus-agent context tasks`** proposes a cut: the actions and things of each Unit,
+  what comes first before what needs it, and what no issue is about yet. The planner
+  joins, splits and names. What no issue is about is listed and refuses nothing, as a gap.
+
+**When the context changes,** by a round or by a person, the operator compares it with
+what each issue was cut from. An issue that is touched, **open or done**, gets the
+label `ontology/changed`, the changes in its text and in `status.issues[].cut.changed`.
+A change of a rule, of a fact a rule rests on, of what is linked or of what goes
+between two parts touches it. A new name, a source, a date or how sure we are doesn't.
+The mark starts nothing and stops nothing: the next round's planner sees
+those issues under `changedIssues` in `model/units.yaml` and decides, until a later
+round files an issue about the same.
+
 ### A template that agents drafted
 
 | Step | Who | |

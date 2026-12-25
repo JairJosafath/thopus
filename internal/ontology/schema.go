@@ -265,6 +265,25 @@ var computedNeeds = []needDef{
 	{If: isComputed, Never: []string{changes, keptBy}, Say: "is computed, so nothing changes or keeps it"},
 }
 
+// cutting names what a task is cut by: the work a part does and the data it
+// keeps, what has to be there first, and what doesn't change what is built.
+var cutting = struct {
+	Does, Keeps, Knows string
+	// Makes and Needs say that one action's work rests on another's: it reads
+	// what the other changes. Next says that the other leads to it.
+	Makes, Needs, Next string
+	// Rule, Asks and Example are the pins a builder is told of. A fact isn't
+	// (#804), though a fact that changes touches the tasks of its rules.
+	Rule, Asks, Example string
+	// Untold are the fields whose change touches no task.
+	Untold []string
+}{
+	Does: performedBy, Keeps: keptBy, Knows: uses, Makes: changes, Needs: reads, Next: leadsTo,
+	Rule: rule, Asks: question, Example: exampled,
+	Untold: []string{kindField, nameField, scopeField, standing.Name, professionalField, lookedField, sourceField, dateField, closesField,
+		becauseField, assumesField, overField, saidField, needsField, againField},
+}
+
 // The kinds a caller tells apart: a note is a file without a core, and a
 // question one nobody else's question may be about.
 const (
@@ -458,13 +477,13 @@ var pins = []pinDef{
 	{
 		// Something true of the world, with where it holds. against are the facts
 		// of other authorities that say otherwise.
-		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: "date"}, {Name: "where"},
+		Name: fact, Fields: []fieldDef{{Name: "quote"}, {Name: sourceField}, {Name: dateField}, {Name: "where"},
 			{Name: againstField, Type: listType, Refs: []string{fact}}, {Name: fieldField, OneOf: professions},
 			{Name: professionalField, Vouches: &vouch{Not: nobodyYet}}, ours},
 		Needs: professionNeeds,
 		Checks: []checkDef{{
 			Key: sourceField, Say: "Fact without a quote, its source and the date it was read",
-			Any: []proof{{Fields: []string{"quote", sourceField, "date"}}},
+			Any: []proof{{Fields: []string{"quote", sourceField, dateField}}},
 		}},
 		OnPins: []string{rule, question}, Loose: true,
 	},
@@ -496,6 +515,7 @@ const (
 	sourceField = "source"
 	answerField = "answer"
 	assumeField = "assume"
+	dateField   = "date"
 	lookedField = "looked"
 )
 

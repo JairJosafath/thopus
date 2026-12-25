@@ -300,6 +300,13 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 			syncErr = errors.Join(syncErr, changeErr)
 		}
 	}
+	if err == nil {
+		// The context may have changed, by a round or by a person.
+		if markErr := r.markIssues(ctx, problem); markErr != nil {
+			logf.FromContext(ctx).Info("Could not mark the issues a change to the context touches", "error", markErr.Error())
+			syncErr = errors.Join(syncErr, markErr)
+		}
+	}
 	if err == nil && !owed && r.owesRequests(problem) {
 		// The round just answered requests: say so on GitHub now, not at
 		// the next read.
