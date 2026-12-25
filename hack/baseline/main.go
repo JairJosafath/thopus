@@ -56,7 +56,7 @@ type options struct {
 	maxUSD                                 float64
 	planner, judge, command                string
 	timeout                                time.Duration
-	spend, standIn                         bool
+	spend, standIn, oneCall                bool
 }
 
 func main() {
@@ -85,7 +85,10 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		"gone on with, and what it holds is not paid for again")
 	flags.StringVar(&o.table, "table", "", "print the table of this results file and stop; free")
 	flags.StringVar(&o.before, "before", "", "an earlier results file to compare with; exit 1 when a tiny idea grew")
-	flags.StringVar(&o.plans, "plans", "", "score the plans of this results file again, and plan nothing")
+	flags.StringVar(&o.plans, "plans", "", "score the plans of this results file again, and plan nothing; "+
+		"with -one-call, as they were before their passes")
+	flags.BoolVar(&o.oneCall, "one-call", false, "make one planning call of a round and take no passes, "+
+		"as before #809")
 	flags.StringVar(&o.ideas, "ideas", "", "only these ideas, by id, comma-separated (default: all)")
 	flags.IntVar(&o.runs, "runs", 2, "how often each idea is planned")
 	flags.IntVar(&o.twice, "twice", 1, "of how many runs of each idea the plan is scored twice, "+
@@ -170,14 +173,14 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 // -plans without their scores, or none yet.
 func start(ctx context.Context, o options, ideas []idea) (*results, error) {
 	fresh := &results{Commit: commit(ctx, o.root), Date: time.Now().UTC().Format(time.DateOnly), Planner: o.planner,
-		Judge: o.judge, Scoring: scoring(), Checklists: checklists(ideas)}
+		Judge: o.judge, Scoring: scoring(), Checklists: checklists(ideas), Passes: !o.oneCall}
 	if o.standIn {
 		fresh.Planner = "stand-in"
 	}
 	if o.out != "" {
 		old, err := readResults(o.out)
 		if err == nil {
-			fresh.Commit, fresh.Date, fresh.Planner = old.Commit, old.Date, old.Planner
+			fresh.Commit, fresh.Date, fresh.Planner, fresh.Passes = old.Commit, old.Date, old.Planner, old.Passes
 			for id, sum := range old.Checklists {
 				if fresh.Checklists[id] == "" {
 					fresh.Checklists[id] = sum
@@ -199,9 +202,13 @@ func start(ctx context.Context, o options, ideas []idea) (*results, error) {
 			return nil, err
 		}
 		fresh.Commit, fresh.Date, fresh.Planner = old.Commit, old.Date, old.Planner
+		fresh.Passes = old.Passes && !o.oneCall
 		for _, r := range old.Runs {
 			if slices.ContainsFunc(ideas, func(i idea) bool { return i.ID == r.Idea }) {
 				r.Scores, r.Second, r.Reading = nil, nil, nil
+				if o.oneCall {
+					r.beforePasses()
+				}
 				fresh.Runs = append(fresh.Runs, r)
 			}
 		}
@@ -216,7 +223,13 @@ func (r *results) mixes(todo work, o options, head string) error {
 	if o.standIn {
 		want = "stand-in"
 	}
-	if len(r.Runs) == 0 || todo.plans == 0 || (r.Commit == head && r.Planner == want) {
+	if len(r.Runs) == 0 || todo.plans == 0 {
+		return nil
+	}
+	if r.Passes == o.oneCall {
+		return fmt.Errorf("%s has plans made %s; write to another -out", o.out, r.way())
+	}
+	if r.Commit == head && r.Planner == want {
 		return nil
 	}
 	return fmt.Errorf("%s has plans by %s at %s, and this is %s at %s; write to another -out",
