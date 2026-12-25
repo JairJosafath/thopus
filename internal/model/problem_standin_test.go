@@ -296,11 +296,11 @@ func TestStandInPlanProblemNamedProblem(t *testing.T) {
 	t.Parallel()
 	catalog := []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}
 	objects := []PlanObject{
-		{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI, GitProvider: "gitea", Framework: "go-cli"},
+		{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI, GitProvider: "forge", Framework: "go-cli"},
 	}
 	round := func(ws ProblemWorkspace) Plan {
 		t.Helper()
-		ws.Problem, ws.GitProvider, ws.Catalog = ProblemRepository("x"), "gitea", catalog
+		ws.Problem, ws.GitProvider, ws.Catalog = ProblemRepository("x"), "forge", catalog
 		workspace, err := ProblemWorkspaceFiles(ws)
 		if err != nil {
 			t.Fatal(err)
@@ -381,7 +381,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 		return PlanObject{Kind: KindUnit, Name: name, Problem: "shop", Type: kind, GitProvider: "forge",
 			Framework: framework, Standard: standard, Deployment: "k8s-manifests"}
 	}
-	// #820: the chart's gitea-release, sorted before k8s-manifests, says it
+	// #820: the chart's release Deployment, sorted before k8s-manifests, says it
 	// supports these types, but ships only a cli for a Framework that doesn't
 	// deploy itself.
 	release := CatalogEntry{Side: SideDeployment, Name: DeploymentGiteaRelease,
@@ -418,7 +418,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 			units:   []PlanObject{unit("shop", TypeService, "python-fastapi", "python-standard")},
 		},
 		{
-			name: "the webshop idea, gitea-release installed: each part on a Deployment that ships it (#820)",
+			name: "the webshop idea, two Deployments: each part on a Deployment that ships it (#820)",
 			idea: webshop, catalog: append(slices.Clone(catalog), release),
 			units: []PlanObject{
 				released(unit("shop", TypeCLI, "python-cli", "python-standard")),
@@ -427,7 +427,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 			},
 		},
 		{
-			name: "gitea-release installed: the first Unit on a Deployment that ships it (#820)", idea: firstApp,
+			name: "two Deployments: the first Unit on a Deployment that ships it (#820)", idea: firstApp,
 			catalog: []CatalogEntry{catalog[0], catalog[5], catalog[6], release},
 			units:   []PlanObject{unit("shop", TypeService, "python-fastapi", "python-standard")},
 		},
