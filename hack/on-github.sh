@@ -264,7 +264,7 @@ pull() {
   docker login "$IMAGES" -u operator --password-stdin <"$TEMP/standin/token"
   for platform in linux/arm64 linux/amd64; do
     docker pull -q --platform "$platform" "$image"
-    same "the platform of the pulled image" "$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')" "$platform"
+    same "the platform of the pulled image" "$(docker image inspect --platform "$platform" "$image" --format '{{.Os}}/{{.Architecture}}')" "$platform"
   done
   docker logout "$IMAGES"
 }
