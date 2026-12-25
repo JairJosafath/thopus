@@ -22,6 +22,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
@@ -177,6 +178,33 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		Expect(message).To(ContainSubstring("payments"))
 		Expect(message).To(ContainSubstring("Standard none"))
 		Expect(gitFake.Repo(ns, "shop").Commits).To(HaveLen(4), "a Unit that can't have its place writes nothing")
+	})
+
+	It("protects main again when the operator was killed after a later Unit's scaffold merged (#369)", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "python-strict", "python-fastapi"),
+			newPlacedUnit(ns, "orders-api", "shop", "orders"))
+		eventuallyUnit(ns, "orders-api", factoryv1beta1.UnitReady)
+		mustCreate(newPlacedUnit(ns, "catalog-api", "shop", "catalog"))
+		catalog := eventuallyUnit(ns, "catalog-api", factoryv1beta1.UnitReady)
+		rule, _ := gitFake.BranchRule(ns, "shop")
+		Expect(rule.StatusContexts).NotTo(BeEmpty())
+
+		By("main without its checks and the Unit not Ready yet, as a kill in the forced merge leaves them")
+		host := gitFake.For(ports.Config{Owner: ns})
+		Expect(host.ProtectBranch(ctx, host.Repository("shop"), ports.DefaultBranch, ports.BranchRule{})).To(Succeed())
+		Eventually(func() error {
+			if err := k8sClient.Get(ctx, key(ns, "catalog-api"), catalog); err != nil {
+				return err
+			}
+			catalog.Status = factoryv1beta1.UnitStatus{}
+			return k8sClient.Status().Update(ctx, catalog)
+		}).Should(Succeed())
+		eventuallyUnit(ns, "catalog-api", factoryv1beta1.UnitReady)
+		again, _ := gitFake.BranchRule(ns, "shop")
+		Expect(again).To(Equal(rule))
+		Expect(gitFake.ForcedMerges(ns, "shop")).To(HaveLen(1), "it merges nothing twice")
 	})
 
 	It("fails a Unit in a folder of another Unit's own repository", func() {
