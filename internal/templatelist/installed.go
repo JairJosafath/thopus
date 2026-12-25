@@ -58,7 +58,7 @@ func ReadInstalled(data []byte) (Installed, error) {
 		if head.Kind == "Project" {
 			var p factoryv1beta1.Project
 			if err := yaml.Unmarshal(doc, &p); err != nil {
-				return Installed{}, fmt.Errorf("Project: %w", err)
+				return Installed{}, fmt.Errorf("the Project: %w", err)
 			}
 			if out.Project != "" {
 				return Installed{}, errors.New("the export has two Projects; export one project's namespace")

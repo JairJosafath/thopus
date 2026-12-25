@@ -82,3 +82,8 @@ pages:
     description: Start new repositories from your own stack and rules.
     url: guides/template-authoring
     type: how-to
+  - source: docs/shared-templates.md
+    menu: Shared templates
+    description: Install a template that somebody else wrote and tests have proven.
+    url: guides/shared-templates
+    type: how-to

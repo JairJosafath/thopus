@@ -275,7 +275,9 @@ func prove(ctx context.Context, dir string, flags []string, out io.Writer) ([]by
 	var said bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &said, &said
 	runErr := cmd.Run()
-	quote(out, said.String())
+	// Where hack/prove kept its files says nothing: the folder is gone when this ends.
+	text, _, _ := strings.Cut(said.String(), "\nKept in ")
+	quote(out, text+"\n")
 	kept, err := os.OpenRoot(filepath.Join(dir, scaffold.ProofDir))
 	if err != nil {
 		return nil, fmt.Errorf("hack/prove kept no result: %w", errors.Join(runErr, err))

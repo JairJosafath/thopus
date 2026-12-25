@@ -51,6 +51,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
 - [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
+- [Shared templates](shared-templates.md): Install a template that somebody else wrote and tests have proven.
 
 ## Connect and ship
 

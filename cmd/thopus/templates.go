@@ -302,7 +302,7 @@ func guidesBefore(ctx context.Context, d deps, was *templatelist.Entry) map[stri
 // it, and thopus mcp has no tool for it.
 func askPerson(name string, d deps) error {
 	if !d.templates.terminal() {
-		return errors.New("a person has to read this and say yes at a terminal; an agent can't")
+		return errors.New("a person has to read this and say yes at a terminal; an agent may not")
 	}
 	_, _ = fmt.Fprintf(d.stderr, "Agents will follow the instructions above. If you read them and agree, type %s: ", name)
 	line, err := bufio.NewReader(d.stdin).ReadString('\n')

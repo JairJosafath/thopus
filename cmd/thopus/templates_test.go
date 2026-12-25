@@ -48,7 +48,8 @@ type sharedWorld struct {
 	vars     map[string]string
 }
 
-func (w *sharedWorld) FetchTemplate(_ context.Context, _, ref, _ string, creds *ports.Credentials) (scaffold.Tree, error) {
+func (w *sharedWorld) FetchTemplate(_ context.Context, _, ref, _ string, creds *ports.Credentials) (
+	scaffold.Tree, error) {
 	w.creds = creds
 	if ref != provenCommit {
 		return nil, errors.New("not the proven commit")

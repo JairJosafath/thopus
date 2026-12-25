@@ -236,6 +236,7 @@ const REASON_WORDING: Record<string, string> = {
   NeedsProjectAccessTokens: 'GitLab refused the project access token its agents work with',
   UnitNotProtected: 'Its unit’s main isn’t protected yet, and agents work only on protected repositories',
   UnsupportedCI: 'A template has CI files, but none for the Git host’s CI system',
+  GuidesNotAccepted: 'Nobody said yes to what a shared template tells agents at this version',
   UnpinnedRef: 'A template points to a branch instead of a fixed version',
   TemplatePathNotFound: 'A template’s directory is not in its repository at the pinned version',
   GitError: 'Talking to Git failed',

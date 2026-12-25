@@ -242,5 +242,6 @@ $ go run ./hack/parts ~/problem-shop
 
 ## Next steps
 
+- [Shared templates](shared-templates.md): use somebody else's, or share yours.
 - [Your repositories](concepts/scaffolding.md): what a new repository contains.
 - [Your coding rules](guides/better-results.md): what to put in a Standard.

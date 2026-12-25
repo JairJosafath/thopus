@@ -107,6 +107,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | --- | --- |
 | `Failed` | Rendering or the first commit failed. The message has the cause. |
 | `UnpinnedRef` | A template's `ref` is a branch, or a tag that doesn't exist. Use a tag or commit. |
+| `GuidesNotAccepted` | [Accept](../shared-templates.md#take-a-new-version) the template's agent instructions. |
 | `TemplatePathNotFound` | The template's `path` isn't at that `ref`. |
 | `LayerConflict` | Two templates write the same file; the message has the path. Drop one. |
 | `UnsupportedCI` | A template lacks this host's CI workflow. |
@@ -136,6 +137,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `UpdateRefused` | `StandardUpdated`, `OperationsApplied`, `ChecksApplied` False. Somebody else pushed to the pull request's branch, or it changes files it may not. |
 | `FilesBehind` | `StandardUpdated` False. The update left out Standard files that you changed. The message has commands to take the Standard's or keep yours. |
 | `StandardFilesDiffer` | `StandardUpdated` False. In an adopted repository, `main` holds other contents than the Standard. |
+| `GuidesNotAccepted` | `StandardUpdated` False. [Accept](../shared-templates.md#take-a-new-version) the new agent instructions. |
 | `Failed` | Several, False. The update couldn't be made. The message has the cause. |
 | `Pending` | `ChecksApplied` False. The new checks aren't merged. Wait, or read the pull request's checks. |
 | `StandardRunsFullChecks` | `ChecksApplied` False. No light check, so the full one runs. |

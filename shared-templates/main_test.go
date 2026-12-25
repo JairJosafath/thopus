@@ -110,10 +110,12 @@ func TestRun816(t *testing.T) {
 		says           string
 		ok             bool
 	}{
-		"right":                  {good, passes, nil, "The list is right: proven", true},
-		"a failure that says so": {proof("proven: false, date: 2026-12-25, failed: [check]"), fails, nil, "FAILED: check", true},
-		"no proof":               {"", passes, nil, "commit: " + commit, false},
-		"says proven, isn't":     {good, fails, nil, "proven: false", false},
+		"right": {good, passes, nil, "The list is right: proven", true},
+		"a failure that says so": {
+			proof("proven: false, date: 2026-12-25, failed: [check]"), fails, nil, "FAILED: check", true,
+		},
+		"no proof":           {"", passes, nil, "commit: " + commit, false},
+		"says proven, isn't": {good, fails, nil, "proven: false", false},
 		"a moved tag": {strings.Replace(good, commit, strings.Repeat("b", 40), 1), passes, nil, "another commit",
 			false},
 		"tomorrow's": {proof("proven: true, date: 2026-12-26"), passes, nil, "a day to come", false},

@@ -52,6 +52,7 @@ every scaffolded repository.
 | The external Agent's work order | `internal/method`: the text of the operator's offer to an external Agent, for an implementer, a spec writer and a triager (#308, #311, #337) | `internal/model` | Kubernetes, controller-runtime, `net/http`, `api/`, `internal/ports`, `internal/engine`, `internal/adapters`, `internal/controller` |
 | Clients of the API | `internal/controller`, `internal/sessionclient`, `internal/chatbot` (thopus-chat) | everything above but adapters; their tests wire adapters onto fakes | `cmd/`, `internal/adapters/*` |
 | Build info | `internal/buildinfo` | nothing | everything; only `cmd/*` reads it |
+| The list of shared templates | `internal/templatelist`: reads and checks a list, makes catalog entries of a version, shows what of them agents read, and says what a project's entries came from (#816); `cmd/thopus` and `shared-templates` give it what they fetched | `api/v1beta1`, apimachinery, YAML, `internal/outside`, `internal/scaffold` | controller-runtime, client-go, `net/http`, `internal/adapters`, `internal/controller`, `cmd/` |
 | Assets | `features` | `internal/scaffold` | everything else |
 | Entry points | `cmd/*` | everything | nothing imports them |
 

@@ -119,7 +119,7 @@ func TestToProve816(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var out []string
+		out := make([]string, 0, len(choices))
 		for _, c := range choices {
 			out = append(out, c.Version.Ref)
 		}
