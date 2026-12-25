@@ -696,6 +696,9 @@ type CurrentModel struct {
 	// AWSAccount says a DeployTarget of the project ships to an AWS account, so
 	// that the person said yes to one.
 	AWSAccount bool
+	// ClusterPeople is how many people at the same moment the cluster is good
+	// for (--cluster-people); 0 means DefaultClusterPeople.
+	ClusterPeople int
 	// Released are the existing Units whose Crew has made a release.
 	Released []string
 	// NewPrompt says the round takes a new prompt, or the idea no round

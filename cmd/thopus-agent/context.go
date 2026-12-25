@@ -57,8 +57,9 @@ a name.
   slice [-budget BYTES] NAME     what the builder of one Unit needs, and what was left out
   gaps [-all]                    what is missing; -all also what is asked or from outside
   choices                        how it is built: what was chosen, over what, and what each choice rests on
-  route [-aws] TYPE              where a Unit of this type, such as service, best runs, by what the
-                                 questions with tells: say; -aws when the project ships to an AWS account
+  route [-aws] [-people N] TYPE  where a Unit of this type, such as service, best runs, by what the
+                                 questions with tells: say; -aws when the project ships to an AWS account,
+                                 N how many people at once the cluster is good for (problem.md says both)
   draw [-easy] [-svg] [-aws-icons FOLDER] [NAME]
                                  a diagram as text, or as a picture; without NAME, which there are
   compare OLDER                  what is different from the context in another folder
@@ -234,15 +235,21 @@ func choices(g *ontology.Graph, args []string) (string, error) {
 }
 
 func route(g *ontology.Graph, args []string) (string, error) {
-	account := false
-	words, err := flags("route", args, func(fs *flag.FlagSet) { fs.BoolVar(&account, "aws", false, "") })
+	account, people := false, model.DefaultClusterPeople
+	words, err := flags("route", args, func(fs *flag.FlagSet) {
+		fs.BoolVar(&account, "aws", false, "")
+		fs.IntVar(&people, "people", people, "")
+	})
 	if err != nil {
 		return "", err
 	}
 	if len(words) != 1 || !slices.Contains(model.UnitTypes(), words[0]) {
 		return "", ask("route of what? Give one of: %s", strings.Join(model.UnitTypes(), ", "))
 	}
-	return model.AdviseRoute(words[0], g.Told(), account).String(), nil
+	if people < 1 {
+		return "", ask("route: -people is 1 or more")
+	}
+	return model.AdviseRoute(words[0], g.Told(), account, people).String(), nil
 }
 
 func list(g *ontology.Graph, args []string) (string, error) {

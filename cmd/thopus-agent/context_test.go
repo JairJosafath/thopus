@@ -71,14 +71,22 @@ func TestContextAnswers(t *testing.T) {
 	wrong := "-in " + writeContext(t, mistyped) + " "
 	alone, older := "-in "+writeContext(t, one)+" ", writeContext(t, one)
 
+	crowd := "-units web -in " + writeContext(t, map[string]string{
+		"crowd.md": "---\n{kind: Q, core: question, name: crowd, about: [web], tells: people, answer: 50000}\n" +
+			"---\nHow many at once?\n",
+	}) + " "
+
 	for name, c := range map[string]struct {
 		args string
 		code int
 		want string
 	}{
-		"help":         {"", 0, "thopus-agent context asks a Problem's context a question."},
-		"help by flag": {"-h", 0, "thopus-agent context asks"},
-		"a sound one":  {shop + "check", 0, "Nothing is wrong with its form."},
+		"route":                      {crowd + "route -aws service", 0, "aws: 50000 people at once"},
+		"route in a larger cluster":  {crowd + "route -aws -people 100000 service", 0, "kubernetes: one cluster is enough"},
+		"route in a cluster of none": {crowd + "route -people 0 service", 2, "-people is 1 or more"},
+		"help":                       {"", 0, "thopus-agent context asks a Problem's context a question."},
+		"help by flag":               {"-h", 0, "thopus-agent context asks"},
+		"a sound one":                {shop + "check", 0, "Nothing is wrong with its form."},
 		"a wrong one": {
 			wrong + "check", 1,
 			`baker.md:2: "acter" is no core (did you mean "actor"?); use one of: goal, actor`,

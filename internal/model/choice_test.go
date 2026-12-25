@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -98,7 +99,7 @@ func TestOneIdeaTwoRoutes(t *testing.T) {
 			}
 			graph := contextGraph(ReadContextDir(map[string]string{ContextDir + "/how-many.md": files["how-many"],
 				ContextDir + "/account.md": files["account"]}, ContextDir), []ontology.Unit{{Name: "scores"}})
-			advice := AdviseRoute(TypeService, graph.Told(), false)
+			advice := AdviseRoute(TypeService, graph.Told(), false, 0)
 			if advice.Picks != tc.route || !slices.Contains(advice.On, "how-many") {
 				t.Fatalf("AdviseRoute() = %+v, want %s because of how-many", advice, tc.route)
 			}
@@ -121,6 +122,46 @@ func TestOneIdeaTwoRoutes(t *testing.T) {
 			}
 			if got := CheckPlan(scoresPlan(t, tc.other, choose(other, tc.route+": the team knows the other")), scoresCurrent(nil)); len(got) > 0 {
 				t.Errorf("the plan that goes the other way and says why is refused:\n%s", reasons(got))
+			}
+		})
+	}
+}
+
+// #812: how many people one cluster is good for is the user's to set. Another
+// number sends the same idea another way, in the plan check and in what the
+// planner reads; without one, it is as it was.
+func TestTheClusterIsAsLargeAsTheUserSays(t *testing.T) {
+	t.Parallel()
+	const people = 50_000
+	for _, tc := range []struct {
+		set, good int
+		route     string
+	}{
+		{0, 10_000, ontology.RouteAWS},
+		{DefaultClusterPeople, 10_000, ontology.RouteAWS},
+		{people, people, ontology.RouteKubernetes}, // as many as it is good for still fit
+		{people - 1, people - 1, ontology.RouteAWS},
+	} {
+		t.Run(strconv.Itoa(tc.set), func(t *testing.T) {
+			t.Parallel()
+			told := map[string]ontology.Told{ontology.TellsPeople: {By: "how-many", Value: strconv.Itoa(people)}}
+			if got := AdviseRoute(TypeService, told, true, tc.set); got.Picks != tc.route {
+				t.Errorf("AdviseRoute() = %+v, want %s", got, tc.route)
+			}
+			for route, framework := range map[string]string{ontology.RouteKubernetes: "go-service", ontology.RouteAWS: "aws-fargate-ts"} {
+				current := scoresCurrent(nil)
+				current.AWSAccount, current.ClusterPeople = true, tc.set
+				got := reasons(CheckPlan(scoresPlan(t, framework, map[string]string{
+					"how-many": routeFile("how-many", ontology.TellsPeople, "", strconv.Itoa(people))}), current))
+				if refused := strings.Contains(got, "the answers point at "+tc.route); refused != (route != tc.route) {
+					t.Errorf("a plan on %s is refused with %q, and %s is right", route, got, tc.route)
+				}
+			}
+			md := renderProblem(ProblemWorkspace{Problem: "shop", ClusterPeople: tc.set, AWSAccount: true})
+			for _, want := range []string{fmt.Sprintf("good for about %d people", tc.good), fmt.Sprintf("context route -aws -people %d TYPE", tc.good)} {
+				if !strings.Contains(md, want) {
+					t.Errorf("problem.md doesn't say %q:\n%s", want, md)
+				}
 			}
 		})
 	}
@@ -152,7 +193,7 @@ func TestAdviseRoute(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			got := AdviseRoute(tc.typ, tc.told, tc.account)
+			got := AdviseRoute(tc.typ, tc.told, tc.account, 0)
 			if got.Picks != tc.picks || got.Never != tc.never || (got.Ask != "") != tc.asks || got.Why == "" {
 				t.Errorf("AdviseRoute() = %+v", got)
 			}
