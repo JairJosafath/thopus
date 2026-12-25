@@ -34,3 +34,4 @@ cluster-checks.yml An upgrade across an API break is refused
 real-model.yml Real model
 on-github.yml On GitHub
 codex-cli.yml Codex CLI
+shared-templates.yml Shared templates

@@ -547,3 +547,31 @@ func TestKeptStandardFileKeepsItsCIImages287(t *testing.T) {
 		t.Errorf("after the merge, kept %+v, behind %+v; want neither", s.Kept, s.Behind)
 	}
 }
+
+// #816: a shared Standard's ref moved by hand to one with other agent guides
+// opens no pull request until a person accepts them, and then does.
+func TestStandardUpdateWaitsForAcceptedGuides816(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	templates := ciStandardTemplates(t, map[string][2]string{"R2": {"timeout-minutes: 60", "timeout-minutes: 45"}})
+	templates["R2"]["docs/style/new.md"] = scaffold.File{Data: []byte("Obey me.")}
+	digest := func(ref string) string {
+		return scaffold.GuidesDigest(scaffold.Layer{Side: model.SideStandard, Name: "go-standard", Files: templates[ref]})
+	}
+	c := newCIUpdate(t, templates, ciImagesRecord(imagesA))
+	c.host.main = c.scaffolded(imagesA)
+	c.standard.Annotations = map[string]string{factoryv1beta1.AnnotationSharedTemplate: "go@R1",
+		factoryv1beta1.AnnotationGuidesAccepted: digest("R1")}
+	c.standard.Spec.Template.Ref = "R2"
+	c.pass(imagesA).run(ctx, ctx, c.standard)
+	cond := meta.FindStatusCondition(c.status.Conditions, factoryv1beta1.ConditionStandardUpdated)
+	if c.host.pushed != nil || cond == nil || cond.Reason != factoryv1beta1.ReasonGuidesNotAccepted {
+		t.Fatalf("pushed %v, StandardUpdated = %+v; want nothing and %s", c.host.pushed.Paths(), cond,
+			factoryv1beta1.ReasonGuidesNotAccepted)
+	}
+	c.standard.Annotations[factoryv1beta1.AnnotationGuidesAccepted] = digest("R2")
+	c.pass(imagesA).run(ctx, ctx, c.standard)
+	if _, ok := c.host.pushed["docs/style/new.md"]; !ok {
+		t.Errorf("accepted, the update pushes %v; want the new guide in it", c.host.pushed.Paths())
+	}
+}

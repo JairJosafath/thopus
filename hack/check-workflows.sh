@@ -172,6 +172,16 @@ real_model_hosted() {
     grep -q '^          hack/real-model.sh 2>&1 | tee ' "$1"
 }
 
+# shared_templates_hosted FILE RUNS_ON: whether the job is Shared templates'
+# exception to vars.RUNS_ON (#816): shared-templates.yml proves strangers'
+# templates on the literal ubuntu-latest, so none runs on a device. All it
+# grants is contents: read, and it names no secret.
+shared_templates_hosted() {
+  [ "${1##*/}" = shared-templates.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^          go run ./shared-templates ' "$1" && ! grep -q 'secrets\.\|github\.token' "$1" &&
+    grep -qx 'permissions: {}' "$1" && [ "$(grep -E '^ +[a-z-]+: (read|write)' "$1")" = '      contents: read' ]
+}
+
 # on_github_hosted FILE RUNS_ON: whether the job is one of On GitHub's
 # exception to vars.RUNS_ON (#369): on-github.yml runs the rendered workflows
 # on the literal ubuntu-latest, as a scaffolded repository's own run on it, and
@@ -269,7 +279,7 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       fi
     elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" ||
       recordings_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on" || real_model_hosted "$f" "$runs_on" ||
-      on_github_hosted "$f" "$runs_on"; then
+      on_github_hosted "$f" "$runs_on" || shared_templates_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2

@@ -1870,6 +1870,28 @@ what a round does: one whose idea no Framework fits still ends in
 `needs-input.md`. The agent that drafts the missing template is a later step
 ([plans/template-agent.md](plans/template-agent.md), #814).
 
+## Shared templates
+
+`shared-templates/list.yaml` is a public list of templates, changed by pull
+request (#816, [plans/share-templates.md](plans/share-templates.md)). An entry
+names a repository, a licence, what it needs, and its versions: a tag or
+commit each, never a branch, with the result, date and commit of its proof.
+
+- `go run ./shared-templates` runs the proof above on each version, fetched
+  without a credential, and fails when the list says something else.
+- `thopus templates add` prints the catalog entries at the commit that was
+  proven. It shows what the template tells agents, and a person types a yes at
+  a terminal, the first time and when any of it changed. The yes is a digest
+  on the entry (`factory.thopus.io/guides-accepted`).
+- **The operator holds the entry to it.** It copies nothing of an entry with
+  that annotation, or with `factory.thopus.io/shared-template`, whose guides
+  have another digest: `Scaffolded=False` or `StandardUpdated=False`, reason
+  `GuidesNotAccepted`. An entry with neither is the project's own.
+- A withdrawn version stays on the list with its reason, and
+  `thopus templates used` says so to a project that has it.
+- `factory.thopus.io/template-list` on a Project names another list, or
+  `none`. The operator reads no list.
+
 ## Problems: an idea in plain words
 
 A Problem is what the Units solve. With `spec.idea` it lets a person give

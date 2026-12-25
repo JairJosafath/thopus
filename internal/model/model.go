@@ -79,6 +79,11 @@ type CatalogEntry struct {
 	// ReadsOperations says a Framework's template renders infra/operations.ts
 	// from a Unit's spec.operations; false for other sides.
 	ReadsOperations bool
+	// Shared says the entry came from a list of shared templates, and
+	// GuidesAccepted is the digest of the agent guides a person said yes to
+	// (#816).
+	Shared         bool
+	GuidesAccepted string
 	// SignedCalls says a Framework's stack takes only signed requests and
 	// makes a role for each Unit in a cluster that uses it (#817).
 	SignedCalls bool
