@@ -78,6 +78,7 @@ hack/gh-runner/                    Self-hosted GitHub Actions runners for this r
 hack/render/                       Renders templates locally, the way the operator scaffolds
 hack/prove/                        Proves a draft template: it renders, builds, passes its check, and fails it for planted mistakes (#814)
 hack/parts/                        Says for each part of a plan what is installed, missing and to be made (#814)
+hack/baseline/                     Runs the planner on the same eleven ideas and scores the plans, to compare one step with the next (#820); its README.md, ideas and saved results
 hack/on-github.sh                  What the jobs of the On GitHub workflow do between a rendered workflow's own steps (docs/dev/testenv.md)
 hack/job-action/                   Makes a job of a rendered GitHub workflow an action, so GitHub's runner runs the file's own steps
 hack/github-standin/               The fake GitHub of the adapter's tests as an Enterprise Server for one job, so a release run makes no release

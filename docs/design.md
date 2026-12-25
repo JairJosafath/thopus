@@ -2149,6 +2149,18 @@ flowchart LR
 | `plan`, a change tried out, and `apply`, its result as files | who may change what: the operator asks that |
 | | a query language, hooks, plug-ins, a "force" |
 
+The core is our own. OpenSysML was tried on one example and not adopted: it has
+no slice, doesn't show a link's condition and only warns about a wrong link
+([opensysml.md](plans/ontology/opensysml.md), #803). The engine borrows from it:
+
+| Idea | Here |
+| --- | --- |
+| Each word has typed ends | One table says what a link may join and which way a change travels, the latter as a sentence too |
+| Checks are data | The gaps to look for are a table in the package, so a new one needs no new code |
+| "Did you mean" | An unknown name is refused with its place and the nearest names |
+| All or nothing | One bad change refuses the whole set, and removing a file in use lists its links |
+| Rules that run | Later, with the first condition that a machine must decide. Until then a rule's right and wrong example are text |
+
 ### The rules it changes
 
 | Rule | Decision | Why, and over what |
@@ -2329,8 +2341,6 @@ yes is for one commit, so guides that change ask again.
 
 | Waits for | Lines that wait | If it says | Then |
 | --- | --- | --- | --- |
-| #803, OpenSysML | the format of typed files, and who wrote the engine | adopt | The package wraps it. Typed files take its notation, in a folder `ontology/`, as `context/` takes only `.md`. Every other rule here stays |
-| | | borrow, or no | our own core, as written here |
 | #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
 | | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
 
@@ -2338,8 +2348,8 @@ The first sign from #804: today's planner already wrote 8 of 10 tested domain
 rules into its plan, for each of three ideas. So the room for extra facts looks
 small. The builds decide.
 
-#802 is in, and its words are above. No typed file is written before #803 is. After the first release
-that reads them, words are only added.
+The words and the format are settled (#802, #803). After the first release that
+reads typed files, words are only added.
 
 ## The UI: areas and object pages
 
