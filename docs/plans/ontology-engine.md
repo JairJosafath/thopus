@@ -57,7 +57,7 @@ rule it replaces in `design.md`, and the page
 | #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |
 | #814 | The template agent, the proof, `Template` under `needsYou`, the operator's `create` on catalog kinds | a draft without its proof, or with guides and no yes, never becomes an entry |
 | #815 | Godot in the browser | a new game starts in a real browser |
-| #816 | A list of templates with test results | an entry whose proof fails says so |
+| #816 | A list of templates with test results ([plan](share-templates.md)) | an entry whose proof fails says so |
 | #817 | A cluster Unit calls one on AWS | no long-lived key in a Secret |
 | #818 | The explorer on the Problem page | tried on a real phone |
 | #819 | `seen/`, from CI | a changed link loses its "seen", and no agent can set one |

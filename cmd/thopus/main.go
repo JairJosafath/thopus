@@ -17,7 +17,8 @@ limitations under the License.
 // Command thopus is the client of an agent outside the cluster that fills
 // a Crew's spot through an external Agent (docs/external-agents.md): it
 // lists the operator's offers to the agent's account on the Git host and
-// answers them. It wires the host adapters onto internal/outside and links
+// answers them. For a person it also reads the list of shared templates
+// (templates.go, docs/shared-templates.md). It wires the host adapters onto internal/outside and links
 // no Kubernetes client.
 package main
 
@@ -38,6 +39,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/term"
+
 	// The one Git host adapter beside GitHub's and GitLab's; the operator's, as in cmd/main.go.
 	hostadapter "github.com/JairJosafath/thopus/internal/adapters/gitea"
 	"github.com/JairJosafath/thopus/internal/adapters/github"
@@ -54,6 +57,7 @@ Usage:
   thopus claim|heartbeat|release [-C dir] [-f FILE] -task TASK -session NAME
   thopus done [-C dir] [-f FILE] -task TASK -session NAME [-commit SHA] -summary TEXT
   thopus mcp [-C dir] [-f FILE]
+  thopus templates [list|add|used] [-h]
 
 An external Agent fills a Crew's spot from outside the cluster
 (docs/external-agents.md). The operator offers it a Task in a comment on
@@ -72,6 +76,10 @@ and is never taken, no branch is made, an implementer's done names the head
 of the Task's branch, and the operator merges. thopus mcp serves the same
 over stdio as the tools thopus_next, thopus_claim, thopus_heartbeat,
 thopus_release and thopus_done.
+
+thopus templates lists the templates people share, installs one after a
+person's yes, and says what became of those a project uses
+(docs/shared-templates.md). It asks no cluster and no operator.
 
 The credential is THOPUS_GIT_TOKEN, else what git credential fill gives for
 its host; thopus never stores or prints it. It is sent only to the host
@@ -93,12 +101,15 @@ type deps struct {
 	stdout io.Writer
 	stderr io.Writer
 	now    func() time.Time
+	// templates are thopus templates' own.
+	templates templatesDeps
 }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	code := run(ctx, os.Args[1:], deps{hosts: hosts{}, runner: execRunner{}, getenv: os.Getenv, stdin: os.Stdin,
-		stdout: os.Stdout, stderr: os.Stderr, now: time.Now})
+		stdout: os.Stdout, stderr: os.Stderr, now: time.Now,
+		templates: realTemplates(func() bool { return term.IsTerminal(int(os.Stdin.Fd())) })})
 	stop()
 	os.Exit(code)
 }
@@ -113,6 +124,9 @@ func run(ctx context.Context, args []string, d deps) int {
 		return 2
 	}
 	cmd := args[0]
+	if cmd == "templates" {
+		return runTemplates(ctx, args[1:], d)
+	}
 	flags := flag.NewFlagSet("thopus "+cmd, flag.ContinueOnError)
 	flags.SetOutput(d.stderr)
 	dir := flags.String("C", ".", "the folder a claim clones into, under work/")

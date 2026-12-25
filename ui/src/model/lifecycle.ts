@@ -356,6 +356,7 @@ export const STANDARD_FIX_REASONS = [
   'UnsupportedFramework',
   'NotFound',
   'UnpinnedRef',
+  'GuidesNotAccepted',
   'TemplatePathNotFound',
   'Failed',
 ] as const
@@ -450,6 +451,11 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
           command,
           link: repo,
         }
+      case 'GuidesNotAccepted':
+        return {
+          text: 'A shared template tells agents something nobody said yes to. Read it with thopus templates add, apply what that prints, then retry.',
+          command,
+        }
       case 'UnpinnedRef':
         return { text: 'Pin the template’s ref to a tag or commit, never a branch, then retry.', command }
       case 'TemplatePathNotFound':
@@ -533,6 +539,11 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
         }
         return {
           text: `The Unit names the Standard ${waits.standard}, which does not exist. Create it, or name another Standard. No pull request opens and no agent works on the repository until then.`,
+        }
+      case 'GuidesNotAccepted':
+        return {
+          text: `${waits.standard} is a shared template that tells agents something nobody said yes to. Read it with thopus templates add and apply what that prints. No pull request opens and no agent works on the repository until then.`,
+          page: { kind: 'Standard', name: waits.standard, label: `Open Standard ${waits.standard}` },
         }
       case 'UnpinnedRef':
         return {
