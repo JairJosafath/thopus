@@ -94,7 +94,7 @@ checks run. Nothing is deployed.
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Tested in parts | A real Gitea, a real chat homeserver and a test API server. No whole restore is on record |
 | [Uninstall](../install/uninstall.md) | Not tested | Written from the code |
-| Nodes with ARM processors | Not supported | The images are for `amd64` only |
+| Nodes with ARM processors | Not tested | From 0.34.0. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
 
 ## Example: read a row
 

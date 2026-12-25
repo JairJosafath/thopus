@@ -36,7 +36,7 @@ command: |
   bash quickstart.sh
 command_note: >-
   A script plays the agents, so you need no account and no model key. It takes Docker on
-  an amd64 machine, about 4 CPUs and 8 GiB of memory.
+  an amd64 or arm64 machine, about 4 CPUs and 8 GiB of memory.
 
 cards:
   - title: Quickstart

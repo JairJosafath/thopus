@@ -16,11 +16,21 @@ FROM ${UV_IMAGE} AS uv
 # PROJECT, Makefile and go.mod); hack/toolchain-go/operator-tools_test.sh
 # (make check) fails when they differ. Built in their own stage, so their
 # module and build caches stay out of the image.
+#
+# Each archive below is checked against the sum its publisher lists for the
+# version, one per platform (#780): a new version takes both from that list.
+# setup-envtest checks the envtest archive against its own index, and go
+# install its modules against Go's checksum database.
 FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS operator-tools
 
+ARG TARGETARCH
 ARG KUBEBUILDER_VERSION=4.16.0
+ARG KUBEBUILDER_SHA256_AMD64=539984e58832044f2326b1bb940c1eaf784f1849e65d06d3a4a4a8b5dfac7ca7
+ARG KUBEBUILDER_SHA256_ARM64=6833432c8faab62d2ca6b583f32c88b0a3d1b7264562739c202084c996a55845
 ARG CONTROLLER_TOOLS_VERSION=0.22.0
 ARG KUSTOMIZE_VERSION=5.8.1
+ARG KUSTOMIZE_SHA256_AMD64=029a7f0f4e1932c52a0476cf02a0fd855c0bb85694b82c338fc648dcb53a819d
+ARG KUSTOMIZE_SHA256_ARM64=0953ea3e476f66d6ddfcd911d750f5167b9365aa9491b2326398e289fef2c142
 ARG SETUP_ENVTEST_VERSION=0.25.0
 ARG ENVTEST_K8S_VERSION=1.37.0
 
@@ -29,12 +39,19 @@ ENV GOBIN=/out/bin
 # retried transfer isn't piped to tar twice; go install and setup-envtest under
 # retry (5 tries, 10 to 40 seconds apart).
 RUN retry() { for i in 1 2 3 4 5; do "$@" && return; [ "$i" = 5 ] || sleep $((i * 10)); done; return 1; } \
+ && case $TARGETARCH in \
+      amd64) kubebuilder=$KUBEBUILDER_SHA256_AMD64 kustomize=$KUSTOMIZE_SHA256_AMD64 ;; \
+      arm64) kubebuilder=$KUBEBUILDER_SHA256_ARM64 kustomize=$KUSTOMIZE_SHA256_ARM64 ;; \
+      *) echo "no pinned downloads for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
  && mkdir -p /out/bin /out/kubebuilder/bin \
  && curl -fsSL --retry 5 --retry-all-errors -o /out/bin/kubebuilder \
-      "https://github.com/kubernetes-sigs/kubebuilder/releases/download/v${KUBEBUILDER_VERSION}/kubebuilder_linux_amd64" \
+      "https://github.com/kubernetes-sigs/kubebuilder/releases/download/v${KUBEBUILDER_VERSION}/kubebuilder_linux_${TARGETARCH}" \
+ && echo "$kubebuilder  /out/bin/kubebuilder" | sha256sum -c - \
  && chmod 0755 /out/bin/kubebuilder \
  && curl -fsSL --retry 5 --retry-all-errors -o /tmp/kustomize.tar.gz \
-      "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
+      "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_${TARGETARCH}.tar.gz" \
+ && echo "$kustomize  /tmp/kustomize.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/kustomize.tar.gz -C /out/bin kustomize && rm /tmp/kustomize.tar.gz \
  && retry go install "sigs.k8s.io/controller-tools/cmd/controller-gen@v${CONTROLLER_TOOLS_VERSION}" \
  && retry go install "sigs.k8s.io/controller-runtime/tools/setup-envtest@v${SETUP_ENVTEST_VERSION}" \
@@ -46,25 +63,43 @@ RUN retry() { for i in 1 2 3 4 5; do "$@" && return; [ "$i" = 5 ] || sleep $((i 
 
 FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e
 
+ARG TARGETARCH
 ARG NODE_VERSION=24.21.0
+ARG NODE_SHA256_AMD64=fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6
+ARG NODE_SHA256_ARM64=6ad1325edbdb5649c379b75a237147a666c95d4f9ae8d340fef2d1575d289ad2
 ARG GOLANGCI_LINT_VERSION=2.14.0
+ARG GOLANGCI_LINT_SHA256_AMD64=ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab
+ARG GOLANGCI_LINT_SHA256_ARM64=ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae
 
 RUN apt-get -o Acquire::Retries=5 update \
  && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
       bash ca-certificates curl git jq make unzip xz-utils zip \
  && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/node.tar.xz \
-      "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" \
+# Node calls amd64 x64.
+RUN case $TARGETARCH in \
+      amd64) arch=x64 sum=$NODE_SHA256_AMD64 ;; \
+      arm64) arch=arm64 sum=$NODE_SHA256_ARM64 ;; \
+      *) echo "no pinned Node for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL --retry 5 --retry-all-errors -o /tmp/node.tar.xz \
+      "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${arch}.tar.xz" \
+ && echo "$sum  /tmp/node.tar.xz" | sha256sum -c - \
  && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --exclude='*.md' --exclude=LICENSE \
  && rm /tmp/node.tar.xz \
  && node --version && npm --version \
  && npm config set fund false --location=global \
  && npm config set update-notifier false --location=global
 
-RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/golangci-lint.tar.gz \
-      "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64.tar.gz" \
- && tar -xzf /tmp/golangci-lint.tar.gz -C /usr/local/bin --strip-components=1 "golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64/golangci-lint" \
+RUN case $TARGETARCH in \
+      amd64) sum=$GOLANGCI_LINT_SHA256_AMD64 ;; \
+      arm64) sum=$GOLANGCI_LINT_SHA256_ARM64 ;; \
+      *) echo "no pinned golangci-lint for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL --retry 5 --retry-all-errors -o /tmp/golangci-lint.tar.gz \
+      "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-${TARGETARCH}.tar.gz" \
+ && echo "$sum  /tmp/golangci-lint.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/golangci-lint.tar.gz -C /usr/local/bin --strip-components=1 "golangci-lint-${GOLANGCI_LINT_VERSION}-linux-${TARGETARCH}/golangci-lint" \
  && rm /tmp/golangci-lint.tar.gz \
  && golangci-lint version
 

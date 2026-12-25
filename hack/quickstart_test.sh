@@ -3,7 +3,8 @@
 # curl faked: it follows the guide's install step for step, on a kubeconfig of
 # its own and never the user's; it ends before it makes anything when the UI's
 # port is taken, and gives the UI's address only once the UI answers there; it
-# says on arm64 that the images are for amd64 (#685); it asks for the release's chart before it
+# says on arm64 that a release before 0.34.0 has images for amd64 alone
+# (#685, #780); it asks for the release's chart before it
 # makes anything, without the person's Docker login, and says why when it can't
 # pull it; piped from curl, each command it names works; what helm and kubectl
 # keep goes into THOPUS_HOME, and --down removes it (#365); it uses a cluster that
@@ -221,9 +222,13 @@ check "#685:   it says so, with kubectl's words and the command" \
   "$(grep -c '^quickstart: the UI does not answer on http://localhost:8080\|^error: unable to listen\|port-forward svc/thopus-ui 8090:8080, then' "$T/out")" 6
 rm -f "$T/noforward"
 echo aarch64 >"$T/machine"
-quick
-check "#685: on arm64 it warns before it starts, and goes on" \
-  "$? $(sed -n 1p "$T/out")" "0 quickstart: thopus's images are for amd64 only. Nobody has shown that they run on this arm64 machine."
+THOPUS_VERSION=0.33.2 quick
+check "#685: on arm64 it warns of a release without arm64 images before it starts, and goes on" \
+  "$? $(sed -n 1p "$T/out")" "0 quickstart: the images of thopus 0.33.2 are for amd64 only. Nobody has shown that they run on this arm64 machine; from 0.34.0 on they are for arm64 too."
+for v in 0.34.0 0.40.1 1.0.0; do
+  THOPUS_VERSION=$v quick
+  check "#780: on arm64 it says nothing of the machine for $v" "$? $(grep -c 'amd64 only' "$T/out")" "0 0"
+done
 echo x86_64 >"$T/machine"
 
 # The Problem it applies is the sample's, comments aside.

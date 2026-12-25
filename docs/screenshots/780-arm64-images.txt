@@ -1,0 +1,77 @@
+Issue #780: images for amd64 and arm64. Run on an amd64 machine with four cores, arm64 emulated by qemu.
+The Dockerfiles are the repository's, with this machine's proxy certificate added; `go` was built without the step
+that warms its cache. The registry is a local one (registry:3 on 127.0.0.1:5001) and the signing key was made for the
+run. Not here: GitHub's arm64 runner, GHCR, keyless signing, Kind and any install on an arm64 node.
+
+$ hack/check-images.sh arm64     (REGISTRY=localhost:5001/t VERSION=1, an image at a time)
+ok   localhost:5001/t/seed:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/base:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/gitea-runner-base:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/gitea-runner-image:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/env-godot:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/agent-base:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/go:1-arm64 starts on linux/arm64
+ok   localhost:5001/t/env-browser:1-arm64 starts on linux/arm64
+
+$ hack/push-release.sh           (two small test images from each platform's archive), then the index it pushed
+["application/vnd.docker.distribution.manifest.list.v2+json",null,["application/vnd.docker.distribution.manifest.v2+json",{"architecture":"amd64","os":"linux"},"application/vnd.docker.distribution.manifest.v2+json",{"architecture":"arm64","os":"linux"}]]
+o1 sha256:f11eff6103b2d16784b6c1d3829eb01c30f22d73740b4eb8e570858972692a82
+o2 sha256:b439b08047d746714cba73bcf19c6e38957b8578138ca29bcc35e9ae244a1360
+
+An arm64 pull of an image in AMD64_ONLY:
+Error response from daemon: no matching manifest for linux/arm64 in the manifest list entries: no match for platform in manifest: not found
+
+What a plain docker save of a pulled index names, and whether the archive holds it (why load-images.sh names a platform):
+sha256:c04d301516964c260a6b1d14790feb756931d79c24ae452080f33e119b887e9c there
+sha256:336764edafe833eaa1b22bc4515253ee9110baf7a5318e11630f7e1a614ed1a8 MISSING
+
+$ cosign sign --recursive, then cosign verify of the tag and of each platform's digest
+{"docker-manifest-digest":"sha256:81b38785ecf8e1a1761e1c5f12d2f3ad9a55e421742cd3e97e1db484d4f8285f"}
+platform sha256:c04d301516964c260a6b1d14790feb756931d79c24ae452080f33e119b887e9c sig rc 0
+platform sha256:336764edafe833eaa1b22bc4515253ee9110baf7a5318e11630f7e1a614ed1a8 sig rc 0
+
+$ cosign verify-attestation of the tag: each attestation's subject and its SBOM's name
+localhost:5001/acme/app/one	localhost:5001/acme/app/one-linux-amd64
+localhost:5001/acme/app/one	localhost:5001/acme/app/one-linux-arm64
+
+$ hack/push-release_test.sh | grep 780
+ok   pushed.txt has each image and the chart with this repository's digest, an image's being its index's (#780)
+ok   #780: a platform at a time is loaded, pushed and removed, then each index names both by digest
+ok   #780: an image for amd64 alone passes
+ok   #780: an index that comes back without a platform fails
+ok   #780: without a platform's archive no release tag is made
+ok   #780: a denied index fails and names the package's settings page
+
+$ hack/check-images_test.sh
+ok   images for the platform that start pass
+ok   each of the operator's three programs is started, and the UI's
+ok   an amd64 image among the arm64 ones fails
+ok   and is named
+ok   an image labelled with another repository fails
+ok   and says so
+ok   a program that doesn't start fails
+ok   and its output is shown
+ok   and the next image is still checked
+ok   an image it has no command for fails
+ok   it has one for every image release.yml builds
+ok   another platform is a usage error
+
+$ hack/load-images_test.sh | grep 780
+ok   #780: each image is pulled, the platform docker has loaded, and removed
+
+$ hack/check-workflows_test.sh | grep 780
+ok   #780 release's images job on the arm64 runner passes
+ok   #780 another job of release.yml on it fails
+ok   #780 the images job with a permission to publish fails
+ok   #780 the images job on another arm64 runner fails
+ok   #780 another workflow's images job on it fails
+
+$ hack/verify-signatures_test.sh | grep 780
+ok   #780: an image without its arm64 SBOM fails
+ok   #780: and an arm64 SBOM of each that has an arm64 image
+
+$ hack/quickstart_test.sh | grep 780
+ok   #780: on arm64 it says nothing of the machine for 0.34.0
+ok   #780: on arm64 it says nothing of the machine for 0.40.1
+ok   #780: on arm64 it says nothing of the machine for 1.0.0
+

@@ -450,9 +450,12 @@ published() {
 up() {
   local kind kubectl helm sets clusters name task agents total p open broken host
   p=$(platform) || exit 1
-  if [ "${p#*-}" != amd64 ]; then
-    printf "quickstart: thopus's images are for amd64 only. Nobody has shown that they run on this %s machine.\n" "${p#*-}" >&2
-  fi
+  # Releases before 0.34.0 have amd64 images alone (#780); THOPUS_VERSION can
+  # still name one.
+  case ${p#*-}:$VERSION in
+    arm64:0.[0-9].* | arm64:0.[12][0-9].* | arm64:0.3[0-3].*)
+      printf "quickstart: the images of thopus %s are for amd64 only. Nobody has shown that they run on this arm64 machine; from 0.34.0 on they are for arm64 too.\n" "$VERSION" >&2 ;;
+  esac
   command -v docker >/dev/null 2>&1 || die "needs Docker: install Docker Desktop or Docker Engine, start it, and run this again"
   [ -n "$DRY" ] || docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user may not use it: start it and run this again"
   port_free
