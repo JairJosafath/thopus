@@ -35,6 +35,9 @@ func TestChangeContext(t *testing.T) {
 	elsewhere := func(t *testing.T) []ContextFile {
 		return append(shopContext(t), contextFile(t, "context/new.md", "---\nkind: Concept\nname: new\n---\n"))
 	}
+	wrong := func(t *testing.T) []ContextFile {
+		return append(shopContext(t), contextFile(t, "context/old.md", "---\nkind: Step\ncore: verb\nname: old\n---\n"))
+	}
 	for name, c := range map[string]struct {
 		main      func(*testing.T) []ContextFile
 		text      string
@@ -48,6 +51,7 @@ func TestChangeContext(t *testing.T) {
 		"one of two in use":      {shopContext, "- {remove: no-overselling, why: w}\n- {remove: gift-wrap, why: w}", "", "still named by"},
 		"a Unit that isn't":      {shopContext, "- {set: checkout, key: units, value: [till], why: w}", "", `"till"`},
 		"no list":                {shopContext, "remove it", "", "change:1: must be a list of changes"},
+		"beside a wrong file":    {wrong, "- {set: gift-wrap, key: text, value: Silk., why: w}", "+ Silk.", ""},
 		"nothing":                {shopContext, "", "", "says no change"},
 		"nothing that changes":   {shopContext, "- {set: gift-wrap, key: text, value: Paper., why: w}", "Changes nothing.", ""},
 		"a change without a why": {shopContext, "- {remove: gift-wrap}", "", "why"},
@@ -86,5 +90,16 @@ func TestContextChangeCommit(t *testing.T) {
 	one.By = ""
 	if got := one.Commit("shop", ""); !strings.Contains(got, "\nSent by: somebody who gave no name\n") {
 		t.Errorf("a change without a name says %q", got)
+	}
+}
+
+// #808: a person can make right what is wrong on main.
+func TestChangeContextRepairs(t *testing.T) {
+	t.Parallel()
+	main := append(shopContext(t), contextFile(t, "context/old.md", "---\nkind: Step\ncore: verb\nname: old\n---\n"))
+	for _, text := range []string{"- {set: old, key: core, value: action, why: w}", "- {remove: old, why: w}"} {
+		if after, _, _, refusal := ChangeContext(main, main, shopUnits, text); refusal != "" || after == nil {
+			t.Errorf("%s is refused: %s", text, refusal)
+		}
 	}
 }
