@@ -17,7 +17,7 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 | An agent's key | a restricted user for the app | writes to one repository, reads the project's others; one hour | one project, two days |
 | New repositories | public to whoever reaches Gitea | private | private |
 | Can pass every guard | who administers the repository | the same | the same |
-| Tested | [Run for real](reference/status.md): one change, on 0.3.0 | Tested against fakes | Tested against fakes |
+| Tested | [Run for real](reference/status.md): one change, on 0.3.0 | Tested against fakes | Run with stand-ins on a GitLab of its own; gitlab.com not tested |
 
 ## Use GitHub as the Git host
 

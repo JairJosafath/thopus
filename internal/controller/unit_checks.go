@@ -106,6 +106,17 @@ type gitAccess struct {
 	ci model.CI
 }
 
+// factoryAccount reports whether user is one of the factory's own accounts
+// on unit's repository (model.FactoryAccount), whose review is no person's.
+// The operator is the login its Secret names and the one the host said the
+// token is of: a Secret with another username must not make the operator's
+// own approval a person's (#369).
+func (g gitAccess) factoryAccount(user string, unit *factoryv1beta1.Unit) bool {
+	outside := outsideAccounts(unit)
+	return model.FactoryAccount(user, g.creds.Username, unit.Namespace, outside...) ||
+		model.FactoryAccount(user, g.gitProvider.Status.OperatorLogin, unit.Namespace, outside...)
+}
+
 // gitAccessFor reads a GitProvider in namespace ns and its credentials, straight
 // from the API server, and builds its Provider.
 func gitAccessFor(ctx context.Context, c client.Client, apiReader client.Reader, git GitClient,

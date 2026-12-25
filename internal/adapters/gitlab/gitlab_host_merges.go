@@ -145,6 +145,11 @@ func settle(ctx context.Context) error {
 	}
 }
 
+// OperatorOpensPullRequests says that an agent's token opens no merge
+// request: GitLab has no scope for that short of api, which would let the
+// agent change issues, comments and pipelines too (#369).
+func (h *host) OperatorOpensPullRequests() bool { return true }
+
 // hasBranches reports whether repo has every one of branches.
 func (h *host) hasBranches(ctx context.Context, repo ports.Repository, branches ...string) (bool, error) {
 	for _, b := range branches {

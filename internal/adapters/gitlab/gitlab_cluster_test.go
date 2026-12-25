@@ -187,6 +187,35 @@ func TestAgentTokenExpires299(t *testing.T) {
 	}
 }
 
+// #369: an agent's token reads the API and changes nothing by it: GitLab
+// refuses it a merge request, so the adapter has the operator open it.
+func TestAnAgentsTokenOpensNoMergeRequest369(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
+	h := clusterHost(t, gl)
+	repo, err := h.EnsureRepository(ctx, "app", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	creds, err := h.EnsureAgentAccess(ctx, repo, "dev-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	agent := *h
+	agent.token = creds.Token
+	if _, err := agent.HasBranch(ctx, repo, "task/a"); err != nil {
+		t.Errorf("an agent's token reads its project: %v", err)
+	}
+	_, err = agent.OpenPullRequest(ctx, repo, "task/a", ports.DefaultBranch, "A", "")
+	if err == nil || !strings.Contains(err.Error(), "insufficient_scope") {
+		t.Errorf("OpenPullRequest() with an agent's token = %v, want insufficient_scope", err)
+	}
+	if !h.OperatorOpensPullRequests() {
+		t.Error("the adapter leaves opening the merge request to the agent")
+	}
+}
+
 // #299: CommitTree reads a merged merge request's head after its branch
 // went with the merge, from the ref GitLab keeps of it.
 func TestCommitTreeOfAMergedHead299(t *testing.T) {

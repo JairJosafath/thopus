@@ -1474,4 +1474,58 @@ var _ = Describe("Agent tokens after an upgrade", func() {
 		Expect(k8sClient.Get(ctx, key(ns, "orders-api-agent-git"), &secret)).To(Succeed())
 		Expect(secret.Annotations).NotTo(HaveKey(annotationOldTokensBefore))
 	})
+
+	It("says what the Git host answered when it refuses the pull request, until it takes it (#369)", func() {
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
+		var running *factoryv1beta1.Task
+		Eventually(func(g Gomega) {
+			running = getTask(g, ns, "add-crop")
+			g.Expect(running.Status.Sandbox).To(Equal("add-crop-r1-implement"))
+		}).Should(Succeed())
+
+		By("refusing a pull request of a branch that the host doesn't have")
+		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
+			&agentrunner.Result{Role: "implement", Commit: "sha-r1", Summary: "Added crop."}, "")
+		var refused *factoryv1beta1.Task
+		Eventually(func(g Gomega) {
+			refused = getTask(g, ns, "add-crop")
+			cond := condition(refused.Status.Conditions, ConditionProgressing)
+			g.Expect(cond).NotTo(BeNil())
+			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
+			g.Expect(cond.Reason).To(Equal("GitHostUnavailable"))
+			g.Expect(cond.Message).To(Equal("The Git host didn't take the step, which is tried again: " +
+				"branch task/add-crop does not exist"))
+		}).Should(Succeed())
+
+		By("storing nothing else of the step, and the same words once")
+		said := condition(refused.Status.Conditions, ConditionProgressing).Message
+		for _, name := range []string{"forge-credentials", agentGitSecret("orders-api")} {
+			var secret corev1.Secret
+			Expect(k8sClient.Get(ctx, key(ns, name), &secret)).To(Succeed())
+			Expect(secret.Data["token"]).NotTo(BeEmpty())
+			Expect(said).NotTo(ContainSubstring(string(secret.Data["token"])))
+		}
+		Expect(refused.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
+		Expect(refused.Status.Sandbox).To(Equal("add-crop-r1-implement"), "the run stays, with its result")
+		Expect(refused.Status.Commit).To(BeEmpty())
+		Expect(refused.Status.PhaseChangedAt).To(Equal(running.Status.PhaseChangedAt))
+		Consistently(func(g Gomega) {
+			g.Expect(getTask(g, ns, "add-crop").ResourceVersion).To(Equal(refused.ResourceVersion))
+		}, 3*time.Second, 100*time.Millisecond).Should(Succeed(), "each try writes the status again")
+
+		By("going on once the host takes it")
+		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
+		task := getTask(Default, ns, "add-crop")
+		Expect(patch(task, func() {
+			task.Annotations = map[string]string{"test.thopus.io/poke": "branch"}
+		})).To(Succeed())
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, "add-crop")
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
+			g.Expect(condition(task.Status.Conditions, ConditionProgressing).Reason).NotTo(Equal("GitHostUnavailable"))
+		}).Should(Succeed())
+	})
 })

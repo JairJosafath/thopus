@@ -19,6 +19,8 @@ package controller
 import (
 	"cmp"
 	"context"
+	"errors"
+	"regexp"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -322,7 +324,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	res, err := engine.TaskTick(ctx, turn, nil, turn.input(ctx))
 	if err != nil {
-		return turn.result, err
+		return turn.result, errors.Join(err, r.sayHostError(ctx, &task, err))
 	}
 	turn.waited(ctx, res.Step)
 	turn.started(ctx, res.Step)
@@ -813,6 +815,53 @@ func (r *TaskReconciler) writeStatus(ctx context.Context, task *factoryv1beta1.T
 	}
 	// The ended runs' results are in the written status: their sandboxes can go.
 	return r.dropEndedRuns(ctx, task)
+}
+
+// reasonTaskHostError is the reason of a Task's Progressing condition while its
+// Git host doesn't take or answer the step, as a Crew's Ready has it.
+const reasonTaskHostError = "GitHostUnavailable"
+
+// maxHostWords is how much of the host's answer the condition holds, in bytes.
+const maxHostWords = 1024
+
+// varies matches a word with a digit in it, such as a port, a request's ID or
+// a time: what one failure's message may say differently each time.
+var varies = regexp.MustCompile(`\S*\d\S*`)
+
+// sayHostError says in the Task's Progressing condition what its Git host
+// answered, where err is a tick's *engine.HostError, so a Task it refuses
+// doesn't seem to work on (#369). The tick may have changed the status half:
+// only the condition is stored, on the status as it was read. It is written
+// once for the same words, the varying ones aside: a write wakes the Task, and
+// one a try would undo the backoff.
+func (r *TaskReconciler) sayHostError(ctx context.Context, task *factoryv1beta1.Task, err error) error {
+	host, ok := errors.AsType[*engine.HostError](err)
+	if !ok {
+		return nil
+	}
+	message := model.Clip("The Git host didn't take the step, which is tried again: "+host.Error(), maxHostWords)
+	if cond := meta.FindStatusCondition(task.Status.Conditions, ConditionProgressing); cond != nil &&
+		cond.Reason == reasonTaskHostError && sameWords(cond.Message, message) {
+		return nil
+	}
+	orig := task.DeepCopy()
+	setCondition(&task.Status.Conditions, task.Generation, ConditionProgressing, metav1.ConditionFalse,
+		reasonTaskHostError, message)
+	return r.Status().Patch(ctx, task, client.MergeFromWithOptions(orig, client.MergeFromWithOptimisticLock{}))
+}
+
+// sameWords reports whether a and b say the same but for what varies from try
+// to try. A short word with a digit, such as (HTTP 403), counts.
+func sameWords(a, b string) bool {
+	plain := func(s string) string {
+		return varies.ReplaceAllStringFunc(s, func(word string) string {
+			if len(word) <= len("403):") {
+				return word
+			}
+			return "#"
+		})
+	}
+	return plain(a) == plain(b)
 }
 
 // recordTransition adds the Task's current phase, round and Progressing reason to

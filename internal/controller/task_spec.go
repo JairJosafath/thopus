@@ -163,9 +163,7 @@ func (r *TaskReconciler) waitingPull(ctx context.Context, task *factoryv1beta1.T
 		seen = append(seen, model.PullReview{User: rv.User, State: rv.State, Commit: rv.Commit, Body: rv.Body,
 			Stale: rv.Stale, Dismissed: rv.Dismissed})
 	}
-	factory := func(user string) bool {
-		return model.FactoryAccount(user, git.creds.Username, unit.Namespace, outsideAccounts(unit)...)
-	}
+	factory := func(user string) bool { return git.factoryAccount(user, unit) }
 	chat, ignored := model.ChatSpecVerdict(model.ChatWordOf(task.Annotations, model.ChatAnnotationApproveSpec),
 		model.ChatWordOf(task.Annotations, model.ChatAnnotationSpecChanges), status.Commit)
 	pull.People = model.CombineVerdicts(model.PersonReviews(seen, factory, status.Commit), chat)

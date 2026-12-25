@@ -316,3 +316,94 @@ func fakeAccounts(g *fake.Git) contract.AccountsEnv {
 		},
 	}
 }
+
+// operatorOpens is a host whose agents' credentials open no pull request.
+type operatorOpens struct{ ports.Provider }
+
+func (operatorOpens) OperatorOpensPullRequests() bool { return true }
+
+// #369: GitLab refuses an agent's token a merge request, so the operator's
+// account opens it there, for a Unit in a folder too, whose view of the
+// host embeds it.
+func TestTheOperatorOpensWhatAgentsMayNot369(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		host ports.Provider
+		want bool
+	}{
+		{"a host that doesn't say", nil, false},
+		{"a host whose agents may not", operatorOpens{}, true},
+		{"seen from a folder", unitView{Provider: operatorOpens{}, prefix: "cli/"}, true},
+		{"one that doesn't say, seen from a folder", unitView{}, false},
+	} {
+		if got := operatorOpensPullRequests(c.host); got != c.want {
+			t.Errorf("%s: the operator opens = %v, want %v", c.name, got, c.want)
+		}
+	}
+
+	ctx := context.Background()
+	g := fake.New()
+	h := hostOn(g, "apps")
+	h.agent = nil
+	repo, err := h.EnsureRepository(ctx, "orders-api", "the Task host's test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	author := ports.Signature{Name: "thopus", Email: "thopus@example.com", When: time.Now()}
+	base, err := h.PushInitialCommit(ctx, repo, scaffold.Tree{"a.txt": {Data: []byte("a\n")}}, "Scaffold", author)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.PushBranch(ctx, repo, base, "task/a", scaffold.Tree{"b.txt": {Data: []byte("b\n")}}, nil, "B",
+		author); err != nil {
+		t.Fatal(err)
+	}
+	pr, err := h.OpenPullRequest(ctx, repo, "task/a", ports.DefaultBranch, "B", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := g.PullAuthor("apps", "orders-api", pr.Number); got != "operator" {
+		t.Errorf("pull request author = %q, want the operator", got)
+	}
+}
+
+// #369: on GitLab the operator opens and approves the merge request with
+// one account, which never counts for the person a Crew's rules want, a
+// Secret that names another username included.
+func TestTheOperatorIsNoPerson369(t *testing.T) {
+	t.Parallel()
+	unit := &factoryv1beta1.Unit{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "orders-api"}}
+	access := gitAccess{creds: ports.Credentials{Username: "oauth2"}, gitProvider: &factoryv1beta1.GitProvider{
+		Status: factoryv1beta1.GitProviderStatus{OperatorLogin: "thopus"}}}
+	for user, factory := range map[string]bool{"Thopus": true, "oauth2": true, "apps-orders-api-agent": true, "ada": false} {
+		if got := access.factoryAccount(user, unit); got != factory {
+			t.Errorf("factoryAccount(%q) = %v, want %v", user, got, factory)
+		}
+	}
+	access.gitProvider.Status.OperatorLogin = ""
+	if access.factoryAccount("ada", unit) || access.factoryAccount("", unit) {
+		t.Error("a login not read yet makes a person the factory")
+	}
+}
+
+// #369: a host's answer is written to the Task's status again only when it
+// says something else, not when a port, a time or a request's ID differs.
+func TestSameWords369(t *testing.T) {
+	t.Parallel()
+	const refused = "opening a merge request failed (HTTP 403): insufficient_scope"
+	for _, c := range []struct {
+		a, b string
+		same bool
+	}{
+		{refused, refused, true},
+		{"read tcp 10.0.0.5:43210->10.0.0.9:443: connection reset", "read tcp 10.0.0.5:51234->10.0.0.9:443: connection reset", true},
+		{"server error, request 01MANJ4ES3M7", "server error, request 01MANJ4F00B4", true},
+		{refused, "opening a merge request failed (HTTP 401): insufficient_scope", false},
+		{refused, "opening a merge request failed (HTTP 403): forbidden", false},
+	} {
+		if got := sameWords(c.a, c.b); got != c.same {
+			t.Errorf("sameWords(%q, %q) = %v, want %v", c.a, c.b, got, c.same)
+		}
+	}
+}

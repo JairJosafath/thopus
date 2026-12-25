@@ -300,6 +300,12 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.acting = user
+	if !h.inScope(user, r.Method) {
+		reply(w, http.StatusForbidden, map[string]string{"error": "insufficient_scope",
+			"error_description": "The request requires higher privileges than provided by the access token.",
+			"scope":             scopeAPI})
+		return
+	}
 	seg := strings.Split(api, "/")
 	for i, s := range seg {
 		if u, err := url.PathUnescape(s); err == nil {
