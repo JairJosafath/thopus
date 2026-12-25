@@ -21,7 +21,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -31,6 +33,7 @@ import (
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/storage/memory"
 
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
@@ -192,6 +195,75 @@ func TestFetchTemplatePath(t *testing.T) {
 					path, err)
 			}
 		})
+	}
+}
+
+// #816: at a commit, a host that can sends the template's folder and not the
+// rest of the repository, whose history and files would fill the operator's
+// memory. What comes is what a clone gives; and a commit that no branch or tag
+// reaches is refused though the host would send it, as GitHub does with one
+// of a fork.
+func TestFetchFolder816(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	dir, first := templateRepo(t)
+	repo, err := git.PlainOpen(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs, err := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{Name: remoteName, URLs: []string{dir}}).
+		List(&git.ListOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fetchFolder(ctx, dir, refs, plumbing.NewHash(first), "", nil); !errors.Is(err, errNoPartialFetch) {
+		t.Fatalf("a host that sends no part: error = %v", err)
+	}
+	cloned, err := Client{}.FetchTemplate(ctx, dir, first, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, setting := range []string{"uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"} {
+		//nolint:gosec // the test's own repository
+		if out, err := exec.Command("git", "-C", dir, "config", setting, "true").CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+	}
+	tree, err := fetchFolder(ctx, dir, refs, plumbing.NewHash(first), "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(tree, cloned) {
+		t.Errorf("fetchFolder() = %v, want the clone's %v", tree, cloned)
+	}
+	part, err := fetchFolder(ctx, dir, refs, plumbing.NewHash(first), "scripts", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (scaffold.Tree{"setup.sh": cloned["scripts/setup.sh"]}); !reflect.DeepEqual(part, want) {
+		t.Errorf("fetchFolder(scripts) = %v, want %v", part, want)
+	}
+	if _, err := (Client{}).FetchTemplate(ctx, dir, first, "nothing", nil); !errors.Is(err, ports.ErrTemplatePathNotFound) {
+		t.Errorf("a folder that isn't there: error = %v", err)
+	}
+
+	// A commit on no branch and no tag, as somebody's fork has.
+	was, err := repo.CommitObject(plumbing.NewHash(first))
+	if err != nil {
+		t.Fatal(err)
+	}
+	was.Message, was.ParentHashes = "Of a fork", nil
+	stray := repo.Storer.NewEncodedObject()
+	if err := was.Encode(stray); err != nil {
+		t.Fatal(err)
+	}
+	fork, err := repo.Storer.SetEncodedObject(stray)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (Client{}).FetchTemplate(ctx, dir, fork.String(), "", nil); !errors.Is(err, ports.ErrUnpinnedRef) {
+		t.Errorf("a commit no branch or tag reaches: error = %v, want ErrUnpinnedRef", err)
 	}
 }
 

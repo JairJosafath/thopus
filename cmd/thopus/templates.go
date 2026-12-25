@@ -184,7 +184,11 @@ func printTemplate(out io.Writer, t templatelist.Template) error {
 	if len(t.Needs) > 0 {
 		needs = oneLine(strings.Join(t.Needs, "; "))
 	}
-	_, _ = fmt.Fprintf(out, "  from %s, licence %s\n  needs: %s\n", t.Repository, t.License, needs)
+	makes := "no app of its own"
+	if len(t.Types) > 0 {
+		makes = strings.Join(t.Types, " or ") + ", about " + oneLine(strings.Join(t.About, ", "))
+	}
+	_, _ = fmt.Fprintf(out, "  from %s, licence %s\n  makes: %s\n  needs: %s\n", t.Repository, t.License, makes, needs)
 	table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	for _, v := range t.Versions {
 		date := "-"
