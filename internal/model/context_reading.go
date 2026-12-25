@@ -233,7 +233,9 @@ type ContextItem struct {
 	Scope    string            `json:"scope,omitempty"`
 	Standing string            `json:"standing,omitempty"`
 	Links    []ContextItemLink `json:"links,omitempty"`
+	Origin   string            `json:"origin,omitempty"`
 	About    []string          `json:"about,omitempty"`
+	Because  []string          `json:"because,omitempty"`
 	Units    []string          `json:"units,omitempty"`
 	Gaps     []ContextItemGap  `json:"gaps,omitempty"`
 	Wrong    string            `json:"wrong,omitempty"`
@@ -241,10 +243,14 @@ type ContextItem struct {
 
 // ContextItemLink is one link of a file.
 type ContextItemLink struct {
-	To     string `json:"to"`
-	As     string `json:"as,omitempty"`
-	When   string `json:"when,omitempty"`
-	Effect string `json:"effect,omitempty"`
+	To       string `json:"to"`
+	As       string `json:"as,omitempty"`
+	When     string `json:"when,omitempty"`
+	Effect   string `json:"effect,omitempty"`
+	Verb     string `json:"verb,omitempty"`
+	Affects  string `json:"affects,omitempty"`
+	Sign     string `json:"sign,omitempty"`
+	Standing string `json:"standing,omitempty"`
 }
 
 // ContextItemGap is one thing missing in a file or a link it starts.
@@ -316,11 +322,21 @@ func (r ContextReading) item(f ContextFile) ContextItem {
 	for _, about := range it.About {
 		item.About = appendRef(item.About, clip(about, maxStatusContextText))
 	}
+	item.Origin = word(it.Text("origin"))
+	for _, fact := range it.List("because") {
+		item.Because = appendRef(item.Because, word(fact))
+	}
 	for _, l := range r.graph.Links(f.Name) {
 		if l.From == f.Name {
+			text := func(key string) string { return clip(oneLine(l.Text(key)), maxStatusContextText) }
+			// A link takes its file's standing, so only another is worth saying.
+			own := l.Text("standing")
+			if own == it.Standing() {
+				own = ""
+			}
 			item.Links = appendRef(item.Links, ContextItemLink{To: word(l.To), As: word(l.Kind),
-				When:   clip(oneLine(l.Text("when")), maxStatusContextText),
-				Effect: clip(oneLine(l.Text("effect")), maxStatusContextText)})
+				When: text("when"), Effect: text("effect"), Verb: text("verb"), Affects: word(l.Text("affects")),
+				Sign: word(l.Text("sign")), Standing: word(own)})
 		}
 	}
 	return item

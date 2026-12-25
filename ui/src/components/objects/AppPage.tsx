@@ -27,7 +27,7 @@ import { capitalized, KIND_WORDS, WORDS } from '../../model/words'
 import { ActorChip, Badge, Button, ButtonLink } from '../ui/kit'
 import { Tabs } from '../ui/Tabs'
 import { placeUrl } from '../needItem'
-import { ContextGraph } from '../problems/ContextGraph'
+import { ContextTab } from '../problems/ContextTab'
 import { ProblemSettings } from '../problems/ProblemSettings'
 import { ProblemUnits } from '../problems/ProblemUnits'
 import { FormError, PromptForm } from '../problems/PromptForm'
@@ -84,7 +84,7 @@ export function AppPage({
     () => repositoryGroups(problem, data.units, data.sessions),
     [problem, data.units, data.sessions],
   )
-  const partNames = useMemo(() => unitsOf(problem, data.units).map((u) => u.metadata.name), [problem, data.units])
+  const parts = useMemo(() => unitsOf(problem, data.units), [problem, data.units])
   const known = Math.max(problem.status?.contextFiles ?? 0, problem.status?.context?.length ?? 0)
   const [error, setError] = useState<WriteError>()
   // The graph's selected node is the address's node=, so a part's page can link to it.
@@ -127,7 +127,7 @@ export function AppPage({
             {
               id: 'units',
               label: APP_TABS.units,
-              count: partNames.length,
+              count: parts.length,
               panel: (
                 <ProblemUnits
                   groups={groups}
@@ -143,9 +143,10 @@ export function AppPage({
               label: APP_TABS.context,
               count: known,
               panel: (
-                <ContextGraph
+                <ContextTab
                   problem={problem}
-                  units={partNames}
+                  units={parts}
+                  writer={writer}
                   selected={url?.[0].node}
                   onSelect={(id) => url?.[1]({ node: id }, true)}
                   unitHref={partHref}

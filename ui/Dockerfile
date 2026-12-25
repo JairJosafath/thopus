@@ -51,6 +51,12 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     done \
     && cd /out && sha256sum thopus-session-linux-amd64 thopus-session-linux-arm64 >SHA256SUMS
 
+# The ontology engine's program that server.mjs runs for the page's explorer
+# (explorer.mjs, #818): static, for this image's own platform.
+FROM session AS explorer
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /explorer/thopus-explorer ./cmd/thopus-explorer
+
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production \
     PORT=8080
@@ -58,7 +64,8 @@ WORKDIR /app
 # server.mjs has no dependencies, so no node_modules in the runtime image.
 COPY --from=build /src/dist ./dist
 COPY --from=session /out/ ./downloads/
-COPY ui/server.mjs ui/health.mjs ui/oidc.mjs ui/credentials.mjs ./
+COPY --from=explorer /explorer/ ./bin/
+COPY ui/server.mjs ui/explorer.mjs ui/health.mjs ui/oidc.mjs ui/credentials.mjs ./
 # The node user (uid 1000) ships with the official image.
 USER 1000:1000
 EXPOSE 8080

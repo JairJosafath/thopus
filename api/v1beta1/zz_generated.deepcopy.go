@@ -2776,6 +2776,11 @@ func (in *ProblemContextItem) DeepCopyInto(out *ProblemContextItem) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.Because != nil {
+		in, out := &in.Because, &out.Because
+		*out = make([]string, len(*in))
+		copy(*out, *in)
+	}
 	if in.About != nil {
 		in, out := &in.About, &out.About
 		*out = make([]string, len(*in))

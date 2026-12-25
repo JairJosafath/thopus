@@ -66,6 +66,7 @@ const findingThing = `---
 kind: Thing
 core: thing
 name: finding
+origin: made
 links: [{to: linter, as: kept by}]
 ---
 `
@@ -191,6 +192,7 @@ var _ = Describe("Problem context", func() {
 		Expect(status.Passes.Over).To(Equal("the first pass closed nothing"))
 		Expect(status.ContextGaps).To(BeNumerically(">", 0))
 		Expect(status.Context).To(HaveLen(2))
+		Expect(status.Context[0].Origin).To(Equal("made"), "what the explorer's traces need (#818)")
 		lint := status.Context[1]
 		Expect(lint.Gaps).To(ContainElement(HaveField("Key", "trigger")))
 		lint.Gaps = nil

@@ -1620,13 +1620,26 @@ export interface ProblemContextItem {
   kind: string
   name: string
   /** Other context files or Units of the Problem; as says how. */
-  links?: { to: string; as?: string; when?: string; effect?: string }[]
+  links?: {
+    to: string
+    as?: string
+    when?: string
+    effect?: string
+    verb?: string
+    affects?: string
+    sign?: string
+    standing?: string
+  }[]
   units?: string[]
   /** What a typed file is, such as goal, action or rule; unset on a free note. */
   core?: string
   scope?: string
   /** How sure a typed file is: stated, assumed or checked. */
   standing?: string
+  /** Where a typed thing or actor comes from, such as computed or outside. */
+  origin?: string
+  /** The facts a rule rests on. */
+  because?: string[]
   /** The files and links (from/word/to) a rule, fact, question or example is on. */
   about?: string[]
   /** What nobody has said yet about it or a link it starts. */

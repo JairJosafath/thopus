@@ -17,6 +17,7 @@ const writer: ProblemWriter = {
   setPauseRuns: async () => {},
   setSettings: async () => {},
   answerSourceRequest: async () => {},
+  addContextChange: async () => {},
 }
 const NOW = Date.parse('2026-12-08T12:00:00Z')
 const OFF: UiSession = { actions: false, mode: 'off', user: null }
