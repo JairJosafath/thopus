@@ -283,7 +283,20 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 	// is in needsYou when the Problem is tended.
 	takesRequests := r.syncRequests(ctx, problem)
 	owed := r.owesRequests(problem)
+	// A person's change to the context goes in between two rounds: one that
+	// can't be made now stops no round, and is tried again after it.
+	if changeErr := r.takeContextChanges(ctx, problem); changeErr != nil {
+		logf.FromContext(ctx).Info("Could not make a change to the context", "error", changeErr.Error())
+		syncErr = errors.Join(syncErr, changeErr)
+	}
 	result, err := r.reconcileRound(ctx, problem, orig)
+	if err == nil {
+		// Those that waited for a round that just ended.
+		if changeErr := r.takeContextChanges(ctx, problem); changeErr != nil {
+			logf.FromContext(ctx).Info("Could not make a change to the context", "error", changeErr.Error())
+			syncErr = errors.Join(syncErr, changeErr)
+		}
+	}
 	if err == nil && !owed && r.owesRequests(problem) {
 		// The round just answered requests: say so on GitHub now, not at
 		// the next read.

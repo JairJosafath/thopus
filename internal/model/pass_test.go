@@ -391,3 +391,27 @@ func TestChangedTyped809(t *testing.T) {
 		t.Errorf("ChangedTyped() = %v, want %s and win", got, after[0].Name)
 	}
 }
+
+// TestReadPassStateLeavesMainsMistakes809: what main had wrong already stops no
+// pass, and what the round brings wrong does.
+func TestReadPassStateLeavesMainsMistakes809(t *testing.T) {
+	t.Parallel()
+	const old = "---\nname: old\nkind: Record\ncore: thing\nlinks: [{to: nowhere, as: part-of}]\n---\nOld.\n"
+	files := map[string]string{
+		PlanModelFile:              "",
+		PlanChoicesFile:            "- Keep it\n",
+		"context/old.md":           old,
+		"plan/context/a-record.md": "---\nname: a-record\nkind: Record\ncore: thing\n---\nNew.\n",
+	}
+	state, err := ReadPassState(files)
+	if err != nil {
+		t.Fatalf("main's own mistake stops the pass: %v", err)
+	}
+	if got := state.Changed(); !slices.Equal(got, []string{"a-record"}) {
+		t.Errorf("the round changes %v", got)
+	}
+	files["plan/context/a-record.md"] = strings.Replace(old, "name: old", "name: a-record", 1)
+	if _, err := ReadPassState(files); err == nil || !strings.Contains(err.Error(), "a-record.md") || strings.Contains(err.Error(), "old.md") {
+		t.Errorf("a mistake the round brings: %v", err)
+	}
+}

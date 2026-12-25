@@ -167,6 +167,9 @@ func (r *UnitReconciler) scaffoldInFolder(ctx, gitCtx context.Context, unit *fac
 			return ctrl.Result{}, err
 		}
 	}
+	if err := r.recordScaffoldedCalls(ctx, unit, status, render, modelfacts.FrameworkEntry(res.Entries)); err != nil {
+		return ctrl.Result{}, err
+	}
 	files := render.Result.Files
 	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
 	if first {

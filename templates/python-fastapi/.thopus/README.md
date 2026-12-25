@@ -49,3 +49,8 @@ Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 Each path belongs to exactly one layer; `.devcontainer/**` and `.thopus.yaml`
 belong to the operator. Release a change by tagging a new version and bumping it in
 `templates/versions.txt` of thopus; a tag is never moved.
+
+**A Unit in a cluster that uses functions on AWS** (since v1.9.0, #817) gets
+`app/aws_functions.py`: `AWSFunction.from_env("price-fn").request("GET", "/items/1")`
+trades the pod's token for the function's role and signs the request. Its
+address comes from the environment, and it reads no key. A `cli` gets none.

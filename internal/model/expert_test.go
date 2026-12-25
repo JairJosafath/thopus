@@ -387,14 +387,16 @@ func TestAPlanCantCheckItsOwnFacts(t *testing.T) {
 		confirmed   []ContextFile
 		want        string
 	}{
-		"its own word":              {round: fact, want: "nobody can say that of their own work"},
-		"only assumed":              {round: strings.Replace(fact, "standing: checked", "standing: assumed", 1)},
-		"confirmed":                 {round: fact, confirmed: confirmed},
-		"confirmed, then reworded":  {round: strings.Replace(fact, "within 30 days of", "within 60 days of", 1), confirmed: confirmed, want: "nobody can say"},
-		"on main already":           {main: fact, round: fact},
-		"on main, then reworded":    {main: fact, round: strings.Replace(fact, "within 30 days of", "within 60 days of", 1), want: "nobody can say"},
-		"set in the changes":        {main: strings.Replace(fact, "standing: checked", "standing: assumed", 1), changes: "- {set: deposit-deadline-fact, key: standing, value: checked, why: I read it}", want: "nobody can say"},
-		"a professional of its own": {main: fact, changes: "- {set: deposit-deadline-fact, key: professional, value: A. Solicitor, why: w}", want: "only a person says"},
+		"its own word":             {round: fact, want: "nobody can say that of their own work"},
+		"only assumed":             {round: strings.Replace(fact, "standing: checked", "standing: assumed", 1)},
+		"confirmed":                {round: fact, confirmed: confirmed},
+		"confirmed, then reworded": {round: strings.Replace(fact, "within 30 days of", "within 60 days of", 1), confirmed: confirmed, want: "nobody can say"},
+		"on main already":          {main: fact, round: fact},
+		"on main, then reworded":   {main: fact, round: strings.Replace(fact, "within 30 days of", "within 60 days of", 1), want: "nobody can say"},
+		"set in the changes":       {main: strings.Replace(fact, "standing: checked", "standing: assumed", 1), changes: "- {set: deposit-deadline-fact, key: standing, value: checked, why: I read it}", want: "nobody can say"},
+		// What main had wrong refuses no plan, and hides no mark of this one.
+		"set in a file main had wrong": {main: strings.Replace(fact, "standing: checked", "colour: red", 1), changes: "- {set: deposit-deadline-fact, key: standing, value: checked, why: I read it}", want: "nobody can say"},
+		"a professional of its own":    {main: fact, changes: "- {set: deposit-deadline-fact, key: professional, value: A. Solicitor, why: w}", want: "only a person says"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

@@ -46,14 +46,6 @@ func load(files Files, units []Unit) (*Graph, Errors) {
 	return g, append(named, errs...)
 }
 
-// gist is what an error says without its line and its advice, which change
-// with what else there is.
-func (e Error) gist() string {
-	text, _, _ := strings.Cut(e.Text, " (did you mean ")
-	text, _, _ = strings.Cut(text, "; ")
-	return e.Place.File + "\n" + text
-}
-
 // Key is the text of a key in a file's front matter, "" when it has none.
 func Key(text, key string) string {
 	pg, err := readPage(text)

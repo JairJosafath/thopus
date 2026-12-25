@@ -4,6 +4,7 @@
 // written here, never the other way, so the two say the same. The stacks
 // read it at synth, and the Standard's test checks them against it. The
 // tier is not here: it is the deploy target's (`cdk synth -c tier=production`).
+import type { Caller } from './callers';
 import type { Operations } from './standard';
 
 export const OPERATIONS: Operations = Object.freeze({
@@ -19,3 +20,21 @@ export const OPERATIONS: Operations = Object.freeze({
     email: {{ ts .Operations.Alerts.Email }},
   }),
 });
+
+// The Units in a Kubernetes cluster that use this one, so may call its API:
+// the factory renders them from the Units' `uses` and the deploy targets they
+// run at, and `infra/callers.ts` makes each a role of its own.
+export const CALLERS: readonly Caller[] = Object.freeze([
+{{- range .Operations.Callers.List }}
+  Object.freeze({
+    id: {{ ts .ID }},
+    unit: {{ ts .Unit }},
+    tier: {{ ts .Tier }},
+    issuer: {{ ts .Issuer }},
+    namespace: {{ ts .Namespace }},
+    serviceAccount: {{ ts .ServiceAccount }},
+  }),
+{{- else }}
+  // None.
+{{- end }}
+]);

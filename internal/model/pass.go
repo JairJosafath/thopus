@@ -211,6 +211,16 @@ func QuestionsForPerson(context []ContextFile, units []ontology.Unit) ([]NeedsYo
 	if graph == nil {
 		return nil, 0
 	}
+	return questionsForPerson(graph)
+}
+
+// Questions are the same of a context that was read.
+func (r ContextReading) Questions() []NeedsYou {
+	out, _ := questionsForPerson(r.graph)
+	return out
+}
+
+func questionsForPerson(graph *ontology.Graph) ([]NeedsYou, int) {
 	all := graph.Questions()
 	slices.SortStableFunc(all, func(a, b ontology.Question) int {
 		left := func(q ontology.Question) int {

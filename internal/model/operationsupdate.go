@@ -222,7 +222,16 @@ func refuseOperations(u *OperationsUpdateInFlight, why string) OperationsStep {
 // "operations-update/<the first 12 hex digits of the block's hash>", so each
 // block has its own.
 func OperationsUpdateBranch(o Operations) string {
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%+v", o)))
+	callers := o.Callers
+	block := fmt.Sprintf("%+v", struct {
+		Backups  OperationsBackups
+		Recovery OperationsRecovery
+		Alerts   OperationsAlerts
+	}{o.Backups, o.Recovery, o.Alerts})
+	if callers != "" {
+		block += "\n" + string(callers)
+	}
+	sum := sha256.Sum256([]byte(block))
 	return "operations-update/" + hex.EncodeToString(sum[:6])
 }
 
@@ -241,17 +250,25 @@ func OperationsSummary(o Operations) string {
 		}
 		return s
 	}
-	return fmt.Sprintf("backups.retentionDays %d, backups.copyToRegion %s, recovery.rpo %s, recovery.rto %s, "+
+	summary := fmt.Sprintf("backups.retentionDays %d, backups.copyToRegion %s, recovery.rpo %s, recovery.rto %s, "+
 		"alerts.email %s", o.Backups.RetentionDays, or(o.Backups.CopyToRegion, "none"), o.Recovery.RPO,
 		o.Recovery.RTO, or(o.Alerts.Email, "none"))
+	if o.Callers != "" {
+		summary += ", callers " + o.Callers.summary()
+	}
+	return summary
 }
 
 // OperationsUpdateBody is the body of the pull request that renders
 // infra/operations.ts from the block o, which was rendered from from.
 func OperationsUpdateBody(from, to Operations) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "The operator opened this pull request because the Unit's `spec.operations` changed: it "+
-		"renders `%s` again from the block, and changes no other file. It merges once CI passes.\n\n", OperationsFile)
+	why := "the Unit's `spec.operations` changed"
+	if from.Callers != to.Callers {
+		why = "the Units in a cluster that use this one, and may call it, changed"
+	}
+	fmt.Fprintf(&b, "The operator opened this pull request because %s: it "+
+		"renders `%s` again, and changes no other file. It merges once CI passes.\n\n", why, OperationsFile)
 	fmt.Fprintf(&b, "- from: %s\n- to: %s\n", OperationsSummary(from), OperationsSummary(to))
 	return b.String()
 }

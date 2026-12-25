@@ -64,6 +64,16 @@ A deposit is protected within 30 days.
 		{"no longer checked", now, nil, "- {set: deadline, key: standing, value: assumed, why: w}", nil},
 		{"a checked link", shopFiles, nil, "- {link: reserve-stock, to: gift-wrap, as: changes, standing: checked, why: w}",
 			[]string{"reserve-stock/changes/gift-wrap says standing: checked"}},
+		// What was wrong on main before stops no plan, and hides nothing of it.
+		{"in a file that was wrong before", with(Files{"context/deadline.md": law("standing: checked\n", "colour: red\n")}), nil,
+			"- {set: deadline, key: standing, value: checked, why: I read it}", []string{"deadline says standing: checked"}},
+		{"put right in a file that was wrong before", with(Files{"context/deadline.md": law("kind: Fact\n", "kind: Fact\ncolour: red\n")}), nil,
+			"- {set: deadline, key: colour, value: null, why: no such key}", nil},
+		{"put right and reworded", with(Files{"context/deadline.md": law("kind: Fact\n", "kind: Fact\ncolour: red\n")}), nil,
+			"- {set: deadline, key: colour, value: null, why: w}\n- {set: deadline, key: quote, value: within 14 days, why: w}",
+			[]string{"deadline says standing: checked"}},
+		{"beside a file that was wrong before", with(Files{"context/x.md": "---\nkind: Fact\ncore: fact\nname: x\ncolour: red\n---\nX.\n"}),
+			Files{"context/deadline.md": fact}, "", []string{"deadline says standing: checked"}},
 		{"nothing to do with it", now, nil, "- {set: reserve-stock, key: trigger, value: the customer pays, why: w}", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

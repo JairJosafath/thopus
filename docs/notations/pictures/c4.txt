@@ -1,0 +1,22 @@
+Container diagram for Deposit back
+Drawn from the ontology at 5be0205d1b4a.
+
+Elements
+- County court [Software System]: Takes claims in its online service, and decides on them.
+- Deposit scheme [Software System]: Takes disputes in its portal, and settles them for free.
+- Housing lawyer [Person]: Checks that the legal texts are right.
+- Landlord [Person]: Keeps the deposit, and gets the letter.
+- Tenant [Person]: Rents a home in England and wants the deposit back.
+- Case app [Container: Python and Django]: Keeps the case, works out what is owed and writes the letter.
+- Daily jobs [Container: Python]: Warns before a deadline, and deletes old cases.
+- Case records [Container: PostgreSQL]: Cases, letters, evidence and the legal rules.
+
+Relations
+- Housing lawyer -> Case app: Corrects the legal texts in [HTTPS]
+- Tenant -> Case app: Describes the case and records replies in [HTTPS]
+- Case app -> County court: Makes the claim pack for [PDF]
+- Case app -> Deposit scheme: Prepares the dispute for [PDF]
+- Case app -> Landlord: Sends the letter to [SMTP]
+- Daily jobs -> Tenant: Warns before a deadline [SMTP]
+- Case app -> Case records: Reads and writes cases in [SQL]
+- Daily jobs -> Case records: Reads deadlines from, and deletes cases in [SQL]

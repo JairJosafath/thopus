@@ -4,7 +4,8 @@
 answers questions about it. It is a library: no network, no storage, nothing of
 thopus or Kubernetes ([../architecture.md](../architecture.md) has the rule).
 Agents ask it through `thopus-agent context`. The operator checks and makes a
-round's changes with it (`internal/model/context_change.go`).
+round's changes with it, and a person's, and says what a context lacks
+([below](#in-the-operator)).
 
 ```sh
 go run ./cmd/thopus-agent context -in FOLDER gaps
@@ -81,7 +82,7 @@ that does. It writes nothing itself.
   that are new or written anew. The changes go first. Its `Outcome` has each file
   before and after, what that means, the rules it breaks, the gaps it opens and
   closes and what else it reaches. With a rule in `Broken` nothing can be made. What
-  was wrong before is in `Already`.
+  was wrong before is in `Already`, except in a file written whole.
 - **`Apply`** plans once more, on the newest files, and refuses when the outcome is
   another than the one that was planned.
 - **`Outcome.Carry`** is what was seen, after the change: it follows a rename and
@@ -95,6 +96,26 @@ A change edits only the lines it is about, so comments and order stay. When a fi
 has two links with the same ends and word, `unlink` takes the key that tells
 them apart (`effect` or `verb`) as well. `Stated` lists what the person said
 themselves that would change: who may do that is for the caller to decide.
+
+## In the operator
+
+`internal/model/context_change.go` makes a round's changes and refuses what may not
+be, and `context_reading.go` gives the engine the files and the Problem's Units, with
+what they use of each other. What its answer means:
+
+| Answer | What the operator does |
+| --- | --- |
+| a mistake in a file the round writes, or that the round causes in another | refuses the plan, with the file, the line and what is allowed |
+| a mistake main had already, also in a file the round only changes in place | lists it in `gaps.md` and in the file's `wrong` in `status.context`. `Error.Same` tells whether it is the same one |
+| a gap | lists it in `gaps.md` and in the file's `gaps` |
+
+`person_change.go` holds a person's change (`spec.contextChanges`) to the same: it is
+refused for a mistake it makes and not for one main had.
+
+`OpenTexts` is `OpenPartly` for files in memory. The slices the operator writes
+(`context_slice.go`) are still by today's rule, whole files and not the engine's
+**Slice**, as builders get no added facts (#804). No work kind may reach any of
+this, and a test walks their calls (`TestWorkKindsReadNoProblemNorItsContext`).
 
 ## The passes over a round's context
 

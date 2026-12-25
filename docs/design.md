@@ -1846,6 +1846,52 @@ tools and envtest) run every check without a cluster.
   alarms and the steps particular to them, which a change to the stack
   updates in the same pull request (#276).
 
+## Proving a draft template
+
+A template is proven when it renders, builds, passes its own check, and fails
+that check for at least two mistakes planted on purpose, each with the words
+its failure prints. `hack/prove` shows it, from what the draft's `proof.yaml`
+says (`scaffold.ProofSpec`), and keeps the record and the output in the
+draft's `proof/`, with a digest of each layer. A mistake in the Standard's own
+files is refused: a broken check fails for anything.
+
+A draft is code and instructions from an agent. So:
+
+- its commands run in a container that gets no credential, no variable and no
+  file of whoever runs the proof;
+- its agent guides (`agentGuides` in the record) reach no other agent before a
+  person says yes to them;
+- what needs a cluster, an account, a device or a person's eye is listed for a
+  person, never counted as proven.
+
+`hack/parts` says for each part of a plan what is installed, what is missing
+and what would have to be made (`model.CheckParts`). Neither command changes
+what a round does: one whose idea no Framework fits still ends in
+`needs-input.md`. The agent that drafts the missing template is a later step
+([plans/template-agent.md](plans/template-agent.md), #814).
+
+## Shared templates
+
+`shared-templates/list.yaml` is a public list of templates, changed by pull
+request (#816, [plans/share-templates.md](plans/share-templates.md)). An entry
+names a repository, a licence, what it needs, and its versions: a tag or
+commit each, never a branch, with the result, date and commit of its proof.
+
+- `go run ./shared-templates` runs the proof above on each version, fetched
+  without a credential, and fails when the list says something else.
+- `thopus templates add` prints the catalog entries at the commit that was
+  proven. It shows what the template tells agents, and a person types a yes at
+  a terminal, the first time and when any of it changed. The yes is a digest
+  on the entry (`factory.thopus.io/guides-accepted`).
+- **The operator holds the entry to it.** It copies nothing of an entry with
+  that annotation, or with `factory.thopus.io/shared-template`, whose guides
+  have another digest: `Scaffolded=False` or `StandardUpdated=False`, reason
+  `GuidesNotAccepted`. An entry with neither is the project's own.
+- A withdrawn version stays on the list with its reason, and
+  `thopus templates used` says so to a project that has it.
+- `factory.thopus.io/template-list` on a Project names another list, or
+  `none`. The operator reads no list.
+
 ## Problems: an idea in plain words
 
 A Problem is what the Units solve. With `spec.idea` it lets a person give
@@ -1894,16 +1940,19 @@ deleting it deletes them.
   or a Unit) and `units` (the Units whose agents need it)
   ([plans/done/ontology.md](plans/done/ontology.md) and [plans/done/open-context.md](plans/done/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
-  the operator checks its form only (the front matter parses, links and
+  the operator checks its form (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
-  like a Unit) and refuses the plan otherwise. Applying the round, the same
-  commit that merges the plan writes those files to `context/` and each
+  like a Unit), and the meaning of a file that says `core:`, and refuses the plan
+  otherwise. What was wrong on main already refuses nothing. Applying the round, the same
+  commit that merges the plan writes those files to `context/`, what the
+  context lacks to `gaps.md` and each
   Unit's slice to `slices/<unit>.md`: the files that name it and what they
-  link to one step away, verbatim. The Problem records the slice in the
+  link to one step away, verbatim, in at most 16 KiB. The Problem records the slice in the
   Unit's `status.context` (`{repository, path}`) and clears it when no file
   names the Unit, and records the context's form in its own
   `status.context` for the UI to draw (each file's kind, name, links and
-  Units, no text; the first 100, with `status.contextFiles` counting all).
+  Units, what a typed one says it is, and what is missing or wrong in it, no text;
+  the first 300, with `status.contextFiles` counting all).
   **A work kind never reads a Problem or a context file**
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
@@ -2094,8 +2143,9 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided. The reading side is built** (#807a: the library and `thopus-agent context`,
-[dev/ontology.md](dev/ontology.md)); **the operator doesn't use it yet** (#799, #801). The steps, and what was found in the code,
+**Decided. The reading side is built** (#807: the library, `thopus-agent context`,
+[dev/ontology.md](dev/ontology.md), and the operator's use of it: the check of a plan,
+`gaps.md`, the slices and `status.context`) (#799, #801). The steps, and what was found in the code,
 are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
 the rule it replaces holds as the other sections say it, and the pull request
 that builds it rewrites that rule there.
@@ -2166,8 +2216,10 @@ or an issue made from an accepted plan.
 - **When they differ, the resource wins.** A new link to a Unit that doesn't
   exist refuses the plan, as today.
 - **The UI still reads only the API.** The Problem's `status.context` gains
-  optional keys (`core`, `scope`, `standing`, a link's `when` and `effect`) and grows from
-  100 files to 300, cut at 256 KiB in all. Still no text.
+  optional keys (`core`, `scope`, `standing`, `about`, `gaps`, `wrong`, a link's `when` and
+  `effect`) and grows from
+  100 files to 300, cut at 256 KiB in all. Still no text. `status.contextGaps` counts
+  every open gap, those about a Unit too, which has no file to show it on.
 - **The work kinds still never read the context.** The test that walks their
   calls takes in the engine's package too.
 
@@ -2250,9 +2302,16 @@ typed file as a note, since it skips the keys it doesn't know.
   `closes`, and one with that origin marks just those as outside, also on a Unit
   or a link. The count is never a score or a target.
   Refusing a plan for its gaps made agents invent links.
-- **A round answers for what it brings.** What was already wrong on main is
+- **A round answers for what it brings:** the files it writes, and what it makes
+  wrong in others. What was already wrong on main is
   listed and never refuses a plan, so a stricter check in a later release can't
-  stop a Problem that works.
+  stop a Problem that works. A file on main that can't even be read is listed too,
+  and what links to it still finds it.
+- **`gaps.md` is the operator's,** at the root of the Problem's repository: what is
+  wrong, missing, not answered, and asked or not ours. It is written with each
+  plan, and again when a round starts, as a Unit may be gone or a new
+  release may check more. It is there only when it has something to say, so a
+  Problem with free notes has none. Its commit starts nothing.
 - **At most three passes, then stop** (#809), inside one round, before its plan is
   applied. The operator counts them; *pass*, because a *round* is already the planner's:
 
@@ -2355,21 +2414,28 @@ other boxes of a file.
   planner's, as today. Nobody confirms a removal: naming the file, with a why, is
   the confirmation.
 - **A plan is all or nothing.** One change that can't be made refuses them all.
-  What was wrong on main before refuses none.
+  What was wrong on main before refuses none, except in a file the plan writes
+  whole: the planner has all of it in hand. A single change refuses only a new mistake.
 - **What the person said is the person's.** Only a round with a new prompt, or a
   change from the person, touches a file that main has as `stated`.
 - **Tried again on the newest version.** The operator plans each change once more
   on main as it is when it writes. If a file it touches has changed since it was
   read, or it would now open or close other gaps, it is refused with the
   difference. What else it reaches is a forecast, so that alone refuses nothing.
-- **From the UI:** `spec.contextChanges` holds at most 20, each an `id` and a
+- **From the UI:** `spec.contextChanges` holds at most 20, each an `id`, the
+  commit of main it was `read` at (`status.contextCommit`) and a
   text of at most 4 KiB in the form above. It is text so that `v1beta1` doesn't
-  freeze a young format. `status.contextChanges` says applied, or refused and
+  freeze a young format. One that was sent never changes: another try has an `id`
+  of its own. `status.contextChanges` says applied, or refused and
   why, and the UI drops answered ones when it appends, as it does with prompts. A
-  change waits while a round is being planned, so that it can't spoil a paid run.
-  It is one of the *UI actions*, so off by default.
+  change waits while a round is being planned, so that it can't spoil a paid run,
+  and is made while the Problem is paused, as it costs nothing. It writes
+  `context/` and `slices/` and nothing else: no round, Unit, Crew, Task or deploy
+  comes of it. It is one of the *UI actions*, so off by default.
 - **The history is Git's:** one commit per plan or change, with the why and who
-  sent it. That name is what the client says, and nothing is decided on it.
+  sent it. That name is what the client says, and nothing is decided on it. The
+  commit also names the change, so an operator that stopped before it wrote the
+  answer finds it made.
 
 ### What a Unit's agents get
 
@@ -2378,13 +2444,21 @@ other boxes of a file.
 1. what was left out, by path, first, so that an approach that quotes less
    still shows it (`lean` gives a reviewer 4 KiB);
 2. the files that name the Unit in `units`, typed or not, then what those link
-   to: today's rule;
-3. with #804's yes, what the graph finds besides, **as short sentences** and not
-   as YAML: what the Unit does and keeps, with their rules, facts and examples.
-   Never the whole graph.
+   to: today's rule.
 
+Nothing more: builders get no added facts from the graph (#804,
+[facts-for-builders.md](plans/ontology/facts-for-builders.md)).
+
+A slice that fits the budget is what it was before there was one, byte for byte.
+When not all files fit, those that name the Unit go before those only linked to,
+among them the rules first, as builders keep a rule they were given and miss one
+they weren't (#804), and then the smaller ones, so that the most files are there.
+The list names 20 files with their sizes and counts the rest.
 A left-out file is still in the clone that each agent has. A file that alone is
 over the budget is cut, as today, and the slice says so.
+
+The prompt quotes the whole slice. On `lean`, a reviewer, verifier or scorer gets the
+slice's opening and the files that fit in 4 KiB, whole, and the names of the others.
 
 ### A template that agents drafted
 
@@ -2401,14 +2475,12 @@ yes is for one commit, so guides that change ask again.
 
 ### What can still change this
 
-| Waits for | Lines that wait | If it says | Then |
-| --- | --- | --- | --- |
-| #804, true facts for builders | step 3 of the slice | 15 points or more | builders get step 3 |
-| | | under 15 points | **Builders get no more facts than today:** step 3 is dropped. The engine serves scope (which Units, issues, criteria and questions) and steering (seeing and correcting) |
-
-The first sign from #804: today's planner already wrote 8 of 10 tested domain
-rules into its plan, for each of three ideas. So the room for extra facts looks
-small. The builds decide.
+Nothing waits any more. #804 was the last: a sheet of true facts gained builders
+13.3 points on hidden domain tests, under the 15 set beforehand. So **builders
+get no more facts than today**, and the engine serves scope (which Units, issues,
+criteria and questions) and steering (seeing and correcting). The gain was only
+on rules that the plan didn't hold fully
+([facts-for-builders.md](plans/ontology/facts-for-builders.md)).
 
 The words and the format are settled (#802, #803). After the first release that
 reads typed files, words are only added.
@@ -2541,8 +2613,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   its edges and lists its links; the same graph is a list for a reader who
   doesn't see it. The UI reads the graph from the Problem's
   `status.context`, which the Problem controller writes each round it applies:
-  each file's kind, name, links and Units, never its text, the first 100 by
-  name, and `status.contextFiles` counts them all. A Unit's page lists the
+  each file's kind, name, links and Units, never its text, the first 300 by
+  name, and `status.contextFiles` counts them all. Of a typed file the panel also says what it
+  is, what nobody has said yet and what is wrong in it. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
   ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*
@@ -2623,6 +2696,7 @@ field, and by RBAC for anything else:
 | --- | --- | --- |
 | Problem | `POST` | a new Problem |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
+| Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
@@ -3112,6 +3186,40 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   copied into the bootstrap's ECR repository as its image-publishing
   role, which reads tags as well as pushes (the copy resolves its tag
   first; a role without `ecr:BatchGetImage` refuses the credential, #1877).
+
+### A Unit in a cluster calls a function on AWS
+
+A Unit with an `argoCD` target that `uses` a function on AWS logs in to it as
+itself, with no key (#817, [plans/kubernetes-aws.md](plans/kubernetes-aws.md)).
+Only this direction exists: nothing lets a part on AWS call into a cluster.
+
+- **The login.** The pod's ServiceAccount token, issued for
+  `sts.amazonaws.com` and good for an hour, is traded for the credentials of
+  an IAM role. The function's own stack makes one role for each caller: it
+  trusts one ServiceAccount of one token issuer, and may only invoke that API.
+- **`argoCD.tokenIssuer`** of a DeployTarget is the public address that issues
+  its cluster's tokens. It is empty by default. AWS has to fetch the issuer's
+  keys, so a cluster without a public issuer gets no login:
+  `AWSFunctionsConnected=False`, `TokenIssuerMissing`. No key is ever used
+  instead. A person makes the IAM identity provider, once for each account and
+  issuer, because every stack in the account shares it.
+- **Who may call** follows from `uses` and the targets of the calling Unit. A
+  caller at a development target gets a role in the development stack only,
+  and production likewise. The operator renders the callers into the
+  function's `infra/operations.ts` with the pull request that also carries
+  `spec.operations`; the function's next release makes the roles, and a Unit
+  that stops using it loses its role the same way. A Framework whose stack
+  makes them says `signedCalls: true`.
+- **The address is configuration.** The operator writes each function's
+  address, region and role into the caller's Argo CD `Application`, as patches
+  on the ConfigMap `<unit>-aws-functions`, whose values are empty in the
+  repository. When they change, the version that runs is shipped again with
+  them and its pods restart; it was approved already, so nobody is asked.
+- **What the scaffold writes,** once: the ServiceAccount, the projected token,
+  the ConfigMap and an egress NetworkPolicy (`deploy/k8s/aws-functions.yaml`),
+  and for the Python Frameworks `app/aws_functions.py`, which signs the
+  request. A function used later shows `AddedAfterScaffold`.
+- **A page can't call one** (`CannotSign`): any login in it would be public.
 
 ## Agents outside the cluster
 

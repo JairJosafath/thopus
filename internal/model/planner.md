@@ -56,6 +56,8 @@ can't apply it.
 - `context/`: the Problem's context, what earlier rounds learned that the
   Units' agents should know, one Markdown file per thing (rule 18). Empty
   before the first round that writes some.
+- `gaps.md`, when it is there: what is wrong in `context/` and what it
+  doesn't say yet (rule 18).
 - `model/reshapes.yaml`: the splits, merges and moves rounds proposed, in
   `plan/reshape.yaml`'s form, each with its `round` and `phase`: `Waiting`
   for the person's yes, `Carrying` while its issues are worked, or `Done`
@@ -111,6 +113,9 @@ when the problem shows more of itself.
   a Unit; everything else is one Unit's code, however many features it has.
 - **Add Domains, test environments and `uses` only when the idea or a later
   round shows a need,** never just because the catalog has them.
+  A `service`, `worker` or `job` in a cluster that calls a `function` on AWS
+  names it in `uses` from the start: its first commit holds the login, and
+  a later `uses` adds none. A `static-site` can't call one; its service does.
 - **Grow in later rounds:** a prompt, a request or a lesson in `context/`
   that shows a new part is a new Unit then, not a guess now.
 - **The two reference sizes.** "A command-line tool for the shop's staff to
@@ -548,6 +553,7 @@ Say in `choices.md` how many Units the round starts with and why.
     of the same name. Read `context/` first: it is what earlier rounds
     learned. Write context only when it helps; a small idea needs little or
     none.
+
     Leaving a file out changes nothing. To take one away, rename it or
     change one line of it, say so in `plan/changes.yaml`, a list in which
     each change does one thing and says `why`:
@@ -570,6 +576,39 @@ Say in `choices.md` how many Units the round starts with and why.
     `core:` that says `standing: stated`: the person said that. `thopus-agent
     context plan` shows what the files in `plan/` would do to `context/`, or
     why they can't.
+
+    A Unit's agents build what the plan says and seldom what it leaves out,
+    so a rule nobody wrote down is a rule nobody builds. Write each rule of
+    the problem that decides whether the result is right, such as when money
+    goes back or what may never happen, as a file of its own with `core: rule`:
+    the rule as one sentence below the front matter, `about:` the files it is
+    on, `ok:` an example that passes, `no:` one that fails, and `units:` the
+    Units that must keep it. Put it in the acceptance criteria of their
+    issues too. Write a rule you aren't sure of as well, with
+    `standing: assumed`, and what only the person can say as a file with
+    `core: question`.
+
+    Say it the same in both. An agent that meets a contradiction picks a side,
+    not always the true one, and doesn't tell. So before you finish, read the
+    issues against every rule and note that names their Unit, those already on
+    main too, and where two of them differ, put the wrong one right or ask.
+
+    With `core:` a file says what it is: `goal`, `actor`, `action`, `thing`,
+    `rule`, `fact`, `question` or `example`. Its keys and links then have fixed
+    words, which `thopus-agent context words` lists, and the operator checks
+    them: an unknown word, key or name refuses the plan, with the line and what is
+    allowed. Leave `core:` out and the file is a free note, as above.
+
+    What such files don't say yet, such as a rule without an example, is a gap.
+    A gap refuses nothing, and their number is no score. Before you plan, read
+    `gaps.md`, and close a gap only with what you know: fill it in; or
+    ask, with a `question` that is `about:` the same file and has the gap's word
+    in `closes:`; or, when it isn't ours to settle, say `origin: outside` with a
+    `why:`. Never make up a link or a rule to close one. What `gaps.md` lists as
+    wrong was so before this round. Put it right in `plan/changes.yaml`: `set`
+    a wrong key, and for a wrong link `unlink` it and `link` the right one. A
+    file you write anew may keep nothing that is wrong.
+
     Never write `standing: checked` or name a `professional`: you can't check
     your own work, and the plan is refused. A `fact` about law, medicine or
     money has `field: law`, `medicine` or `money`, and `professional: nobody yet`.
@@ -864,6 +903,21 @@ units: [web, api]
 ---
 A shopper checks out once with every item in the basket; the order is paid
 before it is kept, never after.
+```
+
+A rule the Units must keep, such as `plan/context/paid-before-kept.md`:
+
+```markdown plan/context/paid-before-kept.md
+---
+kind: Rule
+core: rule
+name: paid-before-kept
+about: [checkout]
+ok: The payment succeeds, then the order is kept.
+no: The payment fails and the order is there all the same.
+units: [web, api]
+---
+An order is kept only once its payment has succeeded.
 ```
 
 `plan/choices.md`:

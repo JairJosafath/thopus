@@ -63,10 +63,11 @@ func (r *UnitReconciler) deployMember(name string) (model.DeployMember, error) {
 
 // deploy ships the Unit's newest release, or each entry's pin, to the
 // targets of its spec.deploy, in order, and reports them in status.deploys
-// and the condition Deployed. It returns how soon to look again, zero
+// and the condition Deployed. functions decide the configuration its argoCD
+// targets get for the functions on AWS it calls. It returns how soon to look again, zero
 // without spec.deploy.
 func (r *UnitReconciler) deploy(ctx context.Context, unit *factoryv1beta1.Unit,
-	status *factoryv1beta1.UnitStatus) time.Duration {
+	status *factoryv1beta1.UnitStatus, functions model.AWSFunctionsFacts) time.Duration {
 	log := logf.FromContext(ctx)
 	newest := status.NewestRelease
 	if len(unit.Spec.Deploy) == 0 {
@@ -84,9 +85,11 @@ func (r *UnitReconciler) deploy(ctx context.Context, unit *factoryv1beta1.Unit,
 	prevs := map[string]*model.DeployReport{}
 	for _, d := range status.Deploys {
 		prevs[d.Target] = &model.DeployReport{Target: d.Target, Version: d.Version, WantedVersion: d.WantedVersion,
-			Phase: d.Phase, Health: d.Health, URL: d.URL, Image: d.Image, Reason: d.Reason, Message: d.Message}
+			Phase: d.Phase, Health: d.Health, URL: d.URL, Image: d.Image, Reason: d.Reason, Message: d.Message,
+			CallerRoles: callerRoles(d.CallerRoles)}
 	}
-	pass := &deployPass{r: r, unit: unit, log: log, image: status.Image}
+	pass := &deployPass{r: r, unit: unit, log: log, image: status.Image, functions: functions,
+		configs: map[string]map[string]string{}}
 	reports := map[string]*model.DeployReport{}
 	steps := make([]model.DeployStep, 0, len(unit.Spec.Deploy))
 	for _, e := range unit.Spec.Deploy {
@@ -118,7 +121,7 @@ func (r *UnitReconciler) deploy(ctx context.Context, unit *factoryv1beta1.Unit,
 		}
 		deploys = append(deploys, factoryv1beta1.UnitDeployStatus{Target: rep.Target, Version: rep.Version,
 			WantedVersion: rep.WantedVersion, Phase: rep.Phase, Health: rep.Health, URL: rep.URL, Image: rep.Image, Reason: rep.Reason,
-			Message: rep.Message, Since: since})
+			Message: rep.Message, Since: since, CallerRoles: unitCallerRoles(rep.CallerRoles)})
 		if s.Cause == model.DeployDeploying || s.Cause == model.DeployTargetNotReady && rep.Reason ==
 			model.DeployUnreachable {
 			poll = r.deployPoll()
@@ -142,6 +145,10 @@ type deployPass struct {
 	log  logr.Logger
 	// image is the newest release's, status.image.
 	image *factoryv1beta1.UnitImageStatus
+	// functions are the ones on AWS the Unit calls, and configs the
+	// configuration each argoCD target gets for them, by the target's name.
+	functions model.AWSFunctionsFacts
+	configs   map[string]map[string]string
 	// provider and repo reach the Unit's repository, once a ship needs it.
 	provider interface {
 		ports.GitHost
@@ -167,6 +174,10 @@ func (p *deployPass) read(ctx context.Context, facts *model.DeployFacts,
 	}
 	facts.TargetFound = true
 	target := unitTarget(&dt, p.unit)
+	if dt.Spec.ArgoCD != nil {
+		config := model.AWSFunctionsConfig(p.functions, clusterTarget(&dt))
+		p.configs[target.Name], facts.ConfigHash = config, model.ConfigHash(config)
+	}
 	member, err := p.r.deployMember(target.Member)
 	if err != nil {
 		facts.TargetChecked, facts.TargetMessage = true, err.Error()
@@ -209,7 +220,8 @@ func (p *deployPass) read(ctx context.Context, facts *model.DeployFacts,
 		return ports.Target{}, nil
 	}
 	facts.Run = &model.DeployRun{Version: run.Version, Phase: run.Phase, Health: run.Health, URL: run.URL,
-		Image: run.Image, Reason: run.Reason, Message: run.Message}
+		Image: run.Image, Reason: run.Reason, Message: run.Message, CallerRoles: run.CallerRoles,
+		ConfigHash: run.ConfigHash}
 	return target, deployer
 }
 
@@ -243,6 +255,10 @@ func (p *deployPass) ship(ctx context.Context, target ports.Target, deployer por
 		Type: string(p.unit.Spec.Type), Deployment: p.unit.Choices().Deployment,
 		Framework: p.unit.Choices().Framework, ScaffoldedFrom: p.unit.Status.ScaffoldedFrom,
 		Version: version, Notes: release.Body, Repository: p.repo.CloneURL}
+	if config := p.configs[target.Name]; len(config) > 0 {
+		shipment.Config, shipment.ConfigName = config, model.AWSFunctionsConfigMap(p.unit.Name)
+		shipment.ConfigHash = model.ConfigHash(config)
+	}
 	if sourcePath != "" {
 		if shipment.Source, err = p.source(ctx, target, version); err != nil {
 			return &model.DeployShipFailure{Reason: model.DeployGitHostUnreachable, Detail: err.Error()}

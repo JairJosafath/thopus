@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # make test-templates: renders template combinations (rows of templateCombos
 # in internal/scaffold/templates_test.go: the webshop's, the go cli, the
-# vscode extension and every AWS one) the way the operator
+# vscode extension, the godot game and every AWS one) the way the operator
 # scaffolds them, commits each in a new git repository and runs its own
 # `make check`; then what its Deployment does: `kustomize build deploy/k8s`
 # for k8s-manifests, and for gitea-release `make dist` at the scaffold's
 # version, failing unless dist/ holds the files the release workflow attaches.
 # The AWS combos' make check synthesizes with CDK Nag and runs cfn-lint;
 # nothing calls AWS. No cluster, no Docker; uv, npm and go fetch what the
-# renders' lock files pin. make check doesn't run it; the
+# renders' lock files pin, and the game's tools/godot.sh the Godot it pins. make check doesn't run it; the
 # Templates workflow runs ROWS=frameworks on a change to what a render is made
 # of, and every row each week (#673).
 # The shared rows render several of them into folders of one repository.
@@ -32,24 +32,28 @@ JOBS=${JOBS:-1}
 [[ $JOBS =~ ^[1-9][0-9]*$ ]] || { echo "JOBS=$JOBS: want a number from 1" >&2; exit 2; }
 runs=()
 
-# name|type|container|display name|layers, the layers as hack/render takes them.
+# name|type|container|display name|layers, the layers as hack/render takes them,
+# after its flags: the functions on AWS a Unit in a cluster calls, and the
+# callers a function on AWS lets in (#817).
 combos=(
-	"fastapi service with postgres|service|orders|Orders|Framework=python-fastapi Standard=python-standard Compute=small Deployment=k8s-manifests Connector=postgres Domain=webshop-domain"
+	"fastapi service with postgres|service|orders|Orders|-aws-function price-fn -aws-function stock-fn Framework=python-fastapi Standard=python-standard Compute=small Deployment=k8s-manifests Connector=postgres Domain=webshop-domain"
 	"python cli|cli|shop-admin|Shop Admin|Framework=python-cli Standard=python-standard Deployment=gitea-release"
-	"python job on kubernetes|job|nightly-report|Nightly Report|Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests"
+	"python job on kubernetes|job|nightly-report|Nightly Report|-aws-function price-fn Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests"
 	"react web app on kubernetes|static-site|storefront|Storefront|Framework=react-vite Standard=ts-standard Compute=small Deployment=k8s-manifests"
 	"node cli|cli|shop-tool|Shop Tool|Framework=node-cli Standard=ts-standard Deployment=gitea-release"
 	"go cli|cli|shop-ctl|Shop Ctl|Framework=go-cli Standard=go-standard Deployment=gitea-release"
 	"vscode extension|extension|shop-helper|Shop Helper|Framework=vscode-extension Standard=ts-standard Deployment=gitea-release"
-	"aws lambda function|function|price-fn|Price Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release"
+	"godot game on kubernetes|static-site|star-dodger|Star Dodger|Framework=godot-web Standard=godot-standard Compute=small Deployment=k8s-manifests"
+	"godot game|static-site|star-catcher|Star Catcher|Framework=godot-web Standard=godot-standard Deployment=gitea-release"
+	"aws lambda function|function|price-fn|Price Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release"
 	"aws lambda function with dynamodb|function|cart-fn|Cart Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws lambda function with rds|function|ledger-fn|Ledger Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=rds"
 	"aws lambda function with dynamodb and rds|function|refund-fn|Refund Fn|Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release Connector=dynamodb Connector=rds"
-	"aws lambda function in go|function|stock-fn|Stock Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release"
+	"aws lambda function in go|function|stock-fn|Stock Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release"
 	"aws lambda function in go with dynamodb|function|orders-fn|Orders Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws lambda function in go with rds|function|payout-fn|Payout Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release Connector=rds"
 	"aws lambda function in go with dynamodb and rds|function|billing-fn|Billing Fn|Framework=aws-lambda-go Standard=aws-standard Deployment=gitea-release Connector=dynamodb Connector=rds"
-	"aws python lambda function|function|tax-fn|Tax Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release"
+	"aws python lambda function|function|tax-fn|Tax Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release"
 	"aws python lambda function with dynamodb|function|invoice-fn|Invoice Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release Connector=dynamodb"
 	"aws python lambda function with rds|function|receipt-fn|Receipt Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release Connector=rds"
 	"aws python lambda function with dynamodb and rds|function|quote-fn|Quote Fn|Framework=aws-lambda-py Standard=aws-standard Deployment=gitea-release Connector=dynamodb Connector=rds"
@@ -79,6 +83,7 @@ shared=(
 	"shared typescript|node cli|vscode extension"
 	"shared web app|react web app on kubernetes"
 	"shared go|go cli"
+	"shared game|godot game"
 	"shared aws|aws lambda function|aws lambda function in go"
 	"shared aws python|aws python lambda function with dynamodb"
 	"shared aws services|aws ec2 service|aws fargate service"
@@ -100,7 +105,7 @@ combo() {
 if [ "${ROWS:-}" = frameworks ]; then
 	seen=" "
 	for c in "${combos[@]}"; do
-		f=${c#*|Framework=}
+		f=${c#*Framework=}
 		f=${f%% *}
 		case $seen in *" $f "*) continue ;; esac
 		seen="$seen$f "
@@ -152,6 +157,8 @@ dist_files() {
 	# scope) as thopus-<container>-<version>.tgz (#1695).
 	node-cli) want=("dist/thopus-$container-$version.tgz") ;;
 	vscode-extension) want=("dist/$container-$version.vsix") ;;
+	# The site, packed whole.
+	godot-web) want=("dist/$container-$version.tar.gz") ;;
 	# aws-standard's flat cloud assembly, both tiers (#1607).
 	aws-*) want=(dist/production.manifest.json dist/development.manifest.json) ;;
 	go-cli)
@@ -212,7 +219,7 @@ run_shared() {
 	[ -e AGENTS.md ] && [ ! -e docs/agents ] && [ ! -e docs/style ] || return 1
 	for row in "${rows[@]}"; do
 		IFS='|' read -r name type container display layers <<<"$row"
-		framework=${layers#Framework=}
+		framework=${layers#*Framework=}
 		framework=${framework%% *}
 		cd "$repo"
 		failed="guides of $name in its folder"
@@ -244,6 +251,8 @@ run_deployment() {
 		python-cli) version=v$(uv version --short) ;;
 		# A Go module has no version of its own; the tag is the version.
 		go-cli) version=v0.1.0 ;;
+		# Nor does a Godot project; the tag is the version.
+		godot-web) version=v0.1.0 ;;
 		# Nor does an AWS app's assembly; make dist accepts any (#1607).
 		aws-*) version=v0.1.0 ;;
 		*) version=v$(node -p "require('./package.json').version") ;;
@@ -268,7 +277,7 @@ run_row() {
 	dir=$T/combos/$n
 	mkdir -p "$dir" "$T/tmp/$n"
 	export TMPDIR=$T/tmp/$n
-	framework=${layers#Framework=}
+	framework=${layers#*Framework=}
 	framework=${framework%% *}
 	echo
 	echo "=== $name ($layers)"

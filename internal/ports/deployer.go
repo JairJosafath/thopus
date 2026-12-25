@@ -105,6 +105,12 @@ type Shipment struct {
 	Repository string
 	// Notes are the release's notes.
 	Notes string
+	// Config is configuration that isn't in the repository, such as the
+	// address of a function the app calls: the data of ConfigMap ConfigName
+	// among its manifests. ConfigHash names it (model.ConfigHash); all three
+	// are empty for an app that has none.
+	Config                 map[string]string
+	ConfigName, ConfigHash string
 	// Files are the release's files, streamed from the Git host.
 	Files []File
 	// Image is the app's image by digest, "" until CI builds one (#1069).
@@ -160,6 +166,10 @@ type DeployState struct {
 	Image string
 	// Reason and Message say why a deploy failed, or what it waits on.
 	Reason, Message string
+	// CallerRoles are the IAM roles the app's stack has for the callers it
+	// lets in (model.CallerRoles), and ConfigHash the Shipment's it runs with.
+	CallerRoles model.CallerRoles
+	ConfigHash  string
 	// Source is the release's source as the target published it, nil until
 	// its tag is there or where the target holds no source.
 	Source *model.PublishedSource

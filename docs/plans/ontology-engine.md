@@ -4,10 +4,11 @@ Written 2026-12-25 for #801, part of #799. The rules are in
 [design.md](../design.md#the-ontology-engine); this page holds the steps, what
 the code said, and what each choice was chosen over.
 
-**Status:** decided, nothing built. #802 is in
+**Status:** decided. #807 is built. #802 is in
 ([five-domains.md](ontology/five-domains.md)), and so is #803: our own core, with
-ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 can
-still change it.
+ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 is in
+too, and it dropped a part: builders get no more facts than today
+([facts-for-builders.md](ontology/facts-for-builders.md)).
 
 ## Goal
 
@@ -34,7 +35,6 @@ flowchart LR
   812 --> 817[#817 cluster and AWS]
   808 --> 818[#818 explorer]
   811 --> 818
-  804[#804 do facts help?] -.-> 807 & 813
   806[#806 no image] --> 815[#815 Godot]
 ```
 
@@ -57,20 +57,21 @@ rule it replaces in `design.md`, and the page
 | #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |
 | #814 | The template agent, the proof, `Template` under `needsYou`, the operator's `create` on catalog kinds | a draft without its proof, or with guides and no yes, never becomes an entry |
 | #815 | Godot in the browser | a new game starts in a real browser |
-| #816 | A list of templates with test results | an entry whose proof fails says so |
+| #816 | A list of templates with test results ([plan](share-templates.md)) | an entry whose proof fails says so |
 | #817 | A cluster Unit calls one on AWS | no long-lived key in a Secret |
 | #818 | The explorer on the Problem page | tried on a real phone |
 | #819 | `seen/`, from CI | a changed link loses its "seen", and no agent can set one |
 
 ## What waits, and what happens then
 
-The outcomes and the lines they change are in
-[design.md](../design.md#what-can-still-change-this). For the steps they mean:
+#804 gave 13.3 points, under the 15 set beforehand
+([facts-for-builders.md](ontology/facts-for-builders.md)). So #807b puts no added
+facts in the slice. #813 still cuts issues, but an issue holds its scope and
+criteria and no added facts. #810 is called only when the answer changes a Unit, a
+route or a question. What still waits:
 
 | Result | The steps |
 | --- | --- |
-| #804 gives 15 points or more | #807b also puts what the graph finds in the slice. A failure caused by a wrong fact, in more than 5% of the tests, first limits it to `checked` and `stated` ones |
-| #804 gives under 15 points | that part of #807b is dropped. #813 still cuts issues, but an issue holds its scope and criteria and no added facts. #810 is called only when the answer changes a Unit, a route or a question |
 | #805 breaks somewhere | what broke goes to the step that owns it, most likely #812 or #814 |
 
 #806, #815 and the first run of #820 wait for none of these.
@@ -129,6 +130,19 @@ them. The steps are cut so that none has to, except where the table says so.
 | | a kind of its own | one more object to own and clean up, for a list of at most 20 |
 | The graph in `status.context` | a ConfigMap | the UI would need a new right in the chart, for a second copy |
 | *Pass* | *round* | a Problem's round is already the planner's |
+
+## What #807b chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| A mistake is known by its file and its text without the line and the advice | the whole text | the names it could have been change with every file that is added, and then an old mistake would refuse a new plan |
+| A file the round writes has to be right, also where main had the same mistake | refusing new mistakes only | the planner has that very file in hand, and it is the one moment to put it right |
+| `gaps.md` is also written when a round starts | with the plan only | a Unit deleted by hand and a stricter release would only show a round late |
+| `gaps.md` only when it has something to say | always | a small idea would get a file about nothing |
+| Rules first when a slice is full, then small files | by name | #804's first half: builders kept 72 of 72 rules the plan held, and 3 of 18 it lacked or had wrong |
+| The planner is told to write each deciding rule as a `core: rule` with an example that passes and one that fails | the whole vocabulary in its guide | the same finding. The other words are one command away, `thopus-agent context words` |
+| The planner is told to read its issues against the rules before it finishes | a check by the operator | #804's builders picked a side when two files differed and said nothing. The operator refuses what a typed file says against itself; two sentences it can't judge |
+| `gaps` and `wrong` on each file of `status.context`, and one count | a second list | the UI shows them where the file is, and `gaps.md` has them all |
 
 ## Not in this plan
 

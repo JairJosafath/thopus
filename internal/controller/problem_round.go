@@ -108,7 +108,7 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 	}
 	facts := roundFacts(problem, task)
 	if model.StartsRound(facts) {
-		return ctrl.Result{}, r.startRound(ctx, problem, orig, false)
+		return ctrl.Result{}, r.startPlanning(ctx, problem, orig)
 	}
 	if facts.RoundOver {
 		return ctrl.Result{}, nil
@@ -161,7 +161,7 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 		return ctrl.Result{}, err
 	}
 	if model.StartsRound(roundFacts(problem, task)) {
-		return ctrl.Result{}, r.startRound(ctx, problem, orig, false)
+		return ctrl.Result{}, r.startPlanning(ctx, problem, orig)
 	}
 	return result, nil
 }
@@ -280,6 +280,15 @@ func (r *ProblemReconciler) missingAgentSecret(ctx context.Context, namespace, s
 	}
 	return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s, which the "+
 		"factory shares with every project, or in %s for this project only", secret, name, r.SourceNamespace, namespace)}
+}
+
+// startPlanning starts a round that plans, whose planner reads what the
+// context lacks as it is now.
+func (r *ProblemReconciler) startPlanning(ctx context.Context, problem, orig *factoryv1beta1.Problem) error {
+	if err := r.refreshContext(ctx, problem); err != nil {
+		return err
+	}
+	return r.startRound(ctx, problem, orig, false)
 }
 
 // startRound starts the Problem's next round, which takes every prompt it has

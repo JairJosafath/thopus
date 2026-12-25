@@ -41,10 +41,7 @@ func ReadPassState(files map[string]string) (PassState, error) {
 	if err != nil {
 		return PassState{}, err
 	}
-	main, err := ParseContextDir(files, ContextDir)
-	if err != nil {
-		return PassState{}, err
-	}
+	main := ReadContextDir(files, ContextDir)
 	s := PassState{Plan: plan, Main: main}
 	var refusals []Refusal
 	if s.After, refusals = ContextAfter(main, plan.Context, plan.ContextChanges); len(refusals) > 0 {
@@ -57,8 +54,10 @@ func ReadPassState(files map[string]string) (PassState, error) {
 			s.Units = append(s.Units, u)
 		}
 	}
-	if _, errs := ontology.OpenFiles(contextTexts(s.After), s.Units); len(errs) > 0 {
-		return PassState{}, fmt.Errorf("the plan's typed files have mistakes: %w", errs)
+	// What main had wrong before is not the round's, as in CheckPlan.
+	brought := mistakesOf(ReadContext(main, s.Units), ReadContext(s.After, s.Units), plan.Context, plan.ContextChanges)
+	if len(brought) > 0 {
+		return PassState{}, fmt.Errorf("the plan's typed files have mistakes: %s", RefusalText(brought))
 	}
 	return s, nil
 }

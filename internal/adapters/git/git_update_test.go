@@ -454,3 +454,30 @@ func TestPushDefaultBranch(t *testing.T) {
 		t.Errorf("main moved to %s, want it left at %s", main.Hash, sha)
 	}
 }
+
+// #808: a change a person sends is held against the context as they read it.
+func TestReadMainAt(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	dir, first := scaffolded(t, scaffold.Tree{"context/cart.md": {Data: []byte("v1\n")}})
+	second := commitOnMain(t, dir, map[string]string{"context/cart.md": "v2\n"})
+	branch, err := PushBranch(ctx, dir, nil, first, "plan/round-1",
+		scaffold.Tree{"context/cart.md": {Data: []byte("a planner's\n")}}, nil, "Plan", updateAuthor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for commit, want := range map[string]string{first: "v1\n", second: "v2\n"} {
+		files, err := ReadMainAt(ctx, dir, nil, commit, []string{"context/", "missing.md"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(files) != 1 || string(files["context/cart.md"].Data) != want {
+			t.Errorf("ReadMainAt(%s) = %v, want cart.md %q", commit, files, want)
+		}
+	}
+	for _, commit := range []string{branch, strings.Repeat("d", 40)} {
+		if _, err := ReadMainAt(ctx, dir, nil, commit, []string{"context/"}); !errors.Is(err, ports.ErrCommitNotFound) {
+			t.Errorf("ReadMainAt(%s) error = %v, want ErrCommitNotFound", commit, err)
+		}
+	}
+}

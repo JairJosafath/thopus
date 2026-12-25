@@ -45,7 +45,8 @@ type Outcome struct {
 	// worked out only when nothing is broken: a file with a mistake has none.
 	Changes []Change
 	// Broken are the rules the Ask breaks; with one it can't be applied. What
-	// was wrong before is in Already, and stops nothing.
+	// was wrong before is in Already, and stops nothing, but a file written
+	// whole answers for all that is wrong in it.
 	Broken, Already Errors
 	// NewGaps are open gaps that weren't there or were closed, ClosedGaps
 	// those no longer open.
@@ -100,12 +101,13 @@ func Plan(now Files, units []Unit, ask Ask) Outcome {
 	out.after, is = load(after, units)
 	known := map[string]bool{}
 	for _, e := range was {
-		known[e.gist()] = true
+		known[e.Same()] = true
 	}
 	out.Broken, out.moves = d.errs, d.moves
 	for _, e := range is {
+		_, whole := ask.Files[e.Place.File]
 		switch {
-		case known[e.gist()]:
+		case known[e.Same()] && !whole:
 			out.Already = append(out.Already, e)
 		case !d.said(e):
 			out.Broken = append(out.Broken, e)

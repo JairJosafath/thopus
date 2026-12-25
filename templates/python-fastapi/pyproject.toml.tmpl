@@ -5,6 +5,9 @@ description = {{ printf "%q" .DisplayName }}
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+{{- if and .AWSFunctions (ne .Type "cli") }}
+    "botocore>=1.43",
+{{- end }}
     "fastapi>=0.140",
     "pyjwt[crypto]>=2.15",
     "uvicorn[standard]>=0.50",
@@ -16,6 +19,9 @@ dependencies = [
 [dependency-groups]
 # The tools a Standard checks with are pinned exactly; uv.lock pins the rest.
 dev = [
+{{- if and .AWSFunctions (ne .Type "cli") }}
+    "botocore-stubs>=1.43",
+{{- end }}
     "httpx2>=2.13",
     "mypy==2.4.0",
     "pytest==9.1.1",

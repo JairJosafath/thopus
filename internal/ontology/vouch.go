@@ -18,6 +18,7 @@ package ontology
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -38,12 +39,10 @@ func (v Vouched) String() string { return fmt.Sprintf("%s says %s: %s", v.ID, v.
 var aside = []string{unitsField, scopeField, closesField}
 
 // Vouched lists what newly says that somebody looked at it, or says so still
-// while its words changed. A rename changes no words. It is nothing for an
-// Outcome that is Broken.
+// while its words changed. A rename changes no words. In an Outcome that is Broken it
+// lists what could be read.
 func (o Outcome) Vouched() []Vouched {
-	if len(o.Broken) > 0 {
-		return nil
-	}
+	files := o.edited()
 	was := map[string]*Item{}
 	for i := range o.before.o.Items {
 		it := &o.before.o.Items[i]
@@ -66,12 +65,59 @@ func (o Outcome) Vouched() []Vouched {
 					continue
 				}
 			}
-			if before := was[it.ID]; before == nil || !o.sameWords(before, it) {
-				out = append(out, Vouched{it.ID, d.Name, value})
+			before := was[it.ID]
+			if before != nil && before.Kind == note {
+				before = nil
+			}
+			if before == nil && files[it.ID].same(d.Name) || before != nil && o.sameWords(before, it) {
+				continue
+			}
+			out = append(out, Vouched{it.ID, d.Name, value})
+		}
+	}
+	// A file that was wrong before stops nothing, and the graph has it as a
+	// note, so what it says is read off its text.
+	for _, id := range slices.Sorted(maps.Keys(files)) {
+		if it := o.after.byID[id]; it != nil && it.Kind != note {
+			continue
+		}
+		for _, d := range fieldsOf(Pin, fact) {
+			if value := files[id].is.says(d.Name); d.Vouches.holds(value) && !files[id].same(d.Name) {
+				out = append(out, Vouched{id, d.Name, value})
 			}
 		}
 	}
 	return out
+}
+
+// edited is a typed file that changes, as its text has it before and after.
+type edited struct{ was, is page }
+
+func (o Outcome) edited() map[string]edited {
+	out := map[string]edited{}
+	for _, f := range o.Files {
+		is, err := readPage(f.After)
+		if f.After == "" || err != nil || !is.typed() {
+			continue
+		}
+		// One that can't be read said nothing.
+		was, _ := readPage(f.Before)
+		out[nameOf(f.Path)] = edited{was, is}
+	}
+	return out
+}
+
+// same says whether a file said the same in a key before, of the same words.
+func (e edited) same(key string) bool {
+	if e.was.keys == nil || e.is.keys == nil || e.was.says(key) != e.is.says(key) || strings.TrimSpace(e.was.body) != strings.TrimSpace(e.is.body) {
+		return false
+	}
+	for _, d := range fieldsOf(Pin, fact) {
+		if d.Refs == "" && !slices.Contains(aside, d.Name) && d.Name != nameField && e.was.says(d.Name) != e.is.says(d.Name) {
+			return false
+		}
+	}
+	return true
 }
 
 func (v *vouch) holds(value string) bool {
