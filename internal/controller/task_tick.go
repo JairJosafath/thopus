@@ -191,6 +191,7 @@ func (t *taskTurn) readFacts(ctx context.Context, facts model.TaskFacts) (model.
 	if err == nil {
 		read.Daily, err = t.dailyFacts(ctx)
 	}
+	read.FenceHold, read.Outside = t.r.Fence.hold(), t.outside != nil
 	t.facts = read
 	if err != nil {
 		return read, err

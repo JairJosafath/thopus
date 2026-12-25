@@ -17,6 +17,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 | Class of Gitea's volume | a network class | Only with a backup and a new install |
 | Gitea's database | SQLite, or a server of yours ([example](#a-database-server)) | No. The chart doesn't move the data |
 | [Layout](problems.md#on-v0332-or-older): one repository per app or per part | one per part (`multirepo`) on v0.33.0 to v0.33.2 | For new parts only, and none can move out of a shared one |
+| [Unfenced agents](../concepts/fence.md#how-thopus-checks-it) | `fenceCheck.unfencedAgents: hold` | Yes |
 | Idea, or written by hand | an idea, so that a planner makes the parts | No |
 
 ## What you need

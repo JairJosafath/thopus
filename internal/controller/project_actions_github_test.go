@@ -47,9 +47,13 @@ var _ = Describe("A GitHub organization's Actions (#418)", func() {
 
 		By("setting the runner and the pinned image, and deleting the variable of an image that moves")
 		Eventually(func() string { return orgVariable(ns, ActionsVarCIRunsOn) }).Should(Equal("big-runner"))
-		Expect(orgVariable(ns, ActionsVarCIImageGo)).To(Equal(goImage))
-		_, _, base := githubHostFake.OrgVariable(ns, ActionsVarCIImageBase)
-		Expect(base).To(BeFalse(), "an image tagged latest is no pinned image")
+		// The reconciler writes them one by one: wait for each (#778 saw the
+		// checks run between two).
+		Eventually(func() string { return orgVariable(ns, ActionsVarCIImageGo) }).Should(Equal(goImage))
+		Eventually(func() bool {
+			_, _, base := githubHostFake.OrgVariable(ns, ActionsVarCIImageBase)
+			return base
+		}).Should(BeFalse(), "an image tagged latest is no pinned image")
 
 		By("carrying the GitProvider's own npm registry to every job, its readToken sealed as a secret")
 		// The packages' variables and secrets are a step of their own, after

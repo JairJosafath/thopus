@@ -85,6 +85,9 @@ type ProjectReconciler struct {
 	// let port 53 out to (--cluster-dns, ClusterDNSPeers); nil means
 	// DefaultClusterDNS, kube-dns in kube-system (#1257).
 	ClusterDNS []networkingv1.NetworkPolicyPeer
+	// Fence says whether the cluster enforces the agents' policy, which each
+	// Project reports; nil reports nothing (#778).
+	Fence *FenceChecker
 	// ClosedRanges are the address blocks the agent, CI and test environment
 	// fences keep HTTPS from besides model.PrivateRanges (--closed-range,
 	// model.ClosedRanges); nil adds none (#756).
@@ -144,6 +147,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	setCondition(&status.Conditions, project.Generation, ConditionNameMatchesNamespace, metav1.ConditionTrue,
 		"NameMatches", "")
+	r.Fence.setProjectCondition(&project, status)
 
 	if err := r.adoptChildren(ctx, &project); err != nil {
 		return ctrl.Result{}, err
@@ -309,6 +313,17 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
 			}), labelChanged(factoryv1beta1.LabelSharedSecrets)).
+		WatchesRawSource(r.Fence.Source(func(ctx context.Context) []reconcile.Request {
+			var projects factoryv1beta1.ProjectList
+			if err := mgr.GetClient().List(ctx, &projects); err != nil {
+				return nil
+			}
+			reqs := make([]reconcile.Request, 0, len(projects.Items))
+			for _, p := range projects.Items {
+				reqs = append(reqs, requestFor(p.Namespace, p.Name))
+			}
+			return reqs
+		})).
 		Named("project").
 		Complete(r)
 }

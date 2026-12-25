@@ -114,6 +114,11 @@ spec:
             valueFrom:
               fieldRef:
                 fieldPath: metadata.namespace
+          # The check of the fence runs its pods on this pod's image (#778).
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
         image: controller:latest
         name: manager
         ports:

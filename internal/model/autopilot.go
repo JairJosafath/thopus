@@ -364,6 +364,11 @@ func taskAttention(t WatchedTask, now time.Time) (*Healing, *NeedsYou) {
 		// each Task goes on by itself the next day.
 		_, next := SpendDay(now)
 		return &Healing{AttentionTask, t.Name, "Today's budget of its app is spent; it goes on tomorrow.", next}, nil
+	case t.Reason == ReasonFenceNotEnforced:
+		// The install's one item, on its Projects, asks for the network
+		// plugin (#778); each Task goes on by itself once a check finds it.
+		return &Healing{AttentionTask, t.Name, "No agent starts until the cluster enforces NetworkPolicies.",
+			time.Time{}}, nil
 	case !t.AgentBackAt.IsZero():
 		return window("Its agent is back at "+t.AgentBackAt.UTC().Format(time.RFC3339)+".",
 			t.AgentBackAt.Add(AgentBackGrace),

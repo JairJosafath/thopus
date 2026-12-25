@@ -87,6 +87,7 @@ It moves no part that exists.
 | `WaitingForApproval` | [Approve, ask changes or close](approvals.md#answer-a-change-that-waits) the pull request |
 | `OverBudget` | Raise the crew's `taskBudgetUSD`, or delete the Task |
 | `OverDailyBudget` | Wait until 00:00 UTC, or raise the app's `dailyBudgetUSD` |
+| `FenceNotEnforced` | You hold agents until the cluster [enforces the fence](../concepts/fence.md#how-thopus-checks-it). Repair the network plugin |
 | `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait, or raise `limits.budgetUSDPerDay`. Refused: repair its Secret |
 | `Running`, pod `Pending` | No node has room, or no checkpoint volume: `kubectl -n webshop describe pod NAME` |

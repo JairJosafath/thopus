@@ -116,6 +116,15 @@ describe('the queue: by app, filtered by kind of decision (#569)', () => {
     expect(g).toMatchObject({ title: 'Not in an app', project: 'shop' })
   })
 
+  it('puts the cluster’s trouble in a group of its own, under no project’s name (#778)', () => {
+    const cluster = decision('trouble', { app: undefined, subject: { kind: 'Project', name: 'shop' } })
+    const groups = byApp([cluster, decision('trouble', { key: 'other', app: undefined })], [], [])
+    expect(groups.map((g) => [g.title, g.project])).toEqual([
+      ['Your cluster', 'Your cluster'],
+      ['Not in an app', 'shop'],
+    ])
+  })
+
   it('filters by kind of decision, with counts, in the order of DECISION_KINDS', () => {
     const filters = kindFilters(items)
     expect(filters.map((f) => f.kind)).toEqual(DECISION_KINDS.filter((k) => items.some((d) => d.kind === k)))

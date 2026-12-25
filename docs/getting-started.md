@@ -14,7 +14,7 @@ command. For a team, use [a production install](getting-started/dedicated.md).
 | You need | Note |
 | --- | --- |
 | A cluster of its own | Kubernetes 1.30 or later, `amd64` or `arm64` nodes, about 4 CPUs and 8 GiB of memory free ([requirements](install/requirements.md)) |
-| A network plugin that enforces NetworkPolicies | Without it agents have no fence, and thopus doesn't notice: [test it first](install/requirements.md#check-the-network-plugin) |
+| A network plugin that enforces NetworkPolicies | Without it agents have no fence. thopus tells you after the install; to know before, [test it](install/requirements.md#check-the-network-plugin) |
 | `kubectl`, `helm` 3.8 or later, `git` | pointing at the cluster |
 | For [step 2](#2-the-agents-token) only | a Claude subscription and the `claude` command, or an Anthropic API key |
 
