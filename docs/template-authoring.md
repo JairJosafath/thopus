@@ -51,7 +51,7 @@ echo "{{ .Unit }}: hello, ${1:?give a name}"
 
 ```sh {filename="shell-cli/tests/main_test.sh"}
 #!/bin/sh
-sh main.sh Sam | grep -q "hello, Sam"
+sh main.sh Sam | grep -q "hello, Sam" || { echo "FAIL: no greeting"; exit 1; }
 ```
 
 ```text {filename="shell-standard/AGENTS.md.tmpl"}
@@ -91,6 +91,50 @@ sh tests/main_test.sh
 
 Planned apps often share a repository, so run it again with `-path greeter` and a new folder, `-out /tmp/shared`.
 Most files then land in `greeter/`, and the Standard's CI files at the root.
+
+### Prove it
+
+A check that passes may still catch nothing. Say in `house-templates/proof.yaml` what the template builds and which
+mistakes its check must catch, at least two:
+
+```yaml {filename="proof.yaml"}
+unit: {name: greeter, displayName: Greeter, type: cli}
+layers:
+  - {side: Framework, template: shell-cli}
+  - {side: Standard, template: shell-standard}
+build: make dist
+produces: [dist/main.sh]
+mistakes:
+  - name: a wrong greeting
+    file: main.sh                 # a file of the app, never of the Standard
+    replace: "hello,"             # there once
+    with: "goodbye,"
+    expect: "FAIL: no greeting"   # what only the failing check prints
+  - name: a script that doesn't parse
+    file: main.sh
+    replace: "echo "
+    with: "if echo "
+    expect: "yntax error"
+forAPerson:                       # what no command here can show
+  - {needs: device, what: The greeting reads well on a small screen.}
+```
+
+```console
+$ go run ./hack/prove ~/house-templates
+```
+
+It renders the app, runs `make check` and the build, and plants each mistake, every time from nothing. The answer and
+all output go to `proof/` beside the templates, with a list of what a person still has to look at. The commands run
+with Docker, in the image CI uses, and get none of your files, variables or credentials.
+
+| In `proof.yaml` | What it is for |
+| --- | --- |
+| `image` | Another pinned image to run in |
+| `prepare` | A script that installs, in `$HOME`, what the image lacks |
+| `layers` | A name with no folder here is taken from thopus's own `templates/` |
+
+`-pass-env HTTPS_PROXY` gives the commands one variable of yours. `-on-host` runs them without a container: use it
+only on a machine that holds nothing.
 
 ## 3. Install it
 
@@ -178,6 +222,15 @@ comes out empty is left out. These are used most:
 | `.thopus/ci/<system>/` | Copied for that CI only: `giteaActions`, `githubActions`, `gitlabCI` |
 | `.thopus/devcontainer.json`, `.thopus/compose.yaml` | Merged into the app's development container |
 | The rest of `.thopus/` | Not copied |
+
+## What does a plan still need?
+
+In a clone of a Problem's repository, thopus keeps the catalog and the plan. This lists for each part what is
+installed, what is missing and what to make:
+
+```console
+$ go run ./hack/parts ~/problem-shop
+```
 
 ## When it doesn't work
 

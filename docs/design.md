@@ -1846,6 +1846,30 @@ tools and envtest) run every check without a cluster.
   alarms and the steps particular to them, which a change to the stack
   updates in the same pull request (#276).
 
+## Proving a draft template
+
+A template is proven when it renders, builds, passes its own check, and fails
+that check for at least two mistakes planted on purpose, each with the words
+its failure prints. `hack/prove` shows it, from what the draft's `proof.yaml`
+says (`scaffold.ProofSpec`), and keeps the record and the output in the
+draft's `proof/`, with a digest of each layer. A mistake in the Standard's own
+files is refused: a broken check fails for anything.
+
+A draft is code and instructions from an agent. So:
+
+- its commands run in a container that gets no credential, no variable and no
+  file of whoever runs the proof;
+- its agent guides (`agentGuides` in the record) reach no other agent before a
+  person says yes to them;
+- what needs a cluster, an account, a device or a person's eye is listed for a
+  person, never counted as proven.
+
+`hack/parts` says for each part of a plan what is installed, what is missing
+and what would have to be made (`model.CheckParts`). Neither command changes
+what a round does: one whose idea no Framework fits still ends in
+`needs-input.md`. The agent that drafts the missing template is a later step
+([plans/template-agent.md](plans/template-agent.md), #814).
+
 ## Problems: an idea in plain words
 
 A Problem is what the Units solve. With `spec.idea` it lets a person give
