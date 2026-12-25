@@ -57,6 +57,13 @@ When those are more than 16 KiB, the agent gets as many as fit, rules first, and
 the others. This keeps an agent on its subject. It isn't a wall: the other notes aren't secret, and
 an agent may open them.
 
+## Into the issues
+
+An issue that the planner cuts from the notes carries their rules, each with a right and a
+wrong example, and the commit it was cut from. When such a note changes later, the issues
+it touches get the label [`ontology/changed`](../reference/labels.md), open or done, with
+what changed in their text. The next planning round looks at them.
+
 ## See it in the UI
 
 ![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The tab What thopus knows, on the app's page. Demo data.")

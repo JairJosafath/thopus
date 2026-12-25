@@ -144,6 +144,21 @@ them. The steps are cut so that none has to, except where the table says so.
 | The planner is told to read its issues against the rules before it finishes | a check by the operator | #804's builders picked a side when two files differed and said nothing. The operator refuses what a typed file says against itself; two sentences it can't judge |
 | `gaps` and `wrong` on each file of `status.context`, and one count | a second list | the UI shows them where the file is, and `gaps.md` has them all |
 
+## What #813 chose
+
+| Chosen | Over | Because |
+| --- | --- | --- |
+| The planner writes the issues and the engine proposes the cut | the operator files what the graph gives | the graph knows what belongs together and in which order, and not how much is one sitting. In #804 a plan's own words were what builders followed |
+| The operator adds the rules to an issue | the planner copies them | a copy is where a rule gets lost or changed, and 72 of 72 rules in the text were kept (#804) |
+| No facts, and no answer that was looked up | everything around the task | #804 |
+| `about` and `check` go together, and are optional | required | a small idea has no context to be about (#820) |
+| What two parts send each other is a `rule` on their link | a file kind of its own | it has a right and a wrong example like any rule, and #812's choices are rules too |
+| Unwritten, it is named in the issue as an assumption | refuse the plan | gaps never refuse; agents invented links to pass |
+| An issue says which text wins, and that the builder chooses the rest and says so | leave it out | in [the trial](ontology/small-tasks.md) it took the last blocked issues away |
+| The mark is a label, a text and a status | reopen the issue, or stop its Task | whether a change matters to work that is done is a judgement. The next planner makes it |
+| Each issue keeps the commit it was last compared with | one for the Problem | an issue on a Git host that is away is caught up later, and the others aren't held up |
+| A source, a date, `standing` and a new name touch nothing | any difference | a mark that is mostly noise gets ignored |
+
 ## What #818 chose
 
 | Chosen | Over | Because |

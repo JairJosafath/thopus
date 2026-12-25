@@ -106,9 +106,9 @@ to it. That is a repository setting.
 
 - For #814's agent: calling `For` before it drafts and `Offer` after a yes, and
   fetching the project's list, which is the operator's to do and no agent's.
-- The first entry, the browser game of #815. Its `proof.yaml` and
-  `catalog.yaml` are in `templates/`, beside the two folders they name. The
-  entry names a commit of main that has them, so it is a change of its own.
+
+The first entry is the browser game of #815, proven at the commit of main that
+brought its two files ([the run](../screenshots/816-browser-game.txt)).
 
 ## Done when
 

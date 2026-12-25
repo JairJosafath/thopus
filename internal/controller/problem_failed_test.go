@@ -258,8 +258,10 @@ var _ = Describe("Problem failed issues", func() {
 			Expect(issue.State).To(Equal("closed"), "issue #%d", n)
 			Expect(issue.Comments).To(ContainElement(ContainSubstring("Closed for Problem `cel-lens` in round 2.")))
 		}
-		Expect(problemEventNotes(Default, ns, eventPlanned)).To(ContainElement(
-			ContainSubstring("retried 0 and closed 4 failed issues")))
+		Eventually(func(g Gomega) { // The Event follows the status write.
+			g.Expect(problemEventNotes(g, ns, eventPlanned)).To(ContainElement(
+				ContainSubstring("retried 0 and closed 4 failed issues")))
+		}).Should(Succeed())
 
 		By("a round closing an issue that waits on one the round doesn't close")
 		other := gitFake.AddIssue(ns, "linter", "Lint rule 3", linterIssue(3), nil)
@@ -538,8 +540,10 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(closed.State).To(Equal("closed"))
 		Expect(closed.Comments).To(ContainElement(And(ContainSubstring("Closed for Problem `cel-lens` in round 2."),
 			ContainSubstring("The planner: The prompt drops rule 1."), ContainSubstring("> "+prompt))))
-		Expect(problemEventNotes(Default, ns, eventPlanned)).To(ContainElement(
-			ContainSubstring("retried 1 and closed 1 failed issues")))
+		Eventually(func(g Gomega) { // The Event follows the status write.
+			g.Expect(problemEventNotes(g, ns, eventPlanned)).To(ContainElement(
+				ContainSubstring("retried 1 and closed 1 failed issues")))
+		}).Should(Succeed())
 
 		By("the Crew starting the retried issue's next Task")
 		Eventually(func(g Gomega) {

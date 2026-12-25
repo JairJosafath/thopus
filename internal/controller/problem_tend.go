@@ -31,6 +31,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // A Problem tends its own handed-back work (docs/plans/done/problem-autopilot.md): while
@@ -377,6 +378,17 @@ func (r *ProblemReconciler) tendRound(ctx context.Context, problem, orig *factor
 	return ctrl.Result{RequeueAfter: max(next.Sub(now), time.Second)}, nil
 }
 
+// tendContext is main's context when a tending round's plan has an issue cut
+// from it, and nothing otherwise: such a round changes none of it.
+func (r *ProblemReconciler) tendContext(ctx context.Context, problem *factoryv1beta1.Problem, plan model.Plan,
+	tree scaffold.Tree) ([]model.ContextFile, error) {
+	if !slices.ContainsFunc(plan.Issues, func(i model.PlanIssue) bool { return len(i.About) > 0 }) {
+		return nil, nil
+	}
+	files, _, err := r.mainContext(ctx, problem, tree)
+	return files, err
+}
+
 // applyTend applies a tending round's plan, each step idempotent like a
 // round's: the new issues it files, then its answers to the failed issues,
 // by the Problem's mode, and last the plan merged into main.
@@ -398,6 +410,13 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	units, err := r.contextUnits(ctx, problem)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if current.Context, err = r.tendContext(ctx, problem, plan, tree); err != nil {
+		return ctrl.Result{}, err
+	}
 	if refusals := model.CheckTendPlan(plan, current); len(refusals) > 0 {
 		r.endRoundFailed(ctx, problem, task, "the plan no longer fits the namespace: "+model.RefusalText(refusals))
 		return ctrl.Result{}, nil
@@ -406,7 +425,8 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	run := &roundApply{problem: problem, orig: orig, round: fmt.Sprint(problem.Status.Round), released: released}
+	run := &roundApply{problem: problem, orig: orig, round: fmt.Sprint(problem.Status.Round), released: released,
+		context: model.ReadContext(current.Context, units)}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(nil, plan.Issues), nil, plan.Issues)
 	if err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "filing the issues", err)
@@ -423,11 +443,7 @@ func (r *ProblemReconciler) applyTend(ctx context.Context, problem, orig *factor
 	if run.retried, run.closed, run.refused, err = r.answerFailedRemembering(ctx, problem, orig, answers); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "answering the failed issues", err)
 	}
-	units, err := r.contextUnits(ctx, problem)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
-	if err := r.mergePlan(ctx, problem, model.PlanBranch(int(problem.Status.Round)), task.Status.Commit, units); err != nil {
+	if _, err := r.mergePlan(ctx, problem, model.PlanBranch(int(problem.Status.Round)), task.Status.Commit, units); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	r.tendApplied(ctx, problem, task, plan, answers, run.refused)

@@ -16,11 +16,11 @@ limitations under the License.
 
 package ontology
 
-// A Question is one nobody has answered yet.
+// A Question is one somebody asked.
 type Question struct {
 	// ID is its file's name, Text what it asks and Assume what we go on until
-	// there is an answer.
-	ID, Text, Assume string
+	// there is an answer, which is Answer.
+	ID, Text, Assume, Answer string
 	// About is what it is on.
 	About []string
 	// World says it is about the world, so that it can be looked up; any other
@@ -36,7 +36,12 @@ func (g *Graph) Questions() []Question {
 		if it.Class != Pin || it.Kind != question || !blank(it.Text(answerField)) || it.is(fromElsewhere) {
 			continue
 		}
-		out = append(out, Question{ID: it.ID, Text: it.Text(textField), Assume: it.Text(assumeField), About: it.About, World: it.is(askWorld)})
+		out = append(out, asQuestion(&it))
 	}
 	return out
+}
+
+func asQuestion(it *Item) Question {
+	return Question{ID: it.ID, Text: it.Text(textField), Assume: it.Text(assumeField), Answer: it.Text(answerField),
+		About: it.About, World: it.is(askWorld)}
 }

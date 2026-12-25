@@ -395,7 +395,7 @@ func TestRecordingAnIssueOnAStaleProblemWritesNothing(t *testing.T) {
 	c, r, stale, orig := staleRequestsOff(t)
 	ctx := context.Background()
 	run := &roundApply{problem: stale, orig: orig}
-	err := r.recordIssue(ctx, run, "apps/linter", 1, ports.Issue{Number: 7, Title: "Lint rule 1",
+	err := r.recordIssue(ctx, run, "apps/linter", model.PlanIssue{N: 1}, ports.Issue{Number: 7, Title: "Lint rule 1",
 		URL: "http://git.example/apps/linter/issues/7"})
 	if !errors.Is(err, errStaleProblem) {
 		t.Fatalf("recordIssue on a stale Problem = %v, want errStaleProblem", err)
@@ -463,6 +463,44 @@ func TestARoundOnAStaleProblemFilesNoIssue(t *testing.T) {
 	}
 	if all := git.AllIssues(key.Namespace, "linter"); len(all) != 0 {
 		t.Errorf("issues on the Git host = %+v, want none filed from the stale copy", all)
+	}
+}
+
+// #813: a round applied again from a stale copy of its Problem leaves the
+// Units alone: the round may be over, and a person may have set a Unit's
+// checks since, which the old plan would write over.
+func TestARoundOnAStaleProblemLeavesItsUnits813(t *testing.T) {
+	t.Parallel()
+	c, r, _, key, ready, _ := issueRound(t, interceptor.Funcs{})
+	ctx := context.Background()
+	unit := &factoryv1beta1.Unit{}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(ready["linter"]), unit); err != nil {
+		t.Fatal(err)
+	}
+	unit.Spec.Checks = factoryv1beta1.ChecksEveryChange
+	if err := c.Update(ctx, unit); err != nil {
+		t.Fatal(err)
+	}
+	plan := model.Plan{Objects: []model.PlanObject{{Kind: model.KindUnit, Name: "linter",
+		Checks: string(factoryv1beta1.ChecksBeforeRelease)}}}
+	apply := func(problem *factoryv1beta1.Problem) (factoryv1beta1.ChecksMode, error) {
+		_, err := r.applyUnits(ctx, &roundApply{problem: problem, orig: problem.DeepCopy(), round: "1"},
+			plan, model.CurrentModel{})
+		if getErr := c.Get(ctx, client.ObjectKeyFromObject(unit), unit); getErr != nil {
+			t.Fatal(getErr)
+		}
+		return unit.Spec.Checks, err
+	}
+	stale, newer := readProblem(t, c, key), readProblem(t, c, key)
+	newer.Status.Phase = factoryv1beta1.ProblemPlanned
+	if err := c.Status().Update(ctx, newer); err != nil {
+		t.Fatal(err)
+	}
+	if checks, err := apply(stale); !errors.Is(err, errStaleProblem) || checks != factoryv1beta1.ChecksEveryChange {
+		t.Errorf("a stale Problem's round: checks = %s, err = %v; want EveryChange kept and errStaleProblem", checks, err)
+	}
+	if checks, err := apply(readProblem(t, c, key)); err != nil || checks != factoryv1beta1.ChecksBeforeRelease {
+		t.Errorf("a current Problem's round: checks = %s, err = %v; want BeforeRelease", checks, err)
 	}
 }
 
