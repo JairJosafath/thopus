@@ -240,7 +240,7 @@ func (t *taskTurn) buildKind(ctx context.Context, role, name string) (sandboxRun
 	repo := provider.Repository(model.ProblemRepository(t.problem.Name))
 	run := status.DeepCopy()
 	run.Branch = planTaskBranch(task, t.problemRound)
-	ci, err := r.draftCI(ctx, t.problem, task)
+	ci, err := r.draftCI(ctx, task, t.problem.Spec.GitProviderRef.Name)
 	if err != nil {
 		return sandboxRun{}, err
 	}
@@ -254,13 +254,13 @@ func (t *taskTurn) buildKind(ctx context.Context, role, name string) (sandboxRun
 	}, nil
 }
 
-// draftCI is the CI system a drafted template has to work on, "" for a Task that
-// neither drafts nor proves one.
-func (r *TaskReconciler) draftCI(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) (string, error) {
+// draftCI is the CI system a drafted template has to work on, that of the
+// GitProvider named, or "" for a Task that neither drafts nor proves one.
+func (r *TaskReconciler) draftCI(ctx context.Context, task *factoryv1beta1.Task, provider string) (string, error) {
 	if step := model.PassStep(task.Labels[factoryv1beta1.LabelProblemStep]); !step.Drafts() && !step.Proves() {
 		return "", nil
 	}
-	ci, err := problemCI(ctx, r.Client, problem)
+	ci, err := providerCI(ctx, r.Client, client.ObjectKey{Namespace: task.Namespace, Name: provider})
 	return ci.Name, err
 }
 

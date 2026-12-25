@@ -326,7 +326,7 @@ var _ = Describe("Problem template drafts", func() {
 			To(MatchError(ContainSubstring("spec.templateDrafts")))
 		digest := "sha256:" + strings.Repeat("a", 64)
 		for want, edit := range map[string]func(*factoryv1beta1.ProblemSpec){
-			"templateAnswer need an idea": func(s *factoryv1beta1.ProblemSpec) { s.Idea = "" },
+			"templateAnswer and contextChanges need an idea": func(s *factoryv1beta1.ProblemSpec) { s.Idea = "" },
 			"spec.templateAnswer.digest":  func(s *factoryv1beta1.ProblemSpec) { s.TemplateAnswer.Digest = "main" },
 			"spec.templateAnswer.answer":  func(s *factoryv1beta1.ProblemSpec) { s.TemplateAnswer.Answer = "Sure" },
 		} {
