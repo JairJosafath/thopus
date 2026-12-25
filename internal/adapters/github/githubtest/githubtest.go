@@ -52,6 +52,9 @@ limitations under the License.
 // and, in registry.go, the container registry and the npm registry, at
 // subdomains of the instance's host, and a file at a ref;
 //
+// and, in releases.go, what a release run writes: the release, its files, and
+// the container registry's token endpoint;
+//
 // and, in accounts.go, an account, a repository's collaborators and the
 // invitations to it;
 //
@@ -86,7 +89,8 @@ import (
 
 // Server is a fake GitHub instance.
 type Server struct {
-	srv *httptest.Server
+	srv     *httptest.Server
+	address string // of the instance, in what it answers
 	// tokens are the tokens the instance takes, each with its account's login;
 	// admin is New's user, and acting the account of the call being served.
 	// An installation token has a grant, what it may do, and grant is the
@@ -195,6 +199,7 @@ func Start(root, user, token string) (*Server, error) {
 	s.git = &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + s.root, "GIT_HTTP_EXPORT_ALL=1"}}
 	s.newRegistries()
 	s.srv = httptest.NewServer(http.HandlerFunc(s.serve))
+	s.address = s.srv.URL
 	return s, nil
 }
 
@@ -233,7 +238,7 @@ const listAll = "all"
 
 var (
 	gitPath    = regexp.MustCompile(`^/([^/]+)/([^/]+)\.git/`)
-	repoPath   = regexp.MustCompile(`^/api/v3/repos/([^/]+)/([^/]+)(/.*)?$`)
+	repoPath   = regexp.MustCompile(`^/api/(?:v3|uploads)/repos/([^/]+)/([^/]+)(/.*)?$`)
 	orgRepos   = regexp.MustCompile(`^/api/v3/orgs/([^/]+)/repos$`)
 	branchPath = regexp.MustCompile(`^/branches/(.+)$`)
 	commitPath = regexp.MustCompile(`^/commits/(.+)$`)
@@ -450,7 +455,7 @@ func reply(w http.ResponseWriter, status int, body any) {
 }
 
 func (s *Server) repoJSON(owner, name string) repository {
-	at := s.srv.URL + "/" + owner + "/" + name
+	at := s.address + "/" + owner + "/" + name
 	return repository{Name: name, FullName: owner + "/" + name, Description: s.repos[owner+"/"+name].description,
 		CloneURL: at + ".git", HTMLURL: at, DefaultBranch: "main", Private: true}
 }
@@ -623,7 +628,7 @@ func (s *Server) repo(w http.ResponseWriter, r *http.Request, owner, name, rest 
 		kept.hooks = s.hooksAPI(w, r, kept.hooks, m[1], ofRepository, kept)
 		return
 	}
-	if s.accountsAPI(w, r, kept, rest) || s.actionsAPI(w, r, kept, rest) || s.hostAPI(w, r, kept, rest) || s.pullsAPI(w, r, kept, rest) || s.issuesAPI(w, r, kept, rest) {
+	if s.releaseWrites(w, r, kept, rest) || s.accountsAPI(w, r, kept, rest) || s.actionsAPI(w, r, kept, rest) || s.hostAPI(w, r, kept, rest) || s.pullsAPI(w, r, kept, rest) || s.issuesAPI(w, r, kept, rest) {
 		return
 	}
 	switch {

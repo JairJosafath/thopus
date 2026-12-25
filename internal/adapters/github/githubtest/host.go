@@ -153,7 +153,7 @@ func (s *Server) AddCheckRun(owner, name, sha, run, status, conclusion string) {
 	s.mu.Lock()
 	defer s.done()
 	r := s.repos[owner+"/"+name]
-	c := checkRun{Name: run, Status: status, HTMLURL: s.srv.URL + "/" + owner + "/" + name + "/runs/" + run}
+	c := checkRun{Name: run, Status: status, HTMLURL: s.address + "/" + owner + "/" + name + "/runs/" + run}
 	if conclusion != "" {
 		c.Conclusion = &conclusion
 	}
@@ -558,6 +558,7 @@ type releaseJSON struct {
 	Body    string      `json:"body"`
 	Draft   bool        `json:"draft"`
 	HTMLURL string      `json:"html_url"`
+	Upload  string      `json:"upload_url"`
 	Assets  []assetJSON `json:"assets"`
 }
 
@@ -575,7 +576,9 @@ func (s *Server) releaseJSON(kept *repo, rel *release) releaseJSON {
 		assets = append(assets, a.json())
 	}
 	return releaseJSON{rel.id, rel.tag, rel.name, rel.body, rel.draft,
-		s.srv.URL + "/" + kept.owner + "/" + kept.name + "/releases/tag/" + rel.tag, assets}
+		s.address + "/" + kept.owner + "/" + kept.name + "/releases/tag/" + rel.tag,
+		s.address + "/api/uploads/repos/" + kept.owner + "/" + kept.name + "/releases/" + strconv.FormatInt(rel.id, 10) +
+			"/assets{?name,label}", assets}
 }
 
 func (s *Server) patchRelease(w http.ResponseWriter, r *http.Request, kept *repo, id string) {

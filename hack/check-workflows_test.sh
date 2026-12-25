@@ -22,7 +22,7 @@
 # cluster (#54).
 # Only scorecard.yml, running Scorecard and not on pull requests, may run on
 # the literal ubuntu-latest (#51), and quickstart.yml, running
-# hack/quickstart.sh (#610).
+# hack/quickstart.sh (#610), and on-github.yml, whose jobs only read (#369).
 # Run: hack/check-workflows_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -164,7 +164,7 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check,on-github}.yml "$T/r/wf/"
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -524,6 +524,29 @@ printf 'quickstart.yml Quickstart\n' >"$T/required-checks"
 sed 's|PATH=$path hack/quickstart.sh|make help|' "$REPO/.github/workflows/quickstart.yml" >"$T/wf/quickstart.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
+rm -f "$T/required-checks"
+
+# #369: on-github.yml shows what GitHub's hosted runner makes of a rendered
+# workflow, so its jobs run on the literal ubuntu-latest, and none may write.
+# One required check stands in for the matrix's rows.
+ongithub() {
+  rm -rf "$T/wf" && mkdir "$T/wf" && printf '%s On GitHub\n' "$1" >"$T/required-checks"
+  sed "$2" "$REPO/.github/workflows/on-github.yml" >"$T/wf/$1"
+  out=$("$CHECK" "$T/wf" 2>&1)
+}
+ongithub on-github.yml ''
+check "on-github.yml on the hosted runner, behind its one required check, passes (#369)" "$out" ""
+ongithub other.yml ''
+check "another workflow like it fails (#369)" "$(grep -c 'other.yml: job check runs on ubuntu-latest' <<<"$out")" 1
+ongithub on-github.yml 's/^      contents: read$/      contents: write/'
+check "on-github.yml with a job that may write fails (#369)" "$(grep -c 'job check runs on ubuntu-latest' <<<"$out")" 1
+ongithub on-github.yml 's/needs: \[answers, render, check, /needs: [answers, render, /'
+check "a job the required check doesn't need must be listed (#369)" \
+  "$(grep -c "isn't in" <<<"$out") $(grep -c 'job check .*isn.t in' <<<"$out")" "1 1"
+ongithub on-github.yml '/^    if: \${{ always() }}$/d'
+check "a required check that a failed job skips stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 6
+ongithub on-github.yml 's/join(needs/join(steps/'
+check "a required check that reads no result stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 6
 rm -f "$T/required-checks"
 
 # #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a

@@ -1,0 +1,248 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package github
+
+import (
+	"archive/zip"
+	"errors"
+	"io"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ports"
+)
+
+// What GitHub itself answers a token that only reads (#362, #372): the
+// token a job of this repository's own Actions gets, short-lived and of
+// contents: read. On GitHub (.github/workflows/on-github.yml) runs these on
+// each change to the adapter; without THOPUS_GITHUB_JOB_TOKEN they skip.
+// They write nothing. The contract suites, which make and delete
+// repositories, stay a person's (github_org_integration_test.go).
+
+// jobHost is the Host of this repository's owner with the job's token, and
+// this repository.
+func jobHost(t *testing.T) (*host, ports.Repository) {
+	t.Helper()
+	token := os.Getenv("THOPUS_GITHUB_JOB_TOKEN")
+	if token == "" {
+		t.Skip("THOPUS_GITHUB_JOB_TOKEN not set: a job of On GitHub runs this with its own token")
+	}
+	owner, name, ok := strings.Cut(os.Getenv("GITHUB_REPOSITORY"), "/")
+	if !ok {
+		t.Fatal("GITHUB_REPOSITORY is not owner/name")
+	}
+	made, err := (Client{}).Host(ports.Config{Owner: owner, Credentials: ports.Credentials{Token: token}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := made.(*host)
+	return h, h.Repository(name)
+}
+
+// TestJobTokenAnswersIntegration372 asks GitHub what it answers for a
+// repository that is missing or out of sight, as TestManualAnswersIntegration
+// does with a person's token. github/github is GitHub's own source, private
+// and known to be there.
+func TestJobTokenAnswersIntegration372(t *testing.T) {
+	t.Parallel()
+	h, _ := jobHost(t)
+	unseen := ports.Repository{Owner: "github", Name: "github", CloneURL: GitHubWebURL + "/github/github.git"}
+	answersForRepositories(t, h, h.Repository("thopus-manual-no-such-repository"), unseen)
+}
+
+// jobReads is what the contract suites read, asked of this repository and the
+// release its toolchain images are of.
+type jobReads struct {
+	h      *host
+	repo   ports.Repository
+	commit string // of releaseTag
+}
+
+const (
+	releaseTag = "v" + model.ToolchainRelease
+	missingRef = "thopus-no-such-ref"
+)
+
+// TestJobTokenReadsIntegration362 runs on GitHub what the contract suites read.
+func TestJobTokenReadsIntegration362(t *testing.T) { //nolint:paralleltest // each method calls t.Parallel
+	t.Parallel()
+	h, repo := jobHost(t)
+	commit, err := h.GetTag(t.Context(), repo, releaseTag)
+	if err != nil || !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(commit) {
+		t.Fatalf("GetTag(%s) = %q, %v; want its commit", releaseTag, commit, err)
+	}
+	j := jobReads{h, repo, commit}
+	t.Run("branches and tags", j.branches)
+	t.Run("files, directories and missing paths", j.files)
+	t.Run("a release and its asset", j.release)
+	t.Run("the source at a tag", j.source)
+	t.Run("a merged pull request", j.pullRequest)
+	t.Run("issues", j.issues)
+	t.Run("workflow runs", j.runs)
+	t.Run("images", j.images)
+}
+
+func (j jobReads) branches(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	if has, err := j.h.HasBranch(ctx, j.repo, ports.DefaultBranch); err != nil || !has {
+		t.Errorf("HasBranch(main) = %v, %v", has, err)
+	}
+	if has, err := j.h.HasBranch(ctx, j.repo, missingRef); err != nil || has {
+		t.Errorf("HasBranch() of a missing branch = %v, %v", has, err)
+	}
+	if got, err := j.h.GetTag(ctx, j.repo, missingRef); err != nil || got != "" {
+		t.Errorf("GetTag() of a missing tag = %q, %v", got, err)
+	}
+	if tree, err := j.h.CommitTree(ctx, j.repo, j.commit); err != nil || len(tree) != 40 {
+		t.Errorf("CommitTree(%s) = %q, %v", j.commit, tree, err)
+	}
+	if commits, err := j.h.History(ctx, j.repo, 3); err != nil || len(commits) != 3 {
+		t.Errorf("History() = %d commits, %v; want 3", len(commits), err)
+	}
+}
+
+func (j jobReads) files(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	files, at, err := j.h.ReadFiles(ctx, j.repo, ports.DefaultBranch, []string{"go.mod", "hack/render/", missingRef, missingRef + "/"})
+	if err != nil || len(at) != 40 {
+		t.Fatalf("ReadFiles() at %q, %v", at, err)
+	}
+	if paths := files.Paths(); !slices.Contains(paths, "go.mod") || !slices.Contains(paths, "hack/render/main.go") ||
+		slices.ContainsFunc(paths, func(p string) bool { return p != "go.mod" && !strings.HasPrefix(p, "hack/render/") }) {
+		t.Errorf("ReadFiles() = %q, want go.mod and the files of hack/render/", paths)
+	}
+	if _, _, err := j.h.ReadFiles(ctx, j.repo, missingRef, []string{"go.mod"}); !errors.Is(err, ports.ErrBranchNotFound) {
+		t.Errorf("ReadFiles() of a missing branch = %v, want ErrBranchNotFound", err)
+	}
+}
+
+func (j jobReads) release(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	rel, err := j.h.GetRelease(ctx, j.repo, releaseTag)
+	if err != nil || rel == nil {
+		t.Fatalf("GetRelease(%s) = %v, %v", releaseTag, rel, err)
+	}
+	i := slices.IndexFunc(rel.Assets, func(a ports.ReleaseAsset) bool { return a.Name == "SHA256SUMS" })
+	if rel.Tag != releaseTag || i < 0 {
+		t.Fatalf("GetRelease(%s) = %+v, want its SHA256SUMS", releaseTag, rel)
+	}
+	body, size, err := j.h.OpenReleaseAsset(ctx, j.repo, rel.Assets[i])
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(body)
+	_ = body.Close()
+	if err != nil || int64(len(data)) != size || !strings.Contains(string(data), "quickstart.sh") {
+		t.Errorf("SHA256SUMS is %d bytes of %d, %v: %s", len(data), size, err, data)
+	}
+	if rel, err := j.h.GetRelease(ctx, j.repo, missingRef); err != nil || rel != nil {
+		t.Errorf("GetRelease() of a missing tag = %+v, %v; want none", rel, err)
+	}
+}
+
+func (j jobReads) source(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	var paths []string
+	if err := j.h.ReadSource(ctx, j.repo, releaseTag, func(f ports.SourceFile, _ io.Reader) error {
+		paths = append(paths, f.Path)
+		return nil
+	}); err != nil || !slices.Contains(paths, "go.mod") {
+		t.Errorf("ReadSource(%s) = %d files, %v; want go.mod among them", releaseTag, len(paths), err)
+	}
+	if err := j.h.ReadSource(ctx, j.repo, missingRef, func(ports.SourceFile, io.Reader) error { return nil }); err == nil ||
+		errors.Is(err, zip.ErrFormat) {
+		t.Errorf("ReadSource() of a missing tag = %v, want GitHub's refusal", err)
+	}
+}
+
+func (j jobReads) pullRequest(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	const merged = 790 // "update minimatch and semver past their advisories"
+	pr, err := j.h.GetPullRequest(ctx, j.repo, merged)
+	if err != nil || !pr.Merged {
+		t.Fatalf("GetPullRequest(%d) = %+v, %v; want it merged", merged, pr, err)
+	}
+	if files, err := j.h.PullRequestFiles(ctx, j.repo, merged); err != nil || len(files) == 0 {
+		t.Errorf("PullRequestFiles(%d) = %q, %v", merged, files, err)
+	}
+	if commits, err := j.h.PullRequestCommits(ctx, j.repo, merged); err != nil || len(commits) == 0 {
+		t.Errorf("PullRequestCommits(%d) = %v, %v", merged, commits, err)
+	}
+	if _, err := j.h.PullRequestReviews(ctx, j.repo, merged); err != nil {
+		t.Errorf("PullRequestReviews(%d): %v", merged, err)
+	}
+	// Every number up to the newest is an issue's or a pull request's.
+	if _, err := j.h.GetPullRequest(ctx, j.repo, 372); !errors.Is(err, ports.ErrPullRequestNotFound) {
+		t.Errorf("GetPullRequest() of an issue = %v, want ErrPullRequestNotFound", err)
+	}
+	status, err := j.h.CombinedStatus(ctx, j.repo, pr.HeadSHA)
+	if err != nil || status.State != ports.CheckSuccess || len(status.Contexts) == 0 {
+		t.Errorf("CombinedStatus(%s) = %+v, %v; want its checks, passed", pr.HeadSHA, status, err)
+	}
+}
+
+func (j jobReads) issues(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	if issue, err := j.h.GetIssue(ctx, j.repo, 372); err != nil || !strings.Contains(issue.Title, "GitHub answers") {
+		t.Errorf("GetIssue(372) = %+v, %v", issue, err)
+	}
+	if closed, err := j.h.ListClosedIssues(ctx, j.repo, 5); err != nil || len(closed) != 5 {
+		t.Errorf("ListClosedIssues() = %d, %v; want 5", len(closed), err)
+	}
+	if _, err := j.h.OpenBlockers(ctx, j.repo, 372); err != nil {
+		t.Errorf("OpenBlockers(372): %v", err)
+	}
+}
+
+func (j jobReads) runs(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	runs, err := j.h.TagRuns(ctx, j.repo, releaseTag, j.commit)
+	if err != nil || len(runs) == 0 {
+		t.Fatalf("TagRuns(%s) = %v, %v; want the release's", releaseTag, runs, err)
+	}
+	if jobs, err := j.h.RunJobs(ctx, j.repo, runs[0].ID); err != nil || len(jobs) == 0 {
+		t.Errorf("RunJobs(%d) = %v, %v", runs[0].ID, jobs, err)
+	}
+}
+
+func (j jobReads) images(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	// The release's images are <owner>/<repository>/<name>, as the images
+	// of a Unit in a folder are.
+	held := j.repo
+	held.Folder = "base"
+	if digest, err := j.h.ImageDigest(ctx, held, model.ToolchainRelease); err != nil || !strings.HasPrefix(digest, "sha256:") {
+		t.Errorf("ImageDigest(%s) = %q, %v", model.ToolchainRelease, digest, err)
+	}
+	if digest, err := j.h.ImageDigest(ctx, held, missingRef); err != nil || digest != "" {
+		t.Errorf("ImageDigest() of a missing tag = %q, %v; want none", digest, err)
+	}
+	digest, err := j.h.ImageDigest(ctx, j.h.Repository(missingRef), missingRef)
+	t.Logf("ImageDigest() of a package that is not there = %q, %v", digest, err)
+}
