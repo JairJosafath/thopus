@@ -493,3 +493,37 @@ func TestApplyRefusesOtherGaps(t *testing.T) {
 		t.Errorf("Apply() = %v", err)
 	}
 }
+
+// #808: a file that is wrong on main can be made right, one change or all of
+// it, and taken away.
+func TestApplyRepairsWhatWasWrong(t *testing.T) {
+	t.Parallel()
+	wrong := with(Files{"context/old.md": "---\nkind: Step\ncore: verb\nname: old\ntriger: noon\n---\n"})
+	for name, ask := range map[string]string{
+		"by its lines": `- {set: old, key: core, value: action, why: w}
+- {set: old, key: triger, value: null, why: w}
+- {set: old, key: trigger, value: noon, why: w}`,
+		"by taking it away": `- {remove: old, why: w}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			do := Ask{Proposals: proposals(t, ask)}
+			if len(Plan(wrong, shopUnits, Ask{}).Already) == 0 {
+				t.Fatal("nothing was wrong before")
+			}
+			o, err := Apply(wrong, shopUnits, do, Plan(wrong, shopUnits, do))
+			if err != nil {
+				t.Fatalf("Apply() = %v", err)
+			}
+			after := maps.Clone(wrong)
+			for _, f := range o.Files {
+				if after[f.Path] = f.After; f.After == "" {
+					delete(after, f.Path)
+				}
+			}
+			if left := Plan(after, shopUnits, Ask{}).Already; len(left) > 0 {
+				t.Errorf("still wrong: %v", left)
+			}
+		})
+	}
+}
