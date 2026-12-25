@@ -135,6 +135,10 @@ new; answers "*' create --dry-run'*) echo '{\"metadata\":{},\"spec\":{}}' ;; *'g
 FROM=0.40.0 run rollback
 check "a rollback within a minor passes" "$code" 0
 holds "to the revision of the release before" "$(cat "$T/calls")" "helm -n thopus-system rollback thopus 1 --wait"
+# A checkout's own release is in a registry of the machine; the one before it isn't.
+new; TREE=$REPO REGISTRY=localhost:5001/r/thopus FROM=0.40.0 run upgrade
+holds "the release before comes from where it is published" "$(cat "$T/calls")" "helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version 0.40.0"
+holds "and the one checked from REGISTRY" "$(cat "$T/calls")" "helm upgrade thopus oci://localhost:5001/r/thopus/charts/thopus --version 0.40.1"
 mkdir -p "$T/tree/dist/chart"; echo 'agents:' >"$T/tree/dist/chart/values.yaml"
 new; TREE=$T/tree FROM=0.40.0 run upgrade
 check "an upgrade whose designer stays passes" "$code" 0

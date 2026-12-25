@@ -236,7 +236,9 @@ own: requests from a fake Linear, an agent outside the cluster, approval, chat a
 runner, and a backup restored on a new cluster; shared storage on three nodes; upgrade and rollback; an upgrade
 across an API break, which the chart must refuse. A
 failure reddens the run and files no issue. To run it alone: `gh workflow run cluster-checks.yml -f
-tag=vX.Y.Z`. What needs a real account, model or screen is a [sitting](manual-checks.md).
+tag=vX.Y.Z`. On a pull request that changes the checks, and on main every Monday, it checks the code itself: one
+job builds it as the next release, into a registry of the run's own (`hack/checkout-release.sh`), and
+nothing is published. What needs a real account, model or screen is a [sitting](manual-checks.md).
 
 Their results are the run's job summaries and the artifacts
 `release-vX.Y.Z-install` and `release-vX.Y.Z-upgrade` (Actions → Verify

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The checks of a published release that need a cluster and no person (#361,
+# The checks of a release that need a cluster and no person (#361,
 # #363, #370, #371): the stand-in Agent, a fake Linear and a script in place of
 # a person's own agent. Cluster Checks (.github/workflows/cluster-checks.yml)
 # makes the throwaway clusters on GitHub's runners and runs these, one step
@@ -42,6 +42,7 @@
 # the release has nothing for says skip and exits 0.
 #
 #   VERSION   the release checked, without v
+#   REGISTRY  where its chart is (default ghcr.io/jairjosafath/thopus)
 #   TREE      a checkout of its tag: its samples, guides and deploy/dedicated
 #   WORK      a folder that lasts from one check to the next
 #   KUBECTL, HELM  the command lines (default kubectl, helm)
@@ -55,7 +56,13 @@ KUBECTL=${KUBECTL:-kubectl} HELM=${HELM:-helm}
 WORK=${WORK:-} TREE=${TREE:-$ROOT}
 . "$ROOT/hack/lib/cluster.sh"
 AGENT_SANDBOX=https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.4/sandbox.yaml
-CHART=oci://${REGISTRY:-ghcr.io/jairjosafath/thopus}/charts/thopus
+# chart_of VERSION: where its chart is. REGISTRY may hold $VERSION alone, not
+# yet released (hack/checkout-release.sh); a release before it is published.
+chart_of() {
+  local registry=ghcr.io/jairjosafath/thopus
+  [ "$1" != "$VERSION" ] || registry=${REGISTRY:-$registry}
+  echo "oci://$registry/charts/thopus"
+}
 # The seconds a minute of waiting has: 0 in the test, which tries once.
 MINUTE=${MINUTE:-60}
 
@@ -333,7 +340,7 @@ chart() {
   for runner in go go-release image; do
     sets="$sets,runners.$runner.resources.requests.cpu=100m,runners.$runner.resources.requests.memory=128Mi"
   done
-  helm_ "$do" thopus "$CHART" --version "$version" -n thopus-system --wait --timeout 15m --set "$sets" "$@"
+  helm_ "$do" thopus "$(chart_of "$version")" --version "$version" -n thopus-system --wait --timeout 15m --set "$sets" "$@"
 }
 install() {
   prepare
@@ -499,8 +506,8 @@ across_break() {
   [ -f "$breaks" ] || skip "$VERSION's chart guards no API break"
   break=$(grep -oE '^v[0-9.]+' "$breaks" | sort -V | tail -1)
   prepare
-  helm_ install thopus "$CHART" --version "${FROM:?the release under the break}" -n thopus-system --timeout 15m --set "$sets"
-  if said=$(helm_ upgrade thopus "$CHART" --version "$VERSION" -n thopus-system --reset-values --timeout 15m \
+  helm_ install thopus "$(chart_of "${FROM:?the release under the break}")" --version "$FROM" -n thopus-system --timeout 15m --set "$sets"
+  if said=$(helm_ upgrade thopus "$(chart_of "$VERSION")" --version "$VERSION" -n thopus-system --reset-values --timeout 15m \
     --set "$sets" 2>&1); then
     bad "helm upgraded $FROM to $VERSION, across $break"
     return 0
@@ -513,7 +520,7 @@ across_break() {
   if [ "$CHART_VERSION" = "$FROM" ]; then ok "and $FROM is still installed"; else bad "the release is $CHART_VERSION now"; fi
   # Named by a person, the guard lets it through; rendered, not applied. What
   # helm then says of kinds this cluster lacks is no matter of the guard's.
-  said=$(helm_ upgrade thopus "$CHART" --version "$VERSION" -n thopus-system --reset-values --dry-run=server \
+  said=$(helm_ upgrade thopus "$(chart_of "$VERSION")" --version "$VERSION" -n thopus-system --reset-values --dry-run=server \
     --set "$sets,upgrade.crossedBreak=$break" 2>&1) || true
   case $said in *"across an API break"*) bad "upgrade.crossedBreak=$break is refused too" ;; *) ok "upgrade.crossedBreak=$break: the guard no longer refuses; helm ends with: $(tail -1 <<<"$said" | cut -c1-200)" ;; esac
 }

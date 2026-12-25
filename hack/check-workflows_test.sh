@@ -164,7 +164,7 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart,backup,templates,docs-check,cluster-checks}.yml "$T/r/wf/"
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -525,6 +525,16 @@ sed 's|PATH=$path hack/quickstart.sh|make help|' "$REPO/.github/workflows/quicks
 out=$("$CHECK" "$T/wf" 2>&1)
 check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
 rm -f "$T/required-checks"
+
+# #361: a job named by its matrix is a check per row, each on the list.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/cluster-checks.yml" "$T/wf/"
+grep '^cluster-checks.yml ' "$REPO/.github/required-checks" >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "cluster-checks.yml with each of its rows on the list passes (#361)" "$?" 0
+sed -i.bak '/Upgrade and roll back/d' "$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "a row that isn't on the list fails (#361)" "$(grep -c "job cluster-checks (Upgrade and roll back) runs on pull requests but isn't in" <<<"$out")" 1
+rm -f "$T/required-checks" "$T/required-checks.bak"
 
 # #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a
 # job that may only read; no other job or workflow names one beside

@@ -161,17 +161,21 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
   fi
   # One line per job: its id, its runs-on (or -), kind when it makes a Kind
   # cluster, its name: (or -) and its timeout-minutes (or -). A job that
-  # calls a reusable workflow (uses:) has no runs-on and no timeout.
+  # calls a reusable workflow (uses:) has no runs-on and no timeout. A job named
+  # ${{ matrix.name }} shows as one check per row of its matrix, so its name is
+  # the rows' names, \001 between them.
   while IFS=$'\t' read -r job runs_on kind name timeout; do
     if [ "$pr" != none ]; then
-      pr_jobs+="${f##*/}"$'\t'"$name"$'\n'
-      if [ "$name" = - ]; then
-        echo "$f: job $job runs on pull requests without a name:" >&2
-        fail=1
-      elif ! grep -qxF "${f##*/}"$'\t'"$name" <<<"$required"; then
-        echo "$f: job $job ($name) runs on pull requests but isn't in $LIST" >&2
-        fail=1
-      fi
+      while IFS= read -r shown; do
+        pr_jobs+="${f##*/}"$'\t'"$shown"$'\n'
+        if [ "$shown" = - ]; then
+          echo "$f: job $job runs on pull requests without a name:" >&2
+          fail=1
+        elif ! grep -qxF "${f##*/}"$'\t'"$shown" <<<"$required"; then
+          echo "$f: job $job ($shown) runs on pull requests but isn't in $LIST" >&2
+          fail=1
+        fi
+      done < <(tr '\001' '\n' <<<"$name")
     fi
     if [ "$runs_on" = - ]; then
       echo "$f: job $job has no runs-on" >&2
@@ -204,13 +208,14 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       fail=1
     fi
   done < <(awk '
-    function flush() { if (job != "") print job "\t" (runs ? runs : "-") "\t" (kind ? "kind" : "-") "\t" (name != "" ? name : "-") "\t" (timeout != "" ? timeout : "-"); job = ""; runs = ""; kind = 0; name = ""; timeout = "" }
+    function flush() { if (name == "${{ matrix.name }}" && rows != "") name = rows; rows = ""; if (job != "") print job "\t" (runs ? runs : "-") "\t" (kind ? "kind" : "-") "\t" (name != "" ? name : "-") "\t" (timeout != "" ? timeout : "-"); job = ""; runs = ""; kind = 0; name = ""; timeout = "" }
     /^[^ #]/ { flush(); injobs = ($0 ~ /^jobs:/); next }
     injobs && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { flush(); job = $1; sub(/:$/, "", job); next }
     job != "" && /^    runs-on:/ { runs = $0; sub(/^    runs-on:[[:space:]]*/, "", runs) }
     job != "" && /^    uses:/ { runs = "uses" }
     job != "" && /^    timeout-minutes:/ { timeout = $0; sub(/^    timeout-minutes:[[:space:]]*/, "", timeout) }
     job != "" && /^    name:/ { name = $0; sub(/^    name:[[:space:]]*/, "", name); gsub(/^["\x27]|["\x27]$/, "", name) }
+    job != "" && /^            name:/ { row = $0; sub(/^            name:[[:space:]]*/, "", row); rows = rows (rows == "" ? "" : "\001") row }
     job != "" && /kind create cluster|make e2e/ { kind = 1 }
     END { flush() }
   ' "$f")

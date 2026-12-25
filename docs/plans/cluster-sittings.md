@@ -32,6 +32,12 @@ Every check of these issues that needs no person runs on GitHub's runners. The r
 
 - **A workflow beside Verify Release, not steps in it.** `cluster-checks.yml` has five jobs of its own. They run at
   the same time as the release's other checks, and need no permission but to read the code.
+- **It checks code that no release has yet.** Else no check would run before the next release, and a mistake in
+  one would show only then. Without a tag, `hack/checkout-release.sh` makes the next release for the run alone: the
+  images and the chart, under their real names, in a registry on the runner that the Kind nodes ask before
+  ghcr.io. So `hack/quickstart.sh`, helm and the operator do what they do for a user, and a release before it
+  still comes from ghcr.io. Loading images into each node instead would leave the chart and the pulls untested.
+  Its version is the next patch, so `rollback` runs, or the API break that waits in `test/compat/breaks.txt`.
 - **Shared storage is a folder of the runner.** Each Kind node mounts it, and static volumes with no node of
   their own point at it. To a pod that is what a network StorageClass gives: the volume follows it to
   another node. How a real network disk detaches and attaches is not seen.
