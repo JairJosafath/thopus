@@ -354,6 +354,20 @@ func TestIssuesOnGitHub(t *testing.T) {
 		}
 	})
 
+	t.Run("a page of long issues is read whole (#362)", func(t *testing.T) {
+		t.Parallel()
+		_, h, repo, _ := shop(t)
+		body := strings.Repeat("x", 60<<10)
+		for n := range 20 {
+			if _, err := h.CreateIssue(ctx, repo, fmt.Sprintf("Issue %d", n), body, nil, 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if listed, err := h.ListIssues(ctx, repo, ""); err != nil || len(listed) != 20 {
+			t.Errorf("ListIssues() lists %d issues, %v; want the 20", len(listed), err)
+		}
+	})
+
 	t.Run("closed issues are found behind newer closed pull requests (#362)", func(t *testing.T) {
 		t.Parallel()
 		gh, h, repo, _ := shop(t)
