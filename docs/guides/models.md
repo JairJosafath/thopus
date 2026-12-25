@@ -110,6 +110,9 @@ Apply it with `helm upgrade`, as above. Then make an agent like `implementer-str
 | OpenAI's Responses API | `codex` | `/v1` |
 | Anthropic's API | `claude-code` | the host, without `/v1` |
 
+Codex asks for a WebSocket first and falls back to plain HTTP. On a server without WebSockets that takes about 7
+seconds at the start of a run, or none when the server answers `426`.
+
 To keep all code inside your cluster, every agent that your app, its crews and your Scorers name needs it: also
 the planner, the reviewer, the verifier, the spec writer and the triager. This is [tested against
 fakes](../reference/status.md). **What overrules it:** a Secret of the agent's own. `upstream` works only with the

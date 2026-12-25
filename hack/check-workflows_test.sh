@@ -164,7 +164,9 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,machines,quickstart,backup,templates,docs-check}.yml "$T/r/wf/"
+  # The workflows the list names, so a new one needs no line here.
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" &&
+    sed -n 's/^\([^# ]*\.yml\) .*/\1/p' "$REPO/.github/required-checks" | sort -u | while read -r f; do cp "$REPO/.github/workflows/$f" "$T/r/wf/"; done
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
