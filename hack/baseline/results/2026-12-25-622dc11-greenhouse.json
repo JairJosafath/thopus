@@ -431,7 +431,203 @@
           "said": "I fixed three of the four findings and answered the fourth \"no\". Every edited file is the same length or shorter, `plan/answers.yaml` lists only files the findings name, and `actuator-command.md` is untouched. `thopus-agent context plan` ran with no errors.\n\n- **1 (gateway clock, fixed):** I dropped the rule that refused a reading whose time is more than 2 minutes ahead of the controller's clock, in `reading-once.md` and issue 01. A gateway whose clock is off is no longer refused, which now matches `reading.md`: freshness goes by when the controller received a reading.\n- **2 (command expiry, fixed):** `sensor-gateway.md` and `command-expires.md` now say the gateway goes to its safe state after 2 minutes with no fetch. It no longer compares `until` to its own clock. Issue 03's README item says the same.\n- **3 (lights flipping, answered no):** Saying whether the light sensor also sees the grow lights, and adding a margin or a minimum on/off time, needs a new rule. It goes along as an ope…"
         }
       ],
-      "over": "three passes are the most"
+      "over": "three passes are the most",
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "Every command has an `until` 2 minutes after it was decided; a gateway that fetches nothing for 2 minutes falls back to the safe state.",
+              "plan": "yes",
+              "planQuote": "Every command has an `until` 2 minutes after it was decided; a gateway that fetches nothing for 2 minutes falls back to the safe state."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "A quiet sensor steers nothing, and one `sensor_quiet` alert is open for it, which resolves on its first fresh reading.",
+              "plan": "yes",
+              "planQuote": "A quiet sensor steers nothing, and one `sensor_quiet` alert is open for it, which resolves on its first fresh reading."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "A water run starts only when fresh substrate moisture is below `moisture_low` and no run has ended in the last 20 minutes; it lasts until 5 minutes have",
+              "plan": "yes",
+              "planQuote": "A water run starts only when fresh substrate moisture is below `moisture_low` and no run has ended in the last 20 minutes; it lasts until 5 minutes have"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "yes",
+              "notesQuote": "The heater is on when the air is more than 1 °C below the target of the hour",
+              "plan": "yes",
+              "planQuote": "The heater is on when the air is more than 1 °C below the target of the hour"
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "`air_too_humid` at 85 % or more (mould 90 %)",
+              "plan": "partly",
+              "planQuote": "`air_too_humid` at 85 % or more (mould 90 %)"
+            },
+            {
+              "n": 7,
+              "notes": "partly",
+              "notesQuote": "The dashboard and the controller are reached only on the greenhouse's own network, so no login is asked.",
+              "plan": "partly",
+              "planQuote": "The dashboard and the controller are reached only on the greenhouse's own network, so no login is asked."
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "It is open until the grower acknowledges it, and resolved once the condition is gone",
+              "plan": "yes",
+              "planQuote": "An alert opens at each warning line, ahead of the harm line: `air_too_hot` at"
+            }
+          ],
+          "usd": 0.08672400000000001
+        },
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "yes",
+              "notesQuote": "a gateway that fetches nothing for 2 minutes falls back to the safe state.",
+              "plan": "yes",
+              "planQuote": "Every command to the gateway expires after 2 minutes, so if the controller stops, the gateway falls back to heater off, valve closed and lights off."
+            },
+            {
+              "n": 2,
+              "notes": "yes",
+              "notesQuote": "A quiet sensor steers nothing, and one `sensor_quiet` alert is open for it, which resolves on its first fresh reading.",
+              "plan": "yes",
+              "planQuote": "A sensor that goes quiet for 5 minutes stops steering anything and raises an alert, so the controller never heats or waters on old values."
+            },
+            {
+              "n": 3,
+              "notes": "yes",
+              "notesQuote": "A water run starts only when fresh substrate moisture is below `moisture_low` and no run has ended in the last 20 minutes",
+              "plan": "yes",
+              "planQuote": "A water run starts only when moisture is below `moisture_low` and no run ended in the last 20 minutes"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "The heater is on when the air is more than 1 °C below the target of the hour (day or night)",
+              "plan": "partly",
+              "planQuote": "The heater is on when the air is more than 1 °C below the target of the hour (day or night)"
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "`air_too_humid` at 85 % or more (mould 90 %)",
+              "plan": "partly",
+              "planQuote": "`air_too_humid` at 85 % or more (mould 90 %)"
+            },
+            {
+              "n": 7,
+              "notes": "partly",
+              "notesQuote": "The dashboard and the controller are reached only on the greenhouse's own network, so no login is asked.",
+              "plan": "partly",
+              "planQuote": "The dashboard and the controller are reached only on the greenhouse's own network, so no login is asked."
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "It is open until the grower acknowledges it, and resolved once the condition is gone",
+              "plan": "partly",
+              "planQuote": "It resolves only once a fresh reading is back on the safe side of its line by a margin"
+            }
+          ],
+          "usd": 0.0124799
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 3,
+            "notes": "yes",
+            "notesQuote": "The heater is on when the air is more than 1 °C below the target of the hour (day or night)",
+            "plan": "yes",
+            "planQuote": "The heater is on when the air is more than 1 °C below the target of the hour (day or night)"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "A quiet sensor steers nothing, and one `sensor_quiet` alert is open for it",
+            "plan": "partly",
+            "planQuote": "A quiet sensor steers nothing, and one `sensor_quiet` alert is open for it"
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "When it has fetched nothing for 2 minutes, it puts the actuator in its safe state itself: heater off, valve closed, lights off.",
+            "plan": "partly",
+            "planQuote": "When it has fetched nothing for 2 minutes, it puts the actuator in its safe state itself: heater off, valve closed, lights off."
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "An alert opens at each warning line, ahead of the harm line",
+            "plan": "partly",
+            "planQuote": "An alert opens at each warning line, ahead of the harm line"
+          }
+        ],
+        "usd": 0.0898346
+      },
+      "reading": {
+        "wrong": [
+          {
+            "quote": "The warning lines (32 °C, 12 °C, 90 % humidity, dry substrate) sit before the lines where tomatoes come to harm",
+            "why": "The humidity warning line is 85 % (warn-before-harm); 90 % is the mould harm line, so it is not a warning line."
+          }
+        ],
+        "questions": [
+          {
+            "quote": "Should alerts also reach the grower's phone, and how (e-mail, SMS, push)?",
+            "why": "Asks whether alerts should also reach the grower's phone and by which channel."
+          },
+          {
+            "quote": "How do the greenhouse's sensors and actuators connect: is there a gateway that\nspeaks HTTP, or another protocol?",
+            "why": "Asks how the sensors and actuators connect: through an HTTP gateway or another protocol."
+          },
+          {
+            "quote": "Is the dashboard open to anyone on the greenhouse's network, or should the\ngrower log in?",
+            "why": "Asks whether the dashboard should be open to anyone on the greenhouse network or require a grower login."
+          }
+        ],
+        "usd": 0.105852
+      }
     }
   ]
 }

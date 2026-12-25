@@ -150,7 +150,7 @@ All of this cost $14.12.
 ### Why, from the plans themselves
 
 Read out of the [same results](results/2026-12-25-6d61899.json). **The fixes below
-have their tests, and one plan on a real model, not scored yet (below).**
+have their tests, and one plan on a real model (below).**
 
 | | Cause | Fix |
 | --- | --- | --- |
@@ -199,13 +199,16 @@ are gone, not how much better plans get.
 ### What the trial gave
 
 One plan at `622dc11`
-([the plan](results/2026-12-25-622dc11-greenhouse.json)). **It isn't scored**: the plan cost
-$4.70, which was over the run's limit of $4. So whether the plan got better isn't known.
+([scores](results/2026-12-25-622dc11-greenhouse.md)). The plan cost $4.70, which was over the
+run's limit of $4, so it was scored later, for $0.29. **It covers more of the first
+checklist and no more of the second.** It is one run, so chance may explain either.
 
 | | Old run | Trial | Better? |
 | --- | --- | --- | --- |
-| Whole plan, second checklist, wrong facts | 44%, 31%, 1 | not scored | unknown |
-| Humidity and disease | no | the files warn at 85% humidity, before mould at 90% | seems so; the judge hasn't said |
+| Whole plan (in the notes) | 44% (38%) | 69% (66%); the two scorings gave 75% and 62% | yes, 56% was the mark |
+| Second checklist | 31% | 31% | no, 38% was the mark |
+| Wrong facts | 1 | 1 | no |
+| Point 6, humidity and disease | no | partly, in both scorings | yes |
 | Findings that stay as questions | 15 | 9 | yes |
 | `wrong` ones that stay | 3 | 1 of 4 | not 0 |
 | Questions looked up | 0 | 2, neither answered: no good source, and sources that disagree | yes, but it gave no fact |
@@ -222,6 +225,9 @@ $4.70, which was over the run's limit of $4. So whether the plan got better isn'
   dry substrate still has no harm line. What is called *fixed* is no question any more, so
   the plan doesn't say so. Since then what still has the old words stays a question: on
   this plan's files that names `actuator-command.md` and `commands-message.md`.
+- **The correction made the wrong fact.** It moved the humidity warning from 90% to 85%, and
+  `plan/choices.md` still tells the person 90%: it may change only typed files and issues. The
+  check for loose ends doesn't see it either, as it looks at those files only.
 - **Where the words are from.** The first plan has 30 typed files with 2308 words, against 3 with
   263. The passes added 970, against 1556. From the two guides, without a model:
 
