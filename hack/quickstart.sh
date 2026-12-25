@@ -451,10 +451,14 @@ up() {
   local kind kubectl helm sets clusters name task agents total p open broken host
   p=$(platform) || exit 1
   # Releases before 0.34.0 have amd64 images alone (#780); THOPUS_VERSION can
-  # still name one.
-  case ${p#*-}:$VERSION in
-    arm64:0.[0-9].* | arm64:0.[12][0-9].* | arm64:0.3[0-3].*)
-      printf "quickstart: the images of thopus %s are for amd64 only. Nobody has shown that they run on this arm64 machine; from 0.34.0 on they are for arm64 too.\n" "$VERSION" >&2 ;;
+  # still name one. On Linux, with QEMU for them, the UI of 0.33.2 kept crashing
+  # and no change merged in 40 minutes (#365). On a Mac Docker Desktop may run
+  # them with Rosetta, which nobody has shown.
+  case $p:$VERSION in
+    *-arm64:0.[0-9].* | *-arm64:0.[12][0-9].* | *-arm64:0.3[0-3].*)
+      [ "$p" != linux-arm64 ] ||
+        die "the images of thopus $VERSION are for amd64 only and don't work on this arm64 machine; nothing was made. From 0.34.0 on they are for arm64 too: THOPUS_VERSION picks a release"
+      printf "quickstart: the images of thopus %s are for amd64 only. Nobody has shown that they run on an arm64 Mac; from 0.34.0 on they are for arm64 too.\n" "$VERSION" >&2 ;;
   esac
   command -v docker >/dev/null 2>&1 || die "needs Docker: install Docker Desktop or Docker Engine, start it, and run this again"
   [ -n "$DRY" ] || docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user may not use it: start it and run this again"

@@ -107,7 +107,11 @@ printf '#!/bin/sh\nprintf "F B U A C M\\n/dev/x 1 1 %%s 1%%%% /\\n" "${FAKE_DISK
 cat >"$T/bin/kubectl" <<'EOF'
 #!/usr/bin/env bash
 case " $* " in *" --cache-dir "*) ;; *) mkdir -p "$HOME/.kube/cache" ;; esac
-echo "the cluster's answer to ${*: -3}"
+case " $* " in
+  *" --no-headers "*) printf 'thopus-system thopus-ui-1 0/1 CrashLoopBackOff 8 43m\ngitea gitea-1 1/1 Running 0 43m\n' ;;
+  *" logs "*) echo "the words of $(sed 's/.* logs \([^ ]*\) .*/\1/' <<<"$*")" ;;
+  *) echo "the cluster's answer to ${*: -3}" ;;
+esac
 EOF
 printf '#!/bin/sh\necho 26.7\n' >"$T/bin/sw_vers"
 printf '#!/bin/sh\necho "${FAKE_ROSETTA:-0}"\n' >"$T/bin/sysctl"
@@ -190,6 +194,8 @@ fresh
 FAKE_BROKEN=1 kit 'y\n' run machine file
 check "a quickstart that fails fails the check" "$(told wsl-amd64 file)" fail
 holds "  shows the cluster" "$(evidence wsl-amd64 file)" "--- the cluster at that moment"
+holds "  and what a pod that keeps ending said (#365)" "$(evidence wsl-amd64 file)" "the words of thopus-ui-1"
+check "  and not the others" "$(evidence wsl-amd64 file | grep -c "the words of gitea-1")" 0
 check "  and is taken down all the same" "$(cat "$S/clusters")" yours
 
 fresh

@@ -12,7 +12,7 @@ in an issue.
 | What does it cost? | The software is free. You pay for the cluster and the [model](../operate/cost.md). Set `taskBudgetUSD` on the crew before you start |
 | Can I use my cluster? | Only if everyone who can use thopus [may run code on it](../install/requirements.md#what-the-factory-trusts). Keep it away from production |
 | Can I try it on my laptop? | Yes: Linux, macOS or Windows with WSL, with Docker. Recorded runs are on Linux only |
-| ARM? | Yes, from 0.34.0: every image but the Android emulator's is for `amd64` and `arm64`. No whole run on ARM is on record yet |
+| ARM? | Yes, from 0.34.0: every image but the Android emulator's is for `amd64` and `arm64`. Every Saturday GitHub's arm64 Linux builds the code and runs the quickstart to a merged change; nobody has run it on an ARM Mac yet |
 | Does it merge by itself? | Yes, unless you [require your approval](../getting-started/approvals.md) |
 | Does my code leave the cluster? | [Yes, to the model's provider](../concepts/where-it-runs.md#what-leaves-the-cluster). Agents can reach public sites |
 | Can an agent read my model key? | Not the shared one. [A project's own](../guides/models.md#give-one-project-its-own-credential), yes |

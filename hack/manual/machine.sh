@@ -294,6 +294,11 @@ why_not() {
   echo "--- the cluster at that moment"
   apart "$kubectl" "$@" get problems,crews,tasks -A || true
   apart "$kubectl" "$@" get pods -A -o wide || true
+  # A pod that keeps ending says why in its own words only.
+  apart "$kubectl" "$@" get pods -A --no-headers 2>/dev/null | awk '$4 ~ /BackOff|Error/ { print $1, $2 }' | while read -r ns pod; do
+    echo "--- the last words of $ns/$pod"
+    apart "$kubectl" "$@" -n "$ns" logs "$pod" --all-containers --previous --tail 20 </dev/null || true
+  done
   apart "$kubectl" "$@" get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 25 || true
   echo "---"
 }

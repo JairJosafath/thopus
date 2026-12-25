@@ -50,7 +50,7 @@ bash -c '(exec 3<>/dev/tcp/localhost/8080) 2>/dev/null && echo "8080 taken" || e
 | --- | --- |
 | Not Linux or macOS | Stop. On Windows, ask the person to start you inside WSL. |
 | macOS or WSL | Say in the plan that the runs on record are on Linux. |
-| `arm64` or `aarch64` | Needs 0.34.0 or later. Say in the plan that no run on arm64 is on record. |
+| `arm64` or `aarch64` | Needs 0.34.0 or later. On a Mac, say in the plan that the runs on record are on arm64 Linux. |
 | No `docker`, or `docker info` fails | Stop, and say why. |
 | Docker's address is `tcp://` or `ssh://` to another machine | Stop. The script can't reach a cluster there. |
 | `kind` before 0.24 or `helm` before 3.8 | Stop: the script would use it. None is fine: it downloads its own. |

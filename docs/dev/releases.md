@@ -230,6 +230,17 @@ check is skipped and says so. A release whose chart has no catalog (v0.3.0 and
 older) has no `first-app` of its own that works on it, so either check takes
 the newest samples that made their own catalog and Agents, from history.
 
+*Cluster Checks* (`.github/workflows/cluster-checks.yml`) runs beside them: what a person would else check
+by hand on a throwaway cluster (#361). Its five jobs run `hack/cluster-checks.sh` on Kind clusters of their
+own: requests from a fake Linear, an agent outside the cluster (the client, then the real Claude Code on a
+scripted model), approval, chat and uninstall; an image
+runner, and a backup restored on a new cluster; shared storage on three nodes; upgrade and rollback; an upgrade
+across an API break, which the chart must refuse. A
+failure reddens the run and files no issue. To run it alone: `gh workflow run cluster-checks.yml -f
+tag=vX.Y.Z`. On a pull request that changes the checks, and on main every Monday, it checks the code itself: one
+job builds it as the next release, into a registry of the run's own (`hack/checkout-release.sh`), and
+nothing is published. What needs a real account, model or screen is a [sitting](manual-checks.md).
+
 Their results are the run's job summaries and the artifacts
 `release-vX.Y.Z-install` and `release-vX.Y.Z-upgrade` (Actions → Verify
 Release). When a dispatch on main fails it files `Release vX.Y.Z fails its check` (`status/ready`, `priority/1`), or

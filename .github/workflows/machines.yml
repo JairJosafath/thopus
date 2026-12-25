@@ -5,8 +5,9 @@ name: Machines
 #
 #   WSL          Windows' WSL 2 with Docker Engine in it: the quickstart from a
 #                file, a pipe and a clone, with port 8080 taken, and --down
-#   arm64        an arm64 Linux with QEMU: thopus's amd64 images run there, and
-#                the quickstart reaches a merged change on them
+#   arm64        an arm64 Linux: the code built there as the next release
+#                (hack/checkout-release.sh), and the quickstart to a merged
+#                change on those images, with nothing that emulates amd64
 #   macOS        on an Intel Mac with Colima: the quickstart from a file and a
 #                pipe, with port 8080 taken, and --down. Homebrew compiles
 #                Colima there, about 17 minutes. GitHub drops its Intel Macs in
@@ -14,7 +15,7 @@ name: Machines
 #   make check   on an Apple silicon Mac: the steps that the last 8 days'
 #                changes select, since only a release runs every step (#127)
 #
-# The first three run the sitting a person runs (hack/manual/machine.sh), with
+# WSL and macOS run the sitting a person runs (hack/manual/machine.sh), with
 # the yes to its one question in a file, so the sitting is tested too. Its
 # evidence is each run's artifact. It runs every Saturday, on demand, and on a
 # pull request that changes the sitting or this workflow. They are GitHub's
@@ -29,6 +30,7 @@ on:
     branches: [main]
     paths:
       - hack/manual/machine.sh
+      - hack/checkout-release.sh
       - .github/workflows/machines.yml
 
 concurrency:
@@ -99,25 +101,70 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     env:
-      CHECKS: arm-images port file
+      THOPUS_CLUSTER_NAME: quickstart-arm64
+      THOPUS_REGISTRY: localhost:5001/jairjosafath/thopus
+      THOPUS_WAIT_MINUTES: 30
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # What Docker Desktop on a Mac brings along, and a Linux machine doesn't.
-      - name: QEMU for amd64 images
+      - name: Free disk space
         run: |
-          sudo apt-get update -q >/dev/null
-          sudo apt-get install -yq qemu-user-static >/dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
 
-      - name: hack/manual.sh run machine
+      # The code's own next release, but at least the first with arm64 images.
+      - name: Name the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo y >"$RUNNER_TEMP/yes"
-          MANUAL_TTY=$RUNNER_TEMP/yes MANUAL_EVIDENCE=$RUNNER_TEMP/evidence hack/manual.sh run machine $CHECKS
+          version=$(hack/checkout-release.sh version)
+          version=$(printf '%s\n' 0.34.0 "${version#v}" | sort -V | tail -n 1)
+          {
+            echo "VERSION=$version"
+            echo "THOPUS_VERSION=$version"
+            echo "THOPUS_HOME=$RUNNER_TEMP/thopus"
+          } >>"$GITHUB_ENV"
+          echo "$RUNNER_TEMP/thopus/bin" >>"$GITHUB_PATH"
 
-      - *verdict
+      - name: Build the release, for arm64
+        run: |
+          make install-helm
+          export PATH=$PWD/bin:$PATH
+          hack/checkout-release.sh serve "$RUNNER_TEMP/registry"
+          SSL_CERT_FILE=$RUNNER_TEMP/registry/ca.pem hack/checkout-release.sh publish
+
+      # The quickstart takes the cluster of its name that is there, whose node
+      # knows the release. Its dry run fetches the pinned kind and kubectl.
+      - name: Run the quickstart, to a merged change
+        shell: bash
+        run: |
+          if ls /proc/sys/fs/binfmt_misc/qemu-* 2>/dev/null; then echo "::error::this machine emulates amd64"; exit 1; fi
+          export SSL_CERT_FILE=$RUNNER_TEMP/registry/ca.pem KUBECONFIG=$THOPUS_HOME/kubeconfig
+          out=$RUNNER_TEMP/evidence/machine/linux-arm64/quickstart.txt
+          mkdir -p "$(dirname "$out")"
+          hack/quickstart.sh --dry-run >/dev/null
+          { printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\n'; hack/checkout-release.sh kind-patch; } >"$RUNNER_TEMP/kind.yaml"
+          kind create cluster --name "$THOPUS_CLUSTER_NAME" --config "$RUNNER_TEMP/kind.yaml" --wait 120s
+          hack/checkout-release.sh mirror "$RUNNER_TEMP/registry" "$THOPUS_CLUSTER_NAME"
+          { echo "# ${GITHUB_SHA:0:9} as $VERSION, on $(uname -sm)"; hack/quickstart.sh; } 2>&1 | tee "$out" || failed=1
+          {
+            kubectl get nodes -L kubernetes.io/arch
+            kubectl get problems,crews,tasks -A
+            kubectl get pods -A
+            if [ -n "${failed:-}" ]; then
+              kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 25
+              kubectl -n thopus-system logs deployment/thopus-ui --tail 30
+              kubectl -n thopus-system logs deployment/thopus-controller-manager --tail 60
+            fi
+          } 2>&1 | tee -a "$out"
+          [ -z "${failed:-}" ] || exit 1
+          curl -fsS --noproxy '*' -o /dev/null http://localhost:8080/
+          hack/quickstart.sh --down
+          echo "arm64: a merged change on the code's own images" >>"$GITHUB_STEP_SUMMARY"
+
       - *evidence
 
   macos:

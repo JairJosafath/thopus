@@ -56,6 +56,11 @@ name: Verify Release
 # script itself, not the guide's commands, from a runner with Docker to a
 # merged change on the stand-in Agent, timed in its job summary.
 #
+# Beside them too, what a person would else check by hand on a throwaway
+# cluster (cluster-checks.yml, #361): requests from a tracker, an agent
+# outside the cluster, approval, chat, backup and restore, shared storage on
+# three nodes, rollback and uninstall.
+#
 # The evidence is an artifact per check and the job summary; a failure of a
 # dispatch on main files (or comments on) the issue
 # "Release vX.Y.Z fails its check". A dispatch on another branch tests that
@@ -151,6 +156,17 @@ jobs:
     uses: ./.github/workflows/quickstart.yml
     with:
       version: ${{ needs.plan.outputs.tag }}
+
+  # The checks on a throwaway cluster that need no person (#361): jobs of their
+  # own beside this workflow's, with no permission but to read the code.
+  cluster-checks:
+    needs: plan
+    permissions:
+      contents: read
+    name: Cluster checks
+    uses: ./.github/workflows/cluster-checks.yml
+    with:
+      tag: ${{ needs.plan.outputs.tag }}
 
   verify-release:
     needs: plan

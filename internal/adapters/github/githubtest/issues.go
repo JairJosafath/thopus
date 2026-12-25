@@ -164,7 +164,7 @@ func (r *repo) milestone(number int64) *milestone {
 
 // issueJSON is an issue as the API answers it.
 func (s *Server) issueJSON(r *repo, i *issue) map[string]any {
-	at := s.srv.URL + "/" + r.owner + "/" + r.name
+	at := s.address + "/" + r.owner + "/" + r.name
 	labels := []*label{}
 	for _, name := range i.labels {
 		if l := r.label(name); l != nil {
@@ -174,7 +174,7 @@ func (s *Server) issueJSON(r *repo, i *issue) map[string]any {
 	out := map[string]any{
 		"id": i.id, "number": i.number, "title": i.title, "body": i.body, "state": i.state, "labels": labels,
 		"html_url":       at + "/issues/" + strconv.Itoa(i.number),
-		"repository_url": s.srv.URL + "/api/v3/repos/" + r.owner + "/" + r.name,
+		"repository_url": s.address + "/api/v3/repos/" + r.owner + "/" + r.name,
 		"milestone":      r.milestone(i.milestone),
 	}
 	if slices.Contains(i.labels, pullRequestMark) {

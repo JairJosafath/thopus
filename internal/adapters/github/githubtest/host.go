@@ -52,7 +52,7 @@ import (
 //	GET   /repos/{o}/{r}/releases/tags/{tag}       the published release of a tag; a draft is not found there
 //	GET   /repos/{o}/{r}/releases                  every release, drafts too, newest first
 //	PATCH /repos/{o}/{r}/releases/{id}             set a release's body
-//	GET   /repos/{o}/{r}/releases/assets/{id}      an asset's content, asked for as application/octet-stream
+//	GET   /repos/{o}/{r}/releases/assets/{id}      a redirect to an asset's content, asked for as application/octet-stream
 //	GET   /repos/{o}/{r}/zipball/{ref}             git archive's zip of a ref, its files below <owner>-<repo>-<sha>/
 //
 // https://docs.github.com/en/rest/commits/statuses, /rest/checks/runs,
@@ -129,6 +129,7 @@ var (
 	releaseTag    = regexp.MustCompile(`^/releases/tags/(.+)$`)
 	releasePath   = regexp.MustCompile(`^/releases/(\d+)$`)
 	assetPath     = regexp.MustCompile(`^/releases/assets/(\d+)$`)
+	filePath      = regexp.MustCompile(`^/_assets/(\d+)$`)
 	zipballPath   = regexp.MustCompile(`^/zipball/(.+)$`)
 )
 
@@ -153,7 +154,7 @@ func (s *Server) AddCheckRun(owner, name, sha, run, status, conclusion string) {
 	s.mu.Lock()
 	defer s.done()
 	r := s.repos[owner+"/"+name]
-	c := checkRun{Name: run, Status: status, HTMLURL: s.srv.URL + "/" + owner + "/" + name + "/runs/" + run}
+	c := checkRun{Name: run, Status: status, HTMLURL: s.address + "/" + owner + "/" + name + "/runs/" + run}
 	if conclusion != "" {
 		c.Conclusion = &conclusion
 	}
@@ -558,6 +559,7 @@ type releaseJSON struct {
 	Body    string      `json:"body"`
 	Draft   bool        `json:"draft"`
 	HTMLURL string      `json:"html_url"`
+	Upload  string      `json:"upload_url"`
 	Assets  []assetJSON `json:"assets"`
 }
 
@@ -575,7 +577,9 @@ func (s *Server) releaseJSON(kept *repo, rel *release) releaseJSON {
 		assets = append(assets, a.json())
 	}
 	return releaseJSON{rel.id, rel.tag, rel.name, rel.body, rel.draft,
-		s.srv.URL + "/" + kept.owner + "/" + kept.name + "/releases/tag/" + rel.tag, assets}
+		s.address + "/" + kept.owner + "/" + kept.name + "/releases/tag/" + rel.tag,
+		s.address + "/api/uploads/repos/" + kept.owner + "/" + kept.name + "/releases/" + strconv.FormatInt(rel.id, 10) +
+			"/assets{?name,label}", assets}
 }
 
 func (s *Server) patchRelease(w http.ResponseWriter, r *http.Request, kept *repo, id string) {
@@ -598,6 +602,41 @@ func (s *Server) patchRelease(w http.ResponseWriter, r *http.Request, kept *repo
 	reply(w, http.StatusOK, s.releaseJSON(kept, kept.releases[i]))
 }
 
+// serveFile answers the address getAsset redirects to, and says whether r
+// was for one. It sends the file without the lock: thopus pushes an image to
+// the registry while it still reads the archive (#375).
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) bool {
+	m := filePath.FindStringSubmatch(r.URL.Path)
+	if m == nil {
+		return false
+	}
+	id, _ := strconv.ParseInt(m[1], 10, 64)
+	content, ok := s.assetContent(id)
+	if !ok {
+		http.NotFound(w, r)
+		return true
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Length", strconv.Itoa(len(content)))
+	_, _ = w.Write(content)
+	return true
+}
+
+func (s *Server) assetContent(id int64) ([]byte, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, kept := range s.repos {
+		for _, rel := range kept.releases {
+			for _, a := range rel.assets {
+				if a.id == id {
+					return a.content, true
+				}
+			}
+		}
+	}
+	return nil, false
+}
+
 func (s *Server) getAsset(w http.ResponseWriter, r *http.Request, kept *repo, id string) {
 	n, _ := strconv.ParseInt(id, 10, 64)
 	for _, rel := range kept.releases {
@@ -611,9 +650,7 @@ func (s *Server) getAsset(w http.ResponseWriter, r *http.Request, kept *repo, id
 				reply(w, http.StatusOK, a.json())
 				return
 			}
-			w.Header().Set("Content-Type", "application/octet-stream")
-			w.Header().Set("Content-Length", strconv.Itoa(len(a.content)))
-			_, _ = w.Write(a.content)
+			http.Redirect(w, r, s.address+"/_assets/"+strconv.FormatInt(a.id, 10), http.StatusFound)
 			return
 		}
 	}

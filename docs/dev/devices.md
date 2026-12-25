@@ -605,11 +605,17 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   within the week. `hack/check-workflows.sh` lets a job run on a `macos-`
   label and fails one that makes a Kind cluster there.
 - **Machines runs the quickstart where no device can.** *Machines*
-  (`machines.yml`) runs on GitHub's hosted Windows, in WSL, on its arm64
-  Linux and on its Intel Mac, off `vars.RUNS_ON` too: the [manual sitting](manual-checks.md)
-  `machine`, with its evidence as the run's artifact. A last job runs `make
+  (`machines.yml`) runs on GitHub's hosted Windows, in WSL, and on its Intel
+  Mac, off `vars.RUNS_ON` too: the [manual sitting](manual-checks.md)
+  `machine`, with its evidence as the run's artifact. On GitHub's arm64 Linux it builds the code as
+  the next release (`hack/checkout-release.sh`) and runs the quickstart on that. A last job runs `make
   check` on a Mac for the last 8 days' changes. It runs every Saturday at 04:37
   UTC and on a pull request that changes the sitting or the workflow (#361).
+- **On GitHub runs on GitHub's runner.** *On GitHub* (`on-github.yml`) runs on the literal `ubuntu-latest`, never a device,
+  since what it shows is what that runner makes of a scaffolded repository's workflows
+  ([On GitHub](testenv.md#on-github), #369). `hack/check-workflows.sh` lets it, as long as no job of it may write, and lets
+  its job *On GitHub* stand in for the others in `.github/required-checks`: it needs each one, runs whatever they did, and
+  fails unless all passed.
 - Jobs use the device's Docker through its socket, on the host's network, so
   `docker build` and Kind work and a Kind cluster a job makes answers on
   127.0.0.1. The socket is root on the device, which is acceptable for a

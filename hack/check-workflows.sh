@@ -71,9 +71,14 @@
 # the Quickstart's job (quickstart.yml), which times hack/quickstart.sh on
 # GitHub's hosted runner, named literally, since the number README states is
 # that runner's; it runs no code a device would (#610). So do the jobs of
-# Machines (machines.yml) that run a manual sitting on windows-2025 and
+# Machines (machines.yml) that run the quickstart on windows-2025 and
 # ubuntu-24.04-arm, named literally, since they are there to show what an
 # amd64 Linux device can't (#361).
+# And On GitHub's jobs
+# (on-github.yml), which show what GitHub's hosted runner makes of a rendered
+# workflow, may do nothing but read (#369). A workflow whose jobs come from a
+# matrix lists one job in .github/required-checks that needs every other,
+# runs if: always() and reads each one's result, in place of them all.
 # Prints each job or workflow that doesn't and exits 1.
 # hack/check-workflows_test.sh runs it in make check.
 #
@@ -132,6 +137,33 @@ quickstart_hosted() {
     grep -q '^          PATH=$path hack/quickstart.sh 2>&1 | tee ' "$1"
 }
 
+# on_github_hosted FILE RUNS_ON: whether the job is one of On GitHub's
+# exception to vars.RUNS_ON (#369): on-github.yml runs the rendered workflows
+# on the literal ubuntu-latest, as a scaffolded repository's own run on it, and
+# no job of it is granted a write.
+on_github_hosted() {
+  [ "${1##*/}" = on-github.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^        uses: \./\.git/thopus/job$' "$1" && ! grep -Eq '^[^#]*(:[[:space:]]*write|write-all)' "$1"
+}
+
+# gated FILE JOB: whether a required check of the workflow FILE stands in for
+# JOB: a listed job that needs it, runs whatever the others did, and reads
+# every result. The rows of a matrix have names of their own, which no list
+# can keep.
+gated() {
+  local gate
+  gate=$(awk -v job="$2" '
+    function flush() { if (needs && always && reads) print name; name = ""; needs = always = reads = 0 }
+    /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { flush() }
+    /^    name:/ { name = $0; sub(/^    name:[[:space:]]*/, "", name) }
+    /^    needs: \[/ { list = $0; gsub(/^    needs: \[|\].*$|,/, " ", list); needs = index(" " list " ", " " job " ") }
+    /^    if: \$\{\{ always\(\) \}\}$/ { always = 1 }
+    /^          RESULTS: \$\{\{ join\(needs\.\*\.result, \x27 \x27\) \}\}$/ { reads = 1 }
+    END { flush() }
+  ' "$1")
+  [ -n "$gate" ] && grep -qxF "${1##*/}"$'\t'"$gate" <<<"$required"
+}
+
 # release_images FILE JOB RUNS_ON: whether the job is Release's Images (#780):
 # release.yml's images, on GitHub's hosted arm64 runner for the matrix's arm64
 # and on vars.RUNS_ON for the rest, granted contents: read and nothing else.
@@ -173,17 +205,21 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
   fi
   # One line per job: its id, its runs-on (or -), kind when it makes a Kind
   # cluster, its name: (or -) and its timeout-minutes (or -). A job that
-  # calls a reusable workflow (uses:) has no runs-on and no timeout.
+  # calls a reusable workflow (uses:) has no runs-on and no timeout. A job named
+  # ${{ matrix.name }} shows as one check per row of its matrix, so its name is
+  # the rows' names, \001 between them.
   while IFS=$'\t' read -r job runs_on kind name timeout; do
     if [ "$pr" != none ]; then
-      pr_jobs+="${f##*/}"$'\t'"$name"$'\n'
-      if [ "$name" = - ]; then
-        echo "$f: job $job runs on pull requests without a name:" >&2
-        fail=1
-      elif ! grep -qxF "${f##*/}"$'\t'"$name" <<<"$required"; then
-        echo "$f: job $job ($name) runs on pull requests but isn't in $LIST" >&2
-        fail=1
-      fi
+      while IFS= read -r shown; do
+        pr_jobs+="${f##*/}"$'\t'"$shown"$'\n'
+        if [ "$shown" = - ]; then
+          echo "$f: job $job runs on pull requests without a name:" >&2
+          fail=1
+        elif ! grep -qxF "${f##*/}"$'\t'"$shown" <<<"$required" && ! gated "$f" "$job"; then
+          echo "$f: job $job ($shown) runs on pull requests but isn't in $LIST" >&2
+          fail=1
+        fi
+      done < <(tr '\001' '\n' <<<"$name")
     fi
     if [ "$runs_on" = - ]; then
       echo "$f: job $job has no runs-on" >&2
@@ -196,7 +232,7 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         echo "$f: job $job makes a Kind cluster on $runs_on, which has no Docker" >&2
         fail=1
       fi
-    elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on"; then
+    elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" || on_github_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2
@@ -216,13 +252,14 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       fail=1
     fi
   done < <(awk '
-    function flush() { if (job != "") print job "\t" (runs ? runs : "-") "\t" (kind ? "kind" : "-") "\t" (name != "" ? name : "-") "\t" (timeout != "" ? timeout : "-"); job = ""; runs = ""; kind = 0; name = ""; timeout = "" }
+    function flush() { if (name == "${{ matrix.name }}" && rows != "") name = rows; rows = ""; if (job != "") print job "\t" (runs ? runs : "-") "\t" (kind ? "kind" : "-") "\t" (name != "" ? name : "-") "\t" (timeout != "" ? timeout : "-"); job = ""; runs = ""; kind = 0; name = ""; timeout = "" }
     /^[^ #]/ { flush(); injobs = ($0 ~ /^jobs:/); next }
     injobs && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { flush(); job = $1; sub(/:$/, "", job); next }
     job != "" && /^    runs-on:/ { runs = $0; sub(/^    runs-on:[[:space:]]*/, "", runs) }
     job != "" && /^    uses:/ { runs = "uses" }
     job != "" && /^    timeout-minutes:/ { timeout = $0; sub(/^    timeout-minutes:[[:space:]]*/, "", timeout) }
     job != "" && /^    name:/ { name = $0; sub(/^    name:[[:space:]]*/, "", name); gsub(/^["\x27]|["\x27]$/, "", name) }
+    job != "" && /^            name:/ { row = $0; sub(/^            name:[[:space:]]*/, "", row); rows = rows (rows == "" ? "" : "\001") row }
     job != "" && /kind create cluster|make e2e/ { kind = 1 }
     END { flush() }
   ' "$f")

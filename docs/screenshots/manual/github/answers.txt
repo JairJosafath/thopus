@@ -1,0 +1,18 @@
+What GitHub answers (#372), and what thopus reads there (#362)
+On GitHub, https://github.com/JairJosafath/thopus/actions/runs/51710847650
+commit fb5e5a8, 2026-12-25, each job with its own token and contents: read
+
+    github_job_token_integration_test.go:68: a repository the host does not have: HTTP 404, which History reads as: list refs of https://github.com/JairJosafath/thopus-manual-no-such-repository.git: repository not found
+    github_job_token_integration_test.go:68: a private repository the token can't see: HTTP 404, which History reads as: list refs of https://github.com/github/github.git: repository not found
+    github_job_token_integration_test.go:68: a token the host refuses: HTTP 401, which History reads as: list refs of https://github.com/JairJosafath/thopus-manual-no-such-repository.git: the host refused the credential: authentication required: Invalid username or token. Password authentication is not supported for Git operations.
+--- PASS: TestJobTokenAnswersIntegration372 (0.67s)
+    github_job_token_integration_test.go:246: ImageDigest() of a package that is not there = "", <nil>
+--- PASS: TestJobTokenReadsIntegration362 (0.23s)
+    --- PASS: TestJobTokenReadsIntegration362/issues (1.54s)
+    --- PASS: TestJobTokenReadsIntegration362/images (0.66s)
+    --- PASS: TestJobTokenReadsIntegration362/workflow_runs (0.98s)
+    --- PASS: TestJobTokenReadsIntegration362/a_merged_pull_request (2.03s)
+    --- PASS: TestJobTokenReadsIntegration362/branches_and_tags (5.57s)
+    --- PASS: TestJobTokenReadsIntegration362/a_release_and_its_asset (0.83s)
+    --- PASS: TestJobTokenReadsIntegration362/the_source_at_a_tag (6.49s)
+    --- PASS: TestJobTokenReadsIntegration362/files,_directories_and_missing_paths (7.82s)
