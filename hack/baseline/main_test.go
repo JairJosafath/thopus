@@ -134,12 +134,12 @@ func TestPlannerKeepsItsChecks(t *testing.T) {
 // workspace to what the planner reads.
 func TestIdeas(t *testing.T) {
 	t.Parallel()
-	ideas, err := loadIdeas("")
+	ideas, err := loadIdeas(everyIdea)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := testSetup(t)
-	seen, tiny, second := map[string]bool{}, 0, 0
+	seen, tiny, aside, second := map[string]bool{}, 0, 0, 0
 	for _, i := range ideas {
 		if seen[i.ID] || model.CheckDNSLabel(i.ID) != "" || i.Title == "" || i.Idea == "" || len(i.Expect) < 3 {
 			t.Errorf("idea %+v: want an id of its own that is a DNS label, a title, an idea and a checklist", i)
@@ -147,6 +147,9 @@ func TestIdeas(t *testing.T) {
 		seen[i.ID] = true
 		if i.Tiny {
 			tiny++
+		}
+		if i.Aside {
+			aside++
 		}
 		if len(i.Second) > 0 {
 			second++
@@ -165,9 +168,16 @@ func TestIdeas(t *testing.T) {
 			}
 		}
 	}
-	if tiny != 1 || len(ideas)-tiny != 10 || second < 3 {
+	if tiny != 1 || len(ideas)-tiny-aside != 10 || second < 3 {
 		t.Errorf("%d ideas, %d tiny, %d with a second checklist; want 10 and one tiny, 3 with a second",
 			len(ideas), tiny, second)
+	}
+	if usual, err := loadIdeas(""); err != nil || len(usual) != len(ideas)-aside || aside != 1 {
+		t.Errorf("a run takes %d of %d ideas, %d set aside, %v", len(usual), len(ideas), aside, err)
+	}
+	rows := []row{{planned: 1, plan: 1}, {planned: 1, aside: true}, {planned: 1, tiny: true}}
+	if got := average(rows, func(w row) float64 { return w.plan }); got != 1 {
+		t.Errorf("the average is %.2f; an idea set aside counts in none", got)
 	}
 	if _, err := loadIdeas("nothing"); err == nil {
 		t.Error("an unknown idea was accepted")

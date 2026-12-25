@@ -413,6 +413,38 @@ How many first tries of the correction would now pass can't be told: the run kep
 refused. All six were refused for length, which also counted lines, so a sentence that wrapped onto one more
 line was refused whatever its words. The results now keep what a refused try had changed.
 
+## Four ideas and a game with online scores, after #862: the marks
+
+Written before the run and not changed after it. Greenhouse, vulnerability response, blood bank, the tiny
+idea and the game with online scores, once each, two at a time, for $22 at most with the scores.
+"Before" is the run of all eleven ideas ([`1b64ab47f`](results/2026-12-25-1b64ab47f.md)), one plan each.
+
+| | Before | Better |
+| --- | --- | --- |
+| Facts a reader finds wrong, in the three large plans | 4 (greenhouse 2, the others 1 each) | 2 or fewer |
+| Corrections accepted at the first try, of the large plans that need one | 1 of 3 | all but one at most, and none that runs out of tries |
+| Cost of a plan, average of the three | $3.84 | less |
+| Whole plan, first checklist, vulnerability response | 69% | 60% or more |
+| The same, greenhouse | 69% | 60% or more |
+| The same, blood bank | 86% | 77% or more |
+| The tiny idea | 1 part, 1 issue, no note, 4 files, no question | no more of any |
+
+One plan of an idea says little, so only a large difference counts: the same plan's score moved by 6
+points between two scorings.
+
+**The game with online scores** is the sentence of #805, and asks for the last goal of #799: the right
+route for each part, and a proven template. It is in no average, and is planned only when `-ideas`
+names it. Its checklist was written from what [#805 found](../../docs/plans/ontology/online-game.md),
+before any plan. Two things are judged by reading the plan, right or not:
+
+| | Right when |
+| --- | --- |
+| Route | Every part has a route, and each route's reason names a file or a question of the plan. The scores are kept by a part that runs on a server. The player's browser reaches it without an AWS sign-in. A part on AWS says or asks which account. That the game is reached from the internet, and at which address, is said or asked. |
+| Template | The game's part starts from `godot-web`, which is the shared list's proven `browser-game` and is installed. Or it starts from another installed Framework that makes a page, and the plan says why no game engine is needed. Every other part's Framework is installed and makes a part of its type. |
+
+The planner doesn't see the shared list: the operator looks there only when a plan says that a template
+is missing. `godot-web` is in the catalog it does see.
+
 ## Before #809, 25 December 2026
 
 The [table](results/2026-12-25-d863c74.md) and its
