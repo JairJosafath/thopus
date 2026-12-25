@@ -18,7 +18,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -26,11 +25,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -144,8 +141,9 @@ func (s setup) workspace(i idea) (map[string]string, error) {
 		Autopilot: model.AutopilotMode(""), Preferences: model.Preferences{Layout: model.Layout("", "")}})
 }
 
-// refusals is every reason thopus would not apply the plan.
-func (s setup) refusals(i idea, files map[string]string) []string {
+// refusals is every reason thopus would not apply the plan. confirmed are the
+// files of a plan whose facts may say checked.
+func (s setup) refusals(i idea, files, confirmed map[string]string) []string {
 	plan, err := model.ParsePlan(files)
 	if err != nil {
 		return []string{err.Error()}
@@ -153,10 +151,12 @@ func (s setup) refusals(i idea, files map[string]string) []string {
 	if plan.NeedsInput != "" {
 		return nil
 	}
+	// What can't be read confirms nothing, and its check says so.
+	facts, _ := model.ParseContextDir(confirmed, model.PlanContextDir)
 	var out []string
 	for _, r := range model.CheckPlan(plan, model.CurrentModel{Namespace: project, Problem: i.ID, Catalog: s.catalog,
 		GitProvider: s.gitProvider, NewPrompt: true, Round: 1, Autopilot: model.AutopilotMode(""),
-		Layout: model.Layout("", "")}) {
+		Layout: model.Layout("", ""), Confirmed: facts}) {
 		out = append(out, r.String())
 	}
 	return out
@@ -219,12 +219,13 @@ func buildAgent(ctx context.Context, root, dir string) (string, error) {
 	return program, nil
 }
 
-// plan runs one round of thopus's planner on the idea, in a repository of
-// its own that holds what the operator would have written there.
+// plan runs a round of thopus's planner on the idea, in a repository of its
+// own that holds what the operator would have written there: the plan and its
+// passes, or with -one-call its one planning call.
 func (w *worker) plan(ctx context.Context, i idea, n int) *planned {
 	p := &planned{Idea: i.ID, Run: n}
-	fail := func(err error) *planned { p.Failed = err.Error(); return p }
-	dir, err := os.MkdirTemp(w.dir, i.ID+"-")
+	fail := func(err error) *planned { p.Failed, p.Files = err.Error(), nil; return p }
+	dir, err := os.MkdirTemp(w.dir, "origin-")
 	if err != nil {
 		return fail(err)
 	}
@@ -232,44 +233,26 @@ func (w *worker) plan(ctx context.Context, i idea, n int) *planned {
 	if err := w.seed(ctx, i, dir, origin); err != nil {
 		return fail(err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, w.o.timeout)
-	defer cancel()
-	result := filepath.Join(dir, "result.json")
-	repo := filepath.Join(dir, "repo")
-	cmd := exec.CommandContext(ctx, w.agent, "-result", result, "-workdir", repo) //nolint:gosec // our own program
-	cmd.Dir = dir
-	// The Git identity is made up: the repository is a folder, and takes any.
-	cmd.Env = environ(agentrunner.EnvRole+"="+agentrunner.RolePlan, agentrunner.EnvRepoURL+"="+origin,
-		agentrunner.EnvProblem+"="+i.ID, agentrunner.EnvProject+"="+project, agentrunner.EnvTask+"="+i.ID+"-plan-1",
-		agentrunner.EnvRound+"=1", agentrunner.EnvMaxRounds+"=3", agentrunner.EnvGitUsername+"="+project,
-		agentrunner.EnvGitToken+"=none", agentrunner.EnvModel+"="+w.o.planner,
-		agentrunner.EnvAgentCommand+"="+w.o.command)
-	if w.o.standIn {
-		cmd.Env = append(cmd.Env, agentrunner.EnvAgentFake+"=true")
-	}
-	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
-	cmd.WaitDelay = time.Minute
-	began := time.Now()
-	out, runErr := cmd.CombinedOutput()
-	p.Minutes = time.Since(began).Minutes()
-	data, err := os.ReadFile(result) //nolint:gosec // in our own folder
+	var c call
+	files, err := w.step(ctx, i, origin, "", &c, func(files map[string]string) (string, error) {
+		p.Refused = w.setup.refusals(i, files, nil)
+		return strings.Join(p.Refused, "\n"), nil
+	})
+	p.add(c)
 	if err != nil {
-		return fail(fmt.Errorf("thopus-agent left no result: %w: %s", errors.Join(runErr, err), tail(string(out))))
-	}
-	var r agentrunner.Result
-	if err := json.Unmarshal(data, &r); err != nil {
-		return fail(fmt.Errorf("thopus-agent's result: %w", err))
-	}
-	if r.CostMilliUSD != nil {
-		p.USD = float64(*r.CostMilliUSD) / 1000
-	}
-	if r.Error != "" {
-		return fail(errors.New(tail(r.Error)))
-	}
-	if p.Files, err = planFiles(ctx, origin); err != nil {
 		return fail(err)
 	}
-	p.Refused = w.setup.refusals(i, p.Files)
+	if files == nil {
+		return fail(errors.New(c.Failed))
+	}
+	p.Files = files
+	if w.o.oneCall || len(p.Refused) > 0 || files[model.PlanNeedsInputFile] != "" {
+		return p
+	}
+	if err := w.passes(ctx, i, origin, p); err != nil {
+		return fail(err)
+	}
+	p.Refused = w.setup.refusals(i, p.Files, p.Files)
 	return p
 }
 
@@ -300,9 +283,9 @@ func (w *worker) seed(ctx context.Context, i idea, dir, origin string) error {
 	return nil
 }
 
-// planFiles are the files of the plan the planner pushed, by path.
-func planFiles(ctx context.Context, origin string) (map[string]string, error) {
-	branch := model.PlanBranch(1)
+// planFiles are the files of a plan that was pushed, by path. Main has no
+// context before round 1, so this is all a pass reads.
+func planFiles(ctx context.Context, origin, branch string) (map[string]string, error) {
 	list, err := git(ctx, origin, "ls-tree", "-r", "--name-only", branch, "--", model.PlanDir+"/")
 	if err != nil {
 		return nil, err

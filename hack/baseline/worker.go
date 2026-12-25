@@ -25,16 +25,21 @@ import (
 	"sync"
 )
 
-// price is what one call of each kind costs, in US dollars.
+// price is what one plan and one call of the judge cost, in US dollars.
 type price struct{ plan, judge float64 }
 
-// measured is what the first run cost on average at list prices, rounded up (results/).
-// An earlier results file named with -before or -plans, or gone on with at
+// measured is what the first runs cost on average at list prices, rounded up (results/),
+// and measuredPasses is a plan with its passes. An earlier results file named with -before or -plans, or gone on with at
 // -out, gives its own averages instead.
 var measured = price{plan: 0.40, judge: 0.03}
 
+const measuredPasses = 1.50
+
 func prices(o options) (price, error) {
 	out := measured
+	if !o.oneCall {
+		out.plan = measuredPasses
+	}
 	for _, path := range []string{o.before, o.plans, o.out} {
 		if path == "" {
 			continue
@@ -47,7 +52,7 @@ func prices(o options) (price, error) {
 			return out, err
 		}
 		plans, plan, judged, judge := r.spent()
-		if plans > 0 && plan > 0 && r.Planner == o.planner {
+		if plans > 0 && plan > 0 && r.Planner == o.planner && r.Passes != o.oneCall {
 			out.plan = plan / float64(plans)
 		}
 		if judged > 0 && judge > 0 && r.Judge == o.judge {
@@ -120,12 +125,16 @@ func (t work) cost(pr price, o options) string {
 		return fmt.Sprintf("%d plans by the stand-in, no scores: free.", t.plans)
 	}
 	plan, judge := float64(t.plans)*pr.plan, float64(t.judged())*pr.judge
-	return fmt.Sprintf(`This run makes %d plans with %s, about $%.2f each: $%.2f.
+	way := "each with its passes"
+	if o.oneCall {
+		way = "each in one planning call"
+	}
+	return fmt.Sprintf(`This run makes %d plans with %s, %s, about $%.2f each: $%.2f.
 It scores them with %s: %d scorings, %d of them again, %d against a second checklist,
 and %d readings, about $%.2f each: $%.2f.
 Together about $%.2f at list prices; a login with a subscription spends its limits instead.
 It starts nothing more once $%.2f may be spent (-max-usd).`,
-		t.plans, o.planner, pr.plan, plan, o.judge, t.scores, t.again, t.second, t.readings, pr.judge, judge,
+		t.plans, o.planner, way, pr.plan, plan, o.judge, t.scores, t.again, t.second, t.readings, pr.judge, judge,
 		plan+judge, o.maxUSD)
 }
 
@@ -213,7 +222,7 @@ func (w *worker) one(ctx context.Context, i idea, n int) error {
 
 // judgeAll makes the scorings and the reading p still lacks.
 func (w *worker) judgeAll(ctx context.Context, i idea, p *planned) error {
-	want := 1
+	files, want := withoutOwn(p.Files), 1
 	if p.Run <= w.o.twice {
 		want = 2
 	}
@@ -221,7 +230,7 @@ func (w *worker) judgeAll(ctx context.Context, i idea, p *planned) error {
 		var s *score
 		var err error
 		if spent := w.spend(ctx, w.price.judge, func() float64 {
-			s, err = w.score(ctx, i, p.Files, list)
+			s, err = w.score(ctx, i, files, list)
 			return s.USD
 		}); spent != nil {
 			return spent
@@ -247,7 +256,7 @@ func (w *worker) judgeAll(ctx context.Context, i idea, p *planned) error {
 	var r *reading
 	var err error
 	if spent := w.spend(ctx, w.price.judge, func() float64 {
-		r, err = w.read(ctx, i, p.Files)
+		r, err = w.read(ctx, i, files)
 		return r.USD
 	}); spent != nil {
 		return spent

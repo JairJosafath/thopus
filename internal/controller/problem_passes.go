@@ -236,13 +236,8 @@ func (r *ProblemReconciler) passStepOver(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return out, err
 	}
-	gaps := is.Gaps()
-	for _, g := range was.Gaps() {
-		if !slices.Contains(gaps, g) {
-			out.Closed++
-		}
-	}
-	out.Changed = len(model.ChangedTyped(was.After, is.After)) > 0
+	done := model.PassDone(step, was, is)
+	out.Closed, out.Changed = int32(done.Closed), done.Changed
 	if step.ReadsFresh() {
 		items, _, err := is.Items(after.files())
 		if err != nil {
@@ -336,62 +331,7 @@ func (r *ProblemReconciler) refusePass(ctx context.Context, problem *factoryv1be
 	if err != nil {
 		return "", err
 	}
-	after := &passTree{plan: tree, main: before.main}
-	if _, asks := tree[model.PlanNeedsInputFile]; asks {
-		return model.PlanNeedsInputFile + ": a pass doesn't stop for the person; write a question file with an assume:", nil
-	}
-	state, err := after.state()
-	if err != nil {
-		return err.Error(), nil
-	}
-	was, err := before.state()
-	if err != nil {
-		return "", err
-	}
-	if step.ReadsFresh() {
-		if _, _, err := state.Items(after.files()); err != nil {
-			return err.Error(), nil
-		}
-		rest := maps.Clone(tree)
-		delete(rest, model.PlanFindingsFile)
-		old := maps.Clone(before.plan)
-		delete(old, model.PlanFindingsFile)
-		if !maps.Equal(planFiles(rest), planFiles(old)) {
-			return "a reader changes no file of the plan", nil
-		}
-		return "", nil
-	}
-	if step == model.StepLookUp {
-		return refuseLookUp(before.plan, tree), nil
-	}
-	if step != model.StepAsk {
-		return "", nil
-	}
-	items, _, err := was.Items(before.files())
-	if err != nil {
-		return "", err
-	}
-	answers, err := model.ParsePassAnswers(string(tree[model.PlanAnswersFile].Data))
-	if err != nil {
-		return err.Error(), nil
-	}
-	return model.RefusalText(model.CheckPassAnswers(items, answers, model.PassPlans{Before: planFiles(before.plan),
-		After: planFiles(tree), Context: state.After, Units: state.Units, Brought: state.Changed()})), nil
-}
-
-// refuseLookUp says why a look-up's plan can't stand: it changes only what is known.
-func refuseLookUp(before, after scaffold.Tree) string {
-	rest := func(tree scaffold.Tree) map[string]string {
-		files := planFiles(tree)
-		maps.DeleteFunc(files, func(p, _ string) bool {
-			return strings.HasPrefix(p, model.PlanContextDir+"/") || p == model.PlanChangesFile || p == model.PlanLookupsFile
-		})
-		return files
-	}
-	if !maps.Equal(rest(before), rest(after)) {
-		return "looking something up changes only the context"
-	}
-	return ""
+	return model.RefusePass(step, before.files(), (&passTree{plan: tree, main: before.main}).files())
 }
 
 // contextOf are the context files of a plan; none when they can't be read, which

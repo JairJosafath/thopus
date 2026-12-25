@@ -21,6 +21,8 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // row is one idea of a table: the averages of its runs that gave a plan.
@@ -142,7 +144,7 @@ func average(rows []row, of func(row) float64) float64 {
 func (r *results) markdown() string {
 	rows := r.rows()
 	var b strings.Builder
-	fmt.Fprintf(&b, "thopus %s, %s. Planned by %s, scored and read by %s.\n\n", r.Commit, r.Date, r.Planner, r.Judge)
+	fmt.Fprintf(&b, "thopus %s, %s. Planned by %s %s, scored and read by %s.\n\n", r.Commit, r.Date, r.Planner, r.way(), r.Judge)
 	b.WriteString("Each cell has one value per run. Coverage is the percentage of the idea's checklist.\n\n")
 	b.WriteString("| Idea | In the notes | Whole plan | Facts wrong | Parts | Issues | " +
 		"Notes | Files | Questions | Cost | Minutes |\n")
@@ -183,6 +185,7 @@ func (r *results) markdown() string {
 		avg(func(w row) float64 { return w.files }), avg(func(w row) float64 { return w.questions }),
 		avg(func(w row) float64 { return w.usd }), avg(func(w row) float64 { return w.minutes }))
 	r.remarks(&b, rows)
+	b.WriteString(passTable(rows))
 	return b.String()
 }
 
@@ -263,8 +266,8 @@ func compare(before, after *results) (string, error) {
 		return "", fmt.Errorf("can't compare: the earlier results have %s; score its plans again with -plans", why)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Before (thopus %s, %s) → after (thopus %s, %s), the average of the runs:\n\n",
-		before.Commit, before.Date, after.Commit, after.Date)
+	fmt.Fprintf(&b, "Before (thopus %s, %s, %s) → after (thopus %s, %s, %s), the average of the runs:\n\n",
+		before.Commit, before.Date, before.way(), after.Commit, after.Date, after.way())
 	b.WriteString("| Idea | In the notes | Whole plan | Facts wrong | Parts | Files | Questions | Cost |\n")
 	b.WriteString("| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 	line := func(title string, a, z func(func(row) float64) float64) {
@@ -347,4 +350,43 @@ func chance(rows []row) string {
 	return fmt.Sprintf("- Two runs of the same planner on the same idea differ by "+
 		"%s points in the notes and %s in the whole "+
 		"plan on average, over %d ideas.\n", percent(notes/float64(pairs)), percent(plan/float64(pairs)), pairs)
+}
+
+// passTable says what each run's passes did; "" when none was made with them.
+func passTable(rows []row) string {
+	var b strings.Builder
+	for _, w := range rows {
+		for _, p := range w.runs {
+			if p.Over == "" {
+				continue
+			}
+			if b.Len() == 0 {
+				b.WriteString("\nWhat the passes did. *Found* counts the reader's findings and what the files don't tell.\n\n" +
+					"| Idea, run | Gaps closed | Looked up | Found, then found again | Sent back | First plan | Passes | Over because |\n" +
+					"| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+			}
+			closed, looked, found, back, passes := "-", "-", []string{}, 0, 0.0
+			for _, c := range p.Calls {
+				back += len(c.Refused)
+				if c.Step != "" {
+					passes += c.USD
+				}
+				switch {
+				case c.Failed != "":
+				case c.Step == model.StepClose:
+					closed = fmt.Sprintf("%d of %d", c.Closed, c.Gaps)
+				case c.Step == model.StepLookUp:
+					looked = fmt.Sprint(c.LookedUp)
+				case c.Step.ReadsFresh():
+					found = append(found, fmt.Sprint(c.Found))
+				}
+			}
+			if len(found) == 0 {
+				found = []string{"-"}
+			}
+			fmt.Fprintf(&b, "| %s, %d | %s | %s | %s | %d | $%.2f | $%.2f | %s |\n", w.title, p.Run, closed, looked,
+				strings.Join(found, ", "), back, p.USD-passes, passes, p.Over)
+		}
+	}
+	return b.String()
 }
