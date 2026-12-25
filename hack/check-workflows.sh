@@ -79,6 +79,8 @@
 # So do GitLab's jobs
 # (gitlab.yml): they give a GitLab Runner the machine's Docker and privileged
 # jobs, which no device may give, and one makes a Kind cluster there (#369).
+# So does Real model's job
+# (real-model.yml): a model on the CPUs takes a whole machine for a while (#601).
 # So do On GitHub's jobs (on-github.yml), which show what GitHub's hosted runner
 # makes of a rendered workflow, and may do nothing but read (#369). A workflow whose jobs come from a
 # matrix lists one job in .github/required-checks that needs every other,
@@ -159,6 +161,15 @@ recordings_hosted() {
 gitlab_hosted() {
   [ "${1##*/}" = gitlab.yml ] && [ "$2" = ubuntu-latest ] &&
     grep -q '^          hack/gitlab-local.sh start$' "$1"
+}
+
+# real_model_hosted FILE RUNS_ON: whether the job is Real model's exception to
+# vars.RUNS_ON (#601): real-model.yml's job runs hack/real-model.sh on the
+# literal ubuntu-latest, a fork's pull request's too, so it never runs on a
+# device.
+real_model_hosted() {
+  [ "${1##*/}" = real-model.yml ] && [ "$2" = ubuntu-latest ] &&
+    grep -q '^          hack/real-model.sh 2>&1 | tee ' "$1"
 }
 
 # on_github_hosted FILE RUNS_ON: whether the job is one of On GitHub's
@@ -257,7 +268,7 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         fail=1
       fi
     elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" ||
-      recordings_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on" ||
+      recordings_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on" || real_model_hosted "$f" "$runs_on" ||
       on_github_hosted "$f" "$runs_on"; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then

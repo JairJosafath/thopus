@@ -611,6 +611,11 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   the next release (`hack/checkout-release.sh`) and runs the quickstart on that. A last job runs `make
   check` on a Mac for the last 8 days' changes. It runs every Saturday at 04:37
   UTC and on a pull request that changes the sitting or the workflow (#361).
+- **A real model runs on GitHub's runner.** *Real model* (`real-model.yml`)
+  runs `make test-real-model` ([Tests](testenv.md#a-real-model)) on the literal
+  `ubuntu-latest`, off `vars.RUNS_ON`, since a model takes all of a machine's
+  CPUs for a while (#601). It runs on pull requests that change the runner, the
+  model proxy, the CLI's pin or the test, and on demand.
 - **On GitHub runs on GitHub's runner.** *On GitHub* (`on-github.yml`) runs on the literal `ubuntu-latest`, never a device,
   since what it shows is what that runner makes of a scaffolded repository's workflows
   ([On GitHub](testenv.md#on-github), #369). `hack/check-workflows.sh` lets it, as long as no job of it may write, and lets

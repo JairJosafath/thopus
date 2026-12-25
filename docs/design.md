@@ -1586,7 +1586,9 @@ be judged by numbers the factory keeps itself.
 
   The first turn is measured; the harness's own share of it, its system
   prompt and tool schemas, is `firstTurnTokens` less `promptBytes`/4, an
-  estimate (`model.RunContext.Overhead`), so a page says "about". Only the
+  estimate (`model.RunContext.Overhead`), so a page says "about". A server
+  that estimates the tokens on its stream's first line, as Ollama does, makes
+  the first turn an estimate too (1-4% low in #601's runs). Only the
   run's first session counts: a fix session, a session after a handoff, a
   resumed session and a run that went on from a checkpoint report none of
   their own, since their first turn is not the role's fixed overhead. A run
@@ -3014,6 +3016,7 @@ pulled by the node that runs it, and a node drained under a running Task
 | envtest (`make test`) | Reconcilers on a real API server under the generated RBAC role: status, ownerReferences, the admission policy, every CEL rule's failing case, the reaction to faked Sandbox and pod status. |
 | Components (`make test-gitea`, `make seed-local`) | The Gitea API, the seed and Actions, against the Gitea binary the cluster runs. |
 | A throwaway Synapse (`make test-synapse`) | The Matrix API: the ChatHost contract and what an invite is answered (#254). |
+| A real model (`make test-real-model`) | The pinned Claude Code under the runner's own flags, on a small open model that Ollama serves on the machine's CPUs, with no key: what a lean session is offered and loads, what its run records, and that a resumed session holds the one before it (#601). Not how well a model works. |
 | Kind (`make e2e`, a human only) | The whole loop on stand-in agents: a page scaffolded, planned from a Problem, a Task through two rounds to a merge, a Standard bump carried to main. |
 
 The Kind environment, the `config/samples/webshop/` story and the e2e fixture
