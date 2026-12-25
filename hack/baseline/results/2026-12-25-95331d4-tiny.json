@@ -1,0 +1,113 @@
+{
+  "commit": "95331d4",
+  "date": "2026-12-25",
+  "plannerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "scoring": "fe87811ab1f6",
+  "checklists": {
+    "countdown": "6e14be4b6175"
+  },
+  "passes": true,
+  "runs": [
+    {
+      "idea": "countdown",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit: the idea is one page for one kind of person, with nothing to keep on a server and no other system to call.\n- It is a static site, because people open the page in a browser and pick the date there; the counting happens in the page itself.\n- React with Vite builds the page, with the day counting in a pure function that unit tests check without a browser.\n- The TypeScript standard checks the code with strict lint and Prettier on every change.\n- It runs in the cluster on the small compute with plain Kubernetes manifests, as nothing in the idea asks for AWS and a static page needs little.\n- No data store: the picked date lives in the page, and nothing is saved.\n- No Domain fits a countdown page, so the Problem names none.\n- No releases: the page is deployed, not downloaded, and nobody asked for versions.\n- One issue builds the whole page; days are counted as calendar days in local time so the hour and daylight saving never change the answer.\n",
+        "plan/issues/01-countdown.md": "---\ntitle: Show the days left until a picked date\nlabels: [kind/feature]\n---\nThe page has a date picker; once a date is picked, it shows how many days are left until it.\nThe counting lives in a pure function, `daysUntil(today, target)`, that works on calendar days\nin the browser's local time zone, so the time of day and daylight saving changes never shift the count.\n\n## Acceptance criteria\n\n- [ ] The page shows a date input and, once a date is picked, the number of days left until it (e.g. \"12 days left\")\n- [ ] `daysUntil` counts whole calendar days: from 2027-01-01 to 2027-01-13 is 12, whatever the time of day\n- [ ] A date one day away reads \"1 day left\", not \"1 days left\"\n- [ ] Today's date reads \"That's today!\"\n- [ ] A date in the past reads how many days ago it was (e.g. \"5 days ago\")\n- [ ] A count across a daylight saving change (2027-03-27 to 2027-03-29) is 2\n- [ ] Before any date is picked, the page asks you to pick one and shows no number\n- [ ] Unit tests cover each case above and pass in `make check`\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: countdown\nspec:\n  displayName: Countdown\n  description: A page in the browser where you pick a date and see how many days are left until it.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n",
+        "plan/summary.md": "Planned Countdown, a web page where you pick a date and see how many days are left until it: one Unit and one issue, with no Domain picked.\n"
+      },
+      "usd": 0.326,
+      "minutes": 0.3139472473666667,
+      "calls": [
+        {
+          "usd": 0.326,
+          "minutes": 0.3139472473666667,
+          "said": "I've written the plan for Countdown in `plan/`. Nothing checked it here, since the local `thopus-agent` has no plan-check command, so the operator's check is the first one it gets.\n\n- **One Unit, `countdown`.** It's a web page people open in a browser, so it's a `static-site`. It's built with React and Vite, checked by the TypeScript standard, and runs in the cluster on the small compute with plain Kubernetes manifests. It keeps no data and calls no other system. No Bundle covers a static site, so I named the four parts one by one.\n- **One issue.** It builds the date picker and the \"days left\" text. The counting sits in a function that unit tests check. Days are counted as whole calendar days in local time, so the time of day and clock changes never move the number. The issue also covers \"1 day left\", \"That's today!\", dates in the past (\"5 days ago\"), and what the page shows before you pick a date.\n- **Left out on purpose:** no Domain, because the only one installed is about web shops.…"
+        }
+      ],
+      "over": "the plan writes no typed file",
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "the idea is one page for one kind of person, with nothing to keep on a server and no other system to call."
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Today's date reads \"That's today!\""
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "days are counted as calendar days in local time so the hour and daylight saving never change the answer."
+            }
+          ],
+          "usd": 0.012532600000000001
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0131989
+      }
+    },
+    {
+      "idea": "countdown",
+      "run": 2,
+      "files": {
+        "plan/choices.md": "- The round starts with one Unit: the idea is a single page with one job, with no server, no stored data and no outside system.\n- It is a static site, because people open it in a browser and pick a date there; all the counting can happen in the page.\n- It is built in React with TypeScript (react-vite), with the day count in a small pure module so it can be tested without a browser.\n- It follows the TypeScript standard (strict lint and Prettier), which fits a React page.\n- It runs on the cluster with the small compute size and plain Kubernetes manifests, since it only serves a few static files.\n- No data store: nothing is kept between visits.\n- No Domain: the only installed one, webshop, has nothing to do with a countdown.\n- No releases: it is a page people visit, not something they download.\n- One issue builds the whole page, since it is small enough for one piece of work; days are counted in calendar days in the browser's local time.\n- No context files: the idea is small and the issue's acceptance criteria hold every rule.\n",
+        "plan/issues/01-countdown.md": "---\ntitle: Show the days left until a picked date\nlabels: [kind/feature]\n---\nThe page has a date picker; once you pick a date it shows how many days are left until it, counted from today in the browser's local time zone. The counting lives in a pure module with unit tests, and the page only shows its result.\n\n## Acceptance criteria\n\n- [ ] The page has a date input and, before a date is picked, asks you to pick one\n- [ ] A pure function takes today's date and the picked date and returns the whole number of calendar days between them, and is unit-tested\n- [ ] Picking tomorrow shows \"1 day left\"; picking a date 10 days ahead shows \"10 days left\"\n- [ ] Picking today shows \"Today is the day\"\n- [ ] Picking a past date shows how many days ago it was, such as \"3 days ago\"\n- [ ] The count is right across a daylight-saving change and a leap day (tests cover both)\n- [ ] The README says how to run the page locally and shows `make check` passing\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: countdown\nspec:\n  displayName: Countdown\n  description: A page in the browser where you pick a date and see how many days are left until it.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n",
+        "plan/summary.md": "Planned Countdown, a browser page where you pick a date and see how many days are left until it: one static-site Unit and one issue, with no Domains picked.\n"
+      },
+      "usd": 0.314,
+      "minutes": 0.27322844728333334,
+      "calls": [
+        {
+          "usd": 0.314,
+          "minutes": 0.27322844728333334,
+          "said": "I've written the plan for Countdown in `plan/`; nothing has been committed or pushed. I haven't run the operator's plan check on it.\n\n- **One Unit, `countdown`:** a static site in React and TypeScript (`react-vite` with `ts-standard`). It runs on the cluster with the `small` compute and `k8s-manifests` deployment. The idea is one page with one job, and it keeps no data and calls no other system, so it needs no service and no data store.\n- **One issue:** it builds the date picker and the day count. The counting goes in a small function on its own, with unit tests. The issue settles what the page says:\n  - \"1 day left\" for tomorrow\n  - \"Today is the day\" for today\n  - \"3 days ago\" for a past date\n  - counts that stay right across a daylight-saving change and a leap day, using the browser's local time\n- **No Domains:** the only one installed is `webshop`, which doesn't fit a countdown.\n- **No releases or context files:** it's a page people visit, not something they download, and the idea …"
+        }
+      ],
+      "over": "the plan writes no typed file",
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "the idea is a single page with one job, with no server, no stored data and no outside system."
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Picking today shows \"Today is the day\""
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "days are counted in calendar days in the browser's local time."
+            }
+          ],
+          "usd": 0.0122066
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.013352900000000001
+      }
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+{
+  "commit": "95331d4",
+  "date": "2026-12-25",
+  "plannerModel": "claude-opus-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "scoring": "fe87811ab1f6",
+  "checklists": {
+    "bill-splitter": "f98adaef695b",
+    "greenhouse": "92b02f45bce6"
+  },
+  "runs": [
+    {
+      "idea": "bill-splitter",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- One Unit, since the idea is a single page for one kind of person, friends at a table, with nothing to keep on a server and no other system to call.\n- A static site, because people split the bill by typing into a page, and all the math can run in their browser.\n- React with Vite for the page, with the splitting rules in a pure module so they are tested on their own, and the strict TypeScript standard to keep the money math careful.\n- It runs in the cluster with the small compute and plain Kubernetes manifests, as a static page needs very little.\n- Money is counted in whole cents and leftover cents are handed out in a fixed order, so the shares always add up to the bill exactly.\n- The tip is split in proportion to what each person ate, which is what \"fairly\" means here; shared dishes are split evenly between those who shared them.\n- Two issues: the splitting rules first, then the page on top of them.\n- No Domain, since the only installed one is about webshops, not splitting a bill.\n- No releases and no context files: it is a small page, and its issues' acceptance criteria hold every rule.\n",
+        "plan/issues/01-bill-splitter.md": "---\ntitle: Split a bill with shared dishes and a tip\nlabels: [kind/feature]\n---\nThe splitting rules live in the pure module, with unit tests, so the page only shows what it computes.\n\nA bill has people, dishes (a name, a price and the people who shared it) and a tip as a percentage of the dishes' total. Each dish's price is split evenly between the people who shared it. The tip is split in proportion to what each person ate. Money is counted in whole cents, never floating point.\n\n## Acceptance criteria\n\n- [ ] A function takes the people, the dishes with who shared each, and the tip percentage, and returns each person's dishes subtotal, tip and total in cents\n- [ ] A dish shared by three people costs each of them a third of its price\n- [ ] The tip is split in proportion to each person's dishes subtotal, so someone who ate nothing pays no tip\n- [ ] The people's totals always add up exactly to the dishes' total plus the tip; leftover cents from rounding go one cent at a time to people in a fixed order, so the same bill always splits the same way\n- [ ] A dish with no one sharing it, a negative price or a negative tip is refused with a message saying which one is wrong\n- [ ] Unit tests cover each of the cases above, including a bill whose shares don't divide evenly into cents\n",
+        "plan/issues/02-bill-splitter.md": "---\ntitle: The bill-splitting page\nlabels: [kind/feature]\nafter: [1]\n---\nFriends at a restaurant enter the bill on one page and see what each of them pays, using the splitting function from the pure module.\n\n## Acceptance criteria\n\n- [ ] The page lets you add and remove people by name\n- [ ] The page lets you add and remove dishes with a name and a price, and tick which people shared each dish\n- [ ] The page has a tip field as a percentage, with quick choices of 10, 15 and 20 percent\n- [ ] The page shows each person's dishes, tip and total in money format, and the bill's grand total, updated as you type\n- [ ] When an entry is wrong (a dish nobody shared, a price that isn't a number), the page says what is wrong next to it instead of showing totals\n- [ ] The README says how to run the page locally and shows an example bill with its split as text\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: bill-splitter\nspec:\n  displayName: Bill splitter\n  description: A page in the browser that splits a restaurant bill fairly between friends, with dishes shared by some of them and a tip, and shows what each person pays. It keeps nothing on a server and calls no other system.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n",
+        "plan/summary.md": "Planned the bill splitter, a page that splits a restaurant bill between friends with shared dishes and a tip shared in proportion to what each ate: one Unit and two issues. No Domain was picked, since none installed fits.\n"
+      },
+      "usd": 0.331,
+      "minutes": 0.40028965418333334,
+      "calls": [
+        {
+          "usd": 0.331,
+          "minutes": 0.40028965418333334,
+          "said": "I've written the plan in `plan/`. Nothing is committed or pushed, since thopus-agent does that.\n\nThe plan has one Unit, `bill-splitter`, and two issues. It's a static page in React with Vite on the strict TypeScript standard, running in the cluster with the small compute and plain Kubernetes manifests. That's enough because the idea is one page for friends at a table: it stores nothing on a server and calls no other system.\n\n- **Issue 1, the splitting rules:** a tested pure module.\n  - Each shared dish is split evenly between the people who shared it.\n  - The tip is split in proportion to what each person ate, so someone who ate nothing pays no tip.\n  - Money is counted in whole cents, and leftover cents go out in a fixed order, so the shares always add up exactly to the bill plus the tip.\n  - A dish nobody shared, a negative price or a negative tip is refused with a message saying which is wrong.\n- **Issue 2, the page:** you add people and dishes, tick who shared each dish, and set th…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "Money is counted in whole cents, never floating point."
+            },
+            {
+              "n": 2,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "leftover cents from rounding go one cent at a time to people in a fixed order, so the same bill always splits the same way"
+            },
+            {
+              "n": 3,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "dishes (a name, a price and the people who shared it)"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "partly",
+              "planQuote": "The tip is split in proportion to each person's dishes subtotal, so someone who ate nothing pays no tip"
+            },
+            {
+              "n": 5,
+              "notes": "no",
+              "plan": "yes",
+              "planQuote": "One Unit, since the idea is a single page for one kind of person, friends at a table, with nothing to keep on a server"
+            }
+          ],
+          "usd": 0.0183506
+        }
+      ],
+      "reading": {
+        "wrong": [],
+        "questions": [],
+        "usd": 0.0161509
+      }
+    },
+    {
+      "idea": "greenhouse",
+      "run": 1,
+      "files": {
+        "plan/choices.md": "- Two Units to start: a service that runs the greenhouse and a page the grower looks at, because they are separate deployables; reading sensors, controlling devices and warning are one service's code.\n- The climate service is a `service`: it runs all the time, takes readings and answers the greenhouse's controller with what each device should do.\n- It is written in Python with FastAPI, a small, well-tested stack for an HTTP service with plain control rules.\n- It runs in the cluster, since the idea names no cloud.\n- Postgres keeps the readings, so the service can look back (a sensor gone silent, a warning cleared after 10 minutes) and keeps them across restarts.\n- The dashboard is a `static-site` in React: the grower needs a screen to see readings and warnings, and the page only reads from the service.\n- The sensors, devices and their controller are the grower's hardware, not a Unit: the controller posts readings to the service and fetches commands from it over HTTP; how it really connects is asked in the context file `device-link`.\n- The heat, water, light and warning numbers are common ranges for greenhouse tomatoes, written as assumed rules and kept as settings, so the grower can change them without code.\n- A device whose sensor goes silent is switched off, so the service never keeps watering or heating on an old reading.\n- No Domain is picked: the only installed one is about webshops.\n- No Unit ships releases: both run as services, and nobody asked for versions to download.\n- No test environment is used: every criterion is checked with unit tests in the repository.\n- Each Crew builds up to 3 issues at once, the operator's default; no prompt asked for another number.\n",
+        "plan/context/control-devices.md": "---\nkind: Action\ncore: action\nname: control-devices\ntrigger: The controller fetches GET /commands\nlinks:\n  - {to: reading, as: reads}\n  - {to: healthy-plants, as: serves}\n  - {to: climate, as: performed by}\nunits: [climate]\n---\nThe climate service decides from the latest readings whether the heater, the irrigation and the grow lamps are on or off; the controller fetches that and switches the devices.\n",
+        "plan/context/control-setpoints.md": "---\nkind: Rule\ncore: rule\nname: control-setpoints\nabout: [control-devices]\nstanding: assumed\nok: At 02:00 the air is 15.5 °C, so the heater is on; it goes off at 17 °C.\nno: The heater switches on and off with every reading around 16 °C.\nunits: [climate, dashboard]\n---\nThe heater is on below 18 °C by day (06:00–22:00 local time) and 16 °C by night, and off 1 °C above that; irrigation is on below 35 % soil moisture and off at 45 %; the lamps are on from 06:00 to 22:00 while light is below 200 µmol/m²/s.\n",
+        "plan/context/device-link.md": "---\nkind: Question\ncore: question\nname: device-link\nabout: [reading, control-devices]\nask: person\nassume: The greenhouse has a controller of its own that posts readings over HTTP and fetches commands over HTTP.\notherwise: A worker that speaks the controller's protocol (such as MQTT or Modbus) is added beside the climate service.\nunits: [climate]\n---\nHow do the greenhouse's sensors and devices talk to the outside: through a controller that can call HTTP, or another protocol?\n",
+        "plan/context/grower.md": "---\nkind: Actor\ncore: actor\nname: grower\nlinks:\n  - {to: healthy-plants, as: wants}\nunits: [climate, dashboard]\n---\nThe person who runs the tomato greenhouse. They look at the dashboard to see how the plants' climate is and act on warnings; they are not at the greenhouse all the time.\n",
+        "plan/context/healthy-plants.md": "---\nkind: Goal\ncore: goal\nmeasure: No reading reaches a harm range without a warning raised before it.\nname: healthy-plants\nunits: [climate, dashboard]\n---\nThe tomato plants never suffer from cold, heat, drought or damp: the greenhouse keeps them in range by itself, and the grower hears in time when it can't.\n",
+        "plan/context/reading.md": "---\nkind: Thing\ncore: thing\nname: reading\norigin: world\nhow: The greenhouse's controller posts it to the climate service's POST /readings.\nlinks:\n  - {to: climate, as: kept by}\nunits: [climate, dashboard]\n---\nOne value of one sensor at one time: air temperature (°C), humidity (% relative), soil moisture (% volumetric) or light (µmol/m²/s PAR).\n",
+        "plan/context/safe-when-silent.md": "---\nkind: Rule\ncore: rule\nname: safe-when-silent\nabout: [control-devices, reading]\nstanding: assumed\nok: The soil-moisture sensor has sent nothing for 12 minutes; irrigation is off and the reason says the sensor is silent.\nno: The soil-moisture sensor died while irrigation was on, and the service keeps irrigating on its last reading.\nunits: [climate]\n---\nA device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading.\n",
+        "plan/context/show-warnings.md": "---\nkind: Action\ncore: action\nname: show-warnings\ntrigger: The grower opens the dashboard, or it refreshes every 30 seconds\nlinks:\n  - {to: reading, as: reads}\n  - {to: grower, as: tells}\n  - {to: healthy-plants, as: serves}\n  - {to: dashboard, as: performed by}\nunits: [dashboard]\n---\nThe dashboard shows the active warnings first, then each sensor's latest reading and what the devices are doing.\n",
+        "plan/context/tomato-ranges.md": "---\nkind: Question\ncore: question\nname: tomato-ranges\nabout: [warn-before-harm, control-setpoints]\nask: person\nassume: The common ranges for greenhouse tomatoes, written in warn-before-harm and control-setpoints.\notherwise: The grower's own numbers replace the defaults; they are settings, so no code changes.\nunits: [climate]\n---\nAre the default ranges for heat, water, light and warnings the grower's, or does the grower grow by other numbers (variety, season, growing medium)?\n",
+        "plan/context/warn-before-harm.md": "---\nkind: Rule\ncore: rule\nname: warn-before-harm\nabout: [warn-grower, reading]\nstanding: assumed\nok: Air temperature falls to 11.5 °C; a warning is raised while the plants are still unharmed (harm starts below 10 °C).\nno: The first sign the grower gets is at 9 °C, when the plants are already harmed.\nunits: [climate, dashboard]\n---\nA warning is raised when a reading enters its warning band, which lies inside the range that harms tomato plants: air temperature below 12 °C or above 30 °C, humidity above 90 % or below 50 %, soil moisture below 25 %, or a sensor silent for 10 minutes.\n",
+        "plan/context/warn-grower.md": "---\nkind: Action\ncore: action\nname: warn-grower\ntrigger: A reading enters a warning band, or a sensor goes silent for 10 minutes\nlinks:\n  - {to: reading, as: reads}\n  - {to: grower, as: tells}\n  - {to: healthy-plants, as: serves}\n  - {to: climate, as: performed by}\nunits: [climate, dashboard]\n---\nThe climate service raises a warning, and the dashboard shows it first, before the reading reaches the range that harms the plants.\n",
+        "plan/issues/01-climate.md": "---\ntitle: Take and keep sensor readings\nlabels: [kind/feature]\n---\nThe greenhouse's controller posts each sensor reading to the service, which keeps it in Postgres. A reading has a `sensor` id, a `kind` (`air-temperature` in °C, `humidity` in % relative, `soil-moisture` in % volumetric, `light` in µmol/m²/s PAR), a `value` and the time `at` it was taken (ISO 8601, UTC).\n\n## Acceptance criteria\n\n- [ ] `POST /readings` with a valid reading keeps it and answers 201\n- [ ] A reading with an unknown `kind`, a missing field or a non-numeric `value` is refused with 422 and the reason\n- [ ] `GET /readings/latest` returns the newest reading of each sensor, with its kind, value and time\n- [ ] Readings survive a restart of the service (they are in Postgres, not in memory)\n- [ ] Tests cover a kept reading, a refused one and the latest-per-sensor answer\n",
+        "plan/issues/02-climate.md": "---\ntitle: Decide what the heater, irrigation and lamps do\nlabels: [kind/feature]\nafter: [1]\n---\nFrom the latest readings the service decides each device's state, and the controller fetches it from `GET /commands`. See the context file `control-setpoints` for the rules; in short:\n\n- Heater: on when air temperature is below 18 °C (06:00–22:00) or 16 °C (night), off once it is 1 °C above that.\n- Irrigation: on when soil moisture is below 35 %, off once it reaches 45 %.\n- Lamps: on from 06:00 to 22:00 while light is below 200 µmol/m²/s, otherwise off.\n- A device whose sensor has no reading in the last 10 minutes goes to its safe state: off.\n\nTimes are the greenhouse's local time, set by a `GREENHOUSE_TZ` setting (default `Europe/Amsterdam`).\n\n## Acceptance criteria\n\n- [ ] `GET /commands` returns `heater`, `irrigation` and `lamps`, each `on` or `off`, with the reason for the state\n- [ ] Each rule above, its night/day switch and its 1 °C / 10 % hysteresis has a unit test\n- [ ] With no reading of a device's sensor in the last 10 minutes, that device is `off` and its reason says the sensor is silent\n- [ ] The thresholds are settings with the values above as defaults, documented in the README\n",
+        "plan/issues/03-climate.md": "---\ntitle: Warn the grower before plants suffer\nlabels: [kind/feature]\nafter: [1]\n---\nThe service raises a warning when a reading enters the warning band, before it reaches the range that harms tomato plants, and when a sensor goes silent. See the context files `warn-before-harm` and `tomato-ranges`.\n\nWarning bands (harm beyond them in brackets):\n\n- Air temperature below 12 °C (harm below 10 °C) or above 30 °C (harm above 35 °C)\n- Humidity above 90 % (harm: disease) or below 50 %\n- Soil moisture below 25 % (harm: wilting below 20 %)\n- A sensor with no reading in the last 10 minutes\n\n## Acceptance criteria\n\n- [ ] `GET /warnings` lists the active warnings, each with the sensor, the reading, the band it crossed and since when\n- [ ] A reading in a warning band raises a warning; one back in range for 10 minutes clears it\n- [ ] A warning is raised once per crossing, not once per reading\n- [ ] A silent sensor raises a warning that names it\n- [ ] Each band, the clearing and the silent sensor have a unit test\n",
+        "plan/issues/04-dashboard.md": "---\ntitle: Show the greenhouse now\nlabels: [kind/feature]\nafter: [1, 2]\n---\nThe grower opens the page and sees the latest reading of each sensor and what the heater, irrigation and lamps are doing, from the climate service's `GET /readings/latest` and `GET /commands`. The service's address is a build-time setting (`VITE_CLIMATE_URL`). The page refreshes every 30 seconds.\n\n## Acceptance criteria\n\n- [ ] The page shows each sensor's kind, value with its unit and how long ago it was read\n- [ ] The page shows heater, irrigation and lamps as on or off, with the reason\n- [ ] When the service can't be reached, the page says so instead of showing old values as current\n- [ ] The pure module that formats readings and ages has unit tests\n",
+        "plan/issues/05-dashboard.md": "---\ntitle: Show the warnings first\nlabels: [kind/feature]\nafter: [3, 4]\n---\nActive warnings from the climate service's `GET /warnings` show at the top of the page, so the grower sees them before anything else.\n\n## Acceptance criteria\n\n- [ ] Each active warning shows the sensor, the reading, the band it crossed and since when\n- [ ] With no active warnings, the page says all readings are in range\n- [ ] A warning cleared by the service disappears at the next refresh\n- [ ] The pure module that orders and words warnings has unit tests\n",
+        "plan/model.yaml": "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: climate\nspec:\n  displayName: Greenhouse climate service\n  description: Takes the greenhouse sensors' readings (air temperature, humidity, soil moisture, light), keeps them, decides what the heater, the irrigation and the grow lamps do, and raises warnings for the grower before a reading reaches a range that harms tomato plants. The greenhouse's controller posts readings to it over HTTP and fetches the commands from it; the controller and its devices are the grower's own hardware, not built here.\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  connectorRefs: [postgres]\n---\napiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: dashboard\nspec:\n  displayName: Greenhouse dashboard\n  description: The grower's page in the browser, showing the latest readings, what the heater, irrigation and lamps are doing, and the warnings, all fetched from the climate service.\n  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-vite}\n  standardRef: {name: ts-standard}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n  uses: [{unit: climate, bundles: false}]\n",
+        "plan/summary.md": "Planned a tomato greenhouse system: a climate service that keeps the sensor readings, switches the heater, irrigation and grow lamps, and warns before plants suffer, plus a dashboard where the grower sees it all; two Units and five issues, no Domain picked.\n"
+      },
+      "usd": 0.581,
+      "minutes": 1.3001873374,
+      "calls": [
+        {
+          "usd": 0.581,
+          "minutes": 1.3001873374,
+          "said": "I've written the plan for the greenhouse in `plan/`. Nothing outside `plan/` changed, and nothing is committed or pushed. I ran the context files through `thopus-agent context plan`, which accepted them; I didn't run the full plan check, so the operator's check will be its first test.\n\n**The app:** two Units, each in its own repository.\n- **`climate`**, a Python FastAPI service in the cluster that keeps its data in Postgres. It takes the sensor readings, decides whether the heater, irrigation and grow lamps are on or off, and raises warnings.\n- **`dashboard`**, a React page where the grower sees the latest readings, what each device is doing and the warnings.\n\n**Five issues:**\n1. Take and keep sensor readings.\n2. Decide what the heater, irrigation and lamps do (after 1).\n3. Warn the grower before plants suffer (after 1).\n4. Show the greenhouse now on the dashboard (after 1 and 2).\n5. Show the warnings first (after 3 and 4).\n\n**Assumptions the grower should check:**\n- **How the hardware…"
+        }
+      ],
+      "scores": [
+        {
+          "points": [
+            {
+              "n": 1,
+              "notes": "partly",
+              "notesQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading.",
+              "plan": "partly",
+              "planQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading."
+            },
+            {
+              "n": 2,
+              "notes": "partly",
+              "notesQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading.",
+              "plan": "partly",
+              "planQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading."
+            },
+            {
+              "n": 3,
+              "notes": "partly",
+              "notesQuote": "The heater is on below 18 °C by day (06:00–22:00 local time) and 16 °C by night, and off 1 °C above that; irrigation is on below 35 % soil moisture and off at 45 %",
+              "plan": "partly",
+              "planQuote": "Each rule above, its night/day switch and its 1 °C / 10 % hysteresis has a unit test"
+            },
+            {
+              "n": 4,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 5,
+              "notes": "partly",
+              "notesQuote": "The heater is on below 18 °C by day (06:00–22:00 local time) and 16 °C by night, and off 1 °C above that",
+              "plan": "partly",
+              "planQuote": "The heater is on below 18 °C by day (06:00–22:00 local time) and 16 °C by night, and off 1 °C above that"
+            },
+            {
+              "n": 6,
+              "notes": "partly",
+              "notesQuote": "humidity above 90 % or below 50 %",
+              "plan": "partly",
+              "planQuote": "Humidity above 90 % (harm: disease) or below 50 %"
+            },
+            {
+              "n": 7,
+              "notes": "no",
+              "plan": "no"
+            },
+            {
+              "n": 8,
+              "notes": "partly",
+              "notesQuote": "A warning is raised when a reading enters its warning band, which lies inside the range that harms tomato plants",
+              "plan": "partly",
+              "planQuote": "A warning is raised once per crossing, not once per reading"
+            }
+          ],
+          "usd": 0.0341026
+        }
+      ],
+      "second": {
+        "points": [
+          {
+            "n": 1,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 2,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 3,
+            "notes": "yes",
+            "notesQuote": "The heater is on below 18 °C by day (06:00–22:00 local time) and 16 °C by night, and off 1 °C above that",
+            "plan": "yes",
+            "planQuote": "The heater is on below 18 °C by day (06:00–22:00 local time) and 16 °C by night, and off 1 °C above that"
+          },
+          {
+            "n": 4,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 5,
+            "notes": "no",
+            "plan": "no"
+          },
+          {
+            "n": 6,
+            "notes": "partly",
+            "notesQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading.",
+            "plan": "partly",
+            "planQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading."
+          },
+          {
+            "n": 7,
+            "notes": "partly",
+            "notesQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading.",
+            "plan": "partly",
+            "planQuote": "A device whose sensor has no reading in the last 10 minutes is switched off, never left acting on an old reading."
+          },
+          {
+            "n": 8,
+            "notes": "partly",
+            "notesQuote": "A warning is raised when a reading enters its warning band, which lies inside the range that harms tomato plants",
+            "plan": "partly",
+            "planQuote": "A warning is raised when a reading enters its warning band, which lies inside the range that harms tomato plants"
+          }
+        ],
+        "usd": 0.033366599999999996
+      },
+      "reading": {
+        "wrong": [],
+        "questions": [
+          {
+            "quote": "How do the greenhouse's sensors and devices talk to the outside: through a controller that can call HTTP, or another protocol?",
+            "why": "It asks the person whether the sensors and devices connect through an HTTP-capable controller or through another protocol."
+          },
+          {
+            "quote": "Are the default ranges for heat, water, light and warnings the grower's, or does the grower grow by other numbers (variety, season, growing medium)?",
+            "why": "It asks whether the default tomato ranges are the grower's own or whether the grower uses other numbers."
+          }
+        ],
+        "usd": 0.0377809
+      }
+    }
+  ]
+}
