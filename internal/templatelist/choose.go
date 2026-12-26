@@ -31,7 +31,7 @@ import (
 )
 
 // Before an agent drafts a template for a part, the list is asked for one
-// (docs/plans/share-templates.md, step 6). The list's own words decide which
+// (docs/plans/done/share-templates.md, step 6). The list's own words decide which
 // fit, so no agent reads a stranger's text before a person did.
 
 // Look is what the list has for one part: a template, and the version to

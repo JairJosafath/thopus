@@ -6,7 +6,7 @@ asking anything that blocks it*. This part was written and committed before the 
 ## How it goes
 
 1. **The planner** (`claude-opus-5-5`, the default) gets its real guide and the online game of #805, whose
-   context is in [hack/reader/game](../../../hack/reader/game). It writes `plan/issues/` only. What the operator
+   context is in [hack/reader/game](../../../../hack/reader/game). It writes `plan/issues/` only. What the operator
    would refuse goes back to it once.
 2. **The operator's own code** (`CutIssue`) makes each issue what would be filed.
 3. **A fresh agent** (`claude-sonnet-5-5`, the implementer's default) gets one issue, the Unit's slice and the text of
@@ -80,7 +80,7 @@ Guide with the line about numbers. One try, 8 issues, of which one for a person.
 | Control | 3 of 7 | 01, 03, 07 |
 
 - **06:** a rule says a player outside the ten is told their own rank, and the message the planner chose for the
-  same case has no rank. That contradiction is one of the [known mistakes](../../../hack/reader/game/known-mistakes.yaml)
+  same case has no rank. That contradiction is one of the [known mistakes](../../../../hack/reader/game/known-mistakes.yaml)
   in this ontology.
 - **07:** is the round's id forgotten too when an entry is erased? If so, the same score can come back.
 

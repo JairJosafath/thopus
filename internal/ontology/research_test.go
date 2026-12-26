@@ -35,7 +35,7 @@ import (
 
 const (
 	examplesDir = "testdata/examples"
-	domainsDir  = "../../docs/plans/ontology/domains"
+	domainsDir  = "../../docs/plans/done/ontology/domains"
 )
 
 type researchFile struct {
@@ -232,7 +232,7 @@ func TestGapsAreThePrototypes(t *testing.T) {
 
 // TestFiveDomains holds the five unlike domains of #802 to what their own
 // check.js says of them: nothing refused, and these gaps, questions and things
-// seen but never planned (docs/plans/ontology/five-domains.md).
+// seen but never planned (docs/plans/done/ontology/five-domains.md).
 func TestFiveDomains(t *testing.T) {
 	t.Parallel()
 	want := map[string][]string{

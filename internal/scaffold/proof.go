@@ -33,7 +33,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The proof of a draft template (docs/plans/template-agent.md, #814): the
+// The proof of a draft template (docs/plans/done/template-agent.md, #814): the
 // draft renders, builds, passes its check, and fails its check for mistakes
 // planted on purpose. The rules are here; hack/prove runs the commands.
 const (

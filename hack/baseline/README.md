@@ -441,7 +441,7 @@ points between two scorings.
 
 **The game with online scores** is the sentence of #805, and asks for the last goal of #799: the right
 route for each part, and a proven template. It is in no average, and is planned only when `-ideas`
-names it. Its checklist was written from what [#805 found](../../docs/plans/ontology/online-game.md),
+names it. Its checklist was written from what [#805 found](../../docs/plans/done/ontology/online-game.md),
 before any plan. Two things are judged by reading the plan, right or not:
 
 | | Right when |

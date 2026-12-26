@@ -1872,7 +1872,7 @@ part that no Framework fits is *A template that agents drafted*, below.
 ## Shared templates
 
 `shared-templates/list.yaml` is a public list of templates, changed by pull
-request (#816, [plans/share-templates.md](plans/share-templates.md)). An entry
+request (#816, [share-templates.md](plans/done/share-templates.md)). An entry
 names a repository, a licence, what it needs, the types of app it makes, the
 words for such an app, and its versions: a tag or commit each, never a branch,
 with the result, date and commit of its proof.
@@ -2190,7 +2190,7 @@ flowchart LR
 
 The core is our own. OpenSysML was tried on one example and not adopted: it has
 no slice, doesn't show a link's condition and only warns about a wrong link
-([opensysml.md](plans/ontology/opensysml.md), #803). The engine borrows from it:
+([opensysml.md](plans/done/ontology/opensysml.md), #803). The engine borrows from it:
 
 | Idea | Here |
 | --- | --- |
@@ -2267,7 +2267,7 @@ Holds the items for 15 minutes, then lets them go.
 | On any of them | `rule`, `fact`, `question`, `example` | none: `about:` lists the files, or the links, it is on. A rule also has `because:`, the facts it rests on |
 
 The words come from five unlike domains
-([five-domains.md](plans/ontology/five-domains.md), #802), where each is
+([five-domains.md](plans/done/ontology/five-domains.md), #802), where each is
 explained. A word is added only when the engine answers something differently
 because of it. A Unit has no file, so its links are written from the other end.
 
@@ -2513,7 +2513,7 @@ Plan Task (`plan/<round>-look-up`) of the planner's Agent. Each question is look
 
 It can't read a PDF or a page that is empty without scripts. Both sessions are
 the same model, so the second is fresh, not independent. What the rules rest
-on, and how often they are right, is in [the trial](plans/ontology/experts.md).
+on, and how often they are right, is in [the trial](plans/done/ontology/experts.md).
 
 **What breaks if this changes** goes three steps far and says how many boxes lie
 beyond; an agent can ask for more. Without a limit, one change reached all 27
@@ -2570,7 +2570,7 @@ other boxes of a file.
    to: today's rule.
 
 Nothing more: builders get no added facts from the graph (#804,
-[facts-for-builders.md](plans/ontology/facts-for-builders.md)).
+[facts-for-builders.md](plans/done/ontology/facts-for-builders.md)).
 
 A slice that fits the budget is what it was before there was one, byte for byte.
 When not all files fit, those that name the Unit go before those only linked to,
@@ -2786,7 +2786,7 @@ Nothing waits any more. #804 was the last: a sheet of true facts gained builders
 get no more facts than today**, and the engine serves scope (which Units, issues,
 criteria and questions) and steering (seeing and correcting). The gain was only
 on rules that the plan didn't hold fully
-([facts-for-builders.md](plans/ontology/facts-for-builders.md)).
+([facts-for-builders.md](plans/done/ontology/facts-for-builders.md)).
 
 The words and the format are settled (#802, #803). After the first release that
 reads typed files, words are only added.
@@ -3546,7 +3546,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 ### A Unit in a cluster calls a function on AWS
 
 A Unit with an `argoCD` target that `uses` a function on AWS logs in to it as
-itself, with no key (#817, [plans/kubernetes-aws.md](plans/kubernetes-aws.md)).
+itself, with no key (#817, [kubernetes-aws.md](plans/done/kubernetes-aws.md)).
 Only this direction exists: nothing lets a part on AWS call into a cluster.
 
 - **The login.** The pod's ServiceAccount token, issued for

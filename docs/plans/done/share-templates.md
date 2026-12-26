@@ -3,6 +3,10 @@
 GitHub issue #816, part of #799. Started 2026-12-25. Follows
 [template-agent.md](template-agent.md).
 
+**Status (2026-12-26): done.** All six steps are built, the CI job ran on
+pull requests and on main, and the list has one entry, the browser game. A
+round that takes a listed template on a real cluster is a check for a person (#361).
+
 ## Goal
 
 Somebody takes a stranger's template knowing that its tests ran, which commit
@@ -112,14 +116,14 @@ If a ruleset on main requires checks by name, the owner adds *Shared templates*
 to it. That is a repository setting.
 
 The first entry is the browser game of #815, proven at the commit of main that
-brought its two files ([the run](../screenshots/816-browser-game.txt)).
+brought its two files ([the run](../../screenshots/816-browser-game.txt)).
 
 ## Done when
 
 - The tests of `internal/templatelist`, `shared-templates`, `cmd/thopus`,
   `internal/modelfacts` and `internal/controller` pass, an entry whose proof
   fails says so, and a whole run is kept in
-  [docs/screenshots](../screenshots/816-shared-templates.txt).
+  [docs/screenshots](../../screenshots/816-shared-templates.txt).
 - The owner's patch is applied and an entry's proof ran in CI.
 - A round that lacks a Framework looks at the list before an agent drafts, and
   an accepted draft has the page that offers it back.

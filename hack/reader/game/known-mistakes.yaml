@@ -1,5 +1,5 @@
 # The mistakes in the game example that were known before #809 ran a reader on it: what the
-# first fresh agent found after its second round (docs/plans/ontology/online-game/reader.json).
+# first fresh agent found after its second round (docs/plans/done/ontology/online-game/reader.json).
 # Frozen on 2026-12-25, before any run; ../README.md says when one counts as caught. Don't
 # change it: add another file.
 - id: G01

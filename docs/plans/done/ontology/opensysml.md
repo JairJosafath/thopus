@@ -83,7 +83,7 @@ to SysML stays possible.
 
 ```sh
 go install github.com/Open-MBEE/OpenSysML/cmd/sysml@v0.14.1   # outside this repository
-cd docs/plans/ontology/opensysml
+cd docs/plans/done/ontology/opensysml
 sysml -validate -warnings-as-errors planes.kerml onto.sysml deposit.sysml
 sysml planes.kerml onto.sysml deposit.sysml ask.sysml -run-query "Ask::Breaks x=Deposit::deposit"
 sysml planes.kerml onto.sysml deposit.sysml ask.sysml -run-query Ask::WorkGaps

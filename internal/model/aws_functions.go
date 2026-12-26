@@ -29,7 +29,7 @@ import (
 // A Unit in a cluster calls a function on AWS that it uses with no key: its
 // pod's ServiceAccount token, issued for AWS, is traded for the credentials
 // of a role that only that ServiceAccount may take and that may only invoke
-// that function (docs/plans/kubernetes-aws.md). The function's stack makes
+// that function (docs/plans/done/kubernetes-aws.md). The function's stack makes
 // the role from the callers rendered into infra/operations.ts; the caller
 // gets the function's address and the role's name as configuration, at the
 // deploy.

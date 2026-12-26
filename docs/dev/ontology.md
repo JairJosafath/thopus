@@ -184,4 +184,4 @@ Every layer, link, kind of pin, key and check is an entry in the tables of
 The tests hold the engine to the research: the gaps its prototype found in its
 own examples ([testdata/README.md](../../internal/ontology/testdata/README.md)),
 and the five domains of
-[../plans/ontology/five-domains.md](../plans/ontology/five-domains.md).
+[five-domains.md](../plans/done/ontology/five-domains.md).

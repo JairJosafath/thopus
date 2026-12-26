@@ -37,7 +37,7 @@ import (
 )
 
 // How a Unit in a cluster calls a function on AWS that it uses
-// (docs/plans/kubernetes-aws.md). The function's side is its callers, rendered
+// (docs/plans/done/kubernetes-aws.md). The function's side is its callers, rendered
 // into infra/operations.ts by its operations update; the caller's side is the
 // configuration its argoCD deploys carry, and the condition
 // AWSFunctionsConnected. Both come from other Units' status, so a change to

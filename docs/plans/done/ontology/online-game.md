@@ -140,7 +140,7 @@ The agents' own [notes](online-game/notes.md) hold the smaller ones, such as "no
 
 ## What this means for the next issues
 
-The run used the prototype. Meanwhile [the design](../../design.md#the-ontology-engine) and
+The run used the prototype. Meanwhile [the design](../../../design.md#the-ontology-engine) and
 [the five domains](five-domains.md) settled two of its troubles: a fact and a rule are now two files, so what a
 source says stands apart from our choice (7), and `computed from` fits a list that is only an order.
 

@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 // Package templatelist is a list of templates people share (#816,
-// docs/plans/share-templates.md): what an entry says and what is refused in
+// docs/plans/done/share-templates.md): what an entry says and what is refused in
 // one, what of it has to be proven again, what a person reads before it is
 // installed, and what a project's installed entries say against the list.
 // It reaches nothing itself: cmd/thopus and shared-templates fetch.

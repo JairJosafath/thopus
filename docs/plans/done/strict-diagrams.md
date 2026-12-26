@@ -2,6 +2,11 @@
 
 Written 2026-12-25 for #811, part of #799 (requirement R10: diagrams are views).
 
+**Status (2026-12-26): done.** All four steps are built (#838, #844). Which
+test or picture shows each point of #811 is in #838. A fresh reader reviewed
+an earlier set of the pictures and what it found was fixed; nobody
+fresh has looked at the final ones.
+
 ## Goal
 
 A script draws the ontology in the notation of each field, and someone from
