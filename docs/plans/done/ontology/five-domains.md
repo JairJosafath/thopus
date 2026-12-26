@@ -114,7 +114,7 @@ Each file has one or two, all made up. The engine lists them; it adds nothing by
 
 ## What the engine said
 
-`node docs/plans/ontology/domains/check.js <engine.js>` runs the prototype
+`node docs/plans/done/ontology/domains/check.js <engine.js>` runs the prototype
 engine of commit `69493c1` as it is, and again with the decisions above. Its first lines
 say how to get the engine.
 

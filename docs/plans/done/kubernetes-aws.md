@@ -2,6 +2,9 @@
 
 Issue [#817](https://github.com/JairJosafath/thopus/issues/817), part of #799.
 
+**Status (2026-12-26): done.** Steps 1 to 7 are built and tested offline, against fakes. Nobody has run it on a
+real AWS account; those steps are for a person and stand in #361.
+
 **Goal.** A Unit in a cluster that `uses` a function on AWS can call it: it logs in to AWS without a
 key anyone stores, may call only the functions it uses, and reads their addresses from its
 configuration.
@@ -40,7 +43,7 @@ configuration.
    NetworkPolicy in `k8s-manifests`; `app/aws_functions.py` in `python-fastapi` and `python-cli`.
 6. Docs: `docs/design.md`, and a guide with the one-time setup in AWS.
 7. The diagrams, after #811: the Kubernetes and the AWS drawing each show the caller, the call and the
-   login, and say as a gap what the ontology lacks ([pictures](../notations/kubernetes.md#a-unit-on-the-other-side)).
+   login, and say as a gap what the ontology lacks ([pictures](../../notations/kubernetes.md#a-unit-on-the-other-side)).
 
 ## Done when
 

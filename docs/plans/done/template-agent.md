@@ -2,6 +2,10 @@
 
 GitHub issue #814, part of #799. Started 2026-12-25.
 
+**Status (2026-12-26): done.** All three steps are built, and tests play the
+whole flow with stand-ins. It has not run on a real model or a real
+node (#361), and the yes is still a command and no button: see *What is left*.
+
 ## Goal
 
 A plan that needs something the catalog lacks ends in a proven draft that a
@@ -71,7 +75,7 @@ Each is a change worth having alone.
 
 The research's Godot draft (`docs/ontology-research/godot-template` at
 69493c1) was tried by hand and called working. Its proof
-([output](../screenshots/814-prove-and-parts.txt)) says more, for #815:
+([output](../../screenshots/814-prove-and-parts.txt)) says more, for #815:
 
 - in the toolchain image CI uses, its check can't pass: Godot misses
   `libfontconfig`;
@@ -81,7 +85,7 @@ The research's Godot draft (`docs/ontology-research/godot-template` at
 
 ## Step 3: how it is built
 
-The rules are in [design.md](../design.md), "A template that agents drafted".
+The rules are in [design.md](../../design.md), "A template that agents drafted".
 
 | Where | What |
 | --- | --- |
@@ -112,7 +116,7 @@ Decisions, and why:
     cost is bounded by three tries and the daily budget.
 
 The whole flow, with the runs played, is in
-[814-template-draft.txt](../screenshots/814-template-draft.txt).
+[814-template-draft.txt](../../screenshots/814-template-draft.txt).
 
 ## What is left
 

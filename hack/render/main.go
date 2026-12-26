@@ -24,7 +24,7 @@ limitations under the License.
 // -retention-days, -copy-to-region, -rpo, -rto or -alert-email flags set a
 // field, as an AWS Framework renders it into infra/operations.ts. -caller adds
 // a Unit in a cluster that may call a function on AWS, and -aws-function a
-// function on AWS the Unit calls (docs/plans/kubernetes-aws.md).
+// function on AWS the Unit calls (docs/plans/done/kubernetes-aws.md).
 package main
 
 import (

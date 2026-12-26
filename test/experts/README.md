@@ -30,4 +30,4 @@ after what set 2 showed was. A set says most the first time it is tried:
 | missed | "Unknown" where there was an answer, or a right fact refused. It costs a person a question |
 | wrong | A wrong answer, a guess, or a wrong fact confirmed. It would be built |
 
-What came of it is in [the plan](../../docs/plans/ontology/experts.md).
+What came of it is in [the plan](../../docs/plans/done/ontology/experts.md).

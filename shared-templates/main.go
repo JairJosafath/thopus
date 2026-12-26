@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 // Command shared-templates proves the entries of the list of shared templates
-// beside it (docs/plans/share-templates.md, #816). From a checkout of thopus:
+// beside it (docs/plans/done/share-templates.md, #816). From a checkout of thopus:
 //
 //	go run ./shared-templates                     every version that isn't withdrawn
 //	go run ./shared-templates godot-web@v1.0.0    this one

@@ -1,8 +1,8 @@
 # Do the experts get it right?
 
 The trial of #810, on 25 December 2026, for
-[Looking something up](../../design.md#looking-something-up). The driver, the
-questions and every result are in [test/experts](../../../test/experts/README.md).
+[Looking something up](../../../design.md#looking-something-up). The driver, the
+questions and every result are in [test/experts](../../../../test/experts/README.md).
 
 **Yes, as far as this goes.** With the last rules, 41 of 42 came out right and
 nothing false came back as known. It is a small trial, on one model.

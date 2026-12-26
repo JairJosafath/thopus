@@ -19,4 +19,4 @@ one into the other: links to the parts are turned round (`performs` becomes
 `performed by`, `owns` becomes `kept by`), a `relates` that doesn't say which
 end it affects gets the prototype's own answer, and what the engine has no word
 for goes in a box's text or is dropped. The five domains of #802 are read the
-same way, from `docs/plans/ontology/domains`.
+same way, from `docs/plans/done/ontology/domains`.

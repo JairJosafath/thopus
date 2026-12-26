@@ -29,7 +29,7 @@ import (
 )
 
 // What the parts of a plan need, against what is installed: the first
-// question of the template agent (docs/plans/template-agent.md, #814).
+// question of the template agent (docs/plans/done/template-agent.md, #814).
 
 // Part is one part of a plan as the check reads it. A plan's Unit fills all
 // but Environments and Tools; what chooses the parts may name those too

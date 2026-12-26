@@ -1,4 +1,4 @@
-# The proof and the parts check of #814, run on 2026-12-25 (docs/plans/template-agent.md).
+# The proof and the parts check of #814, run on 2026-12-25 (docs/plans/done/template-agent.md).
 # The draft is the Godot template of the research, docs/ontology-research/godot-template at 69493c1,
 # with a proof.yaml and a prepare.sh that installs Godot 4.5.1 and its web export template, both by hash.
 # The images are thopus/base:0.33.2 plus the certificate of the network this ran behind, and from

@@ -4,11 +4,25 @@ Written 2026-12-25 for #801, part of #799. The rules are in
 [design.md](../design.md#the-ontology-engine); this page holds the steps, what
 the code said, and what each choice was chosen over.
 
-**Status:** decided. #807 is built. #802 is in
-([five-domains.md](ontology/five-domains.md)), and so is #803: our own core, with
-ideas borrowed from OpenSysML ([opensysml.md](ontology/opensysml.md)). #804 is in
-too, and it dropped a part: builders get no more facts than today
-([facts-for-builders.md](ontology/facts-for-builders.md)).
+**Status (2026-12-26): every step is built, and the plan isn't done.** The issues of
+all steps are closed. What they found is in [done/ontology/](done/ontology/). #803 chose our own core, with
+ideas borrowed from OpenSysML ([opensysml.md](done/ontology/opensysml.md)). #804 dropped a
+part: builders get no more facts than before
+([facts-for-builders.md](done/ontology/facts-for-builders.md)).
+
+**Measured** ([the runs](../../hack/baseline/README.md)): the ten ideas went from 52% to 71% of their
+checklists, on average. That is one run of each, and the mean of two for vulnerability response, the
+greenhouse and the blood bank. For the first two a gain isn't shown. Wrong facts and cost have not
+been measured since the last fixes (#864); before them it was 1 wrong fact in the three large plans, at $4.16 a plan.
+
+**Still open:**
+
+- #818 on a real phone. Nobody has tried it; the check is for a person (#361).
+- The tiny idea didn't grow in the run of all ideas, but had one issue more in the run after it.
+- A game with online scores gets the right route. It started from an installed template without saying why
+  not from the proven one for games. #864 asks the planner for that reason, and no run has shown it yet.
+- The other boxes of #799 that nobody has ticked: one idea from a sentence to small tasks in
+  three rounds, and the owner who sees, follows and changes the ontology in the UI.
 
 ## Goal
 
@@ -51,13 +65,13 @@ rule it replaces in `design.md`, and the page
 | #808b | `spec.contextChanges`, its status and the UI server's action | a test shows that only the operator writes `context/` |
 | #809 | The passes, the fresh reader, `Question` under `needsYou`. Each pass is the planner's cost, so the daily budget counts it | an agent that always finds something stops after pass 3 |
 | #820 | The ten ideas and a tiny one, in one command that says its price first | it ran once on main before #809, and after it |
-| #810 | Experts: `fact` files, opened by a second agent ([the trial](ontology/experts.md)) | a question without a good source comes back unknown |
+| #810 | Experts: `fact` files, opened by a second agent ([the trial](done/ontology/experts.md)) | a question without a good source comes back unknown |
 | #811 | Diagrams as text, by script | the same data gives the same bytes; a broken rule is refused |
 | #812 | Choices as `rule` files, `because` of facts; Kubernetes or AWS for each Unit, so an app can have both | one idea with one other fact takes another route |
 | #813 | Issues cut from the graph, each naming the commit it was cut from | a fresh agent starts each without a question that blocks it |
 | #814 | The template agent, the proof, `Template` under `needsYou`, the operator's `create` on catalog kinds | a draft without its proof, or with guides and no yes, never becomes an entry |
 | #815 | Godot in the browser | a new game starts in a real browser |
-| #816 | A list of templates with test results ([plan](share-templates.md)) | an entry whose proof fails says so |
+| #816 | A list of templates with test results ([plan](done/share-templates.md)) | an entry whose proof fails says so |
 | #817 | A cluster Unit calls one on AWS | no long-lived key in a Secret |
 | #818 | The explorer on the Problem page | tried on a real phone |
 | #819 | `seen/`, from CI | a changed link loses its "seen", and no agent can set one |
@@ -65,7 +79,7 @@ rule it replaces in `design.md`, and the page
 ## What waits, and what happens then
 
 #804 gave 13.3 points, under the 15 set beforehand
-([facts-for-builders.md](ontology/facts-for-builders.md)). So #807b puts no added
+([facts-for-builders.md](done/ontology/facts-for-builders.md)). So #807b puts no added
 facts in the slice. #813 still cuts issues, but an issue holds its scope and
 criteria and no added facts. #810 is called only when the answer changes a Unit, a
 route or a question. What still waits:
@@ -154,7 +168,7 @@ them. The steps are cut so that none has to, except where the table says so.
 | `about` and `check` go together, and are optional | required | a small idea has no context to be about (#820) |
 | What two parts send each other is a `rule` on their link | a file kind of its own | it has a right and a wrong example like any rule, and #812's choices are rules too |
 | Unwritten, it is named in the issue as an assumption | refuse the plan | gaps never refuse; agents invented links to pass |
-| An issue says which text wins, and that the builder chooses the rest and says so | leave it out | in [the trial](ontology/small-tasks.md) it took the last blocked issues away |
+| An issue says which text wins, and that the builder chooses the rest and says so | leave it out | in [the trial](done/ontology/small-tasks.md) it took the last blocked issues away |
 | The mark is a label, a text and a status | reopen the issue, or stop its Task | whether a change matters to work that is done is a judgement. The next planner makes it |
 | Each issue keeps the commit it was last compared with | one for the Problem | an issue on a Git host that is away is caught up later, and the others aren't held up |
 | A source, a date, `standing` and a new name touch nothing | any difference | a mark that is mostly noise gets ignored |

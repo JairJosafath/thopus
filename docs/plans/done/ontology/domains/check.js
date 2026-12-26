@@ -4,7 +4,7 @@
 // The engine is not in this branch. Get it, then run (Node, no packages):
 //   git fetch origin claude/practical-mendel-fvfm2i
 //   git show 69493c1:docs/ontology-research/prototype/engine.js > /tmp/engine.js
-//   node docs/plans/ontology/domains/check.js /tmp/engine.js [breaks <file> <id>]
+//   node docs/plans/done/ontology/domains/check.js /tmp/engine.js [breaks <file> <id>]
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const [, , engine, cmd, only, start] = process.argv;
 if (!engine) { console.error('usage: check.js <engine.js> [breaks <file> <id>]'); process.exit(2); }

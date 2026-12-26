@@ -5,7 +5,7 @@ Written 2026-12-25 for #804: the joint report of a pilot with 18 builds of three
 **Outcome:** with a sheet of true facts, builds passed 87 of 90 hidden domain tests instead of 75: 96.7% against
 83.3%, **+13.3 points**. That is under the 15 points set before the first build. So the rule holds that was written
 then: **builders get no more facts than today, and the engine serves scope and steering**
-([design.md](../../design.md#what-can-still-change-this)).
+([design.md](../../../design.md#what-can-still-change-this)).
 
 ## The test
 
