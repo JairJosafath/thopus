@@ -112,6 +112,86 @@ func TestReplayCountry820(t *testing.T) {
 	}
 }
 
+// The refused corrections of the small paid check (#820): both of the blood bank's stand now, and
+// of the game's only the finding that corrected a file it isn't about falls.
+func TestReplayRefusedCorrections820(t *testing.T) {
+	t.Parallel()
+	r, err := readResults(filepath.Join(testRoot(), "hack/baseline/results/2026-12-26-adaf49f49"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tries := map[string]int{}
+	for _, p := range r.Runs {
+		for _, c := range p.Calls {
+			if c.Step != model.StepCorrect {
+				continue
+			}
+			for _, wrote := range c.RefusedFiles {
+				tries[p.Idea]++
+				// Where a later try stood, the plan before is gone, and the one after it
+				// is near enough to see what falls.
+				before := p.Files
+				after := maps.Clone(before)
+				maps.Copy(after, wrote)
+				settled, fell, err := model.SettleCorrection(before, after)
+				if err != nil {
+					t.Fatal(err)
+				}
+				switch p.Idea {
+				case "blood-bank":
+					if why, err := model.RefusePass(model.StepCorrect, before, after); why != "" || err != nil {
+						t.Errorf("blood-bank is still refused: %s, %v", why, err)
+					}
+				case "online-scores":
+					const message = "plan/context/score-message.md"
+					if !slices.Contains(fell, "4") || slices.Contains(fell, "1") {
+						t.Errorf("of the game %v fell, want 4 and not 1", fell)
+					}
+					if strings.Contains(settled[message], "VITE_SCORES_URL") || strings.Contains(settled[message], "round_id") {
+						t.Errorf("the game's address isn't corrected alone:\n%s", settled[message])
+					}
+				case "vuln-response":
+					if why, _ := model.RefusePass(model.StepCorrect, before, after); strings.Contains(why, "with no in:") {
+						t.Errorf("an answer that every file is fine is refused: %s", why)
+					}
+				}
+			}
+		}
+	}
+	if !maps.Equal(tries, map[string]int{"blood-bank": 2, "online-scores": 1, "vuln-response": 1}) {
+		t.Errorf("replayed %v", tries)
+	}
+}
+
+// What tomatoes need is looked up, and not where; the blood bank's four questions still wait for the
+// country (#820).
+func TestReplayCountryOnlyWhereItMatters820(t *testing.T) {
+	t.Parallel()
+	r, err := readResults(filepath.Join(testRoot(), "hack/baseline/results/2026-12-26-adaf49f49"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	looked := map[string][]string{}
+	for _, p := range r.Runs {
+		if p.First == nil {
+			continue
+		}
+		state, err := model.ReadPassState(withoutOwn(p.First))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range state.Lookups() {
+			looked[p.Idea] = append(looked[p.Idea], l.Question)
+			if q, err := state.ExpertQuestion(l.Question); err != nil || q.Where != "" {
+				t.Errorf("%s asks for %q, %v", l.Question, q.Where, err)
+			}
+		}
+	}
+	if len(looked) != 1 || !slices.Equal(looked["greenhouse"], []string{"tomato-limits"}) {
+		t.Errorf("looked up: %v, want the greenhouse's tomato-limits alone", looked)
+	}
+}
+
 // After the tiny idea alone, the command said $1.14 for a step that cost $6.89 (#820).
 func TestPriceBySize820(t *testing.T) {
 	t.Parallel()

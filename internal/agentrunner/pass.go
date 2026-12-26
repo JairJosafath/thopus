@@ -20,6 +20,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -60,6 +62,57 @@ func startPass(ctx context.Context, job Job, r *repo, fresh bool) (string, error
 		}
 	}
 	return model.PassPrompt(job.PlanStep, state.Gaps(), items), nil
+}
+
+// settleCorrection takes back what can't stand of a correction that was sent
+// back once, so that one refused file doesn't take the others with it (#820).
+// The operator checks what is left as it checks any correction.
+func settleCorrection(ctx context.Context, job Job, r *repo) error {
+	before, err := r.passFiles(ctx, job, job.PlanFrom)
+	if err != nil {
+		return err
+	}
+	after := maps.Clone(before)
+	maps.DeleteFunc(after, func(name, _ string) bool { return strings.HasPrefix(name, model.PlanDir+"/") })
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close() //nolint:errcheck // only read and written through
+	err = fs.WalkDir(root.FS(), model.PlanDir, func(name string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
+		}
+		text, err := root.ReadFile(name)
+		after[name] = string(text)
+		return err
+	})
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // pushPlan says there is no plan
+	}
+	if err != nil {
+		return err
+	}
+	settled, fell, err := model.SettleCorrection(before, after)
+	if err != nil || len(fell) == 0 {
+		return err
+	}
+	for name := range after {
+		if _, ok := settled[name]; !ok {
+			if err := root.Remove(name); err != nil {
+				return err
+			}
+		}
+	}
+	for name, text := range settled {
+		if was, ok := after[name]; ok && was == text || !strings.HasPrefix(name, model.PlanDir+"/") {
+			continue
+		}
+		if err := root.WriteFile(name, []byte(text), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // passFiles are the plan/ of a pushed branch and the context/ of the base, by path.

@@ -230,6 +230,39 @@ func TestRunPassCorrect820(t *testing.T) {
 	}
 }
 
+// A correction that was sent back once keeps what stands (#820).
+func TestRunPassCorrectSettles820(t *testing.T) {
+	t.Parallel()
+	const loaf, step = "plan/context/loaf.md", "plan/context/reserve.md"
+	from := map[string]string{model.PlanFindingsFile: `{"told": {"what": "a bakery"}, "findings": [
+{"places": ["loaf"], "kind": "wrong", "story": "It isn't of the day.", "change": "One loaf of the week."},
+{"places": ["reserve"], "kind": "wrong", "story": "A caller can't.", "change": "A visitor has a loaf kept."}]}`}
+	url := passFixture(t, map[string]map[string]string{"plan/1-read-again": from})
+	before := planFiles(t, url, "plan/1-read-again")
+	wrote := map[string]string{
+		loaf:                  strings.Replace(before[loaf], "day", "week", 1),
+		step:                  strings.Replace(before[step], "A caller", "A visitor", 1) + "\nA thought of its own.\n",
+		"plan/context/new.md": strings.ReplaceAll(before[loaf], "loaf", "new"),
+		model.PlanAnswersFile: "- {to: \"1\", did: fixed, in: [" + loaf + "]}\n- {to: \"2\", did: fixed, in: [" + step + "]}\n",
+	}
+	for feedback, want := range map[string]string{"": wrote[step], "The Problem refused the plan": before[step]} {
+		job := passJob(t, url, model.StepCorrect, "plan/1-read-again")
+		job.Feedback = feedback
+		result := Run(context.Background(), job, &recordingAgent{next: filesAgent{files: wrote}}, t.TempDir())
+		if result.Error != "" {
+			t.Fatalf("Run(correct) = %+v", result)
+		}
+		got := planFiles(t, url, "plan/1-correct")
+		_, more := got["plan/context/new.md"]
+		if strings.TrimSpace(got[step]) != strings.TrimSpace(want) || strings.TrimSpace(got[loaf]) != strings.TrimSpace(wrote[loaf]) || more != (feedback == "") {
+			t.Errorf("after feedback %q: %v", feedback, got)
+		}
+		if fell := strings.Contains(got[model.PlanAnswersFile], "did: refused"); fell != (feedback != "") {
+			t.Errorf("after feedback %q the answers are:\n%s", feedback, got[model.PlanAnswersFile])
+		}
+	}
+}
+
 func TestRunPassReadFailures809(t *testing.T) {
 	t.Parallel()
 	url := passFixture(t, map[string]map[string]string{"plan/1": nil})

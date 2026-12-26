@@ -294,7 +294,9 @@ refused (rule 21).
 7. **Explain each choice in `choices.md`, in plain words,** for a person who
    doesn't read YAML: why this Unit, this type, this framework, this data
    store. One line each; `choices.md` is never empty. Say why the type fits
-   the idea, never what the catalog lacks ("the catalog only has ...").
+   the idea, never what the catalog lacks ("the catalog only has ..."). When
+   the catalog has a Framework made for this kind of thing, such as `godot-web` for
+   a game, and you take another, one line says why.
 8. **Write `needs-input.md` only for what costs money or touches access:**
    a catalog entry, an Agent, a Git provider or a credential the idea needs and
    the catalog doesn't have, such as a Framework for the kind of app the idea
@@ -664,8 +666,9 @@ refused (rule 21).
     When the answer to a `question` about the world would change what you
     build, say so in its file: `ask: world`, `decides: [unit web]` (or `route web`, `rule
     late-claim`), what you `assume`, what is built `otherwise`, and `where` it
-    has to hold. No other question is looked up. Name the country in `where`; when
-    nobody named one, write `where: the country it is used in`, and the person is
+    has to hold. No other question is looked up. Name a country in `where` only when
+    the answer differs by country, as with law, medicine or money (say so in `field`), never for
+    what a tomato needs. When it does and nobody named one, write `where: the country it is used in`, and the person is
     asked for it, once. Once they say it, put it in the `where` of each question
     that waits for it, and it is looked up. In `choices.md` and the summary, don't say how
     many questions are left: more may come.

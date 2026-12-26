@@ -74,7 +74,7 @@ func RefusePass(step PassStep, before, after map[string]string) (string, error) 
 		if err != nil {
 			return err.Error(), nil
 		}
-		return RefusalText(was.checkCorrections(reading, answers, before, after)), nil
+		return RefusalText(refusalsOf(was.checkCorrections(reading, answers, before, after))), nil
 	case StepAsk:
 		items, _, err := was.Items(before)
 		if err != nil {

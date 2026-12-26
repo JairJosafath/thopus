@@ -72,18 +72,20 @@ const (
 	passAsked   = "asked"
 	passOutside = "outside"
 	passNo      = "no"
+	// passRefused is thopus-agent's: a correction that was taken back (#820).
+	passRefused = "refused"
 )
 
 // A PassAnswer is what the last pass did with one item.
 type PassAnswer struct {
 	To  string   `yaml:"to"`
 	Did string   `yaml:"did"`
-	In  []string `yaml:"in"`
+	In  []string `yaml:"in,flow,omitempty"`
 	// Question is the file that asks it, for asked.
-	Question string `yaml:"question"`
-	Why      string `yaml:"why"`
+	Question string `yaml:"question,omitempty"`
+	Why      string `yaml:"why,omitempty"`
 	// Left is what a correction leaves of a finding, in a sentence (#820).
-	Left string `yaml:"left"`
+	Left string `yaml:"left,omitempty"`
 }
 
 // ParsePassAnswers reads plan/answers.yaml.
