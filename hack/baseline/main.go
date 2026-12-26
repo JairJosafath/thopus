@@ -89,7 +89,8 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		"with -one-call, as they were before their passes")
 	flags.BoolVar(&o.oneCall, "one-call", false, "make one planning call of a round and take no passes, "+
 		"as before #809")
-	flags.StringVar(&o.ideas, "ideas", "", "only these ideas, by id, comma-separated (default: all)")
+	flags.StringVar(&o.ideas, "ideas", "",
+		"only these ideas, by id, comma-separated (default: all but those set aside; \"all\" adds them)")
 	flags.IntVar(&o.runs, "runs", 2, "how often each idea is planned")
 	flags.IntVar(&o.twice, "twice", 1, "of how many runs of each idea the plan is scored twice, "+
 		"to show how steady scoring is")

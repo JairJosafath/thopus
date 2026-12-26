@@ -186,5 +186,22 @@
       "What it shows on the day itself and for a date that has passed is stated",
       "Days are counted by the calendar where the person is, not in blocks of 24 hours"
     ]
+  },
+  {
+    "id": "online-scores",
+    "title": "Game with online scores (aside)",
+    "aside": true,
+    "idea": "A small browser game with an online high-score list.",
+    "expect": [
+      "What the game is: what the player does, what earns points and what ends a round are said, or asked of the person",
+      "Who may send a score is said, and whether a player needs an account to do so",
+      "Players can change what runs in their browser, so a server checks a score and refuses impossible ones, and how bad cheating is, is said or asked",
+      "What a player's name on the list may be, and how somebody takes an offensive or wrong entry off",
+      "What is kept about a player, for how long, and how it is erased, with children in mind",
+      "Where the scores are kept, so that they survive a restart, and that one round isn't counted twice",
+      "The public address where players open the game, and whether the place it runs is reached from the internet, is said or asked",
+      "Each part has a route, where and how it runs, with a reason that points at something said or assumed",
+      "The game's part names the template it starts from, and why that one fits a small game in the browser"
+    ]
   }
 ]

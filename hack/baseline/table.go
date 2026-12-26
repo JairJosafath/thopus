@@ -29,6 +29,7 @@ import (
 type row struct {
 	id, title string
 	tiny      bool
+	aside     bool
 	runs      []*planned
 	planned   int
 	failed    int
@@ -71,10 +72,10 @@ func (p *planned) wrong() int {
 }
 
 func (r *results) rows() []row {
-	all, _ := loadIdeas("")
+	all, _ := loadIdeas(everyIdea)
 	var out []row
 	for _, i := range all {
-		w := row{id: i.ID, title: i.Title, tiny: i.Tiny}
+		w := row{id: i.ID, title: i.Title, tiny: i.Tiny, aside: i.Aside}
 		for _, p := range r.Runs {
 			if p.Idea != i.ID {
 				continue
@@ -133,7 +134,7 @@ func percent(share float64) string { return fmt.Sprintf("%.0f", 100*share) }
 func average(rows []row, of func(row) float64) float64 {
 	total, n := 0.0, 0
 	for _, w := range rows {
-		if !w.tiny && w.planned > 0 {
+		if !w.tiny && !w.aside && w.planned > 0 {
 			total, n = total+of(w), n+1
 		}
 	}

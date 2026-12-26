@@ -41,19 +41,29 @@ type idea struct {
 	Title string `json:"title"`
 	Idea  string `json:"idea"`
 	// Tiny ideas are kept out of the averages: they are here to stay small.
-	Tiny   bool     `json:"tiny,omitempty"`
+	Tiny bool `json:"tiny,omitempty"`
+	// Aside ideas are planned only when -ideas names them, and are in no average:
+	// they ask one thing of their own, and the ten stay comparable.
+	Aside  bool     `json:"aside,omitempty"`
 	Expect []string `json:"expect"`
 	// Second is a checklist for the same idea by someone who had not seen
 	// Expect, to show how much a score hangs on who wrote the list.
 	Second []string `json:"second,omitempty"`
 }
 
+// everyIdea names all ideas, those set aside too.
+const everyIdea = "all"
+
+// loadIdeas are the ideas that only names, or all but those set aside.
 func loadIdeas(only string) ([]idea, error) {
 	var all []idea
 	if err := json.Unmarshal(ideasJSON, &all); err != nil {
 		return nil, fmt.Errorf("ideas.json: %w", err)
 	}
 	if only == "" {
+		return slices.DeleteFunc(all, func(i idea) bool { return i.Aside }), nil
+	}
+	if only == everyIdea {
 		return all, nil
 	}
 	var out []idea
