@@ -445,6 +445,70 @@ before any plan. Two things are judged by reading the plan, right or not:
 The planner doesn't see the shared list: the operator looks there only when a plan says that a template
 is missing. `godot-web` is in the catalog it does see.
 
+### What the run gave
+
+The [table](results/2026-12-26-adaf49f49.md) and its
+[plans and scores](results/2026-12-26-adaf49f49.json). It cost $16.52 of the $22, and all five plans
+passed thopus's check. **Wrong facts went from 4 to 1. Most other marks were missed.**
+
+| | Before | Mark | Now | |
+| --- | --- | --- | --- | --- |
+| Wrong facts, three large plans | 4 | 2 or fewer | 1 | met |
+| Corrections accepted at the first try | 1 of 3 | all but one at most, none runs out of tries | 1 of 3, and the blood bank's ran out | **missed** |
+| Cost of a plan, average of the three | $3.84 | less | $4.16 | **missed** |
+| Vulnerability response, first checklist | 69% | 60% or more | 50% | **missed** |
+| Greenhouse, first checklist | 69% | 60% or more | 59% | **missed**, by a point |
+| Blood bank, first checklist | 86% | 77% or more | 83% | met |
+| The tiny idea | 1 issue, 4 files | no more of any | 2 issues, 5 files | **missed** |
+| Game with online scores: route | | right | right | met |
+| The same: template | | right | `react-vite`, with no word on a game engine | **missed** |
+
+**The wrong facts that are left, and their cause**
+
+| Plan | What is wrong | Cause |
+| --- | --- | --- |
+| Blood bank | The choices say that locking the request keeps two requests from the same bag. It doesn't. | The reader found it, and both tries of the correction put it right. The operator refused both, the second for one new acceptance criterion in one issue, and with it the corrections of all eight files it had changed. |
+| Game (in no average) | The game reads the service's address when it is built, before the address is known. | In the first plan already. The reader found it, and the correction said *no*: it takes a new setting. It goes along as an open point. |
+
+**Why the corrections were refused.** The results keep the refused texts now:
+
+- Blood bank, first try: names in code quotes that the correction itself needs, such as the state a unit must have.
+  One refusal quotes the text *between* two names, as a name that wraps onto a second line isn't recognised: a mistake in our code.
+- Blood bank, second try: one new acceptance criterion. It said what the finding asked for.
+- Vulnerability response: the answer to thopus's own finding said *fixed* and named no file, as every file was fine. It should have said *no*.
+- The game: a name for the new id of a round, which the finding asked for without naming it, and a file the finding isn't about.
+
+So the length was no reason any more, and the rule on new names and list items is too strict. One refusal also
+throws away every other correction.
+
+**Why the scores fell.** What is missing was missing in the first plan, before any pass: vulnerability response
+says nothing of exploit data (EPSS, KEV), and the greenhouse nothing of control by hand or
+of damp and disease. The plans of the day before had all of it in their first plan. #862 changed four sentences of what
+the first plan is told, on countries and on counting questions. One run each can't tell that from chance.
+
+**The tiny idea** got a second issue: keep the date in the page's address. Nobody asked for that. None of its four
+plans in the two results before had one.
+
+**What it cost.** The blood bank's failed correction cost $0.71 more than the one before it. The greenhouse's first plan cost $0.65
+more, as its first try was refused: three issues were `about:` a question.
+
+**What thopus's comparison found.** It named files in all four large plans. In the three whose correction stood,
+it named 7: 3 were corrected, and 4 were fine by the correction's own word.
+
+**The country** was asked once in the greenhouse and once in the blood bank, and no look-up was paid for. The greenhouse's
+is a mistake of #862: what tomatoes need doesn't depend on a country, but the planner's new instruction gives
+`where: the country it is used in` as the form, and it used that. So a question a source could answer wasn't looked up.
+
+**The game's plan.** Both parts run in the cluster, each for a reason that names the plan's questions on players, address and cost. The
+scores are in Postgres behind a small service, open without an account. It
+covers 86% of its checklist. It asks for the address, and assumes the cluster is reached from
+the internet. It starts from an installed template, but doesn't mention `godot-web`, the proven one for games.
+So the last goal of #799 is half met.
+
+**To take next,** none done here: let one refused file fail alone instead of the whole correction; allow a name or a
+criterion the correction needs; read a name that wraps; say
+`where` is a country only when the answer depends on one; have the first plan say why it leaves a fitting template aside.
+
 ## Before #809, 25 December 2026
 
 The [table](results/2026-12-25-d863c74.md) and its
