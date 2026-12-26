@@ -74,6 +74,12 @@ func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress,
 	if err != nil {
 		return agentFailed(job, result, err)
 	}
+	if job.PlanStep == model.StepCorrect && (job.Feedback != "" || job.MaxRounds == 1) {
+		if err := settleCorrection(ctx, job, r); err != nil {
+			result.Error = err.Error()
+			return result
+		}
+	}
 	return pushPlan(ctx, job, r, result)
 }
 

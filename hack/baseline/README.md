@@ -308,7 +308,7 @@ plans passed thopus's check.
 
 | For the whole | Before | Mark | Now | |
 | --- | --- | --- | --- | --- |
-| Whole plan, first checklist | 52% | 62% or more | 73% | met |
+| Whole plan, first checklist | 52% | 62% or more | 73% ([a second run of three ideas](#a-second-run-of-three-ideas) was lower) | met |
 | Whole plan, second checklist, three ideas | 28% | 38% or more | 50% | met; the greenhouse alone fell |
 | Facts a reader finds wrong, ten plans | 1 in 20 plans | 2 or fewer | 9 | **missed** |
 | Cost of a plan | $0.35 | $2.80 or less | $3.22 | **missed** |
@@ -317,16 +317,23 @@ plans passed thopus's check.
 
 | Idea, whole plan | Before | Now | |
 | --- | --- | --- | --- |
-| Vulnerability response | 53% | 69% | better |
+| Vulnerability response | 53% | 69%, then 50% | a gain isn't shown |
 | Live sports | 53% | 84% | better |
 | Real-time fact checker | 41% | 66% | better |
 | Bill splitter | 90% | 90% | the same; it has no typed file, so no passes |
-| Greenhouse control | 56% | 69% | better; second checklist 38% → 25% |
+| Greenhouse control | 56% | 69%, then 59% | a gain isn't shown; second checklist 38% → 25%, then 38% |
 | Restaurant payroll | 34% | 72% | better; second checklist 31% → 62% |
 | Flood strategy game | 75% | 89% | better |
 | Dig recorder | 50% | 53% | says nothing |
 | Clean-energy batch jobs | 38% | 50% | better |
-| Blood bank | 26% | 86% | better; second checklist 16% → 62% |
+| Blood bank | 26% | 86%, then 83% | better, twice; second checklist 16% → 62%, then 50% |
+
+#### A second run of three ideas
+
+The 73% is one run of each idea. The next day three ideas ran again, on newer code (*then* in the table). **For
+vulnerability response and the greenhouse a gain isn't shown:** 69% and 50% against 53% before, and
+69% and 59% against 56%. The blood bank's is: 86% and 83% against 26%. With the mean of both runs for these three, the
+average of the ten is 71%, and the mark of 62% is still met.
 
 It is one run of each idea, and the judge was less steady than before: the same plan's score
 moved by 6 points between two scorings, against 2.
@@ -505,9 +512,20 @@ covers 86% of its checklist. It asks for the address, and assumes the cluster is
 the internet. It starts from an installed template, but doesn't mention `godot-web`, the proven one for games.
 So the last goal of #799 is half met.
 
-**To take next,** none done here: let one refused file fail alone instead of the whole correction; allow a name or a
-criterion the correction needs; read a name that wraps; say
-`where` is a country only when the answer depends on one; have the first plan say why it leaves a fitting template aside.
+**Done since, without another paid run:**
+
+- One refused finding falls alone, in all the files it touches, and becomes a question. The others stand.
+- A name made of the finding's words is allowed, and one acceptance criterion it asks for. A name that wraps is read right.
+- Only a question on law, medicine or money waits for a country. What tomatoes need is looked up.
+- The planner is told to say why it passes over a Framework made for the kind of thing. Only a real run can show that it does.
+
+Replayed on the refused texts the tool kept, both tries of the blood bank's correction stand now, with the
+wrong fact put right. In the game's, only the finding on sending a score twice falls, and the wrong fact on its address
+is corrected (`TestReplayRefusedCorrections820`). No marks are claimed from that: it takes a paid run.
+
+**The tiny idea's second issue** has no cause in #862 that we can find. Its four sentences in the planner's guide are on
+countries and on counting questions, and this plan has neither. As far as we can tell it is chance, so there is no
+new rule for it.
 
 ## Before #809, 25 December 2026
 

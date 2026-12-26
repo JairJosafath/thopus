@@ -18,6 +18,7 @@ package model
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -110,6 +111,109 @@ func TestCorrectionTouchesOnlyWhatIsWrong820(t *testing.T) {
 		}
 		if tc.want == "" && got != "" || !strings.Contains(got, tc.want) {
 			t.Errorf("%s: refused %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// What the correction of the blood bank and of the game needed, and was
+// refused for (#820): names that the finding gives in words, a name that wraps, and a
+// criterion that says what the finding asks for.
+func TestCorrectionMaySayWhatTheFindingAsks820(t *testing.T) {
+	t.Parallel()
+	before := map[string]string{"plan/issues/01-a.md": "The game sends JSON to `/scores` of\n`the service`."}
+	for _, tc := range []struct{ name, asked, text, want string }{
+		{"in words", "a 'confirm different person' flag", "Sent with `confirmDifferentPerson: true`.", ""},
+		{"an id for each round", "make one id for each round", "It has a `round_id`.", ""},
+		{"partly the plan's", "from a small config file", "From `/config.json`.", ""},
+		{"it wraps", "lock with `FOR UPDATE SKIP LOCKED`", "Take it `FOR UPDATE\nSKIP LOCKED`, or `FOR UPDATE` it.", ""},
+		{"only the plan's words", "keep it for a day", "Put it in `game_service`.", "`game_service`"},
+		{"a new subject", "make one id for each round", "Keep the `round_freezer`.", "`round_freezer`"},
+		{"not over a paragraph", "nothing", "One ` here.\n\nOne ` there.", ""},
+	} {
+		if got := newName(tc.text, tc.asked, before); got != tc.want {
+			t.Errorf("%s: newName() = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+
+	const was = "Text.\n\n- [ ] A donation without a unit is refused\n"
+	const asked = "Require the lab-typed group, and warn when the donor's group differs."
+	for _, tc := range []struct {
+		name, file, is string
+		asked          []string
+		want           int
+	}{
+		{"it says what is asked", "plan/issues/01-a.md", was + "- [ ] A lab-typed group that differs from the donor's group gives a warning\n", []string{asked}, 1},
+		{"one for each finding", "plan/issues/01-a.md", was + "- [ ] The lab-typed group is required\n- [ ] The donor's group differs: warn\n", []string{asked}, 1},
+		{"something else", "plan/issues/01-a.md", was + "- [ ] The freezer reports its temperature\n", []string{asked}, 0},
+		{"one that is said otherwise", "plan/issues/01-a.md", "- [ ] A donation without a unit, or without a group, is refused\n", []string{asked}, 0},
+		{"no issue", "plan/choices.md", was + "- [ ] The lab-typed group is required\n", []string{asked}, 0},
+	} {
+		if got := askedCriteria(tc.file, was, tc.is, tc.asked); got != tc.want {
+			t.Errorf("%s: %d criteria, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+// One refused finding falls alone, in every file it touches (#820).
+func TestSettleCorrection820(t *testing.T) {
+	t.Parallel()
+	const loaf, oven = PlanContextDir + "/loaf.md", PlanContextDir + "/oven.md"
+	before := correctionPlan(t)
+	before[PlanChoicesFile] = "- A loaf is kept for a year.\n- The oven never gets warm.\n"
+	day, warm := strings.Replace(before[loaf], " It is kept for a year.", "", 1), strings.Replace(before[oven], "never gets", "gets", 1)
+	answer := func(one, three string) string {
+		return "- {to: \"1\", did: fixed, in: [" + one + "]}\n- {to: \"3\", did: fixed, in: [" + three + "]}\n"
+	}
+	both := answer(loaf+", "+PlanChoicesFile, oven+", "+PlanChoicesFile)
+	const choices = "- A loaf is kept for a day.\n- The oven gets warm.\n"
+	for _, tc := range []struct {
+		name, answers string
+		files, want   map[string]string
+		fell          []string
+	}{
+		{"all of it stands", both, map[string]string{loaf: day, oven: warm, PlanChoicesFile: choices}, nil, nil},
+		{"one falls, in the shared file too", both, map[string]string{loaf: day, oven: warm + "\nA new paragraph.\n", PlanChoicesFile: choices},
+			map[string]string{loaf: day, oven: before[oven], PlanChoicesFile: "- A loaf is kept for a day.\n- The oven never gets warm.\n"}, []string{"3"}},
+		{"a file nobody answers for goes", answer(loaf, oven),
+			map[string]string{loaf: day, oven: warm + "\nA new paragraph.\n", PlanChoicesFile: choices},
+			map[string]string{loaf: day, oven: before[oven], PlanChoicesFile: before[PlanChoicesFile]}, []string{"3"}},
+		{"one without an answer falls", "- {to: \"1\", did: fixed, in: [" + loaf + "]}\n", map[string]string{loaf: day},
+			map[string]string{loaf: day}, []string{"3"}},
+		{"a sentence for both", both, map[string]string{loaf: day, oven: warm + "\nA new paragraph.\n", PlanChoicesFile: "Bread.\n"}, nil, nil},
+		{"nothing would be left", answer(loaf, oven), map[string]string{loaf: day + "\nNew.\n", oven: warm + "\nNew.\n"}, nil, nil},
+		{"answers nobody can read", "{", map[string]string{loaf: day}, nil, nil},
+	} {
+		after := maps.Clone(before)
+		maps.Copy(after, tc.files)
+		after[PlanAnswersFile] = tc.answers
+		got, fell, err := SettleCorrection(before, after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(fell, tc.fell) {
+			t.Errorf("%s: %v fell, want %v", tc.name, fell, tc.fell)
+		}
+		if tc.want == nil {
+			if !maps.Equal(got, after) {
+				t.Errorf("%s: the correction isn't left as it was", tc.name)
+			}
+			continue
+		}
+		for file, want := range tc.want {
+			if got[file] != want {
+				t.Errorf("%s: %s is %q, want %q", tc.name, file, got[file], want)
+			}
+		}
+		if why, err := RefusePass(StepCorrect, before, got); why != "" || err != nil {
+			t.Errorf("%s: what is left is refused: %s, %v", tc.name, why, err)
+		}
+		state, err := ReadPassState(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		left, err := state.LeftAfterCorrection(before, got)
+		if err != nil || !slices.ContainsFunc(left.Findings, func(f Finding) bool { return f.Kind == findingWrong && f.Places[0] == "oven" }) {
+			t.Errorf("%s: what fell is no question: %+v, %v", tc.name, left.Findings, err)
 		}
 	}
 }
@@ -415,8 +519,8 @@ func TestOpenPointGivesWayToALaterCorrection820(t *testing.T) {
 // had named. They wait, and the person is asked once.
 func TestLookupsWaitForTheCountry820(t *testing.T) {
 	t.Parallel()
-	const dir = PlanContextDir + "/"
-	plan := func(where, person string) PassState {
+	const dir, law = PlanContextDir + "/", "\nfield: law"
+	plan := func(where, field, person string) PassState {
 		files := correctionPlan(t)
 		head, _, _ := strings.Cut(files[dir+"loaf.md"], "kind: Record")
 		add := func(name, front, text string) {
@@ -424,7 +528,7 @@ func TestLookupsWaitForTheCountry820(t *testing.T) {
 		}
 		add("keep-short", "kind: Rule\ncore: rule\nabout: [loaf]\nok: a\nno: b", "Short.")
 		for _, name := range []string{"how-long", "how-warm"} {
-			add(name, "kind: Question\ncore: question\nabout: [loaf]\nask: world\ndecides: [rule keep-short]\nassume: a day\notherwise: a week\nwhere: "+where, "How much?")
+			add(name, "kind: Question\ncore: question\nabout: [loaf]\nask: world\ndecides: [rule keep-short]\nassume: a day\notherwise: a week\nwhere: "+where+field, "How much?")
 		}
 		if person != "" {
 			add("asked", "kind: Question\ncore: question\nabout: [oven]\nassume: x", person)
@@ -436,16 +540,17 @@ func TestLookupsWaitForTheCountry820(t *testing.T) {
 		return s
 	}
 	for _, tc := range []struct {
-		name, where, person string
-		lookups, asks       int
+		name, where, field, person string
+		lookups, asks              int
 	}{
-		{"nobody named it", "the country the bakery is in", "", 0, 1},
-		{"each country", "In each country it sells in.", "", 0, 1},
-		{"the plan asks already", "the country the bakery is in", "Which country is it in?", 0, 0},
-		{"it is named", "the country it is in, Belgium", "", 2, 0},
-		{"it isn't about a country", "the oven's manual", "", 2, 0},
+		{"nobody named it", "the country the bakery is in", law, "", 0, 1},
+		{"each country", "In each country it sells in.", law, "", 0, 1},
+		{"the plan asks already", "the country the bakery is in", law, "Which country is it in?", 0, 0},
+		{"it is named", "the country it is in, Belgium", law, "", 2, 0},
+		{"it isn't about a country", "the oven's manual", "", "", 2, 0},
+		{"what a tomato needs is the same everywhere", "the country it is used in", "", "", 2, 0},
 	} {
-		s := plan(tc.where, tc.person)
+		s := plan(tc.where, tc.field, tc.person)
 		if got := len(s.Lookups()); got != tc.lookups {
 			t.Errorf("%s: %d look-ups, want %d", tc.name, got, tc.lookups)
 		}

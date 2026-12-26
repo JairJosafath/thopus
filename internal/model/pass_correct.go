@@ -52,11 +52,14 @@ func WrongItems(r Reading) []PassItem {
 
 // checkCorrections says why the correction of what a reading found wrong can't
 // stand: before and after are the plan's files.
-func (s PassState) checkCorrections(r Reading, answers []PassAnswer, before, after map[string]string) []Refusal {
+func (s PassState) checkCorrections(r Reading, answers []PassAnswer, before, after map[string]string) []correctionRefusal {
 	graph := contextGraph(s.After, s.Units)
-	var out []Refusal
+	var out []correctionRefusal
 	refuse := func(id, format string, args ...any) {
-		out = append(out, Refusal{PlanAnswersFile, fmt.Sprintf("%s: %s", id, fmt.Sprintf(format, args...))})
+		out = append(out, correctionRefusal{Refusal{PlanAnswersFile, fmt.Sprintf("%s: %s", id, fmt.Sprintf(format, args...))}, id})
+	}
+	refuseFile := func(file, format string, args ...any) {
+		out = append(out, correctionRefusal{Refusal: Refusal{file, fmt.Sprintf(format, args...)}})
 	}
 	open := map[string]Finding{}
 	for _, i := range WrongItems(r) {
@@ -64,7 +67,7 @@ func (s PassState) checkCorrections(r Reading, answers []PassAnswer, before, aft
 		open[i.ID] = r.Findings[n-1]
 	}
 	// room is how many words a file may gain, and asked what its findings say.
-	room, asked := map[string]int{}, map[string]string{}
+	room, asked := map[string]int{}, map[string][]string{}
 	seen := map[string]bool{}
 	for _, a := range answers {
 		f, ok := open[a.To]
@@ -78,11 +81,13 @@ func (s PassState) checkCorrections(r Reading, answers []PassAnswer, before, aft
 		}
 		seen[a.To] = true
 		switch {
-		case a.Did == passNo && strings.TrimSpace(a.Why) != "":
+		case (a.Did == passNo || a.Did == passRefused) && strings.TrimSpace(a.Why) != "":
 		case a.Did == passNo:
 			refuse(a.To, "says no without a why")
 		case a.Did != passFixed:
 			refuse(a.To, "did: %q is none of %s, %s", a.Did, passFixed, passNo)
+		case len(a.In) == 0 && len(f.Files) > 0 && strings.TrimSpace(a.Why) != "":
+			// thopus compared words, and every file it names is fine.
 		case len(a.In) == 0:
 			refuse(a.To, "says fixed, with no in: naming the files you corrected")
 		default:
@@ -94,7 +99,7 @@ func (s PassState) checkCorrections(r Reading, answers []PassAnswer, before, aft
 					refuse(a.To, "says fixed in %s, which is as it was before", file)
 				}
 				room[file] += roomPerWord * len(strings.Fields(f.Change))
-				asked[file] += " " + f.Story + " " + f.Change
+				asked[file] = append(asked[file], f.Story+" "+f.Change)
 			}
 		}
 	}
@@ -112,20 +117,35 @@ func (s PassState) checkCorrections(r Reading, answers []PassAnswer, before, aft
 		switch {
 		case file == PlanAnswersFile || had && has && was == is:
 		case !had || !has:
-			out = append(out, Refusal{file, "a correction adds no file and takes none away"})
+			refuseFile(file, "a correction adds no file and takes none away")
 		case !claimed:
-			out = append(out, Refusal{file, "was changed, and no answer says for which finding"})
-		case textParts(is) > textParts(was):
-			out = append(out, Refusal{file, "got a new key, paragraph or list item: say the correction in the sentence that is wrong"})
+			refuseFile(file, "was changed, and no answer says for which finding")
+		case textParts(is) > textParts(was)+askedCriteria(file, was, is, asked[file]):
+			refuseFile(file, "got a new key, paragraph or list item: say the correction in the sentence that is wrong")
 		case len(strings.Fields(is)) > len(strings.Fields(was))+more:
-			out = append(out, Refusal{file, fmt.Sprintf("got longer by %d words, and its corrections may take %d: replace the wrong sentence",
-				len(strings.Fields(is))-len(strings.Fields(was)), more)})
+			refuseFile(file, "got longer by %d words, and its corrections may take %d: replace the wrong sentence",
+				len(strings.Fields(is))-len(strings.Fields(was)), more)
 		default:
-			if name := newName(is, asked[file], before); name != "" {
-				out = append(out, Refusal{file, fmt.Sprintf("brings in %s, which neither the plan nor the finding names: "+
-					"correct what is wrong, and add no new subject", name)})
+			if name := newName(is, strings.Join(asked[file], " "), before); name != "" {
+				refuseFile(file, "brings in %s, which neither the plan nor the finding names: "+
+					"correct what is wrong, and add no new subject", name)
 			}
 		}
+	}
+	return out
+}
+
+// A correctionRefusal is why a correction can't stand: for one answer, by the
+// finding it is to, or for a file when to is empty.
+type correctionRefusal struct {
+	Refusal
+	to string
+}
+
+func refusalsOf(list []correctionRefusal) []Refusal {
+	out := make([]Refusal, len(list))
+	for i, r := range list {
+		out[i] = r.Refusal
 	}
 	return out
 }
@@ -160,23 +180,97 @@ func textParts(text string) int {
 
 var frontKey = regexp.MustCompile(`^(?:[-\w]+:|\s*- )`)
 
-// newName is a name in code quotes that a corrected text has and neither the
-// plan before it nor its findings do, or "".
-func newName(text, asked string, before map[string]string) string {
-	for _, name := range markName.FindAllString(text, -1) {
-		plain := strings.Trim(name, "`")
-		if strings.Contains(asked, plain) {
+// askedCriteria is how many acceptance criteria an issue may gain: the new
+// ones that say what a finding of that issue asks for, at most one for each. A
+// builder is held to the criteria, so some corrections need one (#820).
+func askedCriteria(file, was, is string, asked []string) int {
+	if !strings.HasPrefix(file, planIssuesDir) {
+		return 0
+	}
+	old := criterion.FindAllString(was, -1)
+	n := 0
+	for _, line := range criterion.FindAllString(is, -1) {
+		if i := slices.Index(old, line); i >= 0 {
+			old = slices.Delete(old, i, i+1)
 			continue
 		}
-		known := false
-		for _, was := range before {
-			known = known || strings.Contains(was, plain)
+		// One that was there and is said otherwise is not new.
+		if i := slices.IndexFunc(old, func(o string) bool { return mostlyIn(line, o) }); i >= 0 {
+			old = slices.Delete(old, i, i+1)
+			continue
 		}
-		if !known {
-			return name
+		if i := slices.IndexFunc(asked, func(a string) bool { return mostlyIn(line, a) }); i >= 0 {
+			asked = slices.Delete(slices.Clone(asked), i, i+1)
+			n++
+		}
+	}
+	return n
+}
+
+var criterion = regexp.MustCompile(`(?m)^[ \t]*[-*] \[[ xX]\] .*$`)
+
+// mostlyIn reports whether at least half of what a line speaks of is in a text.
+func mostlyIn(line, text string) bool {
+	words, in := subjectWords(strings.ToLower(line)), subjectWords(strings.ToLower(text))
+	n := 0
+	for _, w := range words {
+		if hasWord(in, w) {
+			n++
+		}
+	}
+	return n > 0 && 2*n >= len(words)
+}
+
+// newName is a name in code quotes that a corrected text has and that neither
+// the plan before it nor its findings give, or "". A finding gives one, too, in
+// words: "a confirm different person flag" gives `confirmDifferentPerson`. Then
+// each word of the name is the finding's or the plan's, and one is the finding's.
+func newName(text, asked string, before map[string]string) string {
+	var plan strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(before)) {
+		if name != PlanAnswersFile && name != PlanFindingsFile {
+			plan.WriteString(before[name] + "\n\n")
+		}
+	}
+	known := strings.Join(strings.Fields(plan.String()+" "+asked), " ")
+	inFinding := nameWords(asked)
+	inPlan := append(nameWords(plan.String()), "true", "false", "null")
+	for _, name := range codeNames(text) {
+		if strings.Contains(known, name) {
+			continue
+		}
+		words := nameWords(name)
+		if !slices.ContainsFunc(words, func(w string) bool { return slices.Contains(inFinding, w) }) ||
+			slices.ContainsFunc(words, func(w string) bool { return !slices.Contains(inFinding, w) && !slices.Contains(inPlan, w) }) {
+			return "`" + name + "`"
 		}
 	}
 	return ""
+}
+
+var (
+	codeBlock = regexp.MustCompile(`\n\s*\n|\n\s*(?:[-*+] |#|` + "```" + `[^\n]*)`)
+	codeName  = regexp.MustCompile("`([^`]+)`")
+	nameHump  = regexp.MustCompile(`(\p{Ll})(\p{Lu})`)
+	nameWord  = regexp.MustCompile(`\pL+|\d+`)
+)
+
+// codeNames are the names in code quotes of a text. One may wrap onto the next
+// line, but not onto the next paragraph or list item.
+func codeNames(text string) []string {
+	var out []string
+	for _, block := range codeBlock.Split(text, -1) {
+		for _, m := range codeName.FindAllStringSubmatch(strings.Join(strings.Fields(block), " "), -1) {
+			out = append(out, m[1])
+		}
+	}
+	return out
+}
+
+// nameWords are the words of a name or a text, small: roundId and round_id
+// are round and id.
+func nameWords(text string) []string {
+	return nameWord.FindAllString(strings.ToLower(nameHump.ReplaceAllString(text, "$1 $2")), -1)
 }
 
 // correctable reports whether a file may be corrected for a finding: one it
@@ -227,7 +321,7 @@ func (s PassState) LeftAfterCorrection(before, after map[string]string) (Reading
 	}
 	for i, f := range all {
 		n := slices.IndexFunc(answers, func(a PassAnswer) bool { return a.To == strconv.Itoa(i+1) })
-		if n >= 0 && len(f.Files) > 0 && answers[n].Did == passNo {
+		if n >= 0 && len(f.Files) > 0 && (answers[n].Did == passNo || answers[n].Did == passFixed && len(answers[n].In) == 0) {
 			continue // thopus compared words, and somebody who read them says why they are fine
 		}
 		if n < 0 || answers[n].Did != passFixed {

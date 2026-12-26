@@ -213,12 +213,18 @@ var (
 	namedPlace  = regexp.MustCompile(`\S\s+["(]?\p{Lu}`)
 )
 
-// waitsForCountry reports whether a question about the world has to hold in a
-// country that its where: doesn't name, as in "the country the shop is in". No
-// source answers that (#820), so it isn't looked up until where: names one.
+// unnamedCountry reports whether a where: speaks of a country and names none,
+// as in "the country the shop is in".
+func unnamedCountry(where string) bool {
+	return countryWord.MatchString(where) && !namedPlace.MatchString(where)
+}
+
+// waitsForCountry reports whether the answer to a question about the world
+// depends on a country that its where: doesn't name. No source answers that
+// (#820), so it isn't looked up until where: names one. Only law, medicine and
+// money differ by country: what a tomato needs doesn't, whatever where: says.
 func waitsForCountry(text string) bool {
-	where := flat(ontology.Key(text, "where"))
-	return ontology.Key(text, "ask") == "world" && countryWord.MatchString(where) && !namedPlace.MatchString(where)
+	return ontology.Key(text, "ask") == "world" && ontology.Key(text, "field") != "" && unnamedCountry(flat(ontology.Key(text, "where")))
 }
 
 // askCountry is one question for the country, for all the look-ups that wait

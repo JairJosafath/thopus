@@ -142,6 +142,9 @@ func ExpertQuestionOf(name string, context []ContextFile, units []string) (Exper
 	text := context[i].Text
 	q := ExpertQuestion{Name: name, Ask: flat(ontology.Body(text)), Where: flat(ontology.Key(text, "where")),
 		Field: ontology.Key(text, "field"), Assume: flat(ontology.Key(text, "assume")), Otherwise: flat(ontology.Key(text, "otherwise"))}
+	if q.Field == "" && unnamedCountry(q.Where) {
+		q.Where = "" // it holds anywhere, and nobody can look for a country without a name
+	}
 	for _, one := range ontology.Keys(text, "decides") {
 		what, part, _ := strings.Cut(flat(one), " ")
 		q.Decides = append(q.Decides, BuildPart{What: what, Name: part})

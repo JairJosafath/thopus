@@ -2370,9 +2370,17 @@ typed file as a note, since it skips the keys it doesn't know.
     what the first plan had wrong already and most of what is said in other words.
   - **What is wrong is corrected first** (#820), in one short run that nobody reads again. So
     the operator refuses it when it adds a file, a key, a paragraph, a list item or a name in code quotes that neither
-    the plan nor the finding has, or more than twice the words of the change proposed. How a sentence
+    the plan nor the finding gives, or more than twice the words of the change proposed. What the finding asks for
+    may be new: a name made of its words (`round_id` for *an id for each round*), and one acceptance criterion in an
+    issue, at least half of whose words are the finding's. How a sentence
     wraps doesn't count. It may touch the files a finding names and those one link away, the issues,
     the choices and the summary. The operator can't see whether the new sentence is right.
+  - **One refused finding falls alone** (#820). A correction that can't stand is sent back once, whole, with the
+    reasons. On a later try, or the only one, thopus-agent takes back just the findings that still can't stand, each in all
+    the files it touches, so a rule and the issue that repeats it never end up half changed. In a file that
+    several findings changed, an edit is that of the finding it shares most words with; one that
+    two share equally makes them fall together. What fell is marked `did: refused` and goes
+    along as a question. The operator checks what is left as it checks any correction. When nothing would be left, the run fails as before.
   - **Nothing is settled by *fixed* alone.** What the correction says it left (`left:`), and a file that may still
     say the old thing, stays a question that names those files. The run gets two tries,
     or `spec.correctionTries`, and never more than the planner's `maxRounds`. A finding it answers with *no*, or one the run
@@ -2467,8 +2475,9 @@ Plan Task (`plan/<round>-look-up`) of the planner's Agent. Each question is look
   what the answer `decides` (`unit web`, `route web` or `rule late-claim`, which
   must exist), what we `assume` until then, and what is built `otherwise`.
   When one is missing, or both are the same, nobody is called.
-- **A country nobody named is asked first** (#820). A question whose `where:` speaks of a country and names none
-  isn't looked up, as no source can answer it. The person gets one question for the
+- **A country nobody named is asked first** (#820). A question about law, medicine or money (`field:`) whose
+  `where:` speaks of a country and names none isn't looked up, as no source can answer it. Any other question is
+  looked up without the country: what a tomato needs is the same everywhere. The person gets one question for the
   country (`which-country`), unless the plan asks for it already. Once a round puts it in `where:`, the question is looked up.
 - **One session finds, another confirms.** The first has the web and no other
   tool. It returns at most three facts, each with a quote, its source and where
