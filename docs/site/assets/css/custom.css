@@ -64,16 +64,16 @@
 .site-tabs [aria-current] { border-bottom-color: var(--site-link); color: var(--site-text); font-weight: 600; }
 @media (max-width: 47.99rem) { .site-title { margin-inline-end: auto; } }
 @media (min-width: 48rem) { .site-tabs { display: flex; } }
-@media (min-width: 48rem) and (max-width: 74.99rem) {
+@media (min-width: 48rem) and (max-width: 77.99rem) {
   .site-title-docs { display: none; }
   .site-tabs { margin-inline-start: .25rem; }
   .site-tabs a { padding-inline: .45rem; }
   .hextra-search-trigger { width: auto; }
   .hextra-search-trigger :is(.hextra-search-trigger-label, .hextra-search-trigger-kbd) { display: none; }
 }
-@media (min-width: 75rem) { .hextra-search-trigger { min-width: 13.5rem; } }
+@media (min-width: 78rem) { .hextra-search-trigger { min-width: 13.5rem; } }
 
-@media (min-width: 48rem) and (max-width: 57.99rem) {
+@media (min-width: 48rem) and (max-width: 59.99rem) {
   .version-menu-latest { display: none; }
   .site-tabs a { padding-inline: .2rem; font-size: .8rem; }
 }
@@ -81,7 +81,7 @@
 /* An upright tablet: the seven tabs fit only closer together. */
 @media (min-width: 48rem) and (max-width: 53.99rem) {
   .site-tabs { margin-inline: 0 auto; }
-  .site-tabs a { padding-inline: .22rem; font-size: .75rem; }
+  .site-tabs a { padding-inline: .16rem; font-size: .75rem; }
 }
 
 /* The menu beside a page: the current tab's pages, under their groups. It is
