@@ -41,7 +41,13 @@
 # third group above: a push to main is compared with the head before it, so
 # each push needs its own run, and one GitHub dropped or cancelled for a
 # newer push would leave its change unchecked until a release. No workflow
-# but Release asks for every step (TEST_ALL, FORCE), and Tests no longer runs
+# but Release asks for every step (TEST_ALL, FORCE): a workflow that did would
+# spend half an hour and more on each change, and main's checks and a pull
+# request's would no longer say the same. The one exception is the weekly full
+# check of main (weekly-check.yml, #886), by that name and only while it runs on
+# a schedule or by hand, on the literal ubuntu-latest, with no permission but
+# contents: read and no secret: it shows what the partial checks missed before
+# release day, and no change waits for it. Tests no longer runs
 # on a pushed tag: Release (release.yml) has a job that runs make check
 # FORCE=1, and the job that pushes the images needs it, so nothing ships
 # unless every step passed (it replaces the tag's run of Tests, #1522, #1525).
@@ -234,6 +240,34 @@ machines_hosted() {
   grep -q 'hack/manual.sh run machine $CHECKS$' "$1"
 }
 
+# weekly_faults FILE: why weekly-check.yml may not ask for every step (#886),
+# one reason per line; nothing when it may. It is the one workflow beside
+# Release that does, so it names what the file may hold and refuses the rest,
+# in whatever way YAML lets one write it.
+weekly_faults() {
+  local code
+  code=$(grep -v '^[[:space:]]*#' "$1")
+  # The keys of the top level, then the triggers under on:.
+  [ "$(grep '^[^ ]' <<<"$code" | sed 's/^name: .*/name:/' | sort)" = "$(printf '%s\n' 'jobs:' 'name:' 'on:' 'permissions: {}' | sort)" ] ||
+    echo "its top level holds more or less than name:, on:, permissions: {} and jobs:"
+  [ "$(awk '/^[^ ]/ { on = ($0 == "on:"); next } on && /^ ? ? ?[^ ]/' <<<"$code" | sort)" = $'  schedule:\n  workflow_dispatch:' ] ||
+    echo "it runs on something else than a schedule and workflow_dispatch"
+  if [ "$(grep -i 'permissions' <<<"$code" | sort -u)" != $'    permissions:\npermissions: {}' ] ||
+    grep -Eiq '(^|[^a-z])write' <<<"$code" ||
+    [ "$(grep -E '^ +[a-z-]+: *["'"'"']?read' <<<"$code" | sort -u)" != '      contents: read' ]; then
+    echo "it has a permission that isn't contents: read"
+  fi
+  ! grep -iq 'secrets' <<<"$code" || echo "it names a secret"
+  if grep -q '^    uses:' <<<"$code" ||
+    [ "$(grep -i 'runs-on\|RUNS_ON' <<<"$code" | sort -u)" != '    runs-on: ubuntu-latest' ]; then
+    echo "a job of it runs elsewhere than on the literal ubuntu-latest"
+  fi
+  [ "$(grep -E "$EVERY_STEP" <<<"$code")" = '        run: make check FORCE=1' ] ||
+    echo "it asks for every step in another way than one step's run: make check FORCE=1"
+}
+# What asks make check for every step.
+EVERY_STEP='(^|[^A-Z_])(TEST_ALL|FORCE)[=:]'
+
 DIR=${1:-$(cd "$(dirname "$0")/.." && pwd)/.github/workflows}
 LIST=$(dirname "$DIR")/required-checks
 # The required checks, "FILE<TAB>NAME" per line, and the jobs of the workflows
@@ -281,7 +315,8 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       fi
     elif quickstart_hosted "$f" "$runs_on" || machines_hosted "$f" "$runs_on" ||
       recordings_hosted "$f" "$runs_on" || gitlab_hosted "$f" "$runs_on" || real_model_hosted "$f" "$runs_on" ||
-      on_github_hosted "$f" "$runs_on" || shared_templates_hosted "$f" "$runs_on"; then
+      on_github_hosted "$f" "$runs_on" || shared_templates_hosted "$f" "$runs_on" ||
+      { [ "${f##*/}" = weekly-check.yml ] && [ "$runs_on" = ubuntu-latest ]; }; then
       :
     elif [ "$runs_on" != uses ] && [[ $runs_on != *vars.RUNS_ON* ]] && ! scorecard_hosted "$f" "$runs_on" "$pr"; then
       echo "$f: job $job runs on $runs_on, not \${{ vars.RUNS_ON || ... }}" >&2
@@ -335,9 +370,15 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
       fail=1
     fi
   fi
-  # #127: only a release runs every step, and Release is the one to ask.
-  if [ "${f##*/}" != release.yml ] && grep -v '^[[:space:]]*#' "$f" | grep -E '(^|[^A-Z_])(TEST_ALL|FORCE)[=:]' >/dev/null; then
-    echo "$f: asks for every step (TEST_ALL or FORCE); every check but a release's is partial, against main (#127)" >&2
+  # #127: only a release runs every step, and Release is the one to ask;
+  # beside it the weekly check of main, held to what weekly_faults says (#886).
+  if [ "${f##*/}" = weekly-check.yml ]; then
+    while IFS= read -r why; do
+      echo "$f: $why; it may ask for every step only on a schedule or by hand, on ubuntu-latest, with contents: read and no secret (#886)" >&2
+      fail=1
+    done < <(weekly_faults "$f")
+  elif [ "${f##*/}" != release.yml ] && grep -v '^[[:space:]]*#' "$f" | grep -E "$EVERY_STEP" >/dev/null; then
+    echo "$f: asks for every step (TEST_ALL or FORCE); every check but a release's and the weekly one's is partial, against main (#127)" >&2
     fail=1
   fi
   if [ "$pr" != none ]; then

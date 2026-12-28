@@ -13,7 +13,8 @@ name: Lint
 # check (CHECK_STEPS), each step only when the change can have broken it
 # (hack/check.sh). The linter reads the packages gta selects; validate-yaml
 # and the shell tests run when one of their inputs changed. Nothing here runs
-# every step: only a release does, Release's own first job (release.yml).
+# every step: only Release's own first job (release.yml) and the weekly full
+# check of main (weekly-check.yml) do.
 on:
   push:
     branches: [main]

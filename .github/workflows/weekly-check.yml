@@ -1,0 +1,90 @@
+name: Weekly full check
+
+# Every step of make check, on every package and past every cache, on main once a
+# week (#886). Every other check is partial, against main (#127): what a
+# selection missed would show only at the next release. It runs what Release's
+# first job, Full check, runs before anything ships, and takes nothing from it:
+# a release still waits for its own run.
+#
+# It is the one workflow beside Release that hack/check-workflows.sh lets ask for
+# every step, by this file's name, and only as it is: a schedule and a manual
+# run, GitHub's hosted runner whatever vars.RUNS_ON says (an hour of a device's
+# four CPUs would hold up its other jobs), no permission but contents: read and
+# no secret. So it can't open an issue: a failed run shows in Actions, and
+# GitHub mails who last changed the schedule (docs/dev/testenv.md).
+# A manual run (Actions → Weekly full check → Run workflow) checks the branch
+# that it is started on.
+on:
+  schedule:
+    - cron: '19 2 * * 3'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+    name: Every step of make check
+    runs-on: ubuntu-latest
+    # Release's Full check takes about half an hour on the same machine.
+    timeout-minutes: 90
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # The tools Lint and Tests built and kept for main (#875), under their
+      # keys. Only read: a run that finds none lets make build what it needs,
+      # so this workflow leaves no cache for a pull request to use.
+      - name: Restore Lint's built tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dev/make/bin
+          key: lint-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'Makefile', '.custom-gcl.yml') }}
+
+      - name: Restore Tests' built tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dev/make/bin
+          key: test-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'Makefile', '.custom-gcl.yml') }}
+
+      # The UI's check needs npm; the shell tests and the Gitea integration
+      # tests use npm and uv, as in release.yml.
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      # TEST_TIMEOUT and THOPUS_TEST_PROCS as test.yml sets them on this machine.
+      - name: Run every step of make check
+        env:
+          # hack/k8s-openapi.sh lists the Kubernetes schemas through the GitHub API.
+          GITHUB_TOKEN: ${{ github.token }}
+          TEST_TIMEOUT: 60m
+          THOPUS_TEST_PROCS: '8'
+        run: make check FORCE=1
+
+      - name: Generated files are committed
+        run: make check-generated
+
+      # Partial elsewhere too (CHECK_STEPS=test-gitea), and part of a release's
+      # full check.
+      - name: Gitea integration tests
+        run: make test-gitea
+
+      - name: Stop the local Gitea
+        if: always()
+        run: hack/gitea-local.sh stop

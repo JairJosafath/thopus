@@ -15,8 +15,9 @@
 # make manifests writes selects the steps below it; a tier whose inputs passed
 # on this device is answered from its cache, unless FORCE is set; a failing
 # step ends the check, says so in the block and records no pass.
-# Every check is partial, on the branch main too: only a release runs every
-# step, by asking. CHECK_STEPS takes a part of the check, as a workflow's job
+# The three quickest scans run first (#886).
+# Every check is partial, on the branch main too: only a release and the weekly
+# check of main run every step, by asking. CHECK_STEPS takes a part of the check, as a workflow's job
 # does, and test-gitea runs only when named and when the Gitea adapter, the
 # seed or the local Gitea is what the change reaches.
 # Run: hack/check_test.sh
@@ -104,9 +105,9 @@ run() {
   hack/check.sh >"$T/out" 2>&1
 }
 # states: how each step went, in the order of the block: manifests generate,
-# fmt, vet, lint, validate-yaml, test-hack, ui-test, test. The three scans
-# are left out of it; scans says how they went: doc-links, license-headers,
-# readers, names.
+# fmt, vet, lint, validate-yaml, test-hack, ui-test, test. The four scans
+# are left out of it; scans says how they went: license-headers, names,
+# doc-links, readers.
 SCANS='doc-links\|license-headers\|readers\|names'
 states() {
   sed -n '/^make check: \(passed\|FAILED\)/,$p' "$T/out" | grep -v "^  \($SCANS\) " |
@@ -125,8 +126,8 @@ all_pkgs="$m/hack/render $m/hack/runner-fence $m/internal/adapters/gitea $m/inte
 change docs/notes.md
 run; check "docs only: exit 0" $? 0
 check "docs only: no step runs, on a device that never ran make check" "$(states)" "$none"
-check "docs only: but the link check, the one scan that reads Markdown, and the names, which read every file" "$(scans)" "ran skipped skipped ran"
-check "docs only: make runs the link check, the names and no shell test" "$(calls)" "doc-links;names;"
+check "docs only: but the link check, the one scan that reads Markdown, and the names, which read every file" "$(scans)" "skipped ran ran skipped"
+check "docs only: make runs the link check, the names and no shell test" "$(calls)" "names;doc-links;"
 check "docs only: says which file" "$(grep -c '^  doc-links  *ran  *[0-9]*s; docs/notes.md changed$' "$T/out")" 1
 check "docs only: the block says what the change is" \
   "$(grep -c '^make check: passed. 1 file changed since origin/main ([0-9a-f]\{12\}); the steps that change selects:$' "$T/out")" 1
@@ -141,8 +142,8 @@ change internal/other/other.go
 run
 check "one Go package: generate, fmt, vet, lint and test" "$(states)" "ran ran ran ran skipped skipped skipped ran"
 check "one Go package: that package alone, and its license header" "$(calls)" \
-  "manifests generate;fmt GO_PACKAGES=$m/internal/other;vet GO_PACKAGES=$m/internal/other;lint LINT_PACKAGES=./internal/other;license-headers;names;test TEST_PACKAGES=$m/internal/other;"
-check "one Go package: the scan that reads Go files, and the names" "$(scans)" "skipped ran skipped ran"
+  "license-headers;names;manifests generate;fmt GO_PACKAGES=$m/internal/other;vet GO_PACKAGES=$m/internal/other;lint LINT_PACKAGES=./internal/other;test TEST_PACKAGES=$m/internal/other;"
+check "one Go package: the scan that reads Go files, and the names" "$(scans)" "ran ran skipped skipped"
 check "one Go package: the block says which gta selects" \
   "$(grep -c '^  vet  *ran  *[0-9]*s; the package gta selects: internal/other$' "$T/out")" 1
 check "one Go package: the block says which are tested" \
@@ -157,12 +158,12 @@ check "a package hack/render builds: its dependent, and validate-yaml" "$(states
 check "a package hack/render builds: the block counts them" \
   "$(grep -c '^  vet  *ran  *[0-9]*s; the 2 packages gta selects; changed: internal/scaffold$' "$T/out")" 1
 check "a package hack/render builds: both packages" "$(calls)" \
-  "manifests generate;fmt GO_PACKAGES=$m/hack/render $m/internal/scaffold;vet GO_PACKAGES=$m/hack/render $m/internal/scaffold;lint LINT_PACKAGES=./hack/render ./internal/scaffold;validate-yaml;license-headers;names;test TEST_PACKAGES=$m/hack/render $m/internal/scaffold;"
+  "license-headers;names;manifests generate;fmt GO_PACKAGES=$m/hack/render $m/internal/scaffold;vet GO_PACKAGES=$m/hack/render $m/internal/scaffold;lint LINT_PACKAGES=./hack/render ./internal/scaffold;validate-yaml;test TEST_PACKAGES=$m/hack/render $m/internal/scaffold;"
 
 change internal/other/other_test.go
 run
 check "a test file: its package alone" "$(grep -c "^test TEST_PACKAGES=$m/internal/other\$" "$T/calls")" 1
-check "a test file: its license header, the readers table against it, and the names" "$(scans)" "skipped ran ran ran"
+check "a test file: its license header, the readers table against it, and the names" "$(scans)" "ran ran skipped ran"
 
 # The scans the shell tests make of the whole repository run by themselves
 # when a file they read changed (#127): the shell tests' own inputs leave out
@@ -174,9 +175,10 @@ check "a file that is gone: the link check, a link may name it" "$(grep -c '^  d
 change hack/x.sh docs/notes.md internal/other/other_test.go
 echo "# with the scans" >>hack/x.sh
 run
-check "the shell tests ran: they ran the scans, which don't run again" "$(scans)" "skipped skipped skipped skipped"
-check "the shell tests ran: says so" "$(grep -c '^  doc-links  *skipped  the shell tests just ran it$' "$T/out")" 1
-check "the shell tests ran: make runs no scan" "$(grep -c '^\(doc-links\|license-headers\|readers\|names\)$' "$T/calls")" 0
+check "the shell tests ran: they ran the readers' scan, which doesn't run again" "$(scans)" "ran ran ran skipped"
+check "the shell tests ran: says so" "$(grep -c '^  readers  *skipped  the shell tests just ran it$' "$T/out")" 1
+check "the shell tests ran: make runs no readers" "$(grep -c '^readers$' "$T/calls")" 0
+check "#886 the three quickest scans come before everything else" "$(head -n 4 "$T/calls" | paste -sd' ')" "license-headers names doc-links manifests generate"
 change internal/other/other.go
 CHECK_STEPS="test-hack doc-links license-headers readers names" run
 check "the Shell tests job's part, a Go file: the license check and the names" "$(calls)" "license-headers;names;"
@@ -195,7 +197,7 @@ check "FORCE=1: every step runs, past the cache" "$(states)" "$every"
 check "FORCE=1: says so" "$(grep -c '^make check: passed. Every step was selected: FORCE is set.$' "$T/out")" 1
 check "FORCE=1: says why every package is tested" "$(grep -c '^  test  *ran  *[0-9]*s; every package: FORCE is set$' "$T/out")" 1
 check "FORCE=1: every package" "$(calls)" \
-  "manifests generate;fmt GO_PACKAGES=./...;vet GO_PACKAGES=./...;lint LINT_PACKAGES=;validate-yaml;test-hack;ui-test;test TEST_PACKAGES=$all_pkgs;"
+  "license-headers;names;doc-links;manifests generate;fmt GO_PACKAGES=./...;vet GO_PACKAGES=./...;lint LINT_PACKAGES=;validate-yaml;test-hack;ui-test;test TEST_PACKAGES=$all_pkgs;"
 TEST_ALL=1 run
 check "TEST_ALL=1: every step is selected, and the tiers that passed are cached" "$(states)" "ran ran ran ran cached cached cached ran"
 
@@ -230,7 +232,7 @@ check "a template: the tests that read templates/" \
 change go.mod
 run
 check "#127 go.mod: generate, the YAML and the shell tests, and no package" "$(states)" "ran skipped skipped skipped ran ran skipped skipped"
-check "#127 go.mod: make is asked for no package" "$(calls)" "manifests generate;validate-yaml;test-hack;"
+check "#127 go.mod: make is asked for no package" "$(calls)" "names;manifests generate;validate-yaml;test-hack;"
 check "#127 go.mod: says why" "$(grep -c '^  test  *skipped  no Go package changed since origin/main' "$T/out")" 1
 change go.mod internal/other/other.go
 run
@@ -286,10 +288,16 @@ check "gta fails: says so" "$(grep -c '^  vet  *ran  *[0-9]*s; every package: gt
 change internal/scaffold/scaffold.go
 FAKE_FAILS=vet run; check "a failing step: its exit code" $? 2
 check "a failing step: the later ones are not run" "$(states)" "ran ran FAILED not run not run not run not run not run"
-check "a failing step: make is not called again" "$(calls)" "manifests generate;fmt GO_PACKAGES=$m/hack/render $m/internal/scaffold;vet GO_PACKAGES=$m/hack/render $m/internal/scaffold;"
+check "a failing step: make is not called again" "$(calls)" "license-headers;names;manifests generate;fmt GO_PACKAGES=$m/hack/render $m/internal/scaffold;vet GO_PACKAGES=$m/hack/render $m/internal/scaffold;"
 check "a failing step: the block says where" "$(grep -c '^make check: FAILED at vet\. ' "$T/out")" 1
 check "a failing step: says which step failed the others" "$(grep -c '^  test  *not run  vet failed$' "$T/out")" 1
 check "a failing step: no pass is recorded" "$(grep -c 'passed on tree' "$T/out")" 0
+# #886: a missing license header showed after the linter and the YAML, ten
+# minutes in.
+FAKE_FAILS=license-headers run; check "#886 a missing license header: the check fails" $? 2
+check "#886 a missing license header: nothing ran before it, and nothing runs after it" "$(calls)" "license-headers;"
+check "#886 a missing license header: the block says where" "$(grep -c '^make check: FAILED at license-headers\. ' "$T/out")" 1
+check "#886 a missing license header: no pass is recorded" "$(grep -c 'passed on tree' "$T/out")" 0
 echo "// again" >>internal/scaffold/scaffold.go
 FAKE_FAILS=validate-yaml run; check "a failing tier: its exit code" $? 2
 check "a failing tier: the later ones are not run" "$(states)" "ran ran ran ran FAILED not run not run not run"

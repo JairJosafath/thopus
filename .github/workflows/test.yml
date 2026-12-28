@@ -21,7 +21,8 @@ name: Tests
 # before the push, with the same paths: while yolo mode merges a pull request
 # unchecked (hack/lib/github.sh yolo), this run is what shows a red main
 # (#1556). A manual run is compared with main. Nothing here tests every
-# package: only a release does, Release's own first job (release.yml).
+# package: only Release's own first job (release.yml) and the weekly full check
+# of main (weekly-check.yml) do.
 on:
   push:
     branches: [main]

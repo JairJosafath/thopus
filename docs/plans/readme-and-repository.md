@@ -165,7 +165,7 @@ names, and then widened it: what is not relevant now can go, because Git's histo
 has the command that gets a picture back, and the finished plans and results that show a picture link to that commit.
 
 Twelve pictures stay, because a plan that is still open shows them: `866-*` (this one) and `883-*`
-([responsibility.md](responsibility.md)). They go when their plan is done.
+([responsibility.md](done/responsibility.md)). They go when their plan is done.
 
 **New pictures go in the pull request**, by the hash of a commit that takes them in and one that takes them out again.
 [Evidence](../dev/evidence.md) has the rule and the commands. `make names` fails on a new picture in `docs/screenshots/`

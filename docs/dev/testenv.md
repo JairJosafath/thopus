@@ -71,8 +71,8 @@ their parent returns: what the parent checks once they ran goes in
 ```bash
 make test                # Unit and envtest tests of the packages the change affects (real K8s API + etcd, no cluster needed)
 make test TEST_ALL=1     # The same, every package
-make check               # manifests, generate, fmt, vet, lint, validate-yaml, test-hack, ui-test and test, each only when the change can have broken it
-make check FORCE=1       # The same, every step, past every cache: what a release runs, and nothing else does
+make check               # license-headers, names, doc-links, manifests, generate, fmt, vet, lint, validate-yaml, test-hack, readers, ui-test and test, each only when the change can have broken it
+make check FORCE=1       # The same, every step, past every cache: what a release runs, and the weekly check of main
 make check CHECK_STEPS="lint validate-yaml"  # A part of the steps, selected the same way: what a workflow's job runs
 make validate-yaml       # The YAML against the built-in schemas and our CRDs, offline
 make test-hack           # The shell tests of hack/ (hack/**/*_test.sh), all at once, about a minute
@@ -115,11 +115,11 @@ template needs a row there. In tests, write with merge patches
 
 | Step | Runs when |
 | --- | --- |
+| `license-headers`, `names`, `doc-links` | three scans of the whole repository, first because they take seconds, so a missing license header shows before the minutes of the linter (#886). `license-headers`: a Go file changed (`hack/check-license-headers.sh`). `names`, the rename's ratchet (`hack/check-names.sh`, #395, [the plan](../plans/done/rename-thopus.md)): any file changed. The old name, in any case and as a whole word, in a file's text or path outside the prefixes of `hack/names-allowlist.txt` fails, and so does a line of the list that no longer names a file with it: each step of the rename removes the lines of the files it cleared. *Secrets*, the one workflow every change starts, runs `make names` too. It also fails on a new picture in `docs/screenshots/` (`hack/check-pictures.sh`, #880, [where it goes](evidence.md)); with `FORCE=1` there is no change to compare, so it looks for none and passes. `doc-links`: a Markdown file changed, or a file is gone, which a link may name (`hack/check-doc-links.sh`) |
 | `manifests`, `generate` | a Go file under `api/`, `cmd/` or `internal/` changed, `go.mod`, `go.sum`, a file they write (`config/crd`, `config/rbac`, the chart's copies) or a script they run |
 | `fmt`, `vet`, `lint` | on the packages [gta](https://github.com/digitalocean/gta) says the change affects: those a changed file lies in and those that depend on them. On none after a change to `go.mod` or `go.sum` alone, which lie in no package. `lint` on every package after a change to `.golangci.yml` or `.custom-gcl.yml` |
 | `validate-yaml`, `test-hack`, `ui-test` | a file among the tier's inputs changed ([devices.md](devices.md#memory-on-the-cluster-device) lists them), unless those inputs already passed on this device |
-| `doc-links`, `license-headers`, `readers` | three scans of the whole repository that the shell tests make, each by itself when a file it reads changed and the shell tests don't run: a Markdown file, or a file that is gone, which a link may name (`hack/check-doc-links.sh`); a Go file (`hack/check-license-headers.sh`); a Go test or the readers table (`hack/check-readers.sh`). They take seconds |
-| `names` | the rename's ratchet (`hack/check-names.sh`, #395, [the plan](../plans/done/rename-thopus.md)): any file changed. The old name, in any case and as a whole word, in a file's text or path outside the prefixes of `hack/names-allowlist.txt` fails, and so does a line of the list that no longer names a file with it: each step of the rename removes the lines of the files it cleared. It takes a second; the shell tests run it too, and *Secrets*, the one workflow every change starts, runs `make names`. It also fails on a new picture in `docs/screenshots/` (`hack/check-pictures.sh`, #880, [where it goes](evidence.md)) |
+| `readers` | a fourth scan: a Go test or the readers table changed (`hack/check-readers.sh`), and the shell tests, which make all four scans too, didn't just run |
 | `test` | on the packages `make test` selects, below |
 
 So a docs-only change runs the link check, the names and nothing else, in two seconds,
@@ -127,18 +127,26 @@ on a device that never ran `make
 check` too, and takes no heavy-job slot; a UI-only change runs the UI's check
 and nothing of Go; a change to one Go package runs `vet`, `lint` and the tests
 on that package and its dependents. The shell tests' own inputs leave out the
-Go and docs trees, which those three scans read: without the scans a docs-only
+Go and docs trees, which the scans read: without the scans a docs-only
 change with a dead link, or a Go file with no license header, passed. What `make
 manifests` writes counts for the steps after it: a regenerated CRD selects
 `validate-yaml` and the tests that load it.
 
-**Every check is partial, against main; only a release runs every step**
-(#127). That holds on a device, on the branch `main` too (there the change is
+**Every check is partial, against main; only a release and the weekly check of
+main run every step** (#127, #886). That holds on a device, on the branch `main` too (there the change is
 what main holds that `origin/main` doesn't), on a pull request and on a push
 to main ([the workflows](#what-ci-runs) below). A release is the one
-place everything runs: the *Release* workflow's first job is `make check
-FORCE=1`, and nothing is built or published unless it passes. Apart from
-that, every step runs only when someone asks by hand (`TEST_ALL=1` selects
+place everything must pass: the *Release* workflow's first job is `make check
+FORCE=1`, and nothing is built or published unless it passes. So that a
+wrong selection doesn't wait for release day, the *Weekly full check* workflow
+(`.github/workflows/weekly-check.yml`) runs the same on main every
+Wednesday, on GitHub's own machine, and by hand (Actions → *Weekly full
+check* → *Run workflow*). No change waits for it, and it can only read the
+repository, so it opens no issue when it fails: look under Actions → *Weekly full
+check*. GitHub mails a failed scheduled run to whoever last changed the
+schedule's `cron` line, and that of a manual run to who started it. It is
+the one workflow beside *Release* that `hack/check-workflows.sh` lets ask for
+every step. Apart from those two, every step runs only when someone asks by hand (`TEST_ALL=1` selects
 every step; `FORCE=1` also passes by every cache) or when the change can't
 be known (no merge base: a shallow clone, a base that was never fetched).
 
@@ -153,9 +161,10 @@ shell tests, which test them; `hack/gta/` its own package besides.
 `go.mod` and `go.sum` select `manifests` and `generate` and the two tiers
 whose inputs list them, and no Go package.
 
-`CHECK_STEPS` takes a part of the check, by the steps' names: `generate`
+`CHECK_STEPS` takes a part of the check, by the steps' names:
+`license-headers`, `names`, `doc-links`, `generate`
 (`manifests` and `generate`), `fmt`, `vet`, `lint`, `validate-yaml`,
-`test-hack`, `doc-links`, `license-headers`, `readers`, `names`, `ui-test`,
+`test-hack`, `readers`, `ui-test`,
 `test`, and two that run only when named: `test-gitea`,
 the Gitea adapter against a local Gitea, when `make test` tests
 `internal/adapters/gitea` or `hack/seed/` or `hack/gitea-local.sh` changed, and
@@ -166,16 +175,16 @@ tree. The run ends with one block, which is what a pull request pastes:
 
 ```
 make check: passed. 1 file changed since origin/main (fc9adcb1d2e3); the steps that change selects:
+  license-headers     skipped  none of its inputs changed: the Go files
+  names               ran      1s; ui/src/model/loop.ts changed
+  doc-links           skipped  none of its inputs changed: the Markdown
   manifests generate  skipped  no Go file under api/, cmd/ or internal/ changed, nor go.mod, go.sum or a generated file
   fmt                 skipped  no changed file lies in a Go package
   vet                 skipped  no changed file lies in a Go package
   lint                skipped  no changed file lies in a Go package, and no linter configuration changed
   validate-yaml       skipped  none of its inputs changed: the YAML, api/, templates/ and hack/render
   test-hack           skipped  none of its inputs changed: hack/ and the rest outside the Go, UI and docs trees
-  doc-links           skipped  none of its inputs changed: the Markdown
-  license-headers     skipped  none of its inputs changed: the Go files
   readers             skipped  none of its inputs changed: the Go tests and the readers table
-  names               ran      1s; ui/src/model/loop.ts changed
   ui-test             ran      42s; ui/src/model/loop.ts changed
   test                skipped  no Go package changed since origin/main (fc9adcb1d2e3)
 ```
@@ -212,7 +221,7 @@ in none, and that is how
 runs gta for its partial testing. They used to test every package, which
 made a run of twenty minutes of a bump of one module or of the toolchain,
 the controller suite alone being a quarter of an hour. What such a bump
-breaks shows at the next release, whose full check tests every package;
+breaks shows in the weekly full check, or at the next release, whose full check tests every package;
 before that, the *Vulnerabilities* and *CodeQL* workflows, which start for
 `go.mod` and build the module, show a bump it no longer compiles with.
 
@@ -270,8 +279,8 @@ linter configs, `hack/` (but the files it names: what Go tests read, and the
 scripts that select and run them), `dev`, `.vscode/` or
 `.github/` (but its own workflow) files. Main's run is the one that shows a
 red main while yolo mode merges a pull request unchecked (#1556). No workflow
-tests every package but *Release*: its first job runs every step, and what a
-selection missed since the last release shows there, before anything ships
+tests every package but *Weekly full check* and *Release*, whose first job runs
+every step: what a selection missed shows there, before anything ships
 (it replaces the run of every package *Tests* made on a tag, #1522).
 
 On GitHub's runners the *Lint* job and *Tests* keep the tools they build or

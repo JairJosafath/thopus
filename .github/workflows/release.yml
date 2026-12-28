@@ -19,9 +19,9 @@ name: Release
 # Build provenance (actions/attest-build-provenance, SLSA build level 2: a
 # hosted build platform signs it) covers the release's files and, in the
 # Provenance job, every image and the chart in the registry (#51).
-# A release is the one place every step of make check runs (#127): every
-# other check, on a device, on a pull request and on main, is partial, against
-# main. The first job, Full check, runs make check FORCE=1, every step
+# A release waits for every step of make check (#127): every other check, on a
+# device, on a pull request and on main, is partial, against main, but for the
+# weekly one (weekly-check.yml, #886), which no release relies on. The first job, Full check, runs make check FORCE=1, every step
 # whatever changed and past every cache, and the Gitea integration tests;
 # nothing is published unless it passes. A tag whose full check
 # fails is not a release: fix main and tag the next patch.

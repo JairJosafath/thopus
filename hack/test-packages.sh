@@ -33,9 +33,9 @@
 # other packages the table lists for it.
 #
 # Every test is partial, against main, on a device and on the branch main
-# too: only a release tests every package, by asking (#127). So every package
-# is tested only when:
-#   - TEST_ALL or FORCE is set (FORCE=1 make check, which a release runs),
+# too: only a release and the weekly check of main test every package, by
+# asking (#127, #886). So every package is tested only when:
+#   - TEST_ALL or FORCE is set (FORCE=1 make check, which those two run),
 #   - no merge base with TEST_BASE is found: the change can't be known,
 #   - gta fails: when in doubt, more is tested.
 # No file tests every package. go.mod, go.sum and go.work test none, as gta

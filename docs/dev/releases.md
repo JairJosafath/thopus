@@ -105,8 +105,8 @@ first release (#1963).
 
 A pushed `vX.Y.Z` tag runs the *Release* workflow. Its first job, *Full
 check*, runs `make check FORCE=1` (every step, on every package, past every
-cache), `make check-generated` and `make test-gitea`: a release is the one
-place the whole check runs (#127), and a tag whose full check fails is not a
+cache), `make check-generated` and `make test-gitea`, whatever the weekly full
+check of main said (#127, #886): a tag whose full check fails is not a
 release. Beside it, *Images* builds the operator, UI, toolchain, agent and
 runner images for [each platform](#one-name-for-each-platform). Once both have
 passed, *Build and publish* pushes the images and the chart to GHCR and creates the GitHub release ([plan](../plans/done/release-workflow.md)), its
