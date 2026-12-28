@@ -23,8 +23,8 @@ unlisted:
   - docs/README.md
   - docs/design.md
   - docs/architecture.md
-  - docs/design-history.md
-  - docs/openssf.md
+  - docs/dev/design-history.md
+  - docs/dev/openssf.md
   - docs/results.md
   - docs/results-v3.md
   - docs/dev/devices.md

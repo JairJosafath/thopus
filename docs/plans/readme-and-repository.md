@@ -2,8 +2,8 @@
 
 Issue: [#866](https://github.com/JairJosafath/thopus/issues/866). Written 2026-12-28, from main at d4d714a.
 
-**Status:** the banner, the README and the social picture are made, and step 1 of the new layout of
-`docs/` is done ([#880](https://github.com/JairJosafath/thopus/issues/880)). Open are its other steps and the settings
+**Status:** the banner, the README and the social picture are made, and steps 1 and 2 of the new layout of
+`docs/` are done ([#880](https://github.com/JairJosafath/thopus/issues/880)). Open are its last step, the evidence, and the settings
 page: see [What was done](#what-was-done) and [For the owner](#for-the-owner).
 
 ## Goal
@@ -153,6 +153,11 @@ These stay, because moving them costs more than it gives:
 | `getting-started/dedicated.md`, `getting-started/operations.md` | `hack/release.sh` raises the version in one folder of guides, and these two have one. A second folder is a change to how a release is cut, and not to a path. The chart and the installer of v0.33.2 name both in their errors |
 | `chat-slack.md`, `comparison.md`, `requests-jira.md`, `requests-linear.md`, `getting-started/agents.md` | They are pointers already, at the place that v0.33.2 names |
 | `getting-started/ai-agent.md`, `getting-started/webshop.md` | Pointers of *Get started*, in its folder |
+
+**Step 2, the notes for who works on thopus.** `DEVELOPMENT.md` is `docs/dev/development.md`, and `design-history.md` and
+`openssf.md` are beside it. No released chart, command or message names one of them, so no pointer stays.
+
+**Step 3, the evidence**, waits for the owner's word on the old screenshots.
 
 ## For the owner
 

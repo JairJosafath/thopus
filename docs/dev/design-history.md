@@ -1,10 +1,10 @@
-> The design as it grew, version by version, up to 2026-10-20; kept unchanged for its reasons and dates. The spec is [design.md](design.md).
+> The design as it grew, version by version, up to 2026-10-20; kept unchanged for its reasons and dates. The spec is [design.md](../design.md).
 
 # theos: Design
 
 Sep 30, 2026 · @Jeremy Jo.
 
-[![How theos works today: describe, scaffold once, build from issues, keep current, watch, the fence and where it runs](images/how-it-works.png)](images/how-it-works.svg)
+[![How theos works today: describe, scaffold once, build from issues, keep current, watch, the fence and where it runs](../images/how-it-works.png)](../images/how-it-works.svg)
 
 ## Purpose
 
@@ -37,7 +37,7 @@ These were settled in the design discussion on 30 September 2026 and shape every
 | Sessions | Devcontainers run anywhere. A small client inside registers a Session on its Container and reports minimal status. |
 | Status | v1 shows only the factory's own steps plus active Sessions. A deployed Container also shows the health its target's tool reports; monitoring the app itself is left to existing tools. |
 | Components (2026-10-15) | The factory is built from ports (GitHost, Issues, CI, AgentAccess, Registry, AgentRuntime, Deployer), each a narrow interface with a fake and a contract suite. Helm decides what is installed, custom resources what is used. A port is swappable only once two real adapters pass its contract. [Factory components](#factory-components-ports-and-adapters). |
-| Operations (2026-10-15) | The tier is where the app runs: a deploy target says `production` or `development`, every AWS repository synthesizes both, and a deploy that says nothing is `development`. A Container says in `spec.operations` what it promises in any tier: its backup retention and copy region, its recovery objectives and who its alarms tell; the AWS templates render the block and their checks enforce it. [plans/aws-production.md](plans/aws-production.md). |
+| Operations (2026-10-15) | The tier is where the app runs: a deploy target says `production` or `development`, every AWS repository synthesizes both, and a deploy that says nothing is `development`. A Container says in `spec.operations` what it promises in any tier: its backup retention and copy region, its recovery objectives and who its alarms tell; the AWS templates render the block and their checks enforce it. [plans/aws-production.md](../plans/aws-production.md). |
 
 ## The model
 
@@ -185,8 +185,8 @@ In v1, the client authenticates with a per-namespace ServiceAccount that may onl
 ## v2: agents build the apps
 
 Settled step by step on 30 September 2026; the full design is
-[plans/done/2026-09-30-agent-factory-design.md](plans/done/2026-09-30-agent-factory-design.md)
-and the plan [plans/done/agent-factory.md](plans/done/agent-factory.md).
+[plans/done/2026-09-30-agent-factory-design.md](../plans/done/2026-09-30-agent-factory-design.md)
+and the plan [plans/done/agent-factory.md](../plans/done/agent-factory.md).
 
 Agents build complete apps when asked, and stay inside their workspace while they
 do. Quality does not come from trusting the agent but from what the platform
@@ -259,7 +259,7 @@ enforces.
   way: when the check fails on the base, the implementer is sent back once
   to do the issue, since that is not a reason to block, and a second blocked
   note stands. A base that can't be checked out counts as passing
-  ([plan](plans/done/workspace-check-differs.md)).
+  ([plan](../plans/done/workspace-check-differs.md)).
   The
   Container's Crew decides how many Tasks run at once.
 - **A Task waits for checks a runner will run.** The commit status gives the
@@ -273,7 +273,7 @@ enforces.
   That failure is the infrastructure's, so it costs the issue no try; a later
   try that continues its pull request, with green checks on the commit the
   failed try pushed, goes straight to review
-  ([plan](plans/done/checks-wait-for-runner.md)). Checks that fail because the
+  ([plan](../plans/done/checks-wait-for-runner.md)). Checks that fail because the
   runner ran out of room (the log says `no space left on device`) are the
   infrastructure's too: the Task fails, reason `RunnerOutOfSpace`, costing no
   round and no try. The runners keep `/tmp` from job to job, so they clear
@@ -304,7 +304,7 @@ enforces.
   implementer pushes again the commit whose checks failed, having found
   nothing to fix, its failed jobs run again before the Task reads the checks;
   a failure from before a rerun is never read as its result
-  ([plan](plans/done/checks-run-again.md)).
+  ([plan](../plans/done/checks-run-again.md)).
 - **The fence.** The sandbox pod has no ServiceAccount token and reports through
   its termination message; a per-Container Gitea bot user can write to that one
   repository only; `main` takes no pushes, only the operator merges (the reviewed
@@ -314,7 +314,7 @@ enforces.
   NetworkPolicy allows only DNS, the Git host and public HTTPS; each run has a
   deadline. The Claude token is readable inside the sandbox; a model proxy in
   the release namespace that adds it to the agent's requests is the fix
-  ([plan](plans/done/model-proxy.md)). The token's one source is a
+  ([plan](../plans/done/model-proxy.md)). The token's one source is a
   Secret in the release namespace that the operator copies into project
   namespaces, so the fix reads one Secret; a namespace receives copies only
   with a label a namespace's own users can't set.
@@ -325,7 +325,7 @@ enforces.
   jobs, nor with a release; and reaches only DNS, the Git host (and the
   registries it serves) and public HTTPS. The rule is the CI port's: every CI
   adapter meets it or says which part it can't
-  ([plan](plans/done/ci-runner-isolation.md)). The Gitea Actions runners meet the
+  ([plan](../plans/done/ci-runner-isolation.md)). The Gitea Actions runners meet the
   network and the registration token: a NetworkPolicy on their pods (label
   `app.kubernetes.io/component: ci-runner`) lets no traffic in and lets out
   only DNS, Gitea's pod on port 3000 and HTTPS to public addresses, and
@@ -333,7 +333,7 @@ enforces.
   that registers, never to the container the jobs run in. `make
   validate-yaml` checks both, in the chart and in `config/runner/`. The
   `image` runner that builds release images (#1069,
-  [plan](plans/images.md#decisions)) runs rootless BuildKit, which makes user
+  [plan](../plans/images.md#decisions)) runs rootless BuildKit, which makes user
   namespaces, so its job container alone runs with seccomp and AppArmor
   `Unconfined`, never privileged and with no added capability, and holds no
   credential beyond the job token; the same check holds it to that. Still
@@ -345,7 +345,7 @@ enforces.
   ([#1076](https://github.com/JairJosafath/c4factory/issues/1076)). Until it
   and the Claude token's gap close, one install is one trust domain; the
   user docs say so
-  ([getting-started](getting-started.md#what-the-factory-trusts)).
+  ([getting-started](../getting-started.md#what-the-factory-trusts)).
 - **App values are needs, not platform rules.** "Works offline, no login, no ads"
   is a need on a SoftwareSystem, not a rule of the platform; the agents get the
   needs with every Task.
@@ -353,8 +353,8 @@ enforces.
 ## v3: watching the factory
 
 Settled on 1 October 2026; the plan is
-[plans/done/factory-monitoring.md](plans/done/factory-monitoring.md) and what it found is in
-[results-v3.md](results-v3.md).
+[plans/done/factory-monitoring.md](../plans/done/factory-monitoring.md) and what it found is in
+[results-v3.md](../results-v3.md).
 
 The factory runs whole Task loops on its own, so it needs to be seen and run
 without kubectl, and cheaply: it lives on a laptop.
@@ -385,7 +385,7 @@ without kubectl, and cheaply: it lives on a laptop.
   an agent run handed off to a fresh one, the line ends with how often (`handed
   off 2×`). The UI calls these *agent runs*: "session" there means only a
   Session. Plan:
-  [plans/done/session-tokens.md](plans/done/session-tokens.md).
+  [plans/done/session-tokens.md](../plans/done/session-tokens.md).
 - **A long session hands off to a fresh one.** A session whose context passes
   its Agent's `sessionTokenLimit` (default 130000) is told, at its next tool
   call, to write where it stands and stop; theos-agent starts a fresh session on
@@ -406,7 +406,7 @@ without kubectl, and cheaply: it lives on a laptop.
   `sessionTokenLimit`, marked by how its Task ended and whether it handed
   off, with a table of the same by outcome (rounds used, runs past the limit),
   so a reporter can judge the limit
-  ([plan](plans/done/token-chart.md)).
+  ([plan](../plans/done/token-chart.md)).
 - **The UI shows the factory at work,** across all projects (*The UI* below):
   component health with CPU and memory, the last hour, the Tasks on a board by
   stage with their timelines, where the time goes, what agent runs use against
@@ -429,8 +429,8 @@ without kubectl, and cheaply: it lives on a laptop.
 ## v4: issues, crews and roles
 
 Decided on 2 October 2026; the full design is
-[plans/done/2026-10-02-issue-driven-factory-design.md](plans/done/2026-10-02-issue-driven-factory-design.md)
-and the plan [plans/done/issue-driven-factory.md](plans/done/issue-driven-factory.md).
+[plans/done/2026-10-02-issue-driven-factory-design.md](../plans/done/2026-10-02-issue-driven-factory-design.md)
+and the plan [plans/done/issue-driven-factory.md](../plans/done/issue-driven-factory.md).
 
 v2's apps were built one Task per app, and their quality was only "ok for
 testing". v4 makes the work smaller and clearer, and gives each role the agent,
@@ -470,7 +470,7 @@ model and context it needs.
   that changes only the pull request, such as its description, and commits
   nothing goes to the reviewer as it is, and merges when approved; without a
   pull request, a round with no commit has nothing to review
-  ([plan](plans/done/try-continues-open-pr.md)). Milestones group the
+  ([plan](../plans/done/try-continues-open-pr.md)). Milestones group the
   backlog; Gitea 1.27 has no API for project boards.
 - **A Crew routes issues by label** (#1085). `spec.routes` sends the issues
   with a label to another implementer, reviewer or both, such as `kind/docs`
@@ -520,7 +520,7 @@ model and context it needs.
   this release's milestone, with a comment, so each milestone holds what its tag
   carries; an open issue stays in its release. A later release left with no
   issue closes untagged, its version skipped. See
-  [plans/done/release-carries-later-work.md](plans/done/release-carries-later-work.md).
+  [plans/done/release-carries-later-work.md](../plans/done/release-carries-later-work.md).
   Each release is an Event, the log line `Released milestone` and `status.lastRelease`; a
   release left to a person is a Warning Event, once per reason, and the Crew's
   `Released` condition says why. A paused Crew still tags: its release's work
@@ -548,7 +548,7 @@ model and context it needs.
   or never end, or whose publishing fails, files nothing until a run of it
   again succeeds or it is published: a bundler pins the published files, which
   don't exist before (#864). Each is an Event
-  `BumpFiled`. See [plans/done/release-bumps.md](plans/done/release-bumps.md).
+  `BumpFiled`. See [plans/done/release-bumps.md](../plans/done/release-bumps.md).
 - **The Crew prepares a release** when its `spec.prepareReleases` is true (off
   by default, independent of `tagReleases`). Once the first open release is
   done and an issue of it was merged by a Task, and the milestone has no issue
@@ -617,7 +617,7 @@ model and context it needs.
   the condition `ModulePublished` says why it isn't published. An upload is a
   Normal Event `ModulePublished` and the log line `Published Go module`; an
   invalid module is a Warning Event `InvalidModule`, once per release. See
-  [plans/done/app-modules.md](plans/done/app-modules.md).
+  [plans/done/app-modules.md](../plans/done/app-modules.md).
   `ModulePublished` is True only once `go get <path>@<version>` finds the
   version where that path is read (#1001). A `theos.local/` path is read
   from the registry, so the upload is the publish. Any other path is read
@@ -638,7 +638,7 @@ model and context it needs.
   Normal Event `ModulePublished` comes when it turns True, at the proxy's
   first 200, not at the upload. A false
   `ModulePublished` that waits on a person shows in *Needs you* and on the
-  Brief. See [plans/done/module-fetchable.md](plans/done/module-fetchable.md).
+  Brief. See [plans/done/module-fetchable.md](../plans/done/module-fetchable.md).
 - **A released TypeScript or Python app is a package others can install**
   (#1087). Once the release runs succeed, the Crew reads the release's files
   and publishes each npm tarball, Python wheel and sdist among them to the
@@ -663,7 +663,7 @@ model and context it needs.
   the scope and the bot's token (uv reads the `~/.netrc` it writes). The
   TypeScript and Python Standards' checks and gitea-release's release run
   write the same from the job's token. See
-  [plans/done/app-packages.md](plans/done/app-packages.md).
+  [plans/done/app-packages.md](../plans/done/app-packages.md).
 - **A release can be published to GitHub.** A Crew with
   `spec.publishReleases.github` (`repository: owner/name`, and a Secret the
   user creates holding a token for that one repository) copies its last release
@@ -683,7 +683,7 @@ model and context it needs.
   make is left alone. `status.lastRelease.publish` and the condition
   `Published` say how it went, with the reason; a failure is a Warning Event
   `ReleasePublishFailed`, once per reason, and is retried each poll. See
-  [plans/done/release-publishing.md](plans/done/release-publishing.md).
+  [plans/done/release-publishing.md](../plans/done/release-publishing.md).
   A refused token's message names the target repository, and who sets it, as
   a cause beside the token. The Crew records the GitHub id of the repository
   it first published to (`status.publishTarget`); a target GitHub now
@@ -691,7 +691,7 @@ model and context it needs.
   name but another id fails `RepositoryReplaced`, before anything is written
   to it, until the target is changed or the annotation
   `theos.factory.io/accept-repository: <id>` accepts the new one. See
-  [plans/done/brief-release-target.md](plans/done/brief-release-target.md).
+  [plans/done/brief-release-target.md](../plans/done/brief-release-target.md).
   With `publishReleases.source.path`, the release also brings the app's
   source as of its tag into that folder of the repository (`.` is the whole
   repository), the factory's own files (`model.FactoryOwnPaths`: `AGENTS.md`,
@@ -708,7 +708,7 @@ model and context it needs.
   the commit, tag and folder link, with a Normal Event `SourcePublished`. A
   `go.mod` whose module path or tag `go install` can't find from GitHub
   raises a Warning Event `SourceNotGoInstallable`, and is published anyway.
-  See [plans/done/release-source.md](plans/done/release-source.md).
+  See [plans/done/release-source.md](../plans/done/release-source.md).
 - **Urgent goes first.** A person labels a ready issue `priority/urgent` to have
   it picked up at once: the Crew starts it on its next poll, before every other
   issue, whatever its release, even when every place is taken (once running, it
@@ -741,7 +741,7 @@ model and context it needs.
   never retry it. The planner doesn't give agents a person's work: it files
   it as its own plan issue labelled `kind/by-hand`, which the operator files
   `status/needs-human` in Later, and no issue waits on it. See
-  [plans/done/honest-evidence.md](plans/done/honest-evidence.md).
+  [plans/done/honest-evidence.md](../plans/done/honest-evidence.md).
 - **Context comes from the C4 model.** Agents get the system's needs and KPIs, its
   users, the Container's Relationships, and read-only clones of the related
   Containers' repositories: the agent of a client reads the service it calls.
@@ -751,7 +751,7 @@ model and context it needs.
   it, so any issue changes it by a normal pull request; the implement and
   review prompts tell the agent to read it after `AGENTS.md`, which wins with
   the role guide where they disagree. The factory writes no such file. See
-  [plans/done/out-of-reach-asks.md](plans/done/out-of-reach-asks.md).
+  [plans/done/out-of-reach-asks.md](../plans/done/out-of-reach-asks.md).
 - **Waiting is not failing.** A usage limit, an overloaded API, a temporary
   server error from the model's API (a 5xx) or rejected credentials don't cost
   a round: the Task waits (`AgentUnavailable`) and tries
@@ -792,8 +792,8 @@ model and context it needs.
   failed issue's answer closes it. A Standard change whose branch is gone
   anyway says so where failed issues are answered, and a retry of it is
   refused: its Task would have nothing to merge. See
-  [plans/done/2026-10-02-standard-change-design.md](plans/done/2026-10-02-standard-change-design.md)
-  and [plans/done/standard-change-scope.md](plans/done/standard-change-scope.md).
+  [plans/done/2026-10-02-standard-change-design.md](../plans/done/2026-10-02-standard-change-design.md)
+  and [plans/done/standard-change-scope.md](../plans/done/standard-change-scope.md).
 - **A Standard's fixes reach its Containers.** Bumping a Standard's pinned `ref`
   updates every Ready Container that uses it. The operator renders the Standard
   at the Container's ref and at the new one, and opens a pull request of its own
@@ -828,9 +828,9 @@ model and context it needs.
   Container's checks, change again. `status.standard` records the ref the Standard's files are at and the
   update in flight, the condition `StandardUpdated` how it went;
   `scaffoldedFrom` and `.theos.yaml` keep the scaffold's refs. See
-  [plans/done/standard-update.md](plans/done/standard-update.md),
-  [plans/done/standard-left-out.md](plans/done/standard-left-out.md) and
-  [plans/done/standard-left-out-diff.md](plans/done/standard-left-out-diff.md).
+  [plans/done/standard-update.md](../plans/done/standard-update.md),
+  [plans/done/standard-left-out.md](../plans/done/standard-left-out.md) and
+  [plans/done/standard-left-out-diff.md](../plans/done/standard-left-out-diff.md).
 - **The owner chooses when the full check runs.** A Container's
   `spec.checks` is `EveryChange` (the default: CI runs `make check` on every
   pull request and push to main) or `BeforeRelease`: each change runs the
@@ -870,7 +870,7 @@ model and context it needs.
   whose merge doesn't count as merged after the prepare issue; no run within
   the hour leaves the release to a person (`NoFullCheck`). A person who tags
   by hand pushes the branch and waits for `full` the same way. See
-  [plans/done/checks-before-release.md](plans/done/checks-before-release.md).
+  [plans/done/checks-before-release.md](../plans/done/checks-before-release.md).
 - **New shapes, same operator.** Container types `cli` and `extension`, with
   their templates in the template catalog in `templates/`; a Go and Node toolchain whose image ships a warm build cache, a CI runner
   labelled `go`, and two agent sandboxes at once.
@@ -890,10 +890,10 @@ model and context it needs.
   `make build-installer`) and `SHA256SUMS`. No image is built or pushed:
   `install.yaml` names the image `controller:<tag>`, and the operator's README
   says to build and push the image and set it there before applying it; with
-  [plans/images.md](plans/images.md) (#1069) its release builds the image and
+  [plans/images.md](../plans/images.md) (#1069) its release builds the image and
   `install.yaml` names it by digest. Until a catalog entry supports
   a type, the planner answers that it needs input rather than planning it.
-  GitHub issue #723 has the plan, [plans/done/kubebuilder-operators.md](plans/done/kubebuilder-operators.md).
+  GitHub issue #723 has the plan, [plans/done/kubebuilder-operators.md](../plans/done/kubebuilder-operators.md).
 - **A Container type `function`:** serverless code on AWS (Lambda behind an
   API Gateway HTTP API), whose CDK app is its deployment. It is not a
   `service`: nothing runs between requests, and the cloud, not a cluster, runs
@@ -905,7 +905,7 @@ model and context it needs.
   from drifting), and no Compute or Deployment: `make check` synthesizes
   the stack offline under CDK Nag's AwsSolutions rules and
   cfn-lint, and nothing deploys. GitHub issue #1028 has the plan,
-  [plans/done/aws.md](plans/done/aws.md). The same Standard serves the `service`
+  [plans/done/aws.md](../plans/done/aws.md). The same Standard serves the `service`
   Framework `aws-ec2-ts` (EC2 instances in an Auto Scaling group behind an
   internal Application Load Balancer), also with no Compute or Deployment,
   and the `service` Framework `aws-fargate-ts` (a Node server in a container
@@ -948,12 +948,12 @@ model and context it needs.
   repository carries `docs/runbook.md`: how to restore, roll back and
   answer each alarm. A Brief's planner sets the block from the idea and
   never a tier. GitHub issue #1067 has the plan,
-  [plans/aws-production.md](plans/aws-production.md).
+  [plans/aws-production.md](../plans/aws-production.md).
 
 ## Briefs: an idea in plain words
 
 Decided on 6 October 2026 for GitHub issue #240; the plan, with every
-decision and why, is [plans/done/brief.md](plans/done/brief.md).
+decision and why, is [plans/done/brief.md](../plans/done/brief.md).
 
 Writing the model, the catalog, the Agents and the Crew as YAML, and filing the
 first issue through Gitea's API, is operating the factory, not describing a
@@ -1026,7 +1026,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   depend in Gitea on each blocker (across repositories too), names them in its
   body, and only then labels it ready; the Crew waits for open dependencies, so
   the issue starts once its blockers' pull requests merge. See
-  [plans/done/brief-issue-order.md](plans/done/brief-issue-order.md).
+  [plans/done/brief-issue-order.md](../plans/done/brief-issue-order.md).
 - **One app uses another's release, never its branch** (#430). Apps stay one
   repository each and share code the way separate repositories do: an issue
   that builds on another Container's code names it in its front matter,
@@ -1048,8 +1048,8 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   line naming the package, its version and the install. While it waits, the
   Brief stays `Applying` and its message names the issue, the app and why,
   such as a release that published neither a Go module nor a package. See
-  [plans/done/app-modules.md](plans/done/app-modules.md) and
-  [plans/done/app-packages.md](plans/done/app-packages.md).
+  [plans/done/app-modules.md](../plans/done/app-modules.md) and
+  [plans/done/app-packages.md](../plans/done/app-packages.md).
 - **It asks only for what costs money or touches access.** Agents, their
   models, a Crew's size, GitProviders and credentials are never the planner's
   to make or change. When it needs one, or can't go on without a decision, the
@@ -1068,7 +1068,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   Crew's, which the Brief's card shows per app ("3 at a time"); the create
   form can set `spec.parallel`. The agent-slot queue
   still caps how many agents run. See
-  [plans/done/brief-parallel.md](plans/done/brief-parallel.md).
+  [plans/done/brief-parallel.md](../plans/done/brief-parallel.md).
 - **A Brief sets when its apps' CI runs the full check** (#977). A
   Container's `checks` (`EveryChange` or `BeforeRelease`) is the Brief's to
   set, as its Crews' `parallel` is: a plan's Container may say `checks` in
@@ -1090,7 +1090,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   to its end. Its condition `Paused` names the Tasks still running, then says
   nothing is. Set back to false, it unpauses only the Crews it marked, so a
   Crew a person paused by hand stays paused. The Brief's card pauses and
-  resumes it. See [plans/done/upgrade-in-place.md](plans/done/upgrade-in-place.md).
+  resumes it. See [plans/done/upgrade-in-place.md](../plans/done/upgrade-in-place.md).
 - **A Brief files no issue that no change may make** (#909). `AGENTS.md`,
   `docs/agents/` and `.theos.yaml` (`model.AgentNeverPaths`) change
   through no pull request, so `brief.md` names them and a prompt that asks
@@ -1101,7 +1101,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   an issue. The plan check refuses an issue whose title or acceptance
   criteria name one of those paths, so the planner's next round, not a
   Crew's tries and a release, pays for the mistake. See
-  [plans/done/out-of-reach-asks.md](plans/done/out-of-reach-asks.md).
+  [plans/done/out-of-reach-asks.md](../plans/done/out-of-reach-asks.md).
 - **Follow-ups keep scaffold once.** A change to a scaffolded Container
   becomes an issue in its repository; a new Container is added and scaffolded;
   a Relationship added from a scaffolded Container shows `AddedAfterScaffold`
@@ -1140,10 +1140,10 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   own spec is the target again. `status.apps` and the Brief's card show
   each app's latest release and where it went, and say plainly when releases
   are off and how to turn them on. See
-  [plans/done/brief-releases.md](plans/done/brief-releases.md) and
-  [plans/done/brief-patch-releases.md](plans/done/brief-patch-releases.md)
-  and [plans/done/fixes-patch-next.md](plans/done/fixes-patch-next.md)
-  and [plans/done/brief-release-target.md](plans/done/brief-release-target.md).
+  [plans/done/brief-releases.md](../plans/done/brief-releases.md) and
+  [plans/done/brief-patch-releases.md](../plans/done/brief-patch-releases.md)
+  and [plans/done/fixes-patch-next.md](../plans/done/fixes-patch-next.md)
+  and [plans/done/brief-release-target.md](../plans/done/brief-release-target.md).
 - **The loop is tested without a model.** A planner Agent with
   `harness: stand-in` plans from the catalog alone: a Container named after
   the Brief on the first Framework a Deployment ships and a Standard fits,
@@ -1151,7 +1151,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   it, and an issue for each follow-up prompt and each request it takes.
   `make e2e` takes a Brief through two rounds that way, with no token, and
   *Verify Release*, when a human dispatches it, follows
-  [getting-started.md](getting-started.md)'s *Without a token* on the
+  [getting-started.md](../getting-started.md)'s *Without a token* on the
   published chart, whose Agent `stand-in` any project can name, until the
   Brief's app has a release on Gitea with its files (#1083).
   How well a real planner plans an idea is the person's run.
@@ -1204,7 +1204,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   the operator never writes them: it lists in `status.requestsSettled` the
   numbers whose issues are closed and no request has, the UI's *Accept* and
   *Decline* drop those, and a kubectl user may (#824). See
-  [plans/done/brief-requests.md](plans/done/brief-requests.md).
+  [plans/done/brief-requests.md](../plans/done/brief-requests.md).
 - **A failed issue shows on the Brief and is tried again from it** (#429).
   An open issue handed back with `status/needs-human` in the repository of a
   Container the Brief made is listed in the Brief's `status.failed` and card,
@@ -1226,7 +1226,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   (a Standard change) after that one, whatever the plan's order; one that
   waits on an open issue the round doesn't close the Git host won't close, so
   it stays handed back, with a comment saying so, and `Planned` names it
-  while the rest of the round applies (#976). See [plans/brief-failed-issues.md](plans/done/brief-failed-issues.md).
+  while the rest of the round applies (#976). See [plans/brief-failed-issues.md](../plans/done/brief-failed-issues.md).
 - **A Brief looks after its own handed-back work** (#486).
   `spec.autopilot` is `Off`, `Ask` or `On`; unset is `Ask`. `status.autopilot`
   reports the mode in effect, set every reconcile, so the UI copies no default
@@ -1258,7 +1258,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   when it acts. A failed Task leaves *Needs a look* once it is answered: a
   newer Task works the same issue of the same Container, or a round tended
   the issue with a retry or a close after the Task failed; so an issue that
-  failed several times shows one line, its newest attempt. See [plans/done/brief-autopilot.md](plans/done/brief-autopilot.md).
+  failed several times shows one line, its newest attempt. See [plans/done/brief-autopilot.md](../plans/done/brief-autopilot.md).
 - **Deleting a Brief deletes its bot on the Git host** and keeps its
   repository and the model it made. A host that fails the delete (down,
   unreachable, or answering with an error) is tried again, each failure a
@@ -1275,7 +1275,7 @@ follow-up prompts; a planner Agent does the rest and says what it chose.
   Agents, and an upgrade updates the catalog and Agents in place. A person gives the Agents' token once, as a Secret in the release
   namespace, and the operator shares it with every project; a project with a
   Secret of that name of its own keeps it
-  ([plan](plans/done/shared-project-credentials.md)). A Brief whose Agent's token
+  ([plan](../plans/done/shared-project-credentials.md)). A Brief whose Agent's token
   is missing says where to give it: in the release namespace for every
   project, or in its own for this one, and names the namespace label when
   its namespace hasn't opted in.
@@ -1288,7 +1288,7 @@ enforces nothing; a write it makes is checked by the API server like any
 other, and a refusal shows the API server's message. Where it needs a default
 to describe an object, it says "the factory's default" and shows a number
 only when `status` carries the effective one. The plan behind it is
-[plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md).
+[plans/done/ui-lifecycle.md](../plans/done/ui-lifecycle.md).
 
 - **Six areas,** in the navigation in this order:
   - *Needs you*: what waits on a person, across projects (below).
@@ -1360,7 +1360,7 @@ only when `status` carries the effective one. The plan behind it is
 ## UI actions: as the person signed in
 
 Decided on 9 October 2026 for GitHub issue #706; the plan, with every decision
-and why, is [plans/done/ui-actions.md](plans/done/ui-actions.md).
+and why, is [plans/done/ui-actions.md](../plans/done/ui-actions.md).
 
 Most of what a person does to steer the factory is a field on a resource, so
 the UI can take it, made by the API server like any other write: the CRD
@@ -1440,7 +1440,7 @@ CD for deploys, later another CI system or agent runtime. This section decides
 the parts (ports), how a device picks an implementation of each (an adapter),
 and how each port is tested. It changes no behaviour; #1094 splits the Git
 host interface, #1095 makes the templates' CI files an input, #1068 adds the
-Deployer, #1088 builds the second host. [architecture.md](architecture.md#ports)
+Deployer, #1088 builds the second host. [architecture.md](../architecture.md#ports)
 keeps the Ports table, one row per port.
 
 **A port is cut by what the controllers call, not by one product's API.**
@@ -1519,7 +1519,7 @@ meets other hosts:
 **Events: the host calls back, and polling stays the contract.** A host that
 offers webhooks only shortens the wait; every rule still holds on a host
 without them, or when a delivery is lost
-([plans/done/git-events.md](plans/done/git-events.md)).
+([plans/done/git-events.md](../plans/done/git-events.md)).
 
 - **One hook per GitProvider, on its organization,** so every Container and
   Brief repository, those made later too, delivers to it, and scaffolding
@@ -1575,7 +1575,7 @@ are plain Go with no Kubernetes; each adapter is its own package, and only
 `cmd/main.go` imports adapters. It builds the adapters a GitProvider names
 and passes the controllers ports, as it passes `gitprovider.Client{}` now. A
 depguard rule makes a controller importing an adapter fail `make lint`.
-[architecture.md](architecture.md#ports) has the packages.
+[architecture.md](../architecture.md#ports) has the packages.
 
 **What a deployer is.** An adapter in the operator, plus a template. The
 template (a Deployment catalog entry, as `k8s-manifests` is) writes the files
@@ -1616,7 +1616,7 @@ the agents wrote. Each port names its Secret and who reads it:
   a count, which may only shrink: a new file or a higher count fails, and so
   does a count higher than the file has, so a fix shrinks the list in the same
   change. The chart and `config/` install Gitea and are outside it.
-- **A Ports table** in [architecture.md](architecture.md#ports), one row per
+- **A Ports table** in [architecture.md](../architecture.md#ports), one row per
   port: its interface, how it is picked, its implementations, its contract
   test and its credential path. A new port or adapter adds or changes its row
   in the same pull request, and the maintainer reviews it against the table.
@@ -1626,7 +1626,7 @@ the agents wrote. Each port names its Secret and who reads it:
 The owner wants each app the factory builds shipped where it runs: open-source
 code to GitHub (#1070), an AWS app to an account (#1071), a Kubernetes app to
 a cluster (#1072), with images built on release (#1069). This section is the
-model they share; [plans/done/deploy.md](plans/done/deploy.md) has the reasons and the
+model they share; [plans/done/deploy.md](../plans/done/deploy.md) has the reasons and the
 steps.
 
 - **A place is a `DeployTarget`,** namespaced and shared by any number of
@@ -1661,7 +1661,7 @@ steps.
   the release tag, once and never replaced. `status.image` names the
   repository, digest and platforms, the condition `ImagePublished` says why
   it isn't pushed (`NoImage`, `Invalid`, `TagTaken`, `Failed`), and each
-  deploy ships that digest. [plans/images.md](plans/images.md).
+  deploy ships that digest. [plans/images.md](../plans/images.md).
 - **On each release, in order.** The release is the one the Container's
   Crew tagged, once its release runs succeed. Each entry ships its pinned
   version or the newest, after its `after` entry runs it and, where needed,
@@ -1729,7 +1729,7 @@ reach it being rerun without spending the round. New Agent values apply from
 the next run, and a new Standard ref through its update pull request. A
 person who wants a quiet moment pauses a Brief and waits for its `Paused`
 condition to say nothing is running. See
-[plans/done/upgrade-in-place.md](plans/done/upgrade-in-place.md).
+[plans/done/upgrade-in-place.md](../plans/done/upgrade-in-place.md).
 
 ## Compatibility
 
@@ -1787,7 +1787,7 @@ Go tests are the gate: each rule is verified at the lowest tier that can see it,
 | Components (`make test-gitea`, `make seed-local`) | The Gitea API's behaviour, the seed and what Gitea shows of Actions, against the same Gitea binary the cluster runs, started per checkout. |
 | Kind (`make e2e`, only when a human asks) | The whole loop on stand-in agents with no model keys: a hello-world page scaffolded, planned from a Brief, a Task taken through two rounds to a merge, a Standard bump carried to main. |
 
-The plans that build these tiers are [verify-without-cluster.md](plans/done/verify-without-cluster.md) and [test-without-cluster.md](plans/done/test-without-cluster.md).
+The plans that build these tiers are [verify-without-cluster.md](../plans/done/verify-without-cluster.md) and [test-without-cluster.md](../plans/done/test-without-cluster.md).
 
 ## Test environment: the Kind cluster
 

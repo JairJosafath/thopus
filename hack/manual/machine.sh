@@ -10,7 +10,7 @@
 # check: pipe | #365, #361 | The same from a pipe, twice: the second run takes the cluster that is there | bash reads the script otherwise from a pipe here, or an earlier cluster is not reused
 # check: clone | #365 | The same from a clone | the script depends on where it lies
 # check: setup-lite | #366 | ./dev setup --lite on a Mac | the step it stopped at is broken on macOS (dev)
-# check: make-check | #366 | make check on a Mac, every step | the step that failed needs Linux: fix it, or name it in DEVELOPMENT.md
+# check: make-check | #366 | make check on a Mac, every step | the step that failed needs Linux: fix it, or name it in docs/dev/development.md
 # check: setup-desktop | #366 | ./dev setup with Docker Desktop, and a Kind cluster from it | ./dev setup or Kind doesn't work with Docker Desktop
 # check: setup-colima | #366 | ./dev setup with Colima, and a Kind cluster from it | ./dev setup or Kind doesn't work with Colima
 #
