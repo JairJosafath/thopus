@@ -1,0 +1,33 @@
+alt: >-
+  How a fact gets into the plan. One agent finds a claim on the web, with a quote. thopus opens the page
+  itself and looks for the quote. A second agent, without the web, says whether the claim follows from it. Then the fact is kept, with its
+  source. When any of them fails, the question stays open, and the plan goes on with what it assumed.
+draw:
+  - row:
+      - {box: One agent finds, id: a, role: agent, icon: search, text: "A claim, with a quote and its page."}
+      - {box: thopus looks, id: b, role: operator, icon: operator, text: Opens the page. Is the quote there?}
+      - {box: Another judges, id: c, role: agent, icon: scale, text: "Does the claim follow? It has no web."}
+      - {box: A fact, id: d, role: agent, icon: check, text: Kept with its source.}
+    gap: 40
+  - row:
+      - {box: Unknown, id: e, role: fence, icon: no, text: "The question stays open, and the plan goes on with its assumption."}
+links:
+  - a -> b
+  - b -> c
+  - c -> d
+  - {b -> e: not there, style: dashed, role: fence}
+  - {c -> e: doesn't follow, style: dashed, role: fence}
+phone:
+  draw:
+    - {box: One agent finds, id: a, role: agent, icon: search, text: "A claim, with a quote and its page."}
+    - {box: thopus looks, id: b, role: operator, icon: operator, text: Opens the page. Is the quote there?}
+    - {box: Another judges, id: c, role: agent, icon: scale, text: "Does the claim follow? It has no web."}
+    - row:
+        - {box: A fact, id: d, role: agent, icon: check, text: Kept with its source.}
+        - {box: Unknown, id: e, role: fence, icon: no, text: Stays open.}
+      gap: 24
+  links:
+    - a -> b
+    - b -> c
+    - c -> d
+    - {c -> e: '', style: dashed, role: fence}

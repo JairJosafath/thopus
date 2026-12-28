@@ -1,8 +1,8 @@
 {{- /* A picture in a link of its own leads there, and not to its file. */ -}}
 {{- $text := .Text -}}
-{{- /* How far a feature is tested (internal/shape, Badges). */ -}}
+{{- /* How far a feature is tested, or since when it is there (internal/shape, Badges). */ -}}
 {{- $badge := false -}}
-{{- if and (hasSuffix (index (split .Destination "#") 0) "status.md") (findRE `^<code>(?:experimental|tested against a stand-in)</code>$` $text) -}}
+{{- if and (hasSuffix (index (split .Destination "#") 0) "status.md") (findRE `^<code>(?:experimental|tested against a stand-in|after v0\.33\.2)</code>$` $text) -}}
   {{- $badge = true -}}
   {{- $text = plainify $text -}}
 {{- end -}}

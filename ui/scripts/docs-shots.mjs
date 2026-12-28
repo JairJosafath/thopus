@@ -62,7 +62,6 @@ const example = (node) => `${page('Problem', 'webshop', 'context')}${node ? `&no
 /** Steps before the picture. */
 const press = (role, name) => (p) => p.getByRole(role, { name }).first().click()
 const pick = (text) => (p) => p.getByText(text).first().click()
-const centre = (node) => node.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }))
 async function describeAnApp(p) {
   await press('button', 'New idea')(p)
   await p.getByRole('textbox').first().fill('Neighbours lend each other tools, with a calendar for who has what.')
@@ -91,16 +90,6 @@ const SHOTS = [
   { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900, phone: 940 },
   { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700, phone: 740 },
   { name: 'ui-app', role: 'owner', query: page('Problem', 'webshop'), height: 1012, phone: 1212 },
-  {
-    name: 'what-thopus-knows',
-    role: 'owner',
-    query: `${page('Problem', 'webshop', 'context')}&node=file%3Acart`,
-    // Wide enough for every column of the graph. A phone's shows the note and its links.
-    before: (p, phone) => (phone ? centre(p.locator('[data-node="file:cart"]')) : undefined),
-    width: 1740,
-    height: 784,
-    phone: 868,
-  },
   { name: 'ontology-explorer', example: true, role: 'owner', query: example(), height: 900, phone: 844 },
   {
     name: 'ontology-breaks',

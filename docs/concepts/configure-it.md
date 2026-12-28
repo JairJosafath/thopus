@@ -89,6 +89,21 @@ storefront in TypeScript.
 v0.33.2, TypeScript, Python and AWS parts [need
 `multirepo`](../getting-started/problems.md#on-v0332-or-older).
 
+## Say what your cluster is good for
+
+[`after v0.33.2`](../reference/status.md)
+
+The planner [chooses between your cluster and AWS](idea-to-plan.md#kubernetes-or-aws) for each part. It weighs how
+many people use the app at once against this number of the chart:
+
+```yaml {filename="values.yaml"}
+clusterPeople: 500   # a mini PC at home; 10000 is the default, an estimate for one machine
+```
+
+[Put it in your settings file](../install/upgrade.md#change-a-setting). It counts for parts planned after it.
+
+**What overrules it:** you, in a prompt. AWS always waits for your yes.
+
 ## When a change takes effect
 
 | Set once, when the part is made | Follows by pull request | At any time |
@@ -118,6 +133,9 @@ such a crew has none.
 | Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
 | Machines for agents | Agent or chart | The Agent, field by field | [Requirements](../install/requirements.md#what-the-factory-trusts) |
 | Failed issues, `autopilot` | App | | [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues) |
+| People at once, `clusterPeople` | Chart | | [For your cluster](#say-what-your-cluster-is-good-for) |
+| Drafting a missing template, `templateDrafts` | Project | | [Shared templates](../shared-templates.md#when-nothing-installed-fits) |
+| Tries to correct a plan, `correctionTries` | App | | 2 by default, at most 5. More can cost more |
 | Coding rules | Standard, or `AGENTS.md` | | [Rules](../guides/better-results.md#tell-the-agents-how-you-work) |
 
 ## Next steps

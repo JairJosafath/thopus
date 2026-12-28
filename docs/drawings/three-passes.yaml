@@ -1,0 +1,23 @@
+alt: >-
+  From an idea to a plan, in at most three passes. The planner writes the first plan. Pass 1 fills in
+  what is missing. Pass 2 looks up what the world knows, and a fresh agent reads
+  the plan. Pass 3 works in what they found, and leaves your questions in one list. Then the parts and issues are made,
+  while your questions wait.
+play: true
+draw:
+  - row:
+      - {box: Your idea, id: idea, role: you, icon: person, text: A few sentences.}
+      - {box: First plan, id: plan, role: agent, icon: claude, text: The planner writes it.}
+      - {box: 1. Fill in, id: p1, role: agent, icon: pencil, text: What does nobody say yet?}
+    gap: 44
+  - row:
+      - {box: Parts and issues, id: made, role: operator, icon: operator, text: "thopus makes them. Your questions wait, the work doesn't."}
+      - {box: 3. Settle, id: p3, role: agent, icon: list-checks, text: "Works it in. At most seven questions are left for you."}
+      - {box: 2. Look up, id: p2, role: agent, icon: search, text: "What does the law say? And a fresh agent reads it all."}
+    gap: 44
+links:
+  - idea -> plan
+  - plan -> p1
+  - p1 -> p2
+  - p2 -> p3
+  - p3 -> made

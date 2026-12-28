@@ -1,0 +1,49 @@
+alt: >-
+  One sentence of the idea, and what thopus keeps of it, in layers from why to what gets built.
+  Why: reorder fast, which the customer wants. What happens: reorder, which reads the thing product
+  and the thing order. What we build: orders-api, which does the reorder. The rule about today's prices is
+  pinned to the reorder.
+width: 780
+draw:
+  - {box: "“Customers reorder a past order in two clicks, at today's prices.”", id: idea, role: you, icon: person}
+  - row:
+      - {text: "Why, who", id: l1, size: title}
+      - {box: Reorder fast, id: why, role: agent, icon: target, text: Two clicks to a new order., grow: 2.6}
+      - {box: Customer, id: who, role: agent, icon: person, text: "Who wants it.", grow: 2.2}
+    gap: 60
+  - row:
+      - {text: What happens, id: l2, size: title}
+      - {box: Reorder, id: act, role: agent, icon: repeat, text: Fills a new order with an old one., grow: 2.6}
+      - {box: todays-prices, id: rule, role: agent, icon: gavel, text: "The rule: a mug is 9 euros now, so 9.", grow: 2.2}
+    gap: 60
+  - row:
+      - {text: What exists, id: l3, size: title}
+      - {box: Order, id: order, role: agent, icon: file-text, grow: 2.6}
+      - {box: Product, id: product, role: agent, icon: package, grow: 2.2}
+    gap: 60
+  - row:
+      - {text: What we build, id: l4, size: title}
+      - {box: orders-api, id: part, role: operator, icon: fastapi, text: Does the reorder., grow: 2.6}
+      - {box: catalog-api, id: part2, role: operator, icon: fastapi, text: Keeps the prices., grow: 2.2}
+    gap: 60
+links:
+  - idea -> why
+  - {who -> why: wants}
+  - {act -> why: serves}
+  - {rule -> act: about}
+  - {act -> order: reads}
+  - {act -> product: reads}
+  - {order -> part: kept by}
+  - {product -> part2: kept by}
+phone:
+  draw:
+    - {box: "“Customers reorder a past order in two clicks, at today's prices.”", id: idea, role: you, icon: person}
+    - {box: Reorder fast, id: why, role: agent, icon: target, text: "Why."}
+    - {box: Reorder, id: act, role: agent, icon: repeat, text: What happens.}
+    - {box: Product, id: product, role: agent, icon: package, text: What exists.}
+    - {box: catalog-api, id: part2, role: operator, icon: fastapi, text: What we build.}
+  links:
+    - idea -> why
+    - {act -> why: serves}
+    - {act -> product: reads}
+    - {product -> part2: kept by}

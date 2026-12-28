@@ -46,7 +46,7 @@ cards:
     text: Describe an app in three sentences, and let agents build it.
     source: docs/getting-started/problems.md
   - title: The ontology
-    text: What thopus knows about your app, from the parts it builds to the notes agents need.
+    text: What thopus knows about your app, from the goals you have to the parts it builds.
     source: docs/concepts/how-thopus-understands.md
   - title: How agents are guided
     text: Follow one request through the plan, the issue and the review, down to a line of code.

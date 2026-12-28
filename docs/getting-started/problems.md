@@ -85,6 +85,9 @@ kubectl -n webshop wait problem/webshop --for=jsonpath='{.status.phase}'=Planned
 kubectl -n webshop get problem webshop -o jsonpath='{range .status.choices[*]}- {@}{"\n"}{end}'
 ```
 
+On a release after v0.33.2 you can also [walk through what it understood](../guides/explorer.md), and correct what
+it assumed.
+
 If it can't go on without you, the phase is `NeedsInput` and the page asks. Type
 your answer and press *Answer*.
 

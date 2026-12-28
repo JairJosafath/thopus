@@ -53,7 +53,7 @@ pages:
         url: guides/write-issues
         type: how-to
       - source: docs/getting-started/steer.md
-        limit: 500
+        limit: 530
         menu: Change a running app
         description: Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
         url: guides/steer

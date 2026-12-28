@@ -2,7 +2,7 @@ alt: >-
   How one sentence becomes one line of code. On the left it gets smaller at each step:
   your words, a decision, an issue with a checklist, one implementer in one folder, a second
   round, one changed line. On the right stands what joins at each step:
-  your preferences, thopus's check, the rules with seven notes and the Domain, and
+  your preferences, thopus's check, the rules with the part's notes and the Domain, and
   the reviewer's no.
 draw:
   - {box: "“Customers reorder in two clicks, at today's prices.”", id: s1, role: you, icon: person, text: You}
@@ -14,7 +14,7 @@ draw:
       - {box: thopus checks, id: j3, role: operator, icon: operator, text: "No checklist, no work."}
   - row:
       - {box: Implementer, id: s4, role: agent, icon: claude-code, text: "One issue, one folder."}
-      - {box: "Rules, notes, Domain", id: j4, role: operator, icon: book-open, text: "AGENTS.md, seven notes. The Domain says: an order freezes its prices.", grow: 1.02}
+      - {box: "Rules, notes, Domain", id: j4, role: operator, icon: book-open, text: "AGENTS.md, and what names orders-api. The Domain says: an order freezes its prices.", grow: 1.02}
   - row:
       - {box: Round 2, id: s5, role: agent, icon: claude-code, text: Same issue again.}
       - {box: Reviewer, id: j5, role: agent, icon: review, text: "“Line one, not met: the old price is copied.”", grow: 1.8}

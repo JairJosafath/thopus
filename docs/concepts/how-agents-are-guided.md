@@ -4,12 +4,12 @@ thopus guides an agent by giving it one issue, a checklist, and only the rules a
 notes that belong to that piece of work. The planner sees the whole app; an agent that
 writes code gets one piece.
 
-![How one sentence becomes one line of code. On the left it gets smaller at each step: your words, a decision, an issue with a checklist, one implementer in one folder, a second round, one changed line. On the right stands what joins at each step: your preferences, thopus's check, the rules with seven notes and the Domain, and the reviewer's no.](../drawings/one-sentence.svg "The work gets smaller at each step, and something is added beside it. The issue, the code and the review on this page are made up. What thopus tells its agents is quoted.")
+![How one sentence becomes one line of code. On the left it gets smaller at each step: your words, a decision, an issue with a checklist, one implementer in one folder, a second round, one changed line. On the right stands what joins at each step: your preferences, thopus's check, the rules with the part's notes and the Domain, and the reviewer's no.](../drawings/one-sentence.svg "The work gets smaller at each step, and something is added beside it. The issue, the code and the review on this page are made up. What thopus tells its agents is quoted.")
 
 ## The plan
 
 You ask: *"Customers reorder in two clicks, at today's prices."* The planner reads your
-request and your preferences. It keeps the decision [as a note](how-thopus-understands.md)
+request and your preferences. It keeps the decision [as a rule](how-thopus-understands.md#what-is-pinned-to-them)
 and writes an issue for the part it belongs to. thopus files the issue after
 checking the plan:
 
@@ -23,7 +23,8 @@ A signed-in customer reorders a past order.
 - [ ] The old order doesn't change.
 ```
 
-An issue without acceptance criteria isn't built. thopus says what is missing.
+thopus adds [the rule itself](idea-to-plan.md#small-tasks), with a right and a wrong example. An issue without
+acceptance criteria isn't built.
 
 ## Context per agent
 
@@ -38,8 +39,8 @@ Yours, orders-api, is in orders-api/: change files only there.
 - Meet every acceptance criterion of the issue, each with a test that proves it.
 ```
 
-It also gets seven of the nine notes, the repository's rules in `AGENTS.md`, and the
-webshop [Domain](how-thopus-understands.md#the-domain-what-holds-for-any-shop), which
+It also gets the rules and notes that name `orders-api`, the repository's rules in `AGENTS.md`, and the
+webshop [Domain](how-thopus-understands.md#what-an-agent-gets), which
 says that an order freezes its prices.
 
 ## Review

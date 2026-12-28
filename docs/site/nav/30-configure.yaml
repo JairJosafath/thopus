@@ -6,7 +6,7 @@ description: >-
 pages:
   - source: docs/concepts/configure-it.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 650
+    limit: 750
     menu: Configuration
     description: How to change a setting, by example, and a table of all of them.
     slug: configuration
@@ -33,7 +33,7 @@ pages:
     type: how-to
   - source: docs/operate/cost.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 680
+    limit: 760
     menu: Cost
     description: Limit what an attempt or a day may cost, get an alert, and see what you spent.
     url: operate/cost
@@ -85,6 +85,6 @@ pages:
     search: [template]
   - source: docs/shared-templates.md
     menu: Shared templates
-    description: Install a template that somebody else wrote and tests have proven.
+    description: Install a template that somebody else wrote, and what happens when no template fits.
     url: guides/shared-templates
     type: how-to

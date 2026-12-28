@@ -98,6 +98,7 @@ hack/check.sh                      make check's steps, each run only when the ch
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
 test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
 test/realmodel/                    thopus-agent with the real, pinned Claude Code on a real model that Ollama serves (make test-real-model, #601), and the tests of what it judges a run by (make test)
+test/docsexample/                   Reads the docs' example, docs/examples/webshop, with the engine, and holds the diagrams and the UI's data on the pages to it (#867)
 test/experts/                      A trial of the experts on a real model and the real web, for a person (its README.md, #810); make test holds its questions and its judging
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)

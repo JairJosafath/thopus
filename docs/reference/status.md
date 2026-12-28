@@ -42,6 +42,23 @@ for you, [report it](../help/support.md).
 A changed [template](../templates.md) is written out in combinations, and each one's
 checks run. Nothing is deployed.
 
+## The ontology
+
+All of it is [`after v0.33.2`](status.md).
+
+| Feature | Level | How it was checked |
+| --- | --- | --- |
+| [Layers, rules and questions](../concepts/how-thopus-understands.md), read and checked | Tested against fakes | A test API server, a fake Git host |
+| [The three passes](../concepts/idea-to-plan.md) of a plan | Tested in parts | Real models planned eleven ideas outside a cluster, [with these results](../concepts/idea-to-plan.md#what-was-measured). In a factory: against fakes |
+| [Looking up facts](../concepts/idea-to-plan.md#facts-come-with-a-source) | Tested in parts | Real models on the real web, in trials. In a factory: against fakes |
+| [Kubernetes or AWS](../concepts/idea-to-plan.md#kubernetes-or-aws) for each part | Tested in parts | Real models chose in plans. Nothing was deployed |
+| Links [seen working](../guides/explorer.md#see-what-works) | Tested against fakes | A fake Git host. No factory has watched its own checks yet |
+| [The explorer](../guides/explorer.md) | Tested against fakes | In Chromium, on made-up data. No real phone |
+| [The diagrams](../concepts/diagrams.md) | Tested against fakes | Drawn from made-up apps. Nobody from those fields has judged them for us |
+| [Drafting a missing template](../shared-templates.md#when-nothing-installed-fits), and shared templates | Tested against fakes | A test API server. The one shared template is proven in CI |
+
+No factory with real models has been watched from an idea to a release with these.
+
 ## Agents and models
 
 | Feature | Level | How it was checked |
