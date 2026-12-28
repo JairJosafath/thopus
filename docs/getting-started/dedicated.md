@@ -8,7 +8,7 @@ Feature status: [Tested against fakes](../reference/status.md). Read [your respo
 
 ## Decide before you install
 
-| Decision | Our advice | Can you change it later? |
+| Decision | Advice | Change it later? |
 | --- | --- | --- |
 | Which cluster | one for the factory alone ([why](../install/requirements.md#what-the-factory-trusts)) | No. You move by restoring a backup on another cluster |
 | Host names of the UI and Gitea | names of your own domain, which you can point at a new cluster | Yes, but every clone and both sign-in clients name them |
