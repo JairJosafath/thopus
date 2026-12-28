@@ -258,7 +258,8 @@ weekly_faults() {
     echo "it has a permission that isn't contents: read"
   fi
   ! grep -iq 'secrets' <<<"$code" || echo "it names a secret"
-  if [ "$(grep -i 'runs-on\|RUNS_ON' <<<"$code" | sort -u)" != '    runs-on: ubuntu-latest' ] || grep -q '^    uses:' <<<"$code"; then
+  if grep -q '^    uses:' <<<"$code" ||
+    [ "$(grep -i 'runs-on\|RUNS_ON' <<<"$code" | sort -u)" != '    runs-on: ubuntu-latest' ]; then
     echo "a job of it runs elsewhere than on the literal ubuntu-latest"
   fi
   [ "$(grep -E "$EVERY_STEP" <<<"$code")" = '        run: make check FORCE=1' ] ||
