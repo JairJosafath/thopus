@@ -5,7 +5,7 @@
 //
 // Needs a build and Chromium:  npm run test:e2e
 // THOPUS_UI_SHOTS=DIR also saves the footer's version line, with and without the
-// skew warning, in DIR (docs/screenshots).
+// skew warning, in DIR.
 // (npx playwright install chromium-headless-shell, once)
 
 import assert from 'node:assert/strict'

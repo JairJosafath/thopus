@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Captures what each milestone looks like in the Kind cluster as screenshots in
-# docs/screenshots/: terminal output rendered by ui/scripts/term-shot.mjs, and web
+# OUT, by default .dev/evidence, which Git ignores (#880): terminal output rendered by ui/scripts/term-shot.mjs, and web
 # pages (Gitea, the UI) taken by ui/scripts/screenshot.mjs.
 #
 # Needs the test environment (make cluster gitea seed deploy sample) and the UI
@@ -10,7 +10,7 @@ set -euo pipefail
 
 # Default: the pool cluster this checkout leased (hack/lib/github.sh cluster name), else thopus.
 CLUSTER="${KIND_CLUSTER:-$("$(dirname "${BASH_SOURCE[0]}")/lib/github.sh" cluster name 2>/dev/null || echo thopus)}"
-OUT="${OUT:-docs/screenshots}"
+OUT="${OUT:-.dev/evidence}"
 WORK="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$WORK"' EXIT
 mkdir -p "$OUT"

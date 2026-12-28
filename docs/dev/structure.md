@@ -107,7 +107,8 @@ test/e2e/                          End-to-end tests against the Kind cluster (ma
 test/e2e/testdata/apps/            The e2e fixture project: one hello-world Unit, Agents and Tasks
 test/e2e/standin/                  The guard that keeps the e2e fixture's Agents on the stand-in (runs in make test)
 ui/                                The UI: React, and a proxy that passes reads and a short list of writes
-docs/                              Design, architecture, guides, plans and screenshots
+docs/                              Design, architecture, guides and plans
+docs/screenshots/                  Evidence as text, and the older pictures that a text names; a new picture goes in its pull request (docs/dev/evidence.md)
 docs/guides/                       Task guides of the docs site; docs/getting-started/ has the first steps, the production install and the day to day
 docs/images/logo/                  The logo: every file to download, and logo.yaml, the one source they and the banners, the favicons and the mark in the UI are made from (its README.md, #879)
 docs/site/                         The program that builds the docs site: a Go module of its own, which make doesn't reach (its README.md)

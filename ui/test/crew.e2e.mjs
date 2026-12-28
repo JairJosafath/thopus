@@ -7,7 +7,7 @@
 // its Standard taken, the first schedule of a Crew that has none, and Run now.
 //
 // Needs a build and Chromium:  npm run test:e2e
-// THOPUS_UI_SHOTS=DIR also saves pictures of the page in DIR (docs/screenshots).
+// THOPUS_UI_SHOTS=DIR also saves pictures of the page in DIR.
 
 import assert from 'node:assert/strict'
 import path from 'node:path'

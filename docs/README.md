@@ -136,5 +136,6 @@ Work on thopus itself: from an issue to a merged pull request, and how the code,
 - [Releases](dev/releases.md): When a release is cut and which number it gets, how to cut and check one, and what to do when it fails.
 - [What only a maintainer runs](dev/maintainer.md): The Kind cluster, a real GitHub organization, and the scripts for GitHub issues.
 - [Checks by hand](dev/manual-checks.md): Run the checks that need a person's own account, cluster or machine, and hand in the evidence.
+- [Evidence](dev/evidence.md): What shows that a change works, and where a picture goes.
 - [Writing style](dev/writing.md): The page shapes, words and evidence these docs use.
 - [Build the docs site](site/README.md): Preview an edit, add a page, and see how a release publishes the docs.

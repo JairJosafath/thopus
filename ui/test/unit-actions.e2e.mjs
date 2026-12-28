@@ -7,7 +7,7 @@
 //
 // Needs a build and Chromium:  npm run test:e2e
 // THOPUS_UI_SHOTS=DIR also saves the dialog, the refusal and the signed-out page in
-// DIR (docs/screenshots).
+// DIR.
 
 import assert from 'node:assert/strict'
 import path from 'node:path'

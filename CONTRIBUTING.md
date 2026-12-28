@@ -65,7 +65,8 @@ that it isn't yet, so ask there before you build it.
    style](docs/dev/writing.md) has the rules for the text.
 6. **Open one small pull request to main per issue.** The template asks for `Closes #N`, what
    changed, the end of `make check`'s output and what you didn't test. A failed check or a skipped
-   step goes in there too.
+   step goes in there too. A picture goes in its text and not in the repository
+   ([Evidence](docs/dev/evidence.md)).
 
 ## What happens to a pull request
 

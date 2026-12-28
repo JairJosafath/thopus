@@ -8,7 +8,7 @@
 // declined through the same server, its label holding `&`.
 //
 // Needs a build and Chromium:  npm run test:e2e
-// THOPUS_UI_SHOTS=DIR also saves a picture of the page in DIR (docs/screenshots).
+// THOPUS_UI_SHOTS=DIR also saves a picture of the page in DIR.
 
 import { AxeBuilder } from '@axe-core/playwright'
 import assert from 'node:assert/strict'
