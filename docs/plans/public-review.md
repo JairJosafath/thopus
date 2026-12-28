@@ -1,7 +1,8 @@
 # The repository, now that it is public
 
 The review of #868, on main at d4d714a62, 2026-12-28. It is a list of findings, the most valuable first. This
-page changes nothing itself. The pull request that brought it does finding 14, and #872 half of finding 10.
+page changes nothing itself. The pull request that brought it does finding 14, #872 half of finding 10,
+and #874 mends a shell test that failed now and then.
 
 ## In short
 
@@ -148,8 +149,12 @@ say, on Linux:
 6. **The remaining steps**, run by name: `license-headers` failed, rightly, on the new file, and takes 3 seconds. In a
    plain `make check` it comes after `lint`, so the contributor hears of it after ten minutes. With the header it
    passed, and so did `names` and `ui-test` (1m13s).
-7. **`test`** TESTRESULT
+7. **`test`** took 17m28s and failed in one package. The controller suite passed, its two halves in 12m40s and
+   15m27s. `features` failed: `TestInstallVerifiesTheDownload` found temporary files that `install.sh` should have
+   removed. This session puts a guard in front of `rm`, which is the likely cause; it was not run without the guard,
+   so that is not proven.
 
-So an outsider can build, test and open a pull request with what is written, on a normal network. Findings 18 and 19
+So what is written is enough to build, lint and test a change. No `make check` went green from start to end here:
+the network stopped steps 2 and 5, and step 7 has its one failure. Findings 18 and 19
 are what would make it less rough. A fork's pull request gets the same checks once the owner lets it run; none needs
 a secret.
