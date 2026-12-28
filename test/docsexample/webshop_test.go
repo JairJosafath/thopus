@@ -14,7 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-
 package docsexample
 
 import (
@@ -106,12 +105,16 @@ func TestWebshopIsWhatThePagesSay(t *testing.T) {
 	if status.Gaps != 3 {
 		t.Errorf("the pages say that one thing is missing and two questions are open:\n%s", reading.GapsFile("webshop"))
 	}
-	asked := []map[string]string{}
-	for _, q := range reading.Questions() {
-		asked = append(asked, map[string]string{"kind": q.Kind, "name": q.Name, "question": q.Question, "recommend": q.Recommend, "why": q.Why})
+	questions := reading.Questions()
+	asked := make([]map[string]string, 0, len(questions))
+	for _, q := range questions {
+		asked = append(asked, map[string]string{
+			"kind": q.Kind, "name": q.Name, "question": q.Question, "recommend": q.Recommend, "why": q.Why,
+		})
 	}
-	out, err := json.MarshalIndent(map[string]any{"units": unitsOf(units()), "context": status.Items, "contextSeen": seenStatus(seen),
-		"needsYou": asked}, "", "  ")
+	out, err := json.MarshalIndent(map[string]any{
+		"units": unitsOf(units()), "context": status.Items, "contextSeen": seenStatus(seen), "needsYou": asked,
+	}, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +134,9 @@ func unitsOf(units []ontology.Unit) []map[string]any {
 func seenStatus(seen []ontology.Sighting) []map[string]string {
 	out := make([]map[string]string, 0, len(seen))
 	for _, s := range seen {
-		out = append(out, map[string]string{"about": s.About, "seen": s.Seen, "where": s.Where, "at": s.At, "commit": s.Commit, "run": s.Run})
+		out = append(out, map[string]string{
+			"about": s.About, "seen": s.Seen, "where": s.Where, "at": s.At, "commit": s.Commit, "run": s.Run,
+		})
 	}
 	return out
 }
@@ -148,7 +153,10 @@ func TestWebshopDiagrams(t *testing.T) {
 		t.Fatal(errs)
 	}
 	all := view.All(g, nil)
-	for id, name := range map[string]string{"containers": "software", "data": "data", "states/order": "states", "kubernetes": "cluster"} {
+	names := map[string]string{
+		"containers": "software", "data": "data", "states/order": "states", "kubernetes": "cluster",
+	}
+	for id, name := range names {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			i := slices.IndexFunc(all, func(v view.View) bool { return v.ID == id })
