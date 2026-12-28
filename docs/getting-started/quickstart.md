@@ -28,7 +28,7 @@ each against a fixed checksum.
 
 ```sh
 mkdir thopus-quickstart && cd thopus-quickstart
-VERSION=0.34.0
+VERSION=0.34.1
 curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/quickstart.sh"
 ```
 
@@ -157,7 +157,7 @@ inside a Git repository.
 Download your instructions there with curl, not with a web-fetch or search
 tool that may shorten them:
 
-VERSION=0.34.0
+VERSION=0.34.1
 RAW=https://raw.githubusercontent.com/JairJosafath/thopus
 curl -fsSLO "$RAW/v$VERSION/docs/getting-started/agent-setup.md" ||
   curl -fsSLO "$RAW/main/docs/getting-started/agent-setup.md"

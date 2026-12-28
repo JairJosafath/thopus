@@ -85,7 +85,7 @@ Messages of thopus name these headings.
 [Upgrade](../install/upgrade.md#upgrade). The newest release when this page was published:
 
 ```bash
-VERSION=0.34.0
+VERSION=0.34.1
 ```
 
 #### Going back
