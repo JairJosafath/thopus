@@ -72,6 +72,7 @@ type Entry struct {
 	Search []string `yaml:"search"`
 
 	Was     []string `yaml:"was"`     // as a section's
+	Before  string   `yaml:"before"`  // the file that a guide was: a release that has it there shows it, and a pointer may stand there
 	Planned bool     `yaml:"planned"` // a guide that may not exist yet, and is left out until it does
 	Hidden  bool     `yaml:"hidden"`  // a guide that has its address, and no place in the menu
 	Limit   int      `yaml:"limit"`   // the most words of a guide; those of its type when not set
@@ -186,6 +187,9 @@ func (s *Section) completeAll(entries []Entry) error {
 		}
 		if e.Limit < 0 {
 			fail("limit is %d, and must be a number of words", e.Limit)
+		}
+		if e.Before != "" && (e.Source.Value == "" || e.Before == e.Source.Value) {
+			fail("before is the file that a guide was, and not the one that it is")
 		}
 		if len(e.Was) > 0 && e.Generated.Value != "" {
 			fail("generated pages have no was: a section, a group or a guide has")

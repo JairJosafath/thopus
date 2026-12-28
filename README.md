@@ -92,7 +92,7 @@ after the issue was ready. A real run, thopus 0.3.0, and the only one with real 
 | GitHub, AWS, deploys and alerts | Tested against imitations |
 
 [Feature status](docs/reference/status.md) has each part. By default, no merge waits for you: [require your
-approval](docs/getting-started/approvals.md), and read [what an agent can't do](docs/concepts/fence.md).
+approval](docs/guides/approvals.md), and read [what an agent can't do](docs/concepts/fence.md).
 
 ## Get help, or help
 

@@ -11,7 +11,7 @@ This is [Tested against fakes](../reference/status.md). In the made-up example,
 | You need | Why |
 | --- | --- |
 | `receipts` made on `aws-lambda-ts`, `-go` or `-py`, [shipping to AWS](aws.md) | only these take callers from a cluster |
-| `orders-api` [shipping with Argo CD](../getting-started/deploys.md) 2.9 or later | it carries the addresses |
+| `orders-api` [shipping with Argo CD](deploys.md) 2.9 or later | it carries the addresses |
 | A cluster whose token issuer has a public `https` address without a port | AWS fetches the issuer's keys |
 | Someone who may make identity providers in the AWS account | once for each account and cluster |
 

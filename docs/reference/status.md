@@ -20,7 +20,7 @@ for you, [report it](../help/support.md).
 
 | Versions | What goes wrong | What to do |
 | --- | --- | --- |
-| v0.33.0 to v0.33.2 | TypeScript, Python and AWS parts in a shared repository fail their own checks | [Read before your first app](../getting-started/troubleshooting.md#parts-fail-their-checks-on-v0330-to-v0332) |
+| v0.33.0 to v0.33.2 | TypeScript, Python and AWS parts in a shared repository fail their own checks | [Read before your first app](../help/troubleshooting.md#parts-fail-their-checks-on-v0330-to-v0332) |
 | v0.33.2 and older | [Restoring a backup](../operate/backup.md) of the built-in Gitea stops with `can't rename '/var/lib/gitea'`; what was there stays | Keep the backup, and restore it with the next release's `restore.sh` |
 | v0.33.2 and older | On Kubernetes 1.33 and later, [deleting a project's namespace](../install/uninstall.md) can hang for up to two hours | Wait: it ends by itself |
 
@@ -36,10 +36,10 @@ for you, [report it](../help/support.md).
 | The quickstart on ARM Linux, from 0.34.0 | Run with stand-ins | GitHub's ARM machine, weekly, on images built from the code |
 | The quickstart on macOS | Tested in parts | On GitHub's Intel Mac: its dry run, and what it says when port 8080 is taken. No cluster yet |
 | [Specs](../guides/write-issues.md#3-ask-for-a-spec-when-the-shape-is-open), triage and the verifier | Tested against fakes | A test API server, a fake Git host |
-| [Approval rules](../getting-started/approvals.md) | Tested against fakes | The same |
-| [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues), [schedules](../getting-started/schedules.md), [Benchmarks and Scorers](../guides/benchmarks.md) | Tested against fakes | The same |
+| [Approval rules](../guides/approvals.md) | Tested against fakes | The same |
+| [Autopilot](../guides/steer.md#decide-what-happens-to-failed-issues), [schedules](../guides/schedules.md), [Benchmarks and Scorers](../guides/benchmarks.md) | Tested against fakes | The same |
 
-A changed [template](../templates.md) is written out in combinations, and each one's
+A changed [template](templates.md) is written out in combinations, and each one's
 checks run. Nothing is deployed.
 
 ## The ontology
@@ -55,7 +55,7 @@ All of it is [`after v0.33.2`](status.md).
 | Links [seen working](../guides/explorer.md#see-what-works) | Tested against fakes | A fake Git host. No factory has watched its own checks yet |
 | [The explorer](../guides/explorer.md) | Tested against fakes | In Chromium, on made-up data. No real phone |
 | [The diagrams](../concepts/diagrams.md) | Tested against fakes | Drawn from made-up apps. Nobody from those fields has judged them for us |
-| [Drafting a missing template](../shared-templates.md#when-nothing-installed-fits), and shared templates | Tested against fakes | A test API server. The one shared template is proven in CI |
+| [Drafting a missing template](../guides/shared-templates.md#when-nothing-installed-fits), and shared templates | Tested against fakes | A test API server. The one shared template is proven in CI |
 
 No factory with real models has been watched from an idea to a release with these.
 
@@ -66,35 +66,35 @@ No factory with real models has been watched from an idea to a release with thes
 | Claude Code | Run for real, 0.3.0 | The run above |
 | [Codex, OpenCode, Gemini CLI](../guides/models.md#codex-opencode-or-the-gemini-cli) | Tested against fakes | The real CLIs, recorded in CI on a small free model. None has called its vendor's own service or done a Task |
 | [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server. The agent's own program also ran on a small model on Ollama, in CI: no Task on a cluster yet |
-| [Agents outside the cluster](../external-agents.md) | Tested against fakes | No real agent has done a Task this way |
+| [Agents outside the cluster](../guides/external-agents.md) | Tested against fakes | No real agent has done a Task this way |
 
 ## Git hosts
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | Gitea, installed by the chart | Run for real, 0.3.0 | Also against the real Gitea program |
-| [GitHub](../github.md) | Tested against fakes | No real organization yet |
-| [GitLab](../github.md#use-gitlab-as-the-git-host) | Run with stand-ins, after 0.33.2 | GitLab 19.7 Community Edition on GitHub's Linux runner, weekly. gitlab.com: not tested |
-| [Adopting a repository](../adopt.md) | Tested against fakes | Not on a real cluster |
+| [GitHub](../guides/github.md) | Tested against fakes | No real organization yet |
+| [GitLab](../guides/github.md#use-gitlab-as-the-git-host) | Run with stand-ins, after 0.33.2 | GitLab 19.7 Community Edition on GitHub's Linux runner, weekly. gitlab.com: not tested |
+| [Adopting a repository](../guides/adopt.md) | Tested against fakes | Not on a real cluster |
 
 ## Requests, chat and alerts
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
-| [Requests from GitHub, Linear and Jira](../getting-started/requests.md) | Tested against fakes | On a real cluster, accepted and declined in the UI, from a fake Linear. No real workspace yet |
+| [Requests from GitHub, Linear and Jira](../guides/requests.md) | Tested against fakes | On a real cluster, accepted and declined in the UI, from a fake Linear. No real workspace yet |
 | [Slack](../guides/matrix.md#approve-in-slack) | Tested against fakes | No real workspace yet |
 | [Matrix](../guides/matrix.md) | Tested in parts | Rooms, invites and messages on a real Synapse 1.167.1; the rest on a fake homeserver. On the chart's own homeserver: you sign in, join, and `status` is answered. No real project yet |
-| [Alerts](../alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
+| [Alerts](../guides/alerts.md) from Alertmanager, Sentry and others | Tested against fakes | Those tools' formats |
 
 ## Releases, deploys and test environments
 
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
-| [Releases on GitHub](../getting-started/deploys.md) or [GitLab](../getting-started/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
+| [Releases on GitHub](../guides/deploys.md) or [GitLab](../guides/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
 | A release that builds an image, of a part in a shared repository | Tested against fakes | Each host's release steps, with either part first |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
-| [Deploys with Argo CD](../getting-started/deploys.md) | Tested against fakes | |
+| [Deploys with Argo CD](../guides/deploys.md) | Tested against fakes | |
 | [A part in a cluster calls a function on AWS](../guides/aws-from-cluster.md) | Tested against fakes | No real account yet |
 | [Browser test environment](../guides/test-environments.md) | Tested against fakes | A test API server |
 | GPU machine, Mac and phones on AWS | Tested against fakes | No real account yet |
@@ -119,5 +119,5 @@ No factory with real models has been watched from an idea to a release with thes
 ## Example: read a row
 
 GitHub is "tested against fakes". So try one repository that you can lose, with
-[a person on every merge](../getting-started/approvals.md), and [tell us how it
+[a person on every merge](../guides/approvals.md), and [tell us how it
 went](../help/support.md).

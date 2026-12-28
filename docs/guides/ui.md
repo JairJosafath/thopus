@@ -102,4 +102,4 @@ Open <http://localhost:5173/?demo=1>.
 
 ## Next steps
 
-- [Require your approval](../getting-started/approvals.md): what lands under *Decisions*.
+- [Require your approval](approvals.md): what lands under *Decisions*.

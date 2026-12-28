@@ -45,7 +45,7 @@ kubectl -n webshop wait crew/orders-cli --for=jsonpath='{.status.phase}'=Idle --
 
 The repository `webshop/orders-cli` is now in Gitea. The part also names a place to
 ship to, `orders-cli-releases`, which doesn't exist yet: nothing leaves Gitea until
-you [make it](deploys.md).
+you [make it](../guides/deploys.md).
 
 In a second terminal, repeat the two `export` lines of step 1, then keep this
 running:
@@ -162,7 +162,7 @@ kubectl apply -n webshop -f config/samples/webshop/story.yaml
 
 The file has no crews, so no agent works on these parts yet. Apply a `crew.yaml` for
 each, as above. The parts name a place to ship to, `kind-cluster`, that no step here
-makes. Nothing is deployed until you [add one](deploys.md).
+makes. Nothing is deployed until you [add one](../guides/deploys.md).
 
 ## Clean up
 

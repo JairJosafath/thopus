@@ -12,7 +12,7 @@ pages:
     slug: configuration
     type: how-to
     search: [settings, configuration, options, override]
-  - source: docs/getting-started/approvals.md
+  - source: docs/guides/approvals.md
     limit: 700
     menu: Approvals
     description: Choose which changes, specs and apps wait for you, by example.
@@ -39,7 +39,7 @@ pages:
     url: operate/cost
     type: how-to
     search: [budget, limit, spend, price]
-  - source: docs/getting-started/checks.md
+  - source: docs/guides/checks.md
     menu: Choose when CI runs
     description: Run the full check on every change, or a light one until a release.
     url: guides/checks
@@ -50,7 +50,7 @@ pages:
     description: Tell agents how you want the code written, and give them your terms and MCP servers.
     url: guides/better-results
     type: how-to
-  - source: docs/getting-started/schedules.md
+  - source: docs/guides/schedules.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 400
     menu: Schedules
@@ -69,21 +69,23 @@ pages:
     description: Compare two agents on the same work, and judge merged work by your criteria.
     url: guides/benchmarks
     type: how-to
-  - source: docs/external-agents.md
+  - source: docs/guides/external-agents.md
+    before: docs/external-agents.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 650
     menu: Your own Claude Code
     description: Let the Claude Code on your laptop take an issue, and thopus review it.
     url: guides/external-agents
     type: how-to
-  - source: docs/template-authoring.md
+  - source: docs/guides/template-authoring.md
+    before: docs/template-authoring.md
     limit: 650
     menu: Write a template
     description: Start new repositories from your own stack and rules.
     url: guides/template-authoring
     type: how-to
     search: [template]
-  - source: docs/shared-templates.md
+  - source: docs/guides/shared-templates.md
     menu: Shared templates
     description: Install a template that somebody else wrote, and what happens when no template fits.
     url: guides/shared-templates

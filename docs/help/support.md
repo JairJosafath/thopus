@@ -13,11 +13,11 @@ in an issue.
 | Can I use my cluster? | Only if everyone who can use thopus [may run code on it](../install/requirements.md#what-the-factory-trusts). Keep it away from production |
 | Can I try it on my laptop? | Yes: Linux, macOS or Windows with WSL, with Docker. Recorded runs are on Linux and WSL |
 | ARM? | Yes, from 0.34.0: every image but the Android emulator's is for `amd64` and `arm64`. CI runs the quickstart on ARM Linux; an ARM Mac is untried |
-| Does it merge by itself? | Yes, unless you [require your approval](../getting-started/approvals.md) |
+| Does it merge by itself? | Yes, unless you [require your approval](../guides/approvals.md) |
 | Does my code leave the cluster? | [Yes, to the model's provider](../concepts/where-it-runs.md#what-leaves-the-cluster). Agents can reach public sites |
 | Can an agent read my model key? | Not the shared one. [A project's own](../guides/models.md#give-one-project-its-own-credential), yes |
 | Does it report to its makers? | No. Nodes fetch images from `ghcr.io` |
-| GitHub, GitLab, or a repository I have? | [Yes](../github.md), each [tested to its own level](../reference/status.md#git-hosts). [Adopt](../adopt.md) a repository |
+| GitHub, GitLab, or a repository I have? | [Yes](../guides/github.md), each [tested to its own level](../reference/status.md#git-hosts). [Adopt](../guides/adopt.md) a repository |
 | Does uninstalling delete repositories? | [No](../install/uninstall.md#what-goes-and-what-stays) |
 | Is it highly available? | No: [Gitea is one pod](../getting-started/operations.md#when-a-node-goes-away) |
 | Without internet? | Not as it is: agents need their model, builds fetch packages. You can name [your own registry](../getting-started/dedicated.md#use-your-own-registry) and [a model you host](../guides/models.md#a-model-you-host) |
@@ -29,7 +29,7 @@ in an issue.
 
 ## How do I stop everything at once?
 
-To stop agents that are running, first [pause each app](../getting-started/approvals.md#pause-an-app),
+To stop agents that are running, first [pause each app](../guides/approvals.md#pause-an-app),
 **and each crew you wrote yourself**, with `paused` and `pauseRuns`. They save their work and stop at
 their next step. The condition `Paused` of the app, or of that crew, says what still runs. When
 nothing does, turn the operator off, so that nothing new starts. If you turn it off first, running
@@ -44,7 +44,7 @@ Then set `paused` and `pauseRuns` to `false` on what you paused.
 
 ## Collect the facts
 
-First look in [Troubleshooting](../getting-started/troubleshooting.md), in [Feature
+First look in [Troubleshooting](troubleshooting.md), in [Feature
 status](../reference/status.md) and in the
 [issues](https://github.com/JairJosafath/thopus/issues?q=is%3Aissue), closed ones too. These
 commands change nothing. Replace `webshop` with your project:

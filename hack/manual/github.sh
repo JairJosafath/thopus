@@ -11,7 +11,7 @@
 # check: release-operator | #375 | gitea-release: install.yaml names the image GitHub's registry holds | templates/gitea-release's release.yaml.tmpl is wrong, or the adapter's PublishImage
 # check: gate | #369 | The required check on GitHub Actions holds a pull request | a red change can merge, or a green one can't: ProtectBranch or MergePullRequest of the GitHub adapter
 # check: adopt | #361 | adopt on a clone from github.com names the checks GitHub reports | the names adopt proposes (internal/model, DetectRepository)
-# check: guide | #362 #369 | The guide's path, to a pull request that thopus merged | docs/github.md, or the step of the operator that the evidence stops at
+# check: guide | #362 #369 | The guide's path, to a pull request that thopus merged | docs/guides/github.md, or the step of the operator that the evidence stops at
 # check: adopt-protected | #361 | An adopted repository becomes Protected without an edit | the names adopt proposes, or the operator's Protected condition
 # check: shared | #361 | Units that share a repository get their read access | internal/controller/project_read_token.go
 #
@@ -129,10 +129,10 @@ preflight_org() {
   fi
 }
 
-# preflight_app: the agents' GitHub App, step 1 of docs/github.md; its link is the guide's own.
+# preflight_app: the agents' GitHub App, step 1 of docs/guides/github.md; its link is the guide's own.
 preflight_app() {
   local link how
-  link=$(sed -n '/settings\/apps\/new/p' "$ROOT/docs/github.md" | sed "s/YOUR-ORG/$THOPUS_GITHUB_ORG/g; s|https://github.com/organizations|$THOPUS_GITHUB_URL/organizations|")
+  link=$(sed -n '/settings\/apps\/new/p' "$ROOT/docs/guides/github.md" | sed "s/YOUR-ORG/$THOPUS_GITHUB_ORG/g; s|https://github.com/organizations|$THOPUS_GITHUB_URL/organizations|")
   setting THOPUS_GITHUB_APP_ID "The App ID of the agents' GitHub App" -
   setting THOPUS_GITHUB_APP_KEY_FILE "The path of its private key's .pem file" -
   if [ -r "${THOPUS_GITHUB_APP_KEY_FILE:-/nowhere}" ] && [ -n "$THOPUS_GITHUB_APP_ID" ]; then
@@ -148,7 +148,7 @@ preflight_app() {
     missing "the App's key file" "$THOPUS_GITHUB_APP_KEY_FILE can't be read, or the App ID is missing: give THOPUS_GITHUB_APP_ID and THOPUS_GITHUB_APP_KEY_FILE"
     return
   fi
-  how="make the agents' App as docs/github.md says, install it on all repositories, and give its App ID and key file: $link"
+  how="make the agents' App as docs/guides/github.md says, install it on all repositories, and give its App ID and key file: $link"
   ! wanted contracts || without "the AgentAccess suite of contracts" "$how"
   leave_out "$how" guide adopt-protected shared
 }
@@ -542,7 +542,7 @@ check_guide() {
   note "$(body '.[] | "\(.html_url): \(.title), merged \(.merged_at) by the run of \(.head.sha)"')"
   hub GET "/repos/$THOPUS_GITHUB_ORG/$UNIT/commits/$(body '[.[] | select(.merged_at)][0].head.sha // "main"')/check-runs"
   same "the required check on GitHub Actions" "$(body '[.check_runs[] | select(.name == "check")][0].conclusion // "none"')" success
-  eyes "Read the merged pull request beside the guide, docs/github.md" "$THOPUS_GITHUB_URL/$THOPUS_GITHUB_ORG/$UNIT/pulls?q=is%3Amerged" \
+  eyes "Read the merged pull request beside the guide, docs/guides/github.md" "$THOPUS_GITHUB_URL/$THOPUS_GITHUB_ORG/$UNIT/pulls?q=is%3Amerged" \
     "the implementer's summary, a review, a green check, and nothing that the guide or the first-app page says otherwise"
 }
 task_ended() { phase_is "task/$1" Merged || phase_is "task/$1" Failed; }

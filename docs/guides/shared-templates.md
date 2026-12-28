@@ -4,7 +4,7 @@ A shared template is one that somebody else wrote and put on a public list. Test
 read what it tells your agents before you install it. thopus also looks there by itself [when nothing installed
 fits](#when-nothing-installed-fits).
 
-> **Status:** [`after v0.33.2`](reference/status.md), tested against fakes. The list has one template, a browser game.
+> **Status:** [`after v0.33.2`](../reference/status.md), tested against fakes. The list has one template, a browser game.
 
 | The list promises | It doesn't promise |
 | --- | --- |
@@ -121,7 +121,7 @@ shows the public list.
 You ask for something that no installed template can build. thopus then finds a template or has one written, and
 always asks you before it is installed:
 
-![What happens when no installed template can build a part. thopus first looks in your shared list. If nothing there fits, an agent drafts one, in at most three tries. Either way thopus proves it in a sandbox with no agent: it builds, and its check catches planted mistakes. Then you read what it tells agents and say yes or no. Only after your yes it is installed.](drawings/missing-template.svg)
+![What happens when no installed template can build a part. thopus first looks in your shared list. If nothing there fits, an agent drafts one, in at most three tries. Either way thopus proves it in a sandbox with no agent: it builds, and its check catches planted mistakes. Then you read what it tells agents and say yes or no. Only after your yes it is installed.](../drawings/missing-template.svg)
 
 *Decisions* then shows *Read a drafted template*, or *a shared* one:
 
@@ -141,7 +141,7 @@ The yes is for exactly those files. The cluster refuses it from an agent, a Serv
 > The proof says that a template works by its own rules. An agent wrote those rules too, so a weak check can pass.
 
 A draft costs up to three tries of the planner and its proofs, within the app's [daily
-budget](operate/cost.md#limit-the-cost-of-a-day). To have none drafted, and be asked instead:
+budget](../operate/cost.md#limit-the-cost-of-a-day). To have none drafted, and be asked instead:
 
 ```sh
 kubectl -n webshop patch project webshop --type merge -p '{"spec":{"templateDrafts":"Off"}}'
@@ -153,4 +153,4 @@ After a no the same one isn't offered again. To have another drafted, take the a
 
 If an agent drafted a template for you, `proof/SHARE.md` in its repository has the entry and the steps. thopus
 sends it nowhere. For one of your own, [write it](template-authoring.md) and prove it, then add it to
-[the list](../shared-templates/README.md) with a pull request.
+[the list](../../shared-templates/README.md) with a pull request.

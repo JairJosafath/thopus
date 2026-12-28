@@ -19,7 +19,8 @@ pages:
     menu: Issue labels
     description: What each label on an issue starts, and who sets it.
     type: reference
-  - source: docs/templates.md
+  - source: docs/reference/templates.md
+    before: docs/templates.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 1250
     menu: Templates

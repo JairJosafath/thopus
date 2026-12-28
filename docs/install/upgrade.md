@@ -183,7 +183,7 @@ you keep is everything in Gitea; point DNS at the new cluster **before step 3**,
 
 2. Run `deploy/dedicated/restore.sh --from backups/gitea-only`, following
    [steps 3 to 5](../operate/backup.md#restore-onto-a-new-cluster) and both cautions above step 1.
-3. Describe each app again, with a Unit that [adopts](../adopt.md) each repository, and a Crew
+3. Describe each app again, with a Unit that [adopts](../guides/adopt.md) each repository, and a Crew
    per Unit. Open issues are taken up again.
 4. Apply Agents and GitProviders you made by hand from `objects.json`, each once
    `kubectl apply --dry-run=server` accepts it.

@@ -54,7 +54,7 @@ catalog:
 - [x] `push-templates.sh`: `hack/push-templates_test.sh`, and by hand to a
   private repository on a local Gitea 1.27.3: 33 tags, then none.
 - [x] The renders with the chart's Gitea are byte for byte what they were.
-- [x] [The guide](../../github.md#the-catalog), by example.
+- [x] [The guide](../../guides/github.md#the-catalog), by example.
 
 Not tested before a release: the tags on github.com (the first release after
 this makes them), and the push to a real GitHub or GitLab.

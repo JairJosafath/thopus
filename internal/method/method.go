@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Package method is what the operator says to an external Agent, an agent
-// outside the cluster that fills a Crew's spot (docs/external-agents.md):
+// outside the cluster that fills a Crew's spot (docs/guides/external-agents.md):
 // the work order's text, as a pure rendering of the model. The operator
 // posts it on the Task's issue; the agent answers it with thopus.
 package method

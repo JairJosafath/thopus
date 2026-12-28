@@ -52,7 +52,7 @@ pages:
         description: What a Crew needs in an issue, with weak and strong examples side by side.
         url: guides/write-issues
         type: how-to
-      - source: docs/getting-started/steer.md
+      - source: docs/guides/steer.md
         limit: 530
         menu: Change a running app
         description: Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
@@ -64,7 +64,8 @@ pages:
         description: Choose what a Problem may decide without you, and what still reaches you.
         url: guides/autopilot
         type: how-to
-      - source: docs/adopt.md
+      - source: docs/guides/adopt.md
+        before: docs/adopt.md
         # Over its kind's limit: the rest is conditions, warnings and cures (#715).
         limit: 650
         menu: Bring your own repository

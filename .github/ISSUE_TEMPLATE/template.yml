@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The catalog is under `templates/`; docs/template-authoring.md says how a template is built and tested.
+        The catalog is under `templates/`; docs/guides/template-authoring.md says how a template is built and tested.
   - type: dropdown
     id: layer
     attributes:

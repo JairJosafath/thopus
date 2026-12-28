@@ -19,8 +19,8 @@ New here? Run the [quickstart](getting-started/quickstart.md) to watch one chang
 Agents start from an issue on your Git host, or from a sentence that you give an app. Start with [Write a good issue](guides/write-issues.md): it decides most of what you get back.
 
 - [Write a good issue](guides/write-issues.md): What a Crew needs in an issue, with weak and strong examples side by side.
-- [Change a running app](getting-started/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
-- [Bring your own repository](adopt.md): Put a Crew on a repository you already have, with its own CI.
+- [Change a running app](guides/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
+- [Bring your own repository](guides/adopt.md): Put a Crew on a repository you already have, with its own CI.
 - [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
 
 ## How it works
@@ -45,29 +45,29 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 [Configuration](concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other pages take one subject each.
 
 - [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
-- [Approvals](getting-started/approvals.md): Choose which changes, specs and apps wait for you, by example.
+- [Approvals](guides/approvals.md): Choose which changes, specs and apps wait for you, by example.
 - [Models](guides/models.md): Change the model of a role or of some issues, host your own, and add a verifier.
 - [Cost](operate/cost.md): Limit what an attempt or a day may cost, get an alert, and see what you spent.
 - [Your coding rules](guides/better-results.md): Tell agents how you want the code written, and give them your terms and MCP servers.
-- [Schedules](getting-started/schedules.md): File an issue on a timer, and choose when releases go out.
+- [Schedules](guides/schedules.md): File an issue on a timer, and choose when releases go out.
 - [Test environments](guides/test-environments.md): Lend agents a browser, a database, a GPU, a Mac or a real phone.
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
-- [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
-- [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
-- [Shared templates](shared-templates.md): Install a template that somebody else wrote, and what happens when no template fits.
+- [Your own Claude Code](guides/external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
+- [Write a template](guides/template-authoring.md): Start new repositories from your own stack and rules.
+- [Shared templates](guides/shared-templates.md): Install a template that somebody else wrote, and what happens when no template fits.
 
 ## Connect and ship
 
-thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
+thopus works without any of these: the chart brings a Git host, Gitea. Choose [another one](guides/github.md#compare-the-three) before you describe your first app, because an app doesn't move later.
 
 - [What you can plug in](concepts/sockets.md): The places where thopus takes what you already have, and what fits each.
-- [GitHub or GitLab](github.md): Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
-- [Requests from GitHub, Linear and Jira](getting-started/requests.md): Turn what your users ask for into planned work, and answer them once it ships.
+- [GitHub or GitLab](guides/github.md): Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
+- [Requests from GitHub, Linear and Jira](guides/requests.md): Turn what your users ask for into planned work, and answer them once it ships.
 - [Slack and Matrix](guides/matrix.md): Read your project's news in chat, and approve from your phone.
-- [Release and deploy an app](getting-started/deploys.md): Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
+- [Release and deploy an app](guides/deploys.md): Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
 - [Deploy to AWS](guides/aws.md): Ship each release to your AWS account as CloudFormation stacks.
 - [Call AWS from a cluster](guides/aws-from-cluster.md): Let a part in your cluster call a function on AWS, without a key.
-- [Alerts](alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
+- [Alerts](guides/alerts.md): Let Alertmanager or Sentry file a bug that waits for you or a triager.
 
 ## Install and operate
 
@@ -90,7 +90,7 @@ Take the short way, [Install with Helm](getting-started.md), or a [production in
 - [Day to day](getting-started/operations.md): What to look at each week, what is normal, and where each job is described.
 - [Access and single sign-on](operate/access.md): Let people sign in to the UI and Gitea with one account, and decide who may act.
 - [The built-in Gitea](operate/gitea.md): Reach the chart's Gitea from outside the cluster, and replace its password and token.
-- [Monitoring](monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
+- [Monitoring](operate/monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
 - [Backup and restore](operate/backup.md): Copy an install while it runs, and bring it back on a new cluster.
 
 ## Reference
@@ -100,7 +100,7 @@ Facts to look up. For what is proven and what is not, start with [Feature status
 - [Feature status](reference/status.md): Which features have run for real, which with scripted agents, and which only in tests.
 - [Conditions and reasons](reference/conditions.md): Each reason in the status of an object, what it means and what to do.
 - [Issue labels](reference/labels.md): What each label on an issue starts, and who sets it.
-- [Templates](templates.md): What each template gives an app, and which of them go together.
+- [Templates](reference/templates.md): What each template gives an app, and which of them go together.
 - [Glossary](concepts/glossary.md): Every kind and every word of ours, in a sentence or two.
 
 ### Commands
@@ -115,9 +115,9 @@ The options of each command, as it prints them. You run [quickstart.sh](referenc
 
 ## Help
 
-When something does not work, look for what you see in [Troubleshooting](getting-started/troubleshooting.md) first. To work on thopus itself, begin with [From an issue to a merge](../CONTRIBUTING.md).
+When something does not work, look for what you see in [Troubleshooting](help/troubleshooting.md) first. To work on thopus itself, begin with [From an issue to a merge](../CONTRIBUTING.md).
 
-- [Troubleshooting](getting-started/troubleshooting.md): Find what you see, why it happens, and what to do.
+- [Troubleshooting](help/troubleshooting.md): Find what you see, why it happens, and what to do.
 - [Questions and support](help/support.md): Short answers, what to send with a report, and how to report a security problem.
 
 ### Contribute

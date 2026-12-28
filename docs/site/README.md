@@ -40,14 +40,14 @@ python3 -m http.server --directory docs-site   # http://localhost:8000/thopus/
    tab: Guides                    # its tab in the bar; the title when not set
    description: One task each.    # on the section's own page
    pages:
-     - source: docs/adopt.md      # from the repository's root
+     - source: docs/guides/adopt.md  # from the repository's root
        menu: Adopt a repository   # when the title is too long for the menu
        type: how-to               # tutorial, how-to, reference or explanation
        description: Put a Crew on a repository you have.   # what a reader gets from it
        search: [existing code]    # words to find it by that its title lacks
      - group: Connect             # a heading in the menu
        pages:
-         - source: docs/github.md
+         - source: docs/guides/github.md
      - generated: values          # pages that a program makes
    ```
 
@@ -88,9 +88,13 @@ A guide has three more settings:
 
 ## Move a page
 
-An old address always leads on to where the text is now. There are three cases:
+An old address always leads on to where the text is now. There are four cases:
 
 - **The page goes to another section.** Keep its address with `url`.
+- **The file goes to another folder.** Name the file that it was with `before`, as in
+  `before: docs/adopt.md`, and keep the address with `url`. v0.33.2 has main's menu and the file
+  at its old place, and shows it from there. Where a release or its commands name the old file, leave
+  a pointer there, as below. It needs no entry in `nav/`, because the guide has its old address.
 - **Its text goes into another guide.** Leave the file, since code and old links
   name it, and make it a pointer: the marker, the title and a link for a reader
   on GitHub.

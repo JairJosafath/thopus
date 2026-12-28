@@ -32,7 +32,7 @@ thopus tags the merged code, and CI builds the files or the image. A tag never m
 repair a release, make the next one.
 
 A planned part has releases only if the plan says so: [turn them
-on](../getting-started/deploys.md#turn-releases-on). To release each week instead:
+on](../guides/deploys.md#turn-releases-on). To release each week instead:
 
 ```yaml {filename="cadence.yaml"}
 spec:
@@ -50,7 +50,7 @@ milestone the label does nothing.
 
 ## Where it goes
 
-A `DeployTarget` is a place to ship to. [Deploy an app](../getting-started/deploys.md)
+A `DeployTarget` is a place to ship to. [Deploy an app](../guides/deploys.md)
 makes `staging`.
 
 | Place | Which parts |
@@ -98,16 +98,16 @@ thopus files a bug in the part's repository. Agents start on it once you or a tr
 it. The bug is in no milestone: put it in the next release's, or its fix starts no release.
 
 thopus doesn't roll back by itself: [pin the earlier
-version](../getting-started/deploys.md#go-back-to-an-earlier-version), and approve that too.
+version](../guides/deploys.md#go-back-to-an-earlier-version), and approve that too.
 
 ## What others get
 
 | Who | What they get |
 | --- | --- |
 | Another part that installs this one | The released package, never the branch |
-| The public, on GitHub or GitLab | The release, and [its source](../getting-started/deploys.md#publish-a-service-on-github) if you ask: one commit each, without the agents' files |
+| The public, on GitHub or GitLab | The release, and [its source](../guides/deploys.md#publish-a-service-on-github) if you ask: one commit each, without the agents' files |
 
 ## Next steps
 
-- [Release and deploy an app](../getting-started/deploys.md): make a target and ship to it.
-- [Alerts](../alerts.md): turn trouble in production into issues.
+- [Release and deploy an app](../guides/deploys.md): make a target and ship to it.
+- [Alerts](../guides/alerts.md): turn trouble in production into issues.

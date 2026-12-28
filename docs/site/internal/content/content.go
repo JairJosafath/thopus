@@ -71,6 +71,7 @@ type Page struct {
 	Folded      []string // see generate.Page
 	Hidden      bool     // it has no place in the menu
 	Limit       int      // the most words it may have, 0 for those of its type
+	Named       string   // a guide's path in the navigation, which a release from before it moved has elsewhere: in Source
 }
 
 // Moved is a guide that is a pointer: its old address leads to another page.
@@ -146,7 +147,7 @@ func Collect(in Input) (*Set, error) {
 		in: in, byURL: map[string]*Page{}, files: map[string]*Page{},
 	}
 	for _, sec := range in.Sections {
-		s.in.Guides = append(s.in.Guides, guides(sec.Slug, sec.Pages)...)
+		s.in.Guides = append(s.in.Guides, s.guides(sec.Slug, sec.Pages)...)
 	}
 	generated := map[string]bool{}
 	for _, sec := range in.Sections {
@@ -192,15 +193,59 @@ func Collect(in Input) (*Set, error) {
 	return s, nil
 }
 
-func guides(section string, entries []nav.Entry) []generate.Guide {
+func (s *Set) guides(section string, entries []nav.Entry) []generate.Guide {
 	var all []generate.Guide
 	for _, e := range entries {
 		if e.Source.Value != "" {
-			all = append(all, generate.Guide{File: e.Source.Value, Section: section})
+			all = append(all, generate.Guide{File: s.source(e), Section: section})
 		}
-		all = append(all, guides(section, e.Pages)...)
+		all = append(all, s.guides(section, e.Pages)...)
 	}
 	return all
+}
+
+// source is the file of a guide in this version. A release from before the guide
+// moved, with main's navigation, has it where it was.
+func (s *Set) source(e nav.Entry) string {
+	if e.Before == "" || s.in.Complete || s.exists(e.Source.Value) || !s.exists(e.Before) {
+		return e.Source.Value
+	}
+	return e.Before
+}
+
+func (s *Set) exists(file string) bool {
+	_, err := fs.Stat(s.in.Files, file)
+	return err == nil
+}
+
+// leftBehind reads what stands where a guide was: a pointer, for who comes from
+// a release or a link on GitHub. It has no address on the site, since the guide
+// kept its own.
+func (s *Set) leftBehind(where string, e nav.Entry) error {
+	b, err := fs.ReadFile(s.in.Files, e.Before)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !s.point(where, e.Before, "", nil, b) {
+		s.problem(e.Before+":1", "%s has moved to %s: make this a pointer to it, or delete it", e.Before, e.Source.Value)
+	}
+	return nil
+}
+
+// point notes the guide b as a pointer, and reports whether it is one.
+func (s *Set) point(where, source, url string, was []string, b []byte) bool {
+	to, rest, ok := markdown.Moved(b)
+	if ok {
+		doc, _ := markdown.Parse(rest) // wrong reports one without a title
+		s.pointers = append(s.pointers, pointer{
+			Moved: Moved{URL: url, Source: source, Title: doc.Title}, where: where, to: to, was: was,
+			rest: rest, above: bytes.Count(b, []byte("\n")) - bytes.Count(rest, []byte("\n")),
+		})
+	}
+	return ok
 }
 
 func (s *Set) problem(where, format string, args ...any) {
@@ -257,7 +302,9 @@ func (s *Set) redirect() {
 			continue
 		}
 		moved[p.Source] = p.Moved
-		add(p.where, p.Moved)
+		if p.URL != "" { // see leftBehind
+			add(p.where, p.Moved)
+		}
 		for _, a := range p.was {
 			add(p.where, Moved{URL: strings.Trim(a, "/") + "/", Title: p.Title, To: p.To, Anchor: p.Anchor})
 		}
@@ -450,8 +497,13 @@ func address(sec nav.Section, e nav.Entry, slug string) string {
 }
 
 func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error) {
-	source := e.Source.Value
+	source := s.source(e)
 	where := fmt.Sprintf("%s:%d", sec.File, e.Source.Line)
+	if e.Before != "" && e.Before != source {
+		if err := s.leftBehind(where, e); err != nil {
+			return nil, err
+		}
+	}
 	b, err := fs.ReadFile(s.in.Files, source)
 	if errors.Is(err, fs.ErrNotExist) {
 		if s.in.Complete && !e.Planned {
@@ -464,12 +516,7 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 		return nil, err
 	}
 	url := address(sec, e, e.Slug) + "/"
-	if to, rest, ok := markdown.Moved(b); ok {
-		doc, _ := markdown.Parse(rest) // wrong reports one without a title
-		s.pointers = append(s.pointers, pointer{
-			Moved: Moved{URL: url, Source: source, Title: doc.Title}, where: where, to: to, was: e.Was,
-			rest: rest, above: bytes.Count(b, []byte("\n")) - bytes.Count(rest, []byte("\n")),
-		})
+	if s.point(where, source, url, e.Was, b) {
 		return nil, nil
 	}
 	doc, err := markdown.Parse(b)
@@ -486,9 +533,10 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 		File: in, URL: url, Source: source, Where: source,
 		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(Plain(e.Description), doc.Description), Type: e.Type,
 		Described: e.Description != "", Body: "\n" + doc.Body, Guide: true, Search: e.Search,
-		Hidden: e.Hidden, Limit: e.Limit,
+		Hidden: e.Hidden, Limit: e.Limit, Named: e.Source.Value,
 	}, doc, source)
 	if p != nil {
+		s.Links[p.Named] = p // the navigation's texts link to it by this name
 		s.before(where, p, e.Was)
 	}
 	return p, nil

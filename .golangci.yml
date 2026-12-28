@@ -97,7 +97,7 @@ linters:
             - pkg: k8s.io/api/
               desc: modelfacts reads the API's own types and apimachinery, not Kubernetes' built-in kinds (docs/architecture.md)
         # internal/outside is the thopus binary's client of an agent outside
-        # the cluster (docs/external-agents.md; #310): the API's types,
+        # the cluster (docs/guides/external-agents.md; #310): the API's types,
         # apimachinery, modelfacts and the business rules, and nothing of
         # controller-runtime, client-go, the controllers or the adapters; its
         # tests run on the ports' fake.
@@ -154,7 +154,7 @@ linters:
             - pkg: github.com/JairJosafath/thopus/internal/ports/fake
               desc: the engine takes the ports; its tests wire the fake (docs/architecture.md)
         # internal/method is the operator's work order to an external Agent
-        # (docs/external-agents.md; #308): a pure rendering of the business
+        # (docs/guides/external-agents.md; #308): a pure rendering of the business
         # rules, with no I/O of its own.
         method-is-pure:
           files:

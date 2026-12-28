@@ -91,7 +91,8 @@ pages:
         url: operate/gitea
         type: how-to
         search: [image runner, runner, container image, "runs-on: image"]
-      - source: docs/monitoring.md
+      - source: docs/operate/monitoring.md
+        before: docs/monitoring.md
         limit: 400
         menu: Monitoring
         description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.

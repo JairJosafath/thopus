@@ -11,7 +11,7 @@ cmd/thopus-explorer/                Answers the UI's explorer: one question as J
 cmd/thopus-env/                     thopus-env: runs an agent's commands in a leased test environment (run), and serves them there (serve); in the agent image
 cmd/model-proxy/                   Model proxy: keeps the Claude token out of sandboxes, a second binary in the operator image
 cmd/thopus-chat/                    thopus-chat: posts in each Chat's rooms (Matrix or Slack) and runs its people's commands as them, a third binary in the operator image
-cmd/thopus/                         thopus, the client of an agent outside the cluster (docs/external-agents.md): next, claim, heartbeat, release and done, also as thopus mcp's tools over stdio (mcp.go, #310); wires the host adapters onto internal/outside (#268); thopus templates lists, installs and checks shared templates (templates.go, #816)
+cmd/thopus/                         thopus, the client of an agent outside the cluster (docs/guides/external-agents.md): next, claim, heartbeat, release and done, also as thopus mcp's tools over stdio (mcp.go, #310); wires the host adapters onto internal/outside (#268); thopus templates lists, installs and checks shared templates (templates.go, #816)
 api/v1beta1/*_types.go             CRD schemas for every kind (+kubebuilder markers), the one version served and stored; the operator imports it
 api/v1beta1/shared_types.go        Refs, Unit types, condition names and labels
 api/*/zz_generated.*               Auto-generated (DO NOT EDIT)
@@ -108,7 +108,7 @@ test/e2e/testdata/apps/            The e2e fixture project: one hello-world Unit
 test/e2e/standin/                  The guard that keeps the e2e fixture's Agents on the stand-in (runs in make test)
 ui/                                The UI: React, and a proxy that passes reads and a short list of writes
 docs/                              Design, architecture, guides, plans and screenshots
-docs/guides/                       Task guides of the docs site (more are docs/*.md and docs/getting-started/)
+docs/guides/                       Task guides of the docs site; docs/getting-started/ has the first steps, the production install and the day to day
 docs/site/                         The program that builds the docs site: a Go module of its own, which make doesn't reach (its README.md)
 docs/site/nav/                     The site's navigation, which gives every guide its place
 Makefile                           Build, test, cluster and deploy commands

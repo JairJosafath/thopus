@@ -22,9 +22,9 @@ orders-api-14        orders-api   14      Implementing       2       success   c
 orders-api-21-spec   orders-api   21      AwaitingApproval   1       success   approve   70m
 ```
 
-Demo data, some columns and rows left out. [`AwaitingApproval`](approvals.md#answer-a-change-that-waits)
+Demo data, some columns and rows left out. [`AwaitingApproval`](../guides/approvals.md#answer-a-change-that-waits)
 waits for you. A Task stuck in one phase for a day is in
-[Troubleshooting](troubleshooting.md#a-task-that-doesnt-move).
+[Troubleshooting](../help/troubleshooting.md#a-task-that-doesnt-move).
 
 ```bash
 kubectl -n webshop get tasks \
@@ -34,7 +34,7 @@ kubectl -n webshop get tasks \
 | Trouble | First |
 | --- | --- |
 | Cost rose (the column is thousandths of a US dollar) | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
-| Agents do damage | [pause the app and its runs](approvals.md#pause-an-app), or [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
+| Agents do damage | [pause the app and its runs](../guides/approvals.md#pause-an-app), or [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
 
 ## Add or remove a project
 
@@ -129,5 +129,5 @@ with settings for [each provider](../operate/access.md#providers).
 
 ## Next steps
 
-- [Monitoring](../monitoring.md): alerts instead of looking.
-- [Troubleshooting](troubleshooting.md), then [collect the facts](../help/support.md#collect-the-facts).
+- [Monitoring](../operate/monitoring.md): alerts instead of looking.
+- [Troubleshooting](../help/troubleshooting.md), then [collect the facts](../help/support.md#collect-the-facts).

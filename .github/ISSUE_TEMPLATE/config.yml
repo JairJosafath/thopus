@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/JairJosafath/thopus/blob/main/SECURITY.md
     about: Never in an issue. SECURITY.md says how to report one privately.
   - name: Something doesn't work
-    url: https://github.com/JairJosafath/thopus/blob/main/docs/getting-started/troubleshooting.md
+    url: https://github.com/JairJosafath/thopus/blob/main/docs/help/troubleshooting.md
     about: What to check when a step fails, and where to ask.
   - name: thopus next to other software factories
     url: https://github.com/JairJosafath/thopus/blob/main/docs/comparison.md

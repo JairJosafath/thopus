@@ -32,7 +32,7 @@ than code.
 Wanted, and not planned in detail:
 
 - the health of your running apps, beyond what a deploy tool reports and what your monitoring sends as
-  [alerts](docs/alerts.md);
+  [alerts](docs/guides/alerts.md);
 - short-lived tokens for [Sessions](docs/concepts/glossary.md#session), a person or agent at work in a
   devcontainer;
 - a Unit whose parts don't fit together refused when you create it, not reported afterwards.

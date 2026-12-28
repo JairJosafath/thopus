@@ -3,7 +3,7 @@
 # (go-cli/v1.4.0, the version versions.txt names) that holds that template's
 # files and nothing else, so reading one downloads one. It is where the chart's
 # catalog.templates.url points: Release runs it on the thopus repository, and a
-# person on a repository of their own (docs/github.md, "The catalog").
+# person on a repository of their own (docs/guides/github.md, "The catalog").
 #
 #   push-templates.sh URL
 #

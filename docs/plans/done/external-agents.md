@@ -659,7 +659,7 @@ the plan left open, and why:
   still never read. Claim and done already worked: a Triage Task's work
   branch is `main`, and a triager's `done` names no commit.
   `TestOutsideTriage311` in `cmd/thopus` failed before the change.
-- **The guide.** [docs/external-agents.md](../../external-agents.md) says how
+- **The guide.** [docs/external-agents.md](../../guides/external-agents.md) says how
   a triager answers, merged with step 9's guide.
 - **Needs you.** A Triage Task whose offer waits a lease unclaimed is a
   Needs-you item, `WaitingForAgent`, as an Implement Task's; the Triage
@@ -721,7 +721,7 @@ the UI shows.
 
 ## Step 9, as built
 
-#313. [docs/external-agents.md](../../external-agents.md) is the guide, and
+#313. [docs/external-agents.md](../../guides/external-agents.md) is the guide, and
 design.md's *Agents outside the cluster* and *Without a cluster* follow
 main. Choices the plan left open, and why:
 

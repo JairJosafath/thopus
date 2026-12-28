@@ -4,7 +4,7 @@
 # needs: Docker with 4 CPUs, 8 GiB and 15 GB free, on Linux or macOS; no model key in the cluster
 # needs: Claude Code on this machine, signed in (outside): it does one small change on your account
 # needs: a browser, and Element at https://app.element.io or installed (matrix)
-# check: outside | #371 #361 | Your own Claude Code takes an issue over MCP, and the Crew merges it | the MCP server or docs/external-agents.md is wrong
+# check: outside | #371 #361 | Your own Claude Code takes an issue over MCP, and the Crew merges it | the MCP server or docs/guides/external-agents.md is wrong
 # check: matrix | #361 | The chart's homeserver in a real Matrix client, by its guide | docs/guides/matrix.md or the chart's homeserver is wrong
 #
 # It makes a Kind cluster of its own and touches no other. What a script can

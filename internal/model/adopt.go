@@ -488,7 +488,7 @@ spec:
 	}
 	fmt.Fprintf(&b, `---
 # Start small: the Crew holds every change for a person. Loosen it rule by
-# rule (docs/getting-started/approvals.md).
+# rule (docs/guides/approvals.md).
 apiVersion: factory.thopus.io/v1beta1
 kind: Crew
 metadata:

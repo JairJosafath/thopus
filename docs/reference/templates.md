@@ -3,7 +3,7 @@
 A template is a folder of files at a fixed version, and every part of an app starts
 from a few of them. For an app planned from an idea, the planner chooses.
 
-![What thopus can build today, nine kinds of app. A web page or browser game, a service, a command, a worker, a job, a function on AWS, a Kubernetes operator and a VS Code extension each show the languages and tools they start with. The ninth, a phone app, is grey: for that one you bring your own template.](drawings/shelf.svg)
+![What thopus can build today, nine kinds of app. A web page or browser game, a service, a command, a worker, a job, a function on AWS, a Kubernetes operator and a VS Code extension each show the languages and tools they start with. The ninth, a phone app, is grey: for that one you bring your own template.](../drawings/shelf.svg)
 
 ## Choose by what you build
 
@@ -36,8 +36,8 @@ checks. Its **Deployment** ships it; on Kubernetes a **Compute** sizes it.
 | One more DynamoDB table | Connector `dynamodb` | AWS Frameworks but `aws-static-site-ts` |
 | Agents that know webshops | Domain `webshop` | any Framework |
 
-Or [write your own](template-authoring.md), or [bring a repository](adopt.md). When a plan needs what isn't here, thopus
-[looks in a shared list, or has one drafted](shared-templates.md#when-nothing-installed-fits).
+Or [write your own](../guides/template-authoring.md), or [bring a repository](../guides/adopt.md). When a plan needs what isn't here, thopus
+[looks in a shared list, or has one drafted](../guides/shared-templates.md#when-nothing-installed-fits).
 
 ## A service with a database
 
@@ -60,7 +60,7 @@ spec:
 ```
 
 A later Connector isn't written; only the Standard's files follow a new version
-([what is written once](concepts/scaffolding.md)). A pair that doesn't fit is refused, and
+([what is written once](../concepts/scaffolding.md)). A pair that doesn't fit is refused, and
 the part says why.
 
 ## What you start with
@@ -90,10 +90,10 @@ the part says why.
 
 ## Frameworks for AWS
 
-[Tested against fakes](reference/status.md), no real AWS account yet.
+[Tested against fakes](status.md), no real AWS account yet.
 
 Each is an app plus AWS CDK infrastructure that deploys itself, without a Compute.
-[Deploy to AWS](guides/aws.md) has the steps.
+[Deploy to AWS](../guides/aws.md) has the steps.
 
 | Framework | Builds | Who may call it |
 | --- | --- | --- |
@@ -106,13 +106,13 @@ Each is an app plus AWS CDK infrastructure that deploys itself, without a Comput
 
 Logs go to CloudWatch as JSON. The static site has only access logs, in an S3 bucket.
 All read
-[`spec.operations`](guides/aws.md#say-what-the-app-promises).
+[`spec.operations`](../guides/aws.md#say-what-the-app-promises).
 
 ## Standards
 
 Each brings `make check`, its CI workflow for Gitea, GitHub and GitLab, `AGENTS.md`, style
 guides and helper agents (`factory-self` only the workflow). An agent changes a protected
-file only [in a change of its own](concepts/fence.md#what-an-agent-can-change), and never `AGENTS.md`
+file only [in a change of its own](../concepts/fence.md#what-an-agent-can-change), and never `AGENTS.md`
 or the agents' guides.
 
 | Standard | `make check` runs |
@@ -140,12 +140,12 @@ or the agents' guides.
 
 | Deployment | Adds | A release |
 | --- | --- | --- |
-| `k8s-manifests` | `Dockerfile`, `deploy/k8s/` (no Service for a worker, a Job for a job) | builds an `amd64` and `arm64` image with SBOM and provenance, run by an [Argo CD target](getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd) |
+| `k8s-manifests` | `Dockerfile`, `deploy/k8s/` (no Service for a worker, a Job for a job) | builds an `amd64` and `arm64` image with SBOM and provenance, run by an [Argo CD target](../guides/deploys.md#deploy-to-a-cluster-with-argo-cd) |
 | `gitea-release` | a release workflow and `RELEASING.md` | attaches `make dist` files, on any Git host; builds the image too for an operator and `aws-fargate-ts` |
 
 > [!IMPORTANT]
 > On the built-in Gitea, an image build waits until you [register a runner that builds
-> images](operate/gitea.md#build-container-images).
+> images](../operate/gitea.md#build-container-images).
 
 ## Connectors
 
@@ -177,7 +177,7 @@ choices made and sources, written to `docs/agents/domain/webshop/`.
 
 ## Every template and its version
 
-[Template versions](../templates/versions.txt) lists them, with what goes together. This lists those of
+[Template versions](../../templates/versions.txt) lists them, with what goes together. This lists those of
 your project:
 
 ```bash

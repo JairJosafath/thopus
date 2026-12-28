@@ -61,7 +61,7 @@ Task stand-in-demo-1 is Merged; each step's time is in /home/you/.thopus/timings
 ```
 
 `bash quickstart.sh --status` shows what goes on. If it stops, its last lines say why. Run it again: it goes on with the same
-cluster. [More help](troubleshooting.md#the-quickstart).
+cluster. [More help](../help/troubleshooting.md#the-quickstart).
 
 ## 3. Look at what it made
 

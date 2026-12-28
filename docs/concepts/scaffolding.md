@@ -49,7 +49,7 @@ effect](configure-it.md#when-a-change-takes-effect) lists what else is set once.
 ## Standards keep following
 
 A Standard is your coding rules: the checks, the CI and the guides for agents. To change
-[one you wrote](../template-authoring.md), here `shell-standard`, commit the change in its
+[one you wrote](../guides/template-authoring.md), here `shell-standard`, commit the change in its
 repository and **push the new tag first**:
 
 ```sh
@@ -90,5 +90,5 @@ On AWS, a second set of files follows: [the operations settings](../guides/aws.m
 
 ## Next steps
 
-- [Bring your own repository](../adopt.md): start with code you have.
-- [Write a template](../template-authoring.md): make a layer of your own.
+- [Bring your own repository](../guides/adopt.md): start with code you have.
+- [Write a template](../guides/template-authoring.md): make a layer of your own.
