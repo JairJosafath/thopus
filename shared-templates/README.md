@@ -1,7 +1,7 @@
 # The list of shared templates
 
 [list.yaml](list.yaml) is the public list of templates that people share. To install one, read
-[Shared templates](../docs/shared-templates.md). This page is for adding one.
+[Shared templates](../docs/guides/shared-templates.md). This page is for adding one.
 
 ## 1. Prepare your repository
 
@@ -9,7 +9,7 @@ Put two files beside each other, in the root or in one folder:
 
 | File | What it says |
 | --- | --- |
-| `proof.yaml` | How to prove the template: [Write a template](../docs/template-authoring.md) |
+| `proof.yaml` | How to prove the template: [Write a template](../docs/guides/template-authoring.md) |
 | `catalog.yaml` | What it brings to a catalog: the entries as you would apply them, without `namespace`, and in `template` only the `path` |
 
 [testdata/shell](testdata/shell) is a whole example. Every folder that `catalog.yaml` names has to be one that

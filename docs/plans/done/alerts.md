@@ -592,7 +592,7 @@ Where the decisions above said nothing, these are the choices.
 - **`status.url` is the in-cluster address** even with the Ingress on: it
   is `--git-events-url`'s, where the Git host delivers. The guide gives
   the Ingress's address for Sentry.
-- **The guide** is [../../alerts.md](../../alerts.md). `docs/architecture.md`
+- **The guide** is [../../alerts.md](../../guides/alerts.md). `docs/architecture.md`
   names the route and `controller.AlertReceiver` under the Git events
   listener's flow (#236).
 

@@ -122,7 +122,7 @@ account() {
   fi
 }
 # builder NAME: puts the account in the project's team builders, which may
-# write and review but owns nothing (docs/getting-started/approvals.md).
+# write and review but owns nothing (docs/guides/approvals.md).
 builder() {
   local id
   id=$(gitea GET "/orgs/$PROJECT/teams?limit=50" | jq -r '.[] | select(.name == "builders") | .id')
@@ -132,7 +132,7 @@ builder() {
   gitea PUT "/teams/$id/members/$1" >/dev/null
 }
 # access_token NAME PASSWORD TOKEN_NAME: a token of the account with the scopes
-# docs/external-agents.md asks for, on stdout.
+# docs/guides/external-agents.md asks for, on stdout.
 access_token() {
   as "$1" "$2" DELETE "/users/$1/tokens/$3" >/dev/null 2>&1 || true
   as "$1" "$2" POST "/users/$1/tokens" \
@@ -200,7 +200,7 @@ set_values() {
 }
 
 # external_agent NAME ACCOUNT CREW LABEL: registers ACCOUNT as external Agent
-# NAME and sends it CREW's issues with LABEL (docs/external-agents.md, step 1).
+# NAME and sends it CREW's issues with LABEL (docs/guides/external-agents.md, step 1).
 external_agent() {
   local me
   me=$(k auth whoami -o jsonpath='{.status.userInfo.username}')

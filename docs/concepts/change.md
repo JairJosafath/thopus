@@ -7,7 +7,7 @@ a reviewer judges it, and thopus merges it. An issue with a checklist and the la
 
 ![One change, from the issue to the merge. The implementer writes it, the checks run, the reviewer judges it, you approve it if a rule asks for you, and thopus merges it. Red checks, or a reviewer or a person who asks for changes, start the next round, three by default. When none is left, the issue waits for you.](../drawings/change-rounds.svg)
 
-**By default no merge waits for you.** An [approval rule](../getting-started/approvals.md)
+**By default no merge waits for you.** An [approval rule](../guides/approvals.md)
 puts you in the round. With `require: None`, a rule lets a change merge on the checks
 alone, without a reviewer. The implementer and the reviewer always run apart, even if one
 Agent does both jobs.

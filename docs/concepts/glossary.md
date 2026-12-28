@@ -10,7 +10,7 @@ A program, model, image and limits that does one job in a [crew](crews.md).
 
 ### AlertSource
 
-A monitoring tool whose [alerts](../alerts.md) become issues.
+A monitoring tool whose [alerts](../guides/alerts.md) become issues.
 
 ### Benchmark
 
@@ -54,7 +54,7 @@ The language and [skeleton](../../config/crd/bases/factory.thopus.io_frameworks.
 
 ### GitProvider
 
-A [Git host](../github.md), and the owner of the repositories there.
+A [Git host](../guides/github.md), and the owner of the repositories there.
 
 ### Problem
 
@@ -94,7 +94,7 @@ One part of an app, which you [build, run and release](model.md) by itself.
 | --- | --- |
 | Acceptance criteria | The checklist that says when an issue is done |
 | Admission policy | A rule the API server checks on every change |
-| Adopt | Work on an [existing repository](../adopt.md) |
+| Adopt | Work on an [existing repository](../guides/adopt.md) |
 | App | The UI's word for a Problem |
 | Approval rule | Which changes need a person |
 | Attempt | One Task for an issue. An issue gets at most three |

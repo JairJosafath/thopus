@@ -94,5 +94,5 @@ The message names a time or a time zone that can't be read. Names such as `MON` 
 
 ## Next steps
 
-- [Write a good issue](../guides/write-issues.md): the goal becomes the issue's text.
+- [Write a good issue](write-issues.md): the goal becomes the issue's text.
 - [Releases](deploys.md): what a release does.

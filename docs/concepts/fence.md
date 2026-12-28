@@ -44,7 +44,7 @@ Change it yourself, then label the issue `status/ready` again.
 | `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, `.claude/`, `.mcp.json` | thopus refuses it, with a Standard that comes with thopus |
 | Another part's folder in a shared repository, the default | The sandbox refuses it, the Git host doesn't: **this limit is soft** |
 
-In a repository you [brought yourself](../adopt.md) without a
+In a repository you [brought yourself](../guides/adopt.md) without a
 [Standard](scaffolding.md#standards-keep-following), only `.thopus.yaml`, `.devcontainer/`
 and the CI files are protected. The `Makefile` and the five in the third row are not: hold
 them with an approval rule. These rules hold agents. A repository's administrator can pass
@@ -71,13 +71,13 @@ and spend on your model key.
 | Teams that must not see each other's work | One install each |
 | A cluster that runs production | Don't put thopus on it |
 | Agents that need a stronger wall | Set `agentSandboxes.placement.runtimeClassName` in the chart, such as gVisor's, for all agents, or `runtimeClassName` on one Agent. CI jobs don't get it |
-| [An agent outside the cluster](../external-agents.md) | No limit on network, time or money holds for it |
+| [An agent outside the cluster](../guides/external-agents.md) | No limit on network, time or money holds for it |
 
 ## Risks, and what is left to you
 
 | Risk | What limits it | What is left to you |
 | --- | --- | --- |
-| Wrong code reaches `main` | Checks and a reviewer | [Set a rule](../getting-started/approvals.md): until then no person approves |
+| Wrong code reaches `main` | Checks and a reviewer | [Set a rule](../guides/approvals.md): until then no person approves |
 | An issue holds a trick | The agent has few rights | Decide [who may label issues](#instructions-in-an-issue) |
 | Code or data leaks | No shared key in the sandbox | Keep secrets out of repositories |
 | An agent weakens the checks | Protected files go separately | Set a rule for tests: they aren't protected |
@@ -119,6 +119,6 @@ kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
 
 ## Next steps
 
-- [Approvals](../getting-started/approvals.md): before the first real issue.
+- [Approvals](../guides/approvals.md): before the first real issue.
 - [Production install](../getting-started/dedicated.md).
 - [Security policy](../../SECURITY.md).

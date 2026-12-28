@@ -29,7 +29,7 @@ With one of thopus's Standards, agents can't change these files. You can, and on
 ## Share rules between repositories
 
 A `Standard` holds the linter, the checks and the agents' guides that new repositories start with. [Write a
-template](../template-authoring.md) shows how to make one:
+template](template-authoring.md) shows how to make one:
 
 ```yaml {filename="our-standard.yaml"}
 apiVersion: factory.thopus.io/v1beta1

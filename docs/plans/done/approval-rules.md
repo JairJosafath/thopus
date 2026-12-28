@@ -98,7 +98,7 @@ the loop"), and its advice is ours: start with low-risk work and widen.
 - Who approved, in the numbers (2026-11-10): `theos_tasks_merged` has an
   `approved` label, `person`, `reviewer` or `none`, read from
   `status.approval` and `status.spec`; the dashboard has a panel for it,
-  [docs/monitoring.md](../../monitoring.md) the query, and the UI's *How well
+  [docs/monitoring.md](../../operate/monitoring.md) the query, and the UI's *How well
   it works* a column, "A person approved".
 - The chat thread (2026-11-10): a waiting change is a thread in the Chat's
   `reviews` room (`ChatEventChangeWaiting`), opened when the change waits

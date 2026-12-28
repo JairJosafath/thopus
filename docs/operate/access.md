@@ -169,5 +169,5 @@ only the first can act. Then remove the first and check they can't sign in.
 
 ## Next steps
 
-- [Require your approval](../getting-started/approvals.md).
+- [Require your approval](../guides/approvals.md).
 - [Risks](../concepts/fence.md#risks-and-what-is-left-to-you): what sign-in doesn't limit.

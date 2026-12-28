@@ -12,7 +12,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 | --- | --- | --- |
 | Which cluster | one for the factory alone ([why](../install/requirements.md#what-the-factory-trusts)) | No. You move by restoring a backup on another cluster |
 | Host names of the UI and Gitea | names of your own domain, which you can point at a new cluster | Yes, but every clone and both sign-in clients name them |
-| [Git host](../github.md#compare-the-three) | the chart's Gitea, unless your team reviews on GitHub or GitLab today | For new apps. A part stays on the host it was made on |
+| [Git host](../guides/github.md#compare-the-three) | the chart's Gitea, unless your team reviews on GitHub or GitLab today | For new apps. A part stays on the host it was made on |
 | Size of Gitea's volume | 50 GiB, as the profile sets | Only if your StorageClass can grow a volume |
 | Class of Gitea's volume | a network class | Only with a backup and a new install |
 | Gitea's database | SQLite, or a server of yours ([example](#a-database-server)) | No. The chart doesn't move the data |
@@ -171,10 +171,10 @@ Your file goes over the [profile](../../deploy/dedicated/values.yaml):
 
 ### With GitHub or GitLab
 
-Set `gitea.enabled: false` and name your host in `gitProviders` ([GitHub](../github.md),
-[GitLab](../github.md#use-gitlab-as-the-git-host), [your own Gitea](../github.md#compare-the-three)). thopus then makes no
+Set `gitea.enabled: false` and name your host in `gitProviders` ([GitHub](../guides/github.md),
+[GitLab](../guides/github.md#use-gitlab-as-the-git-host), [your own Gitea](../guides/github.md#compare-the-three)). thopus then makes no
 project or Agents for you. For the catalog, name your projects in
-[`catalog.projects`](../github.md#the-catalog). Leave out the rest of
+[`catalog.projects`](../guides/github.md#the-catalog). Leave out the rest of
 `gitea`, and give the required values without its entries:
 
 ```yaml {filename="customer.yaml"}
@@ -359,4 +359,4 @@ and give the controller the pull secret: Kyverno in
 ## Next steps
 
 - [Back up and restore](../operate/backup.md): the backup doesn't run by itself.
-- [Monitoring](../monitoring.md) and [Control cost](../operate/cost.md).
+- [Monitoring](../operate/monitoring.md) and [Control cost](../operate/cost.md).

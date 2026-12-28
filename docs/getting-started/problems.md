@@ -109,7 +109,7 @@ stops new work.
 ## 5. Watch it build
 
 An agent writes a change, CI checks it, another agent reviews it, and thopus
-merges it. No person has to approve, unless you [ask for that](approvals.md).
+merges it. No person has to approve, unless you [ask for that](../guides/approvals.md).
 
 ```bash
 kubectl -n webshop get units,crews,tasks
@@ -123,7 +123,7 @@ kubectl -n gitea port-forward service/gitea 3000:3000
 ```
 
 Read the issues and reviews on <http://localhost:3000/webshop>. A `Failed` task
-waits for you: [what to do](steer.md#answer-a-failed-issue).
+waits for you: [what to do](../guides/steer.md#answer-a-failed-issue).
 
 ## 6. Run the app
 
@@ -147,7 +147,7 @@ Under *Ask for a change* on the app's page, write one wish and press *Ask*:
 ![The box Ask for a change, with room for your own words and the button Ask](../guides/images/crop-ask.webp "Ask for a change here. Demo data.")
 
 When its task is `Merged`, pull and look again. [Change a running
-app](steer.md) has the rest.
+app](../guides/steer.md) has the rest.
 
 ## Clean up
 

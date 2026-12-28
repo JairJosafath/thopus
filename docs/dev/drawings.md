@@ -309,7 +309,7 @@ shapes: `gap: 60` makes place for the words on a link. Every shape takes:
 - `only: wide` or `only: phone`, to leave it out of the other one.
 
 A box also takes `to: "#heading"`. On the site it is then a link to that heading of
-the page, wherever in the picture it stands: [Troubleshooting](../getting-started/troubleshooting.md)
+the page, wherever in the picture it stands: [Troubleshooting](../help/troubleshooting.md)
 opens with such a drawing. Its name is the heading's own words, and the check
 compares the two. On GitHub it is only a picture, so the headings must do without it.
 

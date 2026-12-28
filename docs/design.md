@@ -1567,7 +1567,7 @@ be judged by numbers the factory keeps itself.
   configuration: *How well it works*, in Cost & performance. No metrics store:
   the manager serves the same numbers as Prometheus series on `/metrics`
   (`thopus_tasks`, `thopus_tasks_merged`, `thopus_task_seconds`,
-  `thopus_agent_runs_cost_usd` and the rest, [monitoring.md](monitoring.md)),
+  `thopus_agent_runs_cost_usd` and the rest, [monitoring.md](operate/monitoring.md)),
   computed from the Tasks that exist at each scrape by one rule in
   `internal/model`, so they are gauges, a restart counts nothing twice, and
   keeping history is the Prometheus's job (#59). The chart installs a
@@ -1806,10 +1806,10 @@ so a person's own is never overwritten; and it fails without changing
 anything when the repository lacks a tag it needs, so the pins that work stay.
 It holds no token, so it can't check a private repository, and says so.
 
-**The templates** live in `templates/`; [templates.md](templates.md) lists
+**The templates** live in `templates/`; [templates.md](reference/templates.md) lists
 them, and [dev/templates-tested.md](dev/templates-tested.md) scores each. They are the catalog the chart seeds, not all there can be: any Git
 repository at a pinned ref is a template, and a project installs one with a
-catalog object; [template-authoring.md](template-authoring.md) says how to
+catalog object; [template-authoring.md](guides/template-authoring.md) says how to
 write, test and install one. The toolchain images (`base`, and `go` with Go, Node, the kubebuilder
 tools and envtest) run every check without a cluster.
 
@@ -3374,7 +3374,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   files nothing. A failure to reach the Git host is not filed.
   (`model.DeployMonitorDue`.)
 - **Alerts** ([plans/done/alerts.md](plans/done/alerts.md), #64; built, set up as
-  [alerts.md](alerts.md) shows): the operator
+  [alerts.md](guides/alerts.md) shows): the operator
   monitors no app, it listens to the tools that do. An `AlertSource` in the
   Project's namespace names one sender (`alertmanager`, `sentry` or
   `generic`), the Secret that checks its deliveries, and how an alert finds
@@ -3579,7 +3579,7 @@ Only this direction exists: nothing lets a part on AWS call into a cluster.
 
 *Built for an implementer, a spec writer and a triager* (#260, #305 to
 #311, [plans/done/external-agents.md](plans/done/external-agents.md));
-[external-agents.md](external-agents.md) is the guide. A triager's `done`
+[external-agents.md](guides/external-agents.md) is the guide. A triager's `done`
 carries its decision, which the operator reads with the runner's parser and
 applies as it applies any. Not yet walked with a real agent on a real
 cluster (#371).
@@ -3822,7 +3822,7 @@ The Kind environment, the `config/samples/webshop/` story and the e2e fixture
   it writes may run the store, as postgres's StatefulSet, dynamodb's table or rds's cluster,
   but the operator creates none); monitoring the apps itself, beyond what a
   deploy target's tool reports and the alerts the tools that watch them
-  deliver (**Alerts**, [alerts.md](alerts.md)): thopus scrapes no app and
+  deliver (**Alerts**, [alerts.md](guides/alerts.md)): thopus scrapes no app and
   holds no alert rules.
 - **Shared files between layers.** A Connector often needs a line in a file
   the Framework owns, so the Framework gets the Connector list and wires the

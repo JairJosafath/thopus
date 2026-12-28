@@ -11,11 +11,11 @@ your project. Without any, the chart's Gitea and Claude Code do the work.
 
 | You bring | Object | How |
 | --- | --- | --- |
-| A Git host: GitHub, GitLab or a Gitea of your own | `GitProvider` | [GitHub or GitLab](../github.md) |
-| A place to ship: a repository, a cluster or an AWS account | `DeployTarget` | [Release and deploy](../getting-started/deploys.md), [AWS](../guides/aws.md) |
+| A Git host: GitHub, GitLab or a Gitea of your own | `GitProvider` | [GitHub or GitLab](../guides/github.md) |
+| A place to ship: a repository, a cluster or an AWS account | `DeployTarget` | [Release and deploy](../guides/deploys.md), [AWS](../guides/aws.md) |
 | Chat: Slack or Matrix | `Chat` | [Slack and Matrix](../guides/matrix.md) |
-| Requests from GitHub, Linear or Jira | the app, a `Problem` | [Requests](../getting-started/requests.md) |
-| Alerts from Alertmanager, Sentry or your own tool | `AlertSource` | [Alerts](../alerts.md) |
+| Requests from GitHub, Linear or Jira | the app, a `Problem` | [Requests](../guides/requests.md) |
+| Alerts from Alertmanager, Sentry or your own tool | `AlertSource` | [Alerts](../guides/alerts.md) |
 | Test tools: a browser, a GPU machine, a phone | `TestEnvironment` | [Test environments](../guides/test-environments.md) |
 | A model or another agent program | `Agent` | [Models](../guides/models.md) |
 

@@ -167,7 +167,7 @@ with the same file: `kubectl patch crew NAME -n webshop --type merge --patch-fil
 
 The UI lists it under *Decisions*:
 
-![The list of decisions in the web UI, with filters for questions, specs and deploys](../guides/images/ui-decisions.webp "Everything that waits for a person, of all apps. Demo data.")
+![The list of decisions in the web UI, with filters for questions, specs and deploys](images/ui-decisions.webp "Everything that waits for a person, of all apps. Demo data.")
 
 | On the pull request | Then |
 | --- | --- |
@@ -185,4 +185,4 @@ The UI lists it under *Decisions*:
 ## Next steps
 
 - [Who approves](../concepts/change.md): where your approval stands in the round.
-- Approve from [Slack](../guides/matrix.md#approve-in-slack) or [Matrix](../guides/matrix.md).
+- Approve from [Slack](matrix.md#approve-in-slack) or [Matrix](matrix.md).

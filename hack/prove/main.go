@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Command prove shows that a draft template works (docs/template-authoring.md):
+// Command prove shows that a draft template works (docs/guides/template-authoring.md):
 // it renders, builds, passes its own check, and fails that check for each
 // mistake the draft's proof.yaml plants. From a checkout of thopus:
 //

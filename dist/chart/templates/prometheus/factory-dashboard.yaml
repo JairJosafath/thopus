@@ -1,5 +1,5 @@
 {{- if .Values.prometheus.dashboard.enabled }}
-# The factory's Grafana dashboard (docs/monitoring.md, #59): Grafana's
+# The factory's Grafana dashboard (docs/operate/monitoring.md, #59): Grafana's
 # dashboard sidecar loads a ConfigMap with the label grafana_dashboard.
 apiVersion: v1
 kind: ConfigMap

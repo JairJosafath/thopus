@@ -95,11 +95,11 @@ prometheus:
     dailyBudgetUSD: 50
 ```
 
-Then apply the file and let Prometheus read the numbers, as in section 1 of [Monitoring](../monitoring.md). Until
+Then apply the file and let Prometheus read the numbers, as in section 1 of [Monitoring](monitoring.md). Until
 then there is no alert.
 
 The alert stops nothing. A limit at your model provider covers all apps at once. By hand, [pause the
-app](../getting-started/approvals.md#pause-an-app).
+app](../guides/approvals.md#pause-an-app).
 
 ## Change how much runs at once
 

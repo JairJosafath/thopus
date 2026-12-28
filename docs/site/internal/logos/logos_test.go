@@ -90,14 +90,14 @@ func TestCards(t *testing.T) {
 		listed []string
 		want   []string
 	}{
-		{"docs/github.md", []string{"docs/github.md"}, []string{"github", "gitlab"}},
-		{"docs/github.md", []string{"docs/github.md", "docs/guides/gitlab.md"}, []string{"github"}},
-		{"docs/guides/gitlab.md", []string{"docs/github.md", "docs/guides/gitlab.md"}, []string{"gitlab"}},
+		{"docs/guides/github.md", []string{"docs/guides/github.md"}, []string{"github", "gitlab"}},
+		{"docs/guides/github.md", []string{"docs/guides/github.md", "docs/guides/gitlab.md"}, []string{"github"}},
+		{"docs/guides/gitlab.md", []string{"docs/guides/github.md", "docs/guides/gitlab.md"}, []string{"gitlab"}},
 		{"docs/guides/matrix.md", []string{"docs/guides/matrix.md"}, []string{"slack", "matrix"}},
 		{"docs/guides/matrix.md", []string{"docs/guides/matrix.md", "docs/chat-slack.md"}, []string{"matrix"}},
-		{"docs/getting-started/requests.md", []string{"docs/github.md", "docs/getting-started/requests.md"},
+		{"docs/guides/requests.md", []string{"docs/guides/github.md", "docs/guides/requests.md"},
 			[]string{"github", "linear", "jira"}},
-		{"", []string{"docs/github.md"}, nil},
+		{"", []string{"docs/guides/github.md"}, nil},
 	} {
 		var got []string
 		for _, l := range s.Cards(c.source, func(guide string) bool { return slices.Contains(c.listed, guide) }) {

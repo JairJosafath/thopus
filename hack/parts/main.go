@@ -16,7 +16,7 @@ limitations under the License.
 
 // Command parts says, for each part of a plan, what is installed to build,
 // check, test, release and feed it, what is missing, and what would have to
-// be made (docs/template-authoring.md):
+// be made (docs/guides/template-authoring.md):
 //
 //	go run ./hack/parts ~/src/problem-shop
 //

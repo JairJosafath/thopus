@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package outside is the client of an agent outside the cluster: a
 // person's own Claude Code, or any agent, filling a Crew's spot through an
-// external Agent (#310; docs/external-agents.md;
+// external Agent (#310; docs/guides/external-agents.md;
 // docs/plans/done/external-agents.md, decision 14). The operator schedules; the
 // client only answers. With the operator's login in OperatorVar, Next lists
 // the operator's offers that name the credential's account, and Claim,

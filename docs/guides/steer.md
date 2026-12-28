@@ -5,7 +5,7 @@ app: it files issues, or adds a part. An issue that fails comes
 back to you, or to the planner.
 
 This is for an app that thopus planned from your idea. An app you wrote by hand, or a
-repository you brought, takes no prompts: [file an issue](../guides/write-issues.md).
+repository you brought, takes no prompts: [file an issue](write-issues.md).
 
 > **Status:** the autopilot is tested against fakes. [What the levels mean](../reference/status.md)
 
@@ -15,7 +15,7 @@ repository you brought, takes no prompts: [file an issue](../guides/write-issues
 
 On the app's page, write one wish under *Ask for a change* and press *Ask*:
 
-![The box Ask for a change, with room for your own words and the button Ask](../guides/images/crop-ask.webp "The box on the app's page. Demo data.")
+![The box Ask for a change, with room for your own words and the button Ask](images/crop-ask.webp "The box on the app's page. Demo data.")
 
 With `kubectl`, a wish is a prompt on the app. The first one makes the list, later
 ones go at the end. A prompt can't be edited, only added:
@@ -32,7 +32,7 @@ kubectl -n webshop patch problem webshop --type json \
 When the planner can't go on, the app says *The planner asks*. Write below
 and press *Answer*, or answer with a prompt.
 
-![The planner asks which payment provider pays out redeemed points, with a box for the answer](../guides/images/app-asks.webp "The question, and the box that answers it. Demo data.")
+![The planner asks which payment provider pays out redeemed points, with a box for the answer](images/app-asks.webp "The question, and the box that answers it. Demo data.")
 
 ### Questions that nothing waits for
 
@@ -42,7 +42,7 @@ The planner also lists [what it assumed](../concepts/idea-to-plan.md#your-questi
 work goes on. If an assumption is wrong, answer in a prompt: "About 20,000 people on a Saturday."
 
 When it needs a template that you don't have, [read it and say yes or
-no](../shared-templates.md#when-nothing-installed-fits).
+no](shared-templates.md#when-nothing-installed-fits).
 
 ## Take or skip a suggestion
 

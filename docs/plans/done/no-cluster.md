@@ -301,7 +301,7 @@ merge past both on either host.
 
 `thopus export` prints the two model files as one stream, with `adopt: true`
 on every Unit that has a repository (`adopt` is immutable) and a Crew
-that holds every change for a person, as [adopt.md](../../adopt.md)'s model
+that holds every change for a person, as [adopt.md](../../guides/adopt.md)'s model
 does. `thopus import` reads a model exported with `kubectl get -o yaml` and
 writes the project repository.
 

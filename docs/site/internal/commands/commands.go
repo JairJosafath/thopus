@@ -59,9 +59,9 @@ var all = []command{
 	{
 		name: "thopus", source: "cmd/thopus",
 		about: "Runs outside the cluster: an agent on your own machine takes the Tasks of a Crew with it.\n" +
-			"[Agents outside the cluster](../../external-agents.md) is the guide.\n\n" +
+			"[Agents outside the cluster](../../guides/external-agents.md) is the guide.\n\n" +
 			"`THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set, but not for `thopus templates`:\n" +
-			"[Shared templates](../../shared-templates.md) is its guide.",
+			"[Shared templates](../../guides/shared-templates.md) is its guide.",
 		parts: []part{
 			{heading: "Flags", args: []string{"next", "-h"}, note: "Every subcommand but `templates` takes these. The text of a flag names those that use it."},
 			{heading: "thopus templates", args: []string{"templates", "-h"}},
@@ -70,7 +70,7 @@ var all = []command{
 	{
 		name: "thopus-session", source: "cmd/thopus-session",
 		about: "`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are:\n" +
-			"[Adopt a repository](../../adopt.md) and [Control cost](../../operate/cost.md) use them.\n" +
+			"[Adopt a repository](../../guides/adopt.md) and [Control cost](../../operate/cost.md) use them.\n" +
 			"`THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of\n" +
 			"`-actor` and `-summary`.",
 		parts: []part{

@@ -71,7 +71,7 @@ Line one, not met: the old price is copied.
 ```
 
 After three rounds without an approval, thopus stops and [asks for
-you](../getting-started/steer.md#answer-a-failed-issue), with [one
+you](../guides/steer.md#answer-a-failed-issue), with [one
 exception](change.md#when-a-round-isnt-accepted).
 
 ## When instructions disagree

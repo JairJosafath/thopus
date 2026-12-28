@@ -3,10 +3,10 @@
 <!-- Made from what the command prints: change it there, then run `go run . commands` in docs/site. -->
 
 Runs outside the cluster: an agent on your own machine takes the Tasks of a Crew with it.
-[Agents outside the cluster](../../external-agents.md) is the guide.
+[Agents outside the cluster](../../guides/external-agents.md) is the guide.
 
 `THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set, but not for `thopus templates`:
-[Shared templates](../../shared-templates.md) is its guide.
+[Shared templates](../../guides/shared-templates.md) is its guide.
 
 ```text
 thopus answers a Crew's offers for an agent outside the cluster.
@@ -19,7 +19,7 @@ Usage:
   thopus templates [list|add|used] [-h]
 
 An external Agent fills a Crew's spot from outside the cluster
-(docs/external-agents.md). The operator offers it a Task in a comment on
+(docs/guides/external-agents.md). The operator offers it a Task in a comment on
 the Task's issue; thopus lists those offers and answers them. It reads the
 Crews, Units and GitProviders from FILE (cluster.yaml under -C unless set),
 what kubectl get -o yaml printed of the project's namespace, and clones a
@@ -38,7 +38,7 @@ thopus_release and thopus_done.
 
 thopus templates lists the templates people share, installs one after a
 person's yes, and says what became of those a project uses
-(docs/shared-templates.md). It asks no cluster and no operator.
+(docs/guides/shared-templates.md). It asks no cluster and no operator.
 
 The credential is THOPUS_GIT_TOKEN, else what git credential fill gives for
 its host; thopus never stores or prints it. It is sent only to the host
@@ -101,7 +101,7 @@ Usage:
   thopus templates add [-f FILE] [-list LIST] [-o FILE] NAME[@VERSION]
   thopus templates used [-f FILE] [-list LIST]
 
-Templates people share, each version proven by tests (docs/shared-templates.md).
+Templates people share, each version proven by tests (docs/guides/shared-templates.md).
 list shows them with the result and the date of their proof. add shows what
 a template tells agents, asks a person for a yes, and prints the catalog
 entries for kubectl apply. used says what the list says now of the entries a
