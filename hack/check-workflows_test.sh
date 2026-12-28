@@ -688,9 +688,9 @@ ongithub on-github.yml 's/needs: \[answers, render, check, /needs: [answers, ren
 check "a job the required check doesn't need must be listed (#369)" \
   "$(grep -c "isn't in" <<<"$out") $(grep -c 'job check .*isn.t in' <<<"$out")" "1 1"
 ongithub on-github.yml '/^    if: \${{ always() }}$/d'
-check "a required check that a failed job skips stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 6
+check "a required check that a failed job skips stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 7
 ongithub on-github.yml 's/join(needs/join(steps/'
-check "a required check that reads no result stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 6
+check "a required check that reads no result stands in for none (#369)" "$(grep -c "isn't in" <<<"$out")" 7
 rm -f "$T/required-checks"
 
 # #780: Release builds the arm64 images on GitHub's hosted arm64 runner, in a

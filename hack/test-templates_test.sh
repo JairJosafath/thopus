@@ -39,6 +39,7 @@ mkdir -p "$out/src" && echo leftover > "$out/file"
 # What check_mistakes plants its mistakes in.
 echo "score += 1" > "$out/src/game.gd"
 echo "game.step(delta)" > "$out/src/main.gd"
+[ -z "${GODOT_ROW:-}" ] || { echo dist/ > "$out/.gitignore"; touch "$out/src/game.gd.uid" "$out/src/main.gd.uid"; }
 FAKE
 # make check fails with a planted mistake, but for the one PASSES names.
 cat > "$T/bin/make" <<'FAKE'
@@ -82,6 +83,28 @@ PASSES="a misspelled call" COMBO="godot game" PATH="$T/bin:$PATH" KUSTOMIZE=true
 	"$HERE/test-templates.sh" >"$T/red" 2>&1
 check "a make check that passes a misspelled call fails it (#815)" "$?" 1
 check "naming the mistake" "$(grep -c 'godot game: make check with a misspelled call$' "$T/red")" 1
+# #896: Godot writes a .uid file beside each script that has none, and the
+# script check_mistakes plants has none. A make that does so too, and packs
+# the site: the row passes, and leaves nothing of the planted script. DIRTIES
+# is a file its make dist changes, as a template's fault would.
+cat > "$T/bin/make" <<'FAKE'
+#!/usr/bin/env bash
+[ -z "${MISTAKE:-}" ] || exit 1
+for f in src/*.gd; do [ -e "$f.uid" ] || echo "uid://new" > "$f.uid"; done
+[ "$1" = dist ] || exit 0
+mkdir -p dist && echo site > dist/star-catcher-0.1.0.tar.gz
+[ -z "${DIRTIES:-}" ] || echo changed >> "$DIRTIES"
+FAKE
+godot() {
+	GODOT_ROW=1 COMBO="godot game" PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true "$HERE/test-templates.sh" >"$T/godot" 2>&1
+}
+godot
+check "the godot game passes though Godot writes a .uid file beside the planted script (#896)" "$?" 0
+for f in src/game.gd src/game.gd.uid src/new.gd src/unused.gd.uid; do
+	DIRTIES=$f godot
+	check "a make dist that changes $f still fails it (#896)" "$?" 1
+	check "  naming the file" "$(grep -c "^ *[M?]* $f\$" "$T/godot")" 1
+done
 ROOT_GUIDES=1 PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true ROWS=frameworks JOBS=3 \
 	"$HERE/test-templates.sh" >"$T/red" 2>&1
 check "one Unit's guides at the root of a shared repository fail it (#660)" "$?" 1

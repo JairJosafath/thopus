@@ -43,7 +43,8 @@ Two releases go out anyway, and their notes say what is a preview:
 ## The notes
 
 *Release* drafts them with `hack/release-notes.sh`, from the pull requests merged since the last published
-release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Left out are a
+release, in the categories of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). It counts a merge
+commit ("Merge pull request #N") and a squashed one, whose title ends in `(#N)` (#896). Left out are a
 pull request that only touches the project's own files, such as `hack/` and `docs/dev/`, and one of type
 `chore`, `ci`, `test` or `docs`, unless it is a security or a breaking change.
 
@@ -92,6 +93,24 @@ whose tag already exists. The tag starts *Release*, which first runs
 `hack/release.sh --check vX.Y.Z` and builds nothing when the chart or the
 guide names another version; `hack/release_test.sh` holds both to that, and
 `test/chart/guide_version_test.go` keeps main's guide on the chart's version.
+
+### The checks of the bump
+
+The bump names a release that is made only after it is merged, and two checks ask GitHub and GHCR for the
+release that a commit names: *On GitHub* and *Quickstart*. `hack/release-to-test.sh` tells them which one to
+ask for (#896):
+
+| Where | They ask for |
+| --- | --- |
+| The bump's pull request | The newest published release. A warning on the run says that the new one was **not** tested |
+| Main, at the bump's merge | The new release. *On GitHub* waits for *Release* to publish it, up to two hours, and fails if it doesn't |
+| Any other pull request or push, the schedule, a run by hand | The release the commit names, published or not |
+
+- **What is a bump?** A pull request whose chart version is above its base's and has neither a published release
+  nor a tag. A tag without a release is one whose *Release* failed, so the checks fail on it.
+- **Release took longer than two hours?** Main's *On GitHub* is red. Once the release is out, re-run it.
+- **Another pull request in that hour?** It asks for the new release, so it can fail until that is published.
+  Re-run it then.
 
 A release that deprecates a version gives its drop issue the date: once the
 release is published, the session that cut it writes the earliest drop date (the

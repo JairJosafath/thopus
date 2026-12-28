@@ -17,6 +17,11 @@ name: On GitHub
 # conditions and expressions from the render, and nothing here copies them.
 # docs/dev/testenv.md ("On GitHub") says what stays a person's.
 #
+# Answers and Render ask for the release this commit names. A release's bump
+# names one that isn't there yet: its pull request asks for the newest
+# published one and says so, and main waits for the new one (#896,
+# hack/release-to-test.sh).
+#
 # It runs on the literal ubuntu-latest whatever vars.RUNS_ON says: what it
 # shows is the hosted runner's (hack/check-workflows.sh). It runs every Tuesday
 # too, for what changes at GitHub.
@@ -35,6 +40,7 @@ on:
       - hack/job-action/**
       - hack/github-standin/**
       - hack/on-github.sh
+      - hack/release-to-test.sh
       - .github/workflows/on-github.yml
   pull_request:
     branches: [main]
@@ -50,6 +56,7 @@ on:
       - hack/job-action/**
       - hack/github-standin/**
       - hack/on-github.sh
+      - hack/release-to-test.sh
       - .github/workflows/on-github.yml
   schedule:
     - cron: '37 4 * * 2'
@@ -68,9 +75,34 @@ defaults:
     shell: bash
 
 jobs:
+  which-release:
+    permissions:
+      contents: read
+    name: Which release
+    runs-on: ubuntu-latest
+    # On main, at a release's bump, it waits up to 120 for Release.
+    timeout-minutes: 130
+    outputs:
+      # Empty: the release the commit names.
+      instead: ${{ steps.release.outputs.instead }}
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Whether the release this commit names is still to be made
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          instead=$(hack/release-to-test.sh)
+          echo "instead=$instead" >>"$GITHUB_OUTPUT"
+
   answers:
     permissions:
       contents: read
+    needs: which-release
     name: Answers
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -88,6 +120,7 @@ jobs:
       - name: Ask GitHub with the job's token, a wrong one and none
         env:
           THOPUS_GITHUB_JOB_TOKEN: ${{ github.token }}
+          THOPUS_GITHUB_RELEASE: ${{ needs.which-release.outputs.instead }}
         run: |
           go test -count=1 -v -run '^TestJobToken' ./internal/adapters/github | tee "$RUNNER_TEMP/answers.txt"
           # A test that skipped asked nothing.
@@ -97,6 +130,7 @@ jobs:
   render:
     permissions:
       contents: read
+    needs: which-release
     name: Render
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -116,6 +150,8 @@ jobs:
 
       - name: Render the templates and build the tools
         id: bundle
+        env:
+          THOPUS_RELEASE: ${{ needs.which-release.outputs.instead }}
         run: hack/on-github.sh bundle "$RUNNER_TEMP/bundle" >>"$GITHUB_OUTPUT"
 
       - name: Upload the bundle
@@ -503,7 +539,7 @@ jobs:
   # with the templates (hack/check-workflows.sh).
   on-github:
     permissions: {}
-    needs: [answers, render, check, image, release-go, release-operator]
+    needs: [answers, render, check, image, release-go, release-operator, which-release]
     if: ${{ always() }}
     name: On GitHub
     runs-on: ubuntu-latest

@@ -103,6 +103,10 @@ merge() {
   git checkout -qb "$2" main && commit "$4" "${5:-$3}" && git checkout -q main
   git merge -q --no-ff "$2" -m "Merge pull request #$1 from o/$2" -m "$3"
 }
+# squash N TITLE FILE [BODY]: pull request #N squashed into one commit.
+squash() { commit "$3" "$2 (#$1)${4:+
+
+$4}"; }
 commit README.md init && git tag v0.1.0
 merge 1 feat/1-old "feat(1): before the range" api/a.go
 git tag v0.2.0
@@ -184,5 +188,38 @@ for tag in v0.4.0-rc.1 v0.4.0+build.5; do
 done
 PATH="$T/bin:$PATH" "$NOTES" v0.4.0-rc.1 >"$T/out" 2>&1
 hasnt "  the candidate's notes don't link the build's report" "v0.4.0+build.5"
+
+# A squashed pull request is one commit on main, "title (#N)" (#896): the
+# notes list it as they list a merged one. gh knows #14's branch.
+cat >"$T/bin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$*" in
+  *"pr view 12 "*labels*) echo '["kind/security"]' ;;
+  *"pr view 14 "*headRefName*) echo feat/14-experts ;;
+  *) exit 1 ;;
+esac
+GH
+git tag v0.5.0
+merge 7 feat/7-merged "feat(7): merged with a merge commit" api/e.go
+squash 8 "feat(#80): squashed" api/f.go
+squash 9 "fix(#81): squashed too" api/g.go "* fix(#81): squashed too
+
+Deprecated: the old field
+Removed: the older field
+
+* a second commit"
+squash 10 "refactor: the names" api/h.go "* refactor: the names
+
+BREAKING CHANGE: fields renamed"
+squash 11 "chore: only our own" api/i.go
+squash 12 "fix: a name with a quote" api/j.go
+squash 13 "feat: a tool of ours" hack/tool.sh
+squash 14 "Ask the experts (#140)" api/k.go
+squash 15 "Draw it (#150)" api/l.go
+commit api/m.go "feat: a commit with no number"
+commit api/n.go "feat: it names (#99) in its middle"
+PATH="$T/bin:$PATH" "$NOTES" HEAD v0.5.0 >"$T/out" 2>&1
+check "squashed pull requests: drafts (#896)" $? 0
+check "  each in its section with its own number, beside a merged one" "$(grep -E '^(###|- )' "$T/out")" "$(printf -- '### Added\n- merged with a merge commit (#7)\n- squashed (#8)\n- Ask the experts (#140) (#14)\n### Changed\n- **Breaking:** the names (#10)\n- Draw it (#150) (#15)\n### Deprecated\n- the old field (#9)\n### Removed\n- the older field (#9)\n### Fixed\n- squashed too (#9)\n### Security\n- a name with a quote (#12)')"
 
 exit $fail

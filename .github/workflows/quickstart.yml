@@ -10,6 +10,8 @@ name: Quickstart
 # pull requests that change the script or this workflow, every Wednesday so
 # the number stays current, on demand, and from Verify Release for each
 # release it checks (verify-release.yml calls it with the release's tag).
+# A release's bump names a release that isn't there yet, so its pull request
+# installs the newest published one and says so (#896, hack/release-to-test.sh).
 # It runs on the literal ubuntu-latest whatever vars.RUNS_ON says: the number
 # is the hosted runner's, and a device's would be another
 # (hack/check-workflows.sh).
@@ -27,6 +29,7 @@ on:
     branches: [main]
     paths:
       - hack/quickstart.sh
+      - hack/release-to-test.sh
       - .github/workflows/quickstart.yml
   schedule:
     - cron: '23 3 * * 3'
@@ -67,6 +70,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # THOPUS_VERSION is hack/quickstart.sh's own setting, for every step below.
+      - name: Whether the release this commit names is still to be made
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          instead=$(hack/release-to-test.sh)
+          if [ -n "$instead" ]; then echo "THOPUS_VERSION=${instead#v}" >>"$GITHUB_ENV"; fi
+
       # Outside the clock: the runner's SDKs a stranger's machine hasn't.
       # THOPUS_HOME in the runner's temp (the runner context is a step's).
       - name: Free disk space
@@ -105,6 +117,7 @@ jobs:
         if: always()
         run: |
           version=${VERSION_INPUT#v}
+          version=${version:-${THOPUS_VERSION:-}}
           version=${version:-$(sed -n 's/^VERSION=${THOPUS_VERSION:-\(.*\)}$/\1/p' hack/quickstart.sh)}
           {
             echo "## hack/quickstart.sh on GitHub's hosted runner"
