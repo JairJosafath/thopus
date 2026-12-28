@@ -568,7 +568,7 @@ endef
 kubebuilder: $(KUBEBUILDER) ## Download kubebuilder locally if necessary.
 $(KUBEBUILDER):
 	$(call install-tool,$@,echo "Downloading kubebuilder $(KUBEBUILDER_VERSION)"; \
-		curl -fsSL -o "$$tmp/kubebuilder" \
+		curl -fsSL --retry 5 --retry-delay 5 -o "$$tmp/kubebuilder" \
 		"https://github.com/kubernetes-sigs/kubebuilder/releases/download/$(KUBEBUILDER_VERSION)/kubebuilder_$(shell go env GOOS)_$(shell go env GOARCH)"; \
 		chmod +x "$$tmp/kubebuilder")
 
@@ -591,7 +591,7 @@ $(LOCALBIN)/helm-$(HELM_VERSION):
 	$(call install-tool,$@,sum='$(HELM_SHA256_$(HELM_PLATFORM))'; \
 		[ -n "$$sum" ] || { echo "No Helm sha256 for $(HELM_PLATFORM)" >&2; exit 1; }; \
 		echo "Downloading helm $(HELM_VERSION)"; \
-		curl -fsSL -o "$$tmp/helm.tgz" "https://get.helm.sh/helm-$(HELM_VERSION)-$(HELM_PLATFORM).tar.gz"; \
+		curl -fsSL --retry 5 --retry-delay 5 -o "$$tmp/helm.tgz" "https://get.helm.sh/helm-$(HELM_VERSION)-$(HELM_PLATFORM).tar.gz"; \
 		got=$$( { sha256sum "$$tmp/helm.tgz" 2>/dev/null || shasum -a 256 "$$tmp/helm.tgz"; } | cut -d' ' -f1); \
 		[ "$$got" = "$$sum" ] || { echo "helm $(HELM_VERSION): sha256 is $$got and not $$sum" >&2; exit 1; }; \
 		tar -xzOf "$$tmp/helm.tgz" "$(HELM_PLATFORM)/helm" >"$$tmp/helm.bin"; rm "$$tmp/helm.tgz"; \

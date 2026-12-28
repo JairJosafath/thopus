@@ -3,6 +3,8 @@
 # laid out the way kubectl-validate --local-schemas reads them (api/v1.json,
 # apis/<group>/<version>.json), so make validate-yaml checks the built-in kinds
 # offline. kubectl-validate embeds schemas only up to an older release.
+# A 503 or a time-out of GitHub's is tried again, five times (#886): it turned
+# Lint red twice. curl gives up at once on a 404 or a 403.
 #
 #   hack/k8s-openapi.sh v1.37.0 bin/k8s-openapi-v1.37.0
 set -euo pipefail
@@ -21,7 +23,7 @@ echo "Downloading the Kubernetes $tag OpenAPI schemas into $dir"
 # The listing goes through the GitHub API, which limits anonymous calls; CI passes a token.
 auth=()
 [ -z "${GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-names=$(curl -fsSL ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/kubernetes/kubernetes/contents/api/openapi-spec/v3?ref=$tag" |
+names=$(curl -fsSL --retry 5 --retry-delay 5 ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/kubernetes/kubernetes/contents/api/openapi-spec/v3?ref=$tag" |
 	sed -n 's/.*"name": *"\([^"]*_openapi\.json\)".*/\1/p')
 for name in $names; do
 	# api__v1_openapi.json -> api/v1.json; apis__apps__v1_openapi.json -> apis/apps/v1.json.
@@ -33,7 +35,7 @@ for name in $names; do
 	*) continue ;;
 	esac
 	mkdir -p "$tmp/$(dirname "$out")"
-	curl -fsSL -o "$tmp/$out" "https://raw.githubusercontent.com/kubernetes/kubernetes/$tag/api/openapi-spec/v3/$name"
+	curl -fsSL --retry 5 --retry-delay 5 -o "$tmp/$out" "https://raw.githubusercontent.com/kubernetes/kubernetes/$tag/api/openapi-spec/v3/$name"
 done
 [ -f "$tmp/api/v1.json" ] || { echo "no api/v1 schema for $tag" >&2; exit 1; }
 [ -f "$dir/api/v1.json" ] || { rm -rf "$dir"; mv "$tmp" "$dir"; }

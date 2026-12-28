@@ -190,7 +190,7 @@ $(GITEA_BIN):
 		{ echo "No Gitea checksum for $$(uname -s)/$(GITEA_ARCH); make gitea-local runs on linux amd64 or arm64" >&2; exit 1; }
 	@mkdir -p "$(LOCALBIN)"
 	@echo "Downloading Gitea $(GITEA_VERSION) for linux/$(GITEA_ARCH)"
-	@curl -fsSL -o "$@.tmp" https://dl.gitea.com/gitea/$(GITEA_VERSION)/gitea-$(GITEA_VERSION)-linux-$(GITEA_ARCH)
+	@curl -fsSL --retry 5 --retry-delay 5 -o "$@.tmp" https://dl.gitea.com/gitea/$(GITEA_VERSION)/gitea-$(GITEA_VERSION)-linux-$(GITEA_ARCH)
 	@echo "$(GITEA_SHA256_$(GITEA_ARCH))  $@.tmp" | sha256sum -c --quiet - || { rm -f "$@.tmp"; exit 1; }
 	@chmod +x "$@.tmp" && mv "$@.tmp" "$@"
 
