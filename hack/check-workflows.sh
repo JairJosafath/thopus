@@ -32,6 +32,8 @@
 # back in after it: the Go tests read the fixtures there, which the UI's
 # tests share with them (#66). Tests leaves hack/ out and takes
 # hack/**/*.go back in after it: only it runs the hack packages' Go tests (#281).
+# Tests leaves docs/ out and takes docs/examples/** back in after it, for the
+# Go tests beside the examples (#867).
 # Every check is partial, against main, and only a release runs every step
 # (#127). So Lint and Tests clone the whole history (fetch-depth: 0, or there
 # is no merge base and everything runs), name what a run is compared with
@@ -445,6 +447,18 @@ for f in "$DIR"/*.yml "$DIR"/*.yaml; do
         END { exit !(out == 0 || back > out) }
       ' <<<"$pr"; then
         echo "$f: leaves out hack/** without taking hack/**/*.go back in after it, so a change to a Go package under hack/ runs none of its tests (#281)" >&2
+        fail=1
+      fi
+      # #867: a Go test beside an example of the docs reads the example's
+      # files. Left out with docs/**, a pull request that changed only the
+      # example never ran it.
+      if ! awk '
+        { gsub(/['"'"'"]/, "") }
+        $0 == "path !docs/**" { out = NR }
+        $0 == "path docs/examples/**" { back = NR }
+        END { exit !(out == 0 || back > out) }
+      ' <<<"$pr"; then
+        echo "$f: leaves out docs/** without taking docs/examples/** back in after it, so a change to an example of the docs runs no Go test that reads it (#867)" >&2
         fail=1
       fi
       ;;

@@ -323,6 +323,17 @@ real test "/^      - hack\/\*\*\/\*\.go$/d; s|^      - '!hack/\*\*'$|      - hac
 out=$("$CHECK" "$T/r/wf" 2>&1)
 check "Tests taking hack/**/*.go in before leaving hack/ out fails (#281)" "$?" 1
 
+# #867: a Go test beside an example of the docs reads the example.
+real test '/^      - docs\/examples\/\*\*$/d'
+out=$("$CHECK" "$T/r/wf" 2>&1)
+check "Tests without the docs' examples fails (#867)" "$?" 1
+check "Tests without the docs' examples says so" "$(grep -c "test.yml: leaves out docs/\*\* without taking docs/examples/\*\* back in after it" <<<"$out")" 1
+
+# A later pattern wins: taken back in before the exclusion, they are left out.
+real test "/^      - docs\/examples\/\*\*$/d; s|^      - '!docs/\*\*'$|      - docs/examples/**\n&|"
+out=$("$CHECK" "$T/r/wf" 2>&1)
+check "Tests taking the docs' examples in before leaving docs/ out fails (#867)" "$?" 1
+
 real ui '/^  cancel-in-progress:/d'
 out=$("$CHECK" "$T/r/wf" 2>&1)
 check "UI without cancel-in-progress fails" "$?" 1
