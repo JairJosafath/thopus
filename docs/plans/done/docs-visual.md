@@ -714,7 +714,7 @@ words outside code blocks (83,447 before; the target was about 34,250, the ceili
 | The last step turns all warnings into failures | A link to a guide that moved, or to a heading that is gone, fails. Length stays a warning: a word limit must not cost a condition or a cure |
 | A page over its limit gets shorter | Its menu entry has a higher `limit`, with the reason beside it |
 | At most 80 words between two things to look at | 35 places have more. Cutting or reshaping them risked dropping what a reader must know |
-| Pictures of the pages before and after | [After only](../../screenshots/): the nine pages of *How it works* weren't there before in this shape |
+| Pictures of the pages before and after | [After only](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots): the nine pages of *How it works* weren't there before in this shape |
 | Mermaid goes | Gone, with its script. A Mermaid block fails the check |
 
 **Never tried:** nothing on a running cluster, and no real account of GitHub, GitLab, Slack, AWS or a model. The commands and YAML were

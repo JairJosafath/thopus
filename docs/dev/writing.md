@@ -85,6 +85,7 @@ other. At most 80 words beside the code.
 - Plans, issue numbers and names of Go files stay off the user's pages.
 
 Show the UI where the reader acts in it. Take its pictures with `ui/scripts/docs-shots.mjs`, so that anyone can take them again.
+A picture that only shows your change goes in the pull request ([Evidence](evidence.md)).
 
 ## Before it is done
 

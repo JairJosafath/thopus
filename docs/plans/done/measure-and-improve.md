@@ -214,8 +214,8 @@ needs 3; 7 needs 3 and 6.
   grouping, the sizes, nothing merged) and
   `ui/src/components/factory/MetricsPanel.test.ts` (the demo's rows, the
   sizes, the period and the notes, the empty state). Evidence:
-  [ui-work-metrics.png](../../screenshots/ui-work-metrics.png) and
-  [the dark one](../../screenshots/ui-work-metrics-dark.png), from the demo.
+  [ui-work-metrics.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-work-metrics.png) and
+  [the dark one](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-work-metrics-dark.png), from the demo.
 
 ### Step 4, as built
 
@@ -267,8 +267,8 @@ needs 3; 7 needs 3 and 6.
   stats leave Score Tasks out: they measure the work, they aren't it.
 - The demo has Scorer `tests-and-why`'s two judge runs.
 - Tests: `ui/src/model/scores.test.ts`, `ui/src/components/factory/ScoresPanel.test.ts`.
-  Evidence: [ui-work-scores.png](../../screenshots/ui-work-scores.png),
-  [ui-task-scores.png](../../screenshots/ui-task-scores.png) and their dark ones.
+  Evidence: [ui-work-scores.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-work-scores.png),
+  [ui-task-scores.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-task-scores.png) and their dark ones.
 
 ### Step 6, as built
 
@@ -335,8 +335,8 @@ needs 3; 7 needs 3 and 6.
   envtest "Scorer": two failures of a criterion file one issue, a third
   none while it is open, and `improve`'s CEL rule;
   `ui/src/components/objects/BenchmarkPage.test.ts`. Evidence:
-  [ui-benchmark.png](../../screenshots/ui-benchmark.png) and
-  [the dark one](../../screenshots/ui-benchmark-dark.png), from the demo.
+  [ui-benchmark.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-benchmark.png) and
+  [the dark one](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-benchmark-dark.png), from the demo.
 
 ## Done when
 

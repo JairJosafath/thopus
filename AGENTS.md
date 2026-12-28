@@ -143,8 +143,10 @@ make check      # manifests, generate, fmt, vet, lint, test and the UI's check i
 - **A bug fix brings its test.** It adds a test that failed before the fix
   and names the issue in the spec or table case (`#1019`), at the lowest tier
   that sees the bug, and the commit message names the test.
-- **Show, don't claim.** When a plan is done, save evidence in
-  `docs/screenshots/`. Test output is the evidence; no plan asks an agent for
-  Kind evidence (`kubectl get` output, screenshots of a running factory).
+- **Show, don't claim.** When a plan is done, save its evidence as text in
+  `docs/screenshots/`. A picture goes in the pull request and never in that
+  folder: [docs/dev/evidence.md](docs/dev/evidence.md) says how. Test output is
+  the evidence; no plan asks an agent for Kind evidence (`kubectl get` output,
+  screenshots of a running factory).
 - **Report honestly.** If a check fails or a step is skipped, say so in the commit or
   PR with the output.

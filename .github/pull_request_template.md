@@ -8,7 +8,7 @@ Closes #
 
 ## Evidence
 
-<!-- The end of `make check`'s output, and the test that failed before a bug fix. Paste it; don't describe it. -->
+<!-- The end of `make check`'s output, and the test that failed before a bug fix. Paste it; don't describe it. A picture goes here too, not in docs/screenshots: docs/dev/evidence.md. -->
 
 ```
 ```

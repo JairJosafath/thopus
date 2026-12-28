@@ -230,7 +230,7 @@ the cluster ── hack/publish-results.sh vX.Y.Z ──> docs/results/vX.Y.Z.js
   `public.json` and `public.md`, the report as it is published.
 - **Evidence,** on the fixture's numbers: the script's
   [output](../../screenshots/66-publish-results.txt) and the docs site's
-  [first page](../../screenshots/66-site-numbers-fixture.png).
+  [first page](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/66-site-numbers-fixture.png).
 - **Not tested:** the script against the owner's cluster (#367).
 
 ## What step 2 found

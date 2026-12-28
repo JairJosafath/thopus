@@ -85,7 +85,7 @@ studies of reading and menus. All 67 of our own guides and 40 READMEs.
   GitHub never reports (#700), and the UI's demo showed more agents at work
   than it had places.
 - Evidence: [checks.txt](../../screenshots/docs-content/checks.txt) and the
-  pictures beside it.
+  [pictures beside it](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/docs-content).
 - The record of the real run on 0.3.0 was pruned from `docs/screenshots/`; it is
   `getting-started-0.3.0.md` at commit `a0f2b86b`.
 

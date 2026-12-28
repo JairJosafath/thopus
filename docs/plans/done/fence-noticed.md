@@ -62,4 +62,4 @@ runs agents beside things that matter sets `hold`; the production page says so.
 ## Done when
 
 - The specs of *Fence check* and *Fence answer* and the `778` tests pass, and `make check` does.
-- Evidence is in `docs/screenshots/778-*`. No real cluster was asked: agents don't touch one.
+- Evidence is in [`docs/screenshots/778-*`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots). No real cluster was asked: agents don't touch one.
