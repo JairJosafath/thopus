@@ -2,7 +2,7 @@ name: Vulnerabilities
 
 # govulncheck (make vulncheck) on the Go code, the modules and go.mod's
 # toolchain. It fails on a known vulnerability the code reaches (#1148,
-# docs/openssf.md). It runs on pushes to main and pull requests to main that
+# docs/dev/openssf.md). It runs on pushes to main and pull requests to main that
 # change them, so a bump that brings one back answers before
 # hack/lib/github.sh land, and every Monday, so a new advisory shows up without
 # a change.

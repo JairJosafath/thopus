@@ -136,14 +136,14 @@ touch "$S/no-docker" "$S/offline-thopus-dev-1"
 WSL_DISTRO_NAME=Ubuntu gh_runner status >"$T/out" 2>&1
 check "status: no Docker" "$? | $(cat "$T/out")" "1 | docker: not reachable from WSL distro Ubuntu; the runners stop with it
 github: thopus-dev-1 offline busy=false
-fix: start Docker Desktop, with WSL integration on for Ubuntu (Settings > Resources > WSL integration); the runners restart with it. Then make gh-runner-status again (DEVELOPMENT.md)."
+fix: start Docker Desktop, with WSL integration on for Ubuntu (Settings > Resources > WSL integration); the runners restart with it. Then make gh-runner-status again (docs/dev/development.md)."
 rm "$S/no-docker"
 
 # A container stopped, GitHub seeing its runner offline: both said, and the fix.
 touch "$S/exited-thopus-gh-runner-1"
 gh_runner status >"$T/out" 2>&1
 check "status: a container down" "$? | $(sed -n '2p;4p' "$T/out")" "1 | container: thopus-gh-runner-1 down (Exited (0) 2 hours ago, thopus/gh-runner:dev)
-fix: make gh-runner RUNNERS=1 starts the containers that are down and registers again the runners GitHub lost; a container that is up while GitHub sees it offline says why in docker logs --tail 50 NAME (DEVELOPMENT.md)."
+fix: make gh-runner RUNNERS=1 starts the containers that are down and registers again the runners GitHub lost; a container that is up while GitHub sees it offline says why in docker logs --tail 50 NAME (docs/dev/development.md)."
 check "status: GitHub sees it offline" "$(grep -c '^github: thopus-dev-1 offline' "$T/out")" 1
 rm "$S/exited-thopus-gh-runner-1" "$S/offline-thopus-dev-1"
 

@@ -7,7 +7,8 @@ pages:
     description: Pick an issue, make the change, check it, and open the pull request.
     slug: issue-to-merge
     type: how-to
-  - source: DEVELOPMENT.md
+  - source: docs/dev/development.md
+    before: DEVELOPMENT.md
     menu: Development environment
     description: Set up Linux, WSL or macOS, with every download in one folder of the checkout.
     slug: set-up

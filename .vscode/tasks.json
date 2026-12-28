@@ -1,6 +1,6 @@
 {
 	// Shared tasks, committed so every device runs them. Two start when the folder
-	// opens: "Dev: open" sets the environment up (./dev setup, DEVELOPMENT.md), and
+	// opens: "Dev: open" sets the environment up (./dev setup, docs/dev/development.md), and
 	// "Pull main" keeps local main up to date: hack/pull.sh fast-forwards main
 	// only, and never touches a branch or uncommitted work. VS Code asks once
 	// whether to allow automatic tasks; .vscode/settings.json allows them.

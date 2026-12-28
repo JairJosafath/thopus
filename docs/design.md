@@ -1,7 +1,7 @@
 # thopus: Design
 
 The spec: what the factory is and does. How it got here, with each step's date
-and reasons, is [design-history.md](design-history.md); the plans in
+and reasons, is [design-history.md](dev/design-history.md); the plans in
 [plans/done/](plans/done/) hold every decision's why. Where this says
 *decided, not built*, the issue named builds it.
 

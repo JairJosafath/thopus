@@ -112,7 +112,7 @@ docs/guides/                       Task guides of the docs site; docs/getting-st
 docs/site/                         The program that builds the docs site: a Go module of its own, which make doesn't reach (its README.md)
 docs/site/nav/                     The site's navigation, which gives every guide its place
 Makefile                           Build, test, cluster and deploy commands
-dev                                The development environment in .dev/ (DEVELOPMENT.md)
+dev                                The development environment in .dev/ (docs/dev/development.md)
 PROJECT                            Kubebuilder metadata, auto-generated (DO NOT EDIT)
 ```
 

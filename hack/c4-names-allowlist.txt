@@ -7,7 +7,7 @@
 
 # History keeps the words of its time: what was true when it was written.
 docs/plans/done/
-docs/design-history.md
+docs/dev/design-history.md
 docs/results.md
 docs/screenshots/
 # Release-notes and log fixtures: commit titles and logs of the past.

@@ -25,7 +25,7 @@ that it isn't yet, so ask there before you build it.
 ## Change something
 
 1. **Fork, clone and set up.** This downloads Go, Node and the other tools into `.dev/`, inside the
-   checkout ([Development environment](DEVELOPMENT.md)):
+   checkout ([Development environment](docs/dev/development.md)):
 
    ```sh
    ./dev setup --lite
@@ -86,7 +86,7 @@ that it isn't yet, so ask there before you build it.
 - `make check` fails on a warning, so fix the warning instead of silencing it. A `//nolint` says why on
   the same line.
 - Nobody is asked for a cluster. `make e2e` is a maintainer's tool.
-- [docs/openssf.md](docs/openssf.md) checks the project against the OpenSSF Best Practices passing
+- [docs/dev/openssf.md](docs/dev/openssf.md) checks the project against the OpenSSF Best Practices passing
   criteria.
 
 ## Agents
@@ -109,8 +109,8 @@ their Project chooses.
 
 ## Next steps
 
-- [Development environment](DEVELOPMENT.md): the `./dev` commands, worktrees and what lives where.
+- [Development environment](docs/dev/development.md): the `./dev` commands, worktrees and what lives where.
 - [Tests](docs/dev/testenv.md): which tier sees which mistake, and how to run one.
 - [Governance](GOVERNANCE.md): who decides what.
-- [How the design grew](docs/design-history.md): thopus began as C4 Factory. Most issue numbers in
+- [How the design grew](docs/dev/design-history.md): thopus began as C4 Factory. Most issue numbers in
   docs from before November 2026 belong to that project's private archive, so they are not links.
