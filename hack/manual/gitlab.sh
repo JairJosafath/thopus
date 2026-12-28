@@ -11,7 +11,7 @@
 # check: folder-release | #748 #369 | A tag cli/v1.2.3 releases that folder's files and no others | templates/gitea-release's release.yaml.tmpl, or hack/render's -path
 # check: image | #369 | build-image builds with Docker-in-Docker and pushes both platforms | templates/k8s-manifests' image.yaml for GitLab CI
 # check: token-refused | #751 | A plan without project access tokens is refused in words a Task repeats | the words of ReasonNeedsProjectAccessTokens in the GitLab adapter
-# check: guide | #369 | The guide's path, to the first merge request that thopus merged | docs/github.md, "Use GitLab as the Git host", or the step of the operator that the evidence stops at
+# check: guide | #369 | The guide's path, to the first merge request that thopus merged | docs/guides/github.md, "Use GitLab as the Git host", or the step of the operator that the evidence stops at
 # check: guide-refused | #751 | On the cluster, a Task says the plan has no project access tokens | the Task's Progressing condition in internal/controller
 #
 # The GitLab sitting of #361, for hack/manual.sh. All but the two on the
@@ -298,7 +298,7 @@ check_guide() {
     has "the review" "$said" "Stand-in review: fine."
     return
   fi
-  eyes "Read the merged merge request beside the guide, docs/github.md" "$merged" \
+  eyes "Read the merged merge request beside the guide, docs/guides/github.md" "$merged" \
     "the implementer's summary, a review, a green pipeline, and nothing that the guide or the first-app page says otherwise"
 }
 

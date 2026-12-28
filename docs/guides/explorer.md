@@ -48,7 +48,7 @@ It follows at most three steps, along links that are written down. *What it rest
 thopus checks it again and commits it to the app's repository, or refuses it: *Changes* says which, and why.
 
 **It builds nothing.** Issues that rest on it get the label [`ontology/changed`](../reference/labels.md), and
-the next round looks at them. To have it built now, [ask for a change](../getting-started/steer.md#ask-for-a-change).
+the next round looks at them. To have it built now, [ask for a change](steer.md#ask-for-a-change).
 
 ## See what works
 

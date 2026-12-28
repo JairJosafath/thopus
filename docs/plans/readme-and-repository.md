@@ -2,9 +2,9 @@
 
 Issue: [#866](https://github.com/JairJosafath/thopus/issues/866). Written 2026-12-28, from main at d4d714a.
 
-**Status:** the banner, the README and the social picture are made. The settings page and the
-new layout of `docs/` are open: see [For the owner](#for-the-owner) and [The layout of
-docs/](#the-layout-of-docs).
+**Status:** the banner, the README and the social picture are made, and step 1 of the new layout of
+`docs/` is done ([#880](https://github.com/JairJosafath/thopus/issues/880)). Open are its other steps and the settings
+page: see [What was done](#what-was-done) and [For the owner](#for-the-owner).
 
 ## Goal
 
@@ -127,6 +127,31 @@ What the ten trees show:
 
 It is done in steps, each its own pull request with its links: first the loose guides, then the notes for
 developers, then the evidence. `hack/check-doc-links.sh` and `go run . check` in `docs/site` prove each.
+
+### What was done
+
+**Step 1, the guides.** Twelve guides and two pointers moved, each to the folder of its address on the site:
+
+| To | Files |
+| --- | --- |
+| `docs/guides/` | `adopt`, `alerts`, `external-agents`, `github`, `shared-templates`, `template-authoring`; from `getting-started/` also `approvals`, `checks`, `deploys`, `releases`, `requests`, `schedules`, `steer` |
+| `docs/operate/`, `docs/reference/`, `docs/help/` | `monitoring`; `templates`; `getting-started/troubleshooting` |
+
+No address of the site changed. v0.33.2 has no menu of its own and gets main's, which now names files that it has
+elsewhere, so an entry of the menu can say where its guide was (`before`, in `docs/site/README.md`).
+
+A pointer stays where v0.33.2 sends people, in its chart, its samples or what its commands print: `adopt.md`,
+`alerts.md`, `external-agents.md`, `github.md`, `monitoring.md` and `getting-started/deploys.md`. They can go when
+v0.33.2 is no longer supported.
+
+These stay, because moving them costs more than it gives:
+
+| File | Why |
+| --- | --- |
+| `getting-started.md` | The notes of every release, `hack/release.sh`, `hack/quickstart.sh`, *Verify release* and the chart's tests name it. It would need a pointer at the same place, so `docs/` would be no emptier |
+| `getting-started/dedicated.md`, `getting-started/operations.md` | `hack/release.sh` raises the version in one folder of guides, and these two have one. A second folder is a change to how a release is cut, and not to a path. The chart and the installer of v0.33.2 name both in their errors |
+| `chat-slack.md`, `comparison.md`, `requests-jira.md`, `requests-linear.md`, `getting-started/agents.md` | They are pointers already, at the place that v0.33.2 names |
+| `getting-started/ai-agent.md`, `getting-started/webshop.md` | Pointers of *Get started*, in its folder |
 
 ## For the owner
 

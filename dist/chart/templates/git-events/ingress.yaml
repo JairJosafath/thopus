@@ -1,6 +1,6 @@
 {{- if .Values.alerts.ingress.enabled }}
 {{- include "thopus.alertsIngressChecks" . }}
-# Alerts from senders outside the cluster (docs/alerts.md): https://<host>/alerts/
+# Alerts from senders outside the cluster (docs/guides/alerts.md): https://<host>/alerts/
 # to the Git events listener, with TLS, and no other path: /git-events/ stays
 # inside the cluster. A bearer token over plain HTTP would be readable on the
 # way (docs/plans/done/alerts.md, decision 3).

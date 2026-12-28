@@ -203,7 +203,7 @@ client_works() {
   commit=$(git -C "$repo" rev-parse HEAD)
   client "done" -C "$dir" -task "$task" -session check-1 -commit "$commit" -summary "Added $file."
 }
-# claude_works: docs/external-agents.md's MCP server, given to Claude Code for
+# claude_works: docs/guides/external-agents.md's MCP server, given to Claude Code for
 # this one run. The script decides which tools are called; that Claude Code
 # finds the server, calls its tools and gets their answers is real.
 # shellcheck disable=SC2317,SC2329

@@ -39,7 +39,7 @@ const templatesUsage = `Usage:
   thopus templates add [-f FILE] [-list LIST] [-o FILE] NAME[@VERSION]
   thopus templates used [-f FILE] [-list LIST]
 
-Templates people share, each version proven by tests (docs/shared-templates.md).
+Templates people share, each version proven by tests (docs/guides/shared-templates.md).
 list shows them with the result and the date of their proof. add shows what
 a template tells agents, asks a person for a yes, and prints the catalog
 entries for kubectl apply. used says what the list says now of the entries a
@@ -115,7 +115,7 @@ func readInstalled(file string) (templatelist.Installed, error) {
 	data, err := os.ReadFile(file) //nolint:gosec // the person's own -f
 	if err != nil {
 		return templatelist.Installed{}, fmt.Errorf("%w; write it with kubectl get -o yaml "+
-			"(docs/shared-templates.md), or name it with -f", err)
+			"(docs/guides/shared-templates.md), or name it with -f", err)
 	}
 	installed, err := templatelist.ReadInstalled(data)
 	if err != nil {

@@ -3,18 +3,18 @@
 thopus can put a crew on a repository you already have. Your CI checks the changes,
 and thopus scaffolds and rewrites nothing.
 
-> **Status:** tested against fakes, not on a real cluster with a real repository. [What the levels mean](reference/status.md)
+> **Status:** tested against fakes, not on a real cluster with a real repository. [What the levels mean](../reference/status.md)
 
-![What thopus changes in a repository you have. You add one file, .thopus.yaml, and thopus puts one rule on main and one on tags that begin with v. Your code, your CI and your history stay as they are.](drawings/your-house.svg)
+![What thopus changes in a repository you have. You add one file, .thopus.yaml, and thopus puts one rule on main and one on tags that begin with v. Your code, your CI and your history stay as they are.](../drawings/your-house.svg)
 
 ## What you need
 
 | You need | Notes |
 | --- | --- |
-| A factory with a [model credential](getting-started.md#2-the-agents-token) | Project `webshop` here |
+| A factory with a [model credential](../getting-started.md#2-the-agents-token) | Project `webshop` here |
 | The organization as [GitProvider `github`](github.md) | With the agents' GitHub App on this repository |
 | A default branch `main` | With CI on each pull request and push |
-| [`thopus-session`](reference/commands/thopus-session.md#thopus-session-adopt) | From your release, or `go run ./cmd/thopus-session` in a clone |
+| [`thopus-session`](../reference/commands/thopus-session.md#thopus-session-adopt) | From your release, or `go run ./cmd/thopus-session` in a clone |
 
 ## 1. Ask what thopus sees
 
@@ -85,7 +85,7 @@ judges it, and no rule can hold it.
 
 The first pull request is an `AGENTS.md` for later agents: correct it, approve it.
 Approve with your own account. An approval from the account whose token thopus uses doesn't count. Label
-your issues `status/ready` with [a checklist](guides/write-issues.md).
+your issues `status/ready` with [a checklist](write-issues.md).
 
 ## Watch the money
 
@@ -136,7 +136,7 @@ approval:
 ```
 
 The rest then merges after CI and the reviewer.
-[Approval rules](getting-started/approvals.md#what-a-rule-says).
+[Approval rules](approvals.md#what-a-rule-says).
 
 ## Undo it
 
@@ -152,7 +152,7 @@ The repository stays. On GitHub, delete the two rulesets whose names begin with
 Use `--git-provider gitea`. Apply the model first: thopus
 makes an empty repository and the Unit fails with `NothingToAdopt`. Push your
 history there as Gitea's admin, with
-[the port open](getting-started/first-app.md#3-the-model-and-the-crew), then retry:
+[the port open](../getting-started/first-app.md#3-the-model-and-the-crew), then retry:
 
 ```bash
 ADMIN=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)

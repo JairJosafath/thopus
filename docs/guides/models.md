@@ -216,7 +216,7 @@ spec:
 kubectl patch crew orders-api -n webshop --type merge --patch-file verifier.yaml
 ```
 
-**What overrules it:** an [approval rule](../getting-started/approvals.md) with `require: None`, which skips it.
+**What overrules it:** an [approval rule](approvals.md) with `require: None`, which skips it.
 
 ## When it doesn't work
 
@@ -231,4 +231,4 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file verifier.yaml
 
 - [Measure your crew](benchmarks.md): compare two models on your own code.
 - [Cost](../operate/cost.md): limit what an attempt may cost.
-- [Your own Claude Code](../external-agents.md): an agent outside the cluster.
+- [Your own Claude Code](external-agents.md): an agent outside the cluster.

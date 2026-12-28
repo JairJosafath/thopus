@@ -121,8 +121,8 @@ Apply it with `kubectl apply -f argo.yaml`, then [name it on the part](#staging-
 
 ## Ship each release to its targets
 
-`receipts` [ships to AWS](../guides/aws.md#4-make-the-app). Here it gets a staging and a
-production account. [Prepare each one](../guides/aws.md#1-prepare-the-account) first, and
+`receipts` [ships to AWS](aws.md#4-make-the-app). Here it gets a staging and a
+production account. [Prepare each one](aws.md#1-prepare-the-account) first, and
 give each its own key:
 
 ```bash
@@ -179,7 +179,7 @@ approval.
 
 ### Approve a version
 
-Open *Decisions* in the UI (with [its actions](../guides/ui.md#turn-on-more-actions) on),
+Open *Decisions* in the UI (with [its actions](ui.md#turn-on-more-actions) on),
 answer `approve v0.2.0` in chat, or set `approved` on the
 entry (`prod` is number 1):
 
@@ -188,7 +188,7 @@ kubectl -n webshop patch unit receipts --type json \
   -p '[{"op":"add","path":"/spec/deploy/1/approved","value":"v0.2.0"}]'
 ```
 
-![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "In the UI a version waits under Decisions. This card is for another part, Orders API. Demo data.")
+![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](images/crop-decision-production.webp "In the UI a version waits under Decisions. This card is for another part, Orders API. Demo data.")
 
 ### Go back to an earlier version
 

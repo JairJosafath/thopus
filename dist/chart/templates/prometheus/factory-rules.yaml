@@ -1,5 +1,5 @@
 {{- if .Values.prometheus.rules.enabled }}
-# Alerts on the factory's own metrics (docs/monitoring.md, #59). The series
+# Alerts on the factory's own metrics (docs/operate/monitoring.md, #59). The series
 # sum over the Tasks that exist, so "in a day" is the rise over a day:
 # clamp_min drops the fall when Tasks are deleted.
 apiVersion: monitoring.coreos.com/v1

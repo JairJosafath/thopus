@@ -49,7 +49,7 @@ One round makes or changes at most 20 parts and files at most 10 issues.
 
 ## Grow the app
 
-[Ask for a change](../getting-started/steer.md) in a sentence, and the planner plans
+[Ask for a change](../guides/steer.md) in a sentence, and the planner plans
 another round. It files issues, and adds a part or [a rule](how-thopus-understands.md) if
 it needs one. The shop could also start as one page:
 
@@ -61,7 +61,7 @@ part, merge two or move one. The app's `autopilot` says whether that waits for y
 | `autopilot` | A split, merge or move |
 | --- | --- |
 | `Ask`, the default | Waits for your yes |
-| `On` | Goes ahead. It also retries and closes failed issues by itself: [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues) |
+| `On` | Goes ahead. It also retries and closes failed issues by itself: [Autopilot](../guides/steer.md#decide-what-happens-to-failed-issues) |
 | `Off` | Goes ahead only in a round that your own request started |
 
 ## Choose one repository or many

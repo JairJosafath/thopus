@@ -50,7 +50,7 @@ A customer reorders a past order at today's prices.
 
 For a new file format or protocol, let an agent write a design first. A crew needs a
 `specWriter` for that, and the planner's crews have none: [add
-one](../getting-started/approvals.md#review-a-spec-before-the-code), or the label does
+one](approvals.md#review-a-spec-before-the-code), or the label does
 nothing.
 
 | Step | Who |
@@ -65,7 +65,7 @@ nothing.
 | Work | Do |
 | --- | --- |
 | Purchases, accounts, your own decisions | Keep it off `status/ready` |
-| Sign-in, money, a data migration | Add `risk/high` and [a rule](../getting-started/approvals.md) that holds it for you |
+| Sign-in, money, a data migration | Add `risk/high` and [a rule](approvals.md) that holds it for you |
 
 ## 5. Hand it over
 

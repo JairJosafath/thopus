@@ -74,7 +74,7 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | Value | What it sets |
 | --- | --- |
 | `gitea.projects` | the projects: each gets a namespace, a Gitea organization, a catalog and Agents |
-| `catalog.projects`, `catalog.templates.url` | the catalog for a project on [GitHub, GitLab or a Gitea of your own](../../docs/github.md#the-catalog), and where its templates are |
+| `catalog.projects`, `catalog.templates.url` | the catalog for a project on [GitHub, GitLab or a Gitea of your own](../../docs/guides/github.md#the-catalog), and where its templates are |
 | `gitea.persistence` | the size and StorageClass of the volume with every repository, image and CI log |
 | `gitea.externalURL`, `gitea.ingress` | [Gitea's address](../../docs/operate/gitea.md) outside the cluster |
 | `ui.ingress`, `ui.auth.oidc`, `ui.actions.enabled` | the UI's address, [sign-in](../../docs/operate/access.md) and more actions |
@@ -89,11 +89,11 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | `manager.replicas`, `ui.replicas` | a second pod, for [when a node goes away](../../docs/getting-started/operations.md#when-a-node-goes-away) |
 | `global.imagePullSecrets`, `manager.imagePullSecrets` | pull secrets for [a registry of your own](../../docs/getting-started/dedicated.md#use-your-own-registry) |
 | `chat.enabled` | [Slack or Matrix](../../docs/guides/matrix.md) |
-| `prometheus.dashboard`, `prometheus.rules` | [a dashboard and alerts](../../docs/monitoring.md) on the factory itself |
+| `prometheus.dashboard`, `prometheus.rules` | [a dashboard and alerts](../../docs/operate/monitoring.md) on the factory itself |
 
 ### Git providers
 
-`gitea.projects` uses the chart's Gitea. For [GitHub](../../docs/github.md),
+`gitea.projects` uses the chart's Gitea. For [GitHub](../../docs/guides/github.md),
 [GitLab](../../docs/guides/gitlab.md) or a Gitea of your own, set `gitea.enabled=false` and list
 the host:
 
@@ -117,7 +117,7 @@ printf '%s' "$T" | kubectl -n webshop create secret generic git-credentials \
 
 `catalog.projects: [webshop]` gives that project the catalog, too. Its templates come from
 `catalog.templates.url`, by default the public thopus repository, or
-[a copy on your own host](../../docs/github.md#keep-the-templates-on-your-own-host).
+[a copy on your own host](../../docs/guides/github.md#keep-the-templates-on-your-own-host).
 
 `packages` on an entry names an npm or PyPI registry of your own: see the comment above
 `gitProviders` in [values.yaml](values.yaml). An upgrade changes a GitProvider in place, and
@@ -145,7 +145,7 @@ Without them no delivery arrives, and the operator keeps polling. A GitProvider'
 ### Alerts
 
 Alertmanager, Sentry and other tools can send alerts to the same port. `alerts.from` lets a
-sender in the cluster reach it, and `alerts.ingress` one outside. [Alerts](../../docs/alerts.md)
+sender in the cluster reach it, and `alerts.ingress` one outside. [Alerts](../../docs/guides/alerts.md)
 has the steps.
 
 ## Images
@@ -169,5 +169,5 @@ after the one that deprecates it ([compatibility](../../docs/design.md#compatibi
 
 ## Get help
 
-See [troubleshooting](../../docs/getting-started/troubleshooting.md) and [support](../../docs/help/support.md).
+See [troubleshooting](../../docs/help/troubleshooting.md) and [support](../../docs/help/support.md).
 To change the chart itself, read [the maintainer's notes](../../docs/dev/maintainer.md).

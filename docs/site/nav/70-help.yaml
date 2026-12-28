@@ -1,9 +1,10 @@
 title: Help
 description: >-
-  When something does not work, look for what you see in [Troubleshooting](docs/getting-started/troubleshooting.md) first.
+  When something does not work, look for what you see in [Troubleshooting](docs/help/troubleshooting.md) first.
   To work on thopus itself, begin with [From an issue to a merge](CONTRIBUTING.md).
 pages:
-  - source: docs/getting-started/troubleshooting.md
+  - source: docs/help/troubleshooting.md
+    before: docs/getting-started/troubleshooting.md
     limit: 2200
     menu: Troubleshooting
     description: Find what you see, why it happens, and what to do.

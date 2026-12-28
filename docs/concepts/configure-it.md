@@ -27,19 +27,19 @@ kubectl patch problem webshop -n webshop --type merge --patch-file approval.yaml
 ![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
 
 Approve the pull request [with an account of your
-own](../getting-started/approvals.md#make-yourself-an-account-in-gitea): the approval of
+own](../guides/approvals.md#make-yourself-an-account-in-gitea): the approval of
 `c4admin` doesn't count. The changes that prepare a release wait for you too.
 
 Each part has its own crew, and the crew of a part that comes later starts with the app's
 rules too.
 
-**What overrules it:** [rules on a crew](../getting-started/approvals.md#other-rules-for-one-part),
+**What overrules it:** [rules on a crew](../guides/approvals.md#other-rules-for-one-part),
 for that part. An agent's change to a protected file, such
 as the CI workflow, goes separately and merges once the reviewer approves it.
 
 ### Only for some files
 
-A rule can [name the files that matter](../getting-started/approvals.md#what-a-rule-says).
+A rule can [name the files that matter](../guides/approvals.md#what-a-rule-says).
 Each file takes the first rule that matches it, so put the strict rules first. The
 strictest answer then holds for the whole change:
 
@@ -126,20 +126,20 @@ such a crew has none.
 | Preferences, `preferences` | App or project | The app's list replaces the project's | [Your first app](../getting-started/problems.md#2-say-how-you-like-things-built) |
 | Licence, `license` | Part or project | The part | [Your repositories](scaffolding.md#what-a-new-repository-contains) |
 | Issues at once, `parallel` | App, or a crew you wrote | The app, on crews it planned | [Limit the work](../operate/cost.md#change-how-much-runs-at-once) |
-| Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Schedule](../getting-started/schedules.md#set-a-release-schedule) |
+| Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Schedule](../guides/schedules.md#set-a-release-schedule) |
 | Who writes and reviews, `routes` | Crew | The first route that matches, for each role | [Models](../guides/models.md#send-some-issues-to-another-agent) |
-| Approval, `approval` | App, in `crewDefaults`, or crew | The crew. Then the first rule that matches each file; then the strictest of all files | [Approvals](../getting-started/approvals.md#require-approval-for-risky-changes) |
+| Approval, `approval` | App, in `crewDefaults`, or crew | The crew. Then the first rule that matches each file; then the strictest of all files | [Approvals](../guides/approvals.md#require-approval-for-risky-changes) |
 | Cost limit, `taskBudgetUSD` | App, in `crewDefaults`, or crew | The crew | [Cost](../operate/cost.md#limit-the-cost-of-an-attempt) |
 | Daily budget, `dailyBudgetUSD` | App | | [Cost](../operate/cost.md#limit-the-cost-of-a-day) |
 | Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
 | Machines for agents | Agent or chart | The Agent, field by field | [Requirements](../install/requirements.md#what-the-factory-trusts) |
-| Failed issues, `autopilot` | App | | [Autopilot](../getting-started/steer.md#decide-what-happens-to-failed-issues) |
+| Failed issues, `autopilot` | App | | [Autopilot](../guides/steer.md#decide-what-happens-to-failed-issues) |
 | People at once, `clusterPeople` | Chart | | [For your cluster](#say-what-your-cluster-is-good-for) |
-| Drafting a missing template, `templateDrafts` | Project | | [Shared templates](../shared-templates.md#when-nothing-installed-fits) |
+| Drafting a missing template, `templateDrafts` | Project | | [Shared templates](../guides/shared-templates.md#when-nothing-installed-fits) |
 | Tries to correct a plan, `correctionTries` | App | | 2 by default, at most 5. More can cost more |
 | Coding rules | Standard, or `AGENTS.md` | | [Rules](../guides/better-results.md#tell-the-agents-how-you-work) |
 
 ## Next steps
 
-- [Require your approval](../getting-started/approvals.md): the rules in full.
-- [Change a running app](../getting-started/steer.md): most changes need no setting.
+- [Require your approval](../guides/approvals.md): the rules in full.
+- [Change a running app](../guides/steer.md): most changes need no setting.

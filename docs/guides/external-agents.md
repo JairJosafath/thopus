@@ -3,20 +3,20 @@
 Your own Claude Code, on your laptop, can take a job in a crew. It works on an issue and pushes a branch. From
 there everything is as usual.
 
-![How your own agent takes a job. thopus offers the work in a comment on the issue. Claude Code on your laptop claims it and pushes a branch. From there the checks, the reviewer and the merge are inside, as for every change.](drawings/outside-agent.svg)
+![How your own agent takes a job. thopus offers the work in a comment on the issue. Claude Code on your laptop claims it and pushes a branch. From there the checks, the reviewer and the merge are inside, as for every change.](../drawings/outside-agent.svg)
 
 It can implement, write specs or triage. It can't review, verify or plan. This is [tested against
-fakes](reference/status.md); the examples use a made-up app, `webshop`.
+fakes](../reference/status.md); the examples use a made-up app, `webshop`.
 
 ## What this agent does not get
 
 | An agent in the cluster has | Yours has |
 | --- | --- |
-| A [fence](concepts/fence.md) around it | Whatever your laptop can reach |
+| A [fence](../concepts/fence.md) around it | Whatever your laptop can reach |
 | A cost limit | None: thopus doesn't see its cost |
 | A key it can't read, and a token for one run | Your model account, and a token until you revoke it |
 | Work that is saved at a pause | Only what it pushed |
-| The [test environment](guides/test-environments.md) that a label asks for | None |
+| The [test environment](test-environments.md) that a label asks for | None |
 
 It can't merge or tag a release, and thopus doesn't merge its change to a protected file. But its account can
 write: it can push to any branch but `main`, and edit, label and close issues and pull requests in that repository.
@@ -135,7 +135,7 @@ claude mcp add thopus -- thopus mcp -C "$PWD/shop"
 ```
 
 When the reviewer asks for changes, the next round is a new offer. All commands are in the
-[reference](reference/commands/thopus.md).
+[reference](../reference/commands/thopus.md).
 After 65 minutes without a sign, the offer is made again.
 
 ## Stop it
@@ -163,5 +163,5 @@ kubectl get unit orders-api -n webshop -o jsonpath='{.status.outsideAccounts}{"\
 
 ## Next steps
 
-- [Approvals](getting-started/approvals.md): hold what this agent changes until you approve it.
-- [Write a good issue](guides/write-issues.md), before you offer one.
+- [Approvals](approvals.md): hold what this agent changes until you approve it.
+- [Write a good issue](write-issues.md), before you offer one.

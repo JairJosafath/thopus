@@ -45,10 +45,10 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 | `Applying` | `Planned` False. Being applied. Waits for its Units. |
 | `ApplyFailed` | `Planned` False. A step failed; retried. The message has the cause. |
 | `RoundFailed` | `Planned` False. No plan came out. Repair what's named, then add a prompt. |
-| `PlannerNeedsInput` | `Planned` False, `NeedsInput` True. [Answer the planner](../getting-started/steer.md#answer-a-question) in a prompt. |
+| `PlannerNeedsInput` | `Planned` False, `NeedsInput` True. [Answer the planner](../guides/steer.md#answer-a-question) in a prompt. |
 | `NotFound` | `NeedsInput` True. An Agent, GitProvider, Secret or catalog entry is missing; the message names it. Make it. |
 | `Resolved` | `NeedsInput`, `IssuesFailed`, `NeedsYou` False. Nothing waits for you. |
-| `IssuesWaiting` | `IssuesFailed` True. Agents gave up on one or more issues. [Answer them](../getting-started/steer.md#answer-a-failed-issue). |
+| `IssuesWaiting` | `IssuesFailed` True. Agents gave up on one or more issues. [Answer them](../guides/steer.md#answer-a-failed-issue). |
 | `Waiting` | `NeedsYou` True. The *Needs you* list has an entry that only a person can settle. |
 | `WithinBudget` | `WithinDailyBudget` True. Says what the agents cost today. Only with a `dailyBudgetUSD`. |
 | `OverDailyBudget` | `WithinDailyBudget` False. Today's [budget](../operate/cost.md#limit-the-cost-of-a-day) is spent: no run starts until 00:00 UTC, or until you raise it. |
@@ -57,7 +57,7 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 
 ### Requests of a Problem
 
-On the condition `Requests`, for [requests from your users](../getting-started/requests.md).
+On the condition `Requests`, for [requests from your users](../guides/requests.md).
 
 | Reason | Meaning and fix |
 | --- | --- |
@@ -69,7 +69,7 @@ On the condition `Requests`, for [requests from your users](../getting-started/r
 | `TrackerNotFound` | No such repository, team or project, or the credential can't see it. |
 | `IssuesDisabled` | Issues are turned off. |
 | `IssueNotFound` | A request's item is gone, or can't be seen any more. |
-| `CannotClose` | The workflow can't close it. Close it, or [name the state](../getting-started/requests.md#if-your-jira-workflow-differs). |
+| `CannotClose` | The workflow can't close it. Close it, or [name the state](../guides/requests.md#if-your-jira-workflow-differs). |
 | `TrackerUnavailable`, `TrackerError` | A limit, outage or unreadable answer. Waits. |
 
 ## Unit
@@ -109,12 +109,12 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | --- | --- |
 | `Failed` | Rendering or the first commit failed. The message has the cause. |
 | `UnpinnedRef` | A template's `ref` is a branch, or a tag that doesn't exist. Use a tag or commit. |
-| `GuidesNotAccepted` | [Accept](../shared-templates.md#take-a-new-version) its agent instructions. |
+| `GuidesNotAccepted` | [Accept](../guides/shared-templates.md#take-a-new-version) its agent instructions. |
 | `TemplatePathNotFound` | The template's `path` isn't at that `ref`. |
 | `LayerConflict` | Two templates write the same file; the message has the path. Drop one. |
 | `UnsupportedCI` | A template lacks this host's CI workflow. |
 | `DomainNotMarkdown`, `DomainNoReadme` | A Domain holds only `*.md`, with a `README.md`. |
-| `ForeignCommits` | The repository has commits that thopus didn't make. Choose another name, or [adopt it](../adopt.md). |
+| `ForeignCommits` | The repository has commits that thopus didn't make. Choose another name, or [adopt it](../guides/adopt.md). |
 | `NothingToAdopt` | The adopted repository is empty. |
 | `NoDefaultBranch` | No branch `main`. Rename the default branch. |
 | `IdentityMismatch` | `.thopus.yaml` is missing, or names another project or Unit. |
@@ -139,7 +139,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `UpdateRefused` | `StandardUpdated`, `OperationsApplied`, `ChecksApplied` False. Somebody else pushed to the pull request's branch, or it changes files it may not. |
 | `FilesBehind` | `StandardUpdated` False. The update left out Standard files that you changed. The message has commands to take the Standard's or keep yours. |
 | `StandardFilesDiffer` | `StandardUpdated` False. In an adopted repository, `main` holds other contents than the Standard. |
-| `GuidesNotAccepted` | `StandardUpdated` False. [Accept](../shared-templates.md#take-a-new-version) its instructions. |
+| `GuidesNotAccepted` | `StandardUpdated` False. [Accept](../guides/shared-templates.md#take-a-new-version) its instructions. |
 | `Failed` | Several, False. The update couldn't be made. The message has the cause. |
 | `Pending` | `ChecksApplied` False. The new checks aren't merged. Wait, or read the pull request's checks. |
 | `StandardRunsFullChecks` | `ChecksApplied` False. No light check, so the full one runs. |
@@ -147,7 +147,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `ChecksLeftOut` | `StandardUpdated`, `ChecksApplied` False. You edited a file the new checks have to change; the message names it. Undo your edit, then set `checks` back and forth once. |
 | `BundleChanged` | `BundleCurrent` False. The Bundle now names other templates. The Unit keeps what it has. |
 | `Protected` | `Protected` True. Adopted `main` requires your checks. |
-| `NoMatchingCheck` | `Protected` False. `main` has no check of that name; no agent works. [Correct the name](../adopt.md#when-it-doesnt-work). |
+| `NoMatchingCheck` | `Protected` False. `main` has no check of that name; no agent works. [Correct the name](../guides/adopt.md#when-it-doesnt-work). |
 | `ChangedAfterScaffold`, `AdoptedRepository`, `NotReadByFramework` | `OperationsApplied` False. `spec.operations` can't be carried over. File an issue for `infra/operations.ts`. |
 
 ### Calls to AWS
@@ -167,7 +167,7 @@ AWS](../guides/aws-from-cluster.md). It is True with reason `Connected`, else Fa
 
 ### Deploys of a Unit
 
-On the condition `Deployed` and in `status.deploys[].reason`; see [deploys](../getting-started/deploys.md).
+On the condition `Deployed` and in `status.deploys[].reason`; see [deploys](../guides/deploys.md).
 
 | Reason | Meaning and fix |
 | --- | --- |
@@ -175,7 +175,7 @@ On the condition `Deployed` and in `status.deploys[].reason`; see [deploys](../g
 | `Deploying` | Under way. |
 | `NoRelease` | No release with green CI yet. |
 | `WaitingForPrevious` | The place before it, `after`, must run this version first. |
-| `WaitingForApproval` | A person must [approve the version](../getting-started/deploys.md#approve-a-version). |
+| `WaitingForApproval` | A person must [approve the version](../guides/deploys.md#approve-a-version). |
 | `TargetNotReady` | See the [DeployTarget](#connections). |
 | `Incompatible` | The Unit lacks what that place needs. |
 | `Unreachable`, `GitHostUnreachable` | The place or the Git host didn't answer. Waits. |
@@ -217,11 +217,11 @@ A release's image has the condition `ImagePublished`:
 | `UnitNotReady` | `Ready` False. Look at the [Unit](#unit). |
 | `UnitNotProtected` | `Ready` False. `main` doesn't require checks yet. |
 | `AgentNotFound` | `Ready` False. Make the named Agent, or name another. |
-| `ExternalNotAllowed` | `Ready` False. An [outside agent](../external-agents.md) can't have this job. |
+| `ExternalNotAllowed` | `Ready` False. An [outside agent](../guides/external-agents.md) can't have this job. |
 | `InvalidTimeZone` | `Ready` False. `releaseCadence.timeZone` needs an IANA name, such as `Europe/Amsterdam`. |
 | `GitProviderUnavailable`, `GitHostUnavailable` | `Ready` False. thopus can't use the Git host. It tries again. |
 | `Paused`, `Resumed` | `Paused` True, False. Its runs are paused, or go on again. |
-| `OutsideAgents` | `OutsideAgents` True: [less of a fence](../external-agents.md#what-this-agent-does-not-get). |
+| `OutsideAgents` | `OutsideAgents` True: [less of a fence](../guides/external-agents.md#what-this-agent-does-not-get). |
 | `Scheduled` | `Scheduled` True. Every schedule waits for its time. |
 | `InvalidSchedule` | `Scheduled` False. A cron expression or time zone can't be read. |
 | `ScheduleNotFiled` | `Scheduled` False. The issue wasn't taken. Waits. |
@@ -307,7 +307,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `WaitingForStandardChange` | A change to protected files goes first, in an issue of its own. |
 | `WaitingForRelease` | A release is being tagged, and the merge waits for it. |
 | `WaitingForEnvironment` | It needs a [test environment](../guides/test-environments.md#when-it-doesnt-work). The message starts with: `NotInProject`, `AllLeased`, `OverBudget`, `CredentialRefused`, `Pending` or `Failed`. |
-| `WaitingForApproval` | **A person decides.** [Approve](../getting-started/approvals.md#answer-a-change-that-waits), ask for changes or close. Phase `AwaitingApproval`. |
+| `WaitingForApproval` | **A person decides.** [Approve](../guides/approvals.md#answer-a-change-that-waits), ask for changes or close. Phase `AwaitingApproval`. |
 | `AgentUnavailable` | The model refused (limit, overload, credential); the message says when it retries. |
 | `BaseRed` | `main`'s checks fail, so no work starts. Repair them. |
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
@@ -317,10 +317,10 @@ On the condition `Progressing`, or `Paused` where said.
 | `Pausing` | On `Paused`: stops at the next step. |
 | `UnitNotProtected` | `main` doesn't require its checks yet. |
 | `UnitNotFound`, `AgentNotFound`, `ProblemNotFound` | The message names what's missing. |
-| `CredentialsNotFound` | The Agent's Secret is missing, or the namespace isn't [labelled for the shared one](../getting-started/troubleshooting.md#nothing-happens-after-you-describe-an-app). |
+| `CredentialsNotFound` | The Agent's Secret is missing, or the namespace isn't [labelled for the shared one](../help/troubleshooting.md#nothing-happens-after-you-describe-an-app). |
 | `NeedsGitHubApp`, `GitHubAppInvalid`, `NeedsProjectAccessTokens`, `CheckFailed` | The [GitProvider](#connections) can't give agents a credential. |
 
-With an [outside agent](../external-agents.md#when-it-doesnt-work):
+With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
 
 | Reason | Meaning and fix |
 | --- | --- |
@@ -370,12 +370,12 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `RegisterFailed` | GitProvider `Events` False. The host refused the webhook. The message has its answer. |
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
-| `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
-| `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
+| `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
+| `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../guides/github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
 | `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
 | `Complete` | GitProvider `Capabilities` True. Nothing is missing. |
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
-| `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../alerts.md#where-alerts-are-delivered). |
+| `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../guides/alerts.md#where-alerts-are-delivered). |
 | `Ready` | DeployTarget, Chat `Ready` True. Works. |
 | `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False. Make the Secret with the named keys. |
 | `CredentialRefused` | DeployTarget, Chat `Ready` False. The other side refuses it. Make a new one. |
@@ -435,6 +435,6 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 
 ## Next steps
 
-- [Troubleshooting](../getting-started/troubleshooting.md), when you have a symptom
+- [Troubleshooting](../help/troubleshooting.md), when you have a symptom
   and no reason yet.
-- [Monitoring](../monitoring.md), to hear of it before somebody asks.
+- [Monitoring](../operate/monitoring.md), to hear of it before somebody asks.

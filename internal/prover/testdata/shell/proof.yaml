@@ -1,4 +1,4 @@
-# What go run ./hack/prove does with this draft (docs/template-authoring.md).
+# What go run ./hack/prove does with this draft (docs/guides/template-authoring.md).
 unit: {name: greeter, displayName: Greeter, type: cli}
 layers:
   - {side: Framework, template: shell-cli}

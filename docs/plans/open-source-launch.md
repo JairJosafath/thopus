@@ -136,15 +136,15 @@ live state; this is the short of it.
 | #52 history and secrets | scanned clean, gitleaks on every pull request (#69); the repository is public since 2026-11-10 |
 | #51 signing, SBOM, scanning | done: Dependabot is in (#71), with the Kubernetes libraries and the Go and Node versions left to us; CodeQL scans the Go code and the UI; *Release* signs every image and the chart by digest with cosign, attaches an SPDX SBOM to each image and build provenance to the release's files, images and chart (`hack/verify-signatures.sh` checks them), and Scorecard runs (`.github/workflows/scorecard.yml`) |
 | #50 a release from this repository | done, 2026-12-06: v0.32.0 is released, and its fourteen packages on GHCR (thirteen images and the chart) are public and pull with no login |
-| #57 GitHub as a Git host | built, as of 2026-12-05 ([github-host.md](done/github-host.md)): all nine steps (#74 to #82, and #418) are merged, the last the guide ([docs/github.md](../github.md)) and `make test-github`; open: the run against a real organization (#362), the owner's step 7 |
+| #57 GitHub as a Git host | built, as of 2026-12-05 ([github-host.md](done/github-host.md)): all nine steps (#74 to #82, and #418) are merged, the last the guide ([docs/github.md](../guides/github.md)) and `make test-github`; open: the run against a real organization (#362), the owner's step 7 |
 | #62 a Crew's approval rules | done ([approval-rules.md](done/approval-rules.md); #93, #105): the rules, the wait and the merge; a waiting change's thread in chat; the triager's `risk/high` label; the reviewer raises a change to a person, never lowers; merged Tasks split by who approved |
-| #60 bring a repository you already have | done ([adopt-existing.md](done/adopt-existing.md); #95, #96, #97, #98, #99): an adopting Unit needs nothing from the catalog, a Crew works on it once main requires the repository's own checks, `thopus-session adopt` proposes the model, the Crew's first issue there writes `AGENTS.md`, and [docs/adopt.md](../adopt.md) walks it; a Standard arrives as a pull request a person merges |
+| #60 bring a repository you already have | done ([adopt-existing.md](done/adopt-existing.md); #95, #96, #97, #98, #99): an adopting Unit needs nothing from the catalog, a Crew works on it once main requires the repository's own checks, `thopus-session adopt` proposes the model, the Crew's first issue there writes `AGENTS.md`, and [docs/adopt.md](../guides/adopt.md) walks it; a Standard arrives as a pull request a person merges |
 | #61 Slack, Linear and Jira | built, as of 2026-12-04 ([requests-and-chat.md](done/requests-and-chat.md)): all thirteen steps are merged, the last (#164) the guide's pages ([Slack](../chat-slack.md), [Linear](../requests-linear.md), [Jira](../requests-jira.md)) and the chart's three addresses; open: the checks against a real workspace and site (#227, #254, #368, #370) |
 | #58 more harnesses and models | closed; [harnesses.md](harnesses.md) steps 1 to 5 and 8 are built: the harness table, named upstreams in the proxy and the chart, the price table, the `codex` harness (experimental: its transcripts are written from the documentation until a person records a real run), `Agent.spec.upstream`, and a Benchmark of two harnesses; steps 6 and 7, `opencode` and `gemini-cli`, wait for a person's recorded run and nothing of them is built |
 | #66 the factory's own numbers, published | built ([results-report.md](done/results-report.md)): the report, which names nothing of the cluster unless asked, `hack/publish-results.sh`, and README's and the site's numbers from the newest report; open: the first report, one command on the owner's machine (#367) |
 | #73 scaffolded Node packages' license | done (#84) |
 | #54 macOS for `./dev` | done: `./dev setup --lite` sets up on macOS with Homebrew, and `.github/workflows/macos.yml` runs it, `make test-hack` and the business rules' Go tests on GitHub's hosted Mac every week and on a change to `./dev`; a person's run on a real Mac is #366 |
-| #64 alerts file bugs | done ([alerts.md](done/alerts.md)): `AlertSource` takes Alertmanager, Sentry and any tool that posts JSON, and files a bug the loop works ([docs/alerts.md](../alerts.md)) |
+| #64 alerts file bugs | done ([alerts.md](done/alerts.md)): `AlertSource` takes Alertmanager, Sentry and any tool that posts JSON, and files a bug the loop works ([docs/alerts.md](../guides/alerts.md)) |
 | The rename to thopus (#394) | done: all eight steps of [rename-thopus.md](done/rename-thopus.md), the owner's move of the running factory (#402) the last; both issues are closed |
 
 ## For the owner
@@ -185,7 +185,7 @@ session can reach: a setting, an account, a tag. Each is one step.
 7. **A test organization on GitHub and an App on it** (#57, #362): an
    organization of its own on GitHub Team (its private repositories need
    rulesets), holding no repository, with the agents' App made and
-   installed as [docs/github.md](../github.md) says, and a classic token
+   installed as [docs/github.md](../guides/github.md) says, and a classic token
    of an owner with `repo`, `workflow`, `delete_repo` and `admin:org_hook`.
    With them a person runs `make test-github` and the guide's first app to
    a merged pull request ([testenv.md](../dev/testenv.md#a-real-github-organization)),

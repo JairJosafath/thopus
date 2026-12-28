@@ -241,7 +241,7 @@ gitEvents:
   from: []
 
 ## The receiver of alerts from the tools that watch a running app
-## (docs/alerts.md): Alertmanager, Sentry, or any tool that posts JSON. It is
+## (docs/guides/alerts.md): Alertmanager, Sentry, or any tool that posts JSON. It is
 ## the same listener and Service as gitEvents, at
 ## /alerts/<namespace>/<alertsource>, so it is on with gitEvents.enabled and
 ## its port is gitEvents.port. An AlertSource in a project namespace turns
@@ -307,7 +307,7 @@ prometheus:
   ##
   # annotations: {}
 
-  ## The factory's own numbers (docs/monitoring.md): the manager serves them
+  ## The factory's own numbers (docs/operate/monitoring.md): the manager serves them
   ## on /metrics as thopus_* series whatever these say.
   ##
   ## dashboard: a ConfigMap with the Grafana dashboard "thopus: how well the
@@ -1045,7 +1045,7 @@ runners:
 catalog:
   enabled: true
   ## The projects outside gitea.projects that get the same catalog, such as one
-  ## on GitHub or GitLab, with gitea.enabled=false too (docs/github.md, "The
+  ## on GitHub or GitLab, with gitea.enabled=false too (docs/guides/github.md, "The
   ## catalog"). Each is a namespace, which must exist. Job thopus-catalog
   ## (on the seed image, gitea.seed.image) applies it after every install and
   ## upgrade, and leaves alone an entry you made yourself.

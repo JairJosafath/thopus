@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests of the chart's alert receiver values (dist/chart/values.yaml, alerts;
-# docs/alerts.md, #64): the git-events NetworkPolicy admits alert senders only
+# docs/guides/alerts.md, #64): the git-events NetworkPolicy admits alert senders only
 # when alerts.from names them, never a rule without a from, which would admit
 # everyone; the alert Ingress serves /alerts/ alone, with TLS, and is refused
 # without its host, its peers or the listener; the manager takes

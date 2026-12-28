@@ -378,7 +378,7 @@ catalog and wherever the seed lists Standards:
 **Done when:**
 - `make validate-yaml` and the template tests pass with it;
 - the seed pushes and tags it;
-- [templates.md](../../templates.md) has its row.
+- [templates.md](../../reference/templates.md) has its row.
 
 ### Step 4: issue text reaches the agent as untrusted data (relay)
 

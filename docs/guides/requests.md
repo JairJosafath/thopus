@@ -132,7 +132,7 @@ kubectl patch problem webshop -n webshop --type merge --patch-file github-reques
 ## Answer a request
 
 In the UI, open *Decisions* and filter on *Requests*
-([turn on actions](../guides/ui.md#turn-on-more-actions) first). Or add the item's
+([turn on actions](ui.md#turn-on-more-actions) first). Or add the item's
 number to `accepted` or `declined` beside `mode`:
 
 ```yaml

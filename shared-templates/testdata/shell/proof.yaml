@@ -1,4 +1,4 @@
-# The example of README.md, which the tests and the first proof run (docs/template-authoring.md).
+# The example of README.md, which the tests and the first proof run (docs/guides/template-authoring.md).
 unit: {name: greeter, displayName: Greeter, type: cli}
 layers:
   - {side: Framework, template: shell-cli}

@@ -15,10 +15,10 @@ limitations under the License.
 */
 
 // Command thopus is the client of an agent outside the cluster that fills
-// a Crew's spot through an external Agent (docs/external-agents.md): it
+// a Crew's spot through an external Agent (docs/guides/external-agents.md): it
 // lists the operator's offers to the agent's account on the Git host and
 // answers them. For a person it also reads the list of shared templates
-// (templates.go, docs/shared-templates.md). It wires the host adapters onto internal/outside and links
+// (templates.go, docs/guides/shared-templates.md). It wires the host adapters onto internal/outside and links
 // no Kubernetes client.
 package main
 
@@ -60,7 +60,7 @@ Usage:
   thopus templates [list|add|used] [-h]
 
 An external Agent fills a Crew's spot from outside the cluster
-(docs/external-agents.md). The operator offers it a Task in a comment on
+(docs/guides/external-agents.md). The operator offers it a Task in a comment on
 the Task's issue; thopus lists those offers and answers them. It reads the
 Crews, Units and GitProviders from FILE (cluster.yaml under -C unless set),
 what kubectl get -o yaml printed of the project's namespace, and clones a
@@ -79,7 +79,7 @@ thopus_release and thopus_done.
 
 thopus templates lists the templates people share, installs one after a
 person's yes, and says what became of those a project uses
-(docs/shared-templates.md). It asks no cluster and no operator.
+(docs/guides/shared-templates.md). It asks no cluster and no operator.
 
 The credential is THOPUS_GIT_TOKEN, else what git credential fill gives for
 its host; thopus never stores or prints it. It is sent only to the host
@@ -182,7 +182,7 @@ var errUnknown = errors.New("unknown command")
 func readObjects(file string) (outside.Objects, error) {
 	data, err := os.ReadFile(file) //nolint:gosec // the person's own -f
 	if err != nil {
-		return outside.Objects{}, fmt.Errorf("%w; write it with kubectl get -o yaml (docs/external-agents.md), "+
+		return outside.Objects{}, fmt.Errorf("%w; write it with kubectl get -o yaml (docs/guides/external-agents.md), "+
 			"or name it with -f", err)
 	}
 	objs, err := outside.ReadObjects(data)

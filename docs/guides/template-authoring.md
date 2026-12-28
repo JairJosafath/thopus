@@ -1,10 +1,10 @@
 # Write a template
 
 A template is a folder in a Git repository that thopus copies into a new repository. Write one when [the
-catalog](templates.md) lacks your stack or your rules. After v0.33.2, [an agent can draft
+catalog](../reference/templates.md) lacks your stack or your rules. After v0.33.2, [an agent can draft
 one](shared-templates.md#when-nothing-installed-fits) when an app needs it.
 
-![The layers of a new repository. From the bottom: Framework, Standard, Compute, Deployment, Connectors and Domain. The Framework and the Standard have another colour, because they come from your template.](drawings/your-layer.svg)
+![The layers of a new repository. From the bottom: Framework, Standard, Compute, Deployment, Connectors and Domain. The Framework and the Standard have another colour, because they come from your template.](../drawings/your-layer.svg)
 
 | You want your own | Write a | Start from, in `templates/` |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ dist:                     # the files of a release
 ```
 
 For the workflow, copy [the one of
-`hello-standard`](../templates/hello-standard/.thopus/ci/giteaActions/.gitea/workflows/check.yaml), and change its last
+`hello-standard`](../../templates/hello-standard/.thopus/ci/giteaActions/.gitea/workflows/check.yaml), and change its last
 line to `run: make check`. Keep the job's name, `check`: a merge needs it.
 
 ## 2. Try it
@@ -198,7 +198,7 @@ kubectl apply -f catalog.yaml
 ```
 
 The planner reads each `description`, and can now choose `shell-tool` for a new part. A repository that
-exists keeps its files. Only a Standard's new `ref` [follows, by pull request](concepts/scaffolding.md#standards-keep-following).
+exists keeps its files. Only a Standard's new `ref` [follows, by pull request](../concepts/scaffolding.md#standards-keep-following).
 
 ## What a template can use
 
@@ -247,5 +247,5 @@ $ go run ./hack/parts ~/problem-shop
 ## Next steps
 
 - [Shared templates](shared-templates.md): use somebody else's, or share yours.
-- [Your repositories](concepts/scaffolding.md): what a new repository contains.
-- [Your coding rules](guides/better-results.md): what to put in a Standard.
+- [Your repositories](../concepts/scaffolding.md): what a new repository contains.
+- [Your coding rules](better-results.md): what to put in a Standard.

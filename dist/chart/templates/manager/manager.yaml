@@ -222,7 +222,7 @@ spec:
         - --git-events-bind-address=:{{ .Values.gitEvents.port }}
         - --git-events-url={{ include "thopus.gitEventsURL" . }}
         # The same listener takes alerts; stopped by a signal, the operator
-        # files what it took for this long (alerts.drainTimeout, docs/alerts.md).
+        # files what it took for this long (alerts.drainTimeout, docs/guides/alerts.md).
         - --alert-drain-timeout={{ include "thopus.alertDrainTimeout" . }}
         {{- with include "thopus.alertsURL" . }}
         # Where senders outside the cluster deliver alerts, which each

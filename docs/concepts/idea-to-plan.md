@@ -50,7 +50,7 @@ assumes, and **nothing waits for your answer**:
 
 ![The Decisions page of the UI. Among what waits is the question How many people use the shop at the same moment, on your busiest day? Beside it: we go on with fewer than 1,000 people at the same time, and nothing waits for it.](../guides/images/ontology-questions.webp "A question and its assumption, under Decisions. Made-up data in the real UI.")
 
-[Answer it](../getting-started/steer.md#answer-a-question) if the assumption is wrong, and the next
+[Answer it](../guides/steer.md#answer-a-question) if the assumption is wrong, and the next
 round plans again what rested on it.
 
 ## Kubernetes or AWS
@@ -68,7 +68,7 @@ over: ["aws: it needs an account, and nobody said there is one"]
 assumes: [how-many-customers]
 ```
 
-To choose otherwise, say so in [a prompt](../getting-started/steer.md#ask-for-a-change). A part that is built
+To choose otherwise, say so in [a prompt](../guides/steer.md#ask-for-a-change). A part that is built
 isn't moved; the new choice makes a new part. How many people your cluster is good
 for [is a setting](configure-it.md#say-what-your-cluster-is-good-for).
 
@@ -111,5 +111,5 @@ plan against a checklist:
 
 - [Explore the ontology](../guides/explorer.md): see what the plan rests on, and change it.
 - [Start small, then grow](model.md): how many parts, and one repository or many.
-- [When no template fits](../shared-templates.md#when-nothing-installed-fits): a kind of part that thopus has no
+- [When no template fits](../guides/shared-templates.md#when-nothing-installed-fits): a kind of part that thopus has no
   template for.

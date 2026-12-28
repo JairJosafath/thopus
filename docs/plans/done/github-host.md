@@ -152,7 +152,7 @@ which a person does by hand: no agent holds a GitHub credential.
   `GET /orgs/{org}/repos` and `DELETE /repos/{owner}/{repo}`. GitHost and
   CI need a release's upload host and a workflow that runs, which the fake
   doesn't serve; they run on a real organization alone.
-- **The guide** is [docs/github.md](../../github.md): the agents' App from
+- **The guide** is [docs/github.md](../../guides/github.md): the agents' App from
   one link, GitHub's registration by URL parameters with the three
   permissions filled in (the manifest flow needs a form posted to GitHub
   and a code traded back, more than a link a person checks), each

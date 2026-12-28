@@ -3,7 +3,7 @@
 thopus can keep each app's code, issues and CI in your GitHub organization or GitLab
 group, instead of the Gitea that the chart installs.
 
-![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, which writes to one repository only.](drawings/git-host-keys.svg)
+![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, which writes to one repository only.](../drawings/git-host-keys.svg)
 
 Decide before you describe an app: a part is made once on one host, and doesn't move.
 
@@ -17,13 +17,13 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 | An agent's key | a restricted user for the app | writes to one repository, reads the project's others; one hour | one project, two days |
 | New repositories | public to whoever reaches Gitea | private | private |
 | Can pass every guard | who administers the repository | the same | the same |
-| Tested | [Run for real](reference/status.md): one change, on 0.3.0 | Tested against fakes | Run with stand-ins on a GitLab of its own; gitlab.com not tested |
+| Tested | [Run for real](../reference/status.md): one change, on 0.3.0 | Tested against fakes | Run with stand-ins on a GitLab of its own; gitlab.com not tested |
 
 ## Use GitHub as the Git host
 
 | You need | Notes |
 | --- | --- |
-| An installed factory | with project `webshop` ([Install with Helm](getting-started.md)) |
+| An installed factory | with project `webshop` ([Install with Helm](../getting-started.md)) |
 | An organization | and an account that administers its repositories |
 
 ### 1. The agents' GitHub App
@@ -87,7 +87,7 @@ spec:
 ```
 
 **Keep `layout: multirepo` on v0.33.0 to v0.33.2.** There a part in TypeScript, Python
-or on AWS [fails its first check](getting-started/problems.md#on-v0332-or-older) in a
+or on AWS [fails its first check](../getting-started/problems.md#on-v0332-or-older) in a
 shared repository, and no part moves later.
 
 ```bash
@@ -151,15 +151,15 @@ not protected, and let them only read:
 | Do this | Where to read |
 | --- | --- |
 | Make an organization, and a token of a **site administrator**: thopus makes a restricted user for each app's agents | your Gitea |
-| Put `username` and `token` in a Secret, and list the host with `provider: gitea` | [`gitProviders`](../dist/chart/README.md#git-providers) |
-| Let its webhooks reach thopus | [Git events](../dist/chart/README.md#git-events) |
+| Put `username` and `token` in a Secret, and list the host with `provider: gitea` | [`gitProviders`](../../dist/chart/README.md#git-providers) |
+| Let its webhooks reach thopus | [Git events](../../dist/chart/README.md#git-events) |
 
 With `gitea.enabled=false` the chart makes no project or Agents: apply your own.
 
 ## The catalog
 
 Name the project, whose namespace must exist, and it gets the
-[whole catalog](templates.md), on any host. This needs a release after v0.33.2:
+[whole catalog](../reference/templates.md), on any host. This needs a release after v0.33.2:
 
 ```yaml {filename="values.yaml"}
 gitea:

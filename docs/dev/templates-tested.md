@@ -3,8 +3,8 @@
 What each template under `templates/` promises an app that is built from it, and
 where the evidence for each promise is: a test, a script or a file of the
 template. This page is for people who change a template of this repository. To
-choose one for an app, read [Templates](../templates.md); to write your own,
-[Write a template of your own](../template-authoring.md).
+choose one for an app, read [Templates](../reference/templates.md); to write your own,
+[Write a template of your own](../guides/template-authoring.md).
 
 After a change to a template, run the check that covers it:
 
@@ -131,7 +131,7 @@ runs `SELECT 1`.
   Dockerfile (uv, uvicorn, port 8000), checked by
   `TestK8sManifestsFollowsTheFramework`; each release builds the image for
   both platforms, and an `argoCD` DeployTarget applies it to a cluster
-  ([Deploy to a cluster with Argo CD](../getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd)).
+  ([Deploy to a cluster with Argo CD](../guides/deploys.md#deploy-to-a-cluster-with-argo-cd)).
 - Logging: `app/logs.py`: JSON lines on stdout at `LOG_LEVEL`, one per
   request (method, path, status, `durationMs`, `requestId` from
   `X-Request-Id`, echoed), no query string, header value or body; uvicorn's
@@ -185,7 +185,7 @@ React 19 and TypeScript, built by Vite into a static site in `dist/`.
   `TestK8sManifestsFollowsTheFramework` and `make validate-yaml`'s storefront
   render. Each release builds the image for both platforms, and an
   `argoCD` DeployTarget applies it to a cluster
-  ([Deploy to a cluster with Argo CD](../getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd)).
+  ([Deploy to a cluster with Argo CD](../guides/deploys.md#deploy-to-a-cluster-with-argo-cd)).
 - Logging: n/a: a static page served by nginx; the code has none and ESLint
   refuses `console`.
 - Auth: n/a: a public page with no API client; the API it calls

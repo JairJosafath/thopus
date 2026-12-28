@@ -7,7 +7,7 @@ Prometheus is on record.
 ## 1. Turn it on
 
 With prometheus-operator, add this to your settings file and
-[apply it](install/upgrade.md#change-a-setting):
+[apply it](../install/upgrade.md#change-a-setting):
 
 ```yaml {filename="values.yaml"}
 prometheus:
@@ -43,9 +43,9 @@ helm template thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "
 
 | With Grafana's sidecar | Without it |
 | --- | --- |
-| it loads *thopus: how well the factory works* | import [the file](../dist/chart/files/thopus-dashboard.json) |
+| it loads *thopus: how well the factory works* | import [the file](../../dist/chart/files/thopus-dashboard.json) |
 
-![Cost and performance in the UI, with demo data.](guides/images/ui-cost.webp "Cost & performance in the UI. Demo data.")
+![Cost and performance in the UI, with demo data.](../guides/images/ui-cost.webp "Cost & performance in the UI. Demo data.")
 
 ## 3. Know the four alerts
 
@@ -54,10 +54,10 @@ the target with Prometheus's `up`.
 
 | Alert | Fires when | Do |
 | --- | --- | --- |
-| `ThopusDailyCostOverBudget` | a project's cost in 24 hours is over `dailyBudgetUSD` | [control cost](operate/cost.md) |
+| `ThopusDailyCostOverBudget` | a project's cost in 24 hours is over `dailyBudgetUSD` | [control cost](cost.md) |
 | `ThopusTasksFailing` | more Tasks failed than merged, for an hour | look for one cause |
 | `ThopusApprovalWaitsForAPerson` | something waits `approvalWaits` | open *Decisions* |
-| `ThopusRunsWithoutCost` | most runs report no cost for six hours | [price the model](guides/models.md#give-a-model-a-price) |
+| `ThopusRunsWithoutCost` | most runs report no cost for six hours | [price the model](../guides/models.md#give-a-model-a-price) |
 
 ## See that it worked
 
@@ -99,4 +99,4 @@ set the three values to `false` and delete the binding.
 
 ## Next steps
 
-- [Control cost](operate/cost.md).
+- [Control cost](cost.md).

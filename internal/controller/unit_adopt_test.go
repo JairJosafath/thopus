@@ -165,7 +165,7 @@ var _ = Describe("Unit adoption without the catalog", func() {
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1))
 	})
 
-	// The order docs/adopt.md gives (#99): the model first, which has the
+	// The order docs/guides/adopt.md gives (#99): the model first, which has the
 	// operator make the repository in the project's organization; then the
 	// history; then a retry.
 	It("fails NothingToAdopt while the repository is empty, and adopts it once its history is pushed", func() {

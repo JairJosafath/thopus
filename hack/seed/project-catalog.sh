@@ -28,7 +28,7 @@ if tags=$(GIT_TERMINAL_PROMPT=0 timeout 60 git ls-remote --tags "$url" 2>"$WORK/
   if [[ -n $missing ]]; then
     log "ERROR: $url lacks these tags, so the catalog stays as it was:" >&2
     printf '%s\n' "$missing" >&2
-    log "Push this release's templates there with push-templates, then run helm upgrade again (docs/github.md, The catalog)" >&2
+    log "Push this release's templates there with push-templates, then run helm upgrade again (docs/guides/github.md, The catalog)" >&2
     exit 1
   fi
 else

@@ -18,8 +18,8 @@
 
 - id: github
   names: [ GitHub ]
-  card: docs/github.md
-  also: [ docs/getting-started/requests.md ]
+  card: docs/guides/github.md
+  also: [ docs/guides/requests.md ]
   file: github.svg
   dark: github-dark.svg
   from: "github: light, dark"
@@ -35,7 +35,7 @@
 
 - id: gitlab
   names: [ GitLab.com, GitLab ]
-  card: [ docs/guides/gitlab.md, docs/github.md ]
+  card: [ docs/guides/gitlab.md, docs/guides/github.md ]
   file: gitlab.svg
   from: "gitlab: default"
   license: CC0-1.0
@@ -217,7 +217,7 @@
 
 - id: claude-code
   names: [ Claude Code ]
-  card: docs/external-agents.md
+  card: docs/guides/external-agents.md
   file: claude-code.svg
   from: "claude-code: default"
   license: MIT
@@ -349,7 +349,7 @@
 
 - id: linear
   names: [ Linear ]
-  card: [ docs/requests-linear.md, docs/getting-started/requests.md ]
+  card: [ docs/requests-linear.md, docs/guides/requests.md ]
   file: linear.svg
   from: "linear: default"
   license: CC0-1.0
@@ -357,7 +357,7 @@
 
 - id: jira
   names: [ Jira ]
-  card: [ docs/requests-jira.md, docs/getting-started/requests.md ]
+  card: [ docs/requests-jira.md, docs/guides/requests.md ]
   file: jira.svg
   from: "jira: default"
   license: CC0-1.0

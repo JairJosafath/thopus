@@ -3,9 +3,9 @@
 An AlertSource turns an alert from Alertmanager, Sentry or your own tool into a bug in
 the app's repository. thopus watches nothing itself.
 
-![What happens when something breaks. An alert from Alertmanager or Sentry becomes a proposed issue. It waits until you or a triager accept it. Then agents build the fix and thopus releases it.](drawings/alert-ring.svg)
+![What happens when something breaks. An alert from Alertmanager or Sentry becomes a proposed issue. It waits until you or a triager accept it. Then agents build the fix and thopus releases it.](../drawings/alert-ring.svg)
 
-Alerts are [Tested against fakes](reference/status.md). The issue starts as
+Alerts are [Tested against fakes](../reference/status.md). The issue starts as
 `status/proposed` and waits.
 
 The issue reads like this (example data):
@@ -182,9 +182,9 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file approval.yaml
 ```
 
 The patch replaces the whole list. Approve with
-[an account of your own](getting-started/approvals.md#what-you-need): one of the
+[an account of your own](approvals.md#what-you-need): one of the
 factory's, such as `c4admin`, doesn't count. **One kind of change never waits for you:**
-an agent's separate change to [protected files](concepts/fence.md#what-an-agent-can-change),
+an agent's separate change to [protected files](../concepts/fence.md#what-an-agent-can-change),
 such as the CI workflow.
 
 ## How many issues you get

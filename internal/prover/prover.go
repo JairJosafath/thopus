@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package prover runs the proof of a draft template (docs/template-authoring.md):
+// Package prover runs the proof of a draft template (docs/guides/template-authoring.md):
 // it renders, builds, passes its own check, and fails that check for each
 // mistake the draft's proof.yaml plants. internal/scaffold has the rules;
 // hack/prove runs it for a person and thopus-agent for a drafted template.

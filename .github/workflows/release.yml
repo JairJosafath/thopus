@@ -335,7 +335,7 @@ jobs:
       # hack/runner/Dockerfile pins, checked against the sums pinned there
       # before it is attached. thopus goes with them too, stamped with the
       # release's version: the client an external Agent's person downloads
-      # (docs/external-agents.md, #310).
+      # (docs/guides/external-agents.md, #310).
       - name: Build the Session client, thopus-env and thopus, and fetch the Gitea runner
         run: |
           for arch in amd64 arm64; do

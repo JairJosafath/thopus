@@ -87,12 +87,12 @@ You can push to a crew's pull request while its checks run or while it waits for
 thopus then checks and reviews your commit as well. Don't push while the implementer works:
 its own push is then refused, and the round and its cost are lost.
 
-[Your own Claude Code](../external-agents.md) can take an issue too. It can write, but not
+[Your own Claude Code](../guides/external-agents.md) can take an issue too. It can write, but not
 review or merge.
 
 ## Next steps
 
 - [Send hard issues to a stronger model](configure-it.md#send-hard-issues-to-a-stronger-model):
   this fills `implementer-strong`.
-- [Approvals](../getting-started/approvals.md): choose what waits for you.
+- [Approvals](../guides/approvals.md): choose what waits for you.
 - [What an agent can't do](fence.md): the limits that hold for every crew.
