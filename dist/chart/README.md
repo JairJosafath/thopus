@@ -152,7 +152,7 @@ has the steps.
 
 ## Images
 
-The chart and its images on GHCR are public, signed and, from 0.34.0, for
+The chart and its images on GHCR are public, signed and, from 0.34.1, for
 `linux/amd64` and `linux/arm64` under one name and tag:
 `ghcr.io/jairjosafath/thopus/<name>:X.Y.Z`, where the name is `operator`, `ui`, `seed`, `base`,
 `go`, `agent-base`, `agent-go`, `gitea-runner-base`, `gitea-runner-go`, `gitea-runner-image`,

@@ -79,7 +79,10 @@ spec:
                   designer:
                     default:
                       name: designer
-                    description: designer names the Agent that designs for the Crews.
+                    description: |-
+                      designer is unused: nothing reads it, and no Agent of its name needs to
+                      exist. It stays, default and all, since v1beta1 loses no field (#737). To
+                      have a design written first, give a Crew a specWriter.
                     properties:
                       name:
                         description: name of the referenced object.
@@ -143,6 +146,168 @@ spec:
                 - Ask
                 - "On"
                 type: string
+              contextChanges:
+                description: |-
+                  contextChanges are changes a person makes to the open context without a
+                  round, oldest first; at most 20 are listed. The operator makes each once,
+                  as a commit of its own on the Problem repository's main, and
+                  status.contextChanges says what came of it. One waits while a round is
+                  being planned. An answered one may be dropped, and another appended; the
+                  UI does both in one write.
+                items:
+                  description: ProblemContextChange is a change a person makes to
+                    the open context.
+                  properties:
+                    by:
+                      description: |-
+                        by is who sent it, as the client says. The history shows it; nothing is
+                        decided on it.
+                      maxLength: 253
+                      type: string
+                    id:
+                      description: |-
+                        id tells the change from the others the Problem ever had; the one who
+                        sends it picks it.
+                      maxLength: 63
+                      minLength: 1
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                      type: string
+                    read:
+                      description: |-
+                        read is the commit of main the person saw the context at, in full, such
+                        as status.contextCommit. When a file the change touches has changed
+                        since, the change is refused with the difference.
+                      maxLength: 64
+                      pattern: ^([0-9a-f]{40}|[0-9a-f]{64})$
+                      type: string
+                    text:
+                      description: |-
+                        text is what changes, as plan/changes.yaml says it: a YAML list of
+                        set, link, unlink, remove and rename, each with its why.
+                      maxLength: 4096
+                      minLength: 1
+                      type: string
+                  required:
+                  - id
+                  - read
+                  - text
+                  type: object
+                  x-kubernetes-validations:
+                  - message: 'a context change can''t change: send another one with
+                      an id of its own'
+                    rule: self == oldSelf
+                maxItems: 20
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
+              correctionTries:
+                description: |-
+                  correctionTries is how often the planner may try to correct what the last
+                  reading of a round's plan found wrong, the first try among them. More cost
+                  more; what it can't correct goes along as a question. A plan in which
+                  nothing is wrong takes none. Unset is the operator's default, 2. The
+                  planner's maxRounds is the most either way.
+                format: int32
+                maximum: 5
+                minimum: 1
+                type: integer
+              crewDefaults:
+                description: |-
+                  crewDefaults are the approval rules and the task budget of the Crews the
+                  Problem made (docs/design.md, "Crew defaults"): each new Crew starts with
+                  them, and a change here reaches every Crew that has none of its own. A
+                  Crew whose field a person set keeps it; clearing it there gives the Crew
+                  these again. Unset, a Crew has the rules and the budget set on it alone.
+                properties:
+                  approval:
+                    description: |-
+                      approval is the Crews' spec.approval: which changes wait for a person,
+                      and which merge on CI alone. Paths start at the repository's root, so
+                      where Units share a repository a pattern such as *migrations/* matches
+                      the folder in every Unit, and migrations/ in none. For a Crew with no
+                      rules under an app that has some, give the Crew the one rule
+                      require: Reviewer.
+                    items:
+                      description: |-
+                        ApprovalRule is one rule of a Crew's approval: the changes it is for, the
+                        files of those it matches, and what it asks of them. A rule with labels is
+                        for a change whose issue has one of them; one with changedLinesOver, for a
+                        pull request that adds and deletes more lines than that; with both, for a
+                        change that is both; with neither, for every change. It matches the files
+                        under one of its paths, or every file when it has none.
+                      properties:
+                        changedLinesOver:
+                          description: |-
+                            changedLinesOver makes the rule for a pull request that adds and
+                            deletes more lines than this, counted together. Unset, the size
+                            doesn't matter.
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        labels:
+                          description: |-
+                            labels are issue labels, matched exactly: the rule is for a change
+                            whose issue has one of them. Unset, the issue's labels don't matter.
+                          items:
+                            maxLength: 100
+                            minLength: 1
+                            type: string
+                          maxItems: 16
+                          type: array
+                          x-kubernetes-list-type: set
+                        paths:
+                          description: |-
+                            paths are the files the rule matches: a file, a folder ending in "/"
+                            for everything in it, as a Standard's protectedPaths are, or a pattern
+                            in which * stands for any run of characters, slashes included (*.md,
+                            docs/*). Unset, the rule matches every file.
+                          items:
+                            maxLength: 256
+                            minLength: 1
+                            type: string
+                          maxItems: 16
+                          type: array
+                          x-kubernetes-list-type: set
+                          x-kubernetes-validations:
+                          - message: 'paths are relative to the repository''s root:
+                              no leading /'
+                            rule: self.all(p, !p.startsWith('/'))
+                        require:
+                          description: |-
+                            require is what the files the rule matches need before the change
+                            merges: Person, Reviewer or None.
+                          enum:
+                          - Person
+                          - Reviewer
+                          - None
+                          type: string
+                      required:
+                      - require
+                      type: object
+                    maxItems: 16
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  taskBudgetUSD:
+                    description: |-
+                      taskBudgetUSD is the Crews' spec.taskBudgetUSD: the most one Task's
+                      agent runs may cost, in US dollars. Unset means no cap.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                type: object
+              dailyBudgetUSD:
+                description: |-
+                  dailyBudgetUSD is the most the app's agent runs may cost in a UTC day, in
+                  US dollars (docs/plans/done/daily-budget.md): the runs of all Tasks of its
+                  Units, retries, triage, Benchmarks and Scorers included, and its
+                  planner's. Once they cost that much no further run starts, reason
+                  OverDailyBudget, until the next day or until this is raised; a run under
+                  way goes on to its end. A run whose cost isn't known counts as free.
+                  Unset means no daily budget.
+                format: int32
+                minimum: 1
+                type: integer
               description:
                 description: description says what the Problem is, for a person reading
                   the list.
@@ -528,7 +693,7 @@ spec:
                   requestSources are trackers the Problem takes requests from, besides the
                   GitHub issues of a releases repository (docs/plans/done/requests-and-chat.md,
                   decisions 12 to 15): a Linear team or a Jira project, where an open item
-                  with the entry's label is a request. Nothing reads them yet (step 10).
+                  with the entry's label is a request.
                 items:
                   description: |-
                     ProblemRequestSource is a tracker a Problem takes requests from: exactly one of
@@ -738,15 +903,37 @@ spec:
                     && (b.jira.site.lowerAscii() == a.jira.site.lowerAscii() || b.jira.cloudID.lowerAscii()
                     == a.jira.cloudID.lowerAscii()) && b.jira.project.lowerAscii()
                     == a.jira.project.lowerAscii()))
+              templateAnswer:
+                description: |-
+                  templateAnswer is a person's answer to the template in status.draft: may
+                  it be installed, its agent guides included. Only a person writes it; the
+                  admission policy refuses every ServiceAccount. An answer to another
+                  digest than status.draft's counts for nothing.
+                properties:
+                  answer:
+                    description: answer is Yes to install it, or No.
+                    enum:
+                    - "Yes"
+                    - "No"
+                    type: string
+                  digest:
+                    description: 'digest is status.draft.digest: the files the answer
+                      is to.'
+                    pattern: ^sha256:[0-9a-f]{64}$
+                    type: string
+                required:
+                - answer
+                - digest
+                type: object
             type: object
             x-kubernetes-validations:
             - message: 'idea is set at creation or never: a Problem is planned or
                 written by hand for good'
               rule: has(self.idea) == has(oldSelf.idea)
-            - message: 'prompts, releases and requestSources need an idea: a Problem
-                written by hand has no planner'
+            - message: 'prompts, releases, requestSources, templateAnswer and contextChanges
+                need an idea: a Problem written by hand has no planner'
               rule: has(self.idea) || !(has(self.prompts) || has(self.releases) ||
-                has(self.requestSources))
+                has(self.requestSources) || has(self.contextChanges) || has(self.templateAnswer))
             - message: 'prompts are append-only: an earlier prompt can''t change or
                 go'
               rule: '!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)'
@@ -920,7 +1107,9 @@ spec:
                       type: string
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape or
+                        Problem, the Problem itself once its daily budget is spent
+                        (spec.dailyBudgetUSD), which only the spec raises. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
@@ -974,7 +1163,9 @@ spec:
                   why not. NeedsInput, while True, says in one sentence what the Problem
                   waits for from the person. NeedsYou, while True, says the first of
                   needsYou and how many more. Requests says whether the issues of the
-                  repositories that take requests can be read.
+                  repositories that take requests can be read. WithinDailyBudget says
+                  whether today's agent runs may still start, while spec.dailyBudgetUSD
+                  is set.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -1036,17 +1227,71 @@ spec:
               context:
                 description: |-
                   context is the open context on the Problem repository's main as the
-                  last applied round left it: each file's kind, name, links and Units,
-                  by name, the first 100. The UI draws it as a graph; agents read the
-                  files themselves.
+                  last round found or left it: each file's kind, name, links and Units,
+                  what a typed file says it is, and what is missing or wrong; by name, the
+                  first 300, and fewer when they hold more than 256 KiB. The UI draws it
+                  as a graph; agents read the files themselves.
                 items:
                   description: |-
                     ProblemContextItem is one file of a Problem's open context as the UI
                     draws it: its kind, name, links and the Units it names, never its text
                     (docs/plans/done/ontology.md, "The UI").
                   properties:
+                    about:
+                      description: |-
+                        about are the files and links a rule, fact, question or example is on;
+                        the first 20. A link is named as from/word/to.
+                      items:
+                        maxLength: 200
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    because:
+                      description: because are the facts a rule rests on; the first
+                        20.
+                      items:
+                        maxLength: 63
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    core:
+                      description: |-
+                        core is what a typed file is, such as goal, actor, action, thing, rule,
+                        fact, question or example; empty for a free note. A later release may
+                        know more.
+                      maxLength: 63
+                      type: string
+                    gaps:
+                      description: |-
+                        gaps are what nobody has said yet about it or a link it starts; the
+                        first 20. A gap stops nothing.
+                      items:
+                        description: ProblemContextGap is one thing a Problem's context
+                          doesn't say yet.
+                        properties:
+                          key:
+                            description: key is the word that closes it in a question's
+                              closes.
+                            maxLength: 200
+                            minLength: 1
+                            type: string
+                          text:
+                            description: text says it in a sentence.
+                            maxLength: 200
+                            type: string
+                        required:
+                        - key
+                        - text
+                        type: object
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
                     kind:
-                      description: kind is the file's kind, any one word.
+                      description: |-
+                        kind is the file's kind, any one word; Unreadable for a file whose form
+                        is wrong.
                       maxLength: 63
                       minLength: 1
                       type: string
@@ -1056,15 +1301,47 @@ spec:
                       items:
                         description: ProblemContextLink is one link of a context file.
                         properties:
+                          affects:
+                            description: |-
+                              affects is the end, from or to, that a change of the other touches; only on
+                              a link that relates two things.
+                            maxLength: 63
+                            type: string
                           as:
                             description: as says how, in a word or a few; empty when
                               the file says nothing.
+                            maxLength: 63
+                            type: string
+                          effect:
+                            description: effect is what a typed file's link changes,
+                              such as "free > reserved".
+                            maxLength: 200
+                            type: string
+                          sign:
+                            description: |-
+                              sign says whether a link to a goal helps or hurts it; empty when the file
+                              doesn't say.
+                            maxLength: 63
+                            type: string
+                          standing:
+                            description: standing is the link's own, when it says
+                              another than its file.
                             maxLength: 63
                             type: string
                           to:
                             description: to is the context file or Unit it links to.
                             maxLength: 63
                             minLength: 1
+                            type: string
+                          verb:
+                            description: verb is the file's own word for a link that
+                              relates two things.
+                            maxLength: 200
+                            type: string
+                          when:
+                            description: when is the condition under which a typed
+                              file's link holds.
+                            maxLength: 200
                             type: string
                         required:
                         - to
@@ -1077,6 +1354,23 @@ spec:
                       maxLength: 63
                       minLength: 1
                       type: string
+                    origin:
+                      description: |-
+                        origin says where a typed thing or actor comes from: made, computed, world,
+                        given or outside; empty when the file doesn't say.
+                      maxLength: 63
+                      type: string
+                    scope:
+                      description: scope is the part of the Problem a typed file is
+                        at home in, one word.
+                      maxLength: 63
+                      type: string
+                    standing:
+                      description: |-
+                        standing says how sure a typed file is: stated by the person, assumed
+                        or checked.
+                      maxLength: 63
+                      type: string
                     units:
                       description: units are the Units of the Problem it names; the
                         first 20.
@@ -1086,17 +1380,217 @@ spec:
                       maxItems: 20
                       type: array
                       x-kubernetes-list-type: atomic
+                    wrong:
+                      description: |-
+                        wrong says what is wrong in the file. What is wrong isn't used, and
+                        stops nothing else.
+                      maxLength: 500
+                      type: string
                   required:
                   - kind
                   - name
                   type: object
-                maxItems: 100
+                maxItems: 300
                 type: array
                 x-kubernetes-list-type: atomic
-              contextFiles:
+              contextChanges:
                 description: |-
-                  contextFiles is how many files the context holds, those past the 100
-                  listed too.
+                  contextChanges are the answers to spec.contextChanges, oldest first:
+                  one for each the spec still lists and the newest of those it dropped,
+                  at most 40.
+                items:
+                  description: ProblemContextChangeStatus is the answer to a context
+                    change.
+                  properties:
+                    commit:
+                      description: commit is the commit on main that made it.
+                      maxLength: 64
+                      type: string
+                    id:
+                      description: id is the change's id in spec.contextChanges.
+                      maxLength: 63
+                      type: string
+                    message:
+                      description: message says what an applied change did, or why
+                        one was refused.
+                      maxLength: 4096
+                      type: string
+                    state:
+                      description: state is Applied, or Refused and nothing of it
+                        was made.
+                      enum:
+                      - Applied
+                      - Refused
+                      type: string
+                    time:
+                      description: time is when it was answered.
+                      format: date-time
+                      type: string
+                  required:
+                  - id
+                  - state
+                  - time
+                  type: object
+                maxItems: 40
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
+              contextChecks:
+                description: |-
+                  contextChecks is how each Unit's main was last found, for contextSeen;
+                  only with a context that says what the Units do.
+                items:
+                  description: ProblemContextCheck is how a Unit's main was last found.
+                  properties:
+                    commit:
+                      description: commit is the newest commit with a result; none
+                        before the first one.
+                      maxLength: 64
+                      type: string
+                    counted:
+                      description: |-
+                        counted are the Unit's merged issues that the looks counted, of the 100
+                        newest: one whose merge shows later than its check is looked at again.
+                      items:
+                        format: int32
+                        type: integer
+                      maxItems: 100
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    head:
+                      description: |-
+                        head is the main it was read at when nothing there failed or still ran:
+                        until main moves, or another issue shows as merged, there is nothing more
+                        to read.
+                      maxLength: 64
+                      type: string
+                    issue:
+                      description: issue is the issue a Crew filed to fix it, when
+                        it did.
+                      format: int32
+                      type: integer
+                    passed:
+                      description: passed is the newest commit that passed.
+                      maxLength: 64
+                      type: string
+                    run:
+                      description: run is the address of the CI run that says it.
+                      maxLength: 2048
+                      type: string
+                    since:
+                      description: since is when it got this state.
+                      format: date-time
+                      type: string
+                    state:
+                      description: |-
+                        state is Passing, Failing, or Rerunning while a check that failed once
+                        runs again.
+                      enum:
+                      - Passing
+                      - Failing
+                      - Rerunning
+                      type: string
+                    unit:
+                      description: unit is the Unit's name.
+                      maxLength: 253
+                      type: string
+                  required:
+                  - unit
+                  type: object
+                maxItems: 200
+                type: array
+                x-kubernetes-list-map-keys:
+                - unit
+                x-kubernetes-list-type: map
+              contextCommit:
+                description: |-
+                  contextCommit is the commit of main that context was read at, for a
+                  change to name as read.
+                maxLength: 64
+                type: string
+              contextFiles:
+                description: contextFiles is how many files the context holds, those
+                  not listed too.
+                format: int32
+                type: integer
+              contextGaps:
+                description: |-
+                  contextGaps is how many things the context doesn't say yet, those about
+                  a Unit too. gaps.md in the Problem's repository lists them. It is no
+                  score: nothing waits for it.
+                format: int32
+                type: integer
+              contextSeen:
+                description: |-
+                  contextSeen is what the checks on the Units' main saw of the context
+                  (seen/ in the Problem's repository): links that fail now and worked
+                  before, each with when it worked, then what was built and nobody
+                  planned, then links seen working; at most 300. The operator writes it
+                  from the Git host's CI runs, never from what an agent says.
+                items:
+                  description: ProblemContextSighting is one thing seen of a Problem's
+                    context.
+                  properties:
+                    about:
+                      description: |-
+                        about is the link it was seen of, by id; none for something nobody
+                        planned.
+                      maxLength: 500
+                      type: string
+                    at:
+                      description: at is when, as a date and time.
+                      maxLength: 63
+                      type: string
+                    commit:
+                      description: commit is the commit of the Unit's main it was
+                        seen on.
+                      maxLength: 64
+                      type: string
+                    id:
+                      description: id names something unplanned, for a rule or question
+                        to close.
+                      maxLength: 320
+                      type: string
+                    near:
+                      description: near lists the files, links and Units something
+                        unplanned is about.
+                      items:
+                        maxLength: 500
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    run:
+                      description: run is the address of the CI run that saw it.
+                      maxLength: 2048
+                      type: string
+                    say:
+                      description: say is what was seen, for something unplanned.
+                      maxLength: 500
+                      type: string
+                    seen:
+                      description: |-
+                        seen is confirmed for a link that worked, missing for one that fails
+                        now, and unplanned for something in no plan.
+                      maxLength: 63
+                      type: string
+                    where:
+                      description: where is the place it was seen in, such as ci/
+                        and the Unit.
+                      maxLength: 300
+                      type: string
+                  required:
+                  - at
+                  - seen
+                  - where
+                  type: object
+                maxItems: 300
+                type: array
+                x-kubernetes-list-type: atomic
+              contextSeenTotal:
+                description: contextSeenTotal is how many there are, those not listed
+                  too.
                 format: int32
                 type: integer
               costMilliUSD:
@@ -1126,6 +1620,81 @@ spec:
                 maxItems: 500
                 type: array
                 x-kubernetes-list-type: atomic
+              dailySpend:
+                description: |-
+                  dailySpend is what the app's agent runs cost today, while
+                  spec.dailyBudgetUSD is set.
+                properties:
+                  costMilliUSD:
+                    description: costMilliUSD is what the day's runs cost, in thousandths
+                      of a US dollar.
+                    format: int64
+                    type: integer
+                  day:
+                    description: day is the UTC day, YYYY-MM-DD, that a run counts
+                      in when it ends in it.
+                    maxLength: 10
+                    type: string
+                  deletedCostMilliUSD:
+                    description: deletedCostMilliUSD is the part of costMilliUSD of
+                      Tasks deleted since.
+                    format: int64
+                    type: integer
+                  deletedRunsWithoutCost:
+                    description: |-
+                      deletedRunsWithoutCost is the part of runsWithoutCost of Tasks deleted
+                      since.
+                    format: int32
+                    type: integer
+                  resetsAt:
+                    description: resetsAt is when the next day starts, and what waits
+                      goes on.
+                    format: date-time
+                    type: string
+                  runsWithoutCost:
+                    description: |-
+                      runsWithoutCost counts the day's runs whose cost isn't known;
+                      costMilliUSD leaves them out.
+                    format: int32
+                    type: integer
+                  tasks:
+                    description: |-
+                      tasks are the Tasks whose runs count in the day, by UID, the
+                      costliest 500.
+                    items:
+                      description: ProblemTaskSpend is one Task's part of a ProblemDailySpend.
+                      properties:
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost that day.
+                          format: int64
+                          type: integer
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs of that day
+                            whose cost isn't known.
+                          format: int32
+                          type: integer
+                        uid:
+                          description: 'uid is the Task''s metadata.uid: a Task made
+                            again is another one.'
+                          maxLength: 64
+                          type: string
+                      required:
+                      - uid
+                      type: object
+                    maxItems: 500
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - uid
+                    x-kubernetes-list-type: map
+                  waitingTasks:
+                    description: waitingTasks is how many Tasks wait for the next
+                      day or a higher budget.
+                    format: int32
+                    type: integer
+                required:
+                - day
+                - resetsAt
+                type: object
               domains:
                 description: |-
                   domains are the installed Domains a round picked for the Problem
@@ -1135,6 +1704,247 @@ spec:
                   type: string
                 type: array
                 x-kubernetes-list-type: set
+              draft:
+                description: |-
+                  draft is the last template a round had drafted because nothing
+                  installed fit.
+                properties:
+                  acceptedRound:
+                    description: |-
+                      acceptedRound is the last round when it was installed, which the next
+                      one goes on from.
+                    format: int32
+                    type: integer
+                  branch:
+                    description: |-
+                      branch of the Problem's repository the next step starts from, and once it is
+                      proven the one that has it for a person to read.
+                    maxLength: 100
+                    type: string
+                  commit:
+                    description: commit is the head of branch once it is proven.
+                    maxLength: 64
+                    type: string
+                  digest:
+                    description: |-
+                      digest names the files the operator accepted from the last draft step. An
+                      answer is to this.
+                    maxLength: 80
+                    type: string
+                  entries:
+                    description: entries are the catalog entries it brings, such as
+                      Framework shell-cli.
+                    items:
+                      type: string
+                    maxItems: 2
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  forAPerson:
+                    description: forAPerson is what no proof can show; the first 20.
+                    items:
+                      description: ProblemDraftCheck is something only a person can
+                        check of a drafted template.
+                      properties:
+                        needs:
+                          description: needs is cluster, account, device or person.
+                          maxLength: 20
+                          type: string
+                        what:
+                          description: what to check.
+                          maxLength: 300
+                          type: string
+                      required:
+                      - needs
+                      - what
+                      type: object
+                    maxItems: 20
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  framework:
+                    description: framework is the name of the Framework it brings.
+                    maxLength: 63
+                    type: string
+                  guides:
+                    description: |-
+                      guides are its files that agents follow, by where they land in a
+                      repository; the first 20.
+                    items:
+                      maxLength: 255
+                      type: string
+                    maxItems: 20
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  listed:
+                    description: listed is the shared template it is, or that was
+                      looked at first (#816).
+                    properties:
+                      commit:
+                        description: commit is the one the list proved.
+                        maxLength: 64
+                        type: string
+                      list:
+                        description: list is the address of the list.
+                        maxLength: 1000
+                        type: string
+                      path:
+                        description: path is its folder there, empty for the root.
+                        maxLength: 255
+                        type: string
+                      refused:
+                        description: refused is why it wasn't taken, and one is drafted
+                          instead; empty while it is.
+                        maxLength: 1000
+                        type: string
+                      repository:
+                        description: repository is where its files are from.
+                        maxLength: 1000
+                        type: string
+                      template:
+                        description: template is its name and version on the list,
+                          such as browser-game@v1.2.0.
+                        maxLength: 320
+                        type: string
+                      wanted:
+                        description: wanted is the Framework the plan asked for, which
+                          this one stands in for.
+                        maxLength: 63
+                        type: string
+                    required:
+                    - commit
+                    - list
+                    - repository
+                    - template
+                    - wanted
+                    type: object
+                  part:
+                    description: part is the part of the plan that needs it.
+                    maxLength: 63
+                    type: string
+                  ref:
+                    description: ref is the tag of the accepted version.
+                    maxLength: 255
+                    type: string
+                  repository:
+                    description: repository is where the operator keeps an accepted
+                      one, and ref the tag it gave it.
+                    maxLength: 1000
+                    type: string
+                  round:
+                    description: round is the round that lacked it.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  running:
+                    description: 'running is the step running now: draft-N writes
+                      try N, and prove-N proves it.'
+                    pattern: ^(draft|prove)-[1-3]$
+                    type: string
+                  since:
+                    description: since is when it got into its state.
+                    format: date-time
+                    type: string
+                  state:
+                    description: state is how far it is.
+                    enum:
+                    - Drafting
+                    - Waiting
+                    - Accepted
+                    - Declined
+                    - Unproven
+                    type: string
+                  steps:
+                    description: steps are the steps that are over, in order.
+                    items:
+                      description: ProblemDraftStep is a step of a drafting that is
+                        over.
+                      properties:
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost, in thousandths
+                            of a US dollar.
+                          format: int64
+                          type: integer
+                        failed:
+                          description: failed says the operator refused it, or it
+                            couldn't run.
+                          type: boolean
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs whose agent
+                            didn't report what they cost.
+                          format: int32
+                          type: integer
+                        step:
+                          description: step is draft-N or prove-N.
+                          pattern: ^(draft|prove)-[1-3]$
+                          type: string
+                        tokens:
+                          description: tokens is what its runs used.
+                          properties:
+                            cacheRead:
+                              description: cacheRead are the prompt tokens read from
+                                the cache.
+                              format: int64
+                              type: integer
+                            cacheWrite:
+                              description: cacheWrite are the prompt tokens written
+                                to the cache.
+                              format: int64
+                              type: integer
+                            input:
+                              description: |-
+                                input are the prompt tokens that were neither read from nor written to
+                                the cache.
+                              format: int64
+                              type: integer
+                            largestSession:
+                              description: |-
+                                largestSession is how large the largest agent session got: the prompt
+                                of its biggest turn, in tokens.
+                              format: int64
+                              type: integer
+                            output:
+                              description: output are the tokens the agents wrote.
+                              format: int64
+                              type: integer
+                            runsWithout:
+                              description: |-
+                                runsWithout counts the agent runs whose agent didn't report their
+                                tokens; the other fields leave them out.
+                              format: int32
+                              type: integer
+                            sessionHandoffs:
+                              description: |-
+                                sessionHandoffs counts the agent sessions that handed their work to a
+                                fresh session.
+                              format: int32
+                              type: integer
+                          type: object
+                        why:
+                          description: why it failed, which the next try is told.
+                          maxLength: 2000
+                          type: string
+                      required:
+                      - step
+                      type: object
+                    maxItems: 6
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  type:
+                    description: type is the part's.
+                    maxLength: 63
+                    type: string
+                  why:
+                    description: |-
+                      why it isn't further: why no try was proven, or an accepted one isn't
+                      installed yet.
+                    maxLength: 1000
+                    type: string
+                required:
+                - framework
+                - part
+                - round
+                - state
+                - type
+                type: object
               failed:
                 description: |-
                   failed are the issues handed back to a person in the repositories of
@@ -1238,6 +2048,13 @@ spec:
                       - RoundFailed
                       - Tended
                       type: string
+                    passes:
+                      description: |-
+                        passes is how many passes over the plan's typed files the round took, at
+                        most three; their cost is in costMilliUSD.
+                      format: int32
+                      maximum: 3
+                      type: integer
                     round:
                       description: round is the round's number, from 1.
                       format: int32
@@ -1319,6 +2136,49 @@ spec:
                 items:
                   description: ProblemIssue is an issue a Problem filed.
                   properties:
+                    cut:
+                      description: |-
+                        cut says what of the context the issue was cut from, when the plan said
+                        what it is about.
+                      properties:
+                        about:
+                          description: |-
+                            about lists the context files, links and Units the issue is about, by
+                            the names they have now.
+                          items:
+                            maxLength: 500
+                            type: string
+                          maxItems: 10
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        changed:
+                          description: |-
+                            changed lists the first changes since to what it rests on, open or
+                            done; the issue itself has them all.
+                          items:
+                            maxLength: 500
+                            type: string
+                          maxItems: 3
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        compared:
+                          description: |-
+                            compared is the last commit of main the issue was held against, to see
+                            whether what it rests on changed.
+                          maxLength: 64
+                          type: string
+                        context:
+                          description: context is the commit of the Problem repository's
+                            main it was cut from.
+                          maxLength: 64
+                          type: string
+                        unit:
+                          description: unit is the Unit the issue is for.
+                          maxLength: 253
+                          type: string
+                      required:
+                      - unit
+                      type: object
                     "n":
                       description: n is the issue's number in its round's plan, as
                         in its marker.
@@ -1406,11 +2266,14 @@ spec:
                   properties:
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
+                        Problem, Question or Template. A Question is one the plan went ahead on an assumption
+                        for; a prompt answers it, and nothing waits for it. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
-                        planner learned, answered yes or no in a prompt.
+                        planner learned, answered yes or no in a prompt. A Template is one an
+                        agent drafted, or a shared one, answered in spec.templateAnswer.
                       enum:
                       - Issue
                       - Task
@@ -1419,6 +2282,9 @@ spec:
                       - Request
                       - Preference
                       - Reshape
+                      - Problem
+                      - Question
+                      - Template
                       type: string
                     name:
                       description: |-
@@ -1475,9 +2341,204 @@ spec:
                 description: parallelRound is the round whose prompt gave parallel.
                 format: int32
                 type: integer
+              parts:
+                description: |-
+                  parts are the parts of the last plan that says any, each with what is
+                  installed for it, what is missing and what would have to be made.
+                items:
+                  description: ProblemPart is a part of a plan, and what it needs.
+                  properties:
+                    name:
+                      description: name of the part, the Unit's.
+                      maxLength: 63
+                      type: string
+                    needs:
+                      description: needs are what it takes to build it.
+                      items:
+                        description: ProblemPartNeed is one thing a part needs.
+                        properties:
+                          for:
+                            description: for is what the part needs it for, such as
+                              first code.
+                            maxLength: 100
+                            type: string
+                          make:
+                            description: make is what would have to be made, when
+                              it is missing.
+                            maxLength: 300
+                            type: string
+                          status:
+                            description: status is exists, missing, to choose, unknown
+                              or not needed.
+                            enum:
+                            - exists
+                            - missing
+                            - to choose
+                            - unknown
+                            - not needed
+                            type: string
+                          what:
+                            description: what is what exists, or what is wrong.
+                            maxLength: 300
+                            type: string
+                        required:
+                        - for
+                        - status
+                        type: object
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    type:
+                      description: type of the Unit.
+                      maxLength: 63
+                      type: string
+                  required:
+                  - name
+                  - type
+                  type: object
+                maxItems: 40
+                type: array
+                x-kubernetes-list-type: atomic
+              passes:
+                description: passes are those of the last round that had any.
+                properties:
+                  branch:
+                    description: |-
+                      branch and commit are the plan the round goes on with: the last one the
+                      operator accepted.
+                    maxLength: 100
+                    type: string
+                  commit:
+                    description: commit is the head of branch.
+                    maxLength: 64
+                    type: string
+                  over:
+                    description: over says why the passes stopped, once they did.
+                    maxLength: 300
+                    type: string
+                  round:
+                    description: round is the round they are of.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  running:
+                    description: running is the step running now.
+                    enum:
+                    - close
+                    - look-up
+                    - read
+                    - ask
+                    - read-again
+                    - correct
+                    type: string
+                  steps:
+                    description: steps are the steps that are over, in order.
+                    items:
+                      description: ProblemPassStep is one step of a round's passes.
+                      properties:
+                        changed:
+                          description: changed says it changed a typed file.
+                          type: boolean
+                        closed:
+                          description: closed is how many gaps it closed.
+                          format: int32
+                          type: integer
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost, in thousandths
+                            of a US dollar.
+                          format: int64
+                          type: integer
+                        failed:
+                          description: failed says it ran out of tries, and the plan
+                            before it stays.
+                          type: boolean
+                        found:
+                          description: found is how many things the reader found or
+                            wasn't told.
+                          format: int32
+                          type: integer
+                        pass:
+                          description: pass is the pass the step is of.
+                          format: int32
+                          maximum: 3
+                          minimum: 1
+                          type: integer
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs whose agent
+                            didn't report what they cost.
+                          format: int32
+                          type: integer
+                        step:
+                          description: |-
+                            step is what was done: close what is missing, look-up what a source can
+                            answer, read all of it afresh, ask the person, read-again what that changed,
+                            or correct the sentences that reading found wrong.
+                          enum:
+                          - close
+                          - look-up
+                          - read
+                          - ask
+                          - read-again
+                          - correct
+                          type: string
+                        tokens:
+                          description: tokens is what its runs used.
+                          properties:
+                            cacheRead:
+                              description: cacheRead are the prompt tokens read from
+                                the cache.
+                              format: int64
+                              type: integer
+                            cacheWrite:
+                              description: cacheWrite are the prompt tokens written
+                                to the cache.
+                              format: int64
+                              type: integer
+                            input:
+                              description: |-
+                                input are the prompt tokens that were neither read from nor written to
+                                the cache.
+                              format: int64
+                              type: integer
+                            largestSession:
+                              description: |-
+                                largestSession is how large the largest agent session got: the prompt
+                                of its biggest turn, in tokens.
+                              format: int64
+                              type: integer
+                            output:
+                              description: output are the tokens the agents wrote.
+                              format: int64
+                              type: integer
+                            runsWithout:
+                              description: |-
+                                runsWithout counts the agent runs whose agent didn't report their
+                                tokens; the other fields leave them out.
+                              format: int32
+                              type: integer
+                            sessionHandoffs:
+                              description: |-
+                                sessionHandoffs counts the agent sessions that handed their work to a
+                                fresh session.
+                              format: int32
+                              type: integer
+                          type: object
+                      required:
+                      - pass
+                      - step
+                      type: object
+                    maxItems: 6
+                    type: array
+                    x-kubernetes-list-type: atomic
+                required:
+                - branch
+                - commit
+                - round
+                type: object
               phase:
-                description: phase is Pending, Planning, Applying, Planned, NeedsInput
-                  or Failed.
+                description: |-
+                  phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
+                  HandWritten for a Problem without an idea.
                 enum:
                 - Pending
                 - Planning
@@ -1531,6 +2592,68 @@ spec:
                   the prompts after them wait for the next round.
                 format: int32
                 type: integer
+              questions:
+                description: |-
+                  questions are the open questions for the person the context holds, each
+                  with what is built meanwhile: the first seven. needsYou lists them too, and
+                  nothing waits for an answer.
+                items:
+                  description: |-
+                    ProblemNeedsYou is an item only the person can decide: the question, what the
+                    Problem would do and why. A prompt answers it.
+                  properties:
+                    kind:
+                      description: |-
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
+                        Problem, Question or Template. A Question is one the plan went ahead on an assumption
+                        for; a prompt answers it, and nothing waits for it. A
+                        Request is answered in spec.releases[].requests or
+                        spec.requestSources, and a Unit whose Standard files an update left
+                        out on the Unit, not by a prompt. A Preference is a preference the
+                        planner learned, answered yes or no in a prompt. A Template is one an
+                        agent drafted, or a shared one, answered in spec.templateAnswer.
+                      enum:
+                      - Issue
+                      - Task
+                      - Crew
+                      - Unit
+                      - Request
+                      - Preference
+                      - Reshape
+                      - Problem
+                      - Question
+                      - Template
+                      type: string
+                    name:
+                      description: |-
+                        name of the item; unit#number for an issue, owner/name#number for
+                        a request, or source:key for a request source's item.
+                      maxLength: 320
+                      type: string
+                    question:
+                      description: question says in one sentence what needs the person.
+                      maxLength: 1000
+                      type: string
+                    recommend:
+                      description: recommend is what the Problem would do.
+                      maxLength: 1000
+                      type: string
+                    since:
+                      description: since when the item needs the person.
+                      format: date-time
+                      type: string
+                    why:
+                      description: why the Problem would do it.
+                      maxLength: 1000
+                      type: string
+                  required:
+                  - kind
+                  - name
+                  - question
+                  type: object
+                maxItems: 7
+                type: array
+                x-kubernetes-list-type: atomic
               refusedPreferences:
                 description: |-
                   refusedPreferences are the proposals the person said no to, newest

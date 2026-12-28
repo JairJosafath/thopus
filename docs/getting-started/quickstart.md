@@ -16,7 +16,7 @@ The stand-in proves that the machinery works, not that agents write good code.
 | --- | --- |
 | Docker, running | `docker info` answers without an error |
 | Linux, macOS or Windows with WSL | Runs on record are on Linux and WSL |
-| Intel, AMD or ARM, such as a Mac with an M chip | ARM needs release 0.34.0 or later; its runs on record are on Linux |
+| Intel, AMD or ARM, such as a Mac with an M chip | ARM needs release 0.34.1 or later; its runs on record are on Linux |
 | About 4 CPUs and 8 GiB free | With Docker Desktop, set this in Docker's settings |
 | Port 8080 free | Or choose another |
 | 4 minutes or more | The first run downloads about 2.5 GB |
@@ -28,7 +28,7 @@ each against a fixed checksum.
 
 ```sh
 mkdir thopus-quickstart && cd thopus-quickstart
-VERSION=0.33.2
+VERSION=0.34.1
 curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/quickstart.sh"
 ```
 
@@ -157,7 +157,7 @@ inside a Git repository.
 Download your instructions there with curl, not with a web-fetch or search
 tool that may shorten them:
 
-VERSION=0.33.2
+VERSION=0.34.1
 RAW=https://raw.githubusercontent.com/JairJosafath/thopus
 curl -fsSLO "$RAW/v$VERSION/docs/getting-started/agent-setup.md" ||
   curl -fsSLO "$RAW/main/docs/getting-started/agent-setup.md"

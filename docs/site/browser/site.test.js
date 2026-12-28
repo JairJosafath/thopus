@@ -133,8 +133,10 @@ describe('the version menu', () => {
 });
 
 test('every version but the latest says so, and leads there', async (t) => {
+  const latest = pagesOf('latest');
   for (const folder of folders()) {
-    const shared = pagesOf(folder).find((p) => has('latest', p));
+    const own = pagesOf(folder);
+    const shared = own.find((p) => latest.includes(p));
     const page = await open(t, `${folder}/${shared}`);
     if (folder === 'latest') {
       assert.equal(await page.locator('.version-notice').count(), 0);
@@ -142,6 +144,15 @@ test('every version but the latest says so, and leads there', async (t) => {
     }
     await page.click('.version-notice a');
     await page.waitForURL(`${base}latest/${shared}`);
+    // A page that has moved since leaves its old address behind, which only
+    // leads on: the notice names the new one (#896).
+    const moved = own.find((p) => !latest.includes(p) && has('latest', p));
+    if (moved === undefined) continue;
+    await page.goto(`${base}${folder}/${moved}`);
+    const to = await page.locator('.version-notice a').evaluate((a) => a.href);
+    assert.ok(latest.includes(to.slice(`${base}latest/`.length)), `${folder}/${moved} leads to ${to}, which is no page of latest`);
+    await page.click('.version-notice a');
+    await page.waitForURL(to);
   }
 });
 
@@ -562,7 +573,8 @@ test('a touch screen shows the button that copies a command', async (t) => {
 
 test('the tabs fit beside the search, and lead to every section', async (t) => {
   const page = await open(t, 'latest/');
-  for (const width of [768, 800, 1000, 1200, 1440]) {
+  // The first of each range of custom.css, where the room is least (#896).
+  for (const width of [768, 800, 864, 928, 960, 1000, 1200, 1248, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const [bar, last] = await page.evaluate(() => [document.querySelector('.site-title'), document.querySelector('.hextra-nav-container nav > :last-child').previousElementSibling].map((e) => e.getBoundingClientRect().toJSON()));
     assert.ok(bar.left >= 0 && last.right <= width, `${width}px: the bar runs from ${bar.left} to ${last.right}`);

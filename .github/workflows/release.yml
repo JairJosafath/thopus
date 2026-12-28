@@ -158,6 +158,24 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
+      # Docker's older image store, still the default on the arm64 machine,
+      # saves an image's layers as plain tar, and the push from Build and
+      # publish keeps them so; containerd's saves them compressed (#902). Before
+      # the builds: an image is only in the store it was built in. A device's
+      # Docker is its owner's; hack/push-release.sh refuses a plain layer.
+      - name: Keep the images' layers compressed
+        if: runner.environment == 'github-hosted'
+        run: |
+          compresses() { docker info --format '{{json .DriverStatus}}' | grep -F io.containerd.snapshotter; }
+          if ! compresses; then
+            conf=/etc/docker/daemon.json
+            [ -s "$conf" ] || echo '{}' | sudo tee "$conf"
+            sudo jq '.features["containerd-snapshotter"] = true' "$conf" >"$RUNNER_TEMP/daemon.json"
+            sudo cp "$RUNNER_TEMP/daemon.json" "$conf"
+            sudo systemctl restart docker
+            compresses || { echo "::error::Docker doesn't use containerd's image store"; exit 1; }
+          fi
+
       - name: Name the version and the registry
         env:
           ARCH: ${{ matrix.arch }}

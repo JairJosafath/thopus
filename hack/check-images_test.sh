@@ -29,10 +29,12 @@ esac
 SH
 chmod +x "$T/bin/docker"
 
+# CHECKED: the images checked (default operator and ui), never the IMAGES in the
+# test's own environment: release.yml sets one for the whole workflow (#899).
 run() {
   : >"$T/ran"
   PATH="$T/bin:$PATH" FAKE_RAN="$T/ran" REGISTRY=ghcr.io/acme/app VERSION=0.0.1 SOURCE=https://github.com/acme/app \
-    IMAGES="${IMAGES:-operator ui}" "$CHECK" "$@" >"$T/out" 2>&1
+    IMAGES="${CHECKED:-operator ui}" "$CHECK" "$@" >"$T/out" 2>&1
 }
 
 run arm64
@@ -40,6 +42,11 @@ check "images for the platform that start pass" "$?" 0
 check "each of the operator's three programs is started, and the UI's" "$(sort "$T/ran" | uniq -c | awk '{ print $2, $1 }')" \
   "ghcr.io/acme/app/operator:0.0.1-arm64 3
 ghcr.io/acme/app/ui:0.0.1-arm64 1"
+
+IMAGES="seed base" run arm64
+check "an IMAGES in the test's environment, as Release sets, changes nothing (#899)" "$(sort -u "$T/ran")" \
+  "ghcr.io/acme/app/operator:0.0.1-arm64
+ghcr.io/acme/app/ui:0.0.1-arm64"
 
 FAKE_ARCH=amd64 run arm64
 check "an amd64 image among the arm64 ones fails" "$?" 1
@@ -54,10 +61,10 @@ check "a program that doesn't start fails" "$?" 1
 check "and its output is shown" "$(grep -c '^    exec format error' "$T/out")" 1
 check "and the next image is still checked" "$(grep -c '^ok   ghcr.io/acme/app/ui' "$T/out")" 1
 
-IMAGES="operator new" run amd64
+CHECKED="operator new" run amd64
 check "an image it has no command for fails" "$? $(grep -c 'has no command for new' "$T/out")" "1 1"
 
-IMAGES=$(sed -n 's/^  IMAGES: //p' "$ROOT/.github/workflows/release.yml") run amd64
+CHECKED=$(sed -n 's/^  IMAGES: //p' "$ROOT/.github/workflows/release.yml") run amd64
 check "it has one for every image release.yml builds" "$?" 0
 
 run s390x

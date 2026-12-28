@@ -174,7 +174,7 @@ Each image is one name and tag for `linux/amd64` and `linux/arm64` (#780,
 | *Images amd64*, *Images arm64* | Each builds on a machine of its platform, with a token that can only read |
 | `hack/check-images.sh` | Each image is for that platform, is labelled, and its programs start there |
 | `syft` | One SBOM per image and platform |
-| `hack/push-release.sh` | Pushes `X.Y.Z-amd64` and `X.Y.Z-arm64`, then the index `X.Y.Z` of the two |
+| `hack/push-release.sh` | Pushes `X.Y.Z-amd64` and `X.Y.Z-arm64`, refuses one with a layer that isn't compressed (#902), then the index `X.Y.Z` of the two |
 | `cosign`, provenance | Bound to the index's digest; the platforms' images are signed too |
 
 - **Which to pin?** The digest of `X.Y.Z`, the index's. It covers both platforms.
