@@ -124,7 +124,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(hack/checkout-release.sh version)
-          version=$(printf '%s\n' 0.34.0 "${version#v}" | sort -V | tail -n 1)
+          version=$(printf '%s\n' 0.34.1 "${version#v}" | sort -V | tail -n 1)
           {
             echo "VERSION=$version"
             echo "THOPUS_VERSION=$version"

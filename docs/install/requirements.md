@@ -43,7 +43,7 @@ What each connection was tested against is in [Feature status](../reference/stat
 
 | Question | Answer |
 | --- | --- |
-| ARM nodes? | Yes, from 0.34.0, though no whole run on them is on record. Only the [Android emulator](../guides/test-environments.md) needs `amd64`: Google makes none for ARM Linux. |
+| ARM nodes? | Yes, from 0.34.1, though no whole run on them is on record. Only the [Android emulator](../guides/test-environments.md) needs `amd64`: Google makes none for ARM Linux. |
 | Highly available? | No. Gitea is one pod; on network storage it starts on another node ([node loss](../getting-started/operations.md#when-a-node-goes-away)). |
 | Without internet? | Not as it is. Agents need a model and builds fetch packages. [Your registry](../getting-started/dedicated.md#use-your-own-registry) and [your model](../guides/models.md#a-model-you-host) help; thopus was never tested without internet. |
 
