@@ -493,9 +493,9 @@ request waits for are listed in `.github/required-checks`. A change to the docs
 runs *Docs site* ([docs/site/README.md](../site/README.md)), and one to the
 runner, the model proxy or Claude Code's pin *Real model*
 ([A real model](#a-real-model)), on GitHub's own runner. No
-workflow starts a Kind cluster on its own: *Test Chart* and *E2E Tests* run
-only when a human dispatches them, and *Verify Release* when a human does or
-*Release* has published a minor. A pushed tag runs *Release*, which runs
+pull request waits for the Kind cluster of these three: *Test Chart* runs every
+Thursday and on demand, *E2E Tests* only when a human dispatches it, and
+*Verify Release* when a human does or *Release* has published a minor. A pushed tag runs *Release*, which runs
 every step of `make check` and then builds and publishes. Lint and Tests are
 partial, each run its part of `make check` against main; `make check` on a
 device is the gate before a merge; it runs
