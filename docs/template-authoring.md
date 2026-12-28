@@ -1,7 +1,8 @@
 # Write a template
 
 A template is a folder in a Git repository that thopus copies into a new repository. Write one when [the
-catalog](templates.md) lacks your stack or your rules.
+catalog](templates.md) lacks your stack or your rules. After v0.33.2, [an agent can draft
+one](shared-templates.md#when-nothing-installed-fits) when an app needs it.
 
 ![The layers of a new repository. From the bottom: Framework, Standard, Compute, Deployment, Connectors and Domain. The Framework and the Standard have another colour, because they come from your template.](drawings/your-layer.svg)
 
