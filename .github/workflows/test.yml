@@ -132,6 +132,28 @@ jobs:
           # A self-hosted runner keeps its Go caches on a volume (make gh-runner).
           cache: ${{ runner.environment == 'github-hosted' }}
 
+      # The tools this job runs, built or downloaded once and kept, as in
+      # lint.yml (#875): a failed download of envtest turned main red. A miss
+      # makes all of them and saves at once.
+      - name: Restore the built tools
+        id: tools
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dev/make/bin
+          key: test-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'Makefile', '.custom-gcl.yml') }}
+
+      - name: Build the tools
+        if: runner.environment == 'github-hosted' && steps.tools.outputs.cache-hit != 'true'
+        run: make controller-gen setup-envtest install-helm
+
+      - name: Save the built tools
+        if: runner.environment == 'github-hosted' && steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dev/make/bin
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+
       # This job's part of make check, each step only when the change since
       # TEST_BASE can have broken it, like land's make check: manifests and
       # generate, fmt, vet, and the tests of the packages gta selects (#127).

@@ -263,7 +263,8 @@ push to main gets its own run, none cancelled or dropped for a newer one,
 since a run now covers only its own push (`hack/check-workflows.sh` holds
 the workflows to all of this). *Tests*' `paths` filter skips a pull request
 that changes only
-`*.md`, `docs/`, `ui/` (but `ui/src/model/testdata/`, the fixtures the UI's
+`*.md`, `docs/` (but `docs/examples/`, whose Go tests read what lies beside
+them, #867), `ui/` (but `ui/src/model/testdata/`, the fixtures the UI's
 tests share with Go's, #66), `config/ui/`, `config/samples/`, `test/e2e/`, the
 linter configs, `hack/` (but the files it names: what Go tests read, and the
 scripts that select and run them), `dev`, `.vscode/` or
@@ -271,7 +272,15 @@ scripts that select and run them), `dev`, `.vscode/` or
 red main while yolo mode merges a pull request unchecked (#1556). No workflow
 tests every package but *Release*: its first job runs every step, and what a
 selection missed since the last release shows there, before anything ships
-(it replaces the run of every package *Tests* made on a tag, #1522). With `COVER=1`,
+(it replaces the run of every package *Tests* made on a tag, #1522).
+
+On GitHub's runners the *Lint* job and *Tests* keep the tools they build or
+download (`.dev/make/bin`) with `actions/cache`, keyed on `go.mod`, the `Makefile`
+and `.custom-gcl.yml` (#875). A run that finds no cache under its key builds
+every tool its job uses and saves them at once. GitHub gives main no cache that
+a pull request saved.
+
+With `COVER=1`,
 `cover.out` covers the packages that ran (`mode: set` and nothing else when none
 did); run `make test TEST_ALL=1 COVER=1` for the whole module's coverage.
 `make test TEST_PACKAGES=./internal/model` tests the packages it names
