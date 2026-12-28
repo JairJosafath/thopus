@@ -679,8 +679,8 @@ path is changed.
 
 #312. The UI marks an outside spot; it decides nothing, and shows what the
 Crew, the Unit and the Task say. Screenshots, rendered from the UI's
-test fixtures: [312-outside-crew.png](../../screenshots/312-outside-crew.png)
-and [312-outside-task.png](../../screenshots/312-outside-task.png). Choices
+test fixtures: [312-outside-crew.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/312-outside-crew.png)
+and [312-outside-task.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/312-outside-task.png). Choices
 the plan left open, and why:
 
 - **The mark is on `AgentName`.** The UI has no Agent page; an Agent is

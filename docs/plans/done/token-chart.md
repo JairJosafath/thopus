@@ -33,6 +33,6 @@ been collected for a while; every Task has recorded its runs since #658 and #659
 - The demo fixture's Tasks record runs with tokens, so the demo shows the chart.
 - `make ui-test` and `make check` pass.
 
-Evidence: [ui-work-agent-runs.png](../../screenshots/ui-work-agent-runs.png)
-and [the dark one](../../screenshots/ui-work-agent-runs-dark.png), from the demo;
+Evidence: [ui-work-agent-runs.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-work-agent-runs.png)
+and [the dark one](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-work-agent-runs-dark.png), from the demo;
 axe found nothing in the panel in either scheme.

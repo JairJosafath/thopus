@@ -2,8 +2,8 @@
 
 Issue: [#866](https://github.com/JairJosafath/thopus/issues/866). Written 2026-12-28, from main at d4d714a.
 
-**Status:** the banner, the README and the social picture are made, and steps 1 and 2 of the new layout of
-`docs/` are done ([#880](https://github.com/JairJosafath/thopus/issues/880)). Open are its last step, the evidence, and the settings
+**Status:** the banner, the README and the social picture are made, and so is the new layout of `docs/`
+([#880](https://github.com/JairJosafath/thopus/issues/880)). Open is the settings
 page: see [What was done](#what-was-done) and [For the owner](#for-the-owner).
 
 ## Goal
@@ -103,7 +103,7 @@ the docs' menu, so it moves together with those.
 ## The layout of docs/
 
 Carried out later, when the docs are up to date. Today it holds four things, for different people: guides, notes
-for developers, plans, and evidence. `docs/screenshots` alone is 870 files and 157 MB.
+for developers, plans, and evidence. `docs/screenshots` alone was 870 files and 157 MB when this was written.
 
 What the ten trees show:
 
@@ -157,7 +157,24 @@ These stay, because moving them costs more than it gives:
 **Step 2, the notes for who works on thopus.** `DEVELOPMENT.md` is `docs/dev/development.md`, and `design-history.md` and
 `openssf.md` are beside it. No released chart, command or message names one of them, so no pointer stays.
 
-**Step 3, the evidence**, waits for the owner's word on the old screenshots.
+**Step 3, the evidence.** On 2026-12-28 the owner said yes to deleting the pictures in `docs/screenshots/` that no text
+names, and then widened it: what is not relevant now can go, because Git's history has it. Of 795 pictures (171 MB)
+783 are deleted. No text file is, and the history is as it was, so only a clone with `--depth 1` gets smaller.
+
+**Commit `a7dccf8ef7085bb48115934abb4d82a2232f3fad` still has everything.** [Evidence](../dev/evidence.md#an-old-picture)
+has the command that gets a picture back, and the finished plans and results that show a picture link to that commit.
+
+Twelve pictures stay, because a plan that is still open shows them: `866-*` (this one) and `883-*`
+([responsibility.md](done/responsibility.md)). They go when their plan is done.
+
+**New pictures go in the pull request**, by the hash of a commit that takes them in and one that takes them out again.
+[Evidence](../dev/evidence.md) has the rule and the commands. `make names` fails on a new picture in `docs/screenshots/`
+(`hack/check-pictures.sh`).
+
+**No folder `docs/evidence/`.** The deletion took away what made the move worth it. What is left is a record that
+grows by text alone. A move would rewrite the paths in some 75 finished plans and break the links that issues have to
+the text files on main, to give a folder a better name. `results.md`, `results-v3.md` and `ux-research/` stay for the
+same reason.
 
 ## For the owner
 

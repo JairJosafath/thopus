@@ -19,6 +19,8 @@ change. For a team, read [a production install](../../docs/getting-started/dedic
 > cluster of its own, never one with production services
 > ([what the factory trusts](../../docs/install/requirements.md#what-the-factory-trusts)).
 
+You run thopus at your own responsibility: [what that means, and what you can do](https://github.com/JairJosafath/thopus/blob/main/docs/install/responsibility.md).
+
 ## What you need
 
 - Kubernetes 1.30 or later on `amd64` or `arm64` nodes, with about 4 CPUs and 8 GiB of memory free

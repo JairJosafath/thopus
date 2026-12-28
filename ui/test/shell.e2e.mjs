@@ -4,7 +4,7 @@
 // the area, and the links from before the areas open the area they showed.
 //
 // Needs a build and Chromium:  npm run test:e2e
-// THOPUS_UI_SHOTS=DIR also saves a picture of each area in DIR (docs/screenshots).
+// THOPUS_UI_SHOTS=DIR also saves a picture of each area in DIR.
 
 import assert from 'node:assert/strict'
 import path from 'node:path'

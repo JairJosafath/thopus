@@ -103,7 +103,7 @@ Where the table above first said less, or said what the code can't do:
   *Releases* on the Brief's page (`AppLine`), where the apps are listed; it
   names the day too when the cut isn't today there ("at 18:00 UTC on
   Saturday"), as the Crew's message does, and falls back to UTC for a zone
-  the browser doesn't know. Evidence: `docs/screenshots/2038-*`.
+  the browser doesn't know. Evidence: [`docs/screenshots/2038-*`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots).
 - C12: `status.nextCut` counts the merged issues, which the card shows. A
   cut says so with `Released=True`, reason `ReleaseCut`, and a Normal
   Event, as filing a prepare issue does; the Crew polls again at the next

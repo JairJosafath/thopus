@@ -47,6 +47,10 @@ pages:
     menu: Checks by hand
     description: Run the checks that need a person's own account, cluster or machine, and hand in the evidence.
     type: how-to
+  - source: docs/dev/evidence.md
+    menu: Evidence
+    description: What shows that a change works, and where a picture goes.
+    type: reference
   - source: docs/dev/writing.md
     menu: Writing style
     description: The page shapes, words and evidence these docs use.

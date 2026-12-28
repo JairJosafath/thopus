@@ -155,8 +155,8 @@ All seven steps landed on 2026-11-05. Where the decisions above were silent:
   new fields riding through `v1alpha1` in its fields annotation.
 - **The *Loop* area** sits after *Needs you*, reads Briefs, Tasks,
   Containers and Crews, and shares the product-review rule with *Needs you*
-  (`approvalWaits`). Screenshots: `docs/screenshots/sdlc-loop-ui.png` and
-  `sdlc-loop-ui-phone-dark.png` (demo data).
+  (`approvalWaits`). Screenshots: [`docs/screenshots/sdlc-loop-ui.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/sdlc-loop-ui.png) and
+  [`sdlc-loop-ui-phone-dark.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/sdlc-loop-ui-phone-dark.png) (demo data).
 
 Evidence: `docs/screenshots/sdlc-loop-check.md` has the last `make -k check`.
 In this sandbox `hack/relay_test.sh` fails on the untouched c4factory code
