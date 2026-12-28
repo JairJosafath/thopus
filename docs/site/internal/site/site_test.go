@@ -51,6 +51,9 @@ const (
 	module  = "../.." // docs/site: its theme, settings and landing page
 )
 
+// responsibility is the guide that the footer of every page leads to.
+const responsibility = "docs/install/responsibility.md"
+
 // values is a generator: one page from the chart's values.
 type values struct{}
 
@@ -93,7 +96,8 @@ func newRepository(t *testing.T) repository {
 			list += "  - source: " + l.Source + "\n"
 		}
 	}
-	r.write(nav.Dir+"/10-first.yaml", list)
+	r.write(responsibility, "# Your responsibility\n\nText.\n")
+	r.write(nav.Dir+"/10-first.yaml", list+"  - source: "+responsibility+"\n")
 	r.write(page.Picture.Source, "<svg xmlns='http://www.w3.org/2000/svg'/>")
 	r.write(page.Drawing.Source, "<svg xmlns='http://www.w3.org/2000/svg'/>")
 	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages:\n  - group: Some\n    pages:\n      - {source: docs/guide.md, menu: Guide}\n      - source: docs/linked.md\n")
@@ -273,6 +277,10 @@ func TestProblems(t *testing.T) {
 			func(r repository) { r.write(nav.Dir+"/10-first.yaml", "{title: First, pages: []}") },
 			"docs/site/landing.yaml: docs/concepts/how-thopus-understands.md is not published",
 		},
+		"the footer's guide is gone": {
+			func(r repository) { r.write(nav.Dir+"/10-first.yaml", "{title: First, pages: []}") },
+			"docs/site/layouts/_partials/custom/footer.html: " + responsibility + " is not published",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -284,6 +292,31 @@ func TestProblems(t *testing.T) {
 			}
 			wantAll(t, "the log", log, tc.want)
 		})
+	}
+}
+
+// Every page says who is responsible, a release from before the guide too (#883).
+func TestFooterResponsibility(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	guide := file(t, r.dir, responsibility)
+	if err := os.Remove(filepath.Join(r.dir, responsibility)); err != nil {
+		t.Fatal(err)
+	}
+	r.release("v0.33.0")
+	r.write(responsibility, guide)
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	const line = `<p class=site-responsibility>You run thopus at your own responsibility: <a href=%s>what that means</a>.</p>`
+	for page, url := range map[string]string{
+		"next/index.html":               "/thopus/next/from-the-first-page/responsibility/",
+		"next/guides/guide/index.html":  "/thopus/next/from-the-first-page/responsibility/",
+		"v0.33/index.html":              github + "/blob/main/" + responsibility,
+		"v0.33/guides/guide/index.html": github + "/blob/main/" + responsibility,
+	} {
+		wantAll(t, page, file(t, out, page), fmt.Sprintf(line, url))
 	}
 }
 

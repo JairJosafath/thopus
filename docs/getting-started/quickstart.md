@@ -90,7 +90,8 @@ The repository, CI, review and merge were real. Only the agent is scripted.
 
 > **Status:** not tested. No run with `--key` is on record. [What the levels mean](../reference/status.md)
 
-Real agents spend from a Claude subscription or API key. Run without a
+Real agents spend from a Claude subscription or API key, and [what they do is your
+responsibility](../install/responsibility.md). Run without a
 key first, then repeat the two `export` lines of step 4 in a
 new terminal. On v0.33.2 or older, [do this first](problems.md#on-v0332-or-older).
 [Store your key](../getting-started.md#2-the-agents-token) and

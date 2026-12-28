@@ -1,0 +1,11 @@
+{{- /* The line on responsibility, on every page. A version from before the guide
+     gets it on GitHub, as the branch has it. Without the guide the build of next fails. */ -}}
+{{- $site := hugo.Data.site -}}
+{{- $guide := "docs/install/responsibility.md" -}}
+{{- $url := printf "%s/blob/%s/%s" $site.github $site.branch $guide -}}
+{{- with index $site.links $guide -}}
+  {{- $url = (site.GetPage .).RelPermalink -}}
+{{- else -}}
+  {{- if eq $site.ref $site.branch }}{{ warnf "docs/site/layouts/_partials/custom/footer.html: %s is not published" $guide }}{{ end -}}
+{{- end -}}
+<p class="site-responsibility">{{ T "responsibility" }} <a href="{{ $url }}">{{ T "responsibilityLink" }}</a>.</p>

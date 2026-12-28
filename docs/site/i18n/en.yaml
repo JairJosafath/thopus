@@ -1,5 +1,8 @@
 # The theme's words that this site says in another way.
-copyright: "Copyright the thopus Authors. Apache License 2.0."
+copyright: "Copyright the thopus Authors. [Apache License 2.0](https://github.com/JairJosafath/thopus/blob/main/LICENSE)."
+# The line above it, on every page, and the link behind it.
+responsibility: "You run thopus at your own responsibility:"
+responsibilityLink: "what that means"
 editThisPage: "Edit this page"
 viewSource: "View source on GitHub"
 # A button's accessible name must hold its visible text, "Copy page".

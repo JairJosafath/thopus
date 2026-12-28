@@ -120,7 +120,7 @@ claude setup-token
 ```
 
 The agents' work is billed to that account, with [no limit in money](operate/cost.md) until you
-set one. Paste it at this prompt, which hides it. For an API key, write `ANTHROPIC_API_KEY` in place of
+set one. From here on agents act for you: read [what is yours then](install/responsibility.md). Paste it at this prompt, which hides it. For an API key, write `ANTHROPIC_API_KEY` in place of
 `CLAUDE_CODE_OAUTH_TOKEN`.
 
 ```bash

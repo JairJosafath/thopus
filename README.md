@@ -100,5 +100,12 @@ approval](docs/guides/approvals.md), and read [what an agent can't do](docs/conc
 - [Contribute](CONTRIBUTING.md): from an issue to a merge. [Governance](GOVERNANCE.md) says who decides, and
   the [Code of Conduct](CODE_OF_CONDUCT.md) holds for people and agents.
 
+## Your responsibility
+
+You run thopus at your own responsibility. Its agents write, review and merge code, spend money on your
+accounts and use the credentials you give, and what they build is yours to check. [Your
+responsibility](docs/install/responsibility.md) says what you can do about each. The license below gives thopus as
+it is, without a warranty.
+
 [Apache License 2.0](LICENSE), copyright The thopus Authors. The apps it scaffolds are yours, under the
 license you set in their Project, or none.

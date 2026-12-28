@@ -78,6 +78,7 @@ Put thopus on a Kubernetes cluster you own, and keep it running. Read the [requi
 Take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
 
 - [Requirements](install/requirements.md): What the cluster needs, what the install reaches, and who you trust by running it.
+- [Your responsibility](install/responsibility.md): What stays yours when agents work for you, from the bill to the code, and what you can do about each.
 - [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
 - [Production install](getting-started/dedicated.md): A team install with TLS, single sign-on, two operators and backups.
 - [Upgrade and roll back](install/upgrade.md): Move to a new release, change a setting, or go back.

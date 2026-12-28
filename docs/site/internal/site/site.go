@@ -538,7 +538,7 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 		}
 	}
 	if err := writeJSON(filepath.Join(work, "data", "site.json"), map[string]any{
-		"name": v.Name, "ref": v.ref, "github": b.set.GitHub, "notice": b.notice(v),
+		"name": v.Name, "ref": v.ref, "branch": b.set.Branch, "github": b.set.GitHub, "notice": b.notice(v),
 		"versions": b.links(v, nil), "older": b.older, "latest": b.url(home, nil),
 		"links": links, "images": pictures, "files": v.kinds, "anchors": anchors, "moved": moved,
 		"landing": landing,

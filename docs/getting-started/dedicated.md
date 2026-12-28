@@ -4,11 +4,11 @@ A production install gives a team the UI and Gitea at their own host names, behi
 sign-in, two operators and network storage. One command installs it from one file of yours, and
 the same command upgrades it.
 
-Feature status: [Tested against fakes](../reference/status.md).
+Feature status: [Tested against fakes](../reference/status.md). Read [your responsibility](../install/responsibility.md) first.
 
 ## Decide before you install
 
-| Decision | Our advice | Can you change it later? |
+| Decision | Advice | Change it later? |
 | --- | --- | --- |
 | Which cluster | one for the factory alone ([why](../install/requirements.md#what-the-factory-trusts)) | No. You move by restoring a backup on another cluster |
 | Host names of the UI and Gitea | names of your own domain, which you can point at a new cluster | Yes, but every clone and both sign-in clients name them |
