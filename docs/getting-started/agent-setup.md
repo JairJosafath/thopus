@@ -4,7 +4,7 @@ Set up thopus for the person who asked. Read this whole page first. It installs
 one release:
 
 ```bash
-VERSION=0.33.2
+VERSION=0.34.0
 ```
 
 Commands are for bash. If your shell forgets variables or its folder, write
