@@ -17,9 +17,9 @@ page leaves it out.
 
 ## What happens
 
-- You get an acknowledgement within 3 business days, and never later than 14 days
+- You get an acknowledgement, never later than 14 days. We aim to send it within 3 business days
   ([OpenSSF Best Practices](https://www.bestpractices.dev/en/criteria/0)).
-- You get an estimate for the fix within 10 business days.
+- We aim to give you an estimate for the fix within 10 business days.
 - The fix lands on main and ships as a patch release ([SemVer](https://semver.org/)). The release notes
   list it, with a GitHub security advisory, and a CVE when one is warranted.
 

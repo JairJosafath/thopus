@@ -656,6 +656,8 @@ done
 if [ "$action" = up ] && [ -n "$ask_key" ] && [ -z "$MODEL_KEY" ]; then
   [ -n "$SCRIPT" ] || die "--key asks for the model key on a terminal, which a script from a pipe hasn't: set THOPUS_MODEL_KEY, or run the file: $(again --key)"
   [ -t 0 ] || die "--key asks for the model key on a terminal; without one, set THOPUS_MODEL_KEY"
+  say "Real agents spend from this account, with no limit until you set one." \
+    "https://github.com/JairJosafath/thopus/blob/main/docs/install/responsibility.md"
   read -rs -p 'Model key (a Claude token from `claude setup-token`, or an Anthropic API key): ' MODEL_KEY
   echo
   [ -n "$MODEL_KEY" ] || die "no key given; without --key the stand-in Agent needs none"

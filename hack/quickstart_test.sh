@@ -365,6 +365,15 @@ quick --key </dev/null
 check "--key without a terminal or THOPUS_MODEL_KEY is refused" "$?" 1
 check "and says to set THOPUS_MODEL_KEY" "$(grep -c 'set THOPUS_MODEL_KEY' "$T/out")" 1
 check "before anything is made" "$(grep -vc '^$' "$T/log")" 0
+# On a terminal it says what a key costs before it asks for one (#883).
+cost='Real agents spend from this account, with no limit until you set one\.'
+check "without a terminal it says nothing of the cost" "$(grep -c "$cost" "$T/out")" 0
+echo "sk-ant-api03-$RANDOM" | env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" \
+  script -qec "'$QUICK' --key --dry-run" /dev/null >"$T/out" 2>&1
+check "#883: on a terminal, the cost comes before the question" \
+  "$(grep -o "$cost\|docs/install/responsibility\.md\|Model key (" "$T/out" | tr '\n' '|')" \
+  "Real agents spend from this account, with no limit until you set one.|docs/install/responsibility.md|Model key (|"
+check "#883: and it goes on with the key" "$(grep -c -- '--from-file=ANTHROPIC_API_KEY=/dev/stdin' "$T/out")" 1
 
 # A Problem that fails ends the wait at once, with its reason.
 printf Failed >"$T/phase"
