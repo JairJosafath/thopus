@@ -1,7 +1,7 @@
 # The repository, now that it is public
 
 The review of #868, on main at d4d714a62, 2026-12-28. It is a list of findings, the most valuable first. This
-page changes nothing; the pull request that brought it fixes one small thing (finding 14).
+page changes nothing itself. The pull request that brought it does finding 14, and #872 half of finding 10.
 
 ## In short
 
@@ -25,9 +25,9 @@ page changes nothing; the pull request that brought it fixes one small thing (fi
 | 5 | The rule that makes finding 4 grow is still there. | `AGENTS.md`: "save evidence in `docs/screenshots/`". | At December's pace, over 100 MB a month. | Text evidence stays in Git. Pictures go in the pull request's text, or in a run's artifact. | 30 min | agent, by a yes |
 | 6 | Red runs on main that no change caused. | In the [sample](#ci-measured), *Tests* failed four times on main: the same spec twice, on two unrelated changes (`problem_request_sources_test.go:507`); a failed download of envtest; and a real race, which #859 fixed the same day. | An owner who learns that red often means nothing misses the one that does. | Find out why that spec fails now and then; cache the downloaded tools (finding 8). | half a day | agent |
 | 7 | *Real model* makes a pull request wait an hour. | Median 59.5 min for a run that passes, the slowest check of a pull request. Of the last 70 runs 50 were cancelled by a newer push and 17 passed. | An hour for each change to the agent runner. Its test files start it too. | Leave `internal/agentrunner/**/*_test.go` out of its paths, and start it when the pull request leaves draft. What is lost: a late answer on a draft. This narrows a check, so it is the owner's to decide. | 30 min | yes |
-| 8 | CI builds its tools again on each run. | *Lint*: "Check linter configuration" took 52 to 69 s in four runs. One log shows the build of golangci-lint and its plugin, then 0.1 s of checking; `controller-gen` took 25 s more. | About 1.5 of *Lint*'s 7.4 min, and one more download that can fail. | Cache `.dev/make/bin`, keyed on the `Makefile` and `.custom-gcl.yml`. | 1 hour | yes |
-| 9 | Nothing runs every test between releases. | `test.yml:19` and `lint.yml:10`: each run is partial, "only a release" runs all. Release's full check takes 30 min. | A wrong selection shows up on release day. | Run `make check FORCE=1` weekly on `ubuntu-latest`. It is free now. | 1 hour | yes |
-| 10 | Two workflows were made manual to save minutes. | `test-e2e.yml:3`: "costs too much and keeps failing"; it has 0 runs. `test-chart.yml` has 1 run, 7 min, passed; its text plans for two CPUs, a public repository gets four. | A check nobody runs is no check, and it still has to be maintained. | *Test Chart* weekly ([diff](#10-test-chart-every-week)). Run *E2E* once by hand: fix it, or delete it where *Cluster Checks* covers it. | 10 min; E2E unknown | yes |
+| 8 | CI builds its tools again on each run. | *Lint*: "Check linter configuration" took 52 to 69 s in four runs. One log shows the build of golangci-lint and its plugin, then 0.1 s of checking; `controller-gen` took 25 s more. | About 1.5 of *Lint*'s 7.4 min, and one more download that can fail. | Cache the built tools (`.dev/make/bin`) with `actions/cache`, keyed on the `Makefile` and `.custom-gcl.yml`, and build all of them on a miss. A new key for `setup-go`'s cache is not enough (#873, closed): the first run fills it, and one without a Go change would leave it thin. | 1 hour | agent |
+| 9 | Nothing runs every test between releases. | `test.yml:19` and `lint.yml:10`: each run is partial, "only a release" runs all. Release's full check takes 30 min. | A wrong selection shows up on release day. | Run `make check FORCE=1` weekly on `ubuntu-latest`. It is free now. `hack/check-workflows.sh` forbids `FORCE` outside *Release* (#127), so that rule must allow this one workflow. | 1 hour | yes |
+| 10 | Two workflows were made manual to save minutes. | `test-e2e.yml:3`: "costs too much and keeps failing"; it has 0 runs. `test-chart.yml` has 1 run, 7 min, passed; its text plans for two CPUs, a public repository gets four. | A check nobody runs is no check, and it still has to be maintained. | *Test Chart* weekly: #872 does it. Run *E2E* once by hand: fix it, or delete it where *Cluster Checks* covers it. | E2E unknown | agent; dropping E2E: yes |
 | 11 | The plans for paid hosting are public. | [hosted-dedicated.md](hosted-dedicated.md) and [open-and-hosted.md](open-and-hosted.md): the offer, its order and other companies' prices. No customer, account number or price of ours; `deploy/dedicated/prices.example.yaml` says its numbers are made up. | Competitors and customers can read the strategy. It is no leak: decision 1 says everything is open. | Keep the technical plan. Move *For the owner* and later prices to a private repository. What was public stays in history. | 1 hour | agent, by a yes |
 | 12 | A linter plugin is not pinned. | `.custom-gcl.yml:11`: `version: latest`, while the rest is pinned by version or digest. | A new release runs in CI and on the owner's machine unseen, and can turn main red. | `version: v0.11.0`, the newest today. | 1 min | yes |
 | 13 | Agents read a very long spec. | [design.md](../design.md) is 43,211 words, and `AGENTS.md` sends every change in behaviour there. | Tokens and time in each session that reads it whole. | Split it by subject, with a short index that says which part a task needs. | 1 to 2 days | agent |
@@ -35,6 +35,8 @@ page changes nothing; the pull request that brought it fixes one small thing (fi
 | 15 | `hack/lib/github.sh` does what GitHub does. | 3,270 lines, and 2,324 of tests; `hack` and the rest hold 36,357 lines of shell. Waiting for checks and merging is GitHub's auto-merge, which is off. | Each change to the way of working is a change to a large shell program. | After finding 1's gate, turn on auto-merge and drop the waiting and yolo parts. Keep the issue rules. | 1 to 2 days | yes |
 | 16 | Branches with work stay behind. | 17 branches besides main, each with commits main lacks, so [Branch hygiene](../../.github/workflows/branch-hygiene.yml) keeps them; the oldest two are of 2026-12-09. *probe-361* is still listed under Actions, though its file is gone. | A stranger can't tell what is alive. | Delete those whose issue is closed; disable *probe-361*. | 15 min | clicks |
 | 17 | The empty wiki and Projects are on, Discussions off. | API: `has_wiki` and `has_projects` true, `has_discussions` false. No topics on the repository. | Places without an answer. A question has to become an issue. | Wiki and Projects off. Discussions only if the owner will read them; issues are enough until there are users. | 1 min | clicks |
+| 18 | `make check` runs its quickest checks last. | `hack/check.sh:89`: `lint` and `validate-yaml` come before `license-headers` (3 s), `names` (1 s) and `doc-links` (3 s). | A missing license header shows after about ten minutes, for a person and for an agent. | Run the three first. | 1 hour | yes |
+| 19 | The first run tells a newcomer little. | See [the trial](#as-an-outside-contributor), steps 3 and 5. | "Passed" on an empty change, and a bare 403 when GitHub's anonymous limit is used up. | Say in DEVELOPMENT.md that a clean clone skips every step; let `hack/k8s-openapi.sh` name the limit and `GITHUB_TOKEN`. | 1 hour | agent, by a yes |
 
 ### Looked at, and fine
 
@@ -79,18 +81,6 @@ This session's network refuses these three pages of the API, so their present st
 
 *Settings → Security and quality → Advanced Security*: **Enable** beside *Private vulnerability reporting*, then
 **Enable** beside *Secret Protection*. *Push protection* is a setting of its own there; check that it is on too.
-
-### 10. Test Chart every week
-
-`hack/check-workflows.sh` passes with this change to `.github/workflows/test-chart.yml`. Its comment, "it runs
-only on demand", changes with it.
-
-```diff
- on:
-+  schedule:
-+    - cron: '11 3 * * 4'
-   workflow_dispatch:
-```
 
 ### 12. The linter's plugin
 
@@ -144,4 +134,22 @@ minutes. A job waited 6 seconds for a runner (median of 83 jobs; the longest 21)
 A fresh clone, then only what [CONTRIBUTING.md](../../CONTRIBUTING.md) and [DEVELOPMENT.md](../../DEVELOPMENT.md)
 say, on Linux:
 
-The trial's last step, `make check` on a change to one Go function, was still running when this was written.
+1. **The clone** took 8 seconds, for 281 MiB.
+2. **`./dev setup --lite`** installed zsh, Go and Node, and stopped at `uv`: this session's network refuses the
+   releases page of other projects. That is no fault of the repository; the *macOS* workflow runs the same command
+   on GitHub's machines. The rest was run without what comes after it (`uv`, `jq`, `fzf`, `kubebuilder`).
+3. **The first `make check`** says "passed" in 12 seconds and skips every step, since nothing changed.
+   [DEVELOPMENT.md](../../DEVELOPMENT.md) presents it as the check that the setup works, but it shows nothing.
+4. **A one-function change** in `internal/model` selected 52 packages. On 4 CPUs, from cold and with other work
+   beside it: `vet` 2m15s, `lint` 6m48s, then `validate-yaml` stopped after 3m39s.
+5. **`validate-yaml` asks GitHub's API** for the Kubernetes schemas (`hack/k8s-openapi.sh`). Here the network refused
+   it. An outsider without a token shares GitHub's limit for anonymous calls, and the message is only
+   `curl: (22) ... 403`. This stops the check before any test has run.
+6. **The remaining steps**, run by name: `license-headers` failed, rightly, on the new file, and takes 3 seconds. In a
+   plain `make check` it comes after `lint`, so the contributor hears of it after ten minutes. With the header it
+   passed, and so did `names` and `ui-test` (1m13s).
+7. **`test`** TESTRESULT
+
+So an outsider can build, test and open a pull request with what is written, on a normal network. Findings 18 and 19
+are what would make it less rough. A fork's pull request gets the same checks once the owner lets it run; none needs
+a secret.
