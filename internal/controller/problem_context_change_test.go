@@ -232,6 +232,9 @@ var _ = Describe("Problem context changes", func() {
 		again := answer("ch-1")
 		Expect(again.State).To(Equal(factoryv1beta1.ContextChangeApplied), again.Message)
 		Expect(again.Commit).To(Equal(got.Commit))
+		By("saying what the lost answer said (#875)")
+		Expect(got.Message).To(ContainSubstring("context/rules.md"))
+		Expect(again.Message).To(Equal(got.Message))
 		Expect(made("ch-1")).To(Equal(1))
 	})
 

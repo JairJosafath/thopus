@@ -38,8 +38,9 @@ import (
 const maxContextChangeAnswers = 40
 
 // contextChangeHistory is how far back in main's history a change that may be
-// made already is looked for. Only an operator that stopped between the push
-// and the answer leaves one, so it is near the head.
+// made already is looked for. Only an answer that wasn't written after the push
+// leaves one, because the operator stopped or the Problem had changed since it
+// was read, so it is near the head.
 const contextChangeHistory = 100
 
 // takeContextChanges makes the changes people sent to the open context
@@ -113,12 +114,14 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	if err != nil {
 		return none, err
 	}
-	for _, c := range commits {
-		if change.MadeBy(c.Message) {
-			return factoryv1beta1.ProblemContextChangeStatus{State: factoryv1beta1.ContextChangeApplied,
-				Message: "Made before the operator restarted.", Commit: c.Hash}, r.recordContext(ctx, problem,
-				model.ReadContext(main, units).WithSeen(seenOnMain(ctx, tree)), model.UnitSlices(problem.Name, main), head)
+	if i := slices.IndexFunc(commits, func(c ports.Commit) bool { return change.MadeBy(c.Message) }); i >= 0 {
+		did, err := didBefore(gitCtx, provider, repo, commits[i+1:], units, change)
+		if err != nil {
+			return none, err
 		}
+		return factoryv1beta1.ProblemContextChangeStatus{State: factoryv1beta1.ContextChangeApplied,
+			Message: did, Commit: commits[i].Hash}, r.recordContext(ctx, problem,
+			model.ReadContext(main, units).WithSeen(seenOnMain(ctx, tree)), model.UnitSlices(problem.Name, main), head)
 	}
 	then, err := provider.ReadMainAt(gitCtx, repo, sent.Read, dirs[:1])
 	if errors.Is(err, ports.ErrCommitNotFound) {
@@ -156,6 +159,32 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 		made.Commit = commit
 	}
 	return made, r.recordContext(ctx, problem, reading, unitSlices, commit)
+}
+
+// didBefore says what a change did that is on main but was never answered:
+// what its first answer said, made again from the context the change was made
+// on, which the newest of the commits before it has. When that can't be told
+// any more, it points to the commit.
+func didBefore(ctx context.Context, provider ports.GitHost, repo ports.Repository, before []ports.Commit,
+	units []ontology.Unit, change model.ContextChange) (string, error) {
+	const unknown = "Made already; its commit says what and why."
+	if len(before) == 0 {
+		return unknown, nil
+	}
+	var contexts [2][]model.ContextFile
+	for i, commit := range []string{change.Read, before[0].Hash} {
+		tree, err := provider.ReadMainAt(ctx, repo, commit, []string{model.ContextDir + "/"})
+		if errors.Is(err, ports.ErrCommitNotFound) {
+			return unknown, nil
+		} else if err != nil {
+			return "", err
+		}
+		contexts[i] = model.ReadContextDir(planFiles(tree), model.ContextDir)
+	}
+	if _, _, did, refusal := model.ChangeContext(contexts[0], contexts[1], units, change.Text); refusal == "" {
+		return did, nil
+	}
+	return unknown, nil
 }
 
 // pushContext commits to main on head, and gives main's commit: head when
