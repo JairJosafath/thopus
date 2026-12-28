@@ -130,7 +130,7 @@ developers, then the evidence. `hack/check-doc-links.sh` and `go run . check` in
 
 ### What was done
 
-**Step 1, the guides.** Twelve guides and two pointers moved, each to the folder of its address on the site:
+**Step 1, the guides.** Fourteen guides and two pointers moved, each to the folder of its address on the site:
 
 | To | Files |
 | --- | --- |
@@ -149,6 +149,7 @@ These stay, because moving them costs more than it gives:
 | File | Why |
 | --- | --- |
 | `getting-started.md` | The notes of every release, `hack/release.sh`, `hack/quickstart.sh`, *Verify release* and the chart's tests name it. It would need a pointer at the same place, so `docs/` would be no emptier |
+| `architecture.md` | Some 40 files name it, `AGENTS.md` and each message of `.golangci.yml` among them, and v0.33.2's chart does, so a pointer would have to stay. It stands beside `design.md`, which stays for the same reason |
 | `getting-started/dedicated.md`, `getting-started/operations.md` | `hack/release.sh` raises the version in one folder of guides, and these two have one. A second folder is a change to how a release is cut, and not to a path. The chart and the installer of v0.33.2 name both in their errors |
 | `chat-slack.md`, `comparison.md`, `requests-jira.md`, `requests-linear.md`, `getting-started/agents.md` | They are pointers already, at the place that v0.33.2 names |
 | `getting-started/ai-agent.md`, `getting-started/webshop.md` | Pointers of *Get started*, in its folder |

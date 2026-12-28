@@ -282,7 +282,7 @@ func TestSeedImageHasProjectCatalogScripts779(t *testing.T) {
 		},
 		"hack/seed/Dockerfile.dockerignore":       {"!hack/seed/project-catalog.sh\n", "!hack/seed/push-templates.sh\n"},
 		"dist/chart/templates/catalog/apply.yaml": {"/usr/local/bin/project-catalog.sh"},
-		"docs/guides/github.md":                          {"--entrypoint push-templates"},
+		"docs/guides/github.md":                   {"--entrypoint push-templates"},
 		".github/workflows/release.yml": {
 			"hack/seed/push-templates.sh \"$SOURCE\"", "- name: Push the images and the chart\n",
 		},
