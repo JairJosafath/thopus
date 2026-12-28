@@ -46,6 +46,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -415,6 +416,7 @@ var _ = BeforeSuite(func() {
 		Scheme:        scheme.Scheme,
 		Metrics:       metricsserver.Options{BindAddress: "0"},
 		WebhookServer: webhookServer,
+		Cache:         cacheOptions(),
 	})
 	Expect(err).NotTo(HaveOccurred())
 	// As cmd/main.go does when the webhook server runs.
@@ -727,4 +729,39 @@ func copySuiteImage(ctx context.Context, repo ports.Repository, digest string, t
 	}
 	return oci.Copy(ctx, oci.Registry{Host: registryFake.host}, repo.Owner+"/"+repo.Name, digest,
 		oci.Registry{Host: to.Host, Username: to.Username, Password: to.Password, Insecure: to.Insecure}, toRepository, tag)
+}
+
+// cacheOptions are the manager's defaults, unless THOPUS_TEST_CACHE_LAG holds a
+// duration: then the operator's cache gets each object of the catalog that
+// much late. A spec that doesn't wait for what it made fails each time then,
+// and not now and then (#875). A GitProvider and an Agent come in time: a
+// round starts after them, so their lag would hide the others'. So does a
+// DeployTarget: its own reconciler writes it, and a late read of its own status
+// makes that check the target once more than its spec counts.
+func cacheOptions() cache.Options {
+	lag := os.Getenv("THOPUS_TEST_CACHE_LAG")
+	if lag == "" {
+		return cache.Options{}
+	}
+	d, err := time.ParseDuration(lag)
+	Expect(err).NotTo(HaveOccurred(), "THOPUS_TEST_CACHE_LAG")
+	late := map[client.Object]cache.ByObject{}
+	for _, kind := range catalogKinds() {
+		switch kind.(type) {
+		case *factoryv1beta1.GitProvider, *factoryv1beta1.Agent, *factoryv1beta1.DeployTarget:
+		default:
+			// A list read again after a broken watch holds old objects too,
+			// which must not all be late once more. One goroutine per kind
+			// calls this, so the map needs no lock.
+			seen := map[string]bool{}
+			late[kind] = cache.ByObject{Transform: func(obj any) (any, error) {
+				if o, ok := obj.(client.Object); ok && !seen[o.GetResourceVersion()] {
+					seen[o.GetResourceVersion()] = true
+					time.Sleep(d)
+				}
+				return obj, nil
+			}}
+		}
+	}
+	return cache.Options{ByObject: late}
 }

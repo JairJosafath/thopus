@@ -44,6 +44,7 @@ func beforeReleaseUnit(ns string) {
 		g.Expect(k8sClient.Get(ctx, key(ns, "python-strict"), standard)).To(Succeed())
 		standard.Spec.ChecksBeforeRelease = true
 		g.Expect(k8sClient.Update(ctx, standard)).To(Succeed())
+		g.Expect(catalogCached(standard)).To(Succeed())
 	}).Should(Succeed())
 	Eventually(func(g Gomega) {
 		unit := &factoryv1beta1.Unit{}

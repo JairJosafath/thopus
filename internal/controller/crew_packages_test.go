@@ -73,6 +73,7 @@ func setNpmScope(ns, scope string) {
 		g.Expect(k8sClient.Get(ctx, key(ns, "forge"), provider)).To(Succeed())
 		provider.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{Scope: scope}}
 		g.Expect(k8sClient.Update(ctx, provider)).To(Succeed())
+		g.Expect(catalogCached(provider)).To(Succeed())
 	}).Should(Succeed())
 }
 
@@ -285,6 +286,7 @@ var _ = Describe("Crew release packages", func() {
 				PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple",
 					Upload: "https://pypi.example.com/legacy/", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-pypi"}}}
 			g.Expect(k8sClient.Update(ctx, provider)).To(Succeed())
+			g.Expect(catalogCached(provider)).To(Succeed())
 		}).Should(Succeed())
 		packagedReleaseOf(ns, "completed", "success", []fake.ReleaseFile{ordersTarball, ordersWheel}, ordersNpm, ordersPyPI)
 

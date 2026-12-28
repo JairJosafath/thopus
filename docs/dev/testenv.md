@@ -310,6 +310,12 @@ self-hosted runner shares its device and keeps the default. Before the parts
 start, one go test that runs no test builds the suite for them: go commands
 that run at once don't share what they compile. A spec run outside `make test`
 (an IDE, `go test` by hand) runs the whole suite in one process, as before.
+
+A reconciler reads the catalog (a Framework, a Compute, ...) from its cache, which
+gets a write a moment after the API server has it. So make a catalog object with
+`mustCreate` and change it with `patch`: both return once the cache has it.
+`THOPUS_TEST_CACHE_LAG=1s` makes the cache that much later, so that a spec that
+doesn't wait fails each time and not now and then (#875).
 What it costs is under [Memory on the cluster device](devices.md#memory-on-the-cluster-device).
 
 `make validate-yaml` checks the YAML without a cluster or a network, with
