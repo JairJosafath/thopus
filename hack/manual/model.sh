@@ -89,7 +89,7 @@ check_lean() {
   has_spec agents approach || skip "release $THOPUS_VERSION has no approach"
   store_key
   # A Task and a folder of this run's own, so nothing of an earlier one counts.
-  run=$(date +%H%M%S) task=$MANUAL_NAME-lean-$run dir=$WORK/lean-$run
+  run=$(date +%H%M%S)-$$ task=$MANUAL_NAME-lean-$run dir=$WORK/lean-$run
   mkdir -p "$dir"
   for role in implementer reviewer; do
     kp get "agent.$G/$role" -o json | jq --arg n "$MANUAL_NAME-$role" \

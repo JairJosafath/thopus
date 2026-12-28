@@ -21,6 +21,10 @@ kit() {
   printf "$1" >"$T/tty"
   shift
   : >"$T/calls"
+  # A port closes with its kubectl, which the last run ended: left open, the
+  # next one found it taken and failed whatever it was meant to show (#868).
+  while read -r port; do rm -f "$T/$port"; done <"$T/forwarded"
+  : >"$T/forwarded"
   out=$(PATH=$T/bin:$PATH HOME=$T/home MANUAL_EVIDENCE=$T/evidence MANUAL_STATE=$T/state MANUAL_TTY=$T/tty MANUAL_POLL=0 \
     CLUSTER_POLL=0 THOPUS_VERSION=0.40.1 "${MANUAL_BASH:-bash}" "$HERE/manual.sh" "$@" 2>&1)
   rc=$?
@@ -32,6 +36,7 @@ fakes() {
   mkdir -p "$T/bin" "$T/home" "$T/state/$SIT/work" "$T/answers"
   : >"$T/calls"
   : >"$T/applied"
+  : >"$T/forwarded"
   head -c 24 /dev/urandom | base64 | tr -d '/+=\n' >"$T/token"
   head -c 24 /dev/urandom | base64 | tr -d '/+=\n' >"$T/password"
   case $(uname -m) in x86_64 | amd64) CLIENT=thopus-$(uname -s | tr '[:upper:]' '[:lower:]')-amd64 ;; *) CLIENT=thopus-$(uname -s | tr '[:upper:]' '[:lower:]')-arm64 ;; esac
@@ -44,7 +49,7 @@ case $words in *" -f - "*) cat >>"$T/applied" ;; esac
 [ ! -f "$T/kubectl.sh" ] || . "$T/kubectl.sh"
 task='{"metadata":{"name":"stand-in-demo-1","creationTimestamp":"2026-01-01T00:00:00Z"},"spec":{"unitRef":{"name":"stand-in-demo"},"issue":1},"status":{"phase":"Merged"}}'
 case $words in
-  *" port-forward "*) for w in "$@"; do case $w in *:*) touch "$T/up-${w%%:*}" ;; esac; done; exec sleep 30 ;;
+  *" port-forward "*) for w in "$@"; do case $w in *:*) echo "up-${w%%:*}" >>"$T/forwarded"; touch "$T/up-${w%%:*}" ;; esac; done; exec sleep 30 ;;
   *" auth whoami -o json "*) echo '{"status":{"userInfo":{"username":"kubernetes-admin","groups":["kubeadm:cluster-admins","system:authenticated"]}}}' ;;
   *" auth whoami "*) echo kubernetes-admin ;;
   *data.username*) printf admin | base64 ;;
@@ -87,6 +92,9 @@ SH
   cat >"$T/bin/curl" <<'SH'
 #!/usr/bin/env bash
 echo "curl $*" >>"$T/calls"
+# As curl does: a fake that left its config unread could end before the caller
+# has written it, whose printf then dies of SIGPIPE, exit 141 (#868).
+case " $* " in *" -K - "*) cat >/dev/null ;; esac
 url=
 for w in "$@"; do case $w in http*) url=$w ;; esac; done
 [ ! -f "$T/curl.sh" ] || . "$T/curl.sh"
