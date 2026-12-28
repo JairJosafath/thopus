@@ -138,7 +138,7 @@ the file, the line and what to do, on:
 - two pages with the same title in the menu, on any tab;
 - a tutorial or a how-to with a heading `## What you need` after a numbered step;
 - a link to `docs/plans/`, its whole address on GitHub too;
-- [a badge](#badges) with other words than the two there are.
+- [a badge](#badges) with other words than the three there are.
 
 No heading is asked for. The first two hold for every guide, the others not for
 the pages of *Contribute*, and none for a released version.
@@ -238,8 +238,10 @@ status*, in a paragraph of its own right below a heading:
 ```
 
 The site puts it beside the heading, whose anchor stays as it was. GitHub shows
-the link. It says `experimental` or `tested against a stand-in`, and can stand in
-a line of text or a table too.
+the link. It says `experimental`, `tested against a stand-in` or, for what that
+release doesn't have yet, `after v0.33.2`. It can stand in a line of text or a
+table too. When the last page about v0.33.2 is gone, take the third one out of
+[internal/shape](internal/shape/shape.go) and `layouts/_markup/render-link.html`.
 
 ## Versions
 

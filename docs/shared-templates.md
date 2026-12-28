@@ -1,7 +1,10 @@
 # Shared templates
 
 A shared template is one that somebody else wrote and put on a public list. Tests prove each version, and you
-read what it tells your agents before you install it.
+read what it tells your agents before you install it. thopus also looks there by itself [when nothing installed
+fits](#when-nothing-installed-fits).
+
+> **Status:** [`after v0.33.2`](reference/status.md), tested against fakes. The list has one template, a browser game.
 
 | The list promises | It doesn't promise |
 | --- | --- |
@@ -103,29 +106,51 @@ It ends with exit code 1 when a template was withdrawn, no longer passes, or was
 kubectl -n webshop annotate project webshop factory.thopus.io/template-list=https://git.example.com/you/list.yaml
 ```
 
-| Value | What `add`, `used` and the factory read |
+| Value | What `add`, `used` and thopus itself read |
 | --- | --- |
 | not set | the public list, in thopus's own repository |
 | an `https` address | your list. It is read without a password |
-| a path, such as `lists/ours.yaml` | a file on your machine, for a private list. The factory can't read it |
+| a path, such as `lists/ours.yaml` | a file on your machine, for a private list. thopus itself can't read it |
 | `none` | nothing |
 
 `-list` on the command overrules the project's setting. Before you have a project file, `thopus templates` alone
 shows the public list.
 
-## The factory looks here too
+## When nothing installed fits
 
-When a plan needs a kind of app that nothing installed makes, the factory first looks for it in your list. If one
-fits, it proves that version again in your cluster and asks you, as it does for one that an agent drafted. Nothing is
-installed before your yes. Read `plan/template-review.txt` first: it holds all that the template tells your agents.
+You ask for something that no installed template can build. thopus then finds a template or has one written, and
+always asks you before it is installed:
 
-Say no and it isn't offered again. To have another one drafted, take the answer away and add a prompt.
+![What happens when no installed template can build a part. thopus first looks in your shared list. If nothing there fits, an agent drafts one, in at most three tries. Either way thopus proves it in a sandbox with no agent: it builds, and its check catches planted mistakes. Then you read what it tells agents and say yes or no. Only after your yes it is installed.](drawings/missing-template.svg)
+
+*Decisions* then shows *Read a drafted template*, or *a shared* one:
+
+1. In the app's own repository, `problem-webshop` for the webshop, open the branch it names and read
+   `plan/template-review.txt`. It has all that the template would tell your agents, and what a proof can't show.
+2. Answer as yourself, with `kubectl`. `Yes` installs it and the next round starts; `No` installs nothing:
+
+   ```bash
+   digest=$(kubectl -n webshop get problem webshop -o jsonpath='{.status.draft.digest}')
+   kubectl -n webshop patch problem webshop --type merge \
+     -p "{\"spec\":{\"templateAnswer\":{\"digest\":\"$digest\",\"answer\":\"Yes\"}}}"
+   ```
+
+The yes is for exactly those files. The cluster refuses it from an agent, a ServiceAccount or the UI's own account.
+
+> [!WARNING]
+> The proof says that a template works by its own rules. An agent wrote those rules too, so a weak check can pass.
+
+A draft costs up to three tries of the planner and its proofs, within the app's [daily
+budget](operate/cost.md#limit-the-cost-of-a-day). To have none drafted, and be asked instead:
+
+```sh
+kubectl -n webshop patch project webshop --type merge -p '{"spec":{"templateDrafts":"Off"}}'
+```
+
+After a no the same one isn't offered again. To have another drafted, take the answer away and add a prompt.
 
 ## Share yours
 
-Did an agent draft a template for you? Then `proof/SHARE.md` in its repository has the entry and the steps. The
-factory sends it nowhere.
-
-
-[Write a template](template-authoring.md) and prove it. Then add it to [the list](../shared-templates/README.md) with a
-pull request.
+If an agent drafted a template for you, `proof/SHARE.md` in its repository has the entry and the steps. thopus
+sends it nowhere. For one of your own, [write it](template-authoring.md) and prove it, then add it to
+[the list](../shared-templates/README.md) with a pull request.

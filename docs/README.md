@@ -27,7 +27,10 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 
 Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows about your app. Then see [how that guides an agent](concepts/how-agents-are-guided.md) to one line of code.
 
-- [The ontology](concepts/how-thopus-understands.md): What thopus knows about your app, and which notes each agent gets.
+- [The ontology](concepts/how-thopus-understands.md): What thopus knows about your app, from its goals to its parts, and what each agent gets of it.
+- [From idea to plan](concepts/idea-to-plan.md): How a plan is filled in, looked up and cut into small tasks, and what is left for you to answer.
+- [Explore the ontology](guides/explorer.md): Walk through what thopus knows in 3D, see what a change may break, and propose one.
+- [Diagrams](concepts/diagrams.md): Your app drawn in C4, crow's foot, BPMN, UML and more, from what thopus knows.
 - [How agents are guided](concepts/how-agents-are-guided.md): What an agent is told, who reviews it, which instruction wins, and what thopus learns.
 - [Why Kubernetes](concepts/where-it-runs.md): Why agents run on a cluster, what runs where, and what leaves it.
 - [Start small, then grow](concepts/model.md): How an idea becomes parts, how an app grows, and one repository or many.
@@ -51,7 +54,7 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
 - [Your own Claude Code](external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](template-authoring.md): Start new repositories from your own stack and rules.
-- [Shared templates](shared-templates.md): Install a template that somebody else wrote and tests have proven.
+- [Shared templates](shared-templates.md): Install a template that somebody else wrote, and what happens when no template fits.
 
 ## Connect and ship
 

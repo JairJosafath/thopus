@@ -18,14 +18,19 @@
 // "Demo data" mark, which says it is no real run. A crop-* is one card, readable
 // in a page's text column; it has no mark, so its caption must say it. A new
 // picture is a line in SHOTS.
+// The pictures named ontology-* show the example of the docs' pages on the
+// ontology, docs/examples/webshop, as its own test reads it. They come from
+// a fake API and the ontology engine (npm run engine, which needs Go), so they
+// have no "Demo data" mark either: their caption says that the data is made up.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { createServer, resolveUpstream } from '../server.mjs'
 import { fakeApi, listen } from '../test/fakeApi.mjs'
+import { fixtureApi } from '../test/fixture.mjs'
 import { launchChromiumOrExit } from './browser.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -52,13 +57,23 @@ const MARGIN = 12
 const PHONE = 390
 
 const page = (kind, name, tab) => `ns=webshop&kind=${kind}&name=${name}&full=1${tab ? `&otab=${tab}` : ''}`
+/** The app of docs/examples/webshop, with one of its things or links picked. */
+const example = (node) => `${page('Problem', 'webshop', 'context')}${node ? `&node=${encodeURIComponent(node)}` : ''}`
 /** Steps before the picture. */
 const press = (role, name) => (p) => p.getByRole(role, { name }).first().click()
 const pick = (text) => (p) => p.getByText(text).first().click()
-const centre = (node) => node.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }))
 async function describeAnApp(p) {
   await press('button', 'New idea')(p)
   await p.getByRole('textbox').first().fill('Neighbours lend each other tools, with a calendar for who has what.')
+}
+
+/** Tries to take the picked link away, and sends nothing. */
+async function tryWithout(p, phone) {
+  if (phone) await p.getByRole('button', { name: 'More' }).click()
+  await p.getByText('Propose to take it away').click()
+  await p.getByLabel('Why this link should go').fill('Nobody asked for a quick reorder.')
+  await press('button', 'Try it')(p)
+  await p.getByText('Your changes', { exact: true }).waitFor()
 }
 
 /**
@@ -67,22 +82,49 @@ async function describeAnApp(p) {
  * to the card that holds this text; width and height: the window's, so that it
  * ends where the page's content does, or between two cards; phone: the height
  * of a phone's window for the phone's picture, or true for the card on it, or
- * the card there, the text it ends above and the window's width; none without it.
+ * the card there, the text it ends above and the window's width; none without it;
+ * example: on docs/examples/webshop and not on the demo.
  */
 const SHOTS = [
   { name: 'my-apps', role: 'owner', query: 'area=problems', height: 620, phone: 752 },
   { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900, phone: 940 },
   { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700, phone: 740 },
   { name: 'ui-app', role: 'owner', query: page('Problem', 'webshop'), height: 1012, phone: 1212 },
+  { name: 'ontology-explorer', example: true, role: 'owner', query: example(), height: 900, phone: 844 },
   {
-    name: 'what-thopus-knows',
+    name: 'ontology-breaks',
+    example: true,
     role: 'owner',
-    query: `${page('Problem', 'webshop', 'context')}&node=file%3Acart`,
-    // Wide enough for every column of the graph. A phone's shows the note and its links.
-    before: (p, phone) => (phone ? centre(p.locator('[data-node="file:cart"]')) : undefined),
-    width: 1740,
-    height: 784,
-    phone: 868,
+    query: example('file:product'),
+    before: press('button', /^What breaks/),
+    height: 900,
+    phone: 844,
+  },
+  {
+    name: 'ontology-change',
+    example: true,
+    role: 'owner',
+    query: example('link:reorder/serves/reorder-fast'),
+    before: tryWithout,
+    height: 900,
+    phone: 844,
+  },
+  {
+    name: 'ontology-seen',
+    example: true,
+    role: 'owner',
+    query: example('link:reorder/reads/product'),
+    height: 900,
+    phone: 844,
+  },
+  {
+    name: 'ontology-questions',
+    example: true,
+    role: 'approver',
+    query: 'area=needs&app=webshop',
+    before: (p, phone) => (phone ? undefined : pick('How many people use the shop')(p)),
+    height: 755,
+    phone: 760,
   },
   {
     name: 'ui-decisions',
@@ -153,6 +195,28 @@ const SHOTS = [
   { name: 'crop-stuck', role: 'operator', query: 'area=health', card: 'What is stuck', width: 1200, phone: true },
 ]
 
+/** docs/examples/webshop as the app webshop, beside the rest of the demo's data. */
+async function exampleApi() {
+  const { units, context, contextSeen, needsYou } = JSON.parse(
+    await readFile(path.join(root, '..', 'docs', 'examples', 'webshop', 'status.json'), 'utf8'),
+  )
+  return fixtureApi(NOW, (data) => {
+    if (!data.units) return
+    const app = data.problems.find((p) => p.metadata.name === 'webshop')
+    Object.assign(app.status, {
+      context,
+      contextFiles: context.length,
+      contextSeen,
+      needsYou: needsYou.map((n) => ({ ...n, since: new Date(NOW - 3600_000).toISOString() })),
+      needsYouWaiting: needsYou.length,
+      contextSeenTotal: contextSeen.length,
+      contextCommit: '5f0c2a9be1d74c3a8f6e0b7d9a1c4e2f3b5d6a78',
+    })
+    for (const { name, uses } of units)
+      data.units.find((u) => u.metadata.name === name).spec.uses = uses.map((unit) => ({ unit }))
+  })
+}
+
 /** The box of the smallest card around an element: a border, round corners and some size. */
 function cardAround(el) {
   for (let e = el; e && e.tagName !== 'MAIN'; e = e.parentElement) {
@@ -211,8 +275,11 @@ async function shoot(browser, base, shot, dark, phone) {
     const errors = []
     tab.on('pageerror', (err) => errors.push(err.message))
     await tab.clock.setFixedTime(NOW)
-    await tab.goto(`${base}/?demo=1&${shot.query}`, { waitUntil: 'load' })
-    await tab.locator('.status', { hasText: 'Demo data' }).waitFor()
+    await tab.goto(`${base[shot.example ? 'example' : 'demo']}/?${shot.example ? '' : 'demo=1&'}${shot.query}`, {
+      waitUntil: 'load',
+    })
+    if (shot.example) await tab.locator('.exp-name:visible, .needs-list, main h1').first().waitFor()
+    else await tab.locator('.status', { hasText: 'Demo data' }).waitFor()
     if (await tab.getByText('UI dev', { exact: true }).count())
       throw new Error('the build says "UI dev": build it with THOPUS_UI_VERSION set to the release')
     await shot.before?.(tab, phone)
@@ -252,10 +319,16 @@ if (!shots.length) {
   console.error(`No picture starts with "${values.only}": ${SHOTS.map((s) => s.name).join(', ')}`)
   process.exit(2)
 }
-const api = fakeApi('webshop')
-const upstream = resolveUpstream({ K8S_API: await listen(api.server) })
-const ui = createServer({ distDir: path.join(root, 'dist'), upstream, log: () => {} })
-const base = await listen(ui)
+const base = {}
+const servers = []
+async function serve(name, api, options) {
+  const upstream = resolveUpstream({ K8S_API: await listen(api.server) })
+  const ui = createServer({ distDir: path.join(root, 'dist'), upstream, log: () => {}, ...options })
+  base[name] = await listen(ui)
+  servers.push(ui, api.server)
+}
+await serve('demo', fakeApi('webshop'))
+if (shots.some((s) => s.example)) await serve('example', (await exampleApi()).api, { actions: 'service-account' })
 const browser = await launchChromiumOrExit()
 let saved = 0
 let failed = 0
@@ -279,10 +352,10 @@ try {
   }
 } finally {
   await browser.close()
-  ui.closeAllConnections()
-  ui.close()
-  api.server.closeAllConnections()
-  api.server.close()
+  for (const server of servers) {
+    server.closeAllConnections()
+    server.close()
+  }
 }
 console.log(`Saved ${saved} pictures in ${out}, ${(bytes / 2 ** 20).toFixed(1)} MB`)
 if (failed) process.exitCode = 1

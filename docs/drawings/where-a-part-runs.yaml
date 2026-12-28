@@ -1,0 +1,16 @@
+alt: >-
+  Where a part of your app runs, by what is known. A command, an extension or a phone app runs on your device.
+  A service runs in your Kubernetes cluster, which needs no account. It goes to AWS
+  when you have an account there, and more people use it at once than your cluster is good for, or you have no cluster. AWS waits for your yes.
+draw:
+  - row:
+      - {box: A part, id: part, role: operator, icon: box, text: "What is it, and how many people use it at once?"}
+  - row:
+      - {box: Your device, id: device, role: plain, icon: laptop, text: "A command, an extension, a phone app."}
+      - {box: Your cluster, id: cluster, role: operator, icon: kubernetes, text: "Kubernetes: the rest. It needs no account."}
+      - {box: Your AWS account, id: aws, role: plain, icon: aws, text: "Too many people for the cluster, or no cluster.", you: Only after your yes.}
+    gap: 40
+links:
+  - part -> device
+  - part -> cluster
+  - part -> aws

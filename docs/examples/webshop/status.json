@@ -1,0 +1,477 @@
+{
+  "context": [
+    {
+      "kind": "Part",
+      "name": "about-catalog-api",
+      "units": [
+        "catalog-api"
+      ]
+    },
+    {
+      "kind": "Part",
+      "name": "about-orders-api",
+      "units": [
+        "orders-api"
+      ]
+    },
+    {
+      "kind": "Part",
+      "name": "about-payments-worker",
+      "units": [
+        "payments-worker"
+      ]
+    },
+    {
+      "kind": "Part",
+      "name": "about-storefront",
+      "units": [
+        "storefront"
+      ]
+    },
+    {
+      "kind": "Step",
+      "name": "browse-products",
+      "core": "action",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "product",
+          "as": "reads"
+        },
+        {
+          "to": "customer",
+          "as": "tells"
+        },
+        {
+          "to": "sell-online",
+          "as": "serves"
+        },
+        {
+          "to": "storefront",
+          "as": "performed by"
+        }
+      ]
+    },
+    {
+      "kind": "Customer",
+      "name": "customer",
+      "core": "actor",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "sell-online",
+          "as": "wants"
+        },
+        {
+          "to": "reorder-fast",
+          "as": "wants"
+        },
+        {
+          "to": "browse-products",
+          "as": "does"
+        },
+        {
+          "to": "place-order",
+          "as": "does"
+        },
+        {
+          "to": "reorder",
+          "as": "does"
+        }
+      ]
+    },
+    {
+      "kind": "Question",
+      "name": "how-many-customers",
+      "core": "question",
+      "standing": "assumed",
+      "about": [
+        "storefront",
+        "orders-api"
+      ],
+      "gaps": [
+        {
+          "key": "answer",
+          "text": "Nobody has answered this yet"
+        }
+      ]
+    },
+    {
+      "kind": "Setup",
+      "name": "in-the-cluster",
+      "units": [
+        "storefront",
+        "catalog-api",
+        "orders-api",
+        "payments-worker"
+      ]
+    },
+    {
+      "kind": "Record",
+      "name": "order",
+      "core": "thing",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "orders-api",
+          "as": "kept by"
+        },
+        {
+          "to": "order-line",
+          "as": "relates",
+          "verb": "has",
+          "affects": "to"
+        }
+      ]
+    },
+    {
+      "kind": "Record",
+      "name": "order-line",
+      "core": "thing",
+      "standing": "assumed",
+      "links": [
+        {
+          "to": "orders-api",
+          "as": "kept by"
+        },
+        {
+          "to": "product",
+          "as": "relates",
+          "verb": "is for",
+          "affects": "from"
+        }
+      ]
+    },
+    {
+      "kind": "Choice",
+      "name": "orders-route",
+      "core": "rule",
+      "standing": "assumed",
+      "about": [
+        "orders-api"
+      ],
+      "units": [
+        "orders-api"
+      ]
+    },
+    {
+      "kind": "Company",
+      "name": "payment-provider",
+      "core": "actor",
+      "standing": "stated",
+      "origin": "outside"
+    },
+    {
+      "kind": "Step",
+      "name": "place-order",
+      "core": "action",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "order",
+          "as": "changes",
+          "effect": "new \u003e placed"
+        },
+        {
+          "to": "order-line",
+          "as": "changes"
+        },
+        {
+          "to": "product",
+          "as": "reads"
+        },
+        {
+          "to": "sell-online",
+          "as": "serves"
+        },
+        {
+          "to": "orders-api",
+          "as": "performed by"
+        },
+        {
+          "to": "take-payment",
+          "as": "leads to"
+        }
+      ]
+    },
+    {
+      "kind": "Agreement",
+      "name": "prices-from-the-catalog",
+      "core": "rule",
+      "standing": "assumed",
+      "about": [
+        "orders-api/uses/catalog-api",
+        "storefront/uses/catalog-api"
+      ]
+    },
+    {
+      "kind": "Record",
+      "name": "product",
+      "core": "thing",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "catalog-api",
+          "as": "kept by"
+        }
+      ],
+      "origin": "given"
+    },
+    {
+      "kind": "Step",
+      "name": "reorder",
+      "core": "action",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "order",
+          "as": "reads"
+        },
+        {
+          "to": "product",
+          "as": "reads"
+        },
+        {
+          "to": "customer",
+          "as": "tells"
+        },
+        {
+          "to": "reorder-fast",
+          "as": "serves"
+        },
+        {
+          "to": "orders-api",
+          "as": "performed by"
+        },
+        {
+          "to": "place-order",
+          "as": "leads to",
+          "when": "the customer confirms the new total"
+        }
+      ]
+    },
+    {
+      "kind": "Goal",
+      "name": "reorder-fast",
+      "core": "goal",
+      "standing": "stated"
+    },
+    {
+      "kind": "Goal",
+      "name": "sell-online",
+      "core": "goal",
+      "standing": "stated"
+    },
+    {
+      "kind": "Step",
+      "name": "set-a-price",
+      "core": "action",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "product",
+          "as": "changes"
+        },
+        {
+          "to": "sell-online",
+          "as": "serves"
+        },
+        {
+          "to": "catalog-api",
+          "as": "performed by"
+        }
+      ]
+    },
+    {
+      "kind": "You",
+      "name": "shop-owner",
+      "core": "actor",
+      "standing": "stated",
+      "links": [
+        {
+          "to": "sell-online",
+          "as": "wants"
+        },
+        {
+          "to": "set-a-price",
+          "as": "does"
+        }
+      ]
+    },
+    {
+      "kind": "Decision",
+      "name": "show-the-total-first",
+      "core": "rule",
+      "standing": "assumed",
+      "about": [
+        "reorder"
+      ],
+      "because": [
+        "total-before-ordering"
+      ],
+      "units": [
+        "orders-api",
+        "storefront"
+      ]
+    },
+    {
+      "kind": "Step",
+      "name": "take-payment",
+      "core": "action",
+      "standing": "assumed",
+      "links": [
+        {
+          "to": "order",
+          "as": "changes",
+          "effect": "placed \u003e paid"
+        },
+        {
+          "to": "payment-provider",
+          "as": "tells"
+        },
+        {
+          "to": "sell-online",
+          "as": "serves"
+        },
+        {
+          "to": "payments-worker",
+          "as": "performed by"
+        }
+      ]
+    },
+    {
+      "kind": "Decision",
+      "name": "todays-prices",
+      "core": "rule",
+      "standing": "stated",
+      "about": [
+        "reorder"
+      ],
+      "units": [
+        "orders-api",
+        "storefront"
+      ]
+    },
+    {
+      "kind": "Law",
+      "name": "total-before-ordering",
+      "core": "fact",
+      "standing": "checked",
+      "about": [
+        "place-order",
+        "reorder"
+      ]
+    },
+    {
+      "kind": "Overview",
+      "name": "webshop"
+    },
+    {
+      "kind": "Agreement",
+      "name": "what-the-parts-say",
+      "core": "rule",
+      "standing": "assumed",
+      "about": [
+        "storefront/uses/orders-api"
+      ]
+    },
+    {
+      "kind": "Question",
+      "name": "when-a-payment-fails",
+      "core": "question",
+      "standing": "assumed",
+      "about": [
+        "take-payment"
+      ],
+      "gaps": [
+        {
+          "key": "answer",
+          "text": "Nobody has answered this yet"
+        }
+      ]
+    }
+  ],
+  "contextSeen": [
+    {
+      "about": "place-order/changes/order",
+      "at": "2026-05-31T10:00:00Z",
+      "commit": "9c41d7e0b2a85f36c1d4e7f8a9b0c1d2e3f4a5b6",
+      "run": "https://git.example.com/webshop/orders-api/actions/runs/41",
+      "seen": "confirmed",
+      "where": "ci/orders-api"
+    },
+    {
+      "about": "place-order/performed by/orders-api",
+      "at": "2026-05-31T10:00:00Z",
+      "commit": "9c41d7e0b2a85f36c1d4e7f8a9b0c1d2e3f4a5b6",
+      "run": "https://git.example.com/webshop/orders-api/actions/runs/41",
+      "seen": "confirmed",
+      "where": "ci/orders-api"
+    },
+    {
+      "about": "place-order/reads/product",
+      "at": "2026-05-31T10:00:00Z",
+      "commit": "9c41d7e0b2a85f36c1d4e7f8a9b0c1d2e3f4a5b6",
+      "run": "https://git.example.com/webshop/orders-api/actions/runs/41",
+      "seen": "confirmed",
+      "where": "ci/orders-api"
+    },
+    {
+      "about": "reorder/reads/product",
+      "at": "2026-05-31T10:00:00Z",
+      "commit": "9c41d7e0b2a85f36c1d4e7f8a9b0c1d2e3f4a5b6",
+      "run": "https://git.example.com/webshop/orders-api/actions/runs/41",
+      "seen": "confirmed",
+      "where": "ci/orders-api"
+    },
+    {
+      "about": "reorder/reads/product",
+      "at": "2026-06-01T11:10:00Z",
+      "commit": "e07b3a1c5d6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+      "run": "https://git.example.com/webshop/orders-api/actions/runs/44",
+      "seen": "missing",
+      "where": "ci/orders-api"
+    }
+  ],
+  "needsYou": [
+    {
+      "kind": "Question",
+      "name": "how-many-customers",
+      "question": "How many people use the shop at the same moment, on your busiest day?",
+      "recommend": "We go on with: fewer than 1,000 people at the same time",
+      "why": "Nothing waits for it. Answer when it should be otherwise."
+    },
+    {
+      "kind": "Question",
+      "name": "when-a-payment-fails",
+      "question": "What happens to an order when the card is refused?",
+      "recommend": "We go on with: the order stays, and the customer can try another card for a day",
+      "why": "Nothing waits for it. Answer when it should be otherwise."
+    }
+  ],
+  "units": [
+    {
+      "name": "catalog-api",
+      "uses": []
+    },
+    {
+      "name": "orders-api",
+      "uses": [
+        "catalog-api"
+      ]
+    },
+    {
+      "name": "payments-worker",
+      "uses": [
+        "orders-api"
+      ]
+    },
+    {
+      "name": "storefront",
+      "uses": [
+        "catalog-api",
+        "orders-api"
+      ]
+    }
+  ]
+}

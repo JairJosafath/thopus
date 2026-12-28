@@ -21,7 +21,7 @@ after the issue was ready, thopus merged them.
 
 ## What it can build
 
-![What thopus can build today, nine kinds of app. A web page, a service, a command, a worker, a job, a function on AWS, a Kubernetes operator and a VS Code extension each show the languages and tools they start with. The ninth, a phone app, is grey: for that one you bring your own template.](../drawings/shelf.svg)
+![What thopus can build today, nine kinds of app. A web page or browser game, a service, a command, a worker, a job, a function on AWS, a Kubernetes operator and a VS Code extension each show the languages and tools they start with. The ninth, a phone app, is grey: for that one you bring your own template.](../drawings/shelf.svg)
 
 A new part starts from a template, as code that runs, with tests and checks. Its
 repository is plain Git. Delete the app in thopus, and the repository stays.
@@ -43,5 +43,5 @@ model](../guides/models.md#a-model-you-host). thopus is before 1.0:
 
 - [Quickstart](../getting-started/quickstart.md): run it on your own machine, without
   a key.
-- [The ontology](how-thopus-understands.md): how a request becomes parts and notes.
+- [The ontology](how-thopus-understands.md): how a request becomes goals, rules and parts.
 - [How agents are guided](how-agents-are-guided.md): how an agent knows what to do.

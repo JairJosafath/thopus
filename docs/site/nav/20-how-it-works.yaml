@@ -6,11 +6,26 @@ description: >-
   [how that guides an agent](docs/concepts/how-agents-are-guided.md) to one line of code.
 pages:
   - source: docs/concepts/how-thopus-understands.md
-    limit: 600
     menu: The ontology
-    description: What thopus knows about your app, and which notes each agent gets.
+    description: What thopus knows about your app, from its goals to its parts, and what each agent gets of it.
     type: explanation
     search: [knowledge, context, memory, domain model]
+  - source: docs/concepts/idea-to-plan.md
+    menu: From idea to plan
+    description: How a plan is filled in, looked up and cut into small tasks, and what is left for you to answer.
+    type: explanation
+    search: [facts, questions, passes, Kubernetes or AWS, small tasks, planner]
+  - source: docs/guides/explorer.md
+    menu: Explore the ontology
+    description: Walk through what thopus knows in 3D, see what a change may break, and propose one.
+    url: guides/explorer
+    type: how-to
+    search: [explorer, 3D, what breaks, context]
+  - source: docs/concepts/diagrams.md
+    menu: Diagrams
+    description: Your app drawn in C4, crow's foot, BPMN, UML and more, from what thopus knows.
+    type: explanation
+    search: [C4, BPMN, UML, ERD, DMN, privacy register]
   - source: docs/concepts/how-agents-are-guided.md
     limit: 650
     menu: How agents are guided
@@ -25,7 +40,7 @@ pages:
     type: explanation
     search: [privacy]
   - source: docs/concepts/model.md
-    limit: 450
+    limit: 460
     menu: Start small, then grow
     description: How an idea becomes parts, how an app grows, and one repository or many.
     type: explanation

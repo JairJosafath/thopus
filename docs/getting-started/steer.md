@@ -29,10 +29,20 @@ kubectl -n webshop patch problem webshop --type json \
 
 ## Answer a question
 
-The planner asks when it can't go on. The app says *The planner asks*; write below
+When the planner can't go on, the app says *The planner asks*. Write below
 and press *Answer*, or answer with a prompt.
 
 ![The planner asks which payment provider pays out redeemed points, with a box for the answer](../guides/images/app-asks.webp "The question, and the box that answers it. Demo data.")
+
+### Questions that nothing waits for
+
+[`after v0.33.2`](../reference/status.md)
+
+The planner also lists [what it assumed](../concepts/idea-to-plan.md#your-questions-in-one-list), at most seven for a plan. The
+work goes on. If an assumption is wrong, answer in a prompt: "About 20,000 people on a Saturday."
+
+When it needs a template that you don't have, [read it and say yes or
+no](../shared-templates.md#when-nothing-installed-fits).
 
 ## Take or skip a suggestion
 

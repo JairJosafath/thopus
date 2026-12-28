@@ -79,6 +79,9 @@ other. At most 80 words beside the code.
 - Say what an example is: "demo data", "a stand-in run", or "a real run, thopus 0.3.0". Never let the
   first two pass for the third, and never invent output.
 - Say how far a feature is tested once, in the words of [Feature status](../reference/status.md), with a link.
+- What is on main and in no release yet has the badge `after v0.33.2`, below its heading or in the page's *Status*
+  line. It stays true once a release has it.
+- The webshop's ontology is in `docs/examples/webshop`, read by a test. Take a file or an answer of thopus from there.
 - Plans, issue numbers and names of Go files stay off the user's pages.
 
 Show the UI where the reader acts in it. Take its pictures with `ui/scripts/docs-shots.mjs`, so that anyone can take them again.

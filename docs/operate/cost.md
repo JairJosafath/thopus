@@ -68,6 +68,20 @@ The day can still cost more than the budget:
 | A run whose `Task` you delete before it ends | Its cost is never reported |
 | Test environments | They have [a budget of their own](../guides/test-environments.md) |
 
+## What a plan costs
+
+[`after v0.33.2`](../reference/status.md)
+
+A plan is looked at [up to three times](../concepts/idea-to-plan.md) before anything is built. Measured on ten ideas with real models:
+
+| | Average for one plan |
+| --- | --- |
+| One look, as in v0.33.2 | $0.35 |
+| With the passes | $3.22, the dearest $4.70 |
+| A tiny idea, which has no passes | about $0.35 |
+
+The daily budget counts all of it. When it is spent, the passes stop and the last good plan is used.
+
 ## Get an alert on daily spending
 
 The chart can also alert you, if your cluster has Prometheus with

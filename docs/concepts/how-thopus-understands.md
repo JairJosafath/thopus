@@ -1,90 +1,102 @@
 # The ontology
 
-The ontology is what thopus knows about your app: its parts, which get built, and
-notes, which agents have to remember. The planner, an agent, makes both.
+The ontology is what thopus knows about your app: why it exists, who uses it, what
+happens in it, and which parts get built for that. The planner, an agent, writes it from
+your idea.
 
-You ask: *"An online shop. Customers browse the products, order and pay, and reorder at
-today's prices."* This is what the planner makes of it:
+![One sentence of the idea, and what thopus keeps of it, in layers from why to what gets built. Why: reorder fast, which the customer wants. What happens: reorder, which reads the thing product and the thing order. What we build: orders-api, which does the reorder. The rule about today's prices is pinned to the reorder.](../drawings/idea-to-layers.svg "A webshop is the example on this page and the next ones. It is made up.")
 
-![A request, and what each phrase of it became. “Browse the products” became the parts storefront and catalog-api, “order” the part orders-api and “pay” the part payments-worker. Those are parts, which get built. “At today's prices” became the note todays-prices, which agents have to remember.](../drawings/sentence-to-map.svg "A webshop is the example on this page. Its notes are made up.")
+You wrote one sentence. Now an agent on `orders-api` can see which goal its work serves, and
+thopus can say what may break when a product changes.
 
-A part is strict, because thopus acts on it: every field is checked. In YAML the app is
-a `Problem`, and each part a `Unit`.
+> **Status:** the layers, rules and questions are [`after v0.33.2`](../reference/status.md).
+> That release keeps free [notes](#notes-for-the-rest) alone.
 
-A note is open: its kind can be any word that fits, such as `Decision` or `Regulation`.
-The payment provider is a note too. Your shop needs it, but another company runs it, so
-nobody builds it here.
+## Five layers
 
-## The map
+| Layer | Says | In the webshop |
+| --- | --- | --- |
+| Why | Goals | Reorder fast |
+| Who | People, and systems of others | Customer, payment provider |
+| What happens | Steps | Browse products, reorder, take payment |
+| What exists | Things you keep | Product, order |
+| What we build | The parts of your app | `storefront`, `orders-api` |
 
-![What thopus knows about the webshop. Its four parts are what gets built. Nine linked notes of six kinds are what to remember, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg)
+Links join them: a customer *does* a reorder, which *reads* a product, which is *kept by*
+`catalog-api`. A part is a `Unit` in YAML, and thopus builds only those. Nothing you write in
+the other layers starts any work.
 
-The planner is told to start with the least that can work, and adds parts and notes as
-you ask for more. A tool that prints a greeting gets one part and few notes, or none.
+## What is pinned to them
 
-## A note is a file
+| Pin | Example |
+| --- | --- |
+| A rule | A reorder is at today's prices |
+| A fact, with its source | A shop has to show the total before the customer orders |
+| A question, with what is assumed until you answer | How many people use the shop at once? |
 
-The planner writes the notes, as Markdown in the app's own repository. "At today's
-prices" became this one:
+A rule has a right and a wrong example, because "today's prices" can be read in two
+ways:
 
-```markdown {filename="context/todays-prices.md",hl_lines=["4-7"]}
+```markdown {filename="context/todays-prices.md",hl_lines=[3,"7-8"]}
 ---
 kind: Decision
+core: rule
 name: todays-prices
-links:
-  - {to: past-order, as: about}
-  - {to: storefront, as: shown-in}
-units: [storefront, orders-api]
+standing: stated
+about: [reorder]
+ok: a mug was 8 euros in May and is 9 euros now, so the new order says 9 euros
+no: the new order says 8 euros, copied from the order in May
+units: [orders-api, storefront]
 ---
 A reorder is a new order at today's prices. What is out of stock is left out,
 and the page says so. The old order never changes.
 ```
 
-`links` connects it to other notes and parts. `units` names the parts whose agents get
-it. thopus checks that both lead somewhere, and doesn't judge the meaning. A note that says
-`core:`, such as `core: rule`, has fixed words, which thopus does check, and it lists what
-such notes don't say yet in `gaps.md`. thopus also remembers which of their links a
-passing check has seen working, and asks you when one of those fails. To correct a
-note, [ask for the change in a sentence](../getting-started/steer.md): the planner can
-rewrite it in the next round.
-
-## Context per agent
-
-An agent gets the notes that name its part, and the notes those link to.
-
-![The same map, with only what an agent on orders-api gets. Five notes name orders-api. The customer and the stock come along, one link further. The warehouse and the lesson about the storefront stay behind, faint.](../drawings/knows-slice.svg)
-
-When those are more than 16 KiB, the agent gets as many as fit, rules first, and a list of
-the others. This keeps an agent on its subject. It isn't a wall: the other notes aren't secret, and
-an agent may open them.
-
-## Into the issues
-
-An issue that the planner cuts from the notes carries their rules, each with a right and a
-wrong example, and the commit it was cut from. When such a note changes later, the issues
-it touches get the label [`ontology/changed`](../reference/labels.md), open or done, with
-what changed in their text. The next planning round looks at them.
+Each is a file like this one, in the folder `context/` of the app's own repository.
+`standing` says how sure it is: `stated` by you, `assumed` by the planner, or
+`checked` against a source.
 
 ## See it in the UI
 
-![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The tab What thopus knows, on the app's page. Demo data.")
+![The tab What thopus knows: the webshop in space, a glass plate for each layer from Why to What we build, with the notes at the bottom. Lines join the goals, people, steps, things and parts. Three have a question mark.](../guides/images/ontology-explorer.webp "The whole example. The question marks are open questions. Made-up data in the real UI.")
 
-## The Domain: what holds for any shop
+[Explore the ontology](../guides/explorer.md) shows how to walk through it and change it.
 
-Notes are about *your* shop. What holds for any shop comes from a **Domain**: a set of
-practices that thopus copies into the repository. thopus has one for webshops.
+## Wrong isn't the same as missing
+
+thopus reads every file before it takes a plan:
+
+| | Example | What happens |
+| --- | --- | --- |
+| Wrong | A link to a part that doesn't exist | The plan goes back to the planner |
+| Missing | Nobody says what `payments-worker` and `orders-api` send each other | Nothing stops. It is listed in `gaps.md`, for the planner |
+
+It checks the form and the links, not whether a sentence is true.
+
+## What an agent gets
+
+An agent gets the files that name its part under `units`, and what those link to, up to
+16 KiB, rules first. The rest isn't secret: an agent may open it. Each issue also carries [the
+rules it is about](idea-to-plan.md#small-tasks).
+
+What holds for *any* shop comes from a **Domain**, a set of practices that thopus copies
+into the repository:
 
 ![The implementer on orders-api gets two kinds of knowledge. The webshop Domain says to take the money when the order ships, which holds for any shop. The notes are about your shop, such as that a reorder is at today's prices.](../drawings/knows-book.svg)
 
-When the Domain says something you don't want, the issue wins. So write what matters to you into
-the issue's checklist. The reviewer judges by it.
+When the Domain says something you don't want, the issue wins.
 
-> [!NOTE]
-> Only an app that starts from an idea has notes. One that you [describe part by
-> part](../getting-started/first-app.md) has parts alone.
+## Notes, for the rest
+
+A file without `core:` is a free note, of any kind, such as a `Lesson`. Its links are
+checked, its meaning isn't. A small idea stays small: a command that prints a
+greeting gets few notes, or none, and no layers.
+
+An app that you [describe part by part](../getting-started/first-app.md) has no ontology.
 
 ## Next steps
 
-- [How agents are guided](how-agents-are-guided.md): follow "at today's prices" from the
-  request to one line of code.
-- [Change a running app](../getting-started/steer.md): add to the map.
+- [From idea to plan](idea-to-plan.md): how your sentence gets this far.
+- [Diagrams](diagrams.md): the same app, drawn for each field.
+- [How agents are guided](how-agents-are-guided.md): from "at today's prices" to one line of
+  code.

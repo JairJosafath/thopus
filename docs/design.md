@@ -2153,12 +2153,10 @@ deleting it deletes them.
 
 ## The ontology engine
 
-**Decided. The reading side is built** (#807: the library, `thopus-agent context`,
-[dev/ontology.md](dev/ontology.md), and the operator's use of it: the check of a plan,
-`gaps.md`, the slices and `status.context`) (#799, #801). The steps, and what was found in the code,
-are in [plans/ontology-engine.md](plans/ontology-engine.md). Until a step lands,
-the rule it replaces holds as the other sections say it, and the pull request
-that builds it rewrites that rule there.
+**Decided and built** (#799, #801). The engine and its command are in
+[dev/ontology.md](dev/ontology.md); the steps, and what was measured, in
+[plans/ontology-engine.md](plans/ontology-engine.md). It is on main since v0.33.2, and
+no factory with real models has been watched using it from end to end.
 
 The engine is a Go library that reads a Problem's context as one graph: why,
 who, what happens, what exists, what we build. It says what is wrong, what is

@@ -17,7 +17,7 @@ in an issue.
 | Does my code leave the cluster? | [Yes, to the model's provider](../concepts/where-it-runs.md#what-leaves-the-cluster). Agents can reach public sites |
 | Can an agent read my model key? | Not the shared one. [A project's own](../guides/models.md#give-one-project-its-own-credential), yes |
 | Does it report to its makers? | No. Nodes fetch images from `ghcr.io` |
-| GitHub, GitLab, or a repository I have? | [Yes](../github.md), tested against fakes. [Adopt](../adopt.md) a repository |
+| GitHub, GitLab, or a repository I have? | [Yes](../github.md), each [tested to its own level](../reference/status.md#git-hosts). [Adopt](../adopt.md) a repository |
 | Does uninstalling delete repositories? | [No](../install/uninstall.md#what-goes-and-what-stays) |
 | Is it highly available? | No: [Gitea is one pod](../getting-started/operations.md#when-a-node-goes-away) |
 | Without internet? | Not as it is: agents need their model, builds fetch packages. You can name [your own registry](../getting-started/dedicated.md#use-your-own-registry) and [a model you host](../guides/models.md#a-model-you-host) |

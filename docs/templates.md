@@ -3,7 +3,7 @@
 A template is a folder of files at a fixed version, and every part of an app starts
 from a few of them. For an app planned from an idea, the planner chooses.
 
-![What thopus can build today, nine kinds of app. A web page, a service, a command, a worker, a job, a function on AWS, a Kubernetes operator and a VS Code extension each show the languages and tools they start with. The ninth, a phone app, is grey: for that one you bring your own template.](drawings/shelf.svg)
+![What thopus can build today, nine kinds of app. A web page or browser game, a service, a command, a worker, a job, a function on AWS, a Kubernetes operator and a VS Code extension each show the languages and tools they start with. The ninth, a phone app, is grey: for that one you bring your own template.](drawings/shelf.svg)
 
 ## Choose by what you build
 
@@ -36,7 +36,8 @@ checks. Its **Deployment** ships it; on Kubernetes a **Compute** sizes it.
 | One more DynamoDB table | Connector `dynamodb` | AWS Frameworks but `aws-static-site-ts` |
 | Agents that know webshops | Domain `webshop` | any Framework |
 
-Or [write your own](template-authoring.md), or [bring a repository](adopt.md).
+Or [write your own](template-authoring.md), or [bring a repository](adopt.md). When a plan needs what isn't here, thopus
+[looks in a shared list, or has one drafted](shared-templates.md#when-nothing-installed-fits).
 
 ## A service with a database
 

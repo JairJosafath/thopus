@@ -1,0 +1,35 @@
+alt: >-
+  What happens when no installed template can build a part. thopus first looks in your shared list. If nothing there
+  fits, an agent drafts one, in at most three tries. Either way thopus proves it in a sandbox with no agent: it
+  builds, and its check catches planted mistakes. Then you read what it tells agents and say yes or no.
+  Only after your yes it is installed.
+draw:
+  - row:
+      - {box: No template fits, id: none, role: agent, icon: claude, text: The planner says what it needs.}
+      - {box: Shared list, id: list, role: operator, icon: list-checks, text: Does one there fit?}
+      - {box: An agent drafts, id: draft, role: agent, icon: pencil, text: At most three tries.}
+    gap: 60
+  - row:
+      - {box: Installed, id: in, role: operator, icon: check, text: The plan goes on.}
+      - {box: Your yes, id: yes, role: you, icon: person, text: Read what it tells your agents.}
+      - {box: The proof, id: proof, role: operator, icon: ci, text: "It builds, and its check catches planted mistakes."}
+    gap: 60
+links:
+  - none -> list
+  - {list -> draft: "no"}
+  - {list -> proof: "yes"}
+  - draft -> proof
+  - proof -> yes
+  - yes -> in
+phone:
+  draw:
+    - {box: No template fits, id: none, role: agent, icon: claude, text: The planner says what it needs.}
+    - {box: Shared list, id: list, role: operator, icon: list-checks, text: "If one fits, it goes straight to the proof."}
+    - {box: An agent drafts, id: draft, role: agent, icon: pencil, text: At most three tries.}
+    - {box: The proof, id: proof, role: operator, icon: ci, text: "It builds, and its check catches planted mistakes."}
+    - {box: Your yes, id: yes, role: you, icon: person, text: Read what it tells your agents.}
+  links:
+    - none -> list
+    - {list -> draft: none fits}
+    - draft -> proof
+    - proof -> yes

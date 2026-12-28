@@ -37,9 +37,12 @@ Read what waits on you, and ask for a change.
 
 ## What thopus knows
 
-Check what it understood about your app.
+[`after v0.33.2`](../reference/status.md)
 
-![What thopus knows: the notes of an app, linked to each other and to its parts](images/what-thopus-knows.webp "The notes it keeps about your app. Demo data.")
+Check what it understood about your app, and [see what a change may break](explorer.md). In other roles than *Idea
+owner* the tab is called *Context*. That release shows a flat graph of notes.
+
+![The tab What thopus knows: the webshop in space, a glass plate for each layer from Why to What we build, with the notes at the bottom. Lines join the goals, people, steps, things and parts. Three have a question mark.](images/ontology-explorer.webp "From the goals at the top to the parts that get built. Made-up data.")
 
 ## Decisions
 

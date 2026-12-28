@@ -31,6 +31,8 @@ separately, have users of their own or need another language.
 
 The webshop is a made-up example. The planner decides each time, so yours can differ.
 
+Each part also gets a reason, and [a place to run](idea-to-plan.md#kubernetes-or-aws): your cluster, AWS or your own device.
+
 ## When a plan is refused
 
 thopus checks each plan before it makes anything. A plan that breaks a rule goes back to
@@ -48,7 +50,7 @@ One round makes or changes at most 20 parts and files at most 10 issues.
 ## Grow the app
 
 [Ask for a change](../getting-started/steer.md) in a sentence, and the planner plans
-another round. It files issues, and adds a part or a [note](how-thopus-understands.md) if
+another round. It files issues, and adds a part or [a rule](how-thopus-understands.md) if
 it needs one. The shop could also start as one page:
 
 ![The webshop grows request by request. It starts as one part, storefront, from the idea of a page with the products. The request to order and pay adds the parts orders-api and payments-worker. The request to reorder at today's prices adds no part, only the note todays-prices.](../drawings/request-by-request.svg "A made-up example.")
@@ -83,5 +85,6 @@ later, and it takes no requests.
 
 ## Next steps
 
+- [From idea to plan](idea-to-plan.md): how the plan is filled in, looked up and cut into issues.
 - [Build your first app](../getting-started/problems.md): write an idea and see the plan.
 - [Your repositories](scaffolding.md): what a part's repository contains.

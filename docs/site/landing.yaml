@@ -25,7 +25,7 @@ proof:
   text: >-
     Before 1.0. From idea to release it has run on the built-in Gitea, with a script
     in the agents' place. Real models: one published change. Deploys, alerts,
-    GitHub, GitLab and AWS: tested against fakes.
+    GitHub and AWS: tested against fakes. GitLab: run with stand-ins.
   title: See what is proven
   source: docs/reference/status.md
 
@@ -36,7 +36,7 @@ command: |
   bash quickstart.sh
 command_note: >-
   A script plays the agents, so you need no account and no model key. It takes Docker on
-  an amd64 or arm64 machine, about 4 CPUs and 8 GiB of memory.
+  an amd64 machine (arm64 from 0.34.0), about 4 CPUs and 8 GiB of memory.
 
 cards:
   - title: Quickstart
@@ -46,7 +46,7 @@ cards:
     text: Describe an app in three sentences, and let agents build it.
     source: docs/getting-started/problems.md
   - title: The ontology
-    text: What thopus knows about your app, from the parts it builds to the notes agents need.
+    text: What thopus knows about your app, from the goals you have to the parts it builds.
     source: docs/concepts/how-thopus-understands.md
   - title: How agents are guided
     text: Follow one request through the plan, the issue and the review, down to a line of code.

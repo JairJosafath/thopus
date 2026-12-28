@@ -34,10 +34,12 @@ import (
 
 const need = "What you need"
 
-// Badges are the words that say how far a feature is tested. A link in code to
-// Status with one of them is a badge on the site
+// Badges are the words that say how far a feature is tested, or since when it
+// is there. A link in code to Status with one of them is a badge on the site
 // (layouts/_markup/render-link.html), and looks like one on GitHub.
-var Badges = []string{"experimental", "tested against a stand-in"}
+// "after v0.33.2" is for what that release lacks: it stays true once the next one
+// has it, so nobody has to take it out on the day of a release.
+var Badges = []string{"experimental", "tested against a stand-in", "after v0.33.2"}
 
 // Status is the page that says what they mean.
 const Status = "docs/reference/status.md"
