@@ -52,12 +52,12 @@ second copy to keep; PNGs in many sizes; the lockup with a partner's logo that D
 
 ## Evidence
 
-![The folder's README](../../screenshots/879-folder-readme.webp)
-![The page of the docs, light and dark](../../screenshots/879-docs-page.webp)
-![The same on a phone](../../screenshots/879-docs-page-phone.webp)
-![The banner, wide and on a phone](../../screenshots/879-banner.webp)
-![The UI: the narrow sidebar, and the menu on a phone](../../screenshots/879-ui.webp)
-![The docs and the UI as tabs of a browser, light and dark](../../screenshots/879-tab.webp)
+![The folder's README](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/879-folder-readme.webp)
+![The page of the docs, light and dark](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/879-docs-page.webp)
+![The same on a phone](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/879-docs-page-phone.webp)
+![The banner, wide and on a phone](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/879-banner.webp)
+![The UI: the narrow sidebar, and the menu on a phone](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/879-ui.webp)
+![The docs and the UI as tabs of a browser, light and dark](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/879-tab.webp)
 
 The pictures of the UI in `docs/guides/images/` are taken again, as they show the mark.
 

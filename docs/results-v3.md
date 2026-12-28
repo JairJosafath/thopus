@@ -3,12 +3,12 @@
 What was built to see and run the factory through its life, what watching it
 found on the first day, and what changed because of it. The plan is
 [plans/factory-monitoring.md](plans/done/factory-monitoring.md); evidence is in
-`docs/screenshots/v3-*`.
+[`docs/screenshots/v3-*`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots).
 
 This is a record of runs on the test rig, a Kind cluster of one node. An
 install is a Kubernetes cluster of your own: [design.md](design.md#why-kubernetes).
 
-![The factory view, live in Kind, with a stand-in Task's timeline](screenshots/v3-factory-live.png)
+![The factory view, live in Kind, with a stand-in Task's timeline](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/v3-factory-live.png)
 
 ## What there is now
 
@@ -28,7 +28,7 @@ metrics-server; the last hour lives in the UI server's memory.
 
 | Finding | How it showed | Change |
 | --- | --- | --- |
-| After a restart, pods crash on the service network that isn't back yet and sit in back-off for about ten minutes | Cluster up, half the pods in `Error` and `CrashLoopBackOff` | `make up` waits for the kubelet's first lease renewal (the API shows stale status before that), restarts pods left in back-off, waits for every pod to be Ready, then runs the doctor: 47 s from stopped to healthy ([evidence](screenshots/v3-make-up.png)) |
+| After a restart, pods crash on the service network that isn't back yet and sit in back-off for about ten minutes | Cluster up, half the pods in `Error` and `CrashLoopBackOff` | `make up` waits for the kubelet's first lease renewal (the API shows stale status before that), restarts pods left in back-off, waits for every pod to be Ready, then runs the doctor: 47 s from stopped to healthy ([evidence](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/v3-make-up.png)) |
 | The Agent Sandbox controller had restarted 74 times | The view's first live load: "Agent Sandbox is down, CrashLoopBackOff" | Its log said "leader election lost". v1.0.4 has no flag for the lease's length; one replica needs no election, so `config/agent-sandbox` turns it off |
 | A stand-in Task lost a round to a failed `git push` | Its timeline went from Implementing straight to round 2, without CI or review | The runner retries clones and pushes that didn't reach the host (three times over about a minute); a branch check that can't reach the host fails instead of starting over from `main`. The "not accepted" message now says why, so the timeline shows it |
 | The operator lost its 1-minute lease too, and Gitea was killed | Restarts with `Error` in the health panel | The cause, below |
@@ -39,7 +39,7 @@ metrics-server; the last hour lives in the UI server's memory.
 ### The I/O experiment
 
 Two stand-in Tasks at once, the same each time; API response as sampled by the
-UI server ([evidence](screenshots/v3-api-stalls.png)):
+UI server ([evidence](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/v3-api-stalls.png)):
 
 | Run | Setup | API median | p90 | Worst | Took |
 | --- | --- | --- | --- | --- | --- |

@@ -29,75 +29,75 @@ The same suite runs in GitHub Actions on every push, building everything from
 scratch on a fresh runner (about 12 minutes, most of it images and the two-minute
 Stale wait).
 
-![make e2e](screenshots/e2e.png)
+![make e2e](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/e2e.png)
 
-![make check](screenshots/check.png)
+![make check](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/check.png)
 
 ## 1. Test environment
 
 One Kind cluster holds Gitea, the operator, the sample project and a test Session.
 
-![Pods in the cluster](screenshots/m1-pods.png)
+![Pods in the cluster](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m1-pods.png)
 
 The seed job pushes the four templates to Gitea's `templates` organization and tags
 each at the version in [`templates/versions.txt`](../templates/versions.txt).
 
-![Gitea's templates organization](screenshots/m1-gitea-templates.png)
+![Gitea's templates organization](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m1-gitea-templates.png)
 
-![Template tags](screenshots/m1-template-tags.png)
+![Template tags](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m1-template-tags.png)
 
 ## 2. Story model
 
 The webshop sample, as `kubectl` sees it. Every kind is in category `c4`.
 
-![kubectl get theos -n webshop](screenshots/m2-story.png)
+![kubectl get theos -n webshop](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m2-story.png)
 
 Children name their parent in `spec`; the operator turns that into the owner
 reference, so deleting a parent deletes its children. `make e2e` deletes a
 SoftwareSystem and checks its Containers, DataStores, Relationships and Sessions go
 with it.
 
-![Owner references](screenshots/m2-ownership.png)
+![Owner references](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m2-ownership.png)
 
 On a copy of the story in its own namespace: deleting `webshop-core` takes its
 Container, DataStore and their Relationship with it. The Person's link to the system
 stays, because the Person owns it.
 
-![Deleting webshop-core cascades](screenshots/m2-cascade.png)
+![Deleting webshop-core cascades](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m2-cascade.png)
 
 A ValidatingAdmissionPolicy keeps each Project named after its namespace.
 
-![The admission policy](screenshots/m2-policy.png)
+![The admission policy](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m2-policy.png)
 
 Envtest runs a real API server with the real manager and every reconciler. It
 covers ownership, CEL rules, the policy, roll-ups, catalog choices, scaffolding with
 the real templates, and Sessions. It has no garbage collector, so the cascade itself
 is checked in Kind, above.
 
-![Controller specs](screenshots/m2-envtest.png)
+![Controller specs](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m2-envtest.png)
 
 ## 3. Catalog and GitProvider
 
-![ChoicesValid=False](screenshots/m3-choices.png)
+![ChoicesValid=False](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m3-choices.png)
 
 ## 4. Scaffolding
 
 `orders-api` is `Ready`, with the templates it was made from.
 
-![orders-api Ready](screenshots/m4-container.png)
+![orders-api Ready](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m4-container.png)
 
 The repository in Gitea: one commit, by theos, with trailers the operator uses
 to recognise its own work when it retries.
 
-![The orders-api repository](screenshots/m4-gitea-repo.png)
+![The orders-api repository](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m4-gitea-repo.png)
 
-![The initial commit](screenshots/m4-gitea-commit.png)
+![The initial commit](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m4-gitea-commit.png)
 
 And it works: ruff and pytest pass, the manifests build with the Compute patch and
 the Postgres connection settings, and the devcontainer's Docker Compose files merge
 Postgres into the app service.
 
-![The scaffolded repository works](screenshots/m4-works.png)
+![The scaffolded repository works](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m4-works.png)
 
 ## 5. Sessions
 
@@ -105,12 +105,12 @@ The test pod clones `orders-api` and runs `theos-session` under the project's
 `c4-session` ServiceAccount. Its Session shows on the Container and rolls up to the
 SoftwareSystem and the Project.
 
-![An active Session](screenshots/m5-active.png)
+![An active Session](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m5-active.png)
 
 Killed with SIGKILL, the client stops sending heartbeats, and two minutes later the
 operator marks the Session `Stale`.
 
-![The Session turns Stale](screenshots/m5-stale.png)
+![The Session turns Stale](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m5-stale.png)
 
 The same, from a real devcontainer. `devcontainer up` on a freshly scaffolded
 repository (`carts-api`) built the image with the theos-session feature, which installed
@@ -119,11 +119,11 @@ pass and Postgres, from `compose.postgres.yaml`, answers. Two things were set by
 hand, as a user would: the feature's `binaryUrl` (the operator's
 `--session-binary-url`), and a kubeconfig for the project's `c4-session` account.
 
-![A human in the scaffolded devcontainer](screenshots/m5-devcontainer.png)
+![A human in the scaffolded devcontainer](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m5-devcontainer.png)
 
 Stopping the devcontainer, which is what closing the editor does, deletes the Session.
 
-![Stopping the devcontainer deletes its Session](screenshots/m5-devcontainer-stop.png)
+![Stopping the devcontainer deletes its Session](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m5-devcontainer-stop.png)
 
 ## 6. Read-only UI
 
@@ -134,30 +134,30 @@ http://localhost:8080.
 
 The system context view: who uses which system, and what for.
 
-![System context](screenshots/m6-ui-context.png)
+![System context](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m6-ui-context.png)
 
 The container view: what `webshop-core` is made of, the templates `orders-api` started
 from, its repository, and who is working on it right now. The stale Session is the
 one killed above.
 
-![Containers of Webshop Core](screenshots/m6-ui-containers.png)
+![Containers of Webshop Core](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m6-ui-containers.png)
 
 In dark mode, and on a phone.
 
-![Dark mode](screenshots/m6-ui-containers-dark.png)
+![Dark mode](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m6-ui-containers-dark.png)
 
-<img src="screenshots/m6-ui-phone.png" alt="On a phone" width="320">
+<img src="https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m6-ui-phone.png" alt="On a phone" width="320">
 
 Demo mode (`?demo=1`) shows every state the live sample doesn't: Containers that are
 Pending, Scaffolding and Failed, Sessions from humans and agents, and a Relationship
 added after scaffolding, drawn dashed and marked as not applied.
 
-![Demo mode](screenshots/m6-ui-demo-containers.png)
+![Demo mode](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m6-ui-demo-containers.png)
 
 The UI can't change anything. Its gateway forwards only GET requests, only under
 `theos.factory.io`, and its ServiceAccount may only get, list and watch.
 
-![The UI is read-only](screenshots/m6-ui-readonly.png)
+![The UI is read-only](https://github.com/JairJosafath/thopus/raw/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/m6-ui-readonly.png)
 
 ## What's left out, on purpose
 

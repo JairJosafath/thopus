@@ -31,5 +31,5 @@ compile each fail it; the image serves the game; and a picture shows it in a bro
 ## Evidence
 
 [godot-game.txt](../../screenshots/godot-game.txt) and
-[godot-game.png](../../screenshots/godot-game.png). What each template promises is in
+[godot-game.png](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/godot-game.png). What each template promises is in
 [How the templates are tested](../../dev/templates-tested.md).

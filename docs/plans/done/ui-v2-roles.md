@@ -138,7 +138,7 @@ the kit's Stage tile and the Overview's headline numbers. A breadcrumb's
 
 The 7-step story (Figma section 07; the backbone of the research note, §5),
 walked with Advanced off. Each step's screenshots are
-`docs/screenshots/ui-v2/576-story-<step>.png`, `-dark` and `-phone`:
+[`docs/screenshots/ui-v2/576-story-<step>.png`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-v2), `-dark` and `-phone`:
 
 1. **Capture an idea**: the idea owner's *My apps*, *New idea* opens
    *Describe an app*.
@@ -154,7 +154,7 @@ walked with Advanced off. Each step's screenshots are
 7. **Live, and iterate**: the owner's *Shipped*, what is live and what
    changed, and *Ask for a change*.
 
-Every role's home is `576-home-<role>.png`, `-dark-compact` and `-phone`.
+Every role's home is [`576-home-<role>.png`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-v2), `-dark-compact` and `-phone`.
 
 **Done when**, as it stands:
 

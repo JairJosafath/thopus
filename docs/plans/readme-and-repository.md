@@ -158,19 +158,14 @@ These stay, because moving them costs more than it gives:
 `openssf.md` are beside it. No released chart, command or message names one of them, so no pointer stays.
 
 **Step 3, the evidence.** On 2026-12-28 the owner said yes to deleting the pictures in `docs/screenshots/` that no text
-names. Of 795 pictures (171 MB) 172 (71 MB) are deleted. Nothing else is, and the history is as it was.
+names, and then widened it: what is not relevant now can go, because Git's history has it. Of 795 pictures (171 MB)
+783 are deleted. No text file is, and the history is as it was, so only a clone with `--depth 1` gets smaller.
 
-**Commit `a7dccf8ef7085bb48115934abb4d82a2232f3fad` still has everything**; [Evidence](../dev/evidence.md#an-old-picture) has
-the command that gets a picture back.
+**Commit `a7dccf8ef7085bb48115934abb4d82a2232f3fad` still has everything.** [Evidence](../dev/evidence.md#an-old-picture)
+has the command that gets a picture back, and the finished plans and results that show a picture link to that commit.
 
-These stay, because a text names them or may mean them:
-
-| Kept | Pictures | Why |
-| --- | --: | --- |
-| A text has the file name | 80 | It is named |
-| `778-*`, `866-banner-*`, `866-readme-*`, `883-*`, `ui-shell-*`, `ui-overhaul/496-*`, `ui-v2/576-story-*`, `ui-v2/576-home-*` | 194 | A plan names them by that pattern |
-| `ui-overhaul/` and `ui-v2/`, the others | 301 | In doubt: two finished plans name the folders and `<issue>-before-<view>.png`, but none of the files. They are 57 MB |
-| `ui-object-*`, `docs-content/`, `docs-site/`, `702-*`, `818-explorer-*`, and the dark twin of a named picture | 48 | In doubt: a test builds the name, a finished plan links the folder, or the picture belongs to a named one |
+Twelve pictures stay, because a plan that is still open shows them: `866-*` (this one) and `883-*`
+([responsibility.md](responsibility.md)). They go when their plan is done.
 
 **New pictures go in the pull request**, by the hash of a commit that takes them in and one that takes them out again.
 [Evidence](../dev/evidence.md) has the rule and the commands. `make names` fails on a new picture in `docs/screenshots/`

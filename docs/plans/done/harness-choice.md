@@ -656,9 +656,9 @@ Benchmark.
         It adds no Benchmark run Tasks: they would show in the tokens chart
         as still going (a Benchmark's runs end Approved), which is not this
         step's to change.
-    - **Evidence.** `docs/screenshots/ui-benchmark-approaches.png`,
-      `ui-agent-lean.png`, `ui-agent-default.png`,
-      `ui-task-run-context.png`, `ui-work-context-per-role.png`, each with
+    - **Evidence.** [`docs/screenshots/ui-benchmark-approaches.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-benchmark-approaches.png),
+      [`ui-agent-lean.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-agent-lean.png), [`ui-agent-default.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-agent-default.png),
+      [`ui-task-run-context.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-task-run-context.png), [`ui-work-context-per-role.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-work-context-per-role.png), each with
       a `-dark` twin, from the demo.
 
 11. **#559: Start a Benchmark from the UI.** *Done.*
@@ -695,7 +695,7 @@ Benchmark.
       - **Tier 2:** `test/e2e/testdata/ui-benchmark.yaml` is what the form
         makes from a filled-in form (`benchmarkForm.test.ts` holds the two
         equal), and `make validate-yaml` holds it to the CRD.
-    - **Evidence.** `docs/screenshots/559-ui-start-benchmark.png`, the form
+    - **Evidence.** [`docs/screenshots/559-ui-start-benchmark.png`](https://github.com/JairJosafath/thopus/blob/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/559-ui-start-benchmark.png), the form
       after a start, from the browser test.
 
 **Order and what runs in parallel.**

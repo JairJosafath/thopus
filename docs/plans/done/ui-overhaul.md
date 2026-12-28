@@ -921,7 +921,7 @@ Nothing differed between the themes beyond the colours.
 
 ### Evidence
 
-`docs/screenshots/ui-overhaul/496-*`: for each area, Work's tabs, a page of
+[`docs/screenshots/ui-overhaul/496-*`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-overhaul): for each area, Work's tabs, a page of
 each object kind and a Task, before and after at 1440 in both themes, and
 after at 1024 (Light) and 390 (both themes). The Problem page shows
 *loyalty-points* after (it needs input, so R-024 shows) and *stock* before.

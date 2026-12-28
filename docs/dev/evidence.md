@@ -47,7 +47,8 @@ if the pull request is **squashed** when it is merged. A merge commit would brin
 
 ## An old picture
 
-172 pictures that no text named were deleted on 2026-12-28. Commit `a7dccf8ef7085bb48115934abb4d82a2232f3fad` has them all:
+The pictures that nothing used any more were deleted on 2026-12-28, 783 of 795. Commit
+`a7dccf8ef7085bb48115934abb4d82a2232f3fad` has them all:
 
 ```sh
 git show a7dccf8ef7085bb48115934abb4d82a2232f3fad:docs/screenshots/docs-visual/home-light.webp > home-light.webp

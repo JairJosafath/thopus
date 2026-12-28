@@ -2,7 +2,7 @@
 
 **Status (2026-12-23): built,** in #686 to #692 and fitted together by #693.
 The first publication waits for the owner ([Left for a person](#left-for-a-person)).
-Evidence: [docs/screenshots/docs-site](../../screenshots/docs-site/).
+Evidence: [docs/screenshots/docs-site](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/docs-site).
 
 **Goal.** Whoever finds thopus reads its docs as they read those of any
 established Kubernetes project: a site with a quickstart, a start their own AI
