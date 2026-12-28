@@ -70,6 +70,13 @@ check "an MCP server that loads fails" "$(evidence lean)" fail
 LOG="Resuming the round's session
 Starting a fresh session: Claude Code can't resume the round's" kit '' run model lean
 check "a fallback fails, and is said" "$(evidence lean)" fail
+# A loaded machine writes curl's config late: the fake must wait for it (#868).
+cat >"$T/late.sh" <<'SH'
+case $0 in */manual.sh) printf() { if [ "$1" != -v ] && [ -p /dev/stdout ]; then sleep 0.1; fi; builtin printf "$@"; } ;; esac
+SH
+BASH_ENV=$T/late.sh kit '' run model lean
+check "a config written late is read" "$(evidence lean)" pass
 FIXED=UNKNOWN kit '' run model lean
 check "a session that forgot fails" "$(evidence lean)" fail
+lacks "and not on a port the last run left open" "$out" "is taken"
 exit $fail
