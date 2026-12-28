@@ -50,7 +50,7 @@ helm-lint` checks it, offline, in `make validate-yaml` and so in `make check`. `
 regenerate without the `/tmp` mount, `POD_NAMESPACE` and the shared Secrets; it
 writes what the plugin would change to `bin/chart/manager.plugin.diff`, outside the
 `bin/yaml/` that `make validate-yaml` parses, to port by hand,
-and `hack/chart-manager.sh` fails `make validate-yaml` when the render lacks them; the *Test Chart* workflow, dispatched by hand, installs it into a
+and `hack/chart-manager.sh` fails `make validate-yaml` when the render lacks them; the *Test Chart* workflow, weekly and by hand, installs it into a
 fresh Kind cluster on GitHub. Don't `helm install` it into the shared
 `thopus` cluster: `make deploy` owns the CRDs there.
 
