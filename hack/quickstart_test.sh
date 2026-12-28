@@ -359,24 +359,28 @@ check "an API key is ANTHROPIC_API_KEY" \
 check "a real planner gets 45 minutes, as its plan takes 10 to 30 (#663)" "$(grep -c 'until Planned, for 45 minutes at most$' "$T/out")" 1
 check "and --dry-run names the real Agents' Problem" "$(grep -c 'the Problem first-run in webshop' "$T/out")" 1
 
-# on_terminal CMD ARGS... runs it on a terminal of its own, with script: util-linux's
-# takes one command line for a shell, and macOS's the command's words after
-# the file (#890).
+# on_terminal CMD ARGS... runs it on a terminal of its own, with script:
+# util-linux's takes one command line for a shell, and macOS's the command's
+# words after the file (#890). $T/over says that it ended.
 on_terminal() {
   if script --version 2>/dev/null | grep -q util-linux; then
     script -qec "$(printf '%q ' "$@")" /dev/null
   else
     script -q /dev/null "$@"
   fi
+  : >"$T/over"
 }
-# answer TEXT QUESTION types TEXT once QUESTION is in $T/out, as a person does;
-# after a minute without the question it types nothing.
+# answer TEXT QUESTION types TEXT once QUESTION is in $T/out, as a person does,
+# and keeps the input open until the command is over: macOS's script passes an
+# end of file on ahead of text it still holds, so the question would get no
+# answer. After a minute it gives up, and the end of file ends the question.
 answer() {
-  local i
+  local i typed=
   for ((i = 0; i < 600; i++)); do
-    if grep -qF -- "$2" "$T/out"; then
+    [ ! -e "$T/over" ] || return 0
+    if [ -z "$typed" ] && grep -qF -- "$2" "$T/out"; then
       echo "$1"
-      return
+      typed=1
     fi
     sleep 0.1
   done
@@ -391,6 +395,7 @@ check "before anything is made" "$(grep -vc '^$' "$T/log")" 0
 # On a terminal it says what a key costs before it asks for one (#883).
 cost='Real agents spend from this account, with no limit until you set one\.'
 check "without a terminal it says nothing of the cost" "$(grep -c "$cost" "$T/out")" 0
+rm -f "$T/over"
 : >"$T/out"
 answer "sk-ant-api03-$RANDOM" 'Model key (' | on_terminal env PATH="$T/fakes:$PATH" HOME="$T/userhome" \
   THOPUS_HOME="$T/home" "$QUICK" --key --dry-run >"$T/out" 2>&1
