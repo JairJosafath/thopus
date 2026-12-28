@@ -3,7 +3,7 @@
 # curl faked: it follows the guide's install step for step, on a kubeconfig of
 # its own and never the user's; it ends before it makes anything when the UI's
 # port is taken, and gives the UI's address only once the UI answers there; it
-# says on arm64 that a release before 0.34.1 has images for amd64 alone
+# says on arm64 that a release before 0.34.0 has images for amd64 alone
 # (#685, #780); it asks for the release's chart before it
 # makes anything, without the person's Docker login, and says why when it can't
 # pull it; piped from curl, each command it names works; what helm and kubectl
@@ -229,12 +229,12 @@ done
 echo aarch64 >"$T/machine"
 THOPUS_VERSION=0.33.2 quick
 check "#365: on arm64 Linux a release without arm64 images ends the script" \
-  "$? $(grep -c "^quickstart: the images of thopus 0.33.2 are for amd64 only and don't work on this arm64 machine; nothing was made. From 0.34.1 on" "$T/out")" "1 1"
+  "$? $(grep -c "^quickstart: the images of thopus 0.33.2 are for amd64 only and don't work on this arm64 machine; nothing was made. From 0.34.0 on" "$T/out")" "1 1"
 check "#365:   before anything is made or asked for" "$(wc -l <"$T/log" | tr -d ' ')" 0
 echo Darwin >"$T/system"
 THOPUS_VERSION=0.33.2 quick
 check "#685: on an arm64 Mac it warns of one before it starts, and goes on" \
-  "$? $(sed -n 1p "$T/out")" "0 quickstart: the images of thopus 0.33.2 are for amd64 only. Nobody has shown that they run on an arm64 Mac; from 0.34.1 on they are for arm64 too."
+  "$? $(sed -n 1p "$T/out")" "0 quickstart: the images of thopus 0.33.2 are for amd64 only. Nobody has shown that they run on an arm64 Mac; from 0.34.0 on they are for arm64 too."
 echo Linux >"$T/system"
 for v in 0.34.0 0.40.1 1.0.0; do
   THOPUS_VERSION=$v quick
