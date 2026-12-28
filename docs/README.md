@@ -120,6 +120,7 @@ When something does not work, look for what you see in [Troubleshooting](help/tr
 
 - [Troubleshooting](help/troubleshooting.md): Find what you see, why it happens, and what to do.
 - [Questions and support](help/support.md): Short answers, what to send with a report, and how to report a security problem.
+- [Logo and name](help/logo.md): Download the logo, and see how to use it and how to write the name.
 
 ### Contribute
 

@@ -37,6 +37,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/drawings"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
 	"github.com/JairJosafath/thopus/docs/site/internal/index"
+	"github.com/JairJosafath/thopus/docs/site/internal/logo"
 	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
 	notes "github.com/JairJosafath/thopus/docs/site/internal/releases"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
@@ -71,6 +72,8 @@ const usage = `The docs site of thopus.
   go run . commands write docs/reference/commands from what each command
                     prints for -h
   go run . index    write docs/README.md, the list of the guides, from nav/
+  go run . logo     write every file with thopus's logo from
+                    docs/images/logo/logo.yaml
 
 go run . COMMAND -h lists a command's flags.
 `
@@ -112,6 +115,9 @@ func run(args []string) error {
 	case "index":
 		_ = flags.Parse(args[1:])
 		return index.Write(o.Repo)
+	case "logo":
+		_ = flags.Parse(args[1:])
+		return logo.Write(o.Repo)
 	case "build":
 		flags.StringVar(&o.Out, "out", "public", "the folder to write; an earlier build in it is replaced")
 		flags.StringVar(&o.BaseURL, "base-url", "http://localhost:1313/thopus/", "the address of the site's root")

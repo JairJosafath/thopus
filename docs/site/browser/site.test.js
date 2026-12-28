@@ -362,6 +362,23 @@ test('a card about a product has its logo, and one about two has both', async (t
   }
 });
 
+// #879: the bar has the mark in the colours of the theme, and a link to a file of the logo saves it.
+test('the logo is in the bar, and can be downloaded', async (t) => {
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await open(t, 'next/help/logo/', { ...desktop, colorScheme });
+    const [mark, want] = await page.locator('.site-logo path').first().evaluate((path) => {
+      const probe = document.createElement('i');
+      probe.style.color = getComputedStyle(path).getPropertyValue(document.documentElement.classList.contains('dark') ? '--on-dark' : '--on-light');
+      document.body.append(probe);
+      return [getComputedStyle(path).fill, getComputedStyle(probe).color];
+    });
+    assert.equal(mark, want);
+    const links = await page.locator('.content table a[download]').evaluateAll((all) => all.map((a) => a.href));
+    assert.ok(links.length > 30, `${links.length} downloads`);
+    for (const link of links) assert.ok(fs.existsSync(path.join(site, link.slice(base.length))), link);
+  }
+});
+
 test('no logo stands anywhere else than on a card', async () => {
   let cards = 0;
   for (const file of fs.readdirSync(path.join(site, 'next'), { recursive: true })) {

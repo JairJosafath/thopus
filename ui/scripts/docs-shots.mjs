@@ -132,7 +132,7 @@ const SHOTS = [
     query: 'area=needs',
     // A phone shows the list or one of it, never both: its picture is the list.
     before: (p, phone) => (phone ? undefined : pick('Review the spec for')(p)),
-    height: 755,
+    height: 791,
     phone: 966,
   },
   { name: 'health', role: 'operator', query: 'area=health', height: 920, phone: 1036 },

@@ -21,6 +21,11 @@ pages:
     description: Short answers, what to send with a report, and how to report a security problem.
     type: reference
     search: [faq, contact, report a bug]
+  - source: docs/help/logo.md
+    menu: Logo and name
+    description: Download the logo, and see how to use it and how to write the name.
+    type: reference
+    search: [brand, press kit, guidelines, icon, colours, trademark]
   - generated: releases
     search: [changelog, "what's new", new version]
   - source: ROADMAP.md
