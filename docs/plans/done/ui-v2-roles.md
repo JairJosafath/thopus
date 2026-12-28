@@ -105,7 +105,7 @@ A step starts once everything it needs has merged. Each is one issue.
 - `make check` and `cd ui && npm run test:e2e` pass, the axe test included,
   in both themes, both densities and on a phone.
 - Each step saves before and after screenshots of the views it changed
-  under `docs/screenshots/ui-v2/`, named `<issue>-before-<view>.png` and
+  under [`docs/screenshots/ui-v2/`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-v2), named `<issue>-before-<view>.png` and
   `<issue>-after-<view>.png`, and its pull request walks the part of the
   story it changed (a cognitive walkthrough, principle P12).
 
@@ -170,7 +170,7 @@ Every role's home is `576-home-<role>.png`, `-dark-compact` and `-phone`.
   (`test/a11y.e2e.mjs`, #576). The e2e output is
   `docs/screenshots/ui-v2/576-e2e.txt`; `make check`'s is in the pull request
   of #576.
-- Before and after screenshots per step: `docs/screenshots/ui-v2/`.
+- Before and after screenshots per step: [`docs/screenshots/ui-v2/`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-v2).
 
 **Left for people** (not a builder's task): the 3–5 person test of the story
 per role with one SEQ question per step. It has not been run.

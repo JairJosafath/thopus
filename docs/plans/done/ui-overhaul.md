@@ -49,7 +49,7 @@ An issue starts once everything it needs has merged.
 - `make check` and `cd ui && npm run test:e2e` pass, the axe test included.
 - Each wave saves before and after screenshots of the views it changed, from
   `npm run screenshot:views`, in both themes, under
-  `docs/screenshots/ui-overhaul/`, named `<issue>-before-<view>.png` and
+  [`docs/screenshots/ui-overhaul/`](https://github.com/JairJosafath/thopus/tree/a7dccf8ef7085bb48115934abb4d82a2232f3fad/docs/screenshots/ui-overhaul), named `<issue>-before-<view>.png` and
   `<issue>-after-<view>.png`.
 - The UX Review page's *Verified* findings are built; the *Open* ones are
   decided and the pull request says how.
