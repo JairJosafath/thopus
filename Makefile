@@ -260,8 +260,10 @@ test-e2e: e2e ## Same as e2e.
 
 # make check runs each of its steps only when the change since origin/main can
 # have broken it (hack/check.sh, #127; docs/dev/testenv.md says what selects
-# each): manifests and generate, fmt, vet, lint, validate-yaml, test-hack,
-# ui-test and test, in that order. A docs-only change runs none of them.
+# each): license-headers, names and doc-links first, since they take seconds
+# (#886), then manifests and generate, fmt, vet, lint, validate-yaml, test-hack,
+# readers, ui-test and test, in that order. A docs-only change runs names and
+# doc-links alone.
 # digitalocean/gta selects the packages fmt, vet, lint and test read
 # (hack/gta). validate-yaml, test-hack and ui-test run when one of their inputs
 # changed, unless those inputs already passed on this device
@@ -271,10 +273,11 @@ test-e2e: e2e ## Same as e2e.
 # the branch main too: no file selects every step, this Makefile neither (it
 # selects the steps whose tools it pins and the tiers that read it). Only a
 # release runs every step: the Release workflow's first job is make check
-# FORCE=1, and nothing is published unless it passes. By hand, TEST_ALL=1
+# FORCE=1, and nothing is published unless it passes. The Weekly full check
+# workflow runs the same on main, to show sooner what the others missed. By hand, TEST_ALL=1
 # selects every step and FORCE=1 runs every step, past every cache.
-# CHECK_STEPS takes a part of the check, by the steps' names (generate fmt vet
-# lint validate-yaml test-hack doc-links license-headers readers names ui-test test,
+# CHECK_STEPS takes a part of the check, by the steps' names (license-headers
+# names doc-links generate fmt vet lint validate-yaml test-hack readers ui-test test,
 # and test-gitea and test-synapse, which only run when named): a workflow's job runs its part,
 # selected the same way.
 # The UI's own check (make ui-test: typecheck, eslint, prettier, its tests) is

@@ -51,6 +51,22 @@ run
 check "a Go file without the header fails (#47)" "$rc" 1
 check "it names the file" "$(grep -c '^internal/x/bare.go: no license header' <<<"$out")" 1
 
+# #886: a new file shows before git add, and one removed without git rm is no
+# failure.
+tree
+printf '%s\n\npackage x\n' "$header" >"$T/r/internal/x/gone.go"
+run
+rm "$T/r/internal/x/gone.go"
+out=$("$CHECK" "$T/r" 2>&1)
+check "#886 a file removed without git rm passes" "$?" 0
+printf 'package x\n' >"$T/r/internal/x/new.go"
+out=$("$CHECK" "$T/r" 2>&1)
+check "#886 an untracked Go file without the header fails" "$?" 1
+check "#886 it names the untracked file" "$(grep -c '^internal/x/new.go: no license header' <<<"$out")" 1
+printf 'internal/x/new.go\n' >"$T/r/.gitignore"
+"$CHECK" "$T/r" >/dev/null 2>&1
+check "#886 an ignored Go file is left alone" "$?" 0
+
 tree
 printf '/*\nCopyright 2026 Someone. All rights reserved.\n*/\n\npackage x\n' >"$T/r/internal/x/other.go"
 run

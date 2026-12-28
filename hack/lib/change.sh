@@ -6,8 +6,8 @@
 #
 # Every check is partial, against main, on the branch main too: there it is
 # what main holds that origin/main doesn't. Everything is checked only when
-# someone asks for it (TEST_ALL, FORCE), which a release does and nothing
-# else (#127, docs/plans/done/selective-check.md), or when the change can't be
+# someone asks for it (TEST_ALL, FORCE), which a release and the weekly check
+# of main do (#127, #886, docs/plans/done/selective-check.md), or when the change can't be
 # known, since there is no merge base.
 #
 #   change_base    sets CHANGE_FROM to the base's name and CHANGE_BASE to the

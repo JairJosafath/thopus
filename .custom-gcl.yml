@@ -8,4 +8,7 @@ plugins:
   # logcheck validates structured logging calls and parameters (e.g., balanced key-value pairs)
   - module: "sigs.k8s.io/logtools"
     import: "sigs.k8s.io/logtools/logcheck/gclplugin"
-    version: latest
+    # Pinned, as everything else: hack/check-linter-plugins.sh fails on a version
+    # that can move (#886). Dependabot can't read this file, so raise it by hand,
+    # here, to the newest of https://github.com/kubernetes-sigs/logtools/tags.
+    version: v0.11.0

@@ -10,7 +10,9 @@
 # shallow clone, without main's head before a push to compare with, grouped
 # so that a push to main can lose its run or cancelling one, and Tests on a
 # pushed tag fail, and so does a release.yml without a job that runs make
-# check FORCE=1 or whose publishing job doesn't need it. So does a job on pull
+# check FORCE=1 or whose publishing job doesn't need it. The weekly full check of
+# main (weekly-check.yml) may ask for every step too, and fails with a right, a
+# secret, a trigger or a runner it doesn't have today (#886). So does a job on pull
 # requests missing from .github/required-checks, a line there naming no job,
 # or two checks with one name (#1380);
 # and so does a release.yml that doesn't dispatch Verify Release for minors
@@ -366,6 +368,56 @@ real lint '/^  test-hack:/,$s/^    name: .*//'
 out=$("$CHECK" "$T/r/wf" 2>&1)
 check "a pull-request job without a name fails" "$?" 1
 check "a pull-request job without a name says so" "$(grep -c 'job test-hack runs on pull requests without a name' <<<"$out")" 1
+
+# #886: the weekly full check of main is the one workflow beside Release that
+# may ask for every step, by its file's name and only as it is.
+WEEKLY=$REPO/.github/workflows/weekly-check.yml
+check "#886 the repository has a weekly run of every step" "$(grep -c '^        run: make check FORCE=1$' "$WEEKLY")" 1
+# weekly CASE SED WANT: the weekly check changed by SED, alone in a directory, is
+# refused, and one line says WANT.
+weekly() {
+  rm -rf "$T/wf" && mkdir "$T/wf"
+  sed "$2" "$WEEKLY" >"$T/wf/weekly-check.yml"
+  check "#886 $1: the edit changes the file" "$(cmp -s "$WEEKLY" "$T/wf/weekly-check.yml" && echo same)" ""
+  out=$("$CHECK" "$T/wf" 2>&1)
+  check "#886 $1: fails" "$?" 1
+  check "#886 $1: says so" "$(grep -c "$3" <<<"$out")" 1
+}
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$WEEKLY" "$T/wf/"
+"$CHECK" "$T/wf"
+check "#886 the weekly check passes" "$?" 0
+sed 's/runs-on: ubuntu-latest/runs-on: ${{ vars.RUNS_ON || '"'ubuntu-latest'"' }}/' "$WEEKLY" >"$T/wf/weekly-check.yml"
+mv "$T/wf/weekly-check.yml" "$T/wf/another.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "#886 the same under another name fails" "$?" 1
+check "#886 the same under another name says so" "$(grep -c 'another.yml: asks for every step (TEST_ALL or FORCE)' <<<"$out")" 1
+perm="it has a permission that isn't contents: read"
+weekly "a write permission" 's/^      contents: read$/&\n      issues: write/' "$perm"
+weekly "contents: write" 's/^      contents: read$/      contents: write/' "$perm"
+weekly "a quoted write" 's/^      contents: read$/&\n      issues: "write"/' "$perm"
+weekly "another read" 's/^      contents: read$/&\n      packages: read/' "$perm"
+weekly "permissions on one line" 's/^    permissions:$/    permissions: {contents: write}/; /^      contents: read$/d' "$perm"
+weekly "write-all" 's/^    permissions:$/    permissions: write-all/; /^      contents: read$/d' "$perm"
+weekly "a job without permissions of its own" '/^    permissions:$/d; /^      contents: read$/d' "$perm"
+weekly "rights for the whole workflow" 's/^permissions: {}$/permissions: write-all/' "$perm"
+weekly "a secret" 's/^          TEST_TIMEOUT: 60m$/&\n          KEY: ${{ secrets.KEY }}/' "it names a secret"
+weekly "a secret by its name in brackets" "s/^          TEST_TIMEOUT: 60m\$/&\\n          KEY: \${{ secrets['KEY'] }}/" "it names a secret"
+on="it runs on something else than a schedule and workflow_dispatch"
+weekly "a push" 's/^  workflow_dispatch:$/&\n  push:\n    tags: [v1]/' "$on"
+weekly "a pull request" 's/^  workflow_dispatch:$/&\n  pull_request:\n    branches: [main]/' "$on"
+weekly "a quoted push" 's/^  workflow_dispatch:$/&\n  "push":/' "$on"
+weekly "triggers on one line" 's/^on:$/on: [push, schedule]/; /^  schedule:$/,/^  workflow_dispatch:$/d' "its top level holds more or less"
+weekly "no manual run" '/^  workflow_dispatch:$/d' "$on"
+where="a job of it runs elsewhere than on the literal ubuntu-latest"
+weekly "a self-hosted runner" 's/^    runs-on: .*/    runs-on: self-hosted/' "$where"
+weekly "self-hosted labels" 's/^    runs-on: .*/    runs-on: [self-hosted, linux]/' "$where"
+weekly "vars.RUNS_ON" "s/^    runs-on: .*/    runs-on: \${{ vars.RUNS_ON || 'ubuntu-latest' }}/" "$where"
+weekly "a second job on a device" "s/^jobs:\$/&\\n  a:\\n    runs-on: \${{ vars.RUNS_ON || 'ubuntu-latest' }}\\n    timeout-minutes: 5/" "$where"
+weekly "a reusable workflow" 's/^jobs:$/&\n  a:\n    uses: .\/.github\/workflows\/other.yml/' "$where"
+weekly "TEST_ALL beside it" 's/^          TEST_TIMEOUT: 60m$/&\n          TEST_ALL: "1"/' "in another way than one step's run: make check FORCE=1"
+weekly "a part of the check" 's/make check FORCE=1$/& CHECK_STEPS=vet/' "in another way than one step's run: make check FORCE=1"
+weekly "not every step" 's/make check FORCE=1$/make check/' "in another way than one step's run: make check FORCE=1"
+weekly "no timeout" '/^    timeout-minutes:/d' "has no timeout-minutes"
 
 # relwf PERMS IF [RM]: release.yml whose first job runs every step of make
 # check (#127) and whose second, which needs it, grants PERMS, pushes the

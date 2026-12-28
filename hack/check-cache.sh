@@ -78,8 +78,8 @@ tier_paths() {
       ;;
     # The scans (#127): what hack/check-doc-links.sh, hack/check-license-headers.sh,
     # hack/check-readers.sh and hack/check-names.sh read. make check runs one by itself, in
-    # seconds, when a file it reads changed and the shell tests don't run; the
-    # shell tests run all four. No pass of them is cached.
+    # seconds, when a file it reads changed, the readers only when the shell tests
+    # don't run; the shell tests run all four. No pass of them is cached.
     doc-links)
       printf '%s\n' '*.md' ':!docs/plans/done' ':!docs/dev/design-history.md' ':!docs/screenshots' ':!templates' --
       printf '%s\n' hack/check-doc-links.sh

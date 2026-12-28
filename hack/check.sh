@@ -12,6 +12,18 @@
 #
 # The steps, in order, and what selects each:
 #
+#   license-headers,     three scans of the whole repository, first because
+#   names, doc-links     they take seconds: what they find shows before the
+#                        minutes of the linter and the YAML (#886). A changed
+#                        Go file; any changed file, for the rename's ratchet
+#                        (hack/check-names.sh, #395); a changed Markdown file,
+#                        or a file that is gone, which a link may name. A
+#                        docs-only change runs the names, the link check and
+#                        no shell test. The shell tests make them again: what
+#                        manifests and generate write other than from a Go
+#                        file (the license header's text, controller-gen's
+#                        version) is an input of the shell tests, so the scans
+#                        read that too
 #   manifests generate   a Go file under api/, cmd/ or internal/, whose markers
 #                        and types controller-gen reads, go.mod, go.sum, a file
 #                        they write (config/crd, config/rbac, the chart's
@@ -29,14 +41,8 @@
 #   test-hack, ui-test   (hack/check-cache.sh changed). A tier the change selects
 #                        is still answered from the device's cache when those
 #                        inputs passed here before
-#   doc-links,           four scans of the whole repository that the shell
-#   license-headers,     tests make: a changed Markdown file, or a file that
-#   readers, names       is gone, which a link may name; a changed Go file; a
-#                        changed Go test or readers table; any changed file,
-#                        for the rename's ratchet (hack/check-names.sh, #395).
-#                        Each runs by itself, in seconds, unless the shell
-#                        tests just ran them all. A docs-only change runs the
-#                        link check, the names and no shell test
+#   readers              a fourth scan: a changed Go test or readers table.
+#                        It runs by itself, unless the shell tests just ran it
 #   test                 the packages hack/test-packages.sh prints: gta's, and
 #                        the readers of the files Go tests read without
 #                        importing them
@@ -49,8 +55,8 @@
 #
 # Every check is partial, against main, on a device as in a workflow. Every
 # step runs only when someone asks for it (TEST_ALL or FORCE is set, which a
-# release does and nothing else) or when the change can't be known (no merge
-# base). FORCE=1 also passes by every cache. No file selects every step: the
+# release and the weekly check of main do, and no other workflow) or when the
+# change can't be known (no merge base). FORCE=1 also passes by every cache. No file selects every step: the
 # Makefile, a *.mk and the scripts that select the steps are read by the steps
 # named above and by the tiers whose inputs list them, and select those. When
 # in doubt a step runs: a tier whose inputs can't be compared, or packages gta
@@ -61,9 +67,9 @@
 # ends the check; the block then lists the later steps as not run.
 #
 #   TEST_BASE, TEST_ALL, FORCE   as in hack/lib/change.sh
-#   CHECK_STEPS       the steps to take, by name: generate fmt vet lint
-#                     validate-yaml test-hack doc-links license-headers
-#                     readers names ui-test test test-gitea test-synapse.
+#   CHECK_STEPS       the steps to take, by name: license-headers names
+#                     doc-links generate fmt vet lint validate-yaml test-hack
+#                     readers ui-test test test-gitea test-synapse.
 #                     Empty: all but the last two. A workflow's job takes its part of
 #                     the check with it; such a run records no pass of the
 #                     tree
@@ -86,7 +92,7 @@ idle=
 [ "${1:-}" != --idle ] || idle=1
 
 # The steps asked for. manifests names the step generate too, as its goals do.
-DEFAULT_STEPS="generate fmt vet lint validate-yaml test-hack doc-links license-headers readers names ui-test test"
+DEFAULT_STEPS="license-headers names doc-links generate fmt vet lint validate-yaml test-hack readers ui-test test"
 steps=${CHECK_STEPS:-}
 steps=" ${steps//manifests/generate} "
 [ -n "${steps// /}" ] || steps=" $DEFAULT_STEPS "
@@ -287,7 +293,8 @@ tier() {
 
 # scan NAME: one of the scans of the whole repository the shell tests make,
 # by itself: when a file it reads changed, and the shell tests did not just
-# run it with the others. It takes seconds, so no cache answers it.
+# run it with the others, which only the readers, the one after them, can meet.
+# It takes seconds, so no cache answers it.
 scan() {
   if [ -n "$failed" ]; then
     step "$1"
@@ -338,8 +345,13 @@ gone=
 [ -n "$all" ] || gone=$(git diff --name-only --no-renames --diff-filter=D "$CHANGE_BASE" -- 2>/dev/null)
 gone=${gone%%$'\n'*}
 
+# The quickest first (#886).
+! asked license-headers || scan license-headers
+! asked names || scan names
+! asked doc-links || scan doc-links
+
 if asked generate; then
-  why= skip=
+  why= skip= cached=
   if [ -n "$all" ]; then
     why=$all
   elif f=$(first "${GENERATE[@]}"); then
@@ -350,7 +362,7 @@ if asked generate; then
   step "manifests generate" "$MAKE" --no-print-directory manifests generate
   # What they wrote counts for the steps below: a regenerated CRD selects
   # validate-yaml and the tests that load it.
-  [ ${#ran[@]} -eq 0 ] || load
+  [ "${ran[*]:+${ran[-1]}}" != "manifests generate" ] || load
 fi
 
 if asked fmt || asked vet || asked lint; then
@@ -377,12 +389,9 @@ fi
 
 ! asked validate-yaml || tier validate-yaml
 ! asked test-hack || tier test-hack
-# The shell tests run the four scans below with the rest.
+# The shell tests run the readers' scan with the rest.
 [ "${ran[*]:+${ran[-1]}}" != test-hack ] || shell_tests_ran=1
-! asked doc-links || scan doc-links
-! asked license-headers || scan license-headers
 ! asked readers || scan readers
-! asked names || scan names
 ! asked ui-test || [ ! -f ui/package.json ] || tier ui-test
 
 if asked test || asked test-gitea || asked test-synapse; then
