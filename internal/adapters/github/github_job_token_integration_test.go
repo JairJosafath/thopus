@@ -18,6 +18,7 @@ package github
 
 import (
 	"archive/zip"
+	"cmp"
 	"errors"
 	"io"
 	"os"
@@ -73,23 +74,35 @@ func TestJobTokenAnswersIntegration372(t *testing.T) {
 type jobReads struct {
 	h      *host
 	repo   ports.Repository
-	commit string // of releaseTag
+	tag    string // the release's, vX.Y.Z
+	commit string // of tag
 }
 
-const (
-	releaseTag = "v" + model.ToolchainRelease
-	missingRef = "thopus-no-such-ref"
-)
+const missingRef = "thopus-no-such-ref"
+
+// jobRelease is the tag of the release to read: the one this commit names, or
+// THOPUS_GITHUB_RELEASE, which On GitHub sets on the pull request that names
+// a release still to be made (#896).
+func jobRelease(t *testing.T) string {
+	t.Helper()
+	const own = "v" + model.ToolchainRelease
+	tag := cmp.Or(os.Getenv("THOPUS_GITHUB_RELEASE"), own)
+	if tag != own {
+		t.Logf("reads %s; %s, which this commit names, is NOT tested", tag, own)
+	}
+	return tag
+}
 
 // TestJobTokenReadsIntegration362 runs on GitHub what the contract suites read.
 func TestJobTokenReadsIntegration362(t *testing.T) {
 	t.Parallel()
 	h, repo := jobHost(t)
-	commit, err := h.GetTag(t.Context(), repo, releaseTag)
+	tag := jobRelease(t)
+	commit, err := h.GetTag(t.Context(), repo, tag)
 	if err != nil || !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(commit) {
-		t.Fatalf("GetTag(%s) = %q, %v; want its commit", releaseTag, commit, err)
+		t.Fatalf("GetTag(%s) = %q, %v; want its commit", tag, commit, err)
 	}
-	j := jobReads{h, repo, commit}
+	j := jobReads{h, repo, tag, commit}
 	for name, reads := range map[string]func(*testing.T){
 		"branches and tags":                    j.branches,
 		"files, directories and missing paths": j.files,
@@ -143,13 +156,13 @@ func (j jobReads) files(t *testing.T) {
 
 func (j jobReads) release(t *testing.T) {
 	ctx := t.Context()
-	rel, err := j.h.GetRelease(ctx, j.repo, releaseTag)
+	rel, err := j.h.GetRelease(ctx, j.repo, j.tag)
 	if err != nil || rel == nil {
-		t.Fatalf("GetRelease(%s) = %v, %v", releaseTag, rel, err)
+		t.Fatalf("GetRelease(%s) = %v, %v", j.tag, rel, err)
 	}
 	i := slices.IndexFunc(rel.Assets, func(a ports.ReleaseAsset) bool { return a.Name == "SHA256SUMS" })
-	if rel.Tag != releaseTag || i < 0 {
-		t.Fatalf("GetRelease(%s) = %+v, want its SHA256SUMS", releaseTag, rel)
+	if rel.Tag != j.tag || i < 0 {
+		t.Fatalf("GetRelease(%s) = %+v, want its SHA256SUMS", j.tag, rel)
 	}
 	body, size, err := j.h.OpenReleaseAsset(ctx, j.repo, rel.Assets[i])
 	if err != nil {
@@ -168,11 +181,11 @@ func (j jobReads) release(t *testing.T) {
 func (j jobReads) source(t *testing.T) {
 	ctx := t.Context()
 	var paths []string
-	if err := j.h.ReadSource(ctx, j.repo, releaseTag, func(f ports.SourceFile, _ io.Reader) error {
+	if err := j.h.ReadSource(ctx, j.repo, j.tag, func(f ports.SourceFile, _ io.Reader) error {
 		paths = append(paths, f.Path)
 		return nil
 	}); err != nil || !slices.Contains(paths, "go.mod") {
-		t.Errorf("ReadSource(%s) = %d files, %v; want go.mod among them", releaseTag, len(paths), err)
+		t.Errorf("ReadSource(%s) = %d files, %v; want go.mod among them", j.tag, len(paths), err)
 	}
 	if err := j.h.ReadSource(ctx, j.repo, missingRef, func(ports.SourceFile, io.Reader) error { return nil }); err == nil ||
 		errors.Is(err, zip.ErrFormat) {
@@ -221,9 +234,9 @@ func (j jobReads) issues(t *testing.T) {
 
 func (j jobReads) runs(t *testing.T) {
 	ctx := t.Context()
-	runs, err := j.h.TagRuns(ctx, j.repo, releaseTag, j.commit)
+	runs, err := j.h.TagRuns(ctx, j.repo, j.tag, j.commit)
 	if err != nil || len(runs) == 0 {
-		t.Fatalf("TagRuns(%s) = %v, %v; want the release's", releaseTag, runs, err)
+		t.Fatalf("TagRuns(%s) = %v, %v; want the release's", j.tag, runs, err)
 	}
 	if jobs, err := j.h.RunJobs(ctx, j.repo, runs[0].ID); err != nil || len(jobs) == 0 {
 		t.Errorf("RunJobs(%d) = %v, %v", runs[0].ID, jobs, err)
@@ -236,8 +249,9 @@ func (j jobReads) images(t *testing.T) {
 	// of a Unit in a folder are.
 	held := j.repo
 	held.Folder = "base"
-	if digest, err := j.h.ImageDigest(ctx, held, model.ToolchainRelease); err != nil || !strings.HasPrefix(digest, "sha256:") {
-		t.Errorf("ImageDigest(%s) = %q, %v", model.ToolchainRelease, digest, err)
+	version := strings.TrimPrefix(j.tag, "v")
+	if digest, err := j.h.ImageDigest(ctx, held, version); err != nil || !strings.HasPrefix(digest, "sha256:") {
+		t.Errorf("ImageDigest(%s) = %q, %v", version, digest, err)
 	}
 	if digest, err := j.h.ImageDigest(ctx, held, missingRef); err != nil || digest != "" {
 		t.Errorf("ImageDigest() of a missing tag = %q, %v; want none", digest, err)

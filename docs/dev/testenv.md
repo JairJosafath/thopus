@@ -545,6 +545,8 @@ nothing else, and make no tag, release or package.
 | *Check* | The required check of a repository each kind of template makes, in the image its workflow names. One row changes only `docs/`, and must pass without `make check` | #369 |
 | *Image*, *Release* | The release workflows' jobs, twice: both platforms built, the archive and the files with `SHA256SUMS` attached and replaced, the image pushed by thopus's own code and pulled by docker, and `install.yaml` naming the image the registry holds | #375 |
 
+- **A release's bump** names a release that isn't there yet: its pull request asks for the newest published one, and
+  says so ([The checks of the bump](releases.md#the-checks-of-the-bump), #896).
 - **The steps are the render's own.** `hack/job-action` makes each job of a rendered workflow an action, and the
   job uses it. GitHub's runner reads the steps, conditions and expressions from the render, so no copy can drift, and
   a key it can't carry over fails the run. Its [doc comment](../../hack/job-action/main.go) lists what differs: the checkout is followed by

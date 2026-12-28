@@ -201,7 +201,7 @@ run_combo() {
 # check_mistakes plants each mistake the combo's Framework has a row for,
 # file|what|sed script, and fails when make check passes with it (#815).
 check_mistakes() {
-	local rows=() row file what script
+	local rows=() planted= row file what script
 	case " $layers " in
 	*" Framework=godot-web "*)
 		rows=(
@@ -209,7 +209,8 @@ check_mistakes() {
 			"src/main.gd|a misspelled call|s/game\.step(/game.stpe(/"
 			"src/unused.gd|a script no scene names that doesn't compile|s/-> int/-> String/"
 		)
-		printf 'extends RefCounted\n\n\nfunc health() -> int:\n\treturn 10\n' > src/unused.gd
+		planted=src/unused.gd
+		printf 'extends RefCounted\n\n\nfunc health() -> int:\n\treturn 10\n' > "$planted"
 		git add -A && git commit -q -m "A script no scene names" || return 1
 		;;
 	esac
@@ -230,6 +231,9 @@ check_mistakes() {
 		grep -m 3 -E 'FAIL|Error:' "$dir/mistake.log" || true
 		git checkout -q -- "$file"
 	done
+	# The planted script goes, with the .uid file Godot wrote beside it, so
+	# that dist_files finds only what make dist changed (#896).
+	[ -z "$planted" ] || { git rm -q "$planted" && rm -f "$planted.uid" && git commit -q -m "Without the planted script"; }
 }
 
 # run_shared renders the combos of a shared row into one repository $dir/shared,

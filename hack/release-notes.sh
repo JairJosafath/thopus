@@ -13,10 +13,14 @@
 # published release before TO, so a tag whose release failed doesn't cut the
 # notes short: they list everything since the last release installs got.
 #
-# A pull request is a first-parent merge commit "Merge pull request #N from
-# owner/branch": its title is the commit's body, its files what it changed, its
-# body the messages of the commits it merged, and its labels come from gh (none
-# when gh can't say).
+# A pull request is a first-parent commit of one of two kinds:
+#   - merged: a merge commit "Merge pull request #N from owner/branch". Its
+#     title is the commit's body, its body the messages of the commits it merged;
+#   - squashed: a commit with one parent, "title (#N)" (#896). The last number
+#     is the pull request's, one before it the issue's. Its body is the
+#     commit's, and its branch comes from gh.
+# Its files are what the commit changed, and its labels come from gh (none when
+# gh can't say).
 #
 # FILE holds one JSON object per line:
 #   {"number":N,"title":"...","branch":"...","labels":[...],"files":[...],"body":"..."}
@@ -66,18 +70,26 @@ TAG=v$VERSION
 
 # collect: one JSON line per pull request merged in from..to, oldest first.
 collect() {
-  local range=$to sha subject n branch title labels
+  local range=$to sha parents subject n branch title body labels
   [ -n "$from" ] && range=$from..$to
-  git log --first-parent --merges --reverse --format='%H %s' "$range" |
-    while read -r sha subject; do
-      [[ $subject =~ ^Merge\ pull\ request\ \#([0-9]+)\ from\ [^/]+/(.+)$ ]] || continue
-      n=${BASH_REMATCH[1]} branch=${BASH_REMATCH[2]}
-      title=$(git log -1 --format=%b "$sha" | sed '/^[[:space:]]*$/d' | head -n 1)
+  git log --first-parent --reverse --format='%H|%P|%s' "$range" |
+    while IFS='|' read -r sha parents subject; do
+      if [[ $parents == *' '* ]]; then
+        [[ $subject =~ ^Merge\ pull\ request\ \#([0-9]+)\ from\ [^/]+/(.+)$ ]] || continue
+        n=${BASH_REMATCH[1]} branch=${BASH_REMATCH[2]}
+        title=$(git log -1 --format=%b "$sha" | sed '/^[[:space:]]*$/d' | head -n 1)
+        body=$(git log --format=%B "$sha^1..$sha^2")
+      else
+        [[ -n $parents && $subject =~ ^(.+)\ \(\#([0-9]+)\)$ ]] || continue
+        title=${BASH_REMATCH[1]} n=${BASH_REMATCH[2]}
+        branch=$(gh pr view "$n" --repo "$REPO" --json headRefName -q .headRefName 2>/dev/null || true)
+        body=$(git log -1 --format=%b "$sha")
+      fi
       labels=$(gh pr view "$n" --repo "$REPO" --json labels -q '[.labels[].name]' 2>/dev/null || echo '[]')
       jq -cn --argjson number "$n" --arg title "${title:-$branch}" --arg branch "$branch" \
         --argjson labels "${labels:-[]}" \
         --arg files "$(git diff --name-only "$sha^1" "$sha")" \
-        --arg body "$(git log --format=%B "$sha^1..$sha^2")" \
+        --arg body "$body" \
         '{number: $number, title: $title, branch: $branch, labels: $labels,
           files: ($files | split("\n") | map(select(. != ""))), body: $body}'
     done
@@ -90,7 +102,7 @@ sort_prs() {
       | select(.type | ascii_downcase
           | IN("feat", "fix", "docs", "chore", "ci", "test", "refactor", "perf", "build", "style", "revert"))]
       | first // {}) as $cc
-    | ($cc.type // (.branch | split("/")[0]) | ascii_downcase) as $type
+    | ($cc.type // (.branch | split("/")[0] // "") | ascii_downcase) as $type
     | ($cc.rest // .title) as $text
     | select(any(.files[]; test("^(hack|\\.claude|\\.relay|docs/dev|docs/plans|docs/screenshots)/|^docs/(design|architecture)\\.md$|^(AGENTS|CLAUDE|DEVELOPMENT|GOVERNANCE|ROADMAP)\\.md$") | not)
         or (.files | length == 0))

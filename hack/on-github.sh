@@ -25,12 +25,15 @@
 #
 # Nothing is published: the stand-in is the fake GitHub of the adapter's
 # tests (hack/github-standin), and the registry a container of the job.
+#   THOPUS_RELEASE   vX.Y.Z whose toolchain images the renders name (bundle); empty, the ones
+#                    thopus falls back to (hack/release-to-test.sh, #896)
 set -euo pipefail
 
 HOST=github.thopus.test IMAGES=containers.github.thopus.test TAG=v0.1.0
 API=https://$HOST/api/v3
 HERE=$(cd "$(dirname "$0")" && pwd)
 TEMP=${RUNNER_TEMP:-/tmp}/on-github
+TOOLCHAINS=ghcr.io/jairjosafath/thopus
 
 # name|flags of hack/render|layers. The units of python, go and operator have
 # the names of the GitHub sitting (hack/manual/github.sh), which the Go test
@@ -96,7 +99,11 @@ actions() {
 }
 
 bundle() {
-  local out=$1 row name flags layers dir base jobs checks='[]'
+  local out=$1 row name flags layers dir base jobs checks='[]' images=()
+  if [ -n "${THOPUS_RELEASE:-}" ]; then
+    images=(-ci-image-go "$TOOLCHAINS/go:${THOPUS_RELEASE#v}" -ci-image-base "$TOOLCHAINS/base:${THOPUS_RELEASE#v}")
+    echo "The renders name the toolchain images of $THOPUS_RELEASE, not those this commit falls back to" >&2
+  fi
   T=$(mktemp -d)
   trap 'rm -rf "$T"' EXIT
   BIN=$T/bin
@@ -109,7 +116,7 @@ bundle() {
     IFS='|' read -r name flags layers <<<"$row"
     dir=$T/$name
     # shellcheck disable=SC2086 # the flags and the layers are words
-    "$BIN/render" -out "$dir" -ci githubActions $flags $layers >&2
+    "$BIN/render" -out "$dir" -ci githubActions "${images[@]}" $flags $layers >&2
     lagging "$dir"
     git -C "$dir" init -q -b main
     git -C "$dir" add -A
@@ -284,5 +291,5 @@ command=${1:-}
 [ $# -eq 0 ] || shift
 case $command in
   bundle | enter | standin | same | archive | files | attach | replaced | installs | publish | pull | ghcr) "$command" "$@" ;;
-  *) sed -n '2,32s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,34s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
