@@ -31,7 +31,7 @@ Feature status: [Tested against fakes](../reference/status.md). Read [your respo
 ## The install
 
 ```bash
-VERSION=0.34.0
+VERSION=0.34.1
 git clone --branch "v$VERSION" https://github.com/JairJosafath/thopus
 cd thopus
 [ -e customer.yaml ] || cp deploy/dedicated/customer.example.yaml customer.yaml
