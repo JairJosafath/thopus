@@ -98,6 +98,32 @@ jobs:
           # A self-hosted runner keeps its Go caches on a volume (make gh-runner).
           cache: ${{ runner.environment == 'github-hosted' }}
 
+      # The tools this job runs, built once and kept (#875): the linter with its
+      # plugin took a minute of each run. The key holds what decides a tool:
+      # its version (Makefile, .custom-gcl.yml) and the Go that builds it
+      # (go.mod). A miss builds all of them and saves at once, so a run that
+      # needs few, or fails later, never leaves a thin cache; no restore-keys,
+      # so an older key's tools are never used. GitHub keeps what a pull
+      # request saves to that pull request, so no fork's tools reach main.
+      - name: Restore the built tools
+        id: tools
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dev/make/bin
+          key: lint-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'Makefile', '.custom-gcl.yml') }}
+
+      - name: Build the tools
+        if: runner.environment == 'github-hosted' && steps.tools.outputs.cache-hit != 'true'
+        run: make golangci-lint controller-gen kustomize kubectl-validate install-helm
+
+      - name: Save the built tools
+        if: runner.environment == 'github-hosted' && steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dev/make/bin
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+
       - name: Check linter configuration
         run: make lint-config
       # This job's part of make check: manifests and generate when what they
