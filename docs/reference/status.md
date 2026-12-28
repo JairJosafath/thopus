@@ -33,7 +33,7 @@ for you, [report it](../help/support.md).
 | The [quickstart](../getting-started/quickstart.md) without a key | Run with stand-ins | GitHub's Linux runner, weekly and each checked release |
 | The quickstart with `--key` | Not tested | No run |
 | The quickstart in WSL | Run with stand-ins | One Windows 11 machine by hand, and GitHub's Windows machine, weekly |
-| The quickstart on ARM Linux, from 0.34.0 | Run with stand-ins | GitHub's ARM machine, weekly, on images built from the code |
+| The quickstart on ARM Linux, from 0.34.1 | Run with stand-ins | GitHub's ARM machine, weekly, on images built from the code |
 | The quickstart on macOS | Tested in parts | On GitHub's Intel Mac: its dry run, and what it says when port 8080 is taken. No cluster yet |
 | [Specs](../guides/write-issues.md#3-ask-for-a-spec-when-the-shape-is-open), triage and the verifier | Tested against fakes | A test API server, a fake Git host |
 | [Approval rules](../guides/approvals.md) | Tested against fakes | The same |
@@ -114,7 +114,7 @@ No factory with real models has been watched from an idea to a release with thes
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Run with stand-ins, after 0.33.2 | A backup of one Kind cluster restored on a new one: every repository, `main`'s commit, the issues and the chat. Then a crew merged a change there |
 | [Uninstall](../install/uninstall.md) | Run with stand-ins | Once, on Kind: nothing was left |
-| Nodes with ARM processors | Not tested | From 0.34.0. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
+| Nodes with ARM processors | Not tested | From 0.34.1. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
 
 ## Example: read a row
 

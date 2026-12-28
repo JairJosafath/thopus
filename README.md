@@ -67,7 +67,7 @@ bash quickstart.sh
 The script makes a small cluster on your machine and shows an idea become a merged change, at
 <http://localhost:8080>. A script plays the agents, so you need no account and no model key. It takes Docker on
 an `amd64` machine, about 4 CPUs and 8 GiB of memory, and four minutes or more. ARM, such as a Mac with an M chip,
-needs 0.34.0, which isn't out yet. `bash quickstart.sh --down` removes the cluster.
+needs 0.34.1 or later. `bash quickstart.sh --down` removes the cluster.
 
 Then [install it with Helm](docs/getting-started.md) and [build an app of your
 own](docs/getting-started/problems.md).
