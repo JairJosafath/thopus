@@ -11,6 +11,8 @@ name: Tests
 # Of hack/, its Go packages stay in: hack/render, hack/runner-fence and
 # the others have tests that only this workflow runs (#281), so
 # hack/**/*.go comes after '!hack/**'.
+# Of docs/, the examples stay in: a Go test beside an example holds it to the
+# engine (#867), so docs/examples/** comes after '!docs/**'.
 # Every run is partial, against main (#127): its part of make check
 # (CHECK_STEPS), selected as make check selects on a device, digitalocean/gta
 # for the packages (hack/check.sh). A pull request is compared with its base
@@ -27,6 +29,7 @@ on:
       - '**'
       - '!**/*.md'
       - '!docs/**'
+      - docs/examples/**
       - '!ui/**'
       - ui/src/model/testdata/**
       - '!config/ui/**'
@@ -59,6 +62,7 @@ on:
       - '**'
       - '!**/*.md'
       - '!docs/**'
+      - docs/examples/**
       - '!ui/**'
       - ui/src/model/testdata/**
       - '!config/ui/**'
