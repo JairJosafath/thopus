@@ -1,6 +1,6 @@
 name: Scorecard
 
-# OpenSSF Scorecard (#51, docs/openssf.md): how the repository scores on the
+# OpenSSF Scorecard (#51, docs/dev/openssf.md): how the repository scores on the
 # supply-chain checks (pinned actions, branch protection, signed releases,
 # code review, dependency updates and the rest). It runs on pushes to main and
 # every Monday, publishes the result to the public Scorecard API, which the

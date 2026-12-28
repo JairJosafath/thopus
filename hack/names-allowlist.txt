@@ -13,7 +13,7 @@
 # was written. So do the plans about the rename itself: rename-thopus.md is
 # under docs/plans/done/ since it was done.
 docs/plans/done/
-docs/design-history.md
+docs/dev/design-history.md
 docs/screenshots/
 docs/results
 docs/plans/open-and-hosted.md

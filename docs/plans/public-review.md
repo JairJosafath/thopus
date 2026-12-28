@@ -132,7 +132,7 @@ minutes. A job waited 6 seconds for a runner (median of 83 jobs; the longest 21)
 
 ## As an outside contributor
 
-A fresh clone, then only what [CONTRIBUTING.md](../../CONTRIBUTING.md) and [DEVELOPMENT.md](../../DEVELOPMENT.md)
+A fresh clone, then only what [CONTRIBUTING.md](../../CONTRIBUTING.md) and [DEVELOPMENT.md](../dev/development.md)
 say, on Linux:
 
 1. **The clone** took 8 seconds, for 281 MiB.
@@ -140,7 +140,7 @@ say, on Linux:
    releases page of other projects. That is no fault of the repository; the *macOS* workflow runs the same command
    on GitHub's machines. The rest was run without what comes after it (`uv`, `jq`, `fzf`, `kubebuilder`).
 3. **The first `make check`** says "passed" in 12 seconds and skips every step, since nothing changed.
-   [DEVELOPMENT.md](../../DEVELOPMENT.md) presents it as the check that the setup works, but it shows nothing.
+   [DEVELOPMENT.md](../dev/development.md) presents it as the check that the setup works, but it shows nothing.
 4. **A one-function change** in `internal/model` selected 52 packages. On 4 CPUs, from cold and with other work
    beside it: `vet` 2m15s, `lint` 6m48s, then `validate-yaml` stopped after 3m39s.
 5. **`validate-yaml` asks GitHub's API** for the Kubernetes schemas (`hack/k8s-openapi.sh`). Here the network refused

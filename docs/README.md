@@ -126,7 +126,7 @@ When something does not work, look for what you see in [Troubleshooting](help/tr
 Work on thopus itself: from an issue to a merged pull request, and how the code, the tests and these docs are put together.
 
 - [From an issue to a merge](../CONTRIBUTING.md): Pick an issue, make the change, check it, and open the pull request.
-- [Development environment](../DEVELOPMENT.md): Set up Linux, WSL or macOS, with every download in one folder of the checkout.
+- [Development environment](dev/development.md): Set up Linux, WSL or macOS, with every download in one folder of the checkout.
 - [Project structure](dev/structure.md): What each folder of the repository holds.
 - [API types and controllers](dev/api-and-controllers.md): Add or change a kind, a reconciler or a log line.
 - [The ontology engine](dev/ontology.md): The typed files of a Problem's context, and the questions the engine answers about them.

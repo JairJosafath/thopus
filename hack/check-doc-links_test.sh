@@ -18,7 +18,7 @@ check "the repository's Markdown has no private or dead link (#55, #56)" "$?" 0
 # tree: an empty repository under $T/r with the files the test writes.
 tree() {
   rm -rf "$T/r"
-  mkdir -p "$T/r/docs/plans/done" "$T/r/docs/screenshots" "$T/r/templates/x"
+  mkdir -p "$T/r/docs/plans/done" "$T/r/docs/dev" "$T/r/docs/screenshots" "$T/r/templates/x"
   git -C "$T/r" init -q
 }
 run() {
@@ -49,7 +49,7 @@ check "it names the target" "$(grep -c "^README.md:1: links to docs/gone.md, whi
 tree
 echo 'ok' >"$T/r/README.md"
 echo '[old](https://github.com/JairJosafath/c4factory/issues/1) [ok](../../../README.md)' >"$T/r/docs/plans/done/p.md"
-echo '[old](https://github.com/JairJosafath/c4factory/issues/1)' >"$T/r/docs/design-history.md"
+echo '[old](https://github.com/JairJosafath/c4factory/issues/1)' >"$T/r/docs/dev/design-history.md"
 echo '[gone](gone.md)' >"$T/r/docs/screenshots/s.md"
 echo '[its own](docs/style/go.md)' >"$T/r/templates/x/README.md"
 run

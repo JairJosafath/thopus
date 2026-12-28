@@ -1,7 +1,7 @@
 name: CodeQL
 
 # CodeQL's code scanning of the Go code and of the UI's TypeScript (#51,
-# docs/openssf.md). It runs on pushes to main and pull requests to main that
+# docs/dev/openssf.md). It runs on pushes to main and pull requests to main that
 # change them, so a finding answers before a change lands, and every Monday,
 # so a new query finds what is already there. Its alerts are under the
 # repository's Security tab, and a pull request shows the ones it brings.

@@ -411,7 +411,7 @@ uninstall_keeper() {
 # status: whether this device's Docker answers, then each runner's container
 # and how GitHub sees it, with what to do when one is down. The runners run on
 # the device's Docker: on WSL that is Docker Desktop with WSL integration on
-# for this distro, and they stop whenever it does (DEVELOPMENT.md).
+# for this distro, and they stop whenever it does (docs/dev/development.md).
 status() {
   local i c r ok=true all where=${WSL_DISTRO_NAME:+WSL distro $WSL_DISTRO_NAME}
   if ! docker info >/dev/null 2>&1; then
@@ -421,7 +421,7 @@ status() {
       --jq ".runners[] | select(.name | startswith(\"$base_name-\")) | \"\(.name) \(.status) busy=\(.busy)\"") ||
       r="can't list the runners of $repo"
     echo "github: ${r:-no runner named $base_name-N is registered with $repo}" | sed '2,$s/^/github: /'
-    echo "fix: start Docker Desktop, with WSL integration on for ${WSL_DISTRO_NAME:-this distro} (Settings > Resources > WSL integration); the runners restart with it. Then make gh-runner-status again (DEVELOPMENT.md)."
+    echo "fix: start Docker Desktop, with WSL integration on for ${WSL_DISTRO_NAME:-this distro} (Settings > Resources > WSL integration); the runners restart with it. Then make gh-runner-status again (docs/dev/development.md)."
     return 1
   fi
   echo "docker: reachable from ${where:-this host}"
@@ -443,7 +443,7 @@ status() {
     [[ $r == *" online "* ]] || ok=false
   done
   $ok && return 0
-  echo "fix: make gh-runner RUNNERS=$(wc -w <<<"$all") starts the containers that are down and registers again the runners GitHub lost; a container that is up while GitHub sees it offline says why in docker logs --tail 50 NAME (DEVELOPMENT.md)."
+  echo "fix: make gh-runner RUNNERS=$(wc -w <<<"$all") starts the containers that are down and registers again the runners GitHub lost; a container that is up while GitHub sees it offline says why in docker logs --tail 50 NAME (docs/dev/development.md)."
   return 1
 }
 

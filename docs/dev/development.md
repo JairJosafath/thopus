@@ -64,9 +64,9 @@ run `claude` in the project shell; that login is kept in `.dev/claude`, for this
 VS Code has most of them as tasks: **Terminal → Run Task → Dev: …**.
 
 A `--lite` setup runs every test that a change needs: `make check`, and `make test-gitea` and `make
-seed-local` against a [local Gitea](docs/dev/testenv.md#local-gitea) without Kubernetes. Kind runs only
+seed-local` against a [local Gitea](testenv.md#local-gitea) without Kubernetes. Kind runs only
 when a person asks for it, and what only a real node shows isn't tested before a release.
-[Test tiers](docs/dev/testenv.md#test-tiers) has the whole list.
+[Test tiers](testenv.md#test-tiers) has the whole list.
 
 ## On macOS
 
@@ -81,7 +81,7 @@ own shell keeps macOS's tools.
 - **Needs Docker Desktop or Colima:** Kind, and whatever builds a Linux image.
 - **How it is tested:** each week GitHub's hosted Mac runs `./dev setup --lite` and `make check` for the
   week's changes. Nobody has recorded Docker on Apple silicon. Have such a Mac? `hack/manual.sh run
-  machine` [does it for you](docs/dev/manual-checks.md).
+  machine` [does it for you](manual-checks.md).
 
 ## What lives where
 
@@ -95,7 +95,7 @@ own shell keeps macOS's tools.
 | `.dev/kube/config` | Contexts of the Kind clusters made from this folder |
 | `.dev/zsh/` | oh-my-zsh, its plugins and the shell's history |
 | `.dev/claude/` | Claude Code's login, settings and history for this project |
-| `.dev/secrets/claude-token` | The agents' Claude token, mode 0600, for a Kind cluster of yours ([how it is used](docs/dev/devices.md#the-agents-claude-token)) |
+| `.dev/secrets/claude-token` | The agents' Claude token, mode 0600, for a Kind cluster of yours ([how it is used](devices.md#the-agents-claude-token)) |
 | `.dev/gnubin/` | macOS only: `awk` as GNU awk |
 | `bin/` | What `make build` writes: `bin/manager` |
 
@@ -126,7 +126,7 @@ Delete that one with `./dev nuke`, which touches neither the main checkout's nor
 - **CI runs wait in the queue.** The owner can let the workflows run on machines of the project, and a
   run waits while those are off. On such a machine, `make gh-runner-status` says what is down and how to
   start it: usually Docker Desktop, with WSL integration on for the distro. [Self-hosted
-  runners](docs/dev/devices.md#github-actions-on-self-hosted-runners) has the rest. A pull request from
+  runners](devices.md#github-actions-on-self-hosted-runners) has the rest. A pull request from
   a fork never waits for them: its jobs run on GitHub's own machines, so a stranger's code never runs
   on ours.
 
@@ -141,6 +141,6 @@ installed (`BREW_FORMULAE` in `dev`).
 
 ## Next steps
 
-- [From an issue to a merge](CONTRIBUTING.md): what a change goes through.
-- [Project structure](docs/dev/structure.md): what each folder of the repository holds.
-- [Tests](docs/dev/testenv.md): every `make` target and what it checks.
+- [From an issue to a merge](../../CONTRIBUTING.md): what a change goes through.
+- [Project structure](structure.md): what each folder of the repository holds.
+- [Tests](testenv.md): every `make` target and what it checks.

@@ -4,7 +4,7 @@
 # thopus's history comes from (a number from there is plain text, c4factory
 # #1094), and every relative link names a file or directory that exists.
 # Prints each bad link as FILE:LINE: why, and exits 1.
-# History is left alone: docs/design-history.md and docs/screenshots/ say what
+# History is left alone: docs/dev/design-history.md and docs/screenshots/ say what
 # was true when they were written, and docs/plans/done/ may name c4factory as
 # it was then. But a done plan's relative links are checked (#243): a plan moved
 # there keeps links that must still resolve. A template's Markdown (templates/)
@@ -21,7 +21,7 @@ cd "$ROOT"
 fail=0
 while IFS= read -r f; do
   case $f in
-  docs/design-history.md | docs/screenshots/* | templates/* | */node_modules/*) continue ;;
+  docs/dev/design-history.md | docs/screenshots/* | templates/* | */node_modules/*) continue ;;
   esac
   dir=$(dirname "$f")
   history=0

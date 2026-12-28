@@ -27,7 +27,7 @@ check "the boilerplate keeps YEAR for controller-gen" "$(grep -c '^Copyright YEA
 check "the UI's package says Apache-2.0" "$(grep -c '^  "license": "Apache-2.0",$' "$ROOT/ui/package.json")" 1
 check "the chart says Apache-2.0" "$(grep -c 'artifacthub.io/license: Apache-2.0' "$ROOT/dist/chart/Chart.yaml")" 1
 check "nothing of thopus's own says proprietary" \
-  "$(cd "$ROOT" && git grep -il 'which is proprietary\|thopus is proprietary' -- ':!docs/plans/done' ':!docs/design-history.md' ':!docs/screenshots' ':!hack/check-license-headers_test.sh' | wc -l)" 0
+  "$(cd "$ROOT" && git grep -il 'which is proprietary\|thopus is proprietary' -- ':!docs/plans/done' ':!docs/dev/design-history.md' ':!docs/screenshots' ':!hack/check-license-headers_test.sh' | wc -l)" 0
 
 header=$(sed 's/YEAR/2026/' "$ROOT/hack/boilerplate.go.txt")
 tree() {

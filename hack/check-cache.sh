@@ -81,7 +81,7 @@ tier_paths() {
     # seconds, when a file it reads changed and the shell tests don't run; the
     # shell tests run all four. No pass of them is cached.
     doc-links)
-      printf '%s\n' '*.md' ':!docs/plans/done' ':!docs/design-history.md' ':!docs/screenshots' ':!templates' --
+      printf '%s\n' '*.md' ':!docs/plans/done' ':!docs/dev/design-history.md' ':!docs/screenshots' ':!templates' --
       printf '%s\n' hack/check-doc-links.sh
       ;;
     license-headers)
