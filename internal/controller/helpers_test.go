@@ -27,6 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/resourceversion"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -98,8 +99,9 @@ func catalogKinds() []client.Object {
 		&factoryv1beta1.Standard{}, &factoryv1beta1.Bundle{}, &factoryv1beta1.Domain{}, &factoryv1beta1.DeployTarget{}}
 }
 
-// catalogCached waits until the operator's cache has the spec that obj, just
-// written, has. It returns at once for a kind that is none of the catalog.
+// catalogCached waits until the operator's cache has obj, just written, or a
+// later version of it. It returns at once for a kind that is none of the
+// catalog.
 func catalogCached(obj client.Object) error {
 	if !slices.ContainsFunc(catalogKinds(), func(kind client.Object) bool {
 		return reflect.TypeOf(kind) == reflect.TypeOf(obj)
@@ -108,8 +110,12 @@ func catalogCached(obj client.Object) error {
 	}
 	cached, _ := obj.DeepCopyObject().(client.Object)
 	return untilCached(ctx, func(ctx context.Context) (bool, error) {
-		err := managerClient.Get(ctx, client.ObjectKeyFromObject(obj), cached)
-		return err == nil && cached.GetGeneration() >= obj.GetGeneration(), client.IgnoreNotFound(err)
+		if err := managerClient.Get(ctx, client.ObjectKeyFromObject(obj), cached); err != nil {
+			return false, client.IgnoreNotFound(err)
+		}
+		// Not the generation, which a change to the annotations leaves alone.
+		order, err := resourceversion.CompareResourceVersion(cached.GetResourceVersion(), obj.GetResourceVersion())
+		return order >= 0, err
 	})
 }
 

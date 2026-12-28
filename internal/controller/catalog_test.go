@@ -249,6 +249,10 @@ var _ = Describe("mustCreate and patch", func() {
 			Expect(patch(framework, func() { framework.Spec.Template.Ref = "v1.1.0" })).To(Succeed())
 			Expect(managerClient.Get(ctx, key(ns, framework.Name), &cached)).To(Succeed())
 			Expect(cached.Spec.Template.Ref).To(Equal("v1.1.0"))
+			// An annotation alone leaves the generation as it is.
+			Expect(patch(framework, func() { framework.Annotations = map[string]string{"changed": "yes"} })).To(Succeed())
+			Expect(managerClient.Get(ctx, key(ns, framework.Name), &cached)).To(Succeed())
+			Expect(cached.Annotations).To(HaveKeyWithValue("changed", "yes"))
 		}
 	})
 })

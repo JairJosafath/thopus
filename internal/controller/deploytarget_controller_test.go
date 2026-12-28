@@ -85,6 +85,8 @@ func deployReady(dt *factoryv1beta1.DeployTarget, status metav1.ConditionStatus,
 		g.Expect(cond.Status).To(Equal(status))
 		g.Expect(cond.ObservedGeneration).To(Equal(dt.Generation))
 	}).Should(Succeed())
+	// A Unit's reconciler reads the condition from the cache (#875).
+	Expect(catalogCached(dt)).To(Succeed(), "caching DeployTarget %s", dt.Name)
 	return cond
 }
 

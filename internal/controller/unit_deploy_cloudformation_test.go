@@ -45,6 +45,7 @@ func selfDeploying(ns string) {
 		g.Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), framework)).To(Succeed())
 		framework.Spec.DeploysItself = true
 		g.Expect(k8sClient.Update(ctx, framework)).To(Succeed())
+		g.Expect(catalogCached(framework)).To(Succeed())
 	}).Should(Succeed())
 	Eventually(func(g Gomega) {
 		unit := &factoryv1beta1.Unit{}

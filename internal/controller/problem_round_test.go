@@ -665,7 +665,9 @@ var _ = Describe("Problem rounds", func() {
 			To(BeTrue(), "nothing is applied")
 
 		By("naming a catalog entry the plan needs that went since it was checked")
-		Expect(k8sClient.Delete(ctx, &factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres")})).To(Succeed())
+		postgres := &factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres")}
+		Expect(k8sClient.Delete(ctx, postgres)).To(Succeed())
+		Expect(untilCached(ctx, goneFromCache(postgres))).To(Succeed(), "the operator's cache saw the deletion (#875)")
 		mustCreate(&factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "late-implementer"),
 			Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev"}})
 		Eventually(func(g Gomega) {
