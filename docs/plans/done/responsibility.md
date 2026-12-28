@@ -2,8 +2,8 @@
 
 Issue: [#883](https://github.com/JairJosafath/thopus/issues/883). Written 2026-12-28, from main at 47f92d5.
 
-**Status:** the text is written and stands in the places below. Open: the owner reads it before it is merged, and
-answers [the questions at the end](#for-the-owner).
+**Status:** done. The owner has read the text, and it was merged on 2026-12-28 in
+[#884](https://github.com/JairJosafath/thopus/pull/884). [What the owner decided](#what-the-owner-decided) came after it.
 
 This plan and the text are not legal advice. No lawyer wrote or read them.
 
@@ -61,7 +61,7 @@ nothing, and gives no promise about a setting.
 
 ## The text, and where it stands
 
-In full once, on [Your responsibility](../install/responsibility.md). Elsewhere it is a line with a link.
+In full once, on [Your responsibility](../../install/responsibility.md). Elsewhere it is a line with a link.
 
 | Place | Why there | Where the idea is from |
 | --- | --- | --- |
@@ -71,18 +71,19 @@ In full once, on [Your responsibility](../install/responsibility.md). Elsewhere 
 | *Install with Helm*, at the agents' token | This is where the first credential goes in | OpenHands, at the model key |
 | *Quickstart*, *With a model key* | The same | The same |
 | *Production install*, under the title | A team decides there | |
+| `hack/quickstart.sh`, before it asks for the key, and `dist/chart/README.md` | Who comes from a release or a chart index reads no other page | OpenHands, at the model key |
 
 ### What each sentence rests on
 
 | Sentence | Checked in |
 | --- | --- |
 | By default no person is asked before a merge | `docs/design.md`, *Approval rules*: a crew without rules reviews and merges everything |
-| A few changes never wait for a rule | The same: the rules are for Implement Tasks. [The fence](../concepts/fence.md#what-an-agent-can-change) lists them |
+| A few changes never wait for a rule | The same: the rules are for Implement Tasks. [The fence](../../concepts/fence.md#what-an-agent-can-change) lists them |
 | A target not marked as production takes every release | `api/v1beta1/deploytarget_types.go`: `tier` defaults to `development`, and empty `approval` then means `None` |
-| No limit in money until you set one | [Cost](../operate/cost.md) |
-| What an agent reads it can send, and the provider sees it | [The fence](../concepts/fence.md#what-an-agent-can-reach), [What leaves the cluster](../concepts/where-it-runs.md) |
-| Before 1.0, much of it only tested | [Feature status](../reference/status.md) |
-| The backup leaves out Secrets and apps' data | [Backup](../operate/backup.md) |
+| No limit in money until you set one | [Cost](../../operate/cost.md) |
+| What an agent reads it can send, and the provider sees it | [The fence](../../concepts/fence.md#what-an-agent-can-reach), [What leaves the cluster](../../concepts/where-it-runs.md) |
+| Before 1.0, much of it only tested | [Feature status](../../reference/status.md) |
+| The backup leaves out Secrets and apps' data | [Backup](../../operate/backup.md) |
 
 ### Left out on purpose
 
@@ -102,7 +103,7 @@ and *How it works* were searched for "safe", "secure", "guarantee", "always", "n
 | --- | --- | --- |
 | The site's first page: "The fence around every agent" | Too much: an agent outside the cluster has no limit on network, time or money | Now "around the agents in your cluster" |
 | *Who does the work*: "the limits that hold for every crew" | The same | Now "the limits around the agents in your cluster" |
-| `SECURITY.md`: an answer within 3 business days, an estimate within 10 | A promise in time, from a project with one owner. It is no untruth, and security reports are the owner's | Left: see below |
+| `SECURITY.md`: an answer within 3 business days, an estimate within 10 | A promise in time, from a project with one owner. It is no untruth | Now "we aim to", [by the owner's word](#what-the-owner-decided) |
 | `ROADMAP.md`: "A promise: what your install builds keeps working when you upgrade" | Holds from 1.0 on, and says so | Left |
 | "An agent in thopus can't merge" | True: the Git host refuses it, and the page lists the limits of the rest | Left |
 
@@ -115,11 +116,15 @@ and *How it works* were searched for "safe", "secure", "guarantee", "always", "n
 - `go run . check` in `docs/site` for the links, `make check` for the rest.
 - Pictures, light, dark and on a phone: `docs/screenshots/883-*.webp`.
 
-## For the owner
+## What the owner decided
 
-1. **Read the text.** Nothing merges before that.
-2. **`SECURITY.md`'s days.** They bind only you. Advice: write "we aim to" before both, if you can't be sure to hold them.
-3. **One line in the quickstart script and the chart's README.** Both are protected paths. Proposal for
-   `hack/quickstart.sh`, before it asks for the key: *Real agents spend from this account, with no limit until you set
-   one.* And for `dist/chart/README.md`, the link to the page.
-4. **A lawyer,** if thopus is ever sold or hosted for others. Then terms are needed, and this page isn't them.
+By the owner's word of 2026-12-28:
+
+1. The text is right as it stands.
+2. `SECURITY.md` says "we aim to" for the 3 and the 10 business days. "Never later than 14 days" stays: the [OpenSSF
+   criteria](../../dev/openssf.md) ask for it.
+3. `hack/quickstart.sh --key` says, before it asks for the key, that real agents spend from this account with no limit until
+   you set one, with the page's address. `dist/chart/README.md` links to the page. Both name it on GitHub's main, which works
+   for a release from before the page too, and outside the repository.
+
+If thopus is ever sold or hosted for others, a lawyer should write terms: this page isn't them.

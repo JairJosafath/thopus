@@ -59,7 +59,7 @@ because the form asks for them.
 | report_archive | MUST | Met | the GitHub issues are the archive, public with the repository |
 | vulnerability_report_process | MUST | Met | [SECURITY.md](../../SECURITY.md), linked from [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | vulnerability_report_private | MUST | **Owner** | [SECURITY.md](../../SECURITY.md) names GitHub private vulnerability reporting; the repository is public since 2026-11-10, and the setting is still off on 2026-12-06: the owner turns it on in the repository's settings. Until then SECURITY.md sends a report to the owner privately, through their GitHub profile |
-| vulnerability_report_response | MUST | Met | [SECURITY.md](../../SECURITY.md): an answer within 3 business days, never later than 14. No report yet |
+| vulnerability_report_response | MUST | Met | [SECURITY.md](../../SECURITY.md): an answer never later than 14 days, and we aim to send it within 3 business days. No report yet |
 
 ## Quality
 
