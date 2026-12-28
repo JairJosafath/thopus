@@ -3,3 +3,11 @@
 *.sh text eol=lf
 /dev text eol=lf
 hack/dev/** text eol=lf
+# What GitHub folds in a pull request's diff and leaves out of the language bar:
+# generated files whose source is in the same change, and vendored ones. The
+# role (config/rbac/role.yaml) is left out on purpose: a reviewer has to see
+# what the operator may do.
+**/zz_generated.*.go linguist-generated
+/config/crd/bases/*.yaml linguist-generated
+/dist/chart/templates/crd/*.yaml linguist-generated
+/docs/site/_vendor/** linguist-vendored
