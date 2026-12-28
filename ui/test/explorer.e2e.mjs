@@ -307,6 +307,25 @@ describe('the explorer', () => {
       )
     }))
 
+  for (const [how, options] of [
+    ['a finger', PHONE],
+    ['a mouse in a small window', { viewport: PHONE.viewport }],
+  ])
+    it(`picks a thing by its name with ${how}: the name stays where it is pressed (#892)`, () =>
+      open('fact-checker', options, async (page) => {
+        for (const name of ['Show flags', 'Fair and correctable', 'Reuse checked claims']) {
+          await box(page, name).waitFor()
+          const { x, y, width, height } = await box(page, name).boundingBox()
+          const at = [x + width / 2, y + height / 2]
+          await (options === PHONE ? page.touchscreen.tap(...at) : page.mouse.click(...at))
+          await page.locator('.exp-side h2').waitFor()
+          assert.equal(await heading(page), name)
+          await page.keyboard.press('Escape')
+          await page.locator('.exp-side').waitFor({ state: 'detached' })
+          await page.mouse.move(0, 0)
+        }
+      }))
+
   it('picks a line in space where a finger taps it, and says it as a sentence', () =>
     open(SIX, PHONE, async (page) => {
       await names(page).first().waitFor()
