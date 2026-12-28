@@ -7,7 +7,8 @@
 # owner gives this repository write access (v0.32.0 was denied one package
 # per 20-minute build). An image is one index of its platforms' images (#780):
 # each platform is loaded, pushed as <version>-<arch> and removed, and the
-# release's own tag is made last, only of a whole image. pushed.txt and the
+# release's own tag is made last, only of a whole image whose layers are
+# compressed (#902). pushed.txt and the
 # pushed output hold exactly what pushed, with its index's digest.
 # Run: hack/push-release_test.sh
 T=$(mktemp -d)
@@ -21,7 +22,8 @@ mkdir -p "$T/bin" "$T/work"
 # FAKE_DENY and FAKE_FAIL: the names (an image's, or charts/thopus) the
 # registry denies, or that fail some other way; FAKE_DENY_ONCE: those it
 # denies on the first try only. $FAKE_PUSHED.tries counts the tries. FAKE_NOARM:
-# those whose index comes back without arm64. $FAKE_PUSHED.log has the loads,
+# those whose index comes back without arm64. FAKE_TAR: those whose arm64 image
+# has a layer that isn't compressed. $FAKE_PUSHED.log has the loads,
 # pushes, removals and indexes in order.
 cat >"$T/bin/docker" <<'SH'
 #!/usr/bin/env bash
@@ -36,7 +38,14 @@ case "$1 $2" in
   "load ") echo "load $(cat)" >>"$FAKE_PUSHED.log"; exit ;;
   "rmi -f") echo "rmi $name:$tag" >>"$FAKE_PUSHED.log"; exit ;;
   "buildx imagetools")
-    if [ "$3" = inspect ]; then index "$name"; exit; fi
+    if [ "$3" = inspect ]; then
+      # A platform's image by its digest, or the index by its tag.
+      case $ref in *@*) ;; *) index "$name"; exit ;; esac
+      last=application/vnd.oci.image.layer.v1.tar+zstd
+      case "${ref##*-} $FAKE_TAR " in "arm64 "*"$name "*) last=application/vnd.oci.image.layer.v1.tar ;; esac
+      jq -cn --arg last "$last" '{layers: [{mediaType: "application/vnd.docker.image.rootfs.diff.tar.gzip"}, {mediaType: $last}]}'
+      exit
+    fi
     # create --tag TAG REF...: an index of the platforms the REFs name.
     case " $FAKE_DENY_INDEX " in *" $name "*) echo "error from registry: denied"; exit 1 ;; esac
     echo "index $5: ${*:6}" >>"$FAKE_PUSHED.log"
@@ -139,6 +148,15 @@ FAKE_NOARM=ui run
 check "#780: an index that comes back without a platform fails" "$?" 1
 check "and says which it holds" "$(grep -c '^::error::ghcr.io/acme/app/ui:0.0.1 is for linux/amd64, not for linux/amd64 linux/arm64' "$T/out")" 1
 check "and isn't in pushed.txt" "$(grep -c '^ui ' "$T/work/pushed.txt")" 0
+
+# #902: Docker's older image store saves plain tar layers, and a push of them
+# from containerd's keeps them so.
+FAKE_TAR=ui run
+check "#902: an image with a layer that isn't compressed fails" "$?" 1
+check "and names the image" "$(grep -c "^::error::ghcr.io/acme/app/ui:0.0.1-arm64 has layers that aren't compressed: 1 of 2" "$T/out")" 1
+check "it gets no release tag and isn't in pushed.txt" \
+  "$(grep -c '^index ghcr.io/acme/app/ui' "$T/pushed.log") $(grep -c '^ui ' "$T/work/pushed.txt")" "0 0"
+check "and the others are published" "$(cut -d' ' -f1 "$T/work/pushed.txt" | tr '\n' ' ')" "operator gitea-runner-base charts/thopus "
 
 NO_ARM_ARCHIVE=yes run
 check "#780: without a platform's archive no release tag is made" "$? $(grep -c '^index' "$T/pushed.log")" "1 0"

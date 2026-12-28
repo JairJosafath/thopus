@@ -8,7 +8,10 @@
 # on a machine of its own and hands over an archive per platform; this pushes
 # the platform's images as <name>:<version>-<arch>, then an index of them as
 # <name>:<version>, so the release's own tag never names half an image. Each
-# archive is loaded, pushed and removed before the next, for disk. An image of
+# archive is loaded, pushed and removed before the next, for disk. An image
+# with a layer that isn't compressed gets no index (#902): Docker's older image
+# store saves plain tar layers, and a push from containerd's store keeps them,
+# which makes a pull several times larger than it needs to be. An image of
 # one platform alone (AMD64_ONLY) gets an index too: a node of another platform
 # is told there is no image for it, not left with an "exec format error".
 #
@@ -114,6 +117,23 @@ images() {
   done
 }
 
+# compressed IMAGE REF: whether every layer of IMAGE, pushed as REF, is gzip or
+# zstd in the registry, or an ::error:: that says how many aren't.
+compressed() {
+  local plain
+  if ! docker buildx imagetools inspect --raw "$2" >"$log"; then
+    echo "::error::can't read $1 back after its push"
+    return 1
+  fi
+  plain=$(jq -r '[.layers[].mediaType] | "\(map(select(test("gzip$|zstd$") | not)) | length) of \(length)"' "$log")
+  case $plain in
+    "0 of 0" | '') echo "::error::$1 lists no layers: $(head -c 300 "$log")" ;;
+    "0 of "*) return 0 ;;
+    *) echo "::error::$1 has layers that aren't compressed: $plain. Docker saved them from its older image store; Images turns containerd's on (release.yml)" ;;
+  esac
+  return 1
+}
+
 # refs[NAME]: its platforms' images by digest; bad[NAME]: one didn't push.
 declare -A refs=() bad=()
 for arch in amd64 arm64; do
@@ -139,6 +159,9 @@ for arch in amd64 arm64; do
           sed -n "s|^$REGISTRY/$name@||p" | head -n1)
         if [ -z "$digest" ]; then
           echo "::error::no digest for $image after its push"
+          failed+=("$name")
+          bad[$name]=1
+        elif ! compressed "$image" "$REGISTRY/$name@$digest"; then
           failed+=("$name")
           bad[$name]=1
         else
