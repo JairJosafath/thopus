@@ -17,6 +17,10 @@ limitations under the License.
 package controller
 
 import (
+	"context"
+	"reflect"
+	"slices"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
@@ -75,11 +79,38 @@ func key(ns, name string) types.NamespacedName {
 	return types.NamespacedName{Namespace: ns, Name: name}
 }
 
+// mustCreate creates objs one after another, and goes on from one of the
+// catalog only once the operator's cache has it. A plan that reaches the
+// operator before what it names is refused, and a spec pushes no second one, so
+// it failed now and then, on changes that had nothing to do with it (#875).
 func mustCreate(objs ...client.Object) {
 	GinkgoHelper()
 	for _, obj := range objs {
 		Expect(k8sClient.Create(ctx, obj)).To(Succeed())
+		Expect(catalogCached(obj)).To(Succeed(), "caching %T %s", obj, obj.GetName())
 	}
+}
+
+// catalogKinds are the kinds a person installs and other kinds name.
+func catalogKinds() []client.Object {
+	return []client.Object{&factoryv1beta1.GitProvider{}, &factoryv1beta1.Agent{}, &factoryv1beta1.Framework{},
+		&factoryv1beta1.Compute{}, &factoryv1beta1.Deployment{}, &factoryv1beta1.Connector{},
+		&factoryv1beta1.Standard{}, &factoryv1beta1.Bundle{}, &factoryv1beta1.Domain{}, &factoryv1beta1.DeployTarget{}}
+}
+
+// catalogCached waits until the operator's cache has the spec that obj, just
+// written, has. It returns at once for a kind that is none of the catalog.
+func catalogCached(obj client.Object) error {
+	if !slices.ContainsFunc(catalogKinds(), func(kind client.Object) bool {
+		return reflect.TypeOf(kind) == reflect.TypeOf(obj)
+	}) {
+		return nil
+	}
+	cached, _ := obj.DeepCopyObject().(client.Object)
+	return untilCached(ctx, func(ctx context.Context) (bool, error) {
+		err := managerClient.Get(ctx, client.ObjectKeyFromObject(obj), cached)
+		return err == nil && cached.GetGeneration() >= obj.GetGeneration(), client.IgnoreNotFound(err)
+	})
 }
 
 func objectMeta(ns, name string) metav1.ObjectMeta {
@@ -133,10 +164,15 @@ func newCatalogSpec(url, ref string, supported ...factoryv1beta1.UnitType) facto
 
 // patch applies mutate to obj and sends the change as a merge patch, so a test's
 // write can't collide with the operator adopting or labelling the object meanwhile.
+// Like mustCreate, it returns once the operator's cache has a change to the
+// catalog: a Unit scaffolded from the Framework as it was stays so (#875).
 func patch(obj client.Object, mutate func()) error {
 	orig, _ := obj.DeepCopyObject().(client.Object)
 	mutate()
-	return k8sClient.Patch(ctx, obj, client.MergeFrom(orig))
+	if err := k8sClient.Patch(ctx, obj, client.MergeFrom(orig)); err != nil {
+		return err
+	}
+	return catalogCached(obj)
 }
 
 // controlledBy asserts that obj's controller ownerReference points at owner.

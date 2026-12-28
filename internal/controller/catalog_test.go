@@ -18,12 +18,12 @@ package controller
 
 import (
 	"crypto/rand"
+	"fmt"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -58,8 +58,7 @@ func createFactoryAt(ns, frameworkRef string) {
 	mustCreate(&corev1.Secret{
 		ObjectMeta: objectMeta(ns, "forge-credentials"),
 		StringData: map[string]string{"username": "c4admin", "token": rand.Text()},
-	})
-	catalog := []client.Object{
+	},
 		&factoryv1beta1.GitProvider{
 			ObjectMeta: objectMeta(ns, "forge"),
 			Spec: factoryv1beta1.GitProviderSpec{
@@ -78,13 +77,7 @@ func createFactoryAt(ns, frameworkRef string) {
 			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.17.0", service, worker, job)},
 		&factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres"),
 			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.5.0", service, worker)}},
-	}
-	mustCreate(catalog...)
-	// The operator checks a plan against its cache. A plan pushed before the
-	// cache has the catalog is refused, and the spec pushes no second try.
-	for _, obj := range catalog {
-		Expect(untilCached(ctx, inCache(obj))).To(Succeed(), "caching %T %s", obj, obj.GetName())
-	}
+	)
 }
 
 var _ = Describe("Unit catalog choices", func() {
@@ -239,5 +232,23 @@ var _ = Describe("Unit catalog choices", func() {
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Message).To(Equal("Connector mongo not found"))
 		}).Should(Succeed())
+	})
+})
+
+// #875: a spec went on before the operator knew of the Compute it made, or of
+// its change to a Framework.
+var _ = Describe("mustCreate and patch", func() {
+	It("return once the operator's cache has what they wrote to the catalog (#875)", func() {
+		ns := newProjectNamespace()
+		for i := range 10 {
+			framework := &factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, fmt.Sprintf("framework-%d", i)),
+				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.0.0", factoryv1beta1.UnitTypeService)}
+			var cached factoryv1beta1.Framework
+			mustCreate(framework)
+			Expect(managerClient.Get(ctx, key(ns, framework.Name), &cached)).To(Succeed())
+			Expect(patch(framework, func() { framework.Spec.Template.Ref = "v1.1.0" })).To(Succeed())
+			Expect(managerClient.Get(ctx, key(ns, framework.Name), &cached)).To(Succeed())
+			Expect(cached.Spec.Template.Ref).To(Equal("v1.1.0"))
+		}
 	})
 })
