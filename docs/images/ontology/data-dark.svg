@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dda5e475f" viewBox="0 0 608 541" width="608" height="541" role="img" aria-label="Entity-relationship diagram for Webshop. 3 entities and 2 relations; the text form names each." data-notation="erd" data-version="d60ba44ea284" data-seal="ec27e373e5e1a4fae17b716525d2689a722f100ca5cfed0d7ef1be0f20740043">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>Entity-relationship diagram for Webshop</title>
+<desc>3 entities and 2 relations; the text form names each.</desc>
+<style>
+.dda5e475f text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.dda5e475f .f-canvas{fill:#14181f}.dda5e475f .s-canvas{stroke:#14181f}
+.dda5e475f .f-ink{fill:#f2f4f7}.dda5e475f .s-ink{stroke:#f2f4f7}
+.dda5e475f .f-header{fill:#2c3a4f}.dda5e475f .s-header{stroke:#2c3a4f}
+.dda5e475f .f-soft{fill:#b4bdca}.dda5e475f .s-soft{stroke:#b4bdca}
+</style>
+<rect width="608" height="541" class="f-canvas"/>
+<path d="M164 184L164 214M164 234L164 264" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<path d="M171 190L157 190M171 195L157 195" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M156 264L164 252L172 264" class="s-ink" fill="none" stroke-width="1.3"/>
+<circle cx="164" cy="247" r="5" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M254 334L297 334M332 334L374 334" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<path d="M254 326L266 334L254 342" class="s-ink" fill="none" stroke-width="1.3"/>
+<circle cx="271" cy="334" r="5" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M368 341L368 327M363 341L363 327" class="s-ink" fill="none" stroke-width="1.3"/>
+<rect x="74" y="264" width="180" height="140" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="74" y="264" width="180" height="30" class="f-header s-ink" stroke-width="1.5"/>
+<path d="M111 294L111 404" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M74 318L254 318" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="54" y="64" width="220" height="120" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="54" y="64" width="220" height="30" class="f-header s-ink" stroke-width="1.5"/>
+<path d="M91 94L91 184" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M54 118L274 118" class="s-ink" fill="none" stroke-width="1"/>
+<rect x="374" y="274" width="180" height="120" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="374" y="274" width="180" height="30" class="f-header s-ink" stroke-width="1.5"/>
+<path d="M411 304L411 394" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M374 328L554 328" class="s-ink" fill="none" stroke-width="1"/>
+<path d="M24 460L68 460" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M62 467L62 453M57 467L57 453" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M161 460L205 460" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M205 468L193 460L205 452" class="s-ink" fill="none" stroke-width="1.3"/>
+<circle cx="188" cy="460" r="5" class="f-canvas s-ink" stroke-width="1.3"/>
+<path d="M309 460L353 460" class="s-ink" fill="none" stroke-width="1.3" stroke-dasharray="8 5"/>
+<text x="164" y="284" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">Order line</text>
+<text x="84" y="313" font-size="12" font-weight="bold" class="f-ink">PK</text>
+<text x="121" y="313" font-size="12" font-weight="bold" class="f-ink">id</text>
+<text x="193" y="313" font-size="12" class="f-ink">uuid</text>
+<text x="84" y="333" font-size="12" font-weight="bold" class="f-ink">FK</text>
+<text x="121" y="333" font-size="12" class="f-ink">order_id</text>
+<text x="193" y="333" font-size="12" class="f-ink">uuid</text>
+<text x="84" y="353" font-size="12" font-weight="bold" class="f-ink">FK</text>
+<text x="121" y="353" font-size="12" class="f-ink">product_id</text>
+<text x="193" y="353" font-size="12" class="f-ink">uuid</text>
+<text x="121" y="373" font-size="12" class="f-ink">amount</text>
+<text x="193" y="373" font-size="12" class="f-ink">integer</text>
+<text x="121" y="393" font-size="12" class="f-ink">price_cents</text>
+<text x="193" y="393" font-size="12" class="f-ink">integer</text>
+<text x="164" y="84" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">Order</text>
+<text x="64" y="113" font-size="12" font-weight="bold" class="f-ink">PK</text>
+<text x="101" y="113" font-size="12" font-weight="bold" class="f-ink">id</text>
+<text x="196" y="113" font-size="12" class="f-ink">uuid</text>
+<text x="101" y="133" font-size="12" class="f-ink">customer_email</text>
+<text x="196" y="133" font-size="12" class="f-ink">text</text>
+<text x="101" y="153" font-size="12" class="f-ink">state</text>
+<text x="196" y="153" font-size="12" class="f-ink">text</text>
+<text x="101" y="173" font-size="12" class="f-ink">placed_at</text>
+<text x="196" y="173" font-size="12" class="f-ink">timestamp</text>
+<text x="464" y="294" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">Product</text>
+<text x="384" y="323" font-size="12" font-weight="bold" class="f-ink">PK</text>
+<text x="421" y="323" font-size="12" font-weight="bold" class="f-ink">id</text>
+<text x="493" y="323" font-size="12" class="f-ink">uuid</text>
+<text x="421" y="343" font-size="12" class="f-ink">name</text>
+<text x="493" y="343" font-size="12" class="f-ink">text</text>
+<text x="421" y="363" font-size="12" class="f-ink">price_cents</text>
+<text x="493" y="363" font-size="12" class="f-ink">integer</text>
+<text x="421" y="383" font-size="12" class="f-ink">in_stock</text>
+<text x="493" y="383" font-size="12" class="f-ink">integer</text>
+<text x="164" y="228" font-size="12" text-anchor="middle" class="f-ink">has</text>
+<text x="314" y="338" font-size="12" text-anchor="middle" class="f-ink">is for</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">Entity-relationship diagram for Webshop</text>
+<text x="24" y="438" font-size="12" font-weight="bold" class="f-ink">Legend</text>
+<text x="76" y="464" font-size="12" class="f-ink">exactly one</text>
+<text x="213" y="464" font-size="12" class="f-ink">none or more</text>
+<text x="361" y="464" font-size="12" class="f-ink">non-identifying</text>
+<text x="24" y="499" font-size="12" class="f-soft">PK: primary key. FK: foreign key. UK: unique. Optional: it may be empty.</text>
+<text x="24" y="518" font-size="12" class="f-soft">Drawn from the ontology at d60ba44ea284. Don't edit it: change the ontology and draw it again.</text>
+</svg>

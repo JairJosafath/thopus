@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="d1d283cc4" viewBox="0 0 608 631" width="608" height="631" role="img" aria-label="State machine diagram for Order. 3 states and 4 transitions; the text form names each." data-notation="uml-states" data-version="d60ba44ea284" data-seal="56873be537f8b067aedee97e34d79c7f8752810476bd2db4103794b46989bb89">
+<!-- Made from the ontology by thopus. Don't edit: change the ontology and draw it again. -->
+<title>State machine diagram for Order</title>
+<desc>3 states and 4 transitions; the text form names each.</desc>
+<style>
+.d1d283cc4 text{font-family:Arial,Helvetica,'Liberation Sans',Arimo,sans-serif;white-space:pre}
+.d1d283cc4 .f-canvas{fill:#14181f}.d1d283cc4 .s-canvas{stroke:#14181f}
+.d1d283cc4 .f-ink{fill:#f2f4f7}.d1d283cc4 .s-ink{stroke:#f2f4f7}
+.d1d283cc4 .f-soft{fill:#b4bdca}.d1d283cc4 .s-soft{stroke:#b4bdca}
+</style>
+<rect width="608" height="631" class="f-canvas"/>
+<rect x="214" y="64" width="180" height="510" class="s-ink" fill="none" stroke-width="1.2"/>
+<path d="M304 154L304 214" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M299 204L304 214L309 204" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M304 254L304 314" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M299 304L304 314L309 304" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M294 354L294 414" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M289 404L294 414L299 404" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M304 454L304 514" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M299 504L304 514L309 504" class="s-ink" fill="none" stroke-width="1.3"/>
+<path d="M214 64H301V82L293 90H214Z" class="f-canvas s-ink" stroke-width="1.2"/>
+<circle cx="304" cy="144" r="10" class="f-ink"/>
+<rect x="254" y="214" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="254" y="314" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<rect x="254" y="414" width="100" height="40" rx="12" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="304" cy="524" r="10" class="f-canvas s-ink" stroke-width="1.5"/>
+<circle cx="304" cy="524" r="6" class="f-ink"/>
+<text x="222" y="82" font-size="13" font-weight="bold" class="f-ink">stm Order</text>
+<text x="304" y="240" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">new</text>
+<text x="304" y="340" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">placed</text>
+<text x="304" y="440" font-size="13" font-weight="bold" text-anchor="middle" class="f-ink">paid</text>
+<text x="310" y="288" font-size="12" class="f-ink">Place order</text>
+<text x="300" y="388" font-size="12" class="f-ink">Take payment</text>
+<text x="24" y="40" font-size="20" font-weight="bold" class="f-ink">State machine diagram for Order</text>
+<text x="24" y="608" font-size="12" class="f-soft">Drawn from the ontology at d60ba44ea284. Don't edit it: change the ontology and draw it again.</text>
+</svg>
