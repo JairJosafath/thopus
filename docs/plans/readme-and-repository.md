@@ -75,9 +75,11 @@ loads no font for a picture.
 | B, the road | You ask, agents build, thopus merges | Clear, but the drawing under it says the same, and its small words are lost on a phone |
 | C, the fence | The logo's nested squares as a blueprint: the cluster, the sandbox, the work | The calmest, and says the least |
 
-A is in `docs/images/banner.svg` and `banner-dark.svg`. The others are in `docs/screenshots/866-banner-*.svg`. To
+All three: `docs/screenshots/866-banners.webp`. A is in `docs/images/banner.svg` and `banner-dark.svg`. The others are in `docs/screenshots/866-banner-*.svg`. To
 switch, copy the pair over A's and change the alt text in the README. The line in it, *The open software
 factory*, is the owner's description of the repository. `docs/images/social-preview.png` is A at 1280 × 640.
+
+The README on GitHub, light, dark and on a phone of 390 pixels: `docs/screenshots/866-readme-*.webp`.
 
 ## The Markdown files in the root
 
@@ -95,8 +97,8 @@ factory*, is the owner's description of the repository. `docs/images/social-prev
 | `SUPPORT.md` | **moves to `.github/`** | 0 of 16; Argo CD has it in `docs/`. GitHub finds it there as well, and it only points to a page |
 | `DEVELOPMENT.md` | **moves to `docs/dev/development.md`**, with the layout below | 1 of 16 (kagent). Contributing leads to it |
 
-Nothing moves in this change. `.github/` is the owner's, and `DEVELOPMENT.md` is named in `hack/`, `.vscode/`, the
-docs' menu and two templates, so it moves together with those.
+Nothing moves in this change. `.github/` is the owner's, and `DEVELOPMENT.md` is named in `hack/`, `.vscode/` and
+the docs' menu, so it moves together with those.
 
 ## The layout of docs/
 
@@ -116,7 +118,7 @@ What the ten trees show:
 
 | Now | Proposal | Reason |
 | --- | --- | --- |
-| Nine guides loose in `docs/` (`adopt.md`, `github.md`, `alerts.md` and others) | into `docs/guides/`, `docs/operate/` and `docs/reference/`, by the menu's sections | Whoever browses GitHub finds what the site's menu says. `url` in `docs/site/nav/` keeps the addresses |
+| Thirteen guides loose in `docs/` (`adopt.md`, `github.md`, `alerts.md` and others) | into `docs/guides/`, `docs/operate/` and `docs/reference/`, by the menu's sections | Whoever browses GitHub finds what the site's menu says. `url` in `docs/site/nav/` keeps the addresses |
 | `docs/getting-started/` with 17 files | only the pages of *Get started*; the others to `guides/` and `install/` | An install for production is no first step |
 | `architecture.md`, `design-history.md`, `openssf.md`, `DEVELOPMENT.md` | `docs/dev/` | They are for who works on thopus |
 | `design.md` | stays | It is the spec, and `AGENTS.md`, the code and the plans name it there |
