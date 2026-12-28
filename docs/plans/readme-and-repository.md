@@ -2,8 +2,8 @@
 
 Issue: [#866](https://github.com/JairJosafath/thopus/issues/866). Written 2026-12-28, from main at d4d714a.
 
-**Status:** the banner, the README and the social picture are made. The settings page, the move of
-`SUPPORT.md` and the new layout of `docs/` are open: see [For the owner](#for-the-owner) and [The layout of
+**Status:** the banner, the README and the social picture are made. The settings page and the
+new layout of `docs/` are open: see [For the owner](#for-the-owner) and [The layout of
 docs/](#the-layout-of-docs).
 
 ## Goal
@@ -55,7 +55,7 @@ screen; Temporal and Tilt show a video's cover instead.
 | A command to paste | 7 of 16 | The quickstart needs no account, so there is no reason to send people elsewhere first |
 | A *Status* section, and "before 1.0" in the opening | 0 of 16 | Theirs are in production use, ours isn't. Being honest wins over the custom |
 | No table of contents, no list of features, no stars or contributors | 3 of 16 have a list of contents (KEDA, kagent, Windmill) | GitHub makes one. With no users yet, there is nothing to show off |
-| About 700 words, half of them alt texts, links and code | Median 634 | The detail is on the docs site |
+| About 700 words, some 430 of them text to read | Median 634, counted the same way | The detail is on the docs site |
 
 Pictures with text have a version for a phone (`media="(max-width: 767px)"`), as on the docs site: the wide
 drawing has letters of 5 pixels there.
@@ -94,10 +94,10 @@ The README on GitHub, light, dark and on a phone of 390 pixels: `docs/screenshot
 | `NOTICE` | stays | 4 of 16. The Apache License asks to pass it on |
 | `ROADMAP.md` | stays | 2 of 16; Argo CD has it in `docs/`. Before 1.0 it is what people look for |
 | `GOVERNANCE.md` | stays | 1 of 16. It is the owner's file |
-| `SUPPORT.md` | **moves to `.github/`** | 0 of 16; Argo CD has it in `docs/`. GitHub finds it there as well, and it only points to a page |
+| `SUPPORT.md` | **moved to `.github/`** | 0 of 16; Argo CD has it in `docs/`. GitHub finds it there as well, and it only points to a page |
 | `DEVELOPMENT.md` | **moves to `docs/dev/development.md`**, with the layout below | 1 of 16 (kagent). Contributing leads to it |
 
-Nothing moves in this change. `.github/` is the owner's, and `DEVELOPMENT.md` is named in `hack/`, `.vscode/` and
+`SUPPORT.md` moves in this change, by the owner's word of 2026-12-28. `DEVELOPMENT.md` is named in `hack/`, `.vscode/` and
 the docs' menu, so it moves together with those.
 
 ## The layout of docs/
@@ -142,5 +142,3 @@ GitHub's settings can't be changed from an agent's session.
      `automation` `ontology` `knowledge-graph` `gitea` `helm` `golang`
 2. **Social preview:** *Settings*, *General*, *Social preview*, *Edit*, *Upload an image*:
    `docs/images/social-preview.png`.
-3. **`SUPPORT.md`:** `git mv SUPPORT.md .github/SUPPORT.md`, and in it `docs/help/support.md` becomes
-   `../docs/help/support.md` and `SECURITY.md` becomes `../SECURITY.md`.
