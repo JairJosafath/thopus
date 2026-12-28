@@ -220,9 +220,10 @@ export function ExplorerSpace({
               aria-label={label}
               aria-pressed={b.id === pick}
               tabIndex={b.id === tabTo ? 0 : -1}
-              onFocus={() => {
+              onFocus={(e) => {
                 setStop(b.id)
-                scene.current?.point(b.id)
+                // A press gives the focus too, and lighting moves the names: this one has to stay under the finger.
+                if (e.currentTarget.matches(':focus-visible')) scene.current?.point(b.id)
               }}
               onBlur={() => scene.current?.point(undefined)}
               onClick={() => acts.current.onPick(b.id === pick ? undefined : b.id)}

@@ -32,6 +32,8 @@ The webshop: you sell home goods, and want to sell them online. Use these names 
 | *Reorder at today's prices*, on `orders-api` | the change to talk about |
 | `v0.2.0`, Gitea | the release, and the Git host unless the page is about another |
 
+The front shows a fact checker for YouTube videos instead: the README, and `the-loop`, the drawing it shares.
+
 `orders-cli` is only for *Build an app by hand* and the one real run. Say once on a page that its example is
 made up.
 

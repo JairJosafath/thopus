@@ -38,24 +38,24 @@ It is [before 1.0](#status): don't install it on a cluster that runs production.
   <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="docs/drawings/the-loop-phone-dark.svg">
   <source media="(max-width: 767px)" srcset="docs/drawings/the-loop-phone.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/drawings/the-loop-dark.svg">
-  <img src="docs/drawings/the-loop.svg" alt="How thopus works, from left to right. You ask for an online shop. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.">
+  <img src="docs/drawings/the-loop.svg" alt="How thopus works, from left to right. You ask for an app that checks the facts in a YouTube video. In your Kubernetes cluster the planner maps it and writes issues with checklists. An implementer builds an issue, and a reviewer judges the change. thopus merges it and releases it. What breaks comes back as a proposed issue, which waits until you or a triager accept it.">
 </picture>
 
 ## It knows your app
 
-From your idea, the planner makes [the ontology](docs/concepts/how-thopus-understands.md). It can say why the app
-exists, who uses it, what happens in it, what exists, and which parts get built. Each agent gets the piece that its
-part needs. In the UI you turn it around in 3D, and pick a thing to see what breaks when it changes.
+From your idea, the planner makes [the ontology](docs/concepts/how-thopus-understands.md): why the app exists, who
+uses it, what happens in it, what exists, and which parts get built. In the UI you pick one thing, here *Show flags*
+of the fact checker, and see all that it is tied to. Each agent gets the piece that its part needs.
 
 <picture>
   <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="docs/images/explorer-phone-dark.webp">
   <source media="(max-width: 767px)" srcset="docs/images/explorer-phone.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/explorer-dark.webp">
-  <img src="docs/images/explorer.webp" alt="The 3D explorer in thopus's UI, on an app that checks facts in videos. Five see-through layers stand one above the other: Why, Who, What happens, What exists and What we build. Lines run from a goal at the top, through people, steps and things, down to the parts that get built.">
+  <img src="docs/images/explorer.webp" alt="The 3D explorer in thopus's UI, on the fact checker, with the step Show flags picked. Lines run from it over five see-through layers: up to its goal, Flags while watching, and to the Viewer whom it tells, to the steps that lead to it, to the Source, Verdict and Statement that it reads, and down to the part that gets built, viewer-side-panel. All else is small and grey.">
 </picture>
 
-<sub>The explorer in the UI. The app is made up. A question mark is something nobody has said yet. The explorer is
-on main, and comes with the release after 0.33.2.</sub>
+<sub>The fact checker is made up. A question mark is something nobody has said yet. The explorer is on main, and
+comes with the release after 0.33.2.</sub>
 
 ## Try it
 

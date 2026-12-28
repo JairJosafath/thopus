@@ -14,11 +14,11 @@ drawing:
   source: docs/drawings/the-loop.svg
   caption: "By default the agent is Claude Code and the Git host is Gitea."
   alt: >-
-    How thopus works, from left to right. You ask for an online shop. In your
-    Kubernetes cluster the planner maps it and writes issues with checklists. An
-    implementer builds an issue, and a reviewer judges the change. thopus merges it
-    and releases it. What breaks comes back as a proposed issue, which waits until
-    you or a triager accept it.
+    How thopus works, from left to right. You ask for an app that checks the facts in
+    a YouTube video. In your Kubernetes cluster the planner maps it and writes issues
+    with checklists. An implementer builds an issue, and a reviewer judges the change.
+    thopus merges it and releases it. What breaks comes back as a proposed issue, which
+    waits until you or a triager accept it.
 
 # What isn't proven, with a link to the rest of it.
 proof:

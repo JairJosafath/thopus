@@ -22,6 +22,11 @@
 // ontology, docs/examples/webshop, as its own test reads it. They come from
 // a fake API and the ontology engine (npm run engine, which needs Go), so they
 // have no "Demo data" mark either: their caption says that the data is made up.
+// explorer is the README's: the ontology engine's example of a fact checker,
+// with one thing picked. It goes to another folder, so it is taken only by name:
+//
+//   node scripts/docs-shots.mjs ../docs/images --only explorer
+//
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -29,6 +34,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { createServer, resolveUpstream } from '../server.mjs'
+import { explorerApi } from '../test/explorerApi.mjs'
 import { fakeApi, listen } from '../test/fakeApi.mjs'
 import { fixtureApi } from '../test/fixture.mjs'
 import { launchChromiumOrExit } from './browser.mjs'
@@ -67,6 +73,19 @@ async function describeAnApp(p) {
   await p.getByRole('textbox').first().fill('Neighbours lend each other tools, with a calendar for who has what.')
 }
 
+/** Turns the explorer's drawing with a drag, then picks one thing by its name: the camera fits it from that side. */
+const turnAndPick = (name, turn) => async (p, phone) => {
+  const drawing = await p.locator('.exp-scene').boundingBox()
+  const [x, y] = [drawing.x + drawing.width / 2, drawing.y + drawing.height - 30]
+  const [dx, dy] = phone ? turn.phone : turn.wide
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.mouse.move(x + dx, y + dy, { steps: 4 })
+  await p.mouse.up()
+  await p.locator('.exp-name:visible', { hasText: name }).click()
+  await p.locator('.exp-side h2', { hasText: name }).waitFor()
+}
+
 /** Tries to take the picked link away, and sends nothing. */
 async function tryWithout(p, phone) {
   if (phone) await p.getByRole('button', { name: 'More' }).click()
@@ -83,9 +102,22 @@ async function tryWithout(p, phone) {
  * ends where the page's content does, or between two cards; phone: the height
  * of a phone's window for the phone's picture, or true for the card on it, or
  * the card there, the text it ends above and the window's width; none without it;
- * example: on docs/examples/webshop and not on the demo.
+ * example: on docs/examples/webshop and not on the demo; checker: on the
+ * engine's fact checker; drawing: crop to the explorer's drawing, without the
+ * panel and the buttons over it.
  */
 const SHOTS = [
+  {
+    name: 'explorer',
+    checker: true,
+    drawing: true,
+    role: 'owner',
+    query: page('Problem', 'fact-checker', 'context'),
+    before: turnAndPick('Show flags', { wide: [0, -28], phone: [40, -22] }),
+    width: 1360,
+    height: 760,
+    phone: 940,
+  },
   { name: 'my-apps', role: 'owner', query: 'area=problems', height: 620, phone: 752 },
   { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900, phone: 940 },
   { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700, phone: 740 },
@@ -262,6 +294,7 @@ async function shoot(browser, base, shot, dark, phone) {
     locale: 'en-US',
     timezoneId: 'UTC',
   })
+  const own = shot.example || shot.checker
   try {
     await context.addInitScript(
       ([role, advanced]) => {
@@ -275,10 +308,9 @@ async function shoot(browser, base, shot, dark, phone) {
     const errors = []
     tab.on('pageerror', (err) => errors.push(err.message))
     await tab.clock.setFixedTime(NOW)
-    await tab.goto(`${base[shot.example ? 'example' : 'demo']}/?${shot.example ? '' : 'demo=1&'}${shot.query}`, {
-      waitUntil: 'load',
-    })
-    if (shot.example) await tab.locator('.exp-name:visible, .needs-list, main h1').first().waitFor()
+    const from = shot.checker ? 'checker' : shot.example ? 'example' : 'demo'
+    await tab.goto(`${base[from]}/?${own ? '' : 'demo=1&'}${shot.query}`, { waitUntil: 'load' })
+    if (own) await tab.locator('.exp-name:visible, .needs-list, main h1').first().waitFor()
     else await tab.locator('.status', { hasText: 'Demo data' }).waitFor()
     if (await tab.getByText('UI dev', { exact: true }).count())
       throw new Error('the build says "UI dev": build it with THOPUS_UI_VERSION set to the release')
@@ -302,6 +334,14 @@ async function shoot(browser, base, shot, dark, phone) {
         clip.height = end.y - clip.y
       }
     }
+    if (shot.drawing) {
+      const [all, panel, buttons] = await Promise.all(
+        ['.exp-scene', '.exp-side', '.exp-lens'].map((part) => tab.locator(part).boundingBox()),
+      )
+      // Inside of the frame's line and its round corners.
+      const [x, y, right] = [all.x + 5, all.y + 5, phone ? all.x + all.width - 5 : panel.x - MARGIN]
+      clip = { x, y, width: right - x, height: buttons.y - y }
+    }
     const png = await tab.screenshot({ clip })
     if (errors.length) throw new Error(`the page threw: ${errors.join('; ')}`)
     return await toWebP(tab, png)
@@ -314,7 +354,7 @@ async function shoot(browser, base, shot, dark, phone) {
 const variantsOf = (shot) =>
   [false, ...(shot.phone ? [true] : [])].flatMap((phone) => [false, true].map((d) => [phone, d]))
 
-const shots = SHOTS.filter((s) => s.name.startsWith(values.only))
+const shots = SHOTS.filter((s) => (values.only ? s.name.startsWith(values.only) : !s.checker))
 if (!shots.length) {
   console.error(`No picture starts with "${values.only}": ${SHOTS.map((s) => s.name).join(', ')}`)
   process.exit(2)
@@ -329,6 +369,7 @@ async function serve(name, api, options) {
 }
 await serve('demo', fakeApi('webshop'))
 if (shots.some((s) => s.example)) await serve('example', (await exampleApi()).api, { actions: 'service-account' })
+if (shots.some((s) => s.checker)) await serve('checker', (await explorerApi(NOW)).api, { actions: 'service-account' })
 const browser = await launchChromiumOrExit()
 let saved = 0
 let failed = 0
