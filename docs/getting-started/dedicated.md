@@ -4,7 +4,7 @@ A production install gives a team the UI and Gitea at their own host names, behi
 sign-in, two operators and network storage. One command installs it from one file of yours, and
 the same command upgrades it.
 
-Feature status: [Tested against fakes](../reference/status.md).
+Feature status: [Tested against fakes](../reference/status.md). Read [your responsibility](../install/responsibility.md) first.
 
 ## Decide before you install
 

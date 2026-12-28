@@ -95,4 +95,4 @@ review or merge.
 - [Send hard issues to a stronger model](configure-it.md#send-hard-issues-to-a-stronger-model):
   this fills `implementer-strong`.
 - [Approvals](../guides/approvals.md): choose what waits for you.
-- [What an agent can't do](fence.md): the limits that hold for every crew.
+- [What an agent can't do](fence.md): the limits around the agents in your cluster.

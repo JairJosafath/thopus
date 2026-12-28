@@ -273,7 +273,10 @@
 /* In line with the first page's text. */
 .hextra-footer > div { max-width: var(--hextra-max-page-width); padding: 1.25rem 1.5rem; }
 @media (min-width: 48rem) { .hextra-footer > div { padding-inline: 3rem; } }
-.hextra-footer .hextra-custom-footer { padding: 0; }
+.hextra-footer .hextra-custom-footer { padding-block: 0; }
+.site-responsibility { padding-top: 1.25rem; font-size: .75rem; line-height: 1.5; }
+@media (max-width: 39.99rem) { .site-responsibility { text-align: center; } }
+.hextra-footer a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .hextra-footer > div > div > div { margin-top: 0; }
 
 /* As high as the window without the bar and the footer. */

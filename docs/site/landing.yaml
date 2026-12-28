@@ -55,7 +55,7 @@ cards:
     text: Choose the models, the repositories and what waits for you. Each with its YAML.
     source: docs/concepts/configure-it.md
   - title: What an agent can't do
-    text: Push to main, for one, or merge. The fence around every agent, and its limits.
+    text: Push to main, for one, or merge. The fence around the agents in your cluster, and its limits.
     source: docs/concepts/fence.md
 
 # The cards of a released version that lacks the guide of one above.
