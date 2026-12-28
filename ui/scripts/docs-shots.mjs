@@ -19,7 +19,7 @@
 // in a page's text column; it has no mark, so its caption must say it. A new
 // picture is a line in SHOTS.
 // The pictures named ontology-* show the example of the docs' pages on the
-// ontology, docs/examples/webshop, as test/docsexample reads it. They come from
+// ontology, docs/examples/webshop, as its own test reads it. They come from
 // a fake API and the ontology engine (npm run engine, which needs Go), so they
 // have no "Demo data" mark either: their caption says that the data is made up.
 // Needs Chromium once: npx playwright install chromium-headless-shell.

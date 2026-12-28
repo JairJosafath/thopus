@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package docsexample
+package webshop
 
 import (
 	"bytes"
@@ -31,13 +31,14 @@ import (
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
-// After a change to docs/examples/webshop: go test ./test/docsexample -update
+// The test lies beside what it reads, so a change to a file here selects it.
+// After one: go test ./docs/examples/webshop -update
 // Then take the pictures of the UI again (ui/scripts/docs-shots.mjs).
 var update = flag.Bool("update", false, "write what the docs show of the example again")
 
 const (
-	example  = "../../docs/examples/webshop"
-	pictures = "../../docs/images/ontology"
+	example  = "."
+	pictures = "pictures"
 )
 
 // units are the webshop's Units, as config/samples/webshop/story.yaml has them,

@@ -14,6 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package docsexample holds the made-up webshop of the docs (docs/examples/webshop)
+// Package webshop holds the made-up webshop of the docs, this directory,
 // to the ontology engine: what the pages show of it is what thopus makes of it.
-package docsexample
+package webshop

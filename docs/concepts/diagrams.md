@@ -3,22 +3,22 @@
 thopus draws your app from [its ontology](how-thopus-understands.md), in the notation that each
 field already uses. Nobody keeps a drawing up to date by hand.
 
-![The webshop as a C4 container diagram: the customer and the shop owner, the storefront, catalog-api, orders-api and payments-worker with the technology of each, and the payment provider outside.](../images/ontology/software.svg "The software, in C4. This page's webshop is made up; thopus drew every picture from it.")
+![The webshop as a C4 container diagram: the customer and the shop owner, the storefront, catalog-api, orders-api and payments-worker with the technology of each, and the payment provider outside.](../examples/webshop/pictures/software.svg "The software, in C4. This page's webshop is made up; thopus drew every picture from it.")
 
 > **Status:** [`after v0.33.2`](../reference/status.md). Agents ask for them with a command, and you can [run
 > it too](#draw-one-yourself). The web UI doesn't show them yet.
 
 ## The data
 
-![The webshop's data in crow's foot notation: order, order line and product with their fields and keys, and how many of one belong to the other.](../images/ontology/data.svg "Crow's foot: an order has order lines, each for one product.")
+![The webshop's data in crow's foot notation: order, order line and product with their fields and keys, and how many of one belong to the other.](../examples/webshop/pictures/data.svg "Crow's foot: an order has order lines, each for one product.")
 
 ## What can happen to an order
 
-![The states of an order as a UML state machine: new, placed and paid, with the step that leads from one to the next.](../images/ontology/states.svg "UML: each arrow is a step of the ontology.")
+![The states of an order as a UML state machine: new, placed and paid, with the step that leads from one to the next.](../examples/webshop/pictures/states.svg "UML: each arrow is a step of the ontology.")
 
 ## What runs in the cluster
 
-![The webshop in Kubernetes: the workloads, services and database of its parts, with the icons that Kubernetes uses.](../images/ontology/cluster.svg "Kubernetes, with its own icons.")
+![The webshop in Kubernetes: the workloads, services and database of its parts, with the icons that Kubernetes uses.](../examples/webshop/pictures/cluster.svg "Kubernetes, with its own icons.")
 
 ## What isn't known isn't drawn
 
