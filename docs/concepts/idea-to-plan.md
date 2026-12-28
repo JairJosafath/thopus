@@ -21,7 +21,7 @@ agents look up at most three of those:
 
 This fact is in the example. The law and the quote are real:
 
-```markdown {filename="context/total-before-ordering.md",hl_lines=["6-7",11]}
+```markdown {filename="context/total-before-ordering.md",hl_lines=["7-8",12]}
 ---
 kind: Law
 core: fact

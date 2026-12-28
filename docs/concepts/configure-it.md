@@ -97,7 +97,8 @@ The planner [chooses between your cluster and AWS](idea-to-plan.md#kubernetes-or
 many people use the app at once against this number of the chart:
 
 ```yaml {filename="values.yaml"}
-clusterPeople: 500   # a mini PC at home; 10000 is the default, an estimate for one machine
+# 10000 is the default, an estimate for a cluster of one machine
+clusterPeople: 500   # a mini PC at home
 ```
 
 [Put it in your settings file](../install/upgrade.md#change-a-setting). It counts for parts planned after it.
