@@ -39,7 +39,7 @@ const (
 )
 
 func files(list, src string) generate.Version {
-	return generate.Version{Files: fstest.MapFS{Versions: {Data: []byte(list)}, Catalog: {Data: []byte(src)}, guide: {}}}
+	return generate.Version{Files: fstest.MapFS{Versions: {Data: []byte(list)}, Catalog: {Data: []byte(src)}, guides[1]: {}}}
 }
 
 // #694: the table is the program's, from the versions and the catalog.

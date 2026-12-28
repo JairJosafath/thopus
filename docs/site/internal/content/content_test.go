@@ -499,3 +499,50 @@ func TestWrongPointers(t *testing.T) {
 		})
 	}
 }
+
+// TestGuideInAnotherFolder: a guide that changes folder keeps its page in a
+// release that has main's navigation and the guide at its old place, and the
+// file left there leads on, for a reader of GitHub (#880).
+func TestGuideInAnotherFolder(t *testing.T) {
+	t.Parallel()
+	const list = "{title: Guides, description: \"Start with [Adopt](docs/guides/adopt.md#one).\", pages: [{source: docs/guides/adopt.md, before: docs/adopt.md}]}"
+	const pointer = "<!-- moved: docs/guides/adopt.md -->\n# Adopt\n\nThis is now [Adopt](guides/adopt.md).\n"
+	files := func(guide, old string) map[string]string {
+		all := map[string]string{nav.Dir + "/10-guides.yaml": list, "docs/guides/adopt.md": guide, "docs/adopt.md": old}
+		for name, text := range all {
+			if text == "" {
+				delete(all, name)
+			}
+		}
+		return all
+	}
+
+	release := collect(t, false, nil, files("", "# Adopt\n\n## One\n"))
+	p := release.byURL["guides/adopt/"]
+	if p == nil || p.Source != "docs/adopt.md" || p.Named != "docs/guides/adopt.md" || problems(release) != "" {
+		t.Fatalf("a release with the guide at its old place has %+v, problems %q", p, problems(release))
+	}
+	if release.Links["docs/adopt.md"] != p || release.Links["docs/guides/adopt.md"] != p {
+		t.Error("a link by the old or the new place doesn't lead to the page")
+	}
+	if g := release.in.Guides; len(g) != 1 || g[0].File != "docs/adopt.md" {
+		t.Errorf("the generators read %+v", g)
+	}
+
+	for name, c := range map[string]struct {
+		guide, old, want string
+	}{
+		"no file left": {"# Adopt\n\n## One\n", "", ""},
+		"a pointer":    {"# Adopt\n\n## One\n", pointer, ""},
+		"a link to it": {"# Adopt\n\n## One\n\n[x](../adopt.md)\n", pointer, "docs/guides/adopt.md:5: docs/adopt.md has moved: link to docs/guides/adopt.md"},
+		"a copy":       {"# Adopt\n\n## One\n", "# Adopt\n", "docs/adopt.md:1: docs/adopt.md has moved to docs/guides/adopt.md: make this a pointer to it, or delete it"},
+	} {
+		set := collect(t, true, nil, files(c.guide, c.old))
+		if got := problems(set); !strings.HasPrefix(got, c.want) || c.want == "" && got != "" {
+			t.Errorf("%s: the problems are %q, want %q", name, got, c.want)
+		}
+		if p := set.byURL["guides/adopt/"]; p == nil || p.Source != "docs/guides/adopt.md" || len(set.Moved) != 0 {
+			t.Errorf("%s: the page is %+v, and %+v lead on", name, p, set.Moved)
+		}
+	}
+}

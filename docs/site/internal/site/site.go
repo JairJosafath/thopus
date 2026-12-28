@@ -409,11 +409,11 @@ type cardLogo struct {
 
 func (b *builder) cards(v *version, p *content.Page) (cards []logoCard) {
 	listed := func(source string) bool {
-		return slices.ContainsFunc(p.Children, func(child *content.Page) bool { return child.Source == source })
+		return slices.ContainsFunc(p.Children, func(child *content.Page) bool { return child.Named == source })
 	}
 	for _, child := range p.Children {
 		c := logoCard{Link: "/" + child.Key()}
-		for _, l := range b.logos.Cards(child.Source, listed) {
+		for _, l := range b.logos.Cards(child.Named, listed) {
 			logo := cardLogo{Logo: b.url(v, nil) + "logos/" + l.File, Tile: l.Tile}
 			if l.Dark != "" {
 				logo.Dark = b.url(v, nil) + "logos/" + l.Dark

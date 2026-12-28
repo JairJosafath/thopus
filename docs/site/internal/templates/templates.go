@@ -36,8 +36,10 @@ const (
 	Versions = "templates/versions.txt"
 	// Catalog is the chart's values, whose catalog.entries say what goes together.
 	Catalog = "dist/chart/values.yaml"
-	guide   = "docs/templates.md"
 )
+
+// guides are where the guide to the templates is, and where v0.33.2 has it.
+var guides = []string{"docs/reference/templates.md", "docs/templates.md"}
 
 // The kinds that a table treats in a way of its own.
 const (
@@ -114,8 +116,11 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := fs.Stat(v.Files, guide); err == nil {
-		body = fmt.Sprintf("To choose one by what you build, start with [Templates](/%s).\n\n", guide) + body
+	for _, guide := range guides {
+		if _, err := fs.Stat(v.Files, guide); err == nil {
+			body = fmt.Sprintf("To choose one by what you build, start with [Templates](/%s).\n\n", guide) + body
+			break
+		}
 	}
 	return []generate.Page{{
 		Slug: "template-versions", Title: "Template versions", Source: Versions, StandsFor: []string{Versions},
