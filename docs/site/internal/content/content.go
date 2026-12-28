@@ -709,12 +709,19 @@ func (s *Set) add(where string, p *Page, doc markdown.Doc, standsFor ...string) 
 		s.AddImage(Resolve(p.Source, image))
 	}
 	for _, link := range doc.Links {
+		if file := Resolve(p.Source, link); download.MatchString(file) {
+			s.AddImage(file)
+		}
 		if file, fragment, ok := strings.Cut(link, "#"); ok && fragment != "" && strings.HasSuffix(file, ".md") {
 			s.Anchors[Resolve(p.Source, file)] = nil // read once every page is known
 		}
 	}
 	return p
 }
+
+// download matches the files of the logo. A link to one gets the file itself,
+// where another picture is shown on GitHub.
+var download = regexp.MustCompile(`^docs/images/logo/.*\.(svg|png)$`)
 
 // AddImage publishes an image, and the one for the dark theme that stands
 // beside it. It reports whether the version has the image.

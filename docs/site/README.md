@@ -214,6 +214,9 @@ page's words it is main's for every version.
 A drawing is made with [the drawing kit](../dev/drawings.md), not as a Mermaid
 block.
 
+A link to a file of [the logo](../images/logo/README.md) saves the file. One to any other picture
+leads to GitHub.
+
 Notes use GitHub's own form, `> [!NOTE]`, with `TIP`, `IMPORTANT`, `WARNING`
 or `CAUTION`.
 

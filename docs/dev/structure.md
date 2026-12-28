@@ -109,6 +109,7 @@ test/e2e/standin/                  The guard that keeps the e2e fixture's Agents
 ui/                                The UI: React, and a proxy that passes reads and a short list of writes
 docs/                              Design, architecture, guides, plans and screenshots
 docs/guides/                       Task guides of the docs site; docs/getting-started/ has the first steps, the production install and the day to day
+docs/images/logo/                  The logo: every file to download, and logo.yaml, the one source they and the banners, the favicons and the mark in the UI are made from (its README.md, #879)
 docs/site/                         The program that builds the docs site: a Go module of its own, which make doesn't reach (its README.md)
 docs/site/nav/                     The site's navigation, which gives every guide its place
 Makefile                           Build, test, cluster and deploy commands

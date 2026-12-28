@@ -62,21 +62,23 @@
   min-width: 0;
 }
 
-/* thopus's mark: Figma's Logo, a "t" on the primary action's colour. */
+/* thopus's mark. Each path brings its colour for both themes (logo.ts). */
 .brand-mark {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: var(--action-primary-bg);
-  color: var(--action-primary-fg);
-  font: var(--type-title-s);
 }
 
-.brand-mark::before {
-  content: 't';
+.brand-mark path {
+  fill: var(--on-light);
+}
+
+:root[data-theme='dark'] .brand-mark path {
+  fill: var(--on-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .brand-mark path {
+    fill: var(--on-dark);
+  }
 }
 
 .brand {
@@ -544,7 +546,7 @@
   white-space: nowrap;
 }
 
-.sidebar-collapsed .project-button > svg,
+.sidebar-collapsed .project-button > svg:not(.brand-mark),
 .sidebar-collapsed .role-button > svg:last-child {
   display: none;
 }

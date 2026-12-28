@@ -50,7 +50,8 @@
 .dark .content :where(a) { color: var(--site-link); }
 
 .site-title { gap: .55rem; color: var(--site-text); font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
-.site-title svg { color: var(--site-link); }
+.site-logo path { fill: var(--on-light); }
+.dark .site-logo path { fill: var(--on-dark); }
 .site-title-docs { font-weight: 400; color: var(--site-text-secondary); }
 
 /* The tabs of the bar. On a phone they are in the menu. */

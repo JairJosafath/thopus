@@ -5,7 +5,7 @@
 // primary action and the theme; the area on screen; and an object's page in a
 // drawer over it, or full width.
 
-import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import type { Connection, Trouble } from '../k8s/sources'
 import type { Chat } from '../k8s/types'
 import { hrefFor, useActs, useNow, type SetUrl, type UrlState } from '../lib/hooks'
@@ -63,6 +63,7 @@ import {
   SidebarIcon,
   SunIcon,
 } from './icons'
+import { MARK } from './logo'
 import { ConnectionStatus } from './Status'
 import { VersionLine } from './Versions'
 import { CommandPalette } from './ui/CommandPalette'
@@ -720,9 +721,15 @@ function Ago({ at }: { at: number }) {
   )
 }
 
-/** thopus's mark, as Figma's Logo: a "t" on the primary action's colour. Decoration only. */
+/** thopus's mark. shell.css picks the colours of the theme. Decoration only. */
 function BrandMark() {
-  return <span className="brand-mark" aria-hidden="true" />
+  return (
+    <svg className="brand-mark" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+      {MARK.map(({ onLight, onDark, d }) => (
+        <path key={d} d={d} style={{ '--on-light': onLight, '--on-dark': onDark } as CSSProperties} />
+      ))}
+    </svg>
+  )
 }
 
 /**

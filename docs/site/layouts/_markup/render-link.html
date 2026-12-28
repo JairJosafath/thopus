@@ -19,5 +19,7 @@ a guide about two has both. */ -}}
   {{- end -}}
   {{- $text = printf `%s<span class="card-logos card-logos-%d">%s</span>` $text (len .logos) $logos | safeHTML -}}
 {{- end -}}
-<a{{ if $badge }} class="status-badge"{{ end }} href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ $text }}</a>
+{{- /* A file of the logo is there to be saved (internal/content, download). */ -}}
+{{- $to := partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) -}}
+<a{{ if $badge }} class="status-badge"{{ end }} href="{{ $to | safeURL }}"{{ if in $to "/files/docs/images/logo/" }} download{{ end }}{{ with .Title }} title="{{ . }}"{{ end }}>{{ $text }}</a>
 {{- /* Without the line's end, which would show as a space. */ -}}

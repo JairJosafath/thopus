@@ -141,17 +141,6 @@ export function RepoIcon(props: IconProps) {
   )
 }
 
-/** The mark in the top bar: three nested boxes, for the C4 levels. */
-export function LogoMark(props: IconProps) {
-  return (
-    <Icon {...props} grid={24} strokeWidth={1.8}>
-      <rect x="2.5" y="2.5" width="19" height="19" rx="4" />
-      <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" />
-      <rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor" stroke="none" />
-    </Icon>
-  )
-}
-
 /** Figma Icon/search. */
 export function SearchIcon(props: IconProps) {
   return (
