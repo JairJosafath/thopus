@@ -897,7 +897,10 @@ A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 its own image in its own namespace. One listens; one dials it under no policy,
 one under the agents'. Only a control that got through beside a fenced pod
 that didn't counts as enforced; a fenced pod that got through is an open
-fence; anything else is a check that couldn't tell, and says why. Each
+fence; anything else is a check that couldn't tell, and says why. No two of
+the pods have the same name up to the last hyphen: the Amazon VPC CNI's
+network policy agent tells pods apart by no more than that, and would put the
+control under the fenced pod's policy (#914). Each
 Project's `FenceEnforced` condition has the answer, and the UI asks once for
 the install. `--unfenced-agents` says what agents do meanwhile: `run`, the
 default, so an upgrade stops no install, and each Task whose agent ran on an
