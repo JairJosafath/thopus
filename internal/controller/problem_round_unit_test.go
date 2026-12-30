@@ -848,6 +848,45 @@ func TestStartRoundLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
 	}
 }
 
+// #956: the write that starts a round says it is planning. The phase came only
+// with the reconcile's last write, so a Problem whose new round had begun said
+// Planned until then, or for longer when that write was refused.
+func TestStartingARoundSaysItIsPlanning956(t *testing.T) {
+	t.Parallel()
+	for name, tend := range map[string]bool{"a prompt's round": false, "a tending round": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			framework := &factoryv1beta1.Framework{ObjectMeta: objectMeta("apps", "python-fastapi")}
+			planner := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner")}
+			problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"), Spec: factoryv1beta1.ProblemSpec{
+				Idea: "A linter.", Agents: factoryv1beta1.ProblemAgents{Planner: factoryv1beta1.LocalRef{Name: "planner"}}}}
+			problem.Status.Round, problem.Status.Phase = 1, factoryv1beta1.ProblemPlanned
+			problem.Status.History = []factoryv1beta1.ProblemRound{{Round: 1, Outcome: model.ReasonApplied}}
+			var first *factoryv1beta1.ProblemStatus
+			scheme := problemScheme(t)
+			c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(problem).
+				WithObjects(framework, planner, problem).
+				WithInterceptorFuncs(interceptor.Funcs{SubResourcePatch: func(ctx context.Context, c client.Client,
+					sub string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+					err := c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+					if b, ok := obj.(*factoryv1beta1.Problem); ok && first == nil {
+						first = b.Status.DeepCopy()
+					}
+					return err
+				}}).Build()
+			r := &ProblemReconciler{Client: c, APIReader: c, Scheme: scheme, Git: fakeGitClient{portsfake.New()}}
+			read := readProblem(t, c, client.ObjectKeyFromObject(problem))
+			err := r.startRound(t.Context(), read, read.DeepCopy(), tend)
+			if first == nil {
+				t.Fatalf("startRound() = %v and wrote no status", err)
+			}
+			if first.Round != 2 || first.Phase != factoryv1beta1.ProblemPlanning {
+				t.Errorf("the write that starts the round says round %d, %s; want round 2, Planning", first.Round, first.Phase)
+			}
+		})
+	}
+}
+
 // #199: putting the finalizer on a stale Problem writes nothing: the version it
 // would hand the status patch would hold changes the reconcile never saw.
 func TestHoldForBotOnAStaleProblemWritesNothing(t *testing.T) {
