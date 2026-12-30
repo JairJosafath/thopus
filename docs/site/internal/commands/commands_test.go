@@ -47,11 +47,11 @@ func TestParse(t *testing.T) {
 func TestScript(t *testing.T) {
 	t.Parallel()
 	got := command{example: "A=1 bash x.sh"}.script("One command (docs/x.md).\n\n" +
-		"  tools/x.sh          bring it up\n  tools/x.sh --down   take it away\n\nIt gets kind\nat the versions below.\n\n" +
+		"  tools/x.sh          bring it up\n  tools/x.sh --down   take it away\n  tools/x.sh --open it   show it\n\nIt gets kind\nat the versions below.\n\n" +
 		"  MY_HOME  where it goes (default ~/.x)\n" +
 		"  MY_WAIT  how long (default\n           20, and 45 with a key)\n  U_A, U_B  a user\n           and a token\n")
 	want := "\n## Options\n\n| Command | What it does |\n| --- | --- |\n" +
-		"| `bash x.sh` | bring it up |\n| `bash x.sh --down` | take it away |\n" +
+		"| `bash x.sh` | bring it up |\n| `bash x.sh --down` | take it away |\n| `bash x.sh --open it` | show it |\n" +
 		"\n## Variables\n\nSet one before the command, as in `A=1 bash x.sh`.\n\n| Variable | What it is | Default |\n| --- | --- | --- |\n" +
 		"| `MY_HOME` | where it goes | `~/.x` |\n| `MY_WAIT` | how long | 20, and 45 with a key |\n| `U_A`, `U_B` | a user and a token |  |\n" +
 		"\n## What it does\n\nOne command (`docs/x.md`).\n\nIt gets kind at the versions that the script names.\n"
