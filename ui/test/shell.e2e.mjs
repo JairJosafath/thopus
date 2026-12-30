@@ -669,7 +669,8 @@ describe('the shell', () => {
       // A reload keeps the role, and opens on its home without asking again.
       await roles.goto(`${base}/`)
       await roles.getByRole('heading', { name: 'My apps', exact: true }).first().waitFor({ timeout: 10000 })
-      assert.equal(homeOf().get('area'), 'problems')
+      // The home shows at once; the address names it once the server has said who is signed in (#933).
+      await roles.waitForURL(/[?&]area=problems/, { timeout: 10000 })
       assert.equal(await question.count(), 0)
 
       // The switcher at the top of the sidebar picks the others.
