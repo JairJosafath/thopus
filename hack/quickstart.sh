@@ -795,7 +795,12 @@ Task ${task:-<the Task>} is Merged; each step's time is in $TIMINGS.
   Upgrade     curl -fsSL $LATEST_URL | bash -s -- --upgrade
   Remove it   $(again --down)
 EOF
-  next_step "$kubectl"
+  # Another program may have the port by now: it must not get the setup link.
+  if ui_answers; then
+    next_step "$kubectl"
+  else
+    printf '\nNext: Set up, once the UI answers: %s\n' "$(again --open)"
+  fi
 }
 
 # need_factory: the script's own factory is here. A dry run needs none.
@@ -913,6 +918,7 @@ upgrade() {
     next_step "$kubectl"
   else
     no_ui
+    printf '\nNext: Set up, once the UI answers: %s\n' "$(again --open)"
   fi
 }
 
