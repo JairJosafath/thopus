@@ -846,7 +846,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 18)
+      assert.equal(answer.writes.length, 19)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -1092,6 +1092,64 @@ describe('server.mjs', () => {
           assert.equal((await write('PATCH', '/units/shipping', body, JP)).status, 403, what)
           assert.equal(seen.length, 0, what)
         }
+      })
+    })
+
+    describe('going back to a version (#994)', () => {
+      const entry = { target: 'prod', after: 'staging', approved: 'v0.4.0' }
+      const kept = { ...entry, version: 'v0.3.1', approved: 'v0.3.1' }
+      const test = (value, n = 1) => ({ op: 'test', path: `/spec/deploy/${n}`, value })
+      const version = add('/spec/deploy/1/version', 'v0.3.1')
+      const approved = add('/spec/deploy/1/approved', 'v0.3.1')
+      const gone = { op: 'remove', path: '/spec/deploy/1/version' }
+
+      it('passes on a version with its approval, and new versions followed again, each after its test', async () => {
+        for (const body of [
+          [test(entry), version, approved],
+          [test(kept), gone],
+        ]) {
+          seen.length = 0
+          assert.equal((await write('PATCH', '/units/orders-api', body, JP)).status, 200)
+          assert.deepEqual(
+            seen.map((r) => [r.method, r.body]),
+            [['PATCH', body]],
+          )
+        }
+      })
+
+      it('refuses anything else, unread', async () => {
+        for (const [what, body] of [
+          ['a version without a test', [version, approved]],
+          ['a version without its approval', [test(entry), version]],
+          ['an approval alone', [test(entry), approved]],
+          ['an approval of another version', [test(entry), version, { ...approved, value: 'v0.4.0' }]],
+          ['the approval first', [test(entry), approved, version]],
+          ['a test of the target alone', [{ ...test('prod'), path: '/spec/deploy/1/target' }, version, approved]],
+          ['a test of another entry', [test(entry, 0), version, approved]],
+          ['an approval of another entry', [test(entry), version, { ...approved, path: '/spec/deploy/0/approved' }]],
+          ['a test of an entry without a target', [test({ version: 'v1' }), version, approved]],
+          ['a test of an unknown field', [test({ ...entry, x: 'y' }), version, approved]],
+          ['a test of no entry', [test([entry]), version, approved]],
+          ['a leading zero', [{ ...test(entry), path: '/spec/deploy/01' }, version, approved]],
+          ['a version that is no string', [test(entry), { ...version, value: 1 }, { ...approved, value: 1 }]],
+          ['an empty version', [test(entry), { ...version, value: '' }, { ...approved, value: '' }]],
+          ['an extra key', [test(entry), { ...version, from: '/x' }, approved]],
+          ['a fourth operation', [test(entry), version, approved, add('/spec/checks', 'BeforeRelease')]],
+          ['a remove without a test', [gone]],
+          ['a remove where no version was kept', [test(entry), gone]],
+          ['a remove of the approval', [test(kept), { ...gone, path: '/spec/deploy/1/approved' }]],
+          ['a remove of the entry', [test(kept), { ...gone, path: '/spec/deploy/1' }]],
+          ['a remove and an approval of a new version', [test(kept), gone, add('/spec/deploy/1/approved', 'v0.5.0')]],
+        ]) {
+          seen.length = 0
+          assert.equal((await write('PATCH', '/units/orders-api', body, JP)).status, 403, what)
+          assert.equal(seen.length, 0, what)
+        }
+        assert.equal(
+          (await write('PATCH', '/units/orders-api?dryRun=All', [test(entry), version, approved], JP)).status,
+          400,
+        )
+        assert.equal((await write('PATCH', '/crews/orders-api', [test(entry), version, approved], JP)).status, 403)
       })
     })
 

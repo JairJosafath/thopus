@@ -277,7 +277,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | # | Step | Needs | Reserved path |
 | --- | --- | --- | --- |
 | 1 | Where an app goes (**done**) | – | – |
-| 2 | Go back | 1, 3 | – |
+| 2 | Go back (**done**) | 1, 3 | – |
 | 3 | The rights, the policies and what ran before (**done**) | – | `dist/chart/` |
 | 4 | What waits for you, on the app | 2, 3 | – |
 | 5 | Remove a chat, an environment, a Git host, an agent (closes #983) | 3 | – |
@@ -313,10 +313,22 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 2. Go back
 
+**Done.**
+
 - **What:** the two buttons, the pin shown on the app and the part, one patch of `version` with `approved`.
-- **Files:** `ui/server.mjs`, `ui/src/model/deploys.ts`, `objects/DeployPages.tsx`, `ui/test/`. [deploys]
+- **Files:** `ui/server.mjs`, `ui/src/k8s/units.ts`, new `ui/src/model/goBack.ts` and `objects/GoBack.tsx`,
+  `objects/DeployPages.tsx`, `problems/WhereItGoes.tsx`, `Shipped.tsx`, `ui/test/`. [deploys]
 - **Done when:** the server refuses a pin without a test, or with an approval of another version; a table test in
   `internal/model` shows that this one write ships in production.
+- **Chosen while building:**
+  - The write tests the whole entry as the page read it, not the generation: going back is urgent, and a change
+    elsewhere in the part is no reason to refuse it.
+  - A version that failed, or is still on its way, is no reason to wait: the one that ran until then is offered first.
+    One on its way ends first, as the operator ships one at a time; the form says so.
+  - A version typed by hand that is newer than all that ran there isn't taken: it would skip the places before it.
+    That is a help of the form; the server and the CRD take any version.
+  - *Follow new versions again* takes a second click that says what happens to the newest, and that it ran there
+    before if it did: where nobody is asked, the bad version would come straight back.
 
 ### 3. The rights, the policies and what ran before
 
