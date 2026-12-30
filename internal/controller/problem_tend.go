@@ -322,7 +322,8 @@ func (r *ProblemReconciler) listNeedsYou(ctx context.Context, problem *factoryv1
 			return s.Kind == n.Kind && s.Name == n.Name
 		}) {
 			logf.FromContext(ctx).Info("Something needs the person", "kind", n.Kind, "name", n.Name)
-			r.event(problem, corev1.EventTypeNormal, eventNeedsYou, "Tend", n.Question+" "+n.Recommend)
+			r.eventAfterStatusWrite(ctx, problem, corev1.EventTypeNormal, eventNeedsYou, "Tend",
+				n.Question+" "+n.Recommend)
 		}
 		needsYou = append(needsYou, entry)
 	}

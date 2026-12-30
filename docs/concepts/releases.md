@@ -31,18 +31,8 @@ release's milestone. On a planned app, a planning round also puts your ready iss
 thopus tags the merged code, and CI builds the files or the image. A tag never moves: to
 repair a release, make the next one.
 
-A planned part has releases only if the plan says so: [turn them
-on](../guides/deploys.md#turn-releases-on). To release each week instead:
-
-```yaml {filename="cadence.yaml"}
-spec:
-  releaseCadence:
-    every: Week
-```
-
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file cadence.yaml
-```
+A planned part has releases only if the plan says so: [turn them on](../guides/deploys.md#turn-releases-on). To release each
+week instead, [change the schedule](../guides/schedules.md#set-a-release-schedule).
 
 **What overrules it:** with `Day` or `Week`, the label `release/now` on an issue in a
 release's milestone. That release goes out as soon as the issue is merged. Without a
@@ -50,8 +40,8 @@ milestone the label does nothing.
 
 ## Where it goes
 
-A `DeployTarget` is a place to ship to. [Deploy an app](../guides/deploys.md)
-makes `staging`.
+An environment is a place to ship to. You [add one](../guides/deploys.md#add-an-environment) in
+**Settings**, and [send an app there](../guides/deploys.md#choose-where-an-app-goes).
 
 | Place | Which parts |
 | --- | --- |
@@ -64,27 +54,8 @@ images](../operate/gitea.md#build-container-images).
 
 ### Approve production
 
-Make a second `DeployTarget`, here `prod`, with `tier: production`. **Without a `tier` it
-counts as `development`, and every version ships there unasked.** Then list both on the
-part. `prod` waits for a person at every version:
-
-```yaml {filename="orders-api.yaml",hl_lines=[6]}
-spec:
-  deploy:
-    - target: staging
-    - target: prod
-      after: staging
-      approved: v0.2.0
-```
-
-`after` holds production back until staging runs the version in good health. Until you
-set `approved`, the part says:
-
-```text
-v0.2.0 waits for a person's approval to ship to prod: set approved to v0.2.0 in its spec.deploy entry
-```
-
-With [its actions](../guides/ui.md#turn-on-more-actions) on, the UI asks the same question:
+An environment is for development or for production. Development gets every version by itself. Production waits for a
+person at every version, and it can also wait until staging runs that version in good health:
 
 ![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](../guides/images/crop-decision-production.webp "Under Decisions. Demo data.")
 
@@ -97,7 +68,7 @@ your approval.
 thopus files a bug in the part's repository. Agents start on it once you or a triager accept
 it. The bug is in no milestone: put it in the next release's, or its fix starts no release.
 
-thopus doesn't roll back by itself: [pin the earlier
+thopus doesn't roll back by itself: [go back to the earlier
 version](../guides/deploys.md#go-back-to-an-earlier-version), and approve that too.
 
 ## What others get
@@ -105,7 +76,7 @@ version](../guides/deploys.md#go-back-to-an-earlier-version), and approve that t
 | Who | What they get |
 | --- | --- |
 | Another part that installs this one | The released package, never the branch |
-| The public, on GitHub or GitLab | The release, and [its source](../guides/deploys.md#publish-a-service-on-github) if you ask: one commit each, without the agents' files |
+| The public, on GitHub or GitLab | The release, and [its source](../guides/deploys.md#publish-to-github-or-gitlab) if you ask: one commit each, without the agents' files |
 
 ## Next steps
 

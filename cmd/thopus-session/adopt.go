@@ -67,7 +67,7 @@ func adoptMain(args []string, stdout, stderr io.Writer) int {
 	set.StringVar(&f.dir, "dir", ".", "The repository's clone")
 	set.StringVar(&f.project, "project", "", "The project's namespace (required)")
 	set.StringVar(&f.gitProvider, "git-provider", "",
-		"The project's GitProvider, as kubectl -n <project> get gitproviders names it (required)")
+		"The project's GitProvider, by the name that Settings, Git hosts shows (required)")
 	set.StringVar(&f.name, "name", "", "The Unit's name, which is the repository's (default: the clone's folder)")
 	set.StringVar(&f.problem, "problem", "", "The Problem it is part of (default: the project's name)")
 	set.StringVar(&f.host, "host", "", "The Git host the factory finds the repository on, which names its CI checks: "+

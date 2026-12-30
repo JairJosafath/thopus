@@ -1,14 +1,13 @@
 title: Configure
 was: [guides/agents-and-models]
 description: >-
-  [Configuration](docs/concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other
+  [Configuration](docs/concepts/configure-it.md) says where to set what. The other
   pages take one subject each.
 pages:
   - source: docs/concepts/configure-it.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 750
     menu: Configuration
-    description: How to change a setting, by example, and a table of all of them.
+    description: Where to set what in the UI, and what wins when two settings disagree.
     slug: configuration
     type: how-to
     search: [settings, configuration, options, override]
@@ -21,9 +20,9 @@ pages:
     search: [approve, approval]
   - source: docs/guides/models.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 650
+    limit: 670
     menu: Models
-    description: Change the model of a role or of some issues, host your own, and add a verifier.
+    description: Change an agent's model, add an agent, and use a model that you host.
     url: guides/models
     type: how-to
   - source: docs/getting-started/agents.md
@@ -35,7 +34,7 @@ pages:
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 760
     menu: Cost
-    description: Limit what an attempt or a day may cost, get an alert, and see what you spent.
+    description: Limit what a day may cost, and see what you spent.
     url: operate/cost
     type: how-to
     search: [budget, limit, spend, price]
@@ -60,7 +59,7 @@ pages:
   - source: docs/guides/test-environments.md
     limit: 600
     menu: Test environments
-    description: Lend agents a browser, a database, a GPU, a Mac or a real phone.
+    description: Lend agents a browser, a database or a machine for their tests.
     url: guides/test-environments
     type: how-to
   - source: docs/guides/benchmarks.md
@@ -87,6 +86,6 @@ pages:
     search: [template]
   - source: docs/guides/shared-templates.md
     menu: Shared templates
-    description: Install a template that somebody else wrote, and what happens when no template fits.
+    description: What happens when no installed template fits, and the public list of templates.
     url: guides/shared-templates
     type: how-to

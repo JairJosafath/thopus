@@ -94,7 +94,7 @@ No factory with real models has been watched from an idea to a release with thes
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
-| [Releases on GitHub](../guides/deploys.md) or [GitLab](../guides/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
+| [Releases on GitHub](../guides/deploys.md) or [GitLab](../guides/deploys.md#publish-to-github-or-gitlab) | Tested against fakes | |
 | A release that builds an image, of a part in a shared repository | Tested against fakes | Each host's release steps, with either part first |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../guides/deploys.md) | Tested against fakes | |

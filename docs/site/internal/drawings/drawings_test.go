@@ -99,7 +99,7 @@ func TestCheck(t *testing.T) {
 		// #741: a box is a link to a heading of the page.
 		"a box that leads to no heading": {func(t *testing.T, dir string) {
 			write(t, dir, "docs/a.md", "# A\n\n![x](drawings/find-your-trouble.svg)\n\n## A Unit\n")
-		}, `docs/a.md:3: the drawing's box "The install" leads to #the-install, and this page has no such heading`},
+		}, `docs/a.md:3: the drawing's box "The install, upgrading and uninstalling" leads to #the-install-upgrading-and-uninstalling, and this page has no such heading`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

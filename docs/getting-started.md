@@ -152,7 +152,7 @@ To replace it, run the command that stored it again. A key you added for
 [another model](guides/models.md) stays. To go from a token to an API key, or back, remove it first.
 
 To remove it, delete the Secret `claude-credentials` and revoke the token with Anthropic. For
-one project on another account, see [Give one project its own credential](guides/models.md#give-one-project-its-own-credential).
+one project on another account, see [Give one project its own credential](advanced/agents.md#give-one-project-its-own-credential).
 
 ## When it doesn't work
 

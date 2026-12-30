@@ -195,7 +195,7 @@ test('search puts the page a reader wants first', async (t) => {
   for (const [query, want] of Object.entries({
     install: 'run-it/install/', quickstart: 'get-started/quickstart/', 'api key': 'get-started/set-up/', problem: 'concepts/model/',
     'github app': 'guides/github/', slack: 'guides/matrix/', codex: 'guides/models/', template: 'guides/template-authoring/',
-    backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
+    backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'advanced/troubleshooting/',
     requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/support/', 'helm values': 'reference/values/',
     approve: 'guides/approvals/', budget: 'operate/cost/', stuck: 'help/troubleshooting/', token: 'get-started/set-up/',
     login: 'operate/access/', 'getting started': 'get-started/quickstart/', 'release notes': 'help/release-notes/',
@@ -635,7 +635,7 @@ test('a badge and lit lines can be read', async (t) => {
       });
       const at = `${name}, ${colorScheme}`;
       assert.ok(lit > 0, `${address} has code`);
-      const [pill, heading] = [await page.locator('.status-badge').boundingBox(), await page.locator('h2:has(.status-badge)').boundingBox()];
+      const [pill, heading] = [await page.locator('h2 > .status-badge[href="#top"]').boundingBox(), await page.locator('h2:has(> .status-badge[href="#top"])').boundingBox()];
       assert.ok(pill.y >= heading.y && pill.y + pill.height <= heading.y + heading.height, `${at}: the badge is beside the heading`);
       // From edge to edge of what scrolls, also below a longer line.
       const short = await page.locator('.line.hl').evaluateAll((lines) => lines.filter((line) => line.offsetWidth < line.closest('pre').scrollWidth - 1).length);

@@ -272,7 +272,7 @@ func TestIssueCommentsContract(t *testing.T) {
 	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
-	contract.IssueComments(t, contract.IssueCommentsEnv{
+	env := contract.IssueCommentsEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.Issues) {
 			t.Helper()
 			orgs++
@@ -284,7 +284,9 @@ func TestIssueCommentsContract(t *testing.T) {
 			}
 			return h, h
 		},
-	})
+	}
+	contract.IssueComments(t, env)
+	contract.IssueLabelHistory(t, env)
 	if calls := gh.Unserved(); len(calls) > 0 {
 		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
 	}

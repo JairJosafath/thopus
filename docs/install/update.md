@@ -73,7 +73,7 @@ You don't have to pause anything. To have nothing run meanwhile, press *Pause* o
 | From | To | Way |
 | --- | --- | --- |
 | `X.Y.2` | `X.Y.1`, the same minor release | [By hand](upgrade.md#roll-back), with Helm |
-| `X.Y` | Any release before it | A new cluster, and [your backup on it](../operate/backup.md#restore-onto-a-new-cluster) |
+| `X.Y` | Any release before it | A new cluster, and [your backup on it](../advanced/restore.md#onto-a-new-cluster) |
 
 ## When it doesn't work
 
@@ -81,6 +81,7 @@ You don't have to pause anything. To have nothing run meanwhile, press *Pause* o
 | --- | --- |
 | It says that it is across an API break | nothing was changed: [cross it by hand](upgrade.md#cross-an-api-break) |
 | `install.sh` refuses | it names why, and changed nothing |
+| Job `seed` failed, and its log says `the seed didn't make it` | [say whether to use the organization](../operate/gitea.md#an-organization-has-the-name-already) |
 | It stops half way | run it again: it is safe to repeat |
 
 ## Next steps

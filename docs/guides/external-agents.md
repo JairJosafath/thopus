@@ -24,71 +24,26 @@ On GitHub that can include a branch with a changed workflow, if its token allows
 
 ## What you need
 
-- A sign-in in the UI that may [change settings](../operate/access.md#let-people-change-settings) and crews. In
-  v0.34.1 and older: `kubectl` as yourself, not as a ServiceAccount.
+- A sign-in in the UI that may [change settings](../operate/access.md#let-people-change-settings) and crews.
 - An account for the agent on the Git host, here `jane-agent`, that administers nothing. Its approvals don't count.
-  In the built-in Gitea, sign in as `c4admin` and make it under *Site Administration*, *Identity & Access*, *User
-  Accounts*. Put it in no team: thopus gives it access.
+  In the Git host that comes with thopus, sign in as its admin and make it under *Site Administration*, *Identity &
+  Access*, *User Accounts*. Put it in no team: thopus gives it access.
 - A token of that account. In Gitea, give it the scopes `repository` and `issue` (read and write) and `user`
   (read).
-
-To reach the Gitea that comes with thopus, keep this running:
-
-```sh
-kubectl -n gitea port-forward service/gitea 3000:3000
-```
-
-## In the UI
-
-[`after v0.34.1`](../reference/status.md) Open **Account settings**, *Agents acting for you*:
-
-1. **Register an agent of yours**, with its account on the Git host. It always acts for you, the person signed in.
-2. **Give it work**: a crew, and the label of the issues it builds. Make that label in the repository first.
-3. **Set up its folder** downloads `cluster.yaml` and shows the commands for your laptop. The file has no token in it and
-   is a copy of that moment: download it again when its work or the Git host's address changes.
-
-Install `thopus` first, as in [step 2](#2-set-up-its-folder). Then [take an issue](#3-take-an-issue). Steps 1 and 2 are
-the same by hand.
+- A way to the Git host from your laptop. After the quickstart, `bash quickstart.sh --open git` opens it on
+  <http://localhost:3000>. Keep that running.
 
 ## 1. Register the agent
 
-Put your own name in `delegateOf`, as this prints it:
+[`after v0.34.1`](../reference/status.md) Open **Account settings**, *Agents acting for you*, and press *Register an agent
+of yours*: a name such as `jane-laptop`, its account on the Git host, and what it may do. It always acts for you, the person
+signed in.
 
-```sh
-kubectl auth whoami -o jsonpath='{.status.userInfo.username}{"\n"}'
-```
-
-```yaml {filename="jane-laptop.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Agent
-metadata:
-  name: jane-laptop
-  namespace: webshop
-spec:
-  description: Jane's local Claude Code.
-  harness: external
-  external:
-    account: jane-agent
-    roles: [implementer, specWriter]
-    delegateOf: jane@example.com
-```
-
-Send it the issues with the label `jane`:
-
-```yaml {filename="routes.yaml"}
-spec:
-  routes:            # replaces the whole list
-    - label: jane
-      implementer: {name: jane-laptop}
-```
-
-```sh
-kubectl apply -f jane-laptop.yaml
-kubectl patch crew orders-api -n webshop --type merge --patch-file routes.yaml
-```
+Then press *Give it work*: a crew, the job, and the label of the issues it builds, here `jane`. Make that label in the
+repository first (*Issues*, *Labels*, *New Label*).
 
 thopus now gives the account write access to the repository. On GitHub the account must accept an invitation.
-**What overrules it:** a route higher in the list. Without a route for it, the agent loses its access.
+**What overrules it:** a route higher in the crew's list. Without work, the agent loses its access.
 
 ## 2. Set up its folder
 
@@ -100,37 +55,20 @@ Download `thopus` from [the release](https://github.com/JairJosafath/thopus/rele
 mkdir -p ~/.local/bin && install -m 0755 thopus-linux-amd64 ~/.local/bin/thopus
 ```
 
-Copy what it needs to know, so that the agent needs no access to the cluster:
+Now press *Set up its folder*. It downloads `cluster.yaml`, what your agent needs to know, and shows the commands to run on
+your laptop. The file has no token in it, and it is a copy of that moment: download it again when the agent's work or the
+Git host's address changes.
+
+The commands make git use the agent's account for every clone from this address on your laptop. To undo that, with the
+address of your Git host:
 
 ```sh
-g=factory.thopus.io
-mkdir shop
-kubectl -n webshop get units.$g,gitproviders.$g,crews.$g -o yaml > shop/cluster.yaml
-kubectl -n webshop get gitprovider gitea -o jsonpath='{.status.operatorLogin}{"\n"}'
+git config --global --remove-section credential.http://localhost:3000
 ```
-
-With the forwarded port, change the GitProvider's `spec.url` in this copy to `http://localhost:3000`. Then set:
-
-```sh
-export THOPUS_OPERATOR=THE-LOGIN-IT-PRINTED
-export THOPUS_GIT_HOST=http://localhost:3000
-printf 'Token of the agent account: '; read -rs THOPUS_GIT_TOKEN; echo
-export THOPUS_GIT_TOKEN
-```
-
-Let git use the same token. This stores only the name of the variable:
-
-```sh
-git config --global credential.http://localhost:3000.username jane-agent
-git config --global credential.http://localhost:3000.helper '!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f'
-```
-
-Every clone from this address on your laptop now uses that account. To undo it:
-`git config --global --remove-section credential.http://localhost:3000`.
 
 ## 3. Take an issue
 
-Make the label `jane` in the repository first (*Issues*, *Labels*, *New Label*). Label an issue `jane` and
+Label an issue `jane` and
 `unit/orders-api`, then `status/ready` last. The offer comes as a comment. Take it with:
 
 ```sh
@@ -153,7 +91,7 @@ After 65 minutes without a sign, the offer is made again.
 
 ## Stop it
 
-Press **Stop its work** in *Agents acting for you*, or remove its route. Then revoke its token on the Git host: until you
+Press *Stop its work* in *Agents acting for you*. Then revoke its token on the Git host: until you
 do, it works for whatever that account can still open. thopus can't stop a program on your laptop, and a pause doesn't either.
 
 It is offered nothing new from that moment. Its write access goes right after, or once the Git host answers.
@@ -161,23 +99,21 @@ What it handed in goes on to its merge. Work it hasn't handed in waits five minu
 name it again. Then the crew's present agent goes on from what was pushed, and the issue loses no try. To let this agent
 finish an issue, stop it afterwards.
 
-Remove the route before you delete the part or its project: if the Git host doesn't answer, thopus gives up after
+Stop its work before anyone deletes the part or its project: if the Git host doesn't answer, thopus gives up after
 ten minutes, and the account keeps its access. An Event `OutsideAccessLeft` names it.
 
 ## When it doesn't work
 
-Ask the part what it thinks of the account:
-
-```sh
-kubectl get unit orders-api -n webshop -o jsonpath='{.status.outsideAccounts}{"\n"}'
-```
+The crew's page shows where the account stands:
 
 | Reason | What to do |
 | --- | --- |
 | `AccountAdministers` | Use an account without admin rights |
 | `AccountAlreadyWrites` | Take away the access it has through a team |
 | `AccountNotInvited` | Accept the invitation on GitHub |
-| `DoneNotHead`, on the Task (`kubectl describe task NAME -n webshop`) | Push the commit that `done` named |
+| `DoneNotHead`, on the work's page | Push the commit that `done` named |
+
+You run the cluster, and like files better? [The same by hand](../advanced/outside-agent.md).
 
 ## Next steps
 

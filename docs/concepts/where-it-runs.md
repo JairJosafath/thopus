@@ -19,22 +19,17 @@ Quickstart instead allows four in all, on its one node.
 | One for each project | Your apps, parts and crews as objects | Until you delete them |
 | | A pod for each agent, CI job and test environment | As long as its work |
 
-To see which agents of the project `webshop` are at work, and on which nodes:
+*Work in progress*, under *Agents & models*, shows which agents are at work.
 
-```sh
-kubectl get pods -n webshop -l factory.thopus.io/agent-sandbox=true -o wide
-```
+## One set of rules
 
-## Everything is an object
-
-An app, a part and a crew are Kubernetes objects: `Problem`, `Unit` and `Crew`. So the
+You need no Kubernetes to use thopus. It matters for one reason: an app, a part and a crew are objects in the cluster, so the
 same rules hold, whoever writes them.
 
-![Four ways to write the same objects. You use kubectl, the UI or a chat bot, and thopus writes what the planner planned. All of it goes through the Kubernetes API, which holds every write to the same rules. thopus acts on the objects that pass.](../drawings/one-door.svg)
+![Three ways to say what you want, and one door. You use the UI or chat, and the planner writes its plan. All of it goes through the Kubernetes API, which holds every write to the same rules. thopus acts on what passes.](../drawings/one-door.svg)
 
-This is why you can keep your settings in Git, limit who may change them with
-Kubernetes roles, and read with `kubectl` why something waits. Reading takes no sign-in.
-What you change in the UI is made [as you](../operate/access.md).
+What you change in the UI or in chat is made [as you](../operate/access.md), with your rights and no more. If you do know
+Kubernetes, you can keep the same objects in Git: [Advanced](../advanced/day-to-day.md).
 
 ## When a node goes away
 
