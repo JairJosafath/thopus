@@ -130,6 +130,12 @@ func (w *outsideWorkers) grace() time.Duration {
 	return time.Duration(cmp.Or(w.agent.Spec.External.GraceMinutes, 5)) * time.Minute
 }
 
+// branch is the branch the work goes on: an earlier try's the Task continues,
+// else its own.
+func (w *outsideWorkers) branch() string {
+	return cmp.Or(w.t.status.Branch, model.TaskBranch(w.t.task.Name))
+}
+
 // rules are what the run's markers count by.
 func (w *outsideWorkers) rules() model.ClaimRules {
 	return model.OutsideRules(w.operator, w.account(), w.lease(), w.grace())
@@ -163,7 +169,7 @@ func (w *outsideWorkers) read(ctx context.Context) (model.RunState, error) {
 	for _, c := range found {
 		comments = append(comments, model.HostComment{ID: c.ID, Author: c.Author, Created: c.Created, Body: c.Body})
 	}
-	head, err := w.host.BranchCommit(gitCtx, w.repo, model.TaskBranch(w.t.task.Name))
+	head, err := w.host.BranchCommit(gitCtx, w.repo, w.branch())
 	if err != nil {
 		head = "" // no branch: no done names its head
 	}
@@ -217,6 +223,7 @@ func (w *outsideWorkers) Offer(ctx context.Context, order ports.WorkOrder) error
 	gitCtx, cancel := context.WithTimeout(ctx, w.t.r.gitTimeout())
 	defer cancel()
 	if order.Role != model.RoleTriager {
+		order.Branch = w.branch() // the engine's order names the Task's own
 		if err := w.ensureBranch(gitCtx, order.Branch); err != nil {
 			return err
 		}
@@ -226,6 +233,9 @@ func (w *outsideWorkers) Offer(ctx context.Context, order ports.WorkOrder) error
 	}
 	line, err := model.OutsideTurnMarker(order.Task, order.Round, w.turn(order.Round, order.Role), order.Role,
 		w.agent.Name, w.account(), w.lease(), w.grace())
+	if err == nil && order.Role != model.RoleTriager {
+		line, err = model.OnBranch(line, order.Task, order.Branch)
+	}
 	if err != nil {
 		return err
 	}
@@ -326,7 +336,7 @@ func (t *taskTurn) prepareOutside(ctx context.Context, order ports.WorkOrder) (b
 	defer cancel()
 	t.firstIssueRun = model.FirstRun(progressOf(status))
 	if t.firstIssueRun {
-		commit, err := r.continueEarlierTry(gitCtx, in.provider, in.repo, task, status)
+		commit, err := r.continueTry(gitCtx, in.provider, in.repo, task, status)
 		if err != nil {
 			return false, err
 		}

@@ -397,6 +397,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/k8s/`, `ui/src/demo/`, `ui/test/`.
 - **Done when:** server tests refuse every other field and path; no answer holds a token; the e2e test connects one of
   each against the fake API.
+- **After it:** a new app chooses its Git host in the form of *New idea* (#982); [design.md](../design.md#settings-and-account-settings)
+  says which is chosen first.
 
 ### 10. Agents that keep their choices
 
@@ -418,7 +420,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Done when:** an outside agent's `delegateOf` is always the signed-in person; `thopus` reads the downloaded file in
   a Go test.
 - **Settled:** the file is made in the browser and holds no token. *Stop its work* takes the agent out of its crews; a
-  Task under way then stays open and keeps its place, which the form says first, since ending it is the operator's.
+  Task under way then goes on or ends as [outside-agent-left.md](done/outside-agent-left.md) says (#985), and the form
+  says so first.
 
 ### 12. A project's budget
 

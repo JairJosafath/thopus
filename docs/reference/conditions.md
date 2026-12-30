@@ -334,6 +334,8 @@ With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
 | `WaitingForAccess`, `AccountNotInvited` | No access yet, or invitation not accepted. |
 | `AccountNotFound`, `AccountInUse`, `AccountIsOperators`, `AccountAlreadyWrites`, `AccountAdministers` | Unusable account: use another, or remove the extra right. |
 | `ExternalNotAllowed` | Not a job for an outside agent. |
+| `AgentLeftCrew` | No crew names the agent for this job any more. Name it again before the time in the message, or the crew's present agent takes over. On `AgentNamed` False: since when. |
+| `Named` | `AgentNamed` True. A crew names the outside agent for this job. Nothing to do. |
 | `PersonMerges`, `NotBuilt`, `OfferHeld` | The program that runs the Task doesn't do this step itself, or not yet. |
 
 ## A Task that ended
@@ -352,6 +354,7 @@ On the condition `Succeeded`.
 | `SpecDeclined` | False. The spec's pull request was closed. |
 | `GatedMergeRefused` | False. The Git host or thopus refused to merge a change to protected files. The message says why. |
 | `IssueUnseen` | False. The agent didn't get the issue's text; first time is free. |
+| `AgentLeftCrew` | False. Its outside agent was taken out of the crew. The crew starts the issue again from what was pushed; no try is lost. If nobody has the job now, the issue gets `status/needs-human`. |
 
 These are the CI runner's fault and cost no try. Repair it, then set `status/ready`:
 

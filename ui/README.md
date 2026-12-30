@@ -76,7 +76,7 @@ entry of it, changed since the page read it.
 
 | Kind      | Request     | What it may set                                                                                                                                                  |
 | --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Problem   | create      | its name and spec, nothing else                                                                                                                                  |
+| Problem   | create      | its name and spec, nothing else; a `gitProviderRef` must name one of the project's Git hosts                                                                     |
 | Problem   | JSON patch  | one prompt, added at the end                                                                                                                                     |
 | Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |

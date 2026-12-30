@@ -16,12 +16,12 @@ import type {
   TaskPhase,
 } from '../k8s/types'
 import { problemTarget } from '../k8s/crews'
-import { findCondition } from '../k8s/types'
+import { findCondition, LABEL_CREW } from '../k8s/types'
 import { describeProblemPhase, SETUP_FIX, setupFaultOf, waitOf } from './problem'
 import type { Area } from './areas'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
-import { outsideTurn } from './outside'
+import { agentLeft, outsideTurn } from './outside'
 import { unitsOf } from './units'
 import { docs } from './versions'
 import { describeUnitPhase, describeCrewPhase, describeSessionPhase, describeTaskPhase, type Tone } from './describe'
@@ -924,6 +924,18 @@ export function taskNextStep(task: Task): NextStep | undefined {
     const app = task.spec.problemRef?.name
     const page = app ? { kind: 'Problem', name: app, label: `Open Problem ${app}` } : part
     return page && { text: 'It has no issue to go back to. Say what to do next where its work comes from.', page }
+  }
+  const left = agentLeft(task)
+  if (left) {
+    // Its outside agent is out of the Crew (#985): the message says until when a person can name it again, or
+    // who goes on with the work. The issue is not handed back while the Crew takes it again itself.
+    const crew = isFinal(status?.phase) ? undefined : task.metadata.labels?.[LABEL_CREW]
+    const issue = task.spec.issue && status?.issueURL
+    return {
+      text: `${left}.`.replace(/\.\.$/, '.'),
+      link: !crew && issue ? { href: issue, label: `Open issue #${task.spec.issue}` } : undefined,
+      page: crew ? { kind: 'Crew', name: crew, label: `Open Crew ${crew}` } : issue ? undefined : part,
+    }
   }
   if (status?.phase === 'Failed' && task.spec.issue) {
     return {

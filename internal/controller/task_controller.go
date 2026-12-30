@@ -285,7 +285,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 	if agent == nil {
-		return ctrl.Result{}, r.writeStatus(ctx, &task, status)
+		return r.agentMissing(ctx, &task, status, &unit)
 	}
 	agents := taskAgents{implementer: agent, reviewer: agent}
 	for _, role := range []struct {
@@ -302,9 +302,12 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			return ctrl.Result{}, r.writeStatus(ctx, &task, status)
 		}
 	}
-	outside, stopped, err := r.outsideOrStop(ctx, &task, status)
-	if stopped || err != nil {
+	outside, stop, err := r.outsideOrStop(ctx, &task, status, &unit)
+	if err != nil {
 		return ctrl.Result{}, err
+	}
+	if stop != nil {
+		return *stop, nil
 	}
 
 	// The engine's Task tick reads the Task's facts, decides and carries out
@@ -762,15 +765,15 @@ func isFinal(phase factoryv1beta1.TaskPhase) bool {
 	return phase == factoryv1beta1.TaskMerged || phase == factoryv1beta1.TaskFailed || phase == factoryv1beta1.TaskApproved
 }
 
-// failedNoCI reports whether a Task failed through its CI runner's fault (CI
-// never reported on its commit, or the runner ran out of room), so it costs
-// its issue no try.
+// failedNoCI reports whether a Task failed through no fault of its change, so
+// it costs its issue no try: its CI runner's (CI never reported on its commit,
+// or the runner ran out of room), or its outside Agent left the Crew (#985).
 func failedNoCI(status *factoryv1beta1.TaskStatus) bool {
 	if status.Phase != factoryv1beta1.TaskFailed {
 		return false
 	}
 	cond := meta.FindStatusCondition(status.Conditions, ConditionSucceeded)
-	return cond != nil && model.RunnerFault(cond.Reason)
+	return cond != nil && model.CostsNoTry(cond.Reason)
 }
 
 // failedUnseen reports whether a Task failed because its agent said it
