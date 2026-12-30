@@ -27,6 +27,11 @@ spec:
       + '', and groups the writer is in; each person adds themselves: '' + variables.foreignSlack.map(p,
       p.slackID + '' as '' + p.user).join('', '')'
     reason: Forbidden
+  - expression: size(variables.elsewhere) == 0
+    messageExpression: '''spec.people belong to the homeserver they were added on; take
+      them off to change it, and each person adds themselves again after: '' + variables.elsewhere.map(p,
+      p.matrixID + '' as '' + p.user).join('', '')'
+    reason: Forbidden
   variables:
   - expression: 'oldObject != null && has(oldObject.spec.people) ? oldObject.spec.people
       : []'
@@ -45,3 +50,9 @@ spec:
       [])) && !(p.user == request.userInfo.username && (!has(p.groups) || p.groups.all(g,
       g in request.userInfo.groups))))'
     name: foreignSlack
+  - expression: 'oldObject != null && (has(object.spec.homeserver) ? object.spec.homeserver
+      : '''') != (has(oldObject.spec.homeserver) ? oldObject.spec.homeserver : '''')
+      && has(object.spec.people) ? object.spec.people.filter(p, variables.old.exists(o,
+      o.matrixID == p.matrixID && o.user == p.user && (has(o.groups) ? o.groups :
+      []) == (has(p.groups) ? p.groups : []))) : []'
+    name: elsewhere
