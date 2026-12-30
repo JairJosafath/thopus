@@ -25,6 +25,8 @@ async function fixtureNames() {
   }
   visit(demoStory(0))
   visit(demoFactory(0))
+  // The built-in Git host is named after what it is, a word that Settings' form offers too (#940).
+  names.delete('gitea')
   return [...names]
 }
 

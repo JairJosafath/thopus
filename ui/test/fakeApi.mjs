@@ -14,6 +14,8 @@
 // changes its spec, as the API server's does for a kind with a status
 // subresource. Secrets are kept apart (one by name, get and merge patch; addSecret() makes
 // an empty one, as the install does), with a uid and the lock on resourceVersion the built-in account needs (#934).
+// Who grantSettings() names may create a Secret too, and change a project's settings, held
+// to the rules of config/policy/settings_*.yaml and chat_people_policy.yaml (#940); a write with dryRun is judged and not kept.
 
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
@@ -50,6 +52,54 @@ const REFUSE = {
     typeof obj.spec?.template?.ref === 'string' && obj.spec.template.ref.length < 1
       ? `Standard.factory.thopus.io "${obj.metadata.name}" is invalid: spec.template.ref: Invalid value: "": spec.template.ref in body should be at least 1 chars long`
       : undefined,
+}
+
+/** The address a settings entry's token goes to, as config/policy/settings_address_policy.yaml reads it. */
+function addressOf(plural, spec) {
+  if (!spec) return ''
+  if (plural === 'gitproviders') return spec.url || 'https://github.com'
+  if (plural === 'chats') return spec.host === 'slack' ? 'https://slack.com' : spec.homeserver || 'default'
+  if (spec.github) return spec.github.url || 'https://github.com'
+  if (spec.gitlab) return spec.gitlab.url || 'https://gitlab.com'
+  return spec.cloudFormation ? 'https://amazonaws.com' : ''
+}
+
+/** What the settings' policies refuse of a person's write, as their message, or undefined. */
+function settingsPolicy(plural, obj, old, as) {
+  if (!['gitproviders', 'deploytargets', 'chats'].includes(plural)) return undefined
+  const [spec, was] = [obj.spec, old?.spec]
+  const same = (key) => goJson(spec[key] ?? null) === goJson(was?.[key] ?? null)
+  if (plural === 'deploytargets' && !same('argoCD')) return 'spec.argoCD is set and changed only by others'
+  if (plural === 'gitproviders' && !(same('ci') && same('packages'))) return 'spec.ci and spec.packages are not yours'
+  const moved = plural === 'gitproviders' && !(same('url') && same('owner') && same('provider'))
+  if (was && moved && (spec.ci || spec.packages))
+    return 'spec.url, provider and owner are not yours beside ci or packages'
+  if (was && plural === 'chats' && !(same('host') && same('homeserver'))) return 'a Chat stays on its host'
+  const [address, secret] = [addressOf(plural, spec), spec.credentialsSecretRef?.name ?? '']
+  const changed =
+    !was ||
+    address !== addressOf(plural, was) ||
+    secret !== (was.credentialsSecretRef?.name ?? '') ||
+    moved ||
+    spec.github?.repository !== was.github?.repository ||
+    spec.gitlab?.project !== was.gitlab?.project
+  if (!spec.argoCD && changed) {
+    const [, scheme, host, port] = address.match(/^(https?):\/\/([^/:]+)(?::(\d+))?/) ?? []
+    const origin = scheme ? `${scheme}.${port ?? (scheme === 'https' ? 443 : 80)}.${host.toLowerCase()}` : address
+    if (
+      secret === was?.credentialsSecretRef?.name ||
+      !/^ui-[a-z0-9]{8,40}[.]/.test(secret) ||
+      secret.slice(secret.indexOf('.') + 1) !== origin
+    )
+      return `a new or changed address or Secret needs a new Secret made for this address, not ${secret || 'none'}`
+  }
+  for (const [now, before] of [
+    [spec.people, was?.people],
+    [spec.slack?.people, was?.slack?.people],
+  ])
+    if ((now ?? []).some((p) => p.user !== as && !(before ?? []).some((o) => goJson(o) === goJson(p))))
+      return 'people may name only the writer'
+  return undefined
 }
 
 function status(res, code, reason, message) {
@@ -210,13 +260,28 @@ export function fakeApi(namespace) {
   let suffix = 0
   // The message the next write is refused with, set by refuseNextWrite().
   let refusal
+  // The message the next write is refused with that this picks, set by refuseWrite().
+  let refusing
+  const refusedNow = (entry) => {
+    if (!refusing?.when(entry)) return undefined
+    const { message } = refusing
+    refusing = undefined
+    return message
+  }
+  // Who may change settings, set by grantSettings().
+  const settlers = new Set()
   // The object that changes before the next write is judged, set by changeBeforeNextWrite().
   let moving
   const write = async (req, res, plural, ns, name) => {
     const body = await readJson(req)
     const contentType = req.headers['content-type']
     const as = req.headers['impersonate-user']
-    writes.push({ method: req.method, path: new URL(req.url, 'http://x').pathname, contentType, body, as })
+    const { pathname, searchParams } = new URL(req.url, 'http://x')
+    const dryRun = searchParams.get('dryRun') === 'All'
+    const entry = { method: req.method, path: pathname, contentType, body, as, ...(dryRun ? { dryRun } : {}) }
+    writes.push(entry)
+    const word = refusedNow(entry)
+    if (word) return status(res, 403, 'Forbidden', word)
     if (moving) {
       const { plural: kind, name: which } = moving
       moving = undefined
@@ -230,6 +295,7 @@ export function fakeApi(namespace) {
       return status(res, 422, 'Invalid', message)
     }
     let obj
+    const before = store.get(plural).get(`${ns}/${name}`)
     if (req.method === 'POST') {
       if (!body?.metadata) return status(res, 400, 'BadRequest', 'the body is not an object')
       const generated = body.metadata.generateName
@@ -255,10 +321,12 @@ export function fakeApi(namespace) {
     }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)
+    const policy = as && settingsPolicy(plural, obj, before, as)
+    if (policy) return status(res, 403, 'Forbidden', policy)
     const created = req.method === 'POST'
     if (created && store.get(plural).has(`${ns}/${obj.metadata.name}`))
       return status(res, 409, 'AlreadyExists', `${plural} "${obj.metadata.name}" already exists`)
-    send(plural, created ? 'ADDED' : 'MODIFIED', put(plural, obj))
+    if (!dryRun) send(plural, created ? 'ADDED' : 'MODIFIED', put(plural, obj))
     res.writeHead(created ? 201 : 200, { 'content-type': 'application/json' })
     res.end(JSON.stringify(obj))
   }
@@ -269,6 +337,25 @@ export function fakeApi(namespace) {
       res.end(JSON.stringify(value))
     }
     const body = req.method === 'GET' ? undefined : await readJson(req)
+    const as = req.headers['impersonate-user']
+    if (!name && req.method === 'POST' && settlers.has(as)) {
+      const entry = { method: 'POST', path: new URL(req.url, 'http://x').pathname, body, as }
+      writes.push(entry)
+      const word = refusedNow(entry)
+      if (word) return status(res, 403, 'Forbidden', word)
+      const { name: made, labels, annotations } = body.metadata
+      if (
+        body.type !== 'Opaque' ||
+        body.immutable !== true ||
+        !/^ui-[a-z0-9]{8,40}([.][a-z0-9.-]+)?$/.test(made) ||
+        JSON.stringify(labels) !== '{"factory.thopus.io/made-in":"ui"}' ||
+        annotations
+      )
+        return status(res, 403, 'Forbidden', 'settings-secrets-are-write-only refuses it')
+      if (secrets.has(`${ns}/${made}`)) return status(res, 409, 'AlreadyExists', 'the Secret is there')
+      secrets.set(`${ns}/${made}`, body)
+      return answer(201, body)
+    }
     if (!name) return status(res, 403, 'Forbidden', 'nobody may list or make Secrets')
     const old = secrets.get(`${ns}/${name}`)
     if (!old) return status(res, 404, 'NotFound', 'no such Secret')
@@ -287,6 +374,17 @@ export function fakeApi(namespace) {
     const kept = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)\/secrets(?:\/([^/]+))?$/)
     if (kept) {
       void secret(req, res, kept[1], kept[2])
+      return
+    }
+    if (url.pathname === '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews' && req.method === 'POST') {
+      void readJson(req).then((body) => {
+        const { group, resource, verb } = body.spec.resourceAttributes
+        const allowed =
+          `${group}/${resource}/${verb}` === 'ui.thopus.io/settings/use' &&
+          settlers.has(req.headers['impersonate-user'])
+        res.writeHead(201, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ ...body, status: { allowed } }))
+      })
       return
     }
     const one = url.pathname.match(
@@ -358,6 +456,15 @@ export function fakeApi(namespace) {
     /** Refuses the next write with 422 and `message`, as the API server does when the CRD refuses a value. */
     refuseNextWrite(message) {
       refusal = message
+    },
+    /** Refuses the next write that `when` picks, by its method, path, body and dryRun, with 403 and `message`. */
+    refuseWrite(when, message) {
+      refusing = { when, message }
+    },
+    /** Lets `user` change every project's settings, as the operator's RoleBinding does; or no longer. */
+    grantSettings(user, on = true) {
+      if (on) settlers.add(user)
+      else settlers.delete(user)
     },
     /**
      * Changes the object once, just before the next write of any object is

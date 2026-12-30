@@ -271,7 +271,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
 | 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
-| 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
+| 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
 | 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
 | 11 | #942 | Agents in Settings, and yours in Account settings | 9, 10 | – |
 | 12 | #943 | A project's daily budget | 10 | O2 |

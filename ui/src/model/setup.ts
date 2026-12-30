@@ -12,8 +12,9 @@ import type { FactoryData } from '../k8s/sources'
 import type { Agent, GitProvider, Problem, Project } from '../k8s/types'
 import type { SettingsSection } from './areas'
 import { titleOf } from './describe'
-import { gitHostName, gitHostState } from './gitHost'
+import { gitHostName } from './gitHost'
 import { CLAUDE_KEYS, keyLabel } from './modelKeys'
+import { gitHostState } from './settingsState'
 
 export type SetupKey = 'signIn' | 'project' | 'key' | 'idea'
 
