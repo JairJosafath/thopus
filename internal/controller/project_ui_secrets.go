@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -49,6 +50,10 @@ const (
 	// eventUISecretRemoved is the reason of the event that says which one went.
 	eventUISecretRemoved = "UnusedSecretRemoved"
 )
+
+// uiSecretNames are the names config/policy/settings_secret_policy.yaml lets a Secret of
+// the grant have. Any other text that starts with ui-, such as a display name, is none.
+var uiSecretNames = regexp.MustCompile(`^` + factoryv1beta1.UISecretPrefix + `[a-z0-9]{8,40}([.][a-z0-9.-]+)?$`)
 
 // UISecretReconciler removes the Secrets that people made with the settings grant
 // and that nothing names any more: a token that was replaced, or one whose form was
@@ -99,7 +104,7 @@ func uiSecretEntries(annotations map[string]string) map[string]uiSecretEntry {
 		}
 		name, since, _ := strings.Cut(value, " ")
 		var e uiSecretEntry
-		if strings.HasPrefix(name, factoryv1beta1.UISecretPrefix) && uiSecretKey(name) == key {
+		if uiSecretNames.MatchString(name) && uiSecretKey(name) == key {
 			e.name = name
 			// A time that can't be read is none: the wait starts again.
 			e.since, _ = time.Parse(time.RFC3339, since)
@@ -269,7 +274,7 @@ func uiSecretsNamed(ctx context.Context, c client.Reader, scheme *runtime.Scheme
 func uiNamesIn(v any, named map[string]bool) {
 	switch v := v.(type) {
 	case string:
-		if strings.HasPrefix(v, factoryv1beta1.UISecretPrefix) {
+		if uiSecretNames.MatchString(v) {
 			named[v] = true
 		}
 	case []any:

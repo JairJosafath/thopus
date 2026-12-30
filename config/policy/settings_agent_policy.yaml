@@ -40,6 +40,13 @@ spec:
       message: "probe of agents-keep-image-and-secrets 1"
       reason: Forbidden
     - expression: >-
+        !variables.held || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can read the namespace's Secrets: they decide what is deleted, and when"
+      reason: Forbidden
+    - expression: >-
         !has(object.spec.image) ||
         (oldObject != null && has(oldObject.spec.image) && object.spec.image == oldObject.spec.image) ||
         !variables.held

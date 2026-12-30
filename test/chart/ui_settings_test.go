@@ -172,19 +172,17 @@ func TestSettingsGroupsRefuseTheClusters(t *testing.T) {
 func TestSettingsAgentPolicyNamesTheSharedKey(t *testing.T) {
 	t.Parallel()
 	helm := helmBinary(t)
-	for value, want := range map[string]string{"": "['']", "our-key": "['our-key']"} {
-		sets := []string{"agents.credentialsSecret=" + value}
-		if value == "" {
-			sets = append(sets, "agents.enabled=false")
-		}
+	for set, want := range map[string]string{"agents.credentialsSecret=our-key": "['our-key']",
+		// Without the model proxy a sandbox would get the project's Secret of that name.
+		"agents.enabled=false": "['']"} {
 		key := "ValidatingAdmissionPolicy/" + releaseNS + "/" + release + "-agents-keep-image-and-secrets"
-		policy, ok := objects(t, mustRender(t, helm, sets...))[key].(*admissionv1.ValidatingAdmissionPolicy)
+		policy, ok := objects(t, mustRender(t, helm, set))[key].(*admissionv1.ValidatingAdmissionPolicy)
 		if !ok {
 			t.Fatalf("no %s", key)
 		}
 		i := slices.IndexFunc(policy.Spec.Variables, func(v admissionv1.Variable) bool { return v.Name == "shared" })
 		if i < 0 || policy.Spec.Variables[i].Expression != want {
-			t.Errorf("%q: variables %+v, want shared %s", value, policy.Spec.Variables, want)
+			t.Errorf("%s: variables %+v, want shared %s", set, policy.Spec.Variables, want)
 		}
 	}
 }

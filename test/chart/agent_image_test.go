@@ -44,11 +44,11 @@ func TestOperatorGetsTheReleasesAgentImage941(t *testing.T) {
 		set  []string
 		want string
 	}{
-		"default":          {nil, repository + string(app[1])},
-		"a tag":            {[]string{"agents.image.tag=mine"}, repository + "mine"},
+		"default": {nil, repository + string(app[1])},
+		"a tag":   {[]string{"agents.image.tag=mine"}, repository + "mine"},
 		"another registry": {[]string{"agents.image.repository=registry.example/agent", "agents.image.tag=1"},
 			"registry.example/agent:1"},
-		"the Agents off":   {[]string{"agents.enabled=false", "agents.image.tag=mine"}, repository + "mine"},
+		"the Agents off": {[]string{"agents.enabled=false", "agents.image.tag=mine"}, repository + "mine"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

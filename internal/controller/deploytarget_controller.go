@@ -50,7 +50,8 @@ type DeployTargetReconciler struct {
 	Scheme *runtime.Scheme
 	// APIReader reads the target's Secret live: the operator caches no Secrets,
 	// so it reads the Secret on each poll and checks the target again when the
-	// Secret changed.
+	// Secret changed. It reads the target itself live while the cache is
+	// behind (newest).
 	APIReader client.Reader
 	// Deployers are the Deployers by member, as cmd/main.go builds them.
 	Deployers ports.Deployers
@@ -63,6 +64,9 @@ type DeployTargetReconciler struct {
 	// checked holds, by DeployTarget namespace/name, the target, generation and Secret version
 	// the last check saw; after a restart each target is checked again.
 	checked sync.Map
+	// newest tells a cache that is behind the reconciler's own last write of a
+	// DeployTarget, whose status it is compared with (#969).
+	newest newestSeen
 }
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=deploytargets,verbs=get;list;watch;create;update;patch;delete
@@ -79,12 +83,13 @@ type DeployTargetReconciler struct {
 // CheckInterval otherwise.
 func (r *DeployTargetReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var dt factoryv1beta1.DeployTarget
-	if err := r.Get(ctx, req.NamespacedName, &dt); err != nil {
+	if err := getNewest(ctx, &r.newest, r.Client, r.APIReader, req.NamespacedName, &dt); err != nil {
 		if apierrors.IsNotFound(err) {
 			r.checked.Delete(req.NamespacedName)
 		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	defer r.newest.saw(&dt)
 	log := logf.FromContext(ctx)
 	target, where := deployTarget(&dt)
 	member, err := model.DeployMemberByName(target.Member)

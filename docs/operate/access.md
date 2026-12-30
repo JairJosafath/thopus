@@ -128,7 +128,7 @@ ui:
 | --- | --- |
 | make a project, in a new namespace of its own | make one in a namespace that was there, such as `kube-system` |
 | store a token in a project's namespace | read, change or delete one, or make another kind of Secret |
-| connect a Git host, an environment or a chat with a token stored for that address | send a stored token to another address, set up Argo CD, or change a Git host's CI and package registries |
+| connect a Git host, an environment or a chat with a token stored for that address | send a stored token to another address, set up Argo CD, change a Git host's CI and package registries or move one that has them, or move a chat to another server |
 | change an agent's tool, model and limits | set its image, its environment variables, or a key of its own |
 
 The cluster holds them to the right-hand column with four admission policies. The operator gives the
