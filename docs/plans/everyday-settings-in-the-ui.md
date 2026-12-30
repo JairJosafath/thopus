@@ -1,0 +1,458 @@
+# The everyday settings in the UI
+
+Issue [#994](https://github.com/JairJosafath/thopus/issues/994), with
+[#983](https://github.com/JairJosafath/thopus/issues/983). It follows [settings-in-the-ui.md](settings-in-the-ui.md) and
+works the same way: a form is one allowlisted request, made as the person; RBAC says who, the CRDs and policies say
+what.
+
+## Goal
+
+A person who doesn't know Kubernetes can send an app to staging and then production, go back when a version is bad, say
+which changes wait for them, and remove what they no longer want. After that, the rest of #994's list. No guide outside
+*Advanced: Kubernetes* says "this has no form", but for what [stays with whoever runs the cluster](#not-in-this-plan).
+
+## Where we stand
+
+Read in the code, at 5c0cbd4. "Kept" is what happens to a person's choice when the planner starts another round.
+
+| Item | Field | Who writes it now | Kept? |
+| --- | --- | --- | --- |
+| Where a part ships, in what order | `Unit.spec.deploy[]`: `target`, `after` | a person | yes: a round changes a Unit's texts, checks and links (`CopyStoryText`), never `deploy` |
+| Go back | the same entry's `version` and `approved` | a person; the UI writes `approved` | yes. Which versions ran there before is **kept nowhere**: `status.deploys` has the current one |
+| Rules, cost per attempt, for the app | `Problem.spec.crewDefaults` | a person | yes. The operator copies it to each Crew the app made, unless that Crew has a value of its own |
+| The same for one crew | `Crew.spec.approval`, `taskBudgetUSD` | a person | yes. Cleared, the app's comes back |
+| Triager, spec writer, verifier, routes | `Crew.spec` | a person: a planner's Crew has an implementer and a reviewer | yes: `ensureCrew` leaves a Crew that is there alone |
+| Corrections of a failed issue | `Agent.spec.maxRounds` | a person, in *Settings*, *Agents* | yes. **The form exists** |
+| Release schedule | `Problem.spec.releaseCadence` | a person | yes. Set on a Crew the app made, it is **set back** at the next reconcile |
+| Schedules | `Crew.spec.schedules[]` | a person; the UI takes a Standard's proposal | yes |
+| Preferences, licence, layout, drafts | `Project.spec` | a person | yes. The licence is read when a repository is made, never after |
+| A no to a template | `Problem.spec.templateAnswer` | a person signed in | yes. The server already takes a Yes after a No; no page offers it |
+| Linear, Jira | `Problem.spec.requestSources[]` and a Secret | a person; the UI answers its items | yes |
+| Alerts | an `AlertSource` and a Secret | a person | the planner has no such thing |
+| A repository you have | a `Problem`, `Unit` (`adopt`), `Crew`, and `.thopus.yaml` in it | a person, by file | yes: `adopt` and `checkCommand` stay |
+| A model's address and price | chart values, flags of two programs | whoever installed thopus | not a resource |
+
+**Two people at once.** The operator and the UI patch, neither applies whole objects, so the last write of a field wins.
+Lists (`deploy`, `approval`, `schedules`, `requestSources`) are written whole or by index. So each such write starts
+with a `test` of the `resourceVersion` the page read, as `spec.releases` does today, and a stale page gets "somebody
+changed this" and the new state. An upgrade doesn't touch what `thopus-ui` wrote in an Agent or a Git host, and writes
+none of the rest.
+
+**Who may do what now.** Three grants, held by `thopus:owner` on a laptop and by groups with OIDC:
+
+| Grant | Has | Lacks for this plan |
+| --- | --- | --- |
+| actions | `create` problems, tasks, benchmarks; `patch` problems, crews, units, standards, tasks | nothing: most steps only widen the list in `ui/server.mjs` |
+| settings, per project | `create` secrets; `create`, `patch` agents, chats, deploytargets, gitproviders, projects | every `delete`; `alertsources` |
+| credentials, for the install | `patch` on the Secrets with model keys | the list of model servers |
+
+## Where each thing stands
+
+| Page | What |
+| --- | --- |
+| The app, *Settings* | *Where it goes*, *What waits for you*, *When releases go out*, cost per attempt, *Requests from outside*, *Remove this app* |
+| The part | *Go back*, *Send it somewhere else*, *What it promises* |
+| The part's crew | who helps (triager, spec writer, verifier), who takes which label, its own rules and cost, its schedules |
+| *Settings* | *Remove* on each entry, a project's house rules, alerts, model servers and prices |
+| *New idea* | *I have a repository* |
+
+**The app is the place for a choice; a part or crew only differs from it.** An app with five parts would otherwise need
+five forms, and a sixth part would be forgotten. A crew's page shows the app's choice, *Choose something else here* and
+*Use the app's again*.
+
+**Left to a sentence.** "Release this", "work on three things at once" and every change to the app itself already work
+as a prompt, so they get no new form. "Release every Friday" does not: a plan can't set the schedule, and a guess at a
+day is worse than two fields. Rules, money, environments and removal never go by sentence: a planner must not be able to
+reach them.
+
+## Decisions
+
+### Ship to an environment
+
+*Where it goes* on the app is one ordered list for all its parts, with one click for the common case:
+
+```text
+Where it goes
+  ( ) Nowhere yet
+  (•) Staging, then production     staging ships by itself, production waits for your yes
+  ( ) Choose …                     up to five, each "at once" or "after …"
+  Orders API, Web shop: both.   Reports: can't go to production: it makes no container image.
+  Reviews is new and goes nowhere yet.   [Send it the same way]
+```
+
+- **One list, written on each part.** No new field: the app's list is what its parts agree on, and a part that differs
+  is named. A field on the Problem was weighed. It needs the operator to merge two owners of `deploy`, `approved`
+  included, to save one click per new part.
+- **The one click** takes the project's one development and one production environment. With several it asks which; with
+  one or none it leads to *Settings*, *Environments*. The approval stays the environment's own, and the line says it.
+- **Before the write** the server does a dry run for every part, then writes each. A part that fails keeps its old list,
+  and the page names it with *Try again*.
+- **The form refuses** a sixth entry, an `after` that isn't earlier, an environment twice. It names a part that can't go
+  there (what the environment needs of a part, `DeployMember.Needs`) and leaves it out; it says so when the app has no
+  releases turned on, with that button beside it.
+- **Taking one out** stops new versions. What runs there keeps running, and the form says so and where to stop it.
+
+### Go back
+
+On the part's page, beside the version: *Go back to v0.3.1*. One write sets `version` and `approved`, as an entry that
+needs approval would else wait for a second yes. Whoever may approve a version today may do this, so nobody gains a
+right.
+
+- It says first: newer versions wait until *Follow new versions again*; **data is not put back**, so a version that
+  can't read today's data may fail; the order of environments isn't asked, as going back is urgent.
+- It offers the versions that ran there before, newest first: a new `status.deploys[].before`, the last ten, which the
+  operator fills in from its first version on. A version from before that can be typed; one without a release says so
+  (`ReleaseNotFound`). It stands where something runs (Argo CD, AWS). A GitHub or GitLab environment holds published
+  releases: there is nothing to go back to.
+- *Follow new versions again* removes `version`. In production the newest then waits for a yes.
+
+### Approval rules
+
+*What waits for you* on the app has the rules of the approvals guide as switches, in this order:
+
+| Switch | The rule |
+| --- | --- |
+| Everything | `require: Person`, no other field; the ones below are then grey |
+| New or updated dependencies | `Person` for the dependency files of the app's stacks, each with `*` in front, as parts may share a repository |
+| What a triager or I called risky | `Person` for the label `risk/high`; says that a triager is needed, with its button |
+| More than 400 lines | `Person` for `changedLinesOver: 400`, the number editable |
+| Documentation needs nobody | `None` for `*.md`, last |
+
+- **Rules the switches can't show** are kept as they are, listed in words, and edited one by one: files, labels, lines,
+  and who. For each file the first rule that fits counts, and a change needs the strictest answer of its files. So the
+  form puts `Person` before `None`, and warns when an earlier rule hides a later one.
+- **Fewer rules act at once.** A change that waits for you merges when no rule asks for you any more. The form counts
+  them: "2 changes that wait for you now will be merged." It needs a second click.
+- **"This crew has no rules though the app has some"** is stored as the one rule `require: Reviewer`, since an empty
+  list means "the app's".
+
+**Who may change a rule: a person with the settings grant, not everyone who may act.** Approving is daily work. Saying
+what needs approval decides who guards the app. So the server takes it only signed in and only with that grant, and a
+new policy, `approval-rules-by-settings`, holds it in the cluster, whatever way the write comes:
+`crewDefaults.approval`, a Crew's `approval` and `specApproval` change only for whoever may `use`
+`settings.ui.thopus.io` there or can read its Secrets. The operator has that right, for copying the app's rules. On a
+laptop `thopus:owner` has both, so nothing changes there.
+
+**An agent can't get there.** Its sandbox has no account at the cluster; the one a project's sessions have may touch
+Sessions only. A plan has no field for rules, environments, budgets or removal, and `CheckPlan` refuses fields it
+doesn't know. Chat has no command for them. Each step keeps it so, with a test.
+
+### Remove
+
+Always: what goes, what stays, what stops now, and a second click. For an app or a project the person types its name.
+
+| Remove | Refused while | Lost | Stays |
+| --- | --- | --- | --- |
+| A chat (#983) | – | who is in it; questions are no longer asked there | the rooms and what was said, on Slack or Matrix; decisions, in the UI |
+| An environment | a part ships there: named, with a link to take it out | its token | what runs there |
+| A Git host | an app or a part is on it: named | its token | the repositories |
+| An agent | an app, crew, label, comparison or running work names it | its settings | its past work |
+| An app | – (says how many issues are being worked on) | its plan rounds, crews, history and costs in thopus; agents stop | repositories, issues, open pull requests, what runs |
+| A project | it has apps: *Remove* them first, one button does all | everything in it, its budget and tokens too | the repositories; its name can't be used again on the built-in Git host |
+
+- **Moving a chat is remove, then connect.** A project has one chat and its host can't change. The new Chat starts
+  clean, as thopus-chat keeps what it posted per Chat: what waits for a person is asked again in the new rooms, and no
+  history is told. The form offers *Connect another* right after. People add themselves again, which the policy wants.
+- **What the install made isn't offered**: its agents, its Git host and the projects of `gitea.projects` come back with
+  the next upgrade. The page says who can.
+- **The refusals are a help, not a guard**: no policy can look at other objects. If two people cross, the part says
+  "environment not found" and goes on once there is one again. Each delete names the object's `uid` and
+  `resourceVersion`.
+- **Tokens:** the operator already deletes one that nothing names for a day. The page says to revoke it where it was
+  made.
+- **An app** goes as one delete of its Problem: parts and crews follow, and the operator takes its account off the Git
+  host.
+- **A project** goes in order, as [uninstall.md](../install/uninstall.md) says: apps, parts and rented test machines,
+  wait until they are gone, since the operator needs the tokens to clean up outside, then the namespace. The page can be
+  closed; opened again, it goes on.
+
+**The rights** go in `<ui>-settings`, so whoever sets a project up may take it down, and nobody who only acts can. It is
+bound per project, and Kubernetes checks `delete` on a namespace *in* that namespace, so the grant reaches that one and
+no other. The policy `projects-in-their-own-namespaces` also takes `DELETE`: only a namespace labeled `made-in=ui`. A
+new probe number means no binding without the new policy. The operator doesn't get these rights itself: it gets `bind`
+on that one ClusterRole, as it has for the starter's.
+
+### The crew
+
+One form, *Who helps*: *Sorts new issues* (triager), *Writes a plan first* (spec writer, and who approves it), *Tries
+the result* (verifier), each an agent or nobody, with what one more paid run costs in words. *Who takes which label* is
+a short table of routes. An agent that doesn't exist or works outside thopus where it can't is not in the list;
+`specApproval` shows only with a spec writer. *The app's crews* applies one choice to all, a dry run first, as in *Where
+it goes*. Cost per attempt stands with the daily budget on the app. The number of corrections is the agent's: the crew's
+page shows it and links there.
+
+### Schedules
+
+- *When releases go out*, on the app: *each when it is done*, *every day*, *every week on …*, a time, and the browser's
+  time zone. On a crew it is read only, as the app's is written over it; a hand-made crew has its own.
+- *Ask for something regularly*, on the crew: every day, weekday, week or month, a time, and the request in words. Three
+  examples to start from: update the dependencies, look for slow pages, tidy the docs. The cron line shows in Advanced.
+  Change, *Run now* and *Remove* on each.
+
+### The project's house rules
+
+*Settings*, *Projects*, on each: *How code is written here* (up to 20 lines), licence, one repository or one each, and
+*Draft a missing template*. Licence and layout say "for new repositories". An app with its own list says that it
+replaces the project's. A template somebody said no to stands on the app's page with *Say yes after all*.
+
+### Requests, alerts, a repository you have
+
+- **Linear and Jira**, on the app. The operator sends their keys only to Linear's and Atlassian's own addresses, so no
+  policy changes. The key is a Secret made as in Settings, named for that address; the entry comes after a dry run.
+  Needs both grants, and says which is missing. `mode` starts at *Ask me first*.
+- **Alerts**, in *Settings*: Alertmanager, Sentry, or anything that posts JSON; then the address and the word to paste
+  there. The browser makes that word and shows it once. The port and the public name stay with whoever runs the cluster:
+  without them the section says so, instead of a form that can't work.
+- **A repository you have**, in *New idea*. The form asks for the Git host, the repository and the command that checks
+  it, and shows the one file to commit, with a link to the Git host's page for it. That file stays the repository's own
+  yes. The operator makes the part and its crew from a new optional `Problem.spec.adopt` (`repository`, `checkCommand`,
+  `checkContexts`), and proposes the checks it sees on `main`. So nobody needs `create` on units and crews. Only a
+  repository of that Git host's owner, as today.
+
+### Models: an address, a price, a key for one project
+
+These are flags today, so a change needs the installer. One list replaces three forms: *Settings*, *Model servers*,
+beside *Model keys* and with the same grant. An entry has a name, an address, perhaps a key, and perhaps a price per
+million tokens. An agent chooses it by name, which its form has now.
+
+- **Where:** a ConfigMap `thopus-models` in the release's namespace, which the chart renders without `data`, so an
+  upgrade leaves the entries. The proxy and the operator read it as it changes. Entries from the chart stay, and win
+  over one of the same name.
+- **A key never goes to a new address.** It is stored under a name with its address in it, and the proxy itself refuses
+  to send it to another. It refuses the cluster's own API and link-local addresses, after it has looked the name up.
+  Written and never read, as model keys are.
+- **A project's own key** is an entry with the vendor's address and that key, which the project's agents choose. The key
+  stays in the proxy, out of the sandbox. It separates the bill, not the permission: an agent of another project could
+  be set to it. The form says so.
+
+### What a part promises
+
+*Backups and recovery*, on the part's page, for a stack that reads it: how much data may be lost, how fast it must be
+back, who is told. It is `Unit.spec.operations`, and the operator's pull request brings it in.
+
+## What can go wrong
+
+| # | Somebody | What stops it |
+| --- | --- | --- |
+| T1 | an agent or a planner loosens a rule, ships or removes | no field in a plan, no right in a sandbox; the policy, for rules |
+| T2 | who may act but not set up changes a rule | the policy, whatever client they use |
+| T3 | a page from another site presses *Remove* | the write header and the sign-in's checks, as for every write; the name typed |
+| T4 | a removal reaches another project, or `kube-system` | the grant is bound per project; the policy wants `made-in=ui` |
+| T5 | the grant is there and the policy isn't | the probe: no policy, no binding |
+| T6 | a stale page overwrites or deletes what is newer | `resourceVersion` in each write, `uid` too in each delete |
+| T7 | a stored key is sent to an address of somebody's own | Linear and Jira: fixed addresses. Model servers: the key's name and the proxy's check |
+| T8 | an address in *Model servers* points into the cluster | only who may set the model keys can; the proxy refuses the API and link-local. The rest is the cluster's network policy |
+| T9 | someone goes back to a version with a known hole | the page shows the pin on the app, until new versions are followed again |
+
+## Tests without a cluster
+
+| What | Where |
+| --- | --- |
+| Which switches make which rules, "staging, then production", why a part can't go there, cron from a choice | tables in `ui/src/model/` |
+| Each request: every other field, path, stale version and missing sign-in refused; no answer holds a key | `ui/test/*.test.mjs` |
+| The person's way at 1440 and 390 pixels, with the words and accessibility tests; who may not sees why | `ui/test/*.e2e.mjs` on the fake API |
+| Rights and policies, each refused case; the project's own namespace deleted and another refused; the operator binding under its own role | envtest |
+| A planner's round after each choice leaves it as it was | envtest, one case per field of the first table |
+| Rights only where the grant is on, in all four modes | `test/chart` |
+| The proxy: a key and another address, a name that resolves to link-local, an entry added while it runs | table tests |
+
+What only a real cluster shows (a version going back, a project's namespace gone to the end) is one line in
+[#361](https://github.com/JairJosafath/thopus/issues/361). No step waits for it.
+
+## Steps
+
+Each is one pull request, leaves main usable and brings its guide up to date (named in brackets; they come with #993).
+
+| # | Step | Needs | Reserved path |
+| --- | --- | --- | --- |
+| 1 | Where an app goes | – | – |
+| 2 | Go back | 1, 3 | – |
+| 3 | The rights, the policies and what ran before | – | `dist/chart/` |
+| 4 | What waits for you, on the app | 2, 3 | – |
+| 5 | Remove a chat, an environment, a Git host, an agent (closes #983) | 3 | – |
+| 6 | Remove an app, a project | 4, 5 | – |
+| 7 | A crew's own rules, who helps, who takes which label, cost | 4 | – |
+| 8 | Release schedule and schedules | 7 | – |
+| 9 | The project's house rules, and a yes after a no | 6 | – |
+| 10 | Linear and Jira | 8, 9 | – |
+| 11 | Alerts | 9 | – |
+| 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
+| 13 | *I have a repository* | 10, 12 | – |
+| 14 | The proxy and the operator read a list of model servers | 12 | `internal/modelproxy/`, `dist/chart/` |
+| 15 | *Model servers* | 11, 14 | – |
+| 16 | What a part promises | 8 | – |
+| 17 | No guide says "no form" | all, #993 | – |
+
+**At once:** 1 and 3. **Chains:** the app's, part's and crew's pages with `ui/server.mjs`: 1, 2, 4, 7, 8, 10, 13, and 16
+after 8; *Settings* with `ui/settings*.mjs`: 5, 6, 9, 11, 15; the operator and chart: 3, 12, 14. 6 and 10 touch both UI
+chains. Steps 9 and 10 of [plan-with-your-own-ai.md](plan-with-your-own-ai.md) share `ui/server.mjs` and `problems/`,
+and its step 1 the CRDs: each goes in where the chain is free.
+
+### 1. Where an app goes
+
+- **What:** the list on the app, *Send it somewhere else* on a part, the line for a new part. A patch of `/spec/deploy`,
+  whole, after a `test` of the version; it keeps each entry's `version` and `approved`.
+- **Files:** `ui/server.mjs`, `ui/src/k8s/units.ts`, `ui/src/model/deploys.ts`, new
+  `ui/src/components/problems/WhereItGoes.tsx`, `objects/{AppPage,ProblemPage,UnitPage,DeployPages}.tsx`,
+  `ui/src/demo/`, `ui/test/`. [deploys, aws]
+- **Done when:** the e2e test sends two parts to staging and production with one click, a third that can't go is named,
+  and an envtest round leaves the lists.
+
+### 2. Go back
+
+- **What:** the two buttons, the pin shown on the app and the part, one patch of `version` with `approved`.
+- **Files:** `ui/server.mjs`, `ui/src/model/deploys.ts`, `objects/DeployPages.tsx`, `ui/test/`. [deploys]
+- **Done when:** the server refuses a pin without a test, or with an approval of another version; a table test in
+  `internal/model` shows that this one write ships in production.
+
+### 3. The rights, the policies and what ran before
+
+- **What:** `<ui>-settings` gets `delete` on agents, chats, deploytargets, gitproviders, problems, units,
+  testenvironments and its own namespace, and `create`, `patch`, `delete` on alertsources; `<ui>-reader` reads
+  alertsources; `bind` for the operator; policy `approval-rules-by-settings`; `DELETE` in
+  `projects-in-their-own-namespaces` with its probe at 2; `UI_ALERTS_URL` for step 11; `status.deploys[].before`. One
+  step, so that the owner's path is touched once.
+- **Files:** `config/policy/`, `config/ui/rbac.yaml`, `internal/controller/project_ui_settings.go`,
+  `api/v1beta1/unit_types.go`, `internal/controller/unit_deploy.go`, `internal/model/deploy_ship.go`, `config/crd/`,
+  `dist/chart/templates/{ui/,extras/,crd/}`, `test/chart/`, `docs/design.md`.
+- **Done when:** the rows on rights of [the tests](#tests-without-a-cluster) pass, an operator with the old policy gives
+  no grant, and `before` has a version once it ran and was replaced. The release note says that with OIDC changing a
+  rule now takes `settingsGroups`.
+
+### 4. What waits for you
+
+- **What:** the switches, own rules, the count of changes that would merge, who may.
+- **Files:** `ui/server.mjs`, new `ui/src/model/approvalRules.ts` and `ui/src/components/problems/WhatWaits.tsx`,
+  `ui/src/k8s/problems.ts`, `ui/test/`. [approvals]
+- **Done when:** the four rules of the guide come out of four clicks, rules written by hand come back unchanged after a
+  save, and who may only act sees them read only, with why.
+
+### 5. Remove an entry of Settings
+
+- **What:** the four rows of the table, *Connect another* after a chat.
+- **Files:** `ui/settings.mjs`, `ui/settings-agents.mjs`,
+  `ui/src/components/settings/{entries,Chats,Environments,GitHosts,Agents}.tsx`, `ui/src/model/settings.ts`, `ui/test/`,
+  `docs/design.md` (*Out of reach*). [matrix, deploys, models]
+- **Done when:** the e2e test disconnects a chat after reading what stops and connects another; somebody without the
+  grant sees why they can't; an entry in use is refused with the names. A Go test of `internal/chatbot` shows that a new
+  Chat asks what still waits, and only that.
+
+### 6. Remove an app or a project
+
+- **What:** both, with the name typed, the order for a project and its progress after a reload.
+- **Files:** `ui/settings-projects.mjs`, `ui/server.mjs`, `ui/src/components/settings/Projects.tsx`,
+  `problems/ProblemSettings.tsx`, `ui/test/`. [steer, operate]
+- **Done when:** the server deletes no namespace while an app, part or test machine is left, and none without the label;
+  a removal cut short goes on.
+
+### 7. The crew
+
+- **What:** [The crew](#the-crew), and its own rules with step 4's component.
+- **Files:** `ui/server.mjs`, `ui/src/k8s/crews.ts`, `objects/{CrewPage,CrewActions}.tsx`,
+  `problems/ProblemSettings.tsx`, `ui/src/model/crews.ts`, `ui/test/`. [approvals, models, write-issues, cost, crews]
+- **Done when:** each field can be set, changed and taken away, for one crew and for all; *Use the app's again* clears
+  the field.
+
+### 8. Schedules
+
+- **What:** [Schedules](#schedules).
+- **Files:** `ui/server.mjs`, `ui/src/model/schedules.ts`, `problems/ProblemSettings.tsx`, `objects/CrewPage.tsx`,
+  `ui/test/`. [schedules]
+- **Done when:** a table test goes from each choice to its cron and back, and a cron it can't show stays as it is.
+
+### 9. House rules
+
+- **What:** [the section above](#the-projects-house-rules).
+- **Files:** `ui/settings-projects.mjs`, `ui/src/components/settings/Projects.tsx`, `problems/AnswerTemplate.tsx`,
+  `objects/AppPage.tsx`, `ui/test/`. [better-results, shared-templates]
+- **Done when:** the server takes these four fields and no other, and a declined template gets a yes in the e2e test.
+
+### 10. Linear and Jira
+
+- **What:** connect, replace the key, change the mode, take away. `accepted` and `declined` stay as they are.
+- **Files:** `ui/settings.mjs`, `ui/server.mjs`, new `ui/src/components/problems/RequestSources.tsx`,
+  `internal/controller/project_ui_secrets.go` (it also looks at Problems and AlertSources at once), `ui/test/`.
+  [requests]
+- **Done when:** a second source for the same team is refused in words, and no answer holds the key.
+
+### 11. Alerts
+
+- **What:** the section, only where the server knows the address that senders use (`UI_ALERTS_URL`).
+- **Files:** `ui/settings.mjs`, `ui/server.mjs`, new `ui/src/components/settings/Alerts.tsx`, `ui/src/k8s/`, `ui/test/`.
+  [alerts]
+- **Done when:** each of the three types is connected and removed in the e2e test, and the word is shown once.
+
+### 12. The operator adopts
+
+- **What:** `Problem.spec.adopt`, immutable, not with `idea`; the Unit and Crew as `thopus-session adopt` writes them; a
+  condition for "the file isn't there yet" and one for the checks it proposes.
+- **Files:** `api/v1beta1/problem_types.go`, `config/crd/`, new `internal/controller/problem_adopt.go`,
+  `internal/model/`, `dist/chart/templates/crd/` (a copy), `docs/design.md`.
+- **Done when:** envtest goes from the Problem to a Unit that waits for the file, then works; a repository without the
+  file is never written to; `test/compat` passes.
+
+### 13. *I have a repository*
+
+- **Files:** `problems/NewProblem.tsx`, `ui/server.mjs`, `ui/src/model/appHost.ts`, `ui/test/`. [adopt]
+- **Done when:** the e2e test goes from the form through the file to a working crew.
+
+### 14. Model servers, underneath
+
+- **What:** the ConfigMap, both readers, `get` and `patch` on it by name in `<ui>-credentials`.
+- **Files:** `internal/modelproxy/`, `cmd/model-proxy/`, `cmd/main.go`, `internal/model/prices.go`,
+  `dist/chart/templates/{model-proxy,manager,ui}/`, `config/ui/`, `test/chart/`.
+- **Done when:** the proxy's row of the tests passes, and an install that has no entries behaves as before.
+
+### 15. *Model servers*
+
+- **Files:** `ui/credentials.mjs`, new `ui/src/components/settings/ModelServers.tsx`, `settings/{ModelKeys,Agents}.tsx`,
+  `ui/test/`. [models, cost]
+- **Done when:** the e2e test adds a server without a key and one with, and an agent chooses it; a changed address asks
+  for the key again.
+
+### 16. What a part promises
+
+- **Files:** `ui/server.mjs`, `objects/UnitOperations.tsx`, `ui/src/model/operations.ts`, `ui/test/`. [aws]
+- **Done when:** the form shows only for a stack that reads it, and sends only fields the CRD has.
+
+### 17. The guides
+
+- **What:** the last sentences that say "no form"; a check in `docs/site` that the words stand only in Advanced and on a
+  list with the items below; `docs/reference/status.md`; the evidence, `docs/screenshots/994-everyday-settings.txt`.
+- **Done when:** the list of the check holds only [what stays](#not-in-this-plan).
+
+## Needs the owner
+
+A yes to both frees every step; nobody has to ask again.
+
+| # | What | My choice, and why |
+| --- | --- | --- |
+| O1 | **Who may do what** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)). (a) Whoever may set a project up may also remove what is in it, and the project. (b) With company sign-in, changing an approval rule takes the right to change settings; approving stays as it is. (c) Whoever may set the model keys may also add a model server and its price | **Yes to all.** (a) Removing needs a command today; the right reaches only projects made in the UI, and is off by default with company sign-in. (b) It is stricter than now. (c) It is the same trust: whoever holds the keys decides who gets paid |
+| O2 | **Reserved paths.** `dist/chart/` in steps 3, 12 and 14: the UI's rights and one address, the copies of policies and of two CRDs, the model servers' list. `internal/modelproxy/` in step 14: it reads the list, and refuses a key for another address | **Yes, for these three steps.** Everything else is `ui/`, `docs/` and unreserved Go. If the proxy is a no, only 14 and 15 fall away, and those two items stay with whoever runs the cluster |
+
+No step needs `hack/`, `Makefile`, `.github/`, `.claude/`, `internal/agentrunner/` or the fence.
+
+## Done when
+
+- Each item of #994 has its place, and #983's two browser tests pass:
+
+  | Asked | Step |
+  | --- | --- |
+  | Ship, go back, rules, remove | 1, 2, 4 to 7 |
+  | Cost of an attempt, verifier, triager, spec writer, routes | 7 |
+  | Corrections of a failed issue | there today, in *Agents*; 7 links to it |
+  | Release schedule, own schedules | 8 |
+  | Preferences, licence, layout, drafts, a no taken back | 9 |
+  | Linear and Jira, alerts, a repository you have | 10 to 13 |
+  | A model server, a price, a project's own key | 14, 15 |
+
+- Step 17's check passes.
+
+## Not in this plan
+
+- **Stays with whoever runs the cluster**, as #994 says: monitoring, the built-in Gitea's own settings, Argo CD, a
+  Matrix homeserver of your own, the cluster's AWS issuer, test environments, own templates (a Standard too) and
+  Scorers. The port and public name for alerts are the same kind of thing.
+- **Stopping what runs** in an environment. thopus never deletes a stack; the page links to where it runs.
+- **Deleting repositories.** Only the Git host does that.
+- **Removing one part of an app.** The planner merges parts, and a prompt asks for it.
