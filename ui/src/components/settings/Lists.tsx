@@ -218,7 +218,7 @@ export function ChatSection({ data, connection }: SectionProps) {
         emptyText="No project is connected to a chat."
       >
         {data.chats.map((c) => (
-          <div key={`${c.metadata.namespace}/${c.metadata.name}`}>
+          <div key={`${c.metadata.namespace}/${c.metadata.name}`} className="settings-entry">
             <h3 className="panel-title small-title">{projectTitle(data, c)}</h3>
             <ChatPanel chat={c} />
           </div>

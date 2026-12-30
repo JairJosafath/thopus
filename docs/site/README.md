@@ -147,6 +147,24 @@ the file, the line and what to do, on:
 No heading is asked for. The first two hold for every guide, the others not for
 the pages of *Contribute*, and none for a released version.
 
+## No Kubernetes for a user
+
+A page for users says how to do a thing in the UI. `kubernetes` in `site.yaml` holds the guides to it
+([internal/kubernetes](internal/kubernetes/kubernetes.go)). It counts a page's lines that have `kubectl` or `helm`, or
+that start a manifest with `apiVersion:`:
+
+- `sections` are the ones that may have such lines, by their slug. Generated pages may too.
+- `pages` are the guides that have some still, each with how many. One more line fails, and so does the first one on
+  any other page.
+- After you take lines out, the check warns until you lower the page's count to what it says. A page without any leaves
+  the list. Never raise a count.
+
+After a merge conflict in the list, take the lower count and run the check. Two pull requests that both lower a page
+from 5 to 4 merge without a conflict, though the page has 3. That is why a count that is too high is a warning, at the
+end of the output, and doesn't fail main: lower it with your next change.
+
+The UI's texts have lists of their own, in `ui/src/model/kubernetesTexts.test.ts`.
+
 ## Warnings
 
 A link to a pointer, or to a heading that another guide no longer has, fails.
@@ -280,6 +298,7 @@ The clone needs its tags: `git fetch --tags`.
 | `minors` | how many minors keep a folder. An older one becomes a link to its docs on GitHub |
 | `oldest` | the first minor that may have a folder |
 | `unlisted` | guides under `docs/` that need no place in the navigation |
+| `kubernetes` | the sections that may ask for Kubernetes, and [the pages that do still](#no-kubernetes-for-a-user) |
 | `strict` | whether the check's [warnings](#warnings) fail |
 
 `landing.yaml` holds the words and the picture of the first page. A card

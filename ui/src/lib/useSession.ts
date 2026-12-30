@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { keepToken } from '../k8s/account'
+import { keepToken, sessionToken } from '../k8s/account'
 import { fetchSession, signOut, withoutAnswer, type UiSession } from '../k8s/session'
 import { DEMO_SESSION } from './demo'
 /**
@@ -20,11 +20,13 @@ export function useSession(demo: boolean): {
   useEffect(() => {
     if (demo) return
     let live = true
+    const token = sessionToken()
     const settle = (answer?: UiSession) => {
       if (!live) return
       // A token that no longer counts is of no use, nor is one in another mode. One that
-      // can't be checked right now stays.
-      if (answer && !answer.user && answer.account?.state !== 'unavailable') keepToken(undefined)
+      // can't be checked right now stays, and so does one that is newer than this question.
+      if (answer && !answer.user && answer.account?.state !== 'unavailable' && sessionToken() === token)
+        keepToken(undefined)
       setSession((last) => answer ?? withoutAnswer(last))
       setAnswered(true)
     }

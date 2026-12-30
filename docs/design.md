@@ -2816,7 +2816,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   address and *Search or jump*. The role is a browser preference like the
   theme, applied before the first paint; the first visit asks which, once
   (*Not now* keeps today's areas), and nothing enforces it: anyone picks any
-  role. **Advanced mode**, a switch in Settings, per browser and open to
+  role. **Advanced mode**, a switch in Account settings, per browser and open to
   anyone, is where Kubernetes shows (kinds, conditions, namespaces, `kubectl`
   lines): with it on, the operator's sidebar gains *Advanced ▸ Kubernetes*,
   a project's custom resources by kind, each opening its object page. One
@@ -3054,8 +3054,10 @@ file and Unit and a line for each link.
 
 ### Settings and Account settings
 
-*Planned* (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)),
-built step by step; what stands elsewhere in this section holds until its step lands.
+Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
+The two pages and *What is missing* are there (#933); the forms but the model
+keys', and the built-in account, are *planned*. What stands elsewhere in this
+section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
 Advanced, with a sentence that says it is at the reader's own risk.
@@ -3064,15 +3066,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   model keys, projects and their budgets, agents, Git hosts, environments,
   chat and access. **Account settings** is the person's: who they are signed in
   as, the browser's preferences, and the outside agents that act for them. Both
-  are areas, reached from every page.
-- **What is missing is worked out from the resources,** and stored nowhere.
+  are areas, reached from every page. A section without a form shows what
+  exists, read only, and says who changes it today.
+- **What is missing is worked out from the resources,** and stored nowhere
+  (`ui/src/model/setup.ts`). Until it is done, *Set up* is where a signed-in
+  person lands, and a line on each role's home says how many steps are left.
+  Reading which keys are set makes a missing Secret, so the page asks for them
+  only for a signed-in person, or with Settings open.
 - **The built-in account.** Without OIDC and on `localhost` only, one account,
   the user `thopus:owner`, signs in with a password. Its first sign-in takes a
   setup code that works once, for 24 hours, which the UI's server makes in a Secret
   and only someone with access to the cluster can read; the installer
   prints it. Every write then needs the sign-in and impersonates that user, the
-  one name that the UI's ServiceAccount may impersonate in this mode. With OIDC, or
-  behind a host name, the account does not exist.
+  one name that the UI's ServiceAccount may impersonate in this mode. The session is a
+  signed token in a header, never a cookie, that ends after 12 hours, with a new
+  password or with the Secret. The Secret is read for every write, and one that can't be
+  read signs nobody in. With OIDC, or behind a host name, the account does not exist.
+  `ui/account.mjs` has it (`UI_ACTIONS=account`); the chart doesn't turn it on yet.
 - **Settings are a grant of their own,** beside actions and model keys: a
   ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
   empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
@@ -3106,7 +3116,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
-| Task | `PATCH`, merge patch | **With OIDC only**, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
+| Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
@@ -3116,17 +3126,17 @@ impersonates them, with prefixed names and groups, so the cluster's RBAC
 decides; the chart refuses actions behind an Ingress (`ui.allowedHosts` or
 its own `ui.ingress`) without OIDC. The browser
 never sees a token. A spec or a held change is approved by a person (*Spec*),
-so only OIDC, which names one, approves it or asks for changes from the UI:
+so only a sign-in, which names one, approves it or asks for changes from the UI:
 the write is the chat annotation and its `-by`, made as that person, which the
 admission policy holds to them and refuses from any `system:` identity, the
 UI's ServiceAccount included; the operator counts it as a word from chat
-(`approvedInChat`). Without OIDC the *Decisions* pane links to the pull
+(`approvedInChat`). Where nobody can sign in the *Decisions* pane links to the pull
 request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants.
 
 **Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
 With OIDC, the Secrets `ui.credentials` names in the release namespace
-(by default `claude-credentials`) take a model key from the *Agents & models*
-area's *Model keys* tab: `POST /ui/credentials/<name>` with one key and its
+(by default `claude-credentials`) take a model key from *Settings*, section
+*Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, bound in the release namespace to

@@ -32,7 +32,8 @@ Read in the code, the chart and the docs. Nothing was clicked through on a clust
 - **Budgets** are per app (`Problem.spec.dailyBudgetUSD`). A project has none.
 - **Settings is a modal** with browser preferences. Nothing in the UI makes a Project, Agent, GitProvider,
   DeployTarget or Chat.
-- **`kubectl` in the UI** shows only in Advanced, but outside it the person is told to ask someone.
+- **`kubectl` in the UI** shows in Advanced, and outside it the person is told to ask someone. Three texts show it to
+  everyone: the comparison form, a task's handoffs, and the decision about a fence that couldn't be checked.
 - **`kubectl` in the docs**: 20 of the 30 guides, and most pages of *Get started* and *Install*.
 
 ## The first key
@@ -67,7 +68,7 @@ How does a person set the model key on a fresh install, reached over a port-forw
 ### How the chosen design works
 
 1. **The code.** The UI's server makes Secret `thopus-ui-account` in the release's namespace when it is missing: a random
-   setup code of at least 128 bits, when it was made, and a random key that signs sessions. No log, page, chart
+   setup code of 192 bits, when it was made, and a random key that signs sessions. No log, page, chart
    render or Helm value holds either. The code works once and for 24 hours.
 2. **The link.** The installer, which has access to the cluster, reads the code and prints
    `http://localhost:8080/#setup=<code>`. What follows `#` is never sent to a server, and the page takes it out of
@@ -77,7 +78,8 @@ How does a person set the model key on a fresh install, reached over a port-forw
    for 32 MiB) and deletes the code in one write tied to the Secret's `resourceVersion`, so of two claims one wins and
    the other is told that it lost.
 4. **The session.** A signed token that ends after 12 hours. The page keeps it in `sessionStorage` and sends it in a
-   header, never a cookie. It holds the Secret's `uid`, so a new code or a changed password ends every session.
+   header, never a cookie. It holds the Secret's `uid`, so a new code ends every session. The claim, a new password
+   and *Sign out everywhere* each make a new signing key, which ends them too: a changed Secret keeps its `uid`.
 5. **The writes.** The server sends them as the user `thopus:owner`, by impersonation. The chart grants the UI's
    ServiceAccount `impersonate` on that one name. The admission policy sees a person, not a `system:` identity, so
    approvals and outside agents work by the rules they have.
@@ -91,10 +93,10 @@ How does a person set the model key on a fresh install, reached over a port-forw
 | T3 | The `Host` and `Origin` checks of today, and a header no other page can send |
 | T4 | No cookie. `sessionStorage` belongs to one origin, port included |
 | T5 | The code works once and for a day |
-| T6 | One check at a time, a pause that grows to 30 seconds after five failures, and no lockout: a session already open goes on |
+| T6 | One check at a time, a pause that grows to 30 seconds after five wrong passwords, and no lockout: a session already open goes on. Who comes over the port-forward and who comes from a pod wait apart. A wrong code brings no pause: 192 bits can't be guessed, and a pause would let a stranger keep the installer out |
 | T7 | The write-only path of today: `thopus:owner` may `patch` the named Secrets and never `get` them. [Credentials in a project](#credentials-in-a-project) covers the rest |
 | T8 | Not stopped: a pod that is taken over can act as the owner, and can read the named Secrets, as with OIDC today. The grant is narrower than OIDC's, which impersonates anyone |
-| T9 | With OIDC on, or with a host name set, the account doesn't exist: no Secret, no route, no RBAC |
+| T9 | With OIDC on, or with a host name set, the account doesn't exist: no Secret, no route, no RBAC. The server doesn't start when it is told both |
 
 **What stays open.** Reads need no sign-in on a port-forward, as today. The Settings page says so under *Access*.
 
@@ -141,7 +143,7 @@ left. The list is worked out from the resources, as `ui/src/model/decisions.ts` 
 | Step | Done when |
 | --- | --- |
 | Sign in | someone has |
-| Project, Git host and agents | one Project has a `Ready` GitProvider, a planner, an implementer and a reviewer |
+| Project, Git host and agents | one Project has a GitProvider that answers (`status.operatorLogin` is set and `AgentAccess` isn't False: a GitProvider has no `Ready`), a planner, an implementer and a reviewer that use a model |
 | Add a model key | a Secret of `ui.credentials` has a key that those agents' tool uses |
 | Set a daily budget | the Project has one, or the person said *No limit* (kept in the browser). The row comes with step 14 |
 | Enter your first idea | an app exists that doesn't use the scripted agents |
@@ -240,8 +242,12 @@ The two commands that exist grow. There is no third tool.
   page of which begins with the sentence above.
 - **The check** is in `go run . check` in `docs/site`, which every pull request that touches the docs runs. It fails on `kubectl`,
   `helm` or a manifest in a page outside that section. A list in `docs/site/site.yaml` names today's pages with their
-  counts. A count may only fall, and a page that reaches zero leaves the list.
-- **For the UI**, a unit test fails on such a text in `ui/src` outside a list of places that show only in Advanced.
+  counts, the lines that have one. A count may only fall, and a page that reaches zero leaves the list. A count that is
+  too high is a warning: two pull requests that each take a line out of one page write the same new count, which merges
+  without a conflict and is one too high, and that must not fail main.
+- **For the UI**, a unit test fails on such a text in `ui/src` outside two lists of texts: those that only Advanced
+  shows, and the three that everyone still sees, which steps 4 and 11 take out. Its lists have the texts and no counts,
+  so they merge by themselves, and a text that is gone fails until it leaves them.
   `ui/test/words.e2e.mjs` goes on reading the pages.
 - `docs/dev/`, `docs/plans/`, `docs/design.md` and the reference made from the CRDs aren't pages for users.
 
@@ -253,7 +259,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | # | Issue | Step | Needs | Owner |
 | --- | --- | --- | --- | --- |
 | 1 | #932 | The check for `kubectl` in pages and UI texts | – | – |
-| 2 | #933 | The two pages, *Set up*, preferences moved | – | – |
+| 2 | #933 | The two pages, *Set up*, preferences moved (**done**) | – | – |
 | 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
 | 5 | #936 | The chart turns the account on | 3 | O1, O2 |
@@ -285,6 +291,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `setup.ts` with the list and the line on each home; preferences moved out of the modal, which goes; *Model keys*
   moved, with its old address leading there. Sections with no form yet show what exists, read-only. `EmptyProjects`
   leads to *Set up*.
+- **Built:** one component per section, in `ui/src/components/{settings,account}/`. `signInState` in `ui/src/k8s/session.ts`
+  is the one answer to whether somebody is signed in, for step 3 to widen. A step whose form doesn't exist yet has the
+  button *What it takes*, which leads to its section and the guide. Where nobody can sign in, that step isn't counted.
 - **Files:** `ui/src/components/{Shell,Account,Settings,AccountSettings}.tsx`, `ui/src/model/{areas,setup,search}.ts`,
   `ui/src/App.tsx`, `ui/src/demo/`, `ui/test/{shell,words,a11y}.e2e.mjs`.
 - **Done when:** both pages open from every area at 1440 and 390 pixels; a table test covers each row of
@@ -293,7 +302,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 3. The built-in account
 
 - **What:** `ui/account.mjs` (the Secret, the claim, sign-in, sessions, the slow-down, a password change), mode
-  `account` in the server, the sign-in page, the write header. Off unless the environment sets it, so nothing changes yet.
+  `account` in the server, the sign-in page, the write header. Off unless the environment sets it (`UI_ACTIONS=account`
+  and `UI_ACCOUNT_NAMESPACE`), so nothing changes yet.
 - **Files:** `ui/account.mjs`, `ui/server.mjs`, `ui/credentials.mjs`, `ui/src/k8s/session.ts`, `ui/src/components/`,
   `ui/test/account.test.mjs`, `ui/test/fakeApi.mjs`.
 - **Done when:** a test for each threat T1 to T7 and T9: no write without a session; one winner of two claims; a used
@@ -312,7 +322,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 5. The chart turns the account on
 
 - **What:** `ui.auth.account.enabled`; mode `account`; `impersonate` on `thopus:owner` alone; the actions' and
-  credentials' roles bound to it; `get`, `patch` on Secret `thopus-ui-account` and nothing broader; none of it with
+  credentials' roles bound to it; `get`, `patch` on Secret `thopus-ui-account`, and `create` on Secrets in
+  the release's namespace, which RBAC can't narrow by name, as the server makes the Secret; nothing broader; none of it with
   OIDC or a host name; `config/ui` the same; `NOTES.txt`; the changelog.
 - **Files:** `dist/chart/values.yaml`, `dist/chart/templates/{ui/,NOTES.txt}`, `config/ui/`, `test/chart/`.
 - **Done when:** chart tests show the four modes' RBAC, that an OIDC render differs from main's by nothing, and
@@ -392,7 +403,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 15 and 16. The docs
 
 - **15:** the README's start, `docs/getting-started/`, `docs/install/`, `docs/operate/access.md`, and the page *Where can I run it?*.
-- **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept.
+- **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept, with its
+  slug in `kubernetes.sections` of `docs/site/site.yaml`.
 - **Done when:** the list of step 1 holds only pages of that section or none, and `go run . check` passes.
 
 ## Needs the owner

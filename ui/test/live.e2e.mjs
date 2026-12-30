@@ -152,10 +152,11 @@ describe('live updates in the browser', () => {
     // in the project's namespace, and the work of every project that the
     // sidebar's Needs you count reads; each watch opens when its list returns,
     // so on a busy device they may come in a few batches, never one each.
-    // Chats are read in every namespace alone, for About and Settings
+    // Chats are read in every namespace alone, for Settings
     // (docs/plans/done/chat-matrix.md, step 3), not again in the project's.
     // DeployTargets are read in every namespace too, so Needs you tells a
-    // production deploy from a routine one (#568), and in the project's.
+    // production deploy from a routine one (#568), and in the project's; so
+    // are GitProviders, for Settings (#933).
     const everywhere = [
       RESOURCES.projects,
       RESOURCES.tasks,
@@ -166,6 +167,7 @@ describe('live updates in the browser', () => {
       RESOURCES.problems,
       RESOURCES.chats,
       RESOURCES.deployTargets,
+      RESOURCES.gitProviders,
     ]
     const want = new Set([
       ...everywhere.map((k) => resourcePath(k)),

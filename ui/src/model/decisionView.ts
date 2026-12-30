@@ -80,9 +80,8 @@ function targetOf(d: Decision): ActionTarget {
  */
 export function inPlaceOf(d: Decision, session: UiSession | undefined): 'decide' | 'signIn' | 'link' {
   if ((d.kind !== 'specReview' && d.kind !== 'heldChange') || !d.awaitsAt) return 'link'
-  const state = signInState(session)
-  if (!session?.actions || state === 'none') return 'link'
-  return state === 'in' ? 'decide' : 'signIn'
+  if (!session?.actions) return 'link'
+  return ({ in: 'decide', out: 'signIn', none: 'link' } as const)[signInState(session)]
 }
 
 /** The word for where the decision is seen in the UI, never a kind name: "Open the app". */

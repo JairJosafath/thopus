@@ -296,3 +296,7 @@
   max-width: 480px;
   margin: var(--space-12) 0;
 }
+
+.settings-entry + .settings-entry {
+  margin-top: var(--space-24);
+}

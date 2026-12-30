@@ -42,7 +42,7 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
 ## Where code goes
 
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
-  it, `oidc.mjs` signs people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
+  it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
@@ -73,24 +73,24 @@ add a prompt to one, and pause or resume one or its running Tasks.
 **With `ui.actions.enabled`** in the chart it takes these. _Tested_ means refused when the object, or that
 entry of it, changed since the page read it.
 
-| Kind      | Request     | What it may set                                                                                                                                      |
-| --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Problem   | create      | its name and spec, nothing else                                                                                                                      |
-| Problem   | JSON patch  | one prompt, added at the end                                                                                                                         |
-| Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                          |
-| Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                  |
-| Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                      |
-| Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                          |
-| Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                 |
-| Unit      | merge patch | the annotation `factory.thopus.io/retry`, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                     |
-| Unit      | JSON patch  | `checks`                                                                                                                                             |
-| Unit      | JSON patch  | `approved` of one entry of `deploy` (tested)                                                                                                         |
-| Task      | create      | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal`                                                                                      |
-| Task      | merge patch | with OIDC only, the annotation `factory.thopus.io/approve-spec` or `factory.thopus.io/spec-changes`, for the commit it waits at; the server adds who |
-| Benchmark | create      | `unitRef`, `base` (a full commit), `goals`, `variants`, `repetitions`, `parallel`, `budgetUSD`                                                       |
-| Standard  | JSON patch  | `template.ref`                                                                                                                                       |
+| Kind      | Request     | What it may set                                                                                                                                                  |
+| --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Problem   | create      | its name and spec, nothing else                                                                                                                                  |
+| Problem   | JSON patch  | one prompt, added at the end                                                                                                                                     |
+| Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
+| Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
+| Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
+| Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                                      |
+| Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |
+| Unit      | merge patch | the annotation `factory.thopus.io/retry`, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                                 |
+| Unit      | JSON patch  | `checks`                                                                                                                                                         |
+| Unit      | JSON patch  | `approved` of one entry of `deploy` (tested)                                                                                                                     |
+| Task      | create      | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal`                                                                                                  |
+| Task      | merge patch | only as a person signed in, the annotation `factory.thopus.io/approve-spec` or `factory.thopus.io/spec-changes`, for the commit it waits at; the server adds who |
+| Benchmark | create      | `unitRef`, `base` (a full commit), `goals`, `variants`, `repetitions`, `parallel`, `budgetUSD`                                                                   |
+| Standard  | JSON patch  | `template.ref`                                                                                                                                                   |
 
-With OIDC and `ui.credentials`, a person can also set a model key in the Secrets named there.
+With a sign-in and `ui.credentials`, a person can also set a model key in the Secrets named there.
 
 `UI_ACTIONS`, which the chart sets, says who writes:
 
@@ -99,6 +99,10 @@ With OIDC and `ui.credentials`, a person can also set a model key in the Secrets
   ClusterRole `thopus-ui-actions`.
 - **`oidc`:** `ui.auth.oidc` is set. The person signed in writes, by impersonation, so the cluster's RBAC
   decides. Reads stay the ServiceAccount's.
+- **`account`:** you reach the page through a port-forward and sign in with a password; the first time with the
+  setup code from Secret `thopus-ui-account`. Every write is made as `thopus:owner`, by impersonation. The chart
+  doesn't set it yet ([the plan](../docs/plans/settings-in-the-ui.md), step 5). The server doesn't start with
+  `OIDC_ISSUER_URL` or `UI_ALLOWED_HOSTS` beside it.
 
 The chart refuses actions on a page with an address of its own and no `ui.auth.oidc`. Setting it up is in
 [Access](../docs/operate/access.md).
@@ -116,6 +120,7 @@ The chart sets these. By hand, the first two are enough.
 - `GIT_PUBLIC_URLS`: `in-cluster=public` addresses of the Git host, for links.
 - `FACTORY_SAMPLE_SECONDS`: how often _Health_ samples: 15 unless set, 0 for never.
 - `FACTORY_COMPONENTS`: JSON that replaces the components _Health_ looks for.
+- `UI_ACCOUNT_NAMESPACE`: where Secret `thopus-ui-account` is; `UI_ACTIONS=account` needs it.
 - `OIDC_*` and `UI_CREDENTIALS*`: see `oidc.mjs` and `credentials.mjs`.
 
 ## Pictures
