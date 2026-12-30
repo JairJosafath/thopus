@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Seeds the test Gitea. `make seed` runs it as Job gitea/seed (see job.yaml):
 #   1. waits for the Gitea API and checks the admin credentials;
-#   2. creates the organizations for the templates and for each project;
+#   2. creates the organizations for the templates and for each project. It uses only
+#      those it made (take_org): a project whose name another organization has is
+#      left out of every step below, and the seed fails at its end, saying how to go on;
 #   3. pushes and tags each template in versions.txt that is not tagged yet;
 #   4. stores an admin access token as Secret gitea-credentials in each project's
 #      namespace;
@@ -97,10 +99,11 @@ export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader
 export GIT_CONFIG_VALUE_0="Authorization: Basic $basic"
 
 # api METHOD PATH [JSON]: calls the Gitea API as the admin; sets STATUS and BODY.
+# With FOLLOW set it follows a redirect, as from the old name of an organization.
 api() {
   local method=$1 path=$2 data=${3:-}
   local args=(-sS -o "$WORK/body" -w '%{http_code}' -X "$method"
-    -H @"$WORK/auth" -H 'Accept: application/json')
+    -H @"$WORK/auth" -H 'Accept: application/json' ${FOLLOW:+-L})
   if [[ -n $data ]]; then
     args+=(-H 'Content-Type: application/json' --data "$data")
   fi
@@ -131,29 +134,43 @@ wait_for_gitea() {
   die_as git-host-down "Gitea did not become healthy within ${GITEA_WAIT}s"
 }
 
-# ensure_org NAME DESCRIPTION
-ensure_org() {
-  local org=$1 description=$2
-  api GET "/orgs/$org"
-  if [[ $STATUS == 200 ]]; then
-    log "Organization $org exists"
-    return
-  fi
-  expect "Looking up organization $org" 404
-  api POST /orgs "$(jq -nc --arg u "$org" --arg d "$description" \
-    '{username: $u, description: $d, visibility: "public"}')"
-  expect "Creating organization $org" 201
-  log "Created organization $org"
-}
-
 # project_org_description PROJECT: what its organization says of itself.
 project_org_description() { echo "Unit repositories of project $1"; }
 
-# org_record PROJECT: what this cluster knows of the organization a starter made, as
-# ORG_MARK and ORG_ID, from Secret ORG_SECRET in the project's namespace, or in file
-# mode CREDENTIALS_DIR/PROJECT.org. Empty: it made none.
+# every_page PATH: every entry of a list of the API, as one JSON array in BODY.
+every_page() {
+  local page=1 all="$WORK/pages"
+  : >"$all"
+  while true; do
+    api GET "$1?limit=50&page=$page"
+    expect "Listing $1" 200
+    [[ $(jq length <<<"$BODY") != 0 ]] || break
+    printf '%s\n' "$BODY" >>"$all"
+    page=$((page + 1))
+  done
+  BODY=$(jq -sc 'add // []' "$all")
+}
+
+# org_variable ORG: the Actions variable of the admin's own account that says which
+# organization the seed uses under this name.
+org_variable() { printf 'THOPUS_ORG_%s' "$1" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9_' _; }
+
+# org_record ORG: what is noted of the organization that was made under this name, as
+# ORG_ID, Gitea's ID of it, or before there is one ORG_MARK. Both empty: none was made.
+#   The seed notes it in Gitea, where nobody but the admin can: in a variable of the admin's
+#     account. So it goes along with Gitea's database, whose IDs these are, into a backup.
+#   A starter notes it in Secret ORG_SECRET of the project's namespace, or in file
+#     mode in CREDENTIALS_DIR/PROJECT.org.
 org_record() {
   local record="" file="$CREDENTIALS_DIR/$1.org"
+  ORG_MARK="" ORG_ID=""
+  if [[ $STARTER != true ]]; then
+    api GET "/user/actions/variables/$(org_variable "$1")"
+    expect "Reading variable $(org_variable "$1")" 200 404
+    [[ $STATUS != 200 ]] || record=$(jq -r '.data | gsub("\\s"; "")' <<<"$BODY")
+    if [[ $record =~ ^[0-9]+$ ]]; then ORG_ID=$record; else ORG_MARK=${record#making-}; fi
+    return
+  fi
   if [[ -z $CREDENTIALS_DIR ]]; then
     record=$(kubectl -n "$1" get --ignore-not-found secret "$ORG_SECRET" -o json) ||
       die "Could not read Secret $1/$ORG_SECRET"
@@ -164,8 +181,17 @@ org_record() {
   ORG_MARK=${record%% *} ORG_ID=${record#* }
 }
 
-# keep_org_record PROJECT MARK [ID]
+# keep_org_record ORG MARK [ID]
 keep_org_record() {
+  if [[ $STARTER != true ]]; then
+    local value variable
+    variable=$(org_variable "$1")
+    value=$(jq -nc --arg v "${3:-making-$2}" '{value: $v}')
+    api PUT "/user/actions/variables/$variable" "$value"
+    [[ $STATUS != 404 ]] || api POST "/user/actions/variables/$variable" "$value"
+    expect "Writing variable $variable" 201 204
+    return
+  fi
   if [[ -n $CREDENTIALS_DIR ]]; then
     mkdir -p "$CREDENTIALS_DIR"
     (umask 077 && printf '%s %s' "$2" "${3:-}" >"$CREDENTIALS_DIR/$1.org")
@@ -176,44 +202,143 @@ keep_org_record() {
     kubectl -n "$1" apply --server-side --field-manager=thopus-seed --force-conflicts -f - >/dev/null
 }
 
-# ensure_own_org PROJECT: its organization, for a starter. The name is a person's
-# choice, and where people sign in to Gitea any of them may have made an organization of that
-# name before, with any description and members, and webhooks or keys that stay. So one that is
-# there is taken only when this cluster knows that a starter made it for this namespace, by
-# what no owner of an organization can write: Gitea's ID of it. A first run that ended
-# between making it and keeping the ID knows it by a random mark, which was in the
-# namespace before the organization was there, and nowhere else.
-ensure_own_org() {
-  local org=$1 description id
-  description=$(project_org_description "$org")
-  [[ $org != "$TEMPLATE_ORG" ]] || die_as name-taken "Organization $org holds the templates"
+# made_by_earlier_release ORG ID NAME: whether the seed of a release that noted nothing made
+# the organization ORG, which has the name NAME now. Its owners, members and description don't tell, since an owner
+# writes them. Two things do, which no owner can write:
+#   - Gitea counts people and organizations in one row and gives no ID twice. When every
+#     ID before this one is an organization's or an administrator's, nobody else had an
+#     account yet to make it with. So it is with what the first seed made.
+#   - The admin's account has the token that the seed made for the project, after it had the
+#     organization: any project's token, for the templates. An organization younger than the
+#     token came later. And one that the seed made has the admin among its owners.
+made_by_earlier_release() {
+  local org=$1 id=$2 name=$3 orgs token created owners
+  every_page /admin/orgs
+  orgs=$BODY
+  every_page /admin/users
+  if jq -e --argjson orgs "$orgs" --argjson id "$id" '
+      ([$orgs[], (.[] | select(.is_admin))] | map({key: "\(.id)", value: true}) | from_entries) as $known
+      | all(range(1; $id); $known["\(.)"] == true)' <<<"$BODY" >/dev/null; then
+    return 0
+  fi
+  api GET "/users/$name"
+  expect "Looking up when organization $org was made" 200
+  created=$(jq -r .created <<<"$BODY")
+  token=thopus-$org
+  [[ $org != "$TEMPLATE_ORG" ]] || token=""
+  every_page "/users/$GITEA_USERNAME/tokens"
+  jq -e --arg token "$token" --arg created "$created" '
+    def seconds: capture("^(?<at>.{19})(\\.[0-9]+)?(Z|(?<sign>[+-])(?<h>[0-9]{2}):(?<m>[0-9]{2}))$")
+      | (.at + "Z" | fromdateiso8601)
+        - (if .sign == null then 0 else ((.h | tonumber) * 3600 + (.m | tonumber) * 60) * (if .sign == "-" then -1 else 1 end) end);
+    any(.[]; (if $token == "" then .name | startswith("thopus-") else .name == $token end)
+      and (.created_at | seconds) >= ($created | seconds))' <<<"$BODY" >/dev/null || return 1
+  every_page "/orgs/$name/teams"
+  owners=$(jq -r '[.[] | select(.name == "Owners") | .id][0] // empty' <<<"$BODY")
+  [[ -n $owners ]] || return 1
+  api GET "/teams/$owners/members/$GITEA_USERNAME"
+  expect "Looking up the owners of organization $org" 200 404
+  [[ $STATUS == 200 ]]
+}
+
+# take_org ORG DESCRIPTION: makes the organization, or takes the one that is there when it was
+# made here. The name is a person's choice, and where people sign in to Gitea any
+# of them may have made an organization of that name before, with any description and
+# members, and webhooks or keys that stay. So one that is there is taken only by what no
+# owner of an organization can write: Gitea's ID of it, on record (org_record). A
+# first run that ended between making it and keeping the ID knows it by a random mark,
+# which was on record before the organization was there, and nowhere else.
+# Else it changes nothing and sets REFUSAL to the reason, REFUSAL_WHY to its word, and
+# REFUSAL_ID to the ID of an organization that whoever runs the install may let it use.
+take_org() {
+  local org=$1 description=$2 id="" name="" ours=false
+  REFUSAL="" REFUSAL_WHY=name-taken REFUSAL_ID=""
   org_record "$org"
-  api GET "/orgs/$org"
+  FOLLOW=1 api GET "/orgs/$org"
+  expect "Looking up organization $org" 200 404
   if [[ $STATUS == 200 ]]; then
     id=$(jq -r .id <<<"$BODY")
-    if [[ -n $ORG_ID && $id == "$ORG_ID" ]]; then
-      log "Organization $org exists"
-      return
+    name=$(jq -r .name <<<"$BODY")
+    [[ $id =~ ^[1-9][0-9]*$ ]] || die "Gitea gives organization $org no ID: $id"
+    if [[ -n $ORG_ID ]]; then
+      if [[ $id == "$ORG_ID" ]]; then ours=true; fi
+    elif [[ -n $ORG_MARK ]]; then
+      if [[ $(jq -r .description <<<"$BODY") == "$description ($ORG_MARK)" ]]; then ours=true; fi
+    elif [[ $STARTER != true ]] && made_by_earlier_release "$org" "$id" "$name"; then
+      ours=true
     fi
-    [[ -z $ORG_ID && -n $ORG_MARK && $(jq -r .description <<<"$BODY") == "$description ($ORG_MARK)" ]] ||
-      die_as name-taken "Organization $org exists and this project's starter didn't make it"
-    log "Organization $org is there from a run that ended early"
-  else
-    expect "Looking up organization $org" 404
+    if [[ ${name,,} != "${org,,}" ]]; then
+      # Gitea leads from an organization's old name to its new one until another has the old.
+      if [[ $ours == true ]]; then
+        REFUSAL="Organization $org has the name $name in Gitea now; give it its old name back"
+        return
+      fi
+      id=""
+    elif [[ $ours != true ]]; then
+      REFUSAL="Organization $org is there and the seed didn't make it" REFUSAL_ID=$id
+      return
+    elif [[ -z $ORG_MARK || -n $ORG_ID ]]; then
+      log "Organization $org exists"
+      [[ -n $ORG_ID ]] || keep_org_record "$org" "" "$id"
+      return
+    else
+      log "Organization $org is there from a run that ended early"
+    fi
+  fi
+  if [[ -z $id ]]; then
     ORG_MARK=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
     keep_org_record "$org" "$ORG_MARK"
     api POST /orgs "$(jq -nc --arg u "$org" --arg d "$description ($ORG_MARK)" \
       '{username: $u, description: $d, visibility: "public"}')"
-    [[ $STATUS != 422 ]] || die_as name-refused "Gitea refuses an organization named $org: $BODY"
+    if [[ $STATUS == 422 ]]; then
+      REFUSAL="Gitea refuses an organization named $org: $BODY" REFUSAL_WHY=name-refused
+      return
+    fi
     expect "Creating organization $org" 201
     id=$(jq -r .id <<<"$BODY")
+    [[ $id =~ ^[1-9][0-9]*$ ]] || die "Gitea gives organization $org no ID: $id"
     log "Created organization $org"
   fi
-  [[ $id =~ ^[1-9][0-9]*$ ]] || die "Gitea gives organization $org no ID: $id"
   keep_org_record "$org" "$ORG_MARK" "$id"
   # The mark has done its work; the description is for people.
   api PATCH "/orgs/$org" "$(jq -nc --arg d "$description" '{description: $d, visibility: "public"}')"
   expect "Describing organization $org" 200
+}
+
+# how_to_use ORG ID: how whoever runs the install lets the seed use the organization
+# that is there.
+how_to_use() {
+  printf '%s' "To use it as it is, first look at its owners, webhooks, deploy keys, secrets and variables, which all stay." \
+    " Then sign in to Gitea as $GITEA_USERNAME, open Settings, Actions, Variables, and add a variable $(org_variable "$1")" \
+    " with the value $2, or change the one there. Then run the upgrade again"
+}
+
+# ensure_own_org PROJECT: its organization, for a starter.
+ensure_own_org() {
+  [[ $1 != "$TEMPLATE_ORG" ]] || die_as name-taken "Organization $1 holds the templates"
+  take_org "$1" "$(project_org_description "$1")"
+  [[ -z $REFUSAL ]] || die_as "$REFUSAL_WHY" "$REFUSAL"
+}
+
+# ensure_orgs: the templates' organization, without which nothing goes on, and each project's.
+# READY gets the projects that have theirs, REFUSED the others.
+ensure_orgs() {
+  local project
+  take_org "$TEMPLATE_ORG" "Template repositories for the thopus catalog"
+  if [[ -n $REFUSAL ]]; then
+    die "$REFUSAL${REFUSAL_ID:+. $(how_to_use "$TEMPLATE_ORG" "$REFUSAL_ID")}"
+  fi
+  READY="" REFUSED=""
+  for project in $PROJECTS; do
+    take_org "$project" "$(project_org_description "$project")"
+    if [[ -z $REFUSAL ]]; then READY+="${READY:+ }$project"; continue; fi
+    REFUSED+="${REFUSED:+ }$project"
+    REFUSAL+=", so project $project is not set up"
+    if [[ -n $REFUSAL_ID ]]; then
+      REFUSAL+=". Give the project another name in gitea.projects, or have the organization renamed or deleted in Gitea. $(how_to_use "$project" "$REFUSAL_ID")"
+    fi
+    log "ERROR: $REFUSAL" >&2
+  done
 }
 
 # wait_for_templates: until every template of versions.txt has its tag, which the
@@ -504,8 +629,21 @@ ensure_teams() {
   jq -e 'type == "object" and all(.[]; type == "object" and all(.[]; type == "array"))' \
     <<<"$TEAM_MAP" >/dev/null || die "TEAM_MAP is not {group: {organization: [team, ...]}}: $TEAM_MAP"
   while IFS=$'\t' read -r org team; do
+    # Not into an organization that the seed doesn't use.
+    [[ " $REFUSED " != *" $org "* ]] || continue
     ensure_team "$org" "$team"
   done < <(jq -r '[.[] | to_entries[] | .key as $o | .value[] | [$o, .]] | unique[] | @tsv' <<<"$TEAM_MAP")
+}
+
+# ready_catalog: makes CATALOG a file without the objects of the projects in REFUSED.
+ready_catalog() {
+  [[ -n $REFUSED ]] || return 0
+  kubectl create --dry-run=client --validate=false -o json -f "$CATALOG" |
+    jq -s --arg refused "$REFUSED" '($refused | split(" ")) as $out
+      | {apiVersion: "v1", kind: "List", items: [.[] | if .kind == "List" then .items[] else . end
+        | select(.metadata.namespace as $ns | $out | index([$ns]) | not)]}
+      | if .items == [] then empty else . end' >"$WORK/catalog.json"
+  CATALOG=$WORK/catalog.json
 }
 
 # starter: one project beside the chart's own seed.
@@ -530,11 +668,8 @@ main() {
     starter
     return
   fi
-  ensure_org "$TEMPLATE_ORG" "Template repositories for the thopus catalog"
   local project
-  for project in $PROJECTS; do
-    ensure_org "$project" "$(project_org_description "$project")"
-  done
+  ensure_orgs
 
   local name version _
   while read -r name version _ <&3; do
@@ -543,7 +678,7 @@ main() {
     seed_template "$name" "$version"
   done 3<"$TEMPLATES_DIR/versions.txt"
 
-  for project in $PROJECTS; do
+  for project in $READY; do
     if [[ -n $CREDENTIALS_DIR ]]; then
       ensure_credentials_file "$project"
     else
@@ -556,8 +691,10 @@ main() {
   if [[ -n $TEAM_MAP && $TEAM_MAP != "{}" ]]; then ensure_teams; fi
   if [[ -n $CATALOG ]]; then
     log "Applying the GitProviders, catalog and Agents in $CATALOG"
+    ready_catalog
     "$(dirname "$0")/catalog.sh" "$CATALOG"
   fi
+  [[ -z $REFUSED ]] || die "Not set up: $REFUSED. The reasons are above; everything else is done"
   if [[ -n $PROJECTS ]]; then
     log "Done: organizations $TEMPLATE_ORG and $PROJECTS, templates tagged, credentials${RUNNER_SECRET:+ and runner token} stored"
   else

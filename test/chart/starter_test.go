@@ -351,7 +351,7 @@ func startSeedGitea(t *testing.T) *seedGitea {
 			reply(w, 404, map[string]any{})
 			return
 		}
-		reply(w, 200, map[string]any{"description": d, "id": 7 + g.ids[r.PathValue("org")]})
+		reply(w, 200, map[string]any{"name": r.PathValue("org"), "description": d, "id": 7 + g.ids[r.PathValue("org")]})
 	})
 	mux.HandleFunc("PATCH /api/v1/orgs/{org}", func(w http.ResponseWriter, r *http.Request) {
 		var org struct{ Description string }

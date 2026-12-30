@@ -76,6 +76,19 @@ kubectl -n gitea rollout restart deployment/gitea
 
 With `gitea.admin.existingSecret`, change your Secret and restart Gitea.
 
+## An organization has the name already
+
+A project uses only the organization that the install made for it
+([`after v0.34.1`](../reference/status.md)). With another one of that name, Job `seed` fails and its log
+says why; the other projects are set up.
+
+| You want | Do |
+| --- | --- |
+| Your own | another name for the project, or rename or delete the organization |
+| To use it as it is | look at its owners, webhooks, keys and secrets, which stay. Sign in as the admin and, under *Settings*, *Actions*, *Variables*, add the variable and value from the log, such as `THOPUS_ORG_WEBSHOP` and `12` |
+
+Then [apply your settings](../install/upgrade.md#change-a-setting) again.
+
 ## The runners' token
 
 Reset the registration token on the runners page of organization `templates`. `values.yaml` must

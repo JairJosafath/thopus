@@ -30,7 +30,8 @@ To add one, go to **Settings**, **Projects & budgets**, and press *New project*
 ([`after v0.34.1`](../reference/status.md)). [What it brings](../operate/access.md#a-new-project-sets-itself-up).
 
 Projects of the install itself stand under `gitea.projects` in your file. Add a name there and run
-the [install command](dedicated.md#3-install) again, on older releases too.
+the [install command](dedicated.md#3-install) again, on older releases too. If
+[Gitea has an organization of that name](../operate/gitea.md#an-organization-has-the-name-already), say what to do with it.
 
 Removing one is still [done by hand](../advanced/day-to-day.md#remove-a-project). Its repositories stay.
 

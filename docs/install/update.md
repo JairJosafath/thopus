@@ -81,6 +81,7 @@ You don't have to pause anything. To have nothing run meanwhile, press *Pause* o
 | --- | --- |
 | It says that it is across an API break | nothing was changed: [cross it by hand](upgrade.md#cross-an-api-break) |
 | `install.sh` refuses | it names why, and changed nothing |
+| Job `seed` failed, and its log says `the seed didn't make it` | [say whether to use the organization](../operate/gitea.md#an-organization-has-the-name-already) |
 | It stops half way | run it again: it is safe to repeat |
 
 ## Next steps
