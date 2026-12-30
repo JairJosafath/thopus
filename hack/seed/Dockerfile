@@ -11,6 +11,7 @@ RUN retry() { for i in 1 2 3 4 5; do "$@" && return; [ "$i" = 5 ] || sleep $((i 
 COPY --chmod=0755 hack/seed/seed.sh /usr/local/bin/seed
 COPY --chmod=0755 hack/seed/catalog.sh /usr/local/bin/catalog.sh
 COPY --chmod=0755 hack/seed/project-catalog.sh /usr/local/bin/project-catalog.sh
+COPY --chmod=0755 hack/seed/starter.sh /usr/local/bin/starter.sh
 COPY --chmod=0755 hack/seed/push-templates.sh /usr/local/bin/push-templates
 COPY templates/ /templates/
 ENV HOME=/tmp TEMPLATES_DIR=/templates

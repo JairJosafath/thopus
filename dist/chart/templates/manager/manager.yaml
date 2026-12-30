@@ -206,6 +206,12 @@ spec:
         - --ui-settings-role={{ include "thopus.uiName" $ }}-settings
         {{- end }}
         {{- end }}
+        {{- if include "thopus.starter" . }}
+        # What a project made in the UI (spec.starter) is set up by: the operator makes
+        # a Job from this CronJob, and binds its ServiceAccount to the ClusterRole there.
+        - --starter-cronjob={{ include "thopus.starterNamespace" . }}/{{ include "thopus.starterName" . }}
+        - --starter-role={{ include "thopus.starterName" . }}
+        {{- end }}
         {{- with include "thopus.chatHomeserver" . }}
         # The homeserver of a Chat that names none (chat.homeserverURL, else
         # the in-cluster one).

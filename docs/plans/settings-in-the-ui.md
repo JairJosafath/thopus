@@ -432,6 +432,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `hack/seed/`, `dist/chart/templates/{gitea,catalog}/`, `test/chart/`.
 - **Done when:** envtest shows one Job per project, none for a Project without a starter, and a failed Job named in
   `Started`; `make seed-local` makes a second project; the operator's code names no admin Secret.
+- **Settled:** a name of over 40 characters, with `--`, or of an organization that is there fails in `Started`, so step
+  14's form asks for another. Its namespace needs the labels `made-in=ui` and `shared-secrets=true`. *Try again* sets the
+  annotation `factory.thopus.io/retry`. [design.md](../design.md#settings-and-account-settings) has the rest.
 
 ### 14. Projects and budgets in the UI
 

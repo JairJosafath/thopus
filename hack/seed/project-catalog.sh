@@ -8,6 +8,8 @@
 #     can't read (a private one: only the operator has the GitProvider's
 #     token) is not checked, and it says so.
 #
+# With STARTER_WHY (starter.sh) that file gets a word for the second.
+#
 #   project-catalog.sh FILE URL
 set -euo pipefail
 
@@ -26,6 +28,7 @@ if tags=$(GIT_TERMINAL_PROMPT=0 timeout 60 git ls-remote --tags "$url" 2>"$WORK/
   missing=$(jq -r '.[].spec.template.ref // empty' "$WORK/chart.json" | sort -u |
     awk 'NR == FNR { sub("^refs/tags/", "", $2); has[$2] = 1; next } !($0 in has) { print "    " $0 }' <(printf '%s\n' "$tags") -)
   if [[ -n $missing ]]; then
+    if [[ -n ${STARTER_WHY:-} ]]; then printf templates-missing >"$STARTER_WHY" || true; fi
     log "ERROR: $url lacks these tags, so the catalog stays as it was:" >&2
     printf '%s\n' "$missing" >&2
     log "Push this release's templates there with push-templates, then run helm upgrade again (docs/guides/github.md, The catalog)" >&2

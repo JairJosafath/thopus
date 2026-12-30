@@ -4,6 +4,7 @@
 !hack/seed/seed.sh
 !hack/seed/catalog.sh
 !hack/seed/project-catalog.sh
+!hack/seed/starter.sh
 !hack/seed/push-templates.sh
 !templates
 # Leftovers from trying a template by hand.

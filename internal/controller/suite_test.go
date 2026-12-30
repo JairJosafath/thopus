@@ -431,6 +431,9 @@ var _ = BeforeSuite(func() {
 	Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "ui", "rbac.yaml"),
 		testSettingsRole, testSettingsRole+"-projects")).To(Succeed())
 
+	By("making the starter's CronJob, and the operator's rights on it")
+	installStarter()
+
 	By("starting the manager with every reconciler, as that ServiceAccount")
 	webhookServer := &heldWebhookServer{Server: webhook.NewServer(webhook.Options{}),
 		listener: webhookListener, certDir: testEnv.WebhookInstallOptions.LocalServingCertDir}
@@ -562,7 +565,8 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			Git:              fakeGitClient{gitFake}, GoCache: GoCacheClaims{StorageClass: testGoCacheClass}, RunnerRecordKept: testRunnerRecordKept,
 			RunnerBackoff: testRunnerBackoff, Fence: suiteFence, Now: taskNow,
 			SettingsSubjects: settings, SettingsRole: testSettingsRole,
-			SettingsRecheck: func() time.Duration { return time.Duration(settingsRecheck.Load()) }},
+			SettingsRecheck: func() time.Duration { return time.Duration(settingsRecheck.Load()) },
+			Starter:         testStarter, StarterRole: testStarterRole, StarterRecheck: time.Second},
 		&UISecretReconciler{Client: c, Scheme: s, APIReader: mgr.GetAPIReader(),
 			Recorder: mgr.GetEventRecorder("ui-secrets"), Kept: testUISecretKept},
 		&UnitReconciler{Client: crewListFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
