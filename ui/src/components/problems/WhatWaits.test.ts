@@ -6,6 +6,7 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
+import type { CrewWriter } from '../../k8s/crews'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { UiSession } from '../../k8s/session'
 import type { SettingsWriter } from '../../k8s/settings'
@@ -57,13 +58,13 @@ const crew = (name: string, approval: ApprovalRule[] | undefined, own = false) =
           ? { 'factory.thopus.io/problem-crew-defaults': JSON.stringify({ approval: rulesKey(approval) }) }
           : {},
     },
-    spec: { unitRef: { name }, approval },
+    spec: { unitRef: { name }, implementer: { name: 'claude' }, reviewer: { name: 'claude' }, approval },
   }) as unknown as Crew
 /** A change that waits by the rule at `rule`, from 1. */
 const held = (issue: number, rules: ApprovalRule[], rule: number, reason: string) =>
   ({
     metadata: { name: `api-${issue}`, namespace: 'web', labels: { 'factory.thopus.io/crew': 'api' } },
-    spec: { kind: 'Implement', issue },
+    spec: { kind: 'Implement', issue, unitRef: { name: 'api' }, agentRef: { name: 'claude' } },
     status: {
       phase: 'AwaitingApproval',
       issueTitle: `Change ${issue}`,
@@ -112,7 +113,9 @@ async function show(approval: ApprovalRule[] | undefined, shown: Shown = {}) {
             units: crews.map((c) => part(c.metadata.name)),
             crews,
             tasks: tasks ?? undefined,
+            agents: [],
             writer,
+            crewWriter: {} as CrewWriter,
             settings,
           }),
         ),

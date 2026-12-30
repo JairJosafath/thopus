@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CrewWriter } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
+import { LIVE_SETTINGS } from '../../k8s/settings'
 import type { Agent, Unit, Crew, CrewSchedule, Standard } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
@@ -31,6 +32,9 @@ const writer: CrewWriter = {
   rerunRelease: async () => {},
   runSchedule: async () => {},
   addSchedule: async () => {},
+  setChoices: async () => {},
+  setApproval: async () => {},
+  setTaskBudget: async () => {},
 }
 
 function render(
@@ -44,7 +48,19 @@ function render(
     createElement(
       SessionContext.Provider,
       { value: session },
-      createElement(CrewPage, { crew: c, agents, tasks: [], units, standards, problems: [], writer }),
+      createElement(CrewPage, {
+        crew: c,
+        agents,
+        tasks: [],
+        units,
+        standards,
+        problems: [],
+        project: undefined,
+        changes: [],
+        crews: [],
+        writer,
+        settings: LIVE_SETTINGS,
+      }),
     ),
   )
 }
@@ -184,9 +200,9 @@ describe('the Crew page’s routes by label', () => {
     },
   }
 
-  it('lists each route in order: the label, who implements and who reviews', () => {
+  it('lists each label in order, with only the agents that it names', () => {
     const html = render(undefined, routed, agents)
-    expect(html).toContain('Routes by label')
+    expect(html).toContain('Who takes which label')
     const docs = html.indexOf('kind/docs')
     const security = html.indexOf('area/security')
     expect(docs).toBeGreaterThan(-1)
@@ -194,56 +210,43 @@ describe('the Crew page’s routes by label', () => {
     // The second route names both roles; its reviewer isn't an Agent the page knows.
     expect(html.slice(security)).toContain('Cheap model')
     expect(html.slice(security)).toContain('title="Agent strict was not found">strict')
-    expect(html.slice(security)).not.toContain('the Crew’s')
+    const first = html.slice(docs, security)
+    expect(first).toMatch(/Cheap model<\/a>.* builds/)
+    expect(first).not.toContain('reviews')
+    expect(html).toContain('What isn’t said here is done by the agent that always does it.')
   })
 
-  it('shows the Crew’s own Agent for a role the route leaves blank', () => {
-    const html = render(undefined, routed, agents)
-    const docs = html.slice(html.indexOf('kind/docs'), html.indexOf('area/security'))
-    expect(docs).toContain('Cheap model')
-    expect(docs).toContain('Reviewer</span>')
-    expect(docs).toContain('(the Crew’s)')
-    expect(docs).not.toContain('Implementer</span>')
+  // #994: the page left out the agent that tries the result, which works for a label even where the crew has none.
+  it('names the agent that tries the result for a label', () => {
+    const c = crew()
+    c.spec.routes = [{ label: 'kind/ui', verifier: { name: 'cheap' } }]
+    expect(render(undefined, c, agents)).toMatch(/kind\/ui<\/span>.*Cheap model<\/a>.* tries the result/)
   })
 
-  it('shows nothing new for a Crew with no routes', () => {
-    for (const c of [crew(), { ...crew(), spec: { ...crew().spec, routes: [] } }]) {
-      const html = render(undefined, c, agents)
-      expect(html).not.toContain('Routes by label')
-      expect(html).not.toContain('crew-routes')
-    }
+  it('says that no label makes a difference for a Crew with no routes', () => {
+    for (const c of [crew(), { ...crew(), spec: { ...crew().spec, routes: [] } }])
+      expect(render(undefined, c, agents)).toContain('No label makes a difference.')
   })
 })
 
 // #62: a Crew's approval rules are on its page, each with what it is for and
 // what it asks.
 describe('the Crew page’s approval rules', () => {
-  it('shows no approval panel for a Crew without rules', () => {
-    expect(render(undefined, crew())).not.toContain('Who approves a change')
+  it('says that nothing waits for a Crew without rules', () => {
+    expect(render(undefined, crew())).toContain('No change waits for you.')
   })
 
-  it('lists each rule in order, with the files and changes it is for and what it asks', () => {
+  it('says each rule in order, with what it is for and what it asks', () => {
     const c = crew()
     c.spec.approval = [
       { paths: ['migrations/', 'internal/auth/'], require: 'Person' },
-      { labels: ['risk/high', 'kind/security'], require: 'Person' },
       { changedLinesOver: 400, require: 'Person' },
-      { paths: ['*.md'], labels: ['kind/docs'], require: 'None' },
       { require: 'Reviewer' },
     ]
     const html = render(undefined, c)
-    expect(html).toContain('Who approves a change')
-    expect(html).toContain('the strictest of what its files need')
-    const rules = [...html.matchAll(/<span class="mono">([^<]*)<\/span><span class="muted"> · <\/span>([^<]*)</g)]
-      .map((m) => [m[1], m[2]])
-      .filter(([, asks]) => /waits|merges/.test(asks))
-    expect(rules).toEqual([
-      ['migrations/, internal/auth/ in every change', 'waits for a person'],
-      ['changes for issues labelled risk/high or kind/security', 'waits for a person'],
-      ['changes of more than 400 lines', 'waits for a person'],
-      ['*.md in changes for issues labelled kind/docs', 'merges once CI passes, with no review'],
-      ['every change', 'merges on the reviewer’s approval'],
-    ])
+    const at = ['internal/auth/', 'A change of more than 400 lines'].map((t) => html.indexOf(t))
+    expect(at[0]).toBeGreaterThan(-1)
+    expect(at[1]).toBeGreaterThan(at[0])
   })
 })
 

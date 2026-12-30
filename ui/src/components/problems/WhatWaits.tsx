@@ -1,20 +1,22 @@
 // What waits for a person, on an app (#994): the rules in words for everybody, and their form for who may change
 // the project's settings. Saying what waits decides who guards the app, so it takes more than the right to act.
 
+import type { CrewWriter } from '../../k8s/crews'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { SettingsWriter } from '../../k8s/settings'
-import type { Crew, Problem, Project, Task, Unit } from '../../k8s/types'
-import { appOutlook, crewsOf } from '../../model/approvalOutlook'
+import type { Agent, Crew, Problem, Project, Task, Unit } from '../../k8s/types'
+import { crewsOf } from '../../model/approvalOutlook'
 import { dependencyFiles } from '../../model/approvalRules'
+import { appOutlook } from '../../model/changeRules'
 import { titleOf } from '../../model/describe'
 import { docs } from '../../model/versions'
-import { SignInButton } from '../Account'
 import { pageHref } from '../objects/links'
-import { HowToChange } from '../settings/layout'
+import { MayChange } from '../settings/MayChange'
 import { useOpenForm } from '../settings/useOpenForm'
-import { useSettingsAccess, whoMay } from '../settings/useSettings'
-import { Button } from '../ui/kit'
+import { useSettingsAccess } from '../settings/useSettings'
 import { ApprovalRules, RulesInWords } from './ApprovalRules'
+import { GiveTriager } from './GiveTriager'
+import { riskWords } from './riskWords'
 
 const GUIDE = docs('guides/approvals.md')
 
@@ -24,7 +26,9 @@ export function WhatWaits({
   units,
   crews,
   tasks,
+  agents,
   writer,
+  crewWriter,
   settings,
 }: {
   problem: Problem
@@ -34,7 +38,9 @@ export function WhatWaits({
   crews: Crew[]
   /** Unset where the changes under way, or whose crew has which rules, can't be read. */
   tasks: Task[] | undefined
+  agents: Agent[]
   writer: ProblemWriter
+  crewWriter: CrewWriter
   settings: SettingsWriter
 }) {
   const { namespace: ns = '', name } = problem.metadata
@@ -66,34 +72,27 @@ export function WhatWaits({
           key={open}
           rules={rules}
           dependencies={dependencyFiles(units)}
-          risk={
-            followed.some((c) => c.spec.triager)
-              ? 'You put it on, or the triager does.'
-              : 'You put it on: no crew here has a triager, who could do it for you.'
-          }
-          outlook={(next) => appOutlook(rules, next, its, tasks)}
+          risk={riskWords(followed)}
+          riskMore={<GiveTriager crews={followed} agents={agents} writer={crewWriter} />}
+          outlook={(next) => appOutlook(rules, next, units, its, tasks)}
           save={(was, next) => writer.setApproval(ns, name, was, next)}
           onDone={close}
           onCancel={() => close()}
           onAgain={() => show(open + 1)}
         />
-      ) : can === 'act' ? (
-        <div className="form-row">
-          <Button variant="secondary" size="s" onClick={() => show(0)}>
-            Change what waits
-          </Button>
-        </div>
-      ) : can === 'signIn' ? (
-        <div className="cant-act">
-          <SignInButton variant="primary" size="s" /> <span className="field-hint">to change what waits for you.</span>
-        </div>
-      ) : can === 'refused' ? (
-        <p className="field-hint">This decides who guards the app. {whoMay(project)} You may still approve a change.</p>
-      ) : can === 'off' ? (
-        <HowToChange guide={GUIDE}>
-          Nobody signs in to this page, so it can’t tell who may change this. Whoever runs thopus does it for you.
-        </HowToChange>
-      ) : null}
+      ) : (
+        <MayChange
+          can={can}
+          project={project}
+          to="change what waits for you"
+          why="This decides who guards the app."
+          also="You may still approve a change."
+          guide={GUIDE}
+          onOpen={() => show(0)}
+        >
+          Change what waits
+        </MayChange>
+      )}
       {done ? (
         <p ref={doneRef} className="form-done" role="status" tabIndex={-1}>
           {done}

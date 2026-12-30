@@ -152,6 +152,14 @@ export function approvalPatch(was: ApprovalRule[], rules: ApprovalRule[]) {
   ]
 }
 
+/**
+ * The merge patch that sets what one attempt at an issue may cost in an app's crews (#994), or takes it away
+ * with null. It makes crewDefaults where there is none, and leaves the rules in it.
+ */
+export function appTaskBudgetPatch(usd: number | string | null) {
+  return { spec: { crewDefaults: { taskBudgetUSD: usd } } }
+}
+
 type SourceOp = { op: 'add' | 'remove' | 'test'; path: string; value?: unknown }
 
 /**
@@ -250,6 +258,8 @@ export interface ProblemWriter {
    * it only from a person signed in who may change the project's settings, and refuses it once the list changed.
    */
   setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void>
+  /** Sets what one attempt at an issue may cost in all its crews, sent as given; null takes the limit off. */
+  setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void>
   /** Asks for a change of the open context (spec.contextChanges); the UI server refuses it with actions off. */
   addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void>
 }
@@ -305,6 +315,10 @@ export class LiveProblemWriter implements ProblemWriter {
 
   async setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void> {
     await this.patch(namespace, name, approvalPatch(was, rules))
+  }
+
+  async setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void> {
+    await this.patch(namespace, name, appTaskBudgetPatch(usd), 'application/merge-patch+json')
   }
 
   async answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {

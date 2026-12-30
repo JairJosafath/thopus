@@ -81,6 +81,8 @@ export interface ApprovalRulesProps {
   dependencies: DependencyFiles
   /** Said under the switch for risky changes: who puts the label on. */
   risk?: ReactNode
+  /** Under that switch: the way to have an agent put it on. */
+  riskMore?: ReactNode
   /** What a new list does to the changes that wait now. */
   outlook: (next: ApprovalRule[]) => Outlook
   /** Saves `next` where the rules are still `was`. */
@@ -233,6 +235,7 @@ export function ApprovalRules(props: ApprovalRulesProps) {
               label off; you can take it back by taking it off yourself.
             </>,
           )}
+          {props.riskMore}
           {tick(
             'lines',
             'Big changes',
@@ -382,7 +385,7 @@ export function ApprovalRules(props: ApprovalRulesProps) {
 }
 
 /** The changes that a new list lets merge, and those it may. */
-function Lets({ after: { merges, maybe, unread } }: { after: Outlook }) {
+export function Lets({ after: { merges, maybe, unread } }: { after: Outlook }) {
   return (
     <div className="where-fault rules-lets">
       {merges.length ? (

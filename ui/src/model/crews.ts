@@ -1,7 +1,7 @@
 // Crews as the views show them: who implements and reviews, what each is doing,
 // and the running Tasks of a project's Crews.
 
-import type { Agent, ApprovalRequirement, ApprovalRule, Crew, CrewPhase, Task, TaskPhase } from '../k8s/types'
+import type { Agent, Crew, CrewPhase, Task, TaskPhase } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import { plural, titleOf } from './describe'
 import { agentRole, taskHeadline, taskRoles, type AgentRole } from './factory'
@@ -25,26 +25,12 @@ export interface CrewSummary {
   reviewer: AgentRole
   /** spec.parallel: how many Tasks it runs at once (1 when unset). */
   parallel: number
-  /**
-   * spec.routes in order: the issues with a label go to these Agents, the
-   * Crew's own where the route leaves a role blank (design.md, "Routes by label").
-   */
-  routes: CrewRouteSummary[]
   /** The Tasks working on the Unit now, one per place in use. */
   active: { name: string; key: string; issue?: number; headline?: string; found: boolean }[]
   /** Ready issues in pick-up order, and ready ones blocked by open dependencies. */
   ready: number[]
   waiting: number[]
   lastPolled?: string
-}
-
-/** A route as the Crew page lists it: who takes each role, and whether the route names them. */
-export interface CrewRouteSummary {
-  label: string
-  implementer: AgentRole
-  reviewer: AgentRole
-  /** Which roles the route names; the other shows the Crew's own Agent. */
-  names: { implementer: boolean; reviewer: boolean }
 }
 
 export function crewSummary(crew: Crew, agents: Agent[], tasks: Task[]): CrewSummary {
@@ -68,12 +54,6 @@ export function crewSummary(crew: Crew, agents: Agent[], tasks: Task[]): CrewSum
     implementer,
     reviewer,
     parallel: crew.spec.parallel || 1,
-    routes: (crew.spec.routes ?? []).map((r) => ({
-      label: r.label,
-      implementer: r.implementer ? agentRole(agents, namespace, r.implementer.name) : implementer,
-      reviewer: r.reviewer ? agentRole(agents, namespace, r.reviewer.name) : reviewer,
-      names: { implementer: Boolean(r.implementer), reviewer: Boolean(r.reviewer) },
-    })),
     active: (crew.status?.activeTasks ?? []).map((name) => {
       const task = tasks.find((t) => t.metadata.name === name && (t.metadata.namespace ?? '') === namespace)
       return {
@@ -156,27 +136,4 @@ export function activeCrewTasks(crews: Crew[], tasks: Task[], agents: Agent[], u
     }
   }
   return found.sort((a, b) => compareText(a.unit, b.unit) || (a.issue ?? 0) - (b.issue ?? 0))
-}
-
-/**
- * What an approval rule is for, in words: the changes (by label and size) and,
- * when it names paths, the files of those it matches (design.md, "Approval rules").
- */
-export function approvalRuleFor(rule: ApprovalRule): string {
-  const labels = rule.labels?.length ? ` for issues labelled ${rule.labels.join(' or ')}` : ''
-  const size = rule.changedLinesOver ? ` of more than ${rule.changedLinesOver} lines` : ''
-  const changes = labels || size ? `changes${size}${labels}` : 'every change'
-  return rule.paths?.length ? `${rule.paths.join(', ')} in ${changes}` : changes
-}
-
-/** What an approval rule asks of the files it matches, in words. */
-export function approvalAsks(require: ApprovalRequirement): string {
-  switch (require) {
-    case 'Person':
-      return 'waits for a person'
-    case 'None':
-      return 'merges once CI passes, with no review'
-    default:
-      return 'merges on the reviewer’s approval'
-  }
 }

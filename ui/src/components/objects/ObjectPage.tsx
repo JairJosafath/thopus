@@ -16,6 +16,7 @@ import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
+import { AppCrews } from '../problems/AppCrews'
 import { WhatWaits } from '../problems/WhatWaits'
 import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
@@ -176,7 +177,21 @@ function pageFor(
       units={unitsOf(problem, data.units)}
       crews={data.crews}
       tasks={changesRead ? data.tasks : undefined}
+      agents={data.agents}
       writer={writer}
+      crewWriter={crewWriter}
+      settings={settingsWriter}
+    />
+  )
+  const appCrews = (problem: Problem) => (
+    <AppCrews
+      problem={problem}
+      project={data.project}
+      units={unitsOf(problem, data.units)}
+      crews={data.crews}
+      agents={data.agents}
+      tasks={changesRead ? data.tasks : undefined}
+      writer={crewWriter}
       settings={settingsWriter}
     />
   )
@@ -193,6 +208,7 @@ function pageFor(
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
             goes={appGoes(problem)}
             waits={appWaits(problem)}
+            crews={appCrews(problem)}
             shipped={
               <LiveNow
                 problem={problem}
@@ -214,6 +230,7 @@ function pageFor(
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
             goes={appGoes(problem)}
             waits={appWaits(problem)}
+            crews={appCrews(problem)}
             writer={writer}
           />
         )
@@ -254,11 +271,15 @@ function pageFor(
           <CrewPage
             key={`${data.namespace}/${name}`}
             crew={crew}
+            crews={data.crews}
             agents={data.agents}
             tasks={data.tasks}
             units={data.units}
             standards={data.standards}
             problems={data.problems}
+            project={data.project}
+            changes={changesRead ? data.tasks : undefined}
+            settings={settingsWriter}
             writer={crewWriter}
             problemWriter={writer}
           />

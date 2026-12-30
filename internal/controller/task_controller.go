@@ -462,7 +462,8 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 // the Crew's. A Crew that is gone caps and pauses nothing, and neither holds for
 // a Task a person started: they limit what the Crew does by itself. Who approves a
 // spec is the Crew's word on its own Unit's specs alone; without it a person does.
-// The approval rules hold whoever started the Task (changeRules).
+// The approval rules hold whoever started the Task (changeRules). A Crew without a
+// cost cap has its Problem's (followedBudget).
 func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	facts *model.TaskFacts) error {
 	crewName := task.Labels[LabelCrew]
@@ -473,7 +474,11 @@ func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Tas
 	if err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: crewName}, &crew); err != nil {
 		return client.IgnoreNotFound(err)
 	}
-	facts.BudgetMilliUSD = int64(crew.Spec.TaskBudgetUSD) * 1000
+	budget, err := followedBudget(ctx, r.Client, &crew)
+	if err != nil {
+		return err
+	}
+	facts.BudgetMilliUSD = int64(budget) * 1000
 	facts.CostMilliUSD = status.CostMilliUSD
 	facts.Pause = crewPause(&crew)
 	if crew.Spec.UnitRef == task.Spec.UnitRef {

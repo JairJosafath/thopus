@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { LiveProblemWriter } from '../../k8s/problems'
 import { PROBLEM_PUBLISH_RELEASES, LABEL_PROBLEM, LiveCrewWriter, type PublishReleases } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
+import { LIVE_SETTINGS } from '../../k8s/settings'
 import type { Problem, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
@@ -114,6 +115,10 @@ async function render(c: Crew, problems: Problem[] = [PROBLEM]) {
     units: [],
     standards: [],
     problems,
+    project: undefined,
+    changes: [],
+    crews: [],
+    settings: LIVE_SETTINGS,
     writer: new LiveCrewWriter('k8s', fetchImpl),
     problemWriter: new LiveProblemWriter('k8s', fetchImpl),
   })

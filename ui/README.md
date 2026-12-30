@@ -83,6 +83,10 @@ entry of it, changed since the page read it.
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
 | Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
 | Problem   | JSON patch  | only as a person signed in who may change settings, `crewDefaults.approval`, whole (tested): what waits for a person                                             |
+| Problem   | merge patch | `crewDefaults.taskBudgetUSD`, or null for none: what one attempt at an issue may cost in its crews                                                               |
+| Crew      | JSON patch  | only as a person signed in who may change settings, `approval`, whole (tested); an empty list takes it away, and the app's count again                           |
+| Crew      | JSON patch  | only as a person signed in who may change settings, `triager`, `specWriter`, `specApproval`, `verifier`, `routes` (each tested); a dry run too                   |
+| Crew      | merge patch | `taskBudgetUSD`, or null for none                                                                                                                                |
 | Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
 | Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                                      |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |

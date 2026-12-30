@@ -192,6 +192,16 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
+  /** Sets the limit, or takes it off; the demo has no operator to give it to its crews. */
+  async setTaskBudget(_namespace: string, name: string, usd: number | string | null): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const crewDefaults = { ...problem.spec.crewDefaults, taskBudgetUSD: usd === null ? undefined : Number(usd) }
+    const changed = { ...problem, spec: { ...problem.spec, crewDefaults } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
   /** Sets the answer; the demo has no operator to install the template. */
   async answerTemplate(_namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {
     const data = this.snapshot.data
