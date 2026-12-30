@@ -3209,6 +3209,10 @@ Advanced, with a sentence that says it is at the reader's own risk.
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
   read only; a chat has no form for another server. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
+  With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
+  one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
+  chosen, and the form says what is wrong. The UI's server refuses a name that is none of the project's hosts.
 - **Agents** (#942, `ui/settings-agents.mjs`) go the same way, without a token. *Agents* changes a tool, model,
   `upstream` and limits, makes one with the project's shared model key, and takes fields back to the release's
   choice. Only what differs is sent, and a write names the version its form showed, so it never goes over a

@@ -1061,7 +1061,11 @@ async function actionWrite(req, res, apiPath, upstream, log, table, mode, who) {
   return sendStatus(res, 403, 'Forbidden', `The thopus UI writes here only: ${here}`)
 }
 
-/** Creates a Problem, once the namespace is known to hold a Project. */
+/**
+ * Creates a Problem, once the namespace is known to hold a Project and, when it
+ * names a Git host, that host (#982): the CRD takes any name, and the operator
+ * would only find it missing later.
+ */
 async function createProblem({ res, upstream, log, apiPath, namespace, body, as }) {
   const projects = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/projects`)
   if (projects.status !== 200) return send(res, projects.status, `${JSON.stringify(projects.body)}\n`, JSON_TYPE)
@@ -1072,6 +1076,20 @@ async function createProblem({ res, upstream, log, apiPath, namespace, body, as 
       'Forbidden',
       `Namespace ${namespace} holds no Project, so the UI makes no Problem there`,
     )
+  }
+  const host = body.spec?.gitProviderRef
+  if (host !== undefined) {
+    const hosts = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/gitproviders`)
+    if (hosts.status !== 200) return send(res, hosts.status, `${JSON.stringify(hosts.body)}\n`, JSON_TYPE)
+    if (!isRef(host) || !hosts.body?.items?.some((h) => h.metadata?.name === host.name)) {
+      const named = isRef(host) ? ` named ${host.name}` : ' by that name'
+      return sendStatus(
+        res,
+        422,
+        'Invalid',
+        `Project ${namespace} has no Git host${named}, so nothing was made: choose one of its Git hosts`,
+      )
+    }
   }
   log(`Creating a Problem in ${namespace}${by(as)}`)
   return forwardWrite(res, upstream, 'POST', apiPath, JSON_MEDIA, body, as)

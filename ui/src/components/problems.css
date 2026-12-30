@@ -990,6 +990,26 @@ a.problem-made-name:hover {
   pointer-events: none;
 }
 
+/* A word on the Git host a new app goes to, when it doesn't work (#982). */
+.git-host-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--status-waiting-bg);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.git-host-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--status-waiting-fg);
+}
+
 .how-it-runs {
   display: grid;
   align-content: start;

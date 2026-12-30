@@ -150,6 +150,9 @@ describe('server.mjs', () => {
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/projects') {
         return json(200, { kind: 'ProjectList', metadata: {}, items: [{ metadata: { name: 'webshop' } }] })
       }
+      if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/gitproviders') {
+        return json(200, { kind: 'GitProviderList', metadata: {}, items: [{ metadata: { name: 'forge' } }] })
+      }
       if (url.pathname === `${problems}lens`) {
         return json(200, {
           kind: 'Problem',
@@ -416,6 +419,25 @@ describe('server.mjs', () => {
         metadata: { name: 'lens', namespace: 'webshop' },
         spec: { idea: 'A camera app that reads labels aloud' },
       })
+    })
+
+    it("takes a new app's Git host only when it is one of the project's (#982)", async () => {
+      const on = (gitProviderRef) =>
+        write('POST', problemsPath, { ...problem, spec: { ...problem.spec, gitProviderRef } })
+      seen.length = 0
+      assert.equal((await on({ name: 'forge' })).status, 201)
+      assert.deepEqual(
+        seen.map((r) => `${r.method} ${r.url.split('/').at(-1)}`),
+        ['GET projects', 'GET gitproviders', 'POST problems?fieldManager=thopus-ui'],
+      )
+      assert.deepEqual(seen[2].body.spec.gitProviderRef, { name: 'forge' })
+      for (const ref of [{ name: 'elsewhere' }, { name: 'forge', namespace: 'other' }, {}, 'forge', null]) {
+        seen.length = 0
+        const res = await on(ref)
+        assert.equal(res.status, 422, JSON.stringify(ref))
+        assert.match((await res.json()).message, /^Project webshop has no Git host .* nothing was made/)
+        assert.ok(seen.every((r) => r.method === 'GET'))
+      }
     })
 
     it('adds a prompt to a Problem with exactly the patch it was sent', async () => {

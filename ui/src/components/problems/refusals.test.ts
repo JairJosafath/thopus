@@ -7,6 +7,7 @@ import { act, createElement, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LiveProblemWriter } from '../../k8s/problems'
+import type { GitProvider } from '../../k8s/types'
 import { NewProblem } from './NewProblem'
 import { PromptForm } from './PromptForm'
 
@@ -114,6 +115,63 @@ describe('a refused Problem create', () => {
     expect(page.querySelector('[role="alert"]')?.textContent).toMatch(
       /^Problem.factory.thopus.io "Plant Care" is invalid: metadata.name/,
     )
+  })
+})
+
+describe('the Git host of a new app (#982)', () => {
+  const git = (name: string, works = true): GitProvider => ({
+    metadata: { name, namespace: 'webshop' },
+    spec: { provider: 'github', owner: 'acme', credentialsSecretRef: { name: 'c' } },
+    status: works ? { operatorLogin: 'bot' } : {},
+  })
+  const form = async (props: { hosts?: GitProvider[]; hostsLoading?: boolean }) => {
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 201 }))
+    const writer = new LiveProblemWriter('k8s', fetchImpl)
+    const page = await render(createElement(NewProblem, { namespace: 'webshop', taken: [], writer, ...props }))
+    await type(page.querySelector('textarea')!, 'Plant care reminders')
+    const sent = async () => {
+      await submit(page.querySelector('form')!)
+      const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+      return JSON.parse(init.body as string).spec.gitProviderRef
+    }
+    return { page, fetchImpl, sent }
+  }
+
+  it('asks nothing with one, and uses it whatever its name', async () => {
+    const { page, sent } = await form({ hosts: [git('forge')] })
+    expect(page.textContent).not.toContain('Git host')
+    expect(await sent()).toEqual({ name: 'forge' })
+  })
+
+  it('says so when the only one doesn’t work', async () => {
+    const { page, sent } = await form({ hosts: [git('forge', false)] })
+    expect(page.querySelector('.git-host-note')?.textContent).toContain('GitHub (forge): Has not answered yet.')
+    expect(await sent()).toEqual({ name: 'forge' })
+  })
+
+  it('asks with several, says which is first, and sends the one picked', async () => {
+    const { page, sent } = await form({ hosts: [git('forge'), git('gitea')] })
+    const select = [...page.querySelectorAll('select')].find((s) => s.labels?.[0]?.textContent === 'Git host')!
+    expect(select.value).toBe('gitea')
+    expect(page.textContent).toContain('GitHub (gitea) is chosen first.')
+    await act(async () => {
+      select.value = 'forge'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(await sent()).toEqual({ name: 'forge' })
+  })
+
+  it('makes no app before it knows the hosts', async () => {
+    const { page, fetchImpl } = await form({ hosts: [], hostsLoading: true })
+    expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true)
+    await submit(page.querySelector('form')!)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('names none when they can’t be read, and says where the app goes', async () => {
+    const { page, sent } = await form({})
+    expect(page.textContent).toContain('can’t be read now. The app goes to the one named gitea.')
+    expect(await sent()).toBeUndefined()
   })
 })
 
