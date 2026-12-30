@@ -666,7 +666,9 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
-  a person cancelled costs the round.
+  a person cancelled costs the round. A job killed for memory hit its
+  runner's own limit or a full machine; nothing the operator reads tells
+  which, so the message names both ([plan](plans/runner-memory.md)).
 - **A run continues from a checkpoint.** Each agent sandbox has a 1Gi
   volume of its own (`volumeClaimTemplates`, `checkpoint`, at `/checkpoint`)
   that outlives its pod, and a pod grace period of 60 seconds. The volume's

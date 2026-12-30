@@ -946,6 +946,13 @@ func (r *TaskReconciler) finish(task *factoryv1beta1.Task, status *factoryv1beta
 // (taskTurn.carried, #336) say it alike.
 func (r *TaskReconciler) failed(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit,
 	reason, message string) {
+	r.handBack(ctx, task, unit, failureNote(reason, message))
+	logf.FromContext(ctx).Info("Failed Task", "reason", reason, "message", message)
+}
+
+// failureNote is what a failed Task's issue is told: message and, for a failure
+// that costs the issue no try, that it doesn't and what to do first.
+func failureNote(reason, message string) string {
 	why := message
 	switch reason {
 	case model.ReasonNoCIResult:
@@ -953,8 +960,9 @@ func (r *TaskReconciler) failed(ctx context.Context, task *factoryv1beta1.Task, 
 	case model.ReasonRunnerOutOfSpace:
 		why += "\n\nThe runner ran out of room, so this try doesn't count towards the limit; free its space first."
 	case model.ReasonRunnerOutOfMemory:
-		why += "\n\nThe machine kept killing the checks for lack of memory, so this try doesn't count towards " +
-			"the limit; free memory on the runner or run fewer jobs at once first."
+		why += "\n\nThe issue itself needs no change, and this try doesn't count towards the limit. Another try will " +
+			"likely end the same way until whoever runs this thopus gives the CI runner more memory, or frees some " +
+			"on its machine. Their page of the documentation is Troubleshooting, \"CI and the Git host\"."
 	case model.ReasonRunnerLost:
 		why += "\n\nThe runner kept abandoning the checks, so this try doesn't count towards the limit; keep the " +
 			"runners up first."
@@ -965,8 +973,7 @@ func (r *TaskReconciler) failed(ctx context.Context, task *factoryv1beta1.Task, 
 		why += fmt.Sprintf("\n\nThe factory gives the agent the issue's text, so the first such try on an issue "+
 			"doesn't count towards the limit; after %d, each one counts.", model.MaxFreeUnseen)
 	}
-	r.handBack(ctx, task, unit, why)
-	logf.FromContext(ctx).Info("Failed Task", "reason", reason, "message", message)
+	return why
 }
 
 // comment adds a note to the Task's pull request, if it has one. The pull request
