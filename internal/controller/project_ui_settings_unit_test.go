@@ -58,11 +58,11 @@ func TestSettingsPoliciesKnowEveryField(t *testing.T) {
 		spec       any
 		held, free string
 	}{
-		{factoryv1beta1.GitProviderSpec{}, "provider url credentialsSecretRef ci packages", "owner"},
+		{factoryv1beta1.GitProviderSpec{}, "provider url owner credentialsSecretRef ci packages", ""},
 		{factoryv1beta1.DeployTargetSpec{}, "github gitlab cloudFormation argoCD credentialsSecretRef",
 			"approval parameters tier"},
-		{factoryv1beta1.DeployTargetGitHub{}, "url", "repository tagPrefix latest source"},
-		{factoryv1beta1.DeployTargetGitLab{}, "url", "project tagPrefix source"},
+		{factoryv1beta1.DeployTargetGitHub{}, "url repository", "tagPrefix latest source"},
+		{factoryv1beta1.DeployTargetGitLab{}, "url project", "tagPrefix source"},
 		{factoryv1beta1.DeployTargetCloudFormation{}, "", "region account"},
 		{factoryv1beta1.ChatSpec{}, "host homeserver credentialsSecretRef",
 			"aliasPrefix digestMinutes people rooms slack space"},

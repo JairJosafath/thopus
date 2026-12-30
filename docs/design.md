@@ -3162,7 +3162,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
   policy can read the Secret that a resource names. A chat on the install's own homeserver has
   `.default`, and a cloudFormation target `.https.443.amazonaws.com`. A Chat doesn't change its
   host, as whoever runs a homeserver says who wrote a message, and neither does a GitProvider with `ci` or
-  `packages`, whose tokens follow its address.
+  `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
+  Secret too, as a stored token may reach further than what it was used for.
 - **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
   and nodes are held only with the grant, as the seed writes the same kinds.
 - **An unused token goes after a day.** The operator can't list Secrets, so the Project

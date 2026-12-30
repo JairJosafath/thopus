@@ -258,7 +258,11 @@ var _ = Describe("A stored token's address (#939)", func() {
 		}), refusedAddress)
 
 		By("changing neither, a new token for the same address, and a new address with its own")
-		Expect(patchAs(owner, gp, func() { gp.Spec.Owner = "acme-two" })).To(Succeed())
+		other := gp.DeepCopy()
+		refused(patchAs(owner, other, func() { other.Spec.Owner = "acme-two" }), refusedAddress)
+		Expect(patchAs(owner, gp, func() {
+			gp.Spec.Owner, gp.Spec.CredentialsSecretRef.Name = "acme-two", uiSecretName(githubOrigin)
+		})).To(Succeed())
 		Expect(patchAs(owner, gp, func() { gp.Spec.CredentialsSecretRef.Name = uiSecretName(githubOrigin) })).To(Succeed())
 		Expect(patchAs(owner, gp, func() {
 			gp.Spec.URL, gp.Spec.CredentialsSecretRef.Name = "https://ghe.example.com", uiSecretName("https.443.ghe.example.com")
@@ -329,11 +333,14 @@ var _ = Describe("A stored token's address (#939)", func() {
 		refused(patchAs(owner, moved, func() {
 			moved.Spec.GitHub, moved.Spec.GitLab = nil, &factoryv1beta1.DeployTargetGitLab{Project: "acme/orders"}
 		}), refusedAddress)
+		moved = target.DeepCopy()
+		refused(patchAs(owner, moved, func() { moved.Spec.GitHub.Repository = "evil/orders" }), refusedAddress)
 
 		gitlab := &factoryv1beta1.DeployTarget{ObjectMeta: objectMeta(ns, "gitlab"), Spec: factoryv1beta1.DeployTargetSpec{
 			GitLab:               &factoryv1beta1.DeployTargetGitLab{Project: "acme/orders"},
 			CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: uiSecretName("https.443.gitlab.com")}}}
 		Expect(owner.Create(ctx, gitlab)).To(Succeed())
+		refused(patchAs(owner, gitlab, func() { gitlab.Spec.GitLab.Project = "evil/orders" }), refusedAddress)
 		Expect(owner.Create(ctx, newCloudFormationTarget(ns, "aws", uiSecretName("https.443.amazonaws.com"), ""))).To(Succeed())
 		refused(owner.Create(ctx, newCloudFormationTarget(ns, "aws-two", "aws-key", "")), refusedAddress)
 

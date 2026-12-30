@@ -2,8 +2,9 @@
 # "Credentials in a project"). Whoever may write a GitProvider, a DeployTarget or
 # a Chat but can't read Secrets could otherwise read any token of the namespace, by
 # naming it beside the address of a server of their own. So, for such a person:
-# - a write that sets or changes the address or the Secret names another Secret
-#   than before, and
+# - a write that sets or changes the address, the Secret, a GitProvider's owner or a
+#   target's repository or project names another Secret than before, as a stored
+#   token may reach further than what it was used for, and
 # - that Secret was made for this address. Its name says so, as nothing else of
 #   it can be seen from here: ui-<random>.<scheme>.<port>.<host>, such as
 #   ui-k3v9x2qa.https.443.github.com. It holds on create too, and keeps an old
@@ -81,8 +82,11 @@ spec:
     - name: changed
       expression: >-
         oldObject == null || variables.address != variables.oldAddress || variables.secret != variables.oldSecret ||
-        (variables.kind == 'gitproviders' &&
-        (has(object.spec.provider) ? object.spec.provider : '') != (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))
+        (variables.kind == 'gitproviders' && (object.spec.owner != oldObject.spec.owner ||
+        (has(object.spec.provider) ? object.spec.provider : '') != (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))) ||
+        (variables.kind == 'deploytargets' &&
+        ((has(object.spec.github) && has(oldObject.spec.github) && object.spec.github.repository != oldObject.spec.github.repository) ||
+        (has(object.spec.gitlab) && has(oldObject.spec.gitlab) && object.spec.gitlab.project != oldObject.spec.gitlab.project)))
     # <scheme>.<port>.<host>, or '' for an address that has none.
     - name: origin
       expression: >-
@@ -136,7 +140,7 @@ spec:
         variables.secret.matches('^ui-[a-z0-9]{8,40}[.]') &&
         variables.secret.substring(variables.secret.indexOf('.') + 1) == variables.origin)
       messageExpression: >-
-        'a new or changed address or Secret needs a new Secret made for this address, named ui-<random>.' +
+        'a new or changed address, owner, repository or Secret needs a new Secret made for this address, named ui-<random>.' +
         (variables.origin != '' ? variables.origin : '<scheme>.<port>.<host>') + ', not ' +
         (variables.secret != '' ? variables.secret : 'none') + ': a stored token never goes to a new address'
       reason: Forbidden
