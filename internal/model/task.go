@@ -755,9 +755,11 @@ const ReasonNoCIResult = "NoCIResult"
 // fault, not the change's, so it costs no round and its issue no try.
 const ReasonRunnerOutOfSpace = "RunnerOutOfSpace"
 
-// ReasonRunnerOutOfMemory is the reason of a Task whose checks the machine
-// killed for lack of memory more than MaxChecksReruns times in a round: the
-// runner's fault, not the change's, so it costs its issue no try.
+// ReasonRunnerOutOfMemory is the reason of a Task whose checks were killed for
+// lack of memory more than MaxChecksReruns times in a round: the runner's
+// fault, not the change's, so it costs its issue no try. A log shows the kill
+// and not whose memory was gone, the runner's own limit or its machine's, so
+// the message names both (#953, docs/plans/runner-memory.md).
 const ReasonRunnerOutOfMemory = "RunnerOutOfMemory"
 
 // ReasonRunnerLost is the reason of a Task whose CI jobs their runner
@@ -1462,7 +1464,8 @@ func nextTaskStep(f TaskFacts) TaskStep {
 			}
 			if RunnerKilled(f.ChecksLog) {
 				return rerunStep(f, "was killed for lack of memory", ReasonRunnerOutOfMemory,
-					"free memory on the runner or run fewer jobs at once")
+					"the checks need more memory than the CI runner may use, or its machine had none left; give the runner "+
+						"more memory before the next try")
 			}
 			if f.CIRun.CancelledBy == CancelledByUnsure {
 				return TaskStep{Action: ActionWait, Message: fmt.Sprintf("CI run %s was cancelled; waiting to tell "+
@@ -1471,7 +1474,7 @@ func nextTaskStep(f TaskFacts) TaskStep {
 			}
 			if RunnerAbandoned(f.CIRun.CancelledBy == CancelledByRunner, f.ChecksNoLog, f.ChecksLog) {
 				return rerunStep(f, "was abandoned by its runner", ReasonRunnerLost,
-					"check why the runners stop mid-job (a runner pod that restarts ends its job)")
+					"check why the runners stop mid-job (a runner that restarts or runs out of memory ends its job)")
 			}
 			feedback := fmt.Sprintf("The CI checks failed (%s). Run the check command, find the failure and fix it.",
 				orUnknown(f.ChecksURL))
