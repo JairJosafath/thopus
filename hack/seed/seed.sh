@@ -202,8 +202,8 @@ keep_org_record() {
     kubectl -n "$1" apply --server-side --field-manager=thopus-seed --force-conflicts -f - >/dev/null
 }
 
-# made_by_earlier_release ORG ID: whether the seed of a release that noted nothing made
-# the organization. Its owners, members and description don't tell, since an owner
+# made_by_earlier_release ORG ID NAME: whether the seed of a release that noted nothing made
+# the organization ORG, which has the name NAME now. Its owners, members and description don't tell, since an owner
 # writes them. Two things do, which no owner can write:
 #   - Gitea counts people and organizations in one row and gives no ID twice. When every
 #     ID before this one is an organization's or an administrator's, nobody else had an
@@ -212,7 +212,7 @@ keep_org_record() {
 #     organization: any project's token, for the templates. An organization younger than the
 #     token came later. And one that the seed made has the admin among its owners.
 made_by_earlier_release() {
-  local org=$1 id=$2 orgs token created owners
+  local org=$1 id=$2 name=$3 orgs token created owners
   every_page /admin/orgs
   orgs=$BODY
   every_page /admin/users
@@ -221,7 +221,7 @@ made_by_earlier_release() {
       | all(range(1; $id); $known["\(.)"] == true)' <<<"$BODY" >/dev/null; then
     return 0
   fi
-  api GET "/users/$org"
+  api GET "/users/$name"
   expect "Looking up when organization $org was made" 200
   created=$(jq -r .created <<<"$BODY")
   token=thopus-$org
@@ -233,7 +233,7 @@ made_by_earlier_release() {
         - (if .sign == null then 0 else ((.h | tonumber) * 3600 + (.m | tonumber) * 60) * (if .sign == "-" then -1 else 1 end) end);
     any(.[]; (if $token == "" then .name | startswith("thopus-") else .name == $token end)
       and (.created_at | seconds) >= ($created | seconds))' <<<"$BODY" >/dev/null || return 1
-  every_page "/orgs/$org/teams"
+  every_page "/orgs/$name/teams"
   owners=$(jq -r '[.[] | select(.name == "Owners") | .id][0] // empty' <<<"$BODY")
   [[ -n $owners ]] || return 1
   api GET "/teams/$owners/members/$GITEA_USERNAME"
@@ -264,7 +264,7 @@ take_org() {
       if [[ $id == "$ORG_ID" ]]; then ours=true; fi
     elif [[ -n $ORG_MARK ]]; then
       if [[ $(jq -r .description <<<"$BODY") == "$description ($ORG_MARK)" ]]; then ours=true; fi
-    elif [[ $STARTER != true ]] && made_by_earlier_release "$name" "$id"; then
+    elif [[ $STARTER != true ]] && made_by_earlier_release "$org" "$id" "$name"; then
       ours=true
     fi
     if [[ ${name,,} != "${org,,}" ]]; then

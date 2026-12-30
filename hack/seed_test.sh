@@ -327,6 +327,10 @@ starter; check "starter, again: succeeds" $? 0
 rm "$CREDS/shop.org"
 starter; check "starter, an organization it has no note of: fails" $? 1
 
+fresh; org templates admin; person ada; org moved admin; echo moved >"$G/renamed/webshop"; token_of webshop 2026-02-01T00:00:00Z
+seed; check "an earlier release's has another name now: the seed fails" $? 1
+check "an earlier release's has another name now: makes no second one" "$(test -e "$G/orgs/webshop" && echo made)" ""
+
 # Nothing of a project that stopped is applied or made on the cluster, nor a team in its organization.
 fresh; seed; person ada; org shop ada
 printf 'kind: List\n' >"$T/catalog.yaml"
