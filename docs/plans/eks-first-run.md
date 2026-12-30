@@ -60,6 +60,7 @@ keeps agents off every cluster, so a session works on this one only where the ow
 | ECR login | `install` runs it once; look again 13 hours later | `registryPassword` has a length, and a release copies its image after the first password has expired |
 | Image route | `hello.yaml`, one web page | its pod runs an image whose name starts with the ECR registry |
 | Slack | `status` in `#factcheck-general`, then `approve` under a spec | the answer comes, and the change goes on under the owner's name |
+| The extension's release (#904) | open it in Gitea, under *Releases*, and download its files | the release exists and holds the built extension, with `manifest.json` in it, and Chrome loads it unpacked. A green release run is no proof: #904 shows one too |
 | Fact checker | `factcheck.yaml` | see below |
 
 The image route comes before the fact checker because it has the most parts nobody has run together: the image
