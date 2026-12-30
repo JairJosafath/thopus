@@ -224,10 +224,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	case factoryv1beta1.TaskScore:
 		return r.reconcileScore(ctx, &task)
 	}
-	status := task.Status.DeepCopy()
-	if status.Phase == "" {
-		status.Phase = factoryv1beta1.TaskPending
-	}
+	status := startedStatus(&task)
 
 	var unit factoryv1beta1.Unit
 	err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name}, &unit)
@@ -248,10 +245,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	// Adopting reads the Task back with a newer resourceVersion: take its status
 	// too, or a status written since the read would be overwritten (#591).
-	status = task.Status.DeepCopy()
-	if status.Phase == "" {
-		status.Phase = factoryv1beta1.TaskPending
-	}
+	status = startedStatus(&task)
 	if isFinal(status.Phase) {
 		r.returnFinalLeases(ctx, &task, status)
 		if status.Phase == factoryv1beta1.TaskFailed {
@@ -277,6 +271,14 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		if status.MergeCommit == "" {
 			result.RequeueAfter = mergeCommitRetryAfter(status.CompletedAt, r.now())
 		}
+		return result, r.writeStatus(ctx, &task, status)
+	}
+
+	if awaitsFile(&unit) {
+		// Nothing of the Task's issue is read before its repository says yes
+		// (#994); the Unit's phase moving wakes the Task.
+		result := r.wait(ctx, &task, status, model.TaskStep{Action: model.ActionWait,
+			Message: "Waiting for Unit " + unit.Name + " to be Ready"})
 		return result, r.writeStatus(ctx, &task, status)
 	}
 
@@ -344,6 +346,15 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	turn.afterWrite(ctx)
 	return soonerRequeue(turn.result, r.renewRunToken(ctx, status, &unit)), nil
+}
+
+// startedStatus is a copy of the Task's status, Pending when it has no phase.
+func startedStatus(task *factoryv1beta1.Task) *factoryv1beta1.TaskStatus {
+	status := task.Status.DeepCopy()
+	if status.Phase == "" {
+		status.Phase = factoryv1beta1.TaskPending
+	}
+	return status
 }
 
 // queueForSlot keeps the Task's place in the queue for an agent slot while its

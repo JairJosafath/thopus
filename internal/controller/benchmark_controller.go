@@ -110,6 +110,9 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	if awaitsFile(&unit) {
+		return done(model.BenchmarkUnitNotReady, "Waiting for Unit "+unit.Name+" to adopt its repository")
+	}
 	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, bench.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err

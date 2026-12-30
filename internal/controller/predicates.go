@@ -20,6 +20,7 @@ import (
 	"slices"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
@@ -126,9 +127,10 @@ func phaseOrStandardRecorded() predicate.Funcs {
 	}
 }
 
-// unitPhaseOrBehindChanges passes what unitPhaseChanges passes, and
-// a change of the Unit's Standard files waiting on a person: its Problem
-// lists them under Needs you.
+// unitPhaseOrBehindChanges passes what unitPhaseChanges passes, a change
+// of the Unit's Standard files waiting on a person, which its Problem lists
+// under Needs you, and one of an adopting Unit's conditions, which its
+// Problem's Adopted and ChecksProposed follow (#994).
 func unitPhaseOrBehindChanges() builder.WatchesOption {
 	behind := func(c *factoryv1beta1.Unit) string {
 		if cond := filesBehind(c); cond != nil {
@@ -141,7 +143,8 @@ func unitPhaseOrBehindChanges() builder.WatchesOption {
 			oldUnit, ok1 := e.ObjectOld.(*factoryv1beta1.Unit)
 			newUnit, ok2 := e.ObjectNew.(*factoryv1beta1.Unit)
 			return !ok1 || !ok2 || oldUnit.Status.Phase != newUnit.Status.Phase ||
-				behind(oldUnit) != behind(newUnit)
+				behind(oldUnit) != behind(newUnit) || newUnit.Spec.Adopt &&
+				!equality.Semantic.DeepEqual(oldUnit.Status.Conditions, newUnit.Status.Conditions)
 		},
 	})
 }

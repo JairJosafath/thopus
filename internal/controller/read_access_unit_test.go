@@ -94,6 +94,12 @@ func TestProjectRepositoriesOfSharedUnits685(t *testing.T) {
 		unit("moving", "forge", url, in("not-made-yet", "moving"), in("old-home", "moving")),
 		unit("unmade", "forge", "", in("unmade-repo", "unmade"), nil),
 		unit("elsewhere", "other", url, nil, nil),
+		// #994: adopting, and its file hasn't said yes.
+		func() client.Object {
+			u := unit("waiting", "forge", "", nil, nil)
+			u.(*factoryv1beta1.Unit).Spec.Adopt = true
+			return u
+		}(),
 	).Build()
 	got, err := projectRepositories(context.Background(), c, "apps", "forge")
 	if err != nil {

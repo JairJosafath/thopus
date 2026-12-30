@@ -370,6 +370,9 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 				left.Round(time.Second)))
 		return ctrl.Result{RequeueAfter: left}, r.writeStatus(ctx, &unit, status)
 	}
+	if askedToAdopt(&unit, &problem) {
+		return r.adoptAsked(ctx, &unit, res, status)
+	}
 	return r.scaffold(ctx, &unit, res, status)
 }
 

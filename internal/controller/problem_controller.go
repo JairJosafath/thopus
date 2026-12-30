@@ -209,9 +209,13 @@ func (r *ProblemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if !planned(&problem) {
 		// A Problem written by hand has no planner, no repository and no
 		// bot: it is its Units' home and owner, and keeps their daily budget.
+		// One with spec.adopt gets its Unit and Crew from the operator.
 		problem.Status.Phase = factoryv1beta1.ProblemHandWritten
+		adoptAgain, adoptErr := r.adoptRepository(ctx, &problem)
 		r.listNeedsYou(ctx, &problem, model.WithNeedsYou(model.Attention{}, dailyBudgetNeedsYou(&problem)))
-		return r.finishHandWritten(ctx, &problem, orig, nextDay)
+		// What was made is written before an error is returned.
+		result, err := r.finishHandWritten(ctx, &problem, orig, sooner(nextDay, adoptAgain))
+		return result, errors.Join(err, adoptErr)
 	}
 	problem.Status.Autopilot = model.AutopilotMode(problem.Spec.Autopilot)
 

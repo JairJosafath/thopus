@@ -307,6 +307,9 @@ func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factor
 	}
 	var repos []string
 	for _, c := range units.Items {
+		if awaitsFile(&c) {
+			continue
+		}
 		if c.Spec.GitProviderRef.Name == gp.Name && !slices.Contains(repos, c.Repository()) {
 			repos = append(repos, c.Repository())
 		}
