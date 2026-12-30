@@ -221,11 +221,17 @@ func (c outsideChange) body() []byte {
 type outsideLimits struct {
 	Restricted   bool   `json:"restricted,omitempty"`
 	Visibility   string `json:"visibility,omitempty"`
+	Description  string `json:"description,omitempty"`
 	Repositories *int   `json:"max_repo_creation,omitempty"`
 	MakesOrgs    *bool  `json:"allow_create_organization,omitempty"`
 }
 
-var limited = outsideLimits{Restricted: true, Visibility: visibilityPrivate, Repositories: new(int), MakesOrgs: new(bool)}
+var limited = outsideLimits{Restricted: true, Visibility: visibilityPrivate, Description: outsideNote,
+	Repositories: new(int), MakesOrgs: new(bool)}
+
+// outsideNote tells who looks at the account in Gitea what it is. It proves
+// nothing: the code's holder can change it.
+const outsideNote = "thopus: a person's own AI"
 
 const visibilityPrivate = "private"
 

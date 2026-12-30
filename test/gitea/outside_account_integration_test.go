@@ -381,7 +381,19 @@ func (w outsideWorld) agents(ctx context.Context, t *testing.T) {
 		t.Errorf("HasAgentAccount() = %v, %v", ours, err)
 	}
 
-	uid, ai := w.connected(ctx, t)
+	// While its code works, an AI's account can call itself anything.
+	uid, name, code := w.open(ctx, t)
+	as := ports.Credentials{Username: name, Token: code}
+	claim := fmt.Sprintf(`{"description":"thopus agents of %s","full_name":%q}`, w.org, bot)
+	w.asks(ctx, t, as, []ask{{"the code writes a description", http.MethodPatch, "/user/settings", claim, http.StatusOK}})
+	ai, err := w.connect(ctx, name, code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := w.accounts.SealOutsideAccount(ctx, uid); err != nil || !ok {
+		t.Fatalf("SealOutsideAccount() = %v, %v", ok, err)
+	}
+	w.asks(ctx, t, ai, []ask{{"the token writes none", http.MethodPatch, "/user/settings", claim, http.StatusForbidden}})
 	_, err = w.p.EnsureAgentAccess(ctx, w.given, ai.Username)
 	refusedAccount(t, "EnsureAgentAccess() of an AI's account", err)
 	refusedAccount(t, "RevokeOldAgentTokens() of it", w.p.RevokeOldAgentTokens(ctx, ai.Username))
