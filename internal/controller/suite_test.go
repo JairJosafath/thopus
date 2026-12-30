@@ -38,6 +38,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	corev1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -410,7 +411,7 @@ var _ = BeforeSuite(func() {
 	for _, file := range []string{"project_name_policy.yaml", "task_chat_annotations_policy.yaml",
 		"chat_people_policy.yaml", "external_agent_policy.yaml", "template_answer_policy.yaml",
 		"settings_secret_policy.yaml", "settings_address_policy.yaml", "settings_agent_policy.yaml",
-		"settings_project_policy.yaml"} {
+		"settings_project_policy.yaml", "settings_approval_policy.yaml"} {
 		Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "policy", file))).To(Succeed())
 	}
 
@@ -429,7 +430,15 @@ var _ = BeforeSuite(func() {
 
 	By("making the ClusterRoles of the settings grant, for the UI's owner")
 	Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "ui", "rbac.yaml"),
-		testSettingsRole, testSettingsRole+"-projects")).To(Succeed())
+		testSettingsRole, testSettingsRole+"-projects", testSettingsRole+"-operator")).To(Succeed())
+	// config/ui names the operator's ServiceAccount as config/default does, and the
+	// suite runs it under config/rbac's name.
+	managerNS, manager, _ := strings.Cut(strings.TrimPrefix(managerUser, "system:serviceaccount:"), ":")
+	Expect(k8sClient.Create(ctx, &rbacv1.ClusterRoleBinding{
+		ObjectMeta: metav1.ObjectMeta{Name: "test-settings-operator"},
+		RoleRef:    rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: testSettingsRole + "-operator"},
+		Subjects:   []rbacv1.Subject{{Kind: rbacv1.ServiceAccountKind, Namespace: managerNS, Name: manager}},
+	})).To(Succeed())
 
 	By("making the starter's CronJob, and the operator's rights on it")
 	installStarter()

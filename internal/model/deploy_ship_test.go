@@ -17,6 +17,8 @@ limitations under the License.
 package model
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -364,6 +366,41 @@ func TestDeployEvent(t *testing.T) {
 			reason, said := DeployEvent(tt.prev, tt.next)
 			if reason != tt.reason || (reason == "") != (said == "") || !strings.Contains(said, tt.wantSaidIn) {
 				t.Errorf("DeployEvent() = %q, %q; want %q", reason, said, tt.reason)
+			}
+		})
+	}
+}
+
+// TestDeployBefore: what a person can go back to at a target (#994).
+func TestDeployBefore(t *testing.T) {
+	t.Parallel()
+	ran := func(version string, before ...string) *DeployReport {
+		return &DeployReport{Version: version, Before: before}
+	}
+	var twelve []string
+	for i := range 12 {
+		twelve = append(twelve, fmt.Sprintf("v0.%d.0", 12-i))
+	}
+	for _, tt := range []struct {
+		name    string
+		prev    *DeployReport
+		version string
+		want    []string
+	}{
+		{"a new entry", nil, "v1", nil},
+		{"the first version", ran(""), "v1", nil},
+		{"the same version goes on", ran("v2", "v1"), "v2", []string{"v1"}},
+		{"another takes its place", ran("v2", "v1"), "v3", []string{"v2", "v1"}},
+		{"going back takes that one out", ran("v3", "v2", "v1"), "v1", []string{"v3", "v2"}},
+		{"and forward again", ran("v1", "v3", "v2"), "v3", []string{"v1", "v2"}},
+		{"nothing runs there any more", ran("v2", "v1"), "", []string{"v2", "v1"}},
+		{"and stays gone", ran("", "v2", "v1"), "", []string{"v2", "v1"}},
+		{"ten are kept", ran("v1.0.0", twelve[:10]...), "v1.1.0", append([]string{"v1.0.0"}, twelve[:9]...)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := DeployBefore(tt.prev, tt.version); !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
 	}

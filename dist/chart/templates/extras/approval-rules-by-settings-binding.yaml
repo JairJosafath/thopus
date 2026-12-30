@@ -1,0 +1,8 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "approval-rules-by-settings-binding" "context" $) }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  policyName: {{ include "thopus.resourceName" (dict "suffix" "approval-rules-by-settings" "context" $) }}
+  validationActions: [Deny]
