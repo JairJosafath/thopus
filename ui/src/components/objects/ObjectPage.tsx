@@ -118,7 +118,7 @@ function AdvancedPage({ kind, name, onTurnOn }: { kind: string; name: string; on
         <h1 className="panel-title mono">{name}</h1>
         <p className="panel-text">
           This {word} is part of how the factory is set up. Its page is part of {WORDS.advancedMode}, which is off in
-          this browser. Anyone can turn it on, here or in Settings.
+          this browser. Anyone can turn it on, here or in {WORDS.accountSettings}.
         </p>
         <Button variant="secondary" size="s" onClick={onTurnOn}>
           Turn on {WORDS.advancedMode}

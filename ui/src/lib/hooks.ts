@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
-import type { UiSession } from '../k8s/session'
+import { signInState, type UiSession } from '../k8s/session'
 import { isAreaLink, redirectArea, type AreaLink } from '../model/areas'
 import type { Snapshot, Source } from '../k8s/sources'
 
@@ -26,7 +26,7 @@ export const SessionContext = createContext<UiSession | undefined>(undefined)
 export function useActs(): 'act' | 'sign-in' | 'none' {
   const session = useContext(SessionContext)
   if (!session?.actions) return 'none'
-  return session.mode === 'oidc' && !session.user ? 'sign-in' : 'act'
+  return signInState(session) === 'out' ? 'sign-in' : 'act'
 }
 
 /** Asks the UI server's session again; a no-op outside the page. */

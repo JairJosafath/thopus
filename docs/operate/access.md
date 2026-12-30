@@ -101,7 +101,7 @@ ui:
       credentialGroups: [factory-admins]
 ```
 
-Apply it, then use **Agents & models**, tab **Model keys**. They get `patch` on the listed
+Apply it, then use **Settings**, section **Model keys**. They get `patch` on the listed
 Secrets and no `get`. To undo it, take the group out.
 
 ## Sign in to Gitea with the same account

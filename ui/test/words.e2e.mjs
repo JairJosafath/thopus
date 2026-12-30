@@ -84,7 +84,7 @@ function found(text, patterns) {
   return hits
 }
 
-const AREAS = ['decisions', 'problems', 'shipped', 'health', 'agents', 'cost', 'about', 'kubernetes']
+const AREAS = ['decisions', 'problems', 'shipped', 'health', 'agents', 'cost', 'about', 'kubernetes', 'account']
 
 describe('Kubernetes only in Advanced mode (#572)', () => {
   let api
@@ -92,13 +92,16 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
   let browser
   let base
   let objects
+  let areas
   let patterns
   const errors = []
 
   before(async () => {
     const fixture = await fixtureApi(NOW)
     api = fixture.api
-    const { demoFactory } = await loadFixture()
+    const { demoFactory, SETTINGS_SECTIONS } = await loadFixture()
+    // Settings shows one section at a time (#933), each a link and no tab.
+    areas = [...AREAS, ...SETTINGS_SECTIONS.map((s) => `settings&tab=${s.key}`)]
     const story = fixture.story
     const factory = demoFactory(NOW)
     patterns = advancedWords(reasonsOf(story, factory))
@@ -180,13 +183,13 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
   }
 
   it('says no Kubernetes word on any area or object page, its tabs and folds open, with no role chosen', async () => {
-    await walk('unset', [...AREAS.map((a) => `area=${a}`), ...objects])
+    await walk('unset', [...areas.map((a) => `area=${a}`), ...objects])
   })
 
   for (const role of ['owner', 'approver', 'operator'])
     it(`says none in the ${role}'s role either, its homes and an app's and a part's pages`, async () => {
       await walk(role, [
-        ...AREAS.map((a) => `area=${a}`),
+        ...areas.map((a) => `area=${a}`),
         ...objects.filter((q) => /kind=(Problem|Unit|Crew|Task)&/.test(q)).slice(0, 8),
       ])
     })

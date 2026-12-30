@@ -20,13 +20,16 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -54,8 +57,9 @@ func problemScheme(t *testing.T) *runtime.Scheme {
 
 // missingAgentSecret says where to give a shared-token Agent's Secret. With
 // the model proxy (#1136) the source in the operator's namespace is enough
-// and the project namespace needs only the label; without it, the project
-// namespace needs a copy, and the message says the copy is on its way.
+// and the project namespace needs only the label; without it nothing is
+// shared, as nothing copies the token (#1137), and no message promises a copy
+// (#922).
 func TestMissingAgentSecretSaysWhereTheTokenGoes(t *testing.T) {
 	t.Parallel()
 	const (
@@ -83,20 +87,9 @@ func TestMissingAgentSecretSaysWhereTheTokenGoes(t *testing.T) {
 				"Agents' token, so the Problem's planner can start",
 		},
 		{
-			name: "no label: label the namespace or make the Secret", shared: true,
-			want: "Secret claude-credentials of Agent coder is missing: label namespace shop " +
-				"factory.thopus.io/shared-secrets=true, so the factory shares it from namespace thopus-system, " +
-				"or make it in shop for this project only",
-		},
-		{
 			name: "no label with the proxy: label the namespace", shared: true, proxied: true,
 			want: "Agent coder is on the factory's shared Secret claude-credentials: label namespace shop " +
 				"factory.thopus.io/shared-secrets=true, so its agents reach the factory's model proxy",
-		},
-		{
-			name: "label and no source: make the Secret in the operator's namespace", shared: true, labeled: true,
-			want: "Secret claude-credentials of Agent coder is missing: make it in namespace thopus-system, " +
-				"which the factory shares with every project, or in shop for this project only",
 		},
 		{
 			name: "label and no source with the proxy: make the Secret the proxy uses", shared: true, labeled: true,
@@ -105,9 +98,9 @@ func TestMissingAgentSecretSaysWhereTheTokenGoes(t *testing.T) {
 				"with the Agents' token, which the factory's model proxy uses for every project",
 		},
 		{
-			name: "label and source: the copy is on its way", shared: true, labeled: true, sourcePresent: true,
-			want: "Secret claude-credentials of Agent coder is not in namespace shop yet: the factory is " +
-				"copying it from namespace thopus-system, so the Problem's planner can start",
+			name: "no proxy, label and source: no copy is on its way (#922)", shared: true, labeled: true, sourcePresent: true,
+			want: "Secret claude-credentials of Agent coder is missing: make it in namespace shop with the " +
+				"Agents' token, so the Problem's planner can start",
 		},
 		{
 			name: "label and source with the proxy: nothing is missing", shared: true, labeled: true,
@@ -203,6 +196,92 @@ func TestStartRoundOnAStaleProblemWritesNothing(t *testing.T) {
 	var tasks factoryv1beta1.TaskList
 	if err := c.List(ctx, &tasks); err != nil || len(tasks.Items) != 0 {
 		t.Errorf("Tasks = %d (%v), want none", len(tasks.Items), err)
+	}
+}
+
+// An object in the way that is being removed is a wait that ends by itself:
+// NeedsInput stays False with a reason of its own, so nothing asks a person
+// (#922). One that nothing removes, or that is still there after
+// model.RemovalTimeout, is a person's to clear.
+func TestAnObjectOnItsWayOutAsksNobody(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	ago := func(d time.Duration) *metav1.Time { return &metav1.Time{Time: now.Add(-d)} }
+	ownedBy := func(problem, uid string) []metav1.OwnerReference {
+		return []metav1.OwnerReference{{APIVersion: factoryv1beta1.GroupVersion.String(), Kind: "Problem",
+			Name: problem, UID: types.UID(uid), Controller: new(true)}}
+	}
+	tests := []struct {
+		name     string
+		created  time.Duration // the Problem's age
+		deleted  *metav1.Time
+		owners   []metav1.OwnerReference
+		question bool // the planner's question is open
+		status   metav1.ConditionStatus
+		reason   string
+		phase    factoryv1beta1.ProblemPhase
+		says     string
+	}{
+		{name: "the Plan Task of a deleted Problem of the same name", created: time.Minute,
+			owners: ownedBy("cel-lens", "old"), status: metav1.ConditionFalse, reason: "WaitsForRemoval",
+			phase: factoryv1beta1.ProblemPlanning, says: "is being removed"},
+		{name: "a Task being deleted", created: time.Hour, deleted: ago(time.Minute),
+			status: metav1.ConditionFalse, reason: "WaitsForRemoval", phase: factoryv1beta1.ProblemPlanning,
+			says: "is being removed"},
+		{name: "the old Plan Task that never goes", created: 12 * time.Minute, owners: ownedBy("cel-lens", "old"),
+			status: metav1.ConditionTrue, reason: factoryv1beta1.ReasonNotFound, phase: factoryv1beta1.ProblemNeedsInput,
+			says: "should have been removed more than 10 minutes ago"},
+		{name: "a deletion that never ends", created: time.Hour, deleted: ago(10 * time.Minute),
+			status: metav1.ConditionTrue, reason: factoryv1beta1.ReasonNotFound, phase: factoryv1beta1.ProblemNeedsInput,
+			says: "take off the finalizer"},
+		{name: "a Task nothing removes", created: time.Minute,
+			status: metav1.ConditionTrue, reason: factoryv1beta1.ReasonNotFound, phase: factoryv1beta1.ProblemNeedsInput,
+			says: "delete or rename it"},
+		{name: "a Task of another Problem", created: time.Minute, owners: ownedBy("shop", "old"),
+			status: metav1.ConditionTrue, reason: factoryv1beta1.ReasonNotFound, phase: factoryv1beta1.ProblemNeedsInput,
+			says: "delete or rename it"},
+		{name: "the planner's question stays open meanwhile", created: time.Hour, deleted: ago(time.Minute),
+			question: true, status: metav1.ConditionTrue, reason: model.ReasonPlannerNeedsInput,
+			phase: factoryv1beta1.ProblemNeedsInput, says: "Which CRDs first?"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
+			problem.UID, problem.CreationTimestamp = "new", *ago(tt.created)
+			problem.Status.Round = 1
+			if tt.question {
+				problem.Status.History = []factoryv1beta1.ProblemRound{{Round: 1,
+					Outcome: model.ReasonPlannerNeedsInput, NeedsInput: "Which CRDs first?"}}
+				meta.SetStatusCondition(&problem.Status.Conditions, metav1.Condition{Type: factoryv1beta1.ConditionPlanned,
+					Status: metav1.ConditionFalse, Reason: model.ReasonPlannerNeedsInput})
+			}
+			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", planTaskName("cel-lens", 1))}
+			task.OwnerReferences = tt.owners
+			if tt.deleted != nil {
+				task.DeletionTimestamp, task.Finalizers = tt.deleted, []string{"example.com/held"}
+			}
+			scheme := problemScheme(t)
+			r := &ProblemReconciler{Scheme: scheme, Now: func() time.Time { return now },
+				Client: fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(problem).
+					WithObjects(problem, task).Build()}
+			if err := r.Get(context.Background(), client.ObjectKeyFromObject(problem), problem); err != nil {
+				t.Fatal(err)
+			}
+			orig := problem.DeepCopy()
+			_, err := r.roundTask(context.Background(), problem)
+			result, err := r.finishReconcile(context.Background(), problem, orig, ctrl.Result{}, err)
+			if err != nil || result.RequeueAfter == 0 {
+				t.Fatalf("finishReconcile = %+v, %v; want a requeue and no error", result, err)
+			}
+			if problem.Status.Phase != tt.phase {
+				t.Errorf("phase = %s, want %s", problem.Status.Phase, tt.phase)
+			}
+			cond := meta.FindStatusCondition(problem.Status.Conditions, factoryv1beta1.ConditionNeedsInput)
+			if cond == nil || cond.Status != tt.status || cond.Reason != tt.reason || !strings.Contains(cond.Message, tt.says) {
+				t.Errorf("NeedsInput = %+v, want %s %s saying %q", cond, tt.status, tt.reason, tt.says)
+			}
+		})
 	}
 }
 
@@ -841,5 +920,36 @@ func TestClusterPeopleReachesThePlannerAndTheCheck(t *testing.T) {
 	}
 	if ws.ClusterPeople != 500 || current.ClusterPeople != 500 {
 		t.Errorf("the planner reads %d and the check %d, want 500 for both", ws.ClusterPeople, current.ClusterPeople)
+	}
+}
+
+// #922: the operator's cache can lag, so roundTask finds no Task and making the
+// round's Plan Task meets that of a deleted Problem of the same name. Passing
+// over it left the Problem saying it had what it needs, with nothing to wake it.
+func TestMakingThePlanTaskMeetsOneInTheWay922(t *testing.T) {
+	t.Parallel()
+	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
+	problem.UID, problem.CreationTimestamp = "new", metav1.Now()
+	problem.Status.Round = 1
+	for _, tt := range []struct {
+		name, owner string
+		waits       bool
+	}{
+		{"of a deleted Problem of the same name", "old", true},
+		{"its own, made a moment ago", "new", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "cel-lens-plan-1")}
+			task.OwnerReferences = []metav1.OwnerReference{{APIVersion: factoryv1beta1.GroupVersion.String(),
+				Kind: "Problem", Name: "cel-lens", UID: types.UID(tt.owner), Controller: new(true)}}
+			scheme := problemScheme(t)
+			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(task).Build()
+			r := &ProblemReconciler{Client: c, APIReader: c, Scheme: scheme}
+			err := r.ensureRoundTask(t.Context(), problem.DeepCopy())
+			if _, waits := errors.AsType[errWaitsForRemoval](err); waits != tt.waits || (!tt.waits && err != nil) {
+				t.Errorf("ensureRoundTask() = %v, want a wait for its removal: %v", err, tt.waits)
+			}
+		})
 	}
 }

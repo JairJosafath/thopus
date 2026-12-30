@@ -26,6 +26,7 @@ const AREAS = [
   ['Agents & models', 'agents', 'Agents and their models'],
   ['Cost & performance', 'cost', 'Where the time goes'],
   ['About', 'about', 'About this factory'],
+  ['Settings', 'settings', 'Settings'],
 ]
 
 describe('the shell', () => {
@@ -410,7 +411,8 @@ describe('the shell', () => {
         await p.clock.setFixedTime(NOW)
         await p.goto(`${base}/?area=overview`)
         await p.getByRole('heading', { name: title, exact: true }).first().waitFor({ timeout: 10000 })
-        assert.equal(new URL(p.url()).searchParams.get('area'), area, role)
+        // The page asks who is signed in before it picks the area (#933).
+        await p.waitForURL((url) => url.searchParams.get('area') === area, { timeout: 10000 })
       } finally {
         await context.close()
       }
@@ -692,10 +694,9 @@ describe('the shell', () => {
       assert.equal(await marked(), 'Cost & performance')
       assert.equal(await nav.getByRole('link', { name: 'Kubernetes' }).count(), 0)
 
-      // Advanced mode, in Settings, adds Advanced ▸ Kubernetes.
-      await nav.getByRole('button', { name: 'Settings' }).click()
-      await roles.getByRole('dialog', { name: 'Settings' }).getByRole('radio', { name: 'On', exact: true }).check()
-      await roles.keyboard.press('Escape')
+      // Advanced mode, in Account settings, adds Advanced ▸ Kubernetes.
+      await roles.getByRole('link', { name: /Account settings$/ }).click()
+      await roles.getByRole('button', { name: 'Turn on Advanced mode' }).click()
       await nav.getByRole('link', { name: 'Kubernetes' }).click()
       await roles.getByRole('heading', { name: /^Kubernetes objects of / }).waitFor({ timeout: 10000 })
       assert.equal(homeOf().get('area'), 'kubernetes')
@@ -703,6 +704,102 @@ describe('the shell', () => {
     } finally {
       await context.close()
     }
+  })
+
+  for (const width of [1440, 390])
+    it(`opens Settings and Account settings from every area at ${width} px (#933)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' })
+      const tab = await context.newPage()
+      await tab.clock.setFixedTime(NOW)
+      tab.on('pageerror', (err) => errors.push(err.message))
+      const title = (name) => tab.getByRole('heading', { name, exact: true, level: 1 })
+      const at = () => new URL(tab.url()).searchParams.get('area')
+      try {
+        for (const area of [...AREAS.map((a) => a[1]), 'account']) {
+          await tab.goto(`${base}/?area=${area}`)
+          await tab.getByRole('link', { name: /Account settings$/ }).click()
+          await title('Account settings').waitFor({ timeout: 10000 })
+          assert.equal(at(), 'account', `from ${area}`)
+          await tab.goto(`${base}/?area=${area}`)
+          if (width < 768) await tab.getByRole('button', { name: 'Open navigation' }).click()
+          await tab
+            .getByRole('navigation', { name: 'Areas' })
+            .getByRole('link', { name: 'Settings', exact: true })
+            .click()
+          await title('Settings').waitFor({ timeout: 10000 })
+          assert.equal(at(), 'settings', `from ${area}`)
+          // Nothing is wider than the window, so only the list of sections scrolls sideways.
+          const wide = await tab.evaluate(() => globalThis.document.documentElement.scrollWidth - globalThis.innerWidth)
+          assert.ok(wide <= 0, `${wide}px wider than the window`)
+        }
+      } finally {
+        await context.close()
+      }
+    })
+
+  it('lands a signed-in person on Set up while something is missing, takes the key, and says less is left (#933)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const tab = await context.newPage()
+    await tab.clock.setFixedTime(NOW)
+    // A key made here, so none stands in a file.
+    const typed = globalThis.crypto.randomUUID()
+    const secret = { name: 'claude-credentials', exists: true, keys: [] }
+    const sent = []
+    await tab.route('**/ui/session', (route) =>
+      route.fulfill({
+        json: {
+          actions: true,
+          mode: 'oidc',
+          user: { name: 'oidc:ada@example.com', groups: [] },
+          login: '/ui/login',
+          logout: '/ui/logout',
+          credentials: [secret.name],
+        },
+      }),
+    )
+    await tab.route('**/ui/credentials**', async (route) => {
+      if (route.request().method() === 'GET')
+        return route.fulfill({ json: { namespace: 'thopus-system', secrets: [secret] } })
+      sent.push(route.request().postData())
+      secret.keys = [
+        { key: 'CLAUDE_CODE_OAUTH_TOKEN', setAt: new Date(NOW).toISOString(), setBy: 'oidc:ada@example.com' },
+      ]
+      return route.fulfill({ json: secret })
+    })
+    try {
+      await tab.goto(`${base}/`)
+      await tab.getByRole('heading', { name: '1 step to your first real app' }).waitFor({ timeout: 10000 })
+      assert.equal(new URL(tab.url()).searchParams.get('area'), 'settings')
+      // A home says the same in a line, and leads back.
+      await tab.goto(`${base}/?area=problems`)
+      const line = tab.getByRole('region', { name: 'Set up' })
+      await line.getByText('1 step to your first real app.').waitFor({ timeout: 10000 })
+      await line.getByRole('link', { name: 'See what is missing' }).click()
+      await tab.getByRole('link', { name: /^Add a key/ }).click()
+      await tab.getByRole('button', { name: 'Add the Claude subscription key' }).click()
+      await tab.getByLabel('New key').fill(typed)
+      await tab.getByRole('button', { name: 'Set key' }).click()
+      await tab.getByText('The Claude subscription key is set.').waitFor({ timeout: 10000 })
+      assert.equal(sent.length, 1)
+      assert.ok(sent[0].includes(typed), 'the key was sent')
+      await tab
+        .getByRole('row', { name: /Claude subscription/ })
+        .getByText('you', { exact: true })
+        .waitFor()
+      await tab.getByRole('link', { name: 'Set up', exact: true }).click()
+      await tab.getByRole('heading', { name: 'Ready for real apps' }).waitFor({ timeout: 10000 })
+      await tab.goto(`${base}/`)
+      await tab.locator('.decision').first().waitFor({ timeout: 10000 })
+      assert.equal(await line.count(), 0)
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('leads the old address of the model keys to Settings (#933)', async () => {
+    await page.goto(`${base}/?area=agents&tab=keys`)
+    await page.getByRole('heading', { name: 'Model keys', exact: true }).waitFor({ timeout: 10000 })
+    assert.equal(areaOf(), 'settings')
   })
 
   it('raises no page error', () => {

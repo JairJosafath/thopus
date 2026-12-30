@@ -324,7 +324,8 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    names of the project, Problem, Unit, its path, type and chosen entries, the
    Connectors, the CI system and, after the Framework, the paths it rendered
    (`{{ if has .FrameworkFiles "infra/operations.ts" }}`), so a layer tests a
-   file, not a name or ref. A template refuses a combination its layer can't
+   file, not a name or ref. `{{ .DisplayName }}` is the Unit's name when it
+   gives no `displayName` (#920). A template refuses a combination its layer can't
    serve with `{{ fail "why" }}`: the render stops and the Unit is
    `Failed` with that message, as a Connector no Framework file calls does.
    Each CI system's files sit under
@@ -897,7 +898,10 @@ A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 its own image in its own namespace. One listens; one dials it under no policy,
 one under the agents'. Only a control that got through beside a fenced pod
 that didn't counts as enforced; a fenced pod that got through is an open
-fence; anything else is a check that couldn't tell, and says why. Each
+fence; anything else is a check that couldn't tell, and says why. No two of
+the pods have the same name up to the last hyphen: the Amazon VPC CNI's
+network policy agent tells pods apart by no more than that, and would put the
+control under the fenced pod's policy (#914). Each
 Project's `FenceEnforced` condition has the answer, and the UI asks once for
 the install. `--unfenced-agents` says what agents do meanwhile: `run`, the
 default, so an upgrade stops no install, and each Task whose agent ran on an
@@ -2411,14 +2415,15 @@ typed file as a note, since it skips the keys it doesn't know.
 ### How it is built
 
 A choice (#812) is a `rule` file that says what it `decides`: which parts there are,
-where each runs, where it keeps its data, what it is written in.
+where each runs, where it keeps its data, what it is written in, and whether [software that
+exists](#software-that-exists) does its work.
 
 ```markdown
 ---
 kind: Choice
 core: rule
 name: scores-route
-decides: [route scores]        # unit, route, data or language, and the Unit
+decides: [route scores]        # unit, route, data, language or software, and the Unit
 picks: kubernetes              # a route is kubernetes, aws or device
 over: ["aws: nobody said there is an account"]
 because: [ten-best, scores-unit]    # the files it follows from, other choices too
@@ -2476,6 +2481,31 @@ plan to the letter and don't tell when it contradicts itself (#804):
   Framework, so another route for one is a new Unit that the old one is merged into.
 - **The drawings follow.** A choice of route decides on which side a Unit is drawn, and a
   table that says otherwise is a gap.
+
+### Software that exists
+
+Before a part is built, the plan says what is done with software that exists (#925): `decides: [software api]`, and
+`picks` that starts with `used X` (X runs next to the Unit), `built on X` (X is in its code or below it) or `built anew`.
+Why it is so, and what a model can get past, is in [the plan](plans/existing-software.md).
+
+- **Each new Unit of an idea that isn't small** needs one: an idea with four or more goals, actors,
+  actions and things. The new half of a reshape needs none. A small idea needs none, so its plan stays as small as it was. Only the round's first plan is asked, as nobody looks after the look-up; a pass may choose
+  again and not take the choice away.
+- **It rests on somebody looking:** a question with `ask: world` that is worth looking up, a `checked` fact, or
+  the person's words, which name the software or are from a prompt after the idea.
+- **The operator asks for more than the planner did.** To a question that such a choice rests on, it adds
+  the licence and the latest release, each from its maker's own pages.
+- **A licence or a sign of upkeep is read, not remembered.** The plan is refused when such a choice, `choices.md` or the
+  summary names a licence that no `checked` fact and no word of the person names, or when the choice says that
+  something is maintained and no fact it rests on tells of a release. The operator compares words, from a list of common licences.
+- **The answer is worked in.** Once such a question was looked up, the last pass has to choose again or say why the choice
+  holds, and say in `choices.md` what was considered and where that was read.
+- **It reaches the builder:** an issue of that Unit has to be `about:` it, so it gets the criterion *Built as … chose*,
+  and the reviewer holds the change to it.
+- **A product that does most of the idea is the person's to hear first.** The question then says `whole: true` and is
+  looked up before others. After the look-up, and before the reader or any Unit, the round ends in *Needs input*, with what
+  was read, where and when, or that nobody could check it. A prompt answers. It is asked once, and only before a round
+  was applied. The next planner finds the question in `problem.md`, and plans anew.
 
 ### Looking something up
 
@@ -2825,7 +2855,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   address and *Search or jump*. The role is a browser preference like the
   theme, applied before the first paint; the first visit asks which, once
   (*Not now* keeps today's areas), and nothing enforces it: anyone picks any
-  role. **Advanced mode**, a switch in Settings, per browser and open to
+  role. **Advanced mode**, a switch in Account settings, per browser and open to
   anyone, is where Kubernetes shows (kinds, conditions, namespaces, `kubectl`
   lines): with it on, the operator's sidebar gains *Advanced ▸ Kubernetes*,
   a project's custom resources by kind, each opening its object page. One
@@ -2853,11 +2883,22 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Pause* or *Resume*; its first tab, *Story*, pins the next decision (the
   planner's question first) above one prompt field that both answers the
   planner and asks for a change, then the story so far, its rounds in words,
-  in six controls at most; *Parts of your app*, *What thopus knows* and
-  *Settings* (autopilot, parallel, publishing) are tabs of their own. With
-  Advanced on, the Problem's full page shows. **Shipped** (#573), the idea
-  owner's second place (the Problems area's `shipped` tab), lists what of
-  each app is live, newest first (`ui/src/model/shipped.ts`): each version a
+  in six controls at most. `NeedsInput` is a question only when its reason is
+  `PlannerNeedsInput`; the operator's own wait (reason `NotFound`: a missing
+  Agent, GitProvider, Secret or catalog entry, or a name in the way) is a
+  *setup fault* (#919): every view says what is missing and that whoever runs
+  thopus fixes it, with no question and no prompt field, and *Decisions* lists
+  it under *To fix*. It ends by itself once the thing is there. A wait that
+  ends with nobody doing anything asks nobody (#922): while an object that is
+  being removed has a name the Problem needs, such as the Plan Task of a
+  Problem deleted and made again under its name, `NeedsInput` stays False with
+  reason `WaitsForRemoval`, the phase stays that of the round, and the UI says
+  that there is nothing to do. After ten minutes something holds the object,
+  such as a finalizer, and it is a setup fault that says so.
+  *Parts of your app*, *What thopus knows* and *Settings* (autopilot,
+  parallel, publishing) are tabs of their own. With Advanced on, the
+  Problem's full page shows. **Shipped** (#573), the idea owner's second
+  place (the Problems area's `shipped` tab), lists what of each app is live, newest first (`ui/src/model/shipped.ts`): each version a
   Unit's `status.deploys[]` says runs somewhere, where (production marked),
   how its tool reports it, what comes next there, its address and the bug
   filed for it, and what changed in it. A release keeps no notes, so what
@@ -3050,6 +3091,45 @@ file and Unit and a line for each link.
   closes and opens, or why it can't be made. Sending it appends to `spec.contextChanges`
   ([Changing it](#changing-it)), with actions on.
 
+### Settings and Account settings
+
+Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
+The two pages and *What is missing* are there (#933); the forms but the model
+keys', and the built-in account, are *planned*. What stands elsewhere in this
+section holds until its step lands.
+**No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
+person has to do is done in the UI, and a `kubectl` line stands only under
+Advanced, with a sentence that says it is at the reader's own risk.
+
+- **Settings** is the factory's page: what is missing for a first real app,
+  model keys, projects and their budgets, agents, Git hosts, environments,
+  chat and access. **Account settings** is the person's: who they are signed in
+  as, the browser's preferences, and the outside agents that act for them. Both
+  are areas, reached from every page. A section without a form shows what
+  exists, read only, and says who changes it today.
+- **What is missing is worked out from the resources,** and stored nowhere
+  (`ui/src/model/setup.ts`). Until it is done, *Set up* is where a signed-in
+  person lands, and a line on each role's home says how many steps are left.
+  Reading which keys are set makes a missing Secret, so the page asks for them
+  only for a signed-in person, or with Settings open.
+- **The built-in account.** Without OIDC and on `localhost` only, one account,
+  the user `thopus:owner`, signs in with a password. Its first sign-in takes a
+  setup code that works once, for 24 hours, which the UI's server makes in a Secret
+  and only someone with access to the cluster can read; the installer
+  prints it. Every write then needs the sign-in and impersonates that user, the
+  one name that the UI's ServiceAccount may impersonate in this mode. With OIDC, or
+  behind a host name, the account does not exist.
+- **Settings are a grant of their own,** beside actions and model keys: a
+  ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
+  empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
+  nothing.
+- **A credential is written and never read.** In a project's namespace the
+  person may only create a Secret, never read or change one, and a policy refuses a new
+  address for a stored credential unless the same write brings a new one.
+- **A project made in the UI** is a namespace and a Project with
+  `spec.starter: Default`; the operator starts the seed for it once.
+- **What a person chose survives an upgrade:** the seed sets no field that the UI wrote.
+
 ### UI actions
 
 With actions off (the default) the UI server writes three things: create a
@@ -3091,8 +3171,8 @@ request on the Git host. The signed-in person needs `patch` on `tasks`, which th
 
 **Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
 With OIDC, the Secrets `ui.credentials` names in the release namespace
-(by default `claude-credentials`) take a model key from the *Agents & models*
-area's *Model keys* tab: `POST /ui/credentials/<name>` with one key and its
+(by default `claude-credentials`) take a model key from *Settings*, section
+*Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, bound in the release namespace to

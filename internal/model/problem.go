@@ -725,6 +725,9 @@ type CurrentModel struct {
 	// Context is the Problem's open context on main, context/: a round's
 	// files are checked over it.
 	Context []ContextFile
+	// InPasses says the round's first plan was accepted: what a pass adds to it
+	// asks for no choice about software, as nobody would look any more (#925).
+	InPasses bool
 	// Confirmed are the facts of this round that an expert found and another
 	// agent confirmed, as AnswerLookup writes them: the only files a plan may
 	// newly have as checked. The operator takes them from the lookup's result,

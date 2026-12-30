@@ -38,6 +38,8 @@ import type {
 export const DEMO_NAMESPACE = 'webshop'
 
 const API_VERSION = 'factory.thopus.io/v1beta1'
+/** The Secret the demo's agents share, whose keys Settings shows (demoSource.ts). */
+export const DEMO_KEYS_SECRET = 'claude-credentials'
 const GITEA = 'http://gitea.gitea.svc.cluster.local:3000'
 /** Where the operator's issue and pull request links point: Gitea's own address, port-forwarded. */
 const GITEA_WEB = 'http://localhost:3000'
@@ -388,6 +390,7 @@ export function demoStory(now: number): StoryData {
       spec: {
         displayName: 'Claude Code (Python)',
         image: 'thopus/agent-python:dev',
+        credentialsSecretRef: { name: DEMO_KEYS_SECRET },
         maxRounds: 3,
         sessionTokenLimit: 130_000,
       },
@@ -400,6 +403,7 @@ export function demoStory(now: number): StoryData {
         displayName: 'Claude Code, Sonnet (implementer)',
         description: 'Implements one issue at a time, test first, until make check passes.',
         image: 'thopus/agent-python:dev',
+        credentialsSecretRef: { name: DEMO_KEYS_SECRET },
         harness: 'claude-code',
         approach: 'default',
         model: 'claude-sonnet-5-5',
@@ -416,6 +420,7 @@ export function demoStory(now: number): StoryData {
         displayName: 'Claude Code, Opus (reviewer)',
         description: 'Reviews each round against the issue’s acceptance criteria and the Standard’s checklist.',
         image: 'thopus/agent-python:dev',
+        credentialsSecretRef: { name: DEMO_KEYS_SECRET },
         harness: 'claude-code',
         approach: 'default',
         model: 'claude-opus-5-5',
@@ -435,6 +440,7 @@ export function demoStory(now: number): StoryData {
         description:
           'Implements one issue at a time, test first, until make check passes, with only an implementer’s tools.',
         image: 'thopus/agent-python:dev',
+        credentialsSecretRef: { name: DEMO_KEYS_SECRET },
         harness: 'claude-code',
         approach: 'lean',
         model: 'claude-sonnet-5-5',
@@ -451,6 +457,7 @@ export function demoStory(now: number): StoryData {
         displayName: 'Claude Code, Opus (lean reviewer)',
         description: 'Reviews each round against the issue’s acceptance criteria, with only a reviewer’s tools.',
         image: 'thopus/agent-python:dev',
+        credentialsSecretRef: { name: DEMO_KEYS_SECRET },
         harness: 'claude-code',
         approach: 'lean',
         model: 'claude-opus-5-5',
@@ -1228,6 +1235,7 @@ export function demoStory(now: number): StoryData {
       kind: 'GitProvider',
       metadata: meta('gitea', created),
       spec: { provider: 'gitea', url: GITEA, owner: 'webshop', credentialsSecretRef: { name: 'gitea-credentials' } },
+      status: { operatorLogin: 'thopus' },
     },
   ]
   const deployTargets: DeployTarget[] = [

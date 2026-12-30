@@ -417,6 +417,8 @@ export interface FactoryData {
   chats: Chat[]
   /** Where Units ship to: a deploy to a production one is a production decision (#568). Optional: may stay empty. */
   deployTargets: DeployTarget[]
+  /** Each project's Git hosts, for Settings and what is missing (model/setup.ts). Optional: may stay empty. */
+  gitProviders: GitProvider[]
 }
 
 export function emptyFactory(): FactoryData {
@@ -430,6 +432,7 @@ export function emptyFactory(): FactoryData {
     problems: [],
     chats: [],
     deployTargets: [],
+    gitProviders: [],
   }
 }
 
@@ -455,6 +458,13 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
           optional: true,
           resource: RESOURCES.deployTargets,
         },
+        // Optional: what is missing for a first app is worked out from them (setup.ts).
+        {
+          what: READ_NAMES.gitProviders,
+          watcher: watcher(api, RESOURCES.gitProviders),
+          optional: true,
+          resource: RESOURCES.gitProviders,
+        },
       ],
       emptyFactory(),
     )
@@ -471,6 +481,7 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
       problems: this.items<Problem>(6),
       chats: this.items<Chat>(7),
       deployTargets: this.items<DeployTarget>(8),
+      gitProviders: this.items<GitProvider>(9),
     }
   }
 }

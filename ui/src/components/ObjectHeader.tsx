@@ -143,7 +143,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
   const [advanced] = useAdvanced()
   const say = advanced ? (t: string) => t : plain
   const word = advanced ? kind : capitalized(plainKind(kind))
-  const life = lifecycleOf(kind, phase)
+  const life = lifecycleOf(kind, phase, conditions)
   const stepper = hasPhases(kind)
   const childKind = (k: string) => (advanced ? k : capitalized(plainKind(k)))
   // A child of a kind only Advanced shows a page of is named, not linked.

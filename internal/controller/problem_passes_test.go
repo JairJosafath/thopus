@@ -71,14 +71,20 @@ func foundBy(story string) scaffold.Tree {
 // passRun plays a step of round 1's passes on its try, and returns the Task's name.
 func passRun(ns string, step model.PassStep, try int, files scaffold.Tree) string {
 	GinkgoHelper()
-	task := "cel-lens-plan-1-" + string(step)
+	return passRunOf(ns, 1, step, try, files)
+}
+
+// passRunOf is passRun in another round.
+func passRunOf(ns string, round int, step model.PassStep, try int, files scaffold.Tree) string {
+	GinkgoHelper()
+	task := fmt.Sprintf("cel-lens-plan-%d-%s", round, step)
 	sandbox := fmt.Sprintf("%s-r%d-plan", task, try)
 	Eventually(func(g Gomega) { sandboxExists(g, ns, sandbox) }).Should(Succeed())
 	result := &agentrunner.Result{Role: "plan", Summary: "Done.", CostMilliUSD: new(planCost), Tokens: new(planTokens)}
 	if files == nil {
 		result.Error = "the agent gave up"
 	} else {
-		result.Commit = gitFake.PushPlanTo(ns, problemRepo, model.PassBranch(1, step), files)
+		result.Commit = gitFake.PushPlanTo(ns, problemRepo, model.PassBranch(round, step), files)
 	}
 	finishSandbox(ns, sandbox, task, result, "")
 	return task
@@ -252,6 +258,68 @@ var _ = Describe("Problem passes", func() {
 		Expect(string(main["context/how-long-fact.md"].Data)).To(And(ContainSubstring("standing: checked"),
 			ContainSubstring("professional: nobody yet")))
 		Expect(string(main["context/how-long.md"].Data)).To(ContainSubstring("answer: It has to be done within 30 days."))
+	})
+
+	It("tells the person of a whole product before anything is built, and once (#925)", func() {
+		problemAgents(ns, 3)
+		problem := newProblem(ns, "cel-lens")
+		mustCreate(problem)
+		question := "kind: Question\ncore: question\nask: world\nabout: [linter]\ncloses: [work]\nassume: Lintkeep does it\n" +
+			"decides: [unit linter]\notherwise: we write it\nwhole: true"
+		choice := func(more string) scaffold.File {
+			return typed("linter-software", "kind: Choice\ncore: rule\ndecides: [software linter]\npicks: built on Lintkeep\n"+
+				"over: [\"our own: more to keep\"]\n"+more)
+		}
+		// Nothing is unsaid, so the first pass has nothing to do and the look-up comes first.
+		plan := with(linterPlan(1), scaffold.Tree{
+			"plan/context/lint.md":            typed("lint", "kind: Rule\ncore: rule\nabout: [linter]\nok: a clean file\nno: a wrong one"),
+			"plan/context/is-there-one.md":    typed("is-there-one", question),
+			"plan/context/linter-software.md": choice("assumes: [is-there-one]"),
+			"plan/issues/01-linter.md": {Data: []byte(strings.Replace(linterIssue(1), "\n---\n",
+				"\nabout: [linter]\ncheck: make check passes\n---\n", 1))},
+		})
+		planRound(ns, 1, 1, plan)
+		looked := with(plan, scaffold.Tree{
+			"plan/context/is-there-one.md": typed("is-there-one", question+"\nanswer: Lintkeep checks files."),
+			"plan/context/is-there-one-fact.md": {Data: []byte("---\nkind: Fact\ncore: fact\nname: is-there-one-fact\nstanding: checked\n" +
+				"about: [is-there-one]\nquote: Released under the MIT License\nsource: https://lintkeep.example/licence\n" +
+				"date: \"2026-12-30\"\nwhere: anywhere\n---\nLintkeep is under the MIT licence.\n")}})
+		passRun(ns, model.StepLookUp, 1, looked)
+
+		By("stopping before the reader, with what was read and where")
+		Eventually(func(g Gomega) {
+			status := getProblem(g, ns).Status
+			g.Expect(status.Phase).To(Equal(factoryv1beta1.ProblemNeedsInput))
+			g.Expect(status.Passes.Over).To(Equal(model.OverWhole))
+			g.Expect(status.History).To(ConsistOf(And(HaveField("Outcome", model.ReasonPlannerNeedsInput),
+				HaveField("CostMilliUSD", 2*planCost), HaveField("NeedsInput", And(HavePrefix(model.WholeAsked),
+					ContainSubstring("Lintkeep is under the MIT licence. (https://lintkeep.example/licence, read on 2026-12-30)"),
+					ContainSubstring("linter: built on Lintkeep"))))))
+		}, orderWait).Should(Succeed())
+		Expect(planTasks(Default, ns)).To(ConsistOf("cel-lens-plan-1", "cel-lens-plan-1-look-up"))
+		Expect(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{})).To(Satisfy(apierrors.IsNotFound), "nothing is built yet")
+
+		By("planning on with the person's answer, and asking no second time")
+		answered := getProblem(Default, ns)
+		Expect(patch(answered, func() {
+			answered.Spec.Prompts = append(answered.Spec.Prompts, "Build on Lintkeep.")
+		})).To(Succeed())
+		again := with(looked, scaffold.Tree{"plan/context/linter-software.md": choice("said: Build on Lintkeep\nassumes: [is-there-one]")})
+		delete(again, "plan/context/is-there-one-fact.md")
+		again["plan/context/is-there-one.md"] = plan["plan/context/is-there-one.md"]
+		planRound(ns, 2, 1, again)
+		again = with(again, scaffold.Tree{"plan/context/is-there-one-fact.md": looked["plan/context/is-there-one-fact.md"],
+			"plan/context/is-there-one.md": looked["plan/context/is-there-one.md"]})
+		passRunOf(ns, 2, model.StepLookUp, 1, again)
+		again = with(again, scaffold.Tree{model.PlanFindingsFile: {Data: []byte(`{"told": {"what": "a linter",
+"people": "ten", "cost": "nothing", "place": "our cluster", "address": "none"}, "findings": []}`)}})
+		passRunOf(ns, 2, model.StepRead, 1, again)
+
+		By("having the last pass weigh the choice again with what was looked up")
+		Eventually(func(g Gomega) {
+			g.Expect(planTasks(g, ns)).To(ContainElement("cel-lens-plan-2-ask"))
+			g.Expect(getProblem(g, ns).Status.History).To(HaveLen(1), "it asks no second time")
+		}, orderWait).Should(Succeed())
 	})
 
 	It("corrects only what the last reading found wrong, and marks what nobody looked up (#820)", func() {

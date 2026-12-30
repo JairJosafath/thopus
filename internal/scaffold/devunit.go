@@ -145,6 +145,7 @@ func appCompose(image string) string {
 	return b.String()
 }
 
+// displayName is the Unit's display name, else its name.
 func displayName(in Input) string {
 	if in.DisplayName != "" {
 		return in.DisplayName

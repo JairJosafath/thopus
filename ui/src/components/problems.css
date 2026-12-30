@@ -281,6 +281,11 @@ textarea.input {
   --tone-bg: var(--status-waiting-bg);
 }
 
+.problem-note-progress {
+  --tone: var(--status-progress-fg);
+  --tone-bg: var(--status-progress-bg);
+}
+
 .problem-note-error {
   --tone: var(--status-error-fg);
   --tone-bg: var(--status-error-bg);

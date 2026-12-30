@@ -109,6 +109,31 @@ func (g *Graph) Says(id string) string {
 	return oneLine(it.Text(textField))
 }
 
+// takes reports whether a pick says what is done with software that exists,
+// and which software that is.
+func takes(picks string) bool {
+	picks = oneLine(picks)
+	for _, how := range []string{TakesUsed, TakesBase} {
+		if name, ok := strings.CutPrefix(picks, how+" "); ok && strings.Trim(name, " .:,;-") != "" {
+			return true
+		}
+	}
+	rest, ok := strings.CutPrefix(picks, TakesNone)
+	return ok && (rest == "" || strings.ContainsRune(" .:,;", rune(rest[0])))
+}
+
+// Modelled counts the goals, actors, actions and things: how much somebody
+// wrote of what it is about, next to rules, choices, questions and notes.
+func (g *Graph) Modelled() int {
+	n := 0
+	for i := range g.o.Items {
+		if slices.Contains([]string{goal, actor, action, thing}, g.o.Items[i].Kind) {
+			n++
+		}
+	}
+	return n
+}
+
 func choosing(it *Item) bool { return it.Class == Pin && it.Kind == rule && it.is(isChoice) }
 
 // restsOn is what a pin says it rests on itself.
@@ -226,6 +251,9 @@ func checkChoices(errs *Errors, all []Item, bad map[int]bool, byID map[string]*I
 			taken[d] = it.ID
 			if picks := it.Text(picksField); d.What == DecidesRoute && picks != "" && !slices.Contains(Routes, picks) {
 				fail(picksField, "decides a route, and picks %q%s; use one of: %s", picks, didYouMean(picks, Routes), strings.Join(Routes, ", "))
+			} else if d.What == DecidesSoftware && picks != "" && !takes(picks) {
+				fail(picksField, "decides whether software that exists is used, and picks %q; start with one of: %s <its name>, %s <its name>, %s",
+					picks, TakesUsed, TakesBase, TakesNone)
 			}
 		}
 		if len(restsOn(it)) == 0 && it.Text(saidField) == "" {

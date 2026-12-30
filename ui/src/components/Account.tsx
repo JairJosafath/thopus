@@ -1,11 +1,15 @@
-// Who the UI acts as, in the top bar: with OIDC on, a "Sign in" link when
-// nobody is signed in, else the person's name and a sign-out. A write refused
-// with 401 shows the same link (SignInLink, under SessionContext).
+// Who the UI acts as, in the top bar: the person's name, which opens their
+// Account settings, and "Sign in" while nobody is. A write refused with 401
+// shows the same link (SignInLink, under SessionContext), and a page puts
+// SignInButton where a button would be that takes a person (#933).
 
-import { useContext, useState } from 'react'
-import { signInHref } from '../k8s/session'
-import { SessionContext } from '../lib/hooks'
-import { Button } from './ui/kit'
+import { useContext } from 'react'
+import { shortName, signInHref, signInState } from '../k8s/session'
+import { hrefFor, SessionContext } from '../lib/hooks'
+import { WORDS } from '../model/words'
+import { HumanIcon } from './icons'
+import { ButtonLink } from './ui/kit'
+import type { ButtonLook } from './ui/kitClasses'
 
 /** The page's path, where a sign-in comes back to. */
 function here(): string {
@@ -23,40 +27,44 @@ export function SignInLink() {
   )
 }
 
-/** The top bar's account corner; empty unless the UI server signs people in. */
-export function Account({ onSignOut }: { onSignOut: () => Promise<void> }) {
+/** The same as a button, in the place of one that needs a person; nothing where nobody can sign in. */
+export function SignInButton({ variant, size }: Pick<ButtonLook, 'variant' | 'size'>) {
   const session = useContext(SessionContext)
-  const [signingOut, setSigningOut] = useState(false)
-  const [trouble, setTrouble] = useState<string>()
-  if (session?.mode !== 'oidc') return null
-  if (!session.user) return <SignInLink />
-
-  async function signOut() {
-    setSigningOut(true)
-    setTrouble(undefined)
-    try {
-      await onSignOut()
-    } catch (err) {
-      setTrouble(`Sign-out failed: ${err instanceof Error ? err.message : String(err)}`)
-    } finally {
-      setSigningOut(false)
-    }
-  }
-
-  const { name, groups } = session.user
+  if (!session?.login) return null
   return (
-    <span className="account" title={groups.length ? `Groups: ${groups.join(', ')}` : undefined}>
-      <span className="account-name">
-        Acting as <strong>{name}</strong>
-      </span>
-      <Button variant="secondary" className="account-signout" onClick={signOut} disabled={signingOut}>
-        {signingOut ? 'Signing out…' : 'Sign out'}
-      </Button>
-      {trouble ? (
-        <span className="account-trouble" role="alert">
-          {trouble}
-        </span>
-      ) : null}
+    <ButtonLink variant={variant} size={size} href={signInHref(session.login, here())}>
+      Sign in
+    </ButtonLink>
+  )
+}
+
+/** The top bar's account corner. */
+export function Account({ current }: { current?: boolean }) {
+  const session = useContext(SessionContext)
+  const name = session?.user?.name
+  const state = signInState(session)
+  return (
+    <span className="account">
+      {state === 'out' ? <SignInLink /> : null}
+      <ButtonLink
+        variant="secondary"
+        size="s"
+        className="account-button"
+        icon={<HumanIcon size={16} />}
+        href={hrefFor({
+          area: 'account',
+          tab: undefined,
+          ns: undefined,
+          kind: undefined,
+          name: undefined,
+          full: undefined,
+        })}
+        title={name ? `${name}: ${WORDS.accountSettings}` : WORDS.accountSettings}
+        aria-current={current ? 'page' : undefined}
+      >
+        <span className="account-name">{name ? shortName(name) : 'Account'}</span>
+        <span className="visually-hidden">: {WORDS.accountSettings}</span>
+      </ButtonLink>
     </span>
   )
 }

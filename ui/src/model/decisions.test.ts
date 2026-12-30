@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoFactory } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
+import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { StoryData } from '../k8s/sources'
 import type { Condition, Problem, Project, Task } from '../k8s/types'
 import { appDecisions, decisionCounts, decisions, projectDecisions, waitingLine, type Decision } from './decisions'
@@ -39,6 +40,14 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       want: { kind: 'question', app: 'loyalty-points', verb: 'Answer', risk: 'routine' },
       links: ['Its repository'],
       fields: ['The question'],
+    },
+    {
+      name: 'a setup fault, which is no question (#919)',
+      data: () => demo((d) => setupFault(d, 'loyalty-points', SETUP_FAULTS[0])),
+      subject: ['Problem', 'loyalty-points'],
+      want: { kind: 'trouble', app: 'loyalty-points', verb: 'Fix', setup: true, phrase: 'needs its setup fixed' },
+      links: [],
+      fields: ['What stops it'],
     },
     {
       // The phase is what waits, whatever the NeedsYou condition says yet.

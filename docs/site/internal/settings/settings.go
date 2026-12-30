@@ -25,6 +25,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/JairJosafath/thopus/docs/site/internal/kubernetes"
 	"github.com/JairJosafath/thopus/docs/site/internal/versions"
 )
 
@@ -36,6 +37,8 @@ type Settings struct {
 	Oldest   string   `yaml:"oldest"`
 	Unlisted []string `yaml:"unlisted"`
 	Strict   bool     `yaml:"strict"`
+
+	Kubernetes kubernetes.List `yaml:"kubernetes"`
 }
 
 // Read reads the settings from file.
@@ -66,6 +69,11 @@ func parse(b []byte) (Settings, error) {
 		return s, fmt.Errorf("minors is %d, and must be at least 1", s.Minors)
 	case !isMinor:
 		return s, fmt.Errorf("oldest is %q, and must be a minor such as v0.33", s.Oldest)
+	}
+	for page, n := range s.Kubernetes.Pages {
+		if n < 1 {
+			return s, fmt.Errorf("kubernetes.pages has %s with %d: a page without such lines leaves the list", page, n)
+		}
 	}
 	return s, nil
 }

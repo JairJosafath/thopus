@@ -498,11 +498,12 @@ var pins = []pinDef{
 		// it was looked up and what came of it. One worth looking up says where the
 		// answer has to hold, what of the build it decides, such as unit web, route
 		// web or rule late-claim, and what is built when assume is wrong. tells says
-		// which of the things a route rests on its answer is.
+		// which of the things a route rests on its answer is, and whole that it
+		// is on software that may do most of what the person wants.
 		Name: question, Fields: []fieldDef{{Name: answerField}, {Name: assumeField},
 			{Name: askWorld.Field, OneOf: []string{"person", askWorld.Value}}, {Name: lookedField},
 			{Name: "where"}, {Name: fieldField, OneOf: professions}, {Name: decidesField, Type: listType}, {Name: "otherwise"},
-			{Name: tellsField, OneOf: RouteFacts},
+			{Name: tellsField, OneOf: RouteFacts}, {Name: onWhole.Field, Type: flagType},
 			{Name: closesField, Type: listType}, ours},
 		Checks: []checkDef{{Key: answerField, Sort: SortQuestion, Any: []proof{{Fields: []string{answerField}}}}},
 		OnPins: []string{rule, fact, exampled}, Closes: StateAsked,
@@ -562,10 +563,25 @@ const (
 	// written in.
 	DecidesData     = "data"
 	DecidesLanguage = "language"
+	// DecidesSoftware is whether software that exists does its work, one of Takes (#925).
+	DecidesSoftware = "software"
 )
 
 // Decidable is all that a choice may decide.
-var Decidable = []string{DecidesUnit, DecidesRoute, DecidesData, DecidesLanguage}
+var Decidable = []string{DecidesUnit, DecidesRoute, DecidesData, DecidesLanguage, DecidesSoftware}
+
+// How a choice about software starts what it picks.
+const (
+	// TakesUsed is software that runs as it is, next to the Unit, and TakesBase
+	// software in the Unit's own code or below it. Both go on with its name.
+	TakesUsed = "used"
+	TakesBase = "built on"
+	// TakesNone is that all of it is written here.
+	TakesNone = "built anew"
+)
+
+// Takes are all of them.
+var Takes = []string{TakesUsed, TakesBase, TakesNone}
 
 // Where a Unit runs.
 const (
@@ -598,6 +614,9 @@ var RouteFacts = []string{TellsPeople, TellsCluster, TellsAccount, TellsInside, 
 
 // askWorld marks a question that can be looked up.
 var askWorld = is{"ask", world}
+
+// onWhole marks a question on software that may do most of what the person wants.
+var onWhole = is{"whole", "true"}
 
 // unplanned is something seen that has no box or link of its own.
 const unplanned = "unplanned"

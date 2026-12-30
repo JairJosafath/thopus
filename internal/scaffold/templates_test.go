@@ -353,6 +353,34 @@ func TestEveryTemplateRenders(t *testing.T) {
 	}
 }
 
+// TestEveryTemplateRendersWithoutADisplayName920 covers #920: displayName is
+// optional, and a Unit without one is scaffolded as one whose display name is
+// its name, every file and the devcontainer the same. python-fastapi gave
+// FastAPI an empty title, which it refuses, so the scaffold failed its own
+// check. TestEveryTemplateHasACombo brings a new template under this test.
+func TestEveryTemplateRendersWithoutADisplayName920(t *testing.T) {
+	t.Parallel()
+	for _, c := range templateCombos {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			in, layers := loadCombo(t, c.typ, c.layers, "")
+			render := func(displayName string) Tree {
+				in.DisplayName = displayName
+				result, err := Build(in, layers, Options{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return result.Files
+			}
+			got, want := render(""), render(in.Unit)
+			for _, p := range ChangedPaths(got, want) {
+				t.Errorf("%s: %s without a display name differs from the one named %q:\n%s",
+					ownerOf(layers, p), p, in.Unit, got[p].Data)
+			}
+		})
+	}
+}
+
 // TestK8sManifestsFollowsTheFramework checks that k8s-manifests writes the
 // Dockerfile, .dockerignore, port and probes of the Framework's image, no
 // Dockerfile for a Framework it has none for, and no Service for a worker.
