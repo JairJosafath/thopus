@@ -39,6 +39,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -631,6 +632,87 @@ func TestARefusedIssueRecordFilesTheIssueOnce(t *testing.T) {
 	}
 	if got := readProblem(t, c, key).Status.Issues; len(got) != 1 || int(got[0].Number) != open[0].Number {
 		t.Errorf("issues = %+v, want issue %d recorded", got, open[0].Number)
+	}
+}
+
+// #956: an issue is filed, and its record refused because someone else wrote the
+// Problem between the two (the Project that adopts it, a person's prompt). Main
+// has moved on when the next reconcile finds the issue by its marker. The record
+// holds the commit the issue's text names, not the newer one.
+func TestARefusedIssueRecordKeepsTheCommitItWasCutFrom956(t *testing.T) {
+	t.Parallel()
+	const cutAt, movedTo = "5a01", "5a02"
+	changed := false
+	c, r, git, key, ready, issues := issueRound(t, interceptor.Funcs{SubResourcePatch: func(ctx context.Context,
+		c client.Client, sub string, obj client.Object, patch client.Patch,
+		opts ...client.SubResourcePatchOption) error {
+		if !changed {
+			changed = true
+			adopted := &factoryv1beta1.Problem{}
+			if err := c.Get(ctx, client.ObjectKeyFromObject(obj), adopted); err != nil {
+				return err
+			}
+			adopted.Labels = map[string]string{factoryv1beta1.LabelProject: adopted.Namespace}
+			if err := c.Update(ctx, adopted); err != nil {
+				return err
+			}
+		}
+		return c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+	}})
+	issues[0].About, issues[0].Check = []string{"lint"}, "make check passes"
+	reading := model.ReadContext(model.ReadContextDir(map[string]string{model.ContextDir + "/lint.md": lintAction},
+		model.ContextDir), []ontology.Unit{{Name: "linter"}})
+	file := func(commit string) error {
+		problem := readProblem(t, c, key)
+		orig := problem.DeepCopy()
+		problem.Status.ContextCommit = commit
+		return r.fileIssues(t.Context(), &roundApply{problem: problem, orig: orig, round: "1", context: reading}, ready, issues)
+	}
+	if err := file(cutAt); !errors.Is(err, errStaleProblem) {
+		t.Fatalf("fileIssues on a Problem adopted meanwhile = %v, want errStaleProblem", err)
+	}
+	if err := file(movedTo); err != nil {
+		t.Fatal(err)
+	}
+	open := git.OpenIssues(key.Namespace, "linter")
+	if len(open) != 1 || !strings.Contains(open[0].Body, " at commit "+cutAt+".") {
+		t.Fatalf("open issues = %+v, want one, cut at %s", open, cutAt)
+	}
+	got := readProblem(t, c, key).Status.Issues
+	if len(got) != 1 || got[0].Cut == nil {
+		t.Fatalf("issues = %+v, want the one, with its cut", got)
+	}
+	if got[0].Cut.Context != cutAt || got[0].Cut.Compared != cutAt {
+		t.Errorf("recorded as cut from %s and compared with %s; the issue says %s", got[0].Cut.Context,
+			got[0].Cut.Compared, cutAt)
+	}
+}
+
+// #956: an issue that waited for what it uses is written anew when that is
+// published, with the commit main is at by then, so its record takes that one.
+// An issue whose lines are there already keeps its text, and the commit in it.
+func TestPinningWhatAnIssueUsesSaysTheTextItHas956(t *testing.T) {
+	t.Parallel()
+	_, r, git, key, _, _ := issueRound(t, interceptor.Funcs{})
+	repo := ports.Repository{Owner: key.Namespace, Name: "linter"}
+	uses := []model.UsedPackage{{Ecosystem: model.EcosystemNpm, Name: "rules", Version: "1.2.0"}}
+	const text = "Cut from `lint`, in `context/` of `problem-cel-lens` at commit "
+	number := git.AddIssue(repo.Owner, repo.Name, "Lint", text+"5a01.", nil)
+	for _, tc := range []struct{ name, cutAt string }{
+		{"not pinned yet", "5a02"}, {"pinned, and main moved on", "5a03"},
+	} {
+		filed, err := git.GetIssue(t.Context(), repo, number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := r.pinUses(t.Context(), git, repo, filed, text+tc.cutAt+".\n\n"+model.UsesLine(uses[0]), uses)
+		if err != nil {
+			t.Fatal(err)
+		}
+		has := git.Issue(repo.Owner, repo.Name, number).Body
+		if body != has || model.CutCommit(has) != "5a02" {
+			t.Errorf("%s: pinUses() = %q, want what the issue has, cut at 5a02: %q", tc.name, body, has)
+		}
 	}
 }
 

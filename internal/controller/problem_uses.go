@@ -197,20 +197,21 @@ func (r *ProblemReconciler) roundReleaseTag(ctx context.Context, run *roundApply
 }
 
 // pinUses gives a filed issue the line of each thing it uses, writing body
-// when a line is missing, so a restart writes it once.
+// when a line is missing, so a restart writes it once. It returns the text the
+// issue has then.
 func (r *ProblemReconciler) pinUses(ctx context.Context, provider ports.Issues, repo ports.Repository,
-	filed ports.Issue, body string, packages []model.UsedPackage) error {
+	filed ports.Issue, body string, packages []model.UsedPackage) (string, error) {
 	for _, p := range packages {
 		if !strings.Contains(filed.Body, model.UsesLine(p)) {
 			if err := provider.EditIssueBody(ctx, repo, filed.Number, body); err != nil {
-				return err
+				return "", err
 			}
 			logf.FromContext(ctx).Info("Pinned the packages a Problem issue uses", "repository", repo.Owner+"/"+repo.Name,
 				"number", filed.Number, "packages", len(packages))
-			return nil
+			return body, nil
 		}
 	}
-	return nil
+	return filed.Body, nil
 }
 
 // roundWaitMessage is the Problem's Applying message while its round waits for
