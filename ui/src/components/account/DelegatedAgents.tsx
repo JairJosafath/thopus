@@ -434,9 +434,9 @@ function StopForm({ agent, data, access, onClose }: FormProps) {
           {busy.length ? (
             <strong className="settings-state-detail">
               It has {busy.length === 1 ? 'work' : `${busy.length} pieces of work`} under way:{' '}
-              {busy.map((t) => t.metadata.name).join(', ')}. Within about a minute thopus takes no result of it any
-              more, and it stays unfinished in its crew until you give this agent work there again. To let it finish,
-              stop the agent afterwards.
+              {busy.map((t) => t.metadata.name).join(', ')}. What it handed in goes on. The rest waits a few minutes, in
+              case you give the work back; then the agent your crew names now goes on from what was pushed. To let this
+              agent finish, stop it afterwards.
             </strong>
           ) : null}
         </>
