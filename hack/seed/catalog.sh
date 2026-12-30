@@ -20,7 +20,8 @@ set -euo pipefail
 
 file=${1:?usage: catalog.sh FILE}
 log() { printf '%s seed: %s\n' "$(date -u +%H:%M:%S)" "$*"; }
-if ! grep -q '^kind:' "$file"; then
+# YAML, or the JSON that starter.sh makes of it.
+if ! grep -Eq '^ *"?kind"?:' "$file"; then
   log "$file holds no objects; nothing to apply"
   exit 0
 fi

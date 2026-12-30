@@ -1,0 +1,4 @@
+{{- /* The starter without the chart's Gitea: the catalog alone (gitea/_starter.tpl). */}}
+{{- if eq (include "thopus.starter" .) "catalog" }}
+{{ include "thopus.starterManifests" . }}
+{{- end }}

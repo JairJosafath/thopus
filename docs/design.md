@@ -3236,7 +3236,27 @@ Advanced, with a sentence that says it is at the reader's own risk.
   a day old, that no object of the factory and no pod in the namespace names at that moment, and says so in an
   event `UnusedSecretRemoved`.
 - **A project made in the UI** is a namespace and a Project with
-  `spec.starter: Default`; the operator starts the seed for it once.
+  `spec.starter: Default` (#944). The operator makes a Job for it from a suspended CronJob that
+  the chart renders (`--starter-cronjob`), and says in the condition `Started` how far it is.
+  - *Whose rights.* The CronJob holds the Git host's credentials and everything the Job runs. The
+    operator copies it, adds the project's name and UID as two annotations of the pod, which reach the
+    container as environment variables, and reads no Secret. It may read that one CronJob, and make
+    Jobs and read one by name in that namespace. The Job's ServiceAccount has no right in a project: the
+    operator binds it to one ClusterRole there while the Job runs, which is the only one it may `bind`.
+  - *Which projects.* Only one in a namespace labeled `factory.thopus.io/made-in=ui`: whoever may
+    change a Project in another namespace has no such right on its Git organization. An
+    organization that is there already is refused, unless the starter made it for this namespace: people
+    who sign in to Gitea may make organizations, and what is in one, its description and members too, is its
+    owner's word. The Secret `gitea-organization` in the namespace holds Gitea's ID of the one it made, and
+    before that a random mark that went into its description. So a deleted namespace made again is refused as well.
+  - *One Job per run.* A run is a Project's UID, the CronJob's generation and the last
+    `factory.thopus.io/retry`. The Job is named after it and on record in `status.starter` before it
+    is made, and the next waits until the last is over. An upgrade changes the CronJob, so
+    each such project gets the release's catalog, as those of `gitea.projects` do.
+  - *A failure* leaves one word as the pod's termination message. The operator has a sentence for
+    each and shows nothing else of the Job. *Try again* sets the annotation.
+  - *Who has it.* The chart renders all of this only where somebody has the settings grant. Without the
+    chart's Gitea the Job is the catalog's, and `Started` asks for a Git host.
 - **What a person chose survives an upgrade** (#941). The UI writes as field
   manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
   Agents, catalog and GitProviders after every install and upgrade, leaves out
@@ -3950,6 +3970,7 @@ its images on GHCR. The release installs:
 | UI | release namespace | `ui.enabled`, on by default; actions off |
 | Gitea and its CI runners `base` and `go` | `gitea.namespace` | `gitea.enabled`, on by default; secrets generated in the cluster, never rendered by Helm |
 | Seed job | Gitea's namespace | after every install and upgrade: templates, a GitProvider and Project per `gitea.projects` entry, the catalog and Agents applied in place |
+| Starter | Gitea's namespace, or the release's without it | where somebody may change settings: a suspended CronJob, from which the operator makes a Job per project made in the UI (`spec.starter`) |
 | Catalog job | the release's namespace | with `catalog.projects`, after every install and upgrade: the catalog applied in place in each, a person's own entries left alone |
 | Gitea's single sign-on | Gitea's namespace | `gitea.auth.oidc`, off by default: Gitea's pod adds or updates its OpenID Connect sign-in on every start, people are signed up on first sign-in and never with a password, and the seed makes the teams `groupTeamMap` names. One issuer for the UI and Gitea, a client each ([operations](getting-started/operations.md#single-sign-on)) |
 | Project namespaces | each of `gitea.projects` | made when missing, labeled `factory.thopus.io/shared-secrets: "true"`, kept on uninstall |

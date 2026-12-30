@@ -21,6 +21,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -124,6 +125,7 @@ func main() {
 	var uiServiceAccount string
 	var settingsUsers, settingsGroups stringList
 	var settingsRole string
+	var starterCronJob, starterRole string
 	var modelProxyURL string
 	modelPrices := modelPriceFlags{}
 	var chatHomeserver, chatSlackAPIURL string
@@ -271,6 +273,11 @@ func main() {
 		"A group whose members may do the same as a --ui-settings-user; repeatable. None: no group may.")
 	flag.StringVar(&settingsRole, "ui-settings-role", "",
 		"The ClusterRole that --ui-settings-user and --ui-settings-group get in each project namespace.")
+	flag.StringVar(&starterCronJob, "starter-cronjob", "",
+		"The install's suspended CronJob, as namespace/name, that the operator makes a Job from for each Project with "+
+			"spec.starter, and again after an upgrade. None: no Project gets a starter, and its condition Started says so.")
+	flag.StringVar(&starterRole, "starter-role", "",
+		"The ClusterRole that the ServiceAccount of --starter-cronjob has in the Project's namespace while its Job runs.")
 	flag.StringVar(&chatHomeserver, "chat-homeserver", "",
 		"The Matrix homeserver of a Chat that names none, such as the chart's in-cluster one. None: each Chat "+
 			"names its homeserver.")
@@ -416,14 +423,19 @@ func main() {
 		workspaceQuantity = &q
 	}
 
-	var uiAccount types.NamespacedName
-	if uiServiceAccount != "" {
-		ns, name, ok := strings.Cut(uiServiceAccount, "/")
-		if !ok || ns == "" || name == "" {
-			setupLog.Error(nil, "Invalid --ui-service-account: want namespace/name", "value", uiServiceAccount)
-			os.Exit(1)
-		}
-		uiAccount = types.NamespacedName{Namespace: ns, Name: name}
+	uiAccount, err := namespacedName(uiServiceAccount)
+	if err != nil {
+		setupLog.Error(err, "Invalid --ui-service-account")
+		os.Exit(1)
+	}
+	starter, err := namespacedName(starterCronJob)
+	if err != nil {
+		setupLog.Error(err, "Invalid --starter-cronjob")
+		os.Exit(1)
+	}
+	if (starterCronJob == "") != (starterRole == "") {
+		setupLog.Error(nil, "--starter-cronjob and --starter-role need each other")
+		os.Exit(1)
 	}
 	settingsSubjects, err := controller.SettingsSubjects(settingsUsers, settingsGroups)
 	if err != nil {
@@ -623,6 +635,8 @@ func main() {
 		UIServiceAccount:  uiAccount,
 		SettingsSubjects:  settingsSubjects,
 		SettingsRole:      settingsRole,
+		Starter:           starter,
+		StarterRole:       starterRole,
 		Git:               gitClient{},
 		GoCache:           goCache,
 		ClusterDNS:        clusterDNSPeers,
@@ -964,4 +978,16 @@ func (p modelPriceFlags) Set(spec string) error {
 	}
 	p[name] = price
 	return nil
+}
+
+// namespacedName reads a flag's namespace/name; "" is none.
+func namespacedName(value string) (types.NamespacedName, error) {
+	if value == "" {
+		return types.NamespacedName{}, nil
+	}
+	ns, name, ok := strings.Cut(value, "/")
+	if !ok || ns == "" || name == "" {
+		return types.NamespacedName{}, fmt.Errorf("want namespace/name, not %q", value)
+	}
+	return types.NamespacedName{Namespace: ns, Name: name}, nil
 }
