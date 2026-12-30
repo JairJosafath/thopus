@@ -324,7 +324,8 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    names of the project, Problem, Unit, its path, type and chosen entries, the
    Connectors, the CI system and, after the Framework, the paths it rendered
    (`{{ if has .FrameworkFiles "infra/operations.ts" }}`), so a layer tests a
-   file, not a name or ref. A template refuses a combination its layer can't
+   file, not a name or ref. `{{ .DisplayName }}` is the Unit's name when it
+   gives no `displayName` (#920). A template refuses a combination its layer can't
    serve with `{{ fail "why" }}`: the render stops and the Unit is
    `Failed` with that message, as a Connector no Framework file calls does.
    Each CI system's files sit under
