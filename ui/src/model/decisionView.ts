@@ -13,7 +13,7 @@
 
 import { signInState, type UiSession } from '../k8s/session'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
-import { DECISION_KINDS, ofCluster, type Decision, type DecisionKind } from './decisions'
+import { DECISION_KINDS, ofCluster, ofProject, type Decision, type DecisionKind } from './decisions'
 import { runningTasks } from './factory'
 import type { Place } from './needs'
 import { DECISION_WORDS, KIND_WORDS } from './words'
@@ -51,7 +51,7 @@ export function actionsOf(d: Decision): DecisionActions {
   const names =
     d.kind === 'deploy'
       ? { primary: d.risk === 'production' ? 'Release to production' : 'Approve deploy', secondary: 'Not yet' }
-      : d.kind === 'trouble'
+      : d.kind === 'trouble' || ofProject(d)
         ? { primary: d.verb }
         : d.kind === 'problemItem' && d.done.inUI
           ? { primary: d.done.inUI.label }
@@ -141,7 +141,7 @@ export interface AppGroup {
   key: string
   namespace: string
   app?: string
-  /** The app's name as a person reads it, "Not in an app", or "Your cluster". */
+  /** The app's name as a person reads it, "Every app" of a project, "Not in an app", or "Your cluster". */
   title: string
   /** The project's name as a person reads it. */
   project: string
@@ -153,7 +153,9 @@ export function byApp(items: Decision[], problems: Problem[], projects: Project[
   const groups = new Map<string, AppGroup>()
   for (const d of items) {
     const cluster = ofCluster(d)
-    const key = cluster ? 'cluster' : `${d.namespace}|${d.app ?? ''}`
+    const whole = ofProject(d)
+    // No app's name has a capital, so the project's own group clashes with none.
+    const key = cluster ? 'cluster' : `${d.namespace}|${whole ? 'Project' : (d.app ?? '')}`
     let group = groups.get(key)
     if (!group) {
       const problem = d.app
@@ -166,9 +168,11 @@ export function byApp(items: Decision[], problems: Problem[], projects: Project[
         app: d.app,
         title: cluster
           ? YOUR_CLUSTER
-          : d.app
-            ? problem?.spec.displayName || d.app
-            : `Not in an ${KIND_WORDS.Problem.one}`,
+          : whole
+            ? `Every ${KIND_WORDS.Problem.one}`
+            : d.app
+              ? problem?.spec.displayName || d.app
+              : `Not in an ${KIND_WORDS.Problem.one}`,
         project: cluster ? YOUR_CLUSTER : project?.spec?.displayName || d.namespace,
         items: [],
       }

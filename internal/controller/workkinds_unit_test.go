@@ -55,7 +55,7 @@ var problemReaders = map[string]string{
 	"problemPause":                    "a Problem's pause",
 	// A Problem's spec.dailyBudgetUSD stops the runs of its whole app (#755):
 	// money, not what a Unit's work is.
-	"taskTurn.dailyFacts": "a Problem's daily budget",
+	"taskTurn.appBudget": "a Problem's daily budget",
 }
 
 // contextAPI are the model's names for the open context: a work kind uses

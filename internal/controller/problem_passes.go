@@ -76,7 +76,7 @@ func (r *ProblemReconciler) passRound(ctx context.Context, problem, orig *factor
 	running := passes != nil && passes.Running != ""
 	// A step that would wait for the next day's budget is over: the plan is
 	// good enough without it.
-	noMoney := running && waitsForDay(task)
+	noMoney := running && dayWait(task) != ""
 	switch {
 	case tending(status), passes != nil && passes.Over != "":
 		return false, nil
@@ -173,6 +173,13 @@ func (r *ProblemReconciler) asksWhole(ctx context.Context, problem *factoryv1bet
 // plan that is applied by then.
 func (r *ProblemReconciler) recordPass(ctx context.Context, problem, orig *factoryv1beta1.Problem,
 	passes *factoryv1beta1.ProblemPasses, task *factoryv1beta1.Task, noMoney bool) error {
+	if noMoney {
+		// The project's record may lack what the Task's runs cost, and it can't
+		// be read once the Task is gone (#943).
+		if err := r.recordProjectDay(ctx, problem.Namespace); err != nil {
+			return err
+		}
+	}
 	problem.Status.Passes = passes
 	if err := r.patchStatusLocked(ctx, problem, orig); err != nil {
 		return err
@@ -306,8 +313,12 @@ func (r *ProblemReconciler) passFacts(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return facts, reading, err
 	}
-	budget, _ := dailyBudget(problem, tasks, r.now())
-	facts.NoMoney = budget.Spent()
+	app, _ := dailyBudget(problem, tasks, r.now())
+	project, err := projectBudget(ctx, r.Client, problem.Namespace, nil, r.now())
+	if err != nil {
+		return facts, reading, err
+	}
+	facts.NoMoney = model.HoldingBudget(app, project).Spent()
 	return facts, reading, nil
 }
 

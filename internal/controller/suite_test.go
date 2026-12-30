@@ -560,7 +560,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			OperatorVersion: testOperatorVersion, ChartVersion: testChartVersion,
 			UIServiceAccount: k8stypes.NamespacedName{Namespace: operatorNamespace, Name: testUIAccount},
 			Git:              fakeGitClient{gitFake}, GoCache: GoCacheClaims{StorageClass: testGoCacheClass}, RunnerRecordKept: testRunnerRecordKept,
-			RunnerBackoff: testRunnerBackoff, Fence: suiteFence,
+			RunnerBackoff: testRunnerBackoff, Fence: suiteFence, Now: taskNow,
 			SettingsSubjects: settings, SettingsRole: testSettingsRole,
 			SettingsRecheck: func() time.Duration { return time.Duration(settingsRecheck.Load()) }},
 		&UISecretReconciler{Client: c, Scheme: s, APIReader: mgr.GetAPIReader(),

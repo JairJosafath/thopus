@@ -667,6 +667,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
+  | `OverProjectDailyBudget` | the runs of all the project's apps cost the Project's `dailyBudgetUSD` today | the same, for every app of the project; one item per project |
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
@@ -2101,6 +2102,25 @@ deleting it deletes them.
   the app is one entry under `status.needsYou` (kind `Problem`), whatever
   the autopilot, also on a Problem written by hand. Unset, nothing is
   recorded.
+- **A project's daily budget** (the Project's `spec.dailyBudgetUSD`, #943).
+  The most all the project's apps may cost in a UTC day, by the same wait. It
+  counts what an app's budget counts, for every Task of the namespace.
+  Either budget holds a run, so the lower one wins; with both spent the Task
+  names the project's (`OverProjectDailyBudget`), since raising the app's
+  alone would start nothing. Unset means no limit.
+  - *What apps that start at the same moment see:* the cost of every run of
+    the project that ended, and none of what the runs under way have cost so
+    far. So the day can pass the budget, by less than what the runs under way
+    at the last start cost: with room for n agents at once, by less than n
+    runs. Nothing is reserved, as no one knows beforehand what a run costs.
+  - *A cost nobody knows* counts as free and is counted apart; the message
+    says how many such runs there were.
+  - *It goes on* at the next UTC day, or once the budget is raised or
+    removed: the change of the Project wakes its Tasks.
+  - The Project's `status.dailySpend` keeps each Task's part, so a deleted
+    Task gives nothing back, and its condition `WithinDailyBudget` says how it
+    stands. While work waits, *Decisions* has one item for the project, and
+    none per app.
 - **Crew defaults** (`spec.crewDefaults`,
   [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
   `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by

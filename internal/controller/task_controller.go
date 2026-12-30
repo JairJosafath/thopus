@@ -965,6 +965,8 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Task{}, fromTask, taskPhaseChanges()).
 		Watches(&factoryv1beta1.Crew{}, fromCrew, crewBudgetOrPauseChanges()).
 		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseOrBudgetChanges()).
+		Watches(&factoryv1beta1.Project{}, handler.EnqueueRequestsFromMapFunc(openTasksOfProject(mgr.GetClient())),
+			projectBudgetChanges()).
 		Watches(&factoryv1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
 				var tasks factoryv1beta1.TaskList

@@ -366,6 +366,10 @@ func taskAttention(t WatchedTask, now time.Time) (*Healing, *NeedsYou) {
 		// each Task goes on by itself the next day.
 		_, next := SpendDay(now)
 		return &Healing{AttentionTask, t.Name, "Today's budget of its app is spent; it goes on tomorrow.", next}, nil
+	case t.Reason == ReasonOverProjectDailyBudget:
+		// The project's one item says so (#943), for all its apps.
+		_, next := SpendDay(now)
+		return &Healing{AttentionTask, t.Name, "Today's budget of its project is spent; it goes on tomorrow.", next}, nil
 	case t.Reason == ReasonFenceNotEnforced:
 		// The install's one item, on its Projects, asks for the network
 		// plugin (#778); each Task goes on by itself once a check finds it.
