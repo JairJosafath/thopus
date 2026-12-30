@@ -16,6 +16,9 @@
     runs-on: {{`${{ vars.THOPUS_CI_RUNS_ON || 'ubuntu-latest' }}`}}
     container: {{ printf "${{ vars.THOPUS_CI_IMAGE_BASE || '%s' }}" .CIImages.Base }}
     timeout-minutes: 60
+    env:
+      # No later job reads mypy's cache, so it writes none.
+      MYPY_CACHE_DIR: /dev/null
     steps:
       - name: Check out
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2

@@ -255,6 +255,11 @@ Since v1.18.0 a GitHub job names its checkout to git, which refused it in the jo
 container: a change to `docs/` alone ran every step, and a check that asks git
 what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
 
+Since v1.19.0 the check workflow runs mypy without its cache on disk (`MYPY_CACHE_DIR=/dev/null`) on
+every CI system: on the factory's runner the checkout is in memory, and no later job reads the cache
+(#967). `TestPythonCheckKeepsNoMypyCache967` checks the workflows, and `make test-templates` that
+`make check` on a person's machine keeps it.
+
 - CI: its `make check` in `make test-templates`' combos "fastapi service
   with postgres" and "python cli".
 - Tests: `Makefile.tmpl`, target `test` (pytest, strict markers and config),
@@ -939,6 +944,10 @@ guide that the root job alone covers the root tests
 Since v1.48.0 a GitHub job names its checkout to git, which refused it in the job's
 container: a change to `docs/` alone ran every step, and a check that asks git
 what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
+
+v1.49.0 only names python-standard v1.19.0 as the source of its Python rules, which are the same. Its
+check keeps mypy's cache: without it a Python function's check needs as much memory, since its tests
+need the most (#967, [measured](../screenshots/mypy-cache-967.md)).
 
 - CI: its `make check` in every AWS combo of `make test-templates`.
 - Tests: `Makefile.tmpl`, target `test` (vitest; pytest or `go test` by
