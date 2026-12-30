@@ -112,8 +112,10 @@ func TestProposePlanParts962(t *testing.T) {
 		t.Fatal(err)
 	}
 	current := happyCurrent()
-	current.Objects = append(current.Objects, PlanObject{Kind: KindUnit, Name: "same", Type: TypeService, GitProvider: "gitea", Framework: "go-service"})
-	plan.Objects = append(plan.Objects, current.Objects[1])
+	same := current.Objects[0]
+	same.Name = "same"
+	current.Objects = append(current.Objects, same)
+	plan.Objects = append(plan.Objects, same)
 	plan.Objects[0].DisplayName, plan.Objects[0].Checks = "Orders", ChecksBeforeRelease
 	plan.Objects[0].Connectors, plan.Objects[0].Uses = []string{"postgres", "stripe"}, []PlanUse{{Unit: "same"}}
 	p, _ := propose(t, plan, current)
