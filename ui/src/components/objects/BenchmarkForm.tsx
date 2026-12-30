@@ -24,7 +24,8 @@ import {
 import { compareText } from '../../model/order'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
-import { pageHref } from './links'
+import { usePlain } from '../../lib/prefs'
+import { pageHref, settingsHref } from './links'
 import { Button } from '../ui/kit'
 
 /** An Agent as an option: its name, with its harness and model where set. */
@@ -33,8 +34,18 @@ function agentLabel(a: Agent): string {
   return how ? `${a.metadata.name} (${how})` : a.metadata.name
 }
 
+/** To the project's agents, and how to add or change one (#935). */
+function AgentsLink() {
+  return (
+    <p className="panel-text">
+      <a href={settingsHref('agents')}>See the agents, and how to add one</a>
+    </p>
+  )
+}
+
 export function BenchmarkForm({ unit, agents, writer }: { unit: Unit; agents: Agent[]; writer: UnitWriter }) {
   const id = useId()
+  const say = usePlain()
   const [input, setInput] = useState<BenchmarkFormInput>(emptyBenchmarkForm)
   const [sending, setSending] = useState(false)
   const [started, setStarted] = useState<string>()
@@ -49,12 +60,15 @@ export function BenchmarkForm({ unit, agents, writer }: { unit: Unit; agents: Ag
   if (!base || own.length === 0) {
     return (
       <div className="unit-action">
-        <h3 className="object-section">Start a Benchmark</h3>
+        <h3 className="object-section">{say('Start a Benchmark')}</h3>
         <p className="panel-text">
-          {!base
-            ? `A Benchmark starts from main’s head, and this page has read no commit for ${name}’s main: its checks report one once its Standard’s CI runs.`
-            : `A Benchmark compares Agents of namespace ${ns}, and this page sees none there.`}
+          {say(
+            !base
+              ? `A Benchmark starts from main’s head, and this page has read no commit for ${name}’s main: its checks report one once its Standard’s CI runs.`
+              : 'A Benchmark compares Agents of this project, and this page sees none.',
+          )}
         </p>
+        {base ? <AgentsLink /> : null}
       </div>
     )
   }
@@ -90,7 +104,7 @@ export function BenchmarkForm({ unit, agents, writer }: { unit: Unit; agents: Ag
         onChange={(e) => setVariant(i, { [role]: e.target.value })}
         disabled={sending}
       >
-        <option value="">{none ?? 'Pick an Agent…'}</option>
+        <option value="">{none ?? say('Pick an Agent…')}</option>
         {own.map((a) => (
           <option key={a.metadata.name} value={a.metadata.name}>
             {agentLabel(a)}
@@ -119,12 +133,12 @@ export function BenchmarkForm({ unit, agents, writer }: { unit: Unit; agents: Ag
 
   return (
     <form className="unit-action benchmark-form" onSubmit={submit}>
-      <h3 className="object-section">Start a Benchmark</h3>
+      <h3 className="object-section">{say('Start a Benchmark')}</h3>
       <p className="panel-text">
         Runs the same goals under each variant from main at <span className="mono">{base.slice(0, 12)}</span>, and
-        compares what came out. Its Tasks never merge. Each variant is Agents of {ns}; make or change an Agent with
-        kubectl.
+        compares what came out. {say('Its Tasks never merge. Each variant is Agents of this project.')}
       </p>
+      <AgentsLink />
       {input.variants.map((_, i) => (
         <fieldset key={i} className="benchmark-variant">
           <legend>
@@ -180,15 +194,15 @@ export function BenchmarkForm({ unit, agents, writer }: { unit: Unit; agents: Ag
       ) : null}
       <div className="form-row">
         {number('repetitions', 'Repetitions', 'Each variant does each goal this often.')}
-        {number('parallel', 'At once', 'Its Tasks running together.')}
-        {number('budgetUSD', 'Budget, US dollars', 'Required: no Task starts past it.')}
+        {number('parallel', 'At once', say('Its Tasks running together.'))}
+        {number('budgetUSD', 'Budget, US dollars', say('Required: no Task starts past it.'))}
       </div>
       <Button type="submit" disabled={sending}>
-        {sending ? 'Starting…' : 'Start the Benchmark'}
+        {sending ? 'Starting…' : say('Start the Benchmark')}
       </Button>
       {started ? (
         <p className="form-done" role="status">
-          Started Benchmark <a href={pageHref(ns, 'Benchmark', started)}>{started}</a>.
+          {say('Started Benchmark')} <a href={pageHref(ns, 'Benchmark', started)}>{started}</a>.
         </p>
       ) : null}
       {error ? <FormError error={error} /> : null}

@@ -106,6 +106,8 @@ describe('the Unit page’s actions', () => {
     let env
     let page
     const panel = () => page.getByRole('region', { name: 'Act on it' })
+    // The retry is what to do now, in the box that says so (#935).
+    const next = () => page.locator('.object-next')
     const dialog = () => page.getByRole('dialog', { name: 'Retry the scaffold of orders-api?' })
 
     before(async () => {
@@ -120,7 +122,7 @@ describe('the Unit page’s actions', () => {
     })
 
     it('asks to empty the repository first, and cancelling writes nothing', async () => {
-      await panel().getByRole('button', { name: 'Retry the scaffold…' }).click()
+      await next().getByRole('button', { name: 'Retry the scaffold…' }).click()
       await dialog().waitFor({ timeout: 5000 })
       await dialog().getByText('Empty the repository first').waitFor({ timeout: 5000 })
       assert.equal(await dialog().getByRole('link', { name: 'Open the repository' }).getAttribute('href'), REPO)
@@ -131,9 +133,9 @@ describe('the Unit page’s actions', () => {
     })
 
     it('sets the retry annotation once confirmed', async () => {
-      await panel().getByRole('button', { name: 'Retry the scaffold…' }).click()
+      await next().getByRole('button', { name: 'Retry the scaffold…' }).click()
       await dialog().getByRole('button', { name: 'It is empty: retry' }).click()
-      await panel().getByText('Asked the factory to retry').waitFor({ timeout: 5000 })
+      await next().getByText('Asked the factory to retry').waitFor({ timeout: 5000 })
       await dialog().waitFor({ state: 'hidden', timeout: 5000 })
       assert.equal(env.api.writes.length, 1)
       const [w] = env.api.writes
@@ -163,7 +165,7 @@ describe('the Unit page’s actions', () => {
     it('starts a Task from a goal with the Crew’s Agents, and links to it', async () => {
       env.api.writes.length = 0
       await panel().getByLabel('Start a task').fill('Add pagination to GET /orders')
-      await panel().getByRole('button', { name: 'Start the Task' }).click()
+      await panel().getByRole('button', { name: 'Start the task' }).click()
       const link = panel().getByRole('status').getByRole('link')
       await link.waitFor({ timeout: 5000 })
       const name = await link.textContent()
@@ -188,7 +190,7 @@ describe('the Unit page’s actions', () => {
       await page.goto(`${env.base}/?project=${NS}&ns=${NS}&kind=Unit&name=orders-api`)
       await panel().waitFor({ timeout: 10000 })
       env.api.writes.length = 0
-      await panel().getByRole('button', { name: 'Start the Task' }).click()
+      await panel().getByRole('button', { name: 'Start the task' }).click()
       const alert = panel().getByRole('alert')
       await alert.getByText('spec.goal in body should be at least 1 chars long').waitFor({ timeout: 5000 })
       // The UI sent it: the CRD refused it, not the page.
@@ -222,7 +224,7 @@ describe('the Unit page’s actions', () => {
       await variant('variant-2').getByLabel('Implements').selectOption('claude-lean')
       await form().getByLabel('Goal 1').fill('Add pagination to GET /orders')
       await form().getByLabel('Budget, US dollars').fill('')
-      await form().getByRole('button', { name: 'Start the Benchmark' }).click()
+      await form().getByRole('button', { name: 'Start the agent comparison' }).click()
       await form().getByRole('alert').getByText('budgetUSD, which it needs').waitFor({ timeout: 5000 })
       assert.deepEqual(env.api.writes, [])
     })
@@ -233,7 +235,7 @@ describe('the Unit page’s actions', () => {
       await form().getByRole('button', { name: 'Add a goal' }).click()
       await form().getByLabel('Goal 2').fill('#12')
       await form().getByLabel('Budget, US dollars').fill('20')
-      await form().getByRole('button', { name: 'Start the Benchmark' }).click()
+      await form().getByRole('button', { name: 'Start the agent comparison' }).click()
       const link = form().getByRole('status').getByRole('link')
       await link.waitFor({ timeout: 5000 })
       const name = await link.textContent()
@@ -278,13 +280,17 @@ describe('the Unit page’s actions', () => {
     it('says to sign in instead of offering the buttons', async () => {
       await page.goto(`${env.base}/?project=${NS}&ns=${NS}&kind=Unit&name=orders-api`)
       const panel = page.getByRole('region', { name: 'Act on it' })
-      await panel
-        .getByText('Sign in to retry its scaffold or start a task or an agent comparison on it.')
-        .waitFor({ timeout: 10000 })
-      const signIn = new URL(await panel.getByRole('link', { name: 'Sign in' }).getAttribute('href'), env.base)
-      assert.equal(signIn.pathname, '/ui/login')
-      assert.match(signIn.searchParams.get('return'), /kind=Unit&name=orders-api/)
-      assert.equal(await panel.getByRole('button').count(), 0)
+      const next = page.locator('.object-next')
+      for (const [box, says] of [
+        [panel, 'to start a task or an agent comparison on it.'],
+        [next, 'to retry its scaffold.'],
+      ]) {
+        await box.getByText(says).waitFor({ timeout: 10000 })
+        const signIn = new URL(await box.getByRole('link', { name: 'Sign in' }).getAttribute('href'), env.base)
+        assert.equal(signIn.pathname, '/ui/login')
+        assert.match(signIn.searchParams.get('return'), /kind=Unit&name=orders-api/)
+        assert.equal(await box.getByRole('button').count(), 0)
+      }
       await shot(page, 'ui-unit-signed-out.png')
       assert.deepEqual(env.api.writes, [])
     })

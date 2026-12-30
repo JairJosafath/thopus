@@ -32,8 +32,8 @@ import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
 import type { NeedKind, Place } from './needs'
 import { compareText } from './order'
-import { setupFaultOf } from './problem'
-import { REPO_URL } from './versions'
+import { setupFaultOf, templateToRead } from './problem'
+import { docs } from './versions'
 import { capitalized, KIND_WORDS } from './words'
 
 /** The product's words for a Problem and a Unit (words.ts). */
@@ -115,7 +115,12 @@ export interface Decision {
    * may need the UI's actions on), else outside it, in words: the Git host, a
    * prompt, chat or a tracker. Never a command; that is under `advanced`.
    */
-  done: { inUI?: { label: string; needsActions: boolean }; elsewhere: string }
+  done: {
+    inUI?: { label: string; needsActions: boolean }
+    elsewhere: string
+    /** Where in the UI that is, when it isn't the place it is seen at (#935). */
+    at?: Place
+  }
   /** Where it is seen in the UI: the resource's page, or the area that shows it. */
   place: { label: string; to: Place }
   /** Advanced only: the condition's reason and message verbatim, and the command that does it when no page can. */
@@ -125,6 +130,8 @@ export interface Decision {
    * from the UI names, as from chat (#574). Unset while status names none.
    */
   awaitsAt?: string
+  /** A template that waits: the files a Yes or a No is to, which only a person signed in says (#935). */
+  templateAnswer?: { digest: string }
   /** The app's setup stops all of it (#919): it leads the app's other decisions. */
   setup?: true
   /** A Standard's files left out of an update: the two answers, a button each with actions on. */
@@ -190,7 +197,7 @@ export function decisions(input: DecisionsInput): Decision[] {
 }
 
 /** Where the docs say which network plugins enforce the fence. */
-const NETWORK_PLUGIN_URL = `${REPO_URL}/blob/main/docs/install/requirements.md#check-the-network-plugin`
+const NETWORK_PLUGIN_URL = docs('install/requirements.md#check-the-network-plugin')
 
 /**
  * The cluster's own trouble, before any app's (#778): it ignores the network
@@ -225,7 +232,11 @@ function fenceDecisions(projects: Project[]): Decision[] {
         fields: field('Why', found.fence?.message),
       },
       verb: open ? 'Fix' : 'Check',
-      done: { elsewhere: open ? 'In your cluster: its network plugin' : 'In your cluster, with kubectl' },
+      done: {
+        elsewhere: open
+          ? 'In your cluster, by whoever runs it: its network plugin'
+          : 'In your cluster, by whoever runs it; the guide says how',
+      },
       place: placeOf('Project', ns, name, { label: 'Open Health', to: { area: 'health' } }),
     },
   ]
@@ -350,7 +361,10 @@ function problemDecisions(problem: Problem, own: Decision[], ctx: Ctx): Decision
       ...why(input, 'NeedsInput'),
       evidence: { links: [], fields: field('What stops it', setupFault) },
       verb: 'Fix',
-      done: { elsewhere: 'In your cluster, by whoever runs thopus' },
+      done: {
+        elsewhere: 'In your cluster, by whoever runs thopus; Set up says what is missing',
+        at: { area: 'settings', tab: 'setup' },
+      },
     })
   } else if (input?.status === 'True') {
     items.push({
@@ -522,7 +536,7 @@ function needsYouDecision(
     }
     case 'Template': {
       const draft = problem.status?.draft
-      const branch = draft?.branch ? ` on the branch ${draft.branch}` : ''
+      const { read, digest } = templateToRead(problem.status ?? {})
       const listed = draft?.listed && !draft.listed.refused ? draft.listed : undefined
       const kind = listed ? 'shared' : 'drafted'
       return {
@@ -530,7 +544,7 @@ function needsYouDecision(
         kind: 'template',
         title: `Read a ${kind} template: ${entry.name}`,
         evidence: {
-          links: [],
+          links: read ? [{ label: 'Read its files', url: read }] : [],
           fields: [
             ...field('What it is', entry.question),
             ...field('Written in', listed?.repository),
@@ -544,7 +558,10 @@ function needsYouDecision(
         },
         phrase: `has a ${kind} template waiting, ${entry.name}`,
         verb: 'Read it',
-        done: { elsewhere: `Read it in the app's repository${branch}, then answer with the command Advanced shows` },
+        done: {
+          elsewhere: `Read it in the ${APP}’s repository${draft?.branch ? `, on the branch ${draft.branch}` : ''}. Only a person signed in here says yes or no`,
+        },
+        ...(digest ? { templateAnswer: { digest } } : {}),
         advanced: {
           ...common.advanced,
           command: draft?.digest
@@ -653,7 +670,7 @@ function unitDecisions(c: Unit, ctx: Ctx): Decision[] {
       },
       done: {
         inUI: { label: 'Retry the scaffold', needsActions: true },
-        elsewhere: 'Fix the cause in its repository, then retry it on its page once actions are on',
+        elsewhere: 'Fix the cause in its repository, then retry it on its page',
       },
     })
   }
@@ -663,7 +680,10 @@ function unitDecisions(c: Unit, ctx: Ctx): Decision[] {
   if (protection?.status === 'False') {
     items.push({
       ...base('Unprotected'),
-      ...trouble('needs its checks named before agents can work on it', 'Fix', repoLink(repo)),
+      ...trouble('needs its checks named before agents can work on it', 'Fix', [
+        ...repoLink(repo),
+        { label: 'How to name them', url: docs('guides/adopt.md') },
+      ]),
       ...why(protection, 'NoMatchingCheck'),
       done: { elsewhere: 'Name the checks its main branch runs, on the Git host' },
     })
@@ -723,7 +743,7 @@ function unitDecisions(c: Unit, ctx: Ctx): Decision[] {
       ...why(updated, 'FilesBehind'),
       done: {
         inUI: { label: 'Take or keep the files', needsActions: true },
-        elsewhere: 'On its page once actions are on',
+        elsewhere: 'Here, or on its page',
       },
       standardAnswer: {
         ref: c.status?.standard?.ref ?? '',
@@ -825,7 +845,7 @@ function deployDecisions(
         verb: 'Approve',
         done: {
           inUI: { label: 'Approve the deploy', needsActions: true },
-          elsewhere: `On the ${PART}’s page once actions are on; Advanced shows the command`,
+          elsewhere: `On the ${PART}’s page`,
         },
       })
     }
@@ -859,7 +879,7 @@ function deployDecisions(
       ...why(deployed, held),
       evidence: NO_EVIDENCE(),
       verb: approval ? 'Approve' : 'Fix',
-      done: { elsewhere: approval ? `On the ${PART}’s page once actions are on` : 'Where it deploys to' },
+      done: { elsewhere: approval ? `On the ${PART}’s page` : 'Where it deploys to' },
     })
   }
   for (const row of rows) {
@@ -979,7 +999,10 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
         ...why(findCondition(s.conditions, 'Succeeded'), 'Failed'),
         evidence: { links, fields: field('Last summary', s.summary) },
         verb: 'Decide',
-        done: { elsewhere: `In a prompt on the ${APP}’s page: retry, close or wait` },
+        done: {
+          elsewhere: `In a prompt on the ${APP}’s page: retry, close or wait`,
+          ...(app ? { at: { page: { ns, kind: 'Problem', name: app } } } : {}),
+        },
       },
     ]
   }
@@ -1033,7 +1056,13 @@ function crewDecisions(crew: Crew, ctx: Ctx): Decision[] {
       title: `${part}’s Go module can’t be fetched`,
       phrase: 'has a Go module nobody can fetch',
       ...why(module, 'ModulePublished'),
-      evidence: { links: source ? [{ label: 'Its source on GitHub', url: source }] : [], fields: [] },
+      evidence: {
+        links: [
+          ...(source ? [{ label: 'Its source on GitHub', url: source }] : []),
+          { label: 'How releases are published', url: docs('guides/publish-releases.md') },
+        ],
+        fields: [],
+      },
       verb: 'Fix',
       done: { elsewhere: 'Where its releases are published, on GitHub' },
     })
@@ -1059,7 +1088,7 @@ function crewDecisions(crew: Crew, ctx: Ctx): Decision[] {
       verb: 'Re-run',
       done: {
         inUI: { label: 'Re-run the release', needsActions: true },
-        elsewhere: 'On its page once actions are on, or re-run it on the Git host',
+        elsewhere: 'On its page, or re-run it on the Git host',
       },
     })
   }

@@ -26,6 +26,8 @@ import { ProblemDetails } from './problems/ProblemDetails'
 import { PromptForm } from './problems/PromptForm'
 import { writeError, type WriteError } from './problems/errors'
 import { AnswerButtons, type AnswerContext } from './problems/Answers'
+import { TemplateWay } from './problems/AnswerTemplate'
+import { SetUpLink } from './WhoActs'
 import { RequestButtons } from './problems/RequestButtons'
 import { failedAnswers } from '../model/answers'
 import { pageHref as objectHref } from './objects/links'
@@ -501,7 +503,7 @@ function NeedsYouBox({
   const setup = Boolean(view.setupFault)
   // The planner's question, or the setup fault, leads the callout; the list holds the rest.
   const items = view.needsYou.filter((n) => n.kind !== 'Input' && n.kind !== 'Setup')
-  const prompted = items.some((n) => !n.request && !n.unit && n.kind !== 'Problem')
+  const prompted = items.some((n) => !n.request && !n.unit && n.kind !== 'Problem' && n.kind !== 'Template')
   const hint = [
     prompted
       ? answers && items.some((n) => n.issue)
@@ -545,7 +547,12 @@ function NeedsYouBox({
         )}
       </header>
       {asks || setup ? <p className="problem-callout-question">{view.needsInput ?? view.setupFault}</p> : null}
-      {setup ? <p className="field-hint">{SETUP_FIX}</p> : null}
+      {setup ? (
+        <>
+          <p className="field-hint">{SETUP_FIX}</p>
+          <SetUpLink />
+        </>
+      ) : null}
       {composer}
       {items.length ? (
         <>
@@ -589,6 +596,15 @@ function NeedsYouBox({
                     label={n.label}
                     answers={failedAnswers(n.issue)}
                     recommended={n.recommended}
+                  />
+                ) : null}
+                {n.kind === 'Template' ? (
+                  <TemplateWay
+                    namespace={namespace}
+                    name={view.name}
+                    digest={n.digest}
+                    writer={answers?.writer}
+                    read={n.read}
                   />
                 ) : null}
                 {answers && n.request ? (

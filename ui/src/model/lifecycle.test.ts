@@ -12,10 +12,10 @@ import {
   rerunReleaseCommand,
   resumeCrewCommand,
   retryCommand,
-  standardKeepCommand,
   standardWaits,
   taskNextStep,
   type LifecycleKind,
+  problemNextStep,
 } from './lifecycle'
 
 /** The states of the path's steps, then of the side exits, as phase:state. */
@@ -196,7 +196,7 @@ describe('unitNextStep', () => {
     ['NothingToAdopt', 'Scaffolded', /Push its history first, then retry/],
     ['IdentityMismatch', 'Scaffolded', /name this project and unit, then retry/],
     ['UnpinnedRef', 'Scaffolded', /Pin the template’s ref/],
-    ['GuidesNotAccepted', 'Scaffolded', /Read it with thopus templates add, apply what that prints, then retry/], // #816
+    ['GuidesNotAccepted', 'Scaffolded', /Read it and accept it as the guide says, then retry/], // #816
     ['TemplatePathNotFound', 'Scaffolded', /a directory its repository has at the pinned ref/], // #35
     ['UnsupportedCI', 'Scaffolded', /Pick a template that supports it, or one without CI files, then retry/],
     ['UnsupportedType', 'ChoicesValid', /support this Unit’s type/],
@@ -212,7 +212,8 @@ describe('unitNextStep', () => {
     })
     const step = unitNextStep(c)!
     expect(step.text).toMatch(text)
-    expect(step.command).toBe(retryCommand(c))
+    expect(step.action).toBe('retry')
+    expect(step.commands).toEqual([retryCommand(c)])
   })
 
   it('links the repository to empty on ForeignCommits', () => {
@@ -289,10 +290,13 @@ describe('unitNextStep', () => {
     })
     const next = unitNextStep(c)
     expect(next?.text).toMatch(/left 2 files out .*: Makefile \(at v1\.1\.0\), \.golangci\.yml \(at v1\.2\.0\)\./)
-    expect(next?.text).toMatch(/factory\.thopus\.io\/standard-keep=v1\.3\.0/)
+    expect(next?.text).toMatch(/Take go-standard v1\.3\.0’s version, or keep the repository’s\.$/)
+    expect(next?.action).toBe('leftOut')
     expect(next?.text).not.toMatch(/by hand/)
-    expect(next?.command).toBe('kubectl -n shop annotate unit api factory.thopus.io/standard-take=v1.3.0')
-    expect(standardKeepCommand(c)).toBe('kubectl -n shop annotate unit api factory.thopus.io/standard-keep=v1.3.0')
+    expect(next?.commands).toEqual([
+      'kubectl -n shop annotate unit api factory.thopus.io/standard-take=v1.3.0',
+      'kubectl -n shop annotate unit api factory.thopus.io/standard-keep=v1.3.0',
+    ])
     expect(next?.link).toEqual({ href: 'https://git.example/shop/api/pulls/6', label: 'Open the update pull request' })
   })
 
@@ -450,7 +454,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
     'on %s, gives no retry line: the operator reads main again when it moves',
     (reason) => {
       const step = unitNextStep(adopting(reason, open))!
-      expect(step.command).toBe(undefined)
+      expect(step.commands).toBe(undefined)
       expect(step.text).not.toMatch(/retry/)
     },
   )
@@ -464,7 +468,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
         /ref is a branch, or a tag or commit its repository does not have\. Pin its ref to a tag or commit the repository has, on the Standard/,
         true,
       ],
-      ['GuidesNotAccepted', /Read it with thopus templates add and apply what that prints/, true], // #816
+      ['GuidesNotAccepted', /Read it and accept it as the guide says/, true], // #816
       ['TemplatePathNotFound', /template path is not a directory its repository has at the pinned ref/, true],
       ['Failed', /files could not be rendered: the condition says why\. Fix its templates/, true],
     ]
@@ -476,7 +480,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
       expect(step.text).toMatch(text)
       expect(step.text).toMatch(/no agent works on the repository until then/)
       expect(step.text).not.toMatch(/retry/)
-      expect(step.command).toBe(undefined)
+      expect(step.commands).toBe(undefined)
       expect(step.page).toEqual(
         page ? { kind: 'Standard', name: 'go-standard', label: 'Open Standard go-standard' } : undefined,
       )
@@ -493,7 +497,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
       expect(step.text).toMatch(/Standard go-standard, which this Unit’s Bundle names, does not exist.*Create it\./)
       expect(step.text).not.toMatch(/name another Standard\./)
       expect(step.page).toBe(undefined)
-      expect(step.command).toBe(undefined)
+      expect(step.commands).toBe(undefined)
     })
 
     it.each(fixes)(
@@ -694,11 +698,13 @@ describe('crewNextStep', () => {
     const c = crew({ phase: 'Idle', lastRelease: release({ run: 'Failed', runURL: 'http://gitea/runs/7' }) })
     expect(crewNextStep(c, [])).toEqual({
       text: expect.stringMatching(/^Release v1\.2\.0’s CI runs failed/),
-      command:
+      action: 'rerun',
+      commands: [
         'kubectl -n shop annotate crews.factory.thopus.io api factory.thopus.io/rerun-release=$(date +%s) --overwrite',
+      ],
       link: { href: 'http://gitea/runs/7', label: 'Open the failed run' },
     })
-    expect(rerunReleaseCommand(c)).toBe(crewNextStep(c, [])?.command)
+    expect(rerunReleaseCommand(c)).toBe(crewNextStep(c, [])?.commands?.[0])
   })
 
   it('says why publishing failed and which Secret holds the token', () => {
@@ -761,10 +767,11 @@ describe('crewNextStep', () => {
     const c = crew({ phase: 'Paused' }, { paused: true })
     const problems = [problem('shop', false, [{ kind: 'Crew', name: 'api' }])]
     expect(crewNextStep(c, problems)).toEqual({
-      text: 'Resume it when it should pick up issues again:',
-      command: `kubectl -n shop patch crews.factory.thopus.io api --type merge -p '{"spec":{"paused":false}}'`,
+      text: 'Resume it when it should pick up issues again.',
+      action: 'resume',
+      commands: [`kubectl -n shop patch crews.factory.thopus.io api --type merge -p '{"spec":{"paused":false}}'`],
     })
-    expect(resumeCrewCommand(c)).toBe(crewNextStep(c, problems)?.command)
+    expect(resumeCrewCommand(c)).toBe(crewNextStep(c, problems)?.commands?.[0])
   })
 
   it('names what keeps it waiting, linking to a Unit that isn’t Ready', () => {
@@ -822,6 +829,7 @@ describe('taskNextStep', () => {
     expect(taskNextStep(t)).toEqual({
       text: expect.stringMatching(/^Its spec waits for you in pull request #9: read it and approve/),
       link: { href: 'http://gitea/api/pulls/9', label: 'Open the spec #9' },
+      area: { area: 'decisions', tab: 'Task|shop|api-7|AwaitingApproval', label: 'See it under Decisions' },
     })
   })
 
@@ -838,6 +846,7 @@ describe('taskNextStep', () => {
         /^Its change passed CI and the factory’s review and waits for you in pull request #12, as the Crew’s approval rules ask \(approval rule 1 \(paths migrations\/\) asks for a person\): approve the pull request/,
       ),
       link: { href: 'http://gitea/api/pulls/12', label: 'Open the pull request #12' },
+      area: { area: 'decisions', tab: 'Task|shop|api-7|AwaitingApproval', label: 'See it under Decisions' },
     })
   })
 
@@ -896,5 +905,62 @@ describe('describeStandardUpdate', () => {
 
   it('is nothing without an update', () => {
     expect(describeStandardUpdate(unit({ phase: 'Ready' }))).toBe(undefined)
+  })
+})
+
+describe('the next step of a hand-written Problem (#957)', () => {
+  const stock: Problem = {
+    metadata: { name: 'stock', namespace: 'shop' },
+    spec: { layout: 'multirepo' },
+    status: { phase: 'HandWritten' },
+  } as Problem
+  const part = (name: string, phase?: string, problem = 'stock') =>
+    ({ metadata: { name, namespace: 'shop' }, spec: { problemRef: { name: problem } }, status: { phase } }) as Unit
+
+  it('says to write its Units, with the guide, only while none names it', () => {
+    const next = problemNextStep(stock, [part('api', 'Ready', 'other')])
+    expect(next?.text).toBe('Write its Units by hand: it has no idea, so no planner runs.')
+    expect(next?.link?.href).toContain('getting-started/first-app.md')
+    expect(next?.rest).toBeUndefined()
+  })
+
+  it('says nothing waits once its Units are Ready, and where a change starts', () => {
+    const one = problemNextStep(stock, [part('api', 'Ready')])
+    expect(one?.text).toBe('Nothing waits on you here. To change it, start a Task on a Unit.')
+    expect(one?.rest).toBe(true)
+    expect(one?.page).toEqual({ kind: 'Unit', name: 'api', label: 'Open Unit api' })
+    const two = problemNextStep(stock, [part('api', 'Ready'), part('web', 'Ready')])
+    expect(two?.page).toEqual({ kind: 'Problem', name: 'stock', tab: 'units', label: 'Open its Units' })
+  })
+
+  it('waits while a Unit is being made', () => {
+    const next = problemNextStep(stock, [part('api', 'Ready'), part('web')])
+    expect(next?.text).toBe('Nothing: wait for its Units to be made.')
+    expect(next?.rest).toBe(true)
+  })
+
+  it('leads to a Unit that failed, whatever the others do', () => {
+    const next = problemNextStep(stock, [part('api'), part('web', 'Failed')])
+    expect(next?.text).toBe('Its Unit web failed: its page says why, and what to do.')
+    expect(next?.rest).toBeUndefined()
+    expect(next?.page).toEqual({ kind: 'Unit', name: 'web', label: 'Open Unit web' })
+  })
+
+  it('leads to a Ready Unit that has a step of its own', () => {
+    const behind = part('web', 'Ready')
+    behind.status = {
+      phase: 'Ready',
+      standard: { name: 'go-standard', ref: 'v1.3.0', behind: [{ path: 'Makefile', ref: 'v1.1.0' }] },
+      conditions: [cond('StandardUpdated', 'False', 'FilesBehind')],
+    } as Unit['status']
+    const next = problemNextStep(stock, [part('api', 'Ready'), behind])
+    expect(next?.text).toBe('Its Unit web needs you: its page says what to do.')
+    expect(next?.page?.name).toBe('web')
+  })
+
+  it('leaves a planned Problem to its phase', () => {
+    expect(problemNextStep({ ...stock, spec: { ...stock.spec, idea: 'A shop' } }, [part('api', 'Failed')])).toBe(
+      undefined,
+    )
   })
 })
