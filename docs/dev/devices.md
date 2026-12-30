@@ -323,7 +323,9 @@ queue:
   - `validate-yaml`: `config/`, `dist/`, `api/`, `templates/`,
     `test/e2e/testdata`, `test/crds`, `test/invalid`, its scripts
     (`hack/validate-yaml.sh`, `hack/chart-*.sh`, `hack/k8s-openapi.sh`), the
-    seed and session manifests, `go.mod`, `go.sum`, the module's packages
+    seed and session manifests, the dedicated profile
+    (`deploy/dedicated/values.yaml` and `customer.example.yaml`), `go.mod`,
+    `go.sum`, the module's packages
     `go run ./hack/render` and `./hack/runner-fence` build (`go list -deps`),
     and `go version`.
 
