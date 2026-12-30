@@ -2,16 +2,22 @@ title: Install and operate
 tab: Install
 slug: run-it
 description: >-
-  Put thopus on a Kubernetes cluster you own, and keep it running. Read the
-  [requirements](docs/install/requirements.md) first: an install trusts its cluster with everything on it.
+  Put thopus where your team can reach it, and keep it running. Not sure where? Start with
+  [Where can I run it?](docs/install/where.md)
 pages:
   - group: Install
     slug: install
     was: [install]
     description: >-
-      Take the short way, [Install with Helm](docs/getting-started.md), or a
+      One command each: the [quickstart](docs/getting-started/quickstart.md) for your own machine, or a
       [production install](docs/getting-started/dedicated.md) for a team.
     pages:
+      - source: docs/install/where.md
+        menu: Where can I run it?
+        url: install/where
+        description: On your own machine, on a cluster someone else runs, or on one that you rent. What each asks of you.
+        type: explanation
+        search: [laptop, cloud, hosted, no kubernetes, without kubernetes, eks, gke, aks]
       - source: docs/install/requirements.md
         limit: 650
         menu: Requirements
@@ -30,13 +36,6 @@ pages:
         description: The Kubernetes and API versions, and how long each is supported.
         url: reference/compatibility
         type: reference
-      - source: docs/getting-started.md
-        limit: 750
-        menu: Install with Helm
-        description: Install the chart, check it with a scripted agent, and connect a model.
-        url: install/helm
-        type: how-to
-        search: [token, key, api key]
       - source: docs/install/credentials.md
         menu: Model credentials
         description: Give the agents a Claude subscription token or an API key, check it and replace it.
@@ -54,19 +53,16 @@ pages:
         description: Check the signatures of a release, refuse unsigned images, and pull from your own registry.
         url: install/verify
         type: how-to
-      - source: docs/install/upgrade.md
-        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 900
+      - source: docs/install/update.md
+        limit: 650
         menu: Upgrade and roll back
-        description: Move to a new release, change a setting, or go back.
+        description: Move to a new release with one command, see what it does to work that is going on, or go back.
         url: install/upgrade
         type: how-to
-        search: [rollback, downgrade]
-      - source: docs/install/uninstall.md
-        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 550
+        search: [upgrade, update, rollback, downgrade]
+      - source: docs/install/remove.md
         menu: Uninstall
-        description: What helm uninstall removes, what it leaves, and how to remove the rest.
+        description: Remove thopus with one command, and choose whether your repositories go with it.
         url: install/uninstall
         type: how-to
   - group: Operate
