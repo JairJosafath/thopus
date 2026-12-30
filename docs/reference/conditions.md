@@ -408,6 +408,19 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `OverBudget` | `CI` False. Budget spent until the next UTC day, or raise it. |
 | `LabelClash` | `CI` False. A `ci` block uses the label. Rename one. |
 
+## Agent
+
+An [outside agent](../guides/external-agents.md) gets the condition `Connected`. This version doesn't set it yet.
+
+| Reason | Meaning and fix |
+| --- | --- |
+| `Connected` | `Connected` True. The AI is connected. |
+| `WaitingForCode` | `Connected` False. Nobody used the one-time code yet. Give it to your AI. |
+| `CodeExpired` | `Connected` False. Nobody used the code in its hour. Make a new one. |
+| `WaitingForSign` | `Connected` False. The AI has its own account, and gave no sign yet. Start it. |
+| `AccountRefused` | `Connected` False. The operator can't use the account; the message says why. Name another. |
+| `Stopped` | `Connected` False. Someone ended the connection. |
+
 ## Project, Benchmark and Scorer
 
 | Reason | Meaning and fix |
