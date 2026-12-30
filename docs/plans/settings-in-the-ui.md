@@ -252,22 +252,22 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 
 | # | Issue | Step | Needs | Owner |
 | --- | --- | --- | --- | --- |
-| 1 | | The check for `kubectl` in pages and UI texts | – | – |
-| 2 | | The two pages, *Set up*, preferences moved | – | – |
-| 3 | | The built-in account in the UI's server, and its sign-in page | 2 | – |
-| 4 | | No dead ends: every step has a button | 1, 3 | – |
-| 5 | | The chart turns the account on | 3 | O1, O2 |
-| 6 | | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O2 |
-| 7 | | `deploy/dedicated`: questions, setup code, uninstall | 5 | – |
-| 8 | | The settings grant and its policies | 5 | O1, O2 |
-| 9 | | Git hosts, environments and chat in Settings | 4, 8 | – |
-| 10 | | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
-| 11 | | Agents in Settings, and yours in Account settings | 9, 10 | – |
-| 12 | | A project's daily budget | 10 | O2 |
-| 13 | | A project's starter | 12 | O1, O2 |
-| 14 | | Projects and budgets in Settings | 11, 13 | – |
-| 15 | | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
-| 16 | | Docs: the guides and *Advanced: Kubernetes* | 14, 15 | – |
+| 1 | #932 | The check for `kubectl` in pages and UI texts | – | – |
+| 2 | #933 | The two pages, *Set up*, preferences moved | – | – |
+| 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
+| 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
+| 5 | #936 | The chart turns the account on | 3 | O1, O2 |
+| 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O2 |
+| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall | 5 | – |
+| 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
+| 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
+| 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
+| 11 | #942 | Agents in Settings, and yours in Account settings | 9, 10 | – |
+| 12 | #943 | A project's daily budget | 10 | O2 |
+| 13 | #944 | A project's starter | 12 | O1, O2 |
+| 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
+| 15 | #946 | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
+| 16 | #947 | Docs: the guides and *Advanced: Kubernetes* | 14, 15 | – |
 
 **Start at once:** 1 and 2. **Chains:** the UI's 2, 3, 4, 9, 11, 14 share `ui/server.mjs` and the pages; the
 operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 1, 15, 16 the docs.
