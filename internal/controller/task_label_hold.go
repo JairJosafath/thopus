@@ -222,11 +222,11 @@ func (r *TaskReconciler) labelsNoPersonPut(ctx context.Context, task *factoryv1b
 
 // mayLoosen reports whether the Git host account by is a person who may take
 // off a label that asks for a person, or put on one that asks for less: none of the factory's accounts, no
-// outside Agent's, one that worked on the issue included, no other bot, and
+// outside Agent's, one that worked on the issue included, no other bot, no deleted account, and
 // with write access to the repository.
 func (r *TaskReconciler) mayLoosen(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit,
 	git gitAccess, repo ports.Repository, by string) (bool, error) {
-	if by == "" || model.AppAccount(by) || git.factoryAccount(by, unit) {
+	if model.DeletedAccount(by) || model.AppAccount(by) || git.factoryAccount(by, unit) {
 		return false, nil
 	}
 	worked, err := r.workedOutside(ctx, task, git, repo)

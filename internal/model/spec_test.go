@@ -164,6 +164,9 @@ func TestPersonReviews(t *testing.T) {
 		want    PersonVerdict
 	}{
 		{"none", nil, PersonVerdict{}},
+		{"a deleted account's approval", []PullReview{approve("Ghost", "c2"), approve("ghost1", "c2")}, PersonVerdict{}},
+		{"a deleted account's request for changes", []PullReview{approve("ada", "c2"), changes("ghost", "c2", "No.")},
+			PersonVerdict{ApprovedBy: "ada"}},
 		{"the factory's own approvals", []PullReview{approve("thopus", "c2"), approve("webshop-orders-api-agent", "c2")},
 			PersonVerdict{}},
 		{"a person's", []PullReview{approve("thopus", "c2"), approve("ada", "c2")}, PersonVerdict{ApprovedBy: "ada"}},

@@ -161,14 +161,14 @@ type PersonVerdict struct {
 }
 
 // PersonReviews is the verdict of the people, not factory accounts
-// (factory), on commit: each person's latest approval or request for changes
+// (factory) nor deleted ones (DeletedAccount), on commit: each person's latest approval or request for changes
 // that is neither stale nor dismissed and reviewed commit (or no commit the
 // host named). A request for changes outweighs another person's approval.
 func PersonReviews(reviews []PullReview, factory func(user string) bool, commit string) PersonVerdict {
 	latest := map[string]PullReview{}
 	var order []string
 	for _, r := range reviews {
-		if r.State != reviewApproved && r.State != reviewChanges || factory(r.User) {
+		if r.State != reviewApproved && r.State != reviewChanges || DeletedAccount(r.User) || factory(r.User) {
 			continue
 		}
 		if !slices.Contains(order, r.User) {
