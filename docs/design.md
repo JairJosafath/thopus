@@ -1389,6 +1389,26 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   Tasks: a spec has `specApproval`, a Standard change always has its lasting
   review run, and a Crew without rules reviews and merges everything, as
   before them.
+  A label that asks for a person holds: a `Person` rule's label goes on
+  holding a change once it was seen on the issue. The Task reads the labels
+  on every pass, an issue event's included, and keeps those that hold in its
+  `LabelsAskForPerson` condition, which names them. Before it acts on what
+  the rules ask, it reads the Git host's record of the issue's labels too
+  (`ports.IssueLabelHistory`), so a label counts whenever it was on the
+  issue. The last change of a label decides: it stops holding when a person
+  with write access to the repository took it off, by the host's record. No
+  other removal counts: not one by the operator, by an agent of the factory
+  or an external Agent's account, nor by an app or a bot, and a label deleted
+  from the repository goes on holding. Taken off by such a person, it lets a
+  waiting Task merge if no other rule holds it. The reason in
+  `status.approval` says when the label that holds the change is no longer on
+  the issue. A label that comes while the change is judged or waits counts
+  as well; one that comes after its agents accepted it, while its branch
+  takes in main, sends it back to checks and review, and then it waits for
+  the person. A change a person approved stays approved. A new Task for the
+  issue starts from the labels its earlier Tasks kept and the host's record.
+  The `status/` labels, which the operator moves itself, count only while
+  they are on the issue.
 
 A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 
@@ -3276,6 +3296,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
     each and shows nothing else of the Job. *Try again* sets the annotation.
   - *Who has it.* The chart renders all of this only where somebody has the settings grant. Without the
     chart's Gitea the Job is the catalog's, and `Started` asks for a Git host.
+- **The seed uses only the organizations it made**, for the templates and for each of `gitea.projects`.
+  - *How it knows them.* By Gitea's ID, which it notes in a variable of the admin's own account in Gitea,
+    `THOPUS_ORG_<NAME>`, with a random mark before the organization is there. Owners, members and description don't
+    count, since an owner writes them. The note is in Gitea because the ID is: a backup holds both.
+  - *Those of a release that noted nothing* are taken by what no owner can write. Either every lower ID in Gitea is an
+    organization's or an administrator's, so nobody else had an account yet; or the admin's token for the project is no older than
+    the organization, and the admin is one of its owners.
+  - *Any other* stops its project alone: no token, Project, label, team or catalog. The seed does the rest,
+    then fails with what to do. Whoever runs the install adopts one by writing the variable, which takes the admin's sign-in.
 - **What a person chose survives an upgrade** (#941). The UI writes as field
   manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
   Agents, catalog and GitProviders after every install and upgrade, leaves out

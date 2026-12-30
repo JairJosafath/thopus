@@ -463,6 +463,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `kubernetes.sections`: 16 adds its pages there. The by-hand pages that scripts, the chart and tests read by path stayed
   where they are (`docs/getting-started.md`, `docs/install/upgrade.md`, `docs/install/uninstall.md`), so what a message
   names is still the command it means; `docs/install/update.md` and `remove.md` have their old addresses on the site.
+- **Built (16):** each guide keeps its path and shows the UI. Its files and commands are a page of the same subject in
+  `docs/advanced/`. `docs/operate/gitea.md` and `monitoring.md`, which scripts read by path, moved to that section with
+  their addresses. What has no form yet says so where the reader looks for it, and links to the file. The list in
+  `site.yaml` holds one page, `docs/reference/commands/quickstart.md`: it is the help of `hack/quickstart.sh`.
 - **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept, with its
   slug in `kubernetes.sections` of `docs/site/site.yaml`.
 - **Done when:** the list of step 1 holds only pages of that section or none, and `go run . check` passes.

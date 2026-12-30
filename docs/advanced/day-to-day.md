@@ -7,10 +7,10 @@ have yet.
 | To | Go to |
 | --- | --- |
 | Look around | [Each week](#each-week) |
-| Describe and follow an app | [An app from a file](#an-app-from-a-file) |
+| Describe and follow an app | [An app from a file](#an-app-from-a-file), [ask for a change](#ask-for-a-change) |
 | Say how all apps of a project are built | [Preferences of a project](#preferences-of-a-project) |
 | Let someone in | [Rights for one person](#rights-for-one-person), [a new setup link](#a-new-setup-link) |
-| Look after the cluster | [Remove a project](#remove-a-project), [drain a node](#drain-a-node) |
+| Look after the cluster | [Remove a project](#remove-a-project), [drain a node](#drain-a-node), [stop everything](#stop-everything) |
 
 ## What you need
 
@@ -39,7 +39,7 @@ orders-api-21-spec   orders-api   21      AwaitingApproval   1       success   a
 
 Demo data, some columns and rows left out. [`AwaitingApproval`](../guides/approvals.md#answer-a-change-that-waits)
 waits for you. A Task stuck in one phase for a day is in
-[Troubleshooting](../help/troubleshooting.md#a-task-that-doesnt-move).
+[Troubleshooting](../help/troubleshooting.md#work-that-doesnt-move).
 
 ```bash
 kubectl -n webshop get tasks \
@@ -87,6 +87,27 @@ Git host first: a new part can't use the name of an old repository with changes 
 kubectl -n webshop delete problem webshop
 ```
 
+## Ask for a change
+
+A wish is a prompt on the app. The first one makes the list, later
+ones go at the end. A prompt can't be edited, only added:
+
+```bash
+kubectl -n webshop patch problem webshop --type merge \
+  -p '{"spec":{"prompts":["Let customers save a cart."]}}'
+kubectl -n webshop patch problem webshop --type json \
+  -p '[{"op":"add","path":"/spec/prompts/-","value":"Show delivery cost before paying."}]'
+```
+
+### Make room for more wishes
+
+An app holds 50. In one change, take the oldest planned ones out of `spec.prompts` and raise `spec.promptsRetired` by as
+many:
+
+```bash
+kubectl -n webshop edit problem webshop
+```
+
 ## Preferences of a project
 
 They hold for every app in the project that states none of its own:
@@ -107,6 +128,33 @@ first plan, give each part its own:
 ```bash
 kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"multirepo"}}'
 ```
+
+## Turn on more actions
+
+In v0.34.1 and older, the UI as installed creates apps, takes requests and pauses. To
+approve, retry or change a crew, turn actions on. After the Quickstart, first repeat its [two
+`export` lines](../getting-started/quickstart.md#4-open-the-merged-change):
+
+```bash
+VERSION=...   # the version you run
+helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+  -n thopus-system --reuse-values --set ui.actions.enabled=true
+```
+
+The command restarts the page, so open it again:
+
+```bash
+kubectl -n thopus-system port-forward svc/thopus-ui 8080
+```
+
+Running `quickstart.sh` again turns these actions off.
+
+> [!WARNING]
+> With a settings file, [put the setting there](../install/upgrade.md#change-a-setting).
+> Through a port-forward, whoever reaches the page acts with the UI's own account.
+> Before you give it an address, [set up
+> sign-in](../operate/access.md#let-people-act-in-the-ui). Approving a spec or a
+> held change in the page needs that sign-in.
 
 ## Rights for one person
 
@@ -140,6 +188,18 @@ echo "http://localhost:8080/#setup=$(kubectl -n thopus-system get secret thopus-
 
 [Delete its work](../install/uninstall.md#2-delete-the-projects-while-the-operator-runs) after. Its repositories stay in
 Gitea.
+
+## Stop everything
+
+[Pause each app first](../help/support.md#how-do-i-stop-everything-at-once), with its runs. When nothing runs any more,
+turn the operator off, so that nothing new starts. If you turn it off first, running agents go on to their end:
+
+```bash
+kubectl -n thopus-system scale deployment thopus-controller-manager --replicas=0
+```
+
+To start again, set `--replicas=1`, or `2` on a [production install](../getting-started/dedicated.md). Then resume what you
+paused.
 
 ## Drain a node
 

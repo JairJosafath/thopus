@@ -42,11 +42,11 @@ const templatesUsage = `Usage:
 Templates people share, each version proven by tests (docs/guides/shared-templates.md).
 list shows them with the result and the date of their proof. add shows what
 a template tells agents, asks a person for a yes, and prints the catalog
-entries for kubectl apply. used says what the list says now of the entries a
+entries to apply. used says what the list says now of the entries a
 project has, and exits with 1 when one is withdrawn.
 
-FILE is what kubectl get -o yaml printed of the project's catalog. thopus
-itself reaches no cluster.
+FILE is the project and its catalog as YAML (docs/advanced/templates.md).
+thopus itself reaches no cluster.
 `
 
 // templatesDeps are what thopus templates reaches the world through.
@@ -80,7 +80,7 @@ func runTemplates(ctx context.Context, args []string, d deps) int {
 		flags.PrintDefaults()
 	}
 	var in templatesIn
-	flags.StringVar(&in.file, "f", "", "what kubectl get -o yaml printed of the project and its catalog; add and used "+
+	flags.StringVar(&in.file, "f", "", "the project and its catalog as YAML; add and used "+
 		"read "+objectsFile+" unless set")
 	flags.StringVar(&in.list, "list", "", "the list to read, an address or a file, in place of the project's own")
 	flags.StringVar(&in.out, "o", "", "add: the file to write the catalog entries to, in place of printing them")

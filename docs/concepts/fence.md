@@ -100,22 +100,7 @@ check finds that the fence works, set `fenceCheck.unfencedAgents: hold` in the c
 
 ## Check it yourself
 
-This tries the cluster's API and a public site from a pod with the sandbox's label:
-
-```bash
-kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
-  --image=busybox:1.36 --labels=factory.thopus.io/agent-sandbox=true -- sh -c '
-    sleep 5
-    for host in "$KUBERNETES_SERVICE_HOST" example.com; do
-      nc -z -w 5 "$host" 443 && echo "$host reached" || echo "$host refused"
-    done'
-```
-
-| Cluster's API | `example.com` | It means |
-| --- | --- | --- |
-| `refused` | `reached` | The rules are enforced |
-| `reached` | `reached` | Run no agents yet: nothing enforces the rules, or the API is outside the closed ranges |
-| `refused` | `refused` | No way out, or the name service doesn't answer |
+Before the first install, or to be sure: [test the fence from a pod](../advanced/check-cluster.md#test-the-fence).
 
 ## Next steps
 

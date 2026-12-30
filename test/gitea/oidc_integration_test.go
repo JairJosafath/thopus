@@ -63,16 +63,8 @@ import (
 //nolint:paralleltest // a sequence: the team, then the source, then a sign-in through both
 func TestGiteaOIDCSignInIntegration(t *testing.T) {
 	t.Parallel()
-	base := strings.TrimSuffix(os.Getenv("THOPUS_GITEA_URL"), "/")
-	if base == "" || os.Getenv("THOPUS_GITEA_LOCAL") != "1" {
-		t.Skip("THOPUS_GITEA_URL and THOPUS_GITEA_LOCAL=1 not set: make test-gitea sets them for the local Gitea")
-	}
-	admin := giteaAdmin{
-		base:     base,
-		username: os.Getenv("THOPUS_GITEA_USERNAME"),
-		password: os.Getenv("THOPUS_GITEA_PASSWORD"),
-		token:    os.Getenv("THOPUS_GITEA_TOKEN"),
-	}
+	admin := localAdmin(t)
+	base := admin.base
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
@@ -100,11 +92,9 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 	root := filepath.Join("..", "..")
 	t.Run("the seed makes the team the map names", func(t *testing.T) {
 		for range 2 {
-			run(ctx, t, filepath.Join(root, "hack", "seed", "seed.sh"), []string{
-				"GITEA_URL=" + base, "GITEA_USERNAME=" + admin.username, "GITEA_PASSWORD=" + admin.password,
-				"TEMPLATES_DIR=" + filepath.Join(root, "templates"), "PROJECTS=", "RUNNER_SECRET=",
-				"TEAM_MAP=" + teamMap,
-			})
+			run(ctx, t, filepath.Join(root, "hack", "seed", "seed.sh"), append(admin.seedEnv(),
+				"TEMPLATES_DIR="+filepath.Join(root, "templates"), "PROJECTS=", "RUNNER_SECRET=",
+				"TEAM_MAP="+teamMap))
 		}
 		if admin.teamID(ctx, t, org, "builders") == 0 {
 			t.Fatalf("no team builders in %s after the seed", org)
@@ -185,6 +175,99 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 	})
 }
 
+// TestSeedUsesItsOwnOrganizationsIntegration: what the seed goes by to know the
+// organizations it made (docs/design.md, "The seed uses only the organizations it made") is
+// what the real server says. The seed's shell test has every case, on a stand-in.
+//
+//nolint:paralleltest // a sequence: what is refused is then adopted
+func TestSeedUsesItsOwnOrganizationsIntegration(t *testing.T) {
+	t.Parallel()
+	admin := localAdmin(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+
+	// No templates: the seed pushes none, and is done in a second.
+	templates, creds := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(templates, "versions.txt"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	seed := func(projects ...string) (string, error) {
+		cmd := exec.CommandContext(ctx, filepath.Join("..", "..", "hack", "seed", "seed.sh"))
+		cmd.Env = append(append(os.Environ(), admin.seedEnv()...), "TEMPLATES_DIR="+templates,
+			"CREDENTIALS_DIR="+creds, "PROJECTS="+strings.Join(projects, " "))
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	seeded := func(project string) bool {
+		_, err := os.Stat(filepath.Join(creds, project+".env"))
+		return err == nil
+	}
+	want := func(t *testing.T, code int, method, path, body string, out any) {
+		t.Helper()
+		if got := admin.call(ctx, t, method, path, body, out); got != code {
+			t.Fatalf("%s %s: HTTP %d, want %d", method, path, got, code)
+		}
+	}
+
+	n := time.Now().UnixNano()
+	person, theirs, ours := fmt.Sprintf("it-ada-%d", n), fmt.Sprintf("it-hers-%d", n), fmt.Sprintf("it-ours-%d", n)
+	want(t, http.StatusCreated, http.MethodPost, "/admin/users", fmt.Sprintf(
+		`{"username":%q,"email":%q,"password":%q,"must_change_password":false}`,
+		person, person+"@example.com", rand.Text()), nil)
+
+	// Ada makes one, makes the admin an owner too, and leaves it.
+	var made struct{ ID int64 }
+	want(t, http.StatusCreated, http.MethodPost, "/admin/users/"+person+"/orgs",
+		fmt.Sprintf(`{"username":%q,"description":%q}`, theirs, "Unit repositories of project "+theirs), &made)
+	owners := fmt.Sprintf("/teams/%d/members/", admin.teamID(ctx, t, theirs, "Owners"))
+	want(t, http.StatusNoContent, http.MethodPut, owners+admin.username, "", nil)
+	want(t, http.StatusNoContent, http.MethodDelete, owners+person, "", nil)
+
+	variable := "THOPUS_ORG_" + strings.ToUpper(strings.ReplaceAll(theirs, "-", "_"))
+	t.Run("another's stops its project alone", func(t *testing.T) {
+		out, err := seed(theirs, ours)
+		if err == nil || !strings.Contains(out, fmt.Sprintf("add a variable %s with the value %d", variable, made.ID)) {
+			t.Fatalf("the seed: %v, want it to fail and say how to use %s:\n%s", err, theirs, out)
+		}
+		if seeded(theirs) || !seeded(ours) {
+			t.Fatalf("credentials for %s: %t, for %s: %t, want only the second", theirs, seeded(theirs), ours, seeded(ours))
+		}
+	})
+	asAdmin := func(t *testing.T, method, name, body string) {
+		t.Helper()
+		// The variables of the admin's own account take the password: the token has no scope for them.
+		req, err := http.NewRequestWithContext(ctx, method,
+			admin.base+"/api/v1/user/actions/variables/"+name, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.SetBasicAuth(admin.username, admin.password)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode/100 != 2 {
+			t.Fatalf("%s variable %s: HTTP %d", method, name, resp.StatusCode)
+		}
+	}
+	t.Run("the admin's word adopts it", func(t *testing.T) {
+		asAdmin(t, http.MethodPost, variable, fmt.Sprintf(`{"value":"%d"}`, made.ID))
+		if out, err := seed(theirs, ours); err != nil || !seeded(theirs) {
+			t.Fatalf("the seed: %v, credentials %t, want both projects set up:\n%s", err, seeded(theirs), out)
+		}
+	})
+	t.Run("one of a release that noted nothing is known", func(t *testing.T) {
+		note := "THOPUS_ORG_" + strings.ToUpper(strings.ReplaceAll(ours, "-", "_"))
+		asAdmin(t, http.MethodDelete, note, "")
+		if out, err := seed(ours); err != nil {
+			t.Fatalf("the seed: %v\n%s", err, out)
+		}
+		asAdmin(t, http.MethodGet, note, "")
+	})
+}
+
 // run runs script with env added and "oidc" when it is gitea-local.sh, and
 // returns its output; it fails the test when the script fails.
 func run(ctx context.Context, t *testing.T, script string, env []string) string {
@@ -221,6 +304,23 @@ func get(ctx context.Context, t *testing.T, client *http.Client, target string) 
 
 // giteaAdmin calls the Gitea API as the admin.
 type giteaAdmin struct{ base, username, password, token string }
+
+// localAdmin is the one of the local server; without it the test skips.
+func localAdmin(t *testing.T) (a giteaAdmin) {
+	t.Helper()
+	base := strings.TrimSuffix(os.Getenv("THOPUS_GITEA_URL"), "/")
+	if base == "" || os.Getenv("THOPUS_GITEA_LOCAL") != "1" {
+		t.Skip("THOPUS_GITEA_URL and THOPUS_GITEA_LOCAL=1 not set: make test-gitea sets them")
+	}
+	a.base, a.token = base, os.Getenv("THOPUS_GITEA_TOKEN")
+	a.username, a.password = os.Getenv("THOPUS_GITEA_USERNAME"), os.Getenv("THOPUS_GITEA_PASSWORD")
+	return a
+}
+
+// seedEnv is how hack/seed/seed.sh signs in as the admin.
+func (a giteaAdmin) seedEnv() []string {
+	return []string{"GITEA_URL=" + a.base, "GITEA_USERNAME=" + a.username, "GITEA_PASSWORD=" + a.password}
+}
 
 // call makes one API call; out, when not nil, takes a 2xx's JSON.
 func (a giteaAdmin) call(ctx context.Context, t *testing.T, method, path, body string, out any) int {
