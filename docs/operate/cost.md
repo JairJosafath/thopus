@@ -68,6 +68,21 @@ The day can still cost more than the budget:
 | A run whose `Task` you delete before it ends | Its cost is never reported |
 | Test environments | They have [a budget of their own](../guides/test-environments.md) |
 
+### Limit the day of a whole project
+
+[`after v0.34.1`](../reference/status.md)
+
+A project can have a budget too, for all its apps together: the same `dailyBudgetUSD`, on the project. Use the
+command above with `project` in place of `problem`, and the project's name.
+
+It counts the same costs as an app's budget and waits the same way. An app can have its own budget as well: the
+lower one stops it first. *Decisions* asks once for the project, however many apps wait. Work goes on at 00:00 UTC, or
+as soon as you raise the number.
+
+Several apps can start a run at the same moment. Each sees what the ended runs cost, not what the others are spending
+right now. So the day can pass the budget by what the runs under way still cost: with four agents at once, by less than
+four runs.
+
 ## What a plan costs
 
 [`after v0.33.2`](../reference/status.md)
@@ -166,6 +181,7 @@ period.
 | --- | --- |
 | `OverBudget` | Raise `taskBudgetUSD`, where you set it. Or delete the Task to stop: the issue then waits until you label it `status/ready`, and that attempt has a whole new budget |
 | `OverDailyBudget` | Wait until 00:00 UTC, or raise the app's `dailyBudgetUSD` |
+| `OverProjectDailyBudget` | The same, for [the project's](#limit-the-day-of-a-whole-project) `dailyBudgetUSD` |
 | `MILLIUSD` is `<none>` | No run has ended, or its model has no price |
 
 ## Next steps

@@ -314,6 +314,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `BaseRed` | `main`'s checks fail, so no work starts. Repair them. |
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
 | `OverDailyBudget` | The app's runs have cost its [`dailyBudgetUSD`](../operate/cost.md#limit-the-cost-of-a-day) today. Goes on at 00:00 UTC, or once you raise it. |
+| `OverProjectDailyBudget` | The runs of all the project's apps have cost [its `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project) today. Goes on the same way. |
 | `FenceNotEnforced` | On `Progressing`: you hold agents until [a check](../concepts/fence.md#how-thopus-checks-it) finds that the cluster enforces the fence. On `Fenced` False: an agent of this Task ran in a cluster that ignores it; this stays as a record. |
 | `Paused` | Crew or Problem paused it. On `Paused`: no agent runs. |
 | `Pausing` | On `Paused`: stops at the next step. |
@@ -420,6 +421,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `NotEnforced` | Project `FenceEnforced` False: it ignores them. [Change the network plugin](../install/requirements.md#check-the-network-plugin); thopus looks again within minutes. |
 | `CouldNotCheck` | Project `FenceEnforced` Unknown: three checks in a row couldn't tell. The message says what held them. |
 | `Checking`, `CheckOff` | Project `FenceEnforced` Unknown: no answer yet, or `fenceCheck.enabled` is `false`. |
+| `WithinBudget`, `OverProjectDailyBudget` | Project `WithinDailyBudget` True, False: what all its apps cost today. Only with [a `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project). |
 | `Shared` | Project `SecretsShared` True: it uses the install's model credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
 | `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../getting-started.md#2-the-agents-token). |

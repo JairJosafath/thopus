@@ -274,7 +274,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
 | 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
 | 11 | #942 | Agents in Settings, and yours in Account settings | 9, 10 | – |
-| 12 | #943 | A project's daily budget | 10 | O2 |
+| 12 | #943 | A project's daily budget (**done**) | 10 | O2 |
 | 13 | #944 | A project's starter | 12 | O1, O2 |
 | 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
 | 15 | #946 | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
@@ -418,6 +418,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `dist/chart/` (copies).
 - **Done when:** table tests cover the app's and the project's budget, each lower than the other and each unset;
   envtest shows a run waiting and going on once the budget is raised.
+- **Settled:** a start sees only what ended runs cost, so the day passes the budget by less than what the runs under way
+  at the last start cost. A cost nobody knows is free and counted apart. With both budgets spent the wait names the
+  project's. [design.md](../design.md#problems-an-idea-in-plain-words) has the rules; until step 14 the item in
+  *Decisions* links to the docs.
 
 ### 13. A project's starter
 
