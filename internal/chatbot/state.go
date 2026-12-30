@@ -18,6 +18,8 @@ package chatbot
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -38,12 +40,15 @@ import (
 const StateConfigMap = "thopus-chat"
 
 // The keys of the state ConfigMap: the sync token, when the last digest
-// went out, whether the Chat had its first pass, and one key per news item
-// posted, itemPrefix and the news's key.
+// went out, whether the Chat had its first pass, the server all of it is of,
+// the server each of the Chat's people was added on, and one key per news
+// item posted, itemPrefix and the news's key.
 const (
 	keySince    = "since"
 	keyDigestAt = "digestAt"
 	keySeeded   = "seeded"
+	keyServer   = "server"
+	keyPeople   = "people"
 	itemPrefix  = "item."
 )
 
@@ -54,7 +59,64 @@ type state struct {
 	digestAt time.Time
 	seeded   bool
 	posted   map[string]*model.ChatPosted
-	dirty    bool
+	// server is the address of the server since and posted are of.
+	server string
+	// people is the address of the server each of the Chat's people was
+	// added on, by personKey: the one the Chat was on when thopus-chat first
+	// saw the entry.
+	people map[string]string
+	dirty  bool
+}
+
+// personKey names p's entry by all it says, so a changed entry is a new one.
+func personKey(p model.ChatPerson) string {
+	groups := p.Groups
+	if len(groups) == 0 {
+		groups = nil
+	}
+	b, _ := json.Marshal([]any{p.ID, p.User, groups}) // strings alone: it can't fail
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// forget drops what s holds of entries that are no longer among people, so
+// that one added again counts as made then.
+func (s *state) forget(people []model.ChatPerson) {
+	listed := map[string]bool{}
+	for _, p := range people {
+		listed[personKey(p)] = true
+	}
+	for key := range s.people {
+		if !listed[key] {
+			delete(s.people, key)
+			s.dirty = true
+		}
+	}
+}
+
+// at has s be of the Chat on server. On another one than before it starts
+// over, as a new Chat does: where the rooms were read up to and what was
+// posted are the other server's. Each of people not seen before is taken as
+// added here; the others stay the people of the server they were added on.
+func (s *state) at(server string, people []model.ChatPerson) {
+	if s.server != server {
+		// A state without a server is from before it was kept, or new.
+		if s.server != "" {
+			s.since, s.digestAt, s.seeded = "", time.Time{}, false
+			s.posted = map[string]*model.ChatPosted{}
+		}
+		s.server, s.dirty = server, true
+	}
+	for _, p := range people {
+		if key := personKey(p); s.people[key] == "" {
+			s.people[key], s.dirty = server, true
+		}
+	}
+}
+
+// here reports whether p's entry was made for the server the Chat is on.
+func (s *state) here(p model.ChatPerson) bool {
+	return s.server != "" && s.people[personKey(p)] == s.server
 }
 
 func (s *state) set(key string, p *model.ChatPosted) {
@@ -94,7 +156,7 @@ func ownedBy(cm *corev1.ConfigMap, chat *factoryv1beta1.Chat) bool {
 // loadState reads chat's state from its ConfigMap, live; none, or one of an
 // earlier Chat, is a fresh start.
 func (b *Bot) loadState(ctx context.Context, chat *factoryv1beta1.Chat) (*state, error) {
-	st := &state{posted: map[string]*model.ChatPosted{}}
+	st := &state{posted: map[string]*model.ChatPosted{}, people: map[string]string{}}
 	var cm corev1.ConfigMap
 	err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: chat.Namespace, Name: StateConfigMap}, &cm)
 	switch {
@@ -108,7 +170,16 @@ func (b *Bot) loadState(ctx context.Context, chat *factoryv1beta1.Chat) (*state,
 		st.dirty = true
 		return st, nil
 	}
-	st.since, st.seeded = cm.Data[keySince], cm.Data[keySeeded] == "true"
+	st.since, st.seeded, st.server = cm.Data[keySince], cm.Data[keySeeded] == "true", cm.Data[keyServer]
+	// Unreadable, it isn't guessed at: every entry would count as new.
+	if v := cm.Data[keyPeople]; v != "" {
+		if err := json.Unmarshal([]byte(v), &st.people); err != nil {
+			return nil, fmt.Errorf("reading %s of ConfigMap %s: %w", keyPeople, StateConfigMap, err)
+		}
+		if st.people == nil {
+			st.people = map[string]string{}
+		}
+	}
 	if at := cm.Data[keyDigestAt]; at != "" {
 		if t, err := time.Parse(time.RFC3339, at); err == nil {
 			st.digestAt = t
@@ -127,13 +198,26 @@ func (b *Bot) loadState(ctx context.Context, chat *factoryv1beta1.Chat) (*state,
 	return st, nil
 }
 
+// saveKept writes st when chat has a ConfigMap already, and makes none: a
+// Chat that isn't Ready, or a second one in the namespace, keeps no state.
+func (b *Bot) saveKept(ctx context.Context, chat *factoryv1beta1.Chat, st *state) error {
+	if st.cm == nil || !ownedBy(st.cm, chat) {
+		return nil
+	}
+	return b.saveState(ctx, chat, st)
+}
+
 // saveState writes st to chat's ConfigMap when it changed, making it, owned
 // by the Chat, the first time.
 func (b *Bot) saveState(ctx context.Context, chat *factoryv1beta1.Chat, st *state) error {
 	if !st.dirty {
 		return nil
 	}
-	data := map[string]string{keySince: st.since}
+	people, err := json.Marshal(st.people)
+	if err != nil {
+		return err
+	}
+	data := map[string]string{keySince: st.since, keyServer: st.server, keyPeople: string(people)}
 	if st.seeded {
 		data[keySeeded] = "true"
 	}

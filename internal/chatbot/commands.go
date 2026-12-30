@@ -96,8 +96,8 @@ func people(chat *factoryv1beta1.Chat, system model.ChatSystem) []model.ChatPers
 
 // command runs one message said in room purpose: words outside a thread
 // thopus-chat started that aren't a command are people talking, and left
-// alone; a sender who isn't one of the Chat's people gets a one-line
-// refusal; a person's command becomes its one request (model.ChatCommandRequest),
+// alone; a sender who isn't one of the Chat's people, or whose entry was
+// made for another server, gets a one-line refusal; a person's command becomes its one request (model.ChatCommandRequest),
 // sent as them, and the API server's answer goes back in the thread.
 func (b *Bot) command(ctx context.Context, chat *factoryv1beta1.Chat, host chatHost, st *state,
 	purpose model.ChatPurpose, ev ports.ChatEvent) error {
@@ -122,6 +122,10 @@ func (b *Bot) command(ctx context.Context, chat *factoryv1beta1.Chat, host chatH
 	if !ok {
 		log.Info("Refused a command from someone not among the Chat's people")
 		return say(model.ChatStrangerRefusal(ev.Sender, chat.Name, host.system.People))
+	}
+	if !st.here(person) {
+		log.Info("Refused a command from someone whose entry was made for another server", "user", person.User)
+		return say(model.ChatOtherServerRefusal(ev.Sender, host.system.People))
 	}
 	if perr != nil {
 		return say("Nothing done: " + perr.Error())

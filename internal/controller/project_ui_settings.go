@@ -48,8 +48,10 @@ const labelUISettings = "factory.thopus.io/ui-settings"
 // labelIsSet is the value of a label that says all by being there.
 const labelIsSet = "true"
 
-// The operator holds every right of the ClusterRole itself, which is what lets it
-// bind it.
+// These the operator needs for its dry runs, and to be let through by the policy
+// approval-rules-by-settings. What the ClusterRole has beyond them, a delete above all,
+// it doesn't hold: the install gives it bind on that one ClusterRole
+// (<ui>-settings-operator).
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;chats;gitproviders,verbs=create
 // +kubebuilder:rbac:groups=ui.thopus.io,resources=settings,verbs=use
 
@@ -99,9 +101,12 @@ func settingsProbes(namespace string) []settingsProbe {
 				Provider: factoryv1beta1.GitProviderGitHub, Owner: settingsProbeName, CredentialsSecretRef: ref}}},
 		{"agents-keep-image-and-secrets", "probe of agents-keep-image-and-secrets 1",
 			&factoryv1beta1.Agent{ObjectMeta: at, Spec: factoryv1beta1.AgentSpec{Image: settingsProbeName}}},
-		{"projects-in-their-own-namespaces", "probe of projects-in-their-own-namespaces 1",
+		{"projects-in-their-own-namespaces", "probe of projects-in-their-own-namespaces 2",
 			&factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Name: namespace, Namespace: namespace,
 				Labels: at.Labels}}},
+		{"approval-rules-by-settings", "probe of approval-rules-by-settings 1",
+			&factoryv1beta1.Crew{ObjectMeta: at, Spec: factoryv1beta1.CrewSpec{
+				UnitRef: ref, Implementer: ref, Reviewer: ref}}},
 	}
 }
 

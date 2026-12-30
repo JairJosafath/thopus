@@ -8,3 +8,4 @@ resources:
 - settings_address_policy.yaml
 - settings_agent_policy.yaml
 - settings_project_policy.yaml
+- settings_approval_policy.yaml

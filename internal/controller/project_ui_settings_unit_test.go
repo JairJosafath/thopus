@@ -70,6 +70,9 @@ func TestSettingsPoliciesKnowEveryField(t *testing.T) {
 			"image credentialsSecretRef env runtimeClassName nodeSelector tolerations affinity",
 			"displayName description harness approach model upstream maxRounds sessionTokenLimit timeoutMinutes " +
 				"resources external"},
+		// Its Secret checks what others send: the operator sends it nowhere.
+		{factoryv1beta1.AlertSourceSpec{}, "",
+			"type secretRef unitLabel namespaceLabel routes commentInterval dailyLimit"},
 		// No field of a Project names a Secret or an address.
 		{factoryv1beta1.ProjectSpec{}, "", "dailyBudgetUSD displayName description layout license preferences starter templateDrafts"},
 	} {

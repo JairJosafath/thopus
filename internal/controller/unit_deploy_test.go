@@ -707,6 +707,28 @@ var _ = Describe("Unit deploys", func() {
 		deployIs(ns, "prod", model.DeployPhaseDeployed, model.DeployDeployed, "v0.1.0", model.DeployDeployed)
 	})
 
+	It("keeps the versions that ran there before, for going back (#994)", func() {
+		ns := newProjectNamespace()
+		deployingUnit(ns)
+		readyTarget(ns, "staging", factoryv1beta1.DeployTierDevelopment)
+		runs := func(version string, before ...string) {
+			GinkgoHelper()
+			d := deployIs(ns, "staging", model.DeployPhaseDeployed, model.DeployDeployed, version, model.DeployDeployed)
+			Expect(d.Before).To(Equal(before))
+		}
+		shipRelease(ns, "v0.1.0", true)
+		setDeploy(ns, factoryv1beta1.UnitDeploy{Target: "staging"})
+		runs("v0.1.0")
+		shipRelease(ns, "v0.2.0", true)
+		runs("v0.2.0", "v0.1.0")
+		shipRelease(ns, "v0.3.0", true)
+		runs("v0.3.0", "v0.2.0", "v0.1.0")
+
+		By("going back to one")
+		setDeploy(ns, factoryv1beta1.UnitDeploy{Target: "staging", Version: "v0.1.0"})
+		runs("v0.1.0", "v0.3.0", "v0.2.0")
+	})
+
 	It("doesn't ship again a rollout the tool failed, and ships the next release", func() {
 		ns := newProjectNamespace()
 		deployingUnit(ns)
