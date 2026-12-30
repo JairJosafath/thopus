@@ -67,8 +67,8 @@ How does a person set the model key on a fresh install, reached over a port-forw
 
 ### How the chosen design works
 
-1. **The code.** The install makes Secret `thopus-ui-account` in the release's namespace, empty and `Opaque`, a type that
-   can't change. The UI's server fills it while it is empty: a random setup code of 192 bits, when it was made, and a
+1. **The code.** A Job of the install makes Secret `thopus-ui-account` in the release's namespace, empty and `Opaque`, a
+   type that can't change. The UI's server fills it while it is empty: a random setup code of 192 bits, when it was made, and a
    random key that signs sessions. The write is tied to the Secret's `resourceVersion`, so of two servers one fills it.
    No log, page, chart render or Helm value holds either. The code works once and for 24 hours.
    - *Why the server doesn't make the Secret:* that takes `create` on Secrets, which RBAC can't narrow by name or type.
@@ -267,7 +267,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 2 | #933 | The two pages, *Set up*, preferences moved (**done**) | – | – |
 | 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
-| 5 | #936 | The chart turns the account on | 3 | O1, O2 |
+| 5 | #936 | The chart turns the account on (**done**) | 3 | O1, O2 |
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
 | 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
@@ -327,13 +327,22 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 5. The chart turns the account on
 
 - **What:** `ui.auth.account.enabled`; mode `account`; `impersonate` on `thopus:owner` alone; the actions' and
-  credentials' roles bound to it; Secret `thopus-ui-account` and those of `ui.credentials`, empty and `Opaque`, which
-  hold no value in the render; `get`, `patch` on `thopus-ui-account` and nothing broader; none of it with OIDC or a host name; `config/ui` the same; `NOTES.txt`; the changelog.
-- **Files:** `dist/chart/values.yaml`, `dist/chart/templates/{ui/,NOTES.txt}`, `config/ui/`, `test/chart/`.
+  credentials' roles bound to it; Secret `thopus-ui-account` and those of `ui.credentials`, empty and `Opaque`, made by
+  a Job; `get`, `patch` on `thopus-ui-account` and nothing broader; none of it with OIDC or a host name; `config/ui` the
+  same; `NOTES.txt`; the release note.
+- **Why a Job:** the chart renders no Secret, a rule that `make helm-lint` holds. The Job is a hook after each install and
+  upgrade, with a ServiceAccount that may create Secrets, not read them, and that is deleted when the Job is done.
+  Before the install, a failed image pull would have stopped all of it; after it, the account just stays closed. It
+  works with `helm upgrade --install` and with Argo CD (a PostSync hook). `helm template | kubectl apply` keeps the Job
+  and its role: delete the Job before you apply a newer version. `--no-hooks` makes no Secret: the account stays closed.
+- **`config/ui`** has the account's Secret as a manifest without `data`: `kubectl apply` makes it, and never touches what
+  the server put in. It leaves the model key's Secret to `make claude-secret`, as `make ui-undeploy` deletes what the
+  overlay holds.
+- **Files:** `dist/chart/values.yaml`, `dist/chart/templates/{ui/,profile/,NOTES.txt}`, `config/ui/`, `test/chart/`.
 - **Done when:** chart tests show the four modes' RBAC, that an OIDC render differs from main's by nothing, and
   under envtest that `thopus:owner` can approve and set a key, and can't read it. Account mode renders no `create` on
-  Secrets at all, the credentials' keeper role included. An upgrade over filled Secrets leaves what is in them: the
-  manifests name no `data`, and a test applies the chart twice around a claim.
+  Secrets at all, the credentials' keeper role included. An upgrade over filled Secrets leaves what is in them: a
+  test runs the Job twice around a claim, and applies `config/ui` twice around one.
 
 ### 6. The quickstart
 
@@ -420,7 +429,7 @@ Each has the answer I would give. A yes to O1 and O2 frees every step.
 | # | What | My choice, and why |
 | --- | --- | --- |
 | O1 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): a built-in account on by default where there is no OIDC, `thopus:owner`, that may approve, set keys and change settings; a settings grant, given to no OIDC group by default; the operator may start the seed's Job in Gitea's namespace; thopus-chat, which may impersonate people, runs in both one-command installs | **Yes.** It closes a door that is open today, since every write now needs a sign-in, and an OIDC install gains no way in |
-| O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** Step 5 also needs a small change of `Makefile`: `make helm-lint` fails on a rendered Secret, and `HELM_SECRETS_ALLOWED` names none and takes only one, and the empty ones of step 5 hold no value. No step needs `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
+| O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** Step 5 needs no change of `Makefile`: its Job makes the Secrets, so the chart still renders none. No step needs `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
 | O3 | **One try on a real cluster**, once steps 5 and 6 are in: run the quickstart, open the link, set a key, enter an idea | **Yes, as a line in [#361](https://github.com/JairJosafath/thopus/issues/361)**, about 30 minutes. It blocks no step and no release. Agents may not touch a cluster, and it costs a little on the owner's key |
 
 Steps 1 to 4 wait for none of these. The steps that follow a chart step wait only through it.

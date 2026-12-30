@@ -194,6 +194,86 @@ subjects:
 - kind: ServiceAccount
   name: {{ include "thopus.uiName" . }}
   namespace: {{ .Release.Namespace }}
+{{- else if eq $actions "account" }}
+---
+# With the built-in account every write is made as the user thopus:owner, once
+# someone has signed in with its password. The ServiceAccount gets none of these
+# writes itself.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "thopus.uiName" . }}-actions
+  labels:
+    {{- include "thopus.uiLabels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "thopus.uiName" . }}-actions
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: "thopus:owner"
+---
+# The one name the UI may act as: no other user, and no group or ServiceAccount.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "thopus.uiName" . }}-impersonator
+  labels:
+    {{- include "thopus.uiLabels" . | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: [users]
+  resourceNames: ["thopus:owner"]
+  verbs: [impersonate]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "thopus.uiName" . }}-impersonator
+  labels:
+    {{- include "thopus.uiLabels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "thopus.uiName" . }}-impersonator
+subjects:
+- kind: ServiceAccount
+  name: {{ include "thopus.uiName" . }}
+  namespace: {{ .Release.Namespace }}
+---
+# The Secret with the account: the UI reads it for every write, and fills it while
+# it is empty. Never create, which RBAC can't narrow to a name or a type: whoever
+# took the pod over could make a token of the operator's ServiceAccount under
+# this name, and read it. Job {{ include "thopus.uiName" . }}-secrets makes it (secrets.yaml).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "thopus.uiName" . }}-account
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "thopus.uiLabels" . | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames: [{{ include "thopus.uiAccountSecret" . }}]
+  verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "thopus.uiName" . }}-account
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "thopus.uiLabels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "thopus.uiName" . }}-account
+subjects:
+- kind: ServiceAccount
+  name: {{ include "thopus.uiName" . }}
+  namespace: {{ .Release.Namespace }}
 {{- else }}
 {{- $oidc := .Values.ui.auth.oidc }}
 ---
@@ -252,12 +332,18 @@ subjects:
 {{- end }}
 {{- with include "thopus.uiCredentials" . }}
 {{- $names := splitList "," . }}
-{{- $oidc := $.Values.ui.auth.oidc }}
+{{- $account := eq $actions "account" }}
 ---
+{{- if $account }}
+# The model keys (ui.credentials): the UI reads each Secret's metadata only, to
+# show which keys are set and when (ui/credentials.mjs never asks for a
+# Secret's data). It makes none: Job {{ include "thopus.uiName" $ }}-secrets does (secrets.yaml).
+{{- else }}
 # The model keys (ui.credentials): the UI makes each Secret, empty, when it is
 # missing, and reads its metadata only, to show which keys are set and when
 # (ui/credentials.mjs never asks for a Secret's data). RBAC can narrow get by
 # name but not create.
+{{- end }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -266,9 +352,11 @@ metadata:
   labels:
     {{- include "thopus.uiLabels" $ | nindent 4 }}
 rules:
+{{- if not $account }}
 - apiGroups: [""]
   resources: [secrets]
   verbs: [create]
+{{- end }}
 - apiGroups: [""]
   resources: [secrets]
   resourceNames:
@@ -311,8 +399,26 @@ rules:
   - {{ . | quote }}
   {{- end }}
   verbs: [patch]
-{{- with $oidc.credentialGroups }}
-{{- $prefix := include "thopus.uiOIDC" (list $oidc "groupsPrefix" "oidc:") }}
+{{- if $account }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "thopus.uiName" $ }}-credentials
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "thopus.uiName" $ }}-credentials
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: "thopus:owner"
+{{- else }}
+{{- with $.Values.ui.auth.oidc.credentialGroups }}
+{{- $prefix := include "thopus.uiOIDC" (list $.Values.ui.auth.oidc "groupsPrefix" "oidc:") }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -330,6 +436,7 @@ subjects:
 - apiGroup: rbac.authorization.k8s.io
   kind: Group
   name: {{ printf "%s%s" $prefix . | quote }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

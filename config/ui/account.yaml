@@ -1,0 +1,11 @@
+# The Secret of the built-in account (ui/account.mjs), empty: the UI fills it.
+# kubectl apply makes it when it is missing, and leaves what is in it alone, as
+# nothing here names any data. So nothing in this overlay needs the right to
+# create a Secret; the chart, which renders none, has a Job for it.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: thopus-ui-account
+  labels:
+    app.kubernetes.io/name: thopus-ui
+type: Opaque

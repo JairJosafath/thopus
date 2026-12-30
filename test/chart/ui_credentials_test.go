@@ -75,6 +75,7 @@ func secretRules(objs []runtime.Object) map[string][]rbacv1.PolicyRule {
 // TestUICredentialsGrantOnlyTheListedSecrets renders the UI's RBAC with the
 // model keys on and off: on, the only rules naming secrets are the people's
 // patch on the listed names and the UI's create and get on them; off, none.
+// The built-in account's have no create.
 func TestUICredentialsGrantOnlyTheListedSecrets(t *testing.T) {
 	t.Parallel()
 	helm := helmBinary(t)
@@ -106,8 +107,18 @@ func TestUICredentialsGrantOnlyTheListedSecrets(t *testing.T) {
 				},
 			}},
 		{name: "an empty list with OIDC", sets: withOIDC("ui.credentials=null"), want: map[string][]rbacv1.PolicyRule{}},
-		{name: "actions over port-forward", sets: []string{uiActionsOn, twoSecrets}, want: map[string][]rbacv1.PolicyRule{}},
-		{name: "actions off", sets: []string{twoSecrets}, want: map[string][]rbacv1.PolicyRule{}},
+		// With the built-in account the UI makes no Secret (#936): Job thopus-ui-secrets does.
+		{name: "the built-in account, two Secrets", sets: []string{twoSecrets}, env: "claude-credentials,openai-credentials",
+			want: map[string][]rbacv1.PolicyRule{
+				"ClusterRole/" + credsRole:             on["ClusterRole/"+credsRole],
+				"Role/" + releaseNS + "/" + keeperRole: on["Role/"+releaseNS+"/"+keeperRole][1:],
+				accountRoleKey:                         accountRules,
+			}},
+		{name: "the built-in account, an empty list", sets: []string{"ui.credentials=null"},
+			want: map[string][]rbacv1.PolicyRule{accountRoleKey: accountRules}},
+		{name: "actions over port-forward", sets: []string{uiActionsOn, uiAccountOff, twoSecrets},
+			want: map[string][]rbacv1.PolicyRule{}},
+		{name: "actions off", sets: []string{uiAccountOff, twoSecrets}, want: map[string][]rbacv1.PolicyRule{}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

@@ -547,10 +547,11 @@ ui:
   ##
   sessionBinaryScheme: https
 
-  ## The UI's actions (docs/design.md, UI actions): with enabled, the UI also
-  ## sets a Problem's and a Crew's settings, re-runs a failed release, retries a
-  ## Unit's scaffold, makes a Task from a goal, starts a Benchmark of existing
-  ## Agents and bumps a Standard's ref.
+  ## The UI's actions (docs/design.md, UI actions), for a UI without the built-in
+  ## account (auth.account, below), whose person always has them. With enabled,
+  ## the UI also sets a Problem's and a Crew's settings, re-runs a failed release,
+  ## retries a Unit's scaffold, makes a Task from a goal, starts a Benchmark of
+  ## existing Agents and bumps a Standard's ref.
   ## Off, it only makes a Problem, adds a prompt to one and pauses or resumes it.
   ## Over port-forward (allowedHosts empty) the UI's ServiceAccount makes the
   ## writes, through ClusterRole <release>-ui-actions. With allowedHosts the
@@ -560,48 +561,69 @@ ui:
   actions:
     enabled: false
 
-  ## Sign-in for the actions behind an Ingress (docs/operate/access.md, "Let
-  ## people act in the UI"). With oidc set and actions enabled, a person
-  ## signs in at the issuer (authorization code with PKCE) and every write is
-  ## made as them: the UI impersonates usernamePrefix + the usernameClaim (an
-  ## email only when the issuer verified it) and groupsPrefix + each of the
-  ## ID token's groups, so the cluster's RBAC decides. The UI's ServiceAccount
-  ## gets impersonate on users and groups, so the UI pod can act as anyone the
-  ## prefixes allow. Reads stay the ServiceAccount's. A session ends with the
-  ## ID token (no refresh), or when the UI restarts: set the issuer's ID token
-  ## lifetime for how long a person stays signed in.
+  ## Who signs in to act: one person with the built-in account, or people at your
+  ## provider with oidc.
   ##
-  ##   issuerURL          the issuer, https, exactly as its ID tokens name it (required)
-  ##   clientID           the UI's client at the issuer (required)
-  ##   existingSecret     a Secret you make, holding the client secret (required)
-  ##   existingSecretKey  its key, client-secret by default
-  ##   redirectURL        the callback the issuer knows; https://<Host>/ui/callback by default
-  ##   scopes             openid, email and profile by default; add groups for Dex
-  ##   usernameClaim      email by default
-  ##   usernamePrefix     oidc: by default
-  ##   groupsClaim        groups by default
-  ##   groupsPrefix       oidc: by default
-  ##   actionGroups       groups, unprefixed, bound to ClusterRole <release>-ui-actions
-  ##   credentialGroups   groups, unprefixed, who may set the model keys (credentials, below)
-  ##
-  auth: {}
-  #   oidc:
-  #     issuerURL: https://dex.example.com
-  #     clientID: thopus-ui
-  #     existingSecret: thopus-ui-oidc
-  #     scopes: [openid, email, profile, groups]
-  #     actionGroups: [factory-actors]
-  #     credentialGroups: [factory-admins]
+  auth:
+    ## The built-in account: on a port-forward one person signs in with a password,
+    ## which they choose the first time with a setup code that works once, for 24
+    ## hours. The notes after an install say how to get it. Every write then needs
+    ## that sign-in and is made as the user thopus:owner, who has every action
+    ## above, may approve, and may set the model keys (credentials, below). The
+    ## UI's ServiceAccount may impersonate that one user and nobody else. Job
+    ## <release>-ui-secrets makes Secret thopus-ui-account, empty, after an install
+    ## or upgrade when it is missing; the UI fills it. There is no such account
+    ## with oidc, allowedHosts or ingress, whatever enabled says. With enabled
+    ## false and no oidc, nobody signs in, and whoever reaches the port writes:
+    ## what actions.enabled allows.
+    ##
+    account:
+      enabled: true
+
+    ## Sign-in for the actions behind an Ingress (docs/operate/access.md, "Let
+    ## people act in the UI"). With oidc set and actions enabled, a person
+    ## signs in at the issuer (authorization code with PKCE) and every write is
+    ## made as them: the UI impersonates usernamePrefix + the usernameClaim (an
+    ## email only when the issuer verified it) and groupsPrefix + each of the
+    ## ID token's groups, so the cluster's RBAC decides. The UI's ServiceAccount
+    ## gets impersonate on users and groups, so the UI pod can act as anyone the
+    ## prefixes allow. Reads stay the ServiceAccount's. A session ends with the
+    ## ID token (no refresh), or when the UI restarts: set the issuer's ID token
+    ## lifetime for how long a person stays signed in.
+    ##
+    ##   issuerURL          the issuer, https, exactly as its ID tokens name it (required)
+    ##   clientID           the UI's client at the issuer (required)
+    ##   existingSecret     a Secret you make, holding the client secret (required)
+    ##   existingSecretKey  its key, client-secret by default
+    ##   redirectURL        the callback the issuer knows; https://<Host>/ui/callback by default
+    ##   scopes             openid, email and profile by default; add groups for Dex
+    ##   usernameClaim      email by default
+    ##   usernamePrefix     oidc: by default
+    ##   groupsClaim        groups by default
+    ##   groupsPrefix       oidc: by default
+    ##   actionGroups       groups, unprefixed, bound to ClusterRole <release>-ui-actions
+    ##   credentialGroups   groups, unprefixed, who may set the model keys (credentials, below)
+    ##
+    # oidc:
+    #   issuerURL: https://dex.example.com
+    #   clientID: thopus-ui
+    #   existingSecret: thopus-ui-oidc
+    #   scopes: [openid, email, profile, groups]
+    #   actionGroups: [factory-actors]
+    #   credentialGroups: [factory-admins]
 
   ## The model keys a person sets from the UI, write-only (docs/operate/access.md,
   ## "Set model keys from the UI"): Secrets in the release namespace, such as
-  ## agents.credentialsSecret. Only with ui.auth.oidc and actions enabled: the
-  ## Agents & models area gets a Model keys tab that shows each key as set or
-  ## not and when, and takes a new value, which it writes as the person signed
-  ## in. It never reads a value back. The UI makes each Secret, empty, when it
-  ## is missing (the model proxy answers 503 until a key is set), and the chart
-  ## binds ClusterRole <release>-ui-credentials, patch on these names only, in
-  ## the release namespace to ui.auth.oidc.credentialGroups. Empty: no tab.
+  ## agents.credentialsSecret. Only where people sign in, with the built-in
+  ## account or with ui.auth.oidc and actions enabled: Settings has a section
+  ## Model keys that shows each key as set or not and when, and takes a new value,
+  ## which it writes as the person signed in. It never reads a value back. Each
+  ## Secret is made, empty, when it is missing (the model proxy answers 503 until
+  ## a key is set): by the UI with oidc, by Job <release>-ui-secrets with the
+  ## account. The chart binds ClusterRole <release>-ui-credentials, patch on these
+  ## names only, in the release namespace to ui.auth.oidc.credentialGroups, or to
+  ## thopus:owner.
+  ## Empty: no such section.
   ##
   credentials:
     - claude-credentials

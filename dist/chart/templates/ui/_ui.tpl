@@ -69,14 +69,40 @@ chat.enabled, thopus-chat and the in-cluster homeserver.
 {{- end }}
 
 {{/*
-How the UI acts (design.md, UI actions), the server's UI_ACTIONS: empty with
+Whether the built-in account signs people in (docs/plans/settings-in-the-ui.md,
+"The first key"; ui/account.mjs): on unless ui.auth.account.enabled is false, and never
+beside ui.auth.oidc (even empty) or a host name, where the chart renders nothing
+of it. A values file from before the setting (helm upgrade --reuse-values)
+gets it too: without it, whoever reaches the port writes.
+*/}}
+{{- define "thopus.uiAccount" -}}
+{{- $account := dig "auth" "account" nil .Values.ui }}
+{{- if not (or (kindIs "invalid" $account) (kindIs "map" $account)) }}
+{{- fail (printf "ui.auth.account is %v, not a table: set ui.auth.account.enabled" $account) }}
+{{- end }}
+{{- if and .Values.ui.enabled (not (kindIs "map" (dig "auth" "oidc" nil .Values.ui))) }}
+{{- if and (not (include "thopus.uiAllowedHosts" .)) (dig "auth" "account" "enabled" true .Values.ui) }}true{{ end }}
+{{- end }}
+{{- end }}
+
+{{/*
+The Secret that holds the built-in account: ui/account.mjs has the name fixed.
+*/}}
+{{- define "thopus.uiAccountSecret" -}}
+thopus-ui-account
+{{- end }}
+
+{{/*
+How the UI acts (design.md, UI actions), the server's UI_ACTIONS: account with
+the built-in account, every write as thopus:owner once signed in; else empty with
 ui.actions.enabled off; oidc with ui.auth.oidc set (even empty), every write as the person
 signed in; else service-account, over port-forward. Behind an Ingress
 (ui.allowedHosts or ui.ingress) the ServiceAccount never acts: anything else
 that reaches the pod could act through it.
 */}}
 {{- define "thopus.uiActions" -}}
-{{- if dig "actions" "enabled" false .Values.ui }}
+{{- if include "thopus.uiAccount" . }}account
+{{- else if dig "actions" "enabled" false .Values.ui }}
 {{- if kindIs "map" (dig "auth" "oidc" nil .Values.ui) }}
 {{- $oidc := .Values.ui.auth.oidc }}
 {{- range list "issuerURL" "clientID" "existingSecret" }}
@@ -96,15 +122,19 @@ that reaches the pod could act through it.
 
 {{/*
 The model keys the UI takes, write-only (ui/credentials.mjs): ui.credentials
-joined with commas, only with the UI acting as the person signed in (oidc);
-empty otherwise. Each must be a Secret's name.
+joined with commas, only with the UI acting as the person signed in (oidc or
+account); empty otherwise. Each must be a Secret's name, and none the account's own.
 */}}
 {{- define "thopus.uiCredentials" -}}
-{{- if eq (include "thopus.uiActions" .) "oidc" }}
+{{- $actions := include "thopus.uiActions" . }}
+{{- if or (eq $actions "oidc") (eq $actions "account") }}
 {{- $names := list }}
 {{- range .Values.ui.credentials | default list }}
 {{- if not (regexMatch "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" (toString .)) }}
 {{- fail (printf "ui.credentials: %q is not a Secret's name" (toString .)) }}
+{{- end }}
+{{- if and (eq $actions "account") (eq (toString .) (include "thopus.uiAccountSecret" $)) }}
+{{- fail (printf "ui.credentials: %s holds the UI's own sign-in, and is no place for a model key" .) }}
 {{- end }}
 {{- $names = append $names (toString .) }}
 {{- end }}

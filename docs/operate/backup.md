@@ -89,6 +89,7 @@ kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controlle
    | Secret | What to do |
    | --- | --- |
    | `claude-credentials` in `thopus-system` | add it, or set it in the UI after the restore |
+   | `thopus-ui-account` in `thopus-system` | leave out: you choose a new password |
    | each project's `gitea-credentials` | leave out: the restore makes new ones |
    | each project's `matrix-bot`, with the chart's homeserver | leave out: the restore makes new ones |
    | each project's `claude-credentials` | leave out: only the one in `thopus-system` is used |

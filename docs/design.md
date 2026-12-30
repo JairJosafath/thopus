@@ -3086,9 +3086,9 @@ file and Unit and a line for each link.
 ### Settings and Account settings
 
 Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
-The two pages and *What is missing* are there (#933); the forms but the model
-keys', and the built-in account, are *planned*. What stands elsewhere in this
-section holds until its step lands.
+The two pages and *What is missing* are there (#933), and the built-in account
+(#934, #936); the forms but the model keys' are *planned*. What stands elsewhere
+in this section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
 Advanced, with a sentence that says it is at the reader's own risk.
@@ -3114,7 +3114,14 @@ Advanced, with a sentence that says it is at the reader's own risk.
   signed token in a header, never a cookie, that ends after 12 hours, with a new
   password or with the Secret. The Secret is read for every write, and one that can't be
   read signs nobody in. With OIDC, or behind a host name, the account does not exist.
-  `ui/account.mjs` has it (`UI_ACTIONS=account`); the chart doesn't turn it on yet.
+  `ui/account.mjs` has it (`UI_ACTIONS=account`), and the chart turns it on
+  (`ui.auth.account.enabled`). Without it, what *UI actions* below says of a
+  port-forward holds.
+- **Who makes the Secrets.** The chart renders none. A Job after each install and
+  upgrade makes the account's and the model keys' (`ui.credentials`) when they are
+  missing, and never touches one that is there. It has a ServiceAccount of its
+  own that may create Secrets and not read them, and that goes, with its role, once
+  the Job is done. Until it has run, or when it fails, the account is closed.
 - **Settings are a grant of their own,** beside actions and model keys: a
   ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
   empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
@@ -3128,7 +3135,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
 
 ### UI actions
 
-With actions off (the default) the UI server writes three things: create a
+With the built-in account (the default on `localhost`) a signed-in person has every
+action below. With it off and actions off the UI server writes three things: create a
 Problem, append a prompt, pause or resume one, with or without its running
 Tasks (`spec.paused`, `spec.pauseRuns`; see *Pausing runs*). With
 `ui.actions.enabled`, each row below is one allowlisted request in
@@ -3152,7 +3160,8 @@ field, and by RBAC for anything else:
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
-Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
+Over `kubectl port-forward` the writes are `thopus:owner`'s, or without the
+built-in account the UI ServiceAccount's. Behind an
 Ingress a person signs in with OIDC (code flow with PKCE) and every write
 impersonates them, with prefixed names and groups, so the cluster's RBAC
 decides; the chart refuses actions behind an Ingress (`ui.allowedHosts` or
@@ -3166,13 +3175,13 @@ UI's ServiceAccount included; the operator counts it as a word from chat
 request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants.
 
 **Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
-With OIDC, the Secrets `ui.credentials` names in the release namespace
+With OIDC or the built-in account, the Secrets `ui.credentials` names in the release namespace
 (by default `claude-credentials`) take a model key from *Settings*, section
 *Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, bound in the release namespace to
-`ui.auth.oidc.credentialGroups`; never `get`. With OIDC the UI's ServiceAccount makes a
+`ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get`. With OIDC the UI's ServiceAccount makes a
 missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
 before a person writes it) and reads only its metadata: which keys are set and
 when come from `managedFields`, who from the annotation

@@ -28,6 +28,18 @@ spec:
         env:
         - name: PORT
           value: "8080"
+        # The built-in account signs one person in (ui/account.mjs), on the
+        # port-forward alone, as the chart does without OIDC or a host name.
+        - name: UI_ACTIONS
+          value: account
+        - name: UI_ACCOUNT_NAMESPACE
+          value: thopus-ui
+        # The model key a person sets from the UI, write-only, in the operator's
+        # namespace. make claude-secret makes the Secret.
+        - name: UI_CREDENTIALS
+          value: claude-credentials
+        - name: UI_CREDENTIALS_NAMESPACE
+          value: thopus-system
         ports:
         - name: http
           containerPort: 8080

@@ -264,8 +264,8 @@ status*, in a paragraph of its own right below a heading:
 
 The site puts it beside the heading, whose anchor stays as it was. GitHub shows
 the link. It says `experimental`, `tested against a stand-in` or, for what that
-release doesn't have yet, `after v0.33.2`. It can stand in a line of text or a
-table too. When the last page about v0.33.2 is gone, take the third one out of
+release doesn't have yet, `after v0.33.2` or `after v0.34.1`. It can stand in a line of text or a
+table too. When the last page about one of these releases is gone, take it out of
 [internal/shape](internal/shape/shape.go) and `layouts/_markup/render-link.html`.
 
 ## Versions
