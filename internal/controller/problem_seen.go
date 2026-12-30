@@ -521,7 +521,7 @@ func (r *ProblemReconciler) writeSeen(ctx context.Context, problem *factoryv1bet
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	repo := provider.Repository(problemRepository(problem))
 	main, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
 		[]string{model.ContextDir + "/", model.SeenDir + "/", model.ContextGapsFile})
 	if err != nil {

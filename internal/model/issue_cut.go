@@ -69,8 +69,9 @@ const cutPrecedence = "Where two lines here don't fit, the rules count first, th
 // IssueCut is the cut of an issue: what its builder is told.
 type IssueCut struct {
 	ontology.Cut
-	// Problem is the Problem's name and Commit that of its main it was cut from.
-	Problem, Commit string
+	// Repository is the Problem's repository and Commit that of its main it was
+	// cut from.
+	Repository, Commit string
 }
 
 // checkCuts refuses an issue whose about: names nothing, or that has only one
@@ -106,7 +107,7 @@ func checkCuts(plan Plan, reading ContextReading, refuse func(string, string, ..
 // CutIssue is a plan's issue with what its cut adds: its check first and each
 // rule after the acceptance criteria, then the rules, what isn't settled and
 // the version. An issue without about: comes back as it is.
-func (r ContextReading) CutIssue(issue PlanIssue, problem, commit string) (PlanIssue, error) {
+func (r ContextReading) CutIssue(issue PlanIssue, repository, commit string) (PlanIssue, error) {
 	if len(issue.About) == 0 {
 		return issue, nil
 	}
@@ -114,7 +115,7 @@ func (r ContextReading) CutIssue(issue PlanIssue, problem, commit string) (PlanI
 	if err != nil {
 		return PlanIssue{}, err
 	}
-	c := IssueCut{Cut: cut, Problem: problem, Commit: commit}
+	c := IssueCut{Cut: cut, Repository: repository, Commit: commit}
 	criteria := []string{"- [ ] Proof: " + oneLine(issue.Check)}
 	shown, _ := c.rules()
 	for _, rule := range shown {
@@ -224,8 +225,8 @@ func (c IssueCut) Text() string {
 		about[i] = "`" + id + "`"
 	}
 	fmt.Fprintf(&b, "Cut from %s, in `%s/`", strings.Join(about, ", "), ContextDir)
-	if c.Problem != "" {
-		fmt.Fprintf(&b, " of `%s`", ProblemRepository(c.Problem))
+	if c.Repository != "" {
+		fmt.Fprintf(&b, " of `%s`", c.Repository)
 	}
 	if c.Commit != "" {
 		fmt.Fprintf(&b, " at commit %s", c.Commit)

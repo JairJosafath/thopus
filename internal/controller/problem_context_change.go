@@ -99,7 +99,7 @@ func (r *ProblemReconciler) changeContext(ctx context.Context, problem *factoryv
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	repo := provider.Repository(problemRepository(problem))
 	dirs := []string{model.ContextDir + "/", model.SlicesDir + "/", model.SeenDir + "/", model.ContextGapsFile}
 	tree, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, dirs)
 	if err != nil {

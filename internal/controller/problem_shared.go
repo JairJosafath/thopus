@@ -207,7 +207,7 @@ func (r *ProblemReconciler) startShared(ctx context.Context, problem *factoryv1b
 	if err != nil {
 		return nil, "", err
 	}
-	plan, _, err := provider.ReadFiles(ctx, provider.Repository(model.ProblemRepository(problem.Name)), start.Branch,
+	plan, _, err := provider.ReadFiles(ctx, provider.Repository(problemRepository(problem)), start.Branch,
 		[]string{model.PlanDir + "/"})
 	if err != nil {
 		return nil, "", err

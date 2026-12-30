@@ -18,7 +18,9 @@ package model
 
 import (
 	"cmp"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"fmt"
 	"slices"
 	"strings"
@@ -53,6 +55,37 @@ var plannerGuideText string
 
 // ProblemRepository names the Gitea repository of Problem name.
 func ProblemRepository(problem string) string { return "problem-" + problem }
+
+// ProblemRepositoryApart is the name of Problem problem of project's repository
+// where the operator didn't make the one ProblemRepository names for it: a
+// name that no other Problem gets.
+func ProblemRepositoryApart(project, problem string) string {
+	sum := sha256.Sum256([]byte(project + "/" + problem))
+	end := "-" + hex.EncodeToString(sum[:5])
+	name := ProblemRepository(problem)
+	return strings.TrimRight(name[:min(len(name), problemRepositoryMax-len(end))], "-.") + end
+}
+
+// problemRepositoryMax is how long a repository's name may be on every Git
+// host.
+const problemRepositoryMax = 100
+
+// problemRepositoryPurpose ends the description of every Problem's repository.
+const problemRepositoryPurpose = ": the planner's workspace"
+
+// ProblemRepositoryDescription is the description the operator makes a
+// Problem's repository with, as every release did. It says whose the
+// repository is: whoever administers it may change it, and no agent does. Its
+// words never change.
+func ProblemRepositoryDescription(project, problem string) string {
+	return "Problem " + project + "/" + problem + problemRepositoryPurpose
+}
+
+// DescribesProblemRepository reports whether description is one the operator
+// makes a Problem's repository with, whichever Problem's.
+func DescribesProblemRepository(description string) bool {
+	return strings.HasPrefix(description, "Problem ") && strings.HasSuffix(description, problemRepositoryPurpose)
+}
 
 // ProblemWorkspace is what the planner reads before a round: the Problem, the
 // namespace's story, the installed catalog and the Units' repositories.

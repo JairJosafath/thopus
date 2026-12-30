@@ -273,7 +273,7 @@ Polling stays the contract; a delivery only shortens the wait
    Crews, the Task controller its Tasks whose issue, Standard-change issue,
    pull request or branch the delivery names (the `indexTaskRepository`
    index), or every unfinished one when it names neither, and the Problem
-   controller the Problem whose repository is `problem-<name>`, whose Plan Tasks
+   controller the Problem whose `status.repositoryURL` names it, whose Plan Tasks
    the Task controller enqueues the same way. Only objects on that
    GitProvider are enqueued; each reconcile reads the host as a poll would.
 4. The receiver remembers each GitProvider's last verified and last refused

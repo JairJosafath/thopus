@@ -343,7 +343,7 @@ var ErrUnpinnedRef = errors.New("template ref is not a tag or commit")
 // retry makes the directory appear at a tag or commit.
 var ErrTemplatePathNotFound = errors.New("template path is not a directory at the ref")
 
-// ErrRepositoryNotFound is History's error for a repository the host doesn't
+// ErrRepositoryNotFound is the error of History and RepositoryDescription for a repository the host doesn't
 // have, as Git's own "repository not found".
 var ErrRepositoryNotFound = errors.New("repository not found")
 
@@ -408,6 +408,11 @@ func CredentialAnswer(host string, status int, account string) error {
 type GitHost interface {
 	// EnsureRepository creates owner/name if it doesn't exist, and returns it.
 	EnsureRepository(ctx context.Context, name, description string) (Repository, error)
+	// RepositoryDescription is what the host says repo is, which EnsureRepository
+	// wrote on one it made: whoever administers the repository may change it, and
+	// no agent's account does. A repository that isn't there is
+	// ErrRepositoryNotFound.
+	RepositoryDescription(ctx context.Context, repo Repository) (string, error)
 	// History returns up to limit commits on the default branch, newest first, or
 	// on another branch when the default one is missing. An empty repository has
 	// none; a missing one is ErrRepositoryNotFound, and one the host refuses
