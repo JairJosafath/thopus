@@ -36,7 +36,7 @@ const (
 )
 
 // TestVerifyReleaseFollowsTheGuidesProblem holds Verify Release's Problem step to
-// docs/getting-started/quickstart.md's "Without a token" (#1083), so an install's Problem
+// docs/getting-started/stand-in.md's "Without a token" (#1083), so an install's Problem
 // reaches a release with the published chart and the guide alone: the step
 // runs every command of the section, in order, kubectl as $KUBECTL, from the
 // guide's clone; it changes the cluster and Gitea with nothing else; the
@@ -45,7 +45,7 @@ const (
 func TestVerifyReleaseFollowsTheGuidesProblem(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join("..", "..")
-	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideProblemSection)
+	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "stand-in.md"), guideProblemSection)
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	step := verifyReleaseStep(t, workflow, verifyProblemStep)
 	if step.WorkingDirectory != "guide" {
@@ -189,7 +189,7 @@ func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 			"want a Deployment and the Unit released",
 			unit.Name, unit.Framework, unit.Deployment, plan.Releases)
 	}
-	section := guideSection(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideProblemSection)
+	section := guideSection(t, readFile(t, root, "docs", "getting-started", "stand-in.md"), guideProblemSection)
 	if says := "`" + unit.Framework + "` with\n`" + unit.Deployment + "`"; !strings.Contains(section, says) &&
 		!strings.Contains(section, strings.ReplaceAll(says, "\n", " ")) {
 		t.Errorf("%q doesn't say the stand-in takes %s with %s, as it does on the chart's catalog",

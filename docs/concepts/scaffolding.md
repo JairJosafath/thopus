@@ -56,20 +56,12 @@ repository and **push the new tag first**:
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
-Then name that tag, and every part that uses the Standard gets a pull request:
+Then open the standard's page, press *Bump the ref* and name that tag. You find the page under *Kubernetes* in the menu,
+once *Advanced mode* is on in **Account settings**, *Preferences*. Every part that uses it gets a
+pull request.
 
-```yaml {filename="standard.yaml"}
-spec:
-  template:
-    ref: v0.2.0
-```
-
-```sh
-kubectl patch standard shell-standard -n webshop --type merge --patch-file standard.yaml
-```
-
-If you patched before the tag was there, the part says `UnpinnedRef` and doesn't try again.
-Set `ref` back to the old version, wait until the part says `UpToDate`, then set the new one.
+If the tag wasn't there yet, the part says `UnpinnedRef` and doesn't try again. Go back to the old version, wait until the
+part says `UpToDate`, then name the new one.
 
 | What happens | Then |
 | --- | --- |

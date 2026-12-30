@@ -1,6 +1,7 @@
 # Build an app by hand
 
-You write what a planner would write: an app, its crew and one issue. The app is
+For people who know Kubernetes, at your own risk. [The UI](problems.md) needs none of
+this. You write what a planner would write: an app, its crew and one issue. The app is
 `orders-cli`, a small Go program that totals an order.
 
 ![An app built by hand. Three files, for the project, the app with its part, and the crew, make one repository, orders-cli. An issue there becomes a pull request.](../drawings/by-hand.svg)
@@ -153,7 +154,7 @@ all four parts. It names `orders-api`'s templates one by one and gives it a
 `place`, and neither can change on a Unit. So delete yours first; its crew goes with
 it. On v0.33.2 or older, also delete the repository `webshop/orders-api` in Gitea,
 and remove the file's three `place:` blocks
-([why](problems.md#on-v0332-or-older)). Then:
+([why](../advanced/day-to-day.md#on-v0332-or-older)). Then:
 
 ```bash
 kubectl -n webshop delete unit orders-api

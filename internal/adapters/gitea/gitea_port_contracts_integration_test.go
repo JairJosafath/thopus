@@ -93,12 +93,14 @@ func TestIssuesContractIntegration(t *testing.T) {
 func TestIssueCommentsContractIntegration(t *testing.T) {
 	t.Parallel()
 	e := newContractEnv(t)
-	contract.IssueComments(t, contract.IssueCommentsEnv{
+	env := contract.IssueCommentsEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.Issues) {
 			p := e.provider(t)
 			return p, p
 		},
-	})
+	}
+	contract.IssueComments(t, env)
+	contract.IssueLabelHistory(t, env)
 }
 
 // contractRunnerLabel is what the workflow NoLog pushes runs on, and the

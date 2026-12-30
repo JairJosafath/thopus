@@ -400,8 +400,8 @@ fixtures`: `hack/seed/seed.sh` with no projects, so no Secrets, plus the
 `internal/adapters/gitea` and `test/gitea`. `test/gitea` signs a person in
 to Gitea through a fake OpenID Connect issuer on localhost, with the seed's
 teams and the chart's sign-in step (`hack/gitea-local.sh oidc`, #613); it
-needs the local Gitea's CLI, so against another `THOPUS_GITEA_URL` it
-skips. The local Gitea signs people up as the chart's does with
+needs the local Gitea's CLI, and the test of which organizations the seed uses
+needs its admin's password, so against another `THOPUS_GITEA_URL` both skip. The local Gitea signs people up as the chart's does with
 `gitea.auth.oidc`: through a sign-in only, never with a password. A first run takes about three minutes, mostly
 pushing the templates; later runs take about half a minute. The packages
 test (`TestGiteaPackagesIntegration`) installs what it publishes with the
@@ -422,7 +422,7 @@ kubectl: the `templates` organization with every tag in
 token. Use it to check template work on any device: a wording fix, a new tag in
 `versions.txt`, or how the seed pushes and tags. A second run changes nothing,
 and warns when a template no longer matches its tag. `hack/seed_test.sh`
-covers the file mode against a stand-in Gitea.
+covers the file mode, and which organizations the seed uses, against a stand-in Gitea.
 
 The Tests workflow runs `make test-gitea` on pull requests to main and on
 main, with node and uv set up in its job, so the tests that install the

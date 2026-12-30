@@ -22,7 +22,7 @@ An external Agent fills a Crew's spot from outside the cluster
 (docs/guides/external-agents.md). The operator offers it a Task in a comment on
 the Task's issue; thopus lists those offers and answers them. It reads the
 Crews, Units and GitProviders from FILE (cluster.yaml under -C unless set),
-what kubectl get -o yaml printed of the project's namespace, and clones a
+which Set up its folder in the UI's account settings downloads, and clones a
 claimed Task's branch into work/<task> under -C.
 
 THOPUS_OPERATOR is the operator's login on the Git host, which the
@@ -73,7 +73,7 @@ done: an implementer's pushed commit, the branch's head
 
 string
 
-what kubectl get -o yaml printed of the project's namespace; cluster.yaml under -C unless set
+the project's objects as YAML, which the UI downloads for the agent; cluster.yaml under -C unless set
 
 ### `-session`
 
@@ -104,18 +104,18 @@ Usage:
 Templates people share, each version proven by tests (docs/guides/shared-templates.md).
 list shows them with the result and the date of their proof. add shows what
 a template tells agents, asks a person for a yes, and prints the catalog
-entries for kubectl apply. used says what the list says now of the entries a
+entries to apply. used says what the list says now of the entries a
 project has, and exits with 1 when one is withdrawn.
 
-FILE is what kubectl get -o yaml printed of the project's catalog. thopus
-itself reaches no cluster.
+FILE is the project and its catalog as YAML (docs/advanced/templates.md).
+thopus itself reaches no cluster.
 ```
 
 ### `-f`
 
 string
 
-what kubectl get -o yaml printed of the project and its catalog; add and used read cluster.yaml unless set
+the project and its catalog as YAML; add and used read cluster.yaml unless set
 
 ### `-list`
 

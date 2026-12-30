@@ -30,7 +30,7 @@ import (
 
 const (
 	notes   = "https://github.com/JairJosafath/thopus/releases"
-	upgrade = "docs/install/upgrade.md"
+	upgrade = "docs/install/update.md"
 )
 
 // Generator is the page.

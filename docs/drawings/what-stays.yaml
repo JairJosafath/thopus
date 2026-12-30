@@ -1,0 +1,40 @@
+alt: >-
+  Two ways to uninstall. One takes away thopus, its UI and the running Git host, and keeps projects,
+  repositories and keys, so that installing again brings all back. The other deletes those too, and
+  only a backup brings them back.
+width: 720
+draw:
+  - row:
+      - {box: uninstall.sh, id: plain, role: operator, icon: terminal, text: Keeps your data.}
+      - {box: "--delete-data", id: all, role: fence, icon: terminal, text: Keeps nothing.}
+    gap: 60
+  - row:
+      - group: Stays in the cluster
+        id: stays
+        role: git
+        icon: database
+        column: [Projects, Repositories, Keys]
+      - group: Goes for good
+        id: goes
+        role: fence
+        icon: warning
+        column: [{box: Projects, id: p2}, {box: Repositories, id: r2}, {box: Keys, id: k2}]
+    gap: 60
+  - row:
+      - {box: Install again, id: again, role: you, icon: person, text: All is back.}
+      - {box: Your backup, id: backup, role: you, icon: database, text: The only way back. It has no keys.}
+    gap: 60
+links:
+  - plain -> stays
+  - all -> goes
+  - stays -> again
+  - goes -> backup
+phone:
+  draw:
+    - {box: uninstall.sh, id: plain, role: operator, icon: terminal, text: "Keeps projects, repositories and keys."}
+    - {box: Install again, id: again, role: you, icon: person, text: All is back.}
+    - {box: "--delete-data", id: all, role: fence, icon: terminal, text: Deletes those too.}
+    - {box: Your backup, id: backup, role: you, icon: database, text: The only way back. It has no keys.}
+  links:
+    - plain -> again
+    - all -> backup

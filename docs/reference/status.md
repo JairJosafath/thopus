@@ -94,7 +94,7 @@ No factory with real models has been watched from an idea to a release with thes
 | Feature | Level | How it was checked |
 | --- | --- | --- |
 | A release on the built-in Gitea, with its binaries and `SHA256SUMS` | Run with stand-ins | Each minor release |
-| [Releases on GitHub](../guides/deploys.md) or [GitLab](../guides/deploys.md#publish-releases-to-gitlab) | Tested against fakes | |
+| [Releases on GitHub](../guides/deploys.md) or [GitLab](../guides/deploys.md#publish-to-github-or-gitlab) | Tested against fakes | |
 | A release that builds an image, of a part in a shared repository | Tested against fakes | Each host's release steps, with either part first |
 | [Deploys to AWS](../guides/aws.md) | Tested against fakes | No real account yet |
 | [Deploys with Argo CD](../guides/deploys.md) | Tested against fakes | |
@@ -121,7 +121,7 @@ No factory with real models has been watched from an idea to a release with thes
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Run with stand-ins, after 0.33.2 | A backup of one Kind cluster restored on a new one: every repository, `main`'s commit, the issues and the chat. Then a crew merged a change there |
 | [Uninstall](../install/uninstall.md) | Run with stand-ins | Once, on Kind: nothing was left |
-| [`uninstall.sh`](../install/uninstall.md#with-one-command), and `install.sh`'s questions and sign-in link, [`after v0.34.1`](status.md) | Tested against fakes | Faked cluster |
+| [`uninstall.sh`](../install/remove.md#with-one-command), and `install.sh`'s questions and sign-in link, [`after v0.34.1`](status.md) | Tested against fakes | Faked cluster |
 | Nodes with ARM processors | Not tested | From 0.34.1. *Release* starts each image on ARM before it publishes; no install is on record. The Android emulator is for `amd64` only |
 
 ## Example: read a row

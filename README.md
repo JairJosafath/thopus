@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="docs/getting-started/quickstart.md">Quickstart</a> ·
+  <a href="docs/install/where.md">Where can I run it?</a> ·
   <a href="docs/concepts/how-thopus-understands.md">The ontology</a> ·
   <a href="docs/concepts/configure-it.md">Configuration</a> ·
   <a href="docs/reference/status.md">What is proven</a> ·
@@ -60,17 +61,18 @@ comes with the release after 0.33.2.</sub>
 ## Try it
 
 ```sh
-curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
-bash quickstart.sh
+curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh && bash quickstart.sh
 ```
 
-The script makes a small cluster on your machine and shows an idea become a merged change, at
+One command on your own machine. You don't need to know Kubernetes: the script brings a small cluster inside
+Docker, and you work in the browser. It shows an idea become a merged change, at
 <http://localhost:8080>. A script plays the agents, so you need no account and no model key. It takes Docker on
 an `amd64` machine, about 4 CPUs and 8 GiB of memory, and four minutes or more. ARM, such as a Mac with an M chip,
 needs 0.34.1 or later. `bash quickstart.sh --down` removes the cluster.
 
-Then [install it with Helm](docs/getting-started.md) and [build an app of your
-own](docs/getting-started/problems.md).
+Then [set it up](docs/getting-started/set-up.md) in the browser and [build an app of your
+own](docs/getting-started/problems.md). For a team there is a [production
+install](docs/getting-started/dedicated.md), one command too.
 
 ## A real change
 
