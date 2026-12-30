@@ -333,7 +333,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
         conditions: [{ type: 'AgentAccess', status: 'True', reason: 'Available', message: 'ok' }],
       },
     })
-    const look = async ([width, height], theme) => {
+    const look = async ([width, height], theme, forms) => {
       const options = { viewport: { width, height }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 }
       for (const [tab, list] of Object.entries(forms)) {
         const page = await open(tab, options)
@@ -351,7 +351,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
             })
         }
         await button(page, list[0][1]).first().waitFor()
-        await check('list')
+        if (list.length > 1) await check('list')
         for (const [name, press] of list) {
           await button(page, press).first().click()
           await page.locator('.settings-body form').waitFor()
@@ -361,11 +361,15 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
         await page.context().close()
       }
     }
-    for (const size of [
+    const sizes = [
       [1440, 1000],
       [390, 844],
-    ])
-      await Promise.all(['light', 'dark'].map((theme) => look(size, theme)))
+    ]
+    for (const size of sizes) await Promise.all(['light', 'dark'].map((theme) => look(size, theme, forms)))
+    // A chat is connected where the project has none.
+    api.remove('chats', 'webshop')
+    for (const size of sizes)
+      await Promise.all(['light', 'dark'].map((theme) => look(size, theme, { chat: [['connect', 'Connect a chat']] })))
     assert.deepEqual(found, [])
   })
 })
