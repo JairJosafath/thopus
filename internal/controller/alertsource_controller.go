@@ -51,7 +51,8 @@ type AlertSourceReconciler struct {
 	Scheme *runtime.Scheme
 	// APIReader reads the source's Secret live: the operator caches no
 	// Secrets, so it reads the Secret on each poll. It reads the source
-	// live before a drain too, so a status write starts from its latest.
+	// live before a drain too, so a status write starts from its latest, and
+	// at the start of a reconcile while the cache is behind (newest).
 	APIReader client.Reader
 	// Git builds the Provider of a Unit's GitProvider, where its
 	// alerts are filed.
@@ -71,6 +72,10 @@ type AlertSourceReconciler struct {
 	PollInterval time.Duration
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+
+	// newest tells a cache that is behind the reconciler's own last write of a
+	// AlertSource, whose status it is compared with (#969).
+	newest newestSeen
 }
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=alertsources,verbs=get;list;watch
@@ -102,12 +107,13 @@ func (r *AlertSourceReconciler) now() time.Time {
 // comment is due sooner.
 func (r *AlertSourceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var src factoryv1beta1.AlertSource
-	if err := r.Get(ctx, req.NamespacedName, &src); err != nil {
+	if err := getNewest(ctx, &r.newest, r.Client, r.APIReader, req.NamespacedName, &src); err != nil {
 		if apierrors.IsNotFound(err) && r.Receiver != nil {
 			r.Receiver.forget(req.NamespacedName)
 		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	defer r.newest.saw(&src)
 	status := src.Status.DeepCopy()
 	poll := ctrl.Result{RequeueAfter: r.pollInterval()}
 
