@@ -89,7 +89,8 @@ On a release after v0.33.2 you can also [walk through what it understood](../gui
 it assumed.
 
 If it can't go on without you, the phase is `NeedsInput` and the page asks. Type
-your answer and press *Answer*.
+your answer and press *Answer*. If the page says that *its setup needs a fix*, no answer helps:
+[make what it names](../help/troubleshooting.md#nothing-happens-after-you-describe-an-app).
 
 ![An app's page with a question of the planner](../guides/images/app-asks.webp "The question, and the box that answers it. Demo data.")
 

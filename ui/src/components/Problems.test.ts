@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { DEMO_NAMESPACE, demoStory } from '../demo/fixture'
+import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { ProblemWriter } from '../k8s/problems'
 import type { Problem } from '../k8s/types'
 import { FixedNow } from '../lib/hooks'
@@ -345,6 +346,26 @@ describe('the Problems area', () => {
     expect(c).toMatch(/class="problem-card-round" title="[^"]+"><strong>Round 3 · Tended:<\/strong>/)
     expect(card('loyalty-points')).toContain('Waits for your answer: ')
     expect(card('gift-cards')).toContain('Paused; 1 Task still running: gift-cards-api-3')
+  })
+
+  it('says a setup fault on its card, not that it waits for an answer (#919)', () => {
+    const data = demoStory(now)
+    setupFault(data, 'loyalty-points', SETUP_FAULTS[0])
+    const one = renderToStaticMarkup(
+      createElement(
+        FixedNow.Provider,
+        { value: now },
+        createElement(Problems, {
+          problems: data.problems.filter((p) => p.metadata.name === 'loyalty-points'),
+          canCreate: true,
+          pageHref,
+          onNewProblem: () => {},
+        }),
+      ),
+    )
+    expect(one).toContain(`Its setup needs a fix: ${SETUP_FAULTS[0]}`)
+    expect(one).toContain('Needs a setup fix')
+    expect(one).not.toMatch(/your answer|your input/)
   })
 
   it('leaves the prompt box, the pause buttons and the details to the Problem’s page', () => {

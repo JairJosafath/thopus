@@ -17,7 +17,7 @@ import type {
 } from '../k8s/types'
 import { problemTarget } from '../k8s/crews'
 import { findCondition } from '../k8s/types'
-import { describeProblemPhase } from './problem'
+import { describeProblemPhase, SETUP_FIX, setupFaultOf } from './problem'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
 import { outsideTurn } from './outside'
@@ -64,7 +64,9 @@ interface LifecycleDef {
   sides?: SideStateDef[]
   /** What moves the object along its path. */
   moves: string
-  describe: (phase: string | undefined) => { label: string; tone: Tone; explanation: string }
+  describe: (phase: string | undefined, conditions?: Condition[]) => { label: string; tone: Tone; explanation: string }
+  /** What a person does instead of the step's own words, when the conditions say something else holds it. */
+  stuck?: (phase: string | undefined, conditions?: Condition[]) => string | undefined
   /** For a kind with no phases (an empty path): what a person does with it, always. */
   still?: string
 }
@@ -119,7 +121,9 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
       { phase: 'HandWritten', person: 'Write its Units by hand: it has no idea, so no planner runs.' },
     ],
     moves: 'A new prompt starts a round; with autopilot on, the Problem starts tending rounds by itself.',
-    describe: (phase) => describeProblemPhase(phase as ProblemPhase | undefined),
+    describe: (phase, conditions) => describeProblemPhase(phase as ProblemPhase | undefined, conditions),
+    stuck: (phase, conditions) =>
+      phase === 'NeedsInput' && setupFaultOf(conditions) ? `Read what its setup lacks. ${SETUP_FIX}` : undefined,
   },
   Unit: {
     path: [
@@ -289,17 +293,23 @@ export interface LifecycleView {
 /**
  * Where an object of this kind is on its lifecycle. On a side exit no step of
  * the path is marked done: status says which exit, not where it left the path.
+ * The conditions tell apart what one phase holds two of: a Problem's NeedsInput
+ * is the planner's question or a setup fault (#919).
  */
-export function lifecycleOf(kind: LifecycleKind, phase: string | undefined): LifecycleView {
+export function lifecycleOf(kind: LifecycleKind, phase: string | undefined, conditions?: Condition[]): LifecycleView {
   const def = LIFECYCLES[kind]
   const side = def.sides?.find((s) => s.phase === phase)
   const at = def.path.findIndex((s) => s.phase === (side ? side.on : phase))
   const exit = def.exits.find((s) => s.phase === phase)
-  const view = (s: StepDef, state: StepState): StepView => ({ phase: s.phase, ...def.describe(s.phase), state })
+  const view = (s: StepDef, state: StepState): StepView => ({
+    phase: s.phase,
+    ...def.describe(s.phase, conditions),
+    state,
+  })
   const path = def.path.map((s, i) =>
     view(s, at < 0 ? (exit ? 'off' : 'next') : i < at ? 'done' : i === at ? 'current' : 'next'),
   )
-  if (side && at >= 0) path[at] = { ...path[at], side: { phase: side.phase, ...def.describe(side.phase) } }
+  if (side && at >= 0) path[at] = { ...path[at], side: { phase: side.phase, ...def.describe(side.phase, conditions) } }
   const exits = def.exits.map((s) => view(s, s === exit ? 'current' : 'off'))
   // The phase the object reported: a side state is itself, though the path marks its step.
   const current = side
@@ -311,7 +321,11 @@ export function lifecycleOf(kind: LifecycleKind, phase: string | undefined): Lif
     path,
     exits,
     current,
-    person: step?.person ?? def.still ?? `Nothing yet: the factory has not reported on this ${kind} yet.`,
+    person:
+      def.stuck?.(phase, conditions) ??
+      step?.person ??
+      def.still ??
+      `Nothing yet: the factory has not reported on this ${kind} yet.`,
     moves: def.moves,
   }
 }

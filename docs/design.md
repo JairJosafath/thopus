@@ -2840,11 +2840,16 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Pause* or *Resume*; its first tab, *Story*, pins the next decision (the
   planner's question first) above one prompt field that both answers the
   planner and asks for a change, then the story so far, its rounds in words,
-  in six controls at most; *Parts of your app*, *What thopus knows* and
-  *Settings* (autopilot, parallel, publishing) are tabs of their own. With
-  Advanced on, the Problem's full page shows. **Shipped** (#573), the idea
-  owner's second place (the Problems area's `shipped` tab), lists what of
-  each app is live, newest first (`ui/src/model/shipped.ts`): each version a
+  in six controls at most. `NeedsInput` is a question only when its reason is
+  `PlannerNeedsInput`; the operator's own wait (reason `NotFound`: a missing
+  Agent, GitProvider, Secret or catalog entry, or a name in the way) is a
+  *setup fault* (#919): every view says what is missing and that whoever runs
+  thopus fixes it, with no question and no prompt field, and *Decisions* lists
+  it under *To fix*. It ends by itself once the thing is there.
+  *Parts of your app*, *What thopus knows* and *Settings* (autopilot,
+  parallel, publishing) are tabs of their own. With Advanced on, the
+  Problem's full page shows. **Shipped** (#573), the idea owner's second
+  place (the Problems area's `shipped` tab), lists what of each app is live, newest first (`ui/src/model/shipped.ts`): each version a
   Unit's `status.deploys[]` says runs somewhere, where (production marked),
   how its tool reports it, what comes next there, its address and the bug
   filed for it, and what changed in it. A release keeps no notes, so what
