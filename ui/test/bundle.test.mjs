@@ -27,6 +27,8 @@ async function fixtureNames() {
   visit(demoFactory(0))
   // The built-in Git host is named after what it is, a word that Settings' form offers too (#940).
   names.delete('gitea')
+  // The built-in Deployment that an Argo CD environment needs of a part, which the page checks by its name (#994).
+  names.delete('k8s-manifests')
   return [...names]
 }
 

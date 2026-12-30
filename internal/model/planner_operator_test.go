@@ -65,6 +65,7 @@ func chartCatalog(t *testing.T) []CatalogEntry {
 					DeploysItself       bool     `yaml:"deploysItself"`
 					ReadsOperations     bool     `yaml:"readsOperations"`
 					SignedCalls         bool     `yaml:"signedCalls"`
+					ReleasesFiles       bool     `yaml:"releasesFiles"`
 					WiredBy             []string `yaml:"wiredBy"`
 				} `yaml:"spec"`
 			} `yaml:"entries"`
@@ -77,7 +78,8 @@ func chartCatalog(t *testing.T) []CatalogEntry {
 	for _, e := range values.Catalog.Entries {
 		entries = append(entries, CatalogEntry{Side: e.Kind, Name: e.Name, Description: e.Spec.Description,
 			SupportedTypes: e.Spec.SupportedTypes, SupportedFrameworks: e.Spec.SupportedFrameworks,
-			DeploysItself: e.Spec.DeploysItself, ReadsOperations: e.Spec.ReadsOperations, SignedCalls: e.Spec.SignedCalls, WiredBy: e.Spec.WiredBy})
+			DeploysItself: e.Spec.DeploysItself, ReadsOperations: e.Spec.ReadsOperations, SignedCalls: e.Spec.SignedCalls, WiredBy: e.Spec.WiredBy,
+			ReleasesFiles: e.Spec.ReleasesFiles})
 	}
 	return entries
 }

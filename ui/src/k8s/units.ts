@@ -3,6 +3,7 @@
 // Standard's files left out through factory.thopus.io/standard-take or
 // factory.thopus.io/standard-keep, set when CI runs the full check (spec.checks),
 // approve the version waiting at one of its deploy targets (spec.deploy[i].approved),
+// set where it ships and in what order (spec.deploy, #994),
 // start a Task from a goal with the Unit's Crew, and start a Benchmark on it
 // (docs/plans/done/harness-choice.md, step 11). server.mjs passes on
 // exactly these requests; the CRDs decide the rest, so a refused write shows
@@ -11,6 +12,7 @@
 import { signedFetch } from './account'
 import type { NewBenchmark } from '../model/benchmarkForm'
 import { approvePatch } from '../model/deploys'
+import type { Stop } from '../model/whereItGoes'
 import {
   GROUP,
   VERSION,
@@ -86,6 +88,55 @@ export function checksPatch(checks: ChecksMode): { op: 'add'; path: '/spec/check
   return [{ op: 'add', path: '/spec/checks', value: checks }]
 }
 
+/** The JSON patch of where a Unit ships: the whole list, after a test of the generation it was worked out from. */
+export function deployPatch(generation: number, stops: Stop[]) {
+  return [
+    { op: 'test', path: '/metadata/generation', value: generation },
+    { op: 'add', path: '/spec/deploy', value: stops },
+  ]
+}
+
+/** One Unit's new list, and the generation the page worked it out from. */
+export interface DeployChange {
+  name: string
+  generation: number
+  stops: Stop[]
+}
+
+/** A Unit whose list wasn't changed, and why; `stale` when somebody changed the Unit meanwhile. */
+export interface DeployFailure {
+  name: string
+  error: unknown
+  stale: boolean
+}
+
+/**
+ * Sets where several Units ship. Each is tried first, and when the API server
+ * would refuse one, none is written (`tried`); then each is written, and one
+ * that fails keeps the list it had.
+ */
+export async function setDeploys(
+  writer: UnitWriter,
+  namespace: string,
+  changes: DeployChange[],
+): Promise<{ failed: DeployFailure[]; tried: boolean }> {
+  const send = async (dryRun: boolean) => {
+    const answers = await Promise.all(
+      changes.map(async ({ name, generation, stops }): Promise<DeployFailure | undefined> => {
+        try {
+          await writer.setDeploy(namespace, name, generation, stops, dryRun)
+          return undefined
+        } catch (error) {
+          return { name, error, stale: error instanceof ApiError && error.code === 409 }
+        }
+      }),
+    )
+    return answers.filter((f) => f !== undefined)
+  }
+  const refused = await send(true)
+  return refused.length ? { failed: refused, tried: true } : { failed: await send(false), tried: false }
+}
+
 /**
  * Retries a Unit's scaffold, answers its Standard's files left out, sets
  * its checks and starts Tasks on it; rejects with the API's message when it
@@ -102,6 +153,12 @@ export interface UnitWriter {
    * none. Rejects with STALE_APPROVAL when it no longer is.
    */
   approveDeploy(namespace: string, name: string, index: number, entry: UnitDeploy, version: string): Promise<void>
+  /**
+   * Sets where the Unit ships, whole, if its spec is still at `generation`; the
+   * server keeps each entry's pin and approval. With `dryRun` the API server
+   * only says whether it would take it.
+   */
+  setDeploy(namespace: string, name: string, generation: number, stops: Stop[], dryRun?: boolean): Promise<void>
   /** Resolves to the new Task's name. */
   startTask(namespace: string, unit: string, crew: Crew, goal: string): Promise<string>
   /** Creates the Benchmark (model/benchmarkForm's benchmarkManifest); resolves to its name. */
@@ -167,6 +224,15 @@ export class LiveUnitWriter implements UnitWriter {
       }
       throw err
     }
+  }
+
+  async setDeploy(namespace: string, name: string, generation: number, stops: Stop[], dryRun = false): Promise<void> {
+    const path = `${resourcePath(RESOURCES.units, namespace)}/${encodeURIComponent(name)}`
+    await this.send(`${this.baseUrl}${path}${dryRun ? '?dryRun=All' : ''}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      body: JSON.stringify(deployPatch(generation, stops)),
+    })
   }
 
   async startTask(namespace: string, unit: string, crew: Crew, goal: string): Promise<string> {

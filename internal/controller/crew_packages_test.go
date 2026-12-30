@@ -165,7 +165,7 @@ var _ = Describe("Crew release packages", func() {
 		}).Should(Succeed())
 	})
 
-	It("warns of no missing release where the Unit's workflow may make none (#923)", func() {
+	It("asks for nothing where the Unit's workflow had no release to make (#923, #958)", func() {
 		ns := newProjectNamespace()
 		// Its Deployment is k8s-manifests, which makes no release without a Dockerfile.
 		readyUnit(ns)
@@ -175,7 +175,9 @@ var _ = Describe("Crew release packages", func() {
 		taggingCrew(ns)
 
 		Eventually(func(g Gomega) {
-			releasePackages(g, ns, "Failed", metav1.ConditionFalse, "NoRelease")
+			packages := releasePackages(g, ns, "NoPackage", metav1.ConditionTrue, "NoPackage")
+			g.Expect(packages.Message).To(HavePrefix("v0.1.0 has no release, and needs none: "))
+			g.Expect(packages.Message).NotTo(ContainSubstring("skipped"))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			g.Expect(moduleEvents(g, ns, "NoRelease")).To(BeEmpty())

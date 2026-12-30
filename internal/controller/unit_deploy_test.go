@@ -217,7 +217,7 @@ func targetName(ns, name string) string { return ns + "/" + name }
 var _ = Describe("Unit deploys", func() {
 	DescribeTable("refuses a spec.deploy its CEL rules or schema reject",
 		func(deploy []factoryv1beta1.UnitDeploy, message string) {
-			ns := newProjectNamespace()
+			ns := newNamespace()
 			unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 			unit.Spec.Deploy = deploy
 			Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring(message)))
