@@ -1,0 +1,107 @@
+# What waits for a person before it merges decides who guards an app, so saying it is
+# a setting and not daily work (docs/plans/everyday-settings-in-the-ui.md, "Approval
+# rules"). Whatever way a write comes, only someone who may change settings in the
+# namespace (use on settings.ui.thopus.io, which only RBAC knows) or can read its
+# Secrets changes:
+# - a Problem's spec.crewDefaults.approval, and a Crew's spec.approval and
+#   specApproval: set, change, reorder and take away, in a new object too;
+# - what ties a rule to a change: the Crew's label problem and annotation
+#   problem-crew-defaults, by which the operator decides whether a Crew follows its
+#   app's rules, and a Task's label crew, by which it finds them;
+# - the ownerReferences of a Problem and a Crew: with an owner that isn't there the
+#   cluster deletes the Crew, and a Task whose Crew is gone has no rules.
+# Everything else stays free, approving a change included.
+#
+# The operator has use, for copying an app's rules to its Crews. Nobody is let through
+# for being a ServiceAccount, unlike in the settings' other policies: nothing thopus
+# installs writes rules.
+#
+# The label policy-probe, and the chart's copy, dist/chart/templates/extras/
+# approval-rules-by-settings.yaml: see settings_secret_policy.yaml.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: approval-rules-by-settings
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["factory.thopus.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["crews", "problems"]
+      - apiGroups: ["factory.thopus.io"]
+        apiVersions: ["*"]
+        operations: ["UPDATE"]
+        resources: ["tasks"]
+  variables:
+    - name: crew
+      expression: "request.resource.resource == 'crews'"
+    - name: may
+      expression: >-
+        authorizer.group('ui.thopus.io').resource('settings').namespace(request.namespace).check('use').allowed() ||
+        authorizer.group('').resource('secrets').namespace(request.namespace).check('get').allowed()
+    - name: labels
+      expression: "has(object.metadata.labels) ? object.metadata.labels : {}"
+    - name: oldLabels
+      expression: "oldObject != null && has(oldObject.metadata.labels) ? oldObject.metadata.labels : {}"
+    - name: record
+      expression: >-
+        has(object.metadata.annotations) && 'factory.thopus.io/problem-crew-defaults' in object.metadata.annotations ?
+        object.metadata.annotations['factory.thopus.io/problem-crew-defaults'] : ''
+    - name: oldRecord
+      expression: >-
+        oldObject != null && has(oldObject.metadata.annotations) &&
+        'factory.thopus.io/problem-crew-defaults' in oldObject.metadata.annotations ?
+        oldObject.metadata.annotations['factory.thopus.io/problem-crew-defaults'] : ''
+  validations:
+    - expression: "!('factory.thopus.io/policy-probe' in variables.labels)"
+      message: "probe of approval-rules-by-settings 1"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'problems' ||
+        (has(object.spec.crewDefaults) && has(object.spec.crewDefaults.approval) ? object.spec.crewDefaults.approval : []) ==
+        (oldObject != null && has(oldObject.spec.crewDefaults) && has(oldObject.spec.crewDefaults.approval) ?
+        oldObject.spec.crewDefaults.approval : []) ||
+        variables.may
+      message: "spec.crewDefaults.approval is set and changed only by someone who may change settings here, or can read the namespace's Secrets: it says which changes wait for a person"
+      reason: Forbidden
+    - expression: >-
+        !variables.crew ||
+        ((has(object.spec.approval) ? object.spec.approval : []) ==
+        (oldObject != null && has(oldObject.spec.approval) ? oldObject.spec.approval : []) &&
+        (has(object.spec.specApproval) ? object.spec.specApproval : '') ==
+        (oldObject != null && has(oldObject.spec.specApproval) ? oldObject.spec.specApproval : '')) ||
+        variables.may
+      message: "spec.approval and spec.specApproval are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which changes wait for a person"
+      reason: Forbidden
+    - expression: >-
+        !variables.crew ||
+        (variables.record == variables.oldRecord &&
+        (oldObject == null || ('factory.thopus.io/problem' in variables.labels ? variables.labels['factory.thopus.io/problem'] : '') ==
+        ('factory.thopus.io/problem' in variables.oldLabels ? variables.oldLabels['factory.thopus.io/problem'] : ''))) ||
+        variables.may
+      message: "the label factory.thopus.io/problem and the annotation factory.thopus.io/problem-crew-defaults of a Crew are changed only by someone who may change settings here, or can read the namespace's Secrets: they say whose approval rules it follows"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'tasks' ||
+        ('factory.thopus.io/crew' in variables.labels ? variables.labels['factory.thopus.io/crew'] : '') ==
+        ('factory.thopus.io/crew' in variables.oldLabels ? variables.oldLabels['factory.thopus.io/crew'] : '') ||
+        variables.may
+      message: "the label factory.thopus.io/crew of a Task is changed only by someone who may change settings here, or can read the namespace's Secrets: it says whose approval rules hold for its change"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource == 'tasks' ||
+        (has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) ||
+        variables.may
+      message: "metadata.ownerReferences are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they decide when it is deleted, and its approval rules with it"
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: approval-rules-by-settings-binding
+spec:
+  policyName: approval-rules-by-settings
+  validationActions: [Deny]

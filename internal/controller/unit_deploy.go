@@ -86,7 +86,7 @@ func (r *UnitReconciler) deploy(ctx context.Context, unit *factoryv1beta1.Unit,
 	for _, d := range status.Deploys {
 		prevs[d.Target] = &model.DeployReport{Target: d.Target, Version: d.Version, WantedVersion: d.WantedVersion,
 			Phase: d.Phase, Health: d.Health, URL: d.URL, Image: d.Image, Reason: d.Reason, Message: d.Message,
-			CallerRoles: callerRoles(d.CallerRoles)}
+			CallerRoles: callerRoles(d.CallerRoles), Before: d.Before}
 	}
 	pass := &deployPass{r: r, unit: unit, log: log, image: status.Image, functions: functions,
 		configs: map[string]map[string]string{}}
@@ -120,6 +120,7 @@ func (r *UnitReconciler) deploy(ctx context.Context, unit *factoryv1beta1.Unit,
 			}
 		}
 		deploys = append(deploys, factoryv1beta1.UnitDeployStatus{Target: rep.Target, Version: rep.Version,
+			Before:        model.DeployBefore(prevs[rep.Target], rep.Version),
 			WantedVersion: rep.WantedVersion, Phase: rep.Phase, Health: rep.Health, URL: rep.URL, Image: rep.Image, Reason: rep.Reason,
 			Message: rep.Message, Since: since, CallerRoles: unitCallerRoles(rep.CallerRoles)})
 		if s.Cause == model.DeployDeploying || s.Cause == model.DeployTargetNotReady && rep.Reason ==

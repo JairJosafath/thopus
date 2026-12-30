@@ -65,6 +65,13 @@ spec:
         - name: UI_ALLOWED_HOSTS
           value: {{ . | quote }}
         {{- end }}
+        {{- if .Values.gitEvents.enabled }}
+        {{- with include "thopus.alertsURL" . }}
+        # Where senders outside the cluster deliver alerts, the operator's --alerts-url.
+        - name: UI_ALERTS_URL
+          value: {{ . | quote }}
+        {{- end }}
+        {{- end }}
         {{- with include "thopus.uiActions" . }}
         # Who makes the action table's writes: service-account or oidc.
         - name: UI_ACTIONS

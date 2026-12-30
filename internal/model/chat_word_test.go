@@ -170,6 +170,10 @@ func TestChatAnswers(t *testing.T) {
 		"adds you to its spec.slack.people") {
 		t.Errorf("ChatStrangerRefusal on Slack = %q", refusal)
 	}
+	if got := ChatOtherServerRefusal("@ada:example.org", "spec.people"); got != "The entry of @ada:example.org was made "+
+		"for another server, so nothing was done; take it out of spec.people, and then add yourself again" {
+		t.Errorf("ChatOtherServerRefusal = %q", got)
+	}
 	if got := ChatRefused("ada@example.com", 403, ` tasks "api-1-spec" is forbidden `); got !=
 		`The cluster refused it for ada@example.com (403): tasks "api-1-spec" is forbidden` {
 		t.Errorf("ChatRefused = %q", got)
