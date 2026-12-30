@@ -63,7 +63,7 @@ An external Agent fills a Crew's spot from outside the cluster
 (docs/guides/external-agents.md). The operator offers it a Task in a comment on
 the Task's issue; thopus lists those offers and answers them. It reads the
 Crews, Units and GitProviders from FILE (cluster.yaml under -C unless set),
-what kubectl get -o yaml printed of the project's namespace, and clones a
+which Set up its folder in the UI's account settings downloads, and clones a
 claimed Task's branch into work/<task> under -C.
 
 THOPUS_OPERATOR is the operator's login on the Git host, which the
@@ -130,7 +130,7 @@ func run(ctx context.Context, args []string, d deps) int {
 	flags := flag.NewFlagSet("thopus "+cmd, flag.ContinueOnError)
 	flags.SetOutput(d.stderr)
 	dir := flags.String("C", ".", "the folder a claim clones into, under work/")
-	file := flags.String("f", "", "what kubectl get -o yaml printed of the project's namespace; "+
+	file := flags.String("f", "", "the project's objects as YAML, which the UI downloads for the agent; "+
 		objectsFile+" under -C unless set")
 	var in doneIn
 	flags.StringVar(&in.Task, "task", "", "claim, heartbeat, release, done: the Task, as thopus next names it")
@@ -182,7 +182,8 @@ var errUnknown = errors.New("unknown command")
 func readObjects(file string) (outside.Objects, error) {
 	data, err := os.ReadFile(file) //nolint:gosec // the person's own -f
 	if err != nil {
-		return outside.Objects{}, fmt.Errorf("%w; write it with kubectl get -o yaml (docs/guides/external-agents.md), "+
+		return outside.Objects{}, fmt.Errorf("%w; download it in the UI, or write it with "+
+			"kubectl get -o yaml (docs/guides/external-agents.md), "+
 			"or name it with -f", err)
 	}
 	objs, err := outside.ReadObjects(data)

@@ -32,7 +32,8 @@ import (
 // A Crew's approval rules (docs/design.md, "Approval rules"; #62) say which
 // of its changes wait for a person and which merge on CI alone. The Task
 // asks them once its round's checks passed, of the pull request's files, its
-// size and its issue's labels, and keeps the answer in status.approval. A
+// size and its issue's labels, those that go on asking included
+// (task_label_hold.go), and keeps the answer in status.approval. A
 // change that needs None merges then, with no reviewer run; one that needs
 // Person waits, after its agents approved, in phase AwaitingApproval, as a
 // spec does at its review point.
@@ -68,11 +69,17 @@ func modelApprovalRules(in []factoryv1beta1.ApprovalRule) []model.ApprovalRule {
 // the change is judged or waits, when status.approval is of another head or
 // of other rules; a branch that only took main in keeps its answer. A Crew
 // without rules, or gone, asks nothing: status.approval goes, and a Task
-// that waited for a person merges on its agents' approval.
+// that waited for a person merges on its agents' approval. The labels that
+// ask for a person are read on every pass, and the rules asked again when
+// they changed, up to the merge.
 func (r *TaskReconciler) ruleFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, facts *model.TaskFacts) error {
-	if !approvalApplies(task) || status.PullRequest == 0 {
+	if !approvalApplies(task) {
 		return nil
+	}
+	held, err := r.heldLabels(ctx, task, status, unit, rules, facts)
+	if err != nil || status.PullRequest == 0 {
+		return err
 	}
 	waiting := status.Phase == factoryv1beta1.TaskAwaitingApproval
 	if len(rules) == 0 {
@@ -81,10 +88,10 @@ func (r *TaskReconciler) ruleFacts(ctx context.Context, task *factoryv1beta1.Tas
 		passed := status.Phase == factoryv1beta1.TaskChecking && facts.Checks == ports.CheckSuccess &&
 			!status.MergeWhenChecksPass
 		judged := status.Phase == factoryv1beta1.TaskReviewing || status.Phase == factoryv1beta1.TaskVerifying
-		key := model.ApprovalRulesKey(rules)
+		key := model.ApprovalRulesKey(rules) + model.HeldLabelsKey(held)
 		asked := status.Approval != nil && status.Approval.Commit == status.Commit && status.Approval.Rules == key
-		if (passed || judged || waiting) && !asked {
-			if err := r.askRules(ctx, task, status, unit, rules, key); err != nil {
+		if (passed || judged || waiting) && !asked || labelledSince(status, facts, held) {
+			if err := r.askRules(ctx, task, status, unit, rules, held, key); err != nil {
 				return err
 			}
 		}
@@ -107,7 +114,8 @@ func (r *TaskReconciler) ruleFacts(ctx context.Context, task *factoryv1beta1.Tas
 
 // approvalNeed is a Task's recorded answer as the model reads it.
 func approvalNeed(a *factoryv1beta1.TaskApproval) model.ApprovalNeed {
-	return model.ApprovalNeed{Require: string(a.Require), Rule: int(a.Rule), Why: a.Reason, Raised: a.RaisedByReviewer}
+	return model.ApprovalNeed{Require: string(a.Require), Rule: int(a.Rule), Why: a.Reason, Raised: a.RaisedByReviewer,
+		Approved: a.ApprovedBy != ""}
 }
 
 // raiseForReviewer records that the reviewer that approved the round called
@@ -131,16 +139,17 @@ func raiseForReviewer(ctx context.Context, status *factoryv1beta1.TaskStatus, ru
 }
 
 // askRules reads the Task's pull request, its changed files and its issue's
-// labels, and records in status.approval what rules ask of them. What the
+// labels, and records in status.approval what rules ask of them and of held,
+// the labels that go on asking for a person. What the
 // head's reviewer raised (raiseForReviewer) stays while the rules leave the
 // change to the reviewer.
 func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
-	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, key string) error {
+	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, held []string, key string) error {
 	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return err
 	}
-	var change model.ApprovalChange
+	change := model.ApprovalChange{Held: held}
 	err = r.gitCall(ctx, func(ctx context.Context) (err error) {
 		change.Files, err = provider.PullRequestFiles(ctx, repo, int(status.PullRequest))
 		return err

@@ -1,5 +1,5 @@
-<!-- moved: docs/concepts/crews.md#write-a-crew -->
+<!-- moved: docs/concepts/crews.md#change-a-crew -->
 # Configure a Crew
 
-This is now part of [Who does the work](../concepts/crews.md#write-a-crew).
-[Configuration](../concepts/configure-it.md#main-settings) lists the main settings.
+This is now part of [Who does the work](../concepts/crews.md#change-a-crew).
+[Crews from files](../advanced/crew.md#a-whole-crew) has the whole file.

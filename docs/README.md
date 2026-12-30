@@ -7,10 +7,11 @@ release, with search and with a page for every custom resource and chart value.
 
 ## Get started
 
-New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine, then [build an app of your own](getting-started/problems.md).
+New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine. Then [set up](getting-started/set-up.md) a project and a model key in the browser, and [build an app of your own](getting-started/problems.md).
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, or paste a prompt and let your coding agent do it. No account or model key.
+- [Set up](getting-started/set-up.md): Five steps in the browser: sign in, a project, a model key, a daily budget and your first idea.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 
@@ -21,7 +22,6 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 - [Write a good issue](guides/write-issues.md): What a Crew needs in an issue, with weak and strong examples side by side.
 - [Change a running app](guides/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
 - [Bring your own repository](guides/adopt.md): Put a Crew on a repository you already have, with its own CI.
-- [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
 
 ## How it works
 
@@ -42,19 +42,19 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 
 ## Configure
 
-[Configuration](concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other pages take one subject each.
+[Configuration](concepts/configure-it.md) says where to set what. The other pages take one subject each.
 
-- [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
+- [Configuration](concepts/configure-it.md): Where to set what in the UI, and what wins when two settings disagree.
 - [Approvals](guides/approvals.md): Choose which changes, specs and apps wait for you, by example.
-- [Models](guides/models.md): Change the model of a role or of some issues, host your own, and add a verifier.
-- [Cost](operate/cost.md): Limit what an attempt or a day may cost, get an alert, and see what you spent.
+- [Models](guides/models.md): Change an agent's model, add an agent, and use a model that you host.
+- [Cost](operate/cost.md): Limit what a day may cost, and see what you spent.
 - [Your coding rules](guides/better-results.md): Tell agents how you want the code written, and give them your terms and MCP servers.
 - [Schedules](guides/schedules.md): File an issue on a timer, and choose when releases go out.
-- [Test environments](guides/test-environments.md): Lend agents a browser, a database, a GPU, a Mac or a real phone.
+- [Test environments](guides/test-environments.md): Lend agents a browser, a database or a machine for their tests.
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
 - [Your own Claude Code](guides/external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](guides/template-authoring.md): Start new repositories from your own stack and rules.
-- [Shared templates](guides/shared-templates.md): Install a template that somebody else wrote, and what happens when no template fits.
+- [Shared templates](guides/shared-templates.md): What happens when no installed template fits, and the public list of templates.
 
 ## Connect and ship
 
@@ -71,18 +71,18 @@ thopus works without any of these: the chart brings a Git host, Gitea. Choose [a
 
 ## Install and operate
 
-Put thopus on a Kubernetes cluster you own, and keep it running. Read the [requirements](install/requirements.md) first: an install trusts its cluster with everything on it.
+Put thopus where your team can reach it, and keep it running. Not sure where? Start with [Where can I run it?](install/where.md)
 
 ### Install
 
-Take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
+One command each: the [quickstart](getting-started/quickstart.md) for your own machine, or a [production install](getting-started/dedicated.md) for a team.
 
+- [Where can I run it?](install/where.md): On your own machine, on a cluster someone else runs, or on one that you rent. What each asks of you.
 - [Requirements](install/requirements.md): What the cluster needs, what the install reaches, and who you trust by running it.
 - [Your responsibility](install/responsibility.md): What stays yours when agents work for you, from the bill to the code, and what you can do about each.
-- [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
 - [Production install](getting-started/dedicated.md): A team install with TLS, single sign-on, two operators and backups.
-- [Upgrade and roll back](install/upgrade.md): Move to a new release, change a setting, or go back.
-- [Uninstall](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
+- [Upgrade and roll back](install/update.md): Move to a new release with one command, see what it does to work that is going on, or go back.
+- [Uninstall](install/remove.md): Remove thopus with one command, and choose whether your repositories go with it.
 
 ### Operate
 
@@ -90,9 +90,7 @@ Take the short way, [Install with Helm](getting-started.md), or a [production in
 
 - [Day to day](getting-started/operations.md): What to look at each week, what is normal, and where each job is described.
 - [Access and single sign-on](operate/access.md): Let people sign in to the UI and Gitea with one account, and decide who may act.
-- [The built-in Gitea](operate/gitea.md): Reach the chart's Gitea from outside the cluster, and replace its password and token.
-- [Monitoring](operate/monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
-- [Backup and restore](operate/backup.md): Copy an install while it runs, and bring it back on a new cluster.
+- [Backup and restore](operate/backup.md): Copy an install while it runs, and what to have ready to bring it back.
 
 ## Reference
 
@@ -139,3 +137,50 @@ Work on thopus itself: from an issue to a merged pull request, and how the code,
 - [Evidence](dev/evidence.md): What shows that a change works, and where a picture goes.
 - [Writing style](dev/writing.md): The page shapes, words and evidence these docs use.
 - [Build the docs site](site/README.md): Preview an edit, add a page, and see how a release publishes the docs.
+
+## Advanced: Kubernetes
+
+For people who know Kubernetes, at your own risk. thopus needs none of this from you: the UI and the installers do the same. Here is how to do it with commands and files.
+
+- [Check a cluster](advanced/check-cluster.md): See whether a cluster has what thopus needs, and test that its network plugin enforces policies.
+- [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
+- [Try an install with the stand-in](getting-started/stand-in.md): Take an idea to a release on a new install, without a model key.
+- [More for a production install](advanced/production.md): Secrets by hand, a database server, nodes for agents alone, signed images and your own registry.
+- [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
+- [Day to day with kubectl](advanced/day-to-day.md): Look around, make an app from a file, give one person rights, remove a project and drain a node.
+- [Upgrade with Helm](install/upgrade.md): Move to a new release, change a setting, go back, or cross a release that breaks the API.
+- [Uninstall by hand](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
+
+### Configure from files
+
+What the UI sets, as files, and what has no form there yet.
+
+- [Approval rules](advanced/rules.md): Hold a change, a file or a spec for a person, for an app or for one part.
+- [Crews](advanced/crew.md): Name a triager, a spec writer or a verifier, and set routes, limits and schedules.
+- [Agents and models](advanced/agents.md): Set the chart's models, add an agent, and use a model server, a price or a key of your own.
+- [Benchmarks and Scorers](advanced/benchmarks.md): Compare agents from a file, and judge merged work by your own sentences.
+- [Templates and rules](advanced/templates.md): Add your own templates, a Standard, a Domain or a licence, and install a shared template.
+- [Test environments, by file](advanced/test-environments.md): Add a database, a GPU, a Mac or real phones for the tests.
+- [Your own Claude Code, by hand](advanced/outside-agent.md): Register an agent outside the cluster and write its files yourself.
+
+### Connect and ship from files
+
+Git hosts, chat, requests, alerts and places to deploy to, as objects and Secrets.
+
+- [Git hosts](advanced/git-hosts.md): Connect GitHub, GitLab or a Gitea of your own, keep the templates there, and disconnect.
+- [Chat by hand](advanced/chat.md): Turn chat on, run a Matrix homeserver, and make a Chat from a file.
+- [Requests](advanced/requests.md): Connect Linear, Jira or GitHub issues as a source of requests.
+- [Connect an alert tool](advanced/alerts.md): Connect Alertmanager, Sentry or your own tool.
+- [Bring your own repository, by hand](advanced/adopt.md): Put a crew on a repository that you already have.
+- [Deploys](advanced/deploys.md): Environments from files, back to an earlier version, and Argo CD.
+- [AWS](advanced/aws.md): Make a target and an AWS app from files, and say what the app promises.
+- [AWS from a cluster](advanced/cluster-to-aws.md): Name the issuer of the cluster, and who calls which function.
+
+### Look after the cluster
+
+The jobs that touch the cluster itself.
+
+- [The built-in Gitea](operate/gitea.md): Reach the chart's Gitea from outside the cluster, and replace its password and token.
+- [Monitoring](operate/monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
+- [Restore a backup](advanced/restore.md): Bring a backup back on a new cluster, and try it before you need it.
+- [Troubleshooting with kubectl](advanced/troubleshooting.md): The commands behind Troubleshooting, and what goes wrong in the cluster itself.

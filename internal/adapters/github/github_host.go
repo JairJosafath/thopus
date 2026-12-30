@@ -85,6 +85,7 @@ type Host interface {
 	ports.GitHost
 	ports.Issues
 	ports.IssueComments
+	ports.IssueLabelHistory
 	ports.AgentAccess
 	ports.AgentAccessChecker
 	ports.CI

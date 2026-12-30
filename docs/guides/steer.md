@@ -17,15 +17,7 @@ On the app's page, write one wish under *Ask for a change* and press *Ask*:
 
 ![The box Ask for a change, with room for your own words and the button Ask](images/crop-ask.webp "The box on the app's page. Demo data.")
 
-With `kubectl`, a wish is a prompt on the app. The first one makes the list, later
-ones go at the end. A prompt can't be edited, only added:
-
-```bash
-kubectl -n webshop patch problem webshop --type merge \
-  -p '{"spec":{"prompts":["Let customers save a cart."]}}'
-kubectl -n webshop patch problem webshop --type json \
-  -p '[{"op":"add","path":"/spec/prompts/-","value":"Show delivery cost before paying."}]'
-```
+A wish can't be edited, only added. An app holds fifty.
 
 ## Answer a question
 
@@ -56,21 +48,16 @@ issue.
 
 | You want | Do |
 | --- | --- |
-| To know why | Read the last comment on the issue, or run `kubectl -n webshop describe task NAME`: [what each reason means](../reference/conditions.md#a-task-that-ended) |
+| To know why | Read the last comment on the issue, or the work's page: [what each reason means](../reference/conditions.md#a-task-that-ended) |
 | It tried again | Say what to do: "Try it again, the checker is merged now." |
 
 An issue with three failed tasks isn't tried again as it is.
 
 ## Decide what happens to failed issues
 
-```yaml {filename="autopilot.yaml"}
-spec:
-  autopilot: "On"   # Ask is the default. Quote "On" and "Off"
-```
+On the app's page, open *Settings* and choose under *Autopilot*:
 
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file autopilot.yaml
-```
+![The app's settings: Autopilot with Off, Ask and On, how many issues at once, the budget per day, and releases to GitHub](images/crop-app-settings.webp "The settings of an app. Demo data.")
 
 With `On` the planner does what it proposes. With `Ask` it waits for your yes.
 Each look at a failed issue is a planner run, on Opus by default, at most once an
@@ -95,7 +82,7 @@ limit or takes a reviewer's suggestion.
 
 ## See that it worked
 
-`kubectl -n webshop get problems` shows the round, the phase and what needs you.
+The app's page shows the round, and *Decisions* what needs you.
 
 ## When it doesn't work
 
@@ -103,6 +90,6 @@ limit or takes a reviewer's suggestion.
 | --- | --- |
 | A prompt, but no round | The app is paused, or a round still runs |
 | `NeedsInput` | Answer the question. If the page says that its setup needs a fix, whoever runs thopus makes what it names |
-| `kubectl` refuses the 51st prompt | An app holds 50. In one change, take the oldest planned ones out and raise `spec.promptsRetired` by as many |
+| The 51st wish is refused | [Take the oldest out](../advanced/day-to-day.md#make-room-for-more-wishes) |
 
 Next: [take requests from your users](requests.md).

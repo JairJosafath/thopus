@@ -211,7 +211,7 @@ type TestEnvironmentAWS struct {
 	// an optional sessionToken, as a cloudFormation DeployTarget's. Only the
 	// operator reads it: it never reaches a sandbox, an environment or a CI
 	// job. The key needs the EC2 and pricing calls
-	// docs/guides/test-environments.md lists.
+	// docs/advanced/test-environments.md lists.
 	// +required
 	CredentialsSecretRef LocalRef `json:"credentialsSecretRef"`
 }
@@ -269,7 +269,7 @@ type TestEnvironmentDeviceFarm struct {
 	// with the keys accessKeyId, secretAccessKey and an optional
 	// sessionToken, as an aws member's. Only the operator reads it: it never
 	// reaches a sandbox or a CI job. The key needs the Device Farm calls
-	// docs/guides/test-environments.md lists.
+	// docs/advanced/test-environments.md lists.
 	// +required
 	CredentialsSecretRef LocalRef `json:"credentialsSecretRef"`
 }

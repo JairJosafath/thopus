@@ -80,14 +80,7 @@ nothing.
 A crew with a triager reads `status/proposed` issues and makes one ready, asks for
 a spec, asks you, or closes it. Without one, you sort.
 
-```yaml {filename="triager.yaml"}
-spec:
-  triager: {name: reviewer}   # one Agent may do two jobs
-```
-
-```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file triager.yaml
-```
+Naming one has no form in the UI yet: [set it from a file](../advanced/crew.md#a-triager).
 
 **What overrules it:** the milestone `Later` keeps an issue out of its sight.
 

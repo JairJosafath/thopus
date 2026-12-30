@@ -1,0 +1,110 @@
+# Restore a backup
+
+For people who know Kubernetes, at your own risk. [`backup.sh`](../operate/backup.md) made a folder. `restore.sh` brings it back on a **new**
+cluster with the same release, never onto an install in use.
+
+## Onto a new cluster
+
+> [!CAUTION]
+> It replaces everything in the target's Gitea. Check `kubectl config current-context` names the **new** cluster.
+
+> [!CAUTION]
+> The restored factory works at once. If the old operator still runs, stop it first, or two factories work on the same repositories.
+
+```bash
+kubectl --context OLD-CLUSTER -n thopus-system scale deployment thopus-controller-manager --replicas=0
+```
+
+1. Check out the backup's release:
+
+   ```bash
+   VERSION=$(sed -n 's/^release: thopus-//p' backups/2026-12-09/backup.txt)
+   git checkout "v${VERSION:?set it first}"
+   ```
+
+   In your settings:
+
+   | Change before you install | So that |
+   | --- | --- |
+   | `gitea.persistence.size` | it holds the unpacked dump, and twice that to restore a second time |
+   | `chat.homeserver.persistence.size` | the same, for `matrix-data.tar.gz` |
+   | `chat.homeserver.serverName` | it is the old one: `matrix-server` in `backup.txt`. The restore refuses another |
+   | `gitea.externalURL` | point its DNS name at the new cluster first, or CI goes to the old Gitea |
+   | `gitea.database` | it names a **new, empty** database, or the old one is changed |
+
+   This prints the unpacked size in bytes:
+
+   ```bash
+   gzip -dc backups/2026-12-09/gitea-dump.tar.gz | wc -c
+   ```
+
+2. Make the Secrets your settings name, then install that release on the new cluster.
+
+3. Make your other Secrets again. The backup names them:
+
+   ```bash
+   cut -f1 backups/2026-12-09/secrets-named.tsv | sort -u
+   ```
+
+   | Secret | What to do |
+   | --- | --- |
+   | `claude-credentials` in `thopus-system` | add it, or set it in the UI after the restore |
+   | `thopus-ui-account` in `thopus-system` | leave out: you choose a new password |
+   | each project's `gitea-credentials` | leave out: the restore makes new ones |
+   | each project's `matrix-bot`, with the chart's homeserver | leave out: the restore makes new ones |
+   | each project's `claude-credentials` | leave out: only the one in `thopus-system` is used |
+   | in a project namespace you made by hand | `kubectl create namespace` first |
+
+4. Restore. Loading Gitea's data has to finish within an hour:
+
+   ```bash
+   deploy/dedicated/restore.sh --from backups/2026-12-09
+   ```
+
+5. With a database server it stops with exit code 3. Take the SQL out of the dump, drop the
+   **new** database, create it again empty, and load `gitea-db.sql` with `psql` or `mysql`:
+
+   ```bash
+   tar -xzf backups/2026-12-09/gitea-dump.tar.gz gitea-db.sql
+   ```
+
+   > [!CAUTION]
+   > `--force` skips the check that protects an install in use. Make sure this is the new cluster.
+
+   ```bash
+   deploy/dedicated/restore.sh --from backups/2026-12-09 --force --gitea-db-loaded
+   ```
+
+### See that it worked
+
+It names missing Secrets and ends with `Restored.` Make them. Then look:
+
+```bash
+kubectl get units,tasks -A
+```
+
+A running Task reruns its round; no part is scaffolded again. In the chart's chat, people sign
+in with the password they had.
+
+## Try it before you need it
+
+> [!WARNING]
+> Only with the chart's Gitea as Git host. With GitHub or another host outside, the trial merges into your real repositories.
+
+1. Copy your settings file. **Before you install**, change the copy: give it its own host names
+   or none (`gitea.externalURL`, `gitea.ingress`, `ui.ingress`, `ui.auth.oidc`), and with
+   `gitea.database` a **new, empty** database, or the trial changes your live one. Without
+   `gitea.externalURL`, take `gitea.auth.oidc` out too. `install.sh`'s profile requires the host
+   names and sign-in, so change them there.
+2. Make a new cluster and install the same release on it with that copy.
+3. Leave out the Secrets of everything outside the cluster, such as deploy targets, Linear,
+   Jira and cloud accounts.
+4. Restore, and see a Crew take an issue to a merged change.
+
+## When it doesn't work
+
+> [!CAUTION]
+> `--force` rewrites Gitea's data and drops the guard against a cluster in use. Never use it on an install people work on.
+
+A half-done restore: fix what it names and run again with `--force`. The operator stays stopped
+until it finishes: started early, it would scaffold each part again over its own repository.
