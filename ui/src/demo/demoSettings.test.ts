@@ -59,7 +59,7 @@ describe('agents in the demo (#942)', () => {
   it('registers, gives work, stops, and changes one', async () => {
     const factory = new DemoFactorySource()
     const settings = new DemoSettings(factory)
-    const [project] = await settings.projects()
+    const [project] = (await settings.rights()).projects
     const agent = (name: string) => factory.getSnapshot().data.agents.find((a) => a.metadata.name === name)!
     const crew = () => factory.getSnapshot().data.crews.find((c) => c.metadata.name === name)!
     const { name } = factory.getSnapshot().data.crews[0].metadata
