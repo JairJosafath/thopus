@@ -245,6 +245,12 @@ export function ProblemBody({
         </div>
       ) : null}
 
+      {view.wait ? (
+        <div className="problem-note problem-note-progress">
+          <strong>Nothing to do.</strong> {view.wait}
+        </div>
+      ) : null}
+
       {view.needsYou.length ? (
         <NeedsYouBox view={view} namespace={namespace} answers={answers} composer={view.needsInput ? prompt : null} />
       ) : null}

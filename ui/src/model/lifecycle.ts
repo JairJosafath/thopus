@@ -17,7 +17,7 @@ import type {
 } from '../k8s/types'
 import { problemTarget } from '../k8s/crews'
 import { findCondition } from '../k8s/types'
-import { describeProblemPhase, SETUP_FIX, setupFaultOf } from './problem'
+import { describeProblemPhase, SETUP_FIX, setupFaultOf, waitOf } from './problem'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
 import { outsideTurn } from './outside'
@@ -123,7 +123,11 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
     moves: 'A new prompt starts a round; with autopilot on, the Problem starts tending rounds by itself.',
     describe: (phase, conditions) => describeProblemPhase(phase as ProblemPhase | undefined, conditions),
     stuck: (phase, conditions) =>
-      phase === 'NeedsInput' && setupFaultOf(conditions) ? `Read what its setup lacks. ${SETUP_FIX}` : undefined,
+      waitOf(conditions)
+        ? 'Nothing: it waits for something to be removed, and goes on by itself.'
+        : phase === 'NeedsInput' && setupFaultOf(conditions)
+          ? `Read what its setup lacks. ${SETUP_FIX}`
+          : undefined,
   },
   Unit: {
     path: [

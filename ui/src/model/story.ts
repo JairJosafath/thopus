@@ -89,15 +89,9 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     paused: view.paused,
     setupFault: Boolean(view.setupFault),
   }
-  const said = phaseStory(
-    problem,
-    view.round,
-    view.needsInput,
-    parts.length,
-    ready,
-    view.waitingPrompts,
-    view.setupFault,
-  )
+  const said = view.wait
+    ? waitStory()
+    : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
   // What waits on the owner comes next, whatever the phase; a paused app waits for them to resume it.
   if (view.paused) {
     return {
@@ -126,6 +120,20 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
 /** A title inside a sentence: its first letter small. */
 function lower(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1)
+}
+
+/**
+ * The three sentences of a wait that ends by itself, whatever the phase (#922).
+ * What is being removed is for the Problem's page: its owner has nothing to do with it.
+ */
+function waitStory(): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+  return {
+    now: 'Waiting for thopus to finish removing something.',
+    means: 'What had a name this app needs is still going away, which mostly takes seconds.',
+    next: 'Nothing to do: it goes on by itself.',
+    yours: false,
+    tone: 'progress',
+  }
 }
 
 /** The three sentences of a phase, before what waits on the owner. */

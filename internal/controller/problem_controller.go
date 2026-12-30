@@ -75,10 +75,10 @@ type ProblemReconciler struct {
 	// BotDeleteTimeout is how long a deleted Problem tries to delete its bot on a
 	// Git host that fails it before it goes without; 0 means ten minutes.
 	BotDeleteTimeout time.Duration
-	// SharedSecrets name the Secrets the operator shares from SourceNamespace,
-	// its own, into opted-in project namespaces, as the ProjectReconciler's
-	// do: a missing Agent token of one of these names says it can be given
-	// there.
+	// SharedSecrets name the token Secrets the model proxy reads in
+	// SourceNamespace, the operator's own, for every opted-in project: a
+	// missing Agent token of one of these names says it is given there. They
+	// are never copied (#1137).
 	SharedSecrets   []string
 	SourceNamespace string
 	// ModelProxyURL, when set, is the model proxy's URL: an Agent on a shared
@@ -122,9 +122,12 @@ func (r *ProblemReconciler) now() time.Time {
 const (
 	defaultProblemGitTimeout        = 2 * time.Minute
 	defaultProblemNeedsInputRecheck = time.Minute
-	defaultPlanCheckTimeout         = 10 * time.Minute
-	defaultBotDeleteTimeout         = 10 * time.Minute
-	defaultSuggestionsRecheck       = 10 * time.Minute
+	// removalRecheck is how soon a Problem looks again whether an object
+	// that is being removed is gone: mostly within seconds.
+	removalRecheck            = 5 * time.Second
+	defaultPlanCheckTimeout   = 10 * time.Minute
+	defaultBotDeleteTimeout   = 10 * time.Minute
+	defaultSuggestionsRecheck = 10 * time.Minute
 )
 
 func (r *ProblemReconciler) suggestionsRecheck() time.Duration {
@@ -231,8 +234,8 @@ func (r *ProblemReconciler) finishHandWritten(ctx context.Context, problem, orig
 func planned(problem *factoryv1beta1.Problem) bool { return problem.Spec.Idea != "" }
 
 // finishReconcile records the outcome of a reconcile in the Problem's status:
-// the operator's NeedsInput, and the phase. A Problem found stale is left as
-// it is, for the next reconcile to read again.
+// the operator's NeedsInput or its wait for an object to go, and the phase. A
+// Problem found stale is left as it is, for the next reconcile to read again.
 func (r *ProblemReconciler) finishReconcile(ctx context.Context, problem, orig *factoryv1beta1.Problem,
 	result ctrl.Result, err error) (ctrl.Result, error) {
 	if errors.Is(err, errStaleProblem) {
@@ -243,6 +246,9 @@ func (r *ProblemReconciler) finishReconcile(ctx context.Context, problem, orig *
 	if sentence, needsInput := needsInputSentence(err); needsInput {
 		operatorNeedsInput(problem, sentence)
 		result, err = ctrl.Result{RequeueAfter: r.needsInputRecheck()}, nil
+	} else if wait, ok := errors.AsType[errWaitsForRemoval](err); ok {
+		waitForRemoval(problem, wait.sentence)
+		result, err = ctrl.Result{RequeueAfter: min(removalRecheck, r.needsInputRecheck())}, nil
 	} else if err == nil {
 		clearOperatorNeedsInput(problem)
 	}

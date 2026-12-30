@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -43,6 +44,15 @@ const (
 // ReasonApplyFailed is the reason of a Problem's Planned condition while its
 // round's plan fails to apply and the operator tries again.
 const ReasonApplyFailed = "ApplyFailed"
+
+// ReasonWaitsForRemoval is the reason of a Problem's NeedsInput condition,
+// False, while an object that is being removed still has a name the Problem
+// needs: a wait that ends by itself, so it asks nobody (#922).
+const ReasonWaitsForRemoval = "WaitsForRemoval"
+
+// RemovalTimeout is how long a Problem waits for such an object to go before it
+// asks a person: a finalizer nobody takes off would hold it forever.
+const RemovalTimeout = 10 * time.Minute
 
 // The Plan Task phases a Problem's round reads.
 const (

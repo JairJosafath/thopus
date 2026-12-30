@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { REMOVAL_WAIT } from '../demo/setupFault'
 import type { Problem, ProblemApp, ProblemFailedKind, ProblemPhase } from '../k8s/types'
 import {
   AUTOPILOT_MODES,
@@ -227,6 +228,25 @@ describe('describeProblem', () => {
     expect(question).toMatchObject({ needsInput: 'Agent planner is missing.', setupFault: undefined })
     expect(question.phase.label).toBe('Needs your input')
     expect(view('False', 'Resolved')).toMatchObject({ needsInput: undefined, setupFault: undefined, needsYou: [] })
+  })
+
+  it('takes a wait that ends by itself as neither a question nor a setup fault, and counts nothing (#922)', () => {
+    const view = (paused: boolean, reason: string) =>
+      describeProblem({
+        ...problem('shop', ''),
+        spec: { idea: 'A shop.', paused },
+        status: {
+          phase: 'Planning',
+          conditions: [{ type: 'NeedsInput', status: 'False', reason, message: REMOVAL_WAIT }],
+        },
+      })
+    const wait = view(false, 'WaitsForRemoval')
+    expect(wait).toMatchObject({ wait: REMOVAL_WAIT, needsInput: undefined, setupFault: undefined, needsYouWaiting: 0 })
+    expect(wait.needsYou).toEqual([])
+    expect(wait.phase).toMatchObject({ label: 'Planning', tone: 'progress', explanation: REMOVAL_WAIT })
+    expect(view(false, 'Resolved').wait).toBeUndefined()
+    // A paused one goes on when it is resumed, not by itself.
+    expect(view(true, 'WaitsForRemoval').wait).toBeUndefined()
   })
 
   it('says why a failed round failed, from the Planned condition', () => {

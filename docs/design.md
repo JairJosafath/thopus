@@ -2848,7 +2848,13 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   Agent, GitProvider, Secret or catalog entry, or a name in the way) is a
   *setup fault* (#919): every view says what is missing and that whoever runs
   thopus fixes it, with no question and no prompt field, and *Decisions* lists
-  it under *To fix*. It ends by itself once the thing is there.
+  it under *To fix*. It ends by itself once the thing is there. A wait that
+  ends with nobody doing anything asks nobody (#922): while an object that is
+  being removed has a name the Problem needs, such as the Plan Task of a
+  Problem deleted and made again under its name, `NeedsInput` stays False with
+  reason `WaitsForRemoval`, the phase stays that of the round, and the UI says
+  that there is nothing to do. After ten minutes something holds the object,
+  such as a finalizer, and it is a setup fault that says so.
   *Parts of your app*, *What thopus knows* and *Settings* (autopilot,
   parallel, publishing) are tabs of their own. With Advanced on, the
   Problem's full page shows. **Shipped** (#573), the idea owner's second
