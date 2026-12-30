@@ -84,7 +84,7 @@ func hostReleaseUnit(ns string) {
 	mustCreate(&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-cli"),
 		Spec: newFrameworkSpec(templatesURL+"python-cli", "v1.5.0", factoryv1beta1.UnitTypeCLI)},
 		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, model.DeploymentHostRelease),
-			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.19.1", factoryv1beta1.UnitTypeCLI)},
+			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.20.0", factoryv1beta1.UnitTypeCLI)},
 		newHandProblem(ns, "webshop-core"), unit)
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
