@@ -49,7 +49,7 @@ type ProblemReconciler struct {
 	// GitEvents is the receiver of the Git host's deliveries; nil when it is
 	// off, and the reconciler polls alone.
 	GitEvents *GitEventsReceiver
-	// APIReader reads Secrets without caching them.
+	// APIReader reads Secrets without caching them, and a Task the cache lacks.
 	APIReader client.Reader
 	Git       GitClient
 	// SharedList reads a list of shared templates from its https address, before a

@@ -194,11 +194,20 @@ func (r *ProblemReconciler) roundTask(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return nil, err
 	}
-	if !metav1.IsControlledBy(&task, problem) {
-		return nil, r.inTheWay(problem, &task, "Task "+name, fmt.Sprintf("Task %s has the name of the Problem's Plan "+
-			"Task: delete or rename it, so the Problem can plan round %d", name, problem.Status.Round))
+	if err := r.planTaskInTheWay(problem, &task); err != nil {
+		return nil, err
 	}
 	return &task, nil
+}
+
+// planTaskInTheWay returns the error for a Task that has the name of the
+// round's Plan Task and isn't the Problem's, and nil for the Problem's own.
+func (r *ProblemReconciler) planTaskInTheWay(problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) error {
+	if metav1.IsControlledBy(task, problem) {
+		return nil
+	}
+	return r.inTheWay(problem, task, "Task "+task.Name, fmt.Sprintf("Task %s has the name of the Problem's Plan "+
+		"Task: delete or rename it, so the Problem can plan round %d", task.Name, problem.Status.Round))
 }
 
 // needAgents returns errNeedsInput naming the first of the roles' Agents that
@@ -368,8 +377,19 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 	if err := controllerutil.SetControllerReference(problem, task, r.Scheme); err != nil {
 		return err
 	}
-	if err := r.Create(ctx, task); err != nil {
-		return client.IgnoreAlreadyExists(err)
+	err := r.Create(ctx, task)
+	if apierrors.IsAlreadyExists(err) {
+		// The cache didn't have it yet. It is the Problem's own, or one in the
+		// way: only the API server says which now, and nothing else would wake
+		// the Problem to look again (#922).
+		var there factoryv1beta1.Task
+		if err := r.APIReader.Get(ctx, client.ObjectKeyFromObject(task), &there); err != nil {
+			return fmt.Errorf("reading Task %s, which is there already: %w", task.Name, err)
+		}
+		return r.planTaskInTheWay(problem, &there)
+	}
+	if err != nil {
+		return err
 	}
 	logf.FromContext(ctx).Info("Created Plan Task", "task", task.Name, "round", round)
 	return nil
