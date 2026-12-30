@@ -2401,14 +2401,15 @@ typed file as a note, since it skips the keys it doesn't know.
 ### How it is built
 
 A choice (#812) is a `rule` file that says what it `decides`: which parts there are,
-where each runs, where it keeps its data, what it is written in.
+where each runs, where it keeps its data, what it is written in, and whether [software that
+exists](#software-that-exists) does its work.
 
 ```markdown
 ---
 kind: Choice
 core: rule
 name: scores-route
-decides: [route scores]        # unit, route, data or language, and the Unit
+decides: [route scores]        # unit, route, data, language or software, and the Unit
 picks: kubernetes              # a route is kubernetes, aws or device
 over: ["aws: nobody said there is an account"]
 because: [ten-best, scores-unit]    # the files it follows from, other choices too
@@ -2466,6 +2467,30 @@ plan to the letter and don't tell when it contradicts itself (#804):
   Framework, so another route for one is a new Unit that the old one is merged into.
 - **The drawings follow.** A choice of route decides on which side a Unit is drawn, and a
   table that says otherwise is a gap.
+
+### Software that exists
+
+Before a part is built, the plan says what is done with software that exists (#925): `decides: [software api]`, and
+`picks` that starts with `used X` (X runs next to the Unit), `built on X` (X is in its code or below it) or `built anew`.
+Why it is so, and what a model can get past, is in [the plan](plans/existing-software.md).
+
+- **Each new Unit of an idea that isn't small** needs one: an idea with four or more goals, actors,
+  actions and things. The new half of a reshape needs none. A small idea needs none, so its plan stays as small as it was.
+- **It rests on somebody looking:** a question with `ask: world` that is worth looking up, a `checked` fact, or
+  the person's words, which name the software or are from a prompt after the idea.
+- **The operator asks for more than the planner did.** To a question that such a choice rests on, it adds
+  the licence and the latest release, each from its maker's own pages.
+- **A licence or a sign of upkeep is read, not remembered.** The plan is refused when such a choice, `choices.md` or the
+  summary names a licence that no `checked` fact and no word of the person names, or when the choice says that
+  something is maintained and no fact it rests on tells of a release. The operator compares words, from a list of common licences.
+- **The answer is worked in.** Once such a question was looked up, the last pass has to choose again or say why the choice
+  holds, and say in `choices.md` what was considered and where that was read.
+- **It reaches the builder:** an issue of that Unit has to be `about:` it, so it gets the criterion *Built as … chose*,
+  and the reviewer holds the change to it.
+- **A product that does most of the idea is the person's to hear first.** The question then says `whole: true` and is
+  looked up before others. After the look-up, and before the reader or any Unit, the round ends in *Needs input*, with what
+  was read, where and when, or that nobody could check it. A prompt answers. It is asked once, and only before a round
+  was applied. The next planner finds the question in `problem.md`, and plans anew.
 
 ### Looking something up
 

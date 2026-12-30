@@ -42,7 +42,8 @@ Holds the items for 15 minutes, then lets them go.
   `Choices`, `Chosen` and `RestOn` in `choice.go` read them, and `Told` what the questions with
   `tells` say of the things a route rests on. `Says` is what a thing says to a choice that
   rests on it: when that stays, the choice does. What a plan may choose is
-  `internal/model/choice.go`'s, and where a Unit best runs `internal/model/route.go`'s.
+  `internal/model/choice.go`'s, where a Unit best runs `internal/model/route.go`'s, and what it has to
+  show for software that exists `internal/model/software.go`'s.
 - **A Unit has no file.** The caller gives the Units, and `performed by` and
   `kept by` go to them.
 - **A link is named by its ends and its word,** as in `reserve-stock/changes/stock`.

@@ -113,5 +113,5 @@ func (s PassState) Items(files map[string]string) ([]PassItem, Reading, error) {
 			return nil, Reading{}, fmt.Errorf("%s: %w", PlanLookupsFile, err)
 		}
 	}
-	return PassItems(reading, refused), reading, nil
+	return append(PassItems(reading, refused), s.softwareItems()...), reading, nil
 }

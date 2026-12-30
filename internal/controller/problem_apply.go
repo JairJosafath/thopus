@@ -124,6 +124,11 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	if err := r.recordParts(ctx, problem, plan); err != nil {
 		return ctrl.Result{}, err
 	}
+	if plan.NeedsInput == "" {
+		if plan.NeedsInput, err = r.asksWhole(ctx, problem); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	if plan.NeedsInput != "" {
 		return ctrl.Result{}, r.stopOrDraft(ctx, problem, orig, task, plan)
 	}

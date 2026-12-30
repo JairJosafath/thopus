@@ -130,17 +130,41 @@ func (r *ProblemReconciler) passRound(ctx context.Context, problem, orig *factor
 	if noMoney {
 		next, over = "", "the day's budget is spent"
 	}
+	asks := state.AsksWhole(next, ideaPlanned(status), model.WholeAskedBefore(roundsAsked(status)))
+	if asks {
+		// The person hears it before anything is built, and before the round
+		// pays for a reader of a plan they may not want (#925).
+		next, over = "", model.OverWhole
+	}
 	if next != "" && problem.Spec.Paused {
 		// A paused Problem starts no planner; the pass waits for the resume.
 		return true, nil
 	}
 	passes.Running, passes.Over = string(next), over
-	if next == "" {
+	if next == "" && !asks {
 		if err := r.leaveQuestions(ctx, problem, passes, state, reading, now); err != nil {
 			return false, err
 		}
 	}
 	return next != "", r.recordPass(ctx, problem, orig, passes, task, noMoney)
+}
+
+// asksWhole is what the round asks the person before it builds anything, ""
+// when its passes ended otherwise.
+func (r *ProblemReconciler) asksWhole(ctx context.Context, problem *factoryv1beta1.Problem) (string, error) {
+	passes := roundPasses(&problem.Status)
+	if passes == nil || passes.Over != model.OverWhole {
+		return "", nil
+	}
+	now, err := r.passTree(ctx, problem, passes.Branch, passes.Commit)
+	if err != nil {
+		return "", err
+	}
+	state, err := now.state()
+	if err != nil {
+		return "", err
+	}
+	return state.NeedsWhole(), nil
 }
 
 // recordPass writes what was decided, and only then makes the next step's Task,

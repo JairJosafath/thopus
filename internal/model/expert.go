@@ -152,6 +152,13 @@ func ExpertQuestionOf(name string, context []ContextFile, units []string) (Exper
 	if why := q.Problem(units, ContextRules(context)); why != "" {
 		return ExpertQuestion{}, fmt.Errorf("%s isn't looked up: %s", name, why)
 	}
+	if asksSoftware(name, context) {
+		if most := maxExpertAsk - len(softwareAsk); len(q.Ask) > most {
+			return ExpertQuestion{}, fmt.Errorf("%s isn't looked up: ask has to be one question of at most %d bytes when a choice about "+
+				"software rests on it", name, most)
+		}
+		q.Ask += softwareAsk
+	}
 	return q, nil
 }
 

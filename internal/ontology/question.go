@@ -26,6 +26,8 @@ type Question struct {
 	// World says it is about the world, so that it can be looked up; any other
 	// is for the person to answer.
 	World bool
+	// Whole says it is on software that may do most of what the person wants.
+	Whole bool
 }
 
 // Questions are the open questions, in file order: without an answer, and not
@@ -43,5 +45,5 @@ func (g *Graph) Questions() []Question {
 
 func asQuestion(it *Item) Question {
 	return Question{ID: it.ID, Text: it.Text(textField), Assume: it.Text(assumeField), Answer: it.Text(answerField),
-		About: it.About, World: it.is(askWorld)}
+		About: it.About, World: it.is(askWorld), Whole: it.is(onWhole)}
 }
