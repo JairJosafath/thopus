@@ -1,0 +1,41 @@
+Work whose outside agent left the crew (#985), docs/plans/done/outside-agent-left.md. 2026-12-30.
+
+Before the change
+=================
+The code of main at 7510b3e, a crew with parallel 1 and two ready issues. Its outside agent has claimed issue #1, and
+the crew then names an agent of the cluster. 15 seconds later, the test's clock 6 minutes ahead:
+
+  task orders-api-1 agent=laptop phase=Implementing cond=
+    {Type:Progressing,Status:False,ObservedGeneration:1,LastTransitionTime:2026-12-30 16:55:10 +0000 
+UTC,Reason:ExternalNotAllowed,Message:Agent laptop is external, and no Crew of Unit orders-api names it as its 
+implementer: a Crew gives its account access to the repository,}
+  crew active=[orders-api-1] phase=Working cond=
+    {Type:Ready,Status:True,ObservedGeneration:2,LastTransitionTime:2026-12-30 16:55:09 +0000 
+UTC,Reason:Working,Message:Task orders-api-1 is working on issue #1; 1 ready issue waits for a free place,}
+
+With the change
+===============
+go test ./internal/controller -v -run TestControllers -ginkgo.v -ginkgo.focus '#985', each spec with its time:
+
+A Task whose Crew stopped naming its outside Agent (#985) ends after the Agent's grace, and the Crew's agent goes on 
+from the branch, at no try
+• [4.777 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) hands the issue to a person when the Crew names nobody for 
+the job, and the Crew's next work starts
+• [2.665 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) goes on with the same claim when the Crew names the Agent 
+again within the grace
+• [4.871 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) merges what the Agent handed in before the drop
+• [4.040 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) ends when the reviewer asks for more, and the Crew's agent 
+goes on with the pull request
+• [3.913 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) lets the triage of the Crew's next triager start
+• [2.781 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) ends when the Agent is deleted with the drop
+• [2.615 seconds]
+A Task whose Crew stopped naming its outside Agent (#985) still counts the account's approval of a spec it handed in 
+as no person's, the Agent gone or not
+• [6.844 seconds]
+Ran 8 of 1119 Specs in 40.400 seconds

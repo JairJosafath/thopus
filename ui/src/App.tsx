@@ -327,6 +327,8 @@ export default function App() {
   // Project, from the top bar of the project's areas, the Problems area and Search or jump.
   const [problemOpen, setProblemOpen] = useState(false)
   const canCreateProblem = Boolean(namespace && data.project)
+  // A list read before a read failed still says where an app can go.
+  const hostsUnread = !data.gitProviders.length && troublesOf(story.connection, RESOURCES.gitProviders).length > 0
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   // From an area that reads no project's story: its form opens over the apps.
   const newProblemFromElsewhere = () => {
@@ -618,6 +620,8 @@ export default function App() {
                 namespace={namespace}
                 taken={data.problems.map((b) => b.metadata.name)}
                 writer={writer}
+                hosts={hostsUnread ? undefined : data.gitProviders}
+                hostsLoading={!readOf(story.connection, RESOURCES.gitProviders)}
                 bare
               />
             </Modal>

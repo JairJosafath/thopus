@@ -665,6 +665,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `RunnerOutOfMemory`, `RunnerLost` | a job killed for memory, or abandoned by its runner | reruns the jobs twice a round, then fails |
   | `ApprovalRanOut` | CI outlived a Standard change's approval four times | fails |
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
+  | `AgentLeftCrew` | no Crew names its [outside agent](#agents-outside-the-cluster) any more | waits the Agent's grace, then ends; the Crew's agent goes on |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
   | `OverProjectDailyBudget` | the runs of all the project's apps cost the Project's `dailyBudgetUSD` today | the same, for every app of the project; one item per project |
@@ -3209,6 +3210,10 @@ Advanced, with a sentence that says it is at the reader's own risk.
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
   read only; a chat has no form for another server. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
+  With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
+  one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
+  chosen, and the form says what is wrong. The UI's server refuses a name that is none of the project's hosts.
 - **Agents** (#942, `ui/settings-agents.mjs`) go the same way, without a token. *Agents* changes a tool, model,
   `upstream` and limits, makes one with the project's shared model key, and takes fields back to the release's
   choice. Only what differs is sent, and a write names the version its form showed, so it never goes over a
@@ -3223,8 +3228,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
     token and no Secret's name. A Go test gives the same file to `thopus`.
   - *Stop its work* takes the agent out of every Crew of the project, after a dry run of each. No work is offered from
     then on, and the operator takes the account's access away when it sees the change, again until the Git host
-    answers. A Task under way stops with `ExternalNotAllowed`, within the operator's recheck: it stays open and keeps its
-    place in the Crew until the agent has work there again, and the form names those Tasks first. The token is its
+    answers. What the agent handed in goes on. A Task it has not handed in waits the agent's grace, then ends, and the
+    Crew's agent goes on with it ([an agent its Crew stops naming](#agents-outside-the-cluster), #985). The form names those Tasks first. The token is its
     holder's, and ends on the Git host only.
 - **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
   *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
@@ -3898,6 +3903,20 @@ reads, and opening a merge request would take the scope of the whole API,
   an interrupted sandbox again: twice in a round at no cost, then the
   round fails. The branch keeps the commits for the next claim. An offer
   nobody claims waits, and becomes a Needs-you item.
+- **An agent its Crew stops naming leaves its work to the next one** (#985,
+  [plans/done/outside-agent-left.md](plans/done/outside-agent-left.md)).
+  The account loses its access at once. What it handed in before goes on: an open pull
+  request is checked, reviewed and merged, and a `done` posted before the operator saw the drop is
+  taken. Work it has not handed in waits the Agent's grace (5 minutes unless it says
+  otherwise), `AgentLeftCrew`, with the time in the message, as a slip in a form must cost nothing: named again within it,
+  the same claim goes on. Then the Task ends, as a Task
+  keeps its Agent for life, and its issue goes back to the label it came with, so the Crew
+  starts it again with the Agent it names now; with nobody named for the job it goes to a
+  person. The next try goes on from the open pull request, with its feedback, or from the
+  branch, and it costs the issue no try. A round the reviewer sends back after the drop ends the same
+  way. The Task's condition `AgentNamed` says when the drop was seen. A Task made by hand
+  that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
+  review stays no person's for any work it had a part in.
 - **A planner too, *planned* (#962,
   [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).** What
   the points around this one say holds until its steps land. For each round the Problem opens an

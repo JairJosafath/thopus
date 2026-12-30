@@ -27,17 +27,20 @@ export interface ProblemOptions {
   parallel?: number | string
   /** Whether its Units share a repository; unset is the Project's. It counts from the first plan: a Unit keeps its place. */
   layout?: Layout
+  /** The Git host its repositories go to, one of the project's by name; unset is the CRD's default, `gitea` (#982). */
+  gitHost?: string
 }
 
 /**
  * The Problem to POST: only its name, idea and, when chosen, its autopilot mode,
- * parallel and layout; the factory fills in the rest.
+ * parallel, layout and Git host; the factory fills in the rest.
  */
 export function problemManifest(namespace: string, name: string, idea: string, options: ProblemOptions = {}): Problem {
   const spec: Problem['spec'] = { idea }
   if (options.autopilot) spec.autopilot = options.autopilot
   if (options.parallel !== undefined && options.parallel !== '') spec.parallel = options.parallel as number
   if (options.layout) spec.layout = options.layout
+  if (options.gitHost) spec.gitProviderRef = { name: options.gitHost }
   return {
     apiVersion: `${GROUP}/${VERSION}`,
     kind: 'Problem',

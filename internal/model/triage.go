@@ -347,6 +347,9 @@ type TriageTask struct {
 	Final    bool
 	Failed   bool
 	Answered bool
+	// Left means its outside Agent was taken out of the Crew (#985): it
+	// decided nothing, and costs no try.
+	Left bool
 }
 
 // TriageFacts is everything a Crew's triage depends on.
@@ -395,6 +398,7 @@ func NextTriage(unit string, f TriageFacts) TriageStep {
 			if step.Active == "" || t.Name < step.Active {
 				step.Active, step.ActiveIssue = t.Name, t.Issue
 			}
+		case t.Left:
 		case t.Failed:
 			failed[t.Issue]++
 		case t.Answered:

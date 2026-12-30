@@ -157,8 +157,9 @@ Press **Stop its work** in *Agents acting for you*, or remove its route. Then re
 do, it works for whatever that account can still open. thopus can't stop a program on your laptop, and a pause doesn't either.
 
 It is offered nothing new from that moment. Its write access goes right after, or once the Git host answers.
-Let it finish an issue first: within about a minute thopus takes no more results, and the issue stays
-unfinished in its crew until you give the agent work there again.
+What it handed in goes on to its merge. Work it hasn't handed in waits five minutes (its `graceMinutes`), in case you
+name it again. Then the crew's present agent goes on from what was pushed, and the issue loses no try. To let this agent
+finish an issue, stop it afterwards.
 
 Remove the route before you delete the part or its project: if the Git host doesn't answer, thopus gives up after
 ten minutes, and the account keeps its access. An Event `OutsideAccessLeft` names it.

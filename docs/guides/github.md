@@ -98,6 +98,10 @@ kubectl apply -f github.yaml
 requests run on GitHub Actions. **What overrules it:** left out, `gitProviderRef` is
 `gitea`, and nothing sets it for a whole project.
 
+**In the UI,** *New idea* asks for the *Git host* when the project has several. The one named
+`gitea` is chosen first while it works, else the first that works. With one host it asks nothing
+and uses that one, whatever its name.
+
 For GitHub Enterprise Server, add `url` under `spec`. A personal account works as
 `owner`, but its CI settings stay the defaults.
 

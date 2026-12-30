@@ -76,11 +76,14 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *factoryv1bet
 		return ctrl.Result{}, err
 	}
 	if agent == nil {
-		return ctrl.Result{}, r.writeStatus(ctx, task, status)
+		return r.agentMissing(ctx, task, status, &unit)
 	}
-	outside, stopped, err := r.outsideOrStop(ctx, task, status)
-	if stopped || err != nil {
+	outside, stop, err := r.outsideOrStop(ctx, task, status, &unit)
+	if err != nil {
 		return ctrl.Result{}, err
+	}
+	if stop != nil {
+		return *stop, nil
 	}
 
 	// The engine's Task tick reads the facts, decides and carries out the
@@ -141,7 +144,7 @@ func (r *TaskReconciler) failedTriages(ctx context.Context, task *factoryv1beta1
 	failed := 1
 	for _, t := range tasks.Items {
 		if t.Name != task.Name && t.Spec.Kind == factoryv1beta1.TaskTriage && t.Spec.Issue == task.Spec.Issue &&
-			t.Status.Phase == factoryv1beta1.TaskFailed {
+			t.Status.Phase == factoryv1beta1.TaskFailed && !failedAgentLeft(&t.Status) {
 			failed++
 		}
 	}
@@ -221,7 +224,7 @@ func triageTasks(tasks []factoryv1beta1.Task) (triage []model.TriageTask, rest [
 		}
 		triage = append(triage, model.TriageTask{Name: t.Name, Issue: int(t.Spec.Issue),
 			Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == factoryv1beta1.TaskFailed,
-			Answered: t.Status.Triage != nil && t.Status.Triage.AnsweredBy != ""})
+			Answered: t.Status.Triage != nil && t.Status.Triage.AnsweredBy != "", Left: failedAgentLeft(&t.Status)})
 	}
 	slices.SortFunc(triage, func(a, b model.TriageTask) int { return a.Issue - b.Issue })
 	return triage, rest
