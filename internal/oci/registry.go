@@ -24,13 +24,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
-
-	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // Registry is one OCI registry and the credential that reaches it.
@@ -90,22 +89,38 @@ func (e *readRefused) Error() string {
 
 func (e *readRefused) Unwrap() []error { return []error{ErrReadRefused, e.cause} }
 
-// hostError is err of a call to a registry, short and on one line: the HTTP
-// status, and the code and message of each error the registry's API names. The
-// raw body go-containerregistry quotes of any other answer is not in it, nor
-// is the query of the request's address, which can hold an upload's state.
+// answerError is a registry's failed answer as an adapter may show it.
+type answerError struct {
+	text string
+	err  error
+}
+
+func (e *answerError) Error() string { return e.text }
+
+func (e *answerError) Unwrap() error { return e.err }
+
+// hostError is err of a call to a registry. A failed answer reads as the
+// request, the HTTP status, and the code and message of each error the
+// registry's API names, quoted, so on one line, and cut. The raw body
+// go-containerregistry quotes of any other answer is not in it, nor is the
+// query of the request's address, which can hold an upload's state.
 func hostError(err error) error {
-	text := err.Error()
-	if terr, ok := errors.AsType[*transport.Error](err); ok {
-		text = fmt.Sprintf("HTTP %d %s", terr.StatusCode, http.StatusText(terr.StatusCode))
-		if r := terr.Request; r != nil && r.URL != nil {
-			text = r.Method + " " + r.URL.Scheme + "://" + r.URL.Host + r.URL.Path + ": " + text
-		}
-		for _, d := range terr.Errors {
-			text += ": " + string(d.Code) + ": " + d.Message
-		}
+	terr, ok := errors.AsType[*transport.Error](err)
+	if !ok {
+		return err
 	}
-	return model.ShortHostError(text, err)
+	text := fmt.Sprintf("HTTP %d %s", terr.StatusCode, http.StatusText(terr.StatusCode))
+	if r := terr.Request; r != nil && r.URL != nil {
+		text = r.Method + " " + r.URL.Scheme + "://" + r.URL.Host + r.URL.EscapedPath() + ": " + text
+	}
+	said := make([]string, 0, len(terr.Errors))
+	for _, d := range terr.Errors {
+		said = append(said, string(d.Code)+": "+d.Message)
+	}
+	if len(said) > 0 {
+		text += fmt.Sprintf(": %.300q", strings.Join(said, "; "))
+	}
+	return &answerError{text: text, err: err}
 }
 
 // Refused says whether err is a registry refusing the credential: 401 or 403.
