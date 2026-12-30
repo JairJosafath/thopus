@@ -69,6 +69,14 @@ func (h countingHosts) GitHost(cfg ports.Config) (ports.GitHost, error) {
 	return h.git.For(cfg), nil
 }
 
+func (h countingHosts) Account(cfg ports.Config) (ports.OwnAccount, error) {
+	return h.git.For(cfg), nil
+}
+
+func (h countingHosts) CodeExchange(cfg ports.Config) (ports.CodeExchange, error) {
+	return h.git.For(cfg), nil
+}
+
 // cloneRunner records the git clones a claim asks for and makes their
 // folder; it fails the test on any other command.
 type cloneRunner struct {
@@ -481,7 +489,7 @@ func call(t *testing.T, s *mcp.ClientSession, tool string, args map[string]any, 
 	return text.String() + string(data)
 }
 
-// #310: thopus mcp lists the five tools, no merge among them, and they
+// #310: thopus mcp lists its tools, no merge among them, and they
 // answer the operator's offer as the commands do; no result carries the
 // credential, or the issue's text outside its fence.
 func TestOutsideTools310(t *testing.T) {

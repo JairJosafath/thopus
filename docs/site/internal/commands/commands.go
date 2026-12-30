@@ -60,10 +60,13 @@ var all = []command{
 		name: "thopus", source: "cmd/thopus",
 		about: "Runs outside the cluster: an agent on your own machine takes the Tasks of a Crew with it.\n" +
 			"[Agents outside the cluster](../../guides/external-agents.md) is the guide.\n\n" +
-			"`THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set, but not for `thopus templates`:\n" +
-			"[Shared templates](../../guides/shared-templates.md) is its guide.",
+			"`thopus connect` stores an account of yours for the AI. Without it, `THOPUS_GIT_HOST` and\n" +
+			"`THOPUS_OPERATOR` must both be set for the commands that take work. `thopus context`, `thopus check`\n" +
+			"and `thopus templates` need neither; [Shared templates](../../guides/shared-templates.md) is the\n" +
+			"guide of the last.",
 		parts: []part{
-			{heading: "Flags", args: []string{"next", "-h"}, note: "Every subcommand but `templates` takes these. The text of a flag names those that use it."},
+			{heading: "Flags", args: []string{"next", "-h"}, note: "The subcommands that take work, `mcp` and `check` take these. The text of a flag names those that use it."},
+			{heading: "thopus connect and disconnect", args: []string{"connect", "-h"}},
 			{heading: "thopus templates", args: []string{"templates", "-h"}},
 		},
 	},

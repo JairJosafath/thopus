@@ -447,13 +447,13 @@ func (g *Git) ReadMainAt(_ context.Context, repo ports.Repository, commit string
 }
 
 // filesOf are those of paths a tree has; one ending in "/" is every file
-// below that directory.
+// below that directory, and "/" is every file.
 func filesOf(tree scaffold.Tree, paths []string) scaffold.Tree {
 	files := scaffold.Tree{}
 	for _, filePath := range paths {
 		if dir, ok := strings.CutSuffix(filePath, "/"); ok {
 			for name, f := range tree {
-				if strings.HasPrefix(name, dir+"/") {
+				if dir == "" || strings.HasPrefix(name, dir+"/") {
 					files[name] = f
 				}
 			}

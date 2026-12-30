@@ -355,11 +355,31 @@ at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` 
 - **Files:** `internal/controller/agent_connect.go`, `cmd/main.go`.
 - **Done when:** envtest shows the Secret gone after use and after an hour, and an unmarked account refused with a reason in the Agent's status.
 
-### 8. The client
+### 8. The client (done)
 
 - **What:** as in [6](#6-the-changes).
 - **Files:** `internal/outside/`, `cmd/thopus/`, `docs/reference/commands/thopus.md`.
 - **Done when:** its row of the tests passes, and what `thopus` does for an implementer is unchanged.
+- **Two ways to know where to look** (`outside.Source`). With `THOPUS_GIT_HOST`, `THOPUS_OPERATOR` or `-f` set, `thopus` reads the objects file as it always
+  did; else it uses what `thopus connect` stored. Nobody who has the old setup is moved, and neither way mixes with the other.
+- **The connection** is one file, `connections.json` in `thopus/` of the person's configuration folder, mode 0600 in a folder of 0700. A file that others can read is
+  refused. *The system's keychain* was weighed: three systems, three programs, and none on a server without a screen.
+- **What was typed is never repeated,** as it may be the code: an unknown flag, a word too many and a wrong address are refused without quoting them. An error of the
+  host that repeats the code or the token is not shown.
+- **Git gets the token by asking.** A clone that a claim makes names `thopus git-credential` as its only helper for that host. The token is in no
+  argument, no variable and no file of the clone, and a push from it works without a setting of the person's. As with any credential helper of git, a
+  program that runs as the person can ask it too. *A token in the clone's address* is what this avoids.
+- **`thopus disconnect`** takes the token off the machine, and says that *Stop* ends it on the host (on GitHub and GitLab, deleting it there).
+- **`thopus_context` and `thopus_check` read the claimed clone alone,** links included: `contextcli.CLI.Root`, an `os.Root`, replaces `Dir`. The Task's name is
+  checked before it names a folder. `thopus-agent` gives no root and reads as in a shell.
+- **`thopus check` is advice.** It runs `model.CheckPlanFiles` on the clone's files, and `done` doesn't wait for it: the operator checks again and knows more. `done` itself refuses a
+  branch that changes a file outside `plan/`, compared with main and with main's last commits, as main may have moved since the round began.
+- **`next` waits** with `-wait`, or `wait` in seconds, 50 at most. It looks every 10 seconds, and more seldom with many repositories. A repository or a
+  connection that can't be read is named in `unreached` and holds up no other.
+- **For step 6:** the client finds an offer only on an issue with the label `status/in-progress`, and in a repository that the account may write. The offer names the round's
+  branch (`model.OnBranch`).
+- **For step 10:** the page shows `thopus connect <address> <account> --operator <login>`, then `claude mcp add --scope user thopus -- thopus mcp`. On GitHub and GitLab the
+  same line asks for a token. A GitHub or GitLab of one's own needs `-provider github` or `-provider gitlab`.
 
 ### 9. The app's page
 

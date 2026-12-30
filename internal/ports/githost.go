@@ -424,7 +424,8 @@ type GitHost interface {
 	// ReadFiles returns branch's copy of those of paths it has, and the commit it
 	// read them at. A path it doesn't have is left out, not an error. A path
 	// ending in "/" reads every regular file below that directory, keyed by its
-	// full path; a missing directory gives nothing. A branch the repository
+	// full path; a missing directory gives nothing, and "/" is the whole
+	// repository. A branch the repository
 	// doesn't have is ErrBranchNotFound.
 	ReadFiles(ctx context.Context, repo Repository, branch string, paths []string) (scaffold.Tree, string, error)
 	// ReadMainAt reads paths as ReadFiles does, from a commit the default

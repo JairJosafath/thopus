@@ -464,9 +464,15 @@ func filesAt(repo *git.Repository, hash plumbing.Hash, paths []string) (scaffold
 }
 
 // treeDir adds every regular file below directory dir of tree to files, by its
-// full path. A dir that is missing, or no directory, adds nothing.
+// full path. A dir that is missing, or no directory, adds nothing; "" is the
+// whole tree.
 func treeDir(repo *git.Repository, tree *object.Tree, dir string, files scaffold.Tree) error {
-	for name := range strings.SplitSeq(dir, "/") {
+	var names []string
+	prefix := ""
+	if dir != "" {
+		names, prefix = strings.Split(dir, "/"), dir+"/"
+	}
+	for _, name := range names {
 		e, ok := treeEntry(tree, name)
 		if !ok || e.Mode != filemode.Dir {
 			return nil
@@ -484,7 +490,7 @@ func treeDir(repo *git.Repository, tree *object.Tree, dir string, files scaffold
 		if err != nil {
 			return err
 		}
-		files[dir+"/"+f.Name] = scaffold.File{Data: []byte(data), Executable: f.Mode == filemode.Executable}
+		files[prefix+f.Name] = scaffold.File{Data: []byte(data), Executable: f.Mode == filemode.Executable}
 		return nil
 	})
 }

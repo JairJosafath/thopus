@@ -23,14 +23,16 @@ limitations under the License.
 // Heartbeat, Release and Done answer them. Nothing here runs a tick,
 // creates a branch or reads a status/ready issue: those are the Crew's.
 //
-// It reads the Crews, Units and GitProviders from what kubectl get -o yaml
-// printed (ReadObjects), reaches the Git host with the account's own
-// credential (CredentialHost, Credential), and links no Kubernetes client.
+// It knows where to look in one of two ways (Source). A person connects the
+// machine to a Git host with a one-time code (Connect), and the client then
+// asks the host which repositories the account may write; or it reads the
+// Crews, Units and GitProviders from what kubectl get -o yaml printed
+// (ReadObjects), and reaches the Git host with the account's own credential
+// (CredentialHost, Credential). It links no Kubernetes client.
 package outside
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -56,6 +58,11 @@ const WorkDir = "work"
 // it from the host adapters; tests use the ports' fake.
 type Hosts interface {
 	GitHost(cfg ports.Config) (ports.GitHost, error)
+	// Account is the host as the credential's account sees it, whoever owns the
+	// repositories.
+	Account(cfg ports.Config) (ports.OwnAccount, error)
+	// CodeExchange fails on a kind of host that knows no one-time code.
+	CodeExchange(cfg ports.Config) (ports.CodeExchange, error)
 }
 
 // IssueHost is what the client reaches on a Unit's host: its repository,
@@ -66,7 +73,8 @@ type IssueHost interface {
 	ports.IssueComments
 }
 
-// Env is what the commands run on.
+// Env is what the commands run on. Bound, Credential and Operator are for
+// Objects alone: a Connection has its own.
 type Env struct {
 	Hosts Hosts
 	// Bound is the one place the credential is for (CredentialHost).
@@ -76,20 +84,35 @@ type Env struct {
 	Credential func(ctx context.Context, b Bound, hostURL string) (ports.Credentials, error)
 	// Now is the client's clock, which an offer's lease is read against.
 	Now func() time.Time
-	// Clone clones repo's branch into dir, under the client's folder, for a
-	// claimed Task's work; nil clones nothing.
-	Clone func(ctx context.Context, repo ports.Repository, branch, dir string) error
+	// Clone clones a claimed Task's work; nil clones nothing.
+	Clone func(ctx context.Context, w Work) error
 	// Operator is the operator's login on the Git host (OperatorVar).
 	Operator string
+	// Pause waits for d or until ctx ends; nil is the real one.
+	Pause func(ctx context.Context, d time.Duration) error
+}
+
+// Work is a claimed Task's work, to clone.
+type Work struct {
+	Repo   ports.Repository
+	Branch string
+	// Dir is where it goes, under the client's folder.
+	Dir string
+	// Connection is the one the offer came through, nil without one.
+	Connection *Connection
 }
 
 // Offer is an operator's open offer to the credential's account.
 type Offer struct {
-	Task  string `json:"task"`
-	Unit  string `json:"unit"`
-	Issue int    `json:"issue"`
-	Round int    `json:"round"`
-	Role  string `json:"role"`
+	Task string `json:"task"`
+	// Unit is the Unit the Task works on, "" for a plan and where the client
+	// knows the repository alone.
+	Unit string `json:"unit,omitempty"`
+	// Repository is the issue's, as owner/name.
+	Repository string `json:"repository"`
+	Issue      int    `json:"issue"`
+	Round      int    `json:"round"`
+	Role       string `json:"role"`
 	// Agent is the external Agent the offer names.
 	Agent string `json:"agent"`
 	// WorkOrder is the offer's text, word for word: the issue in it is
@@ -100,6 +123,8 @@ type Offer struct {
 // NextResult is what next found: the operator's offers open to the account.
 type NextResult struct {
 	Offers []Offer `json:"offers"`
+	// Unreached is what couldn't be read of the connected accounts, and why.
+	Unreached []string `json:"unreached,omitempty"`
 }
 
 // ClaimResult is what a session's claim, heartbeat, release or done did.
@@ -128,8 +153,11 @@ type target struct {
 	repo  ports.Repository
 	unit  string
 	issue int
-	// login is the credential's account, which posts the markers.
-	login string
+	// login is the credential's account, which posts the markers, and operator
+	// the one login whose offers count.
+	login, operator string
+	// connection is the one that found the repository, nil without one.
+	connection *Connection
 	// role is the role the operator's offer names, and branch the branch its
 	// work goes on, once rulesOf read it.
 	role, branch string
@@ -147,11 +175,11 @@ func (t target) comments(ctx context.Context) ([]model.HostComment, error) {
 // rulesOf are the rules task's markers count by, the operator's offer's on
 // the issue, and why nothing is offered to this client when "" is not: the
 // offer must name the credential's account and task, or nothing is posted.
-func (t *target) rulesOf(env Env, task string, comments []model.HostComment) (model.ClaimRules, string) {
-	o := model.ReadOutsideOffer(comments, env.Operator, t.login)
+func (t *target) rulesOf(task string, comments []model.HostComment) (model.ClaimRules, string) {
+	o := model.ReadOutsideOffer(comments, t.operator, t.login)
 	if !o.Named || o.Task() != task {
 		return o.Rules, fmt.Sprintf("%s offers %s nothing on this Task now: an offer counts only from the "+
-			"operator, and only one that names this account; call thopus_next", env.Operator, t.login)
+			"operator, and only one that names this account; call thopus_next", t.operator, t.login)
 	}
 	t.role, t.branch = o.Role(), o.Branch()
 	return o.Rules, ""
@@ -251,7 +279,8 @@ func repo(ctx context.Context, env Env, objs Objects, crew *factoryv1beta1.Crew,
 	if login == "" {
 		return target{}, fmt.Errorf("the Crew %s: the credential names no account", crew.Name)
 	}
-	return target{host: host, repo: host.Repository(unit.Repository()), unit: unit.Name, login: login}, nil
+	return target{host: host, repo: host.Repository(unit.Repository()), unit: unit.Name, login: login,
+		operator: env.Operator}, nil
 }
 
 // Next lists the operator's open offers to the credential's account: on
@@ -260,39 +289,67 @@ func repo(ctx context.Context, env Env, objs Objects, crew *factoryv1beta1.Crew,
 // (#311), the last offer counted from the operator names the account,
 // nothing answered or ended it, and no live claim holds it. It runs no
 // tick, so it starts no Task and makes no branch.
-func Next(ctx context.Context, env Env, objs Objects) (NextResult, error) {
-	if err := checkEnv(env); err != nil {
-		return NextResult{}, err
+//
+// It waits up to wait for an offer when there is none, and MaxWait at most.
+func Next(ctx context.Context, env Env, src Source, wait time.Duration) (NextResult, error) {
+	pause := env.Pause
+	if pause == nil {
+		pause = pauseFor
 	}
-	rs, err := repos(ctx, env, objs)
+	for left := min(wait, MaxWait); ; {
+		res, asked, err := nextNow(ctx, env, src)
+		if err != nil || len(res.Offers) > 0 || left <= 0 {
+			return res, err
+		}
+		again := min(left, max(minPause, time.Duration(asked)*time.Second))
+		if err := pause(ctx, again); err != nil {
+			return res, err
+		}
+		left -= again
+	}
+}
+
+// MaxWait is how long next waits at most: a client of MCP may give a call up
+// after a minute. It looks again every minPause, and more seldom with many
+// repositories: about one request a second is the most it makes, which stays
+// under the limit an hour of every host.
+const (
+	MaxWait  = 50 * time.Second
+	minPause = 10 * time.Second
+)
+
+func pauseFor(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+// nextNow is Next at once, with about how many requests it made.
+func nextNow(ctx context.Context, env Env, src Source) (NextResult, int, error) {
+	all, err := src.places(ctx, env)
 	if err != nil {
-		return NextResult{}, err
+		return NextResult{}, 0, err
 	}
 	res := NextResult{Offers: []Offer{}}
-	for _, r := range rs {
-		issues, err := offeredIssues(ctx, r)
-		if errors.Is(err, ports.ErrRepositoryNotFound) {
-			continue // not scaffolded yet: nothing is offered there
+	asked := 1 + 2*len(all.targets)
+	res.Unreached, err = all.each(ctx, func(t target, comments []model.HostComment) {
+		asked++
+		o := model.ReadOutsideOffer(comments, t.operator, t.login)
+		if !o.Open(env.Now()) {
+			return
 		}
-		if err != nil {
-			return NextResult{}, fmt.Errorf("the issues of %s: %w", r.unit, err)
-		}
-		slices.SortFunc(issues, func(a, b ports.Issue) int { return a.Number - b.Number })
-		for _, issue := range issues {
-			r.issue = issue.Number
-			comments, err := r.comments(ctx)
-			if err != nil {
-				return NextResult{}, fmt.Errorf("the comments of %s#%d: %w", r.unit, issue.Number, err)
-			}
-			o := model.ReadOutsideOffer(comments, env.Operator, r.login)
-			if !o.Open(env.Now()) {
-				continue
-			}
-			res.Offers = append(res.Offers, Offer{Task: o.Task(), Unit: r.unit, Issue: issue.Number,
-				Round: o.Round(), Role: o.Role(), Agent: o.Agent(), WorkOrder: o.WorkOrder()})
-		}
+		res.Offers = append(res.Offers, Offer{Task: o.Task(), Unit: t.unit, Repository: t.repo.Owner + "/" + t.repo.Name,
+			Issue: t.issue, Round: o.Round(), Role: o.Role(), Agent: o.Agent(), WorkOrder: o.WorkOrder()})
+	})
+	if err != nil {
+		return NextResult{}, 0, err
 	}
-	return res, nil
+	return res, asked, nil
 }
 
 // offeredIssues are the issues of r's repository an operator's offer may be
@@ -321,7 +378,7 @@ func offeredIssues(ctx context.Context, r target) ([]ports.Issue, error) {
 // (#311).
 func (t target) workBranch(task string) string {
 	switch {
-	case model.TaskNameKind(t.unit, task) == model.TaskNameTriage:
+	case t.role == model.RoleTriager, model.TaskNameKind(t.unit, task) == model.TaskNameTriage:
 		return ports.DefaultBranch
 	case t.branch != "":
 		return t.branch
@@ -332,30 +389,33 @@ func (t target) workBranch(task string) string {
 // Claim claims task's offered work for session: it posts the claim, reads
 // the issue back and holds the work only if the host's order names the
 // session; then it clones the Task's branch into work/<task>.
-func Claim(ctx context.Context, env Env, objs Objects, task, session string) (ClaimResult, error) {
-	return heldStep(ctx, env, objs, task, session, true)
+func Claim(ctx context.Context, env Env, src Source, task, session string) (ClaimResult, error) {
+	return heldStep(ctx, env, src, task, session, true)
 }
 
 // Heartbeat renews session's claim of task when under half its lease is
 // left, and says how long it holds.
-func Heartbeat(ctx context.Context, env Env, objs Objects, task, session string) (ClaimResult, error) {
-	return heldStep(ctx, env, objs, task, session, false)
+func Heartbeat(ctx context.Context, env Env, src Source, task, session string) (ClaimResult, error) {
+	return heldStep(ctx, env, src, task, session, false)
 }
 
-func heldStep(ctx context.Context, env Env, objs Objects, task, session string, claim bool) (ClaimResult, error) {
+func heldStep(ctx context.Context, env Env, src Source, task, session string, claim bool) (ClaimResult, error) {
 	if err := model.CheckSessionName(session); err != nil {
 		return ClaimResult{}, err
 	}
-	t, err := targetOf(ctx, env, objs, task)
+	t, why, err := src.of(ctx, env, task)
 	if err != nil {
 		return ClaimResult{}, err
+	}
+	if why != "" {
+		return ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Says: why}, nil
 	}
 	comments, err := t.comments(ctx)
 	if err != nil {
 		return ClaimResult{}, err
 	}
 	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: t.workBranch(task)}
-	rules, why := t.rulesOf(env, task, comments)
+	rules, why := t.rulesOf(task, comments)
 	if why != "" {
 		res.Says = why
 		return res, nil
@@ -399,7 +459,7 @@ func heldStep(ctx context.Context, env Env, objs Objects, task, session string, 
 	res.Says = fmt.Sprintf("held until %s", c.Until.UTC().Format(time.RFC3339))
 	if claim && env.Clone != nil {
 		dir := path.Join(WorkDir, task)
-		if err := env.Clone(ctx, t.repo, res.Branch, dir); err != nil {
+		if err := env.Clone(ctx, Work{t.repo, res.Branch, dir, t.connection}); err != nil {
 			res.Says += fmt.Sprintf("; the clone in %s failed (%v): clone %s at branch %s yourself", dir, err,
 				t.repo.CloneURL, res.Branch)
 		} else {
@@ -411,8 +471,8 @@ func heldStep(ctx context.Context, env Env, objs Objects, task, session string, 
 
 // Release gives session's claim of task up: the operator offers the run
 // again.
-func Release(ctx context.Context, env Env, objs Objects, task, session string) (ClaimResult, error) {
-	return holderPost(ctx, env, objs, task, session, stepReleased, func(target) (string, error) {
+func Release(ctx context.Context, env Env, src Source, task, session string) (ClaimResult, error) {
+	return holderPost(ctx, env, src, task, session, stepReleased, func(target) (string, error) {
 		return model.SessionMarker(model.MarkerRelease, session)
 	})
 }
@@ -420,15 +480,16 @@ func Release(ctx context.Context, env Env, objs Objects, task, session string) (
 // Done says session's turn on task is done, with a summary. An
 // implementer's done names the head of the Task's branch: the pushed
 // commit when none is given, and a commit that is not the head is refused,
-// as the operator would wait on it. A triager's summary ends with its
-// decision.
-func Done(ctx context.Context, env Env, objs Objects, task, session, commit, summary string) (ClaimResult, error) {
-	return holderPost(ctx, env, objs, task, session, stepDone, func(t target) (string, error) {
-		if t.role == model.RoleImplementer {
+// as the operator would wait on it. A planner's does too, on a branch that
+// holds a plan and changes nothing beside it. A triager's summary ends with
+// its decision.
+func Done(ctx context.Context, env Env, src Source, task, session, commit, summary string) (ClaimResult, error) {
+	return holderPost(ctx, env, src, task, session, stepDone, func(t target) (string, error) {
+		if t.role == model.RoleImplementer || t.role == model.RolePlanner {
 			branch := t.workBranch(task)
-			head, err := t.host.BranchCommit(ctx, t.repo, branch)
+			head, err := t.head(ctx, branch)
 			if err != nil {
-				return "", fmt.Errorf("reading the head of %s: %w", branch, err)
+				return "", err
 			}
 			if commit != "" && !model.NamesHead(commit, head) {
 				return "", fmt.Errorf("commit %s is not the head of %s, %s: push it first, or name the head",
@@ -440,22 +501,37 @@ func Done(ctx context.Context, env Env, objs Objects, task, session, commit, sum
 	})
 }
 
+// head is the head of branch, whose work t's role hands in.
+func (t target) head(ctx context.Context, branch string) (string, error) {
+	if t.role == model.RolePlanner {
+		return planHead(ctx, t, branch)
+	}
+	head, err := t.host.BranchCommit(ctx, t.repo, branch)
+	if err != nil {
+		return "", fmt.Errorf("reading the head of %s: %w", branch, err)
+	}
+	return head, nil
+}
+
 // holderPost posts body as session's marker on task, when session holds it.
-func holderPost(ctx context.Context, env Env, objs Objects, task, session, step string,
+func holderPost(ctx context.Context, env Env, src Source, task, session, step string,
 	body func(target) (string, error)) (ClaimResult, error) {
 	if err := model.CheckSessionName(session); err != nil {
 		return ClaimResult{}, err
 	}
-	t, err := targetOf(ctx, env, objs, task)
+	t, why, err := src.of(ctx, env, task)
 	if err != nil {
 		return ClaimResult{}, err
+	}
+	if why != "" {
+		return ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Says: why}, nil
 	}
 	comments, err := t.comments(ctx)
 	if err != nil {
 		return ClaimResult{}, err
 	}
 	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: t.workBranch(task)}
-	rules, why := t.rulesOf(env, task, comments)
+	rules, why := t.rulesOf(task, comments)
 	if why != "" {
 		res.Says = why
 		return res, nil
