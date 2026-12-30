@@ -188,7 +188,10 @@ spec:
                 description: |-
                   issue is the number of an issue in the Unit's repository whose title
                   and body are the goal. The operator reads it before each run, labels it with
-                  the Task's progress, and closes it when the Task merges. It can't change.
+                  the Task's progress, and closes it when the Task merges. A Plan Task's is
+                  the round's issue in the Problem's repository, where the round is offered
+                  to an external planner; planned (#962), and nothing reads it yet. It
+                  can't change.
                 format: int32
                 minimum: 1
                 type: integer
@@ -354,9 +357,10 @@ spec:
             - agentRef
             type: object
             x-kubernetes-validations:
-            - message: set exactly one of goal and issue; a Plan Task has no issue
-              rule: 'has(self.kind) && self.kind == ''Plan'' ? !has(self.issue) :
-                has(self.goal) != has(self.issue)'
+            - message: set exactly one of goal and issue; a Plan Task has at most
+                one
+              rule: 'has(self.kind) && self.kind == ''Plan'' ? !(has(self.goal) &&
+                has(self.issue)) : has(self.goal) != has(self.issue)'
             - message: set exactly one of unitRef and problemRef
               rule: has(self.unitRef) != has(self.problemRef)
             - message: problemRef needs kind Plan
