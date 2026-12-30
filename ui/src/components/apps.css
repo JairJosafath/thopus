@@ -383,3 +383,9 @@
   padding-left: var(--space-20);
   font: var(--type-body-s);
 }
+
+/* The app page's Settings tab: where it goes, then the rest. */
+.app-settings {
+  display: grid;
+  gap: var(--space-16);
+}

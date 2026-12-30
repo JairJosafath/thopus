@@ -1,0 +1,107 @@
+/* Where an app or a part goes (#994, WhereItGoes.tsx). */
+.where-it-goes,
+.where-form {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.where-hint {
+  display: block;
+}
+
+.where-parts,
+.where-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.where-parts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+}
+
+.where-buttons {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0;
+}
+
+.where-fault {
+  margin: 0;
+  padding-left: var(--space-12);
+  border-left: 2px solid var(--status-waiting-fg);
+  font: var(--type-body-s);
+}
+
+.where-fault .button {
+  margin-top: var(--space-8);
+}
+
+.where-form {
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-default);
+}
+
+.where-form fieldset {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.where-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-8);
+  font: var(--type-body-s);
+}
+
+.where-choice .field-hint {
+  grid-column: 2;
+}
+
+.where-under {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  padding-left: var(--space-24);
+}
+
+.where-list {
+  width: 100%;
+}
+
+.where-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-8) var(--space-12);
+}
+
+.where-select {
+  display: grid;
+  flex: 0 1 15em;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.where-ticks label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-height: 24px;
+  font: var(--type-body-s);
+}
+
+.where-ticks legend {
+  margin-bottom: var(--space-8);
+}
