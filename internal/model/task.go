@@ -2348,15 +2348,63 @@ func BlockingTask(task string, tasks []TaskRef) string {
 // maxUsername is Gitea's limit on user names.
 const maxUsername = 40
 
-// AgentUsername is the Git host user an agent works as on one Unit.
+// agentSuffix ends every AgentUsername, and usernameHash is how many
+// characters of a hash stand before it in one that has a hash.
+const (
+	agentSuffix  = "-agent"
+	usernameHash = 8
+)
+
+// AgentUsername is the Git host user an agent works as on one Unit, unless
+// another Unit has it (AgentUsernames).
 func AgentUsername(project, unit string) string {
-	name := project + "-" + unit + "-agent"
+	name := project + "-" + unit + agentSuffix
 	if len(name) <= maxUsername {
 		return name
 	}
-	sum := sha256.Sum256([]byte(project + "/" + unit))
-	suffix := "-" + hex.EncodeToString(sum[:])[:8] + "-agent"
-	return strings.TrimRight(name[:maxUsername-len(suffix)], "-") + suffix
+	return hashedUsername(project, unit, project+"/"+unit)
+}
+
+// AgentUsernames are the users an agent may work as on one Unit, best first.
+// Units of different projects can have the first in common, such as unit c of
+// project a-b and unit b-c of project a. The second has a hash of the Unit's
+// own (AgentHolder). FactoryAccount knows both by agentNamed.
+func AgentUsernames(project, unit string) []string {
+	return []string{AgentUsername(project, unit), hashedUsername(project, unit, AgentHolder(project, unit)+"/2")}
+}
+
+// AgentHolder names the one Unit whose agents work as an account. Neither
+// part has a slash, so no two Units have one in common.
+func AgentHolder(project, unit string) string { return project + "/" + unit }
+
+// hashedUsername is the Unit's user name, cut to end in a hash of of.
+func hashedUsername(project, unit, of string) string {
+	name := project + "-" + unit
+	sum := sha256.Sum256([]byte(of))
+	return cutUsername(name) + "-" + hex.EncodeToString(sum[:])[:usernameHash] + agentSuffix
+}
+
+// cutUsername is name as far as it fits before a hash and agentSuffix.
+func cutUsername(name string) string {
+	return strings.TrimRight(name[:min(len(name), maxUsername-len("-")-usernameHash-len(agentSuffix))], "-")
+}
+
+// agentNamed reports whether user has a name that AgentUsernames gives on
+// project: it starts with the project's name, or, where that is too long for
+// a name with a hash, with as much of it as fits, and then the hash. Both in
+// lower case. Two projects whose long names start alike can't be told apart,
+// and each has the other's agents for its own: neither's are persons.
+func agentNamed(user, project string) bool {
+	name, ok := strings.CutSuffix(user, agentSuffix)
+	if !ok {
+		return false
+	}
+	if strings.HasPrefix(user, project+"-") {
+		return true
+	}
+	hash, ok := strings.CutPrefix(name, cutUsername(project)+"-")
+	return ok && cutUsername(project) != project && len(hash) == usernameHash &&
+		strings.Trim(hash, "0123456789abcdef") == ""
 }
 
 // SandboxName names the sandbox of one run: task, round, role, the round's
