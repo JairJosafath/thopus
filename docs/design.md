@@ -316,9 +316,12 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
    no Deployment but `gitea-release`, whose release carries its synthesized
    cloud assembly, else reason `DeploysItself`; and `gitea-release` ships a
-   function, service, static-site, worker or job only for such a Framework,
-   else reason `UnsupportedType`, whose message names what to pick instead: a
-   website is served, not downloaded. A browser extension is the web build
+   function, service, static-site, worker or job only for such a Framework or
+   one with `releasesFiles: true`, else reason `UnsupportedType`, whose message
+   names what to pick instead: a website is served, not downloaded. A
+   Framework says `releasesFiles` when people also download what it builds:
+   `godot-web`, whose game they host elsewhere from the release's archive
+   ([plans/game-archive.md](plans/done/game-archive.md), #958). A browser extension is the web build
    that people download, so it is type `extension`, on `react-vite`, and its
    release holds the zip they load unpacked
    ([plans/browser-extension.md](plans/done/browser-extension.md), #929).
@@ -1546,7 +1549,10 @@ The operator moves bytes with credentials it holds; it builds nothing.
   `InvalidPackage`, once per release. Runs that succeeded and made no release
   shipped nothing (#904): the condition's reason is `NoRelease`, and a Unit
   scaffolded with `gitea-release` gets a Warning `NoRelease`, once per
-  release; any other doesn't, as its tags may rightly make none (#923).
+  release; any other doesn't, as its tags may rightly make none (#923). On a
+  Unit scaffolded with `k8s-manifests` they had none to make, for want of a
+  Dockerfile or because GitLab's CI pushes the image itself, so the condition
+  is True, `NoPackage`, and its message says so (#958).
   `status.lastRelease.run` stays `Succeeded`: it says how the runs ended.
   npm packages are named
   `<scope>/<unit>`; the scope is a setting there too, `@thopus` by

@@ -249,13 +249,14 @@ func ConnectorNames(unit *factoryv1beta1.Unit) []string {
 func CatalogEntry(side string, obj metav1.Object) model.CatalogEntry {
 	var spec factoryv1beta1.CatalogEntrySpec
 	var frameworks, wiredBy []string
-	var checksBeforeRelease, deploysItself, readsOperations, signedCalls bool
+	var checksBeforeRelease, deploysItself, readsOperations, signedCalls, releasesFiles bool
 	switch o := obj.(type) {
 	case *factoryv1beta1.Framework:
 		spec = o.Spec.CatalogEntrySpec
 		deploysItself = o.Spec.DeploysItself
 		readsOperations = o.Spec.ReadsOperations
 		signedCalls = o.Spec.SignedCalls
+		releasesFiles = o.Spec.ReleasesFiles
 	case *factoryv1beta1.Standard:
 		spec = o.Spec.CatalogEntrySpec
 		frameworks = o.Spec.SupportedFrameworks
@@ -293,6 +294,7 @@ func CatalogEntry(side string, obj metav1.Object) model.CatalogEntry {
 		Shared:              obj.GetAnnotations()[factoryv1beta1.AnnotationSharedTemplate] != "",
 		GuidesAccepted:      obj.GetAnnotations()[factoryv1beta1.AnnotationGuidesAccepted],
 		SignedCalls:         signedCalls,
+		ReleasesFiles:       releasesFiles,
 	}
 }
 
