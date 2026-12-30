@@ -367,6 +367,14 @@ describe('the built-in account (#934)', () => {
       assert.equal((await post('claim', { code: right, password, more: 1 })).status, 400)
       assert.ok(!api.has('password-hash'))
     })
+
+    it('takes the same password however a keyboard composes it, and no other that looks alike', async () => {
+      const word = made()
+      assert.equal((await post('claim', { code: await code(), password: `${word}\u00e9` })).status, 200)
+      assert.equal((await post('signin', { password: `${word}e\u0301` })).status, 200)
+      const wide = String.fromCodePoint(word.codePointAt(0) + 0xfee0)
+      assert.equal((await post('signin', { password: `${wide}${word.slice(1)}\u00e9` })).status, 401)
+    })
   })
 
   describe('no write without a sign-in (T1, T2)', () => {

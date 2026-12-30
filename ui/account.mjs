@@ -114,10 +114,13 @@ function same(a, b) {
   return timingSafeEqual(digest(a), digest(b))
 }
 
-/** The scrypt of a password, normalized so that it is the same on every keyboard. */
+/**
+ * The scrypt of a password, normalized so that it is the same on every keyboard: to the
+ * form that RFC 8265 has for passwords, which keeps apart what only looks alike.
+ */
 function derive(password, salt) {
   return new Promise((resolve, reject) =>
-    scrypt(password.normalize('NFKC'), salt, 32, SCRYPT, (err, key) => (err ? reject(err) : resolve(key))),
+    scrypt(password.normalize(), salt, 32, SCRYPT, (err, key) => (err ? reject(err) : resolve(key))),
   )
 }
 
@@ -135,7 +138,7 @@ async function matches(password, hash) {
 
 /** What is wrong with a new password, or undefined. */
 function passwordTrouble(password, code) {
-  const length = [...password.normalize('NFKC')].length
+  const length = [...password.normalize()].length
   if (length < MIN_PASSWORD || password.trim() === '') return `A password has ${MIN_PASSWORD} characters or more`
   if (length > MAX_PASSWORD) return `A password has at most ${MAX_PASSWORD} characters`
   if (!password.isWellFormed()) return 'The password holds a character that is not whole'
