@@ -151,7 +151,7 @@ pages:
       - source: docs/advanced/deploys.md
         limit: 1000
         menu: Deploys
-        description: Name environments on a part, go back to a version, and ship with Argo CD.
+        description: Environments from files, back to an earlier version, and Argo CD.
         url: advanced/deploys
         type: how-to
         search: [DeployTarget, argocd, rollback, publishReleases]

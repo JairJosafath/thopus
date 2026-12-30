@@ -172,7 +172,7 @@ Git hosts, chat, requests, alerts and places to deploy to, as objects and Secret
 - [Requests](advanced/requests.md): Connect Linear, Jira or GitHub issues as a source of requests.
 - [Connect an alert tool](advanced/alerts.md): Connect Alertmanager, Sentry or your own tool.
 - [Bring your own repository, by hand](advanced/adopt.md): Put a crew on a repository that you already have.
-- [Deploys](advanced/deploys.md): Name environments on a part, go back to a version, and ship with Argo CD.
+- [Deploys](advanced/deploys.md): Environments from files, back to an earlier version, and Argo CD.
 - [AWS](advanced/aws.md): Make a target and an AWS app from files, and say what the app promises.
 - [AWS from a cluster](advanced/cluster-to-aws.md): Name the issuer of the cluster, and who calls which function.
 

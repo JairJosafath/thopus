@@ -90,14 +90,14 @@ A small HTTP API that keeps the receipt of each order.
 Run it on AWS, as a function.
 ```
 
-The planner asks for your yes before it uses AWS. Then [turn its releases on](deploys.md#turn-releases-on), and have
-the part [sent to `aws-dev`](deploys.md#send-a-part-there): that last step has no form yet.
+The planner asks for your yes before it uses AWS. Then [turn its releases on](deploys.md#turn-releases-on), and
+[send it to `aws-dev`](deploys.md#choose-where-an-app-goes).
 
 ## 5. Add production
 
 Give the production account its own bootstrap and key, and add an environment `aws-prod`, *What it is for*
-*Production*. Each version waits there for [your approval](deploys.md#approve-a-version). It ships after
-development, in [the order you name](../advanced/aws.md#make-the-app).
+*Production*. On the app, [send it to `aws-dev`, then `aws-prod`](deploys.md#choose-where-an-app-goes). Each version
+then waits for [your approval](deploys.md#approve-a-version) before production.
 
 **What overrules your yes:** *Every release ships by itself* on the environment. thopus looks after the stacks and
 nothing else: turn on CloudTrail, GuardDuty, Security Hub, AWS Config and a budget yourself.

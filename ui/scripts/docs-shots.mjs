@@ -113,7 +113,7 @@ const typePasswords = async (p) => {
  * ends where the page's content does, or between two cards; phone: the height
  * of a phone's window for the phone's picture, or true for the card on it, or
  * the card there, the text it ends above and the window's width and height; none without it;
- * install: on a new install, "new" before the first sign-in, "ours" after it, "spending" with a daily budget, or "full" with the demo's data; its card is the one with that heading;
+ * install: on a new install, "new" before the first sign-in, "ours" after it, "spending" with a daily budget, "full" with the demo's data, or "nowhere" with that and no part sent to an environment; its card is the one with that heading;
  * example: on docs/examples/webshop and not on the demo; checker: on the
  * engine's fact checker; drawing: crop to the explorer's drawing, without the
  * panel and the buttons over it.
@@ -306,6 +306,16 @@ const SHOTS = [
     phone: { card: 'Settings', until: 'Releases published to GitHub', height: 4000 },
   },
   {
+    name: 'crop-where-it-goes',
+    install: 'nowhere',
+    role: 'operator',
+    query: page('Problem', 'webshop', 'settings'),
+    card: 'Where it goes',
+    width: 1100,
+    height: 3000,
+    phone: { card: 'Where it goes', height: 4000 },
+  },
+  {
     name: 'crop-schedules',
     install: 'full',
     role: 'operator',
@@ -342,13 +352,23 @@ async function exampleApi() {
 
 const HOME = 'thopus-system'
 const KEYS = 'claude-credentials'
+/** The demo's parts before anybody chose where they go, all with their releases on. */
+function sendNowhere(data) {
+  for (const u of data.units ?? []) {
+    delete u.spec.deploy
+    if (u.status) delete u.status.deploys
+  }
+  for (const c of data.crews ?? []) c.spec.tagReleases = true
+}
+
 /** A new install, as the quickstart leaves it: the project webshop, its Git host and its agents, and no key. */
 async function serveInstall(name) {
-  const api = name === 'full' ? (await fixtureApi(NOW)).api : fakeApi(HOME)
+  const demo = name === 'full' || name === 'nowhere'
+  const api = demo ? (await fixtureApi(NOW, name === 'nowhere' ? sendNowhere : undefined)).api : fakeApi(HOME)
   api.grantSettings('thopus:owner')
   api.addSecret(HOME, SECRET)
   api.addSecret(HOME, KEYS)
-  if (name !== 'full') newProject(name, api)
+  if (!demo) newProject(name, api)
   await serve(name, api, {
     actions: 'account',
     account: { namespace: HOME },
@@ -467,7 +487,7 @@ async function shoot(browser, base, shot, dark, phone) {
     const from = shot.install ?? (shot.checker ? 'checker' : shot.example ? 'example' : 'demo')
     const hash = installs[shot.install]?.hash ?? ''
     await tab.goto(`${base[from]}/?${own ? '' : 'demo=1&'}${shot.query}${hash}`, { waitUntil: 'load' })
-    if (shot.install === 'full') await tab.locator('main h1').first().waitFor()
+    if (shot.install === 'full' || shot.install === 'nowhere') await tab.locator('main h1').first().waitFor()
     else if (shot.install)
       await tab
         .getByRole('heading', { name: shot.card ?? /steps to your first real app/ })

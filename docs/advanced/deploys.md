@@ -1,8 +1,8 @@
 # Deploys from files
 
 For people who know Kubernetes, at your own risk. [Release and deploy an app](../guides/deploys.md) is the way through the UI:
-releases, environments and approvals. What it can't do yet is here: name an environment on a part, go back to an
-earlier version, and ship through Argo CD.
+releases, environments, where an app goes, and approvals. What it can't do yet is here: go back to an earlier version, and
+add an Argo CD as an environment.
 
 ## Ship each release to its targets
 
@@ -45,6 +45,8 @@ Apply it with `kubectl apply -f targets.yaml`. For a `github` or `gitlab` target
 on the part, in order, up to five.
 
 ### Staging first, then production
+
+The app's *Where it goes* [does this](../guides/deploys.md#choose-where-an-app-goes), for all its parts. From a file, for one part:
 
 ```yaml {filename="order.yaml"}
 spec:
@@ -100,7 +102,7 @@ spec:
   tier: development
 ```
 
-Apply it with `kubectl apply -f argo.yaml`, then [name it on the part](#staging-first-then-production). `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
+Apply it with `kubectl apply -f argo.yaml`, then [send the app there](../guides/deploys.md#choose-where-an-app-goes). `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
 `argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
 `credentialsSecretRef`.
 

@@ -41,7 +41,7 @@ milestone the label does nothing.
 ## Where it goes
 
 An environment is a place to ship to. You [add one](../guides/deploys.md#add-an-environment) in
-**Settings**, and name it for a part.
+**Settings**, and [send an app there](../guides/deploys.md#choose-where-an-app-goes).
 
 | Place | Which parts |
 | --- | --- |

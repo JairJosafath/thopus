@@ -14,7 +14,8 @@ or "Put the two APIs together", or write it in [your coding rules](../guides/bet
 | Limit a day's cost | **Settings**, *Projects & budgets*, or the app's *Settings* | [Cost](../operate/cost.md#limit-the-cost-of-a-day) |
 | Use another model or tool | **Settings**, *Agents* | [Models](../guides/models.md#change-an-agents-model) |
 | Keep code on GitHub or GitLab | **Settings**, *Git hosts* | [GitHub or GitLab](../guides/github.md) |
-| Ship somewhere | **Settings**, *Environments* | [Release and deploy](../guides/deploys.md#add-an-environment) |
+| Add a place to ship to | **Settings**, *Environments* | [Release and deploy](../guides/deploys.md#add-an-environment) |
+| Choose where an app goes | The app's *Settings*, *Where it goes* | [Release and deploy](../guides/deploys.md#choose-where-an-app-goes) |
 | Approve from your phone | **Settings**, *Chat* | [Slack and Matrix](../guides/matrix.md) |
 | Build more at once | The app's *Settings*, *Parallel* | [Limit the work](../operate/cost.md#change-how-much-runs-at-once) |
 | Decide about failed issues | The app's *Settings*, *Autopilot* | [Autopilot](../guides/steer.md#decide-what-happens-to-failed-issues) |

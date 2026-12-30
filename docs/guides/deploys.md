@@ -53,13 +53,28 @@ A cluster through Argo CD has no form: whoever runs the cluster [adds it](../adv
 
 To change it later, press *Change* beside the environment.
 
-### Send a part there
+## Choose where an app goes
 
-A part goes to an environment once its list of deploys names it. That has no form yet: whoever runs the cluster
-[names it on the part](../advanced/deploys.md#staging-first-then-production), in order, such as staging first and then
-production:
+[`after v0.34.1`](../reference/status.md) Open the app, tab *Settings*. *Where it goes* is at the top:
+
+![Where it goes, on an app that goes nowhere yet. One button sends it to staging, then prod. Another lets you choose](images/crop-where-it-goes.webp "One environment of each kind, so one click is enough. Demo data.")
+
+Press *Send it to staging, then prod*: the button has your environments' names. Every part of the app now goes to staging,
+and to production once staging runs it:
 
 ![The road of release v0.2.0. thopus ships it to staging by itself. Once staging runs it, the version waits until you approve it, and then thopus ships it to production. A deploy that fails, in either place, becomes a proposed issue. When you accept it and put it in the next release's milestone, agents repair it, and the repair ships with that version, by the same road.](../drawings/release-road.svg)
+
+| Want to | Press |
+| --- | --- |
+| Use another order | *Choose where it goes*: up to five places, each at once or once an earlier one runs the version |
+| Send a new part along | *Send it the same way*, beside its name. Until then it goes nowhere |
+| Send one part somewhere else | *Send it somewhere else*, on the part's page under *Where it ships* |
+| Take a place out | *Change where it goes*. No new version goes there. What runs there keeps running, and the form says where to stop it |
+
+A part that can't go to a place is named, with why. It isn't sent to what comes after that place either.
+
+**Nothing arrives?** The app says what is missing: an environment, one that is ready, or releases that are turned off, with
+*Turn releases on* beside it.
 
 ## Approve a version
 
