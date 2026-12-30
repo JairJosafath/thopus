@@ -16,6 +16,8 @@
 // an empty one, as the install does), with a uid and the lock on resourceVersion the built-in account needs (#934).
 // Who grantSettings() names may create a Secret too, and change a project's settings, held
 // to the rules of config/policy/settings_*.yaml, chat_people_policy.yaml and external_agent_policy.yaml (#940, #942); a write with dryRun is judged and not kept.
+// They may make a namespace and a Project in it too (#945), held to settings_project_policy.yaml. The
+// operator's part, letting them into the new namespace, is done at once, or by letIn() after holdNamespaces().
 
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
@@ -314,6 +316,40 @@ export function fakeApi(namespace) {
   }
   // Who may change settings, set by grantSettings().
   const settlers = new Set()
+  // The namespaces beside the fake's own: name -> { labels, open }, open once who may change settings is let in.
+  const spaces = new Map()
+  let holding = false
+  // The projects kept from who may change the rest, set by keepProject().
+  const others = new Set()
+  /** Whether a person may write in a namespace: it is a project's, or made for one and opened. */
+  const mayIn = (as, ns) =>
+    settlers.has(as) &&
+    !others.has(ns) &&
+    (ns === namespace || spaces.get(ns)?.open === true || store.get('projects').has(`${ns}/${ns}`))
+  const makeSpace = async (req, res) => {
+    const body = await readJson(req)
+    const as = req.headers['impersonate-user']
+    const entry = { method: 'POST', path: '/api/v1/namespaces', body, as }
+    writes.push(entry)
+    const word = refusedNow(entry)
+    if (word) return status(res, 403, 'Forbidden', word)
+    if (!settlers.has(as)) return status(res, 403, 'Forbidden', `User "${as}" cannot create resource "namespaces"`)
+    const { name, labels, ...more } = body.metadata
+    if (
+      /^(kube|openshift)-/.test(name) ||
+      Object.keys(more).length ||
+      labels?.['factory.thopus.io/made-in'] !== 'ui' ||
+      Object.entries(labels).some(
+        ([k, v]) => k !== 'factory.thopus.io/made-in' && !(k === 'factory.thopus.io/shared-secrets' && v === 'true'),
+      )
+    )
+      return status(res, 403, 'Forbidden', 'projects-in-their-own-namespaces refuses it')
+    if (name === namespace || spaces.has(name))
+      return status(res, 409, 'AlreadyExists', `namespaces "${name}" already exists`)
+    spaces.set(name, { labels, open: !holding })
+    res.writeHead(201, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(body))
+  }
   // The object that changes before the next write is judged, set by changeBeforeNextWrite().
   let moving
   const write = async (req, res, plural, ns, name) => {
@@ -372,6 +408,12 @@ export function fakeApi(namespace) {
         'Conflict',
         `the object has been modified; please apply your changes to the latest version`,
       )
+    if (plural === 'projects' && as) {
+      const made = spaces.get(ns)?.labels?.['factory.thopus.io/made-in'] === 'ui'
+      if (!mayIn(as, ns)) return status(res, 403, 'Forbidden', `User "${as}" cannot write projects in ${ns}`)
+      if (req.method === 'POST' && (!made || obj.metadata.name !== ns))
+        return status(res, 403, 'Forbidden', `namespace ${ns} was not made for a project`)
+    }
     if (plural === 'agents') {
       if (as && !settlers.has(as)) return status(res, 403, 'Forbidden', `User "${as}" cannot change agents`)
       obj.metadata.managedFields = managed(obj, before, searchParams.get('fieldManager') ?? 'unknown')
@@ -423,6 +465,11 @@ export function fakeApi(namespace) {
       return status(res, 409, 'Conflict', 'the Secret has changed')
     const next = mergePatch(old, body)
     next.metadata.resourceVersion = String(++rv)
+    // Which keys it holds shows in its managedFields alone (credentials.mjs).
+    const held = Object.keys(next.data ?? {}).map((k) => [`f:${k}`, {}])
+    next.metadata.managedFields = [
+      { manager: 'thopus-ui', time: new Date().toISOString(), fieldsV1: { 'f:data': Object.fromEntries(held) } },
+    ]
     secrets.set(`${ns}/${name}`, next)
     return answer(200, next)
   }
@@ -435,14 +482,29 @@ export function fakeApi(namespace) {
     }
     if (url.pathname === '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews' && req.method === 'POST') {
       void readJson(req).then((body) => {
-        const { group, resource, verb } = body.spec.resourceAttributes
+        const { group, resource, verb, namespace: ns } = body.spec.resourceAttributes
+        const as = req.headers['impersonate-user']
+        const right = `${group}/${resource}/${verb}`
         const allowed =
-          `${group}/${resource}/${verb}` === 'ui.thopus.io/settings/use' &&
-          settlers.has(req.headers['impersonate-user'])
+          right === 'ui.thopus.io/projects/use'
+            ? settlers.has(as)
+            : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
         res.writeHead(201, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ ...body, status: { allowed } }))
       })
       return
+    }
+    if (url.pathname === '/api/v1/namespaces' && req.method === 'POST') {
+      void makeSpace(req, res)
+      return
+    }
+    const space = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)$/)
+    if (space && req.method === 'GET') {
+      const at = spaces.get(space[1])
+      if (!at?.readers?.includes(req.headers['impersonate-user']))
+        return status(res, 403, 'Forbidden', 'cannot get resource "namespaces"')
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ metadata: { name: space[1], labels: at.labels, ...at.metadata } }))
     }
     const one = url.pathname.match(
       /^\/apis\/factory\.thopus\.io\/v1beta1\/namespaces\/([^/]+)\/([a-z]+)(?:\/([^/]+))?$/,
@@ -507,8 +569,26 @@ export function fakeApi(namespace) {
       secrets.set(`${ns}/${name}`, { apiVersion: 'v1', kind: 'Secret', type: 'Opaque', metadata })
     },
     /** The stored object of a kind, as the API has it now. */
-    get(plural, name) {
-      return store.get(plural).get(`${namespace}/${name}`)
+    get(plural, name, ns = namespace) {
+      return store.get(plural).get(`${ns}/${name}`)
+    },
+    /** The namespaces beside its own: name -> { labels, open }. */
+    spaces,
+    /** Puts a namespace there; `readers` may read it, `open` is whether who may change settings may write in it. */
+    addSpace(name, { labels = {}, open = false, readers, metadata } = {}) {
+      spaces.set(name, { labels, open, readers, metadata })
+    },
+    /** From now on a new namespace stays closed, as while the operator is down, until letIn(). */
+    holdNamespaces(on = true) {
+      holding = on
+    },
+    /** What the operator does for a namespace made for a project: lets who may change settings in. */
+    letIn(name) {
+      spaces.get(name).open = true
+    },
+    /** Makes a project somebody else's: nobody of grantSettings() may change it. */
+    keepProject(ns) {
+      others.add(ns)
     },
     /** Refuses the next write with 422 and `message`, as the API server does when the CRD refuses a value. */
     refuseNextWrite(message) {
@@ -541,8 +621,8 @@ export function fakeApi(namespace) {
     modify(plural, obj) {
       send(plural, 'MODIFIED', put(plural, obj))
     },
-    remove(plural, name) {
-      const k = `${namespace}/${name}`
+    remove(plural, name, ns = namespace) {
+      const k = `${ns}/${name}`
       const obj = store.get(plural).get(k)
       store.get(plural).delete(k)
       send(plural, 'DELETED', { ...obj, metadata: { ...obj.metadata, resourceVersion: String(++rv) } })

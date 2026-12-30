@@ -14,25 +14,27 @@ import type { SettingsSection } from './areas'
 import { titleOf } from './describe'
 import { gitHostName } from './gitHost'
 import { CLAUDE_KEYS, keyLabel } from './modelKeys'
-import { gitHostState } from './settingsState'
+import { gitHostState, starterState } from './settingsState'
 
-export type SetupKey = 'signIn' | 'project' | 'key' | 'idea'
+export type SetupKey = 'signIn' | 'project' | 'key' | 'budget' | 'idea'
 
 /** Where a step's button goes: a section of Settings, the sign-in, or the form for a new idea. */
 export type SetupGo =
-  | { to: 'section'; section: SettingsSection; label: string }
+  | { to: 'section'; section: SettingsSection; label: string; /** Opens the form for a new project. */ make?: boolean }
   | { to: 'signIn'; label: string }
   | { to: 'idea'; label: string }
 
 export interface SetupStep {
   key: SetupKey
   title: string
-  /** `none`: this install has no such step (nobody signs in to it), so it isn't counted. */
+  /** `none`: no step of this install (nobody signs in to it), or not one any more, so it isn't counted. */
   state: 'done' | 'todo' | 'none'
   /** What is so, or what is missing, in a sentence or two. */
   detail: string
   /** Set only while the person can do something about it here. */
   go?: SetupGo
+  /** The project the person may say *No limit* for. */
+  noLimit?: string
 }
 
 /** Something a first app doesn't need. */
@@ -64,6 +66,10 @@ export interface SetupInput extends Pick<
   builtIn?: boolean
   /** The Secrets the page takes keys for, and the keys each holds; unset when it can't tell. */
   secrets?: CredentialSecret[]
+  /** The page has forms for projects and the rest (ui/settings.mjs). */
+  settings?: boolean
+  /** The projects the person wants no daily budget for, as this browser keeps it. */
+  noLimit?: ReadonlySet<string>
   /** The open project: looked at first. */
   namespace?: string
 }
@@ -96,7 +102,7 @@ interface ProjectState {
   agents: Partial<Record<AgentRole, Agent>>
   provider?: GitProvider
   /** What is missing, and the section that shows it; unset when nothing is. */
-  missing?: { text: string; section: SettingsSection }
+  missing?: { text: string; section: SettingsSection; label?: string }
 }
 
 function projectState(input: SetupInput, project: Project): ProjectState {
@@ -104,6 +110,18 @@ function projectState(input: SetupInput, project: Project): ProjectState {
   const title = titleOf(project)
   const agents = agentsOf(input, ns)
   const state: ProjectState = { project, agents }
+  const starter = starterState(project)
+  if (starter?.running)
+    return {
+      ...state,
+      missing: {
+        text: `${title} is being set up. That takes a few minutes.`,
+        section: 'projects',
+        label: 'How far it is',
+      },
+    }
+  if (starter && !starter.works && starter.condition?.reason !== 'NeedsGitHost')
+    return { ...state, missing: { text: `${title} couldn’t be set up.`, section: 'projects', label: 'See why' } }
   if (input.gitProviders) {
     const providers = input.gitProviders.filter(inProject(ns))
     state.provider = providers.find((p) => gitHostState(p).works) ?? providers[0]
@@ -207,6 +225,32 @@ function keyStep(input: SetupInput, state: ProjectState | undefined): SetupStep 
   }
 }
 
+function budgetStep(input: SetupInput, state: ProjectState | undefined, real: boolean): SetupStep {
+  const step = { key: 'budget' as const, title: 'Set a daily budget' }
+  if (!state) return { ...step, state: 'todo', detail: 'Comes after the project: the budget is for all its apps.' }
+  const { project } = state
+  const ns = project.metadata.namespace ?? project.metadata.name
+  const budget = project.spec?.dailyBudgetUSD
+  if (budget)
+    return { ...step, state: 'done', detail: `The apps of ${titleOf(project)} may cost $${budget} a day, together.` }
+  if (input.noLimit?.has(ns))
+    return {
+      ...step,
+      state: 'done',
+      detail: `You said no limit for ${titleOf(project)}. Projects & budgets has one whenever you want it.`,
+    }
+  const detail =
+    'What all apps of the project may cost a day. Once that is spent, no new work starts until the next day.'
+  if (input.signIn === 'none') return { ...step, state: 'none', detail }
+  const go: SetupGo =
+    input.signIn === 'in'
+      ? { to: 'section', section: 'projects', label: 'Set one' }
+      : { to: 'signIn', label: 'Sign in' }
+  // An app under way did without: it can still be set, and isn't missing.
+  if (real) return { ...step, state: 'none', detail, go }
+  return { ...step, state: 'todo', detail, go, ...(input.signIn === 'in' ? { noLimit: ns } : {}) }
+}
+
 /** The list, and how much of it is left. */
 export function setupReport(input: SetupInput): SetupReport {
   const real = input.problems.some((p) => isReal(p, input.agents))
@@ -232,12 +276,18 @@ export function setupReport(input: SetupInput): SetupReport {
   }
 
   const project: SetupStep = { key: 'project', title: 'Project, Git host and agents', state: 'todo', detail: '' }
-  if (!chosen) {
+  if (!chosen && input.settings && input.signIn !== 'none') {
+    project.detail = 'There is no project yet. One holds your apps, and thopus brings its Git host and agents.'
+    project.go =
+      input.signIn === 'in'
+        ? { to: 'section', section: 'projects', label: 'New project', make: true }
+        : { to: 'signIn', label: 'Sign in' }
+  } else if (!chosen) {
     project.detail = 'There is no project yet. Whoever installed thopus adds one.'
     project.go = { to: 'section', section: 'projects', label: 'What it takes' }
   } else if (chosen.missing) {
     project.detail = chosen.missing.text
-    project.go = { to: 'section', section: chosen.missing.section, label: 'What it takes' }
+    project.go = { to: 'section', section: chosen.missing.section, label: chosen.missing.label ?? 'What it takes' }
   } else {
     project.state = 'done'
     project.detail = `${titleOf(chosen.project)} is ready, with a planner, an implementer and a reviewer.`
@@ -258,7 +308,7 @@ export function setupReport(input: SetupInput): SetupReport {
     idea.go = input.signIn === 'out' ? { to: 'signIn', label: 'Sign in' } : { to: 'idea', label: 'New idea' }
   }
 
-  const steps = [signIn, project, key, idea]
+  const steps = [signIn, project, key, budgetStep(input, chosen, real), idea]
   const todo = steps.filter((s) => s.state === 'todo')
   return { steps, left: todo.length, next: todo.find((s) => s.go), extras: extras(input) }
 }

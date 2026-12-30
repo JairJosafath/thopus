@@ -78,6 +78,19 @@ export type License =
   | 'AGPL-3.0-only'
   | 'Unlicense'
 
+/** What the runs of an app, or of all apps of a project, cost today (UTC). */
+export interface DailySpend {
+  /** The UTC day, YYYY-MM-DD. */
+  day: string
+  /** When the next day starts, and what waits goes on. */
+  resetsAt: string
+  costMilliUSD?: number
+  /** Runs whose cost isn't known; costMilliUSD leaves them out. */
+  runsWithoutCost?: number
+  /** How many Tasks wait for the next day or a higher budget. */
+  waitingTasks?: number
+}
+
 export interface Project extends K8sObject {
   spec?: {
     displayName?: string
@@ -88,8 +101,14 @@ export interface Project extends K8sObject {
     layout?: Layout
     /** How the person likes solutions built, in plain sentences; a Problem's planner follows them unless it states its own. */
     preferences?: string[]
+    /** What the runs of all its apps may cost in a UTC day, in US dollars; no limit when unset. */
+    dailyBudgetUSD?: number
+    /** Set for a project made in the UI: the operator sets it up, and the condition Started says how far it is. */
+    starter?: 'Default'
   }
   status?: {
+    /** What they cost today, set while there is a daily budget. */
+    dailySpend?: DailySpend
     /** The operator that last reconciled the Project, and the chart it was installed with. */
     factory?: { operatorVersion?: string; chartVersion?: string }
     conditions?: Condition[]
@@ -1554,17 +1573,7 @@ export interface Problem extends K8sObject {
     /** How many items need the person in all; can exceed the listed ones. */
     needsYouWaiting?: number
     /** What its agent runs cost today, while spec.dailyBudgetUSD is set. */
-    dailySpend?: {
-      /** The UTC day, YYYY-MM-DD. */
-      day: string
-      /** When the next day starts, and what waits goes on. */
-      resetsAt: string
-      costMilliUSD?: number
-      /** Runs whose cost isn't known; costMilliUSD leaves them out. */
-      runsWithoutCost?: number
-      /** How many Tasks wait for the next day or a higher budget. */
-      waitingTasks?: number
-    }
+    dailySpend?: DailySpend
     /** The preferences the planner proposed and the person said yes to, oldest first. */
     learnedPreferences?: ProblemPreference[]
     /** The preferences the planner proposed that wait for the person's yes or no. */

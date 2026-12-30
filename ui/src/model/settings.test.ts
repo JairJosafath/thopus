@@ -53,6 +53,21 @@ describe('what Settings says of a project and its agents (#933)', () => {
     })
   })
 
+  it('shows the project’s own budget before what its apps’ add up to (#945)', () => {
+    const own = (costMilliUSD?: number, runsWithoutCost?: number): Project => ({
+      ...project,
+      spec: { dailyBudgetUSD: 10 },
+      status:
+        costMilliUSD === undefined
+          ? undefined
+          : { dailySpend: { day: '2026-12-30', resetsAt: '2026-12-31T00:00:00Z', costMilliUSD, runsWithoutCost } },
+    })
+    const cells = (p: Project) => projectRow(p, { problems: [app(20, 1500)], agents: [], gitProviders: [] })
+    expect(cells(own())).toMatchObject({ spent: 'Not counted yet', limit: '$10.00', note: undefined })
+    expect(cells(own(2500, 1))).toMatchObject({ spent: '$2.50, and 1 run of unknown cost', note: undefined })
+    expect(cells(own(10000)).note).toMatch(/no new work until 2026-12-31 00:00 UTC/)
+  })
+
   it('names an agent’s tool and limits in words', () => {
     expect([toolOf(agent({})), limitsOf(agent({ maxRounds: 1, timeoutMinutes: 90 }))]).toEqual([
       'Claude Code',

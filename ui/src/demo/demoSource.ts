@@ -13,7 +13,15 @@ import {
 import type { Credentials, CredentialSecret } from '../k8s/credentials'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
-import { SettingsError, type EntryKind, type SettingsKind, type SettingsWriter, type Work } from '../k8s/settings'
+import {
+  SettingsError,
+  type EntryKind,
+  type NewProject,
+  type SettingsRights,
+  type SettingsKind,
+  type SettingsWriter,
+  type Work,
+} from '../k8s/settings'
 import { releaseOf } from '../model/agentSettings'
 import type { Chat, Condition, Crew, ExternalRole, K8sObject, ProblemContextChange, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
@@ -23,6 +31,8 @@ import { PROBLEM_LIMITS, isProblemName } from './limits'
 
 const DEMO_CONNECTION: Connection = { phase: 'demo', loaded: true, troubles: [] }
 const HEARTBEAT_MS = 30_000
+/** How long the demo takes to set up a new project. */
+export const DEMO_SETUP_MS = 6000
 
 class StaticSource<T> implements Source<T> {
   protected snapshot: Snapshot<T>
@@ -285,8 +295,58 @@ const DEMO_LISTS = {
 export class DemoSettings implements SettingsWriter {
   constructor(private readonly factory: DemoFactorySource) {}
 
-  async projects(): Promise<string[]> {
-    return this.factory.getSnapshot().data.projects.map((p) => p.metadata.namespace ?? p.metadata.name)
+  async rights(): Promise<SettingsRights> {
+    const projects = this.factory.getSnapshot().data.projects.map((p) => p.metadata.namespace ?? p.metadata.name)
+    return { projects, newProject: true }
+  }
+
+  async makeProject({ name, displayName, dailyBudgetUSD }: NewProject): Promise<void> {
+    if ((await this.rights()).projects.includes(name))
+      throw new SettingsError(409, `There is a project ${name} already. Choose another name`, 'form')
+    const made: Project = {
+      metadata: { name, namespace: name, uid: `demo-project-${name}`, generation: 1 },
+      spec: { displayName, dailyBudgetUSD, starter: 'Default' },
+    }
+    this.factory.change((data) => ({ ...data, projects: [...data.projects, made] }))
+    this.setUp(name)
+  }
+
+  async setProjectBudget(project: string, dailyBudgetUSD: number | null): Promise<void> {
+    this.project(project, (p) => ({ ...p, spec: { ...p.spec, dailyBudgetUSD: dailyBudgetUSD ?? undefined } }))
+  }
+
+  async retryProject(project: string): Promise<void> {
+    this.setUp(project)
+  }
+
+  /** What the operator does for a new project: at work first, and then there with the agents and the Git host of the first. */
+  private setUp(name: string): void {
+    const started = (status: 'True' | 'False', reason: string) =>
+      this.project(name, (p) => ({
+        ...p,
+        status: { ...p.status, conditions: [{ type: 'Started', status, reason, message: '' }] },
+      }))
+    started('False', 'Starting')
+    setTimeout(() => {
+      this.factory.change((data) => {
+        const first = data.projects[0]?.metadata.namespace
+        const copy = <T extends K8sObject>(list: T[]): T[] => [
+          ...list,
+          ...list
+            .filter((o) => o.metadata.namespace === first && !list.some((x) => x.metadata.namespace === name))
+            .map((o) => ({ ...o, metadata: { ...o.metadata, namespace: name, uid: `${o.metadata.uid}-${name}` } })),
+        ]
+        return { ...data, agents: copy(data.agents), gitProviders: copy(data.gitProviders) }
+      })
+      started('True', 'Started')
+    }, DEMO_SETUP_MS)
+  }
+
+  private project(name: string, next: (project: Project) => Project): void {
+    this.factory.change((data) => ({
+      ...data,
+      projects: data.projects.map((p) => (p.metadata.namespace === name ? next(p) : p)),
+    }))
   }
 
   async connect(project: string, kind: EntryKind, body: Record<string, unknown>): Promise<void> {

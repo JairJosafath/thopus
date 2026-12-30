@@ -3119,8 +3119,8 @@ file and Unit and a line for each link.
 
 Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
 The two pages and *What is missing* are there (#933), and the built-in account
-(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940); the other
-forms are *planned*. What stands elsewhere
+(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940), agents (#942),
+and projects and budgets (#945); the other forms are *planned*. What stands elsewhere
 in this section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
@@ -3198,6 +3198,14 @@ Advanced, with a sentence that says it is at the reader's own risk.
   a Secret that a resource names, and the time since nothing does. It deletes only a Secret with the label,
   a day old, that no object of the factory and no pod in the namespace names at that moment, and says so in an
   event `UnusedSecretRemoved`.
+- **The form for a project** (#945, `ui/settings-projects.mjs`) makes the namespace, waits until the
+  operator has let the person into it, and makes the Project. Cut short in between, the page says that an empty
+  place is there, and the same name goes on from it: a namespace in which the person may make a Project
+  was made for one. A name is refused in a sentence when it is the cluster's own, a project's of
+  the person or of somebody else, or anything else's on the cluster. The wait for the setup is `Started` in words, so a reload
+  shows the same; *Try again* is there after a failure, and not for a name that the Git host refuses.
+- ***Set a daily budget*** is a row of *Set up*: done with a budget on the Project, or *No limit*, which only the
+  browser remembers. Once an app is under way without one, the row no longer counts as missing.
 - **A project made in the UI** is a namespace and a Project with
   `spec.starter: Default` (#944). The operator makes a Job for it from a suspended CronJob that
   the chart renders (`--starter-cronjob`), and says in the condition `Started` how far it is.

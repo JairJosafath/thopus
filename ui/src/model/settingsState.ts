@@ -1,8 +1,15 @@
-// Whether a Git host, an environment or a chat works, in words (#940): from its conditions, with what
+// Whether a Git host, an environment or a chat works, and how far a new project is (#945), in words (#940): from its conditions, with what
 // to do when it doesn't. A condition's own reason and message name Kubernetes
 // objects, so only Advanced shows those.
 
-import { findCondition, type Chat, type Condition, type DeployTarget, type GitProvider } from '../k8s/types'
+import {
+  findCondition,
+  type Chat,
+  type Condition,
+  type DeployTarget,
+  type GitProvider,
+  type Project,
+} from '../k8s/types'
 import type { Tone } from './describe'
 
 export interface EntryState {
@@ -148,5 +155,112 @@ export function chatState(chat: Chat): EntryState {
     tone: 'error',
     detail: chatFault(ready.reason, chat.spec.host === 'slack'),
     condition: ready,
+  }
+}
+
+export interface StarterState extends EntryState {
+  /** thopus is at it: the state changes by itself. */
+  running?: boolean
+  /** Another try can help. */
+  again?: boolean
+}
+
+/** Why the setup of a project failed, by words of the operator's message (internal/model/starter.go), and what to do. */
+export const STARTER_CAUSES: { said: string; detail: string; name?: boolean }[] = [
+  {
+    said: "doesn't take the name",
+    detail:
+      'The Git host doesn’t take this name: it is reserved there, or it is somebody’s account. Make a new project with another name.',
+    name: true,
+  },
+  {
+    said: 'already has an organization',
+    detail: 'The Git host has something else with this name already. Make a new project with another name.',
+    name: true,
+  },
+  { said: "Git host didn't answer", detail: 'The Git host didn’t answer. Wait until it runs, then try again.' },
+  {
+    said: "templates of this release aren't on the Git host yet",
+    detail:
+      'The Git host doesn’t have what new apps start from yet. After an install or an upgrade that takes a few minutes: then try again.',
+  },
+  { said: 'deleted or made again', detail: 'The project was deleted or made again meanwhile. Try again.' },
+  {
+    said: 'took too long',
+    detail: 'It took too long. Try again. If it happens twice, whoever installed thopus can see why.',
+  },
+  {
+    said: "can't start it",
+    detail:
+      'thopus could not start it, and tries again by itself. If this stays, whoever installed thopus can see why.',
+  },
+]
+const STARTER_UNKNOWN = {
+  detail: 'Something went wrong. Try again. If it happens twice, whoever installed thopus can see why.',
+  name: false,
+}
+
+/** How far thopus is with setting up a project that was made here; undefined for one that came with the install. */
+export function starterState(project: Project): StarterState | undefined {
+  if (!project.spec?.starter) return undefined
+  const condition = findCondition(project.status?.conditions, 'Started')
+  const { reason, message = '' } = condition ?? {}
+  if (!condition || reason === 'Starting')
+    return {
+      works: false,
+      running: true,
+      label: 'Being set up',
+      tone: 'progress',
+      detail:
+        'thopus gives it a place on the Git host and its agents. That takes a few minutes, and goes on when you leave this page.',
+      condition,
+    }
+  const cause = STARTER_CAUSES.find((c) => message.includes(c.said)) ?? STARTER_UNKNOWN
+  switch (reason) {
+    case 'Started':
+      return { works: true, label: 'Ready', tone: 'ok', condition }
+    case 'NeedsGitHost':
+      return {
+        works: false,
+        label: 'Needs a Git host',
+        tone: 'waiting',
+        detail: 'It has its agents. Connect a Git host for its code in Git hosts.',
+        condition,
+      }
+    case 'UpdateFailed':
+      return {
+        works: true,
+        again: !cause.name,
+        label: 'Working, not up to date',
+        tone: 'waiting',
+        detail: `The project works, and its last update failed. ${cause.detail}`,
+        condition,
+      }
+    case 'NoUpdates':
+      return {
+        works: true,
+        label: 'Working, no updates',
+        tone: 'waiting',
+        detail:
+          'The project works. This install no longer brings it new versions of its agents: whoever installed thopus can turn that on.',
+        condition,
+      }
+    case 'StartFailed':
+      return {
+        works: false,
+        again: !cause.name,
+        label: 'Couldn’t be set up',
+        tone: 'error',
+        detail: cause.detail,
+        condition,
+      }
+    default:
+      return {
+        works: false,
+        label: 'Not set up',
+        tone: 'error',
+        detail: 'This thopus can’t set up a project from here. Whoever installed it does that.',
+        condition,
+      }
   }
 }

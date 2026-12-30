@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { SettingsError, type SettingsStep } from '../k8s/settings'
-import type { Chat, Condition, DeployTarget, GitProvider } from '../k8s/types'
+import type { Chat, Condition, DeployTarget, GitProvider, Project } from '../k8s/types'
 import { failureOf } from './settingsFailure'
-import { chatState, environmentState, gitHostState, type EntryState } from './settingsState'
+import {
+  chatState,
+  environmentState,
+  gitHostState,
+  STARTER_CAUSES,
+  starterState,
+  type EntryState,
+  type StarterState,
+} from './settingsState'
 import { chatToken, gitHubApp, gitToken, placeToken } from './settingsTokens'
 
 const metadata = { name: 'x', namespace: 'webshop', generation: 2 }
@@ -157,4 +165,65 @@ describe('the rights a token needs (#940)', () => {
     for (const url of ['javascript:alert(1)', 'https://ada@git.example.com', 'git', ''])
       expect(gitToken('gitea', url).links).toEqual([])
   })
+})
+
+describe('how far a new project is (#945)', () => {
+  const sources = import.meta.glob<string>(
+    ['../../../internal/model/starter.go', '../../../internal/controller/project_starter.go'],
+    { query: '?raw', import: 'default', eager: true },
+  )
+  // The messages as the operator puts them together: Go strings joined over lines.
+  const operator = Object.values(sources)
+    .join('\n')
+    .replace(/"\s*\+\s*"/g, '')
+  const project = (status?: 'True' | 'False', reason?: string, message?: string): Project => ({
+    metadata: { name: 'shop', namespace: 'shop' },
+    spec: { starter: 'Default' },
+    status: status && { conditions: [{ type: 'Started', status, reason, message }] },
+  })
+
+  it('recognises the words the operator says', () => {
+    expect(Object.keys(sources)).toHaveLength(2)
+    for (const { said } of STARTER_CAUSES) expect(operator).toContain(said)
+    // A cause added there needs its words here: each has one case, beside the last sentence for any other.
+    expect(operator.match(/^\tcase Starter\w+:/gm)).toHaveLength(STARTER_CAUSES.length - 1)
+  })
+
+  it.each<[string, Project, Partial<StarterState>]>([
+    ['nothing said yet', project(), { running: true, label: 'Being set up' }],
+    ['at work', project('False', 'Starting', 'x'), { running: true, works: false }],
+    ['done', project('True', 'Started', 'x'), { works: true, label: 'Ready' }],
+    ['no Git host', project('True', 'NeedsGitHost', 'x'), { works: false, label: 'Needs a Git host' }],
+    ['no updates', project('True', 'NoUpdates', 'x'), { works: true, tone: 'waiting' }],
+    ['an install that can’t', project('False', 'NotAvailable', 'x'), { works: false, label: 'Not set up' }],
+    ['a namespace of somebody’s', project('False', 'NotMadeForIt', 'x'), { works: false, label: 'Not set up' }],
+    ['a failure', project('False', 'StartFailed', "x: the Git host didn't answer."), { works: false, again: true }],
+    ['a failure of no known kind', project('False', 'StartFailed', 'x'), { works: false, again: true }],
+    ['a name that is taken', project('False', 'StartFailed', 'already has an organization'), { again: false }],
+    ['a failed update', project('True', 'UpdateFailed', 'took too long'), { works: true, again: true }],
+  ])('says it in words: %s', (_, p, want) => {
+    const got = starterState(p)!
+    expect(got).toMatchObject(want)
+    expect(`${got.label} ${got.detail ?? ''}`).not.toMatch(/namespace|Job|condition|kubectl|\bx\b/)
+  })
+
+  it('says nothing of a project that came with the install', () => {
+    expect(starterState({ metadata: { name: 'webshop' } })).toBeUndefined()
+  })
+
+  it.each([
+    ['place', 403, /nothing was made/],
+    ['place', 502, /same name/],
+    ['opened', 504, /still empty.*same name/],
+    ['project', 403, /still empty.*same name/],
+    ['project', 502, /Look at the list first.*same name/],
+  ] as [SettingsStep, number, RegExp][])(
+    'says what is there when making one stops at %s with %s',
+    (step, code, words) => {
+      const got = failureOf(new SettingsError(code, 'namespaces is forbidden', step), false)
+      expect(got.message).toMatch(words)
+      expect(got.message).not.toMatch(/namespace|token/)
+      expect(got.detail).toMatch(/forbidden/)
+    },
+  )
 })

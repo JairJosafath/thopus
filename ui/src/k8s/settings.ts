@@ -1,6 +1,6 @@
-// The Git hosts, environments and chats that Settings writes (ui/settings.mjs, #940): which
-// projects the person signed in may change, and the five writes. A token goes out in
-// the body of one request; no answer holds it.
+// What Settings writes (ui/settings.mjs, #940): which projects the person signed in may change and
+// whether they may make one (#945), and the writes. A token goes out in the body of one request;
+// no answer holds it.
 
 import { signedFetch } from './account'
 import type { ExternalRole } from './types'
@@ -10,10 +10,25 @@ export type SettingsKind = 'git-hosts' | 'environments' | 'chats'
 /** What is made and changed without a token: those three, agents thopus runs, and a person's own outside (#942). */
 export type EntryKind = SettingsKind | 'agents' | 'outside-agents'
 
-/** Where a write stopped: before anything was sent on (form, read, check), at one of its three steps, or at a crew. */
-export type SettingsStep = 'form' | 'read' | 'check' | 'note' | 'token' | 'entry' | 'crew'
+/**
+ * Where a write stopped: before anything was sent on (form, read, check), at one of its three steps, or at a
+ * crew. A new project's are its place, thopus letting the person into it, and the project itself.
+ */
+export type SettingsStep =
+  'form' | 'read' | 'check' | 'note' | 'token' | 'entry' | 'crew' | 'place' | 'opened' | 'project'
 
-const STEPS: readonly string[] = ['form', 'read', 'check', 'note', 'token', 'entry', 'crew'] satisfies SettingsStep[]
+const STEPS: readonly string[] = [
+  'form',
+  'read',
+  'check',
+  'note',
+  'token',
+  'entry',
+  'crew',
+  'place',
+  'opened',
+  'project',
+] satisfies SettingsStep[]
 
 /** A refused write, with the step it stopped at when the server said. */
 export class SettingsError extends ApiError {
@@ -39,10 +54,27 @@ export interface Work {
   replaces?: string
 }
 
+/** What the person signed in may do: the projects whose settings they may change, and whether they may make one. */
+export interface SettingsRights {
+  projects: string[]
+  newProject: boolean
+}
+
+export interface NewProject {
+  name: string
+  displayName?: string
+  dailyBudgetUSD?: number
+}
+
 /** Where the settings are written: the UI server, or the demo's own memory. */
 export interface SettingsWriter {
-  /** The projects whose settings the person signed in may change. */
-  projects: () => Promise<string[]>
+  rights: () => Promise<SettingsRights>
+  /** Resolves once the project is there; thopus sets it up after that. */
+  makeProject: (project: NewProject) => Promise<void>
+  /** What all its apps may cost a day; null is no limit. */
+  setProjectBudget: (project: string, dailyBudgetUSD: number | null) => Promise<void>
+  /** Sets it up again, after that failed. */
+  retryProject: (project: string) => Promise<void>
   connect: (project: string, kind: EntryKind, body: Record<string, unknown>) => Promise<void>
   /** `seen` is the address the page showed: the token is stored for that one or not at all. */
   replaceToken: (project: string, kind: SettingsKind, name: string, seen: object, token: Credential) => Promise<void>
@@ -66,7 +98,8 @@ async function send(method: string, path: string, body?: object, fetchImpl: type
     body: body && JSON.stringify(body),
   })
   const answer = (await res.json().catch(() => undefined)) as
-    { message?: string; details?: { step?: string; done?: string[] }; projects?: string[] } | undefined
+    | { message?: string; details?: { step?: string; done?: string[] }; projects?: string[]; newProject?: boolean }
+    | undefined
   if (res.ok) return answer
   const step = answer?.details?.step
   throw new SettingsError(
@@ -80,7 +113,13 @@ async function send(method: string, path: string, body?: object, fetchImpl: type
 const at = (...parts: string[]) => parts.map((p) => `/${encodeURIComponent(p)}`).join('')
 
 export const LIVE_SETTINGS: SettingsWriter = {
-  projects: async () => (await send('GET', ''))?.projects ?? [],
+  rights: async () => {
+    const answer = await send('GET', '')
+    return { projects: answer?.projects ?? [], newProject: answer?.newProject === true }
+  },
+  makeProject: async (project) => void (await send('POST', '', project)),
+  setProjectBudget: async (project, dailyBudgetUSD) => void (await send('PATCH', at(project), { dailyBudgetUSD })),
+  retryProject: async (project) => void (await send('POST', at(project, 'retry'), {})),
   connect: async (project, kind, body) => void (await send('POST', at(project, kind), body)),
   replaceToken: async (project, kind, name, seen, credential) =>
     void (await send('POST', at(project, kind, name, 'token'), { seen, credential })),

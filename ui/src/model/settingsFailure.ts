@@ -45,6 +45,25 @@ export function failureOf(err: unknown, token: boolean): Failure {
   if (step === 'note') return say('It stopped before the token was stored. Nothing works differently now.', own)
   if (step === 'token')
     return say('It stopped while the token was being stored. Nothing uses it, and nothing else changed.', own)
+  // A new project is made in steps, and the same name goes on from where it stopped (settings-projects.mjs).
+  if (step === 'place') {
+    if (code === 403) return say('You may not make a project with this name here, so nothing was made.', own)
+    if (code === 502)
+      return say('The cluster didn’t answer. Try again with the same name: it goes on from what is there.', own)
+    return say('The cluster didn’t take the project, so nothing was made.', own)
+  }
+  if (step === 'opened')
+    return say(
+      'The place for the project is there, still empty, and thopus has not opened it for you yet. Try again in a minute with the same name: it goes on from there.',
+      own,
+    )
+  if (step === 'project')
+    return say(
+      code === 502
+        ? 'The place for the project is there, and the last step had no answer, so the project may be there too. Look at the list first. If it isn’t, try again with the same name.'
+        : 'The place for the project is there, still empty: the cluster didn’t take the project itself. Try again with the same name: it goes on from there.',
+      own,
+    )
   if (step === 'entry' && token) {
     if (code === 502)
       return say(

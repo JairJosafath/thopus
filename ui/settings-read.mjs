@@ -1,5 +1,5 @@
 // How the writes of Settings read a request and an answer of the API (settings.mjs,
-// settings-agents.mjs): only the fields listed, each checked, and a refusal in a sentence.
+// settings-agents.mjs, settings-projects.mjs): only the fields listed, each checked, and a refusal in a sentence.
 
 /** An object's name, as every kind here takes it: a DNS label. */
 export const NAME = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/

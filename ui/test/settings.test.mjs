@@ -459,8 +459,9 @@ describe('the writes of Settings (#940)', () => {
     await post('git-hosts', GITLAB())
     api.writes.length = 0
     for (const [method, path, code] of [
-      ['POST', '', 405],
-      ['GET', `/${NS}`, 404],
+      ['PUT', '', 405],
+      ['GET', `/${NS}`, 405],
+      ['POST', `/${NS}/`, 404],
       ['POST', `/${NS}/crews`, 404],
       ['POST', `/${NS}/secrets`, 404],
       ['POST', `/${NS}/constructor`, 404],
@@ -509,10 +510,10 @@ describe('the writes of Settings (#940)', () => {
   })
 
   it('says which projects the person may change, and stores nothing for who may not', async () => {
-    assert.deepEqual((await send('GET', '')).body, { projects: [NS] })
+    assert.deepEqual((await send('GET', '')).body, { projects: [NS], newProject: true })
     api.grantSettings(ME, false)
     try {
-      assert.deepEqual((await send('GET', '')).body, { projects: [] })
+      assert.deepEqual((await send('GET', '')).body, { projects: [], newProject: false })
       const body = GITLAB()
       const got = await post('git-hosts', body)
       assert.equal(got.status, 403)
