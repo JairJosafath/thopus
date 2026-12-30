@@ -489,11 +489,25 @@ func newPrompt(status *factoryv1beta1.ProblemStatus) bool {
 	if tending(status) {
 		return false
 	}
+	return status.RoundPrompts > status.PromptsPlanned || !ideaPlanned(status)
+}
+
+// ideaPlanned reports whether an earlier round planned the idea.
+func ideaPlanned(status *factoryv1beta1.ProblemStatus) bool {
 	outcomes := make([]string, 0, len(status.History))
 	for _, h := range status.History {
 		outcomes = append(outcomes, h.Outcome)
 	}
-	return status.RoundPrompts > status.PromptsPlanned || !model.IdeaPlanned(outcomes, int(status.PromptsPlanned))
+	return model.IdeaPlanned(outcomes, int(status.PromptsPlanned))
+}
+
+// roundsAsked is what each round in the history asked the person, "" for none.
+func roundsAsked(status *factoryv1beta1.ProblemStatus) []string {
+	out := make([]string, 0, len(status.History))
+	for _, h := range status.History {
+		out = append(out, h.NeedsInput)
+	}
+	return out
 }
 
 // checkPlan checks the plan the round's Task pushed and writes the verdict on
@@ -558,7 +572,7 @@ func (r *ProblemReconciler) refusePlan(ctx context.Context, problem *factoryv1be
 		if current.Context, _, err = r.mainContext(ctx, problem, tree); err != nil {
 			return "", err
 		}
-		current.Confirmed = confirmed
+		current.Confirmed, current.InPasses = confirmed, roundPasses(&problem.Status) != nil
 		failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
 		if err != nil {
 			return "", err

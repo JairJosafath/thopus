@@ -61,6 +61,7 @@ func checkChoices(plan Plan, current CurrentModel, after []ContextFile, refuse f
 	for _, o := range created {
 		c.route(o)
 	}
+	c.software(created)
 	c.standing()
 	c.answers()
 }
