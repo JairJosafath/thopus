@@ -632,6 +632,40 @@ func TestStarterJobWaitsForTheTemplates(t *testing.T) {
 	}
 }
 
+// TestStarterJobKeepsTheHostThatIsThere: whoever makes the namespace may make its Git
+// host before the Job runs, with the address held by the UI's field manager and the
+// Secret by another. The project's token doesn't go there (#944).
+func TestStarterJobKeepsTheHostThatIsThere(t *testing.T) {
+	t.Parallel()
+	c := startStarterCluster(t)
+	uid := c.project(t, project)
+	providers := c.dyn.Resource(gvr("gitproviders")).Namespace(project)
+	const origin, name = ".https.443.git.example.com", "gitea"
+	gp := objectRef("GitProvider", name)
+	gp.SetAPIVersion(c4Group + "/v1beta1")
+	gp.Object["spec"] = map[string]any{"provider": "gitea", "url": "https://git.example.com", "owner": "ours",
+		"credentialsSecretRef": map[string]any{"name": "ui-first" + origin}}
+	if _, err := providers.Create(t.Context(), gp, metav1.CreateOptions{FieldManager: "other"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range [][2]string{
+		{"thopus-ui", `{"url":"https://git.example.com/a","credentialsSecretRef":{"name":"ui-second` + origin + `"}}`},
+		{"other", `{"credentialsSecretRef":{"name":"ui-third` + origin + `"}}`},
+	} {
+		if _, err := providers.Patch(t.Context(), name, types.MergePatchType, []byte(`{"spec":`+w[1]+`}`),
+			metav1.PatchOptions{FieldManager: w[0]}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := flatten(getObject(t.Context(), t, c.dyn, gp).Object["spec"])
+	if out, why, err := c.run.start(t, project, uid); err != nil {
+		t.Fatalf("starter.sh: %v, %q\n%s", err, why, out)
+	}
+	if got := flatten(getObject(t.Context(), t, c.dyn, gp).Object["spec"]); !reflect.DeepEqual(got, want) {
+		t.Errorf("its spec is %v, want it as it was: %v", got, want)
+	}
+}
+
 // flatten is every leaf of v by its path.
 func flatten(v any) map[string]any {
 	out := map[string]any{}
@@ -714,75 +748,5 @@ func TestStarterJobWithoutGitea(t *testing.T) {
 	}
 	if n < 20 || count(t, dyn, "gitproviders") != 0 {
 		t.Errorf("%d objects and %d GitProviders", n, count(t, dyn, "gitproviders"))
-	}
-}
-
-// TestSeedPutsNoSecretBesideAPersonsAddress: the seed leaves what a person set in the UI,
-// field by field, but a Git host's address, owner and Secret go together. The release's
-// Secret never lands beside an address that isn't the release's, whoever holds which
-// field, and a person's Git host stops no upgrade (#944).
-func TestSeedPutsNoSecretBesideAPersonsAddress(t *testing.T) {
-	t.Parallel()
-	helm, env, assets := startEnv(t)
-	cs, dyn := kubernetes.NewForConfigOrDie(env.Config), dynamic.NewForConfigOrDie(env.Config)
-	ctx := t.Context()
-	for _, ns := range []string{giteaNS, project} {
-		if _, err := cs.CoreV1().Namespaces().Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}},
-			metav1.CreateOptions{}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	chart := renderCatalog(ctx, t, helm, "")
-	createRBAC(ctx, t, cs, chart.rbac)
-	apply := applier(ctx, t, env, assets, giteaNS, "seed")
-	providers := dyn.Resource(gvr("gitproviders")).Namespace(project)
-	const ui, other, origin = "thopus-ui", "other", ".https.443.git.example.com"
-	type write struct{ manager, patch string }
-	//nolint:paralleltest // they write the one GitProvider
-	for name, c := range map[string]struct {
-		create string // the manager that makes it, before the seed
-		writes []write
-	}{
-		"made in the UI": {create: ui},
-		"the address by the UI and the Secret by another": {create: other, writes: []write{
-			{ui, `{"url":"https://git.example.com/a","credentialsSecretRef":{"name":"ui-second` + origin + `"}}`},
-			{other, `{"credentialsSecretRef":{"name":"ui-third` + origin + `"}}`}}},
-		"the kind of host by the UI": {create: other, writes: []write{
-			{ui, `{"provider":"github"}`}}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			gp := objectRef("GitProvider", "gitea")
-			gp.SetAPIVersion(c4Group + "/v1beta1")
-			gp.Object["spec"] = map[string]any{"provider": "gitea", "url": "https://git.example.com", "owner": "ours",
-				"credentialsSecretRef": map[string]any{"name": "ui-first" + origin}}
-			if _, err := providers.Create(ctx, gp, metav1.CreateOptions{FieldManager: c.create}); err != nil {
-				t.Fatal(err)
-			}
-			for _, w := range c.writes {
-				if _, err := providers.Patch(ctx, "gitea", types.MergePatchType, []byte(`{"spec":`+w.patch+`}`),
-					metav1.PatchOptions{FieldManager: w.manager}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			login := func() (out [4]string) {
-				spec, _ := getObject(ctx, t, dyn, gp).Object["spec"].(map[string]any)
-				out[3], _, _ = unstructured.NestedString(spec, "credentialsSecretRef", "name")
-				for i, f := range []string{"provider", "url", "owner"} {
-					out[i], _ = spec[f].(string)
-				}
-				return out
-			}
-			before := login()
-			// Twice: the next upgrade finds the seed among the fields' managers.
-			for range 2 {
-				apply(t, chart.objects)
-				if after := login(); after != before {
-					t.Errorf("host, address, owner and Secret are %q, want them as they were: %q", after, before)
-				}
-			}
-			if err := providers.Delete(ctx, "gitea", metav1.DeleteOptions{}); err != nil {
-				t.Fatal(err)
-			}
-		})
 	}
 }

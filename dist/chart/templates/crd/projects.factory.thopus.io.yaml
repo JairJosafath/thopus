@@ -118,7 +118,7 @@ spec:
               starter:
                 description: |-
                   starter has the install put in the project what a project needs to work:
-                  Default is what the chart gives those of its gitea.projects, an
+                  Default is what the chart gives the projects its values name, an
                   organization on its Git host with the token for it, the GitProvider, the
                   catalog and the agents, or the catalog alone when the chart runs no Git host. A
                   Job of the install does it, once and again after every upgrade; the condition
