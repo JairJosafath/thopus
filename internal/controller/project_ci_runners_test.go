@@ -438,6 +438,43 @@ var _ = Describe("CI runner pool", func() {
 		Eventually(live, 1500*time.Millisecond).Should(HaveLen(2))
 	})
 
+	It("replaces a pod whose runner its Git host no longer lists, and keeps one that is listed (#1023)", func() {
+		ns := newProjectNamespace()
+		newCIProvider(ns)
+		Eventually(func() []corev1.Pod { return livePoolPods(ns) }).Should(HaveLen(2))
+		pods := livePoolPods(ns)
+		dropped, listed := pods[0], pods[1]
+		_, err := gitFake.RegisterRunner(fake.RunnerTokenPrefix+ns, listed.Name, "go:host")
+		Expect(err).NotTo(HaveOccurred())
+		start := func(pod *corev1.Pod) {
+			GinkgoHelper()
+			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(pod), pod)).To(Succeed())
+			pod.Status.Phase = corev1.PodRunning
+			pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: ciRunnerContainer,
+				State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}
+			Expect(k8sClient.Status().Update(ctx, pod)).To(Succeed())
+		}
+
+		By("remembering since when a started runner is missing")
+		start(&listed)
+		start(&dropped)
+		Eventually(func(g Gomega) {
+			g.Expect(poolPod(ns, dropped.Name).Annotations).To(HaveKey(AnnotationRunnerUnlisted))
+		}).Should(Succeed())
+
+		By("replacing it once it has been missing for too long, and forgetting what is listed")
+		long := time.Now().Add(-model.RunnerUnlistedLimit).Format(time.RFC3339)
+		for _, name := range []string{listed.Name, dropped.Name} {
+			pod := poolPod(ns, name)
+			Expect(patch(pod, func() { metav1.SetMetaDataAnnotation(&pod.ObjectMeta, AnnotationRunnerUnlisted, long) })).To(Succeed())
+		}
+		Eventually(func(g Gomega) {
+			g.Expect(poolPod(ns, dropped.Name)).To(HaveField("Annotations", HaveKeyWithValue(AnnotationRunnerFailure, model.RunnerNotListed)))
+			g.Expect(poolPod(ns, listed.Name).Annotations).NotTo(Or(HaveKey(AnnotationRunnerUnlisted), HaveKey(AnnotationRunnerFate)))
+			g.Expect(livePoolPods(ns)).To(HaveLen(2))
+		}).Should(Succeed())
+	})
+
 	It("reports a provider whose token call fails, keeps its pods and retries (#1699, #2022)", func() {
 		ns := newProjectNamespace()
 		provider := newCIProvider(ns)
