@@ -208,7 +208,8 @@ comes out empty is left out. These are used most:
 | Variable | What it is |
 | --- | --- |
 | `.Project`, `.Problem`, `.Unit` | Names |
-| `.DisplayName`, `.Description`, `.Type` | From the part's `spec` |
+| `.DisplayName` | From the part's `spec`, or its name when it gives none |
+| `.Description`, `.Type` | From the part's `spec`. The description may be empty |
 | `.Path` | Its folder in a shared repository, or empty |
 | `.Framework`, `.Standard`, `.Compute`, `.Deployment`, `.Bundle` | Names of the parts chosen |
 | `.Connectors`, `.Domains` | Lists: `{{ if has .Connectors "postgres" }}` |
