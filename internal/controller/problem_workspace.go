@@ -75,8 +75,8 @@ func (r *ProblemReconciler) inTheWay(problem *factoryv1beta1.Problem, obj client
 		return errNeedsInput{fix}
 	case r.now().Sub(since) >= model.RemovalTimeout:
 		return errNeedsInput{fmt.Sprintf("%s in namespace %s has a name the Problem needs, and should have been removed "+
-			"%d minutes ago: delete it, or take off the finalizer that holds it, so the Problem can go on",
-			what, problem.Namespace, int(r.now().Sub(since).Minutes()))}
+			"more than %d minutes ago: delete it, or take off the finalizer that holds it, so the Problem can go on",
+			what, problem.Namespace, int(model.RemovalTimeout.Minutes()))}
 	}
 	return errWaitsForRemoval{fmt.Sprintf("%s has a name the Problem needs and is being removed: "+
 		"the Problem goes on by itself once it is gone", what)}

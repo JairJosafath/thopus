@@ -234,8 +234,8 @@ func (r *ProblemReconciler) finishHandWritten(ctx context.Context, problem, orig
 func planned(problem *factoryv1beta1.Problem) bool { return problem.Spec.Idea != "" }
 
 // finishReconcile records the outcome of a reconcile in the Problem's status:
-// the operator's NeedsInput or its wait for an object to go, and the phase. A Problem found stale is left as
-// it is, for the next reconcile to read again.
+// the operator's NeedsInput or its wait for an object to go, and the phase. A
+// Problem found stale is left as it is, for the next reconcile to read again.
 func (r *ProblemReconciler) finishReconcile(ctx context.Context, problem, orig *factoryv1beta1.Problem,
 	result ctrl.Result, err error) (ctrl.Result, error) {
 	if errors.Is(err, errStaleProblem) {
