@@ -141,9 +141,9 @@ func TestUIAccountGrantsNothingWider(t *testing.T) {
 	t.Parallel()
 	helm := helmBinary(t)
 	for name, sets := range map[string][]string{
-		"the chart's defaults":     nil,
-		"with projects and a chat": {"gitea.projects={webshop}", "chat.enabled=true", uiActionsOn},
-		"without Gitea":            {"gitea.enabled=false", twoSecrets},
+		"the chart's defaults":    nil,
+		"with a chat and actions": {"chat.enabled=true", uiActionsOn},
+		"with two model keys":     {twoSecrets},
 	} {
 		rules := rulesOf(objects(t, mustRender(t, helm, sets...)), isUIOrOwner)
 		if len(rules) < 7 {
