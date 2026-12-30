@@ -12,7 +12,16 @@ import { chatSummary, type ChatSummary } from '../model/chat'
 import { ExternalLinkIcon } from './icons'
 import { ReadTroubles } from './Status'
 
-export function ChatPanel({ chat, troubles = [] }: { chat?: Chat; troubles?: Trouble[] }) {
+export function ChatPanel({
+  chat,
+  troubles = [],
+  inSettings,
+}: {
+  chat?: Chat
+  troubles?: Trouble[]
+  /** Settings says itself whether it works, who is in it and how to join (#940): only where it is and its rooms. */
+  inSettings?: boolean
+}) {
   // A cluster without the Chat kind answers 404: it has no Chat to show.
   const unread = troubles.filter((p) => p.code !== 404)
   if (!chat) {
@@ -25,25 +34,26 @@ export function ChatPanel({ chat, troubles = [] }: { chat?: Chat; troubles?: Tro
     )
   }
   const s = chatSummary(chat)
-  if (s.host === 'slack') return <SlackChat s={s} />
+  if (s.host === 'slack') return <SlackChat s={s} inSettings={inSettings} />
   return (
     <section className="chat-panel" aria-label="Chat">
-      <h2 className="panel-title small-title">Chat</h2>
-      <p className="muted small">
-        Follow and steer this project from Matrix. The rooms are invite only: ask to be added to the Chat&apos;s people.
-      </p>
+      {inSettings ? null : (
+        <>
+          <h2 className="panel-title small-title">Chat</h2>
+          <p className="muted small">
+            Follow and steer this project from Matrix. The rooms are invite only: ask to be added to the Chat&apos;s
+            people.
+          </p>
+        </>
+      )}
       <dl className="facts chat-facts">
         <dt>Homeserver</dt>
-        <dd>{s.homeserver ?? "The operator's default"}</dd>
+        <dd>{s.homeserver ?? (inSettings ? 'The one thopus was installed with' : "The operator's default")}</dd>
         <dt>Space</dt>
         <dd>{s.space ? <MatrixLink href={s.space.href}>{s.space.target}</MatrixLink> : 'Not made yet'}</dd>
-        <dt>Ready</dt>
-        <dd className={`chat-ready chat-ready-${s.ready.state}`}>
-          {s.ready.state === 'ready' ? 'Yes' : s.ready.state === 'not-ready' ? 'No' : 'Unknown'}
-          {s.ready.reason && s.ready.state !== 'ready' ? ` (${s.ready.reason})` : ''}: {s.ready.message}
-        </dd>
+        {inSettings ? null : <Ready s={s} />}
       </dl>
-      <Refused refused={s.refused} where="the Chat's people" />
+      <Refused refused={s.refused} plain={inSettings} where={inSettings ? 'the list below' : "the Chat's people"} />
       <ul className="chat-rooms" aria-label="Rooms">
         {s.rooms.map((r) => (
           <li key={r.purpose}>
@@ -57,6 +67,18 @@ export function ChatPanel({ chat, troubles = [] }: { chat?: Chat; troubles?: Tro
   )
 }
 
+function Ready({ s }: { s: ChatSummary }) {
+  return (
+    <>
+      <dt>Ready</dt>
+      <dd className={`chat-ready chat-ready-${s.ready.state}`}>
+        {s.ready.state === 'ready' ? 'Yes' : s.ready.state === 'not-ready' ? 'No' : 'Unknown'}
+        {s.ready.reason && s.ready.state !== 'ready' ? ` (${s.ready.reason})` : ''}: {s.ready.message}
+      </dd>
+    </>
+  )
+}
+
 function MatrixLink({ href, children }: { href: string; children: string }) {
   return (
     <a href={href} target="_blank" rel="noreferrer">
@@ -65,7 +87,7 @@ function MatrixLink({ href, children }: { href: string; children: string }) {
   )
 }
 
-function Refused({ refused, where }: { refused: ChatSummary['refused']; where: string }) {
+function Refused({ refused, where, plain }: { refused: ChatSummary['refused']; where: string; plain?: boolean }) {
   if (!refused.length) return null
   return (
     <div className="chat-refused" role="note" aria-label="Refused invites">
@@ -80,31 +102,38 @@ function Refused({ refused, where }: { refused: ChatSummary['refused']; where: s
         ))}
       </ul>
       <p className="muted small">
-        The Chat keeps working for everyone else. The operator asks the host again about those rooms; check the ID in{' '}
-        {where}.
+        {plain
+          ? 'Chat keeps working for everyone else, and thopus asks again. Check the ID'
+          : 'The Chat keeps working for everyone else. The operator asks the host again about those rooms; check the ID'}{' '}
+        in {where}.
       </p>
     </div>
   )
 }
 
 /** A Chat on Slack (#162): its host, no Space and no homeserver, its channels and its people. */
-function SlackChat({ s }: { s: ChatSummary }) {
+function SlackChat({ s, inSettings }: { s: ChatSummary; inSettings?: boolean }) {
   return (
     <section className="chat-panel" aria-label="Chat">
-      <h2 className="panel-title small-title">Chat</h2>
-      <p className="muted small">
-        Follow and steer this project from Slack. The channels are private: ask to be added to the Chat&apos;s people.
-      </p>
+      {inSettings ? null : (
+        <>
+          <h2 className="panel-title small-title">Chat</h2>
+          <p className="muted small">
+            Follow and steer this project from Slack. The channels are private: ask to be added to the Chat&apos;s
+            people.
+          </p>
+        </>
+      )}
       <dl className="facts chat-facts">
         <dt>Host</dt>
         <dd>Slack</dd>
-        <dt>Ready</dt>
-        <dd className={`chat-ready chat-ready-${s.ready.state}`}>
-          {s.ready.state === 'ready' ? 'Yes' : s.ready.state === 'not-ready' ? 'No' : 'Unknown'}
-          {s.ready.reason && s.ready.state !== 'ready' ? ` (${s.ready.reason})` : ''}: {s.ready.message}
-        </dd>
+        {inSettings ? null : <Ready s={s} />}
       </dl>
-      <Refused refused={s.refused} where="the Chat's slack.people" />
+      <Refused
+        refused={s.refused}
+        plain={inSettings}
+        where={inSettings ? 'the list below' : "the Chat's slack.people"}
+      />
       <p className="chat-list-title">Channels</p>
       <ul className="chat-rooms" aria-label="Channels">
         {s.rooms.map((r) => (
@@ -115,18 +144,22 @@ function SlackChat({ s }: { s: ChatSummary }) {
           </li>
         ))}
       </ul>
-      <p className="chat-list-title">People</p>
-      <ul className="chat-people" aria-label="People">
-        {s.people.length ? (
-          s.people.map((p) => (
-            <li key={p.id}>
-              <span>{p.id}</span>
-            </li>
-          ))
-        ) : (
-          <li className="muted small">No one is listed: no one may speak to the factory.</li>
-        )}
-      </ul>
+      {inSettings ? null : (
+        <>
+          <p className="chat-list-title">People</p>
+          <ul className="chat-people" aria-label="People">
+            {s.people.length ? (
+              s.people.map((p) => (
+                <li key={p.id}>
+                  <span>{p.id}</span>
+                </li>
+              ))
+            ) : (
+              <li className="muted small">No one is listed: no one may speak to the factory.</li>
+            )}
+          </ul>
+        </>
+      )}
     </section>
   )
 }

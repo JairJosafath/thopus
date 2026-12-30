@@ -6,15 +6,10 @@ import { canSetKeys, signInState } from '../../k8s/session'
 import { readOf, troublesOf, type Connection, type FactoryData } from '../../k8s/sources'
 import { RESOURCES, type K8sObject } from '../../k8s/types'
 import { hrefFor, SessionContext } from '../../lib/hooks'
-import { describeApproval, memberOf, readinessOf, tierOf } from '../../model/deploys'
 import { titleOf } from '../../model/describe'
-import { gitHostName, gitHostState } from '../../model/gitHost'
 import { accessRows, limitsOf, projectRow, SECTION_GUIDES, toolOf } from '../../model/settings'
-import { capitalized } from '../../model/words'
-import { ChatPanel } from '../ChatPanel'
 import type { ObjectHref } from '../Factory'
 import { PanelState } from '../PanelState'
-import { Badge } from '../ui/kit'
 import { HowToChange, SettingRow, SettingsCard } from './layout'
 
 /** What every section is given: the work of every project, and how its reads went. */
@@ -25,12 +20,12 @@ export interface SectionProps {
 }
 
 /** The project an object is in, by its title. */
-function projectTitle(data: FactoryData, o: K8sObject): string {
+export function projectTitle(data: FactoryData, o: K8sObject): string {
   const project = data.projects.find((p) => p.metadata.namespace === o.metadata.namespace)
   return project ? titleOf(project) : (o.metadata.namespace ?? '')
 }
 
-function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
+export function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
   return (
     <table className="op-agents">
       <thead>
@@ -122,111 +117,6 @@ export function AgentsSection({ data, connection, pageHref }: SectionProps) {
         </Table>
       </PanelState>
       <HowToChange guide={SECTION_GUIDES.agents}>Whoever installed thopus changes an agent or adds one.</HowToChange>
-    </SettingsCard>
-  )
-}
-
-export function GitHostsSection({ data, connection }: SectionProps) {
-  return (
-    <SettingsCard title="Git hosts" about="Where each project keeps its code, and whether the host answers thopus.">
-      <PanelState
-        small
-        loaded={readOf(connection, RESOURCES.gitProviders)}
-        troubles={troublesOf(connection, RESOURCES.gitProviders)}
-        empty={!data.gitProviders.length}
-        loading="Loading the Git hosts…"
-        emptyText="No Git host yet."
-      >
-        <Table heads={['Git host', 'Project', 'Its place there', 'State']}>
-          {data.gitProviders.map((p) => {
-            const state = gitHostState(p)
-            return (
-              <tr key={`${p.metadata.namespace}/${p.metadata.name}`}>
-                <th scope="row">{gitHostName(p)}</th>
-                <td data-label="Project">{projectTitle(data, p)}</td>
-                <td data-label="Its place there">
-                  <span className="mono">{p.spec.owner}</span>
-                </td>
-                <td data-label="State">
-                  <Badge tone={state.tone}>{state.label}</Badge>
-                </td>
-              </tr>
-            )
-          })}
-        </Table>
-      </PanelState>
-      <HowToChange guide={SECTION_GUIDES.git}>
-        Whoever installed thopus connects GitHub, GitLab or another Gitea, or replaces a token.
-      </HowToChange>
-    </SettingsCard>
-  )
-}
-
-export function EnvironmentsSection({ data, connection, pageHref }: SectionProps) {
-  return (
-    <SettingsCard title="Environments" about="Where releases go, and whether a person approves each one first.">
-      <PanelState
-        small
-        loaded={readOf(connection, RESOURCES.deployTargets)}
-        troubles={troublesOf(connection, RESOURCES.deployTargets)}
-        empty={!data.deployTargets.length}
-        loading="Loading the environments…"
-        emptyText="None yet: a release stays on the Git host."
-      >
-        <Table heads={['Environment', 'Where', 'For', 'Approval', 'State']}>
-          {data.deployTargets.map((t) => {
-            const { label, where } = memberOf(t)
-            const { tone } = readinessOf(t)
-            const href = pageHref(t.metadata.namespace ?? '', 'DeployTarget', t.metadata.name)
-            return (
-              <tr key={`${t.metadata.namespace}/${t.metadata.name}`}>
-                <th scope="row">
-                  {href ? <a href={href}>{t.metadata.name}</a> : t.metadata.name}
-                  <span className="op-agents-project">{projectTitle(data, t)}</span>
-                </th>
-                <td data-label="Where">
-                  {label}
-                  <span className="op-agents-project">{where}</span>
-                </td>
-                <td data-label="For">{capitalized(tierOf(t))}</td>
-                <td data-label="Approval">{describeApproval(t)}</td>
-                <td data-label="State">
-                  <Badge tone={tone}>
-                    {tone === 'ok' ? 'Ready' : tone === 'unknown' ? 'Not checked yet' : 'Not ready'}
-                  </Badge>
-                </td>
-              </tr>
-            )
-          })}
-        </Table>
-      </PanelState>
-      <HowToChange guide={SECTION_GUIDES.environments}>Whoever installed thopus adds or changes one.</HowToChange>
-    </SettingsCard>
-  )
-}
-
-export function ChatSection({ data, connection }: SectionProps) {
-  const troubles = troublesOf(connection, RESOURCES.chats).filter((t) => t.code !== 404)
-  return (
-    <SettingsCard title="Chat" about="Slack or Matrix, where people get questions and approvals and answer them.">
-      <PanelState
-        small
-        loaded={readOf(connection, RESOURCES.chats)}
-        troubles={troubles}
-        empty={!data.chats.length}
-        loading="Loading the chats…"
-        emptyText="No project is connected to a chat."
-      >
-        {data.chats.map((c) => (
-          <div key={`${c.metadata.namespace}/${c.metadata.name}`} className="settings-entry">
-            <h3 className="panel-title small-title">{projectTitle(data, c)}</h3>
-            <ChatPanel chat={c} />
-          </div>
-        ))}
-      </PanelState>
-      <HowToChange guide={SECTION_GUIDES.chat}>
-        Whoever installed thopus connects a chat and says who is who in it.
-      </HowToChange>
     </SettingsCard>
   )
 }

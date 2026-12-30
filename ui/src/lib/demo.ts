@@ -9,13 +9,14 @@ export type DemoModule = typeof import('../demo/demoSource')
 /**
  * Who the demo shows signed in: a made-up person, so Settings and the account
  * have something to show. Actions stay off, so no page offers a change the
- * demo can't make.
+ * demo can't make; what Settings changes stays in the page's memory.
  */
 export const DEMO_SESSION: UiSession = {
   actions: false,
   mode: 'oidc',
   user: { name: 'ada@example.com', groups: [] },
   credentials: ['claude-credentials'],
+  settings: true,
 }
 
 /** How long demo mode waits before it tries to load its chunk again. */
