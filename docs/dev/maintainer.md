@@ -94,7 +94,7 @@ What each suite needs beyond the token, and skips, saying why, without:
 | Variable | For |
 | --- | --- |
 | `THOPUS_GITHUB_URL` | a GitHub Enterprise Server's address; github.com without it |
-| `THOPUS_GITHUB_APP_ID`, `THOPUS_GITHUB_APP_KEY_FILE` (`THOPUS_GITHUB_APP_INSTALLATION_ID` optional) | AgentAccess: the agents' App installed on the organization on all repositories, made as [docs/guides/github.md](../guides/github.md#1-the-agents-github-app) makes it, its private key's PEM file |
+| `THOPUS_GITHUB_APP_ID`, `THOPUS_GITHUB_APP_KEY_FILE` (`THOPUS_GITHUB_APP_INSTALLATION_ID` optional) | AgentAccess: the agents' App installed on the organization on all repositories, made as [docs/guides/github.md](../guides/github.md#use-github-as-the-git-host) makes it, its private key's PEM file |
 | `THOPUS_GITHUB_OUTSIDE_LOGIN`, `THOPUS_GITHUB_OUTSIDE_TOKEN` | GitHost's account subtests: an account outside the organization and its token (`repo`), which accepts the invitations |
 | `THOPUS_GITHUB_HOOK_BASES`, `THOPUS_GITHUB_HOOK_PORT` | Events' delivery subtests: two public base URLs, space-separated, with different hosts, that both forward to the local port where the suite listens (two tunnels to one port); without them only "ensures one hook" runs, its URLs on example.com and example.org |
 

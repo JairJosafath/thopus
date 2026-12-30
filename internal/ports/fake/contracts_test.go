@@ -407,12 +407,14 @@ func TestTaskStoreContract(t *testing.T) {
 func TestIssueCommentsContract(t *testing.T) {
 	t.Parallel()
 	g, owners := fake.New(), 0
-	contract.IssueComments(t, contract.IssueCommentsEnv{
+	env := contract.IssueCommentsEnv{
 		New: func(*testing.T) (ports.GitHost, ports.Issues) {
 			h := newOwner(g, &owners)
 			return h, h
 		},
-	})
+	}
+	contract.IssueComments(t, env)
+	contract.IssueLabelHistory(t, env)
 }
 
 func TestWorkersContract(t *testing.T) {

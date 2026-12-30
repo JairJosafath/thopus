@@ -5,13 +5,8 @@ for the word you see.
 
 ## Read them
 
-This prints the conditions of one object that aren't True:
-
-```bash
-kubectl -n webshop get unit orders-api -o json | jq -r \
-  '.status.conditions[] | select(.status != "True") |
-    "\(.type)  \(.reason)  \(.message)"'
-```
+In the UI, turn on *Advanced mode* in **Account settings**, *Preferences*. The page of each app, part, crew and piece of
+work then lists its *Conditions*. The same [as commands](../advanced/troubleshooting.md#the-conditions-that-arent-true).
 
 In the UI's demo data:
 
@@ -70,7 +65,7 @@ On the condition `Requests`, for [requests from your users](../guides/requests.m
 | `TrackerNotFound` | No such repository, team or project, or the credential can't see it. |
 | `IssuesDisabled` | Issues are turned off. |
 | `IssueNotFound` | A request's item is gone, or can't be seen any more. |
-| `CannotClose` | The workflow can't close it. Close it, or [name the state](../guides/requests.md#if-your-jira-workflow-differs). |
+| `CannotClose` | The workflow can't close it. Close it, or [name the state](../advanced/requests.md#if-your-jira-workflow-differs). |
 | `TrackerUnavailable`, `TrackerError` | A limit, outage or unreadable answer. Waits. |
 
 ## Unit
@@ -100,17 +95,13 @@ On the condition `Requests`, for [requests from your users](../guides/requests.m
 | `NoDockerfile` | `ImageBuildable` False. The Deployment `k8s-manifests` has no `Dockerfile` for this Framework, and the Framework brought none, so no image is built. File an issue that adds one; the message says where, and which port and probes it must serve. |
 | `NotInProject` | `TestEnvironments` False. One is lacking; runs go on. [Add it](../guides/test-environments.md#add-an-environment-of-your-own). |
 
-These leave the Unit `Failed` until you repair the cause and retry:
-
-```bash
-kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s) --overwrite
-```
+These leave the Unit `Failed` until you repair the cause and press *Retry the scaffold* on the part's page:
 
 | Reason | Meaning and fix |
 | --- | --- |
 | `Failed` | Rendering or the first commit failed. The message has the cause. |
 | `UnpinnedRef` | A template's `ref` is a branch, or a tag that doesn't exist. Use a tag or commit. |
-| `GuidesNotAccepted` | [Accept](../guides/shared-templates.md#take-a-new-version) its agent instructions. |
+| `GuidesNotAccepted` | [Accept](../advanced/templates.md#take-a-new-version) its agent instructions. |
 | `TemplatePathNotFound` | The template's `path` isn't at that `ref`. |
 | `LayerConflict` | Two templates write the same file; the message has the path. Drop one. |
 | `UnsupportedCI` | A template lacks this host's CI workflow. |
@@ -140,7 +131,7 @@ kubectl -n webshop annotate unit catalog-api factory.thopus.io/retry=$(date +%s)
 | `UpdateRefused` | `StandardUpdated`, `OperationsApplied`, `ChecksApplied` False. Somebody else pushed to the pull request's branch, or it changes files it may not. |
 | `FilesBehind` | `StandardUpdated` False. The update left out Standard files that you changed. The message has commands to take the Standard's or keep yours. |
 | `StandardFilesDiffer` | `StandardUpdated` False. In an adopted repository, `main` holds other contents than the Standard. |
-| `GuidesNotAccepted` | `StandardUpdated` False. [Accept](../guides/shared-templates.md#take-a-new-version) its instructions. |
+| `GuidesNotAccepted` | `StandardUpdated` False. [Accept](../advanced/templates.md#take-a-new-version) its instructions. |
 | `Failed` | Several, False. The update couldn't be made. The message has the cause. |
 | `Pending` | `ChecksApplied` False. The new checks aren't merged. Wait, or read the pull request's checks. |
 | `StandardRunsFullChecks` | `ChecksApplied` False. No light check, so the full one runs. |
@@ -377,15 +368,15 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `RegisterFailed` | GitProvider `Events` False. The host refused the webhook. The message has its answer. |
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
 | `Valid` | GitProvider, TestEnvironment `CredentialsValid` True. The other side takes the token. |
-| `GitHubAppRefused` | GitProvider `CredentialsValid` False. GitHub takes the token and refuses the agents' App. [Fix `appId` and `privateKey`](../guides/github.md#1-the-agents-github-app) in the Secret. |
+| `GitHubAppRefused` | GitProvider `CredentialsValid` False. GitHub takes the token and refuses the agents' App. [Fix `appId` and `privateKey`](../guides/github.md#use-github-as-the-git-host) in the Secret. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
-| `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
+| `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#use-github-as-the-git-host), or fix its Secret. No Task starts. |
 | `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../guides/github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
 | `AgentAccountNotOurs` | Task `Progressing` False. Gitea has an account of the agent's name that the operator didn't make. [Rename or delete it](../help/troubleshooting.md#an-agents-name-is-taken-in-gitea). thopus asks again each minute. |
 | `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
 | `Complete` | GitProvider `Capabilities` True. Nothing is missing. |
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
-| `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../guides/alerts.md#where-alerts-are-delivered). |
+| `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../advanced/alerts.md#where-alerts-are-delivered). |
 | `Ready` | DeployTarget, Chat `Ready` True. Works. |
 | `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False, GitProvider `CredentialsValid` False. Make the Secret with the named keys. |
 | `CredentialRefused` | DeployTarget, Chat `Ready` False, GitProvider `CredentialsValid` False. The other side refuses it. Make a new one. |

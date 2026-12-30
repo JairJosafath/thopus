@@ -299,6 +299,7 @@ func TestIssuesContractIntegration(t *testing.T) {
 	}
 	contract.Issues(t, contract.IssuesEnv{New: issues, Assignee: e.login})
 	contract.IssueComments(t, contract.IssueCommentsEnv{New: issues})
+	contract.IssueLabelHistory(t, contract.IssueCommentsEnv{New: issues})
 }
 
 // noRunnerTag is a tag no runner has: a job with it waits and sends no log.

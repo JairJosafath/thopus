@@ -83,6 +83,7 @@ func TestUnderAPath296(t *testing.T) {
 	}
 	contract.Issues(t, contract.IssuesEnv{New: issues, Assignee: hostLogin})
 	contract.IssueComments(t, contract.IssueCommentsEnv{New: issues})
+	contract.IssueLabelHistory(t, contract.IssueCommentsEnv{New: issues})
 	if calls := gl.Unserved(); len(calls) > 0 {
 		t.Errorf("the adapter made calls the fake GitLab doesn't serve: %q", calls)
 	}
@@ -100,6 +101,7 @@ func TestIssuesContract296(t *testing.T) {
 	}
 	contract.Issues(t, contract.IssuesEnv{New: issues, Assignee: hostLogin})
 	contract.IssueComments(t, contract.IssueCommentsEnv{New: issues})
+	contract.IssueLabelHistory(t, contract.IssueCommentsEnv{New: issues})
 	if calls := gl.Unserved(); len(calls) > 0 {
 		t.Errorf("the adapter made calls the fake GitLab doesn't serve: %q", calls)
 	}

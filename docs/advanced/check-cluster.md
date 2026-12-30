@@ -58,6 +58,25 @@ Leave its enforcing mode at `standard`: `strict` also blocks each pod that no po
 own among them. This is from AWS's documentation; [no install on EKS is on
 record](../reference/status.md#installing-and-operating).
 
+## Test the fence
+
+On an install that runs. This tries the cluster's API and a public site from a pod with the sandbox's label:
+
+```bash
+kubectl -n webshop run fence-check --rm -i --quiet --restart=Never \
+  --image=busybox:1.36 --labels=factory.thopus.io/agent-sandbox=true -- sh -c '
+    sleep 5
+    for host in "$KUBERNETES_SERVICE_HOST" example.com; do
+      nc -z -w 5 "$host" 443 && echo "$host reached" || echo "$host refused"
+    done'
+```
+
+| Cluster's API | `example.com` | It means |
+| --- | --- | --- |
+| `refused` | `reached` | The rules are enforced |
+| `reached` | `reached` | Run no agents yet: nothing enforces the rules, or the API is outside the closed ranges |
+| `refused` | `refused` | No way out, or the name service doesn't answer |
+
 ## Close another range
 
 Agents, CI jobs and test environments never reach `10.0.0.0/8`, `172.16.0.0/12`,

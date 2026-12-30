@@ -70,7 +70,7 @@ assumes: [how-many-customers]
 
 To choose otherwise, say so in [a prompt](../guides/steer.md#ask-for-a-change). A part that is built
 isn't moved; the new choice makes a new part. How many people your cluster is good
-for [is a setting](configure-it.md#say-what-your-cluster-is-good-for).
+for [is a setting](../advanced/crew.md#say-what-your-cluster-is-good-for).
 
 ## Small tasks
 

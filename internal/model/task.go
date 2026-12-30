@@ -1836,12 +1836,19 @@ func acceptedStep(f TaskFacts, by, merging string) TaskStep {
 
 // checksPassedStep decides what follows a round's passed checks: the merge
 // of an approved change whose branch took in main (or its review again, when
-// the approval ran out), a spec's refusal, the merge of a change its Crew's
-// approval rules ask no review of, else the review.
+// the approval ran out or a label asks for a person since), a spec's refusal,
+// the merge of a change its Crew's approval rules ask no review of, else the
+// review.
 func checksPassedStep(f TaskFacts) TaskStep {
 	switch {
 	case f.MergeWhenChecksPass && f.ApprovalEnded:
 		return reviewAgainStep(f, "with main merged in")
+	case f.MergeWhenChecksPass && WaitsForPerson(f) && !f.Approval.Approved:
+		// A label that asks for a person came once the change was accepted:
+		// it is reviewed again, and then waits for the person.
+		return TaskStep{Action: ActionReviewAgain, Message: fmt.Sprintf(
+			"Checks passed with main merged in, but now %s; checking and reviewing the change again in round %d "+
+				"before it waits for a person", orUnknown(f.Approval.Why), f.Round)}
 	case f.MergeWhenChecksPass:
 		return approvedStep(f, "Checks passed on the branch with main merged in; merging")
 	case f.Spec && f.SpecRefusal != "":
