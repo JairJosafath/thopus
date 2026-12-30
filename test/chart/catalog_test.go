@@ -275,8 +275,8 @@ func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
 	back("reviewer", "model")
 	for _, name := range []string{"planner", "reviewer"} {
 		for _, entry := range agent(name).GetManagedFields() {
-			if entry.Manager == "thopus-ui" && strings.Contains(string(entry.FieldsV1.Raw), `"f:model"`) {
-				t.Errorf("Agent %s's model is still thopus-ui's after going back: %s", name, entry.FieldsV1.Raw)
+			if entry.Manager == "thopus-ui" && strings.Contains(entry.FieldsV1.GetRawString(), `"f:model"`) {
+				t.Errorf("Agent %s's model is still thopus-ui's after going back: %s", name, entry.FieldsV1.GetRawString())
 			}
 		}
 	}

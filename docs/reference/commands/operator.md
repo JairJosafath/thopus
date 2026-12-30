@@ -12,6 +12,12 @@ A flag takes one dash or two: `-name` and `--name` are the same.
 
 ## Flags
 
+### `-agent-image`
+
+string
+
+The image an Agent without spec.image runs, such as the release's agent-go image: its next run and a resumed one use it, and the Agent's status.image says which it is. None: the Tasks of such an Agent wait, reason AgentImageUnknown.
+
 ### `-agent-sandboxes-per-node`
 
 int
@@ -305,6 +311,24 @@ Where a remote TestEnvironment's machines download thopus-env, an https:// addre
 string
 
 The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project namespace for the Factory view's health. None: the UI sees no agent sandboxes.
+
+### `-ui-settings-group`
+
+value
+
+The same for a group; repeatable. None: no group may.
+
+### `-ui-settings-role`
+
+string
+
+The ClusterRole that `--ui-settings-user` and `--ui-settings-group` get in each project namespace.
+
+### `-ui-settings-user`
+
+value
+
+A user who may change every project's settings from the UI: the operator binds them to `--ui-settings-role` in each project namespace, while the cluster enforces the admission policies that bound it; repeatable. None: no user may.
 
 ### `-unfenced-agents`
 

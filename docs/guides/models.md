@@ -44,7 +44,9 @@ Every project's implementer uses it from its next run. **What overrules it:** a 
 
 ## Send some issues to another Agent
 
-Make a second implementer. Put your installed version in place of `VERSION`:
+Make a second implementer. Put your installed version in place of `VERSION`.
+[`After v0.34.1`](../reference/status.md) you can leave `image` out: the agent then runs your release's and
+follows upgrades.
 
 ```yaml {filename="implementer-strong.yaml"}
 apiVersion: factory.thopus.io/v1beta1
