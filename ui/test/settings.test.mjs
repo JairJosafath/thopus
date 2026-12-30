@@ -255,7 +255,7 @@ describe('the writes of Settings (#940)', () => {
     await post('git-hosts', GITLAB())
     const old = api.get('gitproviders', 'gitlab').spec
     const credential = { username: 'thopus-bot', token: made() }
-    const seen = { provider: 'gitlab', url: 'https://git.example.com' }
+    const seen = { provider: 'gitlab', url: 'https://git.example.com', owner: 'shop' }
     const got = await post('git-hosts/gitlab/token', { seen, credential })
     assert.equal(got.status, 200, got.text)
     const now = api.get('gitproviders', 'gitlab').spec
@@ -264,12 +264,11 @@ describe('the writes of Settings (#940)', () => {
     nowhere(credential, got.text)
 
     api.writes.length = 0
-    const other = await post('git-hosts/gitlab/token', {
-      seen: { ...seen, url: 'https://old.example.com' },
-      credential,
-    })
-    assert.equal(other.status, 409)
-    assert.match(other.body.message, /address changed/)
+    for (const old of [{ url: 'https://old.example.com' }, { owner: 'old' }]) {
+      const other = await post('git-hosts/gitlab/token', { seen: { ...seen, ...old }, credential })
+      assert.equal(other.status, 409)
+      assert.match(other.body.message, /address changed/)
+    }
     assert.equal(api.writes.length, 0)
   })
 
@@ -292,7 +291,7 @@ describe('the writes of Settings (#940)', () => {
     assert.deepEqual(Object.keys(api.writes.at(-1).body.spec).sort(), ['credentialsSecretRef', 'owner', 'url'])
   })
 
-  it('moves an environment and a chat to a new address, and back to the host’s own', async () => {
+  it('moves an environment to a new address, and back to the host’s own', async () => {
     await post('environments', { ...RELEASES(), at: { github: { url: 'https://ghe.example.com', repository: 'a/b' } } })
     let got = await post('environments/releases/address', {
       to: { github: { repository: 'a/b' } },
@@ -305,12 +304,27 @@ describe('the writes of Settings (#940)', () => {
       credential: { token: made() },
     })
     assert.equal(got.status, 422)
+  })
+
+  it('moves no chat, and no Git host whose CI or packages have tokens of their own', async () => {
     await post('chats', MATRIX())
-    got = await post('chats/chat/address', { to: {}, credential: { accessToken: made() } })
+    await post('git-hosts', GITLAB())
+    const host = api.get('gitproviders', 'gitlab')
+    api.modify('gitproviders', { ...host, spec: { ...host.spec, packages: { npm: { scope: '@shop' } } } })
+    api.writes.length = 0
+    let got = await post('chats/chat/address', { to: {}, credential: { accessToken: made() } })
+    assert.equal(got.status, 404)
+    const credential = { username: 'thopus-bot', token: made() }
+    got = await post('git-hosts/gitlab/address', {
+      to: { url: 'https://git.other.example', owner: 'shop' },
+      credential,
+    })
+    assert.equal(got.status, 403)
+    assert.equal(api.writes.length, 0)
+    // Its token can still be replaced where it is.
+    const seen = { provider: 'gitlab', url: 'https://git.example.com', owner: 'shop' }
+    got = await post('git-hosts/gitlab/token', { seen, credential })
     assert.equal(got.status, 200, got.text)
-    const chat = api.get('chats', 'chat').spec
-    assert.equal(chat.homeserver, undefined)
-    assert.match(chat.credentialsSecretRef.name, /[.]default$/)
   })
 
   it('changes who approves, what for and the parameters without a token', async () => {

@@ -71,12 +71,18 @@ function settingsPolicy(plural, obj, old, as) {
   const same = (key) => goJson(spec[key] ?? null) === goJson(was?.[key] ?? null)
   if (plural === 'deploytargets' && !same('argoCD')) return 'spec.argoCD is set and changed only by others'
   if (plural === 'gitproviders' && !(same('ci') && same('packages'))) return 'spec.ci and spec.packages are not yours'
+  const moved = plural === 'gitproviders' && !(same('url') && same('owner') && same('provider'))
+  if (was && moved && (spec.ci || spec.packages))
+    return 'spec.url, provider and owner are not yours beside ci or packages'
+  if (was && plural === 'chats' && !(same('host') && same('homeserver'))) return 'a Chat stays on its host'
   const [address, secret] = [addressOf(plural, spec), spec.credentialsSecretRef?.name ?? '']
   const changed =
     !was ||
     address !== addressOf(plural, was) ||
     secret !== (was.credentialsSecretRef?.name ?? '') ||
-    (plural === 'gitproviders' && !same('provider'))
+    moved ||
+    spec.github?.repository !== was.github?.repository ||
+    spec.gitlab?.project !== was.gitlab?.project
   if (!spec.argoCD && changed) {
     const [, scheme, host, port] = address.match(/^(https?):\/\/([^/:]+)(?::(\d+))?/) ?? []
     const origin = scheme ? `${scheme}.${port ?? (scheme === 'https' ? 443 : 80)}.${host.toLowerCase()}` : address

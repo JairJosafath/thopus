@@ -113,7 +113,7 @@ function chatFault(reason: string | undefined, slack: boolean): string {
     case 'HomeserverUnset':
       return slack
         ? 'This thopus was installed without Slack. Whoever installed it turns chat on.'
-        : 'This thopus came with no homeserver. Change the address to the one you use.'
+        : 'This thopus was installed without a homeserver. Whoever installed it sets one.'
     case 'CredentialRefused':
       return `${slack ? 'Slack' : 'The homeserver'} refused the bot’s token. Replace the token.`
     case 'ScopeMissing':

@@ -295,7 +295,7 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
     for (const [tab, forms] of [
       ['git', ['Connect a Git host']],
       ['environments', ['Add an environment', 'Change prod', 'Replace the token of prod', 'Change the place of prod']],
-      ['chat', ['Change my entry', 'How often news comes', 'Replace the token of', 'Change the address of']],
+      ['chat', ['Change my entry', 'How often news comes', 'Replace the token of']],
     ])
       for (const form of forms) {
         await page.goto(`${base}/?demo=1&area=settings&tab=${tab}`)

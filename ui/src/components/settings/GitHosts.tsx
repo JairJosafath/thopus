@@ -57,9 +57,11 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
                         <Button variant="secondary" size="s" onClick={() => show({ act: 'token', host: p })}>
                           Replace the token<span className="visually-hidden"> of {p.metadata.name}</span>
                         </Button>
-                        <Button variant="ghost" size="s" onClick={() => show({ act: 'address', host: p })}>
-                          Change the address<span className="visually-hidden"> of {p.metadata.name}</span>
-                        </Button>
+                        {p.spec.ci || p.spec.packages ? null : (
+                          <Button variant="ghost" size="s" onClick={() => show({ act: 'address', host: p })}>
+                            Change the address<span className="visually-hidden"> of {p.metadata.name}</span>
+                          </Button>
+                        )}
                       </span>
                     ) : null}
                   </th>
@@ -244,7 +246,13 @@ function HostForm({
       }
       send={(values) => {
         if (!moves)
-          return access.writer.replaceToken(namespace, 'git-hosts', name, { provider, ...(url ? { url } : {}) }, values)
+          return access.writer.replaceToken(
+            namespace,
+            'git-hosts',
+            name,
+            { provider, ...(url ? { url } : {}), owner: host.spec.owner },
+            values,
+          )
         const { url: to, owner, ...credential } = values
         return access.writer.changeAddress(
           namespace,
@@ -278,7 +286,8 @@ function CiAndPackages({ host }: { host: GitProvider }) {
     <div className="settings-entry">
       <h3 className="panel-title small-title">CI and packages of {host.metadata.name}</h3>
       <p className="panel-text">
-        Whoever runs the cluster sets these, not this page: they say which machines run your code, and where tokens go.
+        Whoever runs the cluster sets these and this host’s address, not this page: they say which machines run your
+        code, and where tokens go.
       </p>
       <dl className="settings-facts">
         {rows.map(([key, value]) => (

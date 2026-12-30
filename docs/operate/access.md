@@ -144,7 +144,8 @@ of it, take the group out.
 
 Each form lists the rights its token needs, with a link to where you make it. Two things to know:
 
-- **A new address asks for the token again.** A stored token only ever goes to the address it was given for.
+- **A new address asks for the token again.** A stored token only ever goes to the address it was given for. A chat
+  can't move at all: delete it with `kubectl`, then connect a new one.
 - **If a form stops half way,** nothing uses the new token and what was there works on. The page says where it
   stopped. Type the token again to try once more.
 

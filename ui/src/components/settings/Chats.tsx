@@ -1,5 +1,5 @@
 // Chat in Settings (#940): each project's Slack or Matrix, whether it works, its people, and
-// the forms that connect one, replace its token, change its address or add the person themselves.
+// the forms that connect one, replace its token or add the person themselves.
 
 import { useContext } from 'react'
 import { readOf, troublesOf } from '../../k8s/sources'
@@ -11,7 +11,7 @@ import { chatToken } from '../../model/settingsTokens'
 import { ChatPanel } from '../ChatPanel'
 import { PanelState } from '../PanelState'
 import { Button } from '../ui/kit'
-import { mayIn, NEW_ADDRESS, NEW_TOKEN, projectField, StateOf, TokenNeeds, WhoChanges } from './entries'
+import { mayIn, NEW_TOKEN, projectField, StateOf, TokenNeeds, WhoChanges } from './entries'
 import { SettingsCard } from './layout'
 import { projectTitle, type SectionProps } from './Lists'
 import { SettingForm, type SettingField } from './SettingForm'
@@ -23,7 +23,7 @@ const HOSTS = [
   { value: 'matrix', label: 'Matrix' },
 ]
 
-type Open = { act: 'connect' } | { act: 'token' | 'address' | 'digest' | 'me'; chat: Chat }
+type Open = { act: 'connect' } | { act: 'token' | 'digest' | 'me'; chat: Chat }
 
 const isSlack = (chat: Chat) => chat.spec.host === 'slack'
 
@@ -87,11 +87,6 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
                     <Button variant="ghost" size="s" onClick={() => show({ act: 'token', chat: c })}>
                       Replace the token<span className="visually-hidden"> of {title}</span>
                     </Button>
-                    {isSlack(c) ? null : (
-                      <Button variant="ghost" size="s" onClick={() => show({ act: 'address', chat: c })}>
-                        Change the address<span className="visually-hidden"> of {title}</span>
-                      </Button>
-                    )}
                   </div>
                 ) : null}
               </div>
@@ -123,7 +118,7 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
         <SettingForm
           key="connect"
           title="Connect a chat"
-          about="A project has one chat. Which app it is on, and how its rooms are named, can’t change later."
+          about="A project has one chat. Which app and server it is on, and how its rooms are named, can’t change later."
           initial={{ project: without[0]?.metadata.namespace ?? '', host: 'slack' }}
           fields={(v) => [
             ...projectField(without),
@@ -249,44 +244,38 @@ function ChatForm({
         onCancel={cancel}
       />
     )
-  const moves = act === 'address'
   return (
     <SettingForm
-      title={moves ? 'Change the homeserver' : 'Replace the token'}
+      title="Replace the token"
       about={
-        moves ? (
-          <>{NEW_ADDRESS} thopus makes new rooms there; the old ones stay as they are.</>
-        ) : (
-          <>
-            {NEW_TOKEN}{' '}
-            {slack ? (
-              'Both of Slack’s tokens go together.'
-            ) : (
-              <>
-                It is sent to{' '}
-                {homeserver ? <span className="mono">{homeserver}</span> : 'the homeserver thopus was installed with'}{' '}
-                and nowhere else.
-              </>
-            )}
-          </>
+        <>
+          {NEW_TOKEN}{' '}
+          {slack ? (
+            'Both of Slack’s tokens go together.'
+          ) : (
+            <>
+              It is sent to{' '}
+              {homeserver ? <span className="mono">{homeserver}</span> : 'the homeserver thopus was installed with'} and
+              nowhere else.
+            </>
+          )}{' '}
+          A chat can’t move to another server, as the people in it trust who runs this one: whoever installed thopus can
+          take it away, and then you connect a new one.
+        </>
+      }
+      fields={() => tokenFields(host)}
+      send={(credential) =>
+        access.writer.replaceToken(
+          namespace,
+          'chats',
+          name,
+          { host, ...(homeserver ? { homeserver } : {}) },
+          credential,
         )
       }
-      initial={moves ? { homeserver: homeserver ?? '' } : {}}
-      fields={(v) => [...(moves ? [homeserverField(v.homeserver)] : []), ...tokenFields(host)]}
-      send={({ homeserver: to, ...credential }) =>
-        moves
-          ? access.writer.changeAddress(namespace, 'chats', name, to ? { homeserver: to } : {}, credential)
-          : access.writer.replaceToken(
-              namespace,
-              'chats',
-              name,
-              { host, ...(homeserver ? { homeserver } : {}) },
-              credential,
-            )
-      }
-      sendLabel={moves ? 'Change the homeserver' : 'Replace the token'}
-      sendingLabel={moves ? 'Changing…' : 'Replacing…'}
-      onDone={() => onClose(moves ? 'The homeserver is changed. thopus signs in there now.' : 'The token is replaced.')}
+      sendLabel="Replace the token"
+      sendingLabel="Replacing…"
+      onDone={() => onClose('The token is replaced.')}
       onCancel={cancel}
     />
   )

@@ -3173,7 +3173,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
   the old entry works on; the page says which step it was, has forgotten the token, and a second try
   starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
   changed since; a new address always takes its token again, since a stored one goes only to the address it was
-  given for. A Git host's `ci` and `packages`, and an Argo CD environment, show read only. A person adds
+  given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
+  read only; a chat has no form for another server. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
 - **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
   *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who

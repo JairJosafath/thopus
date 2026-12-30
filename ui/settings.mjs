@@ -218,7 +218,7 @@ function mine(host, id, as) {
 
 /**
  * The kinds. `connect(body)` reads what a new one is made of; `address(body, spec)` a new
- * address of one that is there; both give { spec, credential, origin }. `seen(spec)` is the address a person
+ * address of one that is there, which a chat has not: its people trust who runs its server; both give { spec, credential, origin }. `seen(spec)` is the address a person
  * is shown, which a new token is for; `kept(spec)` gives { credential, needs, origin, spec } for it.
  */
 const KINDS = {
@@ -244,6 +244,11 @@ const KINDS = {
       return { spec: { provider, ...(url ? { url } : {}), owner }, ...gitCredential(provider, url) }
     },
     address(body, spec) {
+      if (spec.ci || spec.packages)
+        throw new Refused(
+          403,
+          'Whoever runs the cluster moves this Git host: the tokens of its CI and packages go along',
+        )
       const { url, owner } = read(
         body,
         'the new address',
@@ -257,8 +262,11 @@ const KINDS = {
       if (!url && provider !== 'github') throw invalid('The Git host needs its address')
       return { spec: { url: url ?? null, owner }, ...gitCredential(provider, url) }
     },
-    seen: (spec) => ({ provider: spec.provider ?? 'gitea', ...only(spec, ['url']) }),
-    kept: (spec) => ({ spec: { url: spec.url || null }, ...gitCredential(spec.provider ?? 'gitea', spec.url) }),
+    seen: (spec) => ({ provider: spec.provider ?? 'gitea', ...only(spec, ['url', 'owner']) }),
+    kept: (spec) => ({
+      spec: { url: spec.url || null, owner: spec.owner },
+      ...gitCredential(spec.provider ?? 'gitea', spec.url),
+    }),
   },
   environments: {
     kind: 'DeployTarget',
@@ -342,11 +350,6 @@ const KINDS = {
         },
         ...chatCredential(got.host, got.homeserver),
       }
-    },
-    address(body, spec) {
-      const { homeserver } = read(body, 'the new address', { homeserver: address({ plain: true }) })
-      if (spec.host === 'slack') throw invalid('Slack has no address to change')
-      return { spec: { homeserver: homeserver ?? null }, ...chatCredential('matrix', homeserver) }
     },
     seen: (spec) => ({ host: spec.host ?? 'matrix', ...only(spec, ['homeserver']) }),
     kept: (spec) => ({
@@ -643,7 +646,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
           ? { POST: 'connect' }
           : verb === undefined
             ? type.change && { PATCH: 'change' }
-            : verb === 'token' || verb === 'address'
+            : verb === 'token' || (verb === 'address' && type.address)
               ? { POST: verb }
               : verb === 'me' && type.kind === 'Chat'
                 ? { POST: 'me' }

@@ -287,7 +287,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
       git: [
         ['connect', 'Connect a Git host'],
         ['token', 'Replace the token of'],
-        ['address', 'Change the address of'],
+        ['address', 'Change the address of lab'],
       ],
       environments: [
         ['connect', 'Add an environment'],
@@ -299,7 +299,6 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
         ['me', /entry|Add me/],
         ['digest', 'How often news comes'],
         ['token', 'Replace the token of'],
-        ['address', 'Change the address of'],
       ],
     }
     const found = []
@@ -317,6 +316,21 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
       status: {
         operatorLogin: 'ada',
         conditions: [{ type: 'AgentAccess', status: 'False', reason: 'NeedsGitHubApp', message: 'no App' }],
+      },
+    })
+    api.add('gitproviders', {
+      apiVersion: 'factory.thopus.io/v1beta1',
+      kind: 'GitProvider',
+      metadata: { name: 'lab', namespace: NS, uid: 'e2e-lab', generation: 1 },
+      spec: {
+        provider: 'gitlab',
+        url: 'https://git.example.com',
+        owner: 'shop',
+        credentialsSecretRef: { name: 'lab' },
+      },
+      status: {
+        operatorLogin: 'thopus-bot',
+        conditions: [{ type: 'AgentAccess', status: 'True', reason: 'Available', message: 'ok' }],
       },
     })
     const look = async ([width, height], theme) => {
