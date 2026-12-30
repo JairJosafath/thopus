@@ -9,9 +9,7 @@ import type { SettingsSection } from './areas'
 import { titleOf } from './describe'
 import { gitHostName } from './gitHost'
 import { formatCost } from './problem'
-import { REPO_URL } from './versions'
-
-const guide = (path: string) => `${REPO_URL}/blob/main/docs/${path}`
+import { docs as guide } from './versions'
 
 /** The guide for a section's changes; none for Set up, whose rows go to the others. */
 export const SECTION_GUIDES: Record<Exclude<SettingsSection, 'setup'>, string> = {

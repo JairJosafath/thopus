@@ -15,7 +15,6 @@
 // the Standard update), Activity (its Sessions) and Related (the Units it
 // uses, its Connectors, links).
 
-import { useContext } from 'react'
 import type { UnitWriter } from '../../k8s/units'
 import type { Agent, CatalogEntry, Unit, Crew, DeployTarget, Domain, Problem, Project, Session } from '../../k8s/types'
 import { choicesOf } from '../../model/choices'
@@ -29,11 +28,10 @@ import {
   standardWaits,
 } from '../../model/lifecycle'
 import { sessionsOf } from '../../model/units'
-import { SessionContext } from '../../lib/hooks'
 import { LeftOutFiles, SessionRow } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { ObjectHeader, type OutLink } from '../ObjectHeader'
-import { answersLeftOut, UnitActions } from './UnitActions'
+import { answerable, UnitActions, UnitNextAction } from './UnitActions'
 import { UnitChecks } from './UnitChecks'
 import { UnitOperations } from './UnitOperations'
 import { UnitDeploys } from './DeployPages'
@@ -70,7 +68,6 @@ export function UnitPage({
   project?: Project
   writer: UnitWriter
 }) {
-  const session = useContext(SessionContext)
   const [advanced] = useAdvanced()
   const say = usePlain()
   const ns = unit.metadata.namespace ?? ''
@@ -81,6 +78,7 @@ export function UnitPage({
   const own = sessionsOf(sessions, name)
   const update = status?.standard?.update
   const described = describeStandardUpdate(unit)
+  const next = unitNextStep(unit)
   const links: OutLink[] = []
   if (status?.repositoryURL) links.push({ href: status.repositoryURL, label: 'Its repository' })
   if (status?.checks?.url) links.push({ href: status.checks.url, label: `Checks on main: ${status.checks.state}` })
@@ -122,7 +120,8 @@ export function UnitPage({
         childrenTitle="What it uses"
         children={unitRefsOf(unit).map((r) => ({ ...r, href: pageHref(ns, r.kind, r.name) }))}
         links={links}
-        next={unitNextStep(unit)}
+        next={next}
+        actions={next?.action ? <UnitNextAction unit={unit} action={next.action} writer={writer} /> : undefined}
         sections={{
           overview: (
             <>
@@ -133,7 +132,7 @@ export function UnitPage({
                 writer={writer}
               />
 
-              {behind.length && !answersLeftOut(session, unit) ? (
+              {behind.length ? (
                 <section className="panel" aria-labelledby="unit-left-out">
                   <h2 className="panel-title small-title" id="unit-left-out">
                     {say('Standard files left out')}
@@ -144,6 +143,15 @@ export function UnitPage({
                     )}
                   </p>
                   <LeftOutFiles files={behind} className="panel-text" />
+                  <p className="panel-text">
+                    {say(
+                      `Taking opens a pull request with ${status!.standard!.name} ${status!.standard!.ref}’s version that keeps the repository’s other changes and lists the lines it drops. Keeping leaves the repository’s version until the Standard changes the file again.`,
+                    )}
+                  </p>
+                  {/* While something else is what a person does now, such as a stopped update, they are answered here. */}
+                  {next?.action !== 'leftOut' && answerable(unit) ? (
+                    <UnitNextAction unit={unit} action="leftOut" writer={writer} />
+                  ) : null}
                 </section>
               ) : null}
 

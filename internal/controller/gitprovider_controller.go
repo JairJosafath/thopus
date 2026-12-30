@@ -50,8 +50,8 @@ import (
 type GitProviderReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
-	// APIReader reads the credentials and the delivery Secret live: the
-	// operator caches no Secrets.
+	// APIReader reads the credentials and the delivery Secret live, since the
+	// operator caches no Secrets, and the GitProvider itself (Reconcile).
 	APIReader client.Reader
 	// Git builds the GitProvider's Provider; an adapter with ports.Events
 	// takes the hook.
@@ -91,9 +91,16 @@ const eventsHostTimeout = time.Minute
 // with why; once registered, Receiving after a verified delivery and
 // DeliveryRefused after a refused one, whichever came last. It runs again
 // every EnsureInterval, and after a failed read of the login.
+//
+// It reads the GitProvider live, not from the cache: two deliveries can flip
+// Events faster than the cache sees the status the first one wrote. Compared
+// with that stale status the second flip changes nothing and isn't written,
+// and since a status change starts no reconcile, Events stays wrong until the
+// next ensure (#963). The read is one a reconcile, which runs on a flip, a
+// spec change and every EnsureInterval, never on a short poll.
 func (r *GitProviderReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var gp factoryv1beta1.GitProvider
-	if err := r.Get(ctx, req.NamespacedName, &gp); err != nil {
+	if err := r.APIReader.Get(ctx, req.NamespacedName, &gp); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 	status := gp.Status.DeepCopy()
@@ -328,7 +335,8 @@ func (r *GitProviderReconciler) setEvents(ctx context.Context, gp *factoryv1beta
 		cond, reason, message)
 }
 
-// writeStatus patches gp's status to status when it changed.
+// writeStatus patches gp's status to status when it differs from gp's, which
+// Reconcile read live.
 func (r *GitProviderReconciler) writeStatus(ctx context.Context, gp *factoryv1beta1.GitProvider,
 	status *factoryv1beta1.GitProviderStatus) error {
 	if equality.Semantic.DeepEqual(&gp.Status, status) {

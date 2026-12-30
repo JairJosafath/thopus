@@ -8,7 +8,7 @@ import { canWrite } from '../../k8s/session'
 import { SessionContext } from '../../lib/hooks'
 import { shownAnswer, type Answer, type AnswerKind, type SentAnswer } from '../../model/answers'
 import type { ProblemPrompt } from '../../model/problem'
-import { SignInLink } from '../Account'
+import { CantAct } from '../WhoActs'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
 import { Button } from '../ui/kit'
@@ -57,7 +57,7 @@ export function AnswerButtons({
   if (can === 'signIn') {
     return (
       <div className="problem-answers">
-        <SignInLink /> <span className="field-hint">to answer here.</span>
+        <CantAct can="signIn" what="answer here" />
       </div>
     )
   }

@@ -1492,6 +1492,8 @@ export interface Problem extends K8sObject {
     promptsRetired?: number
     /** Changes a person asks of the open context, which the operator makes; oldest first, at most 20. */
     contextChanges?: ProblemContextChange[]
+    /** A person's answer about the template in status.draft: to the files with this digest. */
+    templateAnswer?: { digest: string; answer: 'Yes' | 'No' }
     agents?: { planner?: LocalRef; implementer?: LocalRef; reviewer?: LocalRef }
     gitProviderRef?: LocalRef
     /** Whether it tends its handed-back work by itself; unset is the operator's default. */

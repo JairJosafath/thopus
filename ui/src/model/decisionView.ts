@@ -60,12 +60,13 @@ export function actionsOf(d: Decision): DecisionActions {
 }
 
 /**
- * Where a decision is done today: its page in the UI where the UI does it (a
+ * Where a decision is done today: the place it names (`done.at`), its page in the UI where the UI does it (a
  * prompt on the app's page, a button there with actions on), else the first
  * place outside that its evidence links to (the spec's pull request, the
  * update's), else its page.
  */
 function targetOf(d: Decision): ActionTarget {
+  if (d.done.at) return { place: d.done.at }
   if (d.done.inUI) return { place: d.place.to }
   const link = d.evidence.links[0]
   return link ? { url: link.url } : { place: d.place.to }
@@ -82,6 +83,17 @@ export function inPlaceOf(d: Decision, session: UiSession | undefined): 'decide'
   if ((d.kind !== 'specReview' && d.kind !== 'heldChange') || !d.awaitsAt) return 'link'
   if (!session?.actions) return 'link'
   return ({ in: 'decide', out: 'signIn', none: 'link' } as const)[signInState(session)]
+}
+
+/**
+ * Whether what the UI does about `d` waits for a sign-in: people sign in here
+ * and nobody is. The primary is then "Sign in" (#935). A decision done only
+ * outside the UI, such as a pull request to merge, asks for none.
+ */
+export function needsPerson(d: Decision, session: UiSession | undefined): boolean {
+  return (
+    signInState(session) === 'out' && Boolean(d.done.inUI || d.templateAnswer || inPlaceOf(d, session) === 'signIn')
+  )
 }
 
 /** The word for where the decision is seen in the UI, never a kind name: "Open the app". */

@@ -21,7 +21,8 @@ export {
 export type NeedKind = 'Problem' | 'Unit' | 'Task' | 'Crew' | 'Project'
 
 /** A place in the UI, as the URL says it: an area, or an object's page. */
-export type Place = { area: Area; project?: string } | { page: { ns: string; kind: string; name: string } }
+export type Place =
+  { area: Area; project?: string; tab?: string } | { page: { ns: string; kind: string; name: string } }
 
 export interface Need {
   /** Tells items apart: kind, namespace, name and what is asked; the Decision's key. */

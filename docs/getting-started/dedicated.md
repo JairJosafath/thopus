@@ -58,6 +58,10 @@ cd thopus
 `customer.yaml` holds names of Secrets and no Secret's data, so keep it in Git. Change hosts,
 provider, groups, classes and projects. [Every value](../../dist/chart/values.yaml) can go here.
 
+`install.sh` asks for a value you must give and left out, and writes it into this file
+([`after v0.34.1`](../reference/status.md)). It asks only on a terminal, and makes the file if there is none.
+It doesn't ask for certificates, the IngressClass, scopes or teams.
+
 ```yaml {filename="customer.yaml"}
 ui:
   ingress:
@@ -113,6 +117,9 @@ kubectl -n gitea create secret generic thopus-gitea-oidc \
 
 Without cert-manager, make the TLS Secrets too.
 
+`install.sh` also asks for the two clients' secrets, without showing them, and makes both Secrets
+([`after v0.34.1`](../reference/status.md)). No other Secret is made for you.
+
 ### 4. Install
 
 ```bash
@@ -166,6 +173,7 @@ Your file goes over the [profile](../../deploy/dedicated/values.yaml):
 | `ui.ingress`, `ui.auth.oidc`, `ui.actions.enabled` | the UI has TLS and writes are made as the person signed in; one UI pod |
 | `gitea.ingress`, `gitea.auth.oidc` | one account for Gitea, no password sign-up |
 | `gitea.persistence.size: 50Gi` | room for a team |
+| `chat.enabled` ([`after v0.34.1`](../reference/status.md)) | thopus-chat waits for a project's [Chat](../guides/matrix.md). It may act as any person there, by their own rights; `enabled: false` takes it away |
 | `manager.replicas: 2`, spread over nodes | a second operator takes over within a minute |
 | `requiredValues` | the chart refuses an install with a value you must give left empty |
 
@@ -186,6 +194,25 @@ requiredValues:
   - ui.auth.oidc.clientID
   - ui.auth.oidc.actionGroups
   - checkpointStorageClass
+```
+
+## Without a sign-in provider
+
+[`after v0.34.1`](../reference/status.md). For one person, over a port-forward: the UI has a
+[sign-in of its own](../operate/access.md#for-yourself-alone).
+
+```yaml {filename="customer.yaml"}
+ui:
+  ingress: {enabled: false}
+  auth: {oidc: null}
+```
+
+Give `requiredValues` without its `ui` entries too. The install ends with a link to choose your
+password. It is printed only on a terminal, and works once, for 24 hours. For a new link, which also
+ends every session:
+
+```bash
+deploy/dedicated/install.sh --new-code
 ```
 
 ## A database server
@@ -359,4 +386,5 @@ and give the controller the pull secret: Kyverno in
 ## Next steps
 
 - [Back up and restore](../operate/backup.md): the backup doesn't run by itself.
+- [Uninstall](../install/uninstall.md): one command that says what goes, and asks.
 - [Monitoring](../operate/monitoring.md) and [Control cost](../operate/cost.md).
