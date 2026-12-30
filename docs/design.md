@@ -940,6 +940,8 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   second, a Unit or a Problem's planner, gets a name that ends in a hash of its own, and keeps it when the
   first name gets free. A Unit is never told to be named otherwise, as neither a Unit nor a project can be
   renamed.
+- *A name is at most 40 characters*, as Gitea wants, so a long project's name is shortened in it. The factory
+  knows its agents by either form.
 - *An account of a release until v0.34.1* has no such note. It is the Unit's on whose repository it works, and
   gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
   keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The

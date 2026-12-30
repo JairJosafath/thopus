@@ -116,7 +116,7 @@ type OutsideAccount struct {
 // or a Unit's bot or another external Agent's (AccountInUse; others
 // are the accounts other Agents of the namespace name, by Agent). Empty for
 // none. project is the Unit's namespace, whose bots are
-// AgentUsername's.
+// AgentUsernames'.
 func AccountClaimed(a OutsideAccount, operator, project string, others []OutsideAccount) (reason, message string) {
 	switch {
 	case strings.EqualFold(a.Account, operator):

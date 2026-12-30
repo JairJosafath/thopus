@@ -661,6 +661,40 @@ func TestAgentUsernames(t *testing.T) {
 	}
 }
 
+// Every name an agent can have on a project is known as the factory's, however
+// long the names of the project and the Unit are, and another project's Unit
+// whose name joins alike changes nothing about it.
+func TestAgentUsernamesAreFactoryAccounts(t *testing.T) {
+	t.Parallel()
+	// A hyphen each few characters, so that a cut falls on one too.
+	of := func(first string, n int) string {
+		name := strings.Repeat(first+"bc-e", 13)[:n]
+		return strings.TrimSuffix(name, "-") + strings.Repeat("z", n-len(strings.TrimSuffix(name, "-")))
+	}
+	for p := 1; p <= 63; p++ {
+		for u := 1; u <= 63; u++ {
+			project, unit := of("p", p), of("u", u)
+			for i, name := range AgentUsernames(project, unit) {
+				if len(name) > maxUsername {
+					t.Errorf("project of %d, Unit of %d: name %d, %s, is over %d long", p, u, i, name, maxUsername)
+				}
+				if !FactoryAccount(name, "", project) || !FactoryAccount(strings.ToUpper(name), "", project) {
+					t.Errorf("project of %d, Unit of %d: name %d, %s, is not the factory's on %s", p, u, i, name, project)
+				}
+			}
+			// The project that ends at an earlier hyphen shares the first name.
+			if at := strings.LastIndex(project, "-"); at > 0 && p+u+len("--agent") <= maxUsername {
+				other, rest := project[:at], project[at+1:]+"-"+unit
+				shared := AgentUsername(other, rest)
+				if shared != AgentUsername(project, unit) || !FactoryAccount(shared, "", project) ||
+					!FactoryAccount(shared, "", other) {
+					t.Errorf("%s, which %s and %s share, is not the factory's on both", shared, project, other)
+				}
+			}
+		}
+	}
+}
+
 func TestSandboxName(t *testing.T) {
 	t.Parallel()
 	if got := SandboxName("add-crop", 2, 0, RoleReviewer, 1, 0); got != "add-crop-r2-review-a1" {
