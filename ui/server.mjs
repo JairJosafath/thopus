@@ -1449,6 +1449,7 @@ export function createApiHandler({
       sendStatus,
       isCrossSite,
       readBody,
+      credentials: credentialSettings?.names,
     })
   return (req, res) => {
     let url

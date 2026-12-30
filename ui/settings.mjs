@@ -9,6 +9,7 @@
 //   PATCH /ui/settings/<project>/environments/<name>    who approves, what for, and its parameters
 //   PATCH /ui/settings/<project>/chats/<name>           how long the news waits
 //   POST  /ui/settings/<project>/chats/<name>/me        the person's own entry among a chat's people
+//   ...   /ui/settings/<project>/agents, outside-agents   settings-agents.mjs (#942); neither takes a token
 //
 // <kind> is git-hosts, environments or chats. A request says what a person chose, never a
 // Kubernetes object: this module reads the fields listed here, refuses any other, and
@@ -28,6 +29,8 @@
 
 import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
+import { createAgentRoutes } from './settings-agents.mjs'
+import { invalid, isObject, matching, NAME, oneOf, read, REASONS, Refused, statusOf } from './settings-read.mjs'
 
 /** The Project's annotations that name the Secrets made here (api/v1beta1, AnnotationUISecretPrefix). */
 export const SECRET_NOTE_PREFIX = 'ui-secrets.factory.thopus.io/'
@@ -42,48 +45,8 @@ const METADATA = 'application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1,a
 const MAX_BODY = 64 * 1024
 const MAX_VALUE = 16 * 1024
 
-/** An object's name, as every kind here takes it: a DNS label. */
-const NAME = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/
 /** A host a Secret's name can hold: a DNS name or an IPv4 address. */
 const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/
-
-/** A request refused before the API: a status, and a sentence for the person. */
-class Refused extends Error {
-  constructor(code, message) {
-    super(message)
-    this.code = code
-  }
-}
-
-const REASONS = { 400: 'BadRequest', 403: 'Forbidden', 404: 'NotFound', 409: 'Conflict', 422: 'Invalid' }
-const invalid = (message) => new Refused(422, message)
-const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/** `value` with only the fields of `checks`, each checked; any other field, or a missing one of `required`, is refused. */
-function read(value, what, checks, required = []) {
-  if (!isObject(value)) throw new Refused(400, `Send ${what} as an object`)
-  if (Object.keys(value).some((key) => !Object.hasOwn(checks, key)))
-    throw new Refused(400, `${what} takes ${Object.keys(checks).join(', ')} and nothing else`)
-  const missing = required.find((key) => value[key] === undefined || value[key] === '')
-  if (missing) throw invalid(`${what} needs ${missing}`)
-  const out = {}
-  for (const [key, check] of Object.entries(checks)) {
-    if (value[key] !== undefined && value[key] !== '') out[key] = check(value[key], key)
-  }
-  return out
-}
-
-const matching = (pattern, max, message) => (value) => {
-  const text = typeof value === 'string' ? value.trim() : ''
-  if (!text || text.length > max || !pattern.test(text)) throw invalid(message)
-  return text
-}
-const oneOf =
-  (...values) =>
-  (value, key) => {
-    if (!values.includes(value)) throw invalid(`${key} is one of ${values.join(', ')}`)
-    return value
-  }
 
 /**
  * An address as it is stored, normalized, so that the host the policy reads in it is
@@ -409,41 +372,35 @@ function chatCredential(host, homeserver) {
 /** A Secret's name for `origin`, new each time (config/policy/settings_secret_policy.yaml). */
 const secretName = (origin) => `ui-${randomBytes(10).toString('hex')}.${origin}`
 
-/** A Kubernetes Status's code, reason and message; a message that holds a value of the credential is replaced. */
-function statusOf(answer, values = []) {
-  const body = isObject(answer.body) ? answer.body : {}
-  let message = typeof body.message === 'string' ? body.message : `The cluster answered ${answer.status}`
-  const held = values.flatMap((v) => [v, JSON.stringify(v).slice(1, -1), Buffer.from(v, 'utf8').toString('base64')])
-  if (values.length && [...held, '"data"', '\\"data\\"'].some((text) => message.includes(text)))
-    message = 'The cluster’s message held what was sent, so it is left out'
-  return {
-    code: answer.status >= 400 ? answer.status : 502,
-    reason: typeof body.reason === 'string' ? body.reason : 'Failure',
-    message,
-  }
-}
-
 /**
  * The /ui/settings routes. `request(apiPath, options)` is the server's own request to the
  * API (requestJson) and `who(req)` the person signed in, or undefined, or a promise of
- * either. Returns a handler that answers a request under /ui/settings and returns true, or returns
- * false for any other path.
+ * either; `credentials` the Secrets of the model keys the UI takes. Returns a handler that
+ * answers a request under /ui/settings and returns true, or returns false for any other path.
  */
-export function createSettings({ request, who, log, send, sendStatus, isCrossSite, readBody }) {
+export function createSettings({ request, who, log, send, sendStatus, isCrossSite, readBody, credentials = [] }) {
   const answer = (res, code, body) => send(res, code, `${JSON.stringify(body)}\n`, JSON_TYPE)
-  /** A refusal of the API, with the step it was at: nothing after that step was done. */
-  const fail = (res, step, status) =>
-    answer(res, status.code, { kind: 'Status', apiVersion: 'v1', status: 'Failure', ...status, details: { step } })
+  /** A refusal of the API, with the step it was at, after which nothing was done; `done` names the crews changed before it. */
+  const fail = (res, step, status, done) =>
+    answer(res, status.code, {
+      kind: 'Status',
+      apiVersion: 'v1',
+      status: 'Failure',
+      ...status,
+      details: { step, ...(done?.length ? { done } : {}) },
+    })
 
-  const write = (method, apiPath, body, as, { dryRun = false, accept } = {}) =>
+  const write = (method, apiPath, body, as, { dryRun = false, accept, manager = FIELD_MANAGER } = {}) =>
     request(apiPath, {
       method,
       contentType: method === 'POST' ? 'application/json' : MERGE_PATCH,
-      search: `?${new URLSearchParams({ fieldManager: FIELD_MANAGER, ...(dryRun ? { dryRun: 'All' } : {}) })}`,
+      search: `?${new URLSearchParams({ fieldManager: manager, ...(dryRun ? { dryRun: 'All' } : {}) })}`,
       body,
       as,
       accept,
     })
+
+  const agents = createAgentRoutes({ request, write, answer, fail, log, credentials })
 
   /** The projects whose settings the person may change: the question the policies ask, asked for each as them. */
   async function projects(res, as) {
@@ -639,18 +596,21 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     }
     const [namespace, plural, name, verb] = parts
     const type = Object.hasOwn(KINDS, plural ?? '') ? KINDS[plural] : undefined
+    const agent = agents.route(plural, name, verb)
     const run =
-      !type || parts.length > 4 || !NAME.test(namespace) || (name !== undefined && !NAME.test(name))
+      !(type || agent) || parts.length > 4 || !NAME.test(namespace) || (name !== undefined && !NAME.test(name))
         ? undefined
-        : name === undefined
-          ? { POST: 'connect' }
-          : verb === undefined
-            ? type.change && { PATCH: 'change' }
-            : verb === 'token' || (verb === 'address' && type.address)
-              ? { POST: verb }
-              : verb === 'me' && type.kind === 'Chat'
-                ? { POST: 'me' }
-                : undefined
+        : agent
+          ? { [agent.method]: agent.run }
+          : name === undefined
+            ? { POST: 'connect' }
+            : verb === undefined
+              ? type.change && { PATCH: 'change' }
+              : verb === 'token' || (verb === 'address' && type.address)
+                ? { POST: verb }
+                : verb === 'me' && type.kind === 'Chat'
+                  ? { POST: 'me' }
+                  : undefined
     if (!run) return sendStatus(res, 404, 'NotFound', 'The UI sets nothing there')
     const does = Object.hasOwn(run, req.method) ? run[req.method] : undefined
     const allow = Object.keys(run)[0]
@@ -667,6 +627,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     }
     if (!isObject(body)) throw new Refused(400, 'Send a JSON object')
 
+    if (agent) return agent.run(res, { namespace, name, as, body })
     const at = { type, namespace, name, as, body }
     if (does === 'connect') return connect(res, at)
     if (does === 'me') return setMe(res, at)
