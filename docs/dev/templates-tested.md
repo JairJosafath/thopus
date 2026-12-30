@@ -653,7 +653,8 @@ ships and runs as one, so a type of its own would change the API and nothing els
   `TestDockerfilesRunOnlyOnTheBuildPlatform`). CI doesn't build the image; it was
   built for both platforms, run and played by hand
   ([godot-game.txt](../screenshots/godot-game.txt)). gitea-release attaches the
-  archive. Not on AWS: a Unit has one Framework, and `aws-static-site-ts` holds the
+  archive, which the catalog entry's `releasesFiles` allows
+  (`TestBrowserGameIsReleasedAsAnArchive958`). Not on AWS: a Unit has one Framework, and `aws-static-site-ts` holds the
   CDK app.
 - Logging, Auth: n/a: a static site.
 - Shared: `templates/proof.yaml` and `templates/catalog.yaml` make this Framework and

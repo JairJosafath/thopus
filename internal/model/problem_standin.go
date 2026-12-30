@@ -396,7 +396,8 @@ func standInStandard(catalog catalogOut, framework, kind string) string {
 // a kind, or none: one that supports kind and that CheckDeploysItself takes,
 // as CheckPlan asks (#820).
 func standInDeployment(catalog catalogOut, framework catalogEntryOut, kind string) string {
-	entry := CatalogEntry{Name: framework.Name, DeploysItself: framework.DeploysItself}
+	entry := CatalogEntry{Name: framework.Name, DeploysItself: framework.DeploysItself,
+		ReleasesFiles: framework.ReleasesFiles}
 	for _, d := range catalog.Deployments {
 		if slices.Contains(d.SupportedTypes, kind) && CheckDeploysItself(entry, kind, "", d.Name) == nil {
 			return d.Name

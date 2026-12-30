@@ -243,7 +243,7 @@ var _ = Describe("Chat", func() {
 
 	DescribeTable("refuses a Chat its CEL rules don't allow",
 		func(mutate func(*factoryv1beta1.Chat), message string) {
-			ns := newProjectNamespace()
+			ns := newNamespace()
 			chat := newChat(ns, "chat", "matrix-bot",
 				factoryv1beta1.ChatPerson{MatrixID: "@ada:example.org", User: "ada@example.com"})
 			mutate(chat)
@@ -308,7 +308,7 @@ var _ = Describe("Chat", func() {
 
 	DescribeTable("refuses a Slack Chat its CEL rules don't allow (#158)",
 		func(mutate func(*factoryv1beta1.Chat), message string) {
-			ns := newProjectNamespace()
+			ns := newNamespace()
 			chat := newSlackChat(ns, "chat")
 			chat.Spec.Slack = &factoryv1beta1.ChatSlack{People: []factoryv1beta1.ChatSlackPerson{
 				{SlackID: "U012AB3CD", User: "ada@example.com"}}}

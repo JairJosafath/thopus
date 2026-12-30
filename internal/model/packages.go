@@ -82,7 +82,8 @@ type PublishedPackage struct {
 
 // PackagesFacts is what the Crew knows of its last release's packages: the
 // tag, the release runs' result (RunSucceeded once they all ended well) and
-// the newest one's URL, whether the host has no release of the tag, the error
+// the newest one's URL, whether the host has no release of the tag, whether
+// runs that succeeded without one had none to make (NoReleaseDue), the error
 // of the publish when the host couldn't be reached, else what became of each
 // package file.
 type PackagesFacts struct {
@@ -90,6 +91,7 @@ type PackagesFacts struct {
 	Run       string
 	RunURL    string
 	NoRelease bool
+	NoneDue   bool
 	Failure   string
 	Packages  []ReleasePackage
 }
@@ -108,7 +110,7 @@ type PackagesDecision struct {
 // DecidePackages says how publishing a release's packages went. The release
 // runs build the package files, so nothing is read before they succeed; runs
 // that succeeded and made no release shipped nothing, which is said and looked
-// at again (#904); a host that can't be reached is tried again; a file that can't be published at the
+// at again (#904), unless the workflow had none to make, which is done (#958); a host that can't be reached is tried again; a file that can't be published at the
 // tag's version fails the release's packages, with the others still listed; a
 // release with no package file is done, as is one whose files are all in their
 // registries. An npm tarball outside the scope is left alone and named in the
@@ -118,6 +120,11 @@ func DecidePackages(f PackagesFacts) PackagesDecision {
 		return PackagesDecision{State: PackagesStateWaiting, Reason: PackagesReasonWaitsForRelease,
 			Message: fmt.Sprintf("Release runs of %s are %s; its packages are read from the release once they succeed",
 				f.Tag, f.Run)}
+	}
+	if f.NoRelease && f.NoneDue {
+		return PackagesDecision{State: PackagesStateNoPackage, Done: true, Reason: PackagesReasonNoPackage,
+			Message: fmt.Sprintf("%s has no release, and needs none: %s makes one only for an image it builds from a "+
+				"Dockerfile, and on GitLab pushes the image itself; no package to publish", f.Tag, DeploymentK8sManifests)}
 	}
 	if f.NoRelease {
 		message := fmt.Sprintf("The release runs of %s succeeded but made no release, so they shipped nothing; "+

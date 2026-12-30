@@ -50,7 +50,7 @@ var _ = Describe("TemplateSource path", func() {
 	// #35: a relative directory of the repository, written one way only.
 	DescribeTable("refuses a path that isn't a clean relative directory",
 		func(path, message string) {
-			domain := newDomain(newProjectNamespace(), "ops")
+			domain := newDomain(newNamespace(), "ops")
 			domain.Spec.Template.Path = path
 			Expect(k8sClient.Create(ctx, domain)).To(MatchError(ContainSubstring(message)))
 		},

@@ -734,6 +734,15 @@ func ShipsRelease(adopted bool, scaffoldedFrom []string) bool {
 	return !adopted && ScaffoldedRef(scaffoldedFrom, DeploymentHostRelease) != ""
 }
 
+// NoReleaseDue says whether release runs that succeeded and made no release had
+// none to make, for a Unit scaffolded from scaffoldedFrom: its workflow is
+// DeploymentK8sManifests', which fails or attaches the image it built, and so
+// passes without a release only with no Dockerfile, or on GitLab, where it
+// pushes the image itself (#958). What another workflow meant isn't known.
+func NoReleaseDue(adopted bool, scaffoldedFrom []string) bool {
+	return !adopted && ScaffoldedRef(scaffoldedFrom, DeploymentK8sManifests) != ""
+}
+
 // BumpsHeldNote is what the Crew adds to why a release isn't there, when the
 // bumps of units wait for the release of tag (#923).
 func BumpsHeldNote(tag string, units []Bundler) string {

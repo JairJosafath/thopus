@@ -1,13 +1,18 @@
 // Environments in Settings (#940): where releases go, whether it works, and the forms that
-// add one, change who approves, replace its token or change where it is.
+// add one, change who approves, replace its token or change where it is. An
+// environment nothing goes to yet links to the apps, where that is chosen (#994).
 
-import { readOf, troublesOf } from '../../k8s/sources'
+import { readOf, troublesOf, type FactoryData } from '../../k8s/sources'
 import { RESOURCES, type DeployTarget } from '../../k8s/types'
-import { describeApproval, memberOf, tierOf } from '../../model/deploys'
+import { describeApproval, memberOf, shippingTo, tierOf } from '../../model/deploys'
 import { SECTION_GUIDES } from '../../model/settings'
 import { environmentState } from '../../model/settingsState'
 import { GITHUB_PACKAGES, placeToken } from '../../model/settingsTokens'
+import { listed } from '../../model/whereItGoes'
 import { capitalized } from '../../model/words'
+import { titleOf } from '../../model/describe'
+import { unitsOf } from '../../model/units'
+import { pageHref as objectHref } from '../objects/links'
 import { PanelState } from '../PanelState'
 import { Button } from '../ui/kit'
 import { mayIn, NEW_ADDRESS, NEW_TOKEN, projectField, StateOf, TokenNeeds, WhoChanges } from './entries'
@@ -92,6 +97,7 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
               )
             })}
           </Table>
+          <NothingGoesThere data={data} />
         </PanelState>
         {done ? (
           <p ref={doneRef} className="form-done" role="status" tabIndex={-1}>
@@ -118,7 +124,7 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
         <SettingForm
           key="connect"
           title="Add an environment"
-          about="A place that releases ship to. An app’s part goes there once its deploys name it."
+          about="A place that releases ship to. Once it is added, choose on an app’s page, Settings, whether the app goes there."
           initial={{
             project: projects[0]?.metadata.namespace ?? '',
             place: 'github',
@@ -155,7 +161,11 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
           }}
           sendLabel="Add"
           sendingLabel="Adding…"
-          onDone={() => close('Added. thopus checks it now, and the list says whether it can ship there.')}
+          onDone={() =>
+            close(
+              'Added. thopus checks it now, and the list says whether it can ship there. Nothing goes there until you choose it for an app.',
+            )
+          }
           onCancel={() => close()}
         />
       ) : open ? (
@@ -163,6 +173,38 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
       ) : null}
     </>
   )
+}
+
+/** The environments no part goes to yet, with the way to each app's choice. */
+function NothingGoesThere({ data }: { data: FactoryData }) {
+  const projects = [...new Set(data.deployTargets.map((t) => t.metadata.namespace ?? ''))]
+  return projects.map((ns) => {
+    const units = data.units.filter((u) => u.metadata.namespace === ns)
+    const idle = data.deployTargets
+      .filter((t) => t.metadata.namespace === ns && !shippingTo(t.metadata.name, units).length)
+      .map((t) => t.metadata.name)
+    if (!idle.length) return null
+    const apps = data.problems.filter((p) => p.metadata.namespace === ns && unitsOf(p, units).length)
+    return (
+      <div key={ns} className="settings-idle">
+        <p className="panel-text">
+          Nothing goes to {listed(idle)} yet.{' '}
+          {apps.length
+            ? 'Choose where an app goes:'
+            : 'Once there is an app, choose on its page, Settings, where it goes.'}
+        </p>
+        {apps.length ? (
+          <ul>
+            {apps.map((p) => (
+              <li key={p.metadata.name}>
+                <a href={objectHref(ns, 'Problem', p.metadata.name, 'settings')}>{titleOf(p)}</a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    )
+  })
 }
 
 const placeOf = (t: DeployTarget) => PLACES.find((p) => t.spec[p.value])?.value
