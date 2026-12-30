@@ -329,7 +329,12 @@ var _ = Describe("A project's starter (#944)", func() {
 		for _, ns := range names {
 			may(testOwner, "create", factoryv1beta1.GroupVersion.Group, "projects", ns)
 		}
+		// Of the same install, so it names the same owner: told of nobody, it takes
+		// the grant back, now and then before the owner made the project (#992).
+		settings, err := SettingsSubjects([]string{testOwner}, nil)
+		Expect(err).NotTo(HaveOccurred())
 		second := &ProjectReconciler{Client: managerClient, Scheme: managerClient.Scheme(), APIReader: managerAPIReader,
+			SettingsSubjects: settings, SettingsRole: testSettingsRole,
 			Starter: testStarter, StarterRole: testStarterRole, StarterRecheck: time.Second, Now: taskNow}
 		var wg sync.WaitGroup
 		for _, ns := range names {
