@@ -119,7 +119,7 @@ requests() {
   key=$(fake key)
   jq -n --arg k "$(printf '%s' "$key" | base64 | tr -d '\n')" \
     '{apiVersion: "v1", kind: "Secret", metadata: {name: "linear-check"}, data: {token: $k}}' | kp apply -f -
-  set_values --set "requests.linear.apiURL=http://$gateway:$port/graphql" --set ui.actions.enabled=true
+  set_values --set "requests.linear.apiURL=http://$gateway:$port/graphql" --set ui.actions.enabled=true --set ui.auth.account.enabled=false
   kp patch "problem.$G/stand-in-demo" --type merge -p '{"spec":{"requestSources":[
     {"name":"product","linear":{"team":"ENG","label":"R&D"},"credentialsSecretRef":{"name":"linear-check"},"mode":"Ask"}]}}'
   # shellcheck disable=SC2317,SC2329
