@@ -252,7 +252,10 @@ func (r *ProblemReconciler) lookAtMain(ctx context.Context, problem *factoryv1be
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(l.unit.Repository())
+	repo, err := unitRepository(provider, l.unit)
+	if err != nil {
+		return err
+	}
 	head, err := provider.BranchCommit(gitCtx, repo, ports.DefaultBranch)
 	if err != nil || head == "" || head == l.check.Head && len(l.late()) == 0 {
 		return err
@@ -414,7 +417,7 @@ func (l *unitLook) works(ctx context.Context, problem *factoryv1beta1.Problem, p
 			continue
 		}
 		filed := slices.IndexFunc(problem.Status.Issues, func(p factoryv1beta1.ProblemIssue) bool {
-			return p.Number == t.Spec.Issue && path.Base(p.Repository) == l.unit.Repository()
+			return p.Number == t.Spec.Issue && path.Base(p.Repository) == madeIn(l.unit)
 		})
 		if filed >= 0 {
 			issue := problem.Status.Issues[filed]
@@ -481,7 +484,10 @@ func (r *ProblemReconciler) lookAtFullCheck(ctx context.Context, problem *factor
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(l.unit.Repository())
+	repo, err := unitRepository(provider, l.unit)
+	if err != nil {
+		return err
+	}
 	history, err := provider.History(gitCtx, repo, model.SeenHistory)
 	if err != nil {
 		return err

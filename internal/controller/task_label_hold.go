@@ -144,7 +144,11 @@ func (r *TaskReconciler) readHeldLabels(ctx context.Context, task *factoryv1beta
 	if err != nil {
 		return nil, err
 	}
-	repo, n := git.provider.Repository(unit.Repository()), int(task.Spec.Issue)
+	repo, err := unitRepository(git.provider, unit)
+	if err != nil {
+		return nil, err
+	}
+	n := int(task.Spec.Issue)
 	var issue ports.Issue
 	err = r.gitCall(ctx, func(ctx context.Context) (err error) {
 		issue, err = git.provider.GetIssue(ctx, repo, n)
@@ -204,7 +208,10 @@ func (r *TaskReconciler) labelsNoPersonPut(ctx context.Context, task *factoryv1b
 	if err != nil {
 		return nil, err
 	}
-	repo := git.provider.Repository(unit.Repository())
+	repo, err := unitRepository(git.provider, unit)
+	if err != nil {
+		return nil, err
+	}
 	changes, err := r.labelChanges(ctx, git, repo, int(task.Spec.Issue))
 	if err != nil {
 		return nil, err

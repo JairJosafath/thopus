@@ -132,6 +132,22 @@ func TestEventsWithoutGroupHooks299(t *testing.T) {
 	if err != nil || e.Repository != "shop" || e.Number != issue.Number {
 		t.Errorf("ParseEvent() = %+v, %v; want shop's issue %d", e, err, issue.Number)
 	}
+
+	// A repository the operator doesn't work in keeps every hook but its.
+	elsewhere := hook
+	elsewhere.URL = l.bases()[0] + "/somebody/else"
+	if _, err := h.EnsureEventHook(ctx, elsewhere); err != nil {
+		t.Fatal(err)
+	}
+	hook.Repositories, hook.Without = nil, []string{"shop", "not-made-yet"}
+	for range 2 {
+		if changed, err := h.EnsureEventHook(ctx, hook); err != nil || changed {
+			t.Errorf("without shop EnsureEventHook() = %t, %v, want nothing changed", changed, err)
+		}
+	}
+	if got := gl.Hooks(h.owner + "/shop"); len(got) != 1 || !strings.HasPrefix(got[0], elsewhere.URL) {
+		t.Errorf("shop's hooks = %q, want the other receiver's alone", got)
+	}
 }
 
 // #299: what each of GitLab's events concerns, as docs.gitlab.com's

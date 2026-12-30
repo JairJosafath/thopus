@@ -79,7 +79,7 @@ On the condition `Requests`, for [requests from your users](../guides/requests.m
 | `UnsupportedFramework` | `ChoicesValid`, `StandardUpdated` False. The Standard or another template doesn't support the Framework. Choose another. |
 | `DeploysItself` | `ChoicesValid` False. This Framework deploys itself: use Deployment `gitea-release`. |
 | `NotWired` | `ChoicesValid` False. The Framework lacks code for a named Connector. |
-| `Created` | `RepositoryCreated` True. The repository exists. |
+| `Created` | `RepositoryCreated` True. The repository exists, at the address in the message. It counts as the Unit's, in `status.repositoryURL`, once the Unit is scaffolded or adopted there. |
 | `Settling` | `Scaffolded` False. Waits a moment for what's applied with it. |
 | `Scaffolding`, `Moving` | `Scaffolded` False. Files are being written; for a move, in the new place. |
 | `WaitingForRepository` | `Scaffolded` False. Another Unit makes the shared repository first. Waits. |

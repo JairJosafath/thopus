@@ -116,7 +116,10 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	}
 
 	// #270: the Unit's repository, which it may share with other Units.
-	repo := git.provider.Repository(unit.Repository())
+	repo, err := unitRepository(git.provider, &unit)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
 	if problem := readGoals(ctx, &bench, status, git, repo); problem != "" {
 		return done(model.BenchmarkIssueUnreadable, problem)
 	}

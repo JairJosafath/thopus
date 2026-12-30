@@ -502,7 +502,8 @@ func issueRound(t *testing.T, funcs interceptor.Funcs) (c client.Client, r *Prob
 	const ns = "apps"
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta(ns, "cel-lens"), Spec: factoryv1beta1.ProblemSpec{Idea: "A linter."}}
 	linter := &factoryv1beta1.Unit{ObjectMeta: objectMeta(ns, "linter"),
-		Spec: factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}}
+		Status: factoryv1beta1.UnitStatus{Phase: factoryv1beta1.UnitReady},
+		Spec:   factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}}
 	c = fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&factoryv1beta1.Problem{}).
 		WithObjects(problem, linter,
 			&corev1.Secret{ObjectMeta: objectMeta(ns, "git-credentials"),

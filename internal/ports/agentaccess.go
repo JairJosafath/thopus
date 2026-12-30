@@ -93,6 +93,9 @@ type ReadAccess interface {
 type RepositoryActions interface {
 	// SetRepositoryActionsSecret creates or updates repo's secret name.
 	SetRepositoryActionsSecret(ctx context.Context, repo Repository, name, value string) error
+	// DeleteRepositoryActionsSecret removes repo's secret name; one that
+	// isn't there, or whose repository isn't, is removed already.
+	DeleteRepositoryActionsSecret(ctx context.Context, repo Repository, name string) error
 }
 
 // The reasons of a provider's agent access that every host shares; a host

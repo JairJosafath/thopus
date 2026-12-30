@@ -422,6 +422,26 @@ func userHooks(t *testing.T) {
 			t.Errorf("%s's webhooks are %+v, want one, signed with the new secret", name, hooks)
 		}
 	}
+
+	// A repository the operator doesn't work in keeps every webhook but its.
+	other := hook
+	other.URL = rcv.srv.URL + "/somebody/else"
+	other.Repositories = []string{"blog"}
+	if _, err := h.EnsureEventHook(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	hook.Repositories, hook.Without = []string{"shop"}, []string{"blog", "not-made-yet"}
+	for range 2 {
+		if changed, err := h.EnsureEventHook(ctx, hook); err != nil || changed {
+			t.Errorf("without blog EnsureEventHook() = %v, %v, want shop's webhook unchanged", changed, err)
+		}
+	}
+	if hooks := gh.RepoWebhooks("ada", "blog"); len(hooks) != 1 || !strings.HasPrefix(hooks[0].URL, other.URL) {
+		t.Errorf("blog's webhooks are %+v, want the other receiver's alone", hooks)
+	}
+	if hooks := gh.RepoWebhooks("ada", "shop"); len(hooks) != 1 {
+		t.Errorf("shop's webhooks are %+v, want one", hooks)
+	}
 	if calls := gh.Unserved(); len(calls) > 0 {
 		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
 	}

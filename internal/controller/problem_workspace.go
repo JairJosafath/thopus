@@ -430,7 +430,7 @@ func (r *ProblemReconciler) unitIssues(ctx context.Context, problem *factoryv1be
 	var failed []model.FailedIssue
 	changed := changedIssues(problem)
 	for _, c := range units.Items {
-		if c.Status.RepositoryURL == "" {
+		if madeIn(&c) == "" {
 			continue
 		}
 		mine := c.Labels[factoryv1beta1.LabelProblem] == problem.Name
@@ -486,7 +486,7 @@ func (r *ProblemReconciler) readFailedRelease(ctx context.Context, provider inte
 	c *factoryv1beta1.Unit, issue ports.Issue, tasks []model.IssueTask) (*model.FailedRelease, error) {
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return failedRelease(gitCtx, provider, provider.Repository(c.Repository()), issue, tasks)
+	return failedRelease(gitCtx, provider, provider.Repository(madeIn(c)), issue, tasks)
 }
 
 // readGoneProposal is goneProposal with the workspace's Git timeout.
@@ -494,7 +494,7 @@ func (r *ProblemReconciler) readGoneProposal(ctx context.Context, provider ports
 	c *factoryv1beta1.Unit, issue ports.Issue) (string, error) {
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return goneProposal(gitCtx, provider, provider.Repository(c.Repository()), issue)
+	return goneProposal(gitCtx, provider, provider.Repository(madeIn(c)), issue)
 }
 
 func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string]interface {
@@ -513,7 +513,7 @@ func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return provider.ListIssues(gitCtx, provider.Repository(c.Repository()), "")
+	return provider.ListIssues(gitCtx, provider.Repository(madeIn(c)), "")
 }
 
 // problemUnits are the Problem's Units as a plan's objects, and the names of
