@@ -83,6 +83,7 @@ const AREA_ICONS: Record<Area, Icon> = {
   about: InfoIcon,
   settings: SettingsIcon,
   account: HumanIcon,
+  signin: HumanIcon,
 }
 
 const KIND_ICONS: Record<string, Icon> = {

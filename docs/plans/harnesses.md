@@ -188,7 +188,9 @@ on the same work.
     still takes API keys, which is all a harness uses, so step 7 was worth it.
 20. **The agent image turns the CLIs' updates and usage reports off.** Left alone, a
     headless Gemini CLI sends usage to `play.googleapis.com`, and Codex sends
-    metrics to `ab.chatgpt.com` and downloads its list of plugins. Neither has a
+    metrics to `ab.chatgpt.com` and downloads its list of plugins. From 0.180.0
+    on it also asks that host for its feature flags (Statsig), metrics off or
+    not; `features.statsig_gates = false` turns that off. Neither CLI has a
     variable for it, so the image has their settings in `/etc`
     (`hack/agent/harnesses/etc`). `TestCLIsCallNothingButTheModel` runs the three
     CLIs with those settings and the model proxy's, on a network that notes every

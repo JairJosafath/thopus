@@ -316,8 +316,12 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
    no Deployment but `gitea-release`, whose release carries its synthesized
    cloud assembly, else reason `DeploysItself`; and `gitea-release` ships a
-   function, service or static-site only for such a Framework, else reason
-   `UnsupportedType`.
+   function, service, static-site, worker or job only for such a Framework,
+   else reason `UnsupportedType`, whose message names what to pick instead: a
+   website is served, not downloaded. A browser extension is the web build
+   that people download, so it is type `extension`, on `react-vite`, and its
+   release holds the zip they load unpacked
+   ([plans/browser-extension.md](plans/done/browser-extension.md), #929).
 3. **Create the repository** in the GitProvider's organization.
 4. **Render the layers** in order: Framework, Standard, Compute, Deployment,
    then each Connector. Templates are Go `text/template` files given the
@@ -1492,6 +1496,14 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 - **Bundles.** Once B's release is built (and published, if B publishes),
   each Unit A whose `spec.uses` names B with `bundles: true` gets a ready
   `Bump B to vX` issue, `kind/bump`, in A's next unprepared release.
+  Where B was scaffolded with the Deployment `gitea-release`, whose workflow
+  always makes a release, no bump is filed until the Git host has it (#923):
+  runs that made none, or a tag that started none, shipped no files to bump
+  to. `PackagesPublished` then says which Units' bumps wait, and they are
+  filed once the release is there. For any other B a missing release says
+  nothing, so its bumps go out once its runs succeed, or an hour after a tag
+  that starts none: no Deployment starts no run, `k8s-manifests` makes no
+  release without a Dockerfile, and an adopted B's workflows are its own.
 
 ### Publishing a release
 
@@ -1516,8 +1528,8 @@ The operator moves bytes with credentials it holds; it builds nothing.
   upload is a Normal Event `PackagePublished`, an invalid file a Warning
   `InvalidPackage`, once per release. Runs that succeeded and made no release
   shipped nothing (#904): the condition's reason is `NoRelease`, and a Unit
-  the operator scaffolded gets a Warning `NoRelease`, once per release; an
-  adopted one doesn't, as its own workflows decide what a tag does.
+  scaffolded with `gitea-release` gets a Warning `NoRelease`, once per
+  release; any other doesn't, as its tags may rightly make none (#923).
   `status.lastRelease.run` stays `Succeeded`: it says how the runs ended.
   npm packages are named
   `<scope>/<unit>`; the scope is a setting there too, `@thopus` by
@@ -3106,11 +3118,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   only for a signed-in person, or with Settings open.
 - **The built-in account.** Without OIDC and on `localhost` only, one account,
   the user `thopus:owner`, signs in with a password. Its first sign-in takes a
-  setup code that works once, for 24 hours, which the UI's server makes in a Secret
+  setup code that works once, for 24 hours, which the UI's server puts in a Secret
   and only someone with access to the cluster can read; the installer
-  prints it. Every write then needs the sign-in and impersonates that user, the
-  one name that the UI's ServiceAccount may impersonate in this mode. With OIDC, or
-  behind a host name, the account does not exist.
+  prints it. The install makes that Secret, empty, and the server only fills it: in this
+  mode it may make no Secret at all, a model key's neither. Every write then needs the sign-in and impersonates that user, the
+  one name that the UI's ServiceAccount may impersonate in this mode. The session is a
+  signed token in a header, never a cookie, that ends after 12 hours, with a new
+  password or with the Secret. The Secret is read for every write, and one that can't be
+  read signs nobody in. With OIDC, or behind a host name, the account does not exist.
+  `ui/account.mjs` has it (`UI_ACTIONS=account`); the chart doesn't turn it on yet.
 - **Settings are a grant of their own,** beside actions and model keys: a
   ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
   empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
@@ -3144,7 +3160,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
-| Task | `PATCH`, merge patch | **With OIDC only**, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
+| Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
@@ -3154,11 +3170,11 @@ impersonates them, with prefixed names and groups, so the cluster's RBAC
 decides; the chart refuses actions behind an Ingress (`ui.allowedHosts` or
 its own `ui.ingress`) without OIDC. The browser
 never sees a token. A spec or a held change is approved by a person (*Spec*),
-so only OIDC, which names one, approves it or asks for changes from the UI:
+so only a sign-in, which names one, approves it or asks for changes from the UI:
 the write is the chat annotation and its `-by`, made as that person, which the
 admission policy holds to them and refuses from any `system:` identity, the
 UI's ServiceAccount included; the operator counts it as a word from chat
-(`approvedInChat`). Without OIDC the *Decisions* pane links to the pull
+(`approvedInChat`). Where nobody can sign in the *Decisions* pane links to the pull
 request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants.
 
 **Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
@@ -3168,7 +3184,7 @@ With OIDC, the Secrets `ui.credentials` names in the release namespace
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, bound in the release namespace to
-`ui.auth.oidc.credentialGroups`; never `get`. The UI's ServiceAccount makes a
+`ui.auth.oidc.credentialGroups`; never `get`. With OIDC the UI's ServiceAccount makes a
 missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
 before a person writes it) and reads only its metadata: which keys are set and
 when come from `managedFields`, who from the annotation

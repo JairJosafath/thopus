@@ -26,6 +26,7 @@ describe('areas', () => {
       'About',
       'Settings',
       'Account settings',
+      'Sign in',
     ])
     expect(AREAS.filter((a) => isAdvanced(a.key)).map((a) => a.key)).toEqual(['kubernetes'])
   })
@@ -57,6 +58,7 @@ describe('areas', () => {
       'about:bottom',
       'settings:bottom',
       'account:person',
+      'signin:person',
     ])
     expect([groupLabel('problems'), groupLabel('health'), groupLabel('decisions'), groupLabel('about')]).toEqual([
       'Build',

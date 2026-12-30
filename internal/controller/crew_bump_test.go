@@ -73,6 +73,25 @@ func bundles(ns, source string, bundling bool) {
 	})).To(Succeed())
 }
 
+// hostReleaseUnit creates orders-api, Ready, as a CLI with the Deployment whose
+// release workflow always makes a release on the Git host.
+func hostReleaseUnit(ns string) {
+	GinkgoHelper()
+	createFactory(ns)
+	unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeCLI)
+	unit.Spec.FrameworkRef.Name = "python-cli"
+	unit.Spec.ComputeRef, unit.Spec.DeploymentRef = nil, &factoryv1beta1.LocalRef{Name: model.DeploymentHostRelease}
+	mustCreate(&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-cli"),
+		Spec: newFrameworkSpec(templatesURL+"python-cli", "v1.5.0", factoryv1beta1.UnitTypeCLI)},
+		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, model.DeploymentHostRelease),
+			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.19.1", factoryv1beta1.UnitTypeCLI)},
+		newHandProblem(ns, "webshop-core"), unit)
+	Eventually(func(g Gomega) {
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady), "%v", unit.Status.Conditions)
+	}).Should(Succeed())
+}
+
 // bumpIssues are the open issues of name labelled kind/bump.
 func bumpIssues(ns, name string) []fake.Issue {
 	var out []fake.Issue
@@ -313,4 +332,55 @@ var _ = Describe("Crew release bumps", func() {
 		}, 2*time.Second).Should(Succeed())
 	})
 
+	// #923: the runs can end in success with the job that makes the release
+	// skipped, or never start; the bump would name files that don't exist.
+	DescribeTable("files no bump while the release its runs should have made is missing (#923)",
+		func(started bool, reason string) {
+			ns := newProjectNamespace()
+			hostReleaseUnit(ns)
+			crewAgents(ns, 1)
+			bundlerUnit(ns, "web")
+			bundles(ns, "web", true)
+			mergedIssue(ns)
+			if started {
+				releaseRun(ns, "completed", "success")
+			}
+			taggingCrew(ns)
+			if !started {
+				Eventually(func(g Gomega) {
+					g.Expect(getCrew(g, ns).Status.LastRelease).NotTo(BeNil())
+				}).Should(Succeed())
+				skewCrewClock(model.ReleaseRunBound + time.Minute)
+			}
+
+			Eventually(func(g Gomega) {
+				cond := condition(getCrew(g, ns).Status.Conditions, ConditionPackagesPublished)
+				g.Expect(cond).NotTo(BeNil())
+				g.Expect(cond.Reason).To(Equal(reason))
+			}).Should(Succeed())
+			Consistently(func(g Gomega) {
+				g.Expect(bumpIssues(ns, "web")).To(BeEmpty(), "a bump waits for the release")
+				g.Expect(getCrew(g, ns).Status.LastRelease.Bumps).To(BeEmpty())
+			}, 3*time.Second).Should(Succeed())
+			Eventually(func(g Gomega) {
+				g.Expect(condition(getCrew(g, ns).Status.Conditions, ConditionPackagesPublished).Message).
+					To(HaveSuffix("; no bump is filed in web until v0.1.0 has a release"))
+			}).Should(Succeed())
+
+			// The workflow is mended and ran again.
+			gitFake.SetRelease(ns, "orders-api", "v0.1.0", "", ordersTarball)
+			releaseRun(ns, "completed", "success")
+			Eventually(func(g Gomega) {
+				issues := bumpIssues(ns, "web")
+				g.Expect(issues).To(HaveLen(1))
+				crew := getCrew(g, ns)
+				g.Expect(crew.Status.LastRelease.Bumps).To(ConsistOf(
+					factoryv1beta1.CrewReleaseBump{Unit: "web", IssueURL: issues[0].URL}))
+				g.Expect(condition(crew.Status.Conditions, ConditionPackagesPublished).Message).
+					NotTo(ContainSubstring("no bump is filed"))
+			}).Should(Succeed())
+		},
+		Entry("runs that succeeded and made none", true, "NoRelease"),
+		Entry("a tag that started no run within the bound", false, "WaitsForReleaseRun"),
+	)
 })

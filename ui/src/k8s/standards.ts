@@ -5,6 +5,7 @@
 // (UnpinnedRef), so the ref goes as typed and a refused write shows the API
 // server's message.
 
+import { signedFetch } from './account'
 import { resourcePath, RESOURCES } from './types'
 import { errorFromResponse } from './watch'
 
@@ -23,7 +24,7 @@ export class LiveStandardWriter implements StandardWriter {
   private readonly baseUrl: string
   private readonly fetchImpl: typeof fetch
 
-  constructor(baseUrl: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init)) {
+  constructor(baseUrl: string, fetchImpl: typeof fetch = signedFetch) {
     this.baseUrl = baseUrl
     this.fetchImpl = fetchImpl
   }

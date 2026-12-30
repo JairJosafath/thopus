@@ -46,6 +46,14 @@ describe('What a fresh install says (#933)', () => {
     ['nobody has signed in', 'signIn', { signIn: 'out' }, 'todo', /takes a person/, 'signIn'],
     ['someone is signed in', 'signIn', {}, 'done', /made as you/, undefined],
     ['nobody signs in here', 'signIn', { signIn: 'none' }, 'none', /signs nobody in/, undefined],
+    [
+      'nobody signed in with the built-in account',
+      'signIn',
+      { signIn: 'out', builtIn: true },
+      'todo',
+      /person/,
+      'signIn',
+    ],
     ['someone made an app before', 'signIn', { signIn: 'out', problems: [app()] }, 'done', /under way/, undefined],
 
     ['no project', 'project', { projects: [] }, 'todo', /no project yet/, 'projects'],
@@ -158,6 +166,8 @@ describe('What a fresh install says (#933)', () => {
         .extras.filter((e) => e.done)
         .map((e) => e.key)
     expect(extras({ signIn: 'none' })).toEqual([])
+    // The built-in account is one person's: more people still take a provider (#934).
+    expect(extras({ signIn: 'in', builtIn: true })).toEqual([])
     expect(
       extras({
         gitProviders: [host(WORKS, 'github')],

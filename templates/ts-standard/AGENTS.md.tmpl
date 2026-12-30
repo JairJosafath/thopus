@@ -1,10 +1,12 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 # Agent guide
 
-This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}, the `{{ .Unit }}` {{ if eq .Framework "react-vite" }}web app of {{ .Problem }}: a page in React
+This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}, the `{{ .Unit }}` {{ if $ext }}browser extension of {{ .Problem }}:
+a popup in React and TypeScript, built with Vite{{ else if eq .Framework "react-vite" }}web app of {{ .Problem }}: a page in React
 and TypeScript, built with Vite{{ else if eq .Framework "node-cli" }}command-line program of {{ .Problem }}: a
 command in TypeScript for Node{{ else }}extension of {{ .Problem }}: one VS
 Code extension in TypeScript{{ end }}, scaffolded by thopus with the `{{ .Standard }}`
-Standard. Build it to the rules below. What the {{ if eq .Framework "react-vite" }}app{{ else if eq .Framework "node-cli" }}program{{ else }}extension{{ end }} is for, and what it must
+Standard. Build it to the rules below. What the {{ if and (eq .Framework "react-vite") (not $ext) }}app{{ else if eq .Framework "node-cli" }}program{{ else }}extension{{ end }} is for, and what it must
 never do, is in the issue you were given and the system's needs: follow those.
 
 ## The one rule
@@ -12,7 +14,8 @@ never do, is in the issue you were given and the system's needs: follow those.
 `make check` must pass before every commit. It installs the exact packages in
 `package-lock.json`, then runs Prettier (check), ESLint with `eslint.config.mjs`
 (typescript-eslint strict, no warnings allowed), `tsc` with the strict
-`tsconfig.json`, the vitest unit tests, and {{ if eq .Framework "react-vite" }}builds the site to prove it
+`tsconfig.json`, the vitest unit tests, and {{ if $ext }}builds the extension and packs
+it as a release does.{{ else if eq .Framework "react-vite" }}builds the site to prove it
 still builds.{{ else if eq .Framework "node-cli" }}packs the package and
 runs its program.{{ else }}packages the `.vsix` to prove it
 still packages.{{ end }} CI runs the same command, and nothing reaches `main` without it
@@ -95,6 +98,12 @@ change here.
 6. **Never a secret in the bundle:** every `VITE_` variable and everything the
    page imports is public. Untrusted input never reaches
    `dangerouslySetInnerHTML` or a `javascript:` URL.
+{{- if $ext }}
+   What this rulebook says of the page holds for the popup and any other page
+   of the extension; `docs/style/react.md`, "The browser extension", has the
+   rest: the fewest permissions in `manifest.json`, no code from the network,
+   nothing trusted that a web page sent.
+{{- end }}
 {{- else if eq .Framework "node-cli" -}}
 1. **Streams:** results go to stdout, everything else (errors, warnings,
    progress) to stderr, so the output pipes cleanly into other programs. Only
@@ -185,7 +194,7 @@ Offline digests (read the one for what you are touching):
 - `docs/style/typescript.md`: Google's TypeScript style, the handbook's do's and
   don'ts and typescript-eslint, each rule marked [lint] or [review]
 {{ if eq .Framework "react-vite" }}- `docs/style/react.md`: components, hooks, state, effects, accessibility,
-  performance, Vite, security and tests
+  performance, Vite, security{{ if $ext }}, the browser extension{{ end }} and tests
 {{- else if eq .Framework "node-cli" -}}
 - `docs/style/node.md`: the command line, streams, exit codes, errors,
   files, signals, bundling, packaging and tests
@@ -199,7 +208,8 @@ Offline digests (read the one for what you are touching):
 Online (canonical): https://google.github.io/styleguide/tsguide.html ·
 https://typescript-eslint.io/rules/ · https://react.dev/reference/rules ·
 https://react.dev/learn/you-might-not-need-an-effect ·
-https://vite.dev/guide/ · https://www.w3.org/WAI/WCAG22/quickref/
+https://vite.dev/guide/ · https://www.w3.org/WAI/WCAG22/quickref/{{ if $ext }} ·
+https://developer.chrome.com/docs/extensions/reference/manifest{{ end }}
 {{- else if eq .Framework "node-cli" -}}
 Online (canonical): https://google.github.io/styleguide/tsguide.html ·
 https://typescript-eslint.io/rules/ · https://nodejs.org/api/util.html#utilparseargsconfig ·

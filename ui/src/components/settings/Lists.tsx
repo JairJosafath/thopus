@@ -235,6 +235,7 @@ export function AccessSection() {
   const session = useContext(SessionContext)
   const rows = accessRows({
     signIn: signInState(session),
+    builtIn: session?.mode === 'account',
     actions: Boolean(session?.actions),
     keys: canSetKeys(session) !== 'off',
   })

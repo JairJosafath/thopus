@@ -67,9 +67,14 @@ How does a person set the model key on a fresh install, reached over a port-forw
 
 ### How the chosen design works
 
-1. **The code.** The UI's server makes Secret `thopus-ui-account` in the release's namespace when it is missing: a random
-   setup code of at least 128 bits, when it was made, and a random key that signs sessions. No log, page, chart
-   render or Helm value holds either. The code works once and for 24 hours.
+1. **The code.** The install makes Secret `thopus-ui-account` in the release's namespace, empty and `Opaque`, a type that
+   can't change. The UI's server fills it while it is empty: a random setup code of 192 bits, when it was made, and a
+   random key that signs sessions. The write is tied to the Secret's `resourceVersion`, so of two servers one fills it.
+   No log, page, chart render or Helm value holds either. The code works once and for 24 hours.
+   - *Why the server doesn't make the Secret:* that takes `create` on Secrets, which RBAC can't narrow by name or type.
+     Whoever took over the UI's pod could make a token Secret for the operator's ServiceAccount under a name the pod may
+     read, and read the token. So in this mode the server makes no Secret, a model key's neither.
+   - *Missing, or of another type:* the account stays closed, and the server says which it is.
 2. **The link.** The installer, which has access to the cluster, reads the code and prints
    `http://localhost:8080/#setup=<code>`. What follows `#` is never sent to a server, and the page takes it out of
    the address at once.
@@ -78,13 +83,14 @@ How does a person set the model key on a fresh install, reached over a port-forw
    for 32 MiB) and deletes the code in one write tied to the Secret's `resourceVersion`, so of two claims one wins and
    the other is told that it lost.
 4. **The session.** A signed token that ends after 12 hours. The page keeps it in `sessionStorage` and sends it in a
-   header, never a cookie. It holds the Secret's `uid`, so a new code or a changed password ends every session.
+   header, never a cookie. A new code, the claim, a new password and *Sign out everywhere* each make
+   a new signing key, which ends every other session. It holds the Secret's `uid` too, for a Secret that was replaced.
 5. **The writes.** The server sends them as the user `thopus:owner`, by impersonation. The chart grants the UI's
    ServiceAccount `impersonate` on that one name. The admission policy sees a person, not a `system:` identity, so
    approvals and outside agents work by the rules they have.
 6. **In this mode every write needs the sign-in**, a new app and a pause too. That is stricter than today.
-7. **Lost the password, or someone else claimed it?** The installer's `--new-code` deletes the Secret. Whoever has the
-   cluster always wins, and no other setting is lost.
+7. **Lost the password, or someone else claimed it?** The installer's `--new-code` empties the Secret, and the
+   server fills it again. Whoever has the cluster always wins, and no other setting is lost.
 
 | Threat | What stops it |
 | --- | --- |
@@ -92,10 +98,10 @@ How does a person set the model key on a fresh install, reached over a port-forw
 | T3 | The `Host` and `Origin` checks of today, and a header no other page can send |
 | T4 | No cookie. `sessionStorage` belongs to one origin, port included |
 | T5 | The code works once and for a day |
-| T6 | One check at a time, a pause that grows to 30 seconds after five failures, and no lockout: a session already open goes on |
+| T6 | One check at a time, a pause that grows to 30 seconds after five wrong passwords, and no lockout: a session already open goes on. Who comes over the port-forward and who comes from a pod wait apart. A wrong code brings no pause: 192 bits can't be guessed, and a pause would let a stranger keep the installer out |
 | T7 | The write-only path of today: `thopus:owner` may `patch` the named Secrets and never `get` them. [Credentials in a project](#credentials-in-a-project) covers the rest |
 | T8 | Not stopped: a pod that is taken over can act as the owner, and can read the named Secrets, as with OIDC today. The grant is narrower than OIDC's, which impersonates anyone |
-| T9 | With OIDC on, or with a host name set, the account doesn't exist: no Secret, no route, no RBAC |
+| T9 | With OIDC on, or with a host name set, the account doesn't exist: no Secret, no route, no RBAC. The server doesn't start when it is told both |
 
 **What stays open.** Reads need no sign-in on a port-forward, as today. The Settings page says so under *Access*.
 
@@ -301,7 +307,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 3. The built-in account
 
 - **What:** `ui/account.mjs` (the Secret, the claim, sign-in, sessions, the slow-down, a password change), mode
-  `account` in the server, the sign-in page, the write header. Off unless the environment sets it, so nothing changes yet.
+  `account` in the server, the sign-in page, the write header. Off unless the environment sets it (`UI_ACTIONS=account`
+  and `UI_ACCOUNT_NAMESPACE`), so nothing changes yet.
 - **Files:** `ui/account.mjs`, `ui/server.mjs`, `ui/credentials.mjs`, `ui/src/k8s/session.ts`, `ui/src/components/`,
   `ui/test/account.test.mjs`, `ui/test/fakeApi.mjs`.
 - **Done when:** a test for each threat T1 to T7 and T9: no write without a session; one winner of two claims; a used
@@ -320,18 +327,20 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 5. The chart turns the account on
 
 - **What:** `ui.auth.account.enabled`; mode `account`; `impersonate` on `thopus:owner` alone; the actions' and
-  credentials' roles bound to it; `get`, `patch` on Secret `thopus-ui-account` and nothing broader; none of it with
-  OIDC or a host name; `config/ui` the same; `NOTES.txt`; the changelog.
+  credentials' roles bound to it; Secret `thopus-ui-account` and those of `ui.credentials`, empty and `Opaque`, which
+  hold no value in the render; `get`, `patch` on `thopus-ui-account` and nothing broader; none of it with OIDC or a host name; `config/ui` the same; `NOTES.txt`; the changelog.
 - **Files:** `dist/chart/values.yaml`, `dist/chart/templates/{ui/,NOTES.txt}`, `config/ui/`, `test/chart/`.
 - **Done when:** chart tests show the four modes' RBAC, that an OIDC render differs from main's by nothing, and
-  under envtest that `thopus:owner` can approve and set a key, and can't read it.
+  under envtest that `thopus:owner` can approve and set a key, and can't read it. Account mode renders no `create` on
+  Secrets at all, the credentials' keeper role included. An upgrade over filled Secrets leaves what is in them: the
+  manifests name no `data`, and a test applies the chart twice around a claim.
 
 ### 6. The quickstart
 
 - **What:** its column of [the table](#install-upgrade-uninstall), chat on, and *Set up* named as the next step at the end.
 - **Files:** `hack/quickstart.sh`, its shell test, `docs/site/quickstart_test.go`.
 - **Done when:** the shell test covers each flag with stubs, and shows that the code is in no argument of a program
-  and in no log file.
+  and in no log file. `--new-code` empties the Secret, never deletes it, and waits until the server has filled it.
 
 ### 7. The dedicated install
 
@@ -411,7 +420,7 @@ Each has the answer I would give. A yes to O1 and O2 frees every step.
 | # | What | My choice, and why |
 | --- | --- | --- |
 | O1 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): a built-in account on by default where there is no OIDC, `thopus:owner`, that may approve, set keys and change settings; a settings grant, given to no OIDC group by default; the operator may start the seed's Job in Gitea's namespace; thopus-chat, which may impersonate people, runs in both one-command installs | **Yes.** It closes a door that is open today, since every write now needs a sign-in, and an OIDC install gains no way in |
-| O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** No step needs `Makefile`, `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
+| O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** Step 5 also needs a small change of `Makefile`: `make helm-lint` fails on a rendered Secret, and `HELM_SECRETS_ALLOWED` names none and takes only one, and the empty ones of step 5 hold no value. No step needs `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
 | O3 | **One try on a real cluster**, once steps 5 and 6 are in: run the quickstart, open the link, set a key, enter an idea | **Yes, as a line in [#361](https://github.com/JairJosafath/thopus/issues/361)**, about 30 minutes. It blocks no step and no release. Agents may not touch a cluster, and it costs a little on the owner's key |
 
 Steps 1 to 4 wait for none of these. The steps that follow a chart step wait only through it.

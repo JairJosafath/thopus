@@ -191,6 +191,13 @@ React 19 and TypeScript, built by Vite into a static site in `dist/`.
 - Auth: n/a: a public page with no API client; the API it calls
   verifies a bearer JWT (#1474).
 
+Since v1.4.0 it is also an `extension` (#929): the page is the popup of a browser extension,
+`manifest.json` joins it, and `make dist` packs the build as `dist/<unit>-<version>.zip`, which
+gitea-release attaches. `TestReactViteAsABrowserExtension929` checks what is rendered for both
+types. A rendered one passed its `make check`, and its zip, unpacked, ran in Chromium
+([browser-extension.txt](../screenshots/browser-extension.txt)). By hand: `make test-templates` has
+no combo for it yet. A `static-site` renders as in v1.3.0.
+
 ### node-cli
 
 A TypeScript command-line program for Node 22, bundled by esbuild and packed by
@@ -291,6 +298,10 @@ a GitHub App (#418).
 Since v1.18.0 a GitHub job names its checkout to git, which refused it in the job's
 container: a change to `docs/` alone ran every step, and a check that asks git
 what changed failed. The workflow runs on GitHub's own runner in *On GitHub* (#369).
+
+Since v1.19.0 a `react-vite` Unit of type `extension` gets the web app's rules, what a browser
+extension adds to them (its manifest, permissions and content scripts), and `make dist` that packs
+a zip with `manifest.json` at its root (#929). The other Units render as in v1.18.0.
 
 - CI: its `make check` in `make test-templates`' combos "react web app on
   kubernetes", "node cli" and "vscode extension".
@@ -499,6 +510,9 @@ reads the job it is skipping as `blocked`, so with v1.18.0 and v1.19.0 a Unit wi
 released nothing, in a run that ended in success (`TestReleaseRunsWithoutAnImage904`). The rendered
 workflow ran on a local Gitea 1.27.3 with its runner, with v1.19.0's `if` and with this one:
 [release-skipped-need.txt](../screenshots/release-skipped-need.txt).
+
+Since v1.20.0 `RELEASING.md` says what a browser extension's release holds, and that its version is
+`package.json`'s (#929). The workflows are v1.19.1's.
 
 - CI: `make test-templates` runs `make dist` in the combos "python cli",
   "node cli", "go cli", "vscode extension", "godot game" and the AWS combos and checks

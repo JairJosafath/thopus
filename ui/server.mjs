@@ -17,8 +17,9 @@
 //   GET /ui/login, GET /ui/callback, POST /ui/logout
 //                         sign-in with OIDC, with UI_ACTIONS=oidc (oidc.mjs)
 //   GET /ui/credentials, POST /ui/credentials/<name>
-//                         the model keys, write-only, with UI_ACTIONS=oidc and
-//                         UI_CREDENTIALS (credentials.mjs)
+//                         the model keys, write-only, with UI_ACTIONS=oidc or
+//                         account and UI_CREDENTIALS (credentials.mjs)
+//   POST /ui/account/...  the built-in account's sign-in, with UI_ACTIONS=account (account.mjs)
 //
 // Read-only but for the action table's writes: GET reaches the API only under
 // /apis/factory.thopus.io/. With actions off (UI_ACTIONS unset) the only writes
@@ -31,7 +32,9 @@
 // files left out (take or keep), a Task from a goal, a Benchmark and a
 // Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
-// server takes from their ID token. Reads stay the UI's own. With it alone the
+// server takes from their ID token. Reads stay the UI's own. With
+// UI_ACTIONS=account (over port-forward, on localhost alone) every write needs the
+// built-in account's sign-in instead, and is made as thopus:owner. With these two the
 // table also takes a person's word on a Task that waits for them: approve its
 // spec or held change, or ask for changes (#574).
 // Every other method on /k8s gets 405, every other write 403. The browser's
@@ -53,6 +56,7 @@ import https from 'node:https'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { accountFromEnv, createAccount } from './account.mjs'
 import { createCredentials, credentialsFromEnv } from './credentials.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
@@ -909,8 +913,8 @@ const ACTIONS = [
     what:
       `approve a spec or a held change on a Task that waits for a person, or ask for changes (annotation ` +
       `${APPROVE_SPEC}: the commit the Task waits at, or ${SPEC_CHANGES}: that commit, a space and the changes; ` +
-      'the server adds its -by, the person signed in), only with OIDC',
-    oidcOnly: true,
+      'the server adds its -by, the person signed in), only as a person signed in',
+    personOnly: true,
     method: 'PATCH',
     path: resourcePath('tasks', true),
     type: MERGE_PATCH,
@@ -938,21 +942,25 @@ const ACTIONS = [
 
 /**
  * The table's entries in force: all with actions on, else the `always` ones;
- * an `oidcOnly` one only with OIDC, where the write is a person's.
+ * a `personOnly` one only where the write is a person's (signsIn).
  */
 export function actionTable(actions) {
-  return ACTIONS.filter((entry) => (actions ? !entry.offOnly && (!entry.oidcOnly || actions === 'oidc') : entry.always))
+  return ACTIONS.filter((entry) => (actions ? !entry.offOnly && (!entry.personOnly || signsIn(actions)) : entry.always))
 }
+
+/** Whether every write needs a person signed in: with OIDC, or with the built-in account. */
+const signsIn = (actions) => actions === 'oidc' || actions === 'account'
 
 /**
  * How the UI acts, from UI_ACTIONS: off (unset or empty), service-account (over
- * port-forward, as the UI's ServiceAccount) or oidc (as the person signed in).
+ * port-forward, as the UI's ServiceAccount), oidc (as the person signed in) or
+ * account (over port-forward, as the built-in account signed in).
  */
 export function actionsFromEnv(env = process.env) {
   const mode = (env.UI_ACTIONS ?? '').trim()
   if (mode === '' || mode === 'off') return false
-  if (mode === 'service-account' || mode === 'oidc') return mode
-  throw new Error(`UI_ACTIONS is ${mode}: expected off, service-account or oidc`)
+  if (mode === 'service-account' || signsIn(mode)) return mode
+  throw new Error(`UI_ACTIONS is ${mode}: expected off, service-account, oidc or account`)
 }
 
 /** True when some entry of `table` takes a write to apiPath, whatever the method. */
@@ -963,17 +971,18 @@ function isWritePath(table, apiPath) {
 /**
  * One write from the browser: finds the table's entries for its method and
  * path, checks the content type and body, and makes it as the UI (over
- * port-forward) or as the person signed in (OIDC), refusing it with no one.
+ * port-forward) or as the person signed in (OIDC, or the built-in account),
+ * refusing it with no one. `who` tells that person, or rejects.
  */
-async function actionWrite(req, res, apiPath, upstream, log, table, mode, oidc) {
+async function actionWrite(req, res, apiPath, upstream, log, table, mode, who) {
   const writes = table.map((entry) => `${entry.method} ${entry.what}`).join('; ')
   const entries = table.filter((entry) => entry.method === req.method && entry.path.test(apiPath))
   if (!entries.length) {
     return sendStatus(res, 403, 'Forbidden', `The thopus UI writes only these: ${writes}`)
   }
   if (isCrossSite(req)) return sendStatus(res, 403, 'Forbidden', 'Writes come only from the UI itself')
-  const as = mode === 'oidc' ? oidc?.who(req) : undefined
-  if (mode === 'oidc' && !as) {
+  const as = signsIn(mode) ? await who(req) : undefined
+  if (signsIn(mode) && !as) {
     return sendStatus(res, 401, 'Unauthorized', 'Sign in to act: the UI makes writes only as a person signed in')
   }
   const types = [...new Set(entries.map((entry) => entry.type))]
@@ -1140,10 +1149,11 @@ const by = (as) => (as ? ` as ${as.user}` : '')
 
 /**
  * What GET /ui/session answers: whether actions are on, who makes them, who is
- * signed in (with OIDC: the names the writes impersonate, and where to sign
- * in and out), and the writes the table takes. Never a token.
+ * signed in (the names the writes impersonate, and where to sign in and out),
+ * and the writes the table takes. With the built-in account, `account` is what
+ * its sign-in page needs to know. Never a token.
  */
-function session(actions, table, person, gitLinks, credentials) {
+function session(actions, table, person, gitLinks, credentials, account) {
   const answer = {
     actions: Boolean(actions),
     mode: actions || 'off',
@@ -1152,6 +1162,7 @@ function session(actions, table, person, gitLinks, credentials) {
     gitLinks,
   }
   if (actions === 'oidc') Object.assign(answer, { login: '/ui/login', logout: '/ui/logout' })
+  if (account) Object.assign(answer, { logout: '/ui/account/signout', account })
   // The Secrets whose keys the page takes, write-only (credentials.mjs).
   if (credentials) answer.credentials = credentials.names
   return answer
@@ -1325,6 +1336,7 @@ export function createApiHandler({
   oidc = oidcFromEnv(),
   gitLinks = gitLinksFromEnv(process.env, log),
   credentials: credentialSettings = credentialsFromEnv(),
+  account: accountSettings = actions === 'account' ? accountFromEnv() : undefined,
   fetch: fetchIssuer = fetch,
   explorer: program,
 } = {}) {
@@ -1334,16 +1346,34 @@ export function createApiHandler({
     actions === 'oidc' && oidc
       ? createOIDC(oidc, { log, fetch: fetchIssuer, send, sendStatus, isCrossSite })
       : undefined
+  // The built-in account, only with UI_ACTIONS=account and never beside OIDC (account.mjs).
+  if (actions === 'account' && oidc) throw new Error('The built-in account and OIDC: people sign in one way only')
+  const account =
+    actions === 'account'
+      ? createAccount({
+          ...accountSettings,
+          request: (apiPath, options) => requestJson(upstream, apiPath, options),
+          log,
+          send,
+          sendStatus,
+          isCrossSite,
+          readBody,
+        })
+      : undefined
+  const localHosts = new Set(LOCAL_HOSTS)
+  const who = async (req) => (account ?? signIn)?.who(req)
   const health = createHealthHandler({ getJson: (apiPath) => getJson(upstream, apiPath), components, sampleEveryMs })
   const explorer = createExplorer({ program, log, send, sendStatus, isCrossSite, mediaType, readBody })
-  // The model keys, only with OIDC: each write is a person's (credentials.mjs).
-  const credentials = actions === 'oidc' ? credentialSettings : undefined
+  // The model keys, only where people sign in: each write is a person's (credentials.mjs).
+  const credentials = signsIn(actions) ? credentialSettings : undefined
   const keys =
     credentials &&
     createCredentials({
       ...credentials,
       request: (apiPath, options) => requestJson(upstream, apiPath, options),
-      who: (req) => signIn?.who(req),
+      who,
+      // With the built-in account the server makes no Secret at all (account.mjs).
+      make: !account,
       log,
       send,
       sendStatus,
@@ -1358,6 +1388,12 @@ export function createApiHandler({
       send(res, 400, 'Bad Request\n')
       return true
     }
+    // The account answers for localhost alone, under the dev server too, and to one Host.
+    if (account && !(req.headersDistinct.host?.length === 1 && isServedHost(req, localHosts))) {
+      send(res, 421, 'Misdirected Request: with the built-in account this server answers for localhost alone\n')
+      return true
+    }
+    if (account && account.handle(req, res, url)) return true
     if (url.pathname === '/factory/health') {
       if (req.method !== 'GET') {
         sendStatus(res, 405, 'MethodNotAllowed', 'The thopus UI is read-only: only GET is allowed', {
@@ -1388,7 +1424,10 @@ export function createApiHandler({
         sendStatus(res, 405, 'MethodNotAllowed', 'Only GET is allowed here', { allow: 'GET' })
         return true
       }
-      send(res, 200, `${JSON.stringify(session(actions, table, signIn?.who(req), gitLinks, credentials))}\n`, JSON_TYPE)
+      const say = (person, state) =>
+        send(res, 200, `${JSON.stringify(session(actions, table, person, gitLinks, credentials, state))}\n`, JSON_TYPE)
+      if (account) void account.describe(req).then((now) => say(now.person, now.account))
+      else say(signIn?.who(req))
       return true
     }
     if (explorer(req, res, url)) return true
@@ -1401,7 +1440,7 @@ export function createApiHandler({
     const apiPath = url.pathname.slice('/k8s'.length)
     // Nothing but GET reaches the API, except the action table's writes.
     if (isProxy && (req.method === 'POST' || req.method === 'PATCH') && isWritePath(table, apiPath)) {
-      actionWrite(req, res, apiPath, upstream, log, table, actions, signIn).catch((err) => {
+      actionWrite(req, res, apiPath, upstream, log, table, actions, who).catch((err) => {
         log(`Write failed: ${err.message}`)
         if (!res.headersSent) sendStatus(res, 502, 'BadGateway', `Cannot reach the Kubernetes API: ${err.message}`)
         else res.destroy()
@@ -1489,6 +1528,8 @@ export function createServer(options = {}) {
   const downloads = path.resolve(options.downloadsDir ?? path.join(here, 'downloads'))
   const api = createApiHandler(options)
   const allowedHosts = options.allowedHosts ?? allowedHostsFromEnv()
+  if ((options.actions ?? actionsFromEnv()) === 'account' && [...allowedHosts].some((h) => !LOCAL_HOSTS.includes(h)))
+    throw new Error('The built-in account is for localhost alone: this server is told to answer for another host')
 
   return http.createServer((req, res) => {
     // The kubelet probes by Pod IP; /healthz says nothing and changes nothing.
@@ -1527,7 +1568,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const upstream = resolveUpstream()
   // The health history is sampled in the background, every 15 s by default.
   const sampleEveryMs = Number(process.env.FACTORY_SAMPLE_SECONDS ?? 15) * 1000
-  const server = createServer({ upstream, sampleEveryMs })
+  const actions = actionsFromEnv()
+  // The account's Secret, and with it the setup code, is filled soon after a start and after it is emptied.
+  const account = actions === 'account' ? { ...accountFromEnv(), everyMs: 5000 } : undefined
+  const server = createServer({ upstream, sampleEveryMs, actions, account })
   server.listen(port, () => {
     console.log(`thopus UI on http://localhost:${port} (Kubernetes API: ${upstream.url.origin}, ${upstream.mode})`)
   })

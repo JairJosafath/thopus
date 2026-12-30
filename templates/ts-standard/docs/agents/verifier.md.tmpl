@@ -1,13 +1,36 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 {{- $web := eq .Framework "react-vite" -}}
 {{- $cli := eq .Framework "node-cli" -}}
 # Verifier guide
 
-`{{ .Unit }}` is {{ if $web }}a web app in React, built with Vite{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}. The Makefile has
+`{{ .Unit }}` is {{ if $ext }}a browser extension in React, built with Vite{{ else if $web }}a web app in React, built with Vite{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}. The Makefile has
 no `verify` target: start it as below.
 
 ## Start it
 
-{{ if $web -}}
+{{ if $ext -}}
+```sh
+npm ci
+npm run build                      # out/, the unpacked extension
+cat out/manifest.json              # what the browser reads
+```
+
+## Exercise each criterion
+
+- When the sandbox has Chromium with Playwright, load `out/` from a script
+  outside the repository: `chromium.launchPersistentContext('', { channel:
+  'chromium', args: ['--disable-extensions-except=<out>',
+  '--load-extension=<out>'] })`, with the absolute path of `out/`. The
+  extension's id is on `chrome://extensions`; its popup is the page
+  `chrome-extension://<id>/index.html`. Script the clicks and typing there, and
+  keep what it printed.
+- Without a browser, the built files are your evidence: quote
+  `out/manifest.json` and list `out/`. A criterion only a browser shows then
+  stays open.
+- Check one bad input beside the good ones: an empty field, a long
+  string, a failed request. The popup must stay usable.
+- The popup's size and the toolbar's button stay open, for a person to try.
+{{- else if $web -}}
 ```sh
 npm ci
 npm run build                      # the site in dist/, as it ships
