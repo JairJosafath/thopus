@@ -159,8 +159,9 @@ func taskPhaseChanges() builder.Predicates {
 }
 
 // crewBudgetOrPauseChanges passes a Crew's deletion, a change of its cost cap
-// (spec.taskBudgetUSD), which resume its Tasks waiting at the cap (#1893), and
-// a change of its pause of their runs (spec.paused with spec.pauseRuns).
+// (spec.taskBudgetUSD), which resume its Tasks waiting at the cap (#1893), a
+// change of its pause of their runs (spec.paused with spec.pauseRuns), and one
+// of the Agents it names, which stops or resumes an outside Agent's work (#985).
 func crewBudgetOrPauseChanges() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		CreateFunc:  func(event.CreateEvent) bool { return false },
@@ -169,7 +170,8 @@ func crewBudgetOrPauseChanges() builder.WatchesOption {
 			oldCrew, ok1 := e.ObjectOld.(*factoryv1beta1.Crew)
 			newCrew, ok2 := e.ObjectNew.(*factoryv1beta1.Crew)
 			return !ok1 || !ok2 || oldCrew.Spec.TaskBudgetUSD != newCrew.Spec.TaskBudgetUSD ||
-				crewPause(oldCrew) != crewPause(newCrew)
+				crewPause(oldCrew) != crewPause(newCrew) ||
+				!slices.Equal(crewSpots(&oldCrew.Spec), crewSpots(&newCrew.Spec))
 		},
 	})
 }

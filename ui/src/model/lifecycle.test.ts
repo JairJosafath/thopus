@@ -821,6 +821,43 @@ describe('taskNextStep', () => {
     })
   })
 
+  // #985: the Crew stopped naming its outside agent.
+  it('says what becomes of the work when the agent is out of the Crew, and never that the issue went back', () => {
+    const labels = { 'factory.thopus.io/crew': 'api' }
+    const condition = (message: string) => ({
+      type: 'Progressing',
+      status: 'False',
+      reason: 'AgentLeftCrew',
+      message,
+    })
+    const waits = task(
+      {
+        phase: 'Implementing',
+        issueURL: 'http://gitea/api/issues/7',
+        conditions: [condition('Name it there again before 12:05 UTC and the work goes on')],
+      },
+      { issue: 7 },
+    )
+    waits.metadata.labels = labels
+    expect(taskNextStep(waits)).toEqual({
+      text: 'Name it there again before 12:05 UTC and the work goes on.',
+      page: { kind: 'Crew', name: 'api', label: 'Open Crew api' },
+    })
+    const ended = task(
+      {
+        phase: 'Failed',
+        issueURL: 'http://gitea/api/issues/7',
+        conditions: [condition('The Crew starts it again with the agent it names now.')],
+      },
+      { issue: 7 },
+    )
+    ended.metadata.labels = labels
+    expect(taskNextStep(ended)).toEqual({
+      text: 'The Crew starts it again with the agent it names now.',
+      link: { href: 'http://gitea/api/issues/7', label: 'Open issue #7' },
+    })
+  })
+
   it('asks a person to approve a spec waiting for approval', () => {
     const t = task(
       { phase: 'AwaitingApproval', pullRequest: 9, pullRequestURL: 'http://gitea/api/pulls/9' },

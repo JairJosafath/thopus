@@ -59,7 +59,7 @@ func (r *TaskReconciler) reconcileScore(ctx context.Context, task *factoryv1beta
 	if agent == nil {
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	if stop, _, err := r.stopsOutside(ctx, task, status); stop || err != nil {
+	if stop, _, err := r.stopsOutside(ctx, task, status, nil); stop != nil || err != nil {
 		if err != nil {
 			return ctrl.Result{}, err
 		}

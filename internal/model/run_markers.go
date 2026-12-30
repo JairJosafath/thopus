@@ -133,6 +133,9 @@ type MarkerRun struct {
 	// past with no answer, EndReleased once the holder gave the run up. Only
 	// the counted ended ends the run: its stamp is the host's.
 	EndDue string
+	// AnsweredAt is the host's stamp of the holder's counted done, blocked or
+	// nothing; zero with none.
+	AnsweredAt time.Time
 	// DoneWaits is the commit of the holder's done while it isn't the
 	// branch's head: the run is not done until it is.
 	DoneWaits string
@@ -179,7 +182,8 @@ type runReplay struct {
 // offer and before the run closes. A session's answer counts from the
 // holder alone. An ended counts only once no claim holds at its stamp: the
 // holder's lease and the grace are past, or nobody holds the run; one that
-// came too early counts for nothing, and the engine posts again later.
+// came too early counts for nothing, and the engine posts again later. One
+// for EndLeft counts at once: no Crew names the holder's Agent any more (#985).
 func replayMarkers(comments []HostComment, rules ClaimRules) runReplay {
 	ordered := slices.Clone(comments)
 	slices.SortStableFunc(ordered, func(a, b HostComment) int {
@@ -198,7 +202,8 @@ func replayMarkers(comments []HostComment, rules ClaimRules) runReplay {
 			case !rules.engineCounts(comment.Author):
 			case m.Kind == MarkerOffer:
 				r = runReplay{claim: Claim{Offered: true, Offer: m}}
-			case c.Offered && !c.Closed && (c.Session == "" || !at.Before(c.Until.Add(rules.Grace))):
+			case c.Offered && !c.Closed && (m.Attrs[markerKeyWhy] == EndLeft || c.Session == "" ||
+				!at.Before(c.Until.Add(rules.Grace))):
 				r.ended, c.Closed = &m, true
 			}
 			continue
@@ -255,8 +260,10 @@ func RunFromMarkers(f RunFacts) RunState {
 	switch {
 	case r.answer != nil:
 		run.Done, run.Result = true, answerResult(*r.answer, mr.Role())
+		mr.AnsweredAt = r.answer.Comment.Created
 	case r.done != nil && doneCounts(*r.done, f.Head):
 		run.Done, run.Result = true, doneResult(*r.done, mr.Role(), f.Head)
+		mr.AnsweredAt = r.done.Comment.Created
 	case r.ended != nil:
 		run.Done, run.Interrupted = true, true
 		run.Failure = "the run ended with no answer: " + orUnknown(r.ended.Attrs[markerKeyWhy])

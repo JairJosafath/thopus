@@ -25,6 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/event"
@@ -99,9 +100,12 @@ func externalRefused(ctx context.Context, c client.Client, ns string, spots []mo
 // names the Agent in that spot and the Unit lists its account's access
 // as given; until then it waits, saying why. Either way nothing runs while
 // it stops, and the Agent's change, the Crew's and the Unit's wake the
-// Task.
+// Task. unit is nil for a Plan or a Score Task, whose Agent never stands
+// outside. A Crew's work whose Agent no Crew names any more goes on, waits or
+// ends as agentLeft says (#985), and looks again after stop.
 func (r *TaskReconciler) stopsOutside(ctx context.Context, task *factoryv1beta1.Task,
-	status *factoryv1beta1.TaskStatus) (bool, *factoryv1beta1.Agent, error) {
+	status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit) (stop *ctrl.Result, runs *factoryv1beta1.Agent,
+	err error) {
 	work := model.TaskWork{Kind: string(task.Spec.Kind), Benchmark: task.Spec.Benchmark != nil,
 		Agent: task.Spec.AgentRef.Name}
 	if task.Spec.ReviewerRef != nil {
@@ -112,55 +116,64 @@ func (r *TaskReconciler) stopsOutside(ctx context.Context, task *factoryv1beta1.
 	}
 	refused, outside, err := externalRefused(ctx, r.Client, task.Namespace, model.TaskSpots(work), task.Spec.Issue != 0)
 	if err != nil {
-		return false, nil, err
+		return nil, nil, err
 	}
 	if refused != "" {
+		if left, err := r.refusedLeft(ctx, task, status, unit); left != nil || err != nil {
+			return left, nil, err
+		}
 		r.progress(task, status, metav1.ConditionFalse, model.ReasonExternalNotAllowed, refused)
-		return true, nil, nil
+		return &ctrl.Result{}, nil, nil
 	}
 	if len(outside) == 0 {
-		return false, nil, nil
+		return nil, nil, nil
 	}
 	spot := outside[0]
+	var agent factoryv1beta1.Agent
+	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: spot.Agent}, &agent); err != nil {
+		return nil, nil, err
+	}
 	named, err := crewNames(ctx, r.Client, task.Namespace, task.Spec.UnitRef.Name, spot)
 	if err != nil {
-		return false, nil, err
+		return nil, nil, err
+	}
+	if !named && crewsWork(task, status) {
+		goesOn, result, err := r.agentLeft(ctx, task, status, unit, spot, &agent, false)
+		if err != nil {
+			return nil, nil, err
+		}
+		if goesOn {
+			return nil, &agent, nil // its account needs no access any more
+		}
+		return &result, nil, nil
 	}
 	if !named {
 		r.progress(task, status, metav1.ConditionFalse, model.ReasonExternalNotAllowed, fmt.Sprintf(
 			"Agent %s is external, and no Crew of Unit %s names it as its %s: a Crew gives its account "+
 				"access to the repository", spot.Agent, task.Spec.UnitRef.Name, spot.Spot))
-		return true, nil, nil
+		return &ctrl.Result{}, nil, nil
 	}
-	var agent factoryv1beta1.Agent
-	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: spot.Agent}, &agent); err != nil {
-		return false, nil, err
-	}
-	var unit factoryv1beta1.Unit
-	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name},
-		&unit); err != nil {
-		return false, nil, client.IgnoreNotFound(err)
-	}
-	if reason, message := outsideAccessWait(&unit, &agent); reason != "" {
+	r.agentNamed(task, status, spot)
+	if reason, message := outsideAccessWait(unit, &agent); reason != "" {
 		r.progress(task, status, metav1.ConditionFalse, reason, message)
-		return true, nil, nil
+		return &ctrl.Result{}, nil, nil
 	}
-	return false, &agent, nil
+	return nil, &agent, nil
 }
 
 // outsideOrStop is stopsOutside for the Task's reconcile: the external
-// Agent whose turns run outside, nil for none, or stopped once the status
-// that says why is written.
+// Agent whose turns run outside, nil for none, or, once the status that says
+// why it stopped is written, when to look again, nil while it goes on.
 func (r *TaskReconciler) outsideOrStop(ctx context.Context, task *factoryv1beta1.Task,
-	status *factoryv1beta1.TaskStatus) (*factoryv1beta1.Agent, bool, error) {
-	stop, outside, err := r.stopsOutside(ctx, task, status)
+	status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit) (*factoryv1beta1.Agent, *ctrl.Result, error) {
+	stop, outside, err := r.stopsOutside(ctx, task, status, unit)
 	if err != nil {
-		return nil, true, err
+		return nil, nil, err
 	}
-	if stop {
-		return nil, true, r.writeStatus(ctx, task, status)
+	if stop != nil {
+		return nil, stop, r.writeStatus(ctx, task, status)
 	}
-	return outside, false, nil
+	return outside, nil, nil
 }
 
 // outsideAccessWait says why agent's run waits for its account's access to
@@ -187,7 +200,7 @@ func outsideAccessWait(unit *factoryv1beta1.Unit, agent *factoryv1beta1.Agent) (
 
 // crewNames reports whether a Crew of container names spot's Agent in that
 // spot: a Crew is what gives an outside account its access (decision 13).
-func crewNames(ctx context.Context, c client.Client, ns, unit string, spot model.NamedSpot) (bool, error) {
+func crewNames(ctx context.Context, c client.Reader, ns, unit string, spot model.NamedSpot) (bool, error) {
 	var crews factoryv1beta1.CrewList
 	if err := c.List(ctx, &crews, client.InNamespace(ns)); err != nil {
 		return false, err

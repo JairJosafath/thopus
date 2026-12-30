@@ -665,6 +665,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `RunnerOutOfMemory`, `RunnerLost` | a job killed for memory, or abandoned by its runner | reruns the jobs twice a round, then fails |
   | `ApprovalRanOut` | CI outlived a Standard change's approval four times | fails |
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
+  | `AgentLeftCrew` | no Crew names its [outside agent](#agents-outside-the-cluster) any more | waits the Agent's grace, then ends; the Crew's agent goes on |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
@@ -3828,6 +3829,20 @@ reads, and opening a merge request would take the scope of the whole API,
   an interrupted sandbox again: twice in a round at no cost, then the
   round fails. The branch keeps the commits for the next claim. An offer
   nobody claims waits, and becomes a Needs-you item.
+- **An agent its Crew stops naming leaves its work to the next one** (#985,
+  [plans/done/outside-agent-left.md](plans/done/outside-agent-left.md)).
+  The account loses its access at once. What it handed in before goes on: an open pull
+  request is checked, reviewed and merged, and a `done` posted before the operator saw the drop is
+  taken. Work it has not handed in waits the Agent's grace (5 minutes unless it says
+  otherwise), `AgentLeftCrew`, with the time in the message, as a slip in a form must cost nothing: named again within it,
+  the same claim goes on. Then the Task ends, as a Task
+  keeps its Agent for life, and its issue goes back to the label it came with, so the Crew
+  starts it again with the Agent it names now; with nobody named for the job it goes to a
+  person. The next try goes on from the open pull request, with its feedback, or from the
+  branch, and it costs the issue no try. A round the reviewer sends back after the drop ends the same
+  way. The Task's condition `AgentNamed` says when the drop was seen. A Task made by hand
+  that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
+  review stays no person's for any work it had a part in.
 - **A planner too, *planned* (#962,
   [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).** What
   the points around this one say holds until its steps land. For each round the Problem opens an

@@ -131,5 +131,11 @@ export function outsideTurn(task: Task): { reason: string; words: string; since?
   return { reason, words: OUTSIDE_TURN[reason], since: progressing.lastTransitionTime || undefined }
 }
 
+/** Why a Task stands still or ended as no Crew names its outside agent any more (#985), in its own words; undefined otherwise. */
+export function agentLeft(task: Task): string | undefined {
+  const condition = findCondition(task.status?.conditions, 'Progressing')
+  return condition?.reason === 'AgentLeftCrew' ? condition.message : undefined
+}
+
 /** The history reasons of an outside turn on which no run is under way yet. */
 export const OUTSIDE_NOT_RUNNING = ['WaitingForAgent', 'WaitingForAccess', 'AccountNotInvited']
