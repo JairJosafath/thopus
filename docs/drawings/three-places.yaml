@@ -1,0 +1,45 @@
+alt: >-
+  Three places to run thopus. On your machine, the quickstart makes a small cluster in Docker
+  with one command. At your company, a colleague runs it and you only open its address. On a
+  rented cluster, one script installs it, and someone who knows Kubernetes or your coding agent
+  looks after it.
+width: 760
+draw:
+  - {box: You, id: you, role: you, icon: person, text: You work in the browser.}
+  - row:
+      - group: Your machine
+        id: machine
+        icon: docker
+        role: api
+        column:
+          - {box: Quickstart, role: operator, icon: terminal, text: One command.}
+      - group: Your company
+        id: company
+        icon: people
+        role: api
+        column:
+          - {box: A colleague, role: you, icon: person, text: Runs it for you.}
+      - group: A rented cluster
+        id: rented
+        icon: kubernetes
+        role: api
+        column:
+          - {box: install.sh, role: operator, icon: terminal, text: Someone looks after it.}
+    gap: 40
+links:
+  - you -> machine
+  - you -> company
+  - you -> rented
+phone:
+  draw:
+    - {box: You, id: you, role: you, icon: person, text: You work in the browser.}
+    - group: On one of these
+      id: places
+      icon: web
+      role: ui
+      column:
+        - {box: Your machine, role: api, icon: docker, text: "Quickstart: one command."}
+        - {box: Your company, role: api, icon: people, text: A colleague runs it for you.}
+        - {box: A rented cluster, role: api, icon: kubernetes, text: "install.sh, and someone looks after it."}
+  links:
+    - you -> places

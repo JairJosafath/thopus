@@ -1,7 +1,7 @@
 # Release and deploy an app
 
-A release is a version of your app, and a `DeployTarget` is a place it goes. You name
-the places once, and thopus ships every new version there.
+A release is a version of your app, and an environment is a place it goes. You name the places once, and thopus ships
+every new version there.
 
 ![One release, v0.2.0, and the four places it can go: a GitHub repository, a GitLab project, a cluster through Argo CD, or an AWS account. A production place waits for your yes.](../drawings/four-places.svg)
 
@@ -9,233 +9,122 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 
 ## Turn releases on
 
-**You need** an app that merges work, and an account at each place.
+On the app's page, under *Ask for a change*, write "Release the orders API." The planner turns its releases on. From
+then on merged work goes out [once a day](schedules.md#set-a-release-schedule), at 18:00 UTC.
 
-| Your app | Turn them on |
-| --- | --- |
-| Planned | ask for it: "Release the orders API." |
-| With a Crew you wrote | set `tagReleases: true` on the Crew, and put its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date and a version as its title, such as `v0.1.0`. Without a milestone nothing is released |
-
-| A planned app releases | When |
-| --- | --- |
-| By itself | once a day at 18:00 UTC |
-| At another pace | `spec.releaseCadence.every` on the app: `Release`, `Day` or `Week` |
-| At once | label a merged issue `release/now`, if it is in a version's [milestone](../concepts/releases.md#a-release-is-a-milestone) |
+A crew that you wrote yourself has *Tag releases* and *Prepare releases* on its own page. Turn on both, and put its issues in
+a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date and a version as its title, such as
+`v0.1.0`. Without a milestone nothing is released.
 
 > [!IMPORTANT]
-> On Gitea, a part that builds a container image releases nothing until you [register an
-> image runner](../operate/gitea.md#build-container-images). That is a part with the
-> Deployment `k8s-manifests`, one of type `operator`, and one on `aws-fargate-ts`: its
-> release waits for the image, wherever it ships.
+> On the Git host that comes with thopus, a part that builds a container image releases nothing until whoever runs the
+> cluster [registers an image runner](../operate/gitea.md#build-container-images). That is a part shipped with
+> `k8s-manifests`, one of type `operator`, and one on `aws-fargate-ts`.
 
 ### Turn releases off
 
-Releases don't turn off by themselves. Do this:
+On the app's page, tab *Settings*, press *Stop publishing* beside the part, if it is there. A few seconds later, turn off
+*Tag releases*, *Prepare releases* and *Publish releases to GitHub* on the crew's page.
 
-1. If the app has a `spec.releases` entry for the part, remove it.
-2. Then wait a few seconds: thopus sets the Crew one last time.
-3. On the Crew, set `tagReleases` and `prepareReleases` to `false`, and `publishReleases` to `null`.
-4. Check that `tagReleases` stays `false`.
+## Add an environment
 
-## Publish to GitHub or GitLab
+[`after v0.34.1`](../reference/status.md) Go to **Settings**, **Environments**, and press *Add an environment*:
 
-![What a release puts on GitHub. The notes and files go there with either entry. The code goes only with source on a target, and without the agents' files. The image goes to GitHub's registry only from a DeployTarget whose Secret has a packagesToken. Issues, pull requests and the agents' files stay in your repository.](../drawings/goes-public.svg)
+![Two environments: staging, for development, where every release ships by itself, and prod, for production, where a person approves each version](images/crop-environments.webp "Staging and production. Demo data.")
 
-### Publish releases on GitHub
+| Where | You give | The token |
+| --- | --- | --- |
+| GitHub releases | The repository, such as `your-name/orders-api` | Fine-grained, with *Contents: read and write* on that repository alone |
+| GitLab releases | The project | A project access token, role *Maintainer*, scope `api` |
+| AWS | The region and the account number | An access key: [prepare the account](aws.md#1-prepare-the-account) first |
 
-Put a fine-grained token with *Contents: read and write* on that one repository in a
-Secret `orders-api-github`, key `token`. The repository needs a first commit. Then:
+The repository or project needs a first commit. For the container image of a part, GitHub also takes a *Token for images*:
+a **classic** one with `write:packages` and `read:packages`.
 
-```yaml {filename="releases.yaml"}
-spec:
-  releases:
-    - unit: orders-api
-      github:
-        repository: your-name/orders-api
-        tokenSecretRef: {name: orders-api-github}
-```
+A cluster through Argo CD has no form: whoever runs the cluster [adds it](../advanced/deploys.md#deploy-to-a-cluster-with-argo-cd).
 
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file releases.yaml
-```
+### Choose who approves
 
-**The patch replaces the whole list.** If the Crew names another target, thopus publishes
-nothing until the two agree.
-
-### Publish a service on GitHub
-
-Use a `github` target with `source` **instead of** the entry above: both publish the same
-part to the same repository.
-
-```yaml {filename="public.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: public, namespace: webshop}
-spec:
-  github:
-    repository: your-name/orders-api
-    source: {}
-  credentialsSecretRef: {name: orders-api-github}
-  tier: production
-```
-
-Apply it with `kubectl apply -f public.yaml`, then name it in the part's `spec.deploy`.
-It needs a license, a README and no secrets. For the image, add the key `packagesToken`
-to the Secret: a **classic** token with `write:packages` and `read:packages`. GitHub's
-registry takes no fine-grained token.
-
-| Also | How |
+| *Approval* | What happens |
 | --- | --- |
-| Several apps in one repository | `github.latest: false` on all but one. `github.tagPrefix: ""` drops the app's name from tags |
-| GitHub Enterprise | `github.url` |
-| A GitHub App, not a token | Secret keys `appId`, `installationId`, `privateKey`; an image still needs `packagesToken` |
+| As usual | Production waits for a person, development doesn't |
+| A person approves each version | Every version waits, in development too |
+| Every release ships by itself | Nothing waits, also not in production |
 
-### Publish releases to GitLab
+To change it later, press *Change* beside the environment.
 
-Each release becomes a GitLab release. The project needs a first commit.
+## Choose where an app goes
 
-| Set | To |
-| --- | --- |
-| `gitlab.project` on a `DeployTarget` | your project |
-| `token` in its Secret | a project access token with the role *Maintainer* and scope `api` |
+[`after v0.34.1`](../reference/status.md) Open the app, tab *Settings*. *Where it goes* is at the top:
 
-## Deploy to a cluster with Argo CD
+![Where it goes, on an app that goes nowhere yet. One button sends it to staging, then prod. Another lets you choose](images/crop-where-it-goes.webp "One environment of each kind, so one click is enough. Demo data.")
 
-It needs a part with the Deployment `k8s-manifests`, and an Argo CD that you installed.
-On Gitea, first [register an image runner](../operate/gitea.md#build-container-images),
-and [give your nodes a registry](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry).
-
-```yaml {filename="argo.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: cluster, namespace: webshop}
-spec:
-  argoCD:
-    destination: {namespace: webshop-apps}
-  tier: development
-```
-
-Apply it with `kubectl apply -f argo.yaml`, then [name it on the part](#staging-first-then-production). `argoCD.namespace` and `argoCD.project` pick the Argo CD (defaults
-`argocd` and `default`). For another cluster, name a Secret with the key `kubeconfig` in
-`credentialsSecretRef`.
-
-## Ship each release to its targets
-
-`receipts` [ships to AWS](aws.md#4-make-the-app). Here it gets a staging and a
-production account. [Prepare each one](aws.md#1-prepare-the-account) first, and
-give each its own key:
-
-```bash
-for name in staging-aws prod-aws; do
-  printf '%s access key ID: ' "$name"; read -r KEY_ID
-  printf '%s secret access key: ' "$name"; read -rs KEY; echo
-  kubectl -n webshop create secret generic "$name" \
-    --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
-done
-unset KEY_ID KEY
-```
-
-```yaml {filename="targets.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: staging, namespace: webshop}
-spec:
-  cloudFormation: {region: eu-west-1, account: "111111111111"}
-  credentialsSecretRef: {name: staging-aws}
-  tier: development
----
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: prod, namespace: webshop}
-spec:
-  cloudFormation: {region: eu-west-1, account: "222222222222"}
-  credentialsSecretRef: {name: prod-aws}
-  tier: production
-```
-
-Apply it with `kubectl apply -f targets.yaml`. For a `github` or `gitlab` target, give `repository` or `project` instead. Name targets
-on the part, in order, up to five.
-
-### Staging first, then production
+Press *Send it to staging, then prod*: the button has your environments' names. Every part of the app now goes to staging,
+and to production once staging runs it:
 
 ![The road of release v0.2.0. thopus ships it to staging by itself. Once staging runs it, the version waits until you approve it, and then thopus ships it to production. A deploy that fails, in either place, becomes a proposed issue. When you accept it and put it in the next release's milestone, agents repair it, and the repair ships with that version, by the same road.](../drawings/release-road.svg)
 
-```yaml {filename="order.yaml"}
-spec:
-  deploy:
-    - target: staging
-    - target: prod
-      after: staging
-```
+| Want to | Press |
+| --- | --- |
+| Use another order | *Choose where it goes*: up to five places, each at once or once an earlier one runs the version |
+| Send a new part along | *Send it the same way*, beside its name. Until then it goes nowhere |
+| Send one part somewhere else | *Send it somewhere else*, on the part's page under *Where it ships* |
+| Take a place out | *Change where it goes*. No new version goes there. What runs there keeps running, and the form says where to stop it |
 
-```sh
-kubectl patch unit receipts -n webshop --type merge --patch-file order.yaml
-```
+A part that can't go to a place is named, with why. It isn't sent to what comes after that place either.
 
-**The patch replaces the whole list.** **What overrules it:** `approval` on the target
-beats its `tier`. Don't use one Argo CD for both targets: both write the same
-Application, so a deploy to staging can replace what runs in production, without your
-approval.
+**Nothing arrives?** The app says what is missing: an environment, one that is ready, or releases that are turned off, with
+*Turn releases on* beside it.
 
-### Approve a version
+## Approve a version
 
-Open *Decisions* in the UI (with [its actions](ui.md#turn-on-more-actions) on),
-answer `approve v0.2.0` in chat, or set `approved` on the
-entry (`prod` is number 1):
+Open *Decisions*, or the part's page, and press *Release to production*. In [chat](matrix.md), answer
+`approve v0.2.0`:
 
-```bash
-kubectl -n webshop patch unit receipts --type json \
-  -p '[{"op":"add","path":"/spec/deploy/1/approved","value":"v0.2.0"}]'
-```
+![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](images/crop-decision-production.webp "A version waits under Decisions. Demo data.")
 
-![A decision card: Approve v0.2.0 of Orders API for prod. Prod runs v0.1.0 now. The buttons are Release to production and Not yet](images/crop-decision-production.webp "In the UI a version waits under Decisions. This card is for another part, Orders API. Demo data.")
+## Go back to an earlier version
 
-### Go back to an earlier version
+You can always ask for a repair: "Reorder charges twice since v0.3.0, undo that change." It ships as the next version.
+
+To put the old version itself back, someone sets it on the part, [from a file](../advanced/deploys.md#go-back-to-an-earlier-version).
+There is no form for it yet:
 
 ![Going back in production from v0.3.0 to v0.2.0. You set the entry's version to v0.2.0 and approve it, and production runs v0.2.0. The newer release v0.4.0 waits for as long as that version is set. Once you remove it, v0.4.0 can ship again.](../drawings/go-back.svg)
 
-Set `version` on the entry, and `approved` too for production. **No newer release ships
-there until you remove `version`:**
+## Publish to GitHub or GitLab
 
-```bash
-kubectl -n webshop patch unit receipts --type json \
-  -p '[{"op":"remove","path":"/spec/deploy/1/version"}]'
-```
+What goes public, and what stays yours:
 
-To stop shipping somewhere, remove its entry. What runs there stays.
+![What a release puts on GitHub. The notes and files go there with either entry. The code goes only with source on a target, and without the agents' files. The image goes to GitHub's registry only from a DeployTarget whose Secret has a packagesToken. Issues, pull requests and the agents' files stay in your repository.](../drawings/goes-public.svg)
 
-### Still using publishReleases?
+The way for something new is an environment, as above. An app can also publish from its own page, tab *Settings*, *Releases
+published to GitHub*. That form asks for a *Token secret*, which whoever runs the cluster [makes
+first](../advanced/deploys.md#publish-releases-on-github). Use one of the two, never both for the same part and
+repository.
 
-That field of a Crew is deprecated. Make a `github` target and copy the settings:
-
-| From the Crew's `publishReleases` | To the target |
+| On the app's form | What it does |
 | --- | --- |
-| `github.tokenSecretRef` | `credentialsSecretRef` |
-| `tagPrefix`, or nothing | `github.tagPrefix`, or `""` |
-| `latest` | `github.latest` |
-| `source` | `github.source` |
+| *Tag prefix* | Names the tags apart when two parts publish to one repository, such as `cli-v0.2.0` |
+| *Latest on GitHub* | Turn it off for all but the part that people install |
+| *Source folder* | Puts the part's source there too, without the agents' files |
 
-Name it on the part, wait until it shows `Deployed`, then remove the field:
-
-```bash
-kubectl -n webshop patch crew orders-cli --type json \
-  -p '[{"op":"remove","path":"/spec/publishReleases"}]'
-```
-
-A planned app has nothing to move.
+A public source needs a licence, a README and no secrets: thopus looks before it publishes.
 
 ## When it doesn't work
 
+*Decisions* shows a deploy that failed, and the part's page says why:
+
 | Reason | What to do |
 | --- | --- |
-| `SecretMissing`, `SecretIncomplete`, `CredentialRefused` | Repair the Secret that the message names. |
-| `Unreachable` | thopus tries again. |
-| `Incompatible` | This part can't ship to that kind of place. |
-| `EmptyRepository` | Push a first commit. |
-| `PrerequisiteMissing`, `ReleaseNotFound`, `NameRejected` | The message says what is wrong. thopus tries again. |
-| `FolderOverlaps` | Two parts publish to one folder: change one `source.path`. |
-| `TargetDiffersFromProblem` | Make the Crew and `spec.releases` agree. |
-| `ArtifactMissing`, `DeployFailed`, `SyncFailed` | Repair, then release again. |
-| `LicenseMissing`, `ReadmeMissing` | Add the file, then release again. |
-| `SecretFound` | Take the secret out **and replace it with a new one**: the old one stays in the Git history. Then release again. |
-| `NoRelease` | No release has all its CI runs green yet. |
+| `SecretMissing`, `SecretIncomplete`, `CredentialRefused` | **Settings**, **Environments**, *Replace the token*. For the app's own form: the Secret that the message names |
+| `Unreachable` | Nothing: thopus tries again |
+| `Incompatible` | This part can't ship to that kind of place |
+| `EmptyRepository` | Push a first commit |
+| `PrerequisiteMissing`, `ReleaseNotFound`, `NameRejected` | The message says what is wrong. thopus tries again |
+| `FolderOverlaps` | Two parts publish to one folder: change one of the two |
+| `TargetDiffersFromProblem` | The crew publishes somewhere else than the app says. The crew's page settles it |
+| `ArtifactMissing`, `DeployFailed`, `SyncFailed` | Repair, then release again |
+| `LicenseMissing`, `ReadmeMissing` | Add the file, then release again |
+| `SecretFound` | Take the secret out **and replace it with a new one**: the old one stays in the Git history. Then release again |
+| `NoRelease` | No release has all its CI runs green yet |

@@ -1,4 +1,4 @@
-<!-- moved: docs/getting-started.md#2-the-agents-token -->
+<!-- moved: docs/getting-started/set-up.md#3-add-a-model-key -->
 # Model credentials
 
-This is now part of [Install with Helm](../getting-started.md#2-the-agents-token).
+This is now part of [Set up](../getting-started/set-up.md#3-add-a-model-key).

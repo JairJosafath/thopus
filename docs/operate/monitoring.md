@@ -1,8 +1,7 @@
 # Monitoring
 
-The operator serves ten numbers about its work. Connect Prometheus to get a dashboard and four
-alerts. The UI's *Cost & performance* shows the main ones without any of this. No run with
-Prometheus is on record.
+For people who know Kubernetes, at your own risk. The UI's *Cost & performance* shows the main numbers without any of
+this. Connect Prometheus to get all ten, a dashboard and four alerts. No run with Prometheus is on record.
 
 ## 1. Turn it on
 
@@ -57,7 +56,7 @@ the target with Prometheus's `up`.
 | `ThopusDailyCostOverBudget` | a project's cost in 24 hours is over `dailyBudgetUSD` | [control cost](cost.md) |
 | `ThopusTasksFailing` | more Tasks failed than merged, for an hour | look for one cause |
 | `ThopusApprovalWaitsForAPerson` | something waits `approvalWaits` | open *Decisions* |
-| `ThopusRunsWithoutCost` | most runs report no cost for six hours | [price the model](../guides/models.md#give-a-model-a-price) |
+| `ThopusRunsWithoutCost` | most runs report no cost for six hours | [price the model](../advanced/agents.md#give-a-model-a-price) |
 
 ## See that it worked
 

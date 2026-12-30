@@ -1,7 +1,7 @@
 # Requests from GitHub, Linear and Jira
 
-A request is an item in your users' tracker that thopus turns into work, and answers
-on once it ships. It is off until you turn it on.
+A request is an item in your users' tracker that thopus turns into work, and answers on once it ships. It is off until
+you turn it on.
 
 ![A request from a user goes there and back. It is an item in GitHub, Linear or Jira. You accept it, the planner makes issues from it, agents build them, and thopus releases them. Then the same item says which release has it.](../drawings/there-and-back.svg)
 
@@ -21,143 +21,50 @@ The mode decides the first step. `Ask` waits for you, `On` sends each request st
 to the planner, and `Off` reads nothing. Use `On` only if every possible sender may
 give your factory work. You need a planned app, here `webshop`.
 
-## Let your users ask in Linear
+## Answer a request
 
-In Linear, make an account for the factory, an API key with read and write, and a label
-such as `factory`. Store the key:
-
-```bash
-printf 'Linear key: '; read -rs LINEAR_KEY; echo
-printf 'token=%s\n' "$LINEAR_KEY" |
-  kubectl -n webshop create secret generic product-linear --from-env-file=/dev/stdin
-unset LINEAR_KEY
-```
-
-```yaml {filename="requests.yaml"}
-spec:
-  requestSources:
-    - name: product
-      linear: {team: ENG, label: factory}
-      credentialsSecretRef: {name: product-linear}
-      mode: Ask
-```
-
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file requests.yaml
-```
-
-- **Then:** a labelled item waits for your yes.
-- **What overrules it:** `mode: On` skips your yes.
-- **Take it back:** remove the label.
-
-> [!WARNING]
-> Whoever may label an item can send a request; in Jira, whoever may edit it. The patch
-> replaces all sources.
-
-## From Jira
-
-Jira Cloud only. Make an account that may browse, comment and move items, and give it
-an API token **with scopes** `read:jira-work`, `write:jira-work` and `read:jira-user`.
-Your site's cloud ID is at `https://<your-site>.atlassian.net/_edge/tenant_info`.
-
-```bash
-printf "The account's e-mail address: "; read -r JIRA_EMAIL
-printf 'API token: '; read -rs JIRA_TOKEN; echo
-printf 'email=%s\ntoken=%s\n' "$JIRA_EMAIL" "$JIRA_TOKEN" |
-  kubectl -n webshop create secret generic acme-jira --from-env-file=/dev/stdin
-unset JIRA_EMAIL JIRA_TOKEN
-```
-
-```yaml {filename="jira.yaml"}
-spec:
-  requestSources:
-    - name: support
-      jira:
-        site: https://your-site.atlassian.net
-        cloudID: 00000000-0000-4000-8000-000000000000
-        project: SHOP
-        label: factory
-      credentialsSecretRef: {name: acme-jira}
-```
-
-**Applied the same way, this removes the Linear source:** to keep both, list both. The
-token expires: make a new one in time.
-
-### If your Jira workflow differs
-
-Name the states that close an item:
-
-```yaml
-spec:
-  requestSources:
-    - name: support
-      jira:
-        site: https://your-site.atlassian.net
-        cloudID: 00000000-0000-4000-8000-000000000000
-        project: SHOP
-        label: factory
-        close:
-          completed: {status: Resolved, resolution: Fixed}
-          notPlanned: {resolution: "Won't Fix"}
-      credentialsSecretRef: {name: acme-jira}
-```
-
-A team-managed project takes `status` only.
+Open *Decisions* and filter on *Requests*. You see who asks and the title. Accept it, and the planner reads the rest;
+decline it, and the item is closed with your no. The app's page has the same buttons.
 
 ## From GitHub issues
 
-GitHub issues go through `spec.releases`, the entry that [publishes
-releases](deploys.md#publish-releases-on-github): give its token *Issues: read and
-write*, and add `requests` to it:
+An app that [publishes its releases to GitHub](deploys.md#publish-to-github-or-gitlab) can take requests from the same
+repository. Its token then also needs *Issues: read and write*. On the app's page, tab *Settings*, open *Requests of* the
+part:
 
-```yaml {filename="github-requests.yaml"}
-spec:
-  releases:
-    - unit: orders-api
-      github:
-        repository: your-name/orders-api
-        tokenSecretRef: {name: orders-api-github}
-      requests:
-        mode: Ask
-        authors: [your-customer]
-```
+| Set | To |
+| --- | --- |
+| The mode | `Ask`: each request waits for you |
+| Who may ask | The logins of people, or teams (the token then needs *Members: read*). One of the two must name someone |
 
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file github-requests.yaml
-```
+Only those people reach the planner. Everybody else's issues stay what they are.
 
-**This replaces the whole `releases` list.** Only those authors, or the members of
-`teams` (which needs *Members: read*), reach the planner. One of the two must name someone.
+## From Linear or Jira
 
-## Answer a request
+A label in your tracker sends an item to thopus: whoever may label it in Linear, or edit it in Jira, can send a request.
+Take the label off, and it is taken back.
 
-In the UI, open *Decisions* and filter on *Requests*
-([turn on actions](ui.md#turn-on-more-actions) first). Or add the item's
-number to `accepted` or `declined` beside `mode`:
+| Tracker | You make there |
+| --- | --- |
+| Linear | An account for thopus, an API key with read and write, and a label such as `factory` |
+| Jira Cloud | An account that may browse, comment and move items, an API token **with scopes** `read:jira-work`, `write:jira-work` and `read:jira-user`, and a label. The token expires |
 
-```yaml
-mode: Ask
-accepted: [12]
-declined: [13]
-```
-
-Read each stage:
-
-```bash
-kubectl -n webshop get problem webshop -o jsonpath='{.status.requests}'
-```
+Connecting the tracker has no form in the UI yet: whoever runs the cluster [does it with a
+file](../advanced/requests.md). From then on you answer in *Decisions*, like every other request.
 
 ## Turn it off
 
-Set `mode: Off` or remove the source. What a round already took goes on, but its item
-isn't answered. Then revoke the key. thopus ends each comment with a line `<!-- … -->`. Leave it: it finds its comments by it.
+For GitHub, set the mode to `Off` on the app's page. For a tracker, [take the source out](../advanced/requests.md#turn-it-off).
+What a round already took goes on, but its item isn't answered. Then revoke the key.
+
+thopus ends each comment with a line `<!-- … -->`. Leave it: it finds its comments by it.
 
 ## When it doesn't work
 
-The app's `Requests` condition gives the reason. The common ones:
+*Health* and the app's page say why. The common reasons:
 
 | Reason | What to do |
 | --- | --- |
-| `Unauthorized` | The key or token was refused. Make a new one. |
-| `TokenLacksIssues` | Give it the right to read and write issues. |
-| `CannotClose` | [Name your Jira workflow's states](#if-your-jira-workflow-differs). |
+| `Unauthorized` | The key or token was refused. Make a new one |
+| `TokenLacksIssues` | Give it the right to read and write issues |
+| `CannotClose` | [Name your Jira workflow's states](../advanced/requests.md#if-your-jira-workflow-differs) |

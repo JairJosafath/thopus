@@ -42,17 +42,11 @@ Or [write your own](../guides/template-authoring.md), or [bring a repository](..
 
 ## A service with a database
 
+The planner chooses, for example, these for a part that takes orders:
+
 ```yaml
-apiVersion: factory.thopus.io/v1beta1
-kind: Unit
-metadata:
-  name: orders-api
-  namespace: webshop
 spec:
-  problemRef: {name: webshop}
-  description: Takes and tracks orders.
   type: service
-  gitProviderRef: {name: gitea}
   frameworkRef: {name: python-fastapi}
   standardRef: {name: python-standard}
   computeRef: {name: small}
@@ -142,7 +136,7 @@ or the agents' guides.
 
 | Deployment | Adds | A release |
 | --- | --- | --- |
-| `k8s-manifests` | `Dockerfile`, `deploy/k8s/` (no Service for a worker, a Job for a job) | builds an `amd64` and `arm64` image with SBOM and provenance, run by an [Argo CD target](../guides/deploys.md#deploy-to-a-cluster-with-argo-cd) |
+| `k8s-manifests` | `Dockerfile`, `deploy/k8s/` (no Service for a worker, a Job for a job) | builds an `amd64` and `arm64` image with SBOM and provenance, run by an [Argo CD target](../advanced/deploys.md#deploy-to-a-cluster-with-argo-cd) |
 | `gitea-release` | a release workflow and `RELEASING.md` | attaches `make dist` files, on any Git host; builds the image too for an operator and `aws-fargate-ts` |
 
 > [!IMPORTANT]
@@ -153,14 +147,9 @@ or the agents' guides.
 
 | Connector | Makes | You do |
 | --- | --- | --- |
-| `postgres` | PostgreSQL 17 as `<unit>-postgres`, one 1 GiB volume, also in the devcontainer; `DATABASE_URL` | the Secret below, in the app's namespace; backups |
+| `postgres` | PostgreSQL 17 as `<unit>-postgres`, one 1 GiB volume, also in the devcontainer; `DATABASE_URL` | [its password](../advanced/deploys.md#a-database-for-a-part), in the app's namespace; backups |
 | `dynamodb` | one encrypted table, paid per request; each function may make only the calls it is given | nothing |
 | `rds` | Aurora Serverless v2, PostgreSQL 16; password from Secrets Manager, or the Data API | nothing |
-
-```bash
-kubectl -n webshop-apps create secret generic orders-api-postgres \
-  --from-literal=password="$(openssl rand -hex 24)"
-```
 
 | `rds` | Development | Production |
 | --- | --- | --- |
@@ -179,9 +168,5 @@ choices made and sources, written to `docs/agents/domain/webshop/`.
 
 ## Every template and its version
 
-[Template versions](../../templates/versions.txt) lists them, with what goes together. This lists those of
-your project:
-
-```bash
-kubectl -n webshop get frameworks,standards,computes,deployments.factory.thopus.io,connectors,domains
-```
+[Template versions](../../templates/versions.txt) lists them, with what goes together. Those of
+your project are in the UI, under *Kubernetes*, once *Advanced mode* is on in **Account settings**, *Preferences*.

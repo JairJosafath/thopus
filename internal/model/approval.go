@@ -55,23 +55,29 @@ type ApprovalRule struct {
 
 // ApprovalChange is the change a Crew's rules are asked about: its pull
 // request's changed files (TooManyFiles when the Git host lists only some),
-// the lines it adds and deletes, and its issue's labels.
+// the lines it adds and deletes, and its issue's labels. Held are the labels
+// that go on asking for a person of it (HeldLabels), on the issue or not: a
+// rule reads one as if it were on the issue.
 type ApprovalChange struct {
 	Files        []string
 	TooManyFiles bool
 	Lines        int
 	Labels       []string
+	Held         []string
 }
 
 // ApprovalNeed is what a Crew's rules ask of a change: Require, the rule
 // that decided (from 1; 0 when no rule matched the deciding file) and Why,
 // which reads after "because" or before ", so". Raised is set when the
-// change's reviewer, and no rule, asked for the person (RaisedByReviewer).
+// change's reviewer, and no rule, asked for the person (RaisedByReviewer), and
+// Approved once a person approved the change.
 type ApprovalNeed struct {
 	Require string
 	Rule    int
 	Why     string
 	Raised  bool
+
+	Approved bool
 }
 
 // approvalRank orders what a change may need, loosest first; an unknown word
@@ -97,10 +103,26 @@ func MatchesPath(pattern, file string) bool {
 // isFor reports whether the rule is for the change at all: its issue has
 // one of the rule's labels, and it changes more lines than the rule's bound.
 func (r ApprovalRule) isFor(c ApprovalChange) bool {
-	if len(r.Labels) > 0 && !slices.ContainsFunc(r.Labels, func(l string) bool { return slices.Contains(c.Labels, l) }) {
+	if len(r.Labels) > 0 && !slices.ContainsFunc(r.Labels, func(l string) bool {
+		return slices.Contains(c.Labels, l) || slices.Contains(c.Held, l)
+	}) {
 		return false
 	}
 	return r.ChangedLinesOver == 0 || c.Lines > r.ChangedLinesOver
+}
+
+// labelGone says, for a rule that is for the change only by a label no longer
+// on its issue, that the label still counts; "" for any other.
+func (r ApprovalRule) labelGone(c ApprovalChange) string {
+	if slices.ContainsFunc(r.Labels, func(l string) bool { return slices.Contains(c.Labels, l) }) {
+		return ""
+	}
+	for _, l := range r.Labels {
+		if slices.Contains(c.Held, l) {
+			return fmt.Sprintf(", as the issue had the label %s and no person with write access took it off", l)
+		}
+	}
+	return ""
 }
 
 // matches reports whether the rule matches file: under one of its paths, or
@@ -176,6 +198,7 @@ func ApprovalFor(rules []ApprovalRule, c ApprovalChange) ApprovalNeed {
 			if len(rule.Paths) > 0 {
 				got.Why += " for " + file
 			}
+			got.Why += rule.labelGone(c)
 			break
 		}
 		if need.Rule < 0 || approvalRank(got.Require) > approvalRank(need.Require) {
@@ -195,7 +218,7 @@ func approvalUnlisted(rules []ApprovalRule, c ApprovalChange) ApprovalNeed {
 	for i, rule := range rules {
 		if rule.isFor(c) && rule.Require == ApprovalPerson {
 			return ApprovalNeed{Require: ApprovalPerson, Rule: i + 1, Why: fmt.Sprintf(
-				"approval rule %d %s %s, and %s", i+1, rule.describe(), asks(rule.Require), unlisted)}
+				"approval rule %d %s %s%s, and %s", i+1, rule.describe(), asks(rule.Require), rule.labelGone(c), unlisted)}
 		}
 	}
 	return ApprovalNeed{Require: ApprovalReviewer, Why: unlisted + ", so no approval rule spares it the review"}
