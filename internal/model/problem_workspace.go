@@ -549,6 +549,9 @@ type catalogEntryOut struct {
 	// ReadsOperations says a Framework renders infra/operations.ts from a
 	// Unit's operations; a plan sets operations only on such a Unit.
 	ReadsOperations bool `yaml:"readsOperations,omitempty"`
+	// ReleasesFiles says a Framework's Unit may be released as files to
+	// download, whatever its type.
+	ReleasesFiles bool `yaml:"releasesFiles,omitempty"`
 }
 
 // workspaceCatalog lists the installed entries by side and name, with what
@@ -579,7 +582,7 @@ func workspaceCatalog(catalog []CatalogEntry, bundles []Bundle) catalogOut {
 		wiredBy := slices.Clone(e.WiredBy)
 		slices.Sort(wiredBy)
 		*list = append(*list, catalogEntryOut{e.Name, strings.TrimSpace(e.Description), types, frameworks,
-			e.ChecksBeforeRelease, e.DeploysItself, wiredBy, e.ReadsOperations})
+			e.ChecksBeforeRelease, e.DeploysItself, wiredBy, e.ReadsOperations, e.ReleasesFiles})
 	}
 	for _, list := range sides {
 		if *list == nil {

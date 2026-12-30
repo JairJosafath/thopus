@@ -118,7 +118,7 @@ var _ = Describe("TestEnvironment", func() {
 
 	DescribeTable("refuses a spec its CEL rules or schema reject",
 		func(mutate func(*factoryv1beta1.TestEnvironment), message string) {
-			env := newBrowserEnvironment(newProjectNamespace())
+			env := newBrowserEnvironment(newNamespace())
 			mutate(env)
 			Expect(k8sClient.Create(ctx, env)).To(MatchError(ContainSubstring(message)))
 		},

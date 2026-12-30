@@ -7,15 +7,18 @@
 // done in place, so the screen has no primary action of its own.
 //
 // LiveNow is the same story told short for an app's page (AppPage's shipped
-// slot): sentences only, so its first tab keeps six controls at most.
+// slot): sentences only, so its first tab keeps six controls at most; an app
+// that goes nowhere has a link to where that is chosen (#994).
 
 import { useMemo } from 'react'
 import type { Trouble } from '../k8s/sources'
 import type { Problem } from '../k8s/types'
 import { liveLine, shippedApps, type LivePlace, type LiveRelease, type ShippedInput } from '../model/shipped'
+import { unitsOf } from '../model/units'
 import { KIND_WORDS, WORDS } from '../model/words'
 import { When } from './bits'
 import { ExternalLinkIcon } from './icons'
+import { pageHref } from './objects/links'
 import { PanelState } from './PanelState'
 import { Badge } from './ui/kit'
 import './apps.css'
@@ -215,7 +218,20 @@ function Place({ place: p }: { place: LivePlace }) {
  */
 export function LiveNow({ problem, ...input }: ShippedInput & { problem: Problem }) {
   const app = shippedApps([problem], input)[0]
-  if (!app.releases.length && !app.ships) return null
+  if (!app.releases.length && !app.ships) {
+    if (!unitsOf(problem, input.units).length) return null
+    return (
+      <section className="panel problem-card-panel app-live" aria-label="Live now">
+        <h2 className="problem-panel-title">Live now</h2>
+        <p className="problem-panel-empty">
+          Nothing: it goes nowhere yet.{' '}
+          <a href={pageHref(problem.metadata.namespace ?? '', 'Problem', problem.metadata.name, 'settings')}>
+            Choose where it goes
+          </a>
+        </p>
+      </section>
+    )
+  }
   return (
     <section className="panel problem-card-panel app-live" aria-label="Live now">
       <header className="problem-panel-head">

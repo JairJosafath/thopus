@@ -101,7 +101,7 @@ var _ = Describe("DeployTarget", func() {
 
 	DescribeTable("refuses a spec its CEL rules or schema reject",
 		func(mutate func(*factoryv1beta1.DeployTarget), message string) {
-			dt := newDeployTarget(newProjectNamespace(), "bad", "bad-github")
+			dt := newDeployTarget(newNamespace(), "bad", "bad-github")
 			mutate(dt)
 			Expect(k8sClient.Create(ctx, dt)).To(MatchError(ContainSubstring(message)))
 		},

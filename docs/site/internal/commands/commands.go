@@ -236,8 +236,8 @@ func (c command) page(program string) (string, error) {
 }
 
 var (
-	// call is a line of a script's help with one of its options.
-	call = regexp.MustCompile(`^  (\S+\.sh(?: --?[a-z][\w-]*)*) {2,}(\S.*)$`)
+	// call is a line of a script's help with one of its options, which may take a word.
+	call = regexp.MustCompile(`^  (\S+\.sh(?: --?[a-z][\w-]*(?: [a-z]+)?)*) {2,}(\S.*)$`)
 	// setting is one with a variable, or with some that go together.
 	setting = regexp.MustCompile(`^  ([A-Z][A-Z0-9_]*(?:, [A-Z][A-Z0-9_]*)*) {2,}(\S.*)$`)
 	// rest is a line that goes on with the one above it.
