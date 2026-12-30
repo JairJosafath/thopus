@@ -3,6 +3,7 @@
 
 import {
   findCondition,
+  type Condition,
   type Problem,
   type ProblemApp,
   type ProblemAutopilot,
@@ -20,8 +21,26 @@ import { plural, type PhaseInfo, type Tone } from './describe'
 import { describeRequests, httpUrl, requestLabel, requestOfName, type RequestRef, type RequestsView } from './requests'
 import { compareText } from './order'
 
+/** The reason of NeedsInput while the planner asks something (internal/model/problem_round.go). */
+const PLANNER_ASKS = 'PlannerNeedsInput'
+
+/** Who ends a setup fault, and what happens then: the UI can't tell a person how, the fault's own sentence does. */
+export const SETUP_FIX = 'Whoever runs thopus fixes it; then the app goes on by itself.'
+
+/**
+ * What the operator itself waits for, in its words: a missing Agent,
+ * GitProvider, Secret or catalog entry, or a name in the way (#919). The phase
+ * is NeedsInput as for the planner's question, so the condition's reason tells
+ * them apart: only PlannerNeedsInput is a question. Undefined when there is none.
+ */
+export function setupFaultOf(conditions: Condition[] | undefined): string | undefined {
+  const needs = findCondition(conditions, 'NeedsInput')
+  if (needs?.status !== 'True' || needs.reason === PLANNER_ASKS) return undefined
+  return needs.message?.trim() || 'Something it needs is missing.'
+}
+
 /** The Problem phase as a badge label, colour tone and one-line explanation. */
-export function describeProblemPhase(phase: ProblemPhase | undefined): PhaseInfo {
+export function describeProblemPhase(phase: ProblemPhase | undefined, conditions?: Condition[]): PhaseInfo {
   switch (phase) {
     case 'HandWritten':
       return {
@@ -46,6 +65,12 @@ export function describeProblemPhase(phase: ProblemPhase | undefined): PhaseInfo
     case 'Planned':
       return { label: 'Planned', tone: 'ok', explanation: 'The last round is done and no prompt is waiting.' }
     case 'NeedsInput':
+      if (setupFaultOf(conditions))
+        return {
+          label: 'Needs a setup fix',
+          tone: 'waiting',
+          explanation: 'Its setup stops it; the note says what to fix.',
+        }
       return { label: 'Needs your input', tone: 'waiting', explanation: 'It waits for you; the note says what for.' }
     case 'Failed':
       return { label: 'Failed', tone: 'error', explanation: 'A round failed; the note says why.' }
@@ -71,8 +96,10 @@ export interface ProblemView {
   /** No idea: it and its Units are written by hand, and no planner runs. */
   handWritten: boolean
   phase: PhaseInfo
-  /** What the Problem waits for, in one sentence, while it needs input. */
+  /** The planner's question, while it asks one. */
   needsInput?: string
+  /** What the operator waits for, while the setup stops the Problem: no question, and no prompt helps (#919). */
+  setupFault?: string
   /** Why the last round failed, while it has. */
   failure?: string
   /** spec.paused: the Problem and its Crews start nothing new. */
@@ -97,7 +124,8 @@ export interface ProblemView {
   /** What to do about the failed issues, by the autopilot mode. */
   failedHint: string
   /**
-   * The Needs you box: what the Problem waits for (NeedsInput) first, then what
+   * The Needs you box: what the Problem waits for (NeedsInput: a
+   * question or a setup fault) first, then what
    * only the person can decide, each with what the Problem would do and why.
    */
   needsYou: ProblemNeedsYouView[]
@@ -159,7 +187,6 @@ const ROUND_OUTCOMES: Record<
 export function describeProblem(problem: Problem, plannerLimit?: number): ProblemView {
   const status = problem.status ?? {}
   const conditions = status.conditions
-  const needs = findCondition(conditions, 'NeedsInput')
   const planned = findCondition(conditions, 'Planned')
   const pausedCondition = findCondition(conditions, 'Paused')
   const paused = Boolean(problem.spec.paused)
@@ -180,14 +207,18 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
     asked: asked.has(`${f.unit}#${f.number}`),
   }))
   const failedWaiting = status.failedWaiting ?? failed.length
-  const needsInput = needs?.status === 'True' ? needs.message?.trim() || 'It waits for you.' : undefined
+  const setupFault = setupFaultOf(conditions)
+  const needs = findCondition(conditions, 'NeedsInput')
+  const needsInput = needs?.status === 'True' && !setupFault ? needs.message?.trim() || 'It waits for you.' : undefined
   const needsYou: ProblemNeedsYouView[] = needsInput
     ? [{ kind: 'Input', label: 'The Problem', question: needsInput }, ...listed]
-    : listed
-  const needsYouWaiting = (status.needsYouWaiting ?? listed.length) + (needsInput ? 1 : 0)
+    : setupFault
+      ? [{ kind: 'Setup', label: 'Its setup', question: setupFault }, ...listed]
+      : listed
+  const needsYouWaiting = (status.needsYouWaiting ?? listed.length) + (needsInput || setupFault ? 1 : 0)
   const autopilot = describeAutopilot(problem.spec.autopilot, status.autopilot)
   // Without an idea it is hand-written: no planner runs, whether or not the operator said so yet.
-  const phase = describeProblemPhase(status.phase ?? (problem.spec.idea ? undefined : 'HandWritten'))
+  const phase = describeProblemPhase(status.phase ?? (problem.spec.idea ? undefined : 'HandWritten'), conditions)
   const askedCount = status.needsYouWaiting ?? listed.length
   // With autopilot on or asking, the failed issues that wait for the person
   // are under Needs you already; the rest the Problem decides by itself. With
@@ -209,6 +240,7 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
     handWritten: !problem.spec.idea,
     phase,
     needsInput,
+    setupFault,
     failure: status.phase === 'Failed' ? planned?.message?.trim() || undefined : undefined,
     paused,
     pauseRuns: Boolean(problem.spec.pauseRuns),
@@ -356,8 +388,8 @@ const DEFAULT_FAILED_HINT =
 
 /** An entry of the Needs you box, for display. */
 export interface ProblemNeedsYouView {
-  /** Input is what the Problem itself waits for: a missing Agent or Secret, or the planner's question. */
-  kind: ProblemItemKind | 'Input'
+  /** Input is the planner's question; Setup what the operator waits for, such as a missing Agent or Secret. */
+  kind: ProblemItemKind | 'Input' | 'Setup'
   /** What it is about: "Task cel-lens-core-8", "cel-lens-cli #3". */
   label: string
   /** The issue's address, for an issue the Problem lists as failed. */

@@ -40,7 +40,8 @@ export function ProjectPage({
           kind: 'Problem',
           name: p.metadata.name,
           href: pageHref(ns, 'Problem', p.metadata.name),
-          note: describeProblemPhase(p.status?.phase ?? (p.spec.idea ? undefined : 'HandWritten')).label,
+          note: describeProblemPhase(p.status?.phase ?? (p.spec.idea ? undefined : 'HandWritten'), p.status?.conditions)
+            .label,
         }))}
         links={[]}
         sections={{

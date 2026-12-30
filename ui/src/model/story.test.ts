@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoStory } from '../demo/fixture'
+import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { StoryData } from '../k8s/sources'
 import type { Problem, ProblemPhase } from '../k8s/types'
 import { decisions } from './decisions'
@@ -93,6 +94,20 @@ describe('appStory: an app’s story per phase, from the demo (#570)', () => {
         cost: '$0.10 so far',
       },
     },
+    ...SETUP_FAULTS.map((fault) => ({
+      name: `needs input, but the planner asked nothing (#919): ${fault}`,
+      data: () => demo((d) => setupFault(d, 'loyalty-points', fault)),
+      app: 'loyalty-points',
+      want: {
+        now: 'It can’t go on: its setup needs a fix.',
+        means: fault,
+        next: 'Whoever runs thopus fixes it; then the app goes on by itself.',
+        tone: 'waiting' as const,
+        yours: true,
+        waiting: 1,
+        setupFault: true,
+      },
+    })),
     {
       name: 'failed: ask for a change to try again',
       data: () => demo(inPhase('returns', 'Failed', 1)),
