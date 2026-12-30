@@ -100,6 +100,10 @@ type state struct {
 	logins map[string]string
 	// refused are the tokens the host refuses (RefuseCredential).
 	refused map[string]bool
+	// unchecked are the errors CheckCredential ends with, by token
+	// (FailCredentialCheck), and credentialChecks how often it was asked.
+	unchecked        map[string]error
+	credentialChecks map[string]int
 	// accounts are the host's accounts and their grants (accounts.go).
 	accounts *accountStore
 	// commentIDs is the ID of the last comment made.
@@ -800,6 +804,42 @@ func (g *Git) RefuseCredential(token string) {
 		g.s.refused = map[string]bool{}
 	}
 	g.s.refused[token] = true
+}
+
+// FailCredentialCheck makes CheckCredential of token end with err, as a host
+// that is down does; nil ends that.
+func (g *Git) FailCredentialCheck(token string, err error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	if g.s.unchecked == nil {
+		g.s.unchecked = map[string]error{}
+	}
+	g.s.unchecked[token] = err
+}
+
+// CredentialChecks is how often CheckCredential was asked about token.
+func (g *Git) CredentialChecks(token string) int {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	return g.s.credentialChecks[token]
+}
+
+// CheckCredential takes every token but one RefuseCredential named.
+func (g *Git) CheckCredential(context.Context) error {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	token := g.cfg.Credentials.Token
+	if g.s.credentialChecks == nil {
+		g.s.credentialChecks = map[string]int{}
+	}
+	g.s.credentialChecks[token]++
+	if err := g.s.unchecked[token]; err != nil {
+		return err
+	}
+	if g.s.refused[token] {
+		return &ports.CredentialRefusedError{Status: 401}
+	}
+	return nil
 }
 
 // Login is the Config's Username, else the account SetLogin made its token

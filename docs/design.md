@@ -3526,7 +3526,12 @@ controllers call, not by one product's API;
   the adapter's reason when agents get no credential there (GitHub with a
   token and no App: `NeedsGitHubApp`), and no Task of its Units
   starts; `Capabilities` names the optional ones it lacks, own runners and
-  PyPI by name (#81).
+  PyPI by name (#81). `CredentialsValid` says whether the host takes the
+  Secret's credential (#981): False with `SecretMissing`, `SecretIncomplete`,
+  `CredentialRefused` (the host answered 401) or `GitHubAppRefused`. A host
+  that is down, slow, limits the rate or answers 403 changes no verdict, and
+  nothing waits for the condition. The operator asks every ten minutes, and
+  within a minute of a change of the Secret, which it reads and never watches.
 - **What a CI system writes is a business rule:** one row per CI system in
   `model.CI` (workflow paths, required checks, protected paths); a
   Unit's is its host's own (`model.HostCI`).

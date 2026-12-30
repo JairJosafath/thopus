@@ -36,11 +36,31 @@ const HOST_FAULTS: Record<string, string> = {
     'The agents need project access tokens, which this GitLab doesn’t offer: gitlab.com has them from Premium.',
 }
 
+/** Whether the host takes thopus's own token (#981). */
+const TOKEN_FAULTS: Record<string, string> = {
+  SecretMissing: 'Its token is gone. Replace the token.',
+  SecretIncomplete: 'Its token is empty, or has a line break in it. Replace the token.',
+  CredentialRefused:
+    'The host refused the token: it is wrong, expired or revoked. Make a new one there, then replace the token.',
+  GitHubAppRefused:
+    'GitHub takes the token, but not the agents’ App. Check the App’s ID and make a new key for it, then replace the token.',
+}
+
 /** A Git host has no word of its own that it is ready: it works once it answered and lets agents in. */
 export function gitHostState(host: GitProvider): EntryState {
   const { conditions, operatorLogin } = host.status ?? {}
+  const token = findCondition(conditions, 'CredentialsValid')
   const agents = findCondition(conditions, 'AgentAccess')
   const events = findCondition(conditions, 'Events')
+  if (stale(host, token)) return checking(token)
+  if (token?.status === 'False')
+    return {
+      works: false,
+      label: token.reason === 'GitHubAppRefused' ? 'Agents can’t sign in there' : 'thopus can’t sign in there',
+      tone: 'error',
+      detail: TOKEN_FAULTS[token.reason ?? ''] ?? 'The host doesn’t take the token. Replace the token.',
+      condition: token,
+    }
   if (!operatorLogin)
     return {
       works: false,
@@ -61,7 +81,7 @@ export function gitHostState(host: GitProvider): EntryState {
         'thopus could not make the agents a sign-in of their own there. It tries again.',
       condition: agents,
     }
-  // The last sign-in stays on record when a later one fails; the host's refusal to announce its events tells.
+  // The host takes the token, or never said that it doesn't: a right it lacks shows here.
   if (events?.reason === 'RegisterFailed')
     return {
       works: true,
