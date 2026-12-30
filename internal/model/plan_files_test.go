@@ -136,3 +136,19 @@ func TestCheckPlanFiles962(t *testing.T) {
 		t.Error("#962 a repository that is no planning repository was checked")
 	}
 }
+
+// #962: a clone's problem.md may hold any number, and one that doesn't fit isn't
+// wrapped into another: 4294967299 is 3 in 32 bits.
+func TestReadCurrentModelNumberTooLarge962(t *testing.T) {
+	t.Parallel()
+	files := plannedFiles(t, shopWorkspace(), nil)
+	const was, large = "builds up to 3 issues", "builds up to 4294967299 issues"
+	if !strings.Contains(files[ProblemFile], was) {
+		t.Fatalf("#962 %s doesn't say %q", ProblemFile, was)
+	}
+	files[ProblemFile] = strings.Replace(files[ProblemFile], was, large, 1)
+	got, err := readCurrentModel(files)
+	if err != nil || got.SpecParallel != 0 {
+		t.Errorf("#962 read %d issues at once, %v; want none", got.SpecParallel, err)
+	}
+}

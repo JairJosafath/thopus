@@ -152,16 +152,21 @@ func readCurrentModel(files map[string]string) (CurrentModel, error) {
 		}
 		return ""
 	}
-	number := func(re *regexp.Regexp) int {
-		n, _ := strconv.Atoi(first(re))
-		return n
+	// The file may have been changed since: a number too large for the field
+	// counts as none.
+	number := func(re *regexp.Regexp) int32 {
+		n, err := strconv.ParseInt(first(re), 10, 32)
+		if err != nil {
+			return 0
+		}
+		return int32(n)
 	}
 	idea, prompts, _ := strings.CutLast(said, "\n## Prompts\n\nOldest first. ")
 	current := CurrentModel{Problem: title[1], Namespace: text[last[2]:last[3]], GitProvider: first(problemGit),
 		Catalog: have.Catalog, Bundles: have.Bundles, Said: []string{idea, prompts},
 		NewPrompt:     !slices.Contains(strings.Split(rest, "\n"), TendingHeading) && strings.Contains(said, "(**new**)"),
-		SpecParallel:  int32(number(problemParallel)), //nolint:gosec // G115: the CRD keeps it small
-		ClusterPeople: number(problemPeople), Autopilot: AutopilotMode(first(problemMode)),
+		SpecParallel:  number(problemParallel),
+		ClusterPeople: int(number(problemPeople)), Autopilot: AutopilotMode(first(problemMode)),
 		Context: ReadContextDir(files, ContextDir)}
 	if m := problemPeople.FindStringSubmatch(rest); m != nil {
 		current.AWSAccount = m[2] != ""
