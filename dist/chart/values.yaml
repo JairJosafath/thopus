@@ -1087,11 +1087,11 @@ catalog:
         supportedTypes: [extension]
     - kind: Framework
       name: react-vite
-      ref: v1.3.0
+      ref: v1.4.0
       spec:
         displayName: Web app with pages (React, Vite)
-        description: A page in the browser in React and TypeScript, built with Vite into a static site, with a pure module and its unit tests.
-        supportedTypes: [static-site]
+        description: A page in the browser in React and TypeScript, built with Vite into a static site, with a pure module and its unit tests; or, as an extension, a browser extension for Chrome with that page as its popup, released as a zip of the files a person loads unpacked.
+        supportedTypes: [static-site, extension]
     - kind: Framework
       name: node-cli
       ref: v1.4.0
@@ -1280,7 +1280,7 @@ catalog:
         protectedPaths: [internal/agentrunner/, internal/modelproxy/, internal/model/fence.go, internal/controller/task_sandbox.go, internal/controller/project_agent_network.go, internal/controller/ci_runner_pod.go, internal/controller/protection.go, internal/adapters/gitea/gitea_agents.go, internal/adapters/github/github_host_agents.go, internal/adapters/github/github_host_rules.go, internal/adapters/gitlab/gitlab_host_rules.go, internal/adapters/gitlab/gitlab_host_agents.go, dist/chart/, Makefile, .golangci.yml, .custom-gcl.yml, .claude/, CLAUDE.md, GOVERNANCE.md, hack/]
     - kind: Standard
       name: ts-standard
-      ref: v1.18.0
+      ref: v1.19.0
       spec:
         displayName: TypeScript quality standard
         description: Strictest typescript-eslint, Prettier, role guides for agents and the make check CI.
@@ -1353,10 +1353,10 @@ catalog:
         supportedTypes: [service, worker, job, static-site]
     - kind: Deployment
       name: gitea-release
-      ref: v1.19.1
+      ref: v1.20.0
       spec:
         displayName: Gitea release
-        description: Ships the release files (binaries, a .vsix, an npm tarball, a Python wheel and sdist, an operator's install.yaml, an AWS Framework's cloud assembly) on a Gitea release for each version tag.
+        description: Ships the release files (binaries, a .vsix, a browser extension's .zip, an npm tarball, a Python wheel and sdist, an operator's install.yaml, an AWS Framework's cloud assembly) on a Gitea release for each version tag.
         supportedTypes: [cli, extension, operator, function, service, static-site, worker, job]
     - kind: Connector
       name: postgres
