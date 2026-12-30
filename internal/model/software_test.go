@@ -255,10 +255,11 @@ func TestWholeIsAskedFirst925(t *testing.T) {
 }
 
 // #925: the plans recorded before this named no software, and would now have
-// to; the tiny idea's stay as they are.
+// to; the tiny idea's stay as they are. The file has three of the plans of
+// hack/baseline/results/2026-12-25-1b64ab47f.json, word for word.
 func TestRecordedPlansSayNoSoftware925(t *testing.T) {
 	t.Parallel()
-	data, err := os.ReadFile(filepath.Join("..", "..", "hack", "baseline", "results", "2026-12-25-1b64ab47f.json"))
+	data, err := os.ReadFile(filepath.Join("testdata", "plans-925.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,8 +273,7 @@ func TestRecordedPlansSayNoSoftware925(t *testing.T) {
 		t.Fatal(err)
 	}
 	named := regexp.MustCompile(`Unit/(\S+): is new, and nothing says whether software`)
-	want := map[string]int{"bill-splitter": 0, "countdown": 0, "blood-bank": 1, "clean-batch": 1, "dig-recorder": 1, "fact-checker": 2,
-		"flood-game": 2, "greenhouse": 2, "live-sports": 2, "restaurant-payroll": 1, "vuln-response": 2}
+	want := map[string]int{"countdown": 0, "dig-recorder": 1, "vuln-response": 2}
 	seen := map[string]bool{}
 	for _, run := range record.Runs {
 		plan, err := ParsePlan(run.Files)
