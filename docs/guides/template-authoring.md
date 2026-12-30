@@ -148,57 +148,11 @@ Tag the templates, so that thopus always copies the same files:
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Then name them in the catalog:
+Whoever runs the cluster then [names them in the catalog](../advanced/templates.md#install-your-own-template). That has no
+form in the UI yet.
 
-```yaml {filename="catalog.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Framework
-metadata:
-  name: shell-cli
-  namespace: webshop
-spec:
-  displayName: Shell command
-  description: A command in POSIX shell, with one test file.
-  supportedTypes: [cli]
-  template:
-    url: https://git.example.com/you/house-templates
-    ref: v0.1.0          # a tag or a full commit, never a branch
-    path: shell-cli
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Standard
-metadata:
-  name: shell-standard
-  namespace: webshop
-spec:
-  displayName: Shell rules
-  supportedTypes: [cli]
-  supportedFrameworks: [shell-cli]
-  protectedPaths: [Makefile, AGENTS.md]   # Makefile: only in a change of its own; AGENTS.md: never by an agent
-  template:
-    url: https://git.example.com/you/house-templates
-    ref: v0.1.0
-    path: shell-standard
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Bundle                              # names a set, to choose at once
-metadata:
-  name: shell-tool
-  namespace: webshop
-spec:
-  displayName: Shell tool
-  description: A command in POSIX shell with our rules.
-  frameworkRef: {name: shell-cli}
-  standardRef: {name: shell-standard}
-  deploymentRef: {name: gitea-release}
-```
-
-```sh
-kubectl apply -f catalog.yaml
-```
-
-The planner reads each `description`, and can now choose `shell-tool` for a new part. A repository that
-exists keeps its files. Only a Standard's new `ref` [follows, by pull request](../concepts/scaffolding.md#standards-keep-following).
+The planner reads each entry's description, and can now choose your template for a new part. A repository that exists
+keeps its files. Only a Standard's new version [follows, by pull request](../concepts/scaffolding.md#standards-keep-following).
 
 ## What a template can use
 

@@ -89,6 +89,7 @@ const maxBody = 32 << 20
 type Host interface {
 	ports.Provider
 	ports.IssueComments
+	ports.IssueLabelHistory
 	ports.Events
 }
 

@@ -1,8 +1,8 @@
 # The built-in Gitea
 
-The chart brings a Gitea of its own, which only pods in the cluster can reach by name. This page
-gives it an address, replaces its secrets and adds an image runner. With GitHub, GitLab or your
-own Gitea, skip it.
+For people who know Kubernetes, at your own risk. After the quickstart, `bash quickstart.sh --open git` opens this Gitea and
+prints its sign-in. This page gives it an address, replaces its secrets and adds an image runner. With GitHub, GitLab
+or your own Gitea, skip it.
 
 ## Open it over a port-forward
 
@@ -56,8 +56,8 @@ argoCD:
 On an `argoCD`
 [DeployTarget](../../config/crd/bases/factory.thopus.io_deploytargets.yaml#spec-argocd), this
 makes thopus copy each release's image there. It signs in with `registryUsername` and
-`registryPassword` from the target's Secret. [Deploy an app](../guides/deploys.md) has
-the rest.
+`registryPassword` from the target's Secret. [Deploy with Argo
+CD](../advanced/deploys.md#deploy-to-a-cluster-with-argo-cd) has the rest.
 
 ## The admin password
 
@@ -75,6 +75,19 @@ kubectl -n gitea rollout restart deployment/gitea
 ```
 
 With `gitea.admin.existingSecret`, change your Secret and restart Gitea.
+
+## An organization has the name already
+
+A project uses only the organization that the install made for it
+([`after v0.34.1`](../reference/status.md)). With another one of that name, Job `seed` fails and its log
+says why; the other projects are set up.
+
+| You want | Do |
+| --- | --- |
+| Your own | another name for the project, or rename or delete the organization |
+| To use it as it is | look at its owners, webhooks, keys and secrets, which stay. Sign in as the admin and, under *Settings*, *Actions*, *Variables*, add the variable and value from the log, such as `THOPUS_ORG_WEBSHOP` and `12` |
+
+Then [apply your settings](../install/upgrade.md#change-a-setting) again.
 
 ## The runners' token
 

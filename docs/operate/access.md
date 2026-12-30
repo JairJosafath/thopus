@@ -11,29 +11,42 @@ Feature status: [Tested against fakes](../reference/status.md).
 
 | Who | May do |
 | --- | --- |
-| Anyone who reaches the UI on `localhost`, signed out | **read** all the UI shows, change nothing ([`after v0.34.1`](../reference/status.md)) |
-| The one signed in there, `thopus:owner` | every action, every project; set a model key, which nobody reads back |
-| The same, in v0.34.1 or with `ui.auth.account.enabled: false` | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change, and setting a model key, need sign-in |
-| With your provider, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
-| Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
+| Anyone who reaches the UI, signed out or in no group | **read** all it shows, change nothing: limit who reaches it |
+| Anyone who reaches Gitea's host, signed out too | **read** every repository thopus made ([limit it](gitea.md#set-the-address)) |
+| You, signed in on `localhost` ([`after v0.34.1`](../reference/status.md)) | everything, in every project |
 | `actionGroups` | every action, every project |
 | `credentialGroups` | set a model key; nobody reads one |
-| `settingsGroups` | [change every project's settings](#let-people-change-settings); nobody by default ([`after v0.34.1`](../reference/status.md)) |
+| `settingsGroups` ([`after v0.34.1`](../reference/status.md)) | [change every project's settings](#let-people-change-settings); nobody by default |
 | `groupTeamMap` | file issues, review and approve in that Gitea organization |
 | `adminGroup` | everything in Gitea |
-| `kubectl` | what your cluster's roles allow; editing a Crew or Agent decides what agents do |
+| Whoever may use the cluster itself | what its roles allow |
+
+In v0.34.1 and older nobody signs in on `localhost`: whoever reaches it can create, add a request and pause, and with
+`ui.actions.enabled` do every action, **also letting a version into production**.
 
 ### For yourself alone
 
-[Get the link](../getting-started.md#1-install-the-factory) and choose a password. Whoever claims it
-first is the owner, so do it right after the install. Lost it, or did someone else claim it? The
-notes that Helm printed have the command that ends every session and makes a new code.
+The installer prints a link. Open it and choose a password. Whoever claims it first is the owner, so do it right
+away. It works once, for 24 hours.
+
+![The page Make this thopus yours, with the setup code filled in and two fields for a password](../guides/images/crop-claim.webp "The first sign-in. Demo data.")
+
+A sign-in lasts 12 hours, or until you close the tab. **Account settings** has *Change password*, and *Sign out
+everywhere* for a machine you no longer have.
 
 > [!IMPORTANT]
-> Turn sign-in on **before** you give the UI a host name, and keep it on while it has one.
+> Turn on [your provider's sign-in](#let-people-act-in-the-ui) **before** you give the UI a host name, and keep it on while it has one.
 
-> [!WARNING]
-> Your file may have each top-level key, such as `ui:` or `gitea:`, only once. Put new lines under the one you have. With two, Helm silently drops the first: your database, host name or sign-in goes with it.
+### Lost your password
+
+Get a new link. It ends every sign-in and asks for a new password; nothing else changes. Do the same if someone else
+claimed the first one.
+
+| Installed with | Run |
+| --- | --- |
+| The quickstart | `bash quickstart.sh --new-code` |
+| `install.sh` | `deploy/dedicated/install.sh --new-code` |
+| Helm | [these commands](../advanced/day-to-day.md#a-new-setup-link) |
 
 ### Who can start an agent
 
@@ -52,16 +65,11 @@ Whoever can label an issue `status/ready` can start an agent:
 
 ## Let people act in the UI
 
-You need an Ingress controller, a host name with a certificate, and a client at your provider with
-redirect URL `https://factory.example.com/ui/callback`. Put its secret in a file of mode 0600
-with no line break:
+You need a host name with a certificate, and a client at your provider with redirect URL
+`https://factory.example.com/ui/callback`. These lines go in your `customer.yaml`, or with Helm in your
+[values file](../install/upgrade.md#change-a-setting):
 
-```bash
-kubectl -n thopus-system create secret generic thopus-ui-oidc \
-  --from-file=client-secret=./client-secret
-```
-
-```yaml {filename="values.yaml"}
+```yaml {filename="customer.yaml"}
 ui:
   ingress:
     enabled: true
@@ -79,29 +87,28 @@ ui:
       actionGroups: [factory-actors]
 ```
 
-[Apply it](../install/upgrade.md#change-a-setting). **Then** choose *Sign in* in the UI; the top
-bar shows who you are. For one person in one project only:
+> [!WARNING]
+> Your file may have each top-level key, such as `ui:` or `gitea:`, only once. Put new lines under the one you have. With two, the first is silently dropped: your database, host name or sign-in goes with it.
 
-```bash
-kubectl -n webshop create rolebinding ui-actions-alice \
-  --clusterrole=thopus-ui-actions --user=oidc:alice@example.com
-```
+[Run the install command again](../getting-started/dedicated.md#3-install). It asks for the client's secret and stores
+it ([`after v0.34.1`](../reference/status.md); [by hand](../advanced/production.md#make-the-secrets-by-hand) before).
+**Then** choose *Sign in* in the UI; the top bar shows who you are.
 
-A sign-in ends with its token, or when the UI restarts: the UI is one pod. A devcontainer
-downloads `thopus-session` from the UI and can't reach a port-forward's `localhost`, so set
-[`sessionBinaryURL`](../../dist/chart/values.yaml#sessionbinaryurl).
+A sign-in ends with its token, or when the UI restarts. A devcontainer downloads `thopus-session` from the UI and
+can't reach a `localhost` address, so set [`sessionBinaryURL`](../../dist/chart/values.yaml#sessionbinaryurl).
+
+For one person in one project only, [give them a role](../advanced/day-to-day.md#rights-for-one-person).
 
 To undo sign-in, take the UI off its host name in the same change: set `ui.ingress.enabled` and
-`ui.actions.enabled` to `false`, remove `ui.allowedHosts` and `ui.auth.oidc`, then delete your
-RoleBindings. With `install.sh` the chart refuses this, unless you give your own `requiredValues`
-without the `ui.` entries.
+`ui.actions.enabled` to `false`, and remove `ui.allowedHosts` and `ui.auth.oidc`. With `install.sh`, also give
+your own `requiredValues` without the `ui.` entries.
 
 ## Set model keys from the UI
 
-The owner on `localhost` can already. With your provider, people you name set the key themselves,
+On `localhost` you can already. With your provider, people you name set the key themselves,
 and nobody can read it back:
 
-```yaml {filename="values.yaml"}
+```yaml {filename="customer.yaml"}
 ui:
   credentials: [claude-credentials]
   auth:
@@ -109,16 +116,14 @@ ui:
       credentialGroups: [factory-admins]
 ```
 
-Apply it, then use **Settings**, section **Model keys**. They get `patch` on the listed
-Secrets and no `get`. To undo it, take the group out.
+They then use **Settings**, section **Model keys**. To undo it, take the group out.
 
 ## Let people change settings
 
-[`after v0.34.1`](../reference/status.md) **Settings** has forms for agents, Git hosts, environments and chat. Those for
-projects are still to come.
-The owner on `localhost` has them already. With your provider, nobody does until you name a group:
+[`after v0.34.1`](../reference/status.md) **Settings** has forms for projects and budgets, agents, Git hosts,
+environments and chat. On `localhost` you have them already. With your provider, nobody does until you name a group:
 
-```yaml {filename="values.yaml"}
+```yaml {filename="customer.yaml"}
 ui:
   auth:
     oidc:
@@ -135,59 +140,47 @@ ui:
 | remove what they or others made in a project, and a project's namespace that was made in the UI | remove any other namespace |
 | register [an agent of their own](../guides/external-agents.md) in **Account settings** | register or change one that acts for someone else |
 
-To give their own agent work they also need the right to change that crew: `actionsGroups`.
+To give their own agent work they also need to be in `actionGroups`.
 
-The cluster holds them to the right-hand column with five admission policies. The operator gives the
+The cluster holds them to the right-hand column with five admission policies. thopus gives the
 rights in a project only while it sees all five enforced, and takes them back within about five
-minutes when one is gone: the Project's condition `SettingsGranted` says which.
+minutes when one is gone.
 
 > [!IMPORTANT]
 > Four of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent, a project or an approval rule. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
 
-A token that nothing uses any more is deleted after a day, with an event on the Project. To undo all
-of it, take the group out.
+Each form lists the rights its token needs, with a link to where you make it. Good to know:
 
-Each form lists the rights its token needs, with a link to where you make it. Two things to know:
+| When | What happens |
+| --- | --- |
+| You give a new address | It asks for the token again: a stored token only goes to the address it was given for. A chat can't move at all |
+| A form stops half way | Nothing uses the new token, and what was there works on. The page says where it stopped. Type the token again to try once more |
+| Nothing uses a token any more | It is deleted after a day |
+| A Git host's token is wrong, expired or missing | **Git hosts** says so within about ten minutes, with what to do. A new token counts within about a minute |
 
-- **A new address asks for the token again.** A stored token only ever goes to the address it was given for. A chat
-  can't move at all: whoever runs the cluster deletes it, then you connect a new one.
-- **If a form stops half way,** nothing uses the new token and what was there works on. The page says where it
-  stopped. Type the token again to try once more.
-
-A Git host whose token is wrong, expired or missing says so there, with what to do, and in the GitProvider's
-[condition `CredentialsValid`](../reference/conditions.md#connections). A new token counts within about a
-minute; one revoked on the host shows within about ten. A host that is down for a moment isn't reported as a
-refused token.
-
+To undo all of it, take the group out.
 
 ### A new project sets itself up
 
-A project made this way, with `spec.starter: Default`, gets what one of `gitea.projects` has: an organization on the
-built-in Gitea, the catalog and the agents. Each upgrade updates them. Without the built-in Gitea it gets the catalog,
-and you [connect a Git host](../guides/github.md#compare-the-three) next. The Project's condition
-[`Started`](../reference/conditions.md#project-benchmark-and-scorer) says how far it is and, when it failed, what to do.
+![Projects and budgets. The apps of the project Webshop have cost 7.40 dollars today, and may cost 20 dollars a day](../guides/images/crop-budgets.webp "The list says how far a project is, and what it may spend. Demo data.")
 
-In the UI, *Settings*, *Projects & budgets* has *New project*, and so has the project switcher. The list says how far
-the project is, and offers *Try again* when its setup failed. If the form stops half way, send it again with the same
-name: it goes on from there. A project's daily budget, and an app's own, are set in the same place.
+**Projects & budgets** has *New project*, and so has the project switcher. A project gets an organization on the
+built-in Git host, the catalog and the agents. Each upgrade updates them. Without the built-in Git host it gets the
+catalog, and you [connect a Git host](../guides/github.md#compare-the-three) next.
 
-The name is the organization's too, so pick one of at most 40 characters, without `--`, that no organization on Gitea has.
-An organization that is there already is left alone, whoever made it, and the project says so.
+The list says how far the project is, and offers *Try again* when its setup failed. If the form stops half way, send
+it again with the same name: it goes on from there.
 
-Deleting a project's namespace keeps its organization, with the repositories. A new project of that name is refused
-too: give it another name, or have an administrator of Gitea rename or delete the old organization, then try again.
+The name is the organization's too, so pick one of at most 40 characters, without `--`, that no organization on
+Gitea has. One that is there already is left alone, whoever made it, also when it is left from a project you
+deleted. Give the new project another name, or have an administrator of Gitea rename the old organization.
 
 ## Sign in to Gitea with the same account
 
 Register a second client, redirect URL `https://git.example.com/user/oauth2/sso/callback`. This
 needs [an address for Gitea](gitea.md#set-the-address).
 
-```bash
-kubectl -n gitea create secret generic thopus-gitea-oidc \
-  --from-file=client-secret=./gitea-client-secret
-```
-
-```yaml {filename="values.yaml"}
+```yaml {filename="customer.yaml"}
 gitea:
   externalURL: https://git.example.com
   auth:
@@ -203,11 +196,10 @@ gitea:
       adminGroup: factory-admins
 ```
 
-**Then** Gitea shows **Sign in with sso**, makes the account on first use and adds the teams.
+Run the install command again: it asks for this client's secret too. **Then** Gitea shows **Sign in with sso**, makes the account on first use and adds the teams.
 
 An account is named after the part of the email before `@`, or set
-`gitea.config.GITEA__oauth2_client__USERNAME`. A new client secret needs a restart of
-`deployment/gitea`. Removing a person at the provider stops new sign-ins, and an open Gitea
+`gitea.config.GITEA__oauth2_client__USERNAME`. Removing a person at the provider stops new sign-ins, and an open Gitea
 session lasts until you prohibit it there. Removing `gitea.auth.oidc` leaves the button until an
 admin deletes it in Gitea. Someone who leaves a group leaves its teams at their next sign-in.
 
@@ -225,7 +217,7 @@ admin deletes it in Gitea. Someone who leaves a group leaves its teams at their 
 | Keycloak | a client scope `groups` with a *Group Membership* mapper: token claim name `groups`, *Full group path* off. Add it to **both** clients as an optional scope |
 | Okta | a `groups` claim in the ID token |
 | Microsoft Entra ID | optional `email` and groups claims; they hold IDs, so write IDs, or use roles with `groupsClaim: roles` |
-| Google Workspace | it sends none: bind roles by hand, or put Dex in front |
+| Google Workspace | it sends none: [give each person a role](../advanced/day-to-day.md#rights-for-one-person), or put Dex in front |
 
 ## Check it with your own provider
 
@@ -238,7 +230,7 @@ only the first can act. Then remove the first and check they can't sign in.
 | --- | --- |
 | `Misdirected Request` | the host isn't in `ui.ingress.host` or `ui.allowedHosts` |
 | Signed in, an action is refused | check `actionGroups` and that the provider sends groups |
-| Gitea's pod doesn't start | the provider didn't answer: `kubectl -n gitea logs deployment/gitea -c setup` |
+| Gitea's pod doesn't start | the provider didn't answer. [The log](../advanced/production.md#make-the-secrets-by-hand) says why |
 
 ## Next steps
 

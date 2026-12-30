@@ -155,7 +155,7 @@ func (r *TaskReconciler) turnEnded(ctx context.Context, task *factoryv1beta1.Tas
 		log.Info("Sent an approved Task back to resolve conflicts", "round", status.Round)
 	case model.ActionReviewAgain:
 		reason = "ApprovalEnded"
-		log.Info("Checking and reviewing an approved Standard change again", "round", status.Round)
+		log.Info("Checking and reviewing an approved change again", "round", status.Round)
 	default:
 		return
 	}

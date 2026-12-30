@@ -33,6 +33,7 @@ import (
 //	                                                 file; read, 404 without it;
 //	                                                 change title, description, labels (add_labels,
 //	                                                 remove_labels), assignee_ids, milestone_id, state_event
+//	GET .../issues/:iid/resource_label_events       labels put on and taken off, and by whom
 //	GET, POST .../issues/:iid/notes                 comments, sort=asc oldest first; comment
 //	GET, POST .../milestones; PUT .../milestones/:id; GET .../milestones/:id/issues
 //
@@ -55,6 +56,16 @@ type hostIssue struct {
 	milestone   int64
 	closedAt    time.Time
 	notes       []*hostNote
+	labelEvents []hostLabelEvent
+}
+
+// hostLabelEvent is a label put on an issue (add) or taken off it (remove).
+type hostLabelEvent struct {
+	ID        int64             `json:"id"`
+	User      map[string]string `json:"user"`
+	CreatedAt time.Time         `json:"created_at"`
+	Action    string            `json:"action"`
+	Label     map[string]string `json:"label"`
 }
 
 type hostMilestone struct {
@@ -214,6 +225,8 @@ func (h *Host) issuesAPI(w http.ResponseWriter, r *http.Request, p *hostProject,
 		reply(w, http.StatusOK, h.issueJSON(p, i))
 	case r.Method == http.MethodPut && sub == "":
 		h.editIssue(w, r, p, i)
+	case r.Method == http.MethodGet && sub == "resource_label_events":
+		page(w, r, slices.Clone(i.labelEvents))
 	case r.Method == http.MethodGet && sub == segNotes:
 		page(w, r, notesJSON(i.notes, r))
 	case r.Method == http.MethodPost && sub == segNotes:
@@ -268,8 +281,16 @@ func (h *Host) addLabels(p *hostProject, i *hostIssue, labels []string) {
 		}
 		if !hasLabel(i, l.Name) {
 			i.labels = append(i.labels, l.Name)
+			h.labelChanged(i, "add", l.Name)
 		}
 	}
+}
+
+// labelChanged records a label put on i or taken off it.
+func (h *Host) labelChanged(i *hostIssue, action, name string) {
+	h.nextID++
+	i.labelEvents = append(i.labelEvents, hostLabelEvent{ID: h.nextID, User: map[string]string{keyUsername: h.acting},
+		CreatedAt: h.tick(), Action: action, Label: map[string]string{"name": name}})
 }
 
 func (h *Host) editIssue(w http.ResponseWriter, r *http.Request, p *hostProject, i *hostIssue) {
@@ -291,6 +312,9 @@ func (h *Host) editIssue(w http.ResponseWriter, r *http.Request, p *hostProject,
 	}
 	if s, ok := str("remove_labels"); ok {
 		for _, name := range names(s) {
+			if hasLabel(i, name) {
+				h.labelChanged(i, "remove", h.label(p, name).Name)
+			}
 			i.labels = slices.DeleteFunc(i.labels, func(l string) bool { return strings.EqualFold(l, name) })
 		}
 	}
