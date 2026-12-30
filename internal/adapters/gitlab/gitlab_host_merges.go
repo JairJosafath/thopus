@@ -28,6 +28,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -355,7 +356,8 @@ func (h *host) awaitRebase(ctx context.Context, repo ports.Repository, number in
 		case m.HasConflicts || strings.HasPrefix(m.MergeError, rebaseConflict):
 			return ports.ErrConflict
 		case m.MergeError != "":
-			return fmt.Errorf("gitlab: rebasing merge request !%d of %s/%s: %s", number, repo.Owner, repo.Name, m.MergeError)
+			return fmt.Errorf("gitlab: rebasing merge request !%d of %s/%s: %s", number, repo.Owner, repo.Name,
+				model.HostErrorText(m.MergeError))
 		}
 		if err := settle(ctx); err != nil {
 			return err

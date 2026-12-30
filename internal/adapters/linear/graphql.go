@@ -26,6 +26,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -150,7 +151,7 @@ func failure(what string, status int, errs []graphqlError, notFound string) *por
 		message = http.StatusText(status)
 	}
 	return &ports.IssuesError{Reason: reason, Status: status,
-		Message: fmt.Sprintf("linear: %s failed: %s", what, oneLine(message, maxMessage))}
+		Message: fmt.Sprintf("linear: %s failed: %s", what, oneLine(model.HostErrorText(message), maxMessage))}
 }
 
 // oneLine is s on one line of at most limit characters: every run of

@@ -41,6 +41,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -217,6 +218,7 @@ func (c *Client) call(ctx context.Context, token, method string, args url.Values
 			Needed string `json:"needed"`
 		}
 		jsonErr := json.Unmarshal(answer, &e)
+		e.Code, e.Needed = model.HostErrorText(e.Code), model.HostErrorText(e.Needed)
 		if status == http.StatusTooManyRequests && attempt < c.retries {
 			if err := c.wait(ctx, retryAfter(header)); err != nil {
 				return err
