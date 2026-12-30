@@ -198,6 +198,46 @@ describe('Projects & budgets in Settings (#945)', () => {
     })
   })
 
+  /** A second Git host beside the one the setup leaves; `refused`, the host doesn't take its token. */
+  function second(name, project, refused) {
+    api.add('gitproviders', {
+      metadata: { name, namespace: project, uid: `${project}-${name}` },
+      spec: { provider: 'github', owner: 'acme', credentialsSecretRef: { name: 'github' } },
+      status: {
+        operatorLogin: 'acme-bot',
+        conditions: refused ? [{ type: 'CredentialsValid', status: 'False', reason: 'CredentialRefused' }] : [],
+      },
+    })
+  }
+
+  it('makes an app on the second Git host (#982)', async () => {
+    api.add('projects', { metadata: { name: 'shop', namespace: 'shop', uid: 'p' }, spec: {} })
+    bring('shop')
+    const page = await open('/?area=problems&ns=shop', { session: await claim() })
+    const idea = async (words) => {
+      await page.getByLabel('What is it for, and who uses it?').fill(words)
+      await button(page, 'Create app').click()
+      await page.getByRole('status').filter({ hasText: 'Created' }).waitFor()
+    }
+    const wentTo = () => api.writes.filter((w) => w.path.endsWith('/problems')).map((w) => w.body.spec.gitProviderRef)
+    await button(page, 'New idea').first().click()
+    // One host: no question, and it is not named gitea.
+    await idea('Neighbours lend each other tools.')
+    assert.equal(await page.getByLabel('Git host').count(), 0)
+    assert.deepEqual(wentTo(), [{ name: 'git' }])
+
+    second('work', 'shop')
+    const choice = page.getByLabel('Git host')
+    await choice.waitFor()
+    assert.equal(await choice.inputValue(), 'git')
+    await page.getByText('Built-in Git host (git) is chosen first.').waitFor()
+    await choice.selectOption({ label: 'GitHub (work)' })
+    await idea('A calendar for who has what.')
+    assert.deepEqual(wentTo().at(-1), { name: 'work' })
+    // The next idea starts from the first choice again.
+    assert.equal(await choice.inputValue(), 'git')
+  })
+
   it('shows why a setup failed, and tries again', async () => {
     const page = await open(SECTION, { session: await claim() })
     await button(page, 'New project').click()
@@ -380,6 +420,43 @@ describe('Projects & budgets in Settings (#945)', () => {
     // Set up while the budget is still to be set: its row has two buttons.
     api.modify('projects', { ...api.get('projects', 'webshop', 'webshop'), spec: { displayName: 'Webshop' } })
     for (const size of sizes) await Promise.all(['light', 'dark'].map((theme) => look(size, theme, true)))
+    assert.deepEqual(found, [])
+  })
+
+  it('asks for the Git host with no WCAG 2.1 AA violation, wide and on a phone, light and dark (#982)', async () => {
+    api.add('projects', { metadata: { name: 'shop', namespace: 'shop', uid: 'p' }, spec: { displayName: 'The shop' } })
+    bring('shop')
+    second('work', 'shop')
+    second('old', 'shop', true)
+    const session = await claim()
+    const found = []
+    for (const [width, height] of [
+      [1440, 1000],
+      [390, 844],
+    ])
+      for (const colorScheme of ['light', 'dark']) {
+        const page = await open('/?area=problems&ns=shop', {
+          session,
+          viewport: { width, height },
+          colorScheme,
+          deviceScaleFactor: SHOTS ? 2 : 1,
+        })
+        await button(page, 'New idea').first().click()
+        await page.getByLabel('What is it for, and who uses it?').fill('Neighbours lend each other tools.')
+        for (const host of ['work', 'old']) {
+          await page.getByLabel('Git host').selectOption(host)
+          const note = page.getByText('GitHub (old): thopus can’t sign in there. The host refused the token')
+          assert.equal(await note.count(), host === 'old' ? 1 : 0)
+          const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+          for (const v of violations) found.push(`${host} ${width} ${colorScheme}: ${v.id} ${v.nodes[0].target}`)
+          const wide = await page.evaluate(() => globalThis.document.documentElement.scrollWidth)
+          if (wide > width) found.push(`${host} ${width} ${colorScheme}: scrolls sideways, ${wide}px`)
+          if (!SHOTS) continue
+          await page.getByLabel('Git host').scrollIntoViewIfNeeded()
+          await page.screenshot({ path: path.join(SHOTS, `git-host-${host}-${width}-${colorScheme}.png`) })
+        }
+        await page.context().close()
+      }
     assert.deepEqual(found, [])
   })
 })

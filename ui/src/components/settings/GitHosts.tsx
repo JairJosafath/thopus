@@ -4,6 +4,7 @@
 import { readOf, troublesOf } from '../../k8s/sources'
 import { RESOURCES, type GitProvider } from '../../k8s/types'
 import { useAdvanced } from '../../lib/prefs'
+import { USUAL_HOST } from '../../model/appHost'
 import { gitHostName, isBuiltIn } from '../../model/gitHost'
 import { SECTION_GUIDES } from '../../model/settings'
 import { gitHostState } from '../../model/settingsState'
@@ -23,9 +24,6 @@ const HOSTS = [
   { value: 'gitea', label: 'Gitea' },
 ]
 const PLACES: Record<string, string> = { github: 'Organization', gitlab: 'Group', gitea: 'Organization' }
-
-/** The Git host an app is given when its idea names none (docs/guides/github.md). */
-const USUAL = 'gitea'
 
 type Open = { act: 'connect' } | { act: 'token' | 'address'; host: GitProvider }
 
@@ -124,7 +122,7 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
             {
               key: 'name',
               label: 'Its name here',
-              hint: `Small letters, digits and -. A new app goes to the one named ${USUAL}, and this page can’t choose another for an app yet.`,
+              hint: `Small letters, digits and -. With several Git hosts a new app asks for one, and the one named ${USUAL_HOST} is chosen first while it works.`,
             },
             ...tokenFields(v.provider, v.url, v.owner),
           ]}
@@ -150,7 +148,7 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
 }
 
 function usualName(hosts: GitProvider[], project: string | undefined): string {
-  return hosts.some((h) => h.metadata.namespace === project && h.metadata.name === USUAL) ? '' : USUAL
+  return hosts.some((h) => h.metadata.namespace === project && h.metadata.name === USUAL_HOST) ? '' : USUAL_HOST
 }
 
 function addressFields(provider: string, v: Values): SettingField[] {

@@ -390,6 +390,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/k8s/`, `ui/src/demo/`, `ui/test/`.
 - **Done when:** server tests refuse every other field and path; no answer holds a token; the e2e test connects one of
   each against the fake API.
+- **After it:** a new app chooses its Git host in the form of *New idea* (#982); [design.md](../design.md#settings-and-account-settings)
+  says which is chosen first.
 
 ### 10. Agents that keep their choices
 
