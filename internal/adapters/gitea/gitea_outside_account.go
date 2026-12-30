@@ -79,7 +79,7 @@ func (u outsideUser) path() string { return "/api/v1/admin/users/" + url.PathEsc
 func (u outsideUser) signedIn() bool { return u.LastLogin.Unix() > 0 }
 
 type outsideToken struct {
-	ID     int64    `json:"id"`
+	ID     int64    `json:"id,omitempty"`
 	Name   string   `json:"name"`
 	Scopes []string `json:"scopes"`
 }
@@ -195,13 +195,42 @@ func connectToken(t outsideToken) bool {
 // setOutside writes an account's password and mark, and whether it is locked:
 // Gitea writes the three at once.
 func (g *gitea) setOutside(ctx context.Context, u outsideUser, mark, password string, locked bool) error {
-	return g.patchOutside(ctx, u, map[string]any{"login_name": mark, "source_id": 0, "password": password,
-		"must_change_password": false, "prohibit_login": locked})
+	return g.patchOutside(ctx, u, outsideChange{LoginName: mark, Password: password, MustChange: new(bool),
+		ProhibitLogin: &locked})
 }
 
-func (g *gitea) patchOutside(ctx context.Context, u outsideUser, fields map[string]any) error {
-	body, _ := json.Marshal(fields)
-	status, data, err := g.do(ctx, http.MethodPatch, u.path(), body)
+// outsideChange is what the admin API takes to make or change an account; what
+// is left out stays as it is. Gitea wants login_name and source_id each time.
+type outsideChange struct {
+	Username      string `json:"username,omitempty"`
+	LoginName     string `json:"login_name"`
+	SourceID      int64  `json:"source_id"`
+	Email         string `json:"email,omitempty"`
+	Password      string `json:"password,omitempty"`
+	MustChange    *bool  `json:"must_change_password,omitempty"`
+	ProhibitLogin *bool  `json:"prohibit_login,omitempty"`
+	outsideLimits
+}
+
+func (c outsideChange) body() []byte {
+	data, _ := json.Marshal(c) //nolint:gosec // the password is what the call sets, and goes to Gitea alone
+	return data
+}
+
+// outsideLimits hold the account to what it is given.
+type outsideLimits struct {
+	Restricted   bool   `json:"restricted,omitempty"`
+	Visibility   string `json:"visibility,omitempty"`
+	Repositories *int   `json:"max_repo_creation,omitempty"`
+	MakesOrgs    *bool  `json:"allow_create_organization,omitempty"`
+}
+
+var limited = outsideLimits{Restricted: true, Visibility: visibilityPrivate, Repositories: new(int), MakesOrgs: new(bool)}
+
+const visibilityPrivate = "private"
+
+func (g *gitea) patchOutside(ctx context.Context, u outsideUser, change outsideChange) error {
+	status, data, err := g.do(ctx, http.MethodPatch, u.path(), change.body())
 	if err != nil {
 		return err
 	}
@@ -325,9 +354,8 @@ func (g *gitea) OpenOutsideAccount(ctx context.Context, uid, name, code string) 
 			return err
 		}
 	}
-	if err := g.patchOutside(ctx, u, map[string]any{"login_name": outsideMark + uid + markClosed, "source_id": 0,
-		"restricted": true, "visibility": "private", "max_repo_creation": 0,
-		"allow_create_organization": false}); err != nil {
+	if err := g.patchOutside(ctx, u, outsideChange{LoginName: outsideMark + uid + markClosed,
+		outsideLimits: limited}); err != nil {
 		return err
 	}
 	return g.setOutside(ctx, u, outsideMark+uid+markCode, code, false)
@@ -380,10 +408,11 @@ func (g *gitea) makeOutside(ctx context.Context, uid, name string) (outsideUser,
 	if err != nil {
 		return outsideUser{}, err
 	}
-	body, _ := json.Marshal(map[string]any{"username": name, "login_name": outsideMark + uid + markClosed,
-		"source_id": 0, "email": model.AgentEmail(name), "password": password, "must_change_password": false,
-		"restricted": true, "visibility": "private"})
-	status, data, err := g.do(ctx, http.MethodPost, "/api/v1/admin/users", body)
+	// Gitea takes the limits on repositories and organizations only of an
+	// account that is there: OpenOutsideAccount writes them next.
+	account := outsideChange{Username: name, LoginName: outsideMark + uid + markClosed,
+		Email: model.AgentEmail(name), Password: password, MustChange: new(bool), outsideLimits: limited}
+	status, data, err := g.do(ctx, http.MethodPost, "/api/v1/admin/users", account.body())
 	if err != nil {
 		return outsideUser{}, err
 	}

@@ -123,8 +123,8 @@ func sortedRepositories(repos []ports.Repository) []ports.Repository {
 func (a ownAccount) ConnectWithCode(ctx context.Context, account, code string) (ports.Credentials, error) {
 	as := *a.g
 	as.basic = &ports.Credentials{Username: account, Token: code}
-	body, _ := json.Marshal(map[string]any{"name": ports.ConnectTokenName,
-		"scopes": strings.Split(ports.ConnectTokenScopes, ",")})
+	body, _ := json.Marshal(outsideToken{Name: ports.ConnectTokenName,
+		Scopes: strings.Split(ports.ConnectTokenScopes, ",")})
 	status, data, err := as.do(ctx, http.MethodPost, tokensPath(account), body)
 	if err != nil {
 		return ports.Credentials{}, err

@@ -37,6 +37,18 @@ func (h *Host) SetArchived(full string) {
 	h.projects[full].archived = true
 }
 
+// projectsAPI serves the projects as a whole: the token's own, and a new one.
+func (h *Host) projectsAPI(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		h.listOwnProjects(w, r)
+	case http.MethodPost:
+		h.createProject(w, r)
+	default:
+		h.notServed(w, r)
+	}
+}
+
 func (h *Host) listOwnProjects(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if q.Get("membership") != valueTrue {

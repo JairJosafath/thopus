@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -47,16 +46,20 @@ func (c Client) Account(cfg ports.Config) (ports.OwnAccount, error) {
 	return ownAccount{h.(*host)}, nil
 }
 
-// developerAccess is GitLab's lowest role that pushes.
-const developerAccess = 30
+// ownProjects asks for the account's projects that aren't archived, from
+// access level 30 on: a developer's, GitLab's lowest role that pushes.
+const ownProjects = "membership=true&min_access_level=30&archived=false&simple=true&order_by=id&sort=asc"
 
 // WritableRepositories lists the projects the account is a member of, itself or
 // through a group, as a developer or more. An administrator writes others
 // too, which GitLab lists apart.
 func (a ownAccount) WritableRepositories(ctx context.Context) ([]ports.Repository, error) {
 	const doing = "listing the account's projects"
-	items, err := a.h.list(ctx, doing, "/projects", url.Values{"membership": {"true"}, "archived": {"false"},
-		"min_access_level": {strconv.Itoa(developerAccess)}, "simple": {"true"}, "order_by": {"id"}, "sort": {"asc"}})
+	query, err := url.ParseQuery(ownProjects)
+	if err != nil {
+		return nil, err
+	}
+	items, err := a.h.list(ctx, doing, "/projects", query)
 	if err != nil {
 		return nil, err
 	}
