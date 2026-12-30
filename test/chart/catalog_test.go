@@ -60,20 +60,14 @@ const (
 // over, not re-created.
 func TestSeedAppliesTheCatalogInPlace(t *testing.T) {
 	t.Parallel()
-	helm, env, assets := startEnv(t)
-	cs := kubernetes.NewForConfigOrDie(env.Config)
-	dyn := dynamic.NewForConfigOrDie(env.Config)
 	ctx := t.Context()
-
-	for _, ns := range []string{giteaNS, project} {
-		if _, err := cs.CoreV1().Namespaces().Create(ctx,
-			&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}, metav1.CreateOptions{}); err != nil {
-			t.Fatal(err)
+	helm, dyn, first, seed := seededProject(t)
+	apply := func(t *testing.T, objects string) {
+		t.Helper()
+		if out, err := seed(t, objects); err != nil {
+			t.Fatalf("catalog.sh: %v\n%s", err, out)
 		}
 	}
-
-	first := renderCatalog(ctx, t, helm, "first")
-	createRBAC(ctx, t, cs, first.rbac)
 
 	// What the chart up to v0.12 made: a hook, created by helm.
 	gitea := gvr("gitproviders")
@@ -82,8 +76,6 @@ func TestSeedAppliesTheCatalogInPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	apply := applier(ctx, t, env, assets, giteaNS, "seed")
 
 	apply(t, first.objects)
 	uids := map[string]types.UID{}
@@ -165,19 +157,8 @@ func TestSeedAppliesTheCatalogInPlace(t *testing.T) {
 // survives an upgrade") gives the field back to it.
 func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
 	t.Parallel()
-	helm, env, assets := startEnv(t)
-	cs := kubernetes.NewForConfigOrDie(env.Config)
-	dyn := dynamic.NewForConfigOrDie(env.Config)
 	ctx := t.Context()
-	for _, ns := range []string{giteaNS, project} {
-		if _, err := cs.CoreV1().Namespaces().Create(ctx,
-			&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}, metav1.CreateOptions{}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	first := renderCatalog(ctx, t, helm, "first")
-	createRBAC(ctx, t, cs, first.rbac)
-	seed := seedScript(ctx, t, env, assets, giteaNS, "seed", "catalog.sh")
+	helm, dyn, first, seed := seededProject(t)
 	apply := func(objects string) string {
 		t.Helper()
 		out, err := seed(t, objects)
@@ -231,13 +212,15 @@ func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
 	patchAs("thopus-ui", "agents", "planner",
 		`{"spec":{"model":"chosen-model","resources":{"limits":{"memory":"7Gi"}}}}`)
 	patchAs("thopus-ui", "agents", "reviewer", `{"spec":{"harness":"opencode","model":"other/model"}}`)
-	patchAs("thopus-ui", "gitproviders", "gitea", `{"spec":{"url":"https://chosen.example"}}`)
+	host := firstOfKind(t, first, "GitProvider")
+	patchAs("thopus-ui", "gitproviders", host.GetName(), `{"spec":{"url":"https://chosen.example"}}`)
 	// kubectl edit is no choice made in the UI: the release takes it back.
 	patchAs("kubectl-edit", "agents", "implementer", `{"spec":{"model":"edited-model"}}`)
 
 	second := renderCatalog(ctx, t, helm, "second")
 	out := apply(second.objects)
-	for _, line := range []string{"Agent planner in apps: model, resources", "GitProvider gitea in apps: url"} {
+	for _, line := range []string{"Agent planner in apps: model, resources",
+		"GitProvider " + host.GetName() + " in apps: url"} {
 		if !strings.Contains(out, "kept as set in the UI: "+line) {
 			t.Errorf("the seed doesn't say %q:\n%s", line, out)
 		}
@@ -251,9 +234,9 @@ func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
 	for _, name := range []string{"planner", "reviewer", "implementer"} {
 		want(name, chartSpec(second, name)["image"], "image")
 	}
-	gitea := getObject(ctx, t, dyn, objectRef("GitProvider", "gitea"))
-	if url, _, _ := unstructured.NestedString(gitea.Object, "spec", "url"); url != "https://chosen.example" {
-		t.Errorf("GitProvider gitea's url is %s, want the one chosen in the UI", url)
+	if url, _, _ := unstructured.NestedString(getObject(ctx, t, dyn, host).Object, "spec", "url"); url !=
+		"https://chosen.example" {
+		t.Errorf("%s's url is %s, want the one chosen in the UI", key(host), url)
 	}
 
 	// Another seed without a change keeps the choice again.
@@ -283,9 +266,7 @@ func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
 
 	// The next release's model reaches both, and the limit, which nobody took
 	// back, stays.
-	third := render(ctx, t, helm, catalogConfigMap, []string{catalogSource, seedSource},
-		"gitea.projects={"+project+"}", "agents.image.tag=third", "agents.planner.model=next-model",
-		"agents.reviewer.model=next-model")
+	third := renderCatalog(ctx, t, helm, "third", "agents.planner.model=next-model", "agents.reviewer.model=next-model")
 	apply(third.objects)
 	want("planner", "next-model", "model")
 	want("reviewer", "next-model", "model")
@@ -357,11 +338,45 @@ type rendered struct {
 	rbac    []any
 }
 
-// renderCatalog renders the chart with the Agents on image tag tag.
-func renderCatalog(ctx context.Context, t *testing.T, helm, tag string) rendered {
+// renderCatalog renders the chart with the Agents on image tag tag, and the
+// values sets.
+func renderCatalog(ctx context.Context, t *testing.T, helm, tag string, sets ...string) rendered {
 	t.Helper()
 	return render(ctx, t, helm, catalogConfigMap, []string{catalogSource, seedSource},
-		"gitea.projects={"+project+"}", "agents.image.tag="+tag)
+		append([]string{"gitea.projects={" + project + "}", "agents.image.tag=" + tag}, sets...)...)
+}
+
+// seededProject starts envtest with the seed's and the project's namespaces
+// and the RBAC of a first render, tag first, which it returns with a func that
+// runs catalog.sh as the seed's ServiceAccount.
+func seededProject(t *testing.T) (helm string, dyn dynamic.Interface, first rendered,
+	seed func(t *testing.T, objects string, args ...string) (string, error)) {
+	t.Helper()
+	ctx := t.Context()
+	helm, env, assets := startEnv(t)
+	cs := kubernetes.NewForConfigOrDie(env.Config)
+	for _, ns := range []string{giteaNS, project} {
+		if _, err := cs.CoreV1().Namespaces().Create(ctx,
+			&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}, metav1.CreateOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first = renderCatalog(ctx, t, helm, "first")
+	createRBAC(ctx, t, cs, first.rbac)
+	return helm, dynamic.NewForConfigOrDie(env.Config), first,
+		seedScript(ctx, t, env, assets, giteaNS, "seed", "catalog.sh")
+}
+
+// firstOfKind is the first object of kind in r.
+func firstOfKind(t *testing.T, r rendered, kind string) *unstructured.Unstructured {
+	t.Helper()
+	for _, o := range decodeObjects(t, r.objects) {
+		if o.GetKind() == kind {
+			return o
+		}
+	}
+	t.Fatalf("the chart makes no %s", kind)
+	return nil
 }
 
 // render renders the chart's templates sources with the values sets, and
