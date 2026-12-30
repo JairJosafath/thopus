@@ -312,7 +312,7 @@ func TestProjectBudgetOvershoot943(t *testing.T) {
 		t.Helper()
 		ended := map[string]SpendTask{}
 		for range 10_000 {
-			var tasks []SpendTask
+			tasks := make([]SpendTask, 0, len(ended))
 			for _, done := range ended {
 				tasks = append(tasks, done)
 			}
