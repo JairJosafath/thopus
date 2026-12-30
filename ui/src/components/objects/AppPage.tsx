@@ -18,7 +18,7 @@ import type { StoryData, Trouble } from '../../k8s/sources'
 import type { Problem } from '../../k8s/types'
 import { hrefFor, SessionContext, UrlContext } from '../../lib/hooks'
 import { canWrite } from '../../k8s/session'
-import { SignInLink } from '../Account'
+import { CantAct, SetUpLink } from '../WhoActs'
 import { decisions as decisionsOf, type Decision } from '../../model/decisions'
 import { describeNeedsYou, describeProblem, pauseAction, type ProblemView } from '../../model/problem'
 import { appStory, type AppStory } from '../../model/story'
@@ -31,6 +31,7 @@ import { ContextTab } from '../problems/ContextTab'
 import { ProblemSettings } from '../problems/ProblemSettings'
 import { ProblemUnits } from '../problems/ProblemUnits'
 import { FormError, PromptForm } from '../problems/PromptForm'
+import { TemplateWay } from '../problems/AnswerTemplate'
 import { RequestButtons } from '../problems/RequestButtons'
 import { writeError, type WriteError } from '../problems/errors'
 import { ExternalLinkIcon, PauseIcon, PlayIcon } from '../icons'
@@ -261,7 +262,10 @@ function StoryTab({
             ) : null}
           </header>
           {question || pinned.setup ? (
-            <p className="problem-callout-question">{question ?? view.setupFault}</p>
+            <>
+              <p className="problem-callout-question">{question ?? view.setupFault}</p>
+              {pinned.setup ? <SetUpLink /> : null}
+            </>
           ) : (
             <PinnedDecision decision={pinned} problem={problem} view={view} writer={writer} />
           )}
@@ -399,14 +403,20 @@ function PinnedDecision({
           }
         />
       ) : asked ? (
-        <p className="field-hint">
-          {can === 'signIn' ? (
-            <>
-              <SignInLink /> to accept or decline it here.
-            </>
-          ) : (
-            'This page accepts or declines a request once whoever runs thopus turns its actions on; until then, ask them to.'
-          )}
+        <CantAct can={can === 'signIn' ? 'signIn' : 'off'} what="accept or decline it" />
+      ) : decision.kind === 'template' ? (
+        <TemplateWay
+          namespace={problem.metadata.namespace ?? ''}
+          name={problem.metadata.name}
+          digest={decision.templateAnswer?.digest}
+          writer={writer}
+        />
+      ) : here && decision.done.inUI?.needsActions ? (
+        // The budget: raised in the Settings tab of this page.
+        <p>
+          <ButtonLink variant="secondary" size="s" href={hrefFor({ otab: 'settings' })}>
+            {decision.done.inUI.label}
+          </ButtonLink>
         </p>
       ) : here ? (
         <p className="field-hint">Answer in the field below, such as “do what you suggest”; the next round takes it.</p>

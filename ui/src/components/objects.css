@@ -55,6 +55,7 @@
 
 .object-header {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-12);
   min-width: 0;
 }
@@ -280,6 +281,7 @@
 }
 
 .object-next p + p,
+.object-next .object-actions + p,
 .object-next .command-line {
   margin-top: var(--space-8);
 }
@@ -287,8 +289,14 @@
 .object-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-8);
   margin-top: var(--space-12);
+}
+
+.object-actions .crew-rerun,
+.object-actions .form-row {
+  margin: 0;
 }
 
 .command-line {
