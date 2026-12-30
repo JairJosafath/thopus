@@ -7,8 +7,8 @@
 // owner (model/decisions.ts), the planner's question first, then the one
 // prompt field that answers the planner and asks for a change alike, then the
 // story so far: its rounds in words. Parts of your app (the Units tab), What
-// thopus knows (the Context tab) and Settings (autopilot, parallel and
-// publishing) are tabs of their own, so the first holds six controls at most.
+// thopus knows (the Context tab) and Settings (where it goes, autopilot,
+// parallel and publishing) are tabs of their own, so the first holds six controls at most.
 //
 // With Advanced mode on, the Problem's full page shows instead (ProblemPage).
 
@@ -61,6 +61,7 @@ export function AppPage({
   writer,
   sessionTroubles = [],
   shipped,
+  goes,
 }: {
   problem: Problem
   /** The project's story: its decisions, parts, work and sessions. */
@@ -75,6 +76,8 @@ export function AppPage({
    * what waits on the owner and the story so far, in sentences only.
    */
   shipped?: ReactNode
+  /** Where it goes (#994, WhereItGoes): the first of its settings. */
+  goes?: ReactNode
 }) {
   const ns = problem.metadata.namespace ?? ''
   const own = useMemo(() => (decisions ? undefined : decisionsOf(data)), [decisions, data])
@@ -157,12 +160,17 @@ export function AppPage({
             {
               id: 'settings',
               label: APP_TABS.settings,
-              panel: story.steerable ? (
-                <ProblemSettings problem={problem} writer={writer} app={story.title} />
-              ) : (
-                <section className="panel" aria-label={`Settings of ${story.title}`}>
-                  <p className="panel-text">It is written by hand, so it has no planner to set.</p>
-                </section>
+              panel: (
+                <div className="app-settings">
+                  {goes}
+                  {story.steerable ? (
+                    <ProblemSettings problem={problem} writer={writer} app={story.title} />
+                  ) : (
+                    <section className="panel" aria-label={`Settings of ${story.title}`}>
+                      <p className="panel-text">It is written by hand, so it has no planner to set.</p>
+                    </section>
+                  )}
+                </div>
               ),
             },
           ]}

@@ -47,6 +47,7 @@ unlisted:
 # when that is still too high.
 kubernetes:
   sections:
+    - advanced
     - contribute
   pages:
     docs/concepts/configure-it.md: 3
@@ -56,13 +57,6 @@ kubernetes:
     docs/concepts/releases.md: 1
     docs/concepts/scaffolding.md: 1
     docs/concepts/where-it-runs.md: 3
-    docs/getting-started.md: 21
-    docs/getting-started/agent-setup.md: 28
-    docs/getting-started/dedicated.md: 18
-    docs/getting-started/first-app.md: 15
-    docs/getting-started/operations.md: 9
-    docs/getting-started/problems.md: 13
-    docs/getting-started/quickstart.md: 9
     docs/guides/adopt.md: 11
     docs/guides/alerts.md: 9
     docs/guides/approvals.md: 9
@@ -85,10 +79,6 @@ kubernetes:
     docs/guides/write-issues.md: 1
     docs/help/support.md: 9
     docs/help/troubleshooting.md: 28
-    docs/install/requirements.md: 15
-    docs/install/uninstall.md: 24
-    docs/install/upgrade.md: 23
-    docs/operate/access.md: 5
     docs/operate/backup.md: 5
     docs/operate/cost.md: 5
     docs/operate/gitea.md: 15

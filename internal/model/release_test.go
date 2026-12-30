@@ -654,6 +654,25 @@ func TestShipsRelease923(t *testing.T) {
 	}
 }
 
+func TestNoReleaseDue958(t *testing.T) {
+	t.Parallel()
+	for name, tt := range map[string]struct {
+		adopted bool
+		from    []string
+		want    bool
+	}{
+		"an image's Deployment":                 {false, []string{"godot-web@v1.1.0", DeploymentK8sManifests + "@v1.17.0"}, true},
+		"adopted: its own workflows decide":     {true, []string{DeploymentK8sManifests + "@v1.17.0"}, false},
+		"the Deployment that always makes one":  {false, []string{DeploymentHostRelease + "@v1.20.0"}, false},
+		"a Deployment of the user's: not known": {false, []string{"our-deployment@v1.0.0"}, false},
+		"not scaffolded":                        {false, nil, false},
+	} {
+		if got := NoReleaseDue(tt.adopted, tt.from); got != tt.want {
+			t.Errorf("%s: NoReleaseDue() = %v, want %v", name, got, tt.want)
+		}
+	}
+}
+
 func TestBumpsHeldNote923(t *testing.T) {
 	t.Parallel()
 	got := BumpsHeldNote("v0.1.0", []Bundler{{Unit: "client"}, {Unit: "web"}})

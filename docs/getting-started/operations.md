@@ -7,42 +7,32 @@ question only you can answer.
 
 ## Each week
 
-| Check | Run | Normal | In the UI |
-| --- | --- | --- | --- |
-| The factory is up | `kubectl -n thopus-system get deployments`, and `-n gitea` | `READY` numbers match | *Health* |
-| Nothing waits for you | `kubectl -n webshop get problems` | `FAILED`, `NEEDS YOU` empty | *Decisions* |
-| Tasks move | `kubectl -n webshop get tasks` | mostly `Merged`; no `NeedsInput` or `Failed` under `PHASE` | *Apps* |
-| Cost | the command below | close to last week | *Cost & performance* |
-| Last night's backup | its `backup.txt` | from last night, kept off the cluster | none |
+| Look at | Normal | If not |
+| --- | --- | --- |
+| *Health* | nothing is stuck | each row has its fix |
+| *Decisions* | empty, or things you know of | answer them: work waits for you there |
+| *Apps* | changes keep being merged | [an app that doesn't move](../help/troubleshooting.md#a-task-that-doesnt-move) |
+| *Cost & performance* | close to last week | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
+| Last night's backup | its `backup.txt` is from last night, kept off the cluster | [run one now](../operate/backup.md#back-up) |
 
-```console
-$ kubectl -n webshop get tasks
-NAME                 UNIT         ISSUE   PHASE              ROUND   CHECKS    REVIEW    AGE
-orders-api-14        orders-api   14      Implementing       2       success   changes   29m
-orders-api-21-spec   orders-api   21      AwaitingApproval   1       success   approve   70m
-```
-
-Demo data, some columns and rows left out. [`AwaitingApproval`](../guides/approvals.md#answer-a-change-that-waits)
-waits for you. A Task stuck in one phase for a day is in
-[Troubleshooting](../help/troubleshooting.md#a-task-that-doesnt-move).
-
-```bash
-kubectl -n webshop get tasks \
-  -o custom-columns='TASK:.metadata.name,ROUND:.status.round,MILLIUSD:.status.costMilliUSD'
-```
+![Decisions: a list of what waits for a person on the left, and the first of them opened on the right](../guides/images/ui-decisions.webp "What waits for you, in one list. Demo data.")
 
 | Trouble | First |
 | --- | --- |
-| Cost rose (the column is thousandths of a US dollar) | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
-| Agents do damage | [pause the app and its runs](../guides/approvals.md#pause-an-app), or [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
+| Agents do damage | *Pause* on the app's page. It [stops new work](../guides/approvals.md#pause-an-app); you can also [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
+| A key or token ran out | Replace it in **Settings**: [Model keys](set-up.md#3-add-a-model-key), or **Git hosts** |
+
+You know Kubernetes? [The same with commands](../advanced/day-to-day.md).
 
 ## Add or remove a project
 
-To add one, add its name to `gitea.projects` and
-[apply it](../install/upgrade.md#change-a-setting).
+To add one, go to **Settings**, **Projects & budgets**, and press *New project*
+([`after v0.34.1`](../reference/status.md)). [What it brings](../operate/access.md#a-new-project-sets-itself-up).
 
-> [!CAUTION]
-> To remove one, take it out of `gitea.projects` and apply **first**, or the next upgrade makes it again. [Delete its work](../install/uninstall.md#2-delete-the-projects-while-the-operator-runs) after. Its repositories stay in Gitea.
+Projects of the install itself stand under `gitea.projects` in your file. Add a name there and run
+the [install command](dedicated.md#3-install) again, on older releases too.
+
+Removing one is still [done by hand](../advanced/day-to-day.md#remove-a-project). Its repositories stay.
 
 ## When a node goes away
 
@@ -61,20 +51,11 @@ Gitea's node isn't on record.
 | The database outlives the node | `gitea.database`, chosen at the install: nothing moves an existing database |
 
 [A production install](dedicated.md) sets the first three. Don't scale `thopus-chat` up: two
-pods would answer each command twice. To drain a node:
+pods would answer each command twice. To take a node out yourself, [drain it](../advanced/day-to-day.md#drain-a-node).
 
-> [!WARNING]
-> With Gitea on node-local storage, it stays down until you `kubectl uncordon` that node. Back up before you replace it.
-
-```bash
-kubectl drain NODE --ignore-daemonsets --delete-emptydir-data --force --timeout=5m
-```
-
-| After a drain or a lost node | Do |
+| After a lost node | Do |
 | --- | --- |
-| the drain times out on finished CI pods | nothing: harmless |
-| Gitea stays `Pending` | its volume is on the lost node: bring the node back, or [restore a backup](../operate/backup.md#restore-onto-a-new-cluster) |
-| `Multi-Attach error` for some minutes | wait; if the node is gone for good, `kubectl delete node NODE` |
+| The Git host doesn't come back | its volume is on the lost node: bring the node back, or [restore a backup](../operate/backup.md#restore-onto-a-new-cluster) |
 
 ## Where each job is described
 
@@ -82,7 +63,7 @@ Messages of thopus name these headings.
 
 ### Upgrading
 
-[Upgrade](../install/upgrade.md#upgrade). The newest release when this page was published:
+[Upgrade and roll back](../install/update.md). The newest release when this page was published:
 
 ```bash
 VERSION=0.34.1
@@ -90,8 +71,8 @@ VERSION=0.34.1
 
 #### Going back
 
-Within a minor release, `helm rollback`; across one, a new cluster and your backup:
-[Roll back](../install/upgrade.md#roll-back).
+Within a minor release, one command by hand; across one, a new cluster and your backup:
+[Roll back](../install/update.md#roll-back).
 
 #### Across an API break
 

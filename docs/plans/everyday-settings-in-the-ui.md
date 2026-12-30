@@ -35,7 +35,9 @@ Read in the code, at 5c0cbd4. "Kept" is what happens to a person's choice when t
 **Two people at once.** The operator and the UI patch, neither applies whole objects, so the last write of a field wins.
 Lists (`deploy`, `approval`, `schedules`, `requestSources`) are written whole or by index. So each such write starts
 with a `test` of the `resourceVersion` the page read, as `spec.releases` does today, and a stale page gets "somebody
-changed this" and the new state. An upgrade doesn't touch what `thopus-ui` wrote in an Agent or a Git host, and writes
+changed this" and the new state. `deploy` tests `metadata.generation` instead: the operator writes a Unit's status all
+the time, which moves the `resourceVersion` and would refuse a person for nothing, while the generation moves with every
+write of the spec, an approval too (built in step 1). An upgrade doesn't touch what `thopus-ui` wrote in an Agent or a Git host, and writes
 none of the rest.
 
 **Who may do what now.** Three grants, held by `thopus:owner` on a laptop and by groups with OIDC:
@@ -85,11 +87,20 @@ Where it goes
   included, to save one click per new part.
 - **The one click** takes the project's one development and one production environment. With several it asks which; with
   one or none it leads to *Settings*, *Environments*. The approval stays the environment's own, and the line says it.
-- **Before the write** the server does a dry run for every part, then writes each. A part that fails keeps its old list,
-  and the page names it with *Try again*.
+- **Before the write** the page has the server try every part (`?dryRun=All`), and one refusal writes none. Then each is
+  written. A part that fails keeps its old list, and the page names it with *Try again*; one that somebody changed
+  meanwhile gets *Look again*.
+- **A write approves nothing.** The page sends each entry's `target` and `after`; the server puts back the stored
+  `version` and `approved`.
 - **The form refuses** a sixth entry, an `after` that isn't earlier, an environment twice. It names a part that can't go
-  there (what the environment needs of a part, `DeployMember.Needs`) and leaves it out; it says so when the app has no
-  releases turned on, with that button beside it.
+  there (what the environment needs of a part, `DeployMember.Needs`) and leaves it out, also of what comes after that
+  environment: nothing reaches production past a staging it can't go to. It says so when the app has no releases turned
+  on, with that button beside it.
+- **Two environments on one Argo CD** are refused too. A part has one Application there, so what goes to staging would
+  replace production without a yes.
+- **A part that goes its own way** stays there until its box in the form is ticked.
+- **The way here:** *Settings*, *Environments* names the environments nothing goes to and links to each app; the app's
+  first tab links to it while it goes nowhere.
 - **Taking one out** stops new versions. What runs there keeps running, and the form says so and where to stop it.
 
 ### Go back
@@ -265,7 +276,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 
 | # | Step | Needs | Reserved path |
 | --- | --- | --- | --- |
-| 1 | Where an app goes | – | – |
+| 1 | Where an app goes (**done**) | – | – |
 | 2 | Go back | 1, 3 | – |
 | 3 | The rights, the policies and what ran before | – | `dist/chart/` |
 | 4 | What waits for you, on the app | 2, 3 | – |
@@ -290,11 +301,13 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 1. Where an app goes
 
+**Done.**
+
 - **What:** the list on the app, *Send it somewhere else* on a part, the line for a new part. A patch of `/spec/deploy`,
-  whole, after a `test` of the version; it keeps each entry's `version` and `approved`.
-- **Files:** `ui/server.mjs`, `ui/src/k8s/units.ts`, `ui/src/model/deploys.ts`, new
+  whole, after a `test` of the generation; it keeps each entry's `version` and `approved`.
+- **Files:** `ui/server.mjs`, `ui/src/k8s/units.ts`, new `ui/src/model/whereItGoes.ts` and
   `ui/src/components/problems/WhereItGoes.tsx`, `objects/{AppPage,ProblemPage,UnitPage,DeployPages}.tsx`,
-  `ui/src/demo/`, `ui/test/`. [deploys, aws]
+  `settings/Environments.tsx`, `ui/test/`. [deploys, aws]
 - **Done when:** the e2e test sends two parts to staging and production with one click, a third that can't go is named,
   and an envtest round leaves the lists.
 

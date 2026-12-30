@@ -395,7 +395,7 @@ var _ = Describe("Unit operations", func() {
 
 	DescribeTable("refuses a value outside the block's patterns and ranges",
 		func(ops factoryv1beta1.OperationsSpec, field string) {
-			ns := newProjectNamespace()
+			ns := newNamespace()
 			unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 			unit.Spec.Operations = &ops
 			Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring("spec.operations." + field)))

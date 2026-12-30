@@ -73,7 +73,7 @@ part, merge two or move one. The app's `autopilot` says whether that waits for y
 With `monorepo`, parts share a repository if they have the same Git host, coding rules
 and way to deploy. The storefront is TypeScript with other rules, so it gets a second
 one. On v0.33.0 to v0.33.2, TypeScript, Python and AWS parts [need
-`multirepo`](../getting-started/problems.md#on-v0332-or-older), set before the first plan.
+`multirepo`](../advanced/day-to-day.md#on-v0332-or-older), set before the first plan.
 A part that exists stays where it is. [Change
 `layout`](configure-it.md#use-fewer-repositories).
 

@@ -1,20 +1,20 @@
 # Install with Helm
 
-This page installs thopus on a cluster of your own: the operator, the web UI, a Gitea with CI
+For people who know Kubernetes, at your own risk. This page installs thopus on a cluster of your own: the operator, the web UI, a Gitea with CI
 runners, and one project, `webshop`. A scripted agent then merges a change, and after that you
 give the agents a model.
 
 ![The install in four steps. First Agent Sandbox, then the Helm chart, then a first change by a scripted agent with no key, then your Claude token. The token goes into a Kubernetes Secret, which only the model proxy reads before it calls Claude. The agents ask the proxy, and none gets the token.](drawings/install-steps.svg)
 
-Just looking? The [quickstart](getting-started/quickstart.md) makes a throw-away cluster with one
-command. For a team, use [a production install](getting-started/dedicated.md).
+Two other ways take one command: the [quickstart](getting-started/quickstart.md) on your own machine, and
+[a production install](getting-started/dedicated.md) for a team. [Where can I run it?](install/where.md)
 
 ## What you need
 
 | You need | Note |
 | --- | --- |
 | A cluster of its own | Kubernetes 1.30 or later, `amd64` or `arm64` nodes, about 4 CPUs and 8 GiB of memory free ([requirements](install/requirements.md)) |
-| A network plugin that enforces NetworkPolicies | Without it agents have no fence. thopus tells you after the install; to know before, [test it](install/requirements.md#check-the-network-plugin) |
+| A network plugin that enforces NetworkPolicies | Without it agents have no fence. thopus tells you after the install; to know before, [test it](advanced/check-cluster.md#test-the-network-plugin) |
 | `kubectl`, `helm` 3.8 or later, `git` | pointing at the cluster |
 | For [step 2](#2-the-agents-token) only | a Claude subscription and the `claude` command, or an Anthropic API key |
 
@@ -29,7 +29,7 @@ git clone https://github.com/JairJosafath/thopus && cd thopus && git checkout "v
 
 | The published chart and images | A registry of your own |
 | --- | --- |
-| need no login and no pull secret | [Verify and mirror](getting-started/dedicated.md#use-your-own-registry) |
+| need no login and no pull secret | [Verify and mirror](advanced/production.md#use-your-own-registry) |
 
 ## What the factory trusts
 
@@ -68,7 +68,7 @@ helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
 ```
 
 The release requests about 2.1 CPU and 3.4 GiB of memory. On four CPUs or fewer,
-[turn something down](install/requirements.md#a-small-or-a-strict-cluster).
+[turn something down](advanced/check-cluster.md#a-small-or-a-strict-cluster).
 
 ### See that it worked
 
@@ -115,12 +115,13 @@ A Task such as `stand-in-demo-1` goes from `Implementing` through `Checking` and
 kubectl -n gitea port-forward service/gitea 3000:3000
 ```
 
-[Remove the app](getting-started/quickstart.md#without-a-token) when you have seen it.
+[Remove the app](getting-started/stand-in.md#without-a-token) when you have seen it.
 
 ## 2. The agents' token
 
 The Agents `planner`, `implementer` and `reviewer` do nothing until you store a
-credential. Make a long-lived token, run on its own, and copy it:
+credential. In the UI, [Set up](getting-started/set-up.md) takes it ([`after v0.34.1`](reference/status.md)). With commands,
+make a long-lived token, run on its own, and copy it:
 
 ```bash
 claude setup-token
@@ -158,11 +159,11 @@ one project on another account, see [Give one project its own credential](guides
 | What you see | Look at |
 | --- | --- |
 | `helm install` times out | `kubectl -n gitea get pods`, `kubectl -n gitea logs -l app.kubernetes.io/name=seed` |
-| A Task stays in `Checking` | `kubectl -n webshop get pods`: a `Pending` CI pod needs [room](install/requirements.md#a-small-or-a-strict-cluster) |
+| A Task stays in `Checking` | `kubectl -n webshop get pods`: a `Pending` CI pod needs [room](advanced/check-cluster.md#a-small-or-a-strict-cluster) |
 
 ## Next steps
 
 - [Build your first app](getting-started/problems.md). On v0.33.0 to v0.33.2, [change one
-  setting](getting-started/problems.md#on-v0332-or-older) first.
+  setting](advanced/day-to-day.md#on-v0332-or-older) first.
 - [Choose a Git host](guides/github.md#compare-the-three), if your code belongs on GitHub or GitLab.
-- [Uninstall](install/uninstall.md): `helm uninstall` alone keeps your data.
+- [Uninstall by hand](install/uninstall.md): `helm uninstall` alone keeps your data.

@@ -1,0 +1,25 @@
+alt: >-
+  One command makes a production install. Your file customer.yaml and the secrets of two sign-in
+  clients go into install.sh. On your cluster it sets up thopus, the UI at factory.example.com and
+  Gitea at git.example.com. Your team signs in to both with one account.
+width: 740
+draw:
+  - row:
+      - {box: customer.yaml, id: file, role: you, icon: document, text: Hosts and groups.}
+      - {box: Two client secrets, id: secrets, role: you, icon: secret, text: Never in the file.}
+    gap: 60
+  - {box: install.sh, id: script, role: operator, icon: terminal, text: Checks first and asks for what is missing.}
+  - group: Your cluster
+    id: cluster
+    icon: kubernetes
+    role: operator
+    row:
+      - {box: thopus, role: operator, icon: operator}
+      - {box: UI, role: ui, icon: web, text: factory.example.com}
+      - {box: Gitea, role: git, icon: gitea, text: git.example.com}
+  - {box: Your team, id: team, role: you, icon: people, text: One account for both.}
+links:
+  - file -> script
+  - secrets -> script
+  - script -> cluster
+  - team -> cluster: signs in

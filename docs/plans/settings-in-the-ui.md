@@ -268,7 +268,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
 | 5 | #936 | The chart turns the account on (**done**) | 3 | O1, O2 |
-| 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
+| 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` (**done**) | 5 | O1, O2 |
 | 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
 | 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
@@ -277,7 +277,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 12 | #943 | A project's daily budget (**done**) | 10 | O2 |
 | 13 | #944 | A project's starter | 12 | O1, O2 |
 | 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
-| 15 | #946 | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
+| 15 | #946 | Docs: get started, install and *Where can I run it?* (**done**) | 1, 6, 7, 9 | – |
 | 16 | #947 | Docs: the guides and *Advanced: Kubernetes* | 14, 15 | – |
 
 **Start at once:** 1 and 2. **Chains:** the UI's 2, 3, 4, 9, 11, 14 share `ui/server.mjs` and the pages; the
@@ -353,7 +353,14 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 6. The quickstart
 
 - **What:** its column of [the table](#install-upgrade-uninstall), chat on, and *Set up* named as the next step at the end.
-- **Files:** `hack/quickstart.sh`, its shell test, `docs/site/quickstart_test.go`.
+- **Built:** the link is printed on a terminal alone, as other output ends up in files: CI's evidence, or the
+  `quickstart.log` of a person's agent. There it says to run `--open` in a terminal. The browser gets the link in a page
+  that only the person can read, removed at once, since every user of the machine can read a program's arguments.
+  `--open` never installs over a factory that is there: that would set back what was changed with Helm. `--upgrade`
+  goes to the script's own release, never back, and keeps the values (`--reset-then-reuse-values`). `--open git` has its
+  own port, `THOPUS_GIT_PORT`. With a release that has no account yet, the script says nothing of a sign-in.
+- **Files:** `hack/quickstart.sh`, its shell test, `docs/site/quickstart_test.go`, and `docs/site/internal/commands/`,
+  whose page of the script's options learns one with a word after it.
 - **Done when:** the shell test covers each flag with stubs, and shows that the code is in no argument of a program
   and in no log file. `--new-code` empties the Secret, never deletes it, and waits until the server has filled it.
 
@@ -452,6 +459,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 15 and 16. The docs
 
 - **15:** the README's start, `docs/getting-started/`, `docs/install/`, `docs/operate/access.md`, and the page *Where can I run it?*.
+- **Built (15):** the section *Advanced: Kubernetes* is `docs/site/nav/75-advanced.yaml`, and its slug `advanced` is in
+  `kubernetes.sections`: 16 adds its pages there. The by-hand pages that scripts, the chart and tests read by path stayed
+  where they are (`docs/getting-started.md`, `docs/install/upgrade.md`, `docs/install/uninstall.md`), so what a message
+  names is still the command it means; `docs/install/update.md` and `remove.md` have their old addresses on the site.
 - **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept, with its
   slug in `kubernetes.sections` of `docs/site/site.yaml`.
 - **Done when:** the list of step 1 holds only pages of that section or none, and `go run . check` passes.

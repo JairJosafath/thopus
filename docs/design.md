@@ -316,9 +316,12 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
    no Deployment but `gitea-release`, whose release carries its synthesized
    cloud assembly, else reason `DeploysItself`; and `gitea-release` ships a
-   function, service, static-site, worker or job only for such a Framework,
-   else reason `UnsupportedType`, whose message names what to pick instead: a
-   website is served, not downloaded. A browser extension is the web build
+   function, service, static-site, worker or job only for such a Framework or
+   one with `releasesFiles: true`, else reason `UnsupportedType`, whose message
+   names what to pick instead: a website is served, not downloaded. A
+   Framework says `releasesFiles` when people also download what it builds:
+   `godot-web`, whose game they host elsewhere from the release's archive
+   ([plans/game-archive.md](plans/done/game-archive.md), #958). A browser extension is the web build
    that people download, so it is type `extension`, on `react-vite`, and its
    release holds the zip they load unpacked
    ([plans/browser-extension.md](plans/done/browser-extension.md), #929).
@@ -1546,7 +1549,10 @@ The operator moves bytes with credentials it holds; it builds nothing.
   `InvalidPackage`, once per release. Runs that succeeded and made no release
   shipped nothing (#904): the condition's reason is `NoRelease`, and a Unit
   scaffolded with `gitea-release` gets a Warning `NoRelease`, once per
-  release; any other doesn't, as its tags may rightly make none (#923).
+  release; any other doesn't, as its tags may rightly make none (#923). On a
+  Unit scaffolded with `k8s-manifests` they had none to make, for want of a
+  Dockerfile or because GitLab's CI pushes the image itself, so the condition
+  is True, `NoPackage`, and its message says so (#958).
   `status.lastRelease.run` stays `Succeeded`: it says how the runs ended.
   npm packages are named
   `<scope>/<unit>`; the scope is a setting there too, `@thopus` by
@@ -3320,6 +3326,7 @@ field, and by RBAC for anything else:
 | Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`, a Standard's proposal taken; none set, changed or removed |
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
+| Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; every other write refuses a dry run (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
@@ -3642,7 +3649,9 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 - **A Unit names its targets in `spec.deploy`:** entries by `target`,
   with an optional `after` (an entry that runs a version first), `version` (a
   pinned tag, how a person rolls back) and `approved` (the version a person
-  let in). The list never scaffolds.
+  let in). The list never scaffolds. No field holds a list for a whole
+  Problem: the UI shows what its Units agree on, writes a change to each of
+  them, and names a Unit that differs or can't go there (#994).
 - **On each release, in order:** the release its Crew tagged, once its runs
   succeed, to each entry after its `after` and its approval. A rollout the
   tool reports failed isn't retried by itself. Targets read files the
