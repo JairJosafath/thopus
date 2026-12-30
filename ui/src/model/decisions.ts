@@ -26,7 +26,7 @@ import type {
 } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import { failureAnswered } from './attention'
-import { todaySpend } from './dailyBudget'
+import { projectTodaySpend, todaySpend } from './dailyBudget'
 import { approveCommand, deploysOf, tierOf, type DeployRow } from './deploys'
 import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
@@ -183,7 +183,11 @@ export function decisions(input: DecisionsInput): Decision[] {
     ...input.tasks.flatMap((t) => taskDecisions(t, input, ctx)),
     ...input.crews.flatMap((c) => crewDecisions(c, ctx)),
   ]
-  const items = [...input.problems.flatMap((p) => problemDecisions(p, own, ctx)), ...own]
+  const items = [
+    ...(input.projects ?? []).flatMap(projectBudgetDecision),
+    ...input.problems.flatMap((p) => problemDecisions(p, own, ctx)),
+    ...own,
+  ]
   items.sort(
     (a, b) =>
       compareText(a.namespace, b.namespace) ||
@@ -244,7 +248,54 @@ function fenceDecisions(projects: Project[]): Decision[] {
 
 /** Whether a decision is about the cluster, so about every app on it. */
 export function ofCluster(d: Decision): boolean {
-  return d.subject.kind === 'Project'
+  return d.subject.kind === 'Project' && d.kind === 'trouble'
+}
+
+/** Whether a decision is about a whole project, so about every app in it: its daily budget (#943). */
+export function ofProject(d: Decision): boolean {
+  return d.subject.kind === 'Project' && !ofCluster(d)
+}
+
+/** Where the docs say how to raise a project's daily budget. */
+const PROJECT_BUDGET_URL = docs('operate/cost.md#limit-the-day-of-a-whole-project')
+
+/**
+ * A project's daily budget is spent and work waits for it (#943): one item for
+ * the project, however many of its apps wait. It goes on by itself, or once raised.
+ */
+function projectBudgetDecision(project: Project): Decision[] {
+  const over = findCondition(project.status?.conditions, 'WithinDailyBudget')
+  const waiting = project.status?.dailySpend?.waitingTasks
+  const today = projectTodaySpend(project)
+  if (over?.status !== 'False' || !waiting || !today) return []
+  const ns = nsOf(project)
+  const name = project.metadata.name
+  const raise = JSON.stringify({ spec: { dailyBudgetUSD: 2 * (project.spec?.dailyBudgetUSD ?? 1) } })
+  const { advanced, since } = why(over, 'WithinDailyBudget')
+  return [
+    {
+      key: keyOf('Project', ns, name, 'WithinDailyBudget'),
+      kind: 'problemItem',
+      namespace: ns,
+      subject: { kind: 'Project', name },
+      title: `Raise today’s budget of project ${project.spec?.displayName || name}, or wait for tomorrow`,
+      phrase: 'spent the project’s budget for today',
+      risk: 'routine',
+      since,
+      advanced: { ...advanced, command: `kubectl -n ${ns} patch project ${name} --type merge -p '${raise}'` },
+      evidence: {
+        links: [{ label: 'How to raise it', url: PROJECT_BUDGET_URL }],
+        fields: [
+          ...field('Spent today', today.amount),
+          ...field('Work that waits', waiting),
+          ...field('Goes on by itself', today.goesOn),
+        ],
+      },
+      verb: 'Raise the budget',
+      done: { elsewhere: 'By whoever runs thopus; the guide says how' },
+      place: placeOf('Project', ns, name, { label: 'Open Cost', to: { area: 'cost' } }),
+    },
+  ]
 }
 
 /** The decisions of one project. */

@@ -88,8 +88,12 @@ export interface Project extends K8sObject {
     layout?: Layout
     /** How the person likes solutions built, in plain sentences; a Problem's planner follows them unless it states its own. */
     preferences?: string[]
+    /** The most all its apps' agent runs may cost in a UTC day, in whole US dollars; no limit when unset (#943). */
+    dailyBudgetUSD?: number
   }
   status?: {
+    /** What its apps' agent runs cost today, while spec.dailyBudgetUSD is set (#943). */
+    dailySpend?: NonNullable<Problem['status']>['dailySpend']
     /** The operator that last reconciled the Project, and the chart it was installed with. */
     factory?: { operatorVersion?: string; chartVersion?: string }
     conditions?: Condition[]
@@ -1065,6 +1069,10 @@ export interface Agent extends K8sObject {
     /** How large, in tokens, one agent run may grow before it hands off; the API server fills in its default. */
     sessionTokenLimit?: number
     timeoutMinutes?: number
+  }
+  status?: {
+    /** The image its next run is made with: spec.image, or without one the release's (#941). */
+    image?: string
   }
 }
 

@@ -85,7 +85,9 @@ func projectBudget(ctx context.Context, c client.Reader, namespace string, fresh
 // cost today and whether more may start, or clears both when it sets no
 // budget. It writes under the optimistic lock, since a record made from a
 // stale one could lose a deleted Task's part: errStaleProject then. It returns
-// how long until the next day starts, 0 without a budget.
+// how long until the next day starts, 0 without a budget. A record compared
+// with a cache that is behind is put right by the Project's own watch, which
+// drops no status write (#969).
 func recordProjectDay(ctx context.Context, c client.Client, project *factoryv1beta1.Project, now time.Time) (
 	time.Duration, error) {
 	orig := project.DeepCopy()

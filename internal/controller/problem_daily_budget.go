@@ -233,7 +233,8 @@ func dailyBudgetNeedsYou(problem *factoryv1beta1.Problem) []model.NeedsYou {
 }
 
 // budgetedProblemOfTask maps a Task to the Problem of its app when that has a
-// daily budget.
+// daily budget, or the Task waits for one, its project's too: the Problem goes
+// on without a pass that would wait (#943).
 func budgetedProblemOfTask(c client.Reader) func(context.Context, client.Object) []reconcile.Request {
 	return func(ctx context.Context, obj client.Object) []reconcile.Request {
 		task, ok := obj.(*factoryv1beta1.Task)
@@ -252,7 +253,7 @@ func budgetedProblemOfTask(c client.Reader) func(context.Context, client.Object)
 		}
 		var problem factoryv1beta1.Problem
 		if err := c.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: name}, &problem); err != nil ||
-			problem.Spec.DailyBudgetUSD == 0 {
+			problem.Spec.DailyBudgetUSD == 0 && dayWait(task) == "" {
 			return nil
 		}
 		return []reconcile.Request{requestFor(task.Namespace, name)}

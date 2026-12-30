@@ -23,6 +23,7 @@ const ADVANCED: Record<string, string[]> = {
   'model/decisions.ts': [
     `kubectl -n … patch problem … --type merge -p '{"spec":{"templateAnswer":{"digest":"…","answer":"Yes"}}}'`,
     "kubectl -n … patch problem … --type merge -p '…'",
+    "kubectl -n … patch project … --type merge -p '…'",
     'kubectl -n … annotate unit … factory.thopus.io/retry=$(date +%s) --overwrite',
     'kubectl -n … annotate crew … factory.thopus.io/rerun-release=$(date +%s) --overwrite',
   ],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoFactory } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
+import { PROJECT_DAY_SPENT, projectDaySpent } from '../demo/projectBudget'
 import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { StoryData } from '../k8s/sources'
 import type { Condition, Problem, Project, Task } from '../k8s/types'
@@ -405,5 +406,43 @@ describe('the cluster’s fence: one item for the install, whatever the number o
     })
     expect(items[0].evidence.links[0].url).toMatch(/requirements\.md#check-the-network-plugin$/)
     expect(appDecisions(items, 'webshop', 'webshop')).not.toContain(items[0])
+  })
+})
+
+describe('a project’s daily budget: one item for the project, however many apps wait (#943)', () => {
+  const spent = (tasks: string[], change?: (d: StoryData) => void) => {
+    const d = demo((d) => {
+      projectDaySpent(d, tasks)
+      change?.(d)
+    })
+    return decisions({ ...d, projects: [d.project!] }).filter((x) => x.subject.kind === 'Project')
+  }
+
+  it('names the project, what was spent, what waits and the hour it goes on', () => {
+    const items = spent(['orders-api-13', 'orders-api-23'])
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      kind: 'problemItem',
+      title: 'Raise today’s budget of project Webshop, or wait for tomorrow',
+      since: '2026-12-24T09:30:00Z',
+      evidence: {
+        fields: [
+          { label: 'Spent today', value: '$51.30 of $50.00' },
+          { label: 'Work that waits', value: '2' },
+          { label: 'Goes on by itself', value: '2026-12-25 00:00 UTC' },
+        ],
+      },
+      advanced: { reason: 'OverProjectDailyBudget', message: PROJECT_DAY_SPENT },
+    })
+    expect(items[0].app).toBeUndefined()
+    expect(items[0].evidence.links[0].url).toMatch(/cost\.md#limit-the-day-of-a-whole-project$/)
+  })
+
+  it('asks nothing while no work waits, or once the budget is raised', () => {
+    expect(spent([])).toEqual([])
+    const raised = spent(['orders-api-13'], (d) => {
+      d.project!.status!.conditions = [{ type: 'WithinDailyBudget', status: 'True', reason: 'WithinBudget' }]
+    })
+    expect(raised).toEqual([])
   })
 })

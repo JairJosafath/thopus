@@ -549,9 +549,10 @@ export default function App() {
         account: (
           <AccountSettings
             tab={url.tab}
-            agents={factoryData.agents}
+            data={factoryData}
             connection={factory.connection}
             pageHref={pageHref}
+            writer={settingsWriter}
             onSignOut={onSignOut}
           />
         ),

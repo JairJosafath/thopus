@@ -667,6 +667,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
+  | `OverProjectDailyBudget` | the runs of all the project's apps cost the Project's `dailyBudgetUSD` today | the same, for every app of the project; one item per project |
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
@@ -2101,6 +2102,25 @@ deleting it deletes them.
   the app is one entry under `status.needsYou` (kind `Problem`), whatever
   the autopilot, also on a Problem written by hand. Unset, nothing is
   recorded.
+- **A project's daily budget** (the Project's `spec.dailyBudgetUSD`, #943).
+  The most all the project's apps may cost in a UTC day, by the same wait. It
+  counts what an app's budget counts, for every Task of the namespace.
+  Either budget holds a run, so the lower one wins; with both spent the Task
+  names the project's (`OverProjectDailyBudget`), since raising the app's
+  alone would start nothing. Unset means no limit.
+  - *What apps that start at the same moment see:* the cost of every run of
+    the project that ended, and none of what the runs under way have cost so
+    far. So the day can pass the budget, by less than what the runs under way
+    at the last start cost: with room for n agents at once, by less than n
+    runs. Nothing is reserved, as no one knows beforehand what a run costs.
+  - *A cost nobody knows* counts as free and is counted apart; the message
+    says how many such runs there were.
+  - *It goes on* at the next UTC day, or once the budget is raised or
+    removed: the change of the Project wakes its Tasks.
+  - The Project's `status.dailySpend` keeps each Task's part, so a deleted
+    Task gives nothing back, and its condition `WithinDailyBudget` says how it
+    stands. While work waits, *Decisions* has one item for the project, and
+    none per app.
 - **Crew defaults** (`spec.crewDefaults`,
   [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
   `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by
@@ -3119,8 +3139,8 @@ file and Unit and a line for each link.
 
 Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
 The two pages and *What is missing* are there (#933), and the built-in account
-(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940); the other
-forms are *planned*. What stands elsewhere
+(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940) and for agents
+(#942); the other forms are *planned*. What stands elsewhere
 in this section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
@@ -3189,6 +3209,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
   read only; a chat has no form for another server. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Agents** (#942, `ui/settings-agents.mjs`) go the same way, without a token. *Agents* changes a tool, model,
+  `upstream` and limits, makes one with the project's shared model key, and takes fields back to the release's
+  choice. Only what differs is sent, and a write names the version its form showed, so it never goes over a
+  later one. A new tool takes no model along. Image, environment and place show nowhere in the form.
+- **Agents acting for you** are the person's own. The server sets `delegateOf` from the sign-in and refuses
+  a request that names one; it changes, gives work to and stops only an agent whose `delegateOf` is that person. So
+  another person's name, another project's or another agent's gets a refusal, and the policy
+  `external-agents-by-a-person` says the same to whoever goes around the page. Work is a crew's job or a route
+  for a label, so it takes the right to change that Crew too.
+  - *The file* for its machine is made in the browser (`ui/src/model/agentFile.ts`) and is in no request: the Crews that
+    name the agent, their Units and one GitProvider, with only the fields that `thopus` reads. It has no
+    token and no Secret's name. A Go test gives the same file to `thopus`.
+  - *Stop its work* takes the agent out of every Crew of the project, after a dry run of each. No work is offered from
+    then on, and the operator takes the account's access away when it sees the change, again until the Git host
+    answers. A Task under way stops with `ExternalNotAllowed`, within the operator's recheck: it stays open and keeps its
+    place in the Crew until the agent has work there again, and the form names those Tasks first. The token is its
+    holder's, and ends on the Git host only.
 - **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
   *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
   may (`SettingsGranted`), where a button would be.
@@ -3269,7 +3306,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
-| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
+| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
 **No step is a dead end** (#935). Whatever the UI shows a person to do has, outside Advanced mode, a button,
@@ -3309,9 +3346,9 @@ The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
 Out of reach: deletes, Secrets but the model keys above, the Git host and editing
-the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
-included: a Benchmark started from the UI compares Agents someone applied
-([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).
+the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
+either: they are changed with the settings grant (#942, above), which replaces
+decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
 
 ## Chat: the factory in chat
 

@@ -33,3 +33,26 @@ describe('Settings in the demo (#940)', () => {
     expect(JSON.stringify(data())).not.toContain(token)
   })
 })
+
+describe('agents in the demo (#942)', () => {
+  it('registers, gives work, stops, and changes one', async () => {
+    const factory = new DemoFactorySource()
+    const settings = new DemoSettings(factory)
+    const [project] = await settings.projects()
+    const agent = (name: string) => factory.getSnapshot().data.agents.find((a) => a.metadata.name === name)!
+    const crew = () => factory.getSnapshot().data.crews.find((c) => c.metadata.name === name)!
+    const { name } = factory.getSnapshot().data.crews[0].metadata
+    const builder = crew().spec.implementer
+
+    await settings.connect(project, 'outside-agents', { name: 'laptop', account: 'jane', roles: ['implementer'] })
+    expect(agent('laptop').spec.external).toMatchObject({ account: 'jane', delegateOf: 'ada@example.com' })
+    await settings.giveWork(project, 'laptop', { crew: name, job: 'implementer', label: 'jane' })
+    expect(crew().spec.routes).toContainEqual({ label: 'jane', implementer: { name: 'laptop' } })
+    await settings.stopWork(project, 'laptop', {})
+    expect(JSON.stringify(crew().spec)).not.toContain('laptop')
+    expect(crew().spec.implementer).toEqual(builder)
+
+    await settings.change(project, 'agents', 'claude-reviewer', { version: '1', model: null, maxRounds: 5 })
+    expect([agent('claude-reviewer').spec.model, agent('claude-reviewer').spec.maxRounds]).toEqual([undefined, 5])
+  })
+})

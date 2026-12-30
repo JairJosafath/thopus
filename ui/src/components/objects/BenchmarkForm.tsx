@@ -38,7 +38,7 @@ function agentLabel(a: Agent): string {
 function AgentsLink() {
   return (
     <p className="panel-text">
-      <a href={settingsHref('agents')}>See the agents, and how to add one</a>
+      <a href={settingsHref('agents')}>See the agents, change one or add one</a>
     </p>
   )
 }

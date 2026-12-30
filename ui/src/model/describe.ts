@@ -269,6 +269,8 @@ const WAITING_REASONS = new Set([
   'PullRequestOpen',
   // A Problem's day is spent: the next one starts what waits (docs/plans/done/daily-budget.md).
   'OverDailyBudget',
+  // The same for its whole project (#943).
+  'OverProjectDailyBudget',
 ])
 
 // A Problem's conditions that flag something for a person: False is the calm state.
