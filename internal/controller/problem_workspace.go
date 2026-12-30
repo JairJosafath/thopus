@@ -269,7 +269,7 @@ func (r *ProblemReconciler) deleteBot(ctx context.Context, problem *factoryv1bet
 			r.event(problem, corev1.EventTypeWarning, eventBotLeft, "LeaveBot", fmt.Sprintf(
 				"Left account %s on the Git host as it is: %s.", user, refused.Message))
 		} else if err == nil {
-			log.Info("Deleted the Problem's bot", "user", user)
+			log.Info("Ended the access of the Problem's bot", "user", user)
 		} else if why := r.giveUpOnBot(ctx, problem); why != "" {
 			r.leaveBot(ctx, problem, user, fmt.Sprintf("deleting it failed (%v), and %s", err, why))
 		} else {

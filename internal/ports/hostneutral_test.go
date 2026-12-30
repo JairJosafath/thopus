@@ -141,7 +141,7 @@ var giteaAllowlist = map[string]int{
 	"internal/scaffold/update_test.go":                  8,
 	"test/chart/catalog_test.go":                        18,
 	"test/chart/chat_test.go":                           1,
-	"test/chart/git_events_test.go":                     27,
+	"test/chart/git_events_test.go":                     39,
 	"test/chart/gitea_address_test.go":                  92,  // #121: the chart's Gitea at an address outside the cluster
 	"test/chart/gitea_oidc_test.go":                     122, // #613: the chart's Gitea's single sign-on
 	"test/chart/dedicated_test.go":                      41,  // #611: the dedicated profile's Gitea Ingress, volume and required values; #613: its sign-in
@@ -158,7 +158,7 @@ var giteaAllowlist = map[string]int{
 	"test/chart/sample_webshop_test.go":                 1,
 	"test/chart/verify_release_guide_test.go":           7,
 	"test/chart/verify_release_problem_477_test.go":     20, // #477: the chart's GitProvider gitea, its runner images and the Gitea jobs' logs
-	"test/gitea/agent_account_integration_test.go":      29, // whose account an agent works as, on a real Gitea with a sign-in
+	"test/gitea/agent_account_integration_test.go":      30, // whose account an agent works as, on a real Gitea with a sign-in
 	"test/gitea/outside_account_integration_test.go":    16, // #962: a person's AI's account, on a real Gitea
 	"test/gitea/oidc_integration_test.go":               48, // #613: a sign-in to a real Gitea through a fake issuer
 	"test/e2e/agents_test.go":                           8,
