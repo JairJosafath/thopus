@@ -122,6 +122,8 @@ func main() {
 	var sessionFeature, sessionBinaryURL string
 	var sharedSecrets, sharedPullSecrets stringList
 	var uiServiceAccount string
+	var settingsUsers, settingsGroups stringList
+	var settingsRole string
 	var modelProxyURL string
 	modelPrices := modelPriceFlags{}
 	var chatHomeserver, chatSlackAPIURL string
@@ -260,6 +262,14 @@ func main() {
 	flag.StringVar(&uiServiceAccount, "ui-service-account", "",
 		"The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project "+
 			"namespace for the Factory view's health. None: the UI sees no agent sandboxes.")
+	flag.Var(&settingsUsers, "ui-settings-user",
+		"A user who may change every project's settings from the UI: the operator binds them to --ui-settings-role in "+
+			"each project namespace, while the cluster enforces the admission policies that bound it; repeatable. "+
+			"None: no user may.")
+	flag.Var(&settingsGroups, "ui-settings-group",
+		"The same for a group; repeatable. None: no group may.")
+	flag.StringVar(&settingsRole, "ui-settings-role", "",
+		"The ClusterRole that --ui-settings-user and --ui-settings-group get in each project namespace.")
 	flag.StringVar(&chatHomeserver, "chat-homeserver", "",
 		"The Matrix homeserver of a Chat that names none, such as the chart's in-cluster one. None: each Chat "+
 			"names its homeserver.")
@@ -409,6 +419,15 @@ func main() {
 			os.Exit(1)
 		}
 		uiAccount = types.NamespacedName{Namespace: ns, Name: name}
+	}
+	settingsSubjects, err := controller.SettingsSubjects(settingsUsers, settingsGroups)
+	if err != nil {
+		setupLog.Error(err, "Invalid --ui-settings-user or --ui-settings-group")
+		os.Exit(1)
+	}
+	if len(settingsSubjects) > 0 && settingsRole == "" {
+		setupLog.Error(nil, "--ui-settings-user and --ui-settings-group need --ui-settings-role")
+		os.Exit(1)
 	}
 
 	// A CI image the chart names must be pinned, as hack/render requires: the
@@ -597,6 +616,8 @@ func main() {
 		OperatorVersion:   buildinfo.Version,
 		ChartVersion:      os.Getenv("THOPUS_CHART_VERSION"),
 		UIServiceAccount:  uiAccount,
+		SettingsSubjects:  settingsSubjects,
+		SettingsRole:      settingsRole,
 		Git:               gitClient{},
 		GoCache:           goCache,
 		ClusterDNS:        clusterDNSPeers,
@@ -604,6 +625,15 @@ func main() {
 		ClosedRanges:      closed,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "project")
+		os.Exit(1)
+	}
+	if err := (&controller.UISecretReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		APIReader: mgr.GetAPIReader(),
+		Recorder:  mgr.GetEventRecorder("ui-secrets"),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "ui-secrets")
 		os.Exit(1)
 	}
 	scaffoldOptions, err := features.ScaffoldOptions(sessionFeature, sessionBinaryURL)

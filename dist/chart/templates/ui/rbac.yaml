@@ -440,4 +440,70 @@ subjects:
 {{- end }}
 {{- end }}
 {{- end }}
+{{- with include "thopus.uiSettings" . }}
+---
+# The settings grant (docs/plans/settings-in-the-ui.md, step 8): what a person may
+# change of a project from the UI. No ClusterRoleBinding: the operator binds it in
+# each project namespace, and only while the cluster enforces the admission policies
+# that bound it (--ui-settings-role). create on Secrets reads none; that a Secret is
+# a token of the person's own, and no ServiceAccount's, is the policies' part.
+# settings.ui.thopus.io is served by no API: the policies ask for it, to know who
+# holds the grant.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "thopus.uiName" $ }}-settings
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  verbs: [create]
+- apiGroups: [factory.thopus.io]
+  resources: [agents, chats, deploytargets, gitproviders, projects]
+  verbs: [create, patch]
+- apiGroups: [ui.thopus.io]
+  resources: [settings]
+  verbs: [use]
+---
+# The rest of the grant, in the whole cluster: a namespace of its own for a new
+# project. The policy projects-in-their-own-namespaces says how it looks, and knows
+# who holds this by projects.ui.thopus.io.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "thopus.uiName" $ }}-settings-projects
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: [namespaces]
+  verbs: [create]
+- apiGroups: [ui.thopus.io]
+  resources: [projects]
+  verbs: [use]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "thopus.uiName" $ }}-settings-projects
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "thopus.uiName" $ }}-settings-projects
+subjects:
+{{- $s := fromJson . }}
+{{- range $s.users }}
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: {{ . | quote }}
+{{- end }}
+{{- range $s.groups }}
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: {{ . | quote }}
+{{- end }}
+{{- end }}
 {{- end }}

@@ -4,3 +4,7 @@ resources:
 - chat_people_policy.yaml
 - external_agent_policy.yaml
 - template_answer_policy.yaml
+- settings_secret_policy.yaml
+- settings_address_policy.yaml
+- settings_agent_policy.yaml
+- settings_project_policy.yaml

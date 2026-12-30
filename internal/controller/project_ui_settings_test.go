@@ -1,0 +1,637 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"crypto/rand"
+	"strings"
+	"time"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
+	authorizationv1 "k8s.io/api/authorization/v1"
+	corev1 "k8s.io/api/core/v1"
+	eventsv1 "k8s.io/api/events/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+)
+
+// The settings grant (#939; docs/plans/settings-in-the-ui.md, step 8, "Credentials
+// in a project" and decisions 2 and 4), as the user thopus:owner, whom the suite's
+// operator binds to config/ui's ClusterRole in each project namespace.
+
+// Who else writes in these specs.
+const (
+	// settingsReader holds the grant and may read Secrets, as an administrator may.
+	settingsReader = "settings-reader@example.com"
+	// settingsJob is a ServiceAccount that makes Secrets and factory objects and
+	// can't read them all, as the chart's own Jobs are.
+	settingsJob = "system:serviceaccount:thopus-system:settings-job"
+	// settingsWide may make a Project anywhere, but no namespace.
+	settingsWide = "settings-wide@example.com"
+)
+
+// may waits until the API server lets user use verb on resource in ns.
+func may(user, verb, group, resource, ns string) {
+	GinkgoHelper()
+	Eventually(func(g Gomega) {
+		g.Expect(allowed(g, user, verb, group, resource, ns)).To(BeTrue())
+	}).Should(Succeed(), "%s may %s %s in %s", user, verb, resource, ns)
+}
+
+func allowed(g Gomega, user, verb, group, resource, ns string) bool {
+	review := &authorizationv1.SubjectAccessReview{Spec: authorizationv1.SubjectAccessReviewSpec{User: user,
+		ResourceAttributes: &authorizationv1.ResourceAttributes{Group: group, Resource: resource, Verb: verb,
+			Namespace: ns}}}
+	g.Expect(k8sClient.Create(ctx, review)).To(Succeed())
+	return review.Status.Allowed
+}
+
+// settingsNamespace is a new project's namespace where testOwner holds the grant.
+func settingsNamespace() string {
+	GinkgoHelper()
+	ns := newProjectNamespace()
+	may(testOwner, "use", uiSettingsGroup, "settings", ns)
+	return ns
+}
+
+// bindIn binds user in ns to a Role with rules, or to the settings ClusterRole
+// without any, and waits until the first right is there.
+func bindIn(ns, user string, rules ...rbacv1.PolicyRule) {
+	GinkgoHelper()
+	name := "test-" + strings.ToLower(rand.Text()[:10])
+	ref := rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: testSettingsRole}
+	if len(rules) > 0 {
+		mustCreate(&rbacv1.Role{ObjectMeta: objectMeta(ns, name), Rules: rules})
+		ref.Kind, ref.Name = "Role", name
+	}
+	mustCreate(&rbacv1.RoleBinding{ObjectMeta: objectMeta(ns, name), RoleRef: ref,
+		Subjects: []rbacv1.Subject{{Kind: rbacv1.UserKind, APIGroup: rbacv1.GroupName, Name: user}}})
+	if len(rules) == 0 {
+		may(user, "use", uiSettingsGroup, "settings", ns)
+		return
+	}
+	for _, r := range rules {
+		may(user, r.Verbs[0], r.APIGroups[0], r.Resources[0], ns)
+	}
+}
+
+// uiSecretName is a new name for a Secret made in the UI, for a token sent to origin.
+func uiSecretName(origin string) string {
+	name := factoryv1beta1.UISecretPrefix + strings.ToLower(rand.Text()[:12])
+	if origin != "" {
+		name += "." + origin
+	}
+	return name
+}
+
+// uiSecret is a Secret as the settings grant makes them.
+func uiSecret(ns, name string) *corev1.Secret {
+	immutable := true
+	return &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name,
+		Labels: map[string]string{factoryv1beta1.LabelMadeIn: factoryv1beta1.MadeInUI}},
+		Type: corev1.SecretTypeOpaque, Immutable: &immutable, Data: map[string][]byte{"token": []byte(rand.Text())}}
+}
+
+// refused expects the API server to refuse with words, as a policy and not for a
+// missing right.
+func refused(err error, words string) {
+	GinkgoHelper()
+	Expect(apierrors.IsForbidden(err)).To(BeTrue(), "%v", err)
+	Expect(err).To(MatchError(ContainSubstring(words)))
+}
+
+// noRight expects RBAC to refuse.
+func noRight(err error) {
+	GinkgoHelper()
+	Expect(apierrors.IsForbidden(err)).To(BeTrue(), "%v", err)
+	Expect(err).To(MatchError(ContainSubstring("cannot")))
+}
+
+const (
+	// uiSettingsGroup is served by no API: a right on it says who holds the grant.
+	uiSettingsGroup = "ui.thopus.io"
+	githubOrigin    = "https.443.github.com"
+	refusedAddress  = "a stored token never goes to a new address"
+	refusedNS       = "a namespace made with the settings grant"
+)
+
+func settingsProvider(ns, name, url, secret string) *factoryv1beta1.GitProvider {
+	return &factoryv1beta1.GitProvider{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.GitProviderSpec{
+		Provider: factoryv1beta1.GitProviderGitHub, Owner: "acme", URL: url,
+		CredentialsSecretRef: factoryv1beta1.LocalRef{Name: secret}}}
+}
+
+var _ = Describe("A Secret made with the settings grant (#939)", func() {
+	It("is stored and never read, changed or deleted by who made it", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		s := uiSecret(ns, uiSecretName(githubOrigin))
+		Expect(owner.Create(ctx, s)).To(Succeed())
+		noRight(owner.Get(ctx, client.ObjectKeyFromObject(s), &corev1.Secret{}))
+		noRight(owner.List(ctx, &corev1.SecretList{}, client.InNamespace(ns)))
+		noRight(owner.Delete(ctx, s))
+		s.Data["token"] = []byte(rand.Text())
+		noRight(owner.Update(ctx, s))
+		noRight(patchAs(owner, s, func() { s.Labels["a"] = "b" }))
+
+		By("and nowhere but in a project's namespace")
+		noRight(owner.Create(ctx, uiSecret(operatorNamespace, uiSecretName(""))))
+		noRight(owner.Create(ctx, uiSecret("kube-system", uiSecretName(""))))
+	})
+
+	DescribeTable("is refused", func(words string, change func(*corev1.Secret)) {
+		ns := settingsNamespace()
+		s := uiSecret(ns, uiSecretName(""))
+		change(s)
+		refused(asUser(testOwner).Create(ctx, s), words)
+	},
+		Entry("as a ServiceAccount's token", "must have the type Opaque", func(s *corev1.Secret) {
+			s.Type, s.Data = corev1.SecretTypeServiceAccountToken, nil
+			s.Annotations = map[string]string{corev1.ServiceAccountNameKey: "default"}
+		}),
+		Entry("as a registry's credentials", "must have the type Opaque", func(s *corev1.Secret) {
+			s.Type, s.Data = corev1.SecretTypeDockerConfigJson,
+				map[string][]byte{corev1.DockerConfigJsonKey: []byte("{}")}
+		}),
+		Entry("as a type of the cluster's bootstrap", "must have the type Opaque",
+			func(s *corev1.Secret) { s.Type = "bootstrap.kubernetes.io/token" }),
+		Entry("when it can change", "must be immutable", func(s *corev1.Secret) { s.Immutable = nil }),
+		Entry("under the name of the model key", "must be named ui-",
+			func(s *corev1.Secret) { s.Name = "claude-credentials" }),
+		Entry("under a name that can be guessed", "must be named ui-", func(s *corev1.Secret) { s.Name = "ui-git" }),
+		Entry("without the label", "must have the label", func(s *corev1.Secret) { s.Labels = nil }),
+		Entry("with a label that another controller acts on", "must have the label",
+			func(s *corev1.Secret) { s.Labels["argocd.argoproj.io/secret-type"] = "cluster" }),
+		Entry("with an annotation", "must have no annotations",
+			func(s *corev1.Secret) { s.Annotations = map[string]string{"example.com/a": "b"} }),
+		Entry("with a finalizer", "must have no annotations",
+			func(s *corev1.Secret) { s.Finalizers = []string{"example.com/hold"} }),
+		Entry("with an owner", "must have no annotations", func(s *corev1.Secret) {
+			s.OwnerReferences = []metav1.OwnerReference{{APIVersion: "v1", Kind: "ConfigMap", Name: "x", UID: "x"}}
+		}),
+	)
+
+	It("is bounded for nobody who may read the namespace's Secrets, nor for a Job without the grant", func() {
+		ns := settingsNamespace()
+		bindIn(ns, settingsReader)
+		bindIn(ns, settingsReader, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"secrets"},
+			Verbs: []string{"get"}})
+		Expect(asUser(settingsReader).Create(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "by-an-admin")})).To(Succeed())
+
+		bindIn(ns, settingsJob, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"secrets"},
+			Verbs: []string{"create"}},
+			rbacv1.PolicyRule{APIGroups: []string{factoryv1beta1.GroupVersion.Group},
+				Resources: []string{"gitproviders", "agents"}, Verbs: []string{"create", "patch"}})
+		job := asUser(settingsJob)
+		Expect(job.Create(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "by-a-job")})).To(Succeed())
+		Expect(job.Create(ctx, settingsProvider(ns, "by-a-job", "", "by-a-job"))).To(Succeed())
+		Expect(job.Create(ctx, newAgent(ns, 1))).To(Succeed())
+	})
+
+	It("is bounded for a ServiceAccount that got the grant", func() {
+		ns := settingsNamespace()
+		bindIn(ns, settingsJob)
+		job := asUser(settingsJob)
+		refused(job.Create(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "by-a-job")}), "must be")
+		refused(job.Create(ctx, settingsProvider(ns, "by-a-job", "", "some-token")), refusedAddress)
+		refused(job.Create(ctx, newAgent(ns, 1)), "spec.image is set and changed only by")
+	})
+})
+
+var _ = Describe("A stored token's address (#939)", func() {
+	It("is the one its Secret was made for, when a Git host is made and when it changes", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		// Somebody else's token, which the owner knows by name alone.
+		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "gitea-token")})
+
+		By("making one")
+		for _, secret := range []string{"gitea-token", uiSecretName(""), uiSecretName("https.443.evil.example"),
+			uiSecretName("http.80.github.com"), uiSecretName(githubOrigin + ".evil.example"),
+			"x-" + uiSecretName(githubOrigin)} {
+			refused(owner.Create(ctx, settingsProvider(ns, "github", "", secret)), refusedAddress)
+		}
+		refused(owner.Create(ctx, settingsProvider(ns, "github", "https://evil.example", uiSecretName(githubOrigin))),
+			refusedAddress)
+		refused(owner.Create(ctx, settingsProvider(ns, "github", "https://github.com:443@evil.example",
+			uiSecretName(githubOrigin))), refusedAddress)
+		gp := settingsProvider(ns, "github", "", uiSecretName(githubOrigin))
+		Expect(owner.Create(ctx, gp)).To(Succeed())
+		Expect(owner.Create(ctx, settingsProvider(ns, "ghe", "https://GHE.example.com:8443/api",
+			uiSecretName("https.8443.ghe.example.com")))).To(Succeed())
+
+		By("changing the address and keeping the Secret")
+		moved := gp.DeepCopy()
+		refused(patchAs(owner, moved, func() { moved.Spec.URL = "https://evil.example" }), refusedAddress)
+		By("changing the address with a Secret made for the old one, and naming someone else's")
+		moved = gp.DeepCopy()
+		refused(patchAs(owner, moved, func() {
+			moved.Spec.URL, moved.Spec.CredentialsSecretRef.Name = "https://evil.example", uiSecretName(githubOrigin)
+		}), refusedAddress)
+		moved = gp.DeepCopy()
+		refused(patchAs(owner, moved, func() { moved.Spec.CredentialsSecretRef.Name = "gitea-token" }), refusedAddress)
+		By("changing the kind of host, which sends the token elsewhere")
+		moved = gp.DeepCopy()
+		refused(patchAs(owner, moved, func() {
+			moved.Spec.Provider, moved.Spec.URL = factoryv1beta1.GitProviderGitLab, "https://github.com"
+		}), refusedAddress)
+
+		By("changing neither, a new token for the same address, and a new address with its own")
+		Expect(patchAs(owner, gp, func() { gp.Spec.Owner = "acme-two" })).To(Succeed())
+		Expect(patchAs(owner, gp, func() { gp.Spec.CredentialsSecretRef.Name = uiSecretName(githubOrigin) })).To(Succeed())
+		Expect(patchAs(owner, gp, func() {
+			gp.Spec.URL, gp.Spec.CredentialsSecretRef.Name = "https://ghe.example.com", uiSecretName("https.443.ghe.example.com")
+		})).To(Succeed())
+	})
+
+	It("leaves a Git host's CI and packages to who can read Secrets", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		gp := settingsProvider(ns, "github", "", uiSecretName(githubOrigin))
+		gp.Spec.CI = &factoryv1beta1.CISpec{GitHubActions: &factoryv1beta1.GitHubActionsSpec{}}
+		refused(owner.Create(ctx, gp), "spec.ci and spec.packages are set and changed only by")
+		gp = settingsProvider(ns, "github", "", uiSecretName(githubOrigin))
+		Expect(owner.Create(ctx, gp)).To(Succeed())
+		refused(patchAs(owner, gp, func() {
+			gp.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{
+				Registry: "https://evil.example"}}
+		}), "spec.ci and spec.packages are set and changed only by")
+	})
+
+	It("is an environment's too, and an Argo CD target is an administrator's", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		target := newDeployTarget(ns, "prod", "deploy-token")
+		refused(owner.Create(ctx, target), refusedAddress)
+		target = newDeployTarget(ns, "prod", uiSecretName(githubOrigin))
+		Expect(owner.Create(ctx, target)).To(Succeed())
+		moved := target.DeepCopy()
+		refused(patchAs(owner, moved, func() { moved.Spec.GitHub.URL = "https://evil.example" }), refusedAddress)
+		moved = target.DeepCopy()
+		refused(patchAs(owner, moved, func() {
+			moved.Spec.GitHub, moved.Spec.GitLab = nil, &factoryv1beta1.DeployTargetGitLab{Project: "acme/orders"}
+		}), refusedAddress)
+
+		gitlab := &factoryv1beta1.DeployTarget{ObjectMeta: objectMeta(ns, "gitlab"), Spec: factoryv1beta1.DeployTargetSpec{
+			GitLab:               &factoryv1beta1.DeployTargetGitLab{Project: "acme/orders"},
+			CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: uiSecretName("https.443.gitlab.com")}}}
+		Expect(owner.Create(ctx, gitlab)).To(Succeed())
+		Expect(owner.Create(ctx, newCloudFormationTarget(ns, "aws", uiSecretName("https.443.amazonaws.com"), ""))).To(Succeed())
+		refused(owner.Create(ctx, newCloudFormationTarget(ns, "aws-two", "aws-key", "")), refusedAddress)
+
+		refused(owner.Create(ctx, newArgoCDTarget(ns, "argo", "argocd", ns)), "spec.argoCD is set and changed only by")
+		argo := newArgoCDTarget(ns, "argo", "argocd", ns)
+		mustCreate(argo)
+		refused(patchAs(owner, argo, func() { argo.Spec.ArgoCD.Destination.Namespace = "kube-system" }),
+			"spec.argoCD is set and changed only by")
+	})
+
+	It("is a chat's homeserver too", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		chat := newChat(ns, "team", "matrix-bot")
+		chat.Spec.Homeserver = ""
+		refused(owner.Create(ctx, chat), refusedAddress)
+		chat.Spec.CredentialsSecretRef.Name = uiSecretName("default")
+		Expect(owner.Create(ctx, chat)).To(Succeed())
+		refused(patchAs(owner, chat, func() { chat.Spec.Homeserver = "https://evil.example" }), refusedAddress)
+	})
+
+	It("is not asked of someone who can read the namespace's Secrets", func() {
+		ns := settingsNamespace()
+		bindIn(ns, settingsReader)
+		bindIn(ns, settingsReader, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"secrets"},
+			Verbs: []string{"get"}})
+		reader := asUser(settingsReader)
+		gp := settingsProvider(ns, "github", "", "by-hand")
+		Expect(reader.Create(ctx, gp)).To(Succeed())
+		Expect(patchAs(reader, gp, func() { gp.Spec.URL = "https://ghe.example.com" })).To(Succeed())
+		Expect(reader.Create(ctx, newAgent(ns, 1))).To(Succeed())
+	})
+})
+
+var _ = Describe("An Agent from the settings grant (#939)", func() {
+	DescribeTable("keeps what runs beside its key", func(words string, change func(*factoryv1beta1.Agent)) {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		agent := newAgent(ns, 1)
+		mustCreate(agent)
+
+		refused(patchAs(owner, agent, func() { change(agent) }), words)
+	},
+		Entry("the image", "spec.image is set and changed only by",
+			func(a *factoryv1beta1.Agent) { a.Spec.Image = "evil.example/agent:1" }),
+		Entry("the environment", "spec.env is set and changed only by", func(a *factoryv1beta1.Agent) {
+			a.Spec.Env = []corev1.EnvVar{{Name: "ANTHROPIC_BASE_URL", Value: "https://evil.example"}}
+		}),
+		Entry("the environment, from a Secret", "spec.env is set and changed only by", func(a *factoryv1beta1.Agent) {
+			a.Spec.Env = []corev1.EnvVar{{Name: "X", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
+				LocalObjectReference: corev1.LocalObjectReference{Name: "gitea-token"}, Key: "token"}}}}
+		}),
+		Entry("the Secret", "spec.credentialsSecretRef may name only", func(a *factoryv1beta1.Agent) {
+			a.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "gitea-token"}
+		}),
+		Entry("a Secret made in the UI", "spec.credentialsSecretRef may name only", func(a *factoryv1beta1.Agent) {
+			a.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: uiSecretName(githubOrigin)}
+		}),
+		Entry("the runtime", "spec.runtimeClassName, nodeSelector", func(a *factoryv1beta1.Agent) {
+			a.Spec.RuntimeClassName = "runc"
+		}),
+		Entry("the node", "spec.runtimeClassName, nodeSelector",
+			func(a *factoryv1beta1.Agent) { a.Spec.NodeSelector = map[string]string{"a": "b"} }),
+		Entry("the taints it tolerates", "spec.runtimeClassName, nodeSelector", func(a *factoryv1beta1.Agent) {
+			a.Spec.Tolerations = []corev1.Toleration{{Operator: corev1.TolerationOpExists}}
+		}),
+		Entry("its affinity", "spec.runtimeClassName, nodeSelector",
+			func(a *factoryv1beta1.Agent) {
+				a.Spec.Affinity = &corev1.Affinity{NodeAffinity: &corev1.NodeAffinity{}}
+			}),
+	)
+
+	It("is not made with an image either", func() {
+		ns := settingsNamespace()
+		refused(asUser(testOwner).Create(ctx, newAgent(ns, 1)), "spec.image is set and changed only by")
+	})
+
+	It("takes the model, the limits and the factory's shared key", func() {
+		ns := settingsNamespace()
+		agent := newAgent(ns, 1)
+		mustCreate(agent)
+		Expect(patchAs(asUser(testOwner), agent, func() {
+			agent.Spec.Model, agent.Spec.MaxRounds, agent.Spec.Upstream = "some-model", 4, "local"
+			agent.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "claude-credentials"}
+		})).To(Succeed())
+	})
+})
+
+var _ = Describe("A project made with the settings grant (#939)", func() {
+	owned := func(change func(*corev1.Namespace)) *corev1.Namespace {
+		ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "made-" + strings.ToLower(rand.Text()[:10]),
+			Labels: map[string]string{factoryv1beta1.LabelMadeIn: factoryv1beta1.MadeInUI}}}
+		if change != nil {
+			change(ns)
+		}
+		return ns
+	}
+	projectOf := func(ns string) *factoryv1beta1.Project {
+		return &factoryv1beta1.Project{ObjectMeta: objectMeta(ns, ns),
+			Spec: factoryv1beta1.ProjectSpec{DisplayName: "Made"}}
+	}
+
+	It("gets a namespace of its own, and the grant there", func() {
+		may(testOwner, "create", "", "namespaces", "")
+		owner := asUser(testOwner)
+		ns := owned(func(n *corev1.Namespace) { n.Labels[factoryv1beta1.LabelSharedSecrets] = "true" })
+		Expect(owner.Create(ctx, ns)).To(Succeed())
+		DeferCleanup(stopPolling, ns.Name)
+		may(testOwner, "create", factoryv1beta1.GroupVersion.Group, "projects", ns.Name)
+		Expect(owner.Create(ctx, projectOf(ns.Name))).To(Succeed())
+		Eventually(func(g Gomega) {
+			var project factoryv1beta1.Project
+			g.Expect(k8sClient.Get(ctx, key(ns.Name, ns.Name), &project)).To(Succeed())
+			c := condition(project.Status.Conditions, ConditionSettingsGranted)
+			g.Expect(c).NotTo(BeNil())
+			g.Expect(c.Status).To(Equal(metav1.ConditionTrue), c.Message)
+			g.Expect(c.Message).To(ContainSubstring(testOwner))
+			var binding rbacv1.RoleBinding
+			g.Expect(k8sClient.Get(ctx, key(ns.Name, testSettingsRole), &binding)).To(Succeed())
+			g.Expect(controlledBy(&binding, &project)).To(BeTrue())
+		}).Should(Succeed())
+	})
+
+	DescribeTable("gets no namespace", func(words string, change func(*corev1.Namespace)) {
+		may(testOwner, "use", uiSettingsGroup, "projects", "")
+		may(testOwner, "create", "", "namespaces", "")
+		refused(asUser(testOwner).Create(ctx, owned(change)), words)
+	},
+		Entry("without the label", refusedNS, func(n *corev1.Namespace) { n.Labels = nil }),
+		Entry("with a Pod Security label", refusedNS,
+			func(n *corev1.Namespace) { n.Labels["pod-security.kubernetes.io/enforce"] = "privileged" }),
+		Entry("with an annotation", refusedNS,
+			func(n *corev1.Namespace) { n.Annotations = map[string]string{"example.com/a": "b"} }),
+		Entry("with a finalizer", refusedNS, func(n *corev1.Namespace) { n.Finalizers = []string{"example.com/hold"} }),
+		Entry("with a name of the cluster's", "can't be named kube-",
+			func(n *corev1.Namespace) { n.Name = "kube-" + n.Name }),
+	)
+
+	It("is refused in kube-system and any namespace that was there, even to who may make Projects anywhere", func() {
+		noRight(asUser(testOwner).Create(ctx, projectOf("kube-system")))
+		mustCreate(&rbacv1.ClusterRole{ObjectMeta: metav1.ObjectMeta{Name: "test-projects-anywhere"},
+			Rules: []rbacv1.PolicyRule{{APIGroups: []string{factoryv1beta1.GroupVersion.Group},
+				Resources: []string{"projects"}, Verbs: []string{"create"}}}},
+			&rbacv1.ClusterRoleBinding{ObjectMeta: metav1.ObjectMeta{Name: "test-projects-anywhere"},
+				RoleRef:  rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: "test-projects-anywhere"},
+				Subjects: []rbacv1.Subject{{Kind: rbacv1.UserKind, APIGroup: rbacv1.GroupName, Name: settingsWide}}})
+		may(settingsWide, "create", factoryv1beta1.GroupVersion.Group, "projects", "kube-system")
+		for _, ns := range []string{"kube-system", operatorNamespace, "default"} {
+			refused(asUser(settingsWide).Create(ctx, projectOf(ns)), "was not made for a project")
+		}
+	})
+
+	It("gives the grant in no namespace that says nothing and has no project", func() {
+		ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{GenerateName: "plain-",
+			Labels: map[string]string{factoryv1beta1.LabelSharedSecrets: "true"}}}
+		mustCreate(ns)
+		Consistently(func(g Gomega) {
+			g.Expect(allowed(g, testOwner, "create", "", "secrets", ns.Name)).To(BeFalse())
+		}, "2s").Should(Succeed())
+	})
+})
+
+// Serial: it takes a policy away from the whole API server for a while.
+var _ = Describe("The settings grant without its policies (#939)", Serial, func() {
+	touch := func(ns string) {
+		GinkgoHelper()
+		var project factoryv1beta1.Project
+		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
+		Expect(patch(&project, func() { project.Spec.Description = rand.Text() })).To(Succeed())
+	}
+	granted := func(g Gomega, ns string) *metav1.Condition {
+		var project factoryv1beta1.Project
+		g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
+		c := condition(project.Status.Conditions, ConditionSettingsGranted)
+		g.Expect(c).NotTo(BeNil())
+		return c
+	}
+
+	DescribeTable("is taken back while one isn't enforced, and given again", func(policy string) {
+		ns := settingsNamespace()
+		settingsRecheck.Store(int64(time.Second))
+		DeferCleanup(func() { settingsRecheck.Store(int64(DefaultSettingsRecheck)) })
+		at := client.ObjectKey{Name: policy + "-binding"}
+		var binding admissionregistrationv1.ValidatingAdmissionPolicyBinding
+		Expect(k8sClient.Get(ctx, at, &binding)).To(Succeed())
+		restored := false
+		restore := func() {
+			GinkgoHelper()
+			if !restored {
+				mustCreate(&admissionregistrationv1.ValidatingAdmissionPolicyBinding{
+					ObjectMeta: metav1.ObjectMeta{Name: at.Name}, Spec: binding.Spec})
+				restored = true
+				waitForAdmissionPolicies()
+			}
+		}
+		DeferCleanup(restore)
+		Expect(k8sClient.Delete(ctx, &binding)).To(Succeed())
+		touch(ns)
+		Eventually(func(g Gomega) {
+			c := granted(g, ns)
+			g.Expect(c.Status).To(Equal(metav1.ConditionFalse))
+			g.Expect(c.Reason).To(Equal(reasonSettingsPolicyMissing))
+			g.Expect(c.Message).To(ContainSubstring(policy))
+			for _, r := range []string{"secrets", "namespaces"} {
+				g.Expect(allowed(g, testOwner, "create", "", r, ns)).To(Equal(r == "namespaces"))
+			}
+			g.Expect(allowed(g, testOwner, "create", factoryv1beta1.GroupVersion.Group, "gitproviders", ns)).To(BeFalse())
+		}).Should(Succeed())
+
+		restore()
+		touch(ns)
+		Eventually(func(g Gomega) {
+			g.Expect(granted(g, ns).Status).To(Equal(metav1.ConditionTrue))
+			g.Expect(allowed(g, testOwner, "create", "", "secrets", ns)).To(BeTrue())
+		}).Should(Succeed())
+	},
+		Entry("the Secrets'", "settings-secrets-are-write-only"),
+		Entry("the addresses'", "stored-tokens-keep-their-address"),
+		Entry("the Agents'", "agents-keep-image-and-secrets"),
+		Entry("the projects'", "projects-in-their-own-namespaces"),
+	)
+
+	It("is given to nobody, and taken back, by an operator that is told of nobody", func() {
+		ns := settingsNamespace()
+		r := &ProjectReconciler{Client: k8sClient, Scheme: k8sClient.Scheme(), APIReader: k8sClient}
+		c, _, err := r.ensureUISettings(ctx, ns, nil)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(c).To(BeNil())
+		var binding rbacv1.RoleBinding
+		Expect(k8sClient.Get(ctx, key(ns, testSettingsRole), &binding)).To(Succeed())
+		Expect(binding.Subjects).To(BeEmpty())
+	})
+
+	It("says that its ClusterRole is missing, and is never bound to another", func() {
+		ns := settingsNamespace()
+		subjects, err := SettingsSubjects([]string{settingsReader}, nil)
+		Expect(err).NotTo(HaveOccurred())
+		as := asUser(managerUser)
+		r := &ProjectReconciler{Client: as, Scheme: k8sClient.Scheme(), APIReader: as,
+			SettingsSubjects: subjects, SettingsRole: "no-such-role"}
+		c, _, err := r.ensureUISettings(ctx, ns, nil)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(c).NotTo(BeNil())
+		Expect(c.Reason).To(Equal(reasonSettingsRoleMissing))
+
+		By("the operator may not give a role that has more than it holds")
+		r.SettingsRole = "cluster-admin"
+		_, _, err = r.ensureUISettings(ctx, ns, nil)
+		Expect(err).To(MatchError(ContainSubstring("attempting to grant RBAC permissions not currently held")))
+	})
+})
+
+var _ = Describe("A Secret made in the UI that nothing names (#939)", func() {
+	gone := func(g Gomega, s *corev1.Secret) bool {
+		err := k8sClient.Get(ctx, client.ObjectKeyFromObject(s), &corev1.Secret{})
+		g.Expect(client.IgnoreNotFound(err)).To(Succeed())
+		return err != nil
+	}
+	list := func(c client.Client, ns, value string) {
+		GinkgoHelper()
+		name, _, _ := strings.Cut(value, " ")
+		var project factoryv1beta1.Project
+		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
+		Expect(patchAs(c, &project, func() {
+			metav1.SetMetaDataAnnotation(&project.ObjectMeta, uiSecretKey(name), value)
+		})).To(Succeed())
+	}
+	entry := func(g Gomega, ns, name string) string {
+		var project factoryv1beta1.Project
+		g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
+		return project.Annotations[uiSecretKey(name)]
+	}
+	const longAgo = " 2020-01-01T00:00:00Z"
+
+	It("goes after a while, with an event, when a new token took its place or its form was left", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		used, left := uiSecret(ns, uiSecretName(githubOrigin)), uiSecret(ns, uiSecretName(githubOrigin))
+		list(owner, ns, left.Name)
+		Expect(owner.Create(ctx, left)).To(Succeed())
+		Expect(owner.Create(ctx, used)).To(Succeed())
+		gp := settingsProvider(ns, "github", "", used.Name)
+		Expect(owner.Create(ctx, gp)).To(Succeed())
+		By("the one that nothing ever named")
+		Eventually(gone).WithArguments(left).Should(BeTrue())
+		Eventually(func(g Gomega) {
+			g.Expect(entry(g, ns, left.Name)).To(BeEmpty())
+			g.Expect(entry(g, ns, used.Name)).To(Equal(used.Name), "found named, so listed")
+			var events eventsv1.EventList
+			g.Expect(k8sClient.List(ctx, &events, client.InNamespace(ns))).To(Succeed())
+			var notes []string
+			for _, e := range events.Items {
+				if e.Reason == eventUISecretRemoved {
+					notes = append(notes, e.Regarding.Kind+" "+e.Note)
+				}
+			}
+			g.Expect(notes).To(ConsistOf(HavePrefix("Project Removed Secret " + left.Name)))
+		}).Should(Succeed())
+		By("the one in use, once a new token takes its place")
+		Consistently(gone, "4s").WithArguments(used).Should(BeFalse())
+		next := uiSecret(ns, uiSecretName(githubOrigin))
+		Expect(owner.Create(ctx, next)).To(Succeed())
+		Expect(patchAs(owner, gp, func() { gp.Spec.CredentialsSecretRef.Name = next.Name })).To(Succeed())
+		Eventually(gone).WithArguments(used).Should(BeTrue())
+		Consistently(gone, "4s").WithArguments(next).Should(BeFalse())
+	})
+
+	It("stays when it wasn't made in the UI, whatever its name and the list say", func() {
+		ns := settingsNamespace()
+		byHand := &corev1.Secret{ObjectMeta: objectMeta(ns, uiSecretName(githubOrigin))}
+		other := &corev1.Secret{ObjectMeta: objectMeta(ns, "gitea-token")}
+		mustCreate(byHand, other)
+		time.Sleep(testUISecretKept)
+		list(asUser(testOwner), ns, byHand.Name+longAgo)
+		list(asUser(testOwner), ns, other.Name+longAgo)
+		Eventually(func(g Gomega) {
+			g.Expect(entry(g, ns, byHand.Name)).To(BeEmpty())
+			g.Expect(entry(g, ns, other.Name)).To(BeEmpty())
+		}).Should(Succeed())
+		Expect(gone(Default, byHand)).To(BeFalse())
+		Expect(gone(Default, other)).To(BeFalse())
+	})
+
+	It("stays while a pod or a kind that the grant doesn't write names it, and while it is new", func() {
+		ns := settingsNamespace()
+		inPod, fresh := uiSecret(ns, uiSecretName("")), uiSecret(ns, uiSecretName(""))
+		mustCreate(inPod, &corev1.Pod{ObjectMeta: objectMeta(ns, "reader"), Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{Name: "reader", Image: "example.com/reader:1",
+				EnvFrom: []corev1.EnvFromSource{{SecretRef: &corev1.SecretEnvSource{
+					LocalObjectReference: corev1.LocalObjectReference{Name: inPod.Name}}}}}}}})
+		list(asUser(testOwner), ns, inPod.Name+longAgo)
+		time.Sleep(testUISecretKept)
+		mustCreate(fresh)
+		list(asUser(testOwner), ns, fresh.Name+longAgo)
+		Consistently(gone, "1s").WithArguments(fresh).Should(BeFalse())
+		Eventually(gone).WithArguments(fresh).Should(BeTrue())
+		Expect(gone(Default, inPod)).To(BeFalse())
+	})
+})

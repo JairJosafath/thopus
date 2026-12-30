@@ -93,6 +93,19 @@ const (
 // the Project reconciler lets read each project namespace's pods.
 const testUIAccount = "thopus-ui"
 
+// The settings grant in the suite: config/ui's ClusterRole, and the user that
+// config/manager names.
+const (
+	testSettingsRole = "thopus-ui-settings"
+	testOwner        = "thopus:owner"
+	// testUISecretKept is how long a Secret of the grant that nothing names stays.
+	testUISecretKept = 3 * time.Second
+)
+
+// settingsRecheck is how often the suite's operator asks again whether the grant's
+// policies are enforced: as in production, unless a spec sets less for its duration.
+var settingsRecheck atomic.Int64
+
 // testScaffoldTimeout bounds a scaffold attempt in tests; the fake Git host answers at once.
 const testScaffoldTimeout = 3 * time.Second
 
@@ -392,7 +405,9 @@ var _ = BeforeSuite(func() {
 
 	By("installing the admission policies")
 	for _, file := range []string{"project_name_policy.yaml", "task_chat_annotations_policy.yaml",
-		"chat_people_policy.yaml", "external_agent_policy.yaml", "template_answer_policy.yaml"} {
+		"chat_people_policy.yaml", "external_agent_policy.yaml", "template_answer_policy.yaml",
+		"settings_secret_policy.yaml", "settings_address_policy.yaml", "settings_agent_policy.yaml",
+		"settings_project_policy.yaml"} {
 		Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "policy", file))).To(Succeed())
 	}
 
@@ -408,6 +423,10 @@ var _ = BeforeSuite(func() {
 
 	By("binding thopus-chat's role to its ServiceAccount, there")
 	Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "chat", "rbac.yaml"))).To(Succeed())
+
+	By("making the ClusterRoles of the settings grant, for the UI's owner")
+	Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "ui", "rbac.yaml"),
+		testSettingsRole, testSettingsRole+"-projects")).To(Succeed())
 
 	By("starting the manager with every reconciler, as that ServiceAccount")
 	webhookServer := &heldWebhookServer{Server: webhook.NewServer(webhook.Options{}),
@@ -510,6 +529,11 @@ func setupReconcilers(mgr ctrl.Manager) error {
 	if err != nil {
 		return err
 	}
+	settings, err := SettingsSubjects([]string{testOwner}, nil)
+	if err != nil {
+		return err
+	}
+	settingsRecheck.Store(int64(DefaultSettingsRecheck))
 	// The Argo CD adapter's client, uncached as in cmd/main.go, under the
 	// generated role too.
 	argoClient, err := client.New(managerCfg, client.Options{Scheme: s, Mapper: mgr.GetRESTMapper(),
@@ -533,7 +557,11 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			OperatorVersion: testOperatorVersion, ChartVersion: testChartVersion,
 			UIServiceAccount: k8stypes.NamespacedName{Namespace: operatorNamespace, Name: testUIAccount},
 			Git:              fakeGitClient{gitFake}, GoCache: GoCacheClaims{StorageClass: testGoCacheClass}, RunnerRecordKept: testRunnerRecordKept,
-			RunnerBackoff: testRunnerBackoff, Fence: suiteFence},
+			RunnerBackoff: testRunnerBackoff, Fence: suiteFence,
+			SettingsSubjects: settings, SettingsRole: testSettingsRole,
+			SettingsRecheck: func() time.Duration { return time.Duration(settingsRecheck.Load()) }},
+		&UISecretReconciler{Client: c, Scheme: s, APIReader: mgr.GetAPIReader(),
+			Recorder: mgr.GetEventRecorder("ui-secrets"), Kept: testUISecretKept},
 		&UnitReconciler{Client: crewListFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
 			ScaffoldOptions: sessionFeature, ScaffoldTimeout: testScaffoldTimeout, Recorder: mgr.GetEventRecorder("unit"),
 			ScaffoldSettle: func() time.Duration { return time.Duration(scaffoldSettle.Load()) },
@@ -587,8 +615,9 @@ func setupReconcilers(mgr ctrl.Manager) error {
 	return nil
 }
 
-// applyManifests creates every object in a multi-document YAML file.
-func applyManifests(ctx context.Context, path string) error {
+// applyManifests creates every object in a multi-document YAML file, or only those
+// of the names given.
+func applyManifests(ctx context.Context, path string, names ...string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -602,7 +631,7 @@ func applyManifests(ctx context.Context, path string) error {
 			}
 			return err
 		}
-		if len(obj.Object) == 0 {
+		if len(obj.Object) == 0 || len(names) > 0 && !slices.Contains(names, obj.GetName()) {
 			continue
 		}
 		if err := k8sClient.Create(ctx, &obj); err != nil {

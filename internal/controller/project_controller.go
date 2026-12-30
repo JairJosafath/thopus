@@ -76,6 +76,16 @@ type ProjectReconciler struct {
 	// UIServiceAccount is the UI's ServiceAccount, let read the pods of every
 	// project namespace (ensureUIPodReader); none when its name is empty.
 	UIServiceAccount types.NamespacedName
+	// SettingsSubjects are who the install gives the settings grant, in every
+	// project namespace (ensureUISettings); nobody when empty.
+	SettingsSubjects []rbacv1.Subject
+	// SettingsRole is the ClusterRole they get there, the install's <ui>-settings.
+	SettingsRole string
+	// SettingsRecheck is how often the policies that bound the grant are asked
+	// for again; DefaultSettingsRecheck when nil.
+	SettingsRecheck func() time.Duration
+	// settingsAsked is when each namespace last had them all, a time.Time by name.
+	settingsAsked sync.Map
 	// Git makes the Provider of each GitProvider, for the CI runner pool's
 	// registration token.
 	Git GitClient
@@ -145,7 +155,11 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// A Problem gets its Project from its first round, whose planner needs
 		// the shared pull Secret, so an opted-in namespace is shared into before.
 		recheck, err := r.shareBeforeProject(ctx, req.Namespace)
-		return ctrl.Result{RequeueAfter: recheck}, err
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		settings, err := r.settingsBeforeProject(ctx, req.Namespace)
+		return ctrl.Result{RequeueAfter: soonestRecheck(recheck, settings)}, err
 	}
 	if err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
@@ -181,6 +195,11 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err := r.ensureUIPodReader(ctx, &project); err != nil {
 		return ctrl.Result{}, err
 	}
+	settings, settingsRecheck, err := r.ensureUISettings(ctx, project.Namespace, &project)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	reportSettings(&project, status, settings)
 	if err := r.ensureAgentNetwork(ctx, &project); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -211,7 +230,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	recheck = soonestRecheck(recheck, readRecheck)
+	recheck = soonestRecheck(soonestRecheck(recheck, readRecheck), settingsRecheck)
 	if ci.recheck > 0 && (recheck == 0 || ci.recheck < recheck) {
 		recheck = ci.recheck
 	}
@@ -307,7 +326,8 @@ func metaItems(list client.ObjectList) ([]client.Object, error) {
 // deletions. A
 // Namespace maps to the Project named after it when its shared-secrets label
 // changes, or when it is made with it: the reconcile shares into an opted-in
-// namespace that has no Project yet.
+// namespace that has no Project yet. The same goes for its made-in label, for the
+// settings grant.
 func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	toProject := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
 		return []reconcile.Request{requestFor(obj.GetNamespace(), obj.GetNamespace())}
@@ -335,7 +355,8 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
-			}), builder.WithPredicates(predicate.Or(labelChanged(factoryv1beta1.LabelSharedSecrets), deletionStarted()))).
+			}), builder.WithPredicates(predicate.Or(labelChanged(factoryv1beta1.LabelSharedSecrets),
+			labelChanged(factoryv1beta1.LabelMadeIn), deletionStarted()))).
 		WatchesRawSource(r.Fence.Source(func(ctx context.Context) []reconcile.Request {
 			var projects factoryv1beta1.ProjectList
 			if err := mgr.GetClient().List(ctx, &projects); err != nil {

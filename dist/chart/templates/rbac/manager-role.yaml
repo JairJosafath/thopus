@@ -167,13 +167,11 @@ rules:
   - factory.thopus.io
   resources:
   - agents
-  - bundles
-  - computes
-  - connectors
-  - deployments
-  - domains
+  - frameworks
   - gitproviders
+  - standards
   verbs:
+  - create
   - get
   - list
   - patch
@@ -184,7 +182,6 @@ rules:
   resources:
   - alertsources
   - benchmarks
-  - chats
   - scorers
   verbs:
   - get
@@ -211,6 +208,30 @@ rules:
   - get
   - patch
   - update
+- apiGroups:
+  - factory.thopus.io
+  resources:
+  - bundles
+  - computes
+  - connectors
+  - deployments
+  - domains
+  verbs:
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - factory.thopus.io
+  resources:
+  - chats
+  verbs:
+  - create
+  - get
+  - list
+  - patch
+  - watch
 - apiGroups:
   - factory.thopus.io
   resources:
@@ -245,18 +266,6 @@ rules:
   verbs:
   - update
 - apiGroups:
-  - factory.thopus.io
-  resources:
-  - frameworks
-  - standards
-  verbs:
-  - create
-  - get
-  - list
-  - patch
-  - update
-  - watch
-- apiGroups:
   - metrics.k8s.io
   resources:
   - pods
@@ -287,3 +296,9 @@ rules:
   - patch
   - update
   - watch
+- apiGroups:
+  - ui.thopus.io
+  resources:
+  - settings
+  verbs:
+  - use

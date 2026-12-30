@@ -116,9 +116,11 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 				APIGroups: []string{""}, Resources: []string{"users"}, ResourceNames: []string{uiOwner},
 				Verbs: []string{"impersonate"},
 			}},
+			// The settings grant (#939), which ui_settings_test.go looks at.
+			settingsRole: settingsRules, settingsProjectsRole: settingsProjectsRules,
 		},
 		bound:     oidcBound,
-		users:     map[string][]string{uiName + "-actions": {uiOwner}},
+		users:     map[string][]string{uiName + "-actions": {uiOwner}, settingsProjectsRole: {uiOwner}},
 		uiActions: "account",
 	}
 	cases := []struct {

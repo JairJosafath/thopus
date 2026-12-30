@@ -87,6 +87,14 @@ func grant(user string, roles ...string) {
 				APIGroups: []string{factoryv1beta1.GroupVersion.Group}, Resources: []string{resource},
 				Verbs: personVerbs}}})
 		}
+		// Who makes a Chat with a Secret that somebody else stored must be able to
+		// read it (config/policy/settings_address_policy.yaml, #939).
+		role := &rbacv1.ClusterRole{ObjectMeta: metav1.ObjectMeta{Name: roleChatPeople}}
+		Expect(patchAs(k8sClient, role, func() {
+			role.Rules = []rbacv1.PolicyRule{
+				{APIGroups: []string{factoryv1beta1.GroupVersion.Group}, Resources: []string{"chats"}, Verbs: personVerbs},
+				{APIGroups: []string{""}, Resources: []string{"secrets"}, Verbs: []string{"get"}}}
+		})).To(Succeed())
 	})
 	for _, role := range roles {
 		name := role + "-" + strings.NewReplacer("@", "-at-", ".", "-").Replace(user)
