@@ -198,9 +198,9 @@ operator ends the outside run and starts the round again with the other one. A p
 
 ## 6. The changes
 
-**The API.** `planner` in `spec.external.roles`; `spec.external.codeSecretRef` and `stopped`; `Agent.status` with the account's state and the last sign,
-the first status an Agent has; `Problem.status.proposal` and `outsideAccounts`; a Plan Task may name an issue. All optional, so
-`test/compat` holds.
+**The API.** `planner` in `spec.external.roles`; `spec.external.codeSecretRef` and `stopped`; `Agent.status` with the account's state and the last sign;
+`Problem.status.proposal` and `outsideAccounts`; a Plan Task may name an issue. All optional, so
+`test/compat` holds. The names are [below](#1-the-api-the-policy-the-role).
 
 **The offer.** Each round the Problem opens one issue in its planning repository, *Plan round 2*, makes the branch `plan/2` at `main`, and
 the Task names that issue. From there the outside path is the one that exists: `OutsideTurnMarker`, the markers, the leases. *One
@@ -256,15 +256,50 @@ through #942 and the quickstart. #936 brings the empty Secret of [4](#4-review-a
 
 ### 1. The API, the policy, the role
 
-- **What:** the fields of [6](#6-the-changes) with their CEL rules; the policy's exception for `stopped`; the RBAC markers for `agents/status`.
-- **Files:** `api/v1beta1/{agent,problem,task}_types.go`, `config/{crd,rbac,policy}/`, `internal/controller/agent_connect.go` (the markers), `dist/chart/templates/` (copies), `config/samples/`.
+- **What:** the fields of [6](#6-the-changes) with their CEL rules; the policy's exception for `stopped`; the operator's rights.
+- **Files:** `api/v1beta1/{agent,problem,task}_types.go`, `config/{crd,policy}/`, `dist/chart/templates/` (copies), `config/samples/`.
 - **Done when:** the failing case of each rule is in envtest, and an Agent of today validates unchanged.
+
+What the step settled, for the steps after it:
+
+| Name | What it is, and why so |
+| --- | --- |
+| `Agent.spec.external.codeSecretRef.name` | Only `ui-<8 to 40 small letters and digits>`. The operator deletes that Secret, so the name must not be able to point at another. Every Secret with a token has its address after a dot. Step 7 still takes a Secret only if it is `Opaque` with the key `code` alone |
+| `Agent.spec.external.stopped` | Its delegate may take it away again, with a new code. For anyone else it goes one way, and a machine can't set it |
+| `Agent.status.external` | `account`, `accountMade`, `codeSecret`, `codeExpiresAt`, `connectedAt`, `lastSignAt`. `codeSecret` is the code last taken up: `spec` keeps the name after the Secret is gone, so only another name is a new code |
+| `Agent.status.conditions`, `Connected` | The state is a condition, not a word of its own. Reasons: `Connected`, `WaitingForCode`, `CodeExpired`, `WaitingForSign` (an account that thopus didn't make), `AccountRefused`, `Stopped` |
+| `Problem.status.proposal` | `round`, `task` (it takes the person's word), `commit`, `url`, `agent`, `account`, `since`, `summary`, `removes`, `parts`, `issues`, `effects`, `choices`, `questions`, `context`, `waits`, `leftOut`. `effects` is new: a plan also closes issues and turns requests down, and the person must see that before they approve |
+| `Problem.status.outsideAccounts` | The entries of a Unit's `outsideAccounts` |
+| `Task.spec.issue` of a Plan Task | At most one of `goal` and `issue`; neither, as today, is fine |
+| `Task.status.approval` | The record of the approval, which exists: `require: Person`, `commit`, `approvedBy`. Step 5 applies a plan with an outside run only when `commit` is the plan's and `approvedBy` is set |
+
+**The role needs nothing.** `agents/status` came with `status.image` (#941). Changing an Agent for the finalizer, and reading and
+deleting a Secret, are in it too. So there is no `agent_connect.go` before step 7.
 
 ### 2. The rules
 
 - **What:** what may run outside, when a plan waits, the proposal, what an outside plan may not say.
 - **Files:** `internal/model/{external,task,outside_offer}.go`, new `plan_proposal.go` and `plan_outside.go` there, and their tests.
 - **Done when:** the first row of [the tests](#7-tests) passes, and the spot is still refused by the switch that step 6 turns.
+
+What the step settled, for steps 5 and 6:
+
+| Name in `internal/model` | What it is, and why so |
+| --- | --- |
+| `planOutside` | The switch that step 6 turns. Until then `ExternalRun` refuses a planner as before |
+| `PlanNotOffered`, `TendMode` | A tending round, a pass and a template's draft are never offered. With a planner outside, failed issues are tended as with autopilot `Off` |
+| `PlannedOutside` | One outside run of the Task is enough: a later try inside goes on from what the branch holds |
+| `TaskFacts.PlanOutside`, `PlanAsks`, `TriesFrom` | The wait. There is no fact for autopilot, so none can shorten it. A plan that only asks something builds nothing, so it doesn't wait. Only a word on the Task ends the wait, nothing on the Git host |
+| `TaskStep.TriesAgain` | A person asked for changes: step 5 records that round, and passes it back as `TriesFrom`. `Task.status` has no field for it yet |
+| `CheckOutsidePlan`, `OutsidePlan` | What only a pass can say is refused. A plan that needs a drafted template isn't refused as a try, as another try can't mend it: its round ends in *Needs input*, and nothing is drafted |
+| `PlanNotApproved` | What `applyRound` asks before it applies anything |
+| `ProposePlan` | `status.proposal`, with the same JSON, so that the 64 KiB are its real size |
+| `OutsideLeftovers` | The questions that nobody looked up, marked so. The proposal shows them, so applying has to write them too. They are the operator's own files and leave the approved commit as it is |
+
+**Removals and effects are never left out.** If the effects don't fit with their reasons, they are named together by what they do, and the last
+line says that the reasons are in the plan's text. If they don't fit even so, the plan is refused, and the planner is told to do fewer:
+nobody approves what they can't be shown. A round can hold at most 50 answers of each kind, and those fit when named, so a round that has to
+answer every request isn't stuck. Parts, issues, questions, choices and context are counted in `leftOut` when they don't fit, filled in that order.
 
 ### 3. The Git hosts
 

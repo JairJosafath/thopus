@@ -181,7 +181,11 @@ func (r *ProblemReconciler) roundReleaseTag(ctx context.Context, run *roundApply
 	provider = forUnit(provider, &c)
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	milestones, err := provider.ListAllMilestones(gitCtx, provider.Repository(c.Repository()))
+	repo, err := unitRepository(provider, &c)
+	if err != nil {
+		return "", err
+	}
+	milestones, err := provider.ListAllMilestones(gitCtx, repo)
 	if err != nil {
 		return "", err
 	}

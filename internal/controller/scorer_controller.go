@@ -308,7 +308,10 @@ func (r *ScorerReconciler) fileImprovement(ctx context.Context, scorer *factoryv
 	if err != nil {
 		return err
 	}
-	repo := git.provider.Repository(unit.Repository())
+	repo, err := unitRepository(git.provider, &unit)
+	if err != nil {
+		return err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, defaultGitTimeout)
 	defer cancel()
 	l := model.ImprovementLabel()

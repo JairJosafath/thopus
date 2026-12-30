@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"strings"
 	"sync"
 	"time"
 
@@ -26,6 +27,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -74,6 +77,27 @@ var _ = Describe("An external Agent's rules", func() {
 		Expect(agent.Spec.External.LeaseMinutes).To(Equal(int32(60)))
 		Expect(agent.Spec.External.GraceMinutes).To(Equal(int32(5)))
 		Expect(agent.Spec.Image).To(BeEmpty())
+	})
+
+	It("takes all four roles and a code, and keeps what the operator reports (#962)", func() {
+		agent := externalAgentNamed(ns, "your-ai", factoryv1beta1.ExternalImplementer,
+			factoryv1beta1.ExternalSpecWriter, factoryv1beta1.ExternalTriager, factoryv1beta1.ExternalPlanner)
+		agent.Spec.External.CodeSecretRef = &factoryv1beta1.LocalRef{Name: "ui-" + strings.Repeat("a", 20)}
+		mustCreate(agent)
+
+		By("the operator writing the status under its own role")
+		at := metav1.NewTime(time.Now().Truncate(time.Second))
+		operator := asUser(managerUser)
+		orig := agent.DeepCopy()
+		agent.Status.External = &factoryv1beta1.AgentExternalStatus{Account: "laptop", AccountMade: true,
+			CodeSecret: agent.Spec.External.CodeSecretRef.Name, CodeExpiresAt: &at, ConnectedAt: &at, LastSignAt: &at}
+		setCondition(&agent.Status.Conditions, agent.Generation, factoryv1beta1.ConditionConnected,
+			metav1.ConditionTrue, factoryv1beta1.ReasonAgentConnected, "Account laptop is connected")
+		want := agent.Status.DeepCopy()
+		Expect(operator.Status().Patch(ctx, agent, client.MergeFrom(orig))).To(Succeed())
+		Expect(k8sClient.Get(ctx, key(ns, agent.Name), agent)).To(Succeed())
+		Expect(agent.Status.External).To(Equal(want.External))
+		Expect(condition(agent.Status.Conditions, factoryv1beta1.ConditionConnected)).NotTo(BeNil())
 	})
 
 	DescribeTable("refuses a bad Agent",
@@ -143,6 +167,12 @@ var _ = Describe("An external Agent's rules", func() {
 		Entry("a grace over its bound", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.GraceMinutes = 61
 		}, "spec.external.graceMinutes"),
+		Entry("a code in a Secret that holds a token for an address (#962)", func(a *factoryv1beta1.Agent) {
+			a.Spec.External.CodeSecretRef = &factoryv1beta1.LocalRef{Name: "ui-" + strings.Repeat("a", 20) + ".github.com"}
+		}, "codeSecretRef names a one-time code's Secret"),
+		Entry("a code in the factory's own Secret (#962)", func(a *factoryv1beta1.Agent) {
+			a.Spec.External.CodeSecretRef = &factoryv1beta1.LocalRef{Name: "claude-credentials"}
+		}, "codeSecretRef names a one-time code's Secret"),
 		Entry("an account that is no login", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.Account = "jane doe"
 		}, "spec.external.account"),
@@ -276,6 +306,24 @@ var _ = Describe("Where an external Agent may stand", func() {
 				return task
 			}, model.ReasonExternalNotAllowed, "no Crew of Unit orders-api names it as its implementer"),
 	)
+
+	It("stops a Plan Task whose external planner lists the role, until one is built (#962)", func() {
+		ns := newProjectNamespace()
+		mustCreate(externalAgentNamed(ns, "your-ai", factoryv1beta1.ExternalPlanner))
+		mustCreate(newProblem(ns, "shop"))
+		task := newPlanTask(ns, "shop-plan-9")
+		task.Spec.ProblemRef = &factoryv1beta1.LocalRef{Name: "shop"}
+		task.Spec.Issue = 2
+		task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "your-ai"}
+		task.Labels = map[string]string{factoryv1beta1.LabelProblemRound: "9"}
+		mustCreate(task)
+		Eventually(func(g Gomega) {
+			cond := condition(getTask(g, ns, task.Name).Status.Conditions, ConditionProgressing)
+			g.Expect(cond).NotTo(BeNil())
+			g.Expect(cond.Reason).To(Equal(model.ReasonExternalNotAllowed))
+			g.Expect(cond.Message).To(ContainSubstring("a planner always runs in the cluster"))
+		}).Should(Succeed())
+	})
 
 	It("stops a Triage Task whose external triager does not list the role", func() {
 		ns := newProjectNamespace()

@@ -2332,6 +2332,54 @@ spec:
                   reflects.
                 format: int64
                 type: integer
+              outsideAccounts:
+                description: |-
+                  outsideAccounts are the Git accounts of the external Agents that plan the
+                  Problem, each with the write access the operator gave it on the Problem's
+                  repository, waits for, or refused, as a Unit's are. An account is listed
+                  before its access is given and dropped after it is taken away. Planned
+                  (#962): nothing sets it yet.
+                items:
+                  description: |-
+                    UnitOutsideAccount is an external Agent's account on the Unit's
+                    repository.
+                  properties:
+                    account:
+                      description: account is its spec.external.account.
+                      maxLength: 40
+                      type: string
+                    agent:
+                      description: agent names the external Agent.
+                      maxLength: 253
+                      type: string
+                    message:
+                      description: message says it in words.
+                      maxLength: 1024
+                      type: string
+                    reason:
+                      description: |-
+                        reason is why it was refused, or waits: AccountIsOperators,
+                        AccountInUse, AccountAlreadyWrites, AccountAdministers or
+                        AccountNotInvited.
+                      maxLength: 64
+                      type: string
+                    state:
+                      description: state is Given, NotInvited or Refused.
+                      enum:
+                      - Given
+                      - NotInvited
+                      - Refused
+                      type: string
+                  required:
+                  - account
+                  - agent
+                  - state
+                  type: object
+                maxItems: 16
+                type: array
+                x-kubernetes-list-map-keys:
+                - agent
+                x-kubernetes-list-type: map
               parallel:
                 description: |-
                   parallel is how many issues each Crew the Problem made works on at once,
@@ -2597,6 +2645,448 @@ spec:
                   the prompts after them wait for the next round.
                 format: int32
                 type: integer
+              proposal:
+                description: |-
+                  proposal is what the plan that waits for a person would do, while a round
+                  planned outside the cluster waits (docs/plans/plan-with-your-own-ai.md).
+                  The operator works it out from the plan it checked, never from what the
+                  planner says of it, and takes it away when the plan is applied, replaced or
+                  dropped. Planned (#962): nothing sets it yet.
+                properties:
+                  account:
+                    maxLength: 40
+                    type: string
+                  agent:
+                    description: |-
+                      agent names the external Agent that planned it, and account the login it
+                      pushed it as.
+                    maxLength: 253
+                    type: string
+                  choices:
+                    description: choices are what the planner chose, in plain words.
+                      Nobody checked them.
+                    items:
+                      maxLength: 500
+                      type: string
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  commit:
+                    description: |-
+                      commit is the one the operator checked and all of this is of. An approval
+                      counts for it alone.
+                    maxLength: 64
+                    minLength: 1
+                    type: string
+                  context:
+                    description: |-
+                      context is the open context as the plan would leave it, in the form of
+                      status.context.
+                    items:
+                      description: |-
+                        ProblemContextItem is one file of a Problem's open context as the UI
+                        draws it: its kind, name, links and the Units it names, never its text
+                        (docs/plans/done/ontology.md, "The UI").
+                      properties:
+                        about:
+                          description: |-
+                            about are the files and links a rule, fact, question or example is on;
+                            the first 20. A link is named as from/word/to.
+                          items:
+                            maxLength: 200
+                            type: string
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        because:
+                          description: because are the facts a rule rests on; the
+                            first 20.
+                          items:
+                            maxLength: 63
+                            type: string
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        core:
+                          description: |-
+                            core is what a typed file is, such as goal, actor, action, thing, rule,
+                            fact, question or example; empty for a free note. A later release may
+                            know more.
+                          maxLength: 63
+                          type: string
+                        gaps:
+                          description: |-
+                            gaps are what nobody has said yet about it or a link it starts; the
+                            first 20. A gap stops nothing.
+                          items:
+                            description: ProblemContextGap is one thing a Problem's
+                              context doesn't say yet.
+                            properties:
+                              key:
+                                description: key is the word that closes it in a question's
+                                  closes.
+                                maxLength: 200
+                                minLength: 1
+                                type: string
+                              text:
+                                description: text says it in a sentence.
+                                maxLength: 200
+                                type: string
+                            required:
+                            - key
+                            - text
+                            type: object
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        kind:
+                          description: |-
+                            kind is the file's kind, any one word; Unreadable for a file whose form
+                            is wrong.
+                          maxLength: 63
+                          minLength: 1
+                          type: string
+                        links:
+                          description: links name other context files or Units of
+                            the Problem; the first 20.
+                          items:
+                            description: ProblemContextLink is one link of a context
+                              file.
+                            properties:
+                              affects:
+                                description: |-
+                                  affects is the end, from or to, that a change of the other touches; only on
+                                  a link that relates two things.
+                                maxLength: 63
+                                type: string
+                              as:
+                                description: as says how, in a word or a few; empty
+                                  when the file says nothing.
+                                maxLength: 63
+                                type: string
+                              effect:
+                                description: effect is what a typed file's link changes,
+                                  such as "free > reserved".
+                                maxLength: 200
+                                type: string
+                              sign:
+                                description: |-
+                                  sign says whether a link to a goal helps or hurts it; empty when the file
+                                  doesn't say.
+                                maxLength: 63
+                                type: string
+                              standing:
+                                description: standing is the link's own, when it says
+                                  another than its file.
+                                maxLength: 63
+                                type: string
+                              to:
+                                description: to is the context file or Unit it links
+                                  to.
+                                maxLength: 63
+                                minLength: 1
+                                type: string
+                              verb:
+                                description: verb is the file's own word for a link
+                                  that relates two things.
+                                maxLength: 200
+                                type: string
+                              when:
+                                description: when is the condition under which a typed
+                                  file's link holds.
+                                maxLength: 200
+                                type: string
+                            required:
+                            - to
+                            type: object
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        name:
+                          description: name is the file's name, context/<name>.md.
+                          maxLength: 63
+                          minLength: 1
+                          type: string
+                        origin:
+                          description: |-
+                            origin says where a typed thing or actor comes from: made, computed, world,
+                            given or outside; empty when the file doesn't say.
+                          maxLength: 63
+                          type: string
+                        scope:
+                          description: scope is the part of the Problem a typed file
+                            is at home in, one word.
+                          maxLength: 63
+                          type: string
+                        standing:
+                          description: |-
+                            standing says how sure a typed file is: stated by the person, assumed
+                            or checked.
+                          maxLength: 63
+                          type: string
+                        units:
+                          description: units are the Units of the Problem it names;
+                            the first 20.
+                          items:
+                            maxLength: 63
+                            type: string
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        wrong:
+                          description: |-
+                            wrong says what is wrong in the file. What is wrong isn't used, and
+                            stops nothing else.
+                          maxLength: 500
+                          type: string
+                      required:
+                      - kind
+                      - name
+                      type: object
+                    maxItems: 300
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  effects:
+                    description: |-
+                      effects are what else applying it does, in plain words, such as an issue
+                      it closes or a request it turns down.
+                    items:
+                      maxLength: 500
+                      type: string
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  issues:
+                    description: issues are the issues it files, in the plan's order.
+                    items:
+                      description: ProblemProposalIssue is an issue a proposal files.
+                      properties:
+                        criteria:
+                          description: criteria are its acceptance criteria.
+                          items:
+                            maxLength: 512
+                            type: string
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        "n":
+                          description: n is its number in the plan.
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        title:
+                          description: title of the issue.
+                          maxLength: 255
+                          type: string
+                        unit:
+                          description: unit is the part it is for.
+                          maxLength: 253
+                          type: string
+                      required:
+                      - "n"
+                      - title
+                      - unit
+                      type: object
+                    maxItems: 100
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  leftOut:
+                    description: leftOut counts the entries that didn't fit; unset
+                      when all did.
+                    properties:
+                      choices:
+                        format: int32
+                        minimum: 0
+                        type: integer
+                      context:
+                        format: int32
+                        minimum: 0
+                        type: integer
+                      issues:
+                        format: int32
+                        minimum: 0
+                        type: integer
+                      parts:
+                        format: int32
+                        minimum: 0
+                        type: integer
+                      questions:
+                        format: int32
+                        minimum: 0
+                        type: integer
+                    type: object
+                  parts:
+                    description: parts are the parts it makes or changes.
+                    items:
+                      description: ProblemProposalPart is a part a proposal makes
+                        or changes.
+                      properties:
+                        builtOn:
+                          description: builtOn names the Bundle or the Framework it
+                            is scaffolded from.
+                          maxLength: 253
+                          type: string
+                        change:
+                          description: change is New or Changed.
+                          enum:
+                          - New
+                          - Changed
+                          type: string
+                        description:
+                          description: description says what the part does.
+                          maxLength: 1000
+                          type: string
+                        differs:
+                          description: differs says, for a Changed one, what the plan
+                            changes, in plain words.
+                          items:
+                            maxLength: 300
+                            type: string
+                          maxItems: 20
+                          type: array
+                          x-kubernetes-list-type: atomic
+                        name:
+                          description: name of the part, the Unit's.
+                          maxLength: 253
+                          type: string
+                        type:
+                          description: type of the Unit.
+                          maxLength: 63
+                          type: string
+                      required:
+                      - change
+                      - name
+                      - type
+                      type: object
+                    maxItems: 40
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  questions:
+                    description: |-
+                      questions are its open questions, each with what is built meanwhile, as
+                      status.questions has them.
+                    items:
+                      description: |-
+                        ProblemNeedsYou is an item only the person can decide: the question, what the
+                        Problem would do and why. A prompt answers it.
+                      properties:
+                        kind:
+                          description: |-
+                            kind of the item: Issue, Task, Crew, Unit, Request, Preference, Reshape,
+                            Problem, Question or Template. A Question is one the plan went ahead on an assumption
+                            for; a prompt answers it, and nothing waits for it. A
+                            Request is answered in spec.releases[].requests or
+                            spec.requestSources, and a Unit whose Standard files an update left
+                            out on the Unit, not by a prompt. A Preference is a preference the
+                            planner learned, answered yes or no in a prompt. A Template is one an
+                            agent drafted, or a shared one, answered in spec.templateAnswer.
+                          enum:
+                          - Issue
+                          - Task
+                          - Crew
+                          - Unit
+                          - Request
+                          - Preference
+                          - Reshape
+                          - Problem
+                          - Question
+                          - Template
+                          type: string
+                        name:
+                          description: |-
+                            name of the item; unit#number for an issue, owner/name#number for
+                            a request, or source:key for a request source's item.
+                          maxLength: 320
+                          type: string
+                        question:
+                          description: question says in one sentence what needs the
+                            person.
+                          maxLength: 1000
+                          type: string
+                        recommend:
+                          description: recommend is what the Problem would do.
+                          maxLength: 1000
+                          type: string
+                        since:
+                          description: since when the item needs the person.
+                          format: date-time
+                          type: string
+                        why:
+                          description: why the Problem would do it.
+                          maxLength: 1000
+                          type: string
+                      required:
+                      - kind
+                      - name
+                      - question
+                      type: object
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  removes:
+                    description: |-
+                      removes are the parts it takes away, each merged into another. All of them
+                      are here: none is ever left out.
+                    items:
+                      description: ProblemProposalRemoval is a part a proposal takes
+                        away.
+                      properties:
+                        into:
+                          description: into is the part it is merged into.
+                          maxLength: 253
+                          type: string
+                        unit:
+                          description: unit is the part that goes.
+                          maxLength: 253
+                          type: string
+                        why:
+                          description: why, in the planner's words.
+                          maxLength: 1000
+                          type: string
+                      required:
+                      - into
+                      - unit
+                      type: object
+                    maxItems: 40
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  round:
+                    description: round is the round the plan is of.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  since:
+                    description: since is when it began to wait.
+                    format: date-time
+                    type: string
+                  summary:
+                    description: summary is the planner's own, in a sentence or two.
+                    maxLength: 1000
+                    type: string
+                  task:
+                    description: |-
+                      task names the Plan Task that waits, which takes the person's word: the
+                      annotation factory.thopus.io/approve-spec or spec-changes.
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                  url:
+                    description: url is the plan's whole text on the Git host, at
+                      commit.
+                    maxLength: 2048
+                    type: string
+                  waits:
+                    description: |-
+                      waits says what won't start after the approval, and why, such as
+                      building while no reviewer has a model; empty when all of it starts.
+                    maxLength: 500
+                    type: string
+                required:
+                - agent
+                - commit
+                - round
+                - task
+                type: object
               questions:
                 description: |-
                   questions are the open questions for the person the context holds, each

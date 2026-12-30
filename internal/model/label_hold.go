@@ -90,6 +90,13 @@ func AppAccount(login string) bool { return appAccount.MatchString(strings.ToLow
 
 var appAccount = regexp.MustCompile(`\[bot\]$|^(project|group)_\d+_bot(_|\d*$)`)
 
+// DeletedAccount reports whether login is how a Git host shows an account that
+// is gone: ghost, in any case and with a number where that name was taken, or
+// no name. Whose it was can't be told, so what it did is no person's.
+func DeletedAccount(login string) bool { return deletedAccount.MatchString(strings.ToLower(login)) }
+
+var deletedAccount = regexp.MustCompile(`^(ghost\d*)?$`)
+
 // personLabelsPrefix starts PersonLabelsMessage.
 const personLabelsPrefix = "The Crew's approval rules ask for a person for these labels, seen on the issue: "
 

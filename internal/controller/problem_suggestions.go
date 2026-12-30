@@ -129,7 +129,7 @@ func (r *ProblemReconciler) suggestionsToCheck(ctx context.Context, problem *fac
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	for _, c := range units.Items {
-		if c.Status.RepositoryURL == "" || !slices.ContainsFunc(numbers, func(n int) bool { return !listed(c.Name, n) }) {
+		if madeIn(&c) == "" || !slices.ContainsFunc(numbers, func(n int) bool { return !listed(c.Name, n) }) {
 			continue
 		}
 		provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, c.Namespace, c.Spec.GitProviderRef.Name)
@@ -137,7 +137,7 @@ func (r *ProblemReconciler) suggestionsToCheck(ctx context.Context, problem *fac
 			return nil, err
 		}
 		provider = forUnit(provider, &c)
-		repo := provider.Repository(c.Repository())
+		repo := provider.Repository(madeIn(&c))
 		for _, n := range numbers {
 			if listed(c.Name, n) {
 				continue
@@ -201,12 +201,15 @@ func (r *ProblemReconciler) answerSuggestions(ctx context.Context, run *roundApp
 		if err != nil {
 			return took, skipped, fmt.Errorf("reading Unit %s: %w", a.Unit, err)
 		}
+		if madeIn(&c) == "" {
+			continue // nothing waits where it was never made
+		}
 		provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, c.Namespace, c.Spec.GitProviderRef.Name)
 		if err != nil {
 			return took, skipped, err
 		}
 		provider = forUnit(provider, &c)
-		repo := provider.Repository(c.Repository())
+		repo := provider.Repository(madeIn(&c))
 		issue, err := provider.GetIssue(gitCtx, repo, a.Issue)
 		if errors.Is(err, ports.ErrIssueNotFound) {
 			continue // deleted on the Git host: nothing waits
@@ -259,12 +262,15 @@ func (r *ProblemReconciler) foundMissing(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return "", fmt.Errorf("reading Unit %s: %w", a.Unit, err)
 	}
+	if madeIn(&c) == "" {
+		return model.FoundGone, nil
+	}
 	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, c.Namespace, c.Spec.GitProviderRef.Name)
 	if err != nil {
 		return "", err
 	}
 	provider = forUnit(provider, &c)
-	issue, err := provider.GetIssue(ctx, provider.Repository(c.Repository()), a.Issue)
+	issue, err := provider.GetIssue(ctx, provider.Repository(madeIn(&c)), a.Issue)
 	if errors.Is(err, ports.ErrIssueNotFound) {
 		return model.FoundGone, nil
 	}

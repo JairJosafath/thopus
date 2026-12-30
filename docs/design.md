@@ -375,6 +375,23 @@ different failure, or a Git error it retries); it shows `Scaffolding` only
 once the attempt is about to push, so one that fails the same way again
 never seems to move (#237).
 
+**A repository counts as the project's once its Unit was scaffolded or
+adopted there.** Until then a Unit only names it: `status.repositoryURL` is
+empty, and `RepositoryCreated` gives the address in its message. From then on
+`status.scaffoldedPlace` says where the Unit is, and everything the operator
+does for a Unit is done there: the credential that reads the project's other
+repositories and the `THOPUS_READ_TOKEN` of their CI jobs, the event hook on a
+host that hooks each repository, the issues, milestones and pull requests it
+reads and writes, the agents' and the outside accounts' access. A Unit that a
+move sends elsewhere stays in the place it has until the new one is
+scaffolded. No work starts on a Unit that isn't `Ready` in the place its spec
+names. A reshape's source that no Unit is in any more is read while its main
+still holds the `.thopus.yaml` that names the project and the Unit. One rule
+says all this, `model.MadeRepository`. A Unit that went `Ready` before the
+operator recorded the place counts where its `repositoryURL` says, and the
+operator records it. The operator keeps its `THOPUS_READ_TOKEN` and its hook
+only on repositories that count, and touches nobody else's secrets and hooks.
+
 **Adopting a repository.** A Unit with `spec.adopt: true` (set at
 creation, immutable) takes over a repository that already has commits and
 is never scaffolded: the operator writes nothing to its main. It checks
@@ -934,6 +951,18 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
   `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
   operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *One account, one holder.* Two projects can give their agents one name: unit `c` of project `a-b`
+  and unit `b-c` of project `a` both read `a-b-c-agent`. The account's description on Gitea says
+  whose it is, by project and unit, which only an administrator writes: an agent's token can't. Who comes
+  second, a Unit or a Problem's planner, gets a name that ends in a hash of its own, and keeps it when the
+  first name gets free. A Unit is never told to be named otherwise, as neither a Unit nor a project can be
+  renamed.
+- *A name is at most 40 characters*, as Gitea wants, so a long project's name is shortened in it. The factory
+  knows its agents by either form.
+- *An account of a release until v0.34.1* has no such note. It is the Unit's on whose repository it works, and
+  gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
+  keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
+  operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
 - *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
   the other. Its `login_name` is a mark that holds the Agent's `uid`,
   and no name can be one. The operator finds it by that mark alone.
@@ -3430,6 +3459,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; every other write refuses a dry run (#994) |
+| Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
@@ -4065,7 +4095,8 @@ reads, and opening a merge request would take the scope of the whole API,
   thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token; that
   account is locked and stays, as the author of what it wrote.
 - **Implementer, spec writer and triager only.** An external Agent lists
-  the roles it may fill, and the CRD's enum holds no other: the reviewer
+  the roles it may fill, and the CRD's enum holds one other, `planner`, which
+  the operator refuses until #962 is built: the reviewer
   and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
   built), and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
@@ -4089,7 +4120,9 @@ reads, and opening a merge request would take the scope of the whole API,
 - **A person registers it, as themselves.** The admission policy refuses a
   ServiceAccount's or a node's write that sets or changes an Agent's
   `external` block, and the block names the person whose delegate the
-  Agent is, in the API server's words.
+  Agent is, in the API server's words. One change is open to every person who may
+  change Agents: `stopped` to true, with the rest of the block as it was, since it
+  only takes access away. Only the delegate starts it again.
 - **Where the agent reaches the host.** The chart's Gitea answers in the
   cluster, on a port-forward, which a person runs, and at
   `gitea.externalURL` where one is set (#121), and registration is

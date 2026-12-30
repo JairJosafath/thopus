@@ -44,7 +44,8 @@ type AgentAccessEnv struct {
 // credential it mints writes to its repository and no other, can't push to
 // a protected main, and is refused once the access is removed;
 // RevokeOldAgentTokens keeps the current credential; removing and revoking
-// are safe to repeat, and to call for a user that isn't there.
+// are safe to repeat, and to call for a user that isn't there. A host whose
+// agents have accounts (ports.AgentAccounts) gives no two holders the same.
 func AgentAccess(t *testing.T, env AgentAccessEnv) {
 	t.Helper()
 	ctx, cancel := suiteContext()
@@ -54,6 +55,7 @@ func AgentAccess(t *testing.T, env AgentAccessEnv) {
 		{"can't push to a protected main", agentSuite.protectedMain},
 		{"is refused once removed", agentSuite.removed},
 		{"keeps the current credential when revoking old ones", agentSuite.revokesOld},
+		{"gives no two holders the same account", agentSuite.namesApart},
 	})
 }
 
@@ -171,4 +173,54 @@ func (s agentSuite) revokesOld(t *testing.T) {
 		}
 	}
 	s.pushes(t, h, creds, repo, head)
+}
+
+func (s agentSuite) namesApart(t *testing.T) {
+	h, access, repos, heads, shared := s.seeded(t, contractRepo, otherRepo)
+	accounts, ok := access.(ports.AgentAccounts)
+	if !ok {
+		t.Skip("the host's agents have no accounts")
+	}
+	owner := repos[0].Owner
+	holders := []ports.AgentHolder{
+		{Name: owner + "-a/b", Users: []string{shared, owner + "-1-agent"}},
+		{Name: owner + "/a-b", Users: []string{shared, owner + "-2-agent"}},
+	}
+	creds := make([]ports.Credentials, len(holders))
+	for i, holder := range holders {
+		t.Cleanup(func() { _ = access.RemoveAgentAccess(context.Background(), repos[i], holder.Users[1]) })
+		if user := must(accounts.FindAgentAccount(s.ctx, repos[i], holder))(t); user != "" {
+			t.Errorf("FindAgentAccount() of %s before it has one = %q", holder.Name, user)
+		}
+		user, live, err := accounts.ClaimAgentAccount(s.ctx, repos[i], holder, ports.Credentials{})
+		if want := holder.Users[i]; err != nil || user != want || live {
+			t.Fatalf("ClaimAgentAccount() of %s = %q, %v, %v; want %q, with no credential", holder.Name, user, live, err, want)
+		}
+		creds[i] = s.mint(t, access, repos[i], user)
+	}
+	for i, holder := range holders {
+		user, live, err := accounts.ClaimAgentAccount(s.ctx, repos[i], holder, creds[i])
+		if err != nil || user != creds[i].Username || !live {
+			t.Errorf("ClaimAgentAccount() of %s again = %q, %v, %v; want %q still, live", holder.Name, user, live, err,
+				creds[i].Username)
+		}
+		if _, live, err := accounts.ClaimAgentAccount(s.ctx, repos[i], holder, creds[1-i]); err != nil || live {
+			t.Errorf("ClaimAgentAccount() of %s with the other's credential = live %v, %v; want it not", holder.Name, live, err)
+		}
+		s.pushes(t, h, creds[i], repos[i], heads[i])
+		s.refused(t, h, creds[i], repos[1-i], heads[1-i], "task/other", "", "the other holder's")
+	}
+
+	// The first goes, and the second keeps its own.
+	if err := access.RemoveAgentAccess(s.ctx, repos[0], shared); err != nil {
+		t.Fatal(err)
+	}
+	if user := must(accounts.FindAgentAccount(s.ctx, repos[0], holders[0]))(t); user != "" {
+		t.Errorf("FindAgentAccount() of %s once it is removed = %q", holders[0].Name, user)
+	}
+	user, live, err := accounts.ClaimAgentAccount(s.ctx, repos[1], holders[1], creds[1])
+	if err != nil || user != creds[1].Username || !live {
+		t.Errorf("ClaimAgentAccount() of %s once %s is free = %q, %v, %v; want %q still, live", holders[1].Name, shared, user,
+			live, err, creds[1].Username)
+	}
 }

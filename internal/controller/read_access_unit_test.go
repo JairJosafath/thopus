@@ -78,6 +78,9 @@ func TestProjectRepositoriesOfSharedUnits685(t *testing.T) {
 	t.Parallel()
 	unit := func(name, provider, url string, place, scaffolded *factoryv1beta1.UnitPlace) client.Object {
 		u := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", name)}
+		if url != "" {
+			u.Status.Phase = factoryv1beta1.UnitReady
+		}
 		u.Spec.GitProviderRef.Name = provider
 		u.Spec.Place = place
 		u.Status.RepositoryURL, u.Status.ScaffoldedPlace = url, scaffolded
@@ -90,7 +93,7 @@ func TestProjectRepositoriesOfSharedUnits685(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(
 		unit("orders", "forge", url, in("shop", "orders"), in("shop", "orders")),
 		unit("cart", "forge", url, in("shop", "cart"), in("shop", "cart")),
-		unit("web", "forge", url, nil, nil),
+		unit("web", "forge", "https://git.example.com/apps/web", nil, nil),
 		unit("moving", "forge", url, in("not-made-yet", "moving"), in("old-home", "moving")),
 		unit("unmade", "forge", "", in("unmade-repo", "unmade"), nil),
 		unit("elsewhere", "other", url, nil, nil),

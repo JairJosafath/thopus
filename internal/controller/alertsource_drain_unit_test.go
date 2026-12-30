@@ -59,7 +59,8 @@ func newAlertDrainUnit(t *testing.T) *alertDrainUnit {
 			&corev1.Secret{ObjectMeta: objectMeta("shop", "alerts-webhook"),
 				Data: map[string][]byte{model.AlertSecretKeyToken: []byte(u.token)}},
 			&factoryv1beta1.Unit{ObjectMeta: objectMeta("shop", "orders-api"),
-				Spec: factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}},
+				Status: factoryv1beta1.UnitStatus{Phase: factoryv1beta1.UnitReady},
+				Spec:   factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}},
 			&corev1.Secret{ObjectMeta: objectMeta("shop", "git-credentials"),
 				Data: map[string][]byte{"username": []byte("thopus"), "token": []byte("t")}},
 			&factoryv1beta1.GitProvider{ObjectMeta: objectMeta("shop", "git"), Spec: factoryv1beta1.GitProviderSpec{

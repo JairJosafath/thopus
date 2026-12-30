@@ -1588,6 +1588,220 @@ type ProblemPartNeed struct {
 	Make string `json:"make,omitempty"`
 }
 
+// ProblemProposal is a checked plan that waits for a person's approval, as the
+// person reads it before they give it. It holds at most 64 KiB; leftOut counts
+// what that left out, and url has the whole text.
+type ProblemProposal struct {
+	// round is the round the plan is of.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// task names the Plan Task that waits, which takes the person's word: the
+	// annotation factory.thopus.io/approve-spec or spec-changes.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Task string `json:"task"`
+
+	// commit is the one the operator checked and all of this is of. An approval
+	// counts for it alone.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	Commit string `json:"commit"`
+
+	// url is the plan's whole text on the Git host, at commit.
+	// +kubebuilder:validation:MaxLength=2048
+	// +optional
+	URL string `json:"url,omitempty"`
+
+	// agent names the external Agent that planned it, and account the login it
+	// pushed it as.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Agent string `json:"agent"`
+
+	// +kubebuilder:validation:MaxLength=40
+	// +optional
+	Account string `json:"account,omitempty"`
+
+	// since is when it began to wait.
+	// +optional
+	Since *metav1.Time `json:"since,omitempty"`
+
+	// summary is the planner's own, in a sentence or two.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Summary string `json:"summary,omitempty"`
+
+	// removes are the parts it takes away, each merged into another. All of them
+	// are here: none is ever left out.
+	// +kubebuilder:validation:MaxItems=40
+	// +listType=atomic
+	// +optional
+	Removes []ProblemProposalRemoval `json:"removes,omitempty"`
+
+	// parts are the parts it makes or changes.
+	// +kubebuilder:validation:MaxItems=40
+	// +listType=atomic
+	// +optional
+	Parts []ProblemProposalPart `json:"parts,omitempty"`
+
+	// issues are the issues it files, in the plan's order.
+	// +kubebuilder:validation:MaxItems=100
+	// +listType=atomic
+	// +optional
+	Issues []ProblemProposalIssue `json:"issues,omitempty"`
+
+	// effects are what else applying it does, in plain words, such as an issue
+	// it closes or a request it turns down.
+	// +kubebuilder:validation:MaxItems=50
+	// +kubebuilder:validation:items:MaxLength=500
+	// +listType=atomic
+	// +optional
+	Effects []string `json:"effects,omitempty"`
+
+	// choices are what the planner chose, in plain words. Nobody checked them.
+	// +kubebuilder:validation:MaxItems=50
+	// +kubebuilder:validation:items:MaxLength=500
+	// +listType=atomic
+	// +optional
+	Choices []string `json:"choices,omitempty"`
+
+	// questions are its open questions, each with what is built meanwhile, as
+	// status.questions has them.
+	// +kubebuilder:validation:MaxItems=50
+	// +listType=atomic
+	// +optional
+	Questions []ProblemNeedsYou `json:"questions,omitempty"`
+
+	// context is the open context as the plan would leave it, in the form of
+	// status.context.
+	// +kubebuilder:validation:MaxItems=300
+	// +listType=atomic
+	// +optional
+	Context []ProblemContextItem `json:"context,omitempty"`
+
+	// waits says what won't start after the approval, and why, such as
+	// building while no reviewer has a model; empty when all of it starts.
+	// +kubebuilder:validation:MaxLength=500
+	// +optional
+	Waits string `json:"waits,omitempty"`
+
+	// leftOut counts the entries that didn't fit; unset when all did.
+	// +optional
+	LeftOut *ProblemProposalLeftOut `json:"leftOut,omitempty"`
+}
+
+// ProblemProposalRemoval is a part a proposal takes away.
+type ProblemProposalRemoval struct {
+	// unit is the part that goes.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// into is the part it is merged into.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Into string `json:"into"`
+
+	// why, in the planner's words.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Why string `json:"why,omitempty"`
+}
+
+// ProblemProposalPart is a part a proposal makes or changes.
+type ProblemProposalPart struct {
+	// name of the part, the Unit's.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Name string `json:"name"`
+
+	// change is New or Changed.
+	// +kubebuilder:validation:Enum=New;Changed
+	// +required
+	Change string `json:"change"`
+
+	// type of the Unit.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Type string `json:"type"`
+
+	// builtOn names the Bundle or the Framework it is scaffolded from.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	BuiltOn string `json:"builtOn,omitempty"`
+
+	// description says what the part does.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Description string `json:"description,omitempty"`
+
+	// differs says, for a Changed one, what the plan changes, in plain words.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=300
+	// +listType=atomic
+	// +optional
+	Differs []string `json:"differs,omitempty"`
+}
+
+// The changes of a proposal's part.
+const (
+	ProposalPartNew     = "New"
+	ProposalPartChanged = "Changed"
+)
+
+// ProblemProposalIssue is an issue a proposal files.
+type ProblemProposalIssue struct {
+	// n is its number in the plan.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	N int32 `json:"n"`
+
+	// unit is the part it is for.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// title of the issue.
+	// +kubebuilder:validation:MaxLength=255
+	// +required
+	Title string `json:"title"`
+
+	// criteria are its acceptance criteria.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=512
+	// +listType=atomic
+	// +optional
+	Criteria []string `json:"criteria,omitempty"`
+}
+
+// ProblemProposalLeftOut counts what a proposal has and doesn't list, per list.
+// Removals and effects have no count: a proposal lists all of them.
+type ProblemProposalLeftOut struct {
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Parts int32 `json:"parts,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Issues int32 `json:"issues,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Choices int32 `json:"choices,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Questions int32 `json:"questions,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Context int32 `json:"context,omitempty"`
+}
+
 // ProblemDraftState is how far a drafted template is.
 // +kubebuilder:validation:Enum=Drafting;Waiting;Accepted;Declined;Unproven
 type ProblemDraftState string
@@ -1971,6 +2185,25 @@ type ProblemStatus struct {
 	// +listType=atomic
 	// +optional
 	Parts []ProblemPart `json:"parts,omitempty"`
+
+	// proposal is what the plan that waits for a person would do, while a round
+	// planned outside the cluster waits (docs/plans/plan-with-your-own-ai.md).
+	// The operator works it out from the plan it checked, never from what the
+	// planner says of it, and takes it away when the plan is applied, replaced or
+	// dropped. Planned (#962): nothing sets it yet.
+	// +optional
+	Proposal *ProblemProposal `json:"proposal,omitempty"`
+
+	// outsideAccounts are the Git accounts of the external Agents that plan the
+	// Problem, each with the write access the operator gave it on the Problem's
+	// repository, waits for, or refused, as a Unit's are. An account is listed
+	// before its access is given and dropped after it is taken away. Planned
+	// (#962): nothing sets it yet.
+	// +listType=map
+	// +listMapKey=agent
+	// +kubebuilder:validation:MaxItems=16
+	// +optional
+	OutsideAccounts []UnitOutsideAccount `json:"outsideAccounts,omitempty"`
 
 	// draft is the last template a round had drafted because nothing
 	// installed fit.

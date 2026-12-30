@@ -90,7 +90,8 @@ type hookBody struct {
 }
 
 // EnsureEventHook makes the owner's hook deliver to hook.URL, signed with
-// hook.Secret: the group's, or each repository's where the group has none.
+// hook.Secret: the group's, or each repository's where the group has none;
+// those of hook.Without lose it there.
 func (h *host) EnsureEventHook(ctx context.Context, hook ports.EventHook) (bool, error) {
 	if hook.Secret == "" {
 		return false, errors.New("gitlab: a webhook needs a secret to sign its deliveries")
@@ -121,7 +122,46 @@ func (h *host) EnsureEventHook(ctx context.Context, hook ports.EventHook) (bool,
 		}
 		changed = changed || c
 	}
+	for _, name := range hook.Without {
+		if err := h.removeHook(ctx, h.Repository(name), want); err != nil {
+			return changed, err
+		}
+	}
 	return changed, nil
+}
+
+// removeHook removes the webhooks of project repo that deliver to want's
+// host and path, whatever token they sign with, and no other. A project that
+// isn't there, or whose webhooks the token may not read, holds none of the
+// operator's.
+func (h *host) removeHook(ctx context.Context, repo ports.Repository, want string) error {
+	what, path := "the webhooks of "+h.owner+"/"+repo.Name, projectPath(repo)+"/hooks"
+	a, err := h.call(ctx, "reading "+what, http.MethodGet, path+"?per_page=100", nil, nil, http.StatusOK,
+		http.StatusNotFound, http.StatusForbidden)
+	if err != nil {
+		return err
+	}
+	if a.status != http.StatusOK {
+		return nil
+	}
+	var hooks []hookBody
+	if err := json.Unmarshal(a.data, &hooks); err != nil {
+		return fmt.Errorf("gitlab: reading %s: unreadable answer", what)
+	}
+	wantURL, err := url.Parse(want)
+	if err != nil {
+		return err
+	}
+	for _, k := range hooks {
+		if u, err := url.Parse(k.URL); err != nil || u.Host != wantURL.Host || u.Path != wantURL.Path {
+			continue // somebody else's
+		}
+		if _, err := h.call(ctx, "removing a webhook of "+what, http.MethodDelete,
+			path+"/"+strconv.FormatInt(k.ID, 10), nil, nil, http.StatusNoContent, http.StatusNotFound); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // errNoGroupHooks is a group, or a namespace, that holds no webhook.

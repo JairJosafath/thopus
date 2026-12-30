@@ -178,10 +178,82 @@ type AgentStatus struct {
 	// +kubebuilder:validation:MaxLength=512
 	// +optional
 	Image string `json:"image,omitempty"`
+
+	// external is what the operator knows of an external Agent's connection.
+	// Planned (#962): nothing sets it yet.
+	// +optional
+	External *AgentExternalStatus `json:"external,omitempty"`
+
+	// conditions: Connected, for an external Agent, says whether its person's
+	// AI is connected, and why not. Planned (#962): nothing sets it yet.
+	// +listType=map
+	// +listMapKey=type
+	// +optional
+	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
+
+// AgentExternalStatus is an external Agent's account on the Git host and the
+// last sign of the agent that works as it. thopus can't see whether that agent
+// runs, so nothing here says it does (docs/plans/plan-with-your-own-ai.md).
+type AgentExternalStatus struct {
+	// account is the login the rest is about: spec.external.account when the
+	// operator last looked, so that a changed one is told from it.
+	// +kubebuilder:validation:MaxLength=40
+	// +optional
+	Account string `json:"account,omitempty"`
+
+	// accountMade says the operator made the account, marked it with the Agent's
+	// uid, and closes it with the Agent. Otherwise the account and its token are
+	// its holder's, and only they can end the token.
+	// +optional
+	AccountMade bool `json:"accountMade,omitempty"`
+
+	// codeSecret names the Secret of the last code the operator took up. The
+	// operator deletes the Secret once the code is used or over, and spec keeps
+	// its name: another name in spec.external.codeSecretRef is a new code.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	CodeSecret string `json:"codeSecret,omitempty"`
+
+	// codeExpiresAt is until when that code works; unset once it is used.
+	// +optional
+	CodeExpiresAt *metav1.Time `json:"codeExpiresAt,omitempty"`
+
+	// connectedAt is when the operator first saw the account connected.
+	// +optional
+	ConnectedAt *metav1.Time `json:"connectedAt,omitempty"`
+
+	// lastSignAt is when the agent last gave a sign: a claim, a renewal, a push
+	// or a done on the Git host.
+	// +optional
+	LastSignAt *metav1.Time `json:"lastSignAt,omitempty"`
+}
+
+// ConditionConnected is True on an external Agent once its person's AI is
+// connected: its account has a token, or gave a sign.
+const ConditionConnected = "Connected"
+
+// ConditionConnected's reasons.
+const (
+	// ReasonAgentConnected is its reason while True.
+	ReasonAgentConnected = "Connected"
+	// ReasonWaitingForCode: the account is made, and its code isn't used yet.
+	ReasonWaitingForCode = "WaitingForCode"
+	// ReasonCodeExpired: nobody used the code in its hour.
+	ReasonCodeExpired = "CodeExpired"
+	// ReasonWaitingForSign: an account the operator didn't make has given no sign.
+	ReasonWaitingForSign = "WaitingForSign"
+	// ReasonAccountRefused: the operator doesn't use the account, such as one that
+	// exists and that it didn't make; the message says why.
+	ReasonAccountRefused = "AccountRefused"
+	// ReasonAgentStopped: spec.external.stopped ended the connection.
+	ReasonAgentStopped = "Stopped"
+)
 
 // AgentExternal is how an agent outside the cluster fills a Crew's spot
 // (docs/plans/done/external-agents.md, decisions 5, 7, 9 and 10).
+// The admission policy external-agents-by-a-person holds who changes it: its
+// delegateOf, and stopped alone, to true, any person who may change Agents.
 type AgentExternal struct {
 	// account is the agent's own login on the Unit's Git host, one that does
 	// not administer the repository. The factory gives it write access to the
@@ -194,13 +266,14 @@ type AgentExternal struct {
 	Account string `json:"account"`
 
 	// roles are the spots the Agent may fill outside the cluster: implementer,
-	// specWriter and triager. A reviewer, verifier, planner, a Scorer's judge
+	// specWriter, triager and planner. A reviewer, verifier, a Scorer's judge
 	// and a Benchmark's Agent always run in the cluster: an external Agent named
 	// there, or in a role it does not list, stops the Crew or the Task with
-	// ExternalNotAllowed.
+	// ExternalNotAllowed. So does planner for now: it may be listed, and is
+	// planned (#962).
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
-	// +kubebuilder:validation:MaxItems=3
+	// +kubebuilder:validation:MaxItems=4
 	// +required
 	Roles []ExternalRole `json:"roles"`
 
@@ -225,10 +298,29 @@ type AgentExternal struct {
 	// +kubebuilder:default=5
 	// +optional
 	GraceMinutes int32 `json:"graceMinutes,omitempty"`
+
+	// codeSecretRef names the Secret that holds, under the key code alone, the
+	// one-time code its person connects the agent with. On the chart's Git host
+	// the operator makes the account with it, and deletes the Secret once the
+	// code is used or an hour old; a new code is a new Secret. So it can only be
+	// a Secret that a code is stored in, ui-<8 to 40 small letters and digits>,
+	// never a token's, which has its address in its name. Planned (#962): nothing
+	// reads it yet.
+	// +kubebuilder:validation:XValidation:rule="self.name.matches('^ui-[a-z0-9]{8,40}$')",message="codeSecretRef names a one-time code's Secret, ui-<8 to 40 small letters and digits>: the operator deletes it"
+	// +optional
+	CodeSecretRef *LocalRef `json:"codeSecretRef,omitempty"`
+
+	// stopped ends the connection: the agent's run, its access and, for an
+	// account the operator made, its token. Any person who may change Agents may
+	// set it, and only delegateOf may take it away. Planned (#962): nothing
+	// reads it yet, so to end a connection today, take the Agent out of its Crews
+	// and end its token on the Git host.
+	// +optional
+	Stopped bool `json:"stopped,omitempty"`
 }
 
 // ExternalRole is a spot an external Agent may fill.
-// +kubebuilder:validation:Enum=implementer;specWriter;triager
+// +kubebuilder:validation:Enum=implementer;specWriter;triager;planner
 type ExternalRole string
 
 // External roles.
@@ -236,6 +328,7 @@ const (
 	ExternalImplementer ExternalRole = "implementer"
 	ExternalSpecWriter  ExternalRole = "specWriter"
 	ExternalTriager     ExternalRole = "triager"
+	ExternalPlanner     ExternalRole = "planner"
 )
 
 // AgentApproach is how an Agent's harness is run for its role.

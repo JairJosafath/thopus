@@ -634,6 +634,67 @@ func TestAgentUsername(t *testing.T) {
 	}
 }
 
+// Units whose names join alike have one name in common and one apart, and all
+// of them are known as the factory's.
+func TestAgentUsernames(t *testing.T) {
+	t.Parallel()
+	for _, units := range [][2][2]string{
+		{{"a-b", "c"}, {"a", "b-c"}},
+		{{"shop", "problem-api"}, {"shop-problem", "api"}},
+		{{"a-very-long-project-name", "an-even-longer-container-name"}, {"a-very-long-project", "name-an-even-longer-container-name"}},
+	} {
+		first, second := AgentUsernames(units[0][0], units[0][1]), AgentUsernames(units[1][0], units[1][1])
+		if first[1] == second[1] || first[1] == second[0] || first[0] == second[1] {
+			t.Errorf("AgentUsernames() = %v and %v, want the second names apart", first, second)
+		}
+		if AgentHolder(units[0][0], units[0][1]) == AgentHolder(units[1][0], units[1][1]) {
+			t.Errorf("%v have one AgentHolder", units)
+		}
+		for i, names := range [][]string{first, second} {
+			if names[0] != AgentUsername(units[i][0], units[i][1]) || names[0] == names[1] {
+				t.Errorf("AgentUsernames() = %v, want AgentUsername's and another", names)
+			}
+			if len(names[1]) > maxUsername || !FactoryAccount(names[1], "", units[i][0]) {
+				t.Errorf("AgentUsernames() = %v: the second is too long, or no FactoryAccount", names)
+			}
+		}
+	}
+}
+
+// Every name an agent can have on a project is known as the factory's, however
+// long the names of the project and the Unit are, and another project's Unit
+// whose name joins alike changes nothing about it.
+func TestAgentUsernamesAreFactoryAccounts(t *testing.T) {
+	t.Parallel()
+	// A hyphen each few characters, so that a cut falls on one too.
+	of := func(first string, n int) string {
+		name := strings.Repeat(first+"bc-e", 13)[:n]
+		return strings.TrimSuffix(name, "-") + strings.Repeat("z", n-len(strings.TrimSuffix(name, "-")))
+	}
+	for p := 1; p <= 63; p++ {
+		for u := 1; u <= 63; u++ {
+			project, unit := of("p", p), of("u", u)
+			for i, name := range AgentUsernames(project, unit) {
+				if len(name) > maxUsername {
+					t.Errorf("project of %d, Unit of %d: name %d, %s, is over %d long", p, u, i, name, maxUsername)
+				}
+				if !FactoryAccount(name, "", project) || !FactoryAccount(strings.ToUpper(name), "", project) {
+					t.Errorf("project of %d, Unit of %d: name %d, %s, is not the factory's on %s", p, u, i, name, project)
+				}
+			}
+			// The project that ends at an earlier hyphen shares the first name.
+			if at := strings.LastIndex(project, "-"); at > 0 && p+u+len("--agent") <= maxUsername {
+				other, rest := project[:at], project[at+1:]+"-"+unit
+				shared := AgentUsername(other, rest)
+				if shared != AgentUsername(project, unit) || !FactoryAccount(shared, "", project) ||
+					!FactoryAccount(shared, "", other) {
+					t.Errorf("%s, which %s and %s share, is not the factory's on both", shared, project, other)
+				}
+			}
+		}
+	}
+}
+
 func TestSandboxName(t *testing.T) {
 	t.Parallel()
 	if got := SandboxName("add-crop", 2, 0, RoleReviewer, 1, 0); got != "add-crop-r2-review-a1" {
@@ -2432,6 +2493,77 @@ func TestLeavesAllowedAsOnBase(t *testing.T) {
 	for _, tt := range tests {
 		if got := LeavesAllowedAsOnBase(tt.changed, allowed); got != tt.want {
 			t.Errorf("LeavesAllowedAsOnBase(%v) = %v, want %v", tt.changed, got, tt.want)
+		}
+	}
+}
+
+// #962: a plan an outside agent wrote is accepted by the checks and then by a
+// person, at its commit. Nothing else ends the wait.
+func TestNextTaskStepOutsidePlan962(t *testing.T) {
+	t.Parallel()
+	const sha, older = "0123456789abcdef", "fedcba9876543210"
+	accepted := TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, PlanChecked: true, PlanOutside: true}
+	waiting := func(round int, approve, changes ChatWord) TaskFacts {
+		f := TaskFacts{Phase: TaskAwaitingApproval, Round: round, MaxRounds: 3, PlanChecked: true, PlanOutside: true}
+		f.WaitingPull.People, f.WaitingPull.Ignored = ChatSpecVerdict(approve, changes, sha)
+		return f
+	}
+	with := func(f TaskFacts, change func(*TaskFacts)) TaskFacts { change(&f); return f }
+	none := ChatWord{}
+	for _, tc := range []struct {
+		name  string
+		facts TaskFacts
+		want  TaskAction
+		says  string
+	}{
+		{"an accepted plan waits", accepted, ActionAwaitApproval, "waits for a person"},
+		{"in a later try too", with(accepted, func(f *TaskFacts) { f.Round = 3 }), ActionAwaitApproval, ""},
+		{"an unchecked one waits for the check", with(accepted, func(f *TaskFacts) { f.PlanChecked = false }), ActionWait, "check the plan"},
+		{"a refused one goes back", with(accepted, func(f *TaskFacts) { f.PlanRefusals = "Unit/web: no" }), ActionRetry, "Unit/web: no"},
+		{"a refused one that asks goes back", with(accepted, func(f *TaskFacts) { f.PlanRefusals, f.PlanAsks = "Unit/web: no", true }),
+			ActionRetry, "Unit/web: no"},
+		{"one that only asks has nothing to approve", with(accepted, func(f *TaskFacts) { f.PlanAsks = true }), ActionPlanAccepted, ""},
+		{"one of the cluster doesn't wait", with(accepted, func(f *TaskFacts) { f.PlanOutside = false }), ActionPlanAccepted, ""},
+		{"nobody said a word", waiting(1, none, none), ActionWait, "waits for a person"},
+		{"an approval of its commit", waiting(1, ChatWord{Value: sha, By: "ada"}, none), ActionPlanAccepted, "ada approved"},
+		{"an approval of another commit", waiting(1, ChatWord{Value: older, By: "ada"}, none), ActionWait, "doesn't count"},
+		{"an approval of nobody", waiting(1, ChatWord{Value: sha}, none), ActionWait, "names nobody"},
+		{"an approval on the Git host, where the agent has an account", with(waiting(1, none, none), func(f *TaskFacts) {
+			f.WaitingPull.People = PersonVerdict{ApprovedBy: "ada"}
+		}), ActionWait, "waits for a person"},
+		{"a merge on the Git host", with(waiting(1, none, none), func(f *TaskFacts) { f.WaitingPull.Merged = true }), ActionWait, ""},
+		{"nor does a plan leave the wait because its run is forgotten", with(waiting(1, none, none), func(f *TaskFacts) {
+			f.PlanOutside = false
+		}), ActionWait, ""},
+		{"a request for changes", waiting(1, none, ChatWord{Value: sha + " Use one part.", By: "ada"}), ActionRetry, "Use one part."},
+		{"in the last try too", waiting(3, none, ChatWord{Value: sha + " Use one part.", By: "ada"}), ActionRetry, "Use one part."},
+		{"beside an approval", waiting(1, ChatWord{Value: sha, By: "bo"}, ChatWord{Value: sha + " Use one part.", By: "ada"}),
+			ActionRetry, "Use one part."},
+		{"of another commit", waiting(1, none, ChatWord{Value: older + " Use one part.", By: "ada"}), ActionWait, "don't count"},
+	} {
+		tc.facts.Plan = true
+		got := NextTaskStep(tc.facts)
+		if got.Action != tc.want || !strings.Contains(got.Message+"\n"+got.Feedback, tc.says) {
+			t.Errorf("#962 %s: %+v, want %s saying %q", tc.name, got, tc.want, tc.says)
+		}
+		if asked := tc.want == ActionRetry && tc.facts.Phase == TaskAwaitingApproval; got.TriesAgain != asked {
+			t.Errorf("#962 %s: TriesAgain = %v, want %v", tc.name, got.TriesAgain, asked)
+		}
+	}
+}
+
+// #962: a person's request for changes starts the count of tries again: asked
+// in try 3 of 3, tries 4 and 5 may still be refused, and 6 is the last.
+func TestTriesAgainAfterAPerson962(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		round, asked int
+		want         TaskAction
+	}{{2, 0, ActionRetry}, {3, 0, ActionFail}, {4, 3, ActionRetry}, {5, 3, ActionRetry}, {6, 3, ActionFail}, {6, 5, ActionRetry}} {
+		got := NextTaskStep(TaskFacts{Plan: true, PlanOutside: true, Phase: TaskChecking, Round: tc.round, MaxRounds: 3,
+			TriesFrom: tc.asked, PlanChecked: true, PlanRefusals: "Unit/web: no"})
+		if got.Action != tc.want || got.TriesAgain {
+			t.Errorf("#962 try %d, asked in %d: %+v, want %s", tc.round, tc.asked, got, tc.want)
 		}
 	}
 }
