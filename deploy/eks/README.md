@@ -17,6 +17,10 @@ again. **It has never been run**: the files were checked offline only. The plan,
 No file holds a secret, an account number or an email address. The script reads the account number from AWS
 when it runs.
 
+Wait for the fixes of [#914](https://github.com/JairJosafath/thopus/issues/914) and
+[#904](https://github.com/JairJosafath/thopus/issues/904), then give their release as `VERSION`. Without the first,
+agents very likely never start; without the second, the browser extension is released without its files.
+
 ## Before you start
 
 - Sign in to AWS as an IAM user or role, **not as the root user**. Whoever runs `up` administers the cluster.

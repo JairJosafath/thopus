@@ -2,8 +2,8 @@
 
 Written 2026-12-30, from main at 46c2d9e88 and release 0.34.1.
 
-**Status: written and checked offline. Nothing exists in AWS, and nothing was run.** The next step is the owner's
-answer to [What only the owner can decide](#what-only-the-owner-can-decide).
+**Status: written and checked offline. Nothing exists in AWS, and nothing was run.** Two blockers come first, then
+the owner's yes.
 
 ## Goal
 
@@ -19,36 +19,37 @@ No run on EKS, with a real Slack workspace or with a real deploy to AWS is on re
 
 The setup is in [deploy/eks/](../../deploy/eks/README.md): one script, `eks.sh`, and the files it fills in.
 
-## Before anything: the fence check on EKS (#914)
+## Two blockers to clear first
 
-With the settled design, agents would very likely never start. thopus proves the fence with three pods named
-`thopus-fence-check-<run>-listener`, `-control` and `-fenced`. The VPC CNI tells pods on a node apart only by the
-name up to its last hyphen, so all three share one policy, the unfenced control is refused too, and the check
-proves nothing. With `unfencedAgents: hold` every agent then waits. This was read in both projects' code and in
-[AWS's documentation](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy.html), and not run.
+Fix both and release them before step 3. The first was read in code, never run; the second was seen on Kind.
 
-**Recommended: fix [#914](https://github.com/JairJosafath/thopus/issues/914) and release it before step 3.** It is a
-change of a name and its test. The alternative is `UNFENCED=run` after the check by hand in
-[Requirements](../install/requirements.md#check-the-network-plugin): agents then also start if the fence later
-breaks. Calico instead of the VPC CNI's policies would be a second network plugin to run.
+- **[#914](https://github.com/JairJosafath/thopus/issues/914): agents would very likely never start.** The VPC CNI tells
+  pods on a node apart only by their name up to the last hyphen. The three pods of thopus's fence check share that
+  part, so the check proves nothing, and with `unfencedAgents: hold` every agent waits. Until it is fixed,
+  `UNFENCED=run` starts them without a proven fence. That is not this plan's choice.
+- **[#904](https://github.com/JairJosafath/thopus/issues/904): a part without an image is released without its files.**
+  The built-in Gitea 1.27.3 skips the job that makes the release, so the browser extension would have no download.
+  The Kind rehearsal tries `gitea.image.tag: 1.26.4-rootless`. If that works, it can go in `values.yaml` until the fix
+  is out, on a new install only.
 
 ## Steps
 
 | # | Step | Who | Done when |
 | --- | --- | --- | --- |
-| 1 | thopus 0.34.1 on Kind, and what it needs measured | the other session | CPU and memory of thopus, of one agent and of an image build are written down, and `NODES` and `agentSandboxes.perNode` follow from them |
-| 2 | `eks.sh check`: identity, limits, what exists | the owner, or an agent with `iam-read-only.json` once the owner says so | each limit is above what the setup adds, and what already runs in the account is known |
-| | **Yes 1: create the test cluster**, with the cost below | the owner | said in words |
-| 3 | The test cluster: `budget`, `up`, `install`, the Secrets, `chat` | the owner | the checks below pass, or what failed is an issue |
-| 4 | The results: evidence as text in `docs/screenshots/`, the costs, issues for what broke | an agent, from what the owner copies out | each check has its output, and the status page says what was run |
+| 1 | A short rehearsal on Kind, for the small bugs | the other session | thopus installs, #904's workaround is tried, and CPU, memory and disk are measured against [Size](#size) |
+| 2 | `eks.sh check`, read only | whoever the owner lets sign in to AWS | each limit is above what the setup adds, and what runs in the account is known |
+| | **Yes 1: create the test cluster** | the owner | said in words |
+| 3 | The test cluster: `budget`, `up`, `install`, `chat` | whoever the owner names; the owner stores the Secrets | the checks below pass, or what failed is an issue |
+| 4 | Use it as a user would, through the UI, from the idea to the app, with footage | a session, once the owner has let it on the cluster | the fact checker is done, as defined below |
+| 5 | The results: text in `docs/screenshots/`, pictures in the pull request | an agent | each check has its output, and the status page says what was run |
 | | **Yes 2: delete the test cluster** | the owner | said in words; what should stay is backed up |
-| 5 | `eks.sh down`, and `leftovers` the next day | the owner | `leftovers` lists nothing of `thopus-trial` |
+| 6 | `eks.sh down`, and `leftovers` the next day | as step 3 | nothing of `thopus-trial` is left |
 | | **Yes 3: create the live cluster** | the owner | said in words, with the measured cost |
-| 6 | The live cluster: the same files, `CLUSTER=thopus-live TIER=production` | the owner | the checks pass again, and a version waits for the owner's yes |
+| 7 | The live cluster: the same files, `CLUSTER=thopus-live TIER=production` | as step 3 | the checks pass again, and a version waits for the owner's yes |
 
 Any later delete, of a cluster, a disk or an image, needs a yes of its own. `eks.sh` asks for the cluster's name
-before it makes or deletes anything, but that is a guard against a slip, and not the yes. Agents never touch a
-cluster ([AGENTS.md](../../AGENTS.md)), so a person runs steps 3, 5 and 6.
+before it makes or deletes anything; that guards against a slip and is not the yes. [AGENTS.md](../../AGENTS.md)
+keeps agents off every cluster, so a session works on this one only where the owner says so.
 
 ### The checks on the test cluster, in this order
 
@@ -75,15 +76,12 @@ verdict with a source next to a statement, and, on a second viewing, gets the st
 | `m6a.xlarge`, one zone | A managed node group in `eu-west-1a`. EKS wants subnets in two zones; the second stays empty |
 | Fence | Add-on `vpc-cni` with `enableNetworkPolicy`, `unfencedAgents: hold` |
 | Storage | The EBS CSI add-on, a default `gp3` class, encrypted; Gitea gets 20 GiB |
-| Gitea and the UI private | No Ingress and no public Service: `kubectl port-forward` from the owner's computer |
 | ECR passwords last 12 hours | A CronJob every 6 hours. Its AWS role may push below `<cluster>/` only, and its Kubernetes role may change one Secret only. There is no AWS key in the cluster |
 | ECR has no repository until someone makes it | `eks.sh repositories` makes one per image. thopus's copy fails until then and is tried again |
-| An image runner | The Deployment of [the Gitea guide](../operate/gitea.md#build-container-images) |
-| Only the app has a load balancer | One Network Load Balancer, open to one address during the trial. EKS's built-in controller makes it: it gets critical fixes only, but needs no install. For more than this one, use the AWS Load Balancer Controller |
+| Only the app has a load balancer; Gitea and the UI are reached by port-forward | One Network Load Balancer, open to one address during the trial. EKS's built-in controller makes it: it gets critical fixes only, but needs no install. For more than this one, use the AWS Load Balancer Controller |
 | Budgets | `dailyBudgetUSD: 25`, `taskBudgetUSD: 5`. Both are checked before a run, so a day can end above 25 |
 
-**One tool.** eksctl makes the network, the cluster, the add-ons and the roles from one file, and removes them with
-one command. Terraform would add state to keep for a cluster that lives days.
+eksctl makes and removes all of it from one file, with no state to keep.
 
 ### The browser extension
 
@@ -118,13 +116,29 @@ use, and ECR ($0.10 a GB-month).
 - **$13 to $18 for the live one holds with two nodes only.** With three it is about $19.30.
 - **The number of nodes decides it**: each adds $4.91 a day. Nodes with public addresses instead of the NAT gateway
   would save about $1 a day, and put the agents' nodes on the internet: not worth it.
-- **Two nodes is a guess** until step 1 is done. thopus requests about 1.1 CPU without its shared image runner, CI
-  1.1, the image runner 1, and an agent 1 or more, of 8 CPUs. So `agentSandboxes.perNode` starts at 1.
+- **Start with two nodes**, and add the third when pods wait: see [Size](#size).
 
 **Claude for the build** comes on top. The owner's $10 to $40 is not confirmed: a plan alone cost $3.22 on average
 ([Cost](../operate/cost.md#what-a-plan-costs)), each issue has up to three tries of $5, and `hello` may add up to its
 $10 limit. At $25 a day, a dearer build takes more days, and each is a day of cluster too. **The app's own use of a
 model, for checking statements, is in none of these numbers.**
+
+### Size
+
+Requests of the published chart, rendered with `values.yaml`:
+
+| | CPU | Memory |
+| --- | --- | --- |
+| thopus, Gitea and its shared runners | 1.16 | 1.5 GiB |
+| The project's image runner | 1 | 2 GiB |
+| The project's warm CI pods (read in the code, not rendered) | 1.1 | 2.1 GiB |
+| Two agents that write code; the planner and the reviewer ask half | 2 | 4 GiB |
+| **Together** | **5.3** | **9.6 GiB** |
+| Two `m6a.xlarge` | 8 | 32 GiB |
+
+Argo CD and Agent Sandbox request nothing. The EKS add-ons are not in the table: about 1 CPU, from memory and not
+looked up. So two nodes hold one agent each, which is why `agentSandboxes.perNode` is 1, and leave little for builds
+that use more than they ask. The 100 GiB node disk holds an image build's 20 GiB, the workspaces and the images.
 
 ## What is made in AWS
 
@@ -153,28 +167,20 @@ not the tag, so a forgotten resource without one counts too. They are hours late
 
 ## Slack, against the code and the docs at v0.34.1
 
-The brief's five scopes, the event `message.groups` and the app token's `connections:write` are what
-[the guide](../guides/matrix.md#approve-in-slack) names and what `internal/adapters/slack` calls. What the brief
-leaves out:
-
-- Token rotation stays off.
-- The Secret is `slack-bot` in the project's namespace, with the keys `botToken` and `appToken`.
-- The Chat may name only the person who applies it, by the cluster's name for them. On EKS that is an AWS ARN with
-  the account number in it, so `eks.sh chat` reads it at run time.
-- Chat acts under that name alone, and the rights EKS gives an AWS identity may not follow. `chat.yaml` therefore
-  binds the name to `thopus-ui-actions`. The Slack check shows whether that is enough.
+The five bot scopes, the event `message.groups` and `connections:write` are what
+[the guide](../guides/matrix.md#approve-in-slack) names and `internal/adapters/slack` calls. Two things to know: token
+rotation stays off, and the Chat names its person as the cluster does, on EKS an AWS ARN with the account number.
+`eks.sh chat` reads that at run time and gives the name its own rights, as EKS's may not reach chat.
 
 ## Risks
 
 | Risk | What we do |
 | --- | --- |
-| #914 keeps every agent waiting | fix it first; else the owner's choice above |
 | A new pod is open until the VPC CNI has set its policy, a second or so | accepted for the trial. Its strict mode needs a policy for every pod in the cluster |
 | **The app shares the cluster with thopus.** The docs say not to: agents' code and CI run on the same nodes as the app and its database | the owner's choice for the trial. Before others use the live app, give it a cluster of its own |
 | The image runner has seccomp off and runs Dockerfiles that agents write | one project, one owner. Rootless BuildKit was never run on Amazon Linux 2023 with thopus |
 | One zone, one Gitea | an outage of the zone stops all of it. Back up before each upgrade |
 | The Kubernetes API has a public address | it asks for an AWS login. `publicAccessCIDRs` could narrow it, which locks CloudShell out |
-| A tag never moves in ECR | thopus never moves one either |
 
 ## What was checked, and what stays untested
 
@@ -194,10 +200,8 @@ a lost zone, an upgrade of Kubernetes or thopus on EKS, HTTPS, and more than one
 
 ## What only the owner can decide
 
-1. **Yes 1**: a test cluster at about $14.40 a day with two nodes, plus Claude.
-2. **#914**: fix and release first (recommended), or start with `UNFENCED=run`.
-3. **Which AWS identity** runs it, and whether an agent may use a read-only key for step 2.
-4. **The app's own model key**, its provider and its monthly limit. It is not the key that builds the app.
-5. **Who may use the app**: the API needs a sign-in service before it answers. Google is the simplest with a Chrome
-   extension.
-6. **A domain**, for HTTPS on the live app. The trial can do without.
+1. **The three yeses** above, the first at about $14.40 a day with two nodes, plus Claude.
+2. **Who signs in to AWS**, and whether a session may, for step 2 and for steps 3 and 4.
+3. Before the fact checker can be used: **a model key for the app itself**, with a monthly limit, and **who may sign
+   in** to its API. Google is the simplest with a Chrome extension.
+4. Before the live app: **a domain**, for HTTPS.

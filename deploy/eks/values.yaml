@@ -12,7 +12,7 @@ fenceCheck:
   unfencedAgents: hold
 agentSandboxes:
   # One agent per m6a.xlarge: thopus, CI and an image build need the rest.
-  # Raise it with what the Kind session measured.
+  # Raise it with what is measured (docs/plans/eks-first-run.md, Size).
   perNode: 1
 runners:
   # The shared one builds templates, not the app; image-runner.yaml is the
