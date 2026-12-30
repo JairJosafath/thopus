@@ -5,13 +5,7 @@ without a file. A Git host is a `GitProvider` object with a Secret.
 
 ## GitHub from a file
 
-Open this link, with your organization for `YOUR-ORG` (twice), and create the App:
-
-```text
-https://github.com/organizations/YOUR-ORG/settings/apps/new?name=thopus-agents-YOUR-ORG&description=Agents+of+the+thopus+factory&url=https%3A%2F%2Fgithub.com%2FJairJosafath%2Fthopus&public=false&webhook_active=false&contents=write&pull_requests=write&issues=read
-```
-
-[Its permissions and the token](../guides/github.md#use-github-as-the-git-host) are the same as in the form. Put both in a Secret:
+Make [the token and the agents' App](../guides/github.md#use-github-as-the-git-host), and put both in a Secret:
 
 ```bash
 printf 'GitHub token: '; read -rs GH_TOKEN; echo

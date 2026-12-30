@@ -43,8 +43,13 @@ account works as the organization, but its CI settings stay the defaults.
 | *The agents' App ID*, *The App's private key* | From the GitHub App that your agents sign in with |
 
 The form's link makes that App with the right permissions: *Contents* and *Pull requests* read and write, *Issues*
-read. Add nothing more: thopus refuses a token with more. Then generate a private key, install the App on *All
-repositories*, and delete the `.pem` file once you have connected.
+read. Add nothing more: thopus refuses a token with more. It is this link, with your organization for `YOUR-ORG`:
+
+```text
+https://github.com/organizations/YOUR-ORG/settings/apps/new?name=thopus-agents-YOUR-ORG&description=Agents+of+the+thopus+factory&url=https%3A%2F%2Fgithub.com%2FJairJosafath%2Fthopus&public=false&webhook_active=false&contents=write&pull_requests=write&issues=read
+```
+
+Then generate a private key, install the App on *All repositories*, and delete the `.pem` file once you have connected.
 
 **Then:** every repository of an app you put there is born in your organization, and its pull requests run on GitHub
 Actions.
