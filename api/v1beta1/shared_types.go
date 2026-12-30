@@ -476,7 +476,9 @@ const (
 const AnnotationTemplateList = "factory.thopus.io/template-list"
 
 // AnnotationRetry, set or changed on a Failed Unit, makes the operator try
-// to scaffold it again: after emptying its repository, for example.
+// to scaffold it again: after emptying its repository, for example. On a Project
+// whose starter failed (condition Started) it starts the starter again, once per
+// value.
 const AnnotationRetry = "factory.thopus.io/retry"
 
 // AnnotationStandardTake and AnnotationStandardKeep, set on a Unit to the

@@ -77,7 +77,25 @@ type ProjectSpec struct {
 	// +kubebuilder:validation:Minimum=1
 	// +optional
 	DailyBudgetUSD int32 `json:"dailyBudgetUSD,omitempty"`
+
+	// starter has the install put in the project what a project needs to work:
+	// Default is what the chart gives those of its gitea.projects, an
+	// organization on its Git host with the token for it, the GitProvider, the
+	// catalog and the agents, or the catalog alone when the chart runs no Git host. A
+	// Job of the install does it, once and again after every upgrade; the condition
+	// Started says how far it is. Only for a project whose namespace was made for it, with the
+	// label factory.thopus.io/made-in=ui. Unset does nothing, and taking it
+	// away leaves what is there and ends the updates.
+	// +optional
+	Starter ProjectStarter `json:"starter,omitempty"`
 }
+
+// ProjectStarter is what the install puts in a new project.
+// +kubebuilder:validation:Enum=Default
+type ProjectStarter string
+
+// ProjectStarterDefault is what the chart gives the projects of its values.
+const ProjectStarterDefault ProjectStarter = "Default"
 
 // TemplateDrafts turns the drafting of missing templates on or off.
 // +kubebuilder:validation:Enum=On;Off
@@ -120,14 +138,47 @@ type ProjectStatus struct {
 	// +optional
 	DailySpend *ProblemDailySpend `json:"dailySpend,omitempty"`
 
+	// starter is the operator's record of the Job that spec.starter asks for.
+	// +optional
+	Starter *ProjectStarterStatus `json:"starter,omitempty"`
+
 	// conditions represent the current state of the Project. WithinDailyBudget
 	// says whether today's agent runs may still start, while
-	// spec.dailyBudgetUSD is set.
+	// spec.dailyBudgetUSD is set. Started says whether the install has put in
+	// the project what spec.starter asks for, and what to do when it couldn't.
 	// +listType=map
 	// +listMapKey=type
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
+
+// ConditionStarted says how far the project's starter is (spec.starter): True
+// once it was put in place, and from then on, also while an upgrade's is
+// under way or after one failed. Absent without a starter.
+const ConditionStarted = "Started"
+
+// ProjectStarterStatus is the last Job of a project's starter.
+type ProjectStarterStatus struct {
+	// job is the Job's name, in the namespace where the install runs it. It is
+	// written before the Job is made, so that a project never has two at once.
+	// +optional
+	Job string `json:"job,omitempty"`
+
+	// result is how that Job ended: Succeeded or Failed. Empty while it hasn't.
+	// +kubebuilder:validation:Enum=Succeeded;Failed
+	// +optional
+	Result string `json:"result,omitempty"`
+
+	// startedAt is when a Job first succeeded: the project works since then.
+	// +optional
+	StartedAt *metav1.Time `json:"startedAt,omitempty"`
+}
+
+// How a starter's Job ended.
+const (
+	StarterSucceeded = "Succeeded"
+	StarterFailed    = "Failed"
+)
 
 // FactoryVersions are the versions of the factory running in the cluster.
 type FactoryVersions struct {
