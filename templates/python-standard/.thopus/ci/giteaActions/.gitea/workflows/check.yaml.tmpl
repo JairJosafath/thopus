@@ -7,6 +7,10 @@
 {{- $beforeRelease := eq .Checks "BeforeRelease" -}}
 {{- define "job" }}
     runs-on: base
+    env:
+      # mypy's cache would go in the checkout, which is in memory, and no later
+      # job reads it: without it the type check needs less memory.
+      MYPY_CACHE_DIR: /dev/null
     steps:
       - name: Check out
         run: |

@@ -28,6 +28,10 @@ import (
 
 var _ ports.IssueLabelHistory = (*Git)(nil)
 
+// Reporter is the person AddIssue files an issue as, its labels with it: an
+// account with write access to every repository.
+const Reporter = "reporter"
+
 // IssueLabelChanges returns the issue's label changes, oldest first.
 func (g *Git) IssueLabelChanges(ctx context.Context, repo ports.Repository, number int) ([]ports.LabelChange, error) {
 	if err := ctx.Err(); err != nil {

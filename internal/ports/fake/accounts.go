@@ -83,6 +83,9 @@ func (g *Git) AccountAccess(_ context.Context, repo ports.Repository, account st
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	s := g.s.accountState()
+	if account == Reporter {
+		return ports.AccessWrite, nil
+	}
 	if !s.known[account] {
 		return "", ports.NoSuchAccount(account)
 	}

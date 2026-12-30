@@ -1409,6 +1409,25 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   issue starts from the labels its earlier Tasks kept and the host's record.
   The `status/` labels, which the operator moves itself, count only while
   they are on the issue.
+  A label that asks for less counts when a person put it on: a rule that is
+  for a change only by its labels, and asks for less than a rule after it
+  that is for the same file (`None` before `Reviewer` or `Person`, `Reviewer`
+  before `Person`), spares the change that only when a person with write
+  access to the repository put one of those labels on, by the host's record.
+  The last to put it on decides, and who counts is as for taking a label off.
+  Otherwise the stricter rule holds, or the reviewer where no other rule is
+  for the file, and the reason in `status.approval` names the label and who
+  put it on, or says that the host doesn't say. Labels a plan or a triager
+  asks for are an agent's choice, so they don't count, though the operator
+  puts them on: no person approves a plan's labels. The labels only the
+  operator gives, to issues it files by its own rules, count as a person's:
+  `kind/bump`, `kind/release`, `kind/schedule`, `kind/onboarding` and
+  `source/monitor`. A plan's issue is filed without them. The size of the
+  change and its paths need nobody's word. An account counts as whoever the
+  host says it is: what an external Agent does with a person's own account is
+  that person's, so an Agent gets an account of its own; and what a person
+  does with the account the operator works as is the operator's, as for an
+  approval.
 
 A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 
@@ -3548,6 +3567,22 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   are written only by a person, never a `system:` identity (the operator's
   ServiceAccount, `thopus-chat`'s acting as itself, an agent's), and each
   `-by` names the writer. The operator counts a word only with its `-by`.
+- **A Chat's people belong to its server.** The same ID on another server may
+  be another person, so the first of those policies refuses a change of
+  `homeserver`, set or unset included, while an entry from before is listed,
+  the writer's own too: the change takes everybody off, and each person adds
+  themselves again after. It is refused, not done for the writer, since an
+  admission policy only judges, and so nobody goes unnoticed. `thopus-chat`
+  holds the same for itself, on every host: its ConfigMap keeps the server
+  each entry was first seen on, and an entry of another server gets a
+  one-line refusal until it is taken out and added again. That covers what no
+  policy sees, a Chat without a `homeserver` whose operator is given another
+  `--chat-homeserver`. On another server it also starts over with the rooms,
+  as for a new Chat: it runs nothing said there before and tells no history.
+- **`thopus-chat` waits until the operator has read a changed Chat.** It
+  connects only while `Ready` is of the Chat's current generation, so the
+  address in `status.homeserver` and the Secret that `spec` names belong
+  together; until then it posts and reads nothing, and it misses nothing.
 - **Matrix and Slack are behind the ChatHost port;** the Matrix adapter
   speaks the client-server API over `net/http`, with no SDK, and tests run on
   a fake homeserver (`internal/adapters/matrix/matrixtest`) and, with

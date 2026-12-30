@@ -26,6 +26,8 @@
   image: $THOPUS_CI_IMAGE_BASE
   variables:
     THOPUS_CI_IMAGE_BASE: {{ .CIImages.Base }}
+    # No later job reads mypy's cache, so it writes none.
+    MYPY_CACHE_DIR: /dev/null
   timeout: 60 minutes
   # A newer push to a merge request ends the run of the older one.
   interruptible: true

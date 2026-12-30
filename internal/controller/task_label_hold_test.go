@@ -213,4 +213,36 @@ var _ = Describe("Crew approval rules by label", func() {
 		reviewed(name, 1)
 		awaiting(name, gone)
 	})
+
+	It("counts a label that asks for less only when a person with write access put it on", func() {
+		const docs = "kind/docs"
+		lessForDocs := []factoryv1beta1.ApprovalRule{{Labels: []string{docs}, Require: factoryv1beta1.ApprovalNone},
+			{Paths: []string{"src/"}, Require: factoryv1beta1.ApprovalPerson}}
+		const holds = "approval rule 2 (paths src/) asks for a person for src/orders/export.py; the label kind/docs " +
+			"spares it nothing, as "
+		readyUnit(ns)
+		crewAgents(ns, 1)
+		agent := ns + "-orders-api-agent"
+		n := gitFake.AddIssue(ns, repo, "Export orders", clearIssue, []string{model.LabelReady})
+		gitFake.LabelAs(ns, repo, n, agent, docs)
+		crew := newCrew(ns)
+		crew.Spec.Approval = lessForDocs
+		mustCreate(crew)
+		name := fmt.Sprintf("%s-%d", repo, n)
+		Eventually(func(g Gomega) { sandboxExists(g, ns, name+"-r1-implement") }).Should(Succeed())
+		implemented(name)
+		reviewed(name, 1)
+		awaiting(name, holds+agent+" put it on, not a person with write access")
+
+		By("a person's label, on the next issue, sparing it the review")
+		Expect(gitFake.CloseIssueByHand(ns, repo, n)).To(Succeed())
+		next := gitFake.AddIssue(ns, repo, "Export invoices", clearIssue, []string{model.LabelReady})
+		gitFake.LabelAs(ns, repo, next, "ada", docs)
+		name = fmt.Sprintf("%s-%d", repo, next)
+		Eventually(func(g Gomega) { sandboxExists(g, ns, name+"-r1-implement") }).Should(Succeed())
+		implemented(name)
+		merged(name)
+		Expect(getTask(Default, ns, name).Status.Approval).To(And(HaveField("Require", factoryv1beta1.ApprovalNone),
+			HaveField("Reason", "approval rule 1 (labels kind/docs) asks for no review")))
+	})
 })
