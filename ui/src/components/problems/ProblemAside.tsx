@@ -87,7 +87,9 @@ export function ProblemAside({
               ))}
             />
           ) : (
-            <p className="problem-panel-empty">No prompt yet: add one to steer the next round.</p>
+            <p className="problem-panel-empty">
+              {view.setupFault ? 'No prompt yet.' : 'No prompt yet: add one to steer the next round.'}
+            </p>
           )}
         </Panel>
       )}

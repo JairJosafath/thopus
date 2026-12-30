@@ -11,7 +11,7 @@
 // Advanced's areas are not found at all (D1).
 
 import type { FactoryData, StoryData } from '../k8s/sources'
-import type { K8sObject, Project } from '../k8s/types'
+import type { Condition, K8sObject, Project } from '../k8s/types'
 import type { UrlState } from '../lib/hooks'
 import { AREAS, inNamespace, isAdvanced, type Area } from './areas'
 import { titleOf, type Tone } from './describe'
@@ -238,8 +238,8 @@ export function paletteItems(input: {
 /** An object's phase as its page's badge says it; none for a kind without phases or before it reports one. */
 export function statusOf(kind: string, obj: K8sObject): PaletteItem['status'] {
   if (!hasPage(kind) || !hasPhases(kind)) return undefined
-  const phase = (obj as { status?: { phase?: string } }).status?.phase
-  const current = phase ? lifecycleOf(kind, phase).current : undefined
+  const status = (obj as { status?: { phase?: string; conditions?: Condition[] } }).status
+  const current = status?.phase ? lifecycleOf(kind, status.phase, status.conditions).current : undefined
   return current?.label ? { label: current.label, tone: current.tone } : undefined
 }
 

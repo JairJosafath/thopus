@@ -17,6 +17,7 @@ package controller
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,6 +27,7 @@ import (
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/validation"
 	psaapi "k8s.io/pod-security-admission/api"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -66,6 +68,37 @@ func TestFenceCheckPods778(t *testing.T) {
 	}
 	if pod.Spec.NodeSelector["pool"] != "agents" || pod.Spec.RuntimeClassName == nil {
 		t.Error("it isn't placed where agents run")
+	}
+}
+
+// upToLastHyphen is what the Amazon VPC CNI's network policy agent tells the
+// pods of a namespace apart by (GetPodIdentifier in aws-network-policy-agent's
+// pkg/utils/utils.go): pods on one node that share it share their policies.
+func upToLastHyphen(pod string) string {
+	if before, _, found := strings.CutLast(pod, "-"); found {
+		return before
+	}
+	return pod
+}
+
+// #914: no two pods of the check, of one run or of two, have the same name up
+// to the last hyphen, so the fenced pod's policy never applies to the control
+// or the listener, nor one check's to the next's.
+func TestFenceCheckPodNames914(t *testing.T) {
+	t.Parallel()
+	f := &FenceChecker{Namespace: "thopus-system"}
+	seen := map[string]string{}
+	for _, run := range []string{"abcde", "fghij"} {
+		for _, part := range []string{fenceListener, fenceControl, fenceFenced} {
+			name := f.fencePod(operatorPod("thopus-system"), run, part, fenceprobe.Dial).Name
+			if other, taken := seen[upToLastHyphen(name)]; taken {
+				t.Errorf("%s and %s are both %s up to the last hyphen", name, other, upToLastHyphen(name))
+			}
+			seen[upToLastHyphen(name)] = name
+			if wrong := validation.IsDNS1123Label(name); len(wrong) != 0 {
+				t.Errorf("%s is no DNS label, which a pod's hostname is: %v", name, wrong)
+			}
+		}
 	}
 }
 
@@ -157,6 +190,12 @@ var _ = Describe("Fence check", func() {
 				g.Expect(policies.Items[0].Spec).To(Equal(
 					fencePolicySpec(map[string]string{LabelFenceCheck: fenceFenced}, fenceEgress(nil, []string{"100.64.0.0/10"}, nil))))
 				g.Expect(part(g, fenceControl).Labels).NotTo(HaveKeyWithValue(LabelFenceCheck, fenceFenced))
+				// #914: nor does it share the fenced pod's policy by its name.
+				names := map[string]bool{}
+				for _, name := range []string{fenceListener, fenceControl, fenceFenced} {
+					names[upToLastHyphen(part(g, name).Name)] = true
+				}
+				g.Expect(names).To(HaveLen(3))
 			}).Should(Succeed())
 			finish(fenceControl, control)
 			finish(fenceFenced, fenced)

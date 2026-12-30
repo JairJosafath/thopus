@@ -119,6 +119,16 @@ describe('lifecycleOf', () => {
     expect(lifecycleOf('Unit', 'Failed').current).toMatchObject({ label: 'Failed', tone: 'error' })
   })
 
+  it('asks nobody to answer a setup fault in a prompt (#919)', () => {
+    const v = lifecycleOf('Problem', 'NeedsInput', [
+      { type: 'NeedsInput', status: 'True', reason: 'NotFound', message: 'Agent planner is missing' },
+    ])
+    expect(v.current).toMatchObject({ label: 'Needs a setup fix', tone: 'waiting' })
+    expect(v.path.find((s) => s.side)?.side?.label).toBe('Needs a setup fix')
+    expect(v.person).toMatch(/Whoever runs thopus/)
+    expect(v.person).not.toMatch(/question|prompt/)
+  })
+
   it('treats a phase it does not know as no phase', () => {
     expect(states('Unit', 'Exploded')).toEqual(states('Unit', undefined))
   })

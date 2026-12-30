@@ -10,7 +10,14 @@ import type { ProblemWriter } from '../k8s/problems'
 import type { Trouble } from '../k8s/sources'
 import type { Agent, Problem } from '../k8s/types'
 import { appDecisions, decisions as decisionsOf, type Decision } from '../model/decisions'
-import { describeProblem, pauseAction, pauseRunsAction, sortProblems, type ProblemView } from '../model/problem'
+import {
+  describeProblem,
+  pauseAction,
+  pauseRunsAction,
+  sortProblems,
+  SETUP_FIX,
+  type ProblemView,
+} from '../model/problem'
 import { When } from './bits'
 import { ChevronDownIcon, ExternalLinkIcon, LoaderIcon, PauseIcon, PlusIcon } from './icons'
 import { PanelState } from './PanelState'
@@ -176,10 +183,15 @@ function ProblemCard({
 /**
  * What a Problem waits for, in a line: a person, its pause, or a failed round;
  * nothing while it gets on. The count is its app's decisions, as Needs you
- * counts them (#568), the planner's question first when it asks one.
+ * counts them (#568), a setup fault or the planner's question first when it has one.
  */
 function waitsFor(view: ProblemView, waiting: number): { text: string; tone: 'waiting' | 'error' } | undefined {
   if (view.paused) return { text: view.pausedNote ?? 'Paused', tone: 'waiting' }
+  if (view.setupFault)
+    return {
+      text: `${waiting > 1 ? `${waiting} waiting for you, first its` : 'Its'} setup needs a fix: ${view.setupFault}`,
+      tone: 'waiting',
+    }
   if (view.needsInput && waiting <= 1) return { text: `Waits for your answer: ${view.needsInput}`, tone: 'waiting' }
   if (view.needsInput)
     return { text: `${waiting} waiting for you, first your answer: ${view.needsInput}`, tone: 'waiting' }
@@ -213,16 +225,18 @@ export function ProblemBody({
     ? { namespace, name: view.name, writer, prompts: view.prompts, written: view.promptsWritten }
     : undefined
   // A hand-written Problem has no planner to steer: the API server refuses its prompts.
-  const prompt = view.handWritten ? null : (
-    <PromptForm
-      namespace={namespace}
-      name={view.name}
-      writer={writer}
-      needsInput={Boolean(view.needsInput)}
-      round={view.round}
-      paused={view.paused}
-    />
-  )
+  // Nor does a prompt fix a setup fault (#919): no field until it is fixed.
+  const prompt =
+    view.handWritten || view.setupFault ? null : (
+      <PromptForm
+        namespace={namespace}
+        name={view.name}
+        writer={writer}
+        needsInput={Boolean(view.needsInput)}
+        round={view.round}
+        paused={view.paused}
+      />
+    )
   return (
     <>
       {view.failure ? (
@@ -462,8 +476,8 @@ export function PauseRunsButton({
 }
 
 /**
- * What only the person can decide, as a callout: the planner's question
- * first, with the prompt field to answer it (`composer`), then each other item
+ * What only the person can decide, as a callout: a setup fault first, or the
+ * planner's question with the prompt field to answer it (`composer`), then each other item
  * with what it would do and why.
  */
 function NeedsYouBox({
@@ -478,14 +492,17 @@ function NeedsYouBox({
   composer: ReactNode
 }) {
   const asks = Boolean(view.needsInput)
-  // The planner's question leads the callout; the list holds the rest.
-  const items = asks ? view.needsYou.filter((n) => n.kind !== 'Input') : view.needsYou
+  const setup = Boolean(view.setupFault)
+  // The planner's question, or the setup fault, leads the callout; the list holds the rest.
+  const items = view.needsYou.filter((n) => n.kind !== 'Input' && n.kind !== 'Setup')
   const prompted = items.some((n) => !n.request && !n.unit && n.kind !== 'Problem')
   const hint = [
     prompted
       ? answers && items.some((n) => n.issue)
-        ? 'Answer with a button, which adds a prompt saying so, or in a prompt of your own, such as "do what you suggest".'
-        : 'Answer in a prompt, such as "do what you suggest" or "close the CLI issue instead".'
+        ? `Answer with a button, which adds a prompt saying so${setup ? '.' : ', or in a prompt of your own, such as "do what you suggest".'}`
+        : setup
+          ? 'Answer in a prompt once its setup is fixed.'
+          : 'Answer in a prompt, such as "do what you suggest" or "close the CLI issue instead".'
       : '',
     items.some((n) => n.kind === 'Problem') ? 'A spent budget is raised in the app’s settings, not by a prompt.' : '',
     items.some((n) => n.unit) ? 'A Unit is settled on its page, which says what to do.' : '',
@@ -497,7 +514,10 @@ function NeedsYouBox({
     .join(' ')
   const input = view.needsYou.find((n) => n.kind === 'Input')
   return (
-    <section className="problem-callout problem-needs-you" aria-label={asks ? 'The planner asks' : 'Needs you'}>
+    <section
+      className="problem-callout problem-needs-you"
+      aria-label={asks ? 'The planner asks' : setup ? 'Its setup needs a fix' : 'Needs you'}
+    >
       <header className="problem-callout-head">
         {asks ? (
           <>
@@ -513,14 +533,17 @@ function NeedsYouBox({
             </span>
           </>
         ) : (
-          <span className="problem-callout-over">Needs you · {view.needsYouWaiting}</span>
+          <span className="problem-callout-over">
+            {setup ? 'Its setup needs a fix' : `Needs you · ${view.needsYouWaiting}`}
+          </span>
         )}
       </header>
-      {asks ? <p className="problem-callout-question">{view.needsInput}</p> : null}
+      {asks || setup ? <p className="problem-callout-question">{view.needsInput ?? view.setupFault}</p> : null}
+      {setup ? <p className="field-hint">{SETUP_FIX}</p> : null}
       {composer}
       {items.length ? (
         <>
-          {asks ? <h3 className="problem-callout-sub">Also waiting for you</h3> : null}
+          {asks || setup ? <h3 className="problem-callout-sub">Also waiting for you</h3> : null}
           <ul className="problem-list problem-issues problem-callout-items">
             {items.map((n) => (
               <li key={`${n.kind}|${n.label}`}>

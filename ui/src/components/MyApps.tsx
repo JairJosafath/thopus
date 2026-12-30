@@ -102,6 +102,7 @@ export function MyApps({
 /** The word a card's badge says: whose turn it is. */
 function badgeOf(story: AppStory): { tone: AppStory['tone']; label: string } {
   if (story.paused) return { tone: 'waiting', label: 'Paused' }
+  if (story.setupFault) return { tone: 'waiting', label: 'Needs a setup fix' }
   if (story.yours) return { tone: story.tone === 'error' ? 'error' : 'waiting', label: 'Waits on you' }
   if (story.tone === 'progress') return { tone: 'progress', label: 'Working' }
   if (story.tone === 'unknown') return { tone: 'unknown', label: 'Not reported yet' }

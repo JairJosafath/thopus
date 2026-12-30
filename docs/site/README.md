@@ -407,6 +407,9 @@ run `npm install`, and the browser test names the file to copy from
 does the same for Hextra with the module Go downloads, so a changed copy
 doesn't pass.
 
+The drawings hold the letters of Inter that they use, so after a new Inter file run
+`go run . draw` too, which draws all of them again ([the drawing kit](../dev/drawings.md)).
+
 Dependabot proposes updates every week, of Hugo and the test's packages as
 well. Its pull request for one of the last two stays red until you copy the
 file on its branch, and it doesn't see Hextra: look for a new version by hand.

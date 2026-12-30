@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { demoStory } from '../../demo/fixture'
+import { SETUP_FAULTS, setupFault } from '../../demo/setupFault'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { UiSession } from '../../k8s/session'
 import type { Problem } from '../../k8s/types'
@@ -134,6 +135,22 @@ describe('the Problem page’s layout', () => {
       ACTING,
       story.find((b) => b.metadata.name === name)!,
     )
+
+  it('says a setup fault with no question and no prompt field (#919)', () => {
+    const data = demoStory(NOW)
+    setupFault(data, 'loyalty-points', SETUP_FAULTS[0])
+    const html = render(
+      ACTING,
+      data.problems.find((b) => b.metadata.name === 'loyalty-points')!,
+    )
+    expect(html).toContain('aria-label="Its setup needs a fix"')
+    expect(html).toContain('Needs a setup fix')
+    expect(html).toContain('Whoever runs thopus')
+    expect(html).not.toMatch(/planner asks|Answer the planner|Needs your input/)
+    expect(html).not.toContain('Answer problem loyalty-points')
+    expect(html).not.toContain('add one to steer')
+    expect(html).not.toContain('aria-label="Steer it"')
+  })
 
   it('asks the planner’s question in a callout, answered with a Primary Answer that waits for text', () => {
     const html = of('loyalty-points')

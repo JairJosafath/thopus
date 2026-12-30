@@ -202,11 +202,31 @@ describe('describeProblem', () => {
         ...problem('shop', ''),
         status: {
           phase: status === 'True' ? 'NeedsInput' : 'Planned',
-          conditions: [{ type: 'NeedsInput', status, reason: 'NotFound', message: 'Agent planner does not exist.' }],
+          conditions: [{ type: 'NeedsInput', status, reason: 'PlannerNeedsInput', message: 'Which provider?' }],
         },
       }).needsInput
-    expect(needs('True')).toBe('Agent planner does not exist.')
+    expect(needs('True')).toBe('Which provider?')
     expect(needs('False')).toBeUndefined()
+  })
+
+  // The operator's own wait and the planner's question have the same phase: the condition's reason tells them apart.
+  it('takes what the operator waits for as a setup fault, never as a question (#919)', () => {
+    const view = (status: 'True' | 'False', reason: string) =>
+      describeProblem({
+        ...problem('shop', ''),
+        status: {
+          phase: status === 'True' ? 'NeedsInput' : 'Planned',
+          conditions: [{ type: 'NeedsInput', status, reason, message: 'Agent planner is missing.' }],
+        },
+      })
+    const fault = view('True', 'NotFound')
+    expect(fault).toMatchObject({ needsInput: undefined, setupFault: 'Agent planner is missing.', needsYouWaiting: 1 })
+    expect(fault.needsYou.map((n) => n.kind)).toEqual(['Setup'])
+    expect(fault.phase.label).toBe('Needs a setup fix')
+    const question = view('True', 'PlannerNeedsInput')
+    expect(question).toMatchObject({ needsInput: 'Agent planner is missing.', setupFault: undefined })
+    expect(question.phase.label).toBe('Needs your input')
+    expect(view('False', 'Resolved')).toMatchObject({ needsInput: undefined, setupFault: undefined, needsYou: [] })
   })
 
   it('says why a failed round failed, from the Planned condition', () => {
@@ -637,8 +657,8 @@ describe('the Needs you box', () => {
   const needsInput = {
     type: 'NeedsInput',
     status: 'True' as const,
-    reason: 'AgentNotFound',
-    message: 'Agent planner is missing: create it.',
+    reason: 'PlannerNeedsInput',
+    message: 'Which payment provider?',
   }
 
   it('lists what the Problem waits for first, then each item with its recommendation and why', () => {
@@ -669,7 +689,7 @@ describe('the Needs you box', () => {
       },
     })
     expect(view.needsYou).toEqual([
-      { kind: 'Input', label: 'The Problem', question: 'Agent planner is missing: create it.' },
+      { kind: 'Input', label: 'The Problem', question: 'Which payment provider?' },
       {
         kind: 'Issue',
         label: 'cli #3',
@@ -692,7 +712,7 @@ describe('the Needs you box', () => {
     ])
     // The four the operator counts, and the Problem's own input.
     expect(view.needsYouWaiting).toBe(5)
-    expect(view.needsInput).toBe('Agent planner is missing: create it.')
+    expect(view.needsInput).toBe('Which payment provider?')
   })
 
   it("links a failed issue's url only when it is http or https (#272)", () => {
