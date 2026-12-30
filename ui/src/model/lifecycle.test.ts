@@ -826,7 +826,7 @@ describe('taskNextStep', () => {
     const labels = { 'factory.thopus.io/crew': 'api' }
     const condition = (message: string) => ({
       type: 'Progressing',
-      status: 'False',
+      status: 'False' as const,
       reason: 'AgentLeftCrew',
       message,
     })
