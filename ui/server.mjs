@@ -240,6 +240,8 @@ function requestJson(upstream, apiPath, { method = 'GET', search = '', contentTy
     )
     req.setTimeout(10_000, () => req.destroy(new Error(`${apiPath} took longer than 10 s`)))
     req.on('error', reject)
+    // Node says how long a body is for every method but DELETE (#983).
+    if (body !== undefined) req.setHeader('content-length', Buffer.byteLength(JSON.stringify(body)))
     req.end(body === undefined ? undefined : JSON.stringify(body))
   })
 }
