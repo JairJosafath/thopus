@@ -127,7 +127,7 @@ describe("a Problem's release form", () => {
   const github = { repository: 'me/tools', tokenSecretRef: { name: 'gh' } }
   const base: [string, string][] = [
     ['GitHub repository', 'me/tools'],
-    ['Token Secret', 'gh'],
+    ['Token secret', 'gh'],
   ]
 
   it('sends no source when the folder is empty', async () => {

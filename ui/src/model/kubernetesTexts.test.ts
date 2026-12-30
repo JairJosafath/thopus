@@ -1,9 +1,9 @@
 // Kubernetes only in Advanced, in the texts of src/ (#932,
 // docs/plans/settings-in-the-ui.md): a text with kubectl, helm or a manifest is
-// on one of the two lists below or fails. test/words.e2e.mjs reads the pages
-// themselves, with Advanced mode off.
+// on the list below, of what only Advanced shows, or fails. test/words.e2e.mjs
+// reads the pages themselves, with Advanced mode off.
 //
-// The lists have the texts and no counts, so they merge by themselves: two pull
+// The list has the texts and no counts, so it merges by itself: two pull
 // requests that each take one out take out their own lines. When git finds a
 // conflict here, keep the lines that both sides still have, and run this test.
 
@@ -14,6 +14,9 @@ import { describe, expect, it } from 'vitest'
 const ADVANCED: Record<string, string[]> = {
   'components/objects/CrewPage.tsx': [
     'To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew … -n …).',
+  ],
+  'components/objects/TaskPage.tsx': [
+    'kubectl -n … get events --field-selector involvedObject.kind=Task,involvedObject.name=…,reason=SessionHandedOff',
   ],
   'components/problems/ProblemSettings.tsx': ['); until then, set them on the Problem with kubectl.'],
   'components/problems/RequestButtons.tsx': ['with kubectl.'],
@@ -31,18 +34,6 @@ const ADVANCED: Record<string, string[]> = {
     'kubectl -n … annotate crews.factory.thopus.io … factory.thopus.io/rerun-release=$(date +%s) --overwrite',
     `kubectl -n … patch crews.factory.thopus.io … --type merge -p '{"spec":{"paused":false}}'`,
   ],
-}
-
-/** The texts that everyone still sees. Take them out; never add one. */
-const EVERYONE: Record<string, string[]> = {
-  // With actions on.
-  'components/objects/BenchmarkForm.tsx': ['; make or change an Agent with kubectl.'],
-  // On a task whose handoffs only its events have.
-  'components/objects/TaskPage.tsx': [
-    'kubectl -n … get events --field-selector involvedObject.kind=Task,involvedObject.name=…,reason=SessionHandedOff',
-  ],
-  // Where it is done, on the decision about a fence that couldn't be checked.
-  'model/decisions.ts': ['In your cluster, with kubectl'],
 }
 
 const KUBERNETES = /\b(?:kubectl|helm)\b|^\s*(?:- )?apiVersion:/m
@@ -73,11 +64,11 @@ function textsIn(path: string, source: string): string[] {
   return found
 }
 
-/** What is wrong between the sources and the lists, each with what to do. */
-function problems(sources: Record<string, string>, ...lists: Record<string, string[]>[]): string[] {
+/** What is wrong between the sources and the list, each with what to do. */
+function problems(sources: Record<string, string>, list: Record<string, string[]> = {}): string[] {
   const wrong: string[] = []
-  for (const path of new Set([sources, ...lists].flatMap(Object.keys))) {
-    const left = lists.flatMap((list) => list[path] ?? [])
+  for (const path of new Set([sources, list].flatMap(Object.keys))) {
+    const left = [...(list[path] ?? [])]
     for (const text of textsIn(path, sources[path] ?? '')) {
       const at = left.indexOf(text)
       if (at >= 0) left.splice(at, 1)
@@ -104,7 +95,7 @@ describe('a text with kubectl, helm or a manifest (#932)', () => {
     const sources = Object.fromEntries(Object.entries(FILES).map(([path, source]) => [inSrc(path), source]))
     expect(Object.keys(sources)).toContain('model/decisions.ts')
     expect(Object.keys(sources)).toContain('App.tsx')
-    expect(problems(sources, ADVANCED, EVERYONE)).toEqual([])
+    expect(problems(sources, ADVANCED)).toEqual([])
   })
 
   it.each([

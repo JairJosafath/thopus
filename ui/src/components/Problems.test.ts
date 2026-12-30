@@ -17,6 +17,7 @@ const writer: ProblemWriter = {
   setPauseRuns: async () => {},
   setSettings: async () => {},
   answerSourceRequest: async () => {},
+  answerTemplate: async () => undefined,
   addContextChange: async () => {},
 }
 
@@ -212,7 +213,8 @@ describe('the Problem card with a request from a source that needs you', () => {
     ]) {
       const box = needsYou(url)
       expect(box, url).toContain('Request product:ENG-412 waits for you.')
-      expect(box, url).not.toMatch(/<a /)
+      // Only the link to who may answer, which is the UI's own (#935).
+      expect(box.match(/<a [^>]*>/g), url).toEqual([expect.stringContaining('area=settings&amp;tab=access')])
       expect(box, url).not.toMatch(/javascript|vbscript|data:|evil/i)
     }
   })

@@ -2,8 +2,10 @@
 
 import { useContext, useEffect, useId, useState, type FormEvent } from 'react'
 import type { ProblemWriter } from '../../k8s/problems'
-import { RefreshSession } from '../../lib/hooks'
+import { canWrite } from '../../k8s/session'
+import { RefreshSession, SessionContext } from '../../lib/hooks'
 import { SignInLink } from '../Account'
+import { CantAct } from '../WhoActs'
 import { ArrowUpIcon, WarningIcon } from '../icons'
 import { writeError, type WriteError } from './errors'
 import { isSendKey } from './keys'
@@ -60,6 +62,7 @@ export function PromptForm({
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
+  const signedOut = canWrite(useContext(SessionContext), 'prompt') === 'signIn'
 
   async function send() {
     if (!prompt.trim() || sending) return
@@ -79,6 +82,15 @@ export function PromptForm({
     e.preventDefault()
     void send()
   }
+
+  // Signed out with nothing typed there is nothing to lose: Sign in stands in the field's place (#935).
+  if (signedOut && !prompt)
+    return (
+      <CantAct
+        can="signIn"
+        what={needsInput ? 'answer the planner' : app ? 'ask for a change' : 'add a prompt to steer it'}
+      />
+    )
 
   return (
     <form className="problem-prompt-form" onSubmit={submit}>

@@ -301,6 +301,20 @@ func TestRequiredValuesNamesEachMissingPath611(t *testing.T) {
 	}
 }
 
+// TestDedicatedInstallRunsChat938: thopus-chat runs in the production install,
+// its links lead to the customer's host, and no homeserver comes with it.
+func TestDedicatedInstallRunsChat938(t *testing.T) {
+	t.Parallel()
+	objs := objects(t, renderDedicated(t))
+	chat := deployment(t, objs, "Deployment/"+releaseNS+"/"+chatName)
+	if args := chat.Spec.Template.Spec.Containers[0].Args; !slices.Contains(args, "--ui-url=https://factory.example.com") {
+		t.Errorf("thopus-chat runs with %v, want its links under the customer's host", args)
+	}
+	if _, ok := objs["StatefulSet/"+releaseNS+"/"+matrixName]; ok {
+		t.Error("the dedicated install renders a Matrix homeserver nobody asked for")
+	}
+}
+
 // TestUIIngressJoinsTheAllowedHosts611: ui.ingress needs a host, adds it
 // first to the hosts the UI answers, and, like allowedHosts, refuses actions
 // without sign-in.

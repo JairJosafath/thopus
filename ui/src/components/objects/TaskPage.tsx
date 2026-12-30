@@ -12,8 +12,10 @@ import { describeUsage, formatTokens } from '../../model/problem'
 import { plural } from '../../model/describe'
 import { followUpLinks, taskHeadline, taskRoles } from '../../model/factory'
 import { taskNextStep } from '../../model/lifecycle'
+import { useAdvanced } from '../../lib/prefs'
 import { AgentName, OutsideLosses, UsageLine, When } from '../bits'
 import { CommandLine, ObjectHeader, type OutLink } from '../ObjectHeader'
+import { OwnRisk } from '../WhoActs'
 import { ActorChip } from '../ui/kit'
 import { pageHref, projectCrumb } from './links'
 import { agentRuns } from './rows'
@@ -133,6 +135,7 @@ function TaskOverview({
   const ns = task.metadata.namespace ?? ''
   const name = task.metadata.name
   const status = task.status
+  const [advanced] = useAdvanced()
   const handoffs = status?.tokens?.sessionHandoffs ?? 0
   // A Task that records its runs names the ones that handed off; an older one
   // has only the count, and the sizes in its events.
@@ -194,12 +197,17 @@ function TaskOverview({
         {handoffs && !recorded ? (
           <>
             <p className="panel-text small">
-              The Task’s status counts handoffs over all runs; which run handed off, and at how many tokens, is in its
-              events:
+              This counts the handoffs of all its runs together; thopus kept no record of which run handed off, or at
+              how many tokens.
             </p>
-            <CommandLine
-              command={`kubectl -n ${ns} get events --field-selector involvedObject.kind=Task,involvedObject.name=${name},reason=SessionHandedOff`}
-            />
+            {advanced ? (
+              <OwnRisk>
+                <p className="panel-text small">Its events may still say, for as long as the cluster keeps them:</p>
+                <CommandLine
+                  command={`kubectl -n ${ns} get events --field-selector involvedObject.kind=Task,involvedObject.name=${name},reason=SessionHandedOff`}
+                />
+              </OwnRisk>
+            ) : null}
           </>
         ) : null}
         {roles.implementer.outside ? (
