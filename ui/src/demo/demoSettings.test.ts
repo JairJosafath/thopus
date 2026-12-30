@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { DemoFactorySource, DemoSettings } from './demoSource'
+
+describe('Settings in the demo (#940)', () => {
+  it('shows what was changed, and keeps no token', async () => {
+    const factory = new DemoFactorySource()
+    const settings = new DemoSettings(factory)
+    const token = crypto.randomUUID()
+    const data = () => factory.getSnapshot().data
+    const [project] = await settings.projects()
+
+    await settings.connect(project, 'git-hosts', {
+      name: 'lab',
+      provider: 'gitlab',
+      owner: 'shop',
+      credential: { token },
+    })
+    expect(data().gitProviders.at(-1)).toMatchObject({ metadata: { name: 'lab' }, spec: { owner: 'shop' } })
+    await expect(settings.connect(project, 'git-hosts', { name: 'lab', credential: { token } })).rejects.toThrow(
+      'exists',
+    )
+
+    await settings.change(project, 'environments', 'prod', { approval: 'None', parameters: {} })
+    const prod = data().deployTargets.find((t) => t.metadata.name === 'prod')!
+    expect([prod.spec.approval, prod.metadata.generation]).toEqual(['None', 2])
+    expect(prod.status?.conditions?.[0].observedGeneration).toBe(1)
+
+    await settings.setMe(project, 'webshop', '@me:thopus.internal')
+    const people = () => data().chats.find((c) => c.metadata.name === 'webshop')!.spec.people!
+    expect(people().map((p) => p.matrixID)).toEqual(['@ghost:thopus.internal', '@me:thopus.internal'])
+    await settings.setMe(project, 'webshop')
+    expect(people()).toHaveLength(1)
+    expect(JSON.stringify(data())).not.toContain(token)
+  })
+})

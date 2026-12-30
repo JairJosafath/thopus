@@ -70,7 +70,7 @@ func TestAgentStatusFollowsTheRelease941(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).WithObjects(follows, pinned).
 		WithStatusSubresource(&factoryv1beta1.Agent{}).Build()
 	for _, release := range []string{"release:1", "release:2"} {
-		r := &AgentReconciler{Client: c, AgentImage: release}
+		r := &AgentReconciler{Client: c, APIReader: c, AgentImage: release}
 		for name, want := range map[string]string{"follows": release, "pinned": "own:1"} {
 			at := client.ObjectKey{Namespace: "apps", Name: name}
 			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: at}); err != nil {
@@ -85,6 +85,48 @@ func TestAgentStatusFollowsTheRelease941(t *testing.T) {
 			}
 		}
 	}
+}
+
+// #941, #969: an Agent's image changes and changes back before the cache shows
+// the status that the first change got. The cached copy then has the right
+// image in its status and the API server the wrong one: the reconcile must
+// see that, for one live read, and make none once the cache follows.
+func TestAgentStatusIsRightWhileTheCacheIsBehind941(t *testing.T) {
+	t.Parallel()
+	g := NewWithT(t)
+	ctx := t.Context()
+	l := newLaggingCache(t, &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
+		Spec: factoryv1beta1.AgentSpec{Image: "own:1"}})
+	r := &AgentReconciler{Client: l.manager, APIReader: l.apiReader}
+	at := client.ObjectKey{Namespace: "apps", Name: "implementer"}
+	live := func() *factoryv1beta1.Agent {
+		return l.read(&factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer")}).(*factoryv1beta1.Agent)
+	}
+	setImage := func(image string) *factoryv1beta1.Agent {
+		agent := live()
+		agent.Spec.Image = image
+		g.Expect(l.live.Update(ctx, agent)).To(Succeed())
+		return live()
+	}
+	reconcile := func() {
+		_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: at})
+		g.Expect(err).NotTo(HaveOccurred())
+	}
+	reconcile()
+	changed, back := setImage("own:2"), setImage("own:1")
+
+	l.held = changed
+	reconcile()
+	g.Expect(live().Status.Image).To(Equal("own:2"))
+	l.held = back
+	reconcile()
+	g.Expect(live().Status.Image).To(Equal("own:1"), "the image it changed back to")
+	g.Expect(l.apiReader.gets[at]).To(Equal(1))
+
+	l.held, l.writes = nil, 0
+	reconcile()
+	g.Expect(l.apiReader.gets[at]).To(Equal(1), "no live read once the cache follows")
+	g.Expect(l.writes).To(BeZero())
 }
 
 // #941: a Task whose Agent has no image, on an operator that has none, waits

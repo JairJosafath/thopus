@@ -4,7 +4,6 @@
 
 import type { StoryData } from '../k8s/sources'
 import type { Condition } from '../k8s/types'
-import type { BudgetedProject } from '../model/dailyBudget'
 
 export const PROJECT_DAY_SPENT =
   "The agents of project Webshop cost $51.30 today, at the project's daily budget of $50.00; " +
@@ -19,7 +18,7 @@ export function projectDaySpent(d: StoryData, tasks: string[]): void {
     message: PROJECT_DAY_SPENT,
     lastTransitionTime: '2026-12-24T09:30:00Z',
   })
-  const project = d.project as BudgetedProject
+  const project = d.project!
   project.spec = { ...project.spec, dailyBudgetUSD: 50 }
   project.status = {
     ...project.status,

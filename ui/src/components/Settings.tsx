@@ -2,28 +2,26 @@
 // everyone who uses this thopus. One section at a time, each a component in
 // ./settings, at area=settings&tab=<its key in model/areas.ts>.
 
+import type { SettingsWriter } from '../k8s/settings'
 import { SETTINGS_SECTIONS, sectionOf } from '../model/areas'
 import type { SetupReport } from '../model/setup'
 import { WORDS } from '../model/words'
 import { SettingsPage } from './settings/layout'
-import {
-  AccessSection,
-  AgentsSection,
-  ChatSection,
-  EnvironmentsSection,
-  GitHostsSection,
-  ProjectsSection,
-  type SectionProps,
-} from './settings/Lists'
+import { ChatSection } from './settings/Chats'
+import { EnvironmentsSection } from './settings/Environments'
+import { GitHostsSection } from './settings/GitHosts'
+import { AccessSection, AgentsSection, ProjectsSection, type SectionProps } from './settings/Lists'
 import { ModelKeys } from './settings/ModelKeys'
 import { SetUp } from './settings/SetUp'
 import type { ModelKeysState } from './settings/useModelKeys'
+import { useSettingsAccess } from './settings/useSettings'
 
 export function Settings({
   tab,
   setup,
   setupTrouble,
   keys,
+  writer,
   onNewIdea,
   ...props
 }: SectionProps & {
@@ -31,10 +29,13 @@ export function Settings({
   setup?: SetupReport
   setupTrouble?: boolean
   keys: ModelKeysState
+  /** Where Git hosts, environments and chats are written. */
+  writer: SettingsWriter
   /** Opens the form for a new idea. */
   onNewIdea: () => void
 }) {
   const { key } = sectionOf(SETTINGS_SECTIONS, tab)
+  const access = useSettingsAccess(writer, props.data.projects)
   return (
     <SettingsPage
       area="settings"
@@ -53,11 +54,11 @@ export function Settings({
       ) : key === 'agents' ? (
         <AgentsSection {...props} />
       ) : key === 'git' ? (
-        <GitHostsSection {...props} />
+        <GitHostsSection {...props} access={access} />
       ) : key === 'environments' ? (
-        <EnvironmentsSection {...props} />
+        <EnvironmentsSection {...props} access={access} />
       ) : key === 'chat' ? (
-        <ChatSection {...props} />
+        <ChatSection {...props} access={access} />
       ) : (
         <AccessSection />
       )}

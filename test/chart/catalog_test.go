@@ -273,6 +273,68 @@ func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
 	want("planner", "7Gi", "resources", "limits", "memory")
 }
 
+// #941: fields that only mean something together are all the person's or all
+// the release's. A Secret set by another field manager stays beside the address
+// that thopus-ui set, so the release's token never goes there; a github
+// provider gets no url back, a TestEnvironment on aws no local member, which
+// the CRD refuses with the whole apply, and a template no other ref.
+func TestSeedKeepsFieldsTogether941(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	helm, dyn, first, seed := seededProject(t)
+	apply := func(r rendered) {
+		t.Helper()
+		if out, err := seed(t, r.objects); err != nil {
+			t.Fatalf("catalog.sh: %v\n%s", err, out)
+		}
+	}
+	patchAs := func(manager string, o *unstructured.Unstructured, body string) {
+		t.Helper()
+		if _, err := dyn.Resource(gvr(strings.ToLower(o.GetKind())+"s")).Namespace(project).Patch(ctx, o.GetName(),
+			types.MergePatchType, []byte(body), metav1.PatchOptions{FieldManager: manager}); err != nil {
+			t.Fatalf("patch %s as %s: %v", key(o), manager, err)
+		}
+	}
+	spec := func(o *unstructured.Unstructured) map[string]any {
+		t.Helper()
+		got, _, _ := unstructured.NestedMap(getObject(ctx, t, dyn, o).Object, "spec")
+		return got
+	}
+	apply(first)
+	host, env, framework := firstOfKind(t, first, "GitProvider"), firstOfKind(t, first, "TestEnvironment"),
+		firstOfKind(t, first, "Framework")
+	second := renderCatalog(ctx, t, helm, "second")
+	stays := func(what string, o *unstructured.Unstructured, fields ...string) {
+		t.Helper()
+		before := spec(o)
+		apply(second)
+		after := spec(o)
+		for _, f := range fields {
+			if !reflect.DeepEqual(after[f], before[f]) {
+				t.Errorf("%s: %s's %s is %v after the seed, want %v", what, key(o), f, after[f], before[f])
+			}
+		}
+	}
+
+	patchAs("kubectl-edit", host, `{"spec":{"credentialsSecretRef":{"name":"my-host"}}}`)
+	patchAs("thopus-ui", host, `{"spec":{"url":"https://chosen.example"}}`)
+	stays("an address of the UI, a Secret of kubectl", host, "provider", "url", "owner", "credentialsSecretRef")
+	if got, _, _ := unstructured.NestedString(spec(host), "credentialsSecretRef", "name"); got != "my-host" {
+		t.Errorf("the seed put Secret %q beside the person's address", got)
+	}
+	patchAs("thopus-ui", host, `{"spec":{"provider":"github","url":null,"ci":null}}`)
+	stays("another provider", host, "provider", "url", "owner", "credentialsSecretRef", "ci")
+
+	patchAs("thopus-ui", env, `{"spec":{"local":null,"ci":null,"limits":{"budgetUSDPerDay":5},`+
+		`"aws":{"region":"eu-west-1","instanceType":"g5.xlarge","imageId":"ami-0123456789abcdef0",`+
+		`"subnetId":"subnet-0123456789abcdef0","credentialsSecretRef":{"name":"my-aws"}}}}`)
+	stays("an environment on aws", env, "local", "aws", "ci")
+
+	patchAs("kubectl-edit", framework, `{"spec":{"template":{"ref":"v9.9.9"}}}`)
+	patchAs("thopus-ui", framework, `{"spec":{"template":{"url":"https://chosen.example/templates.git"}}}`)
+	stays("a template's address", framework, "template")
+}
+
 // backPatch is what the UI sends for "Back to the release's choice" of
 // spec.<field>: the merge patch docs/design.md gives.
 func backPatch(t *testing.T, agent *unstructured.Unstructured, field string) string {

@@ -7,12 +7,6 @@ import { formatCost } from './problem'
 
 type DailySpend = NonNullable<NonNullable<Problem['status']>['dailySpend']>
 
-/** A Project with its daily budget and what its apps' runs cost today (#943). */
-export type BudgetedProject = Project & {
-  spec?: { dailyBudgetUSD?: number }
-  status?: { dailySpend?: DailySpend }
-}
-
 export interface TodaySpend {
   /** "$3.21 of $5.00", with the runs whose cost isn't known. */
   amount: string
@@ -30,7 +24,7 @@ export function todaySpend(problem: Problem): TodaySpend | undefined {
 }
 
 /** Today's spend of a whole project with a daily budget, all its apps together (#943). */
-export function projectTodaySpend(project: BudgetedProject): TodaySpend | undefined {
+export function projectTodaySpend(project: Project): TodaySpend | undefined {
   return spendOf(project.spec?.dailyBudgetUSD, project.status?.dailySpend)
 }
 

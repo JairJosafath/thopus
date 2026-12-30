@@ -26,7 +26,7 @@ import type {
 } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import { failureAnswered } from './attention'
-import { projectTodaySpend, todaySpend, type BudgetedProject } from './dailyBudget'
+import { projectTodaySpend, todaySpend } from './dailyBudget'
 import { approveCommand, deploysOf, tierOf, type DeployRow } from './deploys'
 import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
@@ -263,7 +263,7 @@ const PROJECT_BUDGET_URL = docs('operate/cost.md#limit-the-day-of-a-whole-projec
  * A project's daily budget is spent and work waits for it (#943): one item for
  * the project, however many of its apps wait. It goes on by itself, or once raised.
  */
-function projectBudgetDecision(project: BudgetedProject): Decision[] {
+function projectBudgetDecision(project: Project): Decision[] {
   const over = findCondition(project.status?.conditions, 'WithinDailyBudget')
   const waiting = project.status?.dailySpend?.waitingTasks
   const today = projectTodaySpend(project)

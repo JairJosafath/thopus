@@ -114,7 +114,7 @@ No factory with real models has been watched from an idea to a release with thes
 | An image runner for the built-in Gitea | Run with stand-ins | Once, on Kind: a tag's image was built and put on its release |
 | An upgrade across an API break | Not tested | That the chart refuses it is, on a real cluster |
 | [The UI's own sign-in](../operate/access.md#for-yourself-alone), [`after v0.34.1`](status.md) | Tested against fakes | Its roles on a test API server |
-| [The settings grant](../operate/access.md#let-people-change-settings), [`after v0.34.1`](status.md) | Tested against fakes | Its roles and policies on a test API server; no forms yet |
+| [The settings grant](../operate/access.md#let-people-change-settings), [`after v0.34.1`](status.md) | Tested against fakes | Its roles and policies on a test API server; three forms in a browser, with no real host |
 | [A project's daily budget](../operate/cost.md#limit-the-day-of-a-whole-project), [`after v0.34.1`](status.md) | Tested against fakes | A test API server; no form yet |
 | [Single sign-on](../operate/access.md) and [the production profile](../getting-started/dedicated.md) | Tested against fakes | Stand-in sign-in, faked cluster |
 | [Back up and restore](../operate/backup.md) | Run with stand-ins, after 0.33.2 | A backup of one Kind cluster restored on a new one: every repository, `main`'s commit, the issues and the chat. Then a crew merged a change there |
