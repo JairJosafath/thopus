@@ -123,6 +123,9 @@ A project has one Chat, on one host.
 come from a group, list it under `groups`. A user or a group that starts with `system:`
 is refused.
 
+**People belong to the homeserver they were added on.** To change `homeserver`, take
+everyone out of `people` in the same change. Then each person adds themselves again.
+
 ## Rooms and commands
 
 | Room | What you type | Right you need |
@@ -169,6 +172,7 @@ kubectl -n webshop create rolebinding your-actions \
 | `CredentialRefused`, `Unreachable` | Make a new token, or check the address. |
 | `AliasTaken`, `Duplicate` | Keep one Chat per project, with a free `aliasPrefix`. |
 | `InviteRefused` | Correct the ID of the person it names. |
+| "made for another server" | Take your entry out, apply, wait a minute, and add it again. |
 | `Ready`, but no answer | Read `kubectl -n thopus-system logs deploy/thopus-chat`. |
 
 Posts link to `http://localhost:8080` unless you set `chat.uiURL`. To turn chat off,

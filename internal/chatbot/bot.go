@@ -109,17 +109,21 @@ func (b *Bot) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, err
 	if !ok {
 		return ctrl.Result{}, nil
 	}
-	if !chatReady(&chat) {
-		return ctrl.Result{RequeueAfter: b.interval()}, nil
-	}
-	host, err := b.host(ctx, &chat, system, hosts)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
 	st, err := b.loadState(ctx, &chat)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	// Who was taken off is forgotten at once, before the operator has read
+	// the change too, so that somebody added again is new.
+	st.forget(people(&chat, system))
+	if !chatReady(&chat) {
+		return ctrl.Result{RequeueAfter: b.interval()}, b.saveKept(ctx, &chat, st)
+	}
+	host, err := b.host(ctx, &chat, system, hosts)
+	if err != nil {
+		return ctrl.Result{}, errors.Join(err, b.saveKept(ctx, &chat, st))
+	}
+	st.at(chat.Status.Homeserver, people(&chat, system))
 	err = b.post(ctx, &chat, host, st)
 	// Commands are read even when a post failed: a missing room keeps the
 	// others going.
@@ -134,10 +138,13 @@ func (b *Bot) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, err
 	return ctrl.Result{RequeueAfter: b.interval()}, nil
 }
 
-// chatReady reports whether the operator made chat's rooms: Ready, with the
-// homeserver and each room's ID in status.
+// chatReady reports whether the operator made chat's rooms as its spec is
+// now: Ready of this generation, with the homeserver and each room's ID in
+// status. Until the operator has read a changed spec, the address in status
+// and the Secret in spec may belong to different servers, so the bot waits.
 func chatReady(chat *factoryv1beta1.Chat) bool {
-	return apimeta.IsStatusConditionTrue(chat.Status.Conditions, factoryv1beta1.ConditionChatReady) &&
+	ready := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatReady)
+	return ready != nil && ready.Status == metav1.ConditionTrue && ready.ObservedGeneration == chat.Generation &&
 		chat.Status.Homeserver != "" && len(chat.Status.Rooms) == len(model.ChatPurposes)
 }
 
@@ -190,7 +197,8 @@ func (b *Bot) host(ctx context.Context, chat *factoryv1beta1.Chat, system model.
 	if err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: chat.Namespace, Name: name}, &secret); err != nil {
 		return chatHost{}, fmt.Errorf("reading Secret %s: %w", name, err)
 	}
-	// The operator wrote the address it reached into status.homeserver.
+	// The operator wrote the address it reached into status.homeserver, for
+	// this very spec (chatReady), so the address and the Secret go together.
 	cfg := ports.ChatConfig{Address: chat.Status.Homeserver, Token: string(secret.Data[system.TokenKey])}
 	if cfg.Token == "" {
 		return chatHost{}, fmt.Errorf("secret %s has no %s", name, system.TokenKey)
