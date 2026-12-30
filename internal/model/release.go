@@ -707,6 +707,7 @@ func ReleaseRunLate(result string, tagged, now time.Time) bool {
 // release whose runs failed or haven't ended waits, however long. A release its
 // Crew publishes waits until it is published, since a bundler pins the published
 // files (#864); publishing needs its runs to succeed, so the bound doesn't apply.
+// Where ShipsRelease, the release itself must be on the Git host too (#923).
 func ReleaseBumpable(result string, publishes, published bool, tagged, now time.Time) bool {
 	if publishes {
 		return published
@@ -718,4 +719,27 @@ func ReleaseBumpable(result string, publishes, published bool, tagged, now time.
 		return now.Sub(tagged) >= ReleaseRunBound
 	}
 	return false
+}
+
+// ShipsRelease says whether every tag of a Unit scaffolded from scaffoldedFrom
+// (its status.scaffoldedFrom) should have a release on the Git host: its
+// workflow is DeploymentHostRelease's, which makes one or fails. Runs that
+// succeeded, or never started, without one then left the release undone, and a
+// bump would point at files that don't exist (#923). Any other Unit's missing
+// release says nothing: a tag may start no workflow, or DeploymentK8sManifests'
+// one, which makes no release without a Dockerfile or on a host whose registry
+// takes the image from CI; and what a tag of an adopted Unit does is its own
+// workflows' to decide.
+func ShipsRelease(adopted bool, scaffoldedFrom []string) bool {
+	return !adopted && ScaffoldedRef(scaffoldedFrom, DeploymentHostRelease) != ""
+}
+
+// BumpsHeldNote is what the Crew adds to why a release isn't there, when the
+// bumps of units wait for the release of tag (#923).
+func BumpsHeldNote(tag string, units []Bundler) string {
+	names := make([]string, 0, len(units))
+	for _, u := range units {
+		names = append(names, u.Unit)
+	}
+	return fmt.Sprintf("; no bump is filed in %s until %s has a release", joinAnd(names), tag)
 }
