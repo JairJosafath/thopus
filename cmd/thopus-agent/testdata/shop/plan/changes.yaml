@@ -1,0 +1,1 @@
+- {set: sell-loaf, key: trigger, value: a customer asks, why: prompt 2}

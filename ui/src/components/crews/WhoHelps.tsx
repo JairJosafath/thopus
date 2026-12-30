@@ -7,9 +7,11 @@ import type { CrewWriter } from '../../k8s/crews'
 import type { Agent, Crew, Task } from '../../k8s/types'
 import { agentRole } from '../../model/factory'
 import { AS_IS, helpersChange, helpersOf, NOBODY, plansLetGo, type HelpersText } from '../../model/crewHelpers'
+import { verifierOutlook, type Guard } from '../../model/changeRules'
 import { plural } from '../../model/describe'
 import { AgentName } from '../bits'
 import { pageHref } from '../objects/links'
+import { Lets } from '../problems/ApprovalRules'
 import { AgentSelect } from './AgentSelect'
 import { FormEnd } from './FormEnd'
 import { useCrewForm } from './useCrewForm'
@@ -73,6 +75,7 @@ export function HelpersInWords({ crew, agents }: { crew: Crew; agents: Agent[] }
 /** The form, on one crew or on all that an app has. */
 export function HelpersForm({
   crews,
+  guard,
   agents,
   tasks,
   writer,
@@ -81,6 +84,8 @@ export function HelpersForm({
   onAgain,
 }: {
   crews: Crew[]
+  /** What guards their parts. */
+  guard: Guard
   agents: Agent[]
   /** Unset where the work under way can't be read. */
   tasks: Task[] | undefined
@@ -101,8 +106,11 @@ export function HelpersForm({
   const changed = form.changed(change)
   const goes = plansLetGo(changed, change, tasks ?? [])
   const unread = !tasks && change.specApproval === 'Reviewer'
-  const lets = Boolean(goes.length) || unread
-  const what = JSON.stringify([change, goes.map((t) => t.metadata.name), unread])
+  const after = verifierOutlook(changed, change, guard, tasks)
+  const merges = after.merges.length + after.maybe.length > 0 || after.unread
+  const lets = Boolean(goes.length) || unread || merges
+  const names = [goes, after.merges, after.maybe].map((list) => list.map((t) => t.metadata.name))
+  const what = JSON.stringify([change, names, unread, after.unread])
   const sure = lets && shown === what
   const set = (field: keyof HelpersText) => (value: string) => setNow({ ...now, [field]: value })
   const approves = now.specWriter !== NOBODY && (now.specWriter !== AS_IS || form.was.some((c) => c.spec.specWriter))
@@ -186,6 +194,7 @@ export function HelpersForm({
         ) : unread ? (
           <p className="where-fault">Which plans wait for you now can’t be read. They will go ahead without you.</p>
         ) : null}
+        {merges ? <Lets after={after} /> : null}
       </div>
       <FormEnd
         form={form}

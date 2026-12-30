@@ -425,8 +425,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 		facts.MaxRounds = 3
 	}
 
-	rules, err := r.crewFacts(ctx, task, status, &facts)
-	if err != nil {
+	if err := r.crewFacts(ctx, task, status, &facts); err != nil {
 		return facts, err
 	}
 
@@ -444,7 +443,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 		}
 	}
 
-	if err := r.ruleFacts(ctx, task, status, unit, rules, &facts); err != nil {
+	if err := r.ruleFacts(ctx, task, status, unit, &facts); err != nil {
 		return facts, err
 	}
 	if err := r.pullFacts(ctx, task, unit, status, &facts); err != nil {
@@ -460,31 +459,32 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 
 // crewFacts adds the cost cap and the pause of the Crew that started the Task:
 // a Crew's Task stops at the Crew's cost cap (#1893), and its runs pause with
-// the Crew's. It returns the Crew's approval rules, for ruleFacts, or its
-// Problem's while it has none of its own (followedDefaults). A Crew that is
-// gone caps and pauses nothing, and has no rules.
+// the Crew's. A Crew that is gone caps and pauses nothing, and neither holds for
+// a Task a person started: they limit what the Crew does by itself. Who approves a
+// spec is the Crew's word on its own Unit's specs alone; without it a person does.
+// The approval rules hold whoever started the Task (changeRules). A Crew without a
+// cost cap has its Problem's (followedBudget).
 func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
-	facts *model.TaskFacts) ([]model.ApprovalRule, error) {
+	facts *model.TaskFacts) error {
 	crewName := task.Labels[LabelCrew]
 	if crewName == "" {
-		return nil, nil
+		return nil
 	}
 	var crew factoryv1beta1.Crew
-	switch err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: crewName}, &crew); {
-	case apierrors.IsNotFound(err):
-	case err != nil:
-		return nil, err
-	default:
-		if err := followedDefaults(ctx, r.Client, &crew); err != nil {
-			return nil, err
-		}
-		facts.BudgetMilliUSD = int64(crew.Spec.TaskBudgetUSD) * 1000
-		facts.CostMilliUSD = status.CostMilliUSD
-		facts.Pause = crewPause(&crew)
-		facts.SpecApproval = string(crew.Spec.SpecApproval)
-		return approvalRules(&crew), nil
+	if err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: crewName}, &crew); err != nil {
+		return client.IgnoreNotFound(err)
 	}
-	return nil, nil
+	budget, err := followedBudget(ctx, r.Client, &crew)
+	if err != nil {
+		return err
+	}
+	facts.BudgetMilliUSD = int64(budget) * 1000
+	facts.CostMilliUSD = status.CostMilliUSD
+	facts.Pause = crewPause(&crew)
+	if crew.Spec.UnitRef == task.Spec.UnitRef {
+		facts.SpecApproval = string(crew.Spec.SpecApproval)
+	}
+	return nil
 }
 
 // turnFacts reads, for a Pending Task, whether an earlier Task on its

@@ -224,6 +224,31 @@ describe('What a person chooses for the crews (#994)', () => {
     for (const key of ['triager', 'specWriter', 'specApproval', 'verifier']) assert.equal(crew()[key], undefined, key)
   })
 
+  it('says which work started by hand merges once nobody tries the result', async () => {
+    const fixture = withCrews({ held: [['Export the orders', 0, 'a person started it, and claude doesn’t verify it']] })
+    await serve((data) => {
+      fixture(data)
+      if (!data.crews) return
+      const { spec } = data.crews.find((c) => c.metadata.name === 'orders-api')
+      spec.verifier = { name: 'claude' }
+      const task = data.tasks.find((t) => t.metadata.name === 'orders-api-40')
+      delete task.metadata.labels['factory.thopus.io/crew']
+      task.spec.reviewerRef = spec.reviewer
+      delete task.spec.verifierRef
+    })
+    const page = await open(CREW)
+    const who = panel(page, 'Who helps')
+    await click(who, 'Change who helps')
+    await who.getByLabel('Tries the result').selectOption('-')
+    await who.getByText('1 change that waits for you now will be merged:').waitFor()
+    await who.getByRole('link', { name: '#40 Export the orders' }).waitFor()
+    await click(who, 'Save')
+    assert.equal(patches().length, 0)
+    await click(who, 'Save anyway')
+    await saved(who)
+    assert.equal(crew().verifier, undefined)
+  })
+
   it('sets, orders and takes away the labels of one crew, and never over what somebody else chose', async () => {
     await serve(withCrews())
     const page = await open(CREW)

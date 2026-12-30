@@ -44,6 +44,14 @@ func (g *Git) FailAgentRemoval(user string, err error) {
 	g.s.agentState().removeErrs[user] = err
 }
 
+// KeepAgentAccount makes the host refuse to delete bot user from now on, as one
+// that something there belongs to: its access ends all the same.
+func (g *Git) KeepAgentAccount(user string) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	g.s.agentState().kept[user] = true
+}
+
 // RefuseAgentAccount makes every call about the account user fail with err from
 // now on, as for an account the operator didn't make; nil ends it.
 func (g *Git) RefuseAgentAccount(user string, err error) {
@@ -135,8 +143,12 @@ func (g *Git) RemoveAgentAccess(_ context.Context, _ ports.Repository, user stri
 	if err := g.s.agentState().removeErrs[user]; err != nil {
 		return err
 	}
-	// Deleting the user takes it off every repository.
+	// Deleting the user takes it off every repository, and so does locking it.
 	maps.DeleteFunc(g.s.agentState().agents, func(_, u string) bool { return u == user })
+	if _, there := g.s.agentState().tokens[user]; there && g.s.agentState().kept[user] {
+		g.s.agentState().tokens[user] = ""
+		return nil
+	}
 	delete(g.s.agentState().tokens, user)
 	delete(g.s.agentState().holders, user)
 	return nil

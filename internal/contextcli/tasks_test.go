@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package main
+package contextcli
 
 import (
 	"io"
@@ -40,7 +40,7 @@ func TestTasksOfAPlan813(t *testing.T) {
 		}
 	}
 	run := func(command string, args ...string) string {
-		text, err := tasks(root, filepath.Join(root, "context"), []ontology.Unit(nil), command, args, io.Discard)
+		text, err := CLI{Program: "thopus-agent", Dir: root}.tasks("context", []ontology.Unit(nil), command, args, io.Discard)
 		if err != nil {
 			return "error: " + err.Error()
 		}

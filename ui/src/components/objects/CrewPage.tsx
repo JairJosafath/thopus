@@ -48,6 +48,7 @@ import { spaced } from '../../model/words'
 
 export function CrewPage({
   crew,
+  crews,
   agents,
   tasks,
   units,
@@ -60,6 +61,8 @@ export function CrewPage({
   settings,
 }: {
   crew: Crew
+  /** All of the project's. */
+  crews: Crew[]
   agents: Agent[]
   tasks: Task[]
   units: Unit[]
@@ -93,7 +96,7 @@ export function CrewPage({
       agents={agents}
       problems={problems}
       writer={writer}
-      choices={<CrewChoices {...{ crew, agents, units, problems, project, changes, writer, settings }} />}
+      choices={<CrewChoices {...{ crew, crews, agents, units, problems, project, changes, writer, settings }} />}
       summary={summary}
       proposals={proposals}
       outside={outside}

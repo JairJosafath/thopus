@@ -5,8 +5,9 @@ import type { CrewWriter } from '../../k8s/crews'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { SettingsWriter } from '../../k8s/settings'
 import type { Agent, Crew, Problem, Project, Task, Unit } from '../../k8s/types'
-import { appOutlook, crewsOf } from '../../model/approvalOutlook'
+import { crewsOf } from '../../model/approvalOutlook'
 import { dependencyFiles } from '../../model/approvalRules'
+import { appOutlook } from '../../model/changeRules'
 import { titleOf } from '../../model/describe'
 import { docs } from '../../model/versions'
 import { pageHref } from '../objects/links'
@@ -73,7 +74,7 @@ export function WhatWaits({
           dependencies={dependencyFiles(units)}
           risk={riskWords(followed)}
           riskMore={<GiveTriager crews={followed} agents={agents} writer={crewWriter} />}
-          outlook={(next) => appOutlook(rules, next, its, tasks)}
+          outlook={(next) => appOutlook(rules, next, units, its, tasks)}
           save={(was, next) => writer.setApproval(ns, name, was, next)}
           onDone={close}
           onCancel={() => close()}

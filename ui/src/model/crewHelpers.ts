@@ -4,8 +4,17 @@
 
 import type { CrewChange } from '../k8s/crews'
 import { LABEL_PROBLEM } from '../k8s/crews'
-import type { Agent, ApprovalRule, Crew, CrewRoute, Problem, Task } from '../k8s/types'
-import { outcomeOf, waitingOf, holdsAll, followsApp, type Outlook } from './approvalOutlook'
+import {
+  LABEL_CREW,
+  type Agent,
+  type ApprovalRule,
+  type Crew,
+  type CrewRoute,
+  type Problem,
+  type Task,
+  type Unit,
+} from '../k8s/types'
+import { followsApp } from './approvalOutlook'
 import { agentRole } from './factory'
 import { compareText } from './order'
 import { outsideOf } from './outside'
@@ -75,15 +84,17 @@ export function helpersChange(was: HelpersText, now: HelpersText): CrewChange {
   return change
 }
 
-/** The plans that wait for a person now and go ahead when the reviewer's word is enough. */
+/** The plans that wait for a person now and go ahead when the reviewer's word is enough: a crew's, for its own part. */
 export function plansLetGo(crews: Crew[], change: CrewChange, tasks: Task[]): Task[] {
   if (change.specApproval !== 'Reviewer') return []
-  const names = crews.filter((c) => c.spec.specApproval !== 'Reviewer').map((c) => c.metadata.name)
+  const its = crews.filter((c) => c.spec.specApproval !== 'Reviewer')
   return tasks.filter(
     (t) =>
       t.spec.kind === 'Spec' &&
       t.status?.phase === 'AwaitingApproval' &&
-      names.includes(t.metadata.labels?.['factory.thopus.io/crew'] ?? ''),
+      its.some(
+        (c) => c.metadata.name === t.metadata.labels?.[LABEL_CREW] && c.spec.unitRef.name === t.spec.unitRef?.name,
+      ),
   )
 }
 
@@ -134,7 +145,13 @@ export function rowFault(rows: LabelRow[], at: number): string | undefined {
 export const otherTables = (crews: Crew[], rows: LabelRow[]): Crew[] =>
   crews.filter((c) => c.spec.routes?.length && JSON.stringify(rowsOf(c.spec.routes)) !== JSON.stringify(rows))
 
-/** The app that made a crew, whose rules and limit the crew has where it has none of its own. */
+/** The app of a crew's part, whose rules hold where the crew has none of its own, whoever made the crew. */
+export function rulesAppOf(crew: Crew, units: Unit[], problems: Problem[]): Problem | undefined {
+  const unit = units.find((u) => u.metadata.name === crew.spec.unitRef.name)
+  return problems.find((p) => p.metadata.name === unit?.spec.problemRef?.name) ?? appOf(crew, problems)
+}
+
+/** The app that made a crew, whose limit the crew has where it has none of its own. */
 export function appOf(crew: Crew, problems: Problem[]): Problem | undefined {
   const name = crew.metadata.labels?.[LABEL_PROBLEM]
   return name ? problems.find((p) => p.metadata.name === name) : undefined
@@ -147,18 +164,7 @@ export function appOf(crew: Crew, problems: Problem[]): Problem | undefined {
 export const crewRules = (next: ApprovalRule[], app: ApprovalRule[]): ApprovalRule[] =>
   next.length || !app.length ? next : [{ require: 'Reviewer' }]
 
-/** What `next` in place of a crew's rules does to its changes that wait. `tasks` is unset where they can't be read. */
-export function crewOutlook(crew: Crew, next: ApprovalRule[], tasks: Task[] | undefined): Outlook {
-  const was = crew.spec.approval ?? []
-  const out: Outlook = { merges: [], maybe: [], unread: !tasks && !holdsAll(was, next) }
-  for (const task of waitingOf(crew, tasks ?? [])) {
-    const outcome = outcomeOf(task, was, next)
-    if (outcome !== 'waits') out[outcome].push(task)
-  }
-  return out
-}
-
-/** Whether a crew that an app made has rules of its own; false for one that no app made, whose rules are just its. */
+/** Whether a crew has rules of its own, which count instead of its app's. */
 export const hasOwnRules = (crew: Crew): boolean => followsApp(crew) !== 'follows'
 
 const RECORD = 'factory.thopus.io/problem-crew-defaults'

@@ -117,6 +117,7 @@ async function render(c: Crew, problems: Problem[] = [PROBLEM]) {
     problems,
     project: undefined,
     changes: [],
+    crews: [],
     settings: LIVE_SETTINGS,
     writer: new LiveCrewWriter('k8s', fetchImpl),
     problemWriter: new LiveProblemWriter('k8s', fetchImpl),

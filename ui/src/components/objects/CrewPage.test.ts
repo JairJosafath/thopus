@@ -57,6 +57,7 @@ function render(
         problems: [],
         project: undefined,
         changes: [],
+        crews: [],
         writer,
         settings: LIVE_SETTINGS,
       }),

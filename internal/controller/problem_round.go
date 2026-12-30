@@ -408,7 +408,7 @@ func (r *ProblemReconciler) readPlan(ctx context.Context, problem *factoryv1beta
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	repo := provider.Repository(problemRepository(problem))
 	tree, sha, err := provider.ReadFiles(gitCtx, repo, branch, []string{model.PlanDir + "/"})
 	if err != nil {
 		return nil, false, err

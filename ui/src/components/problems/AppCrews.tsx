@@ -110,7 +110,12 @@ export function AppCrews({
           </MayChange>
         </>
       ) : (
-        <HelpersForm key={helpersKey} tasks={tasks} {...helpersForm} />
+        <HelpersForm
+          key={helpersKey}
+          guard={{ crews: its, app: problem.spec.crewDefaults?.approval ?? [] }}
+          tasks={tasks}
+          {...helpersForm}
+        />
       )}
       <Done form={helpers} />
       <h3 className="field-label crew-heading">Who takes which label</h3>

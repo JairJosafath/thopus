@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent, ApprovalRule, Crew, CrewRoute, Task } from '../k8s/types'
-import { rulesKey } from './approvalOutlook'
 import {
   AS_IS,
   agentsFor,
-  crewOutlook,
   crewRules,
   EMPTY_ROW,
   hasOwnBudget,
@@ -74,10 +72,10 @@ describe('the form of who helps', () => {
   })
 
   it('counts the plans that go ahead without a person', () => {
-    const task = (name: string, of: string, kind: string, phase: string) =>
+    const task = (name: string, of: string, kind: string, phase: string, part = of) =>
       ({
         metadata: { name, labels: { 'factory.thopus.io/crew': of } },
-        spec: { kind },
+        spec: { kind, unitRef: { name: part } },
         status: { phase },
       }) as unknown as Task
     const tasks = [
@@ -85,6 +83,7 @@ describe('the form of who helps', () => {
       task('runs', 'a', 'Spec', 'Reviewing'),
       task('change', 'a', 'Implement', 'AwaitingApproval'),
       task('elsewhere', 'c', 'Spec', 'AwaitingApproval'),
+      task('for another part', 'a', 'Spec', 'AwaitingApproval', 'c'),
     ]
     const goes = (change: object) =>
       plansLetGo([crew('a', { specWriter: ada })], change, tasks).map((t) => t.metadata.name)
@@ -124,26 +123,6 @@ describe('a crew’s own rules beside its app’s', () => {
     expect(crewRules([], [person])).toEqual([{ require: 'Reviewer' }])
     expect(crewRules([], [])).toEqual([])
     expect(crewRules([person], [])).toEqual([person])
-  })
-
-  it('tells what the app’s let go of what waits by its own', () => {
-    const waits = {
-      metadata: { name: 't', labels: { 'factory.thopus.io/crew': 'a' } },
-      spec: { kind: 'Implement', issue: 3 },
-      status: {
-        phase: 'AwaitingApproval',
-        approval: {
-          require: 'Person',
-          rule: 1,
-          reason: 'approval rule 1 asks for a person',
-          rules: rulesKey([person]),
-        },
-      },
-    } as unknown as Task
-    const own = crew('a', { approval: [person] })
-    expect(crewOutlook(own, [], [waits]).merges).toEqual([waits])
-    expect(crewOutlook(own, [person], [waits]).merges).toEqual([])
-    expect(crewOutlook(own, [], undefined).unread).toBe(true)
   })
 })
 

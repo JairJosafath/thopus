@@ -294,11 +294,12 @@ func (r *GitProviderReconciler) setCondition(ctx context.Context, gp *factoryv1b
 }
 
 // hookRepositories are the GitProvider's repositories the operator works
-// in: those its Units were made in and its Problems', sorted
+// in: those its Units and its Problems were made in, sorted
 // (ports.EventHook.Repositories), which a host whose owner is a user's
 // account hooks one by one. without are the others a Unit names, which it
-// may yet be made in (ports.EventHook.Without); one a Problem's spec.adopt asks
-// for is in neither until its file says yes.
+// may yet be made in, and the first name of a Problem that has another
+// (ports.EventHook.Without); one a Problem's spec.adopt asks for is in neither
+// until its file says yes.
 func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factoryv1beta1.GitProvider) (
 	repos, without []string, err error) {
 	var units factoryv1beta1.UnitList
@@ -325,9 +326,10 @@ func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factor
 		}
 	}
 	for _, b := range problems.Items {
-		// A Problem written by hand has no repository.
-		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name {
-			repos = append(repos, model.ProblemRepository(b.Name))
+		// A Problem written by hand has no repository, and a new one none yet.
+		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name && b.Status.RepositoryURL != "" {
+			repos = append(repos, problemRepository(&b))
+			without = append(without, model.ProblemRepository(b.Name))
 		}
 	}
 	slices.Sort(repos)

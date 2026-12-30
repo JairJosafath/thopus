@@ -5,10 +5,11 @@
 import { useState, type ReactNode } from 'react'
 import type { CrewWriter } from '../../k8s/crews'
 import type { SettingsWriter } from '../../k8s/settings'
-import type { Agent, ApprovalRule, Crew, Problem, Project, Task, Unit } from '../../k8s/types'
+import type { Agent, Crew, Problem, Project, Task, Unit } from '../../k8s/types'
 import { ApiError } from '../../k8s/watch'
 import { dependencyFiles } from '../../model/approvalRules'
-import { appOf, crewOutlook, crewRules, hasOwnBudget, hasOwnRules } from '../../model/crewHelpers'
+import { crewOutlook, type Guard } from '../../model/changeRules'
+import { appOf, crewRules, hasOwnBudget, hasOwnRules, rulesAppOf } from '../../model/crewHelpers'
 import { plural, titleOf } from '../../model/describe'
 import { findAgent } from '../../model/factory'
 import { docs } from '../../model/versions'
@@ -32,6 +33,8 @@ const AGENTS_GUIDE = docs('guides/models.md')
 
 export interface CrewChoicesProps {
   crew: Crew
+  /** All of the project's, for the others that its part may have. */
+  crews: Crew[]
   agents: Agent[]
   units: Unit[]
   problems: Problem[]
@@ -63,14 +66,25 @@ export function Done({ form: { done, doneRef } }: { form: Pick<OpenForm<number>,
   ) : null
 }
 
-function CrewWaits({ crew, agents, units, problems, project, changes, writer, can }: CrewChoicesProps & { can: May }) {
+function CrewWaits({
+  crew,
+  crews,
+  agents,
+  units,
+  problems,
+  project,
+  changes,
+  writer,
+  can,
+}: CrewChoicesProps & { can: May }) {
   const { namespace: ns = '', name } = crew.metadata
   const { open, show, close, done, doneRef } = useOpenForm<number | 'back'>()
-  const app = appOf(crew, problems)
+  const app = rulesAppOf(crew, units, problems)
   const apps = app?.spec.crewDefaults?.approval ?? []
   const own = hasOwnRules(crew)
-  // Until the app's are written on it, a crew that has none goes by the app's.
+  // A crew that has none goes by the app's.
   const rules = crew.spec.approval?.length ? crew.spec.approval : apps
+  const guard = { crews, app: apps }
   const unit = units.filter((u) => u.metadata.name === crew.spec.unitRef.name)
   const link = app ? <a href={pageHref(ns, 'Problem', app.metadata.name, 'settings')}>{titleOf(app)}</a> : null
   return (
@@ -94,9 +108,7 @@ function CrewWaits({ crew, agents, units, problems, project, changes, writer, ca
           dependencies={dependencyFiles(unit)}
           risk={riskWords([crew])}
           riskMore={<GiveTriager crews={[crew]} agents={agents} writer={writer} />}
-          outlook={(next) =>
-            crewOutlook({ ...crew, spec: { ...crew.spec, approval: rules } }, crewRules(next, apps), changes)
-          }
+          outlook={(next) => crewOutlook(crew, crewRules(next, apps), guard, changes)}
           save={(_, next) => writer.setApproval(ns, name, crew.spec.approval ?? [], crewRules(next, apps))}
           onDone={close}
           onCancel={() => close()}
@@ -106,7 +118,14 @@ function CrewWaits({ crew, agents, units, problems, project, changes, writer, ca
         <RulesInWords rules={rules} />
       )}
       {open === 'back' && app ? (
-        <UseTheApps crew={crew} apps={apps} changes={changes} writer={writer} onDone={close} onCancel={() => close()} />
+        <UseTheApps
+          crew={crew}
+          guard={guard}
+          changes={changes}
+          writer={writer}
+          onDone={close}
+          onCancel={() => close()}
+        />
       ) : null}
       {open === undefined ? (
         <MayChange
@@ -136,14 +155,14 @@ function CrewWaits({ crew, agents, units, problems, project, changes, writer, ca
 /** Takes a crew's own rules away, after saying what the app's are and what they let go. */
 function UseTheApps({
   crew,
-  apps,
+  guard,
   changes,
   writer,
   onDone,
   onCancel,
 }: {
   crew: Crew
-  apps: ApprovalRule[]
+  guard: Guard
   changes: Task[] | undefined
   writer: CrewWriter
   onDone: (said: string) => void
@@ -153,7 +172,7 @@ function UseTheApps({
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
   const [stale, setStale] = useState(false)
-  const after = crewOutlook(crew, apps, changes)
+  const after = crewOutlook(crew, [], guard, changes)
   async function send() {
     setSending(true)
     setError(undefined)
@@ -170,7 +189,7 @@ function UseTheApps({
   return (
     <div className="where-form" role="group" aria-label="Use the app’s again">
       <p className="panel-text">Then this counts here, and changes when the app’s does:</p>
-      <RulesInWords rules={apps} />
+      <RulesInWords rules={guard.app} />
       {lets ? <Lets after={after} /> : null}
       <div className="form-row where-buttons">
         <Button variant="primary" size="s" disabled={sending || stale} onClick={() => void send()}>
@@ -189,7 +208,17 @@ function UseTheApps({
   )
 }
 
-function CrewHelpers({ crew, agents, project, changes, writer, can }: CrewChoicesProps & { can: May }) {
+function CrewHelpers({
+  crew,
+  crews,
+  agents,
+  units,
+  problems,
+  project,
+  changes,
+  writer,
+  can,
+}: CrewChoicesProps & { can: May }) {
   const form = useOpenForm<number>()
   const { open, show, close } = form
   return (
@@ -215,6 +244,7 @@ function CrewHelpers({ crew, agents, project, changes, writer, can }: CrewChoice
         <HelpersForm
           key={open}
           crews={[crew]}
+          guard={{ crews, app: rulesAppOf(crew, units, problems)?.spec.crewDefaults?.approval ?? [] }}
           agents={agents}
           tasks={changes}
           writer={writer}

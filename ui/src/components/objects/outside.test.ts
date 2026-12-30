@@ -140,6 +140,7 @@ describe('the Crew’s outside spot (#312)', () => {
         problems: [],
         project: undefined,
         changes: [],
+        crews: [],
         writer,
         settings: LIVE_SETTINGS,
       }),

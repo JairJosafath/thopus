@@ -43,6 +43,10 @@ const (
 	refusedFollow = "they say whose approval rules it follows"
 	refusedTask   = "it says whose approval rules hold for its change"
 	refusedOwner  = "they decide when it is deleted, and its approval rules with it"
+	refusedJudges = "they say who judges a change, and which label holds it"
+	refusedCrew   = "it names who judges the changes of its Unit"
+	refusedAgents = "it says who judges the changes of the parts to come"
+	refusedPaths  = "such a change merges on its reviewer alone, whatever the approval rules say"
 )
 
 // actIn lets each user act in ns, and make a Crew too.
@@ -50,7 +54,7 @@ func actIn(ns string, users ...string) {
 	GinkgoHelper()
 	for _, user := range users {
 		bindIn(ns, user, rbacv1.PolicyRule{APIGroups: []string{factoryv1beta1.GroupVersion.Group},
-			Resources: []string{"crews", "problems", "tasks"}, Verbs: []string{"patch", "create"}})
+			Resources: []string{"crews", "problems", "tasks", "units"}, Verbs: []string{"patch", "create"}})
 	}
 }
 
@@ -78,6 +82,13 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		c.Spec.Approval = strict()
 		c.Spec.SpecWriter = &factoryv1beta1.LocalRef{Name: "writer"}
 		c.Spec.SpecApproval = factoryv1beta1.SpecApprovalPerson
+		c.Spec.Verifier = &factoryv1beta1.LocalRef{Name: "tester"}
+		c.Spec.Triager = &factoryv1beta1.LocalRef{Name: "triager"}
+		c.Spec.Routes = []factoryv1beta1.CrewRoute{
+			{Label: "kind/docs", Implementer: &factoryv1beta1.LocalRef{Name: "cheap"}},
+			{Label: "security", Reviewer: &factoryv1beta1.LocalRef{Name: "strong"}},
+			{Label: "ui", Verifier: &factoryv1beta1.LocalRef{Name: "browser"}},
+		}
 		return c
 	}
 	// refusedBoth: the change of obj is refused to a person and to a ServiceAccount,
@@ -125,6 +136,15 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		}),
 	)
 
+	It("who reviews an app's later parts is refused to who only acts", func() {
+		ns := settingsNamespace()
+		problem := ruledProblem(ns)
+		mustCreate(problem)
+		refusedBoth(ns, problem, refusedAgents, func(o client.Object) {
+			o.(*factoryv1beta1.Problem).Spec.Agents.Reviewer.Name = "anyone"
+		})
+	})
+
 	DescribeTable("a crew's are refused to who only acts", func(words string, change func(*factoryv1beta1.Crew)) {
 		ns := settingsNamespace()
 		crew := ruledCrew(ns)
@@ -153,7 +173,40 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		Entry("an owner that isn't there, which deletes it", refusedOwner, func(c *factoryv1beta1.Crew) {
 			c.OwnerReferences = notThere()
 		}),
+		Entry("another reviewer", refusedJudges, func(c *factoryv1beta1.Crew) { c.Spec.Reviewer.Name = "anyone" }),
+		Entry("another verifier", refusedJudges, func(c *factoryv1beta1.Crew) { c.Spec.Verifier.Name = "anyone" }),
+		Entry("no verifier", refusedJudges, func(c *factoryv1beta1.Crew) { c.Spec.Verifier = nil }),
+		Entry("another triager", refusedJudges, func(c *factoryv1beta1.Crew) { c.Spec.Triager.Name = "anyone" }),
+		Entry("no triager", refusedJudges, func(c *factoryv1beta1.Crew) { c.Spec.Triager = nil }),
+		Entry("another reviewer for a label", refusedJudges, func(c *factoryv1beta1.Crew) {
+			c.Spec.Routes[1].Reviewer.Name = "anyone"
+		}),
+		Entry("another verifier for a label", refusedJudges, func(c *factoryv1beta1.Crew) {
+			c.Spec.Routes[2].Verifier.Name = "anyone"
+		}),
+		Entry("a route with a reviewer, taken away", refusedJudges, func(c *factoryv1beta1.Crew) {
+			c.Spec.Routes = c.Spec.Routes[:1]
+		}),
+		Entry("the label of a route with a reviewer", refusedJudges, func(c *factoryv1beta1.Crew) {
+			c.Spec.Routes[1].Label = "never-used"
+		}),
+		Entry("a reviewer on a route that had none", refusedJudges, func(c *factoryv1beta1.Crew) {
+			c.Spec.Routes[0].Reviewer = &factoryv1beta1.LocalRef{Name: "anyone"}
+		}),
+		Entry("the routes with a judge in another order", refusedJudges, func(c *factoryv1beta1.Crew) {
+			c.Spec.Routes[1], c.Spec.Routes[2] = c.Spec.Routes[2], c.Spec.Routes[1]
+		}),
 	)
+
+	It("an owner that isn't there is refused on a part, whose crew is deleted with it", func() {
+		ns := settingsNamespace()
+		unit := newUnit(ns, "orders-api", "webshop", factoryv1beta1.UnitTypeService)
+		mustCreate(unit)
+		refusedBoth(ns, unit, refusedOwner, func(o client.Object) { o.SetOwnerReferences(notThere()) })
+		made := newUnit(ns, "cart-api", "webshop", factoryv1beta1.UnitTypeService)
+		made.OwnerReferences = notThere()
+		refused(asUser(rulesActor).Create(ctx, made), refusedOwner)
+	})
 
 	It("an update of the whole object is refused as a patch is", func() {
 		ns := settingsNamespace()
@@ -198,10 +251,14 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		crew.Spec.SpecApproval = factoryv1beta1.SpecApprovalReviewer
 		refused(actor.Create(ctx, crew), refusedRules)
 
-		By("without any they are made, and with some by who may change settings")
-		crew = newCrew(ns)
-		Expect(actor.Create(ctx, crew)).To(Succeed())
-		Expect(actor.Create(ctx, newProblem(ns, "webshop"))).To(Succeed())
+		By("a crew without rules says who judges too, so who may change settings makes it")
+		refused(actor.Create(ctx, newCrew(ns)), refusedCrew)
+		Expect(owner.Create(ctx, newCrew(ns))).To(Succeed())
+
+		By("an app without rules is made by who acts, with the Agents they choose")
+		problem = newProblem(ns, "webshop")
+		problem.Spec.Agents.Reviewer.Name = "strong"
+		Expect(actor.Create(ctx, problem)).To(Succeed())
 		other := newCrewOf(ns, "billing-api")
 		other.Spec.Approval = loose
 		Expect(owner.Create(ctx, other)).To(Succeed())
@@ -214,6 +271,26 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		mustCreate(task)
 		refusedBoth(ns, task, refusedTask, func(o client.Object) { o.SetLabels(nil) })
 		refusedBoth(ns, task, refusedTask, func(o client.Object) { o.SetLabels(map[string]string{LabelCrew: "other"}) })
+	})
+
+	It("hold for a new Task: who only acts names no crew and no protected file, and starts it from a goal", func() {
+		ns := settingsNamespace()
+		actIn(ns, rulesActor, testOwner)
+		actor, owner := asUser(rulesActor), asUser(testOwner)
+		labelled := newTask(ns, "labelled", "Add a health check.")
+		labelled.Labels = map[string]string{LabelCrew: "orders-api"}
+		refused(actor.Create(ctx, labelled.DeepCopy()), refusedTask)
+		Expect(owner.Create(ctx, labelled, client.DryRunAll)).To(Succeed())
+
+		protected := newTask(ns, "protected", "")
+		protected.Spec.Issue, protected.Spec.AllowedProtectedPaths = 1, []string{"Makefile"}
+		refused(actor.Create(ctx, protected.DeepCopy()), refusedPaths)
+		Expect(owner.Create(ctx, protected, client.DryRunAll)).To(Succeed())
+
+		By("as the UI starts one")
+		task := newTask(ns, "add-health", "Add a health check.")
+		task.Spec.Kind, task.Spec.ReviewerRef = factoryv1beta1.TaskImplement, &factoryv1beta1.LocalRef{Name: "reviewer"}
+		Expect(actor.Create(ctx, task)).To(Succeed())
 	})
 
 	It("leave who acts the rest of an app, a crew and a task", func() {
@@ -230,6 +307,10 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		Expect(patchAs(actor, crew, func() {
 			crew.Spec.Paused, crew.Spec.TaskBudgetUSD = true, 9
 			crew.Labels["example.com/team"] = "shop"
+			crew.Spec.Implementer.Name = "cheap"
+			crew.Spec.Routes[0].Implementer.Name = "cheaper"
+			crew.Spec.Parallel, crew.Spec.TagReleases, crew.Spec.PrepareReleases = 2, true, true
+			crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{{Name: "deps", Cron: "0 6 * * 1", Goal: "Update."}}
 		})).To(Succeed())
 		Expect(patchAs(actor, task, func() {
 			task.Annotations = map[string]string{"example.com/note": "seen"}

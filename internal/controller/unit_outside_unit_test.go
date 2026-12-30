@@ -88,3 +88,32 @@ func TestAnOutsideAccountIsNotRecordedFromAStaleUnit(t *testing.T) {
 			got.Finalizers, got.Status.OutsideAccounts)
 	}
 }
+
+// A repository Units share: what another of them gave there stays.
+func TestAMovedUnitLeavesWhatAnotherUnitGave(t *testing.T) {
+	t.Parallel()
+	unit := func(name, repository string, state factoryv1beta1.OutsideAccessState) factoryv1beta1.Unit {
+		u := factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", name)}
+		u.Spec.GitProviderRef.Name = "forge"
+		u.Status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: repository, Path: name}
+		u.Status.OutsideAccounts = []factoryv1beta1.UnitOutsideAccount{{Agent: "laptop", Account: "outside-dev",
+			State: state}}
+		return u
+	}
+	moved := unit("orders", "shop", factoryv1beta1.OutsideAccessGiven)
+	for _, tt := range []struct {
+		name  string
+		other factoryv1beta1.Unit
+		want  bool
+	}{
+		{"itself", moved, false},
+		{"another there", unit("cart", "shop", factoryv1beta1.OutsideAccessGiven), true},
+		{"another there, invited", unit("cart", "shop", factoryv1beta1.OutsideAccessNotInvited), true},
+		{"another there, refused", unit("cart", "shop", factoryv1beta1.OutsideAccessRefused), false},
+		{"another elsewhere", unit("cart", "cart", factoryv1beta1.OutsideAccessGiven), false},
+	} {
+		if got := givenByAnother([]factoryv1beta1.Unit{tt.other}, &moved, "shop", "outside-dev"); got != tt.want {
+			t.Errorf("%s: givenByAnother() = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}

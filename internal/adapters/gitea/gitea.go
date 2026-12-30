@@ -73,6 +73,27 @@ type giteaRepo struct {
 	Empty bool   `json:"empty"`
 }
 
+// RepositoryDescription returns the description of repo on Gitea.
+func (g *gitea) RepositoryDescription(ctx context.Context, repo ports.Repository) (string, error) {
+	status, data, err := g.do(ctx, http.MethodGet,
+		"/api/v1/repos/"+url.PathEscape(repo.Owner)+"/"+url.PathEscape(repo.Name), nil)
+	switch {
+	case err != nil:
+		return "", err
+	case status == http.StatusNotFound:
+		return "", fmt.Errorf("gitea: reading %s/%s: %w", repo.Owner, repo.Name, ports.ErrRepositoryNotFound)
+	case status != http.StatusOK:
+		return "", fmt.Errorf("gitea: reading %s/%s failed (HTTP %d): %s", repo.Owner, repo.Name, status, apiMessage(data))
+	}
+	var body struct {
+		Description string `json:"description"`
+	}
+	if err := json.Unmarshal(data, &body); err != nil {
+		return "", fmt.Errorf("gitea: reading %s/%s: %w", repo.Owner, repo.Name, err)
+	}
+	return body.Description, nil
+}
+
 // EnsureRepository creates the repository in the owner organization, or returns
 // the existing one.
 func (g *gitea) EnsureRepository(ctx context.Context, name, description string) (ports.Repository, error) {

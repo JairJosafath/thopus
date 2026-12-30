@@ -1006,6 +1006,15 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
   keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
   operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
+- *Ending an agent's access* deletes its account. One that Gitea doesn't delete, as something there still
+  belongs to it, loses its tokens and its repositories and is locked, so its access ends all the same, also when
+  a call breaks off and is done again. The account's description says that the operator ended it, by which it tells
+  its own lock from an administrator's, which it leaves. The account stays its holder's: given access again, it is
+  opened with a new token, once nothing it had is left.
+- *An agent makes no repository, fork or organization.* It works in the repository it is given, inside the cluster
+  and outside, so its account may make none, one of an earlier release from its next run on. The chart's Gitea counts
+  a fork as a repository (`ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`). People's accounts have no limit, so they
+  fork as before. A Gitea that the user runs has its own setting, and the rule above needs none.
 - *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
   the other. Its `login_name` is a mark that holds the Agent's `uid`,
   and no name can be one. The operator finds it by that mark alone.
@@ -1458,8 +1467,20 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   files need, `Person` over `Reviewer` over `None`, so a rule can only
   loosen the files it names. A pull request with more files than the Git
   host lists never gets `None`.
-  The Task asks the rules once its round's checks passed, and again when the
-  Crew's rules change, and keeps the answer in `status.approval` with the
+  The rules hold for every change to a Unit, however its Task came
+  ([plans/done/rules-hold-for-every-change.md](plans/done/rules-hold-for-every-change.md)).
+  A Task its Unit's Crew started has that Crew's rules, and a Crew with none
+  of its own has its app's (`Problem.spec.crewDefaults.approval`). A Task a
+  person started, or one whose Crew is gone or is another Unit's, has the
+  rules of the Unit's Crew, and the app's where the Unit has no Crew. Such a
+  Task names its own reviewer, so it needs `Person` in place of `Reviewer`
+  when that isn't the Crew's reviewer, or the Crew's verifier doesn't verify
+  it; and always when the Unit has several Crews whose rules differ. A rule
+  that says `None` still merges it on CI. The cost cap and the pause stay
+  those of the Crew that started the Task: they limit what a Crew does by
+  itself.
+  The Task asks the rules once its round's checks passed, and again when they
+  change, and keeps the answer in `status.approval` with the
   rule and the file that decided. `None` merges then, with no reviewer and
   no verifier run and no approval posted. `Person` comes last: once the
   reviewer and any verifier approved, their approvals go on the pull
@@ -1477,14 +1498,15 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   and calls it high-risk (`"risk": "high"` with a reason, in its verdict), the
   change needs `Person` for that reason (`status.approval.raisedByReviewer`),
   for this head only, and through a verification. A change a rule holds
-  keeps its rule, one that needs `None` has no reviewer, and a Crew without
-  rules has no person in its loop whatever its reviewer says. Rules that no
+  keeps its rule, one that needs `None` has no reviewer, and a Unit without
+  rules has no person in its Crew's loop whatever the reviewer says. Rules that no
   longer ask for a person let a waiting Task merge. `status.approval.approvedBy` records who
   approved, and the issue's closing comment says who let the change in: the
   person, or no agent's review, with the rule. The rules are for Implement
   Tasks: a spec has `specApproval`, a Standard change always has its lasting
-  review run, and a Crew without rules reviews and merges everything, as
-  before them.
+  review run, and a Unit without rules, its app included, has its Crew review
+  and merge everything, as before them. A Crew's `specApproval` counts for the
+  specs it started for its own Unit; any other waits for a person.
   A label that asks for a person holds: a `Person` rule's label goes on
   holding a change once it was seen on the issue. The Task reads the labels
   on every pass, an issue event's included, and keeps those that hold in its
@@ -2102,10 +2124,21 @@ deleting it deletes them.
 - **A planner Agent plans each round** (the idea, then each batch of new
   prompts or requests) as a Task, `spec.kind: Plan`, in the Problem's own
   repository, `problem-<name>`, where the operator writes `problem.md`,
-  the current model (`model/units.yaml`) and the catalog. It pushes its
-  Units, the issues and its choices (`plan/summary.md`), and, once, the
-  Domains the idea is about (`plan/domains.yaml`) when the Problem names
-  none.
+  the current model (`model/units.yaml`) and the catalog. **That
+  repository is one the operator made for this Problem,** and its description
+  on the Git host says so: `Problem <project>/<name>: the planner's
+  workspace`, written when it is made, as every release did, by no agent's
+  account ever. One that exists and says anything else is left alone and
+  unread, whosever it is, and the Problem gets `problem-<name>-<hash>`, the
+  hash made from its project and name, so two projects that share an owner
+  and a Problem's name each have their own. With both names taken the
+  Problem is `NeedsInput` and names them. Where a person changed the
+  description since, the repository in `status.repositoryURL` stays the
+  Problem's while the first commit on its main is the operator's.
+  `status.repositoryURL` says which repository it is, and everything reads
+  the name there. The planner pushes its Units, the issues and its choices
+  (`plan/summary.md`), and, once, the Domains the idea is about
+  (`plan/domains.yaml`) when the Problem names none.
 - **The operator checks and applies the plan.** A plan writes only Units
   that name this Problem and installed entries that fit, changes only the
   text of what exists and grows only its `connectorRefs` and `uses`, and
@@ -2177,9 +2210,11 @@ deleting it deletes them.
   a new round, and the operator scaffolds the new place once, as it
   scaffolds a new Unit (`Scaffolded=False`, `Moving`, until
   `status.scaffoldedPlace` is the new place), before its issues are filed
-  there. **A split makes a new Unit** that takes its part over by its issue;
-  **a merge deletes one Unit**, the only deletion a round makes, once its
-  issues are closed. A Task reads only its Unit's `spec.reshape`: its
+  there. Before the Unit is `Ready` there, the operator takes away the
+  access it gave outside accounts in the old repository, and gives it in
+  the new one. **A split makes a new Unit** that takes its part over by its
+  issue; **a merge deletes one Unit**, the only deletion a round makes, once
+  its issues are closed. A Task reads only its Unit's `spec.reshape`: its
   agents may read `from`'s repository (cloned read-only beside their own
   when it is another), the context they get says where the code is, and a
   Unit moving between folders of one repository may change its old folder
@@ -2278,7 +2313,8 @@ deleting it deletes them.
   no rules under an app that has some says so with the one rule
   `require: Reviewer`. Removing a default takes it off the Crews that follow
   it. A Problem without defaults writes neither field, and a Crew the Problem
-  didn't make is never touched. The planner can't set them, and only a person
+  didn't make is never written to; one without rules of its own still has the
+  Problem's, as the Task reads them there. The planner can't set them, and only a person
   with the settings grant changes the rules, here or on a Crew (#994).
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
   naming a Unit with a GitHub repository and token Secret), on the
@@ -2837,7 +2873,7 @@ other, and adds the rest itself when it files the issue:
 | What was asked and answered, and what to assume where nobody has answered | the `question` files |
 | That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
 | Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
-| The commit of `problem-<name>` it was cut from, the one `status.issues[].cut.context` holds | the round |
+| The commit of the Problem's repository it was cut from, the one `status.issues[].cut.context` holds | the round |
 
 - **No facts are added** (#804), so a question that was looked up in the world
   isn't in the issue either. The rule that rests on it is.
@@ -2862,7 +2898,7 @@ round files an issue about the same.
 
 A plan says what should be, and a passing check that it is (#819). The operator reads the
 CI of each Unit's main, at the Git host itself, and keeps what it saw in `seen/<unit>.yaml`
-on `problem-<name>`'s main:
+on the main of the Problem's repository:
 
 ```yaml
 - about: reserve-stock/changes/stock
@@ -3342,10 +3378,13 @@ Advanced, with a sentence that says it is at the reader's own risk.
 - **Approval rules are a setting, not daily work** (#994). Policy `approval-rules-by-settings`
   lets `crewDefaults.approval` of a Problem, and `approval` and `specApproval` of a Crew, be set,
   changed or taken away, at create too, only by who may `use` `settings.ui.thopus.io` in the namespace or
-  can `get` its Secrets. The same holds for what would loosen a rule without touching it: the
-  label and annotation by which a Crew follows its Problem's rules, the label by which a Task finds its Crew,
-  and the ownerReferences of a Problem and a Crew. No ServiceAccount is excepted; the operator has `use`, to
-  copy a Problem's rules to its Crews.
+  can `get` its Secrets. The same holds for who judges: `reviewer`, `verifier` and `triager` of a Crew and its
+  routes, those routes' labels and order, a new Crew, and `agents.reviewer` of a Problem that exists. And for what
+  would loosen a rule without touching it: the label and annotation by which a Crew follows its Problem's rules,
+  the label by which a Task finds its Crew, a new Task's `allowedProtectedPaths`, and the ownerReferences of a
+  Problem, a Unit and a Crew. Who writes the code, how much at once, budgets and pauses stay daily work, and so
+  does making an app or starting a Task. No ServiceAccount is excepted; the operator has `use`, to copy a
+  Problem's rules to its Crews and to make them and their Tasks.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is

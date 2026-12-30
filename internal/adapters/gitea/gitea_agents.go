@@ -236,64 +236,94 @@ const ReasonAgentAccountNotOurs = "AgentAccountNotOurs"
 // and a restored cluster has none to be wrong about. Any other account is
 // refused, with what to do. It needs an admin token, as the rest does.
 func (g *gitea) HasAgentAccount(ctx context.Context, user string) (bool, error) {
-	there, _, err := g.agentAccount(ctx, user)
-	return there, err
+	account, err := g.agentAccount(ctx, user)
+	return account.there, err
 }
 
-// agentAccount is HasAgentAccount, and whose the account is by its description
-// (agentHolderNote), "" for one that doesn't say.
-func (g *gitea) agentAccount(ctx context.Context, user string) (there bool, holder string, err error) {
+// agentRecord is what Gitea says of an agent's account.
+type agentRecord struct {
+	there bool
+	id    int64
+	// holder is whose it is by its description (agentHolderNote), "" for one
+	// that doesn't say.
+	holder string
+	// ended says that the operator ended the account's access, or began to
+	// (agentEndedNote). locked says that Gitea lets it in with nothing: one that
+	// is locked and not ended is so by an administrator, and is left so.
+	ended, locked bool
+}
+
+// note is the description that says what the record does.
+func (a agentRecord) note() string {
+	holder := ""
+	if a.holder != "" {
+		holder = agentHolderNote + a.holder
+	}
+	switch {
+	case !a.ended:
+		return holder
+	case holder == "":
+		return agentEndedNote
+	}
+	return agentEndedNote + "; " + holder
+}
+
+// agentAccount is HasAgentAccount, with what else Gitea says of the account.
+func (g *gitea) agentAccount(ctx context.Context, user string) (agentRecord, error) {
 	path := "/api/v1/users/" + url.PathEscape(user)
 	status, data, err := g.do(ctx, http.MethodGet, path, nil)
 	if err != nil {
-		return false, "", err
+		return agentRecord{}, err
 	}
 	switch status {
 	case http.StatusOK:
 	case http.StatusNotFound:
-		return false, "", nil
+		return agentRecord{}, nil
 	default:
-		return false, "", fmt.Errorf("gitea: reading user %s failed (HTTP %d): %s", user, status, apiMessage(data))
+		return agentRecord{}, fmt.Errorf("gitea: reading user %s failed (HTTP %d): %s", user, status, apiMessage(data))
 	}
 	var account struct {
-		Login      string    `json:"login"`
-		LoginName  string    `json:"login_name"`
-		SourceID   int64     `json:"source_id"`
-		Restricted bool      `json:"restricted"`
-		LastLogin  time.Time `json:"last_login"`
-
-		Description string `json:"description"`
+		ID            int64     `json:"id"`
+		Login         string    `json:"login"`
+		LoginName     string    `json:"login_name"`
+		SourceID      int64     `json:"source_id"`
+		Restricted    bool      `json:"restricted"`
+		LastLogin     time.Time `json:"last_login"`
+		ProhibitLogin bool      `json:"prohibit_login"`
+		Description   string    `json:"description"`
 	}
 	if err := json.Unmarshal(data, &account); err != nil || account.Login == "" {
-		return false, "", fmt.Errorf("gitea: reading user %s: no account in the answer", user)
+		return agentRecord{}, fmt.Errorf("gitea: reading user %s: no account in the answer", user)
 	}
 	if !strings.EqualFold(account.Login, user) {
 		// Gitea led from the old name of a renamed account to that account:
 		// the name is free.
-		return false, "", nil
+		return agentRecord{}, nil
 	}
 	if account.SourceID != 0 || !account.Restricted || !strings.EqualFold(account.LoginName, user) {
-		return false, "", notOurs(user, "that the operator didn't make")
+		return agentRecord{}, notOurs(user, "that the operator didn't make")
 	}
 	if account.LastLogin.Unix() > 0 {
-		return false, "", notOurs(user, "that somebody has signed in to")
+		return agentRecord{}, notOurs(user, "that somebody has signed in to")
 	}
 	status, data, err = g.do(ctx, http.MethodGet, path+"/keys?limit=1", nil)
 	if err != nil {
-		return false, "", err
+		return agentRecord{}, err
 	}
 	var keys []json.RawMessage
 	if status != http.StatusOK || json.Unmarshal(data, &keys) != nil {
-		return false, "", fmt.Errorf("gitea: listing the SSH keys of %s failed (HTTP %d): %s", user, status, apiMessage(data))
+		return agentRecord{}, fmt.Errorf("gitea: listing the SSH keys of %s failed (HTTP %d): %s", user, status, apiMessage(data))
 	}
 	if len(keys) > 0 {
-		return false, "", notOurs(user, "that has an SSH key")
+		return agentRecord{}, notOurs(user, "that has an SSH key")
 	}
-	holder, noted := strings.CutPrefix(account.Description, agentHolderNote)
-	if !noted {
-		holder = ""
+	out := agentRecord{there: true, id: account.ID, locked: account.ProhibitLogin}
+	note, ended := strings.CutPrefix(account.Description, agentEndedNote)
+	out.ended = ended
+	if holder, noted := strings.CutPrefix(strings.TrimPrefix(note, "; "), agentHolderNote); noted {
+		out.holder = holder
 	}
-	return true, holder, nil
+	return out, nil
 }
 
 // agentHolderNote starts the description of an agent's account, before its
@@ -301,6 +331,12 @@ func (g *gitea) agentAccount(ctx context.Context, user string) (there bool, hold
 // sign-in or a token of write:user, which no agent has: nobody signs in to the
 // account, and AgentTokenScopes has no such scope.
 const agentHolderNote = "thopus agents of "
+
+// agentEndedNote starts the description of an agent's account from the moment
+// the operator begins to end its access until it gives it access again, so a
+// call that broke off is gone on with, and the operator's lock is told from an
+// administrator's.
+const agentEndedNote = "thopus ended the access"
 
 // agentClaims has a lock for each first name of a holder, by the host and the
 // name, so two holders that have it in common don't both take an account that
@@ -344,6 +380,12 @@ func (g *gitea) ClaimAgentAccount(ctx context.Context, repo ports.Repository, ho
 	if err != nil {
 		return "", false, err
 	}
+	if user != "" {
+		// One from before the operator set the limits gets them here.
+		if err := g.changeAgent(ctx, user, "limiting", agentLimits()); err != nil {
+			return "", false, err
+		}
+	}
 	for i := 0; user == "" && i < len(accounts); i++ {
 		if user, err = g.takeAccount(ctx, repo, holder, accounts[i], i); err != nil {
 			return "", false, err
@@ -363,9 +405,8 @@ func (g *gitea) ClaimAgentAccount(ctx context.Context, repo ports.Repository, ho
 
 // namedAccount is what Gitea has of one of a holder's names.
 type namedAccount struct {
-	user   string
-	there  bool
-	holder string
+	agentRecord
+	user string
 	// err is HasAgentAccount's, for an account the operator didn't make.
 	err error
 }
@@ -377,7 +418,7 @@ func (g *gitea) agentAccounts(ctx context.Context, holder ports.AgentHolder) (ac
 	err error) {
 	for _, name := range holder.Users {
 		a := namedAccount{user: name}
-		a.there, a.holder, a.err = g.agentAccount(ctx, name)
+		a.agentRecord, a.err = g.agentAccount(ctx, name)
 		if a.err != nil {
 			if _, ok := errors.AsType[*ports.AgentAccessUnavailable](a.err); !ok {
 				return nil, "", a.err
@@ -394,12 +435,13 @@ func (g *gitea) agentAccounts(ctx context.Context, holder ports.AgentHolder) (ac
 // worksHere reports whether a, the i-th name of a holder, is that holder's
 // account though it doesn't say whose it is: every release until v0.34.1 gave
 // a Unit's account a right to the Unit's repository and to no other Unit's.
-// The names after the first are the holder's alone.
+// The names after the first are the holder's alone. One whose access has ended
+// has nothing of anybody's left, so it is whose name comes first.
 func (g *gitea) worksHere(ctx context.Context, repo ports.Repository, a namedAccount, i int) (bool, error) {
 	if !a.there || a.holder != "" {
 		return false, nil
 	}
-	if i > 0 {
+	if i > 0 || a.ended {
 		return true, nil
 	}
 	return g.collaborates(ctx, repo, a.user)
@@ -417,17 +459,17 @@ func (g *gitea) takeAccount(ctx context.Context, repo ports.Repository, holder p
 		if err != nil {
 			return "", err
 		}
-		if err := g.writeAgentAccount(ctx, a.user, password, false); err != nil {
+		if err := g.writeAgentAccount(ctx, a.user, password, a.agentRecord); err != nil {
 			return "", err
 		}
-		return a.user, g.noteHolder(ctx, a.user, holder.Name)
+		return a.user, g.noteHolder(ctx, a, holder.Name)
 	}
 	mine, err := g.worksHere(ctx, repo, a, i)
 	if err != nil {
 		return "", err
 	}
 	if mine {
-		return a.user, g.noteHolder(ctx, a.user, holder.Name)
+		return a.user, g.noteHolder(ctx, a, holder.Name)
 	}
 	if a.holder == "" {
 		return "", nil
@@ -436,28 +478,50 @@ func (g *gitea) takeAccount(ctx context.Context, repo ports.Repository, holder p
 	if err != nil || !both {
 		return "", err
 	}
-	path := "/api/v1/repos/" + repoPath(repo) + "/collaborators/" + url.PathEscape(a.user)
-	status, data, err := g.do(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		return "", err
-	}
-	if status != http.StatusNoContent && status != http.StatusNotFound {
-		return "", fmt.Errorf("gitea: taking %s off %s failed (HTTP %d): %s", a.user, repoPath(repo), status, apiMessage(data))
-	}
-	return "", nil
+	return "", g.takeOff(ctx, repo, a.user)
 }
 
-// noteHolder writes in user's description whose agents work as it.
-func (g *gitea) noteHolder(ctx context.Context, user, holder string) error {
+// takeOff takes user's right to repo away.
+func (g *gitea) takeOff(ctx context.Context, repo ports.Repository, user string) error {
+	status, data, err := g.do(ctx, http.MethodDelete,
+		"/api/v1/repos/"+repoPath(repo)+"/collaborators/"+url.PathEscape(user), nil)
+	if err != nil {
+		return err
+	}
+	if status != http.StatusNoContent && status != http.StatusNotFound {
+		return fmt.Errorf("gitea: taking %s off %s failed (HTTP %d): %s", user, repoPath(repo), status, apiMessage(data))
+	}
+	return nil
+}
+
+// noteHolder writes in a's description whose agents work as it. One whose
+// access has ended stays so until EnsureAgentAccess.
+func (g *gitea) noteHolder(ctx context.Context, a namedAccount, holder string) error {
+	a.holder = holder
+	change := agentLimits()
+	change["description"] = a.note()
+	return g.changeAgent(ctx, a.user, "noting whose agent it is of", change)
+}
+
+// agentLimits are the settings that let an agent's account make no repository
+// and no organization, as no agent needs one: it works in the repository it is
+// given. Gitea takes them only of an account that is there, and says of none
+// whether it has them, so they are written again at each look.
+func agentLimits() map[string]any {
+	return map[string]any{"max_repo_creation": 0, "allow_create_organization": false}
+}
+
+// changeAgent writes change to the account user, all of it at once.
+func (g *gitea) changeAgent(ctx context.Context, user, doing string, change map[string]any) error {
 	account := localAccount(user)
-	account["description"] = agentHolderNote + holder
+	maps.Copy(account, change)
 	body, _ := json.Marshal(account)
 	status, data, err := g.do(ctx, http.MethodPatch, "/api/v1/admin/users/"+url.PathEscape(user), body)
 	if err != nil {
 		return err
 	}
 	if status != http.StatusOK {
-		return fmt.Errorf("gitea: noting whose agent user %s is failed (HTTP %d): %s", user, status, apiMessage(data))
+		return fmt.Errorf("gitea: %s agent user %s failed (HTTP %d): %s", doing, user, status, apiMessage(data))
 	}
 	return nil
 }
@@ -518,18 +582,24 @@ func notOurs(user, what string) error {
 // and nothing else, and returns a fresh access token for it. It needs an admin
 // token. Calling it again rotates the token of these scopes and leaves
 // tokens made with other scopes alone (see agentTokenName). It uses only an
-// account the operator made (HasAgentAccount).
+// account the operator made (HasAgentAccount). One whose access has ended is
+// opened again once nothing it had is left.
 func (g *gitea) EnsureAgentAccess(ctx context.Context, repo ports.Repository, user string) (ports.Credentials, error) {
-	there, err := g.HasAgentAccount(ctx, user)
+	account, err := g.agentAccount(ctx, user)
 	if err != nil {
 		return ports.Credentials{}, err
+	}
+	if account.ended {
+		if err := g.endAgentAccess(ctx, user, account); err != nil {
+			return ports.Credentials{}, err
+		}
 	}
 	password, err := randomSecret()
 	if err != nil {
 		return ports.Credentials{}, err
 	}
 	// On one that is there it sets a password we know, so we can make its token.
-	if err := g.writeAgentAccount(ctx, user, password, there); err != nil {
+	if err := g.writeAgentAccount(ctx, user, password, account); err != nil {
 		return ports.Credentials{}, err
 	}
 
@@ -573,40 +643,51 @@ func localAccount(user string) map[string]any {
 }
 
 // writeAgentAccount makes the bot account user, or sets its settings again on
-// one that is there.
-func (g *gitea) writeAgentAccount(ctx context.Context, user, password string, there bool) error {
-	account := localAccount(user)
-	maps.Copy(account, map[string]any{
+// one that is there, was says as what. It opens one whose access has ended, and
+// leaves an administrator's lock.
+func (g *gitea) writeAgentAccount(ctx context.Context, user, password string, was agentRecord) error {
+	settings := map[string]any{
 		"email":                model.AgentEmail(user),
 		"password":             password,
 		"must_change_password": false,
 		"restricted":           true,
-		"visibility":           "private",
-	})
-	method, path, want, doing := http.MethodPatch, "/api/v1/admin/users/"+url.PathEscape(user), http.StatusOK, "updating"
-	if !there {
-		// A name taken since is refused here: Gitea makes no account over another.
-		method, path, want, doing = http.MethodPost, "/api/v1/admin/users", http.StatusCreated, "creating"
-		account["username"] = user
+		"visibility":           visibilityPrivate,
 	}
+	if was.there {
+		maps.Copy(settings, agentLimits())
+		if was.ended {
+			was.ended = false
+			settings["prohibit_login"], settings["description"] = false, was.note()
+		}
+		return g.changeAgent(ctx, user, "updating", settings)
+	}
+	account := localAccount(user)
+	maps.Copy(account, settings)
+	account["username"] = user
 	body, _ := json.Marshal(account)
-	status, data, err := g.do(ctx, method, path, body)
+	// A name taken since is refused here: Gitea makes no account over another.
+	status, data, err := g.do(ctx, http.MethodPost, "/api/v1/admin/users", body)
 	if err != nil {
 		return err
 	}
-	if status != want {
-		return fmt.Errorf("gitea: %s agent user %s failed (HTTP %d): %s", doing, user, status, apiMessage(data))
+	if status != http.StatusCreated {
+		return fmt.Errorf("gitea: creating agent user %s failed (HTTP %d): %s", user, status, apiMessage(data))
 	}
-	return nil
+	return g.changeAgent(ctx, user, "limiting", agentLimits())
 }
 
 // RevokeOldAgentTokens deletes the tokens the operator made for user with
 // other scopes than AgentTokenScopes, before an upgrade, and keeps the current
 // one. A user that doesn't exist is no error; an account the operator didn't
-// make is (HasAgentAccount). It needs an admin token.
+// make is (HasAgentAccount). One whose access has ended keeps none. It needs an
+// admin token.
 func (g *gitea) RevokeOldAgentTokens(ctx context.Context, user string) error {
-	if there, err := g.HasAgentAccount(ctx, user); err != nil || !there {
+	was, err := g.agentAccount(ctx, user)
+	if err != nil || !was.there {
 		return err
+	}
+	if was.ended {
+		return g.endAgentAccess(ctx, user, was)
 	}
 	password, err := randomSecret()
 	if err != nil {
@@ -660,20 +741,123 @@ func (g *gitea) RevokeOldAgentTokens(ctx context.Context, user string) error {
 
 // RemoveAgentAccess deletes the bot user EnsureAgentAccess made, which drops its
 // collaborator rights and tokens. It does not purge: what the bot wrote stays,
-// shown as Gitea's ghost user. An account the operator didn't make is an error
+// shown as Gitea's ghost user. Gitea deletes no account that something there
+// belongs to: that one loses the same, is locked and stays the operator's
+// (endAgentAccess). An account the operator didn't make is an error
 // (HasAgentAccount). It needs an admin token.
 func (g *gitea) RemoveAgentAccess(ctx context.Context, repo ports.Repository, user string) error {
-	if there, err := g.HasAgentAccount(ctx, user); err != nil || !there {
+	was, err := g.agentAccount(ctx, user)
+	if err != nil || !was.there {
 		return err
 	}
 	status, data, err := g.do(ctx, http.MethodDelete, "/api/v1/admin/users/"+url.PathEscape(user), nil)
 	if err != nil {
 		return err
 	}
-	if status != http.StatusNoContent && status != http.StatusNotFound {
-		return fmt.Errorf("gitea: deleting agent user %s of %s failed (HTTP %d): %s", user, repoPath(repo), status, apiMessage(data))
+	var failed error
+	switch status {
+	case http.StatusNoContent, http.StatusNotFound:
+		return nil
+	case http.StatusUnprocessableEntity:
+	default:
+		// The access ends now, and the account may still go at the next try.
+		failed = fmt.Errorf("gitea: deleting agent user %s of %s failed (HTTP %d): %s", user, repoPath(repo), status,
+			apiMessage(data))
 	}
-	return nil
+	return errors.Join(failed, g.endAgentAccess(ctx, user, was))
+}
+
+// endAgentAccess deletes the tokens of the account user, locks it, which ends
+// at once whatever else would let somebody in, and takes it off every
+// repository. It goes by what Gitea says is left, not by what an earlier call
+// did, so one that broke off anywhere is done again, and a step that fails
+// doesn't keep it from the lock.
+//
+// The repositories come last the first time: until the note is written with the
+// lock, an earlier release's account is known by them (worksHere). They come
+// first after that, before a locked account is opened to delete its tokens.
+func (g *gitea) endAgentAccess(ctx context.Context, user string, was agentRecord) error {
+	noted := was
+	noted.ended = true
+	var left error
+	if was.ended {
+		left = g.takeOffAll(ctx, user, was.id)
+	}
+	var tokens []outsideToken
+	if left == nil || !was.locked {
+		var err error
+		tokens, err = g.tokensOf(ctx, user)
+		left = errors.Join(left, err)
+	}
+	if len(tokens) > 0 {
+		// Tokens are deleted by the account itself, which can't while it is locked.
+		password, err := g.setAgentLock(ctx, user, noted, false)
+		if err == nil {
+			err = g.deleteTokens(ctx, user, password, tokens)
+		}
+		left = errors.Join(left, err)
+	}
+	if len(tokens) > 0 || !was.locked || !was.ended {
+		if _, err := g.setAgentLock(ctx, user, noted, true); err != nil {
+			return errors.Join(left, err)
+		}
+	}
+	if !was.ended {
+		left = errors.Join(left, g.takeOffAll(ctx, user, was.id))
+	}
+	return left
+}
+
+// takeOffAll takes the account user, whose ID is id, off every repository.
+func (g *gitea) takeOffAll(ctx context.Context, user string, id int64) error {
+	repos, err := g.worksOn(ctx, user, id)
+	for _, repo := range repos {
+		err = errors.Join(err, g.takeOff(ctx, repo, user))
+	}
+	return err
+}
+
+// setAgentLock locks the account user or opens it, with the note of as and a
+// new password, which it returns: Gitea writes the three at once.
+func (g *gitea) setAgentLock(ctx context.Context, user string, as agentRecord, locked bool) (string, error) {
+	password, err := randomSecret()
+	if err != nil {
+		return "", err
+	}
+	return password, g.changeAgent(ctx, user, "ending the access of", map[string]any{"password": password,
+		"must_change_password": false, "prohibit_login": locked, "description": as.note()})
+}
+
+// worksOn lists the repositories that the account user, whose ID is id, was
+// given a right to, archived ones too.
+func (g *gitea) worksOn(ctx context.Context, user string, id int64) ([]ports.Repository, error) {
+	doing := "looking for the repositories of agent user " + user
+	if id <= 0 {
+		// Gitea would answer everybody's.
+		return nil, errors.New("gitea: " + doing + ": the account has no ID")
+	}
+	var out []ports.Repository
+	for page := 1; page <= maxOwnPages; page++ {
+		var found struct {
+			Data []struct {
+				Name  string `json:"name"`
+				Owner struct {
+					Login string `json:"login"`
+				} `json:"owner"`
+			} `json:"data"`
+		}
+		if err := g.read(ctx, fmt.Sprintf("/api/v1/repos/search?uid=%d&mode=collaborative&limit=50&page=%d", id, page),
+			doing, &found); err != nil {
+			return nil, err
+		}
+		if len(found.Data) == 0 {
+			return out, nil
+		}
+		for _, r := range found.Data {
+			out = append(out, ports.Repository{Owner: r.Owner.Login, Name: r.Name})
+		}
+	}
+	return nil, fmt.Errorf("gitea: %s: more than %d pages", doing, maxOwnPages)
 }
 
 type giteaPull struct {

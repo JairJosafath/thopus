@@ -56,9 +56,12 @@ var problemReaders = map[string]string{
 	// A Problem's spec.dailyBudgetUSD stops the runs of its whole app (#755):
 	// money, not what a Unit's work is.
 	"taskTurn.appBudget": "a Problem's daily budget",
-	// Its spec.crewDefaults are limits on the whole app too: a Crew that has no
-	// approval rules or cost cap of its own has the Problem's (#994).
-	"followedDefaults": "the rules and the cost cap a Crew has from its Problem",
+	// Its spec.crewDefaults.taskBudgetUSD is money too: a Crew without a cost
+	// cap of its own has the Problem's (#994).
+	"followedBudget": "the cost cap a Crew has from its Problem",
+	// A Problem's spec.crewDefaults.approval says who approves the changes to
+	// its Units: a limit on the whole app too, not what a Unit's work is.
+	"TaskReconciler.appRules": "an app's approval rules",
 }
 
 // contextAPI are the model's names for the open context: a work kind uses

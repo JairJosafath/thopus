@@ -271,6 +271,7 @@ function pageFor(
           <CrewPage
             key={`${data.namespace}/${name}`}
             crew={crew}
+            crews={data.crews}
             agents={data.agents}
             tasks={data.tasks}
             units={data.units}

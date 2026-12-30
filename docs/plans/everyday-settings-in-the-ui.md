@@ -426,9 +426,12 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Chosen while building:**
   - A crew's own rules take the same right as the app's. So do who helps and the labels, as agents are a setting. Cost
     per attempt takes the right to act, as the daily budget beside it.
-  - *Use the app's again* counts at once. A crew whose own rules or limit were taken away had none until the operator
-    wrote the app's on it, and a change could merge in between; its tasks now go by the app's meanwhile.
-  - *Use the app's again* shows the app's rules first, and names the changes that wait now and would merge.
+  - *Use the app's again* counts at once. A crew without rules has the app's ([rules hold for every
+    change](done/rules-hold-for-every-change.md)), and one without a limit now has the app's too, before the operator
+    writes it on the crew.
+  - *Use the app's again* shows the app's rules first, and names the changes that wait now and would merge. The forms
+    count work that a person started too, by the rules of its part (`ui/src/model/changeRules.ts`, as `RulesFor`), also
+    where nobody tries the result any more.
   - No rules on a crew means the app's. A person who turns all of them off for one crew, under an app that has some,
     saves one rule that says so: the reviewer is enough.
   - Taking away the agent that writes plans takes who approves them with it. *The reviewer is enough* names the plans

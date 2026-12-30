@@ -17,10 +17,10 @@ limitations under the License.
 package controller
 
 import (
-	"context"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/api/equality"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -54,16 +54,24 @@ func TestAClearedCrewFollowsItsProblemAtOnce994(t *testing.T) {
 				crew.Labels = map[string]string{factoryv1beta1.LabelProblem: tc.problem}
 			}
 			crew.Spec.Approval, crew.Spec.TaskBudgetUSD = tc.rules, tc.budget
+			crew.Spec.UnitRef.Name = "orders"
+			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders")}
+			unit.Spec.ProblemRef.Name = tc.problem
 			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "orders-1")}
-			task.Labels = map[string]string{LabelCrew: crew.Name}
+			task.Labels, task.Spec.UnitRef.Name = map[string]string{LabelCrew: crew.Name}, unit.Name
 			r := &TaskReconciler{Client: fake.NewClientBuilder().WithScheme(problemScheme(t)).
-				WithObjects(problem.DeepCopy(), crew).Build()}
+				WithIndex(&factoryv1beta1.Crew{}, indexUnit, func(o client.Object) []string {
+					return []string{o.(*factoryv1beta1.Crew).Spec.UnitRef.Name}
+				}).WithObjects(problem.DeepCopy(), crew).Build()}
 			var facts model.TaskFacts
-			rules, err := r.crewFacts(context.Background(), task, &task.Status, &facts)
+			if err := r.crewFacts(t.Context(), task, &task.Status, &facts); err != nil {
+				t.Fatal(err)
+			}
+			rules, err := r.changeRules(t.Context(), task, unit)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := modelApprovalRules(tc.wantRules); !equality.Semantic.DeepEqual(rules, want) {
+			if want := (model.ChangeRules{Rules: modelApprovalRules(tc.wantRules)}); !equality.Semantic.DeepEqual(rules, want) {
 				t.Errorf("the Task goes by the rules %+v, want %+v", rules, want)
 			}
 			if want := int64(tc.want) * 1000; facts.BudgetMilliUSD != want {

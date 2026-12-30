@@ -111,7 +111,8 @@ type state struct {
 }
 
 type repository struct {
-	commits []ports.Commit // oldest first
+	description string
+	commits     []ports.Commit // oldest first
 	// files is main's tree. It is replaced, never changed in place, so a test
 	// can keep reading the tree it got.
 	files scaffold.Tree
@@ -237,6 +238,13 @@ func (g *Git) SeedRepoBranch(owner, name, branch, message string, files scaffold
 	g.s.commitTrees[owner+"/"+name+"@"+seedHash] = maps.Clone(files)
 }
 
+// RemoveRepo removes a repository, as whoever owns it may.
+func (g *Git) RemoveRepo(owner, name string) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	delete(g.s.repos, owner+"/"+name)
+}
+
 // ClearRepo removes a repository's commits, as someone fixing it by hand would.
 func (g *Git) ClearRepo(owner, name string) {
 	g.s.mu.Lock()
@@ -318,15 +326,33 @@ func (g *Git) FetchTemplate(_ context.Context, url, ref, dir string, _ *ports.Cr
 	return sub, nil
 }
 
-func (g *Git) EnsureRepository(_ context.Context, name, _ string) (ports.Repository, error) {
+func (g *Git) EnsureRepository(_ context.Context, name, description string) (ports.Repository, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	g.s.wrote(g.cfg.Owner+"/"+name, "EnsureRepository")
 	key := g.cfg.Owner + "/" + name
 	if _, ok := g.s.repos[key]; !ok {
-		g.s.repos[key] = &repository{}
+		g.s.repos[key] = &repository{description: description}
 	}
 	return g.Repository(name), nil
+}
+
+func (g *Git) RepositoryDescription(_ context.Context, repo ports.Repository) (string, error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	r := g.s.repos[repo.Owner+"/"+repo.Name]
+	if r == nil {
+		return "", fmt.Errorf("reading %s: %w", repo.WebURL, ports.ErrRepositoryNotFound)
+	}
+	return r.description, nil
+}
+
+// Describe gives a repository another description, as whoever administers it
+// may.
+func (g *Git) Describe(owner, name, description string) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	g.s.repos[owner+"/"+name].description = description
 }
 
 func (g *Git) History(ctx context.Context, repo ports.Repository, limit int) ([]ports.Commit, error) {
@@ -601,6 +627,8 @@ type agentStore struct {
 	// removeErrs are what RemoveAgentAccess returns for a bot user, as a host
 	// that refuses or doesn't answer would.
 	removeErrs map[string]error
+	// kept are the bot users the host refuses to delete.
+	kept map[string]bool
 	// accountErrs are what every call about the account of an agent's name
 	// returns, for one the operator didn't make.
 	accountErrs map[string]error
@@ -632,7 +660,7 @@ func (s *state) agentState() *agentStore {
 			texts: map[string][2]string{},
 			files: map[string][]string{}, commits: map[string][]ports.PullCommit{}, forced: map[string][]int{}, gone: map[string]bool{}, conflicts: map[string]bool{},
 			readErrs: map[string]int{}, unnamed: map[string]bool{},
-			edits: map[string]map[string]*scaffold.File{}, bases: map[string]string{}, removeErrs: map[string]error{}, accountErrs: map[string]error{}, holders: map[string]string{}, deleteErrs: map[string]error{}, revoked: map[string]int{},
+			edits: map[string]map[string]*scaffold.File{}, bases: map[string]string{}, removeErrs: map[string]error{}, kept: map[string]bool{}, accountErrs: map[string]error{}, holders: map[string]string{}, deleteErrs: map[string]error{}, revoked: map[string]int{},
 			tokens: map[string]string{}, noLogs: map[string]bool{},
 			trees: map[string]string{}, written: map[string][]ports.CommitStatus{},
 		}

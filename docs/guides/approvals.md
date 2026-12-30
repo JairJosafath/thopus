@@ -44,7 +44,8 @@ A rule says which changes wait. With the strictest one, every change of the app 
 
 Rules have no form in the UI yet: whoever runs the cluster [sets them from a file](../advanced/rules.md). A crew's page
 shows the ones it has, under *What waits for you*. A rule on the app holds for every part, also later ones. A
-rule on one crew replaces the app's for that part.
+rule on one crew replaces the app's for that part. Both hold for work you start by hand too
+([`after v0.34.1`](../reference/status.md)).
 
 ## Require approval for risky changes
 

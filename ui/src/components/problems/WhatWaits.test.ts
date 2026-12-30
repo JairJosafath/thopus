@@ -64,7 +64,7 @@ const crew = (name: string, approval: ApprovalRule[] | undefined, own = false) =
 const held = (issue: number, rules: ApprovalRule[], rule: number, reason: string) =>
   ({
     metadata: { name: `api-${issue}`, namespace: 'web', labels: { 'factory.thopus.io/crew': 'api' } },
-    spec: { kind: 'Implement', issue },
+    spec: { kind: 'Implement', issue, unitRef: { name: 'api' }, agentRef: { name: 'claude' } },
     status: {
       phase: 'AwaitingApproval',
       issueTitle: `Change ${issue}`,
