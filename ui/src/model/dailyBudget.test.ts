@@ -39,8 +39,8 @@ describe('todaySpend', () => {
     expect(todaySpend(app(20))).toBeUndefined()
   })
 
-  it('a spent day waits, and is no error', () => {
-    const cond = { type: 'WithinDailyBudget', status: 'False' as const, reason: 'OverDailyBudget' }
+  it.each(['OverDailyBudget', 'OverProjectDailyBudget'])('a spent day waits, and is no error: %s', (reason) => {
+    const cond = { type: 'WithinDailyBudget', status: 'False' as const, reason }
     expect(describeCondition(cond)).toMatchObject({
       tone: 'waiting',
       title: 'Today’s budget is spent, so no agent run starts until tomorrow',

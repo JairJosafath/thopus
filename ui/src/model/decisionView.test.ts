@@ -126,6 +126,20 @@ describe('the queue: by app, filtered by kind of decision (#569)', () => {
     ])
   })
 
+  it('puts a project’s spent day in a group of its own, for every app of it (#943)', () => {
+    const day = decision('problemItem', {
+      app: undefined,
+      subject: { kind: 'Project', name: 'shop' },
+      verb: 'Raise the budget',
+    })
+    const groups = byApp([day, decision('trouble', { key: 'other', app: undefined })], [], [])
+    expect(groups.map((g) => [g.title, g.project])).toEqual([
+      ['Every app', 'shop'],
+      ['Not in an app', 'shop'],
+    ])
+    expect(actionsOf(day).primary).toBe('Raise the budget')
+  })
+
   it('filters by kind of decision, with counts, in the order of DECISION_KINDS', () => {
     const filters = kindFilters(items)
     expect(filters.map((f) => f.kind)).toEqual(DECISION_KINDS.filter((k) => items.some((d) => d.kind === k)))

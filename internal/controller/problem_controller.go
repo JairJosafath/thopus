@@ -49,7 +49,8 @@ type ProblemReconciler struct {
 	// GitEvents is the receiver of the Git host's deliveries; nil when it is
 	// off, and the reconciler polls alone.
 	GitEvents *GitEventsReceiver
-	// APIReader reads Secrets without caching them, and a Task the cache lacks.
+	// APIReader reads Secrets without caching them, a Task the cache lacks, and
+	// the Problem itself while the cache is behind (newest).
 	APIReader client.Reader
 	Git       GitClient
 	// SharedList reads a list of shared templates from its https address, before a
@@ -110,6 +111,9 @@ type ProblemReconciler struct {
 	// Now tells the time of the Problem's heal windows and tending rounds; nil
 	// means time.Now.
 	Now func() time.Time
+	// newest tells a cache that is behind the reconciler's own last write of a
+	// Problem, whose status it is compared with (#969).
+	newest newestSeen
 }
 
 func (r *ProblemReconciler) now() time.Time {
@@ -185,13 +189,14 @@ func (r *ProblemReconciler) needsInputRecheck() time.Duration {
 func (r *ProblemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	ctx = withProblemEvents(ctx)
 	var problem factoryv1beta1.Problem
-	if err := r.Get(ctx, req.NamespacedName, &problem); err != nil {
+	if err := getNewest(ctx, &r.newest, r.Client, r.APIReader, req.NamespacedName, &problem); err != nil {
 		if apierrors.IsNotFound(err) {
 			problem.Namespace, problem.Name = req.Namespace, req.Name
 			r.forgetReads(&problem, nil)
 		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	defer r.newest.saw(&problem)
 	if !problem.DeletionTimestamp.IsZero() {
 		return r.deleteBot(ctx, &problem)
 	}
@@ -391,7 +396,9 @@ func madeUnits(problem *factoryv1beta1.Problem) bool {
 // reconcile computed over a newer one: a reconcile that ends a round again
 // would overwrite how an earlier one ended it, against a namespace that has
 // changed since (#540), and one that clears status.requests would keep the
-// request a newer status lists in needsYou (#199).
+// request a newer status lists in needsYou (#199). The lock doesn't see a
+// status that is not written because it equals the one read, so Reconcile
+// reads a Problem no older than its own last write (getNewest, #969).
 func (r *ProblemReconciler) writeStatus(ctx context.Context, problem, orig *factoryv1beta1.Problem) error {
 	if equality.Semantic.DeepEqual(problem.Status, orig.Status) {
 		return nil

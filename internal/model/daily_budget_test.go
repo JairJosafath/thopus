@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"math/rand/v2"
 	"reflect"
 	"strings"
 	"testing"
@@ -226,4 +227,160 @@ func TestDailyBudgetNeedsYou755(t *testing.T) {
 	if one := DailyBudgetNeedsYou("shop", b, 1, budgetNow); !strings.Contains(one[0].Question, "and 1 task waits until") {
 		t.Errorf("with one waiting: %q", one[0].Question)
 	}
+}
+
+// A project's budget says whose it is, what it is and when work goes on, and
+// names no field (#943).
+func TestProjectBudgetWords943(t *testing.T) {
+	t.Parallel()
+	b := DailyBudget{Project: "Webshop", BudgetMilliUSD: 50_000, SpentMilliUSD: 3_000, ResetsAt: budgetToday().AddDate(0, 0, 1)}
+	if got, want := b.Message(), "The agents of project Webshop cost $3.00 of today's $50.00"; got != want {
+		t.Errorf("below it: %q, want %q", got, want)
+	}
+	b.SpentMilliUSD, b.RunsWithoutCost = 51_300, 1
+	if got, want := b.Message(), "The agents of project Webshop cost $51.30 today, at the project's daily budget of $50.00; "+
+		"no run starts until 2026-12-25 00:00 UTC, or until you raise the project's budget "+
+		"(1 more run has no known cost and isn't counted)"; got != want {
+		t.Errorf("over it: %q, want %q", got, want)
+	}
+}
+
+// An app stops at its own budget or its project's, whichever is spent first
+// (#943): each lower than the other, and each unset.
+func TestHoldingBudget943(t *testing.T) {
+	t.Parallel()
+	reset := budgetToday().AddDate(0, 0, 1)
+	budget := func(project string, usd, milliUSD int64) DailyBudget {
+		return DailyBudget{Project: project, BudgetMilliUSD: usd * 1000, SpentMilliUSD: milliUSD, ResetsAt: reset}
+	}
+	tests := []struct {
+		name string
+		// The budgets in dollars, 0 for none, and what the app and all of the
+		// project's apps cost, in thousandths.
+		app, project           int64
+		appSpent, projectSpent int64
+		reason                 string
+	}{
+		{"neither is set", 0, 0, 900_000, 900_000, ""},
+		{"neither is spent", 5, 20, 4_999, 19_999, ""},
+		{"the app's is lower, and spent", 5, 20, 5_000, 5_000, ReasonOverDailyBudget},
+		{"the project's is lower, and spent", 20, 5, 5_000, 5_000, ReasonOverProjectDailyBudget},
+		{"the app's is lower, and other apps spent the project's", 5, 20, 1_000, 20_000, ReasonOverProjectDailyBudget},
+		{"other apps spent it, and this one nothing", 5, 20, 0, 20_000, ReasonOverProjectDailyBudget},
+		{"only the app's is set", 5, 0, 5_000, 90_000, ReasonOverDailyBudget},
+		{"only the project's is set", 0, 5, 1_000, 5_000, ReasonOverProjectDailyBudget},
+		{"both are spent: raising the app's alone would start nothing", 5, 20, 5_000, 20_000, ReasonOverProjectDailyBudget},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			daily := HoldingBudget(budget("", tt.app, tt.appSpent), budget("Webshop", tt.project, tt.projectSpent))
+			got := NextTaskStep(TaskFacts{Unit: "photo-editor", Phase: TaskPending, Protected: true, UnitReady: true,
+				Round: 1, MaxRounds: 3, Daily: daily})
+			if got.Reason != tt.reason {
+				t.Fatalf("NextTaskStep() = %+v, want reason %q", got, tt.reason)
+			}
+			if tt.reason == "" {
+				if got.Action != ActionStartImplement {
+					t.Errorf("NextTaskStep() = %+v, want a run to start", got)
+				}
+				return
+			}
+			if got.Action != ActionWait || !got.RetryAt.Equal(reset) || got.Message != daily.Message() {
+				t.Errorf("NextTaskStep() = %+v, want a wait until %v that says what is spent", got, reset)
+			}
+		})
+	}
+}
+
+// How far a day can go over a project's budget (#943). Each Task that wants a
+// run sees the runs that ended, of every app, and none that is under way. So
+// all that look at the same moment start, and the day ends below the budget
+// plus what the runs under way at the last start cost: with n agents at once,
+// n runs at most.
+func TestProjectBudgetOvershoot943(t *testing.T) {
+	t.Parallel()
+	const budgetMilliUSD = 10_000
+	type agent struct {
+		app  string
+		cost int64 // of its run under way, 0 while it has none
+	}
+	// day runs agents until none may start and none works, and returns what the
+	// day cost and what the runs under way at the last start did. pick chooses
+	// whose turn it is, cost what a run costs.
+	day := func(t *testing.T, agents []agent, pick func(n int) int, cost func() int64) (total, underWay int64) {
+		t.Helper()
+		ended := map[string]SpendTask{}
+		for range 10_000 {
+			tasks := make([]SpendTask, 0, len(ended))
+			for _, done := range ended {
+				tasks = append(tasks, done)
+			}
+			b := DailyBudget{Project: "Webshop", BudgetMilliUSD: budgetMilliUSD}
+			b.SpentMilliUSD, _ = TallySpend(DaySpend{}, tasks, budgetNow).Total()
+			step := NextTaskStep(TaskFacts{Unit: "photo-editor", Phase: TaskPending, Protected: true, UnitReady: true,
+				Round: 1, MaxRounds: 3, Daily: HoldingBudget(DailyBudget{}, b)})
+			var working int64
+			for _, a := range agents {
+				working += a.cost
+			}
+			if step.Action != ActionStartImplement && working == 0 {
+				return b.SpentMilliUSD, underWay
+			}
+			a := &agents[pick(len(agents))]
+			switch {
+			case a.cost > 0:
+				run := a.cost
+				done := ended[a.app]
+				done.UID, done.CostMilliUSD = a.app, done.CostMilliUSD+run
+				done.Runs = append(done.Runs, SpendRun{EndedAt: budgetNow, CostMilliUSD: &run})
+				ended[a.app], a.cost = done, 0
+			case step.Action == ActionStartImplement:
+				a.cost = cost()
+				underWay = working + a.cost
+			}
+		}
+		t.Fatal("the day never ended")
+		return 0, 0
+	}
+
+	t.Run("six agents of three apps start at the same moment", func(t *testing.T) {
+		t.Parallel()
+		// One run brings the day to a tenth of a cent below the budget; then
+		// all six look, start, and end.
+		agents := []agent{{app: "a"}, {app: "a"}, {app: "b"}, {app: "b"}, {app: "c"}, {app: "c"}}
+		turn, costs := -1, []int64{budgetMilliUSD - 1, 4_000}
+		order := []int{0, 0, 0, 1, 2, 3, 4, 5}
+		pick := func(n int) int {
+			turn++
+			if turn < len(order) {
+				return order[turn]
+			}
+			return turn % n
+		}
+		cost := func() int64 {
+			c := costs[0]
+			costs = costs[min(1, len(costs)-1):]
+			return c
+		}
+		total, underWay := day(t, agents, pick, cost)
+		if underWay != 6*4_000 || total != budgetMilliUSD-1+6*4_000 {
+			t.Errorf("the day cost %d with %d under way at the last start, want all six runs over the budget and no seventh", total, underWay)
+		}
+	})
+
+	t.Run("any order of starts and ends", func(t *testing.T) {
+		t.Parallel()
+		for seed := range uint64(200) {
+			r := rand.New(rand.NewPCG(seed, 943))
+			agents := make([]agent, 1+r.IntN(8))
+			for i := range agents {
+				agents[i].app = string(rune('a' + r.IntN(3)))
+			}
+			total, underWay := day(t, agents, r.IntN, func() int64 { return 1 + r.Int64N(3_000) })
+			if total < budgetMilliUSD || total >= budgetMilliUSD+underWay {
+				t.Errorf("seed %d: the day cost %d, want at least %d and less than %d more", seed, total, budgetMilliUSD, underWay)
+			}
+		}
+	})
 }

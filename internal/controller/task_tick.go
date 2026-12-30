@@ -196,7 +196,7 @@ func (t *taskTurn) readFacts(ctx context.Context, facts model.TaskFacts) (model.
 	if err != nil {
 		return read, err
 	}
-	return read, t.agents.reread(ctx, t.r.Client)
+	return read, t.agents.reread(ctx, t.r.Client, t.r.AgentImage)
 }
 
 // offers reports whether the engine carries out action: a turn's start,
@@ -270,7 +270,8 @@ func (t *taskTurn) decided(ctx context.Context, _ model.TaskFacts, step model.Ta
 // waited says in the status what the Task waits for, and when to look again
 // (step is the tick's result), where the step decided was a wait: the engine's wait does nothing, and the reason and the
 // requeue are the operator's status vocabulary (Waiting, WaitingForSlot,
-// BaseRed, OverBudget, OverDailyBudget, Paused, WaitingForStandardChange, an agent due back;
+// BaseRed, OverBudget, OverDailyBudget, OverProjectDailyBudget, Paused,
+// WaitingForStandardChange, an agent due back;
 // a Plan Task's WaitingForProblem, which the Problem's verdict wakes).
 func (t *taskTurn) waited(ctx context.Context, step model.TaskStep) {
 	if t.step.Action != model.ActionWait || step.Action != model.ActionWait {

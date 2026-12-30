@@ -271,10 +271,10 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` (**done**) | 5 | O1, O2 |
 | 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
-| 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
+| 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
 | 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
-| 11 | #942 | Agents in Settings, and yours in Account settings | 9, 10 | – |
-| 12 | #943 | A project's daily budget | 10 | O2 |
+| 11 | #942 | Agents in Settings, and yours in Account settings (**done**) | 9, 10 | – |
+| 12 | #943 | A project's daily budget (**done**) | 10 | O2 |
 | 13 | #944 | A project's starter | 12 | O1, O2 |
 | 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
 | 15 | #946 | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
@@ -378,11 +378,15 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 
 ### 8. The settings grant
 
-- **What:** ClusterRole `<ui>-settings`; the operator binds its project part in each project, as `ensureUIPodReader`
-  does for pods; `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
+- **What:** ClusterRole `<ui>-settings`; the operator binds it in each project, as `ensureUIPodReader`
+  does for pods, and only while the policies are enforced; ClusterRole `<ui>-settings-projects` for the namespaces;
+  `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
   decisions 2 and 4; the removal of unused Secrets.
-- **Files:** `config/policy/`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_access.go` and a new file for the removal,
-  `dist/chart/` (the UI's templates and the generated copies).
+- **Stricter than the text above:** a Secret's name says which address it is for, as the rule for a change alone lets a
+  person name a stored Secret in a new entry. An `argoCD` target, a GitProvider's `ci` and `packages` and the address of
+  one that has them, and the host of a Chat that is there stay with who can read Secrets. The names are in [design.md](../design.md).
+- **Files:** `config/policy/settings_*.yaml`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_settings.go` and
+  `project_ui_secrets.go`, `dist/chart/` (the UI's templates and the generated copies).
 - **Done when:** envtest has each refused case (another type of Secret, a changed address with the old Secret, an image, an environment variable, a
   Project in `kube-system`) and that someone who can read Secrets is not held; the RBAC test finds no `get` on Secrets.
 
@@ -402,6 +406,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `dist/chart/`, `test/chart/`.
 - **Done when:** envtest runs an agent without an image; the chart's test applies the catalog twice around a UI edit
   and the edit stays; `test/compat` passes.
+- **Settled:** `status.image` says what the next run gets. The chart's Agents keep naming their image, so a rollback
+  finds it. Each has the release's `spec` in the annotation `factory.thopus.io/release-spec`, and
+  [design.md](../design.md#settings-and-account-settings) says what *Back to the release's choice* sends.
 
 ### 11. Agents in the UI
 
@@ -410,6 +417,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `ui/server.mjs`, `ui/src/components/{settings,account}/`, `ui/src/components/objects/BenchmarkForm.tsx`, `ui/test/`.
 - **Done when:** an outside agent's `delegateOf` is always the signed-in person; `thopus` reads the downloaded file in
   a Go test.
+- **Settled:** the file is made in the browser and holds no token. *Stop its work* takes the agent out of its crews; a
+  Task under way then stays open and keeps its place, which the form says first, since ending it is the operator's.
 
 ### 12. A project's budget
 
@@ -418,6 +427,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `dist/chart/` (copies).
 - **Done when:** table tests cover the app's and the project's budget, each lower than the other and each unset;
   envtest shows a run waiting and going on once the budget is raised.
+- **Settled:** a start sees only what ended runs cost, so the day passes the budget by less than what the runs under way
+  at the last start cost. A cost nobody knows is free and counted apart. With both budgets spent the wait names the
+  project's. [design.md](../design.md#problems-an-idea-in-plain-words) has the rules; until step 14 the item in
+  *Decisions* links to the docs.
 
 ### 13. A project's starter
 
@@ -426,12 +439,19 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `hack/seed/`, `dist/chart/templates/{gitea,catalog}/`, `test/chart/`.
 - **Done when:** envtest shows one Job per project, none for a Project without a starter, and a failed Job named in
   `Started`; `make seed-local` makes a second project; the operator's code names no admin Secret.
+- **Settled:** a name of over 40 characters, with `--`, or of an organization that is there fails in `Started`, so step
+  14's form asks for another. Its namespace needs the labels `made-in=ui` and `shared-secrets=true`. *Try again* sets the
+  annotation `factory.thopus.io/retry`. [design.md](../design.md#settings-and-account-settings) has the rest.
 
 ### 14. Projects and budgets in the UI
 
 - **What:** the section and its form; the wait until `Started`; *Set a daily budget*; the project switcher's *New project*.
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/components/Shell.tsx`, `ui/src/App.tsx`, `ui/test/`.
 - **Done when:** the e2e test goes from a fresh install to *New idea* with the fake API and no other write path.
+- **Built:** `ui/settings-projects.mjs` makes the namespace, waits for the operator's grant in it, and makes the Project;
+  the same name goes on after a try cut short. The form's address is `new=1`, so the switcher and *Set up* open it. The
+  causes of a failed setup are recognised by the operator's words, which a unit test holds to `internal/model/starter.go`.
+  Once an app is under way without a budget, the row *Set a daily budget* isn't counted: it would call an old install unfinished.
 
 ### 15 and 16. The docs
 

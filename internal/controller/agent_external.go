@@ -216,3 +216,18 @@ func agentCreateDeleteOrExternal() builder.WatchesOption {
 		GenericFunc: func(event.GenericEvent) bool { return false },
 	})
 }
+
+// agentCreateDeleteExternalOrImage passes what agentCreateDeleteOrExternal
+// does, and an Agent getting or losing its spec.image: a Task waits,
+// AgentImageUnknown, while neither the Agent nor the operator has one.
+func agentCreateDeleteExternalOrImage() builder.WatchesOption {
+	return builder.WithPredicates(predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			old, okOld := e.ObjectOld.(*factoryv1beta1.Agent)
+			cur, okNew := e.ObjectNew.(*factoryv1beta1.Agent)
+			return okOld && okNew && (!equality.Semantic.DeepEqual(old.Spec.External, cur.Spec.External) ||
+				(old.Spec.Image == "") != (cur.Spec.Image == ""))
+		},
+		GenericFunc: func(event.GenericEvent) bool { return false },
+	})
+}

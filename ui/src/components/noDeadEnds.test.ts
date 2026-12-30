@@ -10,6 +10,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { demoStory } from '../demo/fixture'
+import { projectDaySpent } from '../demo/projectBudget'
 import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { CrewWriter } from '../k8s/crews'
 import type { ProblemWriter } from '../k8s/problems'
@@ -323,6 +324,7 @@ const STATES: [string, (d: StoryData) => void][] = [
       }
     },
   ]),
+  ['a project whose daily budget is spent', (d) => projectDaySpent(d, ['orders-api-13'])],
   ...SETUP_FAULTS.map((message, i): [string, (d: StoryData) => void] => [
     `a setup fault, ${i}`,
     (d) => setupFault(d, 'loyalty-points', message),

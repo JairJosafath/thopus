@@ -224,11 +224,14 @@ func recordContextGraph(ctx context.Context, status *factoryv1beta1.ProblemStatu
 }
 
 // recordContexts names each of the Problem's Units' slice in its status,
-// and clears it on a Unit no context file names.
+// and clears it on a Unit no context file names. It lists the Units live, a
+// request for each round and each change a person makes to the context:
+// nothing runs it again before the next one, so a slice compared with a cache
+// behind the last one would stay wrong until then (#969).
 func (r *ProblemReconciler) recordContexts(ctx context.Context, problem *factoryv1beta1.Problem,
 	unitSlices map[string]string) error {
 	var units factoryv1beta1.UnitList
-	if err := r.List(ctx, &units, client.InNamespace(problem.Namespace)); err != nil {
+	if err := r.APIReader.List(ctx, &units, client.InNamespace(problem.Namespace)); err != nil {
 		return err
 	}
 	for i := range units.Items {

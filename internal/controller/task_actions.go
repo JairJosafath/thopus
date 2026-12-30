@@ -61,8 +61,9 @@ func (a taskAgents) forRole(role string) *factoryv1beta1.Agent {
 // checks passed, the old pod gone): an Agent changed in between, a change
 // the cache had before those facts, would otherwise start the run on the
 // Agent as it was (#533). An Agent deleted since keeps its first read; the
-// next reconcile says it is gone.
-func (a taskAgents) reread(ctx context.Context, c client.Reader) error {
+// next reconcile says it is gone. An Agent without an image gets the
+// release's, as in the first read.
+func (a taskAgents) reread(ctx context.Context, c client.Reader, release string) error {
 	seen := map[*factoryv1beta1.Agent]bool{}
 	for _, agent := range []*factoryv1beta1.Agent{a.implementer, a.reviewer, a.verifier} {
 		if agent == nil || seen[agent] {
@@ -76,6 +77,9 @@ func (a taskAgents) reread(ctx context.Context, c client.Reader) error {
 		}
 		if err != nil {
 			return err
+		}
+		if !useAgentImage(fresh, release) {
+			return fmt.Errorf("agent %s lost its image since this pass began; the next one says so", fresh.Name)
 		}
 		*agent = *fresh
 	}
@@ -199,9 +203,9 @@ func (r *TaskReconciler) wait(ctx context.Context, task *factoryv1beta1.Task, st
 		reason = step.Reason
 	}
 	r.progress(task, status, metav1.ConditionTrue, reason, step.Message)
-	if step.Reason == model.ReasonOverDailyBudget {
-		// The next day starts what waits; the Problem watch does when its
-		// budget is raised.
+	if model.WaitsForDay(step.Reason) {
+		// The next day starts what waits; the Problem watch, or the
+		// Project's, does when the budget is raised.
 		return ctrl.Result{RequeueAfter: max(step.RetryAt.Sub(r.now()), time.Second)}
 	}
 	if status.Phase == factoryv1beta1.TaskChecking || step.Recheck {

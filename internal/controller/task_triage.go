@@ -71,14 +71,12 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *factoryv1bet
 		}
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	var agent factoryv1beta1.Agent
-	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
-	if apierrors.IsNotFound(err) {
-		r.progress(task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
-		return ctrl.Result{}, r.writeStatus(ctx, task, status)
-	}
+	agent, err := r.taskAgent(ctx, task, status, task.Spec.AgentRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
+	}
+	if agent == nil {
+		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
 	outside, stopped, err := r.outsideOrStop(ctx, task, status)
 	if stopped || err != nil {
@@ -90,7 +88,7 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *factoryv1bet
 	// what it says in the status is the reconciler's (task_kinds.go). An
 	// external triager's turn is offered on the issue and read back from
 	// its markers (#311): its done carries the decision.
-	turn := r.newTaskTurn(task, status, &unit, taskAgents{implementer: &agent, reviewer: &agent})
+	turn := r.newTaskTurn(task, status, &unit, taskAgents{implementer: agent, reviewer: agent})
 	if outside != nil {
 		turn.goOutside(outside)
 	}

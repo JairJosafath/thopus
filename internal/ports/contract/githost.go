@@ -38,6 +38,9 @@ type GitHostEnv struct {
 	// Login is the account the credential New's GitHosts hold is of, which
 	// their Login says.
 	Login string
+	// Refused returns a GitHost of the same host with a credential the host
+	// doesn't know; nil skips that subtest.
+	Refused func(t *testing.T) ports.GitHost
 	// SetStatus reports state for check context on commit, as a CI run does.
 	SetStatus func(t *testing.T, repo ports.Repository, commit, context, state string)
 	// Release makes the release of tag at commit, with body and one asset
@@ -89,7 +92,8 @@ var (
 // ReadFiles of files, directories and missing paths, and ReadMainAt of a
 // commit main had, never another branch's; PushBranch and
 // PushDefaultBranch, a moved base refused and ErrEmptyChange; branches and
-// tags; branch rules; the credential's own login; a named account's access
+// tags; branch rules; the credential's own login; whether the
+// host takes the credential (#981); a named account's access
 // given, read and removed (#306); pull requests, opened
 // once, ErrPullRequestNotFound, a merge on a stale head refused, a merge past
 // the rule forced, UpdatePullRequest and ErrConflict, and their files a rename's old path
@@ -113,6 +117,8 @@ var gitHostTests = []subtest[suite]{
 	{"creates tags once", suite.createsTags},
 	{"protects branches and tags again", suite.protects},
 	{"names the credential's own login", suite.namesLogin},
+	{"takes its credential", suite.takesCredential},
+	{"says a credential the host refuses is refused", suite.refusesCredential},
 	{"gives, reads back and removes an account's write access", suite.givesAccountAccess},
 	{"reads an administrator as one", suite.readsAdministrator},
 	{"reads a level it does not know as administration", suite.readsUnknownLevel},
@@ -346,6 +352,24 @@ func (s suite) namesLogin(t *testing.T) {
 	login, err := s.env.New(t).Login(s.ctx)
 	if err != nil || login != s.env.Login {
 		t.Errorf("Login() = %q, %v; want %q", login, err, s.env.Login)
+	}
+}
+
+func (s suite) takesCredential(t *testing.T) {
+	if err := s.env.New(t).CheckCredential(s.ctx); err != nil {
+		t.Errorf("CheckCredential() = %v, want none", err)
+	}
+}
+
+// refusesCredential is #981: the host's own answer to a token it doesn't
+// know is told apart from any other failure.
+func (s suite) refusesCredential(t *testing.T) {
+	if s.env.Refused == nil {
+		t.Skip("the environment has no refused credential")
+	}
+	err := s.env.Refused(t).CheckCredential(s.ctx)
+	if !errors.Is(err, ports.ErrGitCredentialRefused) {
+		t.Errorf("CheckCredential() = %v, want %v", err, ports.ErrGitCredentialRefused)
 	}
 }
 

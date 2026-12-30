@@ -19,6 +19,10 @@
 //   GET /ui/credentials, POST /ui/credentials/<name>
 //                         the model keys, write-only, with UI_ACTIONS=oidc or
 //                         account and UI_CREDENTIALS (credentials.mjs)
+//   GET and POST /ui/settings, POST and PATCH /ui/settings/<project>/...
+//                         projects and their budgets, agents, Git hosts, environments and
+//                         chats, and their write-only tokens,
+//                         with UI_ACTIONS=oidc or account (settings.mjs)
 //   POST /ui/account/...  the built-in account's sign-in, with UI_ACTIONS=account (account.mjs)
 //
 // Read-only but for the action table's writes: GET reaches the API only under
@@ -61,6 +65,7 @@ import { createCredentials, credentialsFromEnv } from './credentials.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
+import { createSettings } from './settings.mjs'
 
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
 
@@ -1217,6 +1222,8 @@ function session(actions, table, person, gitLinks, credentials, account) {
   if (account) Object.assign(answer, { logout: '/ui/account/signout', account })
   // The Secrets whose keys the page takes, write-only (credentials.mjs).
   if (credentials) answer.credentials = credentials.names
+  // Whether the page may ask which projects' settings the person may change (settings.mjs).
+  if (signsIn(actions)) answer.settings = true
   return answer
 }
 
@@ -1391,6 +1398,7 @@ export function createApiHandler({
   account: accountSettings = actions === 'account' ? accountFromEnv() : undefined,
   fetch: fetchIssuer = fetch,
   explorer: program,
+  settingsWait,
 } = {}) {
   const table = actionTable(actions)
   // Sign-in, only with UI_ACTIONS=oidc; without its settings nobody can sign in.
@@ -1431,6 +1439,20 @@ export function createApiHandler({
       sendStatus,
       isCrossSite,
       readBody,
+    })
+  // Projects, agents, Git hosts, environments and chats, only where people sign in too (settings.mjs).
+  const settings =
+    signsIn(actions) &&
+    createSettings({
+      request: (apiPath, options) => requestJson(upstream, apiPath, options),
+      who,
+      log,
+      send,
+      sendStatus,
+      isCrossSite,
+      readBody,
+      credentials: credentialSettings?.names,
+      wait: settingsWait,
     })
   return (req, res) => {
     let url
@@ -1484,6 +1506,7 @@ export function createApiHandler({
     }
     if (explorer(req, res, url)) return true
     if (keys && keys(req, res, url)) return true
+    if (settings && settings(req, res, url)) return true
     const isProxy = url.pathname === '/k8s' || url.pathname.startsWith('/k8s/')
     const isWatch = url.pathname === '/k8s-watch'
     if (!isProxy && !isWatch) return false

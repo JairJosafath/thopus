@@ -59,6 +59,15 @@ func TestGitHostContract(t *testing.T) {
 		},
 		// The token's account, whatever the Secret's username says.
 		Login: "ada",
+		Refused: func(t *testing.T) ports.GitHost {
+			t.Helper()
+			h, err := (Client{}).GitHost(ports.Config{URL: gh.URL(), Owner: "refused",
+				Credentials: ports.Credentials{Token: rand.Text()}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return h
+		},
 		SetStatus: func(t *testing.T, repo ports.Repository, commit, context, state string) {
 			t.Helper()
 			status, conclusion := "completed", state

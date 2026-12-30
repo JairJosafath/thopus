@@ -88,8 +88,14 @@ export interface Project extends K8sObject {
     layout?: Layout
     /** How the person likes solutions built, in plain sentences; a Problem's planner follows them unless it states its own. */
     preferences?: string[]
+    /** The most all its apps' agent runs may cost in a UTC day, in whole US dollars; no limit when unset (#943). */
+    dailyBudgetUSD?: number
+    /** Set for a project made in the UI: the operator sets it up, and the condition Started says how far it is. */
+    starter?: 'Default'
   }
   status?: {
+    /** What its apps' agent runs cost today, while spec.dailyBudgetUSD is set (#943). */
+    dailySpend?: NonNullable<Problem['status']>['dailySpend']
     /** The operator that last reconciled the Project, and the chart it was installed with. */
     factory?: { operatorVersion?: string; chartVersion?: string }
     conditions?: Condition[]
@@ -622,14 +628,18 @@ export interface Domain extends K8sObject {
 export interface GitProvider extends K8sObject {
   spec: {
     provider?: string
-    url: string
+    /** Unset for github.com alone. */
+    url?: string
     owner: string
     credentialsSecretRef: LocalRef
+    /** Its CI's runners and its package registries: shown as they are, as Settings can't change them (#940). */
+    ci?: object
+    packages?: object
   }
   status?: {
     /** The login the operator acts as there; empty until the host has answered it. */
     operatorLogin?: string
-    /** AgentAccess: whether agents can get a credential there; Events; Capabilities. The host has no Ready. */
+    /** CredentialsValid: whether the host takes the token; AgentAccess: whether agents can get a credential there; Events; Capabilities. The host has no Ready. */
     conditions?: Condition[]
   }
 }
@@ -1061,6 +1071,10 @@ export interface Agent extends K8sObject {
     /** How large, in tokens, one agent run may grow before it hands off; the API server fills in its default. */
     sessionTokenLimit?: number
     timeoutMinutes?: number
+  }
+  status?: {
+    /** The image its next run is made with: spec.image, or without one the release's (#941). */
+    image?: string
   }
 }
 

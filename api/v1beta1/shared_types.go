@@ -375,6 +375,25 @@ const (
 	LabelSharedFrom = "factory.thopus.io/shared-from"
 )
 
+// What the settings grant makes (docs/plans/settings-in-the-ui.md, step 8).
+const (
+	// LabelMadeIn, "ui", is on each Secret and Namespace that a person makes with
+	// the settings grant: the admission policies of config/policy hold them to it.
+	LabelMadeIn = "factory.thopus.io/made-in"
+	// MadeInUI is LabelMadeIn's one value.
+	MadeInUI = "ui"
+	// LabelPolicyProbe is on no object: each policy that bounds the settings
+	// grant refuses an object that has it, in words the operator knows.
+	LabelPolicyProbe = "factory.thopus.io/policy-probe"
+	// AnnotationUISecretPrefix starts the annotations of a Project that list the
+	// Secrets made with the settings grant, one each: the key ends in the
+	// Secret's name up to its first dot, and the value is the whole name and,
+	// once nothing names it, a space and since when.
+	AnnotationUISecretPrefix = "ui-secrets.factory.thopus.io/" //nolint:gosec // an annotation's prefix, not a credential
+	// UISecretPrefix starts the name of every Secret made with the grant.
+	UISecretPrefix = "ui-"
+)
+
 // The Problem's verdict on a Plan Task's plan, written by the Problem on the Task.
 const (
 	// AnnotationPlanChecked is the commit of the plan the Problem checked.
@@ -457,8 +476,18 @@ const (
 const AnnotationTemplateList = "factory.thopus.io/template-list"
 
 // AnnotationRetry, set or changed on a Failed Unit, makes the operator try
-// to scaffold it again: after emptying its repository, for example.
+// to scaffold it again: after emptying its repository, for example. On a Project
+// with a starter (condition Started) it runs that again, once per value, after the
+// run under way.
 const AnnotationRetry = "factory.thopus.io/retry"
+
+// The operator puts these two on the pod of a starter's Job (spec.starter): the
+// Project it is for. The install's CronJob hands them to its container as
+// environment variables.
+const (
+	AnnotationStarterProject    = "factory.thopus.io/starter-project"
+	AnnotationStarterProjectUID = "factory.thopus.io/starter-project-uid"
+)
 
 // AnnotationStandardTake and AnnotationStandardKeep, set on a Unit to the
 // Standard ref its files are at, settle the files its Standard updates left

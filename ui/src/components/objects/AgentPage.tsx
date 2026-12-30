@@ -1,7 +1,7 @@
 // An Agent's page (docs/plans/done/harness-choice.md, step 10): how it runs, its
 // harness, approach and model, its image and limits, and what its runs' first
-// sessions held by role; the Tasks it ran link to their pages. The UI edits
-// no Agent (decision 10): its credentials and image are the cluster's to decide.
+// sessions held by role; the Tasks it ran link to their pages. Its forms are in
+// Settings, Agents (#942); its credentials and image are the cluster's to decide.
 
 import type { Agent, Task } from '../../k8s/types'
 import { agentTasks, describeApproach } from '../../model/agents'
@@ -10,7 +10,7 @@ import { plural } from '../../model/describe'
 import { describeTaskPhase } from '../../model/describe'
 import { formatTokens } from '../../model/problem'
 import { ObjectHeader } from '../ObjectHeader'
-import { pageHref, projectCrumb } from './links'
+import { accountHref, pageHref, projectCrumb, settingsHref } from './links'
 import '../factory/tokens.css'
 import { Said } from '../bits'
 
@@ -20,6 +20,8 @@ export function AgentPage({ agent, tasks }: { agent: Agent; tasks: Task[] }) {
   const ns = agent.metadata.namespace ?? ''
   const name = agent.metadata.name
   const spec = agent.spec
+  // What the next run gets: without an image of its own, the release's (#941).
+  const image = agent.status?.image || spec.image
   const harness = spec.harness || 'claude-code'
   const ran = agentTasks(agent, tasks)
   const context = contextByRole(tasks, { namespace: ns, name })
@@ -67,10 +69,10 @@ export function AgentPage({ agent, tasks }: { agent: Agent; tasks: Task[] }) {
                       <dd className="mono">{spec.upstream}</dd>
                     </>
                   ) : null}
-                  {spec.image ? (
+                  {image ? (
                     <>
                       <dt>Image</dt>
-                      <dd className="mono">{spec.image}</dd>
+                      <dd className="mono">{image}</dd>
                     </>
                   ) : null}
                   {spec.external ? (
@@ -94,7 +96,16 @@ export function AgentPage({ agent, tasks }: { agent: Agent; tasks: Task[] }) {
                 </dl>
                 <p className="panel-note">
                   Each run records the harness, model and approach it ran on, so a change here reaches only the runs
-                  that start after it. The UI changes no agent: compare two in an agent comparison, from a part’s page.
+                  that start after it.{' '}
+                  {spec.external ? (
+                    <>
+                      The person it acts for changes it, in <a href={accountHref('agents')}>Account settings</a>.
+                    </>
+                  ) : (
+                    <>
+                      Change it in <a href={settingsHref('agents')}>Settings</a>, and compare two from a part’s page.
+                    </>
+                  )}
                 </p>
               </section>
               <section className="panel" aria-labelledby="agent-context">
