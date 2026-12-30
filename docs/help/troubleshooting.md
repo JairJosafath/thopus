@@ -173,7 +173,8 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | --- | --- |
 | A job waits for a runner | `kubectl -n webshop get pods -l factory.thopus.io/ci-runner`. None: see the operator's log. `Pending`: no room |
 | A `runs-on: image` job waits | Projects have none: [register one](../operate/gitea.md#build-container-images) |
-| Out of space or killed for memory | Free node disk, or raise `runners.<label>.resources` |
+| A job is out of space | Free node disk |
+| `RunnerOutOfMemory`: the checks were killed for memory | The job needs more than its runner may use, or the node ran out. [Raise](../install/upgrade.md#change-a-setting) `runners.base.resources.limits.memory`, such as to `2Gi`; for a job that says `runs-on: go`, `runners.go`. The checkout, with the packages it installs, is in memory too and counts |
 | CI can't fetch after giving Gitea an address | It isn't public ([what you need](../operate/gitea.md#what-you-need)) |
 | An app's pod can't pull its image from Gitea | The DeployTarget lacks [`imageRegistry`](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry), or the node doesn't trust the address |
 | GitProvider `Events` stays `Registered` after a push | Messages don't arrive; polling still works. `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the operator's `--git-events-url`. Own Gitea: [`gitEvents.url` and `gitEvents.from`](../../dist/chart/README.md#git-events) |
@@ -195,6 +196,9 @@ its job `release`. An upgrade mends new parts only. In the repository of each ol
 
 The next version ships its files. For the one without them, move its tag as the part's
 `RELEASING.md` says.
+
+Until the release is there, the parts that bundle this one get no issue to bump to it, and the
+message above names them. They get it once the release appears.
 
 ## Upgrading and uninstalling
 

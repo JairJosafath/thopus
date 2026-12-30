@@ -1,13 +1,18 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 {{- $web := eq .Framework "react-vite" -}}
 {{- $cli := eq .Framework "node-cli" -}}
 # Spec reviewer guide
 
-You judge a spec for `{{ .Unit }}`, {{ if $web }}a web app in React{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}:
+You judge a spec for `{{ .Unit }}`, {{ if $ext }}a browser extension in React{{ else if $web }}a web app in React{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}:
 whether the change built from it would be the right one. The code review's checklist (lints,
 types, tests) is for the pull request that implements it.
 
 ## Check
 
+{{ if $ext -}}
+- **The manifest is settled:** every permission and host is named, with why a
+  smaller one wouldn't do.
+{{ end -}}
 {{ if $web -}}
 - **The page is settled:** each component, its props and its state, and
   where the state lives; the loading, error and empty states are said.

@@ -71,6 +71,7 @@ var giteaAllowlist = map[string]int{
 	"internal/model/aws_schedule_test.go":               2,
 	"internal/model/aws_service_test.go":                26,
 	"internal/model/aws_static_site_test.go":            2,
+	"internal/model/browser_extension_test.go":          1, // #929: the release Deployment, by its constant
 	"internal/model/problem_behind_test.go":             2,
 	"internal/model/problem_checks_test.go":             1,
 	"internal/model/problem_parallel_test.go":           1,

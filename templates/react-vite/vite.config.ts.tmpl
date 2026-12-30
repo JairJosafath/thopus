@@ -1,0 +1,42 @@
+import react from '@vitejs/plugin-react';
+{{- if eq .Type "extension" }}
+import type { Plugin } from 'vite';
+{{- end }}
+import { defineConfig } from 'vitest/config';
+{{- if eq .Type "extension" }}
+
+import manifest from './manifest.json' with { type: 'json' };
+import pkg from './package.json' with { type: 'json' };
+
+/**
+ * Writes manifest.json beside the built page, with the version in package.json,
+ * the one a release's tag must match. Chrome takes only numbers in `version`,
+ * so what follows them (`-rc.1`) is in `version_name` alone.
+ */
+const extensionManifest: Plugin = {
+  name: 'extension-manifest',
+  generateBundle() {
+    const version = pkg.version.replace(/[-+].*$/, '');
+    this.emitFile({
+      type: 'asset',
+      fileName: 'manifest.json',
+      source: JSON.stringify({ ...manifest, version, version_name: pkg.version }, null, 2),
+    });
+  },
+};
+{{- end }}
+
+export default defineConfig({
+{{- if eq .Type "extension" }}
+  plugins: [react(), extensionManifest],
+  // out/ is the unpacked extension; dist/ holds the release's archive of it.
+  build: { outDir: 'out' },
+{{- else }}
+  plugins: [react()],
+{{- end }}
+  test: {
+    // Logic lives in modules without React or the DOM, so tests run in
+    // plain Node.
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
+});

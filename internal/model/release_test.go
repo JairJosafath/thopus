@@ -628,6 +628,40 @@ func TestReleaseBumpablePublished(t *testing.T) {
 	}
 }
 
+func TestShipsRelease923(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		adopted bool
+		from    []string
+		want    bool
+	}{
+		{"the Deployment that always makes a release", false,
+			[]string{"go-cli@v1.4.0", "go-standard@v1.30.0", DeploymentHostRelease + "@v1.19.1"}, true},
+		{"adopted: its own workflows decide", true, []string{DeploymentHostRelease + "@v1.19.1"}, false},
+		{"an image's Deployment makes none without a Dockerfile", false,
+			[]string{"python-fastapi@v1.9.0", DeploymentK8sManifests + "@v1.17.0"}, false},
+		{"no Deployment: its tags start no workflow", false, []string{"go-library@v1.0.0"}, false},
+		{"not scaffolded", false, nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := ShipsRelease(tt.adopted, tt.from); got != tt.want {
+				t.Errorf("ShipsRelease(%v, %v) = %v, want %v", tt.adopted, tt.from, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestBumpsHeldNote923(t *testing.T) {
+	t.Parallel()
+	got := BumpsHeldNote("v0.1.0", []Bundler{{Unit: "client"}, {Unit: "web"}})
+	if want := "; no bump is filed in client and web until v0.1.0 has a release"; got != want {
+		t.Errorf("BumpsHeldNote() = %q, want %q", got, want)
+	}
+}
+
 func TestReleasedMessage(t *testing.T) {
 	t.Parallel()
 	step := ReleaseStep{Tag: "v0.1.3", Commit: "c135"}

@@ -281,7 +281,7 @@ A release's image has the condition `ImagePublished`:
 | `NotGo`, `NoPackage` | Nothing of this kind to publish. |
 | `InvalidModule`, `InvalidPackage` | A file can't be published. The message says why. |
 | `WaitsForRelease`, `WaitsForReleaseRun` | The release or its CI comes first. |
-| `NoRelease` | `PackagesPublished` False. The tag's CI passed but made no release. [Look for a skipped job](../help/troubleshooting.md#a-release-has-no-files). |
+| `NoRelease` | `PackagesPublished` False. The tag's CI passed but made no release. Bumps wait for it. [Look for a skipped job](../help/troubleshooting.md#a-release-has-no-files). |
 | `NotFetchable` | `go get` can't find it: check the public path. |
 | `ProxyUnavailable` | No answer from the Go proxy. Waits. |
 
@@ -357,7 +357,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | --- | --- |
 | `NoCIResult` | No result: no run or runner for 30 minutes, 6 hours queued, or over 3h15 running. |
 | `RunnerOutOfSpace` | Disk full. |
-| `RunnerOutOfMemory` | Killed for memory three times in a round. |
+| `RunnerOutOfMemory` | Killed for memory three times in a round: raise `runners.<label>.resources.limits.memory`, or free memory on the node. |
 | `RunnerLost` | Runner stopped mid-job three times in a round. |
 | `ApprovalRanOut` | CI keeps outlasting a protected-files approval. |
 

@@ -3,6 +3,7 @@
 {{- if eq .Framework "python-cli" }}{{ $files = "the wheel and the sdist" }}{{ end -}}
 {{- if eq .Framework "node-cli" }}{{ $files = "the npm tarball (`.tgz`)" }}{{ end -}}
 {{- if eq .Framework "vscode-extension" }}{{ $files = "the extension's `.vsix`" }}{{ end -}}
+{{- if and (eq .Framework "react-vite") (eq .Type "extension") }}{{ $files = "the browser extension as a `.zip`, which a person unpacks and loads in Chrome with **Load unpacked**" }}{{ end -}}
 {{- if eq .Framework "go-kubebuilder" }}{{ $files = "the manager image (an `.oci.tar` the factory pushes to the Git host's registry), the manager binaries, `install.yaml` naming that image by digest, and `SHA256SUMS`" }}{{ end -}}
 {{- $aws := ne (trimPrefix "aws-" .Framework) .Framework -}}
 {{- if $aws }}{{ $files = "both tiers' CloudFormation cloud assemblies, flat: each tier's `manifest.json`, each stack's template and asset manifest, and each asset (`asset.<hash>.zip` for a folder)" }}{{ end -}}
@@ -12,7 +13,7 @@
 {{- $watch := 3 -}}
 {{- $manifest := "" -}}
 {{- if eq .Framework "python-cli" }}{{ $manifest = "pyproject.toml" }}{{ end -}}
-{{- if or (eq .Framework "node-cli") (eq .Framework "vscode-extension") }}{{ $manifest = "package.json" }}{{ end -}}
+{{- if or (eq .Framework "node-cli") (eq .Type "extension") }}{{ $manifest = "package.json" }}{{ end -}}
 {{- if $manifest }}{{ $watch = 4 }}{{ end -}}
 {{- $github := eq .CI.Name "githubActions" -}}
 {{- $gitlab := eq .CI.Name "gitlabCI" -}}

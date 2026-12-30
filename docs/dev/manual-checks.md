@@ -73,7 +73,7 @@ you don't have is named and left out.
 1. **Install what you want to record.** Node.js 20 or later, then:
 
    ```bash
-   npm install -g @openai/codex@0.179.0       # the version in the agent image
+   npm install -g @openai/codex@0.180.0       # the version in the agent image
    npm install -g @opencode/cli@2.6.7         # OpenCode 2; opencode-ai is the old one
    npm install -g @google/gemini-cli@0.74.1
    ```

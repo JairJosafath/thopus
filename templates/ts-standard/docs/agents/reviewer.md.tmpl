@@ -1,3 +1,4 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 # Reviewer guide
 
 You review one pull request against the issue it closes: its acceptance
@@ -162,7 +163,12 @@ means; it wins over this guide.
 {{ if eq .Framework "react-vite" -}}
 ## TypeScript and React notes
 
-- `make check` built the site, and CI is green on the last commit.
+- `make check` {{ if $ext }}packed the extension{{ else }}built the site{{ end }}, and CI is green on the last commit.
+{{- if $ext }}
+- In `manifest.json`: a permission or a host the change doesn't need, or one
+  the README doesn't explain, is blocking. So is a message or page content
+  used without a check, and code loaded from the network.
+{{- end }}
 - Look for: state copied from props or computed from other state; effects
   that only transform data or respond to an event; a fetch in an effect
   without an ignore flag or `AbortController`; missing effect cleanups;

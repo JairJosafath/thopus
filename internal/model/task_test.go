@@ -1603,8 +1603,21 @@ func TestKilledChecksRunAgain(t *testing.T) {
 	}
 	got := NextTaskStep(f)
 	if got.Action != ActionFail || got.Reason != ReasonRunnerOutOfMemory || !RunnerFault(got.Reason) ||
-		!strings.Contains(got.Message, "free memory on the runner") {
+		!strings.Contains(got.Message, "http://ci/962") {
 		t.Fatalf("third kill: NextTaskStep() = %+v, want ActionFail, reason %s", got, ReasonRunnerOutOfMemory)
+	}
+	// #953: nobody can tell the runner's own limit from a machine that ran
+	// out, so the message names both, in words that need no Kubernetes.
+	for _, want := range []string{"more memory than the CI runner may use", "its machine had none left",
+		"give the runner more memory"} {
+		if !strings.Contains(got.Message, want) {
+			t.Errorf("third kill: message %q doesn't say %q", got.Message, want)
+		}
+	}
+	for _, not := range []string{"fewer jobs", "limits.memory", "kubectl", "container", " pod"} {
+		if strings.Contains(got.Message, not) {
+			t.Errorf("third kill: message %q says %q", got.Message, not)
+		}
 	}
 
 	next := NextRound(p, "fix it")

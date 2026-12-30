@@ -2,7 +2,8 @@
 
 Ships a Unit's release files on a Gitea release whenever a version tag is
 pushed: binaries for a Go CLI, an npm tarball for a Node CLI, a wheel and an
-sdist for a Python CLI, a `.vsix` for an extension, the manager binaries and
+sdist for a Python CLI, a `.vsix` for a VS Code extension, a `.zip` of the
+unpacked files for a browser extension (since v1.20.0, #929), the manager binaries and
 `install.yaml` for an operator, the synthesized CloudFormation cloud assembly
 for an AWS Unit. No registry, no store: download them from the release
 page, or, for AWS, let a `cloudFormation` deploy target ship them.
@@ -10,13 +11,15 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
 - **Supports:** `cli`, `extension`, `operator`, and `function`, `service`,
   `static-site`, `worker` and `job` for the AWS Frameworks, the one Deployment
   a Framework that deploys itself takes (#1607; `worker` and `job` since
-  v1.8.0, #1773)
+  v1.8.0, #1773). A `static-site` on any other Framework is refused: a website
+  is served, so `k8s-manifests` ships it
 - **Writes:** `.gitea/workflows/release.yaml`, and `RELEASING.md`: how to
   cut a release, check one locally and recover from a failed run.
 - **Contract:** the repository's `Makefile` has a `dist` target that takes
   `VERSION=<tag>` and writes the release files, and only those, into `dist/`.
   go-standard's cross-compiles the binaries plus `SHA256SUMS`; ts-standard's
-  packages the `.vsix` (`vscode-extension`) or packs the `.tgz` with `npm pack`
+  packages the `.vsix` (`vscode-extension`), packs the built extension as a
+  `.zip` (`react-vite` as an `extension`) or packs the `.tgz` with `npm pack`
   (`node-cli`), and fails when the tag doesn't match `package.json`;
   python-standard's builds the wheel and sdist with `uv build` (`python-cli`)
   and fails when the tag doesn't match `pyproject.toml`; go-operator-standard's
