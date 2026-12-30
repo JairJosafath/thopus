@@ -45,6 +45,9 @@ import (
 // without them, the bindings that stay behind give nothing.
 const labelUISettings = "factory.thopus.io/ui-settings"
 
+// labelIsSet is the value of a label that says all by being there.
+const labelIsSet = "true"
+
 // The operator holds every right of the ClusterRole itself, which is what lets it
 // bind it.
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;chats;gitproviders,verbs=create
@@ -85,7 +88,7 @@ type settingsProbe struct {
 // an operator that is newer than its policies gives no grant.
 func settingsProbes(namespace string) []settingsProbe {
 	at := metav1.ObjectMeta{Name: settingsProbeName, Namespace: namespace,
-		Labels: map[string]string{factoryv1beta1.LabelPolicyProbe: "true"}}
+		Labels: map[string]string{factoryv1beta1.LabelPolicyProbe: labelIsSet}}
 	immutable := true
 	ref := factoryv1beta1.LocalRef{Name: settingsProbeName}
 	return []settingsProbe{
@@ -179,7 +182,7 @@ func (r *ProjectReconciler) grantUISettings(ctx context.Context, namespace strin
 	binding := &rbacv1.RoleBinding{ObjectMeta: metav1.ObjectMeta{Name: r.SettingsRole, Namespace: namespace}}
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, binding, func() error {
 		binding.Labels = projectLabels(namespace)
-		binding.Labels[labelUISettings] = "true"
+		binding.Labels[labelUISettings] = labelIsSet
 		binding.RoleRef = rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: r.SettingsRole}
 		binding.Subjects = slices.Clone(r.SettingsSubjects)
 		if project == nil {
