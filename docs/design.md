@@ -934,6 +934,9 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
   `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
   operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
+  the other. Its `login_name` is a mark that holds the Agent's `uid`,
+  and no name can be one. The operator finds it by that mark alone.
 - *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
   no account whose name somebody else could have.
 
@@ -4059,7 +4062,8 @@ reads, and opening a merge request would take the scope of the whole API,
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, and never touches one it didn't make;
   `thopus connect` turns the code into a token on the person's machine, which
-  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
+  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token; that
+  account is locked and stays, as the author of what it wrote.
 - **Implementer, spec writer and triager only.** An external Agent lists
   the roles it may fill, and the CRD's enum holds no other: the reviewer
   and the verifier decide the merge, a plan has no reviewer (a person, once #962 is

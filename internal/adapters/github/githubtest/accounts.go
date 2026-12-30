@@ -143,9 +143,11 @@ func (s *Server) role(kept *repo, login string) string {
 	return roleNone
 }
 
+// hasToken reports whether login is New's or AddUser's, whose token writes every
+// repository.
 func (s *Server) hasToken(login string) bool {
 	for _, known := range s.tokens {
-		if known == login {
+		if known == login && !s.ownTokens[login] {
 			return true
 		}
 	}

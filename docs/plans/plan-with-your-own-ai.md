@@ -63,7 +63,8 @@ claude mcp add --scope user thopus -- thopus mcp                         or the 
 
 **The code.** The page makes 192 random bits. As the person, it creates a Secret `ui-…` (the create-only grant of #939)
 and then the Agent that names it in `spec.external.codeSecretRef`. The operator makes the account, restricted and in no
-team, with the code as its password. It marks the account with the Agent's `uid`. **An account that exists
+team, with the code as its password. It marks the account with the Agent's `uid`, in a field that only a site
+administrator writes ([step 3](#3-the-git-hosts)). **An account that exists
 without that mark is refused and never touched**, so the form can't take over anyone's account. `thopus connect` signs in once with
 the code and makes one token with the scopes the guide names today. When the token is there, or after an hour, the
 operator replaces the password with a random one that it doesn't keep, and deletes the Secret. *New code* ends the
@@ -136,11 +137,11 @@ operator takes one folder from the branch and nothing else.
 
 | Question | Answer |
 | --- | --- |
-| What may it read? | The planning repositories, `problem-<app>`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any account may read on that Git host; the accounts that the operator makes are restricted, which leaves nothing |
+| What may it read? | The planning repositories, `problem-<app>`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any visitor may read on that Git host: on the built-in one its public repositories and people's names, and no private repository, for an account the operator made |
 | What may it send back? | Comments on the round's issue that begin with a marker, and files under `plan/` on the round's branch. Anything else on the branch is never read |
 | For which project? | One: an Agent lives in a project's namespace. Another project is another connection, with an account of its own |
 | How long? | Access to a planning repository lasts while that app names the Agent as its planner. A claim lasts its lease, 60 minutes. The connection lasts until it is stopped. *An end date* was weighed: a link that ends by itself looks like a fault, and the page shows the last sign instead |
-| How is it taken away? | *Stop* sets `spec.external.stopped`. The operator ends the run, takes the access away and, for an account it made, deletes the token. On GitHub and GitLab the page also says where to end the token. The person who connected it may stop it, and so may anyone who may change Agents: the policy lets others change that one field, and only to `true` |
+| How is it taken away? | *Stop* sets `spec.external.stopped`. The operator ends the run, takes the access away and, for an account it made, deletes the token and locks the account. The account stays, as the author of what it wrote. On GitHub and GitLab the page also says where to end the token. The person who connected it may stop it, and so may anyone who may change Agents: the policy lets others change that one field, and only to `true` |
 | Who may connect one? | A person, as themselves, as today (`external-agents-by-a-person`), with the settings grant |
 | What does thopus hold? | No key of the AI. For at most an hour the one-time code. Never the token |
 
@@ -271,6 +272,22 @@ through #942 and the quickstart. #936 brings the empty Secret of [4](#4-review-a
 - **Files:** `internal/ports/`, `internal/adapters/{gitea,github,gitlab}/` in new files, the fake. Not `gitea_agents.go`, `github_host_agents.go` or `gitlab_host_agents.go`, which are reserved: the new files call nothing that must change there.
 - **Done when:** the contract passes on all, and `make test-gitea` shows the account's rows.
 
+What the step settled:
+
+| Question | Choice | Why |
+| --- | --- | --- |
+| Where is the mark? | In Gitea's `login_name` of a local account: `thopus:agent:<uid>`, and after it `:code` while the code works, `:closed` or `:spent` | Only a site administrator writes it, and Gitea finds an account by it exactly. It is in the account's own row, written with the password, so a backup holds both or neither. No name can hold a colon, and an agent's account has its own name there, so neither is taken for the other |
+| How is an account asked for? | By the Agent's `uid`, never by a name, except to open it | A name is then nothing that could be wrong: an account without the mark isn't found. It is found after its holder renamed it |
+| What of a restored Gitea? | The caller holds it to what it wants at each look: it seals an account whose code is nobody's any more, and closes a stopped Agent's | An older backup can bring a code or a token back. The mark says whose the account is, not what is due |
+| What does the code let its holder do? | Sign in, add an address, make any token, for as long as it works | Gitea has no password for one call. So sealing looks at what was done, after the code is over. Anything but the one token of `thopus connect` ends the account for good, `:spent` |
+| Is the account deleted at *Stop*? | No: its tokens are deleted and it is locked | Gitea shows what a deleted account wrote, its reviews too, as nobody's, and refuses to delete one that has a fork. A new code opens it again |
+| What can the token still do? | Fork what it reads, below its own name; read what a visitor reads | Gitea lets a fork past the account's limit of no repositories, unless its setting `ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`, which the chart doesn't set. It makes no repository, organization, key or token |
+
+**For steps 7 and 8.** `ports.OutsideAccounts` is the operator's side and `ports.CodeExchange` the person's, both Gitea's alone;
+`ports.OwnAccount` lists what an account may write, on every host. Step 7 seals when the state is `CodeUsed`, or the hour is over, and closes
+at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` and `RemoveAccountAccess`, and refuses a name with
+`model.AccountClaimed` first. A name stays its Agent's after a *Stop*, so the name that step 10 proposes has something new in it each time.
+
 ### 4. The context commands
 
 - **What:** `cmd/thopus-agent/{context,tasks}.go` move to `internal/contextcli`; the program's name in the texts becomes a parameter. No behaviour changes.
@@ -324,7 +341,7 @@ through #942 and the quickstart. #936 brings the empty Secret of [4](#4-review-a
 | # | What | My choice, and why |
 | --- | --- | --- |
 | O1 | **`dist/chart/`, in step 1**: `dist/chart/templates/crd/`, `dist/chart/templates/rbac/manager-role.yaml` and `dist/chart/templates/extras/external-agents-by-a-person.yaml` | **Yes.** They are generated or copied from `config/`, and `make check` fails when they differ. It is one step, so it is asked once |
-| O2 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): on the built-in Git host the operator makes a restricted account for a person's AI, and that account may write planning repositories | **Yes.** The operator makes such accounts for its own agents today, a person must ask for each, and nothing it writes applies without a person |
+| O2 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): on the built-in Git host the operator makes a restricted account for a person's AI, and that account may write planning repositories | **Yes**, decided: by the orchestrating session, on the owner's delegation of 2026-12-30, for an account made only on that person's own request. The operator makes such accounts for its own agents today, a person must ask for each, and nothing it writes applies without a person |
 | O3 | **One real try**, a line in #361: about 45 minutes and the use of a subscription | **Yes, once step 11 is in.** Nothing waits for it |
 
 No step needs `hack/`, `Makefile`, `.github/`, `.claude/`, `internal/agentrunner/`, `internal/modelproxy/` or the fence. A yes to settings-in-the-ui.md's own requests is counted there.
