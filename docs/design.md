@@ -2659,7 +2659,7 @@ other, and adds the rest itself when it files the issue:
 | What was asked and answered, and what to assume where nobody has answered | the `question` files |
 | That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
 | Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
-| The commit of `problem-<name>` it was cut from | the round |
+| The commit of `problem-<name>` it was cut from, the one `status.issues[].cut.context` holds | the round |
 
 - **No facts are added** (#804), so a question that was looked up in the world
   isn't in the issue either. The rule that rests on it is.

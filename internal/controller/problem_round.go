@@ -320,6 +320,9 @@ func (r *ProblemReconciler) startRound(ctx context.Context, problem, orig *facto
 	// A new round answers the planner's question, if it had one.
 	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
 		metav1.ConditionFalse, factoryv1beta1.ReasonResolved, "The Problem has what it needs")
+	// In the same write: a round that has begun isn't Planned, and the reconcile's
+	// last write may be refused (#956).
+	r.setPhase(ctx, problem)
 	if err := r.patchStatusLocked(ctx, problem, orig); err != nil {
 		return err
 	}
