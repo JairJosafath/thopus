@@ -310,13 +310,13 @@ export function createAccount({
     throw failed('write', answer.status)
   }
 
-  const setPassword = async (account, password) =>
-    write(account, {
-      'setup-code': null,
-      'created-at': null,
-      'password-hash': b64(await hashOf(password)),
-      'password-set-at': b64(new Date(now()).toISOString()),
-    })
+  /** What the Secret holds once there is a password: its hash and when it was set, and no code any more. */
+  const claimedWith = async (password) => ({
+    'setup-code': null,
+    'created-at': null,
+    'password-hash': b64(await hashOf(password)),
+    'password-set-at': b64(new Date(now()).toISOString()),
+  })
 
   const signature = (key, text) => createHmac('sha256', key).update(text).digest()
 
@@ -413,7 +413,7 @@ export function createAccount({
     if (claiming) return refuseWait(res, 1)
     claiming = true
     try {
-      const now_ = await inTurn(() => setPassword(account, password))
+      const now_ = await inTurn(async () => write(account, await claimedWith(password)))
       if (!now_) return await lost(res)
       log(`Set the first password of the built-in account, and signed in: ${OWNER}`)
       return answer(res, issue(now_))
@@ -453,7 +453,7 @@ export function createAccount({
       log('New password refused: the current one was wrong')
       return sendStatus(res, 403, 'Forbidden', 'That is not the password you have now')
     }
-    const now_ = await inTurn(() => setPassword(account, password))
+    const now_ = await inTurn(async () => write(account, await claimedWith(password)))
     if (!now_)
       return sendStatus(res, 409, 'Conflict', 'The account changed meanwhile, so nothing was saved: sign in again')
     log(`Set a new password for ${OWNER}: every other session ended`)
