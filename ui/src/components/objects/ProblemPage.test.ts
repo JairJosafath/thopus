@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { demoStory } from '../../demo/fixture'
-import { SETUP_FAULTS, setupFault } from '../../demo/setupFault'
+import { REMOVAL_WAIT, removalWait, SETUP_FAULTS, setupFault } from '../../demo/setupFault'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { UiSession } from '../../k8s/session'
 import type { Problem } from '../../k8s/types'
@@ -150,6 +150,18 @@ describe('the Problem page’s layout', () => {
     expect(html).not.toContain('Answer problem loyalty-points')
     expect(html).not.toContain('add one to steer')
     expect(html).not.toContain('aria-label="Steer it"')
+  })
+
+  it('says a wait that ends by itself in a note, not under Needs you (#922)', () => {
+    const data = demoStory(NOW)
+    removalWait(data, 'loyalty-points')
+    const html = render(
+      ACTING,
+      data.problems.find((b) => b.metadata.name === 'loyalty-points')!,
+    )
+    expect(html).toContain(REMOVAL_WAIT)
+    expect(html).toContain('Nothing to do.')
+    expect(html).not.toMatch(/Needs a setup fix|Whoever runs thopus|planner asks|Needs your input|problem-needs-you/)
   })
 
   it('asks the planner’s question in a callout, answered with a Primary Answer that waits for text', () => {

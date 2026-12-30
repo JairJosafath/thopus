@@ -129,6 +129,14 @@ describe('lifecycleOf', () => {
     expect(v.person).not.toMatch(/question|prompt/)
   })
 
+  it('asks nobody for anything while a wait ends by itself (#922)', () => {
+    const v = lifecycleOf('Problem', 'Planning', [
+      { type: 'NeedsInput', status: 'False', reason: 'WaitsForRemoval', message: 'Task shop-plan-1 is being removed' },
+    ])
+    expect(v.current).toMatchObject({ label: 'Planning', tone: 'progress' })
+    expect(v.person).toBe('Nothing: it waits for something to be removed, and goes on by itself.')
+  })
+
   it('treats a phase it does not know as no phase', () => {
     expect(states('Unit', 'Exploded')).toEqual(states('Unit', undefined))
   })

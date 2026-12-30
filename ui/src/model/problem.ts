@@ -39,6 +39,20 @@ export function setupFaultOf(conditions: Condition[] | undefined): string | unde
   return needs.message?.trim() || 'Something it needs is missing.'
 }
 
+/** The reason of NeedsInput, False, while an object that is being removed has a name the Problem needs. */
+const WAITS_FOR_REMOVAL = 'WaitsForRemoval'
+
+/**
+ * What the operator waits for that ends by itself, in its words (#922): it asks
+ * nobody, so it is no question, no setup fault and no decision. One that
+ * doesn't end becomes a setup fault: the operator says so after ten minutes.
+ */
+export function waitOf(conditions: Condition[] | undefined): string | undefined {
+  const needs = findCondition(conditions, 'NeedsInput')
+  if (needs?.status !== 'False' || needs.reason !== WAITS_FOR_REMOVAL) return undefined
+  return needs.message?.trim() || 'Something it needs is still being removed.'
+}
+
 /** The Problem phase as a badge label, colour tone and one-line explanation. */
 export function describeProblemPhase(phase: ProblemPhase | undefined, conditions?: Condition[]): PhaseInfo {
   switch (phase) {
@@ -100,6 +114,8 @@ export interface ProblemView {
   needsInput?: string
   /** What the operator waits for, while the setup stops the Problem: no question, and no prompt helps (#919). */
   setupFault?: string
+  /** What it waits for that ends by itself, so nobody has to do anything (#922); none while it is paused. */
+  wait?: string
   /** Why the last round failed, while it has. */
   failure?: string
   /** spec.paused: the Problem and its Crews start nothing new. */
@@ -219,6 +235,8 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
   const autopilot = describeAutopilot(problem.spec.autopilot, status.autopilot)
   // Without an idea it is hand-written: no planner runs, whether or not the operator said so yet.
   const phase = describeProblemPhase(status.phase ?? (problem.spec.idea ? undefined : 'HandWritten'), conditions)
+  const wait = paused ? undefined : waitOf(conditions)
+  if (wait) phase.explanation = wait
   const askedCount = status.needsYouWaiting ?? listed.length
   // With autopilot on or asking, the failed issues that wait for the person
   // are under Needs you already; the rest the Problem decides by itself. With
@@ -241,6 +259,7 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
     phase,
     needsInput,
     setupFault,
+    wait,
     failure: status.phase === 'Failed' ? planned?.message?.trim() || undefined : undefined,
     paused,
     pauseRuns: Boolean(problem.spec.pauseRuns),

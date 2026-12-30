@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoStory } from '../demo/fixture'
-import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
+import { removalWait, SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { StoryData } from '../k8s/sources'
 import type { Problem, ProblemPhase } from '../k8s/types'
 import { decisions } from './decisions'
@@ -108,6 +108,20 @@ describe('appStory: an app’s story per phase, from the demo (#570)', () => {
         setupFault: true,
       },
     })),
+    {
+      name: 'waits for a name to be freed, which asks nobody (#922)',
+      data: () => demo((d) => removalWait(d, 'loyalty-points')),
+      app: 'loyalty-points',
+      want: {
+        now: 'Waiting for thopus to finish removing something.',
+        means: 'What had a name this app needs is still going away, which mostly takes seconds.',
+        next: 'Nothing to do: it goes on by itself.',
+        tone: 'progress',
+        yours: false,
+        waiting: 0,
+        setupFault: false,
+      },
+    },
     {
       name: 'failed: ask for a change to try again',
       data: () => demo(inPhase('returns', 'Failed', 1)),

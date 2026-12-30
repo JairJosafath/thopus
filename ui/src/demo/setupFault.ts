@@ -22,3 +22,17 @@ export function setupFault(data: StoryData, app: string, message: string): void 
     conditions: [{ type: 'NeedsInput', status: 'True', reason: 'NotFound', message }],
   }
 }
+
+/** What the operator says while a name the app needs is being freed (inTheWay, internal/controller/problem_workspace.go). */
+export const REMOVAL_WAIT =
+  'Task loyalty-points-plan-1 has a name the Problem needs and is being removed: the Problem goes on by itself once it is gone'
+
+/** Puts one of the demo's apps in a wait that ends by itself (#922): made again under the name of one just deleted. */
+export function removalWait(data: StoryData, app: string): void {
+  const problem = data.problems.find((p) => p.metadata.name === app)!
+  problem.status = {
+    phase: 'Planning',
+    round: 1,
+    conditions: [{ type: 'NeedsInput', status: 'False', reason: 'WaitsForRemoval', message: REMOVAL_WAIT }],
+  }
+}
