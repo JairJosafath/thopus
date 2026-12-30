@@ -18,7 +18,7 @@ pages:
     description: Install the chart, check it with a scripted agent, and connect a model.
     url: install/helm
     type: how-to
-    search: [token, key, api key]
+    search: [helm install]
   - source: docs/getting-started/stand-in.md
     menu: Try an install with the stand-in
     description: Take an idea to a release on a new install, without a model key.
